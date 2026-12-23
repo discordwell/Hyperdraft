@@ -138,20 +138,20 @@ export function Plate({ id, spot, ghost, fall, then, count, mine, children }: {
   const [p0, t0] = card.base ?? [];
   const way = (v: number | undefined, printed: number | undefined) => (v === undefined || printed === undefined || v === printed ? undefined : v > printed ? 'grown' : 'hurt');
   const goes = (v: number | undefined, old: number | undefined) => (v === old ? undefined : v! > old! ? 'up' : 'down');
-  const signs = signsOf(card), later = stays ? signsOf(next) : signs, all = [...signs, ...later.filter((w) => !signs.includes(w))], half = all.length > 2 ? Math.ceil(all.length / 2) : all.length;
+  const signs = signsOf(card), later = stays ? signsOf(next) : signs, all = [...signs, ...later.filter((w) => !signs.includes(w))], half = spot.bare ? 0 : all.length > 2 ? Math.ceil(all.length / 2) : all.length;
   const sign = (w: string) => <i key={w} className="ty-sign" title={w === 'ward' && card.ward ? `Ward. Whoever aims at it pays ${card.ward} more, or nothing happens.` : meaning(w)} data-lost={later.includes(w) ? undefined : ''} data-gained={signs.includes(w) ? undefined : ''}><SignOf word={w} /></i>;
   const more = num((stays ? next! : card).counters?.['+1/+1']);
   return (
-    <div className="ty-plate" data-of={id} data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} style={at}>
+    <div className="ty-plate" data-of={id} data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} data-bare={spot.bare ? '' : undefined} style={at}>
       <span className="ty-tag">
-        {waits(card, mine) && SNAIL}
+        {waits(card, mine) && !spot.bare && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
         <span className="ty-pt" aria-label={`${was.p} power, ${was.t} toughness left${fall?.dies ? ': it dies' : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
           {fall?.dies ? <em className="ty-will" data-dies=""><Skull /></em> : changes && <em className="ty-will"><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
           <b data-way={way(was.p, p0)}>{was.p}</b><i>/</i><b data-way={way(was.t, t0)}>{was.t}</b>
           {!!more && <em className="ty-more" title={`${more} +1/+1 counters`}>+{more}</em>}
         </span>
-        {all.length > half && <span className="ty-signs">{all.slice(half).map(sign)}</span>}
+        {(all.length > half || (spot.bare && waits(card, mine))) && <span className="ty-signs">{all.slice(half).map(sign)}{spot.bare && waits(card, mine) && SNAIL}</span>}
         {warped && !fall?.dies && (
           <span className="ty-leaves" title={`Cast for its warp cost: it leaves at end of turn, and ${mine ? 'you' : 'they'} may cast it again on a later turn.`}>
             {ghost && <span>{withSigns(`Warp ${warped}`)}</span>}<span><Moon />Leaves at end of turn</span>{ghost && <span>Cast it again later</span>}
