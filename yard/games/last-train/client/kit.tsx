@@ -1,6 +1,6 @@
 // The game's kit: what a player presses, pays and is told, in one hand on every page (the letters: letters.ts). A thing
 // to press, a price and a count are cut at the letters' own lean, 11 degrees, with plum round them and under them; what
-// is read and not pressed (a card, a plate, a speech) stands upright.
+// is read (a card, a plate, a speech, a fitting with its sentence) stands upright.
 //
 // - lemon is what can be done now: the way on, a price that can be paid; bone is a choice; deep plum is the way back,
 //   and with dim words what is not to be had;
@@ -13,6 +13,7 @@
 
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { WORDS_HEAVY } from "./letters.ts";
 
 /** What a button does: moves on, is one of several, goes back. */
 export type Press = "next" | "choice" | "back";
@@ -107,12 +108,15 @@ export const KIT_CSS = `
 :root { --track-display: .005em; }
 /* Letters that lean and stand close want their words a little farther apart than their own space sets them. */
 .display { word-spacing: .08em; }
-${PLAIN} { position: relative; isolation: isolate; background: none; border-color: transparent; color: ${PLUM}; --edge: 3.5px; --under: 5px; --corner: 6px; --ground: ${BONE}; line-height: 1; padding: 7px 18px; word-spacing: .08em; }
-${PLAIN}::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(${LEAN}deg); background: var(--ground); border: var(--edge) solid ${DEEP}; border-radius: var(--corner); box-shadow: 0 var(--under) 0 ${DEEP}; transition: background-color 80ms ease-out, translate 80ms ease-out, box-shadow 80ms ease-out; }
+${PLAIN} { position: relative; isolation: isolate; background: none; border-color: transparent; color: ${PLUM}; --edge: 3.5px; --under: 5px; --corner: 6px; --ground: ${BONE}; --lean: ${LEAN}deg; line-height: 1; padding: 7px 18px; word-spacing: .08em; }
+${PLAIN}::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--lean)); background: var(--ground); border: var(--edge) solid ${DEEP}; border-radius: var(--corner); box-shadow: 0 var(--under) 0 ${DEEP}; transition: background-color 80ms ease-out, translate 80ms ease-out, box-shadow 80ms ease-out; }
 ${PLAIN}${LIT} { --ground: ${LEMON}; --edge: 4.5px; --under: 7px; --corner: 8px; }
 ${PLAIN}${SHADE} { --ground: ${DEEP}; color: ${BONE}; }
 [data-form="phone"] ${PLAIN} { --edge: 2.5px; --under: 3px; --corner: 4px; padding: 7px 12px; }
 [data-form="phone"] ${PLAIN}${LIT} { --edge: 3px; --under: 4px; }
+/* One that holds a sentence to read (a fitting she sells) stands upright, its words in the words' own letters. */
+${PLAIN}:has([data-words="rules"]) { --lean: 0deg; }
+${PLAIN} [data-words="rules"] { font-family: var(--font-body); font-weight: ${WORDS_HEAVY.plain}; text-transform: none; word-spacing: normal; }
 /* Pointed at, it comes up toward the pointer and its ground lights; pressed, it goes down onto its own shade. */
 @media (hover: hover) {
   ${PLAIN}:hover:not(:disabled) { outline: none; }
