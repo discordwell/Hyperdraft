@@ -7,7 +7,7 @@ import { p as C } from "../../skin/palette.ts";
 import type { Board, Coming, Ghost } from "./board.ts";
 import { drawFlat } from "./cast.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { TAU, letter } from "./measure.ts";
+import { TAU, letter, smooth } from "./measure.ts";
 import type { Far, Scene } from "./scene.ts";
 import { placeOn, small } from "./saddle.ts";
 import { eyeAt, sizeOf } from "./size.ts";
@@ -231,7 +231,10 @@ export function paintPale(g: G, s: Scene, act: Act): void {
     else paintOne(g, s, act, w, s.calm ? 1 : Math.min(1, (clock - w.since) / SEEN) * (1 - gone));
   }
   lights(g, s);
-  for (const k of edgeOf(b, m).kin.slice(s.arrived)) if (!bites(k)) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
+  // Nobody comes any more once their hunter is beaten.
+  const end = b.hunter === null ? null : (s.actor(b.hunter.fig)?.end ?? null);
+  const come = end === null ? 1 : 1 - smooth(end.hold, end.hold + 0.4, clock - end.at);
+  if (come > 0.02) for (const k of edgeOf(b, m).kin.slice(s.arrived)) if (!bites(k)) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55 * come);
 }
 
 /** A guest in the hand on the back it would ride: over the one that carries it, which is in the water already. */

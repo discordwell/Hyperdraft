@@ -14,6 +14,7 @@
 import type { Away, Beat, FallHow, FigureId, OwnMove, StageFigure, StageScene, StageTable, Swing, WayOut, Weight } from "../game.ts";
 import type { AttackBeat } from "./beats.ts";
 import { Strikes, melee } from "./beats.ts";
+import type { Ease } from "./motion.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
 import { CLASS } from "./classes.ts";
 import { VALUE } from "./light.ts";
@@ -134,9 +135,6 @@ const SLACK = 1.25;
  * stride's length walking, `bob` its lift by class (px at 1440 wide; lively half as high again), `squash` its landing.
  */
 export const STRIDE = { ms: 150, bob: { small: 5, medium: 9, heavy: 8, boss: 7 } as Readonly<Record<Weight, number>>, squash: 0.025 } as const;
-
-/** A figure drawn less than this share of the size it was has gone up the floor (`put`). */
-const FAR_OFF = 0.7;
 
 /** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
 const HAIR_PX = 3;
@@ -529,6 +527,9 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
   };
 }
 
+/** A walk to a new place: when it begins, how long it takes, and how it goes. */
+type Way = { readonly at: number; readonly ms: number; readonly gait: Ease };
+
 /** Whether a figure goes to a new place on wheels rather than on its feet: one whose looks bring it in with no step. */
 function rolls(r: Pick<Rig, "looks">): boolean {
   return r.looks.enters !== undefined && r.looks.enters !== "walks";
@@ -619,8 +620,13 @@ export class Director {
   enters = false;
   /** The figures that have come into their places and stood there since (`present`), each with the place it stands in. */
   private readonly standing = new Map<FigureId, number>();
-  /** The fighters on their way from one place in the fight to another (`away`), each with how far that was from its new one as it set out. */
-  private readonly walking = new Map<FigureId, { readonly x: number; readonly y: number }>();
+  /**
+   * The fighters on their way from one place in the fight to another, or to another size where they stand (`away`), each with
+   * how far that was from its new one as it set out, and how much larger it was drawn than it is to be.
+   */
+  private readonly walking = new Map<FigureId, { readonly x: number; readonly y: number; readonly grow: number }>();
+  /** Those who ride and are placed at another size, each with how much larger they are drawn than they are to be (`place`). */
+  private readonly resized = new Map<Rig, number>();
   /** Light unless the player chose lively; off is `reduced`. */
   level: "light" | "lively" = "light";
   /** The stage punches under way: the picture shakes `dx` px toward a blow and `dy` down, and settles. */
@@ -674,6 +680,13 @@ export class Director {
       else if (f.kind === "fighter") this.put(f, t, playing);
       else this.putExtra(f, t, playing);
     }
+    // Who rides comes to another size as what carries them does, once that has been placed: a train drawn smaller as it grows
+    // longer had whoever stands on it drawn so in one frame, and rolled there itself.
+    for (const [r, was] of this.resized) {
+      const c = r.rides === null ? undefined : this.rigs.get(r.rides);
+      r.grow.set(t, was).to(t, c === undefined || c.grow.still(t) ? beat.slide : c.grow.endsAt() - t, 1, ease.inOut);
+    }
+    this.resized.clear();
     for (const [who, play] of [...this.early]) {
       if (!this.rigs.has(who)) continue;
       this.early.delete(who);
@@ -821,23 +834,23 @@ export class Director {
       else r.value.to(t, beat.brighten, r.bright, ease.inOut);
     }
     if (!playing) this.turnTo(r, f.turned === true, t);
-    const swaps = r.art !== was;
-    // One that goes a long way up the floor grows smaller on the way there, and not before its first step.
-    if (!rolls(r) && !swaps && r.slot.final() !== x && r.leaveAt === null && f.height < FAR_OFF * r.height && !this.reduced && !this.snapped && this.swapAt(t) === null)
-      r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(t, Math.max(beat.slide, walkMs(Math.abs(r.slot.final() - x), this.width)), 1, ease.inOut);
+    const swaps = r.art !== was, swap = this.swapAt(t), hair = HAIR_PX * this.scale();
+    const lower = Math.abs(r.feetY - y), taller = swaps ? 0 : Math.abs(r.height - f.height);
+    if (fought && swap === null && r.leaveAt === null && (r.slot.final() !== x || lower > hair || taller > hair) && (this.standing.has(f.id) || this.walking.has(f.id)))
+      this.walking.set(f.id, { x: r.slot.at(t) - x, y: r.feetY + r.dy.at(t) - y, grow: (r.height * r.grow.at(t)) / Math.max(1, f.height) - 1 });
+    let way: Way | null = null;
     if (r.slot.final() !== x && r.leaveAt === null) {
       // It moved: a walk to the new place in strides once a fallen figure has drained away. After a snap it is
       // already where it ends; in a cut's hold it changes place unseen.
       const shift = Math.abs(r.slot.final() - x);
-      const swap = this.swapAt(t);
-      if (fought && swap === null && (this.standing.has(f.id) || this.walking.has(f.id))) this.walking.set(f.id, { x: r.slot.at(t) - x, y: r.feetY + r.dy.at(t) - y });
       if (this.reduced || this.snapped) r.slot.place(x);
       else if (swap !== null) r.slot.set(swap, x);
       // A hair's shift (the page laying the stage out again) ends the move under way there, or lands at once: never a
       // new eased slide, which restarted many times a second crept a figure along for seconds.
-      else if (shift < HAIR_PX * this.scale() && (!r.slot.still(t) || shift < 0.5)) r.slot.retarget(x);
-      else if (t < r.homing && r.walk !== null && r.walk.t1 === r.homing) this.homeTo(r, x, t);
-      else if (rolls(r)) r.slot.to(Math.max(t, this.exitsEnd()), rollMs(r, y), x, ease.inOut);
+      else if (shift < hair && (!r.slot.still(t) || shift < 0.5)) r.slot.retarget(x);
+      else if (t < r.homing && r.walk !== null && r.walk.t1 === r.homing) {
+        way = this.homeTo(r, x, t);
+      } else if (rolls(r)) r.slot.to(Math.max(t, this.exitsEnd()), rollMs(r, y), x, ease.inOut);
       else {
         const at = Math.max(t, r.walk?.t1 ?? t, this.outUntil(r), this.exitsEnd());
         const ms = Math.max(beat.slide, walkMs(shift, this.width));
@@ -845,21 +858,31 @@ export class Director {
         // One that goes in a move of its own takes its own steps.
         const own = r.looks.hit === "own" && this.moveAt(r, t) !== undefined;
         const steps = own ? 1 : Math.max(1, Math.round(ms / this.strideMs(r)));
-        r.slot.to(at, ms, x, own ? ease.inOut : strides(steps));
+        way = { at, ms, gait: own ? ease.inOut : strides(steps) };
+        r.slot.to(at, ms, x, way.gait);
         if (own) r.walk = { t0: at, t1: at + ms, period: ms, amp: 0 };
         else this.stride(r, at, ms, steps);
-        const way = own ? 0 : Math.sign(x - r.slot.at(at)) * r.side;
+        const to = own ? 0 : Math.sign(x - r.slot.at(at)) * r.side;
         const b = CLASS[r.weight].bob;
-        if (b.lean > 0 && way !== 0 && ms > 240) r.tilt.to(at, 120, way * this.lv(b.lean), ease.out).to(at + ms - 120, 160, 0, ease.out);
+        if (b.lean > 0 && to !== 0 && ms > 240) r.tilt.to(at, 120, to * this.lv(b.lean), ease.out).to(at + ms - 120, 160, 0, ease.out);
       }
     }
-    // Drawn at another size (the camera nearer or further), it comes to it as it rolls.
-    // Another vehicle in its place (a card's car on a bare flatcar) drops onto the rail instead.
-    if (rolls(r) && !this.reduced && !this.snapped && r.leaveAt === null) {
-      if (swaps) r.grow.set(t, 0.86).to(t, beat.couple, 1, ease.snap);
-      else if (Math.abs(r.height - f.height) > 0.5) r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(t, rollMs(r, y), 1, ease.inOut);
+    if (!this.reduced && !this.snapped && r.leaveAt === null) {
+      // Drawn at another size (the camera nearer or further), it comes to it as it rolls.
+      // Another vehicle in its place (a card's car on a bare flatcar) drops onto the rail instead.
+      if (rolls(r)) {
+        if (swaps) r.grow.set(t, 0.86).to(t, beat.couple, 1, ease.snap);
+        else if (taller > 0.5) r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(t, rollMs(r, y), 1, ease.inOut);
+        if (lower > 0.5 && swap === null) r.dy.set(t, r.feetY + r.dy.at(t) - y).to(t, rollMs(r, y), 0, ease.inOut);
+      } else {
+        // On its feet it comes to its new ground and its new size on the way there, and to neither before its first step.
+        // Regression (filmed in one game, 2026-12-23): as a row closed up after a fall, whoever stayed was drawn taller in
+        // one frame, 300 ms before they set out. One that keeps its place goes as they do; in a cut's hold it is unseen.
+        const { at, ms, gait } = way ?? { at: swap ?? Math.max(t, this.exitsEnd()), ms: swap === null ? Math.max(beat.slide, walkMs(lower, this.width)) : 0, gait: ease.inOut };
+        if (lower > 0.5) r.dy.set(t, r.feetY + r.dy.at(t) - y).to(at, ms, 0, gait);
+        if (taller > hair) r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(at, ms, 1, gait);
+      }
     }
-    if (Math.abs(r.feetY - y) > 0.5 && !this.reduced && !this.snapped && this.swapAt(t) === null && r.leaveAt === null) r.dy.set(t, r.feetY + r.dy.at(t) - y).to(t, rolls(r) ? rollMs(r, y) : Math.max(beat.slide, walkMs(Math.abs(r.feetY - y), this.width)), 0, ease.inOut);
     r.height = f.height;
     r.feetY = y;
   }
@@ -880,9 +903,12 @@ export class Director {
       this.turnTo(r, f.turned === true, t, true);
       r.value.place(valueOf(f.kind));
     }
+    const was = r.art;
     this.name(r, f);
     r.kind = f.kind;
-    const climbs = !fresh && r.rides === null && !this.reduced && !this.snapped && r.leaveAt === null;
+    const moves = !fresh && !this.reduced && !this.snapped && r.leaveAt === null;
+    const climbs = moves && r.rides === null;
+    if (moves && r.art === was && Math.abs(r.height - f.height) > 0.5) this.resized.set(r, (r.height * r.grow.at(t)) / Math.max(1, f.height));
     r.rides = f.rides ?? null;
     if (!fresh) this.rimTo(r, f.dark, t);
     if (!fresh && !playing) this.turnTo(r, f.turned === true, t);
@@ -1434,7 +1460,7 @@ export class Director {
    * the second game's slice, 2026-12-10): after its blow the last foe walked back to its old place (x 810), stood, and
    * then walked on to its new one (x 650).
    */
-  private homeTo(r: Rig, x: number, t: number): void {
+  private homeTo(r: Rig, x: number, t: number): Way {
     const start = Math.max(t, r.walk!.t0);
     const from = r.slot.at(start) + r.lunge.at(start);
     const ms = Math.max(beat.slide, walkMs(x - from, this.width), this.exitsEnd() - start);
@@ -1444,6 +1470,7 @@ export class Director {
     r.lunge.to(start, ms, 0, gait);
     this.stride(r, start, ms, steps);
     r.homing = start + ms;
+    return { at: start, ms, gait };
   }
 
   /** How long a figure takes to walk back from where its blow took it: a walk's pace, never under 200. */
@@ -2201,9 +2228,17 @@ export class Director {
     const out = new Map<FigureId, Away>();
     for (const [who, from] of this.walking) {
       const r = this.rigs.get(who);
-      const x = r === undefined ? 0 : r.slot.at(t) - r.slot.final(), y = r === undefined ? 0 : r.dy.at(t);
-      if (r === undefined || r.leaveAt !== null || (r.slot.still(t) && Math.abs(x) < 0.5)) this.walking.delete(who);
-      else out.set(who, { x, y, left: Math.max(0, Math.min(1, Math.abs(from.x) >= Math.abs(from.y) ? x / from.x : y / from.y)) });
+      if (r === undefined || r.leaveAt !== null) {
+        this.walking.delete(who);
+        continue;
+      }
+      const x = r.slot.at(t) - r.slot.final(), y = r.dy.at(t);
+      if (r.slot.still(t) && Math.abs(x) < 0.5 && r.dy.still(t) && r.grow.still(t)) {
+        this.walking.delete(who);
+        continue;
+      }
+      const left = Math.max(Math.abs(from.x), Math.abs(from.y)) < 0.5 ? (r.grow.at(t) - 1) / from.grow : Math.abs(from.x) >= Math.abs(from.y) ? x / from.x : y / from.y;
+      out.set(who, { x, y, left: Math.max(0, Math.min(1, left)) });
     }
     return out;
   }
@@ -2225,7 +2260,7 @@ export class Director {
         continue;
       }
       if (this.env.seen?.(r.who) === false) return false;
-      if (!r.slot.still(t) || Math.abs(r.slot.at(t) - r.slot.final()) >= 0.5) return false;
+      if (!r.slot.still(t) || Math.abs(r.slot.at(t) - r.slot.final()) >= 0.5 || !r.dy.still(t) || !r.grow.still(t)) return false;
       // Home from a blow within half a pixel: the walk home's last ease is not waited for.
       if (Math.abs(r.lunge.at(t) - r.lunge.final()) >= 0.5 || !r.alpha.still(t)) return false;
       if (t < this.outUntil(r)) return false;

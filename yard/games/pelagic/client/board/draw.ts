@@ -30,7 +30,7 @@ import { isAway, sentFigure } from "./blows.ts";
 import { paintBlows, paintLimb, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
-import { paintWorksOver, paintWorksUnder, worksFigures } from "./skin-works.ts";
+import { paintWorksOver, paintWorksUnder, simmering, worksFigures } from "./skin-works.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
@@ -91,6 +91,8 @@ export function order(s: Scene): Actor[] {
     if (a.id === held) return 90;
     if (a.id === FIG.hero) return 10;
     if (a.id === s.board.hunter?.fig) return 11;
+    // One that joins swims home behind her, not across her face.
+    if (a.away) return 5;
     if (a.side === "hers") return a.goal.z < 2 ? 0 : a.goal.z >= 6 ? 60 : 30;
     return a.reach > 0.3 ? 40 : 20;
   };
@@ -415,7 +417,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   paintBlows(g, s);
 
   for (const a of s.actors.values()) {
-    if (a.fade < 0.1) continue;
+    if (a.fade < 0.1 || s.behind(a) > 0.4) continue;
     const kin = b.kin.find((k) => k.fig === a.id);
     if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.min(Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), Math.max(m.col * 0.5, a.x - m.left - m.col)), clock, clamp(a.fresh));
     const stings = a.on === null && a.hangs === null && !a.gone && a.end === null ? stungOn(b, a.id) : 0;
@@ -443,7 +445,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     else shut(g, x, y, Math.max(e.r * a.h, 4), a.rot, Math.max(slept, dozes));
   }
 
-  s.pearls.forEach((p) => pearl(g, p.x, p.y, Math.max(0.5, p.r), p.i, clamp(p.alpha)));
+  s.pearls.forEach((p) => (p.heat > 0.02 && !p.gone ? simmering(g, p, clamp(p.heat), s.calm ? null : clock) : pearl(g, p.x, p.y, Math.max(0.5, p.r), p.i, clamp(p.alpha))));
   // A Beckon: the lane's own pull, round the fish it drags in front of her.
   for (const f of b.fish) if (f.pulled !== null && !s.calm) {
     const c = s.actor(f.fig);

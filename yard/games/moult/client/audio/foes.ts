@@ -52,7 +52,7 @@ const sexton: Foe = { on: "on.dome", size: 1.12, voice: "sexton.voice", hit: "bi
 const queue = { voice: "queue.voice", hits: {}, moves: { steps: "queue.voice" }, says: { movesUp: "squire.dresses" }, falls: "down.floor" } as const satisfies Omit<Foe, "on" | "size" | "hit">;
 
 const lord = { on: "on.jelly", size: 0.9, voice: "louse.voice", hit: "louse.hooks", hits: {}, falls: "down.wet" } as const satisfies Foe;
-const dowager = { on: "on.plates", voice: "dowager.voice", hit: "dowager.stick", hits: { skirts: "dowager.skirts" }, moves: { draws_up: "dowager.voice" }, rises: "dowager.climbs", falls: "dowager.falls" } as const satisfies Omit<Foe, "size">;
+const dowager = { on: "on.plates", voice: "dowager.voice", hit: "dowager.stick", hits: { skirts: "dowager.skirts" }, moves: { draws_up: "dowager.voice" }, says: { eatsShell: "cast.eaten" }, rises: "dowager.climbs", falls: "dowager.falls" } as const satisfies Omit<Foe, "size">;
 const lever = { on: "on.cloth", size: 0.95, voice: "levers.voice", hit: "levers.legs", hits: { pulls: "levers.kneels" }, falls: "down.floor" } as const satisfies Foe;
 /** He falls out of the last and runs for the next. */
 const LOY = { on: "on.plates", says: { shellBroken: "loy.runs", pullsOn: "loy.gets_in", sheds: "moult.quick" }, falls: "down.floor", oneMan: true } as const satisfies Partial<Foe>;
@@ -98,7 +98,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   victualler: { on: "on.cloth", size: 0.8, voice: "cook.voice", hit: "cook.ladle", hits: { cleaver: "cook.cleaver", skewers: "cook.skewers", eats: "cook.eats", lunge: "cook.skewers" }, moves: { eats: "cook.opens" }, says: { rakes: "cook.rakes", cools: "cook.cools" }, falls: "cook.falls" },
 
   // ---- the King ----
-  vinegaroon: { on: "on.dome", size: 0.9, voice: "vinegaroon.voice", hit: "vinegaroon.claws", hits: { sprays: "vinegaroon.burns" }, moves: { lifts: "vinegaroon.voice", sprays: "vinegaroon.sprays" }, says: { sours: "sours" }, falls: "down.floor" },
+  vinegaroon: { on: "on.dome", size: 0.9, voice: "vinegaroon.voice", hit: "vinegaroon.claws", hits: { sprays: "vinegaroon.burns" }, moves: { lifts: "vinegaroon.voice", sprays: "vinegaroon.sprays" }, says: { squirts: "vinegaroon.squirts" }, falls: "down.floor" },
   seam_louse: { on: "on.jelly", size: 1.1, voice: "louse.voice", hit: "louse.hooks", hits: {}, says: { drinksDeep: "louse.drinks" }, falls: "down.wet" },
   courser: { on: "on.thin", size: 1, voice: "courser.voice", hit: "courser.bites", hits: {}, moves: { looks: "courser.voice", runs: "courser.voice", runs_on: "courser.voice" }, says: { seen: "courser.seen" }, falls: "down.light" },
   doorhead: { on: "on.held", size: 0.9, voice: "door.voice", hit: "door.butts", hits: {}, moves: { shut: "door.shuts" }, falls: "door.falls" },
@@ -113,7 +113,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   stinger: { on: "on.jelly", size: 1.25, voice: "sac.voice", hit: "boxer.dabs", hits: {}, falls: "down.wet" },
   lord_left: { ...lord, says: { pours: "sours" } }, lord_right: { ...lord, size: 0.98 }, lord_nape: { ...lord, size: 0.84, says: { mends: "louse.drinks" } },
   kings_leg: { on: "on.held", size: 0.7, voice: "king.bends", hit: "king.scratches", hits: {}, moves: { comes: "king.bends" }, says: { scrapes: "king.scratches" }, goes: "king.bends", falls: "down.floor" },
-  kings_tongue: { on: "on.flesh", size: 0.7, voice: "tongue.orders", hit: "tongue.licks", hits: { feet: "levers.legs", feet_g: ["levers.legs", "guards.strike"], licks_g: ["tongue.licks", "guards.strike"], laps_g: ["tongue.licks", "guards.strike"], swells_g: "guards.strike", lunge_g: ["tongue.licks", "guards.strike"] }, moves: { swells: "tongue.swells", swells_g: "tongue.swells" }, says: { disobeys: "guards" }, falls: "tongue.falls" },
+  kings_tongue: { on: "on.flesh", size: 0.7, voice: "tongue.orders", hit: "tongue.licks", hits: { feet: "levers.legs", feet_g: ["levers.legs", "guards.strike"], licks_g: ["tongue.licks", "guards.strike"], laps_g: ["tongue.licks", "guards.strike"], swells_g: "guards.strike", lunge_g: ["tongue.licks", "guards.strike"] }, moves: { swells: "tongue.swells", swells_g: "tongue.swells" }, falls: "tongue.falls" },
   dowager_1: { ...dowager, size: 1 }, dowager_2: { ...dowager, size: 0.84 }, dowager_3: { ...dowager, size: 0.7 },
   dowager_empty_1: { on: "on.held", size: 0.95, voice: "cast.stands", hit: "shove", hits: {}, falls: "down.floor" }, dowager_empty_2: { on: "on.held", size: 0.8, voice: "cast.stands", hit: "shove", hits: {}, falls: "down.floor" },
   king_at_nineteen: { on: "on.held", size: 0.75, voice: "levers.voice", hit: "levers.claw", hits: {}, goes: "levers.falls", falls: "levers.falls" },
