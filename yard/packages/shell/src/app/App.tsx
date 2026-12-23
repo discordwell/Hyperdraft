@@ -592,19 +592,15 @@ export function App() {
       {waits ? (
         <Waiting title={store.game.words.title} inks={SKIN_INKS} at="absolute" says={WAIT_WORDS} />
       ) : (
-        <>
+        <PresenceContext.Provider value={present}>
           {frame !== null && <FramePage at={frame} />}
           {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
           <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
-            <PresenceContext.Provider value={present}>
-              <AlongContext.Provider value={store.stageAlong()}>
-                {!alone && <Page box={f} />}
-              </AlongContext.Provider>
-            </PresenceContext.Provider>
+            <AlongContext.Provider value={store.stageAlong()}>{!alone && <Page box={f} />}</AlongContext.Provider>
             {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
           </div>
-        </>
+        </PresenceContext.Provider>
       )}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (

@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { StageScene } from "../src/game.ts";
 import { StageMarks } from "../src/stage/marks.tsx";
+import { PresenceContext } from "../src/ui/presence.ts";
 import { Plate } from "../src/ui/plate/Plate.tsx";
 import { plates } from "./fixture/game.tsx";
 import { newRun, observe } from "./fixture/engine.ts";
@@ -39,5 +40,12 @@ describe("the train's marks", () => {
     // Its box stands on its feet: 150 high, its bottom at the feet's y.
     expect(m).toMatch(/left:473.5px;top:250px/);
     expect(renderToStaticMarkup(createElement(StageMarks, { scene: scene() }))).toBe("");
+  });
+
+  // Regression (a player's look, 2026-12-23): while the train still rolled in, the brackets stood over the tender, round the place the carriage was yet to come to.
+  it("shows no brackets round a figure's place until it stands there", () => {
+    const seen = (present: readonly string[]): string => renderToStaticMarkup(createElement(PresenceContext.Provider, { value: new Set(present) }, createElement(StageMarks, { scene: scene(["car-2"]) })));
+    expect(seen(["engine"])).toMatch(/data-marked-figure="car-2"[^>]*visibility:hidden/);
+    expect(seen(["engine", "car-2"])).not.toContain("visibility:hidden");
   });
 });
