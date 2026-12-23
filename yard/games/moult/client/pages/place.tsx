@@ -88,10 +88,14 @@ function useFits(all: RefObject<HTMLElement | null>, key: string, most: number, 
     const el = all.current!, room = el.querySelector<HTMLElement>(".m-place-all")!, parts = [...room.children] as HTMLElement[], mini = el.querySelector<HTMLElement>(".m-place-mini")!, full = parseFloat(getComputedStyle(mini).maxHeight);
     // The picture gives way last.
     const over = (): boolean => parts.some((x) => x.offsetTop + x.offsetHeight > room.clientHeight + 1) || mini.offsetHeight < full - 1;
+    const means = [...el.querySelectorAll<HTMLElement>(".m-place-says .m-means > div")];
     let e = most;
     const put = (): void => el.style.setProperty("--e", `${e}px`);
     put();
+    for (const x of means) x.style.display = "";
     while (e > least && over()) { e = Math.max(least, e - most / 48); put(); }
+    // What a word means is there whole or not at all: on a phone the last line of one stood cut in half over the button.
+    for (let i = means.length; i > 0 && over();) means[--i]!.style.display = "none";
     const highs = [...el.querySelectorAll<HTMLElement>(".m-entry")].map((x) => x.offsetHeight);
     setFit((was) => (was.e === e && was.highs.join() === highs.join() ? was : { e, highs }));
   }, [key, most, least, letters]);
