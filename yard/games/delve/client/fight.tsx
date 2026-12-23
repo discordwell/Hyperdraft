@@ -44,6 +44,7 @@ import { BOARD, stoneOn } from "./blocks.ts";
 import { pointAt } from "./skin/pointed.ts";
 import { foeTouched } from "./answers.ts";
 import { TopBar } from "./bar.tsx";
+import { rememberFoe } from "./digon.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
@@ -1400,6 +1401,7 @@ export function Fight(props: Props) {
     [],
   );
   const o = pageObs(m);
+  if (o?.foes !== undefined && o.foes.length > 0) rememberFoe(o.foes.at(-1)!.enemy);
   const enc = encounterOf(o?.inner ?? null);
   const l = layoutOfModel(m, box);
   const bar = <TopBar model={m} send={send} rect={l.bar} />;

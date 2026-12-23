@@ -445,9 +445,7 @@ describe("the reward page", () => {
     expect(page).toContain('data-region="forge"');
   });
 
-  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F11): after a raise with no ore left for another, the forge's row went,
-  // the reward's cards jumped down, and nothing showed the card raised.
-  it("keeps the forge's row after a raise, with the card raised in it", () => {
+  it("hides the reward ledge after a raise leaves no ore", () => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture(frame("reward"));
@@ -455,15 +453,13 @@ describe("the reward page", () => {
     expect(store.press(offer.key)).toBeNull();
     store.settleNow();
     const page = renderStore(store);
-    expect(page).toContain('data-region="forge"');
-    expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
+    expect(page).not.toContain('data-region="forge"');
+    expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(0);
   });
 });
 
 describe("a raise at the forge on the run page", () => {
-  // T7 r3 fixer, 2026-12-09 (looker-screen 3): after a raise that left too little ore for another, only the raised tile
-  // was left, the forge narrowed to one column, and the dig grid beside it moved 97 px under the pointer.
-  it("keeps the forge's box: its columns and its rows", () => {
+  it("keeps the forge's box where the run still has a raise", () => {
     for (const id of ["run", "reward"]) {
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
       store.setSettings({ speed: "instant" });
@@ -478,6 +474,10 @@ describe("a raise at the forge on the run page", () => {
       const before = grid(renderStore(store));
       expect(store.press(offers[0]!.key)).toBeNull();
       store.settleNow();
+      if (id === "reward" && forgeOffers(store.obs(), store.obs()!.legal).length === 0) {
+        expect(renderStore(store)).not.toContain('data-region="forge"');
+        continue;
+      }
       const after = grid(renderStore(store));
       const cols = (g: string) => /grid-template-columns:([^;"]+)/.exec(g)?.[1];
       const rows = (g: string) => /min-height:([\d.]+)px/.exec(g)?.[1];
@@ -488,10 +488,7 @@ describe("a raise at the forge on the run page", () => {
 });
 
 describe("the frame of a forge's raise", () => {
-  // T7 r2 fixer, 2026-12-09 (looker-screen 8): the scripted frame "reward-raised" was saved past the raise, so it drew
-  // the reward with its ore spent and no tile of the card raised: the tile is the page's own, which a save does not
-  // carry, and no photograph or check ever read it.
-  it("draws the card raised in the forge's row once placed", () => {
+  it("does not restore a hidden reward ledge from a saved raise", () => {
     const f = (scriptedFrames ??= script(null).frames).find((x) => x.id === "reward-raised")!;
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
@@ -500,8 +497,8 @@ describe("the frame of a forge's raise", () => {
     client.frames.place(f.tags, (i) => store.send(i));
     store.settleNow();
     const page = renderStore(store);
-    expect(page).toContain('data-region="forge"');
-    expect(page).toContain("data-raised=");
+    expect(page).not.toContain('data-region="forge"');
+    expect(page).not.toContain("data-raised=");
   });
 });
 
@@ -1654,19 +1651,17 @@ describe("a chip's name on the stage, with Names on", () => {
 });
 
 describe("the page after a fight won", () => {
-  // Looker-first-timer F5: no page said the fight was won, and the forge's row was there when the ore covered a raise and
-  // gone when it did not, with nothing to say a raise takes 3 ore.
-  it("says the fight is won, and says why the forge offers nothing", () => {
+  it("has no fight headline or reward forge panel", () => {
     const page = render(frame("reward"));
-    expect(tagsWith(page, { "data-won": "" })).toHaveLength(1);
-    expect(page).toContain("You won the fight.");
+    expect(tagsWith(page, { "data-won": "" })).toHaveLength(0);
+    expect(page).not.toContain("You won the fight.");
     expect(page).not.toContain("data-forge-short");
     const s = frame("reward");
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: {} } } } } };
     expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
     const p = render(poor);
-    expect(p).toContain('data-region="forge"');
-    expect(textOf(p)).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(p).not.toContain('data-region="forge"');
+    expect(textOf(p)).not.toContain(html("A raise here takes 3 bluesilver ore."));
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
     expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
@@ -1674,25 +1669,22 @@ describe("the page after a fight won", () => {
     for (const page of [p, p2]) expect(page).not.toContain("You have");
   });
 
-  // T7 r11 fixer, 2026-12-11 (looker-rules 7): on Hard after Wolves at the Door, the Mattock raised left 1 ore of 4, and
-  // the forge still read "Raise a card with ore." over the raised tile alone: the price line showed only while no tile
-  // stood. With nothing on offer the forge says why, in place of its invitation.
-  it("says why the forge offers nothing after a raise that leaves too little ore, in place of its invitation", () => {
+  it("hides the reward ledge after a raise leaves too little ore", () => {
     const s = frame("reward");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: { 2: 4 } } } } } });
     const before = renderStore(store);
-    expect(textOf(before)).toContain(html(FORGE_LINE));
+    expect(before).toContain('data-region="forge"');
     expect(before).not.toContain("data-forge-short");
     const offer = forgeOffers(store.obs(), store.obs()!.legal)[0]!;
     expect(store.press(offer.key)).toBeNull();
     store.settleNow();
     expect(forgeOffers(store.obs(), store.obs()!.legal), "1 ore of 3 raises nothing").toHaveLength(0);
     const page = renderStore(store);
-    expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
-    expect(tagsWith(page, { "data-forge-short": "" })).toHaveLength(1);
-    expect(textOf(page)).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(0);
+    expect(tagsWith(page, { "data-forge-short": "" })).toHaveLength(0);
+    expect(page).not.toContain('data-region="forge"');
     expect(textOf(page)).not.toContain(html(FORGE_LINE));
   });
 });

@@ -50,7 +50,7 @@ import { TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
-import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace, stoneIn, useOpenRoom, wayThrough } from "./digon.tsx";
+import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, lastFoe, leavesFace, stoneIn, useOpenRoom, wayThrough } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
@@ -64,10 +64,11 @@ import { EventPlace } from "./places.tsx";
 import { KingPage } from "./king-page.tsx";
 import { kingAsked, kingStartOf, leaveKing } from "./king.ts";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, paintDigAhead, useDigFrame } from "./lastdig.tsx";
-import { RUN } from "./skin.tsx";
+import { INK, RUN } from "./skin.tsx";
 import { BOARD, BOARD_ROUND, stoneOn } from "./blocks.ts";
 import { ACTS } from "./skin/lastdig.ts";
 import { stopOf } from "./skin/wayside.ts";
+import { digRoom as rewardRoom } from "./skin/digs.ts";
 import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Trader } from "./stall.tsx";
@@ -541,7 +542,7 @@ export function forgeGrid(o: DelveObs, tiles: readonly ForgeTile[], raised: Rais
  * never moves a tile to another row, and a height that follows the window's, so the page never jumps by a row (the
  * owner's B5.13: resizing never pops or jumps). It stays while it shows a raise, though no offer is left.
  */
-export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; readonly short?: string | null; readonly onPlate?: boolean; /** Its top on the page, where it stands apart from the column. */ readonly top?: number; /** Where Wren strikes what is raised, on a page with her at the stone. */ readonly stone?: Stone | null }) {
+export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; readonly short?: string | null; readonly onPlate?: boolean; readonly ledge?: boolean; /** Its top on the page, where it stands apart from the column. */ readonly top?: number; /** Where Wren strikes what is raised, on a page with her at the stone. */ readonly stone?: Stone | null }) {
   // How high the forge raises a card here: the place's metal (synthesis 2.13; T7 r4 fixer, 2026-12-09,
   // looker-first-timer F8: after one raise Drive Home was no longer offered, and nothing said bluesilver is as high as
   // the Fell's forge goes).
@@ -552,8 +553,8 @@ export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; r
   // The raise under way: its tile is still on offer on the page as it is drawn, at the tier it goes to.
   const raising = stands.flatMap((s) => ("open" in s ? [s.open] : [])).find((f) => raised !== null && f.to === raised.tier && (f.card?.uid as unknown) === raised.uid);
   return (
-    <div data-region="forge" {...(props.onPlate === true ? OTHERS_CLEAR : {})} className="col" style={{ ...(props.onPlate === true ? BOARD_ROUND : {}), gap: 8, alignItems: "center", flex: "none", ...(props.top === undefined ? {} : { position: "absolute", top: props.top, left: "50%", transform: "translateX(-50%)" }) }}>
-      <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+    <div data-region="forge" {...(props.onPlate === true ? OTHERS_CLEAR : {})} className="col" style={{ ...(props.onPlate === true ? BOARD_ROUND : {}), gap: props.ledge === true ? 0 : 8, alignItems: "center", flex: "none", ...(props.top === undefined ? {} : { position: "absolute", top: props.top, left: "50%", transform: "translateX(-50%)" }) }}>
+      {props.ledge !== true && <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Glyph name="forge" size={30} />
         {open === 0 && props.short != null ? (
           // With nothing on offer the forge says why, in place of its invitation: after a raise that left too little ore
@@ -567,7 +568,7 @@ export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; r
             <Words text={FORGE_LINE} />
           </span>
         )}
-      </span>
+      </span>}
       <StruckSheet />
       {raised !== null && raising?.card != null && pace > 0 && (
         <Raising raised={raised} card={raising.card} to={{ tier: raising.to, text: raising.hub.gives ?? "" }} o={props.o} stone={props.stone ?? null} tile={() => list.current?.children[stands.findIndex((s) => "open" in s && s.open === raising)]} />
@@ -996,114 +997,107 @@ export const skipWords = (o: DelveObs | null, relics: number) => {
 
 function Reward(props: Props) {
   const o = pageObs(props.model);
-  const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(props.model);
+  const { cards, relics, skip, leave, forge, dig: digKey, tiles, rest } = rewardParts(props.model);
   const skips = skipWords(o, relics.length);
   const skipTip = useTip(skips.card);
   const leaveTip = useTip(skips.relics);
-  const room = useOpenRoom(o?.face, { w: props.box.size.w, h: props.box.size.h - BAR }, forgeWidth(FORGE_COLS.reward));
+  const kind = o === null ? "fight" : rewardKind(o.inner);
+  const { w, h } = props.box.size;
+  const fallen = o === null || kind === "opening" ? null : lastFoe(o);
+  const room = useOpenRoom(o?.face, { w, h: h - BAR }, 430, fallen);
+  const fallenRoom = room === null && fallen !== null ? rewardRoom(w, h - BAR, 430) : null;
   const raising = raisingIn(props.model), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(room !== null);
-  useWayOut(room === null ? null : wayThrough(room.room, props.box.size.h, BAR));
+  useWayOut(room === null ? null : wayThrough(room.room, h, BAR));
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
-  const { w, h } = props.box.size;
-  const pairBox = deskPair(w);
-  const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : CARD.h;
-  // What the forge's rows may take: the page under the bar, less the win's line, the heading, the cards or the relics,
-  // the skip, the forge's mark and the gaps.
-  const next = o.next ?? null;
-  const kind = rewardKind(o.inner);
-  const healed = kind === "fight" ? (props.model.healed ?? 0) : 0;
-  const paid = kind === "fight" ? (o.paid ?? null) : null;
-  // The gold and the ore the fight put in the run, a plain fight's pay drawn on its own mark (`paid`).
-  const gained = kind === "fight" ? (props.model.gained ?? null) : null;
-  const dug = dugOre(gained, paid);
-  // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
-  const forged = kind !== "opening" || forge.length > 0;
-  const wonH = o.face === undefined ? WON_H : DIG_ON_H;
-  const over = [wonH, ...(next === null ? [] : [NEXT_H]), ...(o.kit === undefined ? [] : [KIT_TAKEN_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
-  // After a fight the forge has its own place, and the rest of the page the room over it.
-  const places = kind === "fight" ? rewardPlaces(h - BAR, over, o.kit !== undefined) : null, top = places?.forge ?? null;
-  const heading = rewardHeading(kind, o.inner);
-  const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BAR - PAD - FORGE_HEAD - (top ?? PAD + over));
-  const lead = (
-    <>
-      {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
-      {/* Every tooltip stands clear of it. Regression (a fresh player, 2026-12-22): "Take Bag of Wedges" lay over the gold, the ore and half of Dig on. */}
-      <span className="row" data-tip-clear="" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: wonH }}>
-        {heading !== null && (
-          <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
-            {heading}
-          </h2>
-        )}
-        {/* What the fight gave, as marks beside the words that it was won: the health got back, and the ore the fight paid. */}
-        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
-        {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={26} font="var(--fs-xl)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
-        {dug.map((x) => (
-          <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
-        ))}
-        {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
-        {/* 2026-12-22 (dig on): the face still open, with who waits for it; past a boss's fight, only who waits. */}
-        {o.face !== undefined ? <DigOnButton face={o.face} k={dig} h={DIG_ON_H} room={room !== null} /> : kind === "fight" && o.atBoss !== undefined && <WaitsAhead at={o.atBoss} h={WON_H} />}
-      </span>
-      {next !== null && <NextFight next={next} />}
-    </>
-  );
-  return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", ...(places === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { justifyContent: "flex-start", paddingTop: places.lead, paddingBottom: h - BAR - places.forge + 16 }), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
-      {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
-      {kind === "opening" ? <Garden /> : <RewardRoom open={room} strikes={strikes} />}
-      {kind === "fight" && <RoomOpens />}
-      <Taken model={props.model} />
-      {kind === "fight" && lead}
-      {o.kit !== undefined && <KitTaken flag={o.kit} />}
-      {/* On a slab: the morning sky behind them is too light to read them on. */}
-      {kind === "opening" && (
+  if (kind === "opening") {
+    const pairBox = deskPair(w), next = o.next ?? null, cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : CARD.h;
+    const forged = forge.length > 0;
+    const over = [o.face === undefined ? WON_H : DIG_ON_H, ...(next === null ? [] : [NEXT_H]), ...(o.kit === undefined ? [] : [KIT_TAKEN_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
+    const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BAR - PAD - FORGE_HEAD - PAD - over);
+    const lead = (
+      <>
+        <span className="row" data-tip-clear="" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H }}>
+          <h2 data-reward-of="opening" className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>{rewardHeading(kind, o.inner)}</h2>
+          {o.face !== undefined && <DigOnButton face={o.face} k={digKey} h={DIG_ON_H} room={room !== null} />}
+        </span>
+        {next !== null && <NextFight next={next} />}
+      </>
+    );
+    return (
+      <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD + (forged ? grid.grew : 0), justifyContent: "flex-start" }}>
+        <Garden />
+        <Taken model={props.model} />
         <div className="col" style={{ ...ON_SLAB, alignItems: "center", gap: 8, padding: "10px 28px 14px" }}>
           {lead}
+          {o.kit !== undefined && <KitTaken flag={o.kit} />}
           <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
             <span data-words="story">{OPENING_STORY}</span>
             <br />
-            <span data-words="rules">
-              <Words text={OPENING_RULE} />
-            </span>
+            <span data-words="rules"><Words text={OPENING_RULE} /></span>
           </div>
         </div>
-      )}
-      {cards.length > 0 && kind === "fight" && (
-        <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
-          {TAKE_LINE}
-        </span>
-      )}
-      {cards.length > 0 && (
-        <div className="row" data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "relative", justifyContent: "center", gap: 18 }}>
-          {cards.map(({ partner, ...c }) =>
-            partner === null ? <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} attrs={OTHERS_CLEAR} /> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
-          )}
-        </div>
-      )}
-      {/* A relic offered (a boss's, or a harder fight's once one pays it): its picture, name and what it does, the button that takes it, as the client template draws it. */}
-      {relics.length > 0 && (
-        <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-          {/* A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so a keepsake is kept, not "works". */}
-          {relics.map((r) => (
-            <div key={r.relic} {...OTHERS_CLEAR} style={{ flex: `0 1 ${offerWidth(relics.length)}px`, minWidth: 0, display: "flex" }}>
-              <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} words={<Named text={r.text} />} take={takeWords(r)} moveOn="relic" />
-            </div>
-          ))}
-        </div>
-      )}
-      {skip !== null && (
-        <ActionButton actionKey={skip} moveOn="skip" tip={skipTip} attrs={OTHERS_CLEAR}>
-          Skip
-        </ActionButton>
-      )}
-      {/* A keepsake offered can be left, a boss's three too (screens.json, Combat rewards and Treasure: "taken or left"). */}
-      {leave !== null && (
-        <ActionButton actionKey={leave} moveOn="skip" tip={leaveTip} attrs={OTHERS_CLEAR}>
-          Skip
-        </ActionButton>
-      )}
-      {forged && <Forge grid={grid} onPlate o={o} short={forgeShort(o)} stone={room === null ? null : stoneIn(room.room, h, BAR)} {...(top === null ? {} : { top })} />}
+        {cards.length > 0 && (
+          <div className="row" data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "relative", justifyContent: "center", gap: 18 }}>
+            {cards.map(({ partner, ...c }) => partner === null ? <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} attrs={OTHERS_CLEAR} /> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />)}
+          </div>
+        )}
+        {relics.length > 0 && (
+          <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
+            {relics.map((r) => <div key={r.relic} {...OTHERS_CLEAR} style={{ flex: `0 1 ${offerWidth(relics.length)}px`, minWidth: 0, display: "flex" }}><ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} words={<Named text={r.text} />} take={takeWords(r)} moveOn="relic" /></div>)}
+          </div>
+        )}
+        {skip !== null && <ActionButton actionKey={skip} moveOn="skip" tip={skipTip} attrs={OTHERS_CLEAR}>Skip</ActionButton>}
+        {leave !== null && <ActionButton actionKey={leave} moveOn="skip" tip={leaveTip} attrs={OTHERS_CLEAR}>Skip</ActionButton>}
+        {forged && <Forge grid={grid} onPlate o={o} short={forgeShort(o)} stone={room === null ? null : stoneIn(room.room, h, BAR)} />}
+        <Leftover legal={rest} />
+      </Page>
+    );
+  }
+
+  const next = o.next ?? null;
+  const healed = props.model.healed ?? 0;
+  const paid = o.paid ?? null;
+  const gained = props.model.gained ?? null;
+  const dug = dugOre(gained, paid);
+  const way = room === null ? { x: .9, y: .62 } : wayThrough(room.room, h, BAR);
+  const skipKey = skip ?? leave;
+  const skipWordsNow = skip === null ? leaveTip : skipTip;
+  const forgeVisible = forge.length > 0;
+  const cols = Math.max(1, Math.min(FORGE_COLS.reward, Math.floor((w - 2 * PAD + 10) / (TILE.w + 10))));
+  const grid = forgeGrid(o, tiles, props.model.raised, cols, 124, 0, TILE);
+  const cardsTop = "clamp(72px, 15%, 112px)";
+  const offers = cards.length > 0 ? (
+    <div className="row" data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "absolute", left: "50%", top: cardsTop, transform: "translateX(-50%)", justifyContent: "center", gap: 18, width: "min(94%, 620px)", zIndex: 2 }}>
+      {cards.map(({ partner, ...c }) => partner === null ? <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} attrs={OTHERS_CLEAR} /> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={deskPair(w)} />)}
+    </div>
+  ) : relics.length > 0 ? (
+    <div data-region="options" className="row" style={{ position: "absolute", left: "50%", top: cardsTop, transform: "translateX(-50%)", gap: 14, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", width: "min(94%, 780px)", zIndex: 2 }}>
+      {relics.map((r) => <div key={r.relic} {...OTHERS_CLEAR} style={{ flex: `0 1 ${offerWidth(relics.length)}px`, minWidth: 0, display: "flex" }}><ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} words={<Named text={r.text} />} take={takeWords(r)} moveOn="relic" /></div>)}
+    </div>
+  ) : null;
+  const gains = (
+    <div data-reward-gains="" className="row" style={{ position: "absolute", left: 14, top: 12, gap: 10, alignItems: "center", zIndex: 3 }}>
+      {healed > 0 && <Gain glyph="health" n={healed} size={22} font="18px" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
+      {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={22} font="18px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
+      {dug.map((x) => <Gain key={x.metal} glyph="ore" n={x.n} size={22} font="18px" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />)}
+      {paid !== null && <Gain glyph="ore" n={paid.n} size={22} font="18px" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
+    </div>
+  );
+  const dig = o.face !== undefined ? <DigOnButton face={o.face} k={digKey} h={DIG_ON_H} room={room !== null} dark style={{ position: "absolute", left: "26%", bottom: forgeVisible ? 142 : 40, width: "min(330px, 42%)", display: "flex", justifyContent: "center", zIndex: 3, background: INK.coal, color: INK.paper, border: `2px solid ${INK.lamp}` }} /> : o.atBoss !== undefined ? <span style={{ position: "absolute", left: "24%", bottom: forgeVisible ? 142 : 40, zIndex: 3 }}><WaitsAhead at={o.atBoss} h={WON_H} /></span> : null;
+  const wayButton = skipKey === null ? null : <ActionButton actionKey={skipKey} moveOn="skip" tip={skipWordsNow} attrs={OTHERS_CLEAR} style={{ position: "absolute", left: `${way.x * 100}%`, top: room === null ? `${way.y * 100}%` : `${way.y * h - BAR}px`, transform: "translate(-50%, -50%)", minWidth: 72, minHeight: 42, padding: "4px 12px", background: INK.coal, color: INK.paper, border: `2px solid ${INK.slate}`, zIndex: 4 }}>Skip</ActionButton>;
+  const nextMark = next === null ? null : <span style={{ position: "absolute", right: 14, top: 12, zIndex: 3, background: INK.coal, color: INK.paper, padding: "4px 8px" }}><NextFight next={next} px={13} /></span>;
+  return (
+    <Page {...props} region="reward" body={{ isolation: "isolate", padding: 0 }}>
+      <RewardRoom open={room} strikes={strikes} fallen={fallenRoom === null || fallen === null ? null : { foe: fallen, room: fallenRoom }} />
+      <RoomOpens />
+      <Taken model={props.model} />
+      {gains}
+      {nextMark}
+      {offers}
+      {dig}
+      {wayButton}
+      {forgeVisible && <div data-forge-ledge="" style={{ position: "absolute", left: PAD, right: PAD, bottom: PAD, minHeight: 116, maxHeight: 132, overflowX: "auto", overflowY: "hidden", display: "flex", justifyContent: "center", alignItems: "flex-start", zIndex: 3 }}><Forge grid={grid} o={o} short={forgeShort(o)} ledge stone={room === null ? null : stoneIn(room.room, h, BAR)} /></div>}
       <Leftover legal={rest} />
     </Page>
   );

@@ -410,11 +410,11 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     forgeScrolls = f.scrolls;
   }
   const c = content(size, true);
-  // The heading and the next fight's line share a row: a phone's Chrome (300 tall) has room for one row over the cards.
+  // The opening keeps its heading row. A fight's cards start at the room's top, with only a next-fight mark above them.
   const headW = need.next ? Math.min(REWARD_HEAD_W, Math.floor(c.w / 2)) : c.w;
-  parts.push(part("heading", "words", { x: c.x, y: c.y, w: headW, h: TAP }, { px: 18 }));
-  if (need.next) parts.push(part("next", "explain", { x: c.x + headW + GAP, y: c.y, w: c.w - headW - GAP, h: TAP }, { px: 13 }));
-  const y = c.y + TAP + 4;
+  if (need.kind === "opening") parts.push(part("heading", "words", { x: c.x, y: c.y, w: headW, h: TAP }, { px: 18 }));
+  if (need.next) parts.push(part("next", "explain", need.kind === "opening" ? { x: c.x + headW + GAP, y: c.y, w: c.w - headW - GAP, h: TAP } : { x: c.x, y: c.y, w: c.w, h: TAP }, { px: 13 }));
+  const y = c.y + (need.kind === "opening" || need.next ? TAP + 4 : 0);
   const room: Rect = { x: c.x, y, w: c.w, h: c.y + c.h - y };
   let face = { w: 0, h: 0 };
   let cardsScroll = false;

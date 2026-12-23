@@ -96,6 +96,28 @@ export function Taken(props: { readonly model: Model }): null {
     const k = app.offsetWidth === 0 ? 1 : app.getBoundingClientRect().width / app.offsetWidth, runs: Animation[] = [];
     const run = (el: Element, frames: Keyframe[], o: KeyframeAnimationOptions) => runs.push(el.animate(frames, { fill: "both", ...o, duration: Number(o.duration) * pace, delay: (o.delay ?? 0) * pace }));
     const copies = took.relic === null ? [] : taken.map((el) => liftedOff(el, app, k)), things = took.relic === null ? taken : copies;
+    const rubble: HTMLElement[] = [];
+    const opening = (x: DelveObs | null): boolean => x?.inner.screen.view === "reward" && x.inner.screen.opening === true;
+    const wasOpening = opening(props.model.shown) || opening(props.model.obs);
+    if (took.relic === null && !wasOpening) {
+      const chosen = new Set(taken);
+      for (const card of document.querySelectorAll<HTMLElement>(`${REWARD} [data-zone="${ZONE.reward}"] [data-card-uid]`)) {
+        if (chosen.has(card)) continue;
+        const r = card.getBoundingClientRect(), host = document.createElement("span");
+        Object.assign(host.style, { position: "absolute", left: `${(r.left - app.getBoundingClientRect().left) / k}px`, top: `${(r.top - app.getBoundingClientRect().top) / k}px`, width: `${r.width / k}px`, height: `${r.height / k}px`, pointerEvents: "none", zIndex: "8" });
+        host.setAttribute("data-crumble", "");
+        const colors = ["var(--paper)", "var(--board-lit)", "var(--stone)", "var(--board)"];
+        for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) {
+          const bit = document.createElement("span"), bw = r.width / 4 / k, bh = r.height / 3 / k;
+          Object.assign(bit.style, { position: "absolute", left: `${x * bw}px`, top: `${y * bh}px`, width: `${bw + 1}px`, height: `${bh + 1}px`, background: colors[(x + y) % colors.length], border: "1px solid var(--ink)" });
+          host.append(bit);
+          run(bit, [{ transform: "none", opacity: 1 }, { transform: `translate(${(x - 1.5) * 16}px, ${32 + y * 18}px) rotate(${(x + y * 2 - 3) * 11}deg)`, opacity: 0 }], { duration: LEAVE + 120, easing: "cubic-bezier(.2,.7,.4,1)" });
+        }
+        app.append(host);
+        rubble.push(host);
+        run(card, [{ opacity: 1 }, { opacity: 0 }], { duration: 90 });
+      }
+    }
     if (copies.length > 0) for (const el of taken) run(el, [{ opacity: 0 }, { opacity: 0 }], { duration: LEAVE });
     things.forEach((el, i) => {
       const r = el.getBoundingClientRect(), dx = (to.x - r.left - r.width / 2) / k, dy = (to.y - r.top - r.height / 2) / k;
@@ -119,6 +141,7 @@ export function Taken(props: { readonly model: Model }): null {
       for (const a of runs) a.cancel();
       for (const el of things) (el as HTMLElement).style.zIndex = "";
       for (const el of copies) el.remove();
+      for (const el of rubble) el.remove();
     };
   }, [took]);
   return null;

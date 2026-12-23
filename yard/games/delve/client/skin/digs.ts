@@ -109,13 +109,14 @@ export class DigScene {
   moving(t: number): boolean { return this.actor.moving(t) || t < this.strikes.blow+SPARKS || (this.woken !== null && t < this.woken.t0+DIG.gone*this.woken.slow); }
 
   /** Everything at `t`; `still` with nobody about anything. `who`: the art of what her noise wakes. */
-  draw(stamp: Stamp, turned: Turned, t: number, see: { readonly made: number; readonly of: number; readonly ink: string; readonly who: string }, still: boolean) {
+  draw(stamp: Stamp, turned: Turned, t: number, see: { readonly made: number; readonly of: number; readonly ink: string; readonly who: string; readonly fallen?: string | null }, still: boolean) {
     const { room, actor } = this, { floor } = room, v: View = { stamp, w: room.w, h: ROWS, unit: 1, k: 1, floor, t };
     const run = still ? null : this.woken, since = run === null ? Infinity : (t-run.t0)/run.slow;
     stamp(hole("hole"), Math.round(room.hole-HOLE.w/2-3), floor-SILL-HOLE.h-4, HOLE.w+6, HOLE.h+4);
     const broken = since >= DIG.blow, made = broken ? see.made : Math.min(see.made, run!.made-1);
     const jolt = broken && since < DIG.blow+.4 ? (Math.floor(since*12)%2 ? 1 : -1) : 0;
     put(v, openFace(see.ink, made, see.of), [room.face+2+jolt, floor-6]);
+    if (see.fallen !== undefined && see.fallen !== null) drawFigure(stamp, `${see.fallen}+lies`, "defeat", room.face+38, floor, tallOf(see.fallen), 1, "lamps-3", .95, 0, floor);
     if (run !== null) this.wakes(stamp, turned, since, see.who);
     const acting = !still && actor.busy(t), sway = still ? 0 : Math.round(Math.sin(t/900)*4)/4;
     const p = acting ? actor.body(t) : { ...REST, lean: sway, s1: REST.s1+sway*5, s2: REST.s2-sway*9 };

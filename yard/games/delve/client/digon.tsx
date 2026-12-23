@@ -24,7 +24,7 @@ import { metalInk } from "./bar.tsx";
 import { figureAspect, look } from "./art.tsx";
 import { useLively } from "./lively.ts";
 import { useComes } from "./won.tsx";
-import type { OpenFace } from "./shape.tsx";
+import type { DelveObs, OpenFace } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
 import { DIG, ROWS, digRoom, struckAt } from "./skin/digs.ts";
 import type { DigRoom } from "./skin/digs.ts";
@@ -34,6 +34,18 @@ import { GrowingFigure, Rise, WaitFigure, grewWords, useGrowing } from "./waits.
 
 /** Its key among the page's legal actions. */
 export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;
+
+let roomFoe: string | null = null;
+
+/** The foe left in the room when the last fight closes. */
+export function lastFoe(o: Pick<DelveObs, "foes">): string | null {
+  return o.foes?.at(-1)?.enemy ?? roomFoe;
+}
+
+/** Keeps the last fight's figure for the room behind its reward. */
+export function rememberFoe(enemy: string | null): void {
+  if (enemy !== null) roomFoe = enemy;
+}
 
 /**
  * The page after a fight opens out of the dark, and its things come up one after another (2026-12-22; won.tsx): it cut from
@@ -178,12 +190,12 @@ function useDug(face: OpenFace, heard: number): { readonly n: number | null; rea
 }
 
 /** The room behind the page after a fight, with Wren at the open face, or null where the page's own things, `taken` px across its middle, leave no room for her. */
-export function useOpenRoom(face: OpenFace | undefined, page: { readonly w: number; readonly h: number }, taken: number): OpenRoom | null {
+export function useOpenRoom(face: OpenFace | undefined, page: { readonly w: number; readonly h: number }, taken: number, fallen: string | null = null): OpenRoom | null {
   const lively = useLively();
   const room = face === undefined ? null : digRoom(page.w, page.h, taken);
   if (face === undefined || room === null) return null;
   const name = TIER_NAMES[face.metal];
-  return { room, made: face.made, of: face.made + face.left, ore: face.ore, ink: name === undefined ? INK.slateLight : METAL[name], who: look.figureArt(face.wait.kind), lively };
+  return { room, made: face.made, of: face.made + face.left, ore: face.ore, ink: name === undefined ? INK.slateLight : METAL[name], who: look.figureArt(face.wait.kind), fallen, lively };
 }
 
 /** The dark way out of that room, in parts of a window `h` px tall with a bar of `bar` at its top, for the page to close in on as she goes on (walk.tsx). */
@@ -205,7 +217,7 @@ const LOUD_WORDS = "this fight";
  * The control, `h` tall: `k` its key while it is open. `tight`, on a phone's column (150 px): smaller words,
  * and the health on its plate at the heads' feet. `room`: the dig is seen in the room behind the page (`useOpenRoom`).
  */
-export function DigOnButton(props: { readonly face: OpenFace; readonly k: ActionKey | null; readonly h: number; readonly tight?: boolean; readonly room?: boolean; readonly style?: CSSProperties }) {
+export function DigOnButton(props: { readonly face: OpenFace; readonly k: ActionKey | null; readonly h: number; readonly tight?: boolean; readonly room?: boolean; readonly dark?: boolean; readonly style?: CSSProperties }) {
   const { face: f, h } = props;
   const room = props.room === true;
   const tight = props.tight === true;
@@ -295,7 +307,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
         tip={tip}
         reason={words}
         attrs={{ "data-dig-on": String(f.left), "data-dig-ore": String(f.ore) }}
-        style={{ display: "inline-flex", alignItems: "center", justifyContent: tight ? "space-between" : "center", gap: tight ? 4 : Math.round(h * 0.2), height: h, minHeight: h, padding: `0 ${tight ? 7 : 10}px`, whiteSpace: "nowrap", ...(tight ? { width: "100%", letterSpacing: "normal" } : widest.current > 0 ? { minWidth: widest.current } : {}), ...fill }}
+        style={{ display: "inline-flex", alignItems: "center", justifyContent: tight ? "space-between" : "center", gap: tight ? 4 : Math.round(h * 0.2), height: h, minHeight: h, padding: `0 ${tight ? 7 : 10}px`, whiteSpace: "nowrap", ...(props.dark === true ? { background: "transparent", color: "inherit", border: "none", boxShadow: "none" } : {}), ...(tight ? { width: "100%", letterSpacing: "normal" } : widest.current > 0 ? { minWidth: widest.current } : {}), ...fill }}
       >
         {tight ? (
           <>

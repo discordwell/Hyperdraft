@@ -12,8 +12,9 @@ import type { Night, Place } from "../shape.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
 import { useLively } from "../lively.ts";
 import { live } from "./alive.ts";
-import { flat, surface } from "./paint.ts";
+import { drawFigure, flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
+import { tallOf } from "./cast.ts";
 import { COURSE_UP } from "./pieces.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, rowOf } from "../plan.ts";
@@ -158,17 +159,44 @@ export function Garden() {
 }
 
 /** The face that stands open in the room after a fight, as the page has it, and where in the room it is. */
-export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly of: number; readonly ore: number; readonly ink: string; /** The art of what digging on wakes. */ readonly who: string; /** Whether its things move. */ readonly lively: boolean };
+export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly of: number; readonly ore: number; readonly ink: string; /** The art of what digging on wakes. */ readonly who: string; /** The foe left in the room. */ readonly fallen?: string | null; /** Whether its things move. */ readonly lively: boolean };
 
 /** A card she strikes on the stone before her (raise.tsx): which raise it is, and in how many ms her blow lands. */
 export type Strikes = { readonly of: object; readonly lead: number };
 
 /** `open`: the face she may dig on in, where the page leaves her room for it. */
-export function RewardRoom(props: { readonly open?: OpenRoom | null; readonly strikes?: Strikes | null }) {
+export function RewardRoom(props: { readonly open?: OpenRoom | null; readonly strikes?: Strikes | null; readonly fallen?: { readonly foe: string; readonly room: DigRoom } | null }) {
   return <>
     <Behind scene="reward" paints={chamber} />
     {props.open != null && <Digging {...props.open} strikes={props.strikes ?? null} />}
+    {props.open == null && props.fallen != null && <FallenRoom {...props.fallen} />}
   </>;
+}
+
+function FallenRoom(props: { readonly foe: string; readonly room: DigRoom }) {
+  const canvas = useRef<HTMLCanvasElement>(null), form = useForm();
+  useLayoutEffect(() => {
+    const el = canvas.current!;
+    const paint = () => {
+      const { clientWidth: w, clientHeight: h } = el;
+      if (!w || !h) return;
+      fitCanvas(el, w, h, 1, form);
+      const ctx = el.getContext("2d")!, cell = [el.width/props.room.w, el.height/ROWS] as const;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, el.width, el.height);
+      ctx.imageSmoothingEnabled = false;
+      const stamp: Stamp = (image, x, y, width, height, opacity = 1) => {
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(image, x*cell[0], y*cell[1], width*cell[0], height*cell[1]);
+      };
+      drawFigure(stamp, `${props.foe}+lies`, "defeat", props.room.face+38, props.room.floor, tallOf(props.foe), 1, "lamps-3", .95, 0, props.room.floor);
+    };
+    paint();
+    const resize = new ResizeObserver(paint);
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, [form, props.foe, props.room]);
+  return <canvas ref={canvas} data-fallen-room="" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", imageRendering: "pixelated", pointerEvents: "none", zIndex: -1 }} />;
 }
 
 /** Wren at the open face (digs.ts), over the room's painting and under the page's own things. */
