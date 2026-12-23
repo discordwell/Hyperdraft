@@ -31,9 +31,9 @@ const CLEAR = 14;
 /** The eye goes to it so long before its crane sets out, and so long it is quiet between two of them, at least and at most. */
 const LOOKS = 0.8, QUIET = [2, 3] as const;
 /** Each part of the way, from when to when: the hand goes over it, comes down, closes; it goes up, over, down; the hand opens, goes up, and home. Two of them overlap, so that no corner is sharp. */
-const TAKE = { over: [0, 1.2], down: [0.9, 2.1], shut: 2.45, up: [2.45, 3.6] } as const, SET = { over: [0, 1.4], down: [1.1, 2.2], free: 2.55, up: [2.55, 3.5], home: [3.1, 4.1] } as const;
+const TAKE = { over: [0, 1.2], down: [0.9, 2.1], shut: 2.45, up: [2.45, 3.6] } as const, SET = { over: [0, 1.4], down: [1.2, 2.3], free: 2.65, up: [2.65, 3.6], home: [3.2, 4.2] } as const;
 /** From its first part to its second one, when one hand does both; and from its own last part to its place at rest. */
-const ON = 3.3, RESTS = [3.3, 4.5] as const;
+const ON = 3.4, RESTS = [3.3, 4.5] as const;
 
 const eased = (t: number): number => { const u = Math.min(1, Math.max(0, t)); return u * u * u * (10 - 15 * u + 6 * u * u); };
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
