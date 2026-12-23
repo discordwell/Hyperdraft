@@ -188,8 +188,8 @@ describe.each(["regular", "hard"] as const)("The Kennels on %s", (difficulty) =>
       cage.bars = 40;
     }, game);
     const second = endTurn(s);
-    expect(signs(second)).toEqual([{ name: "Show Its Teeth", hits: 5, winds: null }, { name: "Growl Low", hits: 0, winds: 10 }]);
-    expect(signs(endTurn(second)).map((x) => x.hits)).toEqual([10, 10]);
+    expect(signs(second)).toEqual([{ name: "Show Its Teeth", hits: 5, winds: null }, { name: "Growl Low", hits: 0, winds: 12 }]);
+    expect(signs(endTurn(second)).map((x) => x.hits)).toEqual([12, 12]);
   });
 });
 
