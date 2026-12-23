@@ -70,6 +70,7 @@ import type { NotchFace } from "./lever.tsx";
 import { BILL } from "./road.tsx";
 import { BILL_IS_ON, BILL_WORDS } from "./stop.tsx";
 import { Lever } from "./lever.tsx";
+import { HandRests } from "./ticket.tsx";
 import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, TAB_GHOST, TAB_OVER, tabSpots } from "./phone/band.tsx";
 import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, PLATE_ROW, phoneHandTabs } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
@@ -1101,7 +1102,7 @@ export function Fight(props: Props) {
           <span style={{ padding: "4px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", borderRadius: "var(--radius)", fontSize: 16, lineHeight: "22px" }}>{IDLE_LINE}</span>
         </div>
       )}
-      <div data-rest={waiting ? "" : undefined} style={{ display: "contents" }}>
+      <HandRests.Provider value={waiting}>
         <Hand
           cards={cards}
           up={aim}
@@ -1121,7 +1122,7 @@ export function Fight(props: Props) {
                 look: (c, on, close) => <PhoneSheet room={phone!.phone.sheet} card={held.hand.find((h) => h.uid === c.uid)!} held={on.up} idle={heldIdle} why={on.playable ? null : refusal(m, held.hand.find((h) => h.uid === c.uid)!)} close={close} />,
               })}
         />
-      </div>
+      </HandRests.Provider>
       {phone === null && <RackLip left={-(props.box.bleed?.left ?? 0)} right={-(props.box.bleed?.right ?? 0)} />}
     </div>
   );

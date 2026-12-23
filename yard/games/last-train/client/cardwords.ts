@@ -28,7 +28,7 @@ export const CARD_CSS = `
 :is([data-ticket], [data-region="sheet"]) [data-price], [data-drag-ghost] .card-cost { background: var(--disc); color: var(--figure); box-shadow: inset 0 0 0 .11em ${DEEP}, inset 0 0 0 .21em var(--ring); transition: background-color 180ms ease-out, color 180ms ease-out; }
 [data-price="can"], [data-drag-ghost] .card-cost { ${inks("can")} }
 [data-price="no"] { ${inks("no")} }
-[data-rest] [data-price] { ${inks("rest")} }
+[data-price="rest"] { ${inks("rest")} }
 [data-ticket] .card-text { line-height: 1.17; font-stretch: ${WORDS_WIDE.ticket}; }
 [data-ticket] [data-side] { box-sizing: border-box; padding: .42em var(--side) .48em; text-wrap: pretty; background: var(--ground); color: var(--on-card); }
 [data-ticket] [data-side="0"] { border-top: 2.5px solid ${DEEP}; }
@@ -42,12 +42,16 @@ export const CARD_CSS = `
 [data-ticket][data-lit] [data-glow] { opacity: 1; }
 @media (hover: hover) { [data-form="desk"] [data-hand-card]:not([data-cant]):hover [data-ticket] [data-glow] { opacity: 1; } }
 /* What she can't pay for, and the whole hand before the turn is hers: the paper goes into the shade, its letters keep their light, for she plans with them. */
-[data-ticket][data-no], [data-rest] [data-hand-card] [data-ticket] { --ground: color-mix(in srgb, var(--game-ink-plum) 62%, var(--game-ink-plum-deep)); --stub: color-mix(in srgb, var(--stock) 60%, var(--game-ink-slate-deep)); }
-:is([data-ticket][data-no], [data-rest] [data-ticket]) [data-shade] { position: absolute; inset: 0; background: var(--game-ink-slate-deep); opacity: .6; }
-:is([data-ticket][data-no], [data-rest] [data-ticket]) [data-rim] { opacity: .7; }
+[data-ticket]:is([data-no], [data-rest]) { --ground: color-mix(in srgb, var(--game-ink-plum) 62%, var(--game-ink-plum-deep)); --stub: color-mix(in srgb, var(--stock) 60%, var(--game-ink-slate-deep)); }
+[data-shade] { position: absolute; inset: 0; background: var(--game-ink-slate-deep); opacity: 0; }
+[data-ticket]:is([data-no], [data-rest]) [data-shade] { opacity: .6; }
+[data-ticket]:is([data-no], [data-rest]) [data-rim] { opacity: .7; }
+/* Into the shade and out of it as a price turns, not at once. */
+[data-zone="hand"] [data-ticket] :is([data-shade], [data-rim]) { transition: opacity 180ms ease-out; }
+[data-zone="hand"] [data-ticket] :is([data-side], [data-foot]) { transition: background-color 180ms ease-out; }
 /* The hand is a rack: the tickets she can pay for stand up in it, the others sink. */
 [data-form="desk"] [data-hand-card] { transition: translate 180ms ease-out; }
-[data-form="desk"] [data-zone="hand"]:not([style*="overflow-x"]) > :is([data-cant], [data-rest] [data-hand-card]) { translate: 0 ${SINKS}px; }
+[data-form="desk"] [data-zone="hand"]:not([style*="overflow-x"]) > :is([data-cant], [data-hand-card]:has([data-rest])) { translate: 0 ${SINKS}px; }
 /* How many of it a stack holds: bone, over the foot of its painting, where it hides no word. */
 [data-ticket] [data-many] { height: 32px; padding: 0 11px 0 9px; font-size: 28px; color: var(--game-ink-plum); }
 [data-ticket] [data-many]::before { background: var(--game-ink-bone); border: 3px solid ${DEEP}; }

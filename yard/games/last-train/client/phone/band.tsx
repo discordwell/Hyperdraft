@@ -3,7 +3,7 @@
 // bar (its face and its whole words) that leaves its places live under it.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
@@ -31,7 +31,7 @@ import { BILL_IS_ON } from "../stop.tsx";
 import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
-import { Bolt, RIM, Signs, holesPath, signRows, slipPath } from "../ticket.tsx";
+import { Bolt, HandRests, RIM, Signs, holesPath, priceOf, signRows, slipPath } from "../ticket.tsx";
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import type { TabWriting } from "./fight.tsx";
@@ -69,6 +69,7 @@ export function Tab(props: TabProps & { readonly flying?: boolean }) {
   const { px, lines, over } = props.written;
   const { w, h } = props.spot;
   const no = !props.playable;
+  const rests = useContext(HandRests);
   const parts = cardSides(face.text);
   const tear = (parts?.length ?? 0) < 2 ? null : w - TAB_STUB;
   const [plays, couples] = signRows(face.marks ?? []);
@@ -83,14 +84,14 @@ export function Tab(props: TabProps & { readonly flying?: boolean }) {
   // A tap on a card that can go nowhere opens its sheet to read, and the shell tells no touch of it.
   const refuses = no ? () => sayTouch("refused", { kind: "card", id: String(face.uid), zone: ZONE.hand }) : undefined;
   return (
-    <span onClick={refuses} data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", ...(props.flying === true ? { visibility: "hidden" } : {}), "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
+    <span onClick={refuses} data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-rest={rests ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", ...(props.flying === true ? { visibility: "hidden" } : {}), "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
       <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <path data-glow="" d={out} style={{ fill: "none", stroke: "var(--game-ring)", strokeWidth: 7, strokeLinejoin: "round" }} />
         <path d={out} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: 4, strokeLinejoin: "round" }} />
       </svg>
       <span style={{ position: "absolute", inset: 0, display: "flex", clipPath: `path(evenodd, "${out}${holes}")` }}>
         <span style={{ flex: "1 1 0", minWidth: 0, boxSizing: "border-box", display: "grid", gridTemplate: over ? `"cost gives" ${TAB_COST}px "name name" auto / ${TAB_COST}px 1fr` : `"cost name" auto "cost gives" ${gives.length === 0 ? 0 : TAB_SIGN.h}px / ${TAB_COST}px 1fr`, columnGap: TAB_GAP, alignContent: "center", alignItems: "center", padding: `0 ${TAB_PAD}px 0 ${TAB_BORDER + TAB_PAD}px`, background: ground, color: ink }}>
-          <span className="display" data-tab-cost="" data-price={no ? "no" : "can"} aria-hidden="true" style={{ gridArea: "cost", position: "relative", width: TAB_COST, height: TAB_COST, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, ...(face.cost === null ? { visibility: "hidden" } : {}) }}>
+          <span className="display" data-tab-cost="" data-price={priceOf(no, rests)} aria-hidden="true" style={{ gridArea: "cost", position: "relative", width: TAB_COST, height: TAB_COST, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 13, lineHeight: 1, ...(face.cost === null ? { visibility: "hidden" } : {}) }}>
             {face.cost ?? ""}
           </span>
           <span data-tab-name="" className="display" style={{ gridArea: "name", minWidth: 0, fontSize: px, lineHeight: 1, maxHeight: lines * px, textAlign: "left", overflowWrap: "normal", hyphens: "none" }}>{face.title}</span>
@@ -148,6 +149,7 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card back in your ha
  * with a card picked up, the last play could not be taken back.
  */
 export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly idle: boolean; readonly why: string | null; readonly close: () => void }) {
+  const rests = useContext(HandRests);
   const closeTip = useTip(SHEET_CLOSE);
   const { card } = props;
   // Put back, a card that was held is heard for itself. One only read is shut by any press beside it (ui/hand/Hand.tsx `pinned`).
@@ -181,7 +183,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       <div data-sheet-face="" aria-hidden="true" style={{ ...rel(s.face), borderRadius: 6, overflow: "hidden", border: "2px solid var(--line)", boxSizing: "border-box", background: "var(--plate)" }}>
         <Art artKey={`card/${String(card.card)}`} w={s.face.w} h={s.face.h} fit="cover" alt="" />
         {card.cost !== null && (
-          <span className="display" data-price={props.why === null || props.held ? "can" : "no"} style={{ position: "absolute", left: 3, top: 3, width: 22, height: 22, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 14, lineHeight: 1 }}>
+          <span className="display" data-price={priceOf(props.why !== null && !props.held, rests)} style={{ position: "absolute", left: 3, top: 3, width: 22, height: 22, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 14, lineHeight: 1 }}>
             {card.cost}
           </span>
         )}

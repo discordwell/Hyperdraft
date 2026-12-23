@@ -160,6 +160,11 @@ export const nameWide = (cut: Cut, w: number, rarity: string): number => w - cut
 
 /** How many of the card stand under the one drawn, where a page has them in stacks (the deck). */
 export const HowMany = createContext(1);
+/** The hand before the turn is hers. Each ticket carries the mark itself, and so does the copy of it that flies (the shell copies the element). */
+export const HandRests = createContext(false);
+
+/** What a price in the hand tells: it can be paid now, it can't, or nothing is asked of her yet. */
+export const priceOf = (no: boolean, rests: boolean): "can" | "no" | "rest" => (rests ? "rest" : no ? "no" : "can");
 
 export function TicketFace(props: CardDrawn): ReactNode {
   const { face, w, h, narrow } = props;
@@ -219,8 +224,9 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const line = phone ? 1.6 : 2.6;
   const paint = burnt ? "ash" : (paintOf(face.id ?? null) ?? "bone");
   const no = !props.playable;
+  const rests = useContext(HandRests);
   // Only in the hand is anything paid: a price anywhere else only says what the card will cost.
-  const price = props.zone !== "hand" && props.zone !== "peek" ? undefined : no ? "no" : "can";
+  const price = props.zone !== "hand" && props.zone !== "peek" ? undefined : priceOf(no, rests);
   const rows = narrow ? signRows(face.marks ?? []) : null;
   const signs = phone ? 15 : 25;
   const title = `${face.title}${face.upgraded ? "+" : ""}`;
@@ -233,7 +239,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const many = useContext(HowMany);
   const rarity = slots?.rarity === undefined ? <RarityCorner rarity={face.rarity} w={w} radius={0} words={!phone && !narrow} /> : slots.rarity(face);
   return (
-    <span data-ticket={one ? "one" : "two"} data-no={no ? "" : undefined} data-lit={props.selected ? "" : undefined} data-narrow={narrow ? "" : undefined} data-burnt={burnt ? "" : undefined} style={{ position: "absolute", inset: 0, display: "block", "--stock": `var(--game-stock-${paint})`, "--side": `${side}px` } as CSSProperties}>
+    <span data-ticket={one ? "one" : "two"} data-no={no ? "" : undefined} data-rest={rests && props.zone === "hand" ? "" : undefined} data-lit={props.selected ? "" : undefined} data-narrow={narrow ? "" : undefined} data-burnt={burnt ? "" : undefined} style={{ position: "absolute", inset: 0, display: "block", "--stock": `var(--game-stock-${paint})`, "--side": `${side}px` } as CSSProperties}>
       <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <path data-glow="" d={out} style={{ fill: "none", stroke: "var(--game-ring)", strokeWidth: phone ? 7 : 11, strokeLinejoin: "round" }} />
         <path d={out} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: phone ? 4.4 : 6.4, strokeLinejoin: "round" }} />

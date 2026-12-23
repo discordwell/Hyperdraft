@@ -855,6 +855,27 @@ describe("a hand card that can be neither played nor laid", () => {
     expect(some).not.toContain('data-price="no"');
     expect(some).toContain('data-price="can"');
   });
+
+  // Regression (filmed, 2026-12-23): the hand went into the shade as the turn ended, and each card flew to the pile, and the
+  // next hand out of it, at full light: the shade lay on the hand, and what flies is a copy of the ticket alone.
+  it("wears the shade itself while the turn is not hers, so that its copy flies in it", () => {
+    for (const { name, box } of boxes) {
+      const tickets = (behind: number) => {
+        const store = storeOf(firstTurn);
+        const m = store.getSnapshot().model as Model;
+        const enc = m.view!.inner.encounter!;
+        const model = { ...m, view: { ...m.view!, inner: { ...m.view!.inner, encounter: { ...enc, turn: enc.turn - behind } } } } as Model;
+        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model, send: sendOf(store) })));
+        return { all: (html.match(/data-ticket=/g) ?? []).length, rest: (html.match(/data-ticket="[a-z]+"[^>]* data-rest=/g) ?? []).length, prices: new Set([...html.matchAll(/data-price="([a-z]+)"/g)].map((x) => x[1])) };
+      };
+      const [hers, theirs] = [tickets(0), tickets(1)];
+      expect(hers.all, name).toBeGreaterThan(0);
+      expect(hers.rest, name).toBe(0);
+      expect(hers.prices.has("rest"), name).toBe(false);
+      expect(theirs.rest, name).toBe(theirs.all);
+      expect([...theirs.prices], name).toEqual(["rest"]);
+    }
+  });
 });
 
 // T7 r2 first-timer 14: a coupled car's flatcar number sat in the round disc a card's cost wears, and read as the cost.
