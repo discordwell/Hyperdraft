@@ -1,7 +1,8 @@
 // What she picks up and keeps. A relic's words are written by hand and hold its numbers once: `$` stands for the number
 // it is made with. Its rules are names in mechanics/kinds.ts and mechanics/things.ts. `emptiedBy` names what makes it do
 // nothing: she is never handed it while she owns one of those. How common it is says how it comes:
-// common to rare in chests, shops and on hard beasts, a boss's own from the boss of its act.
+// common to rare in chests, shops and on hard beasts, in Act 1 a rare one only from the last two, a boss's own from the
+// boss of its act.
 
 import type { CaseId, Condition, Op, RelicDef, RelicId, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
