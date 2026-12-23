@@ -27,7 +27,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   boy: { name: "The boy", want: 80, weight: 2, grip: 1, way: "jump" },
   widow: { name: "The widow who played", want: 128, weight: 2, grip: 3, way: "climb" },
   keeper: { name: "The caretaker", want: 72, weight: 2, grip: 3, way: "tug" },
-  lift: { name: "The lift", want: 135, weight: 0, grip: 9, way: "lift", chief: true },
+  lift: { name: "The lift", want: 146, weight: 0, grip: 9, way: "lift", chief: true },
   crate: { name: "A crate", want: 0, weight: 1, grip: 1, way: "none", thing: true },
 };
 
