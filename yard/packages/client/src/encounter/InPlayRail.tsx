@@ -72,18 +72,18 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
         <Habit key={uid} uid={uid} face={faceOf(uid)} />
       ))}
       {pv.habits.length > shown && (
-        <More names={pv.habits.slice(shown).map(name)} all={shown === 0} minHeight={phone ? PHONE.tap : 28} onOpen={() => store.openDrawer("deck")} />
+        <More names={pv.habits.slice(shown).map(name)} all={shown === 0} box={!phone ? { minHeight: 28 } : { minHeight: PHONE.tap, ...(shown === 0 ? { width: layout.leftColumn.w, padding: 0, whiteSpace: "normal" as const, lineHeight: 1.1 } : {}) }} onOpen={() => store.openDrawer("deck")} />
       )}
     </div>
   );
 }
 
 /** The Habits the rail has no room to name, by name in its explanation: they stood in the browser's own title, which a finger never sees. */
-function More(props: { readonly names: readonly string[]; readonly all: boolean; readonly minHeight: number; readonly onOpen: () => void }) {
+function More(props: { readonly names: readonly string[]; readonly all: boolean; readonly box: CSSProperties; readonly onOpen: () => void }) {
   const names = props.names.join(", ");
   const tip = useTip({ page: "t:habit", title: "Also in play", line: `${names}.` });
   return (
-    <button type="button" {...tip} onClick={props.onOpen} aria-label={`${props.names.length}${props.all ? "" : " more"} in play: ${names}`} style={{ minHeight: props.minHeight }}>
+    <button type="button" {...tip} onClick={props.onOpen} aria-label={`${props.names.length}${props.all ? "" : " more"} in play: ${names}`} style={props.box}>
       {props.all ? `${props.names.length} IN PLAY` : `+${props.names.length} MORE`}
     </button>
   );
