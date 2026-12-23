@@ -110,7 +110,7 @@ export const CSS = `
 .hf .hf-undo { position: absolute; z-index: 6; left: 38px; bottom: 20px; display: grid; grid-template-columns: 18px 1fr; justify-content: start; justify-items: start; gap: 0 9px; padding: 4px 14px; }
 .hf .hf-undo:hover:not(:disabled) { background: var(--game-raised); }
 .hf .hf-undo:disabled { color: var(--game-ash); }
-.hf-undo small { grid-column: 1 / 3; font-weight: 400; font-size: 13.5px; line-height: 1.2; max-width: 6.6em; text-align: left; }
+.hf-undo small { grid-column: 1 / 3; font-weight: 400; font-size: 13.5px; line-height: 1.2; max-width: 7.4em; text-align: left; }
 .hf button:disabled.hf-go, .hf button:disabled.hf-plain { background: none; color: var(--game-ash); border-color: ${T("bone", 18)}; box-shadow: none; }
 .hf-why { display: block; text-align: center; color: var(--game-cost); margin-top: 4px; }
 
@@ -254,7 +254,7 @@ export const CSS = `
 /* The end. */
 .hf-end { position: absolute; inset: 0 0 84px; } .hf-end > * { position: absolute; }
 .hf-told { left: 5%; top: 5%; bottom: 128px; width: 38%; display: flex; flex-direction: column; justify-content: center; } .hf-told h1 { font-size: 64px; line-height: 1; margin-bottom: 14px; } .hf-told h1 small { display: block; font-family: var(--font-body); font-size: 20px; line-height: 1.3; font-weight: 400; margin-top: 10px; color: var(--game-ash); } .hf-told p { font-size: 19px; line-height: 1.48; margin-top: 10px; } .hf-told .hf-scene { flex-shrink: 1; min-height: 110px; height: auto; width: 88%; max-width: none; margin: 4px 0 8px; }
-.hf-before { margin: 0; right: 7%; top: 4px; width: 35%; height: 29%; } .hf-before > span { display: block; width: 100%; height: 100%; background: no-repeat center / contain; } .hf-before figcaption, .hf-after { font-size: 17px; color: var(--game-ash); } .hf-before figcaption { position: absolute; z-index: 1; left: 0; top: 84%; } .hf-after { left: 53%; bottom: 128px; }
+.hf-before { margin: 0; right: 7%; top: 4px; width: 35%; height: 29%; } .hf-before > span { display: block; width: 100%; height: 100%; background: no-repeat center / contain; } .hf-before figcaption, .hf-after { font-size: 17px; color: var(--game-ash); } .hf-before figcaption { position: absolute; z-index: 1; left: 0; right: 0; top: 97%; text-align: center; } .hf-after { left: 50%; right: 1.5%; bottom: 128px; text-align: center; }
 .hf-end > .hf-sums { left: 4%; right: 4%; bottom: 14px; }
 .hf-sums { list-style: none; margin: 0; padding: 18px 0 0; border-top: 1px solid ${T("bone", 16)}; display: flex; justify-content: center; align-items: center; gap: 40px; } .hf-sums li { display: flex; align-items: center; gap: 9px; } .hf-sums li > b { font-size: 38px; line-height: 1; } .hf-sums li > span { max-width: 110px; line-height: 1.15; } .hf-went em { max-width: 260px; }
 

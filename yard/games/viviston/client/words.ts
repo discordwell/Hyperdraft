@@ -151,7 +151,7 @@ export const PORT = {
   wants: (n: number, for_: DealKind): string => `${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "an operation", blood: "blood" }[for_]}`,
   /** What came of a deal that is done. */
   done: { part: "Paid. It joined us.", person: "Paid. Came aboard.", surgery: "Paid.", blood: "Paid." } satisfies Readonly<Record<DealKind, string>>,
-  home: { title: "Somebody goes home", wants: "for nothing", done: "Done.", name: "One part leaves", line: "It leaves us here for good. If it had a rack, that is free then. Once.", gone: { name: "It went home", line: "For good. Nobody else goes here." } },
+  home: { title: "Somebody goes home", wants: "for nothing", done: "Done.", name: "One part leaves", line: "It leaves us here for good, and a rack it had is free again. Only one can go.", gone: { name: "It went home", line: "For good. Nobody else goes here." } },
   surgery: "One part grows further", surgeryIs: "Whichever we say, one of its two ways.", surgeryGone: { name: "One part grew further", line: "It's sore, and rather pleased with itself." },
   blood: (n: number): string => (n > 0 ? `+${n} blood` : "Blood"), bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`, bloodFull: (n: number): string => `As much as ${n}, for somebody who lacks it.`, bloodGone: "They gave what they had, and sat down for a bit.",
 } as const;
