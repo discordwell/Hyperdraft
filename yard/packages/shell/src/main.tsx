@@ -15,7 +15,7 @@ import { START, doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind } from "./app/later.ts";
-import { keepStills, quiet } from "./art/coming.ts";
+import { drawnEarly, keepStills, quiet } from "./art/coming.ts";
 import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
@@ -259,6 +259,7 @@ watchRefused({
 const next = () => nextRun(tab, game.ns, Date.now());
 void Promise.all([ready, next() === null ? null : named]).then(() => {
   // The page that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
+  for (const img of root.querySelectorAll("img")) drawnEarly(img);
   const left = takeEarly(root);
   const run = next();
   dropNext(tab, game.ns);

@@ -5,7 +5,7 @@ import type { CSSProperties, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { again } from "./again.ts";
 import type { Painted } from "./coming.ts";
-import { drawnEarly, hasCome, hasGone, hasLanded, paintedStill, stillOf } from "./coming.ts";
+import { drawnEarly, hasCome, hasGone, hasLanded, letGo, paintedStill, stillOf } from "./coming.ts";
 import { hasSmall, onSmall, smallAddress, smallTurn } from "./small.ts";
 
 /** What an `<img>` wears and is given while its picture comes, and what tells it the picture is here or did not come. */
@@ -58,6 +58,9 @@ export function useComing(url: string, drawing: () => string, lies: Lies | null 
     if (img.complete && img.naturalWidth > 0) here();
     else drawnEarly(img);
   }, [url]);
+  // A page that is left gives the line to the next. Regression (a run gone on with from the title at 80 KB a second,
+  // 2026-12-23): the title's moon and its Devil, 200 KB, came before the painting of the stop he had gone to.
+  useEffect(() => letGo, []);
   useEffect(() => (lost ? again(url, () => setGone(null)) : undefined), [url, lost]);
   return {
     coming,
