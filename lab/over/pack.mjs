@@ -5,7 +5,7 @@ const run = await (await fetch(`http://127.0.0.1:${api}/api/draft`, { method: 'P
 const { page, shot, close, problems } = await open({ size, delay: 0, dir })
 await page.addInitScript(() => { try { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['draft','mtg'])) } catch {} })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const go = async () => { await page.goto(`http://127.0.0.1:${port}/draft/draft/run/${run.id}`); await page.waitForSelector('[data-card]', { timeout: 30000 }).catch(() => shot('pk-stuck')); await wait(4000) }
+const go = async () => { await page.goto(`http://127.0.0.1:${port}/draft/draft/run/${run.id}`); await wait(2500); const o = page.getByRole('button', { name: 'Open it' }); if (await o.count()) await o.click(); await page.waitForSelector('[data-card]', { timeout: 30000 }).catch(() => shot('pk-stuck')); await wait(4000) }
 const c = size === 'phone' ? await page.context().newCDPSession(page) : null
 const see = async (sel, k, as) => { const p = await page.evaluate(([sel, k]) => { const e = [...document.querySelectorAll(sel)].filter((x) => x.getBoundingClientRect().width)[k]; if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.min(innerHeight - 20, r.top + Math.min(r.height / 2, 14)), n: e.dataset.card } }, [sel, k]); if (!p) return console.log('none', sel, k)
   if (c) { await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] }); await wait(800); await shot(`${name}-${as}`); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.keyboard.press('Escape') }

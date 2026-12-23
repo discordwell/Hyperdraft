@@ -5,6 +5,7 @@ import { film as slow } from './vt.mjs';
 import { SCENES } from './scenes.mjs';
 const [port, scene, ms = '2600', size = 'desk'] = process.argv.slice(2), at = `http://127.0.0.1:${port}`, step = +(process.env.STEP || 0), phone = size === 'phone';
 const s = SCENES[scene], { page, close, problems } = await open({ size, delay: 60 }), wait = (n) => new Promise((ok) => setTimeout(ok, n));
+if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' });
 await listenIn(page); if (step) await page.clock.install();
 const post = async (u, b) => (await fetch(`${at}${u}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json();
 const id = await post(s.d ? '/api/layd' : '/api/lay', s.d ?? s.lay), g = async (q = '?since=0') => (await fetch(`${at}/api/table/${id}${q}`)).json();

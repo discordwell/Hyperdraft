@@ -3,7 +3,7 @@ const N = (n, c) => Array(n).fill(c), D = ['golgari_midrange_netdeck', 'mono_red
 const SCENES = {
   swing: { lay: { you: { board: [...N(4, 'Forest'), 'Craterhoof Behemoth', 'Llanowar Elves', 'Badgermole Cub'] }, foe: { board: [...N(4, 'Mountain')] }, decks: D }, go: ['Attack: all|All attack|Attack with everything|Attack with all'] },
   block: { lay: { you: { board: [...N(4, 'Forest'), 'Craterhoof Behemoth', 'Llanowar Elves'] }, foe: { board: ['Nova Hellkite', 'Hired Claw', ...N(4, 'Mountain')] }, all: true, decks: D }, go: [] },
-  duel: { lay: { you: { board: [...N(4, 'Forest'), 'Craterhoof Behemoth', 'Llanowar Elves'] }, foe: { board: ['Nova Hellkite', ...N(4, 'Mountain')] }, all: true, decks: D } },
+  duel: { then: [[1200, '^Attack$']], lay: { you: { board: [...N(4, 'Forest'), 'Craterhoof Behemoth', 'Llanowar Elves'] }, foe: { board: ['Nova Hellkite', ...N(4, 'Mountain')] }, all: true, decks: D } },
   kill: { lay: { you: { board: [...N(4, 'Forest'), 'Craterhoof Behemoth'] }, foe: { board: ['Hired Claw', 'Llanowar Elves', ...N(4, 'Mountain')] }, wants: ['Hired Claw blocks'], decks: D } },
   cast: { move: 'Badgermole', lay: { you: { hand: ['Badgermole Cub', 'Forest', 'Requiting Hex'], board: [...N(4, 'Forest'), 'Llanowar Elves'] }, foe: { board: ['Hired Claw', ...N(4, 'Mountain')] }, decks: ['simic_ouroboroid_netdeck', D[1]] } },
   land: { move: 'Forest', lay: { you: { hand: ['Badgermole Cub', 'Forest', 'Requiting Hex'], board: [...N(4, 'Forest'), 'Llanowar Elves'] }, foe: { board: ['Hired Claw', ...N(4, 'Mountain')] }, decks: ['simic_ouroboroid_netdeck', D[1]] } },
@@ -29,8 +29,8 @@ Object.assign(SCENES, {
 Object.assign(SCENES, {
   sanct: { move: 'Soulstone@700@560', lay: { you: { hand: ['Shock', 'Soulstone Sanctuary', 'Mountain', 'Sear'], board: [...N(2, 'Mountain'), 'Hexing Squelcher'] }, foe: { board: ['Deep-Cavern Bat', 'Qarsi Revenant', ...N(3, 'Swamp')] }, decks: [D[1], D[0]] } },
   theirs: { move: '^End turn', lay: { you: { hand: ['Mountain', 'Shock'], board: [...N(4, 'Mountain'), 'Hired Claw'] }, foe: { hand: ['Qarsi Revenant', 'Shoot the Sheriff', 'Swamp'], board: ['Deep-Cavern Bat', ...N(5, 'Swamp')] }, decks: [D[1], D[0]] } },
-  win: { lay: { you: { board: [...N(4, 'Forest'), 'Craterhoof Behemoth', 'Llanowar Elves', 'Badgermole Cub'] }, foe: { life: 5, board: ['Hired Claw', ...N(4, 'Mountain')], hand: ['Shock', 'Shock'] }, decks: D }, go: [] },
-  lose: { move: '^End turn', lay: { you: { life: 3, hand: ['Mountain', 'Forest'], board: [...N(4, 'Forest'), 'Llanowar Elves'] }, foe: { board: ['Nova Hellkite', 'Hired Claw', ...N(4, 'Mountain')] }, all: true, decks: D } },
+  win: { then: [[1200, '^Attack$']], lay: { you: { board: [...N(4, 'Forest'), 'Craterhoof Behemoth', 'Llanowar Elves', 'Badgermole Cub'] }, foe: { life: 5, board: ['Hired Claw', ...N(4, 'Mountain')], hand: ['Shock', 'Shock'] }, decks: D }, go: [] },
+  lose: { move: '^End turn', then: [[3200, '^No blocks']], lay: { you: { life: 3, hand: ['Mountain', 'Forest'], board: [...N(4, 'Forest'), 'Llanowar Elves'] }, foe: { board: ['Nova Hellkite', 'Hired Claw', ...N(4, 'Mountain')] }, all: true, decks: D } },
   dwin: { d: { [R]: { mine: ['Flametongue Kavu', 'Grave Titan', 'Monastery Swiftspear'], theirs: ['Serendib Efreet'], hand: ['Lightning Bolt'], colours: 'BR', their_life: 4, their_lands: 4 } } },
   dburn: { move: '0@820@120', nth: 1, d: { [R]: { mine: ['Monastery Swiftspear'], theirs: ['Vampire Nighthawk'], hand: ['Grave Titan', 'Lightning Bolt'], colours: 'BR', their_life: 3, their_lands: 4 } } },
 });

@@ -52,7 +52,17 @@ def warden(w):
 def warden2(w):
     """Night, a Warden in their hand and somebody of both in every lane."""
     warden(w); me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall"); w.seats[foe].mats[:] = [0, 0, 2, 1, 1]; hand(w, foe, "Warden")
-SCENES.clear(); SCENES.update({113: warden2, 111: torch, 112: warden, 110: burns, 109: booms, 107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
+def dim(w):
+    """Night: the darkest there are in every lane of both, no torch, dark cards in the hand."""
+    me = w.me; foe = 1 - me; night(w); plain(w, "Enderman", "Warden", "Ender Dragon", "Shadow Crawler", "Zombie"); w.torch = [False] * 3
+    add(w, me, "Enderman", "lane0"); add(w, me, "Zombie", "lane1"); add(w, me, "Wither Skeleton", "lane2"); add(w, me, "Spider", "lane2")
+    add(w, foe, "Warden", "lane0"); add(w, foe, "Creeper", "lane1"); add(w, foe, "Enderman", "lane1"); add(w, foe, "Ender Dragon", "lane2"); add(w, foe, "Shadow Crawler", "foe7"); add(w, foe, "Enderman", "foe2")
+def dragon2(w):
+    """Night, an Ender Dragon in their hand, blocks in my base."""
+    warden2(w); me = w.me; foe = 1 - me; w.seats[foe].mats[:] = [0, 0, 0, 1, 3]; hand(w, foe, "Ender Dragon"); add(w, me, "Wall", "sq0"); add(w, me, "Torch", "sq4"); add(w, me, "Furnace", "sq2")
+def seven(w):
+    dim(w); hand(w, w.me, "Enderman", "Warden", "Ender Dragon", "Shadow Crawler", "Zombie", "Iron Golem", "Torch")
+SCENES.clear(); SCENES.update({120: dim, 121: dragon2, 122: seven, 113: warden2, 111: torch, 112: warden, 110: burns, 109: booms, 107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
 if __name__ == "__main__":
     port = int(sys.argv[1]); os.environ["HYPERDRAFT_TABLE_DIR"] = f"/tmp/hd-table-{port}"
     import src.server.main as S

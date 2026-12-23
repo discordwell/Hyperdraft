@@ -1,0 +1,8 @@
+moved 1103M /tmp/engine -> worker2
+moved 791M /tmp/strong -> worker2
+moved 722M /tmp/suredepths -> worker2
+moved 1049M /tmp/clk -> worker2
+moved 983M /tmp/mix -> worker2
+moved 1052M ~/lab/critic -> worker2
+moved 3263M ~/lab/evening -> worker2
+moved 2881M ~/lab/evening-2 -> worker2
