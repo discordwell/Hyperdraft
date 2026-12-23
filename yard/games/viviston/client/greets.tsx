@@ -36,7 +36,7 @@ export function Greets({ arms: kinds, long, racks, phone }: { readonly arms: rea
     // On trial they lie along her back, as large as in a fight, and the nearest opens and goes after the pointer (asked for so, 2026-12-23).
     const rests = body.rests === true, sizes = rests ? { large, small: large } : { large }, FOLDED = 172 * k;
     // On a desk they stand over her back like cranes, as in the fight: how high a hand hangs, and how far beside it its arm leaves her (asked for so, 2026-12-23).
-    const cranes = rests && !phone ? body.cranes : undefined, high = cranes === undefined ? 0.1 * large : 0.078 * long, aside = cranes === undefined ? FOLDED : 0.0985 * long;
+    const cranes = rests && !phone && body.stacks === true, high = cranes ? 0.078 * long : 0.1 * large, aside = cranes ? 0.0985 * long : FOLDED;
     // Made when she stands: what draws them holds the page up for as long as making half of her does (2026-12-23, measured).
     let arms: Arms | null = null;
     let room: Room = { k, ...sizes, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", hung = "", frame = 0, last = 0, moved = -1e6, gone = false, folded = false;
@@ -75,7 +75,7 @@ export function Greets({ arms: kinds, long, racks, phone }: { readonly arms: rea
       const ship = her();
       if (ship === null) return;
       // Told before she is seen: these are her arms here. Their paint is asked for after what she herself is made of.
-      if (!folded) { folded = true; bear({ hang: false }); afterHer(() => { if (!gone && rests) arms = cranes === undefined ? body.arms(host) : cranes(host); /* a few pictures, and nothing to prepare */ else if (!gone) void ahead({ hands: ["plain"], foes: [] }).then(() => idle(() => { if (!gone) arms = body.arms(host); })); }); }
+      if (!folded) { folded = true; bear({ hang: false }); afterHer(() => { if (!gone && rests) arms = body.arms(host); /* a few pictures, and nothing to prepare */ else if (!gone) void ahead({ hands: ["plain"], foes: [] }).then(() => idle(() => { if (!gone) arms = body.arms(host); })); }); }
       if (ship.coming() || arms === null) return;
       const [w, h, dots] = [innerWidth, innerHeight, Math.min(pace.ratio(), 2)], as = `${w}x${h}x${dots}`;
       if (size !== as) { size = as; arms.size(w, h, dots); read(); }

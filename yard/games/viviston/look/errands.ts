@@ -6,7 +6,7 @@ import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { placeOf } from '../client/her-layer.tsx';
 import { clamp } from './art.ts';
-import { PALM, type Rest, restsAt } from './rests.ts';
+import { atRest, PALM, type Rest, restsAt, type Row, SEEN, unfolds } from './rests.ts';
 
 /** When she has what she gives, when it lies in the other hand, when the thing is where it goes, and when her arm lies folded again: ms as drawn, from the press on. */
 export const WHEN = { taken: 230, laid: 500, home: 900, folded: 1200 } as const;
@@ -54,24 +54,25 @@ export class Crew {
   private trips: Trip[] = [];
   private frame = 0;
   private many = 5;
-  /** Her middle and her length in the window. */ private mid = 0; private long = 0;
+  /** Her middle and her length in the window. */ private mid = 0; private long = 0; /** How much of their height her arms have room for on this page. */ private high = 1;
   private pulled: Pulled | null = null;
   private readonly how: { readonly calm: boolean; readonly pace: () => number };
   constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, how: Crew['how']) {
     this.how = how; host.append(this.things); this.arms = make(host); this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
   }
   /** So many arms has she, and there she lies. */
-  lies(arms: number, box: DesignBox, stand: Stand): void { this.many = Math.min(7, Math.max(1, arms)); this.long = stand.w * box.scale; this.mid = stand.x * box.scale + box.offset.x; this.arms.size(innerWidth, innerHeight, devicePixelRatio); }
+  lies(arms: number, box: DesignBox, stand: Stand, high = 1): void { this.high = high; this.many = Math.min(SEEN, Math.max(1, arms)); this.long = stand.w * box.scale; this.mid = stand.x * box.scale + box.offset.x; this.arms.size(innerWidth, innerHeight, devicePixelRatio); }
   dispose(): void { cancelAnimationFrame(this.frame); for (const t of this.trips) this.end(t); this.arms.dispose(); this.things.remove(); }
 
   /** Where hand `i` lies folded, and where its arm grows out of her. */
-  private rest(i: number): Rest | null { return restsAt(i, this.many, this.mid, this.long); }
+  private rest(i: number): Rest | null { return restsAt(i, this.row); }
+  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, high: this.high }; }
   /** The free arm that does this best: near to all of these places, and grown out of her well beside those that are in her, or it would have to bend back on itself. */
   private free(inHer: readonly number[], over: readonly number[]): number {
     const busy = new Set(this.trips.map((t) => t.arm)); if (this.pulled !== null) busy.add(this.pulled.arm);
     const all = Array.from({ length: this.many }, (_, i) => i).filter((i) => !busy.has(i)); if (all.length === 0) { const first = this.trips[0]; if (first === undefined) return 0; this.end(first); return first.arm; }
     const far = (x: number, q: number, least: number, long = 0.3): number => long * Math.abs(x - q) + 3 * Math.max(0, least * this.long - Math.abs(x - q));
-    const bad = (i: number): number => { const x = this.rest(i)?.root.x ?? 0; return [...inHer.map((q) => far(x, q, 0.22)), ...over.map((q) => far(x, q, 0.05, 0.5))].reduce((a, b) => a + b, 0); };
+    const bad = (i: number): number => { const rest = this.rest(i), x = rest?.root.x ?? 0; return unfolds(rest) * this.long + [...inHer.map((q) => far(x, q, 0.22)), ...over.map((q) => far(x, q, 0.05, 0.5))].reduce((a, b) => a + b, 0); };
     return all.reduce((a, b) => (bad(b) < bad(a) ? b : a));
   }
   private load(el: HTMLElement, w: number, h: number, ox = w / 2, oy = 0): Load { el.style.cssText += `;position:absolute;left:0;top:0;width:${w}px;height:${h}px;margin:0;opacity:0;transform-origin:0 0`; this.things.append(el); return { el, w, h, ox, oy }; }
@@ -123,8 +124,7 @@ export class Crew {
     this.frame = requestAnimationFrame(this.draw);
     const now = performance.now(), k = Math.max(0.01, this.how.pace()), size = PALM * this.long, reaches: Reach[] = [], after: (() => void)[] = [], busy = new Map(this.trips.map((t) => [t.arm, t]));
     for (let i = 0; i < this.many; i++) {
-      const lies = this.rest(i); if (lies === null) continue;
-      const base: Reach = { id: `dock${i}`, looks: 'palm', metal: false, root: lies.root, out: lies.out, tone: 0, palm: { x: lies.palm.x, y: lies.palm.y + (this.how.calm ? 0 : (1.5 / 1382) * this.long * Math.sin(now / 900 + i)) }, on: null, size, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0 };
+      const base = atRest(`dock${i}`, i, this.row, this.how.calm ? null : now)?.lies; if (base === undefined) continue;
       const trip = busy.get(i), pulled = this.pulled?.arm === i ? this.pulled : null;
       if (pulled !== null) { reaches.push(this.pulling(pulled, now, base, size, after)); continue; }
       reaches.push(trip === undefined ? base : this.goes(trip, (now - trip.from) / k, base, size, after));
