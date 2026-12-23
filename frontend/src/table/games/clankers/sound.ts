@@ -235,18 +235,21 @@ const voices = {
     motor(s, 0.06, 1, 40, 124, 0.7, 0.2);
     chain(s, 0.3, 0.5, 7, 0.35);
   }), 1),
-  win: v(2400, -3, (s) => s.hall(1.2, 1900, -12, () => {
-    for (const [at, f] of [[0, 294], [0.14, 370], [0.28, 440], [0.46, 587]] as const) {
+  // The last page, to its picture: the container is down at 0.25 s, the lamps over it catch at 0.4 and 0.6, and who struck last lands on it at 0.76.
+  win: v(2300, -4.5, (s) => s.hall(0.9, 1900, -12, () => {
+    motor(s, 0, 0.27, 147, 73, 0.5, 0.02);
+    for (const [at, f] of [[0.25, 294], [0.42, 370], [0.59, 440], [0.76, 587]] as const) {
       steel(s, at, f, 0.9, 0.8);
       knock(s, at, f * 4, 0.5);
     }
-    motor(s, 0.3, 1.1, 73, 147, 0.4, 0.3);
-    thud(s, 0.46, 110, 0.2, 0.6);
+    steel(s, 0.76, 294, 1.2, 0.5);
+    motor(s, 0.7, 0.9, 73, 147, 0.3, 0.2);
   }), 1),
-  loss: v(2300, -5, (s) => s.hall(1.2, 900, -11, () => {
-    motor(s, 0, 1.5, 147, 34, 0.8, 0.03);
-    for (const [at, f] of [[0.1, 294], [0.5, 220]] as const) steel(s, at, f, 0.8, 0.6);
-    chain(s, 1, 0.5, 5, 0.3);
+  loss: v(2400, -6, (s) => s.hall(0.9, 900, -11, () => { // the lamps stay dark, and what is left of the chains swings
+    for (const [at, f] of [[0.25, 233], [0.76, 175]] as const) steel(s, at, f, 0.9, 0.7);
+    creak(s, 0, 0.22, 150, 0.3);
+    motor(s, 0.25, 1.4, 147, 34, 0.7, 0.03);
+    for (const [i, at] of [0.45, 0.95, 1.4].entries()) chain(s, at, 0.24, 3, 0.36 - i * 0.09);
   }), 1),
 };
 

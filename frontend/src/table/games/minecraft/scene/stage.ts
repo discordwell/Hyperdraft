@@ -13,9 +13,15 @@ import { cubeOf, type Actor, type Blow, type View } from './view';
 import { FIRE, GLOW, METAL, U, Vox, hash, lin, mat } from './vox.js';
 
 const SLIDE = 300; // ms
-/** Who dies is seen to fall before the others close up: it lies there by then, and is gone while they do. */
-const FALLS = 460;
-const LIES = 260;
+/** Who dies falls over, lies there from so much of it on, and is gone at the end of it: only then do the others close up. */
+const FALLS = 400;
+/** A wall or a workshop comes apart at once. */
+export const BREAKS = 120;
+const LIES = 0.58;
+/** At a fast pace all this takes less, down to so much of it: the gap has closed before the next blow lands. */
+const tempoOf = (pace: number) => Math.max(0.6, Math.min(1, pace / 1300));
+/** How long somebody falls until it is gone, ms, at the pace of the match. */
+export const fallsFor = (pace: number) => FALLS * tempoOf(pace);
 type Curve = readonly [number, number, number, number];
 const GOES: Curve = [0.2, 0.8, 0.25, 1];
 const CLOSES: Curve = [0.4, 0, 0.2, 1];
@@ -37,6 +43,7 @@ interface Live {
   from: P3;
   /** Since when it goes from there, and how. */
   moved: number;
+  takes: number;
   by: Curve;
   born: number;
   /** Going: since when. */
@@ -54,6 +61,8 @@ interface Live {
   down?: number;
   /** Its player has won: since when it jumps for joy. */
   cheers?: number;
+  /** It is drawn elsewhere than where it stands (`onAway`). */
+  away?: boolean;
 }
 interface Act { how: 'strike' | 'work'; at: number; lasts: number; to?: P3; from?: { at: P3; size: number }; blow?: Blow | 'answer'; hits: number; /** Where it goes up when the board has it gone. */ boom?: P3 }
 
@@ -177,6 +186,8 @@ export class Stage {
   private front = 0;
   private jolts: { t: number; by: number }[] = [];
   private wayOf: [number, number] = [1, 0]; // of the last blow: what it goes on to gives way the same way
+  /** The pace of the match, ms. */
+  pace = 1300;
   private busy = 0; // draw every frame until then
   private frame = 0;
   private last = 0;
@@ -190,6 +201,8 @@ export class Stage {
   onStanding: (() => void) | null = null;
   /** The world is there and lit. */
   onReady: (() => void) | null = null;
+  /** A figure is not where it stands but so many pixels off it: carried, or gone out to strike. What hangs over it goes with it. */
+  onAway: ((id: string, x: number, y: number) => void) | null = null;
 
   constructor(private skyCanvas: [HTMLCanvasElement, HTMLCanvasElement], private canvas: HTMLCanvasElement) {
     this.painter = typeof WebGL2RenderingContext === 'undefined' ? null : makePainter(canvas);
@@ -264,24 +277,25 @@ export class Stage {
     if (!before) this.skies = [want, want, 0];
     else if (before.hour !== view.hour) this.skies = [this.sky(t), want, t];
     const ids = new Set(view.actors.map((a) => a.id));
-    const falls = !calm() && [...this.live].some(([id, l]) => !ids.has(id) && !l.gone && !l.leaves && l.act?.blow !== 'blast' && l.a.fade !== 0.55 && l.a.as !== 'thing');
+    const falls = !calm() && [...this.live].some(([id, l]) => !ids.has(id) && !l.gone && l.leaves !== 'up' && l.a.fade !== 0.55 && l.a.as !== 'thing');
     for (const a of view.actors) {
       const was = this.live.get(a.id);
       if (!was || was.gone) {
         const card = out?.id === a.id && before && a.as !== 'monster' && this.places && !calm() ? this.overPage(a, out.x, out.y) : null;
         const after = card ? STEPS_OUT : COMES * LANDS;
-        this.live.set(a.id, { a, from: a.at, moved: 0, by: GOES, born: before && !a.fade && !card ? t : -1e6, hurt: 0, force: 0, dir: [0, 0], let: card ? { ...card, t, ms: STEPS_OUT } : undefined });
+        this.live.set(a.id, { a, from: a.at, moved: 0, takes: SLIDE, by: GOES, born: before && !a.fade && !card ? t : -1e6, hurt: 0, force: 0, dir: [0, 0], let: card ? { ...card, t, ms: STEPS_OUT } : undefined });
         if (before && !a.fade) {
           if (a.as !== 'monster') this.lands(a, t + after);
           goes.set(a.id, { after, ms: 140, by: null });
         }
       } else {
         if (!near(was.a.at, a.at)) {
-          const after = falls ? LIES : 0;
+          const after = falls ? fallsFor(this.pace) : 0;
           was.from = this.where(was, t);
           was.moved = t + after;
           was.by = falls ? CLOSES : GOES;
-          goes.set(a.id, was.let ? { after: DROPS, ms: 140, by: null } : { after, ms: SLIDE, by: was.by });
+          was.takes = falls ? SLIDE * tempoOf(this.pace) : SLIDE;
+          goes.set(a.id, was.let ? { after: DROPS, ms: 140, by: null } : { after, ms: was.takes, by: was.by });
         }
         if (a.as === 'thing' && a.fig !== was.a.fig && !a.fade && t - was.hurt > GIVES) was.hurt = t;
         was.a = a;
@@ -527,7 +541,7 @@ export class Stage {
     if (!l) return;
     const t = now();
     l.down = undefined;
-    if (bed && !calm()) [l.from, l.moved, l.by] = [bed, t + 160, GOES];
+    if (bed && !calm()) [l.from, l.moved, l.takes, l.by] = [bed, t + 160, SLIDE, GOES];
     this.flashes.push({ at: [...(bed ?? l.a.at)].map((v, i) => v + (i === 1 ? 0.4 : 0)) as P3, born: t, lasts: 520, r: 1.7, col: [1, 0.86, 0.6], a: 0.9 });
     this.rise(id, [0xff8a90, 0xffd45a, 0xffffff]);
   }
@@ -540,6 +554,17 @@ export class Stage {
     this.burst(at, Array.from({ length: 30 }, (_, i) => [0xe23245, 0xfffaf0, 0xb01f34, 0x9a6a42][i & 3]), 1.35);
     this.dust(at, t, 1);
     this.wake(1200);
+  }
+
+  /** Tells how far a figure is drawn from where it stands, and once that it is home again. */
+  private tellAway(id: string, l: Live, at: P3, up: number, size: number, away: boolean) {
+    if (!away && !l.away) return;
+    l.away = away;
+    const { a } = l;
+    const { cam } = this.places!;
+    const [x, y] = cam.project([at[0], at[1] + up + size / 2, at[2]]);
+    const [hx, hy] = cam.project([a.at[0], a.at[1] + a.up + a.size / 2, a.at[2]]);
+    this.onAway?.(id, away ? x - hx : 0, away ? y - hy : 0);
   }
 
   /** The match is looked back at: they stand again. */
@@ -633,7 +658,7 @@ export class Stage {
   }
 
   private where(l: Live, t: number): P3 {
-    const k = (t - l.moved) / SLIDE;
+    const k = (t - l.moved) / l.takes;
     return k >= 1 ? l.a.at : k <= 0 ? l.from : mix(l.from, l.a.at, along(l.by, k));
   }
 
@@ -672,7 +697,7 @@ export class Stage {
       let up = a.up;
       let tip = 0;
       const squash = [...(a.squash ?? [1, 1, 1])];
-      const moving = t - l.moved < SLIDE;
+      const moving = t - l.moved < l.takes;
       if (moving && t >= l.moved && a.as !== 'thing') { how = 'walk'; up += Math.abs(Math.sin((t - l.moved) / 48)) * 0.06; }
       const age = t - l.born;
       if (age < COMES) {
@@ -691,12 +716,11 @@ export class Stage {
         else l.let = undefined;
       }
       if (l.gone) {
-        const k = (t - l.gone) / (a.as === 'thing' ? 120 : FALLS);
+        const k = (t - l.gone) / (a.as === 'thing' ? BREAKS : fallsFor(this.pace));
         if (k >= 1) { this.live.delete(id); continue; }
-        const lies = LIES / FALLS;
         if (l.leaves) up += l.leaves === 'up' ? k * k * 1.8 : -ease(k) * 1.5;
-        else if (a.as !== 'thing') tip = Math.min(1, k / lies) ** 2 * 84 * (l.dir[0] < 0 ? 1 : -1); // over, the way it was struck
-        if (l.leaves !== 'down') fade = Math.min(fade, a.as === 'thing' ? 1 - k : (1 - k) / (1 - lies));
+        else if (a.as !== 'thing') tip = Math.min(1, k / LIES) ** 2 * 84 * (l.dir[0] < 0 ? 1 : -1); // over, the way it was struck
+        if (l.leaves !== 'down') fade = Math.min(fade, a.as === 'thing' ? 1 - k : (1 - k) / (1 - LIES));
       }
       if (l.act) {
         const { act } = l;
@@ -797,6 +821,7 @@ export class Stage {
         tip = -lean;
         yaw *= 1.05;
       }
+      this.tellAway(id, l, at, up, size, !!hand || !!l.let || !!l.act?.to);
       const goes = moving || age < COMES || !!l.gone || !!l.act || !!l.let || (l.down !== undefined && t - l.down < 700) || (joy < 4 && l.cheers !== undefined) || (since >= 0 && since < HOLD + GIVES) || !!hand;
       const { items, blobs } = goes || a.fade === 0.55 ? stirs : still;
       if (goes) stirred = true;
