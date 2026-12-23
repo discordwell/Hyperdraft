@@ -33,6 +33,7 @@ Everything in `../players/README.md`, and of that:
 
 - A whole side: her districts go dark and the pipes fill one after the other before the first gun (`first`), the row goes from bow to stern (`span`), a ship that a side has killed goes up in one column of ice and water (`../pieces/plume.js`),
   and her lamps come back one by one from the bow. The next card can be laid while all of that runs; Space, or a press on the board with no card lifted, shows the end of it (`hurry` in `table.js`). One gun has none of this.
+- A run ahead: `sea.js` opens a long crack before her stem while she has hardly stirred, sends a slow swell out from her shoulders, and lets the water of her lane rise and sink for some ten seconds after she is by. Nothing waits for that.
 - A swing: she comes round `LAG` seconds behind the table's heading, goes a degree or two past it and back, and leans (`../her/weight.js`). The ice cracks before she stirs (`sea.js`), the eye follows after `LATE` and rests `AFTER` her. The rest of the turn
   goes on at 0.82 of the swing, so nobody waits longer than before.
 - With reduced motion she turns without lag, lean or push, and there is no column and no broken ice: plates lie at once where a ship was.
