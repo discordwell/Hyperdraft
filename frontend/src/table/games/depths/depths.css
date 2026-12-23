@@ -158,7 +158,7 @@
 .dp-piles { --s: 34px; display: flex; flex-direction: column; gap: 12px; }
 
 /* ---- the hand: its tips, until you come near */
-.dp-hand.t-hand { position: absolute; z-index: 16; left: 366px; right: 266px; bottom: 0; width: auto; max-width: 1000px; height: 146px; margin: 0 auto; --t-card-w: var(--card); }
+.dp-hand.t-hand { position: absolute; z-index: 16; left: 366px; right: 266px; bottom: 0; width: auto; max-width: 1000px; height: 155px; margin: 0 auto; --t-card-w: var(--card); }
 .dp-hand .t-hand-card { aspect-ratio: 1; bottom: auto; top: 0; transform-origin: 50% 80%; border-radius: 2px; }
 .dp-hand .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -38px) scale(1.16); }
 .dp .dp-hand .t-hand-card::after { display: none; }
@@ -180,21 +180,22 @@
 .dp-face-boat img { position: absolute; top: 47%; max-width: none; translate: 0 -50%; filter: brightness(1.7) drop-shadow(0 0 5px rgb(178 232 222 / .5)); }
 .dp-face:has(.dp-face-boat) .t-painting { filter: brightness(1.15) contrast(.9) blur(2.5px); }
 .dp-face-price, .dp-face-worth, .dp-face .dp-reach { --s: 23.5cqw; position: absolute; }
+/* What a boat costs and what one gets for it stand at one edge, the left one: a fan leaves that free of every card. */
 .dp-face-price { left: -5cqw; top: -8cqw; display: flex; }
-.dp-face-worth { right: -5cqw; top: 22cqw; display: flex; flex-direction: column; align-items: flex-end; gap: 1.5cqw; }
-.dp-face-name { position: absolute; inset: auto 0 0; padding: 10cqw 3cqw 11cqw; font: 400 13.5cqw/1 var(--dp-face); text-transform: uppercase; text-align: center; background: linear-gradient(transparent, rgb(4 14 20 / .86) 65%); }
-.dp-reach { left: 3cqw; bottom: 27cqw; display: grid; gap: 1.6cqw; }
-.dp-reach i { width: 9cqw; height: 2.8cqw; border-radius: 1cqw; background: rgb(4 14 20 / .6); box-shadow: 0 0 0 .7cqw rgb(4 14 20 / .5); }
+.dp-face-worth { --s: 21cqw; left: -4cqw; top: 13cqw; display: flex; flex-direction: column; align-items: flex-start; gap: 1cqw; }
+.dp-face-name { position: absolute; inset: auto 0 0; padding: 10cqw 3cqw 18cqw 5cqw; font: 400 13.5cqw/1 var(--dp-face); text-transform: uppercase; background: linear-gradient(transparent, rgb(4 14 20 / .86) 65%); }
+/* The five depths as steps down, from the Surface on. */
+.dp-reach { z-index: 1; left: 5cqw; bottom: 12.5cqw; display: flex; gap: 1.6cqw; }
+.dp-reach i { width: 6.6cqw; height: 2.8cqw; border-radius: 1cqw; background: rgb(150 180 180 / .28); }
+.dp-reach i:nth-child(2) { translate: 0 1.1cqw; } .dp-reach i:nth-child(3) { translate: 0 2.2cqw; } .dp-reach i:nth-child(4) { translate: 0 3.3cqw; } .dp-reach i:nth-child(5) { translate: 0 4.4cqw; }
 .dp-reach i[data-on] { background: #a7e0d0; }
 .dp-face[data-size=large] :is(.dp-face-price, .dp-face-worth) { --s: 17cqw; }
 .dp-face[data-size=large] .dp-face-price { left: 2cqw; top: 2cqw; }
-.dp-face[data-size=large] .dp-face-worth { right: 2cqw; top: auto; bottom: 2cqw; flex-direction: row; }
-.dp-face[data-size=large] .dp-reach { bottom: 4cqw; }
+.dp-face[data-size=large] .dp-face-worth { left: 2cqw; top: 19cqw; }
+.dp-face[data-size=large] .dp-reach { left: 3cqw; bottom: 9cqw; }
 .dp-face[data-size=tiny] :is(.dp-face-price, .dp-face-worth, .dp-reach, .dp-face-name) { display: none; }
 .dp-face[data-back] { background: linear-gradient(#2d7a80, #0c2f40); }
 .dp-face[data-back] svg { position: absolute; inset: 0; }
-
-@media (min-width: 700px) { .dp-hand .dp-face-worth { top: 10cqw; right: 7cqw; } } /* the next card lies over the edge of this one, and cut its numbers off (2026-12-23) */
 
 /* ---- what is pressed */
 .dp-controls.t-controls { position: absolute; z-index: 20; right: 26px; bottom: 16px; flex-direction: row; align-items: flex-end; gap: 14px; }
