@@ -169,9 +169,10 @@ const targets = (r: Running, actor: Actor): { readonly id: FigureId; readonly x:
 
 /** How long ago the act's first blow on `foe` landed, below 0 before it; for one it does not strike, its first blow of all (2026-12-23: a light shone on all of them at once, and the second was struck half a second after it had gone out). */
 function sinceOn(v: View, r: Running, foe: FigureId): number {
-  const i = Math.max(0, r.plan.blows.indexOf(foe));
-  return v.t-(i < Math.max(1, r.landed) ? r.contacts[i]! : r.due[i] ?? Infinity);
+  return v.t-whenOf(r, Math.max(0, r.plan.blows.indexOf(foe)));
 }
+/** When blow `i` of a card lands. */
+const whenOf = (r: Running, i: number): number => (i < Math.max(1, r.landed) ? r.contacts[i]! : r.due[i] ?? Infinity);
 
 function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
   const { t } = v, hit = r.contacts[0]!, since = t-hit;
@@ -191,7 +192,7 @@ function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
     case "glow": if (layer !== "front") glow(v, r, actor, p, layer === "over"); return;
     case "beam": if (layer === "front") beam(v, r, actor, p); return;
     case "throw": if (layer === "front") thrown(v, r, actor, p); return;
-    case "fall": if (layer === (since < 0 ? "back" : "front")) falling(v, r, actor, p, since); return;
+    case "fall": if (r.plan.falls === true) falling(v, r, actor, p, layer); return;
     case "roof": if (layer === "front") roof(v, r, actor, since); return;
     case "ore": if (layer === "front") ore(v, r, actor, p, since); return;
     case "crack": if (layer === "back") crack(v, r, actor, p, since); return;
@@ -299,17 +300,21 @@ function thrown(v: View, r: Running, actor: Actor, p: Of<"throw">) {
   });
 }
 
-function falling(v: View, r: Running, actor: Actor, p: Of<"fall">, since: number) {
-  const stones = p.what === "wall" ? 12 : 10;
-  if (since < 0) {
-    put(v, p.what === "wall" ? walls(JSON.stringify([12, null, null, v.k])) : cairns(JSON.stringify([5, 5, v.k])), point(v, r.mark, since > -70 ? 1 : 0, 0));
+/** What stood is thrown over as she leans into it, and the first of it reaches each foe as the blow on it lands (2026-12-23: it left as the blow landed, and rolled by a quarter of a second after). */
+function falling(v: View, r: Running, actor: Actor, p: Of<"fall">, layer: Layer) {
+  const stones = p.what === "wall" ? 12 : 10, hit = r.contacts[0]!, way = (hit-r.began)*.34;
+  if (v.t < hit-way) {
+    if (layer === "back") put(v, p.what === "wall" ? walls(JSON.stringify([12, null, null, v.k])) : cairns(JSON.stringify([5, 5, v.k])), point(v, r.mark, v.t > hit-way-70 ? 1 : 0, 0));
     return;
   }
-  const to = targets(r, actor), far = to.length > 0 ? to : [{ x: r.mark+44*actor.ground.cell, tall: 0 }];
+  if (layer !== "front") return;
+  const to = targets(r, actor), { blows } = r.plan, each = stones/Math.max(1, blows.length);
   for (let i = 0; i < stones; i++) {
-    const foe = far[i%far.length]!, late = i*14+(to.length > 0 ? since-sinceOn(v, r, to[i%to.length]!.id) : 0), u = clamp((since-late)/(230+60*chance(r.seed, i)));
+    // Each blow has its share of them, and what is for a later one waits in the heap until then.
+    const nth = Math.floor(i/each), foe = to.find(f => f.id === blows[nth]) ?? to[0] ?? { x: r.mark+44*actor.ground.cell };
+    const on = v.t-whenOf(r, nth)-(i-Math.ceil(nth*each))*22, u = clamp((on+way)/(way*(1+.5*chance(r.seed, i))));
     const x = r.mark+(foe.x-r.mark)*u*(.72+.4*chance(r.seed, i+40)), up = (1-u)**2*(4+Math.floor(i/3)*5)+Math.abs(Math.sin(u*Math.PI*2.5))*(1-u)*13;
-    const gone = clamp((since-560-late)/200);
+    const gone = clamp((on-420)/200);
     if (gone < 1) put(v, thing({ kind: "stone", size: .6+.35*chance(r.seed, i+80) }, 90*Math.floor(u*4), v.k), point(v, x, 0, up+2, chance(r.seed, i+120)*14-5), 1-gone);
   }
 }

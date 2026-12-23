@@ -14,8 +14,8 @@ import { ease } from "./skin/foe-pose.ts";
 import type { FightLayout } from "./table.tsx";
 import { standing } from "./table.tsx";
 
-/** It begins to grow as he comes up to the door, so he goes into it. */
-const FROM = 400;
+/** Late in his walk, so it meets him before the door and does not cover him halfway up the yard. */
+const FROM = 560;
 
 export function RoomLight(props: { readonly m: Pick<Model, "obs" | "shown" | "view" | "told">; readonly l: Pick<FightLayout, "stage" | "stands"> }) {
   const el = useRef<HTMLDivElement>(null);

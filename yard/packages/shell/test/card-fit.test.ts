@@ -191,7 +191,7 @@ describe("the least size a face's words are kept at", () => {
   const SIZES = [16, 14, 12, 11];
   type Words = { readonly tall: (px: number) => number; readonly wide?: (px: number) => number };
   /** The fit of words `tall` and `wide` at each size, on a face with `room` px for its window, the gap and its words, 86 across. */
-  const fitOf = (words: Words, room: number, windows: readonly number[], sizes: readonly number[], least?: number, under: readonly number[] = []) => {
+  const fitOf = (words: Words, room: number, windows: readonly number[], sizes: readonly number[], least?: number, under: readonly number[] = [], wordsFirst?: boolean) => {
     const pic = { style: { height: `${windows[0]}px`, marginBottom: `${windowGap(windows[0]!)}px` } };
     const style = { fontSize: "16px", lineHeight: "" };
     const px = () => parseFloat(style.fontSize);
@@ -210,7 +210,7 @@ describe("the least size a face's words are kept at", () => {
       offsetHeight: 10,
       ownerDocument: { createRange: () => ({}) },
     };
-    const got = fitText(text as unknown as HTMLElement, pic as unknown as HTMLElement, (step) => windows[step]!, sizes, least, under);
+    const got = fitText(text as unknown as HTMLElement, pic as unknown as HTMLElement, (step) => windows[step]!, sizes, least, under, wordsFirst);
     return { px: [...sizes, ...under][got.text], window: windows[got.art], fits: got.fits };
   };
   /** A face with 102 px, whose words take `lines` lines at every size, 1.25 of the size each, whatever the line height asked. */
@@ -252,6 +252,16 @@ describe("the least size a face's words are kept at", () => {
     // Words that would have to go to 11 for it stay at 14, and the picture goes.
     const long = (px: number) => (px >= 14 ? 130 : px >= 12 ? 120 : 90);
     expect(fitOf({ tall: long }, 154, hand, TEXT_SIZES, 14)).toEqual({ px: 14, window: 17, fits: true });
+  });
+
+  it("keeps to it at the whole cost of the picture where a game asks for its words first", () => {
+    const hand = cut(68);
+    const surprise = (px: number) => ({ 16: 149, 15: 140, 14: 115, 13: 92 })[px] ?? 85;
+    const fit = (tall: (px: number) => number, first?: boolean) => fitOf({ tall }, 154, hand, TEXT_SIZES, 14, [], first);
+    expect(fit(surprise, true)).toEqual({ px: 14, window: 29, fits: true });
+    expect(fit((px) => (px >= 14 ? 150 : 92), true)).toEqual({ px: 14, window: 0, fits: true });
+    // A face that keeps half its picture at that size, and one no picture's height can buy it for, are as they were.
+    for (const tall of [(px: number) => px * 5, (px: number) => (px >= 14 ? 160 : 92)]) expect(fit(tall, true)).toEqual(fit(tall));
   });
 
   // Regression (the Beast's cards builder, 2026-12-22): at 1280 by 800 twenty faces' words left their picture 24 px, and half
