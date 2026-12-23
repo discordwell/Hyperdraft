@@ -42,12 +42,13 @@ def light(g):
 for i in range(0, groups, 3):
     stack([light(g) for g in range(i, min(groups, i + 3))], "L").save(f"{out}/{name}-{i // 3}.webp", quality=84, method=6)
 stack([load(f"{work}/{v}-alb.ppm") for v in views], "RGB").save(f"{out}/{name}-colour.webp", quality=80, method=6)
-geo = [load(f"{work}/{v}-geo.ppm") for v in views]
 deepest = metas[0]["depth"]
-for i, m in enumerate(metas):  # one measure of depth for all
+geo = [] if name.startswith("hall") else [load(f"{work}/{v}-geo.ppm") for v in views]  # nobody carries a flame in the corridor
+for i, m in enumerate(metas[: len(geo)]):  # one measure of depth for all
     a = np.asarray(geo[i]).astype(float)
     a[..., 2] = np.clip(a[..., 2] * m["depth"] / deepest, 0, 255)
     geo[i] = Image.fromarray(a.astype("uint8"))
-stack(geo, "RGB").save(f"{out}/{name}-shape.jpg", quality=86, subsampling=0)
+if geo:
+    stack(geo, "RGB").save(f"{out}/{name}-shape.jpg", quality=86, subsampling=0)
 json.dump({"max": metas[0]["max"], "depth": deepest, "tall": [m["h"] / metas[0]["h"] for m in metas], "groups": groups}, open(f"{out}/{name}.json", "w"))
 print(name, metas[0]["w"], metas[0]["h"])

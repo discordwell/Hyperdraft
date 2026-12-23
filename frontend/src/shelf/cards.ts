@@ -46,11 +46,11 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'You watch a Flagship break up from close by', at: '2026-12-23T13:22:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'A first lesson, and endings behind the curtain', at: '2026-12-23T11:12:00Z' } },
+    news: { said: 'You walk through each door to what lies behind', at: '2026-12-23T13:40:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'After a fight the robots walk home in turn', at: '2026-12-23T12:01:08Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'The end is written in balloons', at: '2026-12-23T11:02:00Z' } },
+    news: { said: 'Their Trader lands and fills, and only then acts', at: '2026-12-23T13:36:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
