@@ -149,6 +149,24 @@ describe("every control this client draws", () => {
     expect([...new Set(bare)]).toEqual([]);
   });
 
+  // Regression (seen by mouse on 8bbf89a62e5, 2026-12-23): the button of a card that can be played had no note any more, and
+  // the card inside it opened its own: the same words a second time, over the card that had just come up whole.
+  it("says a card of his hand once: resting on it opens no note with the words it comes up with", () => {
+    let read = 0;
+    const twice: string[] = [];
+    for (const f of frames.filter((x) => x.id === "fight" || x.id.startsWith("fight-hand") || x.id.startsWith("encounter-"))) {
+      const store = loaded(f);
+      for (const [w, h] of [[1728, 934], [1024, 768]] as const)
+        for (const e of elements(rendered(store, w, h))) {
+          if (e.attrs["data-card-zone"] !== "hand" || e.attrs["data-card"] === undefined) continue;
+          read++;
+          if (e.attrs["data-read"] === undefined) twice.push(`${f.id} at ${w}x${h}: ${e.attrs["data-card"]}`);
+        }
+    }
+    expect(read).toBeGreaterThan(20);
+    expect([...new Set(twice)]).toEqual([]);
+  });
+
   it("reads the shell's own title, settings and new-run pages and the introduction", () => {
     const ids = new Set(frames.filter((f) => f.save === null || f.tags.includes(INTRO_TAG)).map((f) => f.id));
     expect(ids.size).toBeGreaterThan(2);
