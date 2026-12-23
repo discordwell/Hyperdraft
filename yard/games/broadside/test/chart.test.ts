@@ -2,9 +2,13 @@
 // way the maker counts them.
 
 import { expect, test } from "vitest";
-import { BOSS, drawChart, ROWS } from "../rules/chart.ts";
-import { loose } from "../rules/dice.ts";
-import type { Chart, Stop, StopKind } from "../rules/types.ts";
+import { book } from "../content/index.ts";
+import { MAP } from "../content/numbers.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
+import type { Chart } from "../../../packages/run/src/types.ts";
+import type { Stop, StopKind } from "../content/types.ts";
+
+const ROWS = MAP.rows;
 
 function pathsOf(chart: Chart): Stop[][] {
   const by = new Map(chart.stops.map((s) => [s.id, s]));
@@ -21,9 +25,9 @@ function broken(chart: Chart): string[] {
 
   no(rows.some((row) => row.length < 2 || row.length > 4), "a row is two to four abreast");
   no(new Set(paths.flat().map((s) => s.id)).size !== chart.stops.length, "every stop can be reached");
-  no(paths.some((p) => p.length !== ROWS + 1 || p.at(-1)?.id !== BOSS), "every path is eleven stops and then the boss");
+  no(paths.some((p) => p.length !== ROWS + 1 || p.at(-1)?.id !== "boss"), "every path is eleven stops and then the boss");
   no(paths.some((p) => p[0]?.kind !== "fight"), "the first stop is a fight");
-  no(paths.some((p) => p[ROWS - 1]?.kind !== "dock"), "a dock stands before the boss");
+  no(paths.some((p) => p[ROWS - 1]?.kind !== "rest"), "a rest stands before the boss");
 
   const count = (p: readonly Stop[], ...kinds: StopKind[]): number => p.filter((s) => kinds.includes(s.kind)).length;
   for (const p of paths) {
@@ -31,7 +35,7 @@ function broken(chart: Chart): string[] {
     says("fights", count(p, "fight", "hard"), 4, 6);
     says("hard fights", count(p, "hard"), 0, 3);
     says("shops", count(p, "shop"), 1, 2);
-    says("docks", count(p, "dock"), 2, 2);
+    says("rests", count(p, "rest"), 2, 2);
     says("unknowns", count(p, "unknown"), 1, 3);
     says("finds", count(p, "find"), 1, 1);
     no(p.some((s, i) => i >= 2 && p[i - 1]?.kind === s.kind && p[i - 2]?.kind === s.kind), "no kind three in a row");
@@ -59,7 +63,7 @@ test("every chart keeps every promise, on every path", () => {
   let paths = 0;
   const seen = new Set<string>();
   for (let seed = 1; seed <= 2000; seed++) {
-    const chart = drawChart(loose(seed));
+    const chart = book.map.draw(loose(seed), 1);
     faults.push(...broken(chart).map((what) => `seed ${seed}: ${what}`));
     seen.add(JSON.stringify(chart.stops.map((s) => [s.kind, s.next])));
     for (const p of pathsOf(chart)) {

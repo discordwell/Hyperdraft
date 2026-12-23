@@ -25,6 +25,7 @@ import type { FinalsRow, FinalsTable, Manifest, Room } from "../../../tools/art/
 import { finishOfKind, makeFinals, SPRITE_PX_PER_UNIT, STAGE } from "../../../tools/art/finals.ts";
 import { ROOM_CUTS } from "./room-cuts.ts";
 import { PLATE_SCENES } from "./scenes.ts";
+import { ENEMY_NAMES } from "./skins.ts";
 
 type Ask = { readonly key: string; readonly kind: "char" | "person" | "bust" | "bgCase" | "card" | "relic"; readonly style: string; readonly size: readonly [number, number]; readonly drawn_height?: number };
 /** What arrivals.py says of a raw painting. Shares are of the raw picture's own sides. */
@@ -66,6 +67,7 @@ const CARD = [768, 432] as const;
  */
 const FACES: Readonly<Record<string, readonly [number, number, number]>> = {
   "char.duchess.idle": [0.24, 0.13, 0.36],
+  "char.pale_crawler.idle": [0.2, 0.154, 0.2],
   "person.lot_telephone": [0.47, 0.14, 0.42],
   // Five people: the widow, in the middle of them.
   "person.ninth_ward_voters": [0.48, 0.185, 0.22],
@@ -77,10 +79,6 @@ const FACES: Readonly<Record<string, readonly [number, number, number]>> = {
  */
 const WIPES: Readonly<Record<string, readonly (readonly (readonly [number, number])[])[]>> = {
   "char.arne_skog.idle": [[[338, 615], [374, 615], [374, 642], [338, 642]]],
-  "char.hale_1909.attack1": [
-    [[5, 259], [329, 259], [329, 419], [307, 437], [282, 442], [215, 464], [117, 500], [111, 500], [105, 498], [72, 500], [60, 506], [56, 516], [56, 524], [5, 524]],
-    [[13, 541], [47, 541], [59, 561], [69, 588], [69, 609], [13, 612]],
-  ],
   "char.julian_voorhees.seated": [[[80, 1129], [225, 1129], [225, 1192], [80, 1192]]],
   "char.ma_mulcahy.idle": [[[78, 48], [119, 48], [117, 60], [100, 76], [92, 83], [78, 86]]],
 };
@@ -96,13 +94,26 @@ const SIZES: Readonly<Record<string, number>> = {
   "char.judge_amory.towel": 1,
   "char.mr_lindauer.towel": 1.2,
   "char.ma_mulcahy.attack": 1.2,
+  "char.pale_crawler.attack": 1,
+  "char.pale_crawler.hit": 1,
   "char.victor.attack": 1.1,
 };
 /**
  * Whoever sits with his weight behind his feet stands on the middle of himself and his chair, not of his feet, or he
  * would sit beside his own plate and under the next one's: where that is across the picture of him, from its left side.
+ * One who lies along the floor has it so in every pose that his trunk stays where it is while his arms and his neck move.
  */
-const SITS: Readonly<Record<string, number>> = { "char.julian_voorhees.seated": 0.5, "char.voorhees_cousin_2.seated": 0.45 };
+const SITS: Readonly<Record<string, number>> = { "char.julian_voorhees.seated": 0.5, "char.voorhees_cousin_2.seated": 0.45, "char.pale_crawler.idle": 0.625, "char.pale_crawler.attack": 0.654, "char.pale_crawler.hit": 0.521 };
+/**
+ * Whoever does not touch the floor, and how far under the lowest of him it lies, in the raw picture's pixels: the Dead
+ * Man hangs over it, and Hale of 1909 was never painted down to it. Each pose so that his head keeps its height.
+ */
+const HANGS: Readonly<Record<string, number>> = { "char.hale_1909.idle": 95, "char.hale_1909.attack1": 50, "char.hale_1909.attack2": 80, "char.hollow_man.idle": 90, "char.hollow_man.attack": 60 };
+/**
+ * How tall somebody is painted, in the measure of the ask lists' `drawn_height`, where that is not what was asked: one
+ * who lies is measured by his length, one with no feet by his head.
+ */
+const TALL: Readonly<Record<string, number>> = { pale_crawler: 176, hale_1909: 835, hollow_man: 830 };
 /**
  * Painted in one pose alone, with no standing picture to size it by: how tall it is on its canvas, in pixels. Ashworth's
  * chair is Judge Amory's, painted again, so it is as large as that one is finished.
@@ -203,7 +214,7 @@ try {
     const k = asks.get(key)!.kind;
     return { key: key.replaceAll(".", "/"), kind: k, contentId: k === "bgCase" ? key.slice("bg.case.".length) : id, pose: kind === "char" ? (ALONE[key] === undefined ? pose! : "idle") : null, file: key, parent: null, facing: kind === "char" ? "left" : "right" };
   });
-  const shareOf = (key: string): number => (asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY;
+  const shareOf = (key: string): number => ((key.startsWith("char.") ? TALL[personOf(key)] : undefined) ?? asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY;
   const alone = new Map(todo.flatMap((k): [string, string][] => (ALONE[k] === undefined ? [] : [[personOf(k), k]])));
   const height = (key: string) => {
     const one = alone.get(personOf(key));
@@ -232,6 +243,7 @@ try {
     height: (id) => height(`char.${id}.idle`),
     person: (id) => height(`person.${id}`),
     scenes: { ...PLATE_SCENES, ...RAINS },
+    aliases: ENEMY_NAMES,
   };
   const manifestFile = join(pool, "manifest.json");
   const was = JSON.parse(readFileSync(manifestFile, "utf8")) as Manifest;
@@ -243,7 +255,8 @@ try {
       : { left: c.anchor, right: c.canvas[0] - c.anchor, above: c.baseline, below: c.canvas[1] - c.baseline };
   };
   const feet = Object.fromEntries(todo.flatMap((k) => { const [at, across] = [SITS[k], seen.get(k)!.across]; return at === undefined || across === null ? [] : [[k.replaceAll(".", "/"), across[0] + at * (across[1] - across[0])]]; }));
-  const rep = makeFinals({ table, style: STYLE, from: rawDir, out, room, drawnScale, feet });
+  const hangs = Object.fromEntries(todo.flatMap((k) => (HANGS[k] === undefined ? [] : [[k.replaceAll(".", "/"), HANGS[k]]])));
+  const rep = makeFinals({ table, style: STYLE, from: rawDir, out, room, drawnScale, feet, hangs });
   for (const w of rep.warnings) console.log(`  !! ${w}`);
   const characters = Object.fromEntries(Object.entries(rep.manifest.characters).map(([id, c]) => { const k = alone.get(id); return [id, k === undefined ? c : { ...c, height: Math.round((STAGE.feet - STAGE.head) * shareOf(k) * 10_000) / 10_000, poses: [k.split(".")[2]!] }]; }));
 

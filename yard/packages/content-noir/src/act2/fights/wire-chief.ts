@@ -32,7 +32,7 @@ export const wireChief: Fight = {
     id: WIRE_CHIEF, name: "The Wire Chief", act: 2, tier: "elite", street: false,
     mech: says("A symbol you spent last turn is dead this turn.", "Last turn's symbols are dead", { rule: { id: "heard", by: VOSS, calls: OVERHEARD } }),
     place: { plate: "bg/case/the_wire_chief", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: VOSS }, says: "Say something new. I've heard the rest." },
+    opening: null,
     people: [],
     enemies: [slot(PRECINCT_DICK), slot(TORPEDO), slot(VOSS)],
     waves: rung as [ReturnType<typeof wave>, ...ReturnType<typeof wave>[]],
@@ -50,7 +50,7 @@ export const wireChief: Fight = {
   leads: [
     {
       def: { id: leadId("a2_34_the_wire_chief"), act: 2, kind: "elite", title: "The Wire Chief", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: WIRE_CHIEF }, reads: [] },
-      says: "Don't say a name on this line. There's a man under the exchange who writes them down.",
+      says: "Don't say a name on this line. A man under the exchange writes them down.",
       by: "bust/dot",
       story: { channel: "phone" },
     },
@@ -58,7 +58,7 @@ export const wireChief: Fight = {
   spot: { district: "lantern_row", spot: [0.61, 0.45] },
   story: {
     speaker: "bust/dot", head: "bust/cyril_voss", knows: ["hill", "precinct"],
-    cracked: ["Listen. No click. I haven't heard that since I was hired."],
+    cracked: [],
     hands: {},
   },
 };

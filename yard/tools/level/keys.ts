@@ -4,6 +4,7 @@
 // TRACE=1 says on the error output where each run is as it goes. DEAL=dot plays them the way that witness tells it. REGULAR=1 plays on Regular.
 // LIGHT=1 looks ahead in the fights alone and takes the board as it comes: a tenth of the time, to lay one telling beside another.
 
+import type { Observation } from "../../packages/core/src/index.ts";
 import { legalAction, newRun, observe, seed, step, withNamedTuning } from "../../packages/core/src/index.ts";
 import { noir as pack } from "../../packages/content-noir/src/index.ts";
 import { parseFlags } from "../../packages/sim/src/cli.ts";
@@ -17,6 +18,19 @@ const tuning = deal === "" ? {} : { tuning: `deal-${deal}` };
 const game = deal === "" ? pack : withNamedTuning(pack, `deal-${deal}`);
 const difficulty = process.env["REGULAR"] === "1" ? "regular" : "hard";
 const [from, n] = process.argv.slice(2).map(Number) as [number, number];
+/** Under Mrs. Abernathy: before a turn ends with cards the hatchet would take, play one that can be played, and else spend as many of them as the turn lets you. The bots do not know the hatchet, and a person sees it. */
+function mindful(obs: Observation, key: string): string {
+  if (!key.startsWith("endTurn:") || obs.screen.view !== "encounter" || obs.screen.goneAtEnd === undefined) return key;
+  const spent = new Set(key.slice(8).split(",").filter(Boolean));
+  const lost = obs.screen.goneAtEnd.map(String).filter((u) => !spent.has(u));
+  if (lost.length === 0) return key;
+  const keys = obs.legal.map((l) => l.key);
+  const play = keys.find((k) => k.startsWith("play:") && lost.includes(k.split(":")[1]!));
+  if (play !== undefined) return play;
+  const more = keys.filter((k) => k.startsWith("endTurn:") && [...spent].every((u) => k.slice(8).split(",").includes(u)));
+  return more.reduce((a, b) => (b.split(",").length > a.split(",").length ? b : a), key);
+}
+
 const LIGHT = ["--bot", "t2", "--max-steps", "50000"];
 const bot = makeBot(game, parseFlags(process.env["LIGHT"] === "1" ? LIGHT : CAREFUL).spec);
 
@@ -26,7 +40,8 @@ for (const s of seedsOf("dev", n, from)) {
   const keys: string[] = [];
   const t0 = Date.now();
   while (state.screen.screen !== "over" && keys.length < 20000) {
-    const { key } = bot.decide(observe(game, state), publicModel(game, state));
+    const obs = observe(game, state);
+    const key = mindful(obs, bot.decide(obs, publicModel(game, state)).key);
     const r = step(game, state, legalAction(game, state, key)!.action, { events: false });
     if (!r.ok) throw new Error(`${s}: ${key} was refused`);
     keys.push(key);

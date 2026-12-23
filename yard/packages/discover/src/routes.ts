@@ -29,7 +29,7 @@ import { estimate, rng } from "./stats.ts";
 import { READ_COPIES } from "./stages.ts";
 import type { Build, FightOut, Gauntlet, Slot } from "./types.ts";
 
-/** The lab's shape for the measure: windows, stress and sizes. Its numbers are mirrored in `yard/harness/targets.ts` LIMITS `routes.*`. */
+/** The lab's shape for the measure: windows, stress and sizes. */
 export const ROUTE_SHAPE = {
   /** The early and late windows, turns from 1 (the research's reading of DESIGN 5.5's measure for a nine-turn fight). */
   early: [1, 3],

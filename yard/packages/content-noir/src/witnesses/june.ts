@@ -9,8 +9,6 @@ export const JUNE: Witness = {
   name: "June Lacey",
   called: "Miss Lacey",
   face: "bust/june",
-  says: "My readers only want the end.",
-  last: "Page one. They spelled your name wrong.",
   exactly: `You have ${OPENS.gold} gold. ${OPENS.cards.pages} pages of ${OPENS.cards.shows} cards come first, and you take ${OPENS.cards.picks} from each. Then you take ${OPENS.relics.picks} relics of ${OPENS.relics.shows}, and up to ${OPENS.bossRelics.picks} boss relics of ${OPENS.bossRelics.shows}. The Hangover comes with you.`,
   deal: {
     name: "June Lacey",
