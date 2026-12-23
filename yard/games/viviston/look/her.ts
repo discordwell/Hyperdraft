@@ -8,8 +8,9 @@ import { BAYS, machinesOf, SEATS } from '../rules/reckon.ts';
 import { skin } from '../painted/page.ts';
 import { dims, drifts } from '../ship/dead.ts';
 import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
-import { besideOf, type Bays, type Room, rootOf, seatAt, standsIn, under as footAt, uprightAt } from './bays.ts';
+import { besideOf, type Bays, frontOf, type Room, seatAt, standOf, standsIn, uprightAt } from './bays.ts';
 import { eyeOn } from './eye.ts';
+import { eyesOn } from './eyes.ts';
 import { looseOf } from './parts.ts';
 import { machine, machineOf, painted, paintedOf, type Piece, piece, seenIn } from './pieces.ts';
 import { hideOf, stow, type Stowed } from './stow.ts';
@@ -33,7 +34,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const deep = F.bays === undefined ? null : layer(host);
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
   const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]], cuts = await Promise.all(['wound-small', 'wound-large'].map((name) => picture(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name)));
-  const [glow, r] = layer(host), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
+  const [glow, r] = layer(host), eyes = eyesOn(host, still, F), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]]), ...(eyes === null ? [] : [eyes.canvas])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
   const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
   const rims = edges(whale), eye = await eyeOn(host, still);
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
@@ -68,7 +69,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     if (box !== undefined) racks = Math.max(1, Math.round((0.66 * (Number(box.id.slice(4)) + 0.5)) / (0.83 - box.at!)));
     for (const q of parts) {
       if (q.kind === 'way') continue;
-      if (q.id.startsWith('arm:') && F.bays !== undefined) { const p = rootOf(F.bays, Number(q.id.slice(4)), parts.filter((o) => o.id.startsWith('arm:')).length); if (p !== null) places.set(q.id, { ...p, r: 26 }); continue; }
+      if (q.id.startsWith('arm:') && F.bays !== undefined) { const p = standOf(F.bays, Number(q.id.slice(4)), parts.filter((o) => o.id.startsWith('arm:')).length); if (p !== null) places.set(q.id, { x: p.x, y: p.y, r: 26 }); continue; }
       if (q.id.startsWith('arm:')) { const [x, y] = back(0.14 + 0.72 * clamp(1 - (q.at ?? 0.5))); places.set(q.id, { x, y, r: 26 }); continue; }
       const rack = q.at === undefined ? -1 : clamp(Math.round(((0.83 - q.at) * racks) / 0.66 - 0.5), 0, racks - 1);
       if (F.bays !== undefined) { if (q.seat !== undefined) places.set(q.id, took(seatAt(F.bays, q.seat))); }
@@ -101,7 +102,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     // A wound lies askew as it is painted, 520 dots from end to end, and gapes the more the worse it is. From about 12 on it is torn wide open, a picture of its own (asked for so, 2026-12-23).
     g.save(); g.clip(outline); /* a very large one ran past her belly (asked for so, 2026-12-23) */ wounds.forEach((o, i) => { if (o > 0.01) { const { x, y, wide: most } = F.wounds[i]!, /* at the foot of a rib it runs up along that, from below her strip to over it, and leaves the pieces beside it free (asked for so, 2026-12-23) */ up = F.bays !== undefined, wide = clamp((o - 0.9) / 0.1); cuts.forEach((cut, n) => { const seen = n === 0 ? 1 - wide : wide, gapes = up ? (n === 0 ? 0.9 + 0.7 * o : 1) : n === 0 ? 1.3 + 1.3 * o : 1.25, s = Math.min((76 + 96 * o + 34 * wide) / 520, up ? most / (cut.height * gapes) : 1); if (seen <= 0) return; g.save(); g.translate(x, y); if (up) g.rotate(-1.36); g.scale(s, s * gapes); /* a crack like lightning with branches, never an oval with a slit in it (asked for so, 2026-12-23) */ g.globalAlpha = seen; g.drawImage(cut, -cut.width / 2, -cut.height / 2); g.restore(); }); } }); g.restore();
     for (const q of parts) { const s = q.lit && q.kind !== 'container' && /* what is only thought of has a lamp */ glows.length === 0 ? places.get(q.id) : undefined; if (s === undefined) continue; g.lineWidth = 3 / k; g.strokeStyle = `rgba(255,214,140,${0.9 * (q.lit ?? 0)})`; g.beginPath(); g.arc(s.x, s.y, s.r * 1.25, 0, 7); g.stroke(); }
-    canvas.dataset['her'] = 'here'; eye?.lies(ox, oy, k); eye?.step(performance.now() / 1000); shine();
+    canvas.dataset['her'] = 'here'; eye?.lies(ox, oy, k); eye?.step(performance.now() / 1000); eyes?.lies(ox, oy, k, w, h); shine();
   }
   /** What she carries, behind her ribs. */
   function ribbed(): void {
@@ -185,7 +186,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const moved = (x: number, y: number, { s, turn, ...o }: ReturnType<typeof shift>): Spot => { const [mx, my] = middle(), c = s * Math.cos(turn), z = s * Math.sin(turn); return { x: mx + o.x + (x - mx) * c - (y - my) * z, y: my + o.y + (x - mx) * z + (y - my) * c }; };
   const middle = (): readonly [number, number] => [ox + (F.w / 2) * k, oy + (F.h / 2) * k];
   const seen = (): boolean => view !== null && k > 0 && canvas.dataset['her'] === 'here';
-  if (!still) { let was = '', then = 0; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y, s, turn } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${s === 1 && turn === 0 ? '' : ` rotate(${turn.toFixed(4)}rad) scale(${s.toFixed(4)})`}`; if (now !== was) { if (s !== 1 || turn !== 0) for (const c of sheets) c.style.transformOrigin = middle().map((q) => `${q.toFixed(1)}px`).join(' '); for (const c of sheets) c.style.transform = now; was = now; if (eye !== null) { if (s !== 1 || turn !== 0) eye.canvas.style.transformOrigin = middle().map((q, i) => `${(q - parseFloat(i === 0 ? eye.canvas.style.left : eye.canvas.style.top)).toFixed(1)}px`).join(' '); eye.canvas.style.transform = now; } } eye?.step(performance.now() / 1000); const t = performance.now(); kindle((t - then) / 160); then = t; }; move(); }
+  if (!still) { let was = '', then = 0; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y, s, turn } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${s === 1 && turn === 0 ? '' : ` rotate(${turn.toFixed(4)}rad) scale(${s.toFixed(4)})`}`; if (now !== was) { if (s !== 1 || turn !== 0) for (const c of sheets) c.style.transformOrigin = middle().map((q) => `${q.toFixed(1)}px`).join(' '); for (const c of sheets) c.style.transform = now; was = now; if (eye !== null) { if (s !== 1 || turn !== 0) eye.canvas.style.transformOrigin = middle().map((q, i) => `${(q - parseFloat(i === 0 ? eye.canvas.style.left : eye.canvas.style.top)).toFixed(1)}px`).join(' '); eye.canvas.style.transform = now; } } eye?.step(performance.now() / 1000); eyes?.step(); const t = performance.now(); kindle((t - then) / 160); then = t; }; move(); }
   /** `rack:` and its number, whatever is in it: it is counted as the containers are, from the stern. */
   /** Where a blow at this rib ends that nothing stops: at the foot of the rib, over her strip. */
   const meets = (rib: number): Place | undefined => { if (F.bays === undefined) return undefined; const { x, y, high } = F.wounds[rib]!; return { x, y: y - high / 2 - ENDS, r: 30 }; };
@@ -194,37 +195,37 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const ribRack = (n: number): Place => berth(Math.floor((n * F.hold.up * F.hold.across) / Math.max(racks, F.hold.up * F.hold.across)));
   /** The number of a wound stands on it. */
   const bleeds = (rib: number): Place => { const { x, y } = F.wounds[rib]!; return { x, y: y + (F.bays === undefined ? 0 : BLEEDS), r: 30 }; };
-  /** What is held before this rib is there: between the two storeys. */
-  const front = (rib: number): Place | undefined => { if (F.bays === undefined) return undefined; const { storeys: [low, high] } = F.bays.at[rib]!; return { x: F.wounds[rib]!.x, y: (low.y - low.high / 2 + high.y + high.high / 2) / 2, r: 30 }; };
+  /** What is held before this rib hangs there: before the open bay beside it. */
+  const front = (rib: number): Place | undefined => (F.bays === undefined ? undefined : { ...frontOf(F.bays, rib), r: 30 });
   /** Her belly under this rib. */
   const belly = (rib: number): Place | undefined => { const { x } = F.wounds[rib]!, y = F.bays?.at[rib]!.belly; return y === undefined ? undefined : { x, y, r: 6 }; };
-  /** `arm:2/5`: the third of five, whoever they are. */
-  const stem = (id: string): Place | undefined => { const [i, many] = id.slice(4).split('/').map(Number) as [number, number], p = F.bays === undefined ? null : rootOf(F.bays, i, many); return p === null ? undefined : { ...p, r: 26 }; };
-  const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id.startsWith('rack:') ? rackOf(id) : id.startsWith('seat:') ? (F.bays === undefined ? undefined : took(seatAt(F.bays, Number(id.slice(5))))) : id.startsWith('meets:') ? meets(Number(id.slice(6))) : id.startsWith('bleeds:') ? bleeds(Number(id.slice(7))) : id.startsWith('front:') ? front(Number(id.slice(6))) : id.startsWith('belly:') ? belly(Number(id.slice(6))) : id.startsWith('arm:') && id.includes('/') ? stem(id) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; const wide = s.half === undefined ? {} : { wide: 2 * s.half[0] * k, high: 2 * s.half[1] * k }; if (level) return { ...at, r: s.r * k, ...wide }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s, ...wide }; };
+  /** `arm:2/5`: the third of five, whoever they are, and `hand:2/5` the place on the line of her back, or under her, that its hand hangs over. */
+  const stem = (id: string): Place | undefined => { const [what, at] = id.split(':') as [string, string], [i, many] = at.split('/').map(Number) as [number, number], p = F.bays === undefined ? null : standOf(F.bays, i, many); return p === null ? undefined : { x: what === 'hand' ? p.hangs : p.x, y: p.y, r: 26 }; };
+  const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id.startsWith('rack:') ? rackOf(id) : id.startsWith('seat:') ? (F.bays === undefined ? undefined : took(seatAt(F.bays, Number(id.slice(5))))) : id.startsWith('meets:') ? meets(Number(id.slice(6))) : id.startsWith('bleeds:') ? bleeds(Number(id.slice(7))) : id.startsWith('front:') ? front(Number(id.slice(6))) : id.startsWith('belly:') ? belly(Number(id.slice(6))) : /^(arm|hand):.*\//.test(id) ? stem(id) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; const wide = s.half === undefined ? {} : { wide: 2 * s.half[0] * k, high: 2 * s.half[1] * k }; if (level) return { ...at, r: s.r * k, ...wide }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s, ...wide }; };
   /** Her cargo on its way, on sheets of its own before her: they go with her as she heaves. */
   let cargo: Promise<Cargo> | null = null;
   const hauls = (bays: Bays): Promise<Cargo> => (cargo ??= cargoOn(host, glow, {
     has: (id) => shows.has(Number(id.slice(4))),
     place: (id) => { const p = seen() ? boxesIn(bays, stowed(true)).get(Number(id.slice(4))) : undefined; return p === undefined ? null : { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck }; },
-    arm: ([i, among]) => { const p = seen() ? rootOf(bays, i, among) : null; return p === null ? null : { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + p.x * k + 0.0985 * F.w * k, y: oy + p.y * k - 0.078 * F.w * k }, palm: 0.0185 * F.w * k }; },
+    arm: ([i, among]) => { const p = seen() ? standOf(bays, i, among) : null; return p === null ? null : { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + p.hangs * k, y: oy + (p.y - (p.below ? 0.003 : 0.074) * F.w) * k }, palm: 0.0185 * F.w * k }; },
     look: (id) => { const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
   }).then((it) => { sheets.push(...it.sheets); return it; }));
   return {
     haul: async (what) => (F.bays === undefined || still ? null : (await hauls(F.bays)).haul(what)),
     place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
-    under(x, below = false) { if (!seen() || (below && F.bays === undefined)) return null; const o = shift(); if (below) { const f = footAt(F.bays!, (x - o.x - ox) / k); return f === null ? null : { ...moved(ox + f.x * k, oy + f.y * k, o), nx: 0, ny: 1, tone: 0 }; } const t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), up = F.bays === undefined ? null : uprightAt(F.bays, (x - o.x - ox) / k), [X, Y] = up === null ? back(t) : [up.x, up.y]; return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
+    under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), up = F.bays === undefined ? null : uprightAt(F.bays, (x - o.x - ox) / k), [X, Y] = up === null ? back(t) : [up.x, up.y]; return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
     pick(x, y) { if (!seen()) return null; let best: string | null = null, near = 1; for (const id of places.keys()) { if (id.startsWith('rib:')) continue; const c = place(id)!, half = places.get(id)!.half, far = half !== undefined ? Math.max(Math.abs(c.x - x) / k / half[0], Math.abs(c.y - y) / k / half[1]) : Math.hypot(c.x - x, c.y - y) / Math.max(12, c.r * 1.1); if (far < near) { near = far; best = id; } } return best; },
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
     async tell(what: Told) {
       if (what.lights !== undefined) { want = what.lights; if (still) kindle(1); if (Object.keys(what).length === 1) return; }
       if (what.pulled !== undefined) { pulled = what.pulled; if (Object.keys(what).length === 1) return; }
-      if (what.sees !== undefined) { eye?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }
+      if (what.sees !== undefined) { eye?.sees(what.sees?.all ?? what.sees?.near ?? what.sees?.ships?.[0]?.at ?? null); eyes?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }
       if (what.view !== undefined) { if (dead === 'goes' && view !== null) { const o = shift(), [mx, my] = middle(); left = { x: mx + o.x, y: my + o.y, long: F.w * k * o.s, t: performance.now() / 1000 }; } view = what.view; }
       if (what.parts !== undefined) { const had = new Set(parts.map((q) => q.id)); if (!still && F.bays !== undefined && had.size > 0 && seen()) for (const q of what.parts) if (q.seat !== undefined && q.id !== MAYBE && /* one that an arm carries over is out of sight until it is set in, and has no movement of its own */ !away(q) && !had.has(q.id)) joined.set(q.id, performance.now() / 1000); parts = what.parts; if (joined.size > 0 && closes === 0) closes = requestAnimationFrame(close); } if (what.golden !== undefined) golden = what.golden; if (what.sinks !== undefined) sinks = what.sinks; if (what.racks !== undefined) empties = what.racks;
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
       if (what.gapes !== undefined || what.lamps !== undefined) { gapes = what.gapes ?? gapes; lamps = what.lamps ?? lamps; if (view !== null && eases === 0) eases = requestAnimationFrame(ease); if (Object.keys(what).every((q) => q === 'gapes' || q === 'lamps')) return; }
-      if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') { died = t; left = null; } else if (dead !== 'goes') { died = -99; left = null; } dead = what.dead; for (const c of sheets) if (c !== glow) dims(c, dead, still); if (eye !== null) dims(eye.canvas, dead, still); }
-      if (what.struck !== undefined) { if (what.struck !== null) blow = { t: performance.now() / 1000, harm: what.struck.harm }; if (Object.keys(what).length === 1) return; }
+      if (what.dead !== undefined && what.dead !== dead) { const t = performance.now() / 1000; if (what.dead === 'goes') { died = t; left = null; } else if (dead !== 'goes') { died = -99; left = null; } dead = what.dead; for (const c of sheets) if (c !== glow) dims(c, dead, still); if (eye !== null) dims(eye.canvas, dead, still); eyes?.dead(dead ?? null); }
+      if (what.struck !== undefined) { if (what.struck !== null) { blow = { t: performance.now() / 1000, harm: what.struck.harm }; eyes?.struck(what.struck.at, what.struck.harm); } if (Object.keys(what).length === 1) return; }
       await anew();
     },
   };

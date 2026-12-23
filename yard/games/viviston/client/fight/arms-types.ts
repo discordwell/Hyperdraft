@@ -41,7 +41,7 @@ export type Reach = {
   readonly tone?: number;
   readonly palm: Spot;
   /** What it holds: its middle, how large it is, and what: a ship, a wound of hers, or another thing. The fingers close round it. Null: it holds nothing. */
-  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge. */ readonly hull?: "over" | "under" | "box" }) | null;
+  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge; "edge": it hangs from the ends of her fingers, that are before its upper edge. */ readonly hull?: "over" | "under" | "box" | "edge" }) | null;
   /** What it holds is as thin as a spar there: the fingers close round it. */
   readonly round?: boolean;
   /** Half the width of the palm. */
@@ -66,10 +66,8 @@ export type Reach = {
   readonly loose?: boolean;
   /** One of many on the same ship: it may leave her close under it. */
   readonly crowd?: boolean;
-  /** How close those that rest stand beside one another, 0 with room to 1: the closer, the steeper their hands hang. */
+  /** How much a hand at rest leans on from straight down, 0 to 1. One with a part hangs the steeper, the closer they stand beside one another. */
   readonly close?: number;
-  /** It guards: it comes from under her, along her flank, and what it holds before a rib lies in its hand (asked for so, 2026-12-23). */
-  readonly below?: boolean;
   /** It lies flat on something that is over her, and pushes. */
   readonly pushes?: boolean;
   /** Its palm is towards us and not its back. */

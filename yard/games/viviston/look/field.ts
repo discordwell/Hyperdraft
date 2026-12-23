@@ -6,10 +6,10 @@ import { her, under } from '../client/her-layer.tsx';
 import { clamp, hash, herBack, picture } from './art.ts';
 import { bowed } from './calls/call.ts';
 import { onPage, type Pose } from '../client/hold-hand.ts';
-import { elbowOf, growsAt, sideOf } from './crane.ts';
+import { elbowOf, growsAt, risen, sideOf } from './crane.ts';
 import { STRIP, wristIn } from './cuff.ts';
 import { HOLD } from './holds.ts';
-import { atRest, PALM, restsAt, ROOTED, type Row, unfolds } from './rests.ts';
+import { atRest, PALM, restsAt, ROOTED, type Row } from './rests.ts';
 
 /** One picture of a thing: where it comes from, how much of it from the top is drawn, and where in the thing it lies: its middle, how wide, how it is turned; all in widths of the thing. */
 export type Piece = { readonly src: string; readonly upper?: number; readonly at?: readonly [x: number, y: number]; readonly wide?: number; readonly turn?: number };
@@ -104,7 +104,7 @@ export class Field {
     for (const t of wants.toSorted((a, b) => Number(b.lifted) - Number(a.lifted))) {
       const mine = [...this.works].filter(([, w]) => w.on && w.work.id === t.id), taken = new Set(mine.map(([, w]) => w.work.slot)), slots = Array.from({ length: t.hands }, (_, i) => i).filter((i) => !taken.has(i));
       const free = Array.from({ length: told.hands }, (_, i) => i).filter((i) => this.works.get(i)?.on !== true), at = this.at(t);
-      const bad = (i: number): number => { const rest = this.rest(i), root = rest?.root.x ?? 0; return unfolds(rest) * this.long() + Math.abs(root - at.x) + 2.4 * Math.max(0, 0.12 * this.long() - Math.abs(root - at.x)); };
+      const bad = (i: number): number => { const rest = this.rest(i), root = rest?.root.x ?? 0; return Math.abs(root - at.x) + 2.4 * Math.max(0, 0.12 * this.long() - Math.abs(root - at.x)); };
       const go = free.toSorted((a, b) => bad(a) - bad(b)).slice(0, slots.length).toSorted((a, b) => a - b); go.forEach((arm, n) => this.works.set(arm, { work: { id: t.id, slot: slots[n]!, holds: t.lifted }, far: this.works.get(arm)?.far ?? 0, on: true, short: false, shut: 0 }));
       const few = !t.lifted && mine.length + go.length < t.hands; for (const w of this.works.values()) if (w.on && w.work.id === t.id) { w.work = { ...w.work, holds: t.lifted }; w.short = few; }
     }
@@ -170,7 +170,7 @@ export class Field {
   /** The arm that goes over into the painted wrist of such a hand. */
   private arm(i: number, pose: Pose, root: Spot): Reach | null {
     const cuff = wristIn(this.hand![0], pose.hand); if (cuff === null) return null; const k = this.told!.box.scale, begins = onPage(pose, cuff.begins), whole = onPage(pose, cuff.whole), half = [cuff.begins.half * pose.size, cuff.whole.half * pose.size] as const, far = Math.max(1, Math.hypot(whole.x - begins.x, whole.y - begins.y)), [x, y] = [(whole.x - begins.x) / far, (whole.y - begins.y) / far];
-    const base = ROOTED ? root : { x: root.x, y: root.y + 60 * k }, wrist = { x: begins.x - x * 1.8 * half[0], y: begins.y - y * 1.8 * half[0] }, elbow = elbowOf({ root: base, wrist, x, y, back: her()?.under(wrist.x)?.y ?? root.y, over: 0, k });
+    const base = ROOTED ? root : { x: root.x, y: root.y + 60 * k }, wrist = { x: begins.x - x * 1.8 * half[0], y: begins.y - y * 1.8 * half[0] }, elbow = ROOTED ? risen({ root, wrist, size: half[0] * 1.7 }) : elbowOf({ root: base, wrist, x, y, back: her()?.under(wrist.x)?.y ?? root.y, over: 0, k });
     return { id: `held${i}`, looks: 'plain', metal: false, root: base, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, cuff: { begins, whole, half, elbow, shade: { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (pose.other ? -1 : 1) }, past: false, dim: 0 } };
   }
   /** Plates and pieces of whoever fought here, far behind and dim. */

@@ -6,7 +6,7 @@ import { bear, her, placeOf, under } from '../client/her-layer.tsx';
 import { sound } from '../client/sound/mouth.ts';
 import { clamp, picture } from './art.ts';
 import { bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room } from './calls/call.ts';
-import { atRest, PALM, type Rest, restsAt, type Row, SEEN, unfolds } from './rests.ts';
+import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
 
 /** How long a hand takes to the thing, at the pointer's press and by itself; how long it then goes by itself, lays down what the pointer has brought, or brings it back; how long a hand folds; how closely what it has goes after the pointer; how long all of it takes to go with its page: ms. */
 const MS = { there: 110, reaches: 250, goes: 380, lays: 170, back: 240, folds: 260, after: 38, leaves: 170, sinks: 200 } as const;
@@ -122,7 +122,7 @@ export class Calling {
   private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, /* the words over her stand close */ high: 0.6 }; }
   /** The free arm nearest to all of these places that does not grow out of her right under the first: it would have to bend back on itself. */
   private free(over: readonly number[], least = 0.16): number {
-    const bad = (i: number): number => { const rest = this.rest(i), x = rest?.root.x ?? 0; return unfolds(rest) * this.long + over.reduce((n, q) => n + Math.abs(x - q), 0) + 3 * Math.max(0, least * this.long - Math.abs(x - over[0]!)) + (this.works.includes(i) ? 1e6 : 0); };
+    const bad = (i: number): number => { const rest = this.rest(i), x = rest?.root.x ?? 0; return over.reduce((n, q) => n + Math.abs(x - q), 0) + 3 * Math.max(0, least * this.long - Math.abs(x - over[0]!)) + (this.works.includes(i) ? 1e6 : 0); };
     return Array.from({ length: this.many }, (_, i) => i).reduce((a, b) => (bad(b) < bad(a) ? b : a));
   }
   /** The arm whose empty hand goes there: one from further along where that is below her back, for right over it there is no room for it. */
