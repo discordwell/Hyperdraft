@@ -8,7 +8,7 @@ use broad polygons because their shoulders disappear into the coat.
 from pathlib import Path
 import json
 import numpy as np
-from scipy.ndimage import binary_dilation, distance_transform_edt, label
+from scipy.ndimage import binary_closing, binary_dilation, binary_fill_holes, distance_transform_edt, label
 from PIL import Image, ImageDraw
 
 GAME = Path(__file__).resolve().parents[1]
@@ -26,10 +26,10 @@ UNDERSIDE = [
 LEG_POLYGONS = {
     # The two near legs have a generous shoulder. It is hidden by the body at
     # rest, and the weights in runner.ts keep that shoulder at the fixed hip.
-    "nearFore": [(535, 410), (650, 420), (650, 480), (625, 560), (620, 616),
-                  (455, 616), (470, 570), (500, 510), (520, 450)],
-    "nearHind": [(820, 400), (950, 390), (1025, 425), (1045, 616), (895, 616),
-                  (850, 585), (815, 525), (810, 450)],
+    "nearFore": [(535, 390), (690, 380), (715, 460), (680, 535), (650, 616),
+                  (450, 616), (455, 555), (500, 475), (520, 420)],
+    "nearHind": [(805, 330), (915, 325), (970, 390), (1035, 500), (1045, 616),
+                  (855, 616), (810, 540), (790, 445)],
 }
 
 LEG_SEEDS = {
@@ -85,11 +85,18 @@ def clean_body(im):
 
     # The old leg contours cut through the coat above the line. Replace only
     # dark ink there with the neighbouring flat fur colour, with no blur.
-    flat = nearest_non_ink(im)
-    ink = (im[..., :3].mean(axis=2) < 70) & (im[..., 3] > 0)
+    # The anti-aliased purple edge is part of the old leg contour too. Grow the
+    # dark core before rubbing so no dotted half-line survives in the body.
+    ink_core = (im[..., :3].mean(axis=2) < 82) & (im[..., 3] > 0)
+    ink = binary_dilation(ink_core, iterations=3)
+    # Pick genuinely flat neighbouring fur, rather than a dark painted shadow
+    # or the anti-aliased edge we are removing.
+    flat_ok = (im[..., 3] > 0) & ~binary_dilation(ink_core, iterations=5)
+    _, flat_indices = distance_transform_edt(~flat_ok, return_distances=True, return_indices=True)
+    flat = im[flat_indices[0], flat_indices[1], :3]
     rub = np.zeros((h, w), dtype=bool)
-    rub[440:531, 535:681] = True
-    rub[440:531, 805:901] = True
+    rub[365:536, 525:706] = True
+    rub[300:520, 790:971] = True
     rub &= ink & (body[..., 3] > 0)
     body[rub, :3] = flat[rub]
 
@@ -100,7 +107,7 @@ def clean_body(im):
     colour = tuple(np.median(dark, axis=0).astype(np.uint8).tolist()) if len(dark) else (70, 12, 50)
     rgba = Image.fromarray(body, "RGBA")
     draw = ImageDraw.Draw(rgba)
-    for a, b in ((535, 680), (828, 948)):
+    for a, b in ((535, 618), (828, 948)):
         pts = [(x, int(round(yline[x]))) for x in range(a, b + 1)]
         draw.line(pts, fill=colour + (255,), width=5, joint="curve")
     body = np.asarray(rgba).copy()
@@ -125,7 +132,6 @@ def leg_masks(im):
     components, count = label(non_ink, structure=np.ones((3, 3), dtype=np.uint8))
     yline = line_y(w)
     yy, xx = np.mgrid[0:h, 0:w]
-    below = (yy >= yline[xx]) | (xx >= 948)
     masks = {}
     for name, seeds in LEG_SEEDS.items():
         found = []
@@ -137,14 +143,45 @@ def leg_masks(im):
                 found.append(int(components[ys[j], xs[j]]))
         component = np.isin(components, found) & (components > 0)
         grown = binary_dilation(component, iterations=6)
-        # Keep the whole antialiased ink contour captured by that growth, then
-        # remove the shoulder that belongs to the body above the underside.
-        masks[name] = alpha & grown & below
+        # The far leg is hidden behind the coat at rest. A short fur-coloured
+        # bridge above the old component keeps its two ink sides attached when
+        # the paw swings clear of the belly.
+        if name == "farFore":
+            bridge = polygon_mask((w, h), [(338, 405), (397, 405), (425, 456), (300, 456)])
+        else:
+            bridge = polygon_mask((w, h), [(718, 435), (790, 435), (815, 487), (681, 487)])
+        # Keep the hidden bridge as a real piece too. Its transparent pixels
+        # are filled from neighbouring fur when the sheet is written.
+        masks[name] = (grown | bridge).astype(float)
+        if name == "farFore":
+            # The spur belongs to the boot in the body, not this far limb.
+            masks[name][(xx < 330) & (yy < 500)] = False
     for name, poly in LEG_POLYGONS.items():
-        # The body owns the shoulder pixels above the underside. The moving
-        # piece starts at that closed edge, so it cannot leave a second fur
-        # outline behind when it swings away.
-        masks[name] = alpha & polygon_mask((w, h), poly) & below
+        poly_mask = polygon_mask((w, h), poly)
+        if name == "nearFore":
+            bridge = polygon_mask((w, h), [(535, 390), (690, 390), (705, 450), (650, 530), (600, 600), (475, 600), (495, 520), (520, 440)])
+        else:
+            bridge = polygon_mask((w, h), [(805, 330), (920, 330), (970, 400), (995, 500), (1030, 600), (865, 600), (810, 520), (790, 430)])
+        raw = (alpha & poly_mask) | (bridge & poly_mask)
+        # The old belly removal can leave a narrow transparent notch at the
+        # knee. Close and fill that notch before it is bent, otherwise the
+        # joint opens into a pale wedge in flight.
+        raw = binary_fill_holes(binary_closing(raw, iterations=5))
+        # The shoulder is the same fur as the coat. Fade only its top forty px
+        # so it lies into the body without a hard seam.
+        top = 390 if name == "nearFore" else 330
+        fade = np.clip((yy - top) / 40.0, 0, 1)
+        # The underside line belongs to the body. Remove its dark bar from the
+        # leg before the body draws its single closed line.
+        belly_ink = binary_dilation((im[..., :3].mean(axis=2) < 82) & alpha, iterations=2)
+        belly = (np.abs(yy - yline[xx]) <= 8) & belly_ink
+        mask = raw.astype(float) * fade
+        mask[belly] = 0
+        if name == "nearHind":
+            # The tail stub and the old black belly spike stay with the body.
+            mask[(xx >= 900) & (yy < 380)] = 0
+            mask[(xx >= 790) & (xx <= 835) & (yy >= 390) & (yy <= 530) & belly_ink] = 0
+        masks[name] = mask
     return masks
 
 
@@ -160,12 +197,19 @@ def crop_piece(im, mask):
     return out[y0:y1, x0:x1].copy(), (x0, y0)
 
 
-def rim_piece(piece):
+def rim_piece(piece, name, at, painting_width):
     a = piece[..., 3] > 0
-    # A hard, generous outside ring keeps the painted outline from turning into
-    # the pale blue loops seen when the cut followed the middle of the ink.
-    grown = binary_dilation(a, iterations=7)
-    ring = grown.astype(np.uint8) * 255
+    # Only the outside of the grown alpha is rim. Keeping the interior clear
+    # prevents a moving leg's rim from showing as a pale second limb through a
+    # soft shoulder or a bent joint.
+    grown = binary_dilation(a, iterations=4)
+    ring = (grown & ~a).astype(np.uint8) * 255
+    if name != "body":
+        yy, xx = np.mgrid[0:piece.shape[0], 0:piece.shape[1]]
+        source_x = np.clip(xx + at[0], 0, painting_width - 1)
+        # The coat's rim owns the hidden side of a leg. A leg gets its own
+        # steel edge only once it has crossed the closed underside line.
+        ring[(yy + at[1]) < (line_y(painting_width)[source_x] + 4)] = 0
     return np.dstack([np.full_like(ring, 255), np.full_like(ring, 255), np.full_like(ring, 255), ring])
 
 
@@ -177,14 +221,25 @@ def save():
     masks = leg_masks(source)
     pieces = {"body": body}
     pieces.update({name: source.copy() for name in masks})
+    # A filled notch may have no source pixel after the underside cut. Borrow
+    # the nearest opaque fur pixel so the moving piece stays solid at the joint.
+    source_alpha = source[..., 3] > 0
+    _, opaque_indices = distance_transform_edt(~source_alpha, return_distances=True, return_indices=True)
+    nearest_rgba = source[opaque_indices[0], opaque_indices[1]]
     for name, mask in masks.items():
-        pieces[name][..., 3] = np.where(mask, pieces[name][..., 3], 0)
+        if mask.dtype != bool:
+            missing = (mask > 0) & ~source_alpha
+            pieces[name][missing] = nearest_rgba[missing]
+        if mask.dtype == bool:
+            pieces[name][..., 3] = np.where(mask, pieces[name][..., 3], 0)
+        else:
+            pieces[name][..., 3] = np.round(pieces[name][..., 3].astype(float) * mask).astype(np.uint8)
 
     items = []
     for name in ("body", "farFore", "nearFore", "farHind", "nearHind"):
         piece, at = crop_piece(pieces[name], pieces[name][..., 3] > 0)
         items.append((name, "paint", piece, at))
-        items.append((name, "rim", rim_piece(piece), at))
+        items.append((name, "rim", rim_piece(piece, name, at, w), at))
 
     sheet = Image.new("RGBA", (2048, 2048), (0, 0, 0, 0))
     x = y = row = wide = 2

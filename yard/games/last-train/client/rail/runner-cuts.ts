@@ -5,9 +5,9 @@ export const RUNNER_SIZE: Readonly<Record<string, readonly [number, number]>> = 
 export const RUNNERS: Readonly<Record<string, RunnerCuts>> = {
   heeler: {
     body: { paint: [2, 2, 967, 492, 0, 58, 1], rim: [973, 2, 967, 492, 0, 58, 1] },
-    farFore: { paint: [2, 498, 155, 139, 282, 440, 1], rim: [161, 498, 155, 139, 282, 440, 1] },
-    nearFore: { paint: [320, 498, 176, 96, 470, 520, 1], rim: [500, 498, 176, 96, 470, 520, 1] },
-    farHind: { paint: [680, 498, 171, 136, 663, 470, 1], rim: [855, 498, 171, 136, 663, 470, 1] },
-    nearHind: { paint: [1030, 498, 236, 231, 800, 378, 1], rim: [1270, 498, 236, 231, 800, 378, 1] },
+    farFore: { paint: [2, 498, 156, 186, 282, 393, 1], rim: [162, 498, 156, 186, 282, 393, 1] },
+    nearFore: { paint: [322, 498, 267, 237, 461, 379, 1], rim: [593, 498, 267, 237, 461, 379, 1] },
+    farHind: { paint: [864, 498, 171, 183, 663, 423, 1], rim: [1039, 498, 171, 183, 663, 423, 1] },
+    nearHind: { paint: [1214, 498, 265, 294, 778, 319, 1], rim: [1483, 498, 265, 294, 778, 319, 1] },
   },
 };
