@@ -30,7 +30,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'See what their spell will do', at: '2026-12-23T02:40:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
-    news: { said: 'A raised trap shows its damage', at: '2026-12-23T02:50:00Z' } },
+    news: { said: 'Five decks, closer to even', at: '2026-12-23T03:41:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
     news: { said: 'Press a full shadow to grow.', at: '2026-12-23T02:15:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
@@ -49,7 +49,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Twelve cards have a new trick.', at: '2026-12-22T15:05:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'The six decks are closer now.', at: '2026-12-23T01:35:00Z' } },
+    news: { said: 'A lock marks Debt taken today', at: '2026-12-23T03:55:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box

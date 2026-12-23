@@ -73,6 +73,6 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   },
   modeGroup: (move) => (move.x !== null && move.label.includes('tapping a creature') ? 'Tapping a creature' : undefined),
   cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${LOST[cause] ?? cause}`),
-  dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
+  dies: (from, to, card) => /creatures|others|lanes/.test(from) && (to === null ? !!card.token : /graveyard|exile/.test(to)), // any other that is nowhere went back to a hand
   saysGone: (step, name) => / exiled\b/.test(step.label) && step.label.includes(name), // "their Badgermole Cub exiled"
 };
