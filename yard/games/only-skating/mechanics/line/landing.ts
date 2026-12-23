@@ -26,7 +26,7 @@ import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
-import { beforeBlow, bossHere, spotCounts, spotOut, withTrick } from "./spots.ts";
+import { beforeBlow, bossHere, spotCounts, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -199,7 +199,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
     deals = on.all;
   }
 
-  const carry = reckon(es, s, foe as EnemyUid | null, deals);
+  const carry = reckon(es, s, foe as EnemyUid | null, deals, on?.all !== undefined);
   const landing: Landing = {
     deals,
     trickPoints: line.tricks,
@@ -223,11 +223,11 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
 /** Those a landing can reach, left to right: all of them but one the place has put out of reach. */
 const inReach = (es: EncSim, s: LineState): EnemyUid[] => es.enc.enemies.map((e) => e.uid).filter((uid) => !spotOut(es, s, uid as number));
 
-/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5); one the place has put out of reach is passed over. None for a foe not on the board. */
+/** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5), or it alone where the place says so; one the place has put out of reach is passed over. None for a foe not on the board. */
 export function carryOrder(es: EncSim, s: LineState, at: EnemyUid): EnemyUid[] {
   const uids = inReach(es, s);
   const i = uids.indexOf(at);
-  return i < 0 ? [] : [...uids.slice(i), ...uids.slice(0, i)];
+  return i < 0 ? [] : spotStopsAtOne(es, s) ? [at] : [...uids.slice(i), ...uids.slice(0, i)];
 }
 
 /** What a hit of `base` from the line is on this foe: core's own reckoning, as `dealHit` makes it. */
@@ -288,8 +288,8 @@ export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number)
   return Math.max(floor, e.hp - through);
 }
 
-/** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
-function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean; readonly endsFight: boolean; readonly putsDown: boolean } {
+/** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on, and where a thing `tips` it comes down on whoever stood behind it too); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
+function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, tips = false): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly hurts: Readonly<Record<number, number>>; readonly clears: boolean; readonly endsFight: boolean; readonly putsDown: boolean } {
   const out = heldUp(es)?.uid;
   let putsDown = false;
   const fells: EnemyUid[] = [];
@@ -297,7 +297,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number): {
   const hurts: Record<number, number> = {};
   let left = deals;
   let takes = 0;
-  for (const uid of at === null ? inReach(es, s) : carryOrder(es, s, at)) {
+  for (const uid of at !== null ? carryOrder(es, s, at) : tips ? es.enc.enemies.map((e) => e.uid) : inReach(es, s)) {
     if (left <= 0) break;
     const r = onFoe(es, s, uid, left);
     const e = enemyByUid(es, uid)!;

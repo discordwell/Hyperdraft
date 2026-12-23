@@ -26,7 +26,7 @@ import { FOES } from "../../content/keys.ts";
 import { STICKER_W } from "../line.tsx";
 import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
-import { CARD_W_LEAST, SLOT, apart as spread, scaleOf, spanOf } from "../table.tsx";
+import { CARD_W_LEAST, SLOT, apart as spread, roomOf, scaleOf } from "../table.tsx";
 
 // ---- sizes, in design px (a CSS px on a phone) ----------------------------------------------------------------------------
 
@@ -110,6 +110,8 @@ const PLATE_CHIPPED = 62;
 const PLATE_CHIP_SLACK = PLATE_CHIPPED - PLATE_H;
 /** How far a ring's debt badge stands over the ring on a phone (line.tsx `LandMark` with `ribbon`). */
 const RING_BADGE = 4;
+/** Where a landing's ring begins over a foe's plate, which grows up under it by a row for as many of its chips as it is wide for (measured at 844 by 390: 44 px high with none, 67 with one). */
+export const ringTop = (plate: Pick<Rect, "y" | "w">, chips: number): number => plate.y - RING_ROOM - 23 * Math.ceil(chips / Math.max(1, Math.floor(plate.w / PLATE_CHIP)));
 /** The least a fight's tallest figure is drawn, as a share of the box's height: past it a crowd stands closer than its rooms. */
 const LEAST_TALLEST = 0.16;
 
@@ -316,7 +318,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const perched = perch === null ? null : { uid: perch.uid, ...at(perch.perch) };
   const floor = foes.filter((f) => f.uid !== perchedUid);
   const scale: ReadonlyMap<number, number> = new Map(foes.map((f) => [f.uid, scaleOf(f.enemy)]));
-  const span: ReadonlyMap<number, { readonly left: number; readonly right: number }> = new Map(foes.map((f) => [f.uid, spanOf(look.figureArt(f.enemy))]));
+  const span: ReadonlyMap<number, { readonly left: number; readonly right: number }> = new Map(foes.map((f) => [f.uid, roomOf(f)]));
   const wide = (uid: number): number => span.get(uid)!.left + span.get(uid)!.right;
   const part = foesPart(box);
   const contactOf = (uid: number): number => (uid === perchedUid && perched !== null ? perched.y : floorY);

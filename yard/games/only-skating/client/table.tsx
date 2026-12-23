@@ -178,6 +178,16 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 /** A drawing's reach either side of its feet, as shares of its height (spans.ts, measured as the stage measures it). */
 const WIDEST: Span = { left: 0.5, right: 0.5 };
 export const spanOf = (art: string): Span => SPANS[figureId(art) ?? ""] ?? WIDEST;
+/** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
+const APART = 0.5;
+/** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
+export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
+  const span = spanOf(look.figureArt(f.enemy));
+  return f.apart === true ? { ...span, left: span.left + APART } : span;
+};
+/** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */
+const SET_APART = "across";
+
 /**
  * A fight too small to read draws every figure larger, its tallest up to this share of the box's height (a little over
  * half the figure band `screen.figure-size` reads a fight by); a crowd too wide for its rooms at that size stands closer
@@ -290,7 +300,7 @@ const PERCH_AT = { w: 1440, h: 900 } as const;
  * A fight's geometry at a window size: the stage, its contacts and plates' row, the one share every figure is drawn at,
  * each foe's room and reach, and the rooms shared out on the floor (`lefts0`). Pure.
  */
-function rooms(size: { readonly w: number; readonly h: number }, foes: readonly { readonly enemy: string }[], place: FightPlace, perchOf: readonly (number | null)[] = []) {
+function rooms(size: { readonly w: number; readonly h: number }, foes: readonly Pick<LaidFoe, "enemy" | "apart">[], place: FightPlace, perchOf: readonly (number | null)[] = []) {
   const set: SetLevels = SET[place];
   const { w: W, h: H } = size;
   const bandTop = H - BAND_H;
@@ -308,7 +318,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const part = to - from;
   // Each foe's drawn height at its party's size, and its drawing's reach either side of its feet (spans by its height).
   const drawnWanted = foes.map((f) => unit * scaleOf(f.enemy));
-  const spans = foes.map((f) => spanOf(look.figureArt(f.enemy)));
+  const spans = foes.map(roomOf);
   // One share for every figure: the rooms fit across the part, each head and its intent under the stage's top as it stands
   // on the floor or on the perch it is given (`perchOf`), and the tallest over the least a fight reads at.
   const wide = drawnWanted.reduce((s, d, i) => s + (d / DRAWN_SHARE) * (spans[i]!.left + spans[i]!.right), 0);
@@ -355,7 +365,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
  * Which foe stands on which perch, the fight's own at every window size: chosen at `PERCH_AT` among the foes a perch is
  * for (a boss, a hard fight's lead, a Bailiff: `perchRank` above 0), the plain foes on the floor. Pure.
  */
-function pinsOf(foes: readonly { readonly enemy: string }[], place: FightPlace): readonly { readonly i: number; readonly perch: number }[] {
+function pinsOf(foes: readonly Pick<LaidFoe, "enemy" | "apart">[], place: FightPlace): readonly { readonly i: number; readonly perch: number }[] {
   const g = rooms(PERCH_AT, foes, place);
   const ranks = foes.map((f) => perchRank(f.enemy));
   const headroom = g.headroom.map((ok, i) => (p: number) => ranks[i]! > 0 && ok(p));
@@ -535,7 +545,7 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
 export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
   const rules = (enc as { readonly mech?: { readonly line?: LineView } }).mech?.line?.management;
   const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
-  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number) }));
+  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}) }));
 }
 
 /**
@@ -813,7 +823,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
   return [
     // Each chip says its name first, so its line does not (the cold read: "Whistled. Whistled: ...").
     ...(m.grabbedBy === null ? [] : [on("grabbed", `${nameIn(enc, m.grabbedBy)} has you. You land only on him, until he falls or you ride on: that tears you loose, for ${mech.line.tearGrip} Grip or a wipe-out.`)]),
-    ...(m.roped ? [on("roped", "You can't play grinds this turn.")] : []),
+    ...(m.roped ? [on(m.ropedOff === undefined ? "roped" : `no-${m.ropedOff}`, `Roped off. You can't play ${KIND_WORD[m.ropedOff ?? "grind"].many} this turn.`)] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
     ...(m.heckled ? [on("heckled", `A trick of the same kind as the one before it scores nothing this turn.${mech.line.stale === null ? "" : ` Your last was a ${KIND_WORD[mech.line.stale].one}.`}`)] : []),
@@ -990,6 +1000,8 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   roped_off: "roped",
   behind_rope: "roped",
   at_back: "roped",
+  across: "roped",
+  behind_pots: "roped",
   wet: "wet",
   says_hurt: "letter",
   at_front: "first",
