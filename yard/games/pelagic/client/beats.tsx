@@ -66,7 +66,9 @@ const MS = {
   ink: { on: 180, off: 0 },
   cloud: { on: 360, off: 160 },
   scald: { on: 240, off: 200 },
-  vent: { on: 420, off: 160 },
+  // Food goes up hot, and is at the hunter as its life falls (`vented`).
+  vent: { on: 420, off: 0 },
+  vented: { on: 240, off: 200 },
   tick: { on: 90, off: 30 },
   // The hunt's turn, and what comes with hers.
   hunt: { on: 60, off: 0 },
@@ -384,8 +386,10 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   const alike = (i: number, is: (x: GameEvent) => boolean): readonly number[] => kids.flatMap((x, j) => (!told.has(j) && chain[j]!.link === chain[i]!.link && !isBlock(x) && is(x) ? [j] : []));
   const inked = (i: number): boolean => chain[i]!.link > 0 && alike(i, (x) => isEv(x, FALL_EV.cloud)).some((j) => j < i);
   const isFoeHit = (x: GameEvent): x is Hit => x.e === "hit" && x.target.unit === "enemy";
+  /** What the hunter takes of the food that has just been Vented: that has gone up to it itself. */
+  const hot = (i: number): boolean => isEv(kids[i - 1], FALL_EV.vent);
   /** A card's own blow, which Maren throws: not an answer's, a cloud's or one that is only counted. */
-  const hers = (i: number): boolean => play && chain[i]!.cause?.by === "card" && chain[i]!.link <= FULL_LINKS && !inked(i);
+  const hers = (i: number): boolean => play && !hot(i) && chain[i]!.cause?.by === "card" && chain[i]!.link <= FULL_LINKS && !inked(i);
 
   const theirs = act && actor !== null ? strikesIn(kids) : [];
   /** Whom a strike that meets one of hers at `i` goes on to. */
@@ -408,7 +412,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   const thrown = (i: number): boolean => {
     const [x, y] = [kids[i], kids[i + 1]];
     if (x === undefined || y === undefined || isBlock(x) || isBlock(y) || !isFoeHit(x) || y.e !== "hp" || y.unit.unit !== "enemy" || x.target.unit !== "enemy" || y.unit.uid !== x.target.uid) return false;
-    return chain[i]!.link <= FULL_LINKS && !hers(i) && !inked(i) && !bitesBack(i) && !kids.slice(i + 1, i + 4).some((z) => isEv(z, FALL_EV.stung) || isEv(z, FALL_EV.blood));
+    return chain[i]!.link <= FULL_LINKS && !hers(i) && !hot(i) && !inked(i) && !bitesBack(i) && !kids.slice(i + 1, i + 4).some((z) => isEv(z, FALL_EV.stung) || isEv(z, FALL_EV.blood));
   };
 
   /** A card's own blows, those that land together as one: each foe once, with nothing else told between two but what they take. */
@@ -431,6 +435,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         // One of his own pack bites the hunter: that says it, with whose teeth they are.
         if (act && e.target.unit === "enemy" && (e.target.uid as number) === hunterOf(at) && kids.slice(i + 1).some((x) => isEv(x, FALL_EV.blood))) return [];
         if (e.target.unit === "player") return act ? (n > 0 && actor !== null ? struck(lv, FIG.hero, actor, n, null) : []) : [{ beat: "hit", who: FIG.hero, amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
+        if (hot(i) && !inked(i)) return [own(lv, "vented", whoOf(e.target), { n })];
         // A guard's own blow, back at whoever it stands against: it gets there first, and what it takes falls with the next event.
         if (bitesBack(i)) return [own(lv, "turns", by, { to: whoOf(e.target) })];
         if (hers(i)) return (volleys.find((q) => q[0] === i) ?? []).map((j) => {
@@ -663,7 +668,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
 }
 
 /** What a number of the stage's own is a number of, for a count (board/scene.ts `tick`). */
-const COUNTS: Readonly<Partial<Record<string, "grow" | "hit" | "hurt" | "food">>> = { swell: "grow", bolt: "hit", scald: "hit", hurt: "hurt", drop: "food" };
+const COUNTS: Readonly<Partial<Record<string, "grow" | "hit" | "hurt" | "food">>> = { swell: "grow", bolt: "hit", scald: "hit", vented: "hit", hurt: "hurt", drop: "food" };
 
 /** A beat of a long chain's later links: its number goes to a count at the spot, and it takes a moment (`first`) or none. */
 function counted(b: Beat, first: number, lv: MotionLevel | undefined): Beat {

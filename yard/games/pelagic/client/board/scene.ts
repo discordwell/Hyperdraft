@@ -855,11 +855,24 @@ export class Scene {
       case "vent": {
         // Food goes up from the seabed, hot, and into the hunter.
         const H = this.board.hunter === null ? undefined : this.actor(this.board.hunter.fig);
-        for (const [i, p] of this.loose().slice(-Math.max(1, n)).entries()) this.after(this.calm ? 0 : i * 0.06, () => {
+        const going = this.loose().slice(-Math.max(1, n));
+        const lag = Math.min(0.05, 0.16 / going.length);
+        // It heats where it lies, then all of it goes, one close behind another, and the last is there as the hunter is hurt.
+        const wait = secs * 0.3;
+        if (!this.calm) this.mood.quake = Math.max(this.mood.quake, 0.2 + 0.08 * Math.min(5, n));
+        for (const [i, p] of going.entries()) this.after(this.calm ? 0 : wait * (0.3 + (0.7 * i) / going.length), () => {
           p.gone = true;
-          this.burst(p.x, p.y, WATER.hot, 4, 120);
-          if (H !== undefined && !this.calm) this.bits.push({ kind: "ember", x: p.x, y: p.y, vx: 0, vy: 0, r: 13, life: 0.46, age: 0, to: { x: H.x - H.w * 0.2, y: H.y } });
+          this.burst(p.x, p.y, WATER.hot, 7, 190);
+          if (H === undefined || this.calm) return;
+          const at = frontOf(this, H);
+          const life = secs - wait * (0.3 + (0.7 * i) / going.length) - lag * (going.length - 1 - i) * 0.4;
+          this.bits.push({ kind: "ember", x: p.x, y: p.y, vx: 0, vy: 0, r: 17, life: Math.max(0.1, life), age: 0, to: { x: lerp(at.x, H.x, 0.25), y: lerp(at.y, H.y, 0.25) + 16 * ((i % 3) - 1) } });
         });
+        return;
+      }
+      case "vented": {
+        this.hit(a, n, m.food, secs);
+        this.glows.push({ who: a.id, kind: "scald", at: this.clock });
         return;
       }
       case "shed":
@@ -1896,7 +1909,7 @@ export class Scene {
   }
 
   /** A blow of a card's, a creature's or the ink's on a foe or on one of hers. */
-  private hit(a: Actor, n: number, by: Actor | undefined, secs: number): void {
+  private hit(a: Actor, n: number, by: Pt | undefined, secs: number): void {
     if (n > 0) this.bleeds(a);
     const from = by ?? { x: a.x - a.f * 100, y: a.y - 40 };
     const d = Math.hypot(a.x - from.x, a.y - from.y) || 1;
@@ -2928,7 +2941,9 @@ export class Scene {
       x.vx *= 1 - Math.min(1, 2.4 * dt);
       if (x.kind === "bubble") x.x += Math.sin(x.age * 5 + x.r) * 9 * dt;
       if (x.kind === "ember" && x.to !== undefined) {
-        const go = Math.min(1, dt / Math.max(dt, x.life - x.age));
+        // Faster and faster, and there as it goes out.
+        const e = (t: number): number => clamp(t / x.life) ** 1.7;
+        const go = clamp((e(x.age) - e(x.age - dt)) / Math.max(0.001, 1 - e(x.age - dt)));
         x.x += (x.to.x - x.x) * go;
         x.y += (x.to.y - x.y) * go;
       }
