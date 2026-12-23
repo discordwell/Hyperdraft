@@ -1,0 +1,248 @@
+// What the fight's numbers would be with a card of hers played: the card is played on a copy of the fight by the engine's
+// own step, and the copy is read as the page reads the fight (engine.tsx `observe`: every end of the turn stepped too), so
+// a number shown before is the number shown after. Nothing here reckons.
+//
+// The copy knows no more than she does: how the cards nobody has seen lie is drawn again. Where a card draws or asks her
+// to choose, it is played once for each kind of card that could be on top and for each answer she could give, and what
+// does not come the same in all of them is `UNSURE`.
+//
+// All of a hand is worked out behind the page, a few ms at a time, once the fight stands as it is (`ahead`): by the time
+// the pointer is over a card its numbers are there.
+
+import { useEffect, useSyncExternalStore } from "react";
+import type { GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cloneState, gameForRun, legalAction, legalActions, redrawOtherwise, redrawPiles, step, waysUnseen } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { engine, stateOf } from "./engine.tsx";
+import { alsoFall, leavesAt, sumOf, upAt } from "./line.tsx";
+import type { N } from "./num.tsx";
+import { UNSURE } from "./num.tsx";
+import type { End, Kind, Model, SkateObs } from "./shape.tsx";
+import { DROP, mechOf, pageObs } from "./shape.tsx";
+import { wouldDo } from "./spot-board.tsx";
+
+type Maybe<T> = T | typeof UNSURE;
+
+/** What one end of the turn comes to, as its button says it. */
+export type EndNumbers = {
+  readonly deals: N | null;
+  /** The foe it is landed on: what it leaves him at, the health he gets back up with, and whether it puts him down for good. */
+  readonly leaves: N;
+  readonly up: N | null;
+  readonly down: Maybe<boolean>;
+  /** How many others go down with him. */
+  readonly also: N;
+  readonly wins: Maybe<boolean>;
+  readonly goesOn: Maybe<boolean>;
+  readonly letsGo: N;
+  /** It does the spot's trick. */
+  readonly trick: Maybe<boolean>;
+  readonly after: Maybe<End["after"]>;
+};
+
+/** The numbers of a fight's page that a card can change. */
+export type Numbers = {
+  readonly energy: N;
+  readonly draw: N;
+  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly bar: Readonly<Record<Kind, N>>; readonly missing: Readonly<Record<Kind, N>>; readonly grip: N; readonly closing: N; readonly held: N; readonly sand: N; readonly counter: string | null };
+  readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly asks: readonly Maybe<boolean>[]; readonly note: string | null } | null;
+  /** Each end of the turn open then, by its key. */
+  readonly ends: Readonly<Record<string, Maybe<EndNumbers>>>;
+};
+
+/** A fight's numbers as its page shows them; null off a fight. */
+export function numbersOf(o: SkateObs): Numbers | null {
+  const mech = mechOf(o);
+  if (o.screen.view !== "encounter" || mech === null) return null;
+  const v = mech.line;
+  const trick = v.spot.trick;
+  const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
+  const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
+    const on = e.took.find((t) => t.uid === e.foe);
+    return [e.key, { deals: e.deals, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.falls === true && (on.up === undefined || on.twice === true), also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, trick: e.trick !== undefined, after: e.after }];
+  });
+  return {
+    energy: o.screen.energy,
+    draw: o.screen.unseenCount,
+    line: { ...sumOf(v), bar: { ...v.bar }, missing: { ...v.missing }, grip: v.grip, closing: v.closing.next, held: v.held, sand: v.marks.sand, counter: v.counter },
+    spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn), asks: trick.asks.map((a) => a.has), note: trick.note },
+    ends: Object.fromEntries(ends),
+  };
+}
+
+type Json = string | number | boolean | null | undefined | readonly Json[] | { readonly [k: string]: Json };
+const record = (x: Json): x is { readonly [k: string]: Json } => typeof x === "object" && x !== null && !Array.isArray(x);
+/** What two ways it could go have in common, number by number. */
+function common(a: Json, b: Json): Json {
+  if (Object.is(a, b)) return a;
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) return a.map((x, i) => common(x as Json, b[i] as Json));
+  if (record(a) && record(b)) return Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, common(a[k], b[k])]));
+  return UNSURE;
+}
+
+/** Whether a step showed her a card nobody had seen, or put the piles in an order nobody knows. */
+const turnedUp = (log: readonly LogEntry[]): boolean => log.some((x) => ("block" in x ? turnedUp(x.children) : x.e === "shuffled" || (x.e === "cardMoved" && x.from === "unseen")));
+
+/** The most ways one card is played: more kinds of card than this on top of her pile are taken evenly. */
+const WAYS = 12;
+
+/**
+ * A card's play looked ahead, one copy at a time, each `yield` a place to stop for the page: what the fight's numbers are
+ * after it, or null where it leaves no fight to number.
+ */
+export function* playing(state: GameState, key: string): Generator<undefined, Numbers | null> {
+  const g = gameForRun(game, state.run);
+  const play = legalAction(g, state, key);
+  if (play === null || play.action.t !== "play") return null;
+  let all: Numbers | null = null;
+  const meet = (s: GameState): boolean => {
+    const n = numbersOf(engine.observe(s));
+    all = n === null ? null : all === null ? n : (common(all as Json, n as Json) as Numbers);
+    return n !== null;
+  };
+  /** The fight as each way of answering what the card asks leaves it. */
+  function* answered(s: GameState): Generator<GameState> {
+    const asks = s.screen.screen === "encounter" && s.screen.enc.pending !== null;
+    if (!asks) return yield s;
+    for (const l of legalActions(g, s)) {
+      const r = step(g, s, l.action, { events: false });
+      if (r.ok) yield* answered(r.state);
+    }
+  }
+  const dealt = (deal: (copy: GameState) => void) => {
+    const copy = cloneState(state);
+    deal(copy);
+    return step(g, copy, play.action);
+  };
+  const first = dealt((copy) => redrawPiles(copy, SCREEN_SEED));
+  if (!first.ok) return null;
+  const ways = turnedUp(first.events) ? waysUnseen(state) : 0;
+  let left = WAYS;
+  for (const s of answered(first.state)) {
+    if (!meet(s)) return null;
+    yield;
+    if (--left <= 0) break;
+  }
+  for (let i = 0; i < Math.min(ways, WAYS); i++) {
+    const r = dealt((copy) => redrawOtherwise(copy, Math.floor((i * ways) / Math.min(ways, WAYS))));
+    if (!r.ok) return null;
+    // One answer in each: the first copy has had them all.
+    const [s] = answered(r.state);
+    if (s === undefined || !meet(s)) return null;
+    yield;
+  }
+  return all;
+}
+
+/** The same at once. */
+export function played(state: GameState, key: string): Numbers | null {
+  const it = playing(state, key);
+  for (;;) {
+    const r = it.next();
+    if (r.done === true) return r.value;
+  }
+}
+
+// ---- behind the page ---------------------------------------------------------------------------------------------------------
+
+/** What is left of a frame that a copy may still be begun in, in ms: one takes about 5, on a slow machine 20. */
+const ROOM = 6;
+/** The page has this long to be idle before the work goes on anyway. */
+const PATIENCE = 60;
+const later = (go: (left: () => number) => void): void => {
+  if (typeof requestIdleCallback === "function") requestIdleCallback((d) => go(() => d.timeRemaining()), { timeout: PATIENCE });
+  else setTimeout(() => go(() => 0), 8);
+};
+
+/** The hand of the fight as it stands, card by card. */
+class Ahead {
+  private of: SkateObs | null = null;
+  private readonly known = new Map<string, Numbers | null>();
+  private queue: { readonly key: string; readonly work: Generator<undefined, Numbers | null> }[] = [];
+  private readonly heard = new Set<() => void>();
+  private busy = false;
+
+  readonly subscribe = (f: () => void): (() => void) => {
+    this.heard.add(f);
+    return () => void this.heard.delete(f);
+  };
+
+  /** Works out the plays of this fight, unless it is at them already. */
+  begin(o: SkateObs): void {
+    if (this.of === o) return;
+    this.of = o;
+    this.known.clear();
+    this.queue = [];
+    const state = stateOf(o);
+    if (state === null || o.screen.view !== "encounter") return;
+    this.queue = o.legal.filter((l: LegalAction) => l.action.t === "play").map((l) => ({ key: l.key as string, work: playing(state, l.key as string) }));
+    this.go();
+  }
+
+  /** The numbers with this play made; undefined while they are not worked out, and then it goes before the rest. */
+  read(o: SkateObs, key: string): Numbers | null | undefined {
+    if (this.of !== o) return undefined;
+    return this.known.get(key);
+  }
+  first(key: string): void {
+    this.queue.sort((a, b) => Number(b.key === key) - Number(a.key === key));
+  }
+
+  private go(): void {
+    if (this.busy) return;
+    this.busy = true;
+    later((left) => {
+      this.busy = false;
+      do {
+        const at = this.queue[0];
+        if (at === undefined) return;
+        const r = at.work.next();
+        if (r.done !== true) continue;
+        this.queue.shift();
+        this.known.set(at.key, r.value);
+        for (const f of this.heard) f();
+      } while (left() > ROOM);
+      this.go();
+    });
+  }
+}
+export const ahead = new Ahead();
+
+/** What the fight's page shows of a card: the numbers now and with it played. */
+export type Would = { readonly now: Numbers; readonly then: Numbers };
+
+/** The play that is looked at: a card's own, or the one on the foe it is held over, or on the only one it can be for. */
+export function playLooked(o: SkateObs, uid: number, over: number | null): string | null {
+  const plays = o.legal.flatMap((l) => (l.action.t === "play" && (l.action.card as number) === uid ? [{ key: l.key as string, target: l.action.target as number | null }] : []));
+  return (plays.find((p) => p.target === null) ?? plays.find((p) => p.target === over) ?? (plays.length === 1 ? plays[0] : undefined))?.key ?? null;
+}
+
+/**
+ * What the page's numbers would be with the card she looks at (`uid`) played, on the foe it is held over (`over`, his
+ * `data-drop`). Null with no card, for one she cannot play, and while something plays out on the stage.
+ */
+export function useWould(m: Model, uid: number | null, over: string | null): Would | null {
+  const o = m.obs;
+  useEffect(() => {
+    if (o !== null) ahead.begin(o);
+  }, [o]);
+  const still = o !== null && pageObs(m) === o && m.shell.replayKind === null;
+  const foe = over === null || o === null || o.screen.view !== "encounter" ? null : ((o.screen.enemies.find((e) => DROP.foe(e.uid as number) === over)?.uid as number | undefined) ?? null);
+  const key = !still || uid === null ? null : playLooked(o, uid, foe);
+  const get = () => (key === null || o === null ? null : ahead.read(o, key));
+  const then = useSyncExternalStore(ahead.subscribe, get, get);
+  useEffect(() => {
+    if (key !== null && then === undefined) ahead.first(key);
+  }, [key, then]);
+  const now = then == null || o === null ? null : numbersOf(o);
+  return now === null ? null : { now, then: then! };
+}
+
+/** The end of this key with the card played: undefined where nothing is looked at, null where the card takes it away. */
+export function endThen(w: Would | null, key: string): { readonly now: EndNumbers; readonly then: EndNumbers | null } | undefined {
+  const now = w?.now.ends[key];
+  if (w === null || now === undefined || now === UNSURE) return undefined;
+  const then = w.then.ends[key];
+  return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
+}
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, leaves: UNSURE, up: null, down: false, also: 0, wins: false, goesOn: false, letsGo: 0, trick: false, after: UNSURE };
