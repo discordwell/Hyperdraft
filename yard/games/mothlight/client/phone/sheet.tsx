@@ -49,7 +49,10 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
     const place = rest?.children[nth], was = rest?.firstElementChild;
     if (rest == null || !(place instanceof HTMLElement)) return;
     place.style.opacity = "0";
-    if (sews && was instanceof HTMLElement) under(was, place, rest, pace);
+    if (!sews) return;
+    if (was instanceof HTMLElement) under(was, place, rest, pace);
+    // Nothing is left to press while the needle goes.
+    for (const more of rest.children) if (more !== was && more !== place) more.animate([{}, { opacity: 0 }], { duration: 200 * pace, fill: "forwards" });
   };
   return createPortal(
     <div ref={sheet} className="ph ph-sheet" data-region="card-sheet" style={scaled(box)} onClick={(e) => e.target instanceof Element && e.target.closest("[data-card], button") === null && close()}>

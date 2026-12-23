@@ -20,14 +20,15 @@ import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { art } from "../art.tsx";
-import { useSea } from "../sea.tsx";
+import { useSea, useSeaDrawn } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
-import { overWindow } from "../phone/edges.ts";
+import { overWindow, windowIn } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
 import { harbourStyle } from "../skin/harbour.ts";
 import { paceOf } from "../pace.ts";
 import { useTurning } from "../turning.ts";
 import { scaled } from "../skin/phone.ts";
+import { pipOn } from "../water.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -43,17 +44,30 @@ function Name() {
   );
 }
 
-const WATER = art.picture("panel/sea")!;
+const WATER = art.picture("panel/sea")!, PIP = art.picture("panel/pip")!;
+const NOTHING = () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>');
+/** How tall Pip's picture is beside Pip in it (skin/stills.ts `drawPip`), its shape, and how high over Pip's feet its middle is (skin/theatre.tsx). */
+const PIP_STILL = { tall: 1.141, wide: 1.2, middle: 0.53 } as const;
 
-/** The title's own water in a picture, until the sea itself is here and lies where the picture lay. */
-function Water({ gone }: { readonly gone: boolean }) {
-  const [seen, setSeen] = useState(false);
-  return <img ref={(el) => { if (el?.complete === true && el.naturalWidth > 0) setSeen(true); }} src={WATER} alt="" draggable={false} className="title-sky" data-seen={seen ? "" : undefined} data-gone={gone ? "" : undefined} onLoad={() => setSeen(true)} />;
+/**
+ * The title's sea with Pip on it in pictures, until the sea itself is drawn and lies where they lay. Each is there from the
+ * page's first frame in a small copy of itself, before any script (art/use-coming.ts): the title was a name on dark blue
+ * for five seconds, and Pip came four after the water (filmed 2026-12-23).
+ */
+function Still({ box, gone }: { readonly box: Props["box"]; readonly gone: boolean }) {
+  const { x, y, w } = windowIn(box), { feet, height } = pipOn("title", box), h = height * PIP_STILL.tall;
+  const sea = useComing(WATER, NOTHING, { across: w, fit: "cover" }), pip = useComing(PIP, NOTHING, { across: h * PIP_STILL.wide, fit: "contain" });
+  return (
+    <div className="title-still" data-gone={gone ? "" : undefined}>
+      <img ref={sea.ref} src={sea.src} alt="" draggable={false} onLoad={sea.onLoad} onError={sea.onError} className="title-sky" style={sea.style} />
+      <img ref={pip.ref} src={pip.src} alt="" draggable={false} onLoad={pip.onLoad} onError={pip.onError} style={{ left: feet.x - x - (h * PIP_STILL.wide) / 2, top: feet.y - y - height * PIP_STILL.middle - h / 2, width: h * PIP_STILL.wide, height: h, transform: "scaleX(-1)", ...pip.style }} />
+    </div>
+  );
 }
 
 export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
-  const going = goingOn(save), sea = useSea(), page = useTurning(sea ? "open" : "covered", paceOf(model));
+  const going = goingOn(save), sea = useSeaDrawn(), page = useTurning(sea ? "open" : "covered", paceOf(model));
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
       {going.words.title}
@@ -62,7 +76,7 @@ export function Title({ box, model, send }: Props) {
   return (
     <div ref={page} className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
-        <Water gone={sea} />
+        <Still box={box} gone={sea} />
         <div className="title-shade" />
       </div>
       <style>{harbourStyle}</style>
@@ -101,11 +115,9 @@ function Way(props: { readonly v: string; readonly name: string; readonly line: 
   );
 }
 
-const PIP = art.picture("panel/pip")!;
-
 /** Pip, in a small copy of the picture until the picture is here: on a slow line's first visit the quay stood empty for a second. */
 function OnTheQuay() {
-  const c = useComing(PIP, () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>'), { across: 470, fit: "contain" });
+  const c = useComing(PIP, NOTHING, { across: 470, fit: "contain" });
   return <img ref={c.ref} src={c.src} alt="" draggable={false} onLoad={c.onLoad} onError={c.onError} style={{ aspectRatio: "6 / 5", ...c.style }} />;
 }
 

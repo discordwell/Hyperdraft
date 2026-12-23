@@ -160,12 +160,12 @@ if (o.only !== "stones") {
   }
 }
 if (o.only !== "ink") {
-  // Her two stones of Act 3: one colour dragged into the second, the other pressed.
+  // Her two stones of Act 3: one colour dragged into the pool, the other pressed.
   const s = withStones(start, 2);
   await load(s);
   await see("stones-wait");
   const a = await mid(`[data-control="stone:heat"]`);
-  const b = await mid(`[data-control="stone-1"]`);
+  const b = await mid(`[data-hole="0"]`);
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move(b.x, b.y, { steps: 8 });
@@ -174,7 +174,7 @@ if (o.only !== "ink") {
   await page.waitForTimeout(200);
   await see("stones-one");
   await press(`[data-control="stone:glow"]`);
-  await same("her stones, one dragged and one pressed", s, "mech:fall:stones:glow.heat");
+  await same("her stones, one dragged and one pressed", s, "mech:fall:stones:heat.glow");
   await see("stones-done");
 }
 if (o.only !== "ink") {

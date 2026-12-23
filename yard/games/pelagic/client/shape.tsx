@@ -21,6 +21,7 @@
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { Brought } from "./homing.tsx";
+import type { Told as ToldSoFar } from "./told.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import { TABLE, cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
@@ -320,14 +321,16 @@ export type PgObs = Observation & {
   readonly deck: DeckView | null;
   /** The cards each way of the Unknown she stands at gives one of, by the way's offer (mechanics/fall/gang.ts `wayCards`); none anywhere else. */
   readonly ways: Readonly<Record<string, readonly string[]>>;
+  /** The Unknown she stands at, by its piece in the story, from its ways to the last card it asks; null anywhere else. */
+  readonly unknown: string | null;
   /** The hunt the run last won, by its key (content/keys.ts `FIGHTS`), or null: the map names no act's last fight. */
   readonly won: string | null;
   /** The boss at the foot of this act's slope, by its fight's key: which of the act's two the run was dealt, known from the act's first day. */
   readonly foot: string;
 };
 
-/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does. */
-export type PgView = View;
+/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts). */
+export type PgView = View & { readonly told?: ToldSoFar | undefined };
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------
 
