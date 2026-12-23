@@ -44,7 +44,7 @@ const far = (me, [x, y]) => Math.abs(x - me.at[0]) + Math.abs(y - me.at[1])
 function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
   const way = f.seen.drift, back = (c) => (way ? [c[0] - way[0], c[1] - way[1]] : c) // left of it where it lies now: what comes through this turn
-  was = { rubble: [f.seen.rubble, next.after.rubble.map(back)], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }
+  was = { rubble: [f.seen.rubble, next.after.rubble.map(back), way], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }
   ice(t, was.rubble, me); if (way) drifting(t, next.after.rubble, way)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1) t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   const swung = f.turns.findIndex((q, i) => q.after.me.face !== (i ? f.turns[i - 1].after.me : me).face); if (swung >= 0) hull(t, f.turns[swung].after.me, /^wheel/.test(t.over ?? '') || !!t.held && t.over ? 1 : 0.62)
@@ -92,6 +92,7 @@ function pane(t, g, edge, fill, k) {
 // ---------------------------------------------------------------- her bays, the foes, who comes
 function marks(t, future) {
   const sc = t.scene, v = t.seen
+  if (v.turn === 1 && v.waits) { was = null; sc.mass(v.mass?.at ?? null); return sc.heaps(v.rubble, v.rubble, v.drift) } // a new fight, and he thinks: its own ground is there at once, and nothing of the last one
   if (!future?.turns.length) { if (was && t.busy) { ice(t, was.rubble, was.me); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0]
