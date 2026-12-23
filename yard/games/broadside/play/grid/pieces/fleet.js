@@ -1,12 +1,13 @@
 // fleet.js: the small ships of both sides, what they send and what they lay. Each has one outline of its own that is read from above at thirty pixels, and the outline is its work.
 // HERS ARE PALE AND HEAVY: broad, thick, cut out of slabs as she is. HIS AND THE FOES' ARE NEAR BLACK WITH AN EDGE OF DULL RED: long, narrow, thin. Nobody has to read which is which.
 // They are spacecraft: no keel, no deck, no mast; an engine is a bell one looks into, and what is not needed is not there. Bow to +x, port -z, one unit twenty metres. hulls.js draws them, boats.js moves them, models.js has their names.
+import { INK } from './palette.js'
 const PI = Math.PI, both = (o) => [...o, ...o.slice().reverse().map(([x, z]) => [x, -z])]
 
 /** the paint of both sides, in one place, so that another manner is one change. edge: the line round a ship, by which it stands off whatever it lies before */
 export const PAINT = {
-  ours: { side: '#a4adb5', deck: '#e6eaed', slab: '#c3cbd1', dark: '#39424b', mark: '#a9d6ff', edge: '#070a0e' },
-  theirs: { side: '#1b1d21', deck: '#2c2f35', slab: '#3d4148', dark: '#08090b', mark: '#b04a3e', edge: '#793a33' },
+  ours: { side: INK.hersToo, deck: INK.hers, slab: INK.hers, dark: INK.herDark, mark: INK.hersMark, edge: INK.space },
+  theirs: { side: INK.foeToo, deck: INK.foe, slab: INK.foe, dark: INK.himDark, mark: INK.foeMark, edge: INK.himEdge },
 }
 
 /** shapes(hue, paint of hers, paint of theirs): every shape is f(g). The shapes in `edge` belong to the outline of a ship */

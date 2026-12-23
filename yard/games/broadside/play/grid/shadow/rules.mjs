@@ -1,6 +1,6 @@
 // The rules on the shared table: core.mjs, ships.mjs and foes.mjs in the words of the door (README.md).
 import { DRILLED, NOTES, WORDS } from './words.mjs'
-import { ACTS, FIGHTS, MATCHES } from './road.mjs'
+import { ACTS, BY_ACT, FIGHTS, MATCHES } from './road.mjs'
 import { B, CARDS, FOES, PARTS, ROWS, RULES, W, armorAt, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, end, fid, fire, fullSide, grid, inRubble, inWake, lay, lineOf, listen, marksOf, newFight, plain, pull, ring, shuffle, smallOf, wheel } from './core.mjs'
 import { fallsOf } from './foes.mjs'
 import { PARTS_OF, besideFoe, fits, homes, hullOf, mark, mayOut, nearest, out, partOf, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
@@ -16,17 +16,21 @@ const n = (k, card) => Array(k).fill(card)
 export const OPEN = [8, 5.8, 0.76]
 const NUMBER = ['', 'a', 'two', 'three', 'four', 'five', 'six']
 /** Who stands there and who comes after them, in words: said on the map and in the menu, and made of the fight itself, so that it is always true. */
-function about({ foes }) {
+function about({ foes, captain: him }) {
+  if (him) { const held = new Map(); for (const id of him.deck) held.set(id, (held.get(id) ?? 0) + 1); const most = [...held].sort((a, b) => b[1] - a[1]).slice(0, 4); return `Hull ${him.hull}. ${him.parts.map((id) => WORDS.parts[id].name).join(', ')}. ${him.deck.length} cards, most of them ${most.map(([id, k]) => `${WORDS.cards[id].name}${CARDS[id].of ? ' (+)' : ''} ${k}`).join(', ')}.${foes.length ? ` With him ${about({ foes }).toLowerCase()}` : ''}` }
   const list = (l) => { const n = new Map(); for (const [, kind] of l) n.set(kind, (n.get(kind) ?? 0) + 1); const w = [...n].map(([kind, k]) => { const { name } = WORDS.kinds[kind]; return `${k === 1 && /^[AEIO]/.test(name) ? 'an' : NUMBER[k]} ${name}${k > 1 ? 's' : ''}` }); return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0] }, big = (t) => t && t[0].toUpperCase() + t.slice(1)
   const [now, then] = [foes.filter(([t]) => !t), foes.filter(([t]) => t)]; return `${big(list(now))}.${then.length ? ` Then ${list(then)}.` : ''}`
 }
 export const FOES_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.foes])), PLACE_OF = Object.fromEntries(FIGHTS.map((f) => [f.id, f.rubble]))
-const lineups = FIGHTS.map((f) => ({ id: f.id, name: f.name, about: about(f) })), ids = (l) => l.map((f) => f.id)
-/** The menu of the toy by itself: three to begin with, the hard ones and the end. */
-export const LINEUPS = [...ACTS[0].first, ...ACTS[0].hard, ...ACTS[0].end].map((f) => lineups.find((l) => l.id === f.id))
+const lineups = [...FIGHTS, ...MATCHES].map((f) => ({ id: f.id, name: f.name, about: about(f) })), ids = (l) => l.map((f) => f.id)
+/** The menu of the toy by itself: three to begin with, and all the matches. */
+export const LINEUPS = [...ACTS[0].first, ...BY_ACT.flat()].map((f) => lineups.find((l) => l.id === f.id))
+/** The captains of a run: who he is, and what stands with him. */
+const captains = BY_ACT.flat().map(({ id, name, foes, captain }) => ({ id, name, about: foes.length ? about({ foes }) : '', captain }))
 export const DECKS = { first: [...n(2, 'fighters'), ...n(2, 'corvette'), 'tug', 'boat', ...n(3, 'torpedo'), ...n(3, 'gun')] }
-/** The matches: who sits in the other chair. */
-export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; CAPTAIN_OF[f.id] = f.captain }
+/** The matches: who sits in the other chair. The menu has them after the fights. */
+export { MATCHES }
+export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; PLACE_OF[f.id] = f.rubble; CAPTAIN_OF[f.id] = f.captain }
 /** What the run takes from here: ../../run/README.md. */
 export const ROAD = {
   trades: ['Small Craft', 'Escorts', 'Ordnance'],
@@ -39,8 +43,8 @@ export const ROAD = {
   ships: Object.keys(CARDS).filter((id) => CARDS[id].ship), // what goes out and stays
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', magazine: 'great', ram: 'great', deck2: 'great' },
   ways: ['bowTugs', 'telegraph'],
-  lineups,
-  acts: ACTS.map((a) => ({ first: ids(a.first), kinds: a.kinds.map(ids), hard: a.hard.map(({ id, part }) => ({ id, part })), end: ids(a.end) })),
+  lineups: [...lineups.filter((l) => !CAPTAIN_OF[l.id]), ...captains],
+  acts: BY_ACT.map((l, i) => { const a = ACTS[Math.min(i, ACTS.length - 1)] /* an act without short fights of its own has those of the last one that has */; return { first: ids(a.first), kinds: a.kinds.map(ids), captains: ids(l.filter((m) => !m.captain.stays)), end: ids(l.filter((m) => m.captain.stays)) } }),
   from: Object.fromEntries([...Object.entries(CARDS), ...Object.entries(PARTS)].map(([id, K]) => [id, K.from ?? 1])), // the act a thing can first be met in
   next: ['tailed'],
 }

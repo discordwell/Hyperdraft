@@ -2,6 +2,8 @@
 import { mountTable } from '../board/table.js'
 import { future as coming } from '../board/future.js'
 import { refresher } from '../board/refresher.js'
+import { captaining } from '../players/captain.mjs'
+import { HARD, REGULAR } from '../players/match.mjs'
 import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 import { WORDS } from './words.mjs'
@@ -210,7 +212,13 @@ function land(what, d, t) {
 const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state, was = t.road?.on; show(t, () => { seen(true); if (t.road?.back(was)) return; t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
-const options = { host: window.host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, refresher: led((t, back) => refresher(t, lessons, back)) }
+/** The captain thinks a few milliseconds at a time, so that the turn that is being seen does not stand still. How far he looks stands with him (captains.mjs); on Regular it is one turn. */
+const thinks = (s) => new Promise((done, not) => {
+  const hard = (table.road?.on ? table.road.state.hard : table.choice.hard) === 'hard', it = captaining(rules.veiled(rules.turned(s)), s.captain.temper, hard ? { ...HARD, far: s.captain.far ?? HARD.far } : REGULAR)
+  const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { not(e) } }
+  more()
+})
+const options = { host: window.host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 if (options.refresher && !seen() && !/fight|wall|look/.test(location.hash)) options.refresher(table, true)
