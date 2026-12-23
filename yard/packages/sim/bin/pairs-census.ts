@@ -181,6 +181,8 @@ const GROWN = 1.5;
 /** Turns in which a fight at the foe's own health is won "at once". */
 export const AT_ONCE = 2;
 const wonAtOnce = (f: Fight): boolean => f.end === "won" && f.turns <= AT_ONCE;
+/** Whether a fight did what its pair is listed for. */
+export const didIt = (kind: Kind, f: Fight): boolean => (kind === "once" ? wonAtOnce(f) : kindShown(f) !== null);
 
 // ---- boards ---------------------------------------------------------------------------------------------------------
 
@@ -566,7 +568,7 @@ const WATCHED = 12;
 
 /** Whether anything is left to decide: watched where it does it, then played by rote and carelessly there, and on the same boards as the shuffle deals them. */
 async function decide(found: readonly Found[], play: Play): Promise<Found[]> {
-  const didOf = (f: Found) => (f.kind === "once" ? wonAtOnce : (x: Fight): boolean => kindShown(x) !== null);
+  const didOf = (f: Found) => (x: Fight): boolean => didIt(f.kind, x);
   const dealt = found.map((f): Board[] => {
     const step = Math.max(1, f.on.length / WATCHED);
     return Array.from({ length: Math.min(WATCHED, f.on.length) }, (_, i) => f.on[Math.floor(i * step)]!);

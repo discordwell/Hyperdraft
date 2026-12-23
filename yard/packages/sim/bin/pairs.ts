@@ -40,7 +40,7 @@ import type { CaseSeen, Fight, FightJob, Thing, Who } from "./pairs-play.ts";
 import { CannotPlay, Pool, layPairs, pairsHash } from "./pairs-pool.ts";
 import type { Unit } from "./pairs-worker.ts";
 import type { CensusResult, Play } from "./pairs-census.ts";
-import { census } from "./pairs-census.ts";
+import { census, didIt } from "./pairs-census.ts";
 import { seedsOf } from "../src/seeds.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
@@ -216,11 +216,11 @@ async function run(a: Args): Promise<void> {
 }
 
 /** One fight, turn by turn where it was watched and by the health at each turn's end where not. */
-function told(job: FightJob, f: Fight, where: string): string {
+function told(job: FightJob, f: Fight, where: string, did?: string): string {
   const { board } = job;
   const base = board.base === "start" ? "the starting deck" : `usual deck ${board.base}`;
   return [
-    `\n${job.things.join(" + ")} at ${where}, in ${base}, by the ${job.who} player${board.dealt === true ? ", dealt into the first hand" : ""}, foe ${f.foe} health times ${board.long}${board.least === undefined ? "" : ` or ${board.least} in all`}: ${f.end} on turn ${f.turns}, health ${f.hp0} to ${f.hp.at(-1)} of ${f.maxHp}, blows for ${f.swung} in all, ${f.healed} healed, a foe did something in ${f.acted} of ${f.foeTurns} turns`,
+    `\n${job.things.join(" + ")} at ${where}, in ${base}, by the ${job.who} player${board.dealt === true ? ", dealt into the first hand" : ""}, foe ${f.foe} health times ${board.long}${board.least === undefined ? "" : ` or ${board.least} in all`}: ${f.end} on turn ${f.turns}, health ${f.hp0} to ${f.hp.at(-1)} of ${f.maxHp}, blows for ${f.swung} in all, ${f.healed} healed, a foe did something in ${f.acted} of ${f.foeTurns} turns${did === undefined ? "" : `: ${did}`}`,
     ...(f.log === undefined ? [`  health by turn: ${f.hp.join(" ")}`, `  damage by turn: ${f.dealt.join(" ")}`] : f.log.map((t, n) => `  ${n + 1}. ${t.did.join(", ")} | ${t.foes} | health ${t.hp}, foe ${t.left} (${t.good} of ${t.ways} ways as good)`)),
   ].join("\n");
 }
@@ -233,12 +233,14 @@ function tell(a: Args): void {
   const same = (x: FightJob, y: FightJob): boolean => JSON.stringify(x.board) === JSON.stringify(y.board) && x.who === y.who;
   const named = a["show"]?.split("+ ").map((s) => s.trim()).sort().join();
   for (const found of [...done.result.alone, ...done.result.found].filter((x) => named === undefined || [...x.pair].sort().join() === named)) {
-    console.log(`\n==== ${found.pair.join(" + ")}: ${found.kind}`);
-    const watched = of("watch", found.pair).filter((x) => x.f.log !== undefined);
+    const on = new Set(found.on.map((b) => JSON.stringify(b)));
+    const watched = of("watch", found.pair).filter((x) => x.f.log !== undefined && x.job.things.length > 0 && x.job.who === found.who && on.has(JSON.stringify(x.job.board)));
+    const did = (f: Fight): string => (didIt(found.kind, f) ? "did it" : "did not");
+    console.log(`\n==== ${found.pair.join(" + ")}: ${found.kind}, on ${watched.filter((x) => didIt(found.kind, x.f)).length} of ${watched.length} boards watched`);
     const two = [watched.find((x) => x.job.board.base === "start"), watched.find((x) => x.job.board.base !== "start")].filter((x) => x !== undefined);
     for (const { job, f } of two) {
-      console.log(told(job, f, job.board.case));
-      for (const alone of [...new Set(found.pair)].flatMap((k) => of("without", [k])).filter((x) => same(x.job, job))) console.log(told(alone.job, alone.f, alone.job.board.case));
+      console.log(told(job, f, job.board.case, did(f)));
+      for (const alone of [...new Set(found.pair)].flatMap((k) => of("without", [k])).filter((x) => same(x.job, job))) console.log(told(alone.job, alone.f, alone.job.board.case, did(alone.f)));
     }
   }
 }
