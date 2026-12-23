@@ -19,3 +19,11 @@ Lists: PRACTISE shows figures with names, no words (M7 fails); pair on top (M8 h
 - pages does THE GANG and the piles itself (board 17:13), with words on the paper beside each kind.
 - row.ts (pure functions) is on pelagic/screen since c5b5b9d4bb; the shared Hand on it comes later.
 - lab: ~/play/hands/all.ts <tag> [rest,unknown,stays,shop] [sizes]; saves unknown.json, rest-late, shop-late.
+
+## After (landed 4a48f1d35d on pelagic/screen, 18:10)
+- M7 PRACTISE: 1728: 31 cards in 24 kinds, stones 418 wide, 110 to 133 high, words 16 px, 0 cut, two columns, slides. 1440: stones 322. 844: 413 wide, words 15 px, 0 cut. Unknown's lists the same page, 0 cut at three sizes.
+- M8: the pair 262x366 at x 88, 30 px clear of the stones; over none.
+- Who stays home: "[who came] instead of", 256 wide each at 1728, words 16 px beside, 0 cut (phone 170 wide, 12 px).
+- Shop: 600, buy card 525, buy keepsake 275, put card back 350; keepsake stays, card on its shelf again. Same at 1728, 1440, 844.
+- audio tests 64 passed, typecheck 79 projects clean.
+- NEXT: node back.ts (reward card back, ctrl z, reload) through film.sh with SCRIPT=back.ts; then the hand when the shared Hand is on yard-trunk.

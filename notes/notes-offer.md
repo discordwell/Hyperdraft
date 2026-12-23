@@ -32,3 +32,5 @@ New fish to the food without a word (t9, y2), room round marked words (p5, l6); 
 
 ### After the ghost and "who goes" (lead, 17:00): the ink again, before points 2 to 6
 (a) END TURN with a half filled ink: the press ends the turn and the card in her arm goes home to the hand in the same breath. (b) as an ink is made it is seen what the next one wants: one arm more goes up and stays up with its empty place. (c) pointing at her with nothing in the hand: is it seen there too that a card of no colour may be any of the three? Last of all (M6, M8): a white pearl in the pool pays any colour; the same pearl on a card means any one mana.
+
+### X7x (lead, 18:10): a follower that joined this turn, dragged down to the hand, stays and says nothing: it says why while it is held there, as the other three do. Typecheck only with ~/coordinator/tc.sh <worktree> --game pelagic, once before a landing; while working GOMAXPROCS=2 and one project.
