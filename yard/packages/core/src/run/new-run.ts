@@ -98,8 +98,10 @@ function lifetimeOf(def: CardDef): CardLifetime {
  * once all are seen, the one started longest ago, so none is played twice running, a run given up included; else a roll on the
  * seed, which a forced `index` can state. A single variant needs no roll.
  */
-export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "coldOpen" | "profile" | "forced">): CaseId {
-  const opens = game.content.acts[0].coldOpens;
+export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "difficulty" | "coldOpen" | "profile" | "forced">): CaseId {
+  const act = game.content.acts[0];
+  // On Hard, only those the act says are a first fight there (content `coldOpensHard`).
+  const opens = (setup.difficulty === "hard" ? act.coldOpensHard : undefined) ?? act.coldOpens;
   if (setup.coldOpen !== undefined) return setup.coldOpen;
   const profile = setup.profile;
   const first = game.content.acts[0].firstRun;

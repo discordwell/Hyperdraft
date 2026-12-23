@@ -857,6 +857,11 @@ export type ActDef = {
   /** Rules 107, 150: the profile picks one; a seeded replay names it. */
   readonly coldOpens: NonEmpty<CaseId>;
   /**
+   * The cold opens a run on Hard may start on, some of `coldOpens`: one that is a fair first fight on Regular may cost a new
+   * run on Hard near half its health. Absent, all of them. The first act's only.
+   */
+  readonly coldOpensHard?: NonEmpty<CaseId>;
+  /**
    * The cold open of a player's very first run, in place of the others: a softer fight a newcomer learns in. It stands in
    * no pool and is dealt to no later run. The first act's only.
    */
