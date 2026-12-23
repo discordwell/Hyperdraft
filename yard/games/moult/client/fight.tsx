@@ -48,7 +48,7 @@ import type { Over } from "./overhead.ts";
 import { GAP as BESIDE, MISSES, SAYS, SWELLS, boxOf, overHeads } from "./overhead.ts";
 import { groundOf } from "./stage/scene.ts";
 import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
-import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, useMeasure } from "./hand/Entry.tsx";
+import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, sumOf, useMeasure } from "./hand/Entry.tsx";
 import type { Form, Measure } from "./hand/lay.ts";
 import { layEntries, lifted, slipLies } from "./hand/lay.ts";
 import { INK } from "./inks.ts";
@@ -444,7 +444,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A hand that is being dealt stands from its first card on as it will with its last.
   const known = (places === stands ? held.hand : whole).map((h) => faceOf(h as Parameters<typeof faceOf>[0])), faces = places.map((u) => known.find((f) => f.uid === u));
   const needs: Needs = (h) => faces.map((f) => (f === undefined ? 0 : phoneNeeds(f, h, letters)));
-  const written = phone ? { whole: false, at: phoneSpots(places.length, l.hand, needs).map((spot) => ({ spot, as: { form: "phone" } as const })) } : layEntries(faces.map((f) => f && { title: nameOf(f), text: f.text }), l.hand.w, l.hand.h, letters);
+  const written = phone ? { whole: false, at: phoneSpots(places.length, l.hand, needs).map((spot) => ({ spot, as: { form: "phone" } as const })) } : layEntries(faces.map((f) => f && { title: nameOf(f), text: f.text, sum: sumOf(f) }), l.hand.w, l.hand.h, letters);
   const entries = written.at.filter((_, i) => places[i] !== null), spots = entries.map((e) => e.spot);
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.

@@ -199,12 +199,19 @@ const rareHere = (run: RunState): boolean => run.act > 1 || run.map === undefine
 /** What is kept of the act so far, with what was in sight and is not hers. */
 const passedBy = (run: RunState, { left }: Carried, sight: readonly RelicId[]): Left => ({ act: run.act, relics: [...new Set([...(left?.act === run.act ? left.relics : []), ...sight.filter((r) => !run.relics.includes(r))])] });
 
-/** What a relic of hers makes of what a stop ahead promises (`says`, the core's own words), as the map's sentence; null where those are true. A later relic that changes what a fight, a rest, a shop or a chest gives says it here. */
+/** What a relic of hers makes of what a stop ahead promises (`says`, the core's own words), as the map's sentence; null where those are true. A later relic that changes what a fight, a rest, a shop or a chest gives says it here and in `gives`. */
 export function promised(game: Game, run: Pick<RunState, "relics">, kind: string, says: string): string | null {
   if (kind === "rest") return held(game, run, "awake") > 0 ? `H${says.split(", or")[0]!.slice(1)}. Every card you have is upgraded.` : null;
   if (held(game, run, "contract") === 0 || (kind !== "fight" && kind !== "hard")) return null;
   const pays = [...(/^[\d to]+ pearls/.exec(says) ?? []), ...(kind === "hard" ? ["two relics, each a choice of three"] : [])];
   return pays.length === 0 ? "Pays nothing." : `Pays ${pays.join(" and ")}, but no card.`;
+}
+
+/** What a stop of this kind gives her, in the few words the list beside the map has room for; none where its name says it. */
+export function gives(game: Game, run: Pick<RunState, "relics">, kind: string): string {
+  const contract = held(game, run, "contract") > 0;
+  const all: Readonly<Record<string, string>> = { fight: contract ? "a jar" : "a card", hard: contract ? "two relics" : "a relic", event: "a choice", rest: held(game, run, "awake") > 0 ? "heal" : "heal or upgrade", chest: "choose a relic" };
+  return all[kind] ?? "";
 }
 
 /** What going to this stop next costs her in health: the climb, where no road leads there from the stop she stands on. The map shows it before she goes. */
