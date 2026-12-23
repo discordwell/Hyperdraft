@@ -51,7 +51,7 @@ export function pelagicAudio<G extends GameShape>(at: NonNullable<GameAudio<G>["
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
     },
-    // Nine beds: a page fetches the ones it plays.
+    // Ten beds: a page fetches the ones it plays.
     loads: "wanted",
   };
 }
