@@ -22,8 +22,8 @@ type Shown = {
   readonly within?: { readonly of: string; readonly x: number; readonly y: number };
   /** Only the parts of its drawing marked so (skin/hunters.ts), once more, over whoever was drawn since. */
   readonly part?: string;
-  /** It has come apart (end.ts `partAt`): how far, how long it was, and whether what is loose of it floats up. */
-  readonly apart?: { readonly k: number; readonly long: number; readonly up: boolean };
+  /** It has come apart (end.ts `partAt`): how far, how long it was, whether what is loose of it floats up, and how far each of it turns to lie `flat`. */
+  readonly apart?: { readonly k: number; readonly long: number; readonly up: boolean; readonly flat?: number };
   /** What blows have left on it (blows.ts `Mark`): seen on the bodies drawn so far, and nowhere beside them. */
   readonly sores?: readonly { readonly on: Spot; readonly look: readonly Dot[]; readonly alpha: number }[];
   /** The page asks where its eye is (`marks`, `eye`). */
@@ -277,10 +277,10 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         a.group.rotation.set(Math.PI * (over ? x.roll - 1 : x.roll), -way * 0.74 * Math.acos(Math.min(1, Math.abs(x.f))), -x.rot);
         a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark);
         if (x.apart !== undefined) {
-          const { k: far, long, up } = x.apart;
+          const { k: far, long, up, flat } = x.apart;
           a.group.updateMatrixWorld(true);
           a.model.parts((i, n, x, y) => {
-            const q = partAt(i, n, far, long, up, { x: x / unit, y: -y / unit });
+            const q = partAt(i, n, far, long, up, { x: x / unit, y: -y / unit }, flat);
             return { x: q.x * unit, y: -q.y * unit, rot: q.rot, light: q.light };
           });
         }
