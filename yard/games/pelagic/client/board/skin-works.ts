@@ -3,6 +3,7 @@
 // the card, that hangs on by its teeth. The hand everything here is drawn in: flat colour with the animals' ink round it.
 // What is where is works.ts's; how it lands, skin-blows.ts's.
 
+import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import { force } from "../blow.ts";
 import { FIG } from "../shape.tsx";
@@ -116,7 +117,7 @@ function armNow(s: Scene, M: Actor, w: Work): Arm {
   return { pts: unrolled(wayBehind(root, { x: at.x - 30, y: at.y + 26 }), v, s.clock, { slack, fist: FIST }), alpha, thick: 1.9, behind: never };
 }
 
-function arm(g: G, s: Scene, w: Work, over: boolean): void {
+function arm(g: G, s: Scene, act: Act, w: Work, over: boolean): void {
   const M = s.actor(FIG.hero);
   if (M === undefined) return;
   const { pts, alpha, thick, behind } = armNow(s, M, w);
@@ -124,12 +125,12 @@ function arm(g: G, s: Scene, w: Work, over: boolean): void {
   // Out from under her: what of it is still behind her body is drawn behind it, and what is behind whom it holds behind that one.
   const clear = pts.findIndex((q) => ((q.x - M.x) / (M.w * 0.42)) ** 2 + ((q.y - M.y) / (M.h * 0.42)) ** 2 > 1);
   const look = { up: 1, clock: s.clock, side: -1, alpha, thick } as const;
-  if (!over) return limb(g, pts, look);
+  if (!over) return limb(g, act, pts, look);
   if (clear < 0) return;
   for (let from = Math.max(0, clear - 1); from < pts.length - 1;) {
     let to = from + 1;
     while (to < pts.length - 1 && !behind(to)) to++;
-    limb(g, pts, { ...look, from, to });
+    limb(g, act, pts, { ...look, from, to });
     from = to + 1;
     while (from < pts.length - 1 && behind(from)) from++;
     from = Math.max(to + 1, from - 1);
@@ -208,17 +209,17 @@ function column(g: G, s: Scene, w: Work, L: Look): void {
 
 // ---- over and under the animals ------------------------------------------------------------------------------------------
 
-export function paintWorksUnder(g: G, s: Scene): void {
+export function paintWorksUnder(g: G, s: Scene, act: Act): void {
   for (const w of s.works.all) {
-    if (ARMS.includes(w.how)) arm(g, s, w, false);
+    if (ARMS.includes(w.how)) arm(g, s, act, w, false);
     else if (w.how === "boils") column(g, s, w, HOT);
     else if (w.how === "quake") column(g, s, w, TORN);
   }
 }
 
-export function paintWorksOver(g: G, s: Scene): void {
+export function paintWorksOver(g: G, s: Scene, act: Act): void {
   for (const w of s.works.all) {
-    if (ARMS.includes(w.how)) arm(g, s, w, true);
+    if (ARMS.includes(w.how)) arm(g, s, act, w, true);
     else if (w.how === "jet") stream(g, s, w, HOT);
     else if (w.how === "ink") {
       stream(g, s, w, INKY);
