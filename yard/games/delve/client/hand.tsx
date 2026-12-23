@@ -65,16 +65,17 @@ const WIDENS = { by: 2, most: 2 } as const;
 /** How much larger than it is laid out a card raised from `place` is drawn. */
 const raisedBy = (place: Pick<Rect, "w" | "h">): number => (place.w / handFull(place).w) * HAND_RAISES;
 
-/** How wide a raised card has to be laid out for its words: as wide as its place, where that is enough. */
-export function raisedWidth(face: Pick<CardFace, "title" | "rarity" | "first" | "text">, place: Pick<Rect, "w" | "h">): number {
+/** The narrowest a raised card may be laid out for its words: no wider than its place where that is enough, and they stand as large at every width from there to its own. Without `gives`, as wide as its own or wider. */
+export function raisedWidth(face: Pick<CardFace, "title" | "rarity" | "first" | "text">, place: Pick<Rect, "w" | "h">, gives = true): number {
   const full = handFull(place), k = raisedBy(place), says = { title: face.title, rarity: face.rarity, first: face.first ?? "", rest: face.text === "" ? [] : face.text.split("\n") };
   const least = Math.round(raisedWords(place) * 10) / 10;
   const reads = (w: number): boolean => {
     const at = shared(says, { w, h: full.h });
     return Math.round(Math.min(at.px, at.first) * k * 10) / 10 >= least;
   };
-  let w = Math.ceil(full.w / HAND_RAISES);
-  while (!reads(w) && w < full.w * WIDENS.most) w += WIDENS.by;
+  let w = full.w;
+  while (w < full.w * WIDENS.most && !reads(w)) w += WIDENS.by;
+  if (gives && w === full.w) while (w - 1 >= full.w / HAND_RAISES && reads(w - 1)) w -= 1;
   return w;
 }
 
@@ -324,7 +325,7 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
   const under = drags ? null : placeOf(kept.on);
   // The one picked up stays up while the pointer goes to its block.
   const up = drags ? null : (under ?? placeOf(focused) ?? placeOf(props.aim));
-  const needs = useMemo(() => items.map((c, i) => raisedWidth(c.faced.face, row.spots[i]!)), [items, row.spots]);
+  const needs = useMemo(() => items.map((c, i) => raisedWidth(c.faced.face, row.spots[i]!, i === up)), [items, row.spots, up]);
   const stands = handStands(row.spots, up, l.hand.w, under === null ? undefined : (kept.x ?? undefined), up === null ? 0 : needs[up]!);
   /** The card a press means: of a mouse the one whose place it is in, though another may still be on its way over it. */
   const meant = (e: PointerEvent<HTMLElement>, uid: number): number => (e.nativeEvent.pointerType === "mouse" && under !== null ? uids[under]! : uid);
