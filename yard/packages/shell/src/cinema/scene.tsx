@@ -511,7 +511,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     if (keyed) {
       for (const {halo} of figures) halo.material.opacity *= keyed.glow;
       keyed.lay(figures);
-      keyed.shadows(faint.length > 0 || style.front != null,phone);
+      keyed.shadows(faint.length > 0 || style.front != null);
     }
     drawFront();
     renderer.clear();

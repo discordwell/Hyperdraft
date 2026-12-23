@@ -126,7 +126,7 @@ export interface Keyed {
    * way to nothing, faint.ts; one who goes out before the page's own drawings, scene.tsx `drawFront`) would be alone in the
    * lamp's sight then: where there is one (`apart`), everybody is drawn once before into a corner that is wiped.
    */
-  shadows(apart: boolean, phone: boolean): void;
+  shadows(apart: boolean): void;
   /** Round the figures alone: the place keeps its own tones. */
   figures(on: boolean): void;
   destroy(): void;
@@ -153,10 +153,12 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   key.castShadow = true;
+  // Twice as many each way were not to be told from these on a page 1728 wide.
+  key.shadow.mapSize.set(2048, 1024);
   Object.assign(key.shadow, { radius: 2.4, normalBias: 0.018, bias: -0.0004, intensity: 0.92 });
   const soft = softSpot();
   const grounds = new Map<Standing, Ground>();
-  let wide = 0, small: boolean | null = null;
+  let wide = 0;
 
   function groundOf(f: Standing): Ground {
     const known = grounds.get(f);
@@ -224,18 +226,12 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
   return {
     glow: lit.glow,
     lay,
-    shadows(apart, phone) {
-      if (camera.right !== wide || small !== phone) {
+    shadows(apart) {
+      if (camera.right !== wide) {
         wide = camera.right;
         const c = key.shadow.camera;
         Object.assign(c, { left: -wide - 0.6, right: wide + 0.6, top: 3.1, bottom: -3.1, near: 0.5, far: 16 });
         c.updateProjectionMatrix();
-        if (small !== phone) {
-          small = phone;
-          key.shadow.map?.dispose();
-          key.shadow.map = null;
-          key.shadow.mapSize.set(phone ? 2048 : 4096, phone ? 1024 : 2048);
-        }
       }
       renderer.shadowMap.needsUpdate = true;
       if (!apart) return;
