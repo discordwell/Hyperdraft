@@ -48,17 +48,19 @@ import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { useWalk } from "../walk.tsx";
 import { dugOre } from "../won.tsx";
-import { choiceLine } from "../views.tsx";
+import { Leftover, choiceLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView, Gave } from "../event.ts";
 import { Given } from "../gave.tsx";
+import { EventPlace } from "../places.tsx";
+import { stopOf } from "../skin/wayside.ts";
 import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, pageLegal, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
 import { TAB_GHOST } from "./hand.tsx";
-import { BAR_H, TAP } from "./rect.tsx";
+import { BAR_H, SIDE, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import type { EventNeeds, WareAt } from "./pages.tsx";
 import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneNightRooms, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
@@ -675,6 +677,23 @@ export function PhoneEvent(props: Props) {
   const rest = leftOver(legal, drawn);
   const text = (ev.chose === null ? ev.opening : ev.said) ?? "";
   const healed = props.model.healed ?? 0;
+  const stop = stopOf(ev.id);
+  if (stop !== null) {
+    const under: Size = { w: props.box.size.w, h: props.box.size.h - BAR_H };
+    return (
+      <PhonePage {...props} region="event">
+        <div style={{ position: "absolute", left: 0, top: BAR_H, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
+          <EventPlace stop={stop} ev={ev} o={o} healed={healed} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={under} form="phone" keyOf={keyOf} on={on}>
+            {rest.length > 0 && (
+              <div style={{ position: "absolute", left: SIDE, top: 6 }}>
+                <Leftover legal={rest} />
+              </div>
+            )}
+          </EventPlace>
+        </div>
+      </PhonePage>
+    );
+  }
   const l = phoneEventLayout(props.box.size, { choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length });
   const pic = rectOf(l, "picture")!;
   const room = rectOf(l, "choices");

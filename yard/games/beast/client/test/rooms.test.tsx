@@ -46,12 +46,19 @@ vi.mock("../raised.tsx", () => ({
 const html2text = (x: string): string => x.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
 const obsOf = (s: GameState): BeastObs => client.engine.observe(s as BeastState);
 const legalOf = (o: Observation): Legal<Shape>[] => o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: l.action }));
-const modelOf = (o: BeastObs, more: Partial<Model> = {}): Model => ({ obs: o, shown: o, view: null, legal: legalOf(o), aim: null, rest: null, scene: 0, shell: {} as ShellState, ...more });
+/** The shell as the store hands it to a page, its settings with it: the ending's pictures come in by its motion. */
+const SHELL: ShellState = storeWith().getSnapshot().shell;
+const modelOf = (o: BeastObs, more: Partial<Model> = {}): Model => ({ obs: o, shown: o, view: null, legal: legalOf(o), aim: null, rest: null, scene: 0, shell: SHELL, ...more });
 const count = (markup: string, attr: string): number => markup.split(attr).length - 1;
 
-function storeOf(state: GameState): Store<Shape> {
+function storeWith(): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
+  return store;
+}
+
+function storeOf(state: GameState): Store<Shape> {
+  const store = storeWith();
   store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
   return store;
 }

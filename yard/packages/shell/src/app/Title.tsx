@@ -1,5 +1,6 @@
 // The shell's title page, for a game that gives none (game.ts `Views.title`): the game's title and its hook in one
-// sentence, CONTINUE when the slot holds a run this build loads, NEW RUN (which comes first over a run that is won:
+// sentence, CONTINUE when the slot holds a run this build loads (with where it stands, in a game that says it: game.ts
+// `goesOn`), NEW RUN (which comes first over a run that is won:
 // going-on.ts), SETTINGS, RULES for a game with terms, and CREDITS for a game with credits. A save this build cannot load
 // says why in one line; its profile is kept.
 
@@ -40,9 +41,11 @@ export function Title() {
     </div>
   );
   const going = goingOn(save);
+  const at = going?.first === true ? store.goesOnAt() : null;
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
       {going.label}
+      {at !== null && <small data-region="goes-on">{at}</small>}
     </TipButton>
   );
   const controls = (

@@ -13,6 +13,8 @@ export type Others = { readonly as: (who: string, pose: string, x: number, foot:
 export type Drawn = (painting: string, size: { readonly w: number; readonly h: number }, him: Him, others: Others) => string;
 
 export const n = (v: number): string => String(Math.round(v * 10) / 10);
+/** The same to a thousandth, where a line has to end on a whole pixel. */
+export const fine = (v: number): string => String(Math.round(v * 1000) / 1000);
 
 /** `over`: what reaches past its box is drawn too. */
 export function svg(size: Size, body: string, box = `0 0 ${n(size.w)} ${n(size.h)}`, aspect = "xMidYMax meet", over = false): string {

@@ -688,7 +688,12 @@ describe("SCP-3125's room", () => {
     const two = playFirst(one.state);
     expect(two.field).toBe(1);
     expect(hand(two.state)).toBe(before - 4);
+    // The room keeps which it took, for the page to give them back as its door shuts, and they lie in the discard pile.
+    const took = (x: GameState): readonly number[] => (sim(x).enc.mech![CAGE] as unknown as CageState).gate!.taken ?? [];
+    expect(took(two.state)).toHaveLength(2);
+    expect(sim(two.state).enc.piles.discard).toEqual(expect.arrayContaining([...took(two.state)]));
     s = toTheScript().state;
+    expect(took(s)).toEqual([]);
     const full = hand(s);
     const after = playFirst(s);
     expect(after.field).toBe(0);
