@@ -372,6 +372,9 @@ describe("delve's cue table", () => {
     const killed = [endTurn(mech("fired"), hit, fell)], sounds = (event: DelveEvent, log: Log<DelveEvent>) => heardAt(log, event, view).filter((s) => s === "foe.fall").length;
     expect(beatsAt(killed, hit, view, null)).toContainEqual(down);
     expect(beatsAt(killed, fell, view, null)).toEqual([falls]);
+    // The shell lays a fall with the blow it is from, on a stage that runs it longer for that (stage/timeline.ts `withItsBlow`): this one has fallen by then, and falls once.
+    const laid = layoutReplay<Shape>(view, { shown: killed, panels: [] }, { engine: { fold: (v) => v }, cues, obs: null, timing: { level: "light", reach: () => 0, going: (_who, _how, kill) => (kill === null ? 500 : 900) } }, "normal").cues;
+    expect(laid.filter((c) => beatsOf(c, "defeat").length > 0).map(eventOf)).toEqual([fell]);
     expect([sounds(hit, killed), sounds(fell, killed)]).toEqual([1, 0]);
     // One whom no blow of hers fells goes down as its fall is told, and one that stands does not.
     const alone = [endTurn(mech("fired"), fell)];
