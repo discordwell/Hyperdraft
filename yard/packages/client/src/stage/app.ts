@@ -834,6 +834,12 @@ export class StageApp {
     return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
   }
 
+  enters(uid: number): void {
+    if (this.destroyed) return;
+    this.driver.director.arrive(uid, null, this.driver.time.now());
+    this.invalidate();
+  }
+
   foot(uid: number): Foot | null {
     return this.destroyed ? null : this.driver.director.foot(uid, this.driver.time.now());
   }

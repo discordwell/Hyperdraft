@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, ActNo, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
+import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
 import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
 import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
@@ -29,6 +29,7 @@ import type { RunLogBox } from "../session/runlog.ts";
 import type { ClientInfo } from "@yard/protocol";
 import type { NextRun } from "../../../../shell/src/app/newest.ts";
 import { onLook } from "./looks.ts";
+import type { Weight } from "../theme/weight.ts";
 import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
@@ -1212,7 +1213,11 @@ export class Store {
     const known = this.known;
     const moves = motionLevel(this.settings.motion, systemReduced()) !== "off";
     const reach = stageReach(this).get();
-    this.timeline.play(moves ? { ...r.replay, weight: (uid) => (known.has(uid) ? weightOf(known.get(uid)!.enemy) : null), ...(reach === null ? {} : { step: reach.step, dash: reach.dash }) } : r.replay);
+    const weighs = (uid: number): Weight | null => {
+      const id = known.get(uid)?.enemy;
+      return id === undefined ? null : weightOf(id, this.game.content.enemies[id as EnemyId]?.role);
+    };
+    this.timeline.play(moves ? { ...r.replay, weight: weighs, ...(reach === null ? {} : { step: reach.step, dash: reach.dash }) } : r.replay);
     if (this.timeline.busy()) this.emit();
   }
 

@@ -81,6 +81,13 @@ function attackerWeight(c: TimingCtx): Weight | null {
   return c.within.includes("play") ? "medium" : null;
 }
 
+/**
+ * A boss comes as his fight opens (encounter/BossComes.tsx), ms at Normal: three steps in the dark until `light`, the light
+ * and he with it over `comes`, and his name alone for `name`; then the cards. The steps and the low note are one sound
+ * (audio/sounds/people.ts `boss.step`).
+ */
+export const BOSS = { light: 780, comes: 240, name: 1200 } as const;
+
 type EventTiming<K extends GameEventKind> = (e: EventOf<K>, c: TimingCtx) => Timing;
 
 const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });
@@ -143,7 +150,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   energy: (e, c) => (c.within.includes("turnStart") || (e.delta < 0 && c.prev?.e === "cardMoved" && c.prev.to === "resolving") ? { dur: 150, gap: 0, attach: true } : fixed(150)),
   drunk: () => fixed(250),
   spendLimit: () => fixed(300),
-  arrived: () => fixed(350),
+  // As a fight opens those who stand in it come in close together, and its boss last of all is waited for (`BOSS`).
+  arrived: (e, c) => (!c.within.includes("encounterStart") ? fixed(350) : c.weight?.(e.enemy) === "boss" ? fixed(BOSS.light + BOSS.comes + BOSS.name) : { dur: 350, gap: 140 }),
   waveIn: () => fixed(0),
   // A beat that opens on a wordless panel (the Ball's rupture) holds it 2.5 s (act3-staged §3.1; any press skips).
   beatOpened: (e) => fixed(e.panel === undefined ? 0 : PANEL_MS),
