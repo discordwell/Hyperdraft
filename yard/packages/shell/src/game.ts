@@ -1231,6 +1231,11 @@ export type Skin = {
   /** The game's own tokens, installed as `--game-<name>` custom properties. */
   readonly game: Readonly<Record<string, string>>;
   readonly card?: CardSlots;
+  /**
+   * The game's own rules, the last of the skin's stylesheet: how its buttons, its title and its pages' turns look
+   * (app/turn.ts). The title that stands before the script has them too. Colours by `var(--…)` alone.
+   */
+  readonly sheet?: string;
 };
 
 export type SkinSet = {

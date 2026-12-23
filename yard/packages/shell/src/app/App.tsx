@@ -262,11 +262,15 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
 const FIGHT_ALONE: readonly PageKind[] = ["fight"];
 
 /**
- * The page the stage stands on: under the run's introduction still the title's, for a game whose stage stands there, so
- * the first fight comes in once the player sees it. Regression (played, 2026-12-21): the first foes ran in behind the
- * introduction's pictures and were standing there when it closed.
+ * The page the stage stands on: under the run's introduction still the title's, for a game whose stage stands there, and
+ * none for another, so the first fight comes in once the player sees it. Regression (played, 2026-12-21; filmed in Only
+ * Skating, whose title has no stage, 2026-12-23): the first foes ran in behind the introduction's pictures and were
+ * standing there when it closed.
  */
-export const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind => (intro && staged.includes("title") ? "title" : kind);
+export const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind | null => {
+  const page = intro ? "title" : kind;
+  return staged.includes(page) ? page : null;
+};
 
 /** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
 function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
@@ -461,7 +465,7 @@ export function App() {
   if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
   const staged = store.game.stage.pages ?? FIGHT_ALONE;
   const on = stagePage(kind, intro !== null, staged);
-  const scene = staged.includes(on) ? views.stage(snap.model, f, on) : null;
+  const scene = on === null ? null : views.stage(snap.model, f, on);
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
   const frame: WindowAt | null = s.screen === "game" && store.game.frame !== undefined ? { rect: store.game.frame.window(f), radius: store.game.frame.radius } : null;
   const send = sendOf(store);
