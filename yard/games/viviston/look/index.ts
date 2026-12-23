@@ -6,8 +6,6 @@ import { makeArms } from '../client/fight/arms.ts';
 import { SITS } from './flank.ts';
 import { shipOf, wreckage } from './ships.ts';
 
-export const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('her') !== 'old';
-if (wanted && typeof document !== 'undefined' && 'documentElement' in document) { document.documentElement.dataset['look'] = 'new'; const s = document.createElement('style'); s.textContent = '[data-look="new"] #hf-under{background:#0d0310}[data-look="new"] .hf-water:not([data-place="chart"]){background:#0d0310!important}[data-look="new"] .hf-water:not([data-place="chart"])>*{display:none!important}[data-look="new"] .hf-photo{background-color:#7b5a70}[data-look="new"] .hf-bar{background:linear-gradient(180deg,rgba(38,14,36,.96),rgba(28,9,28,.80) 74%,transparent)}'; document.head.append(s); }
 
 export const whale: HerBody = {
   high: 0.40,
@@ -32,7 +30,7 @@ export const whale: HerBody = {
     void import('./arms.ts').then(async (m) => { it = await m.armsOn(behind, front); if (gone) return; if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('her arms did not come', e));
     return {
       draw(arms, now, calm, over) { last = [arms, now, calm, over]; it?.draw(arms, now, calm); shields.draw([], now, calm, over); },
-      web: (id) => it?.web?.(id) ?? null,
+      there: () => it !== null, web: (id) => it?.web?.(id) ?? null,
       size(...all) { size = all; it?.size(...all); shields.size(...all); },
       dispose() { gone = true; behind.remove(); front.remove(); shields.dispose(); },
     };
@@ -59,6 +57,10 @@ export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
 export async function broken(kind: string, w: number, h: number): Promise<string | null> {
   const s = shipOf(kind, 0); if (s === null) return null;
   const { picture } = await import('./art.ts'), names = wreckage(s), got = new Map(await Promise.all(names.map(async (n) => [n, await picture(n)] as const))), { paintWreck } = await import('./hull.ts');
-  const c = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) }), g = c.getContext('2d')!;
-  g.imageSmoothingQuality = 'high'; g.translate(w / 2, h / 2); g.rotate(-0.22); paintWreck(g, (name) => got.get(name)!, s, Math.min(w, h / 0.35) * 1.02); return c.toDataURL();
+  /** Painted `long` from end to end, `x`, `y` out of the middle of a sheet. */
+  const sheet = (wide: number, high: number, long: number, x: number, y: number): CanvasRenderingContext2D => { const g = Object.assign(document.createElement('canvas'), { width: Math.round(wide), height: Math.round(high) }).getContext('2d')!; g.imageSmoothingQuality = 'high'; g.translate(wide / 2 + x, high / 2 + y); g.rotate(-0.22); paintWreck(g, (name) => got.get(name)!, s, long); return g; };
+  // All of it is in the picture, with its own torn edge: first it is seen how much room it takes (asked for so, 2026-12-23).
+  const L = 200, dots = sheet(2 * L, 2 * L, L, 0, 0).getImageData(0, 0, 2 * L, 2 * L).data, seen = [2 * L, 0, 2 * L, 0] as [number, number, number, number];
+  for (let y = 0, i = 3; y < 2 * L; y++) for (let x = 0; x < 2 * L; x++, i += 4) if (dots[i]! > 12) { seen[0] = Math.min(seen[0], x); seen[1] = Math.max(seen[1], x + 1); seen[2] = Math.min(seen[2], y); seen[3] = Math.max(seen[3], y + 1); }
+  const [left, right, top, foot] = seen, k = Math.min((w - 4) / (right - left), (h - 4) / (foot - top)); return sheet(w, h, L * k, k * (L - (left + right) / 2), k * (L - (top + foot) / 2)).canvas.toDataURL();
 }
