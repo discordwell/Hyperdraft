@@ -22,8 +22,8 @@ function censusOf(game: Game, salt: number): Promise<CensusResult> {
 const named = (r: CensusResult): string[] => r.found.map((f) => `${f.kind}: ${[...f.pair].sort().join(" + ")}`).sort();
 
 describe("a census of pairs", () => {
-  it("finds the three planted and nothing else", async () => {
-    const r = await censusOf(pairsGame({ rules: true }), 0);
+  it.each([0, 2])("finds the three planted and nothing else, on shuffles %i", async (salt) => {
+    const r = await censusOf(pairsGame({ rules: true }), salt);
     expect(r.alone).toEqual([]);
     expect(named(r)).toEqual([`forever: ${PLANTED.forever.join(" + ")}`, `lock: ${PLANTED.lock.join(" + ")}`, `once: ${PLANTED.once.join(" + ")}`]);
   });

@@ -101,8 +101,12 @@ export type Decides = {
   readonly itself: boolean;
 };
 
+/** A pair of the last round, and the boards it did it on, whether or not its things do it alone. */
+export type Near = { readonly pair: readonly string[]; readonly kind: "lock" | "once"; readonly share: Share };
+
 export type CensusResult = {
   readonly pairs: number;
+  readonly near: readonly Near[];
   readonly alone: readonly Found[];
   readonly found: readonly Found[];
 };
@@ -287,8 +291,10 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const read = (fs: readonly Fight[]): Read => {
     const long = groups(fs.slice(0, at2.length * QUICKER.length), QUICKER.length);
     const short = groups(fs.slice(at2.length * QUICKER.length), QUICKER.length);
+    const stood = (start: boolean): number => mean(long.filter((_, i) => (at2[i]!.base === "start") === start).map((g) => (g.some((f) => kindShown(f) !== null) ? 1 : 0)));
     return {
-      shown: mean(long.map((g) => (g.some((f) => kindShown(f) !== null) ? 1 : 0))),
+      start: stood(true),
+      usual: stood(false),
       once: mean(short.map((g) => (g.some(wonAtOnce) ? 1 : 0))),
       rate: mean(long.map((g) => Math.min(...g.map((f) => lossRate(f, SETUP))))),
       late: mean(long.map((g) => Math.max(...g.map((f) => late(f) / Math.max(1, f.foe))))),
@@ -303,11 +309,12 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     const x = read(pairs2[i]!);
     const both = pair.map((k) => one2.get(k)!);
     const over = (g: (v: Read) => number): number => g(x) - Math.max(...both.map(g));
-    return { pair, shown: over((v) => v.shown), once: over((v) => v.once), late: over((v) => v.late), rate: (Math.min(...both.map((v) => v.rate)) - x.rate) / Math.max(0.01, none2.rate) };
+    return { pair, shown: Math.max(over((v) => v.start), over((v) => v.usual)), once: over((v) => v.once), late: over((v) => v.late), rate: (Math.min(...both.map((v) => v.rate)) - x.rate) / Math.max(0.01, none2.rate) };
   });
-  const pick = (by: (x: (typeof ranked)[number]) => number, share: number): (readonly string[])[] => [...ranked].sort((x, y) => by(y) - by(x)).filter((x) => by(x) > 0.15).slice(0, Math.round(sizes.third * share)).map((x) => x.pair);
-  const last = distinct([...pick((x) => x.shown + 0.5 * Math.max(0, x.rate), 0.65), ...pick((x) => x.once, 0.25), ...pick((x) => x.late, 0.1)]);
-  const strong = keys.filter((k) => Math.max(one2.get(k)!.shown, one2.get(k)!.once) >= 0.6).sort((x, y) => strength(one2.get(y)!) - strength(one2.get(x)!)).slice(0, 12);
+  const pick = (by: (x: (typeof ranked)[number]) => number, least: number, share: number): (readonly string[])[] => [...ranked].sort((x, y) => by(y) - by(x)).filter((x) => by(x) >= least).slice(0, Math.round(sizes.third * share)).map((x) => x.pair);
+  // A board in three or more on which it did it and neither thing alone did, or three fifths of what is lost saved.
+  const last = distinct([...pick((x) => (x.shown >= 0.3 ? x.shown : 0) + 0.3 * Math.max(0, x.rate), 0.18, 0.65), ...pick((x) => x.once, 0.19, 0.25), ...pick((x) => x.late, 0.15, 0.1)]);
+  const strong = keys.filter((k) => Math.max(one2.get(k)!.start, one2.get(k)!.once) >= 0.6).sort((x, y) => strength(one2.get(y)!) - strength(one2.get(x)!)).slice(0, 12);
   say(`${last.length} pairs are played everywhere, and ${strong.length} things that may do it alone`);
 
   // Every boss and hard fight, in the starting deck and in usual ones; the first turns of the ordinary fights as well.
@@ -334,6 +341,14 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     return w.at >= 0.25 ? [{ pair, ...w }] : [];
   });
   const pairsShown = shown.filter((x) => x.pair.length > 1);
+  // What came nearest, for a game with nothing to list.
+  const near = last
+    .flatMap((pair, i) => ways.map((way): Near => {
+      const did = groups(all[i]!.slice(way.from, way.from + way.boards.length * way.whos.length), way.whos.length).filter((g) => g.some(way.did)).length;
+      return { pair, kind: way.kind, share: { did, of: way.boards.length } };
+    }))
+    .sort((x, y) => part(y.share) - part(x.share))
+    .slice(0, 3);
   const without = pairsShown.flatMap((x) => [...new Set(x.pair)].map((k) => ({ x, k })));
   const theirs = await play("without", without.map(({ x, k }): Unit => ({ pair: x.pair, jobs: longJobs([k], x.hits.map((n) => x.way.boards[n]!), x.way.whos) })));
   const judged = (x: (typeof shown)[number]): Found | null => {
@@ -370,10 +385,10 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const found = judge(pairsShown.filter((x) => !x.pair.some((k) => byThemselves.has(k)))).slice(0, sizes.last);
   say(`${found.length} pairs do it together, ${alones.length} things alone; now each by rote`);
   const decided = await decide([...alones, ...found], play);
-  return { pairs: pairs.length, alone: decided.slice(0, alones.length), found: decided.slice(alones.length) };
+  return { pairs: pairs.length, alone: decided.slice(0, alones.length), found: decided.slice(alones.length), near };
 }
 
-type Read = { readonly shown: number; readonly once: number; readonly rate: number; readonly late: number };
+type Read = { /** The share of the boards it stood on, with the starting deck and with usual ones. */ readonly start: number; readonly usual: number; readonly once: number; readonly rate: number; readonly late: number };
 /** One way to have done it: the boards it is asked on, who plays them, where their fights begin in a unit's, and what counts. */
 type Way = { readonly kind: "lock" | "once"; readonly boards: readonly Board[]; readonly whos: readonly Who[]; readonly from: number; readonly did: (f: Fight) => boolean };
 
@@ -386,7 +401,7 @@ const shareOf = (hits: readonly number[], boards: readonly Board[], start: boole
 const longJobs = (things: readonly string[], boards: readonly Board[], whos: readonly Who[]): FightJob[] => boards.flatMap((board) => whos.map((who): FightJob => ({ things, board, who, ...(who === "quick" ? {} : { fast: true }), ...(board.long > 1 ? { let: 0.25 } : {}) })));
 
 const total = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0);
-const strength = (x: { readonly shown: number; readonly once: number }): number => x.shown + x.once;
+const strength = (x: Read): number => x.start + x.once;
 const part = (s: Share): number => (s.of === 0 ? 0 : s.did / s.of);
 /** The low end of the 95% interval of a share. */
 export function low({ did, of }: Share): number {

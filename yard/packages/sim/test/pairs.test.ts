@@ -42,7 +42,7 @@ describe("the page of a census of pairs", () => {
     decides: { thinking: share(6, 6), rote: share(itself ? 6 : 1, 6), careless: none, drawn: { thinking: share(6, 6), rote: share(itself ? 6 : 1, 6), careless: none }, same: 0, good: 1, ways: 9, kinds: 5, itself },
   });
   const game = pairsGame({ rules: true });
-  const pageOf = (result: Partial<CensusResult>, beside?: CensusResult[]): string => page({ title: "Made up", commit: "abcdef0123456", things: thingsOf(game, []), cases: casesOf(game), result: { pairs: 100, alone: [], found: [], ...result }, seconds: 10, workers: 2, ...(beside === undefined ? {} : { beside }) });
+  const pageOf = (result: Partial<CensusResult>, beside?: CensusResult[]): string => page({ title: "Made up", commit: "abcdef0123456", things: thingsOf(game, []), cases: casesOf(game), result: { pairs: 100, alone: [], found: [], near: [], ...result }, seconds: 10, workers: 2, ...(beside === undefined ? {} : { beside }) });
   const part = (text: string, title: string): string => text.split(`## ${title}\n`)[1]!.split("\n## ")[0]!;
 
   it("says first that a strong pair is no fault, and lists apart the pairs that leave nothing to decide", () => {
@@ -59,12 +59,14 @@ describe("the page of a census of pairs", () => {
   });
 
   it("says so in one line where there is no such pair", () => {
-    expect(pageOf({})).toContain("No pair locks a foe, wins at once or never runs out.");
+    const text = pageOf({ near: [{ pair: ["card:p_jab", "card:p_jab"], kind: "lock", share: share(3, 20) }] });
+    expect(text).toContain("No pair locks a foe, wins at once or never runs out.");
+    expect(text).toContain("two of Jab (held in 3 of 20 fights)");
     expect(pageOf({ found: [found(["card:p_dust", "relic:p_lamp"], 6, false)] })).not.toContain("No pair locks");
   });
 
   it("says of a pair on how many other shuffles it was found", () => {
     const one = found(["card:p_dust", "relic:p_lamp"], 6, false);
-    expect(pageOf({ found: [one] }, [{ pairs: 100, alone: [], found: [one] }, { pairs: 100, alone: [], found: [] }])).toContain("Found again on 1 of 2 other shuffles");
+    expect(pageOf({ found: [one] }, [{ pairs: 100, alone: [], found: [one], near: [] }, { pairs: 100, alone: [], found: [], near: [] }])).toContain("Found again on 1 of 2 other shuffles");
   });
 });
