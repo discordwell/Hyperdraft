@@ -193,7 +193,10 @@ Whole runs, the careful player and the one with a strong person's habits, on the
 
 | | by the third fight | by the end of Act 1 | by the end of Act 2 | won |
 |---|---|---|---|---|
-| Before | 0% | 7% | 16% | 32 of 45 |
+| Before | 0% | 13% | 17% | 18 of 24 |
+| Now | 0% | 8% | 17% | 21 of 24 |
+
+Twelve seeds with each player, played while Sawdust still left 3 points a symbol. That is too few runs to call the difference in wins: it says they did not fall. The wiki's plan of a run (`wiki/plan.ts`) deals by the same rule, and agrees with ten thousand runs dealt by the game.
 
 ## Counting again
 
