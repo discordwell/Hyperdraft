@@ -188,8 +188,8 @@ describe("leads that must be followed", () => {
     state.run.day = 4;
     state.run.leads = [{ lead: actElites(noir, state.run)[0]!, lastDay: 10, soured: false }, { lead: act.midpoint, lastDay: 11, soured: false }];
     const text = renderObservation(observe(noir, state));
-    expect(text).toContain("Open until day 10. Reward: 28 to 40 gold, a relic and a card of 5: a power, a rare and 3 at elite odds. It never goes cold, but on day 10 it must be followed (rule 132).");
-    expect(text).toContain("Open until day 11. Reward: 12 to 20 gold and a card. It never goes cold, but on day 11 it must be followed (rule 120).");
+    expect(text).toContain("Open until day 10. Reward: $28 to $40, a relic and a card of 5: a power, a rare and 3 at elite odds. It never goes cold, but on day 10 it must be followed (rule 132).");
+    expect(text).toContain("Open until day 11. Reward: $12 to $20 and a card. It never goes cold, but on day 11 it must be followed (rule 120).");
     expect(text).not.toContain("Today you can only follow");
   });
 });

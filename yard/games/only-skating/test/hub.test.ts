@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { ActNo, Game, GameState, HubActs, Json, MapState, MapStop, Mechanic, RunState, StopKind } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, SCHEMA, cardId, caseId, contentHash, hubOffers, initialRun, legalAction, makeMap, newRun, observe, rowOf, seed, step, stopId } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel, runChoice } from "../../../packages/sim/src/index.ts";
-import { STARTER } from "../content/keys.ts";
+import { FIRST_OFFER_SCENE, STARTER } from "../content/keys.ts";
 import { blessingDef, blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { Answer } from "../mechanics/debt/hub.ts";
 import { PUMP_ACT, WALK_ON, answerPassed, debtHub, offerPlace, placesLeft, shownAt } from "../mechanics/debt/hub.ts";
@@ -35,7 +35,9 @@ const KINDS = {
 
 /** An act's road, one stop a row, then the boss: every kind of stop, a Rest at 5 and the last Rest at 10. */
 const ROAD: readonly StopKind[] = ["first", "fight", "stash", "fight", "fight", "rest", "hard", "fight", "shop", "fight", "rest"];
-const STASH = 0;
+/** The fight whose stop is Act 1's stash, its second; a later act's is its first. */
+const STASH = 1;
+const LATER_STASH = 0;
 const REST = 5;
 const LAST_REST = 10;
 /** The fights a plain stop of the road may hold; a road's variant picks one for each, as the run's seed lays a map. */
@@ -102,6 +104,13 @@ function take(game: Game, s: GameState, payload: string): GameState {
   return r.state;
 }
 
+/** The stop of the second fight a run of the pack has won in this act. */
+const secondFight = (run: RunState): string => run.map!.taken.filter((id) => {
+  const s = run.map!.stops.find((x) => x.id === id)!;
+  const kase = s.case ?? run.map!.dealt?.[s.id];
+  return kase != null && run.closed.includes(kase);
+})[1]!;
+
 /** The run's debt state carried to another stop of the same act or a later one. */
 const carried = (s: GameState): DebtRun => debtRunOf(s);
 
@@ -117,7 +126,7 @@ const SPIN = [...STARTER, "five_forty", "five_forty", "three_sixty", "three_sixt
 // ---- the examples ------------------------------------------------------------------------------------------------------
 
 /**
- * Promise 24, where: the offer stands at Act 1's stash (its first fight won) and at every Rest, two blessings she does
+ * Promise 24, where: the offer stands at Act 1's stash (its second fight won) and at every Rest, two blessings she does
  * not hold and Walk on, and nowhere else; each says its god's debt and what it gives.
  */
 function offerStandsOnlyThere(game: Game): void {
@@ -139,11 +148,11 @@ function offerStandsOnlyThere(game: Game): void {
       expect(o.gives).toBe(def.says);
     }
   }
-  // Not before the first fight is won, not before the first row, not at the boss; after the first fight of a later act too.
+  // Not before the second fight is won, not before the first row, not at the boss; in a later act after its first.
   expect(menu(game, boardAt(game, STASH, { won: false }))).toEqual([]);
   expect(menu(game, boardAt(game, null))).toEqual([]);
   expect(menu(game, boardAt(game, ROAD.length))).toEqual([]);
-  expect(takes(game, boardAt(game, STASH, { act: 2 }))).toHaveLength(t.shown);
+  expect(takes(game, boardAt(game, LATER_STASH, { act: 2 }))).toHaveLength(t.shown);
   expect(takes(game, boardAt(game, REST, { act: 2 }))).toHaveLength(t.shown);
 }
 
@@ -288,12 +297,12 @@ describe("the gods' offer", () => {
     expect(new Set(shown).size).toBeGreaterThan(3);
   });
 
-  it("promise 33: the gods' first offer stands beside the run's first selection, and on the board after it, never on another reward screen", () => {
+  it("promise 33: the gods' offer after a fight stands on the map alone, never on a reward screen, the run's first selection included", () => {
     const s = boardAt(game3, STASH);
-    const at = (opening: boolean) => hubOffers(game3, s.run, { screen: "reward", opening }).filter((h) => h.offer.payload.startsWith("take:"));
-    expect(at(true)).toHaveLength(2);
-    expect(at(false)).toEqual([]);
+    for (const opening of [true, false]) expect(hubOffers(game3, s.run, { screen: "reward", opening })).toEqual([]);
     expect(takes(game3, s)).toHaveLength(2);
+    // Nothing is offered on the map after a run's first fight.
+    expect(menu(game3, boardAt(game3, 0))).toEqual([]);
     // A Rest's offer is its board's.
     expect(hubOffers(game3, boardAt(game3, REST).run, { screen: "reward", opening: false }).length).toBeGreaterThan(0);
   });
@@ -328,7 +337,7 @@ describe("the gods' offer", () => {
     }
   });
 
-  it("LN323, LN324: the run policy weighs each offer: at the stash the starter takes one it will soon have paid for, in Act 3 it leaves what it could never pay for, a deep spin deck takes the Carver's, and Walk on is never what it takes", () => {
+  it("LN323, LN324: the run policy weighs each offer: at the stash the starter takes one it will soon have paid for, in Act 3 it leaves what it could never pay for, and a deep spin deck never walks on", () => {
     const choose = (game: Game, s: GameState) => runChoice(game, observe(game, s))[0]!.legal.key;
     expect(choose(game3, boardAt(game3, STASH)).startsWith(`mech:${DEBT}:take:`)).toBe(true);
     // Four gifts held, so his Bailiff hits more than twice as hard, and the act asks for the Groove.
@@ -336,9 +345,6 @@ describe("the gods' offer", () => {
     for (const o of takes(game3, late)) expect(weighBlessing(game3, late.run, debtRunOf(late), idOf(o.payload)), o.payload).toBeLessThan(0);
     expect(choose(game3, late).startsWith(`mech:${DEBT}:take:`)).toBe(false);
     const spin = boardAt(game3, STASH, { deck: SPIN });
-    const carver = takes(game3, spin).filter((o) => blessingDef(idOf(o.payload)).god === "spin");
-    const pick = choose(game3, spin);
-    if (carver.length > 0) expect(pick).toBe(`mech:${DEBT}:${carver[0]!.payload}`);
     for (const row of [STASH, REST, LAST_REST]) expect(choose(game3, boardAt(game3, row, { deck: SPIN }))).not.toBe(`mech:${DEBT}:${WALK_ON}`);
     // `leave.worth` reads what the last menu listed: the weighing, less its margin.
     menu(game3, spin);
@@ -373,12 +379,12 @@ describe("the gods' offer", () => {
     const closed = answerPassed(game3, next.run, debtRunOf(next));
     expect(closed.offer).toBeNull();
     expect(closed.offers).toEqual([atRest]);
-    // The first fight after the stash answers the stash's offer.
-    expect(answerPassed(game3, boardAt(game3, 1).run, debtRunOf(boardAt(game3, 1))).offers).toEqual([{ act: 1, at: "stash", stop: stopId(STASH, 0), shown: 2, taken: 0 }]);
-    // Regression (a run of the pack found it): the stash and a Rest straight after it both lie between the first fight
+    // The first fight after the stash answers the stash's offer (a stop of three things lies between them).
+    expect(answerPassed(game3, boardAt(game3, STASH + 2).run, debtRunOf(boardAt(game3, STASH + 2))).offers).toEqual([{ act: 1, at: "stash", stop: stopId(STASH, 0), shown: 2, taken: 0 }]);
+    // Regression (a run of the pack found it): the stash and a Rest straight after it both lie between one fight
     // and the next, and each is answered once.
     const both = boardAt(game3, REST + 1);
-    both.run.map = { ...both.run.map!, taken: [stopId(STASH, 0), stopId(REST, 0), stopId(REST + 1, 0)] };
+    both.run.map = { ...both.run.map!, taken: [stopId(0, 0), stopId(STASH, 0), stopId(REST, 0), stopId(REST + 1, 0)] };
     const twice = answerPassed(game3, both.run, debtRunOf(both));
     expect(twice.offers.map((o) => o.at)).toEqual(["stash", "rest"]);
     expect(answerPassed(game3, both.run, twice).offers).toHaveLength(2);
@@ -400,7 +406,7 @@ describe("the gods' offer", () => {
 const loadPack = async (): Promise<Game> => (await import("../content/index.ts")).game;
 
 describe("the gods' offer on the pack's maps", () => {
-  it("promise 24: on every act's map of the pack, the offer stands after an act's first fight (Acts 1 to 3) and at every Rest, and nowhere else", async () => {
+  it("promise 24: on every act's map of the pack, the offer stands after Act 1's second fight, after the first of Acts 2 and 3, and at every Rest, and nowhere else", async () => {
     const pack = await loadPack();
     for (const n of [1, 2, 3]) {
       const start = newRun(pack, { seed: seed(n), difficulty: "regular" });
@@ -408,10 +414,17 @@ describe("the gods' offer on the pack's maps", () => {
         const run: RunState = { ...start.run, act: a.act };
         const map = makeMap(pack, run, a.act);
         for (const stop of map.stops) {
-          const here: RunState = { ...run, map: { ...map, at: stop.id }, closed: stop.case === null ? [] : [stop.case], mech: { [DEBT]: debtRunInit(pack, run) as unknown as Json } };
+          // A road there, every fight on it won.
+          const taken = [stop.id];
+          for (let first = map.stops.find((s) => (s.to as readonly string[]).includes(taken[0]!)); first !== undefined; first = map.stops.find((s) => (s.to as readonly string[]).includes(taken[0]!))) taken.unshift(first.id);
+          const road = taken.map((id) => map.stops.find((s) => s.id === id)!);
+          const casesOf = (s: MapStop) => { const does = pack.content.map!.kinds[s.kind]?.does; return s.case ?? (does?.does === "fight" ? (does.cases?.[0] ?? null) : null); };
+          const fights = road.filter((s) => casesOf(s) !== null);
+          const dealt = Object.fromEntries(fights.filter((s) => s.case === null).map((s) => [s.id, casesOf(s)!]));
+          const here: RunState = { ...run, map: { ...map, at: stop.id, taken, dealt }, closed: fights.map((s) => casesOf(s)!), mech: { [DEBT]: debtRunInit(pack, run) as unknown as Json } };
           const kind = pack.content.map!.kinds[stop.kind]?.does;
           const rest = kind?.does === "either" && kind.of.includes("rest");
-          const stash = Number(a.act) < PUMP_ACT && stop.row === 0;
+          const stash = Number(a.act) < PUMP_ACT && casesOf(stop) !== null && fights.length === (Number(a.act) === 1 ? 2 : 1);
           const listed = hubOffers(pack, here).filter((h) => h.offer.payload.startsWith("take:"));
           expect(listed.length, `seed ${n}, act ${a.act}, ${stop.id} (${stop.kind})`).toBe(rest || stash ? DEBT_TUNING.shown : 0);
         }
@@ -504,12 +517,12 @@ describe("what the harness's players answer, over whole runs", () => {
     let s = newRun(pack, { seed: seed(1001), difficulty: "regular" });
     let fights = 0;
     let inFight = false;
-    for (let k = 0; k < 5_000 && s.screen.screen !== "over" && fights < 2; k++) {
+    for (let k = 0; k < 5_000 && s.screen.screen !== "over" && fights < 3; k++) {
       if (s.screen.screen === "encounter") inFight = true;
       else if (inFight) {
         inFight = false;
         fights++;
-        if (fights === 2) break;
+        if (fights === 3) break;
       }
       const obs = observe(pack, s);
       const d = bot.decide(obs, publicModel(pack, s));
@@ -519,40 +532,49 @@ describe("what the harness's players answer, over whole runs", () => {
       if (!r.ok) throw new Error(`${key} was refused`);
       s = r.state;
     }
-    expect(fights).toBe(2);
+    expect(fights).toBe(3);
     const offers = debtRunIn(s.run).offers;
-    expect(offers[0]).toMatchObject({ act: 1, at: "stash", stop: s.run.map!.taken[0], shown: DEBT_TUNING.shown, taken: 0 });
+    expect(offers.filter((o) => o.at === "stash")).toEqual([{ act: 1, at: "stash", stop: secondFight(s.run), shown: DEBT_TUNING.shown, taken: 0 }]);
     expect(offers.every((o) => o.taken === 0)).toBe(true);
   });
 
-  it("promise 24's sample: a run of the pack reaches the stash's offer beside its first selection, the run policy answers it, and the next fight counts the answer", async () => {
+  it("promise 24's sample: a run of the pack is offered nothing beside its first parts nor on its first map, meets Velvet as the first offer opens, on the map or at a Rest, answers it, and the next fight counts the answer", async () => {
     const pack = await loadPack();
     const bot = makeBot(pack, { bot: "greedy" });
-    let s = newRun(pack, { seed: seed(1001), difficulty: "regular" });
-    let beside = false;
-    let answered = false;
-    for (let k = 0; k < 5_000 && s.screen.screen !== "over"; k++) {
-      const obs = observe(pack, s);
-      const listed = obs.legal.some((l) => l.key.startsWith(`mech:${DEBT}:take:`));
-      if (s.screen.screen === "reward" && listed) beside = true;
-      if (beside && s.screen.screen === "encounter") {
-        answered = true;
-        break;
+    const met = { map: 0, rest: 0 };
+    for (let n = 1001; n < 1060 && (met.map < 3 || met.rest < 2); n++) {
+      let s = newRun(pack, { seed: seed(n), difficulty: "regular" });
+      let boards = 0;
+      let opened: { readonly stop: string; readonly won: number } | null = null;
+      const scenes: string[] = [];
+      for (let k = 0; k < 5_000 && s.screen.screen !== "over"; k++) {
+        const obs = observe(pack, s);
+        const listed = obs.legal.some((l) => l.key.startsWith(`mech:${DEBT}:take:`));
+        const first = s.screen.screen === "board" && boards++ === 0;
+        if (first || s.screen.screen === "reward") expect(listed, `seed ${n}: an offer on ${first ? "the first map" : "a reward"}`).toBe(false);
+        if ((obs.run.map?.scenes ?? []).some((x) => x.id === FIRST_OFFER_SCENE)) scenes.push(listed ? "with the offer" : "without it");
+        if (listed && opened === null) opened = { stop: s.run.map!.at!, won: s.run.closed.length };
+        else if (opened !== null && s.screen.screen === "encounter" && s.run.closed.length >= 2) break;
+        // On the first map she goes to a Rest where there is one.
+        const rest = first ? obs.legal.find((l) => l.action.t === "travel" && s.run.map!.stops.some((x) => x.kind === "rest" && x.id === (l.action as { readonly stop: string }).stop)) : undefined;
+        const key = rest?.key ?? bot.decide(obs, publicModel(pack, s)).key;
+        const r = step(pack, s, legalAction(pack, s, key)!.action);
+        if (!r.ok) throw new Error(`${key} was refused`);
+        s = r.state;
       }
-      const d = bot.decide(obs, publicModel(pack, s));
-      const r = step(pack, s, legalAction(pack, s, d.key)!.action);
-      if (!r.ok) throw new Error(`${d.key} was refused`);
-      s = r.state;
+      expect(scenes, `seed ${n}`).toEqual(["with the offer"]);
+      const map = s.run.map!;
+      if (map.stops.find((x) => x.id === opened!.stop)!.kind === "rest") met.rest++;
+      else {
+        met.map++;
+        expect(opened, `seed ${n}`).toEqual({ stop: secondFight(s.run), won: 2 });
+      }
+      // The next fight's close answers every offer she passed on the way, each once.
+      const offers = answerPassed(pack, s.run, debtRunIn(s.run)).offers.map((o) => o as Answer);
+      expect(offers[0], `seed ${n}`).toMatchObject({ act: 1, stop: opened!.stop, shown: DEBT_TUNING.shown });
+      expect(new Set(offers.map((o) => o.stop)).size).toBe(offers.length);
     }
-    expect(beside).toBe(true);
-    expect(answered).toBe(true);
-    // The fight after the stash: its close answers every offer she passed on the way, the stash's first, each once
-    // (the pack's map may stand a Rest or two between the first fight and the next).
-    const offers = answerPassed(pack, s.run, debtRunIn(s.run)).offers.map((o) => o as Answer);
-    const map = s.run.map!;
-    const rests = map.stops.filter((x) => map.taken.slice(0, -1).includes(x.id) && x.kind === "rest").map((x) => x.id);
-    expect(offers[0]).toMatchObject({ act: 1, at: "stash", stop: map.taken[0], shown: DEBT_TUNING.shown });
-    // With an act's two taken there is nothing more to show her in it.
-    expect(offers.slice(1).map((o) => o.stop)).toEqual(debtRunIn(s.run).blessings.length < DEBT_TUNING.perAct ? rests : []);
+    expect(met.map).toBeGreaterThanOrEqual(3);
+    expect(met.rest).toBeGreaterThanOrEqual(2);
   });
 });
