@@ -588,9 +588,14 @@ function GivingPrompt(props: { readonly giving: NonNullable<CageView["giving"]>;
         USE UP ANY OF <span data-value-of="choice-left">{props.left}</span>
       </span>
       <span data-giving={`${loud}/${draw}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-lg)", lineHeight: 1 }}>
-        <Glyph name={loud === 0 ? "quiet" : "loud"} size={22} />
-        {loud > 0 && loud}
-        <span style={{ width: 6 }} />
+        {/* Quiet, it wears no speaker, as on a card's face. */}
+        {loud > 0 && (
+          <>
+            <Glyph name="loud" size={22} />
+            {loud}
+            <span style={{ width: 6 }} />
+          </>
+        )}
         <Glyph name="draw" size={22} />
         {draw}
       </span>
