@@ -10,7 +10,9 @@ import { fileAt } from "../shared/assets/carried.ts";
 import { again, bytes } from "../shared/assets/retry.ts";
 import { FALL_LANDS_MS } from "../shared/theme/weight.ts";
 import type { Act, Head, Joint, Mesh, Pose, Slow, Strike, Turn } from "./body-file.ts";
-import { JOINTS, unpack } from "./body-file.ts";
+import { HANGS, JOINTS, unpack } from "./body-file.ts";
+import type { Lying } from "./lying.ts";
+import { liftAt, lying } from "./lying.ts";
 import { MADE } from "./made.ts";
 import { loadRelief } from "./relief.ts";
 import { smooth } from "./rig.ts";
@@ -23,8 +25,6 @@ export const isMade = (file: string): boolean => MADE.has(file);
 
 /** A painting people stand in: a fighter's rest, or the one painting of someone who stands by (`person.<id>`). */
 const isRest = (file: string): boolean => file.endsWith(".idle") || file.startsWith("person.");
-
-const HANGS: Readonly<Record<Joint, Joint | null>> = { root: null, hips: "root", chest: "hips", head: "chest", upA: "chest", loA: "upA", handA: "loA", upB: "chest", loB: "upB", handB: "loB", coatA: "chest", coatB: "chest", legA: "hips", shinA: "legA", legB: "hips", shinB: "legB" };
 
 export type Body = {
   readonly geometry: THREE.BufferGeometry;
@@ -256,16 +256,14 @@ const HURTS = /^(hit|hurt|stagger|defeat)$/;
 /** The poses a standing body can do by its joints: anyone's blow, flinch and fall, and whatever else he has an act of his own for (`Act`). */
 export const canAct = (pose: string, body: Body | null = null): boolean => /^(attack\d?|hit|defeat)$/.test(pose) || body?.acts[pose] !== undefined;
 
-/** How anyone who faces left strikes, flinches and falls by his joints, where cast/<id>.json has no `acts` of his own for it. */
-const ACTS: Readonly<Record<"attack" | "hit" | "defeat", Act>> = {
+/** How anyone who faces left strikes and flinches by his joints, where cast/<id>.json has no `acts` of his own for it. How he falls: lying.ts. */
+const ACTS: Readonly<Record<"attack" | "hit", Act>> = {
   attack: {
     wound: { hips: { across: 14, up: -10 }, chest: { z: -0.14, y: 0.2 }, head: { z: 0.1, y: -0.16 }, coatA: { z: -0.1 }, coatB: { z: -0.1 } },
     lands: { hips: { across: -22, up: -8 }, chest: { z: 0.2, y: -0.1 }, head: { z: -0.06 }, upA: { z: -0.3 }, upB: { z: -0.3 }, coatA: { z: -0.16 }, coatB: { z: -0.16 } },
     past: { chest: { z: 0.05 }, head: { z: -0.03 } },
   },
   hit: { lands: { hips: { across: 16, up: -10 }, chest: { z: -0.17, y: 0.1 }, head: { z: -0.16, y: 0.06 }, upA: { z: -0.34 }, loA: { z: -0.2 }, upB: { z: 0.3 }, loB: { z: 0.2 }, coatA: { z: 0.12 }, coatB: { z: 0.12 } } },
-  // He goes over backward, his knees giving under him, and lies on the floor.
-  defeat: { lands: { root: { z: -1.34, across: -230, up: 74 }, hips: { up: -70 }, chest: { z: 0.2 }, head: { z: -0.16 }, upA: { z: -0.5 }, loA: { z: -0.3 }, upB: { z: -0.12 }, loB: { z: -0.1 }, coatA: { z: 0.1 }, coatB: { z: 0.1 } } },
 };
 
 /**
@@ -274,11 +272,21 @@ const ACTS: Readonly<Record<"attack" | "hit" | "defeat", Act>> = {
  */
 const homeward = (p: Pose, left: number): Pose => Object.fromEntries(Object.entries(p).map(([j, t]) => [j, { ...t, z: round(t.z ?? 0) * left, x: (t.x ?? 0) * left, y: (t.y ?? 0) * (j.endsWith("A") || j.endsWith("B") ? Math.min(1, left * 3) : left), across: (t.across ?? 0) * left, up: (t.up ?? 0) * left }]));
 
+const falls = new WeakMap<Body, Lying>();
+
+/** How he lies once he is beaten; null for one who has a fall of his own (cast/<id>.json `acts`). */
+export function lyingOf(body: Body, dir: 1 | -1): Lying | null {
+  if (body.acts["defeat"] !== undefined) return null;
+  let l = falls.get(body);
+  if (l === undefined) falls.set(body, (l = lying(body, dir)));
+  return l;
+}
+
 /** What he does for a pose with no painting: his own, a second blow like his first where he has only one, or anyone's. */
 function actOf(body: Body, pose: string, dir: 1 | -1): Act {
-  const own = body.acts[pose] ?? (pose.startsWith("attack") ? (body.acts["attack"] ?? body.acts["attack1"]) : undefined);
+  const own = body.acts[pose] ?? (pose.startsWith("attack") ? (body.acts["attack"] ?? body.acts["attack1"]) : pose === "defeat" ? lyingOf(body, dir)! : undefined);
   if (own !== undefined) return own;
-  const all = ACTS[pose.startsWith("attack") ? "attack" : (pose as "hit" | "defeat")];
+  const all = ACTS[pose.startsWith("attack") ? "attack" : "hit"];
   // The pixels are an ordinary man's; a figure twice as tall goes twice as far.
   const k = body.tall / 790;
   const sized = (p: Pose): Pose => Object.fromEntries(Object.entries(dir === -1 ? p : mirrored(p)).map(([j, t]) => [j, { ...t, across: (t.across ?? 0) * k, up: (t.up ?? 0) * k }]));
@@ -527,7 +535,13 @@ export function turnsOf(body: Body, m: Move): Pose {
     if (does === "move") {
       const back = 0.5 + 0.5 * Math.cos(s * 2 * Math.PI * (act.beats ?? 1.5));
       out = sum(sum(rest, act.wound ?? {}, back * ease(s / 0.15)), act.lands, (1 - back) * ease(s / 0.15));
-    } else if (does === "defeat") out = sum(sum(rest, act.lands, down(s)), actOf(body, "hit", dir).lands, 1 - Math.min(1, s / 0.12));
+    } else if (does === "defeat") {
+      const l = lyingOf(body, dir);
+      const u = down(s);
+      out = sum(sum(rest, act.lands, u), actOf(body, "hit", dir).lands, 1 - Math.min(1, s / 0.12));
+      // His feet go out from under him, and whatever of him is lowest is on the floor.
+      if (l !== null) return limits(body, sum(out, { root: { up: liftAt(l, u) } }), m, null, false);
+    }
     else if (does === "hit") {
       const from = m.did === undefined || m.did === "" ? null : actOf(body, m.did, dir).lands;
       out = sum(rest, act.lands, act.rocks === true ? settle(s, 4, 13) : 0.8 + 0.2 * settle(s, 7, 14));
@@ -586,11 +600,11 @@ export function turnsOf(body: Body, m: Move): Pose {
   return limits(body, out, m, blow || HURTS.test(kind) ? null : m.stride);
 }
 
-/** The turns as he can take them: only the limbs cut free move, his second hand stays on what both hold, no turn goes past the paint, and his feet are planted. */
-function limits(body: Body, out: Pose, m: Move, stride: Move["stride"]): Pose {
+/** The turns as he can take them: only the limbs cut free move and no turn goes past the paint. While he `stands`, his second hand stays on what both hold and his feet are planted. */
+function limits(body: Body, out: Pose, m: Move, stride: Move["stride"], stands = true): Pose {
   const dir = m.file.endsWith(".left") ? -1 : m.side;
   for (const arm of ["A", "B"] as const) if (!body.arms.includes(arm)) for (const j of ["up", "lo", "hand"] as const) (out as Partial<Record<Joint, Turn>>)[`${j}${arm}`] = {};
-  Object.assign(out, gripping(body, out, dir));
+  if (stands) Object.assign(out, gripping(body, out, dir));
   // Never past the views the paint holds.
   const y = (j: Joint): number => out[j]?.y ?? 0;
   const whole = y("root") + y("hips") + y("chest");
@@ -598,7 +612,7 @@ function limits(body: Body, out: Pose, m: Move, stride: Move["stride"]): Pose {
   const held: Partial<Record<Joint, Turn>> = { ...out };
   for (const j of ["root", "hips", "chest"] as const) held[j] = { ...out[j], y: y(j) * k };
   held.head = { ...out.head, y: clamp(y("head"), MOST.head) };
-  Object.assign(held, planted(body, held.hips ?? {}, stride, dir));
+  if (stands) Object.assign(held, planted(body, held.hips ?? {}, stride, dir));
   held.root = { ...held.root, y: (held.root?.y ?? 0) + (m.turn ?? 0) };
   return held;
 }
@@ -642,7 +656,8 @@ export function reachIn(body: Body, does: string, side: 1 | -1, painted = false)
   let r = had.get(does);
   if (r === undefined) {
     const at = JOINTS.map(() => new THREE.Matrix4());
-    if (!painted) pose(body, limits(body, sum({}, actOf(body, does, side).lands), { file: "", now: 0, since: 0, lean: 0, side, was: null, left: null, stride: null }, null), at);
+    const l = !painted && does === "defeat" ? lyingOf(body, side) : null;
+    if (!painted) pose(body, limits(body, sum(l === null ? {} : { root: { up: liftAt(l, 1) } }, actOf(body, does, side).lands), { file: "", now: 0, since: 0, lean: 0, side, was: null, left: null, stride: null }, null, l === null), at);
     const [p, bone, weight] = (["position", "bone", "weight"] as const).map((n) => body.geometry.getAttribute(n)) as [THREE.BufferAttribute, THREE.BufferAttribute, THREE.BufferAttribute];
     const v = new THREE.Vector3();
     const q = new THREE.Vector3();
