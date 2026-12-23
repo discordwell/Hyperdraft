@@ -73,7 +73,7 @@ const AIR = { pop: 0.15 * WAY, voice: 0.22 * WAY, grab: 0.3 * WAY, down: 0.79 * 
 const RAIL = { pop: 0.1 * WAY, on: 0.23 * WAY, off: 0.76 * WAY, down: 0.91 * WAY } as const;
 
 /** A trick as it is done: the tail struck, what she does up there or along the iron, the trucks down and the wheels going on. */
-function trickAsks(t: Trick, ms: number, from: number): readonly Ask[] {
+export function trickAsks(t: Trick, ms: number, from: number): readonly Ask[] {
   const at = (share: number): number => Math.round(from + ms * share), low = t.air < 0.15;
   switch (t.act) {
     case "bail":
@@ -456,7 +456,7 @@ function bootsStart(cue: Cue<GameEvent>, at: At): boolean {
   return cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyTurn" && cue.block.children.length > 0 && screen?.view === "encounter" && screen.hand.length === 0;
 }
 
-/** Whether her landing hits anybody: what a Bailiff on her side does comes after it, and is his. */
+/** Whether her landing hits anybody. What follows the gods' word on it is theirs. */
 function hersHits(children: Extract<Cue<GameEvent>, { readonly t: "block" }>["block"]["children"]): boolean {
   const his = children.findIndex((e) => "e" in e && e.e === "mech" && e.by === DEBT);
   return (his < 0 ? children : children.slice(0, his)).some((e) => "e" in e && e.e === "hit");

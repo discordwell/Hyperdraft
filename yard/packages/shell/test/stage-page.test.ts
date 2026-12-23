@@ -6,9 +6,11 @@ import { describe, expect, it } from "vitest";
 import { stagePage } from "../src/app/App.tsx";
 
 describe("the page a stage stands on", () => {
-  it("is still the title's under a run's introduction, where the stage stands there, and else the page's own", () => {
+  it("is still the title's under a run's introduction, where the stage stands there, and else none until it closes", () => {
     expect(stagePage("fight", true, ["title", "run", "fight"])).toBe("title");
     expect(stagePage("fight", false, ["title", "run", "fight"])).toBe("fight");
-    expect(stagePage("fight", true, ["fight"])).toBe("fight");
+    expect(stagePage("fight", true, ["fight"])).toBeNull();
+    expect(stagePage("fight", false, ["fight"])).toBe("fight");
+    expect(stagePage("run", false, ["fight"])).toBeNull();
   });
 });

@@ -55,9 +55,10 @@ import type { LineChip } from "./line.tsx";
 import { Chipper, feedOf, mealOf } from "./chipper.tsx";
 import { BoardSign, NotYet } from "./board-sign.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
-import { PartPops, SentMark } from "./pops.tsx";
+import { OwesMark, PartPops } from "./pops.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
+import { LiftFlight } from "./lifted.tsx";
 import { PayFlight, SpotBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate } from "./fallen.tsx";
 import { BlowMarks, LandingCount, chestIn } from "./sum.tsx";
@@ -65,7 +66,6 @@ import { LINE_UID, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, bibleW
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
-import { Yours } from "./yours.tsx";
 import type { Aside, N } from "./num.tsx";
 import { Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
 import { endThen, fallsWith, useWould } from "./would.ts";
@@ -484,10 +484,6 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
       const god = mech?.debt.owed.find((d) => d.id === said.n)?.god ?? null;
       return [{ by: null, text: god === null ? "A Bailiff has come for what you owe." : `${godName(god).charAt(0).toUpperCase()}${godName(god).slice(1)}'s Bailiff has come for what you owe.` }];
     }
-    case "turned": {
-      const name = godName(KINDS[said.n]!);
-      return [{ by: null, text: `${name.charAt(0).toUpperCase()}${name.slice(1)}'s Bailiff fights for you now.` }];
-    }
     case "hangs":
       return [...lastWords("villain"), { by: null, text: PARK_RULE.hangs }];
     case "receiver":
@@ -691,7 +687,6 @@ export function Fight(props: Props) {
         return <FigureAnchor name={game.words?.hero ?? "You"} line={hero.tip ?? ""} page={hero.page} rect={figureRect(l.hero.feet, l.hero.height, l.hero.plate.y)} figure={hero.figure} />;
       })()}
       <Plate plate={heroPlate(o, enc, v, mech, o.gods)} name={game.words?.hero ?? "You"} rect={l.hero.plate} style={OWN_LAYER} />
-      {mech !== null && <Yours yours={mech.debt.yours} layout={l} />}
       {foes.map((e) => {
         const uid = e.uid as number;
         const f = placeOf(l, uid);
@@ -717,7 +712,7 @@ export function Fight(props: Props) {
             {/* What he meant to do is over on the frame that fells him. */}
             {plate.hp > 0 && (
               <span style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-                {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={null} size={34} />}
+                {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} at={null} size={34} />}
                 <LosesTurn on={stopped.has(uid)} size={30}>
                   <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} />
                 </LosesTurn>
@@ -750,6 +745,7 @@ export function Fight(props: Props) {
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} on={(uid) => chestIn(l, uid)} wide={box.size.w} />
       <BlowMarks layout={l} wide={box.size.w} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={BAR_H} foes={l.foes} />
+      <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {m.said != null && (

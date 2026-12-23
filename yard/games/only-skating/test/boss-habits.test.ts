@@ -16,9 +16,9 @@ import type { DebtRun, FoeLine, LineView } from "../mechanics/types.ts";
 import { KINDS, LINE, emptyBar } from "../mechanics/types.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
 import { playerOf } from "../players/rows.ts";
-import { act, edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, firstLanding, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
-import { legalAction, observe } from "../../../packages/core/src/index.ts";
+import { observe } from "../../../packages/core/src/index.ts";
 
 const start = (key: string, more: readonly string[] = []): GameState => fightOf(game, fight(key) as string, [...STARTER, ...more]);
 const habitN = (k: FoeKey): number => (game.content.enemies[foe(k)]!.mech![LINE] as unknown as FoeLine).habit!.n;
@@ -248,11 +248,10 @@ describe("foes who call each other", () => {
       let s = start(room);
       for (let turn = 0; turn < 40 && s.screen.screen === "encounter"; turn++) {
         s = lined(s, 1, 9999);
-        // The first a landing reaches; the pots, when he's behind them and by himself.
-        const on = foes(s).find((e) => legalAction(game, s, `endTurn:land:${e.uid as number}`) !== null)?.uid;
-        s = edit(game, s, (es) => void (es.enc.enemies.find((e) => e.uid === (on ?? e.uid))!.hp = 1));
+        const on = firstLanding(game, s);
+        s = edit(game, s, (es) => void (es.enc.enemies.find((e) => on === "thing" || on === `land:${e.uid as number}`)!.hp = 1));
         // She rides on once first, so they are calling by the time one falls.
-        s = endTurn(game, s, turn === 0 ? "ride" : on === undefined ? "thing" : `land:${on as number}`).state;
+        s = endTurn(game, s, turn === 0 ? "ride" : on).state;
       }
       expect([room, s.screen.screen]).toEqual([room, "reward"]);
     }

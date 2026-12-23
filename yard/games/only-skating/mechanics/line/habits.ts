@@ -108,9 +108,7 @@ export const keepsHimDown = (es: EncSim, s: LineState, e: EnemyState): boolean =
 
 /**
  * A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said
- * to be. What fells him in the wake of her landing (her Bailiffs' own hits, debt/fight.ts `yoursHit`) is part of it.
- * Regression (2026-12-23, a fresh player with two Bailiffs on their side): the landing left Old No a few health, the
- * Bailiffs finished him, and he got back up, so having them cost a turn. It was the same at Suet.
+ * to be. What fells him in the wake of her landing is part of it.
  */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
   if (s.keeps && fallen.was.hp <= 0 && getsUpWith(es, s, fallen.was) > 0 && !placeRises(es, s, fallen.was)) s.keptDown.push(uid);

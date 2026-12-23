@@ -108,6 +108,9 @@ export function timesNow(es: EncSim, s: LineState): readonly TimesPart[] {
   return timesParts(t, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
 }
 
+/** What a foe has hit her for since she last landed on it, by the Crossed Ledger. */
+export const owedBy = (s: Pick<LineState, "owes">, foe: EnemyUid): number => (s.owes ?? []).find((x) => x.foe === (foe as number))?.n ?? 0;
+
 /**
  * The landing on `foe` as it stands: trick points times the multiplier, plain
  * points after, the 720, blessings (Edge, Blood In) and parts (the Wheels, Trench Wheels), then sand
@@ -152,6 +155,13 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, share = 
   if (cleaved > 0) {
     sum += cleaved;
     items.push({ what: "part", n: cleaved, words: `+ ${cleaved} for the Cleaver`, by: "cleaver" });
+  }
+
+  // The Crossed Ledger: what this foe has hit her for since she last landed on it.
+  const owed = foe !== null && holds(es, "crossed_ledger") ? owedBy(s, foe as EnemyUid) : 0;
+  if (owed > 0) {
+    sum += owed;
+    items.push({ what: "part", n: owed, words: `+ ${owed} it owes you`, by: "crossed_ledger" });
   }
 
   if (blessingWorks(es, "bloodIn")) {

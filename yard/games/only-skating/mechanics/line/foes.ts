@@ -85,7 +85,8 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   cue: ["troupe"],
   loot: ["conscripts", "privateers"],
   oath: ["turncoats"],
-  collect: ["collectors"],
+  collect: ["collectors", "keepers"],
+  lift: ["privateers", "troupe"],
   "due-spin": ["collectors"],
   "due-grind": ["collectors"],
   "due-hands": ["collectors"],
@@ -137,7 +138,9 @@ export const FOE_EV = {
   staysDown: "staysDown",
   /** A foe's aim broken: it loses its move; n: the health she took. */
   aimBroken: "aimBroken",
-  /** The Receiver took the Block she had left; n: how much. */
+  /** A foe took a card of her next draw; n: 1. */
+  lifted: "lifted",
+  /** A foe took the Block she had left; n: how much. */
   collected: "collected",
 } as const;
 
@@ -214,6 +217,13 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "collect":
         if (by !== null) collect(es, by);
         return;
+      case "lift":
+        if (by === null) return;
+        for (let i = 0; i < k; i++) {
+          s.lifted.push(by as number);
+          emitMech(es, LINE, FOE_EV.lifted, 1, () => `${foeName(es, by)} takes a card: you draw 1 fewer next turn.`, { foe: by });
+        }
+        return;
       case "aim":
         // Its turn has come, so the aim held (`breakAims`): the hit beside this word is what it does.
         return;
@@ -254,6 +264,8 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return "if you ride, your best trick scores only when you land on this foe";
       case "collect":
         return "takes the Block you have left, and wears it";
+      case "lift":
+        return n === 1 ? "takes a card: you draw 1 fewer next turn" : `takes ${n} cards: you draw ${n} fewer next turn`;
       case "aim":
         return `misses if you take ${n} or more of its health this turn`;
     }

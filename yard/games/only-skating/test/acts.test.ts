@@ -323,6 +323,8 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
   };
   const canEnd = (s: GameState, payload: string): boolean => legalAction(game, s, `endTurn:${payload}`) !== null;
   const gold = (s: GameState): number => s.run.gold;
+  const kindAt = (s: GameState, k: FoeKey): number => read(game, s).enc.enemies.find((e) => e.enemy === foe(k))!.uid as number;
+  const handAt = (s: GameState): number => read(game, s).enc.piles.hand.length;
   const hpLost = (from: GameState, to: GameState): number => from.run.hp - to.run.hp;
   const enemyHp = (s: GameState, uid: number): number => read(game, s).enc.enemies.find((e) => e.uid === uid)!.hp;
 
@@ -417,6 +419,25 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const s = setPlayer(tricks(next(only(s0, [privateer!]), privateer!, says(LINE, "fee")), 2), 99);
     expect(gold(endTurn(game, s, "ride").state)).toBe(gold(s) - 8);
     expect(gold(endTurn(game, s, `land:${privateer}`).state)).toBe(gold(s));
+  });
+
+  it("the Licensed and the Critic: a card fewer in her next hand (a2-seal, a3-review)", () => {
+    for (const [at, who] of [["a2-seal", "privateer"], ["a3-review", "critic"]] as const) {
+      const s0 = start(at);
+      const uid = kindAt(s0, who);
+      const after = endTurn(game, setPlayer(next(only(s0, [uid]), uid, says(LINE, "lift")), 99), "ride").state;
+      expect([handAt(after), lineIn(game, after).lifted], at).toEqual([handAt(s0) - 1, [uid]]);
+    }
+  });
+
+  it("the Framer: the Block she has left hangs on him (a3-hook)", () => {
+    const s0 = start("a3-hook");
+    const uid = kindAt(s0, "framer");
+    const s = setPlayer(next(only(s0, [uid]), uid, says(LINE, "collect")), 99);
+    const after = endTurn(game, s, "ride").state;
+    const him = read(game, after).enc.enemies.find((e) => (e.uid as number) === uid)!;
+    expect(him.block).toBeGreaterThan(60);
+    expect(read(game, after).enc.player.block).toBe(0);
   });
 
   it("the Huntsman: his net takes 1 Grip off a riding line of 25 or more, and keeps the line (a2-hunt)", () => {

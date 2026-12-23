@@ -214,6 +214,9 @@ describe("The Teeming", () => {
     expect(standing(one)).toHaveLength(2);
     const few = endTurn(game, lineFor(S, 5), `land:${first(S)}`).state;
     expect(viewOf(few).next.map((x) => x.n), "and the sign says how many").toEqual([2]);
+    // Each of them bites for 10 as he comes up, and the sign says that too: at first of all three.
+    expect([viewOf(S).nextSwing, viewOf(few).nextSwing]).toEqual([30, 20]);
+    expect(S.run.hp - one.run.hp).toBe(20);
     const two = endTurn(game, lineFor(one, 5), `land:${first(one)}`).state;
     expect(standing(two)).toHaveLength(1);
     const price = landing(lineFor(two, 5), first(two));
@@ -244,7 +247,7 @@ describe("The Licensed", () => {
     const alone = (s: GameState) => edit(game, s, (es) => es.enc.enemies.filter((e) => (e.uid as number) !== him).forEach((e) => (e.intent!.hesitate = true)));
     const rich = edit(game, S, (es) => void (es.run.gold = 100));
     const rides = (s: GameState) => endTurn(game, alone(lineFor(s, 10)), "ride").state;
-    expect(rides(rich).run.gold).toBe(100 - 8);
+    expect(rides(rides(rich)).run.gold).toBe(100 - 8);
     const taken = endTurn(game, alone(lineFor(rich, 40)), `land:${him}`).state;
     expect(rides(rides(taken)).run.gold, "both his moves, and he charges for neither").toBe(100);
     // The two of the next fight, as it opens.

@@ -74,6 +74,7 @@ const SPECS: Readonly<Record<TestFoe, { readonly party: PartyId; readonly hp: nu
   frame: { party: "keepers", hp: 70, act: [hit(4), say("frame", 1)] },
   aim: { party: "hunter", hp: 70, act: [hit(9), say("aim", 15)] },
   collect: { party: "collectors", hp: 70, act: [hit(4), say("collect", 1)] },
+  lift: { party: "privateers", hp: 70, act: [hit(4), say("lift", 1)] },
   cue: { party: "troupe", hp: 30, act: [hit(4, ["cue"])] },
   loot: { party: "conscripts", hp: 30, act: [hit(5, ["loot"])] },
   lantern: { party: "hunter", hp: 30, act: [hit(4, ["lantern"])] },

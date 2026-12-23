@@ -3,7 +3,7 @@
 // observation lists it (shape.tsx `offerOf`: Act 1's stash beside the first three parts, each Rest, the pump room),
 // each blessing shown is held out of the dark (its own picture, `relic/gift_<blessing>`, long hands round it, DON'T scrawled
 // on it), under its own god's mark and name, with its name, what it gives and its price written on it: the feat its god
-// asks in the kinds' symbols, the Bailiff who comes until she lands it, and the same Bailiff on her side from then on.
+// asks in the kinds' symbols, the Bailiff who comes until she lands it, and that he is gone then.
 // Only what is asked now and what he does now: a later act's price is that act's to say (the lead, 2026-12-23: whoever has
 // never seen the page reads all of it in fifteen seconds). A blessing is a temptation, and its price is on it (LN577). The whole of it is the control that brings it up
 // large (closer.tsx), its price in words; the button there takes it, for a debt is not taken back. Walk on stands apart from them, plainly
@@ -51,11 +51,11 @@ export const GODS_SAY_INK = "var(--game-gods-say, currentColor)";
 /** Each god's name as the story gives it (story 3.2; LN624). */
 export const godName = (k: Kind): string => gods[k].name;
 
-/** What a debt means while she owes it: when its Bailiff comes, what lets it go, and what he does then. */
-export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is paid. Pay it while he stands and he fights for you from then on. Knock him out and he's gone till the next fight.";
+/** What a debt means while she owes it: when its Bailiff comes, and what sends him off. */
+export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is paid. Pay it while he stands and he's gone for good. Knock him out and he's gone till the next fight.";
 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
-export const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he fights for you."] as const;
+export const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he's gone, and you keep the gift."] as const;
 
 /** In the deal's place once she holds a gift: why the next one's Bailiff hits harder than the first one's did. */
 export const HELD_RULE = "The next Bailiff hits harder for each blessing you hold.";
@@ -191,7 +191,7 @@ export const TRAY_HEAD = { desk: 40, phone: 22 } as const;
 /**
  * A gift in the gods' tray (sellers.tsx): its picture beside its name, its god and what it gives, and under them its price
  * as what comes of it, left to right: the Bailiff who is in every fight, what she has to land, with how many her deck
- * holds, and the same Bailiff on her side. The whole in words is on its explanation.
+ * holds, and him gone. The whole in words is on its explanation.
  */
 export function GiftCell(props: { readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly deck: OfferProps["deck"]; readonly wide: number; readonly phone: boolean; readonly first: boolean; readonly onLook: (key: string) => void }) {
   const { view: h, phone } = props;
@@ -239,29 +239,28 @@ type RoadAs = "wide" | "close" | "hand";
 /** How tall he stands on the road, and the room he and his words have. */
 const ROAD: Readonly<Record<RoadAs, { readonly col: number; readonly h: number }>> = { wide: { col: 104, h: 100 }, close: { col: 124, h: 124 }, hand: { col: 104, h: 62 } };
 
-/** A price as a road: him after her in every fight, what she lands, him on her side; what he hits for then is said up close. */
+/** A price as a road: him after her in every fight, what she lands, and him gone. */
 function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"]; readonly as: RoadAs }) {
   const { price: p, as } = props;
   const { col, h } = ROAD[as], close = as !== "wide";
   return (
     <span data-price-act={p.act} style={{ display: "grid", gridTemplateColumns: `${col}px minmax(0, 1fr) ${col}px`, gridTemplateRows: "1fr auto", columnGap: 6, rowGap: 5, alignItems: "end", whiteSpace: "nowrap", fontSize: close ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.1 }}>
-      <Him says={IN_EVERY} hers={false} h={h} />
+      <Him says={IN_EVERY} gone={false} h={h} />
       <span style={{ gridColumn: 2, gridRow: "1 / 3", alignSelf: "end", marginBottom: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: close ? 8 : 6 }}>
         <LandLabel />
         <Ways ways={p.ways} god={p.god} deck={props.deck} px={as === "close" ? 22 : 16} lines="under" />
         <RoadOn />
       </span>
-      <Him says={THEN_HERS} hers h={h} />
+      <Him says={THEN_GONE} gone h={h} />
       <span style={{ gridColumn: 1 }}>
         <Plate bailiff={p.bailiff} />
       </span>
-      <span style={{ gridColumn: 3, minHeight: "1.2em" }}>{close && <Hers yours={p.yours} god={p.god} />}</span>
     </span>
   );
 }
-/** Under him, when he comes; and under him on her side. */
+/** Under him, when he comes; and under him, paid. */
 const IN_EVERY = "every fight";
-const THEN_HERS = "then he's yours";
+const THEN_GONE = "then he's gone";
 
 /** From him to him: an arrow the length of its room. */
 function RoadOn() {
@@ -283,7 +282,7 @@ function LandHere(props: { readonly price: DebtPrice; readonly deck: OfferProps[
   );
 }
 
-/** A price in a cell too narrow for the road: what she lands, then him after her and him hers, each over his own words. */
+/** A price in a cell too narrow for the road: what she lands, then him after her and him gone, each over his own words. */
 function PriceStacked(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"] }) {
   const { price: p } = props, h = 62;
   return (
@@ -291,34 +290,34 @@ function PriceStacked(props: { readonly price: DebtPrice; readonly deck: OfferPr
       <LandHere {...props} stacked />
       <span style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 24px minmax(0, 1fr)", columnGap: 4, width: "100%" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-          <Him says={IN_EVERY} hers={false} h={h} />
+          <Him says={IN_EVERY} gone={false} h={h} />
           <Plate bailiff={p.bailiff} />
         </span>
         <span style={{ alignSelf: "start", height: h, display: "flex", alignItems: "center" }}>
           <RoadOn />
         </span>
         <span style={{ whiteSpace: "normal" }}>
-          <Him says={THEN_HERS} hers h={h} />
+          <Him says={THEN_GONE} gone h={h} />
         </span>
       </span>
     </span>
   );
 }
 
-/** A price in two lines, on a phone and in a narrow band: what she lands, and him with his numbers after her, then hers. */
+/** A price in two lines, on a phone and in a narrow band: what she lands, and him with his numbers after her, then gone. */
 function PriceLines(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"] }) {
   const { price: p } = props, h = 27;
   return (
     <span data-price-act={p.act} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1.1 }}>
       <LandHere {...props} />
       <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", color: GODS_SAY_INK }}>
-        <Him hers={false} h={h} />
+        <Him gone={false} h={h} />
         {IN_EVERY}
         <Plate bailiff={p.bailiff} />
         <span aria-hidden="true" style={{ flex: "none", width: 26, display: "flex" }}>
           <RoadOn />
         </span>
-        <Him hers h={h} />
+        <Him gone h={h} />
       </span>
     </span>
   );
@@ -359,7 +358,7 @@ function ByGod(props: { readonly god: Kind; readonly size?: number }) {
 /** The gods' things stand on their own ground, in their ink. */
 const GODS_LOOK: CSSProperties = { background: "var(--game-gods-ground, var(--ink))", color: "var(--game-bone, var(--paper))", border: `var(--stroke) solid ${GODS_INK}` };
 
-/** A blessing of the offer looked at closer, by its take key: what it gives, its price with what he does once he is hers, and in words what of him no number shows. */
+/** A blessing of the offer looked at closer, by its take key: what it gives, its price, and in words what of him no number shows. */
 export function blessingCloser(p: OfferProps, key: string): CloseUp | null {
   const at = offerParts(p.offer).blessings.find((b) => b.view.key === key);
   if (at === undefined) return null;
@@ -440,12 +439,12 @@ function PriceClose(props: { readonly price: DebtPrice; readonly deck: OfferProp
 /** His still (the look's `char.bailiff.idle`): its size, and the box in it he fills. */
 const HIS = { w: 1208, h: 815, at: { x: 175, y: 72, w: 598, h: 700 } } as const;
 
-/** The Bailiff as the price draws him, `h` tall over what is said of him: after her, lit cold with the gods' violet behind him, or on her side, turned the way she faces, with her own mint behind him. */
-function Him(props: { readonly says?: string; readonly hers: boolean; readonly h: number }) {
-  const { h } = props, k = h / HIS.at.h, edge = props.hers ? "var(--game-hero)" : GODS_INK;
+/** The Bailiff as the price draws him, `h` tall over what is said of him: after her, lit cold with the gods' violet behind him, or paid, a shadow with his back to her. */
+function Him(props: { readonly says?: string; readonly gone: boolean; readonly h: number }) {
+  const { h, gone } = props, k = h / HIS.at.h;
   return (
-    <span data-him={props.hers ? "hers" : "after"} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minWidth: 0, textAlign: "center", color: props.hers ? "inherit" : GODS_SAY_INK }}>
-      <span aria-hidden="true" style={{ position: "relative", flex: "none", width: HIS.at.w * k, height: h, ...(props.hers ? { transform: "scaleX(-1)" } : {}), filter: `brightness(2.1) drop-shadow(0 0 1px ${edge}) drop-shadow(0 0 3px ${edge})` }}>
+    <span data-him={gone ? "gone" : "after"} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minWidth: 0, textAlign: "center", color: gone ? "inherit" : GODS_SAY_INK }}>
+      <span aria-hidden="true" style={{ position: "relative", flex: "none", width: HIS.at.w * k, height: h, ...(gone ? { transform: "scaleX(-1)", opacity: 0.3 } : { filter: `brightness(2.1) drop-shadow(0 0 1px ${GODS_INK}) drop-shadow(0 0 3px ${GODS_INK})` }) }}>
         <span style={{ position: "absolute", left: -HIS.at.x * k, top: -HIS.at.y * k, width: HIS.w * k, height: HIS.h * k }}>
           <Art artKey="char/bailiff/idle" w={HIS.w * k} h={HIS.h * k} fit="contain" />
         </span>
@@ -488,17 +487,6 @@ function Plate(props: { readonly bailiff: DebtPrice["bailiff"] }) {
       <span>{props.bailiff.hp}</span>
       <Glyph name="hit" size={13} style={{ marginLeft: 3 }} />
       <span>{props.bailiff.hit}</span>
-    </span>
-  );
-}
-
-/** The same Bailiff once he is hers: what he hits for, for each trick of his god's kind she lands. */
-function Hers(props: { readonly yours: number; readonly god: Kind }) {
-  return (
-    <span className="row" data-price-yours="" style={{ gap: 3, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
-      <Glyph name="hit" size={13} />
-      <span>{props.yours} ×</span>
-      <Glyph name={kindGlyph(props.god)} size={16} />
     </span>
   );
 }
