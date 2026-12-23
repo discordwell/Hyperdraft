@@ -82,7 +82,7 @@ export const relics: readonly RelicDef[] = [
   relic("nippers", "Crabber's Nippers", "boss", "1 less energy each turn. A card you lack the energy for costs you a limb instead.", [more(-1), thing("nippers")], { ways: ["short"] }),
   relic("lodger", "Lodger", "boss", "As your turn ends, every foe takes as much damage as there is Shell in your cast. Moulting gives you no Might.", [on("dusk", [thingDoes("lodger")]), rule("broken", 999)], { emptiedBy: ["grease", "bed"], ways: ["suits"] }),
   relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 10 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -10)], { boss: "a1_stag" }),
-  relic("rasp", "Wallfish Rasp", "boss", "Gain 1 Shell for every 2 damage you do to a foe's health. Cards give you no Shell.", [thing("rasp", 2)], { boss: "a1_wallfish" }),
+  relic("rasp", "Wallfish Rasp", "boss", "Gain 1 Shell for every 2 damage you do to a foe's health. A card you play gives you no Shell.", [thing("rasp", 2)], { boss: "a1_wallfish" }),
   relic("jaws", "The Hornet's Jaws", "boss", "1 more energy each turn. You walk into every fight a limb short.", [more(1), thing("jaws", 1)], { boss: "a1_hornet" }),
   relic("hinge", "Number Nine's Hinge", "boss", "Play no card in a turn, and nothing can hit you until your next turn.", [thing("hinge")], { boss: "a2_nine" }),
   relic("thumb", "The Robber's Thumb", "boss", "The last card you play each turn is back in your hand next turn, and costs nothing. Fights pay you no gold.", [thing("thumb"), change("noFightGold", { set: 1 })], { boss: "a2_robber" }),

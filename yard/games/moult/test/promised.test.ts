@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { legalActions, modulesOf, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
+import { cardId, legalActions, modulesOf, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { promised } from "../mechanics/things.ts";
 
@@ -90,4 +90,17 @@ it("no card promises Shell to one who greased hers", () => {
   const wrong = Object.values(game.content.cards).flatMap((c) => ([0, 1] as const).map((tier) => says(game, c, tier, [relicId("grease")]) ?? ""))
     .filter((w) => /[Gg]ain (?:\d+|that much) Shell|Gain Shell|\d+ more Shell (?:for|and)|you the next/.test(w));
   expect(wrong).toEqual([]);
+});
+
+// With the Wallfish Rasp a Plate read "Gain 7 Shell.", took its energy and gave nothing (2026-12-23).
+it("with the Rasp a card says it gives no Shell, and one that gives nothing else is refused", () => {
+  const says = modulesOf(game).find((m) => m.cardText !== undefined)!.cardText!;
+  expect(says(game, game.content.cards[cardId("show")]!, 0, [relicId("rasp")])).toBe("A foe is Numb 1. Gain 0 Shell.");
+  let state = newRun(game, { seed: seed(1), difficulty: "hard" });
+  state.run.relics.push(relicId("rasp"));
+  state = press(state, (k) => k.startsWith("travel:"));
+  if (state.screen.screen !== "encounter") throw new Error("no fight there");
+  const hand = state.screen.enc.piles.hand.map((h) => ({ card: state.run.deck[h.uid]!.card as string, can: legalActions(game, state).some((l) => l.key.startsWith(`play:${h.uid}`)) }));
+  expect(hand.some((h) => h.card === "plate")).toBe(true);
+  expect(hand.filter((h) => h.card === "plate" || h.card === "cut").every((h) => h.can === (h.card === "cut"))).toBe(true);
 });

@@ -5,7 +5,7 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, FavorId, Game, HubActs, HubOffer, Json, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  RACK, addBlock, applyStatus, cardDef, changeStacks, caseDef, deckCards, defOf, drawFrom, economyValue, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
+  RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, deckCards, defOf, drawFrom, economyValue, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
@@ -270,6 +270,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   const dries = (es: EncSim, s: Json): string | null => (of(s).things.wet === es.enc.turn ? "The chalk is still wet." : null);
   /** Why an attack cannot be played now, with a cast standing in its way. */
   const barred = (es: EncSim, s: Json, card: CardUid): string | null => (of(s).things.behind === es.enc.turn && of(s).stand !== null && defOf(es.game, es.run, card).type === "attack" ? "Your cast stands in the way." : null);
+  /** Why a card that only gives Shell cannot be played with the Wallfish Rasp, where nothing answers a card like it. */
+  function bared(es: EncSim, card: CardUid): string | null {
+    if (!has(es, "rasp") || isFavor(es.run, card)) return null;
+    const { effect } = faceOf(es.game, es.run, card)!;
+    return effect.length > 0 && noShell(effect).length === 0 && !activeTriggers(es).some(({ trigger: t }) => t.on === "mech" && t.id === MOULT && t.ev === "skill") ? "It would give you no Shell." : null;
+  }
   /** Whether a card or a jar is a moult too. */
   function climbs(es: EncSim, card: CardUid): boolean {
     const def = defOf(es.game, es.run, card);
@@ -432,13 +438,15 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     costs: (es, s, card, face) => inner.costs!(es, s, card, dearer(es, card, face)),
     costLess: (es, s, card, face) => (byLimb(es, s, card, face) ? inner.costs!(es, s, card, dearer(es, card, face)) : inner.costLess!(es, s, card, dearer(es, card, face))),
-    canPlay: (es, s, card, face) => (climbs(es, card) ? dries(es, s) : null) ?? barred(es, s, card) ?? inner.canPlay?.(es, s, card, face) ?? null,
+    canPlay: (es, s, card, face) => (climbs(es, card) ? dries(es, s) : null) ?? barred(es, s, card) ?? bared(es, card) ?? inner.canPlay?.(es, s, card, face) ?? null,
     draw: (es, s, chassis) => (es.enc.turn === 1 && has(es, "bed") ? 0 : inner.draw!(es, s, chassis)),
     cardText: (game, card, tier, relics, now) => {
       const said = inner.cardText!(game, card, tier, relics, now);
       if (said === null || card.type === "junk") return said;
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
-      const words = (relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, "grease")) ? greasy(said) : said;
+      const on = (of: ThingRule): boolean => (relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
+      const played = card.type !== "habit" && !("favor" in card && card.favor === true);
+      const words = on("grease") ? reword(said, GREASY) : on("rasp") && played ? reword(said, RASPED) : said;
       if (fight === null || uid === null || ("favor" in card && card.favor === true) || fight.enc.piles.hand.find((h) => h.uid === uid)?.free === true) return words;
       const face = faceOf(fight.game, fight.run, uid);
       return face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? `${words} Costs a limb.` : words;
@@ -569,7 +577,14 @@ const apronOn = (es: EncSim): boolean => es.run.relics.some((r) => es.game.conte
 
 /** A card's words with no Shell in them, wherever it stands: what is left of it does what it does. */
 const noShell = (effect: Effect): Effect =>
-  effect.flatMap((op): readonly Op[] => (op.op === "block" ? [] : op.op === "if" ? [{ ...op, then: noShell(op.then), else: noShell(op.else) }] : op.op === "repeat" || op.op === "delay" ? [{ ...op, effect: noShell(op.effect) }] : [op]));
+  effect.flatMap((op): readonly Op[] => {
+    if (op.op === "block" || (op.op === "mech" && op.id === MOULT && WEARS.has(op.ev))) return [];
+    if (op.op === "if") { const so = { ...op, then: noShell(op.then), else: noShell(op.else) }; return so.then.length + so.else.length > 0 ? [so] : []; }
+    if (op.op === "repeat" || op.op === "delay") { const so = { ...op, effect: noShell(op.effect) }; return so.effect.length > 0 ? [so] : []; }
+    return [op];
+  });
+/** The moult's own ways of a card to put Shell on her. */
+const WEARS: ReadonlySet<string> = new Set(["buckram", "overfill", "wear", "wearKeep"] satisfies Does[]);
 
 /** What a card says of Shell where the Axle Grease makes a miss of it: one miss for each time it gives any, however much. */
 const GREASY: readonly (readonly [RegExp, string])[] = [
@@ -581,7 +596,15 @@ const GREASY: readonly (readonly [RegExp, string])[] = [
   [/(?:you )?gain (?:that much|\d+) Shell/g, "the next hit on you misses"],
   [/(?<=the next hit on you misses\.) Might (?:adds to it|counts twice)\./gi, ""],
 ];
-const greasy = (words: string): string => GREASY.reduce((w, [from, to]) => w.replace(from, to), words);
+/** The same with the Wallfish Rasp, where a card played gives none. */
+const RASPED: typeof GREASY = [
+  [/, even past what your shell holds|, or \d+ if you are Soft(?=, now)|, twice if you are Soft/g, ""],
+  [/gain \d+ Shell for each card you keep(?: \(\d+\))?/g, "gain 0 Shell"],
+  [/Gain (?:\d+ Shell|Shell equal to (?:twice )?the damage coming at you(?: \(\d+\))?)/g, "Gain 0 Shell"],
+  [/\d+ more Shell(?= (?:for|and))/g, "0 more Shell"],
+  [/(?<=Gain 0 Shell\.) Might (?:adds to it|counts twice)\./g, ""],
+];
+const reword = (words: string, by: typeof GREASY): string => by.reduce((w, [from, to]) => w.replace(from, to), words);
 
 /** What an attack the Long Sledge takes hold of has printed on it, or null. */
 const heavy = (es: EncSim, card: CardUid): number | null => {
