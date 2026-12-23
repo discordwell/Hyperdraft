@@ -113,8 +113,8 @@ export function depthName(act: number): string {
 /** The keepsakes that do nothing more this turn; none between fights. */
 const spentOf = (o: Observation): ReadonlySet<string> => new Set((o.screen.view === "encounter" ? (mechOf(o)?.fall.keepsakes ?? []) : []).flatMap((k) => (k.spent ? [k.relic] : [])));
 /** A keepsake in the bar or its drawer, faint while it is spent. */
-const Held = (props: { readonly spent: boolean; readonly children: ReactNode }) => (
-  <span {...(props.spent ? { "data-spent": "" } : {})} style={{ display: "inline-flex", flex: "none", ...(props.spent ? { opacity: 0.35, filter: "grayscale(1)" } : {}) }}>{props.children}</span>
+const Held = (props: { readonly kept: string; readonly spent: boolean; readonly children: ReactNode }) => (
+  <span data-kept={props.kept} {...(props.spent ? { "data-spent": "" } : {})} style={{ display: "inline-flex", flex: "none", ...(props.spent ? { opacity: 0.35, filter: "grayscale(1)" } : {}) }}>{props.children}</span>
 );
 
 /**
@@ -131,7 +131,7 @@ export function Keepsakes(props: { readonly o: Observation; readonly size?: numb
   return (
     <span data-region="relics" className="row" style={{ gap: phone ? Math.max(4, PHONE.tap - (props.size ?? 24)) : 4, alignItems: "center", flexWrap: "nowrap" }}>
       {props.o.run.relics.slice(0, props.upTo).map((r) => (
-        <Held key={r.relic} spent={spent.has(r.relic)}>
+        <Held key={r.relic} kept={r.relic} spent={spent.has(r.relic)}>
           <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} {...(props.size === undefined ? {} : { size: props.size })} />
         </Held>
       ))}
@@ -207,7 +207,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
     <div data-region="keepsakes" className="col" style={{ gap: 12, padding: 6 }}>
       {o.run.relics.map((r) => (
         <div key={r.relic} className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
-          <Held spent={spent.has(r.relic)}>
+          <Held kept={r.relic} spent={spent.has(r.relic)}>
             <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} size={32} />
           </Held>
           <div className="col" style={{ gap: 2, minWidth: 0 }}>
