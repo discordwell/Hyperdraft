@@ -944,9 +944,9 @@ export function stonedNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet
 /** What is said over a foe, or over one on his way, is at least so wide, and stands so high over his head's place. */
 const OVER = { w: 110, h: 64 } as const;
 
-/** How far the night has gone at the stop of Act 1's map she fights at, and what is round her there: the Thaw's ice, the Tor's red sky, and a cave at every stop under the first. */
+/** How far the night has gone at the stop of Act 1's map she fights at, and what is round her there: the Thaw's ice, the Tor's red sky, and a cave at every stop under the first. In the other acts, the fight whose place it is. */
 export function hourAt(place: Place, map: MapView | undefined, fight: CaseId): Hour {
-  if (place !== "fell") return DUSK;
+  if (place !== "fell") return { gone: 0, round: "place", fight };
   const row = map?.stops.find((s) => s.id === map.at)?.row ?? 0;
   const gone = fight === ACT_ONE.tor ? 1 : row / (map?.rows ?? 1);
   const own = ({ [ACT_ONE.tor]: "tor", [ACT_ONE.ice]: "ice", [ACT_ONE.tunnel]: "tunnel", [ACT_ONE.ring]: "ring" } as const)[fight];
