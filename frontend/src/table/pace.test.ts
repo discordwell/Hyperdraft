@@ -176,6 +176,16 @@ describe('the length of the other side\'s turn', () => {
       ]), {}).slice(3).reduce((sum, told) => sum + all(told), 0);
       expect(goesOff(['mine'])).toBeLessThan(goesOff([]) - 0.5);
     });
+    it('a spell of theirs that was read happens at once, also to you, and the reading is as long as it was; a word of yours between the two gives it its time again', () => {
+      const card = { text: 'Destroy target creature with the greatest power among the creatures of whoever owns it.' };
+      const casts = foe('cast', ['h1'], { source: 'v', targets: ['mine'] }), happens = foe('resolve', ['h1'], { source: 'v', board: board(['h1'], 18) });
+      const told = (goesOn: boolean, ...between: Partial<Step>[]) => inTurn(stepsOf([{ board: board(['h1', 'v']) }, casts, ...between, happens]), { about: () => card, goesOn: (step, last) => (goesOn && step.source === last.source) || undefined }, { read: () => false });
+      const [, reads, goes] = told(true), [, readsApart, apart] = told(false);
+      expect([goes.before, goes.stands, goes.own]).toEqual([0, 0, null]);
+      expect(all(apart)).toBeGreaterThan(0.5);
+      expect(reads.stands).toBe(readsApart.stands);
+      expect(all(told(true, { by: 'you', kind: 'pass', board: board(['h1']) })[3])).toBeGreaterThan(0.3);
+    });
     it('and what a game says needs no card held up is only seen going where it goes', () => {
       const [, told] = inTurn(stepsOf([{ board: board(['v']) }, foe('energy', [], { source: 'v', targets: ['k'] })]), { reads: () => null }, { read: () => false });
       expect(told.own).toBeNull();
