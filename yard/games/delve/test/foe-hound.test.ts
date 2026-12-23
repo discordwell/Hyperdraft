@@ -6,7 +6,8 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, changeStacks, enemyId } from "../../../packages/core/src/index.ts";
 import { BLINDED, RISE } from "../content/statuses.ts";
 import { game } from "../content/index.ts";
-import { edit, read } from "./helpers/course-fixture.ts";
+import { hasOf } from "../mechanics/course/foes/index.ts";
+import { courseIn, edit, read } from "./helpers/course-fixture.ts";
 import { bareTurn, opening } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
@@ -130,6 +131,46 @@ describe("the Stone Hound bites as the Work comes to its block", () => {
     expect(bites(six)).toEqual([[3, 11]]);
     const next = asShown({ ...f, s: edit(six.next, (es) => void (es.run.hp = 70), game), payload: "" });
     expect([bites(next).map(([b]) => b), next.lost > bites(next).reduce((n, [, hit]) => n + hit!, 0)]).toEqual([[1, 2, 4, 5, 6], true]);
+  });
+
+  // 2026-12-23, asked of Miner, Hound and Mender: "a question of whom to fell first and where to stand".
+  describe("where a Miner digs under a wall of hers, it goes in after him", () => {
+    const thick = { stands: { kind: "wall", tier: 4, health: 60 } } as const, thin = { stands: { kind: "wall", health: 9 } } as const;
+    const MINER = { key: "household", full: 100 } as const, BOTH = [MINER, { key: HOUND }] as const;
+    const hall = (row: Row, foes: readonly FoePut[] = BOTH, turn = 2) =>
+      foeFight(foes, row, { hard: true, len: 6, lit: true, before: (es, c) => { es.enc.turn = turn; Object.assign(c, { place: "hall" }); } });
+    const its = (f: ReturnType<typeof hall>, n = 1) => { const me = stateOfFoe(f.s, f.foes[n]!); return [me?.at, me?.mines]; };
+
+    it("it bites at his block, and that wall meets neither; her Guard does, and a wall left of it as any blow", () => {
+      const f = hall([null, thick]);
+      expect(its(f)).toEqual([1, f.uids[1]]);
+      expect(hasOf(read(f.s, game), courseIn(f.s, game), f.foes[1]!)).toBe("It has gone in under your Drystone Wall, which does not meet its bite.");
+      const t = asShown(f);
+      expect([bites(t), t.lost, t.signs.filter((s) => s.kind === "past").map((s) => s.foe)]).toEqual([[[2, 16]], 18 + 16, [...f.foes]]);
+      expect(courseIn(t.next, game).built.map((b) => b.health >= 60)).toEqual([true]);
+      expect(asShown(hall([{ kind: "brace", tier: 4 }, { kind: "brace", tier: 4 }, thick])).lost, "Guard laid before it").toBe(0);
+      expect(asShown(hall([{ stands: { kind: "wall", tier: 4, health: 50 } }, thick])).lost, "a wall left of it: all but the half of his pick that comes from behind her").toBe(9);
+      expect(asShown(hall([null, thick, thin])).lost, "a thin wall right of it takes what comes from the front of his pick, and nothing of the bite").toBe(9 + 16);
+    });
+
+    it("on the turn after it runs on from there, and digs under nothing more", () => {
+      const f = hall([null, null, null, thick]);
+      const next = press({ ...f, payload: "" }).next;
+      expect(its({ ...f, s: next })).toEqual([2, undefined]);
+    });
+
+    it("with him felled, with no wall standing, or on any other turn it keeps to its own block, and one the noise brings always does", () => {
+      expect(its(hall([null, thick], [{ key: "tender" }, { key: HOUND }]))).toEqual([2, undefined]);
+      expect(its(hall([]))).toEqual([2, undefined]);
+      expect(its(hall([null, thick], BOTH, 1))).toEqual([2, undefined]);
+      const f = hall([null, thick], [MINER], 1);
+      const come = edit(f.s, (es) => {
+        const id = enemyId("delve_hound");
+        addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+      }, game);
+      const two = press({ ...f, s: come, payload: "" }).next;
+      expect(read(two, game).enc.enemies.map((e) => stateOfFoe(two, e.uid)).map((me) => [me?.at, me?.mines])).toEqual([[1, f.uids[1]], [1, undefined]]);
+    });
   });
 
   it("a fight saved before it had a block gives it one as the next turn starts", () => {

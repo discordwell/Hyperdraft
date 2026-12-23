@@ -2,8 +2,8 @@
 // Hard", and then of their ordinary rooms). In a hard room it is whoever that room's noise sends: its one foe was felled on turn one
 // or two by the strongest decks before he had struck. In an ordinary room it is one more of the foe at its front: the
 // strongest decks lost nothing in half of those rooms, since what stood there struck twice at most, into walls. An ordinary
-// room whose own second wave is there by a set turn keeps only that (as asked). The bosses have none, nor the
-// middle fights but Act 2's three, which name who comes (content/act2/fights.ts `hard`), nor Watch on the Shelf,
+// room whose own second wave is there by a set turn keeps only that (as asked). The bosses have none. The
+// middle fights name who comes (`hard` in each act's fights.ts); Watch on the Shelf names nobody,
 // where two of his kind at once were too many. He is named from turn one, comes in after the Work, and stands all of turn two with his
 // move in sight. He is the fight's own: it ends once he has fallen too.
 
