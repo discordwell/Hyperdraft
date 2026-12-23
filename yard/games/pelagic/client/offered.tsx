@@ -1,0 +1,117 @@
+// What she is offered inside a hunt stands in the water before her and in no box: it comes from where it lies, and what she
+// takes and what she leaves go where they go, and are seen to (the owner, 2026-12-23: a game's screen moves where it should
+// move). Here is the place, and the move from one place to another, for whatever is offered (looking.tsx, stones.tsx,
+// spent.tsx). A thing offered takes a press where it will stand from the first moment, whatever still moves.
+
+import type { ReactNode } from "react";
+import { useSyncExternalStore } from "react";
+import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
+import type { Rect, Settings } from "../../../packages/shell/src/game.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { Board } from "./board/board.ts";
+import type { Measure } from "./board/measure.ts";
+import { homes, kinSize } from "./board/stand.ts";
+import { CONTROL } from "./shape.tsx";
+
+/** How long a thing takes to come and to go, and how long after each other several set out, in ms at Normal. */
+const MS = { comes: 250, goes: 190, apart: 55 } as const;
+
+/** By how much every time here is multiplied: by the speed; 0 with motion off, where things are there and are gone. */
+export const paceOf = (s: Pick<Settings, "motion" | "speed">): number => (levelOf(s.motion) === "off" ? 0 : speedFactor[s.speed]);
+
+/**
+ * Where `n` things of a size stand: in the open water between the food's number and those of the strikes, or the first of the
+ * kin that swim as low, on the bed, clear of the lives. Narrower where there is not the room. `past`: right of this where
+ * there is.
+ */
+export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, size: { readonly w: number; readonly h: number }, n: number, gap: number, past = 0): readonly Rect[] {
+  const foot = stage.y + stage.h - (u.phone ? 5 : 9);
+  const at = homes(b, u);
+  const low = b.kin.map((x) => ({ p: at.get(x.uid)!, s: kinSize(x) })).filter(({ p, s }) => stage.y + (p.y + s.h / 2) * u.k > foot - size.h);
+  const from = stage.x + u.food.x * u.k + (u.phone ? 18 : 46);
+  const free = Math.min(stage.x + u.front * u.k - (u.phone ? 13 : 8), ...low.map(({ p, s }) => stage.x + (p.x - s.w / 2) * u.k - 14));
+  const gaps = gap * (n - 1);
+  // With no room between them it stands over the kin's side, never over her own.
+  const w = Math.min(size.w, Math.max(u.phone ? LEAST.phone : LEAST.desk, Math.floor((free - from - gaps) / n)));
+  const all = n * w + gaps;
+  const x0 = Math.max(from, Math.min(free - all, Math.max(past, stage.x + stage.w * 0.55 - all / 2)));
+  return Array.from({ length: n }, (_, i) => ({ x: x0 + i * (w + gap), y: foot - size.h, w, h: size.h }));
+}
+/** The narrowest a card is still read at. */
+const LEAST = { desk: 108, phone: 98 } as const;
+
+const mid = (r: Rect): { readonly x: number; readonly y: number } => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+const STEPS = 12;
+
+/**
+ * Moves `el`, which is laid at `home`, from one place to another: along a low arc, as large as each place lets it be.
+ * `ease`: "out" where it comes to rest, "in" where it goes into something. `under`: it slips under what it goes to; `over`: it comes
+ * out from under where it was.
+ */
+export function swim(el: HTMLElement, home: Rect, from: Rect, to: Rect, o: { readonly ms: number; readonly after?: number; readonly ease: "out" | "in"; readonly tilt?: number; readonly under?: boolean; readonly over?: boolean }): Animation {
+  const [h, a, b] = [mid(home), mid(from), mid(to)];
+  const k = (r: Rect): number => Math.min(r.w / home.w, r.h / home.h);
+  const rise = Math.min(70, Math.hypot(b.x - a.x, b.y - a.y) * 0.12);
+  const frames = Array.from({ length: STEPS + 1 }, (_, i): Keyframe => {
+    const t = i / STEPS;
+    const e = o.ease === "out" ? 1 - (1 - t) ** 2.6 : t * t * (2.2 - 1.2 * t);
+    const x = a.x + (b.x - a.x) * e - h.x;
+    const y = a.y + (b.y - a.y) * e - h.y - rise * Math.sin(Math.PI * e);
+    const turn = (o.tilt ?? 0) * (o.ease === "out" ? 1 - e : e);
+    return { transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${k(from) + (k(to) - k(from)) * e})`, opacity: o.under === true && t > 0.86 ? (1 - t) / 0.14 : o.over === true ? Math.min(1, t * 5) : 1 };
+  });
+  return el.animate(frames, { duration: o.ms, delay: o.after ?? 0, fill: "both" });
+}
+
+/** The words over what is offered: the room they take, with the water under them. */
+const SAID = { desk: { h: 29, size: 16, gap: 12 }, phone: { h: 24, size: 14, gap: 4 } } as const;
+export const saidRoom = (phone: boolean): number => SAID[phone ? "phone" : "desk"].h + SAID[phone ? "phone" : "desk"].gap;
+
+/** Its words, their middle at `x` and their top at `y`. */
+export function Said(props: { readonly x: number; readonly y: number; readonly phone: boolean; readonly pace: number; readonly tip?: Parameters<typeof useTip>[0]; readonly children: ReactNode }) {
+  const s = SAID[props.phone ? "phone" : "desk"];
+  const tip = useTip(props.tip ?? { title: "", line: "" });
+  return (
+    <div role="status" data-words="prompt" className="display" {...(props.tip === undefined ? {} : tip)} style={{ position: "absolute", left: props.x, top: props.y, height: s.h, transform: "translateX(-50%)", zIndex: "calc(var(--z-live) + 1)", padding: "0 14px", boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 99, fontSize: s.size, lineHeight: `${s.h - 3}px`, whiteSpace: "nowrap", ...(props.tip === undefined ? { pointerEvents: "none" } : {}), ...(props.pace === 0 ? {} : { animation: `pg-said ${comesMs(props.pace)}ms ease-out both` }) }}>
+      <style>{"@keyframes pg-said{from{opacity:0;translate:0 8px}}"}</style>
+      {props.children}
+    </div>
+  );
+}
+
+/** What the hand is asked (the shell's words, over it), and BACK beside it, come as those do. */
+export const AskLook = (props: { readonly settings: Pick<Settings, "motion" | "speed"> }) => {
+  const pace = paceOf(props.settings);
+  return pace === 0 ? null : <style>{`@keyframes pg-asks{from{opacity:0;translate:0 10px}}[data-region="choice"][role="status"],[data-control="${CONTROL.spendBack}"]{animation:pg-asks ${comesMs(pace)}ms ease-out both}`}</style>;
+};
+
+/** What takes a thing in, or gives one out, gives a little. */
+export function nudge(el: Element | null, ms: number): void {
+  if (ms > 0) el?.animate([{ transform: "scale(1)" }, { transform: "scale(1.28)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 170, easing: "ease-out" });
+}
+
+export const comesMs = (pace: number): number => MS.comes * pace;
+export const goesMs = (pace: number): number => MS.goes * pace;
+export const apartMs = (pace: number): number => MS.apart * pace;
+
+/** A thing offered comes to its place (`shows`, the i-th), or lands where it went: heard as it touches (audio/touch.ts `LANDS`). */
+export const landed = (what: "shows" | "hand" | "draw" | "spent" | "pool", i = 0): void => sayTouch("back", { kind: "control", id: `${what === "shows" ? `shows:${i}` : `lands:${what}`}` });
+
+// ---- on their way ------------------------------------------------------------------------------------------------------
+
+/** The cards on their way to a pile: the pile counts each as it lands. */
+let away: { readonly draw: number; readonly spent: number } = { draw: 0, spent: 0 };
+const hears = new Set<() => void>();
+export function setAway(draw: number, spent: number): void {
+  if (away.draw === draw && away.spent === spent) return;
+  away = { draw, spent };
+  for (const f of hears) f();
+}
+const subscribe = (f: () => void): (() => void) => {
+  hears.add(f);
+  return () => void hears.delete(f);
+};
+const read = (): typeof away => away;
+export const useAway = (): typeof away => useSyncExternalStore(subscribe, read, read);

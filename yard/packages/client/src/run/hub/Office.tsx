@@ -12,11 +12,12 @@
 import { useTapPad } from "../../shared/ui/TapPad.tsx";
 import type { ActNo, BoardView, KitPieceView, LeadId, Observation } from "@yard/core";
 import type { ArrivalShow, CityThing, OfficeDay, OfficeProp, Passage } from "@yard/content-noir";
-import { arrivalShow, leadCorners, noirCity, noirStory } from "@yard/content-noir";
+import { arrivalShow, leadCorners, nameOf, noirCity, noirStory } from "@yard/content-noir";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { sound } from "../../audio/door.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { NameLabel } from "../../shared/ui/NameUnder.tsx";
 import { usePace } from "../../shared/app/pace.ts";
 import type { Cutscene } from "../../shared/app/seam.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
@@ -754,11 +755,15 @@ function WindowCall(props: { readonly pic: Rect; readonly act: number }) {
  */
 function AtTheGlass(props: { readonly says: Passage; readonly pic: Rect; readonly act: number }) {
   const glass = inPic(props.pic, officeNow().doorGlass);
+  const name = nameOf(useStore().game.content, props.says.speaker);
   // Beside the door, over the wall; on a phone's small painting still wide enough to read across.
   const w = Math.min(360, Math.max(300, props.pic.w * 0.27));
   return (
     <div className="at-glass on-paper" data-region="at-glass" data-speaker={props.says.speaker} style={{ position: "absolute", left: props.pic.x + glass.x + glass.w + 14, top: props.pic.y + glass.y + 12, width: w }}>
-      <Face art={props.says.speaker} act={props.act} className="face" />
+      <span className="who">
+        <Face art={props.says.speaker} act={props.act} className="face" />
+        {name !== null && <NameLabel who={props.says.speaker} name={name} />}
+      </span>
       <p className="says" data-words="story">
         <StoryLines lines={props.says.lines} />
       </p>

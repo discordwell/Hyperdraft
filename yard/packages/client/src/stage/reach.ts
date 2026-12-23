@@ -1,10 +1,15 @@
 // How long each enemy steps out of the row to strike Augie (director.ts `stepOut`), and how long Augie needs to dash to
 // the enemy his play strikes first (director.ts `dash`), told by the stage to the store, which times an enemy act and a
-// play by them (timeline.ts `Replay.step`, `Replay.dash`). Only the stage knows where its figures stand and how far their
+// play by them (timeline.ts `Replay.step`, `Replay.dash`); and where his hand is, which a played card goes into. Only the stage knows where its figures stand and how far their
 // paintings reach. One pair per store; none while no stage draws (motion off, the DOM fallback, a test without a
 // stage), and then no act or play grows.
 
-export type StageReach = { readonly step: (uid: number) => number; readonly dash: (uid: number) => number };
+export type StageReach = {
+  readonly step: (uid: number) => number;
+  readonly dash: (uid: number) => number;
+  /** Augie's leading hand as he is drawn now, in the screen's px, or null while he is not. */
+  readonly hand: () => { readonly x: number; readonly y: number } | null;
+};
 
 /** Whether the stage of a store has drawn its people: whoever lies over it on the way in waits for it. */
 type Stands = { readonly get: () => boolean; readonly set: (drawn: boolean) => void; readonly heard: (fn: () => void) => () => void };

@@ -575,6 +575,7 @@ export class StageApp {
       this.views.delete(who);
     }
     this.showPlate(t);
+    d.work(t);
     if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street);
     const row: RowFigure[] = [];
     for (const r of d.rigs.values()) {
@@ -619,7 +620,8 @@ export class StageApp {
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
-      const over = r.astride && s.pose === LOW;
+      // Down over what is on the floor he is behind it: it lies between his feet, under his fist.
+      const over = s.pose === LOW;
       const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp && !over, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * s.lie - (over ? 0.1 : 0);
       const height = r.height * (inRow(r) ? rowK : 1);
       const solid = this.solid(r);
@@ -812,6 +814,16 @@ export class StageApp {
   /** How long Augie needs from his card leaving the hand to his first blow on enemy `uid` (director.ts `dash`). */
   dash(uid: number): number {
     return this.destroyed ? 0 : this.driver.director.dash(uid);
+  }
+
+  /** Where Augie's leading hand is as drawn now, on the canvas: how far out his body reaches, no lower than his belt and no higher than his chin. */
+  hand(): { readonly x: number; readonly y: number } | null {
+    const d = this.driver.director;
+    const r = d.rigs.get("augie");
+    if (this.destroyed || r === undefined) return null;
+    const s = sample(r, this.driver.time.now(), { now: this.idleNow, reduced: this.scene?.reducedMotion === true, drunk: 0, idles: false, level: this.deps.level?.() ?? "light", scale: (this.scene?.width ?? 1440) / 1440 });
+    const at = this.views.get("augie")?.tip(s, r) ?? null;
+    return at === null ? null : { x: at.x, y: Math.min(r.feetY - r.height * 0.5, Math.max(r.feetY - r.height * 0.78, at.y)) };
   }
 
   destroy(): void {

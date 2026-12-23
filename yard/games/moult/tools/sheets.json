@@ -1,0 +1,82 @@
+{
+ "things-1": [
+  "relic/stone",
+  "relic/token",
+  "relic/oil",
+  "relic/bud",
+  "relic/peg",
+  "relic/jack"
+ ],
+ "things-2": [
+  "relic/gauge",
+  "relic/steel",
+  "relic/pauldron",
+  "relic/shirt",
+  "relic/hook",
+  "relic/aniseed"
+ ],
+ "things-3": [
+  "relic/silk",
+  "relic/splint",
+  "relic/couple",
+  "relic/shoehorn",
+  "relic/apron",
+  "relic/cover"
+ ],
+ "things-4": [
+  "relic/sinkers",
+  "relic/grindstone",
+  "relic/cord",
+  "relic/irons",
+  "relic/ticket",
+  "relic/funnel"
+ ],
+ "things-5": [
+  "relic/cuirass",
+  "relic/kettle",
+  "relic/broom",
+  "relic/sledge",
+  "relic/blanket",
+  "relic/moss"
+ ],
+ "things-6": [
+  "relic/bolt",
+  "relic/key",
+  "relic/trap",
+  "relic/belt",
+  "relic/contract",
+  "relic/rasp"
+ ],
+ "things-7": [
+  "relic/jaws",
+  "relic/hinge",
+  "relic/thumb",
+  "relic/fare",
+  "jar/slime",
+  "jar/chalk"
+ ],
+ "things-8": [
+  "jar/vinegar",
+  "jar/ammonia",
+  "jar/broth",
+  "jar/guts",
+  "jar/glue",
+  "jar/blister"
+ ],
+ "things-9": [
+  "jar/spirit",
+  "jar/clove",
+  "jar/lime",
+  "jar/meat",
+  "jar/honey",
+  "jar/pepper"
+ ],
+ "things-10": [
+  "relic/gaff",
+  "relic/creel",
+  "relic/bed",
+  "relic/grease",
+  "relic/nippers",
+  "relic/lodger"
+ ]
+}

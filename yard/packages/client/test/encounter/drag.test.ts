@@ -34,10 +34,10 @@ describe("dragging a card", () => {
     const { store } = s1();
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     const duck = uidOf(store, "Duck");
-    expect(drop(store, m, { uid: duck, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "spend", target: null })).toBe("staged");
+    expect(drop(store, m, { uid: duck, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "spend", target: null })).toBe("staged");
     expect(store.getSnapshot().staging.spend).toEqual([duck]);
     // Dragged from the clip onto the stage, it leaves the clip and plays.
-    expect(drop(store, encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!, { uid: duck, from: "clip", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("played");
+    expect(drop(store, encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!, { uid: duck, from: "clip", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "play", target: null })).toBe("played");
     store.timeline.finish();
     expect(store.getSnapshot().staging.spend).toEqual([]);
     expect(enc(store).block).toBe(5);
@@ -48,11 +48,11 @@ describe("dragging a card", () => {
     const m = encounterModel(store.getSnapshot(), frameAt(1024, 768), store.game.content)!;
     const jab = uidOf(store, "Jab");
     expect(m.playsOf(jab).length).toBe(enc(store).enemies.length);
-    expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("aim");
+    expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "play", target: null })).toBe("aim");
     expect(store.getSnapshot().aiming).toBe(jab);
     expect(store.getSnapshot().status).toBe("Pick a target.");
     const third = enc(store).enemies[2]!.uid;
-    expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: third })).toBe("played");
+    expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "play", target: third })).toBe("played");
     store.timeline.finish();
     expect(enc(store).enemies.find((e) => e.uid === third)?.hp ?? 0).toBeLessThan(5);
   });
@@ -71,7 +71,7 @@ describe("dragging a card", () => {
       expect(hitTest(m, jab, p.x, p.y), `Jab over ${e.key}`).toEqual({ zone: null, target: null });
     }
     const p = center(m.extras[0]!.box);
-    const s = { uid: free.uid, from: "hand" as const, x: p.x, y: p.y, grab: { x: 0, y: 0 }, ...hitTest(m, m.playsOf(free.uid), p.x, p.y) };
+    const s = { uid: free.uid, from: "hand" as const, x: p.x, y: p.y, grab: { x: 0, y: 0 }, k: 1, ...hitTest(m, m.playsOf(free.uid), p.x, p.y) };
     expect(drop(store, m, s)).toBe("played");
   });
 });
