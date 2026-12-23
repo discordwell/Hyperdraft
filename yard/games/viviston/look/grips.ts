@@ -22,15 +22,15 @@ const DOES: Readonly<Record<string, Partial<Pick<Held, 'how' | 'into' | 'hangs'>
   'long-lance': { how: 'point', into: 60 }, 'stoop': { into: 10 }, 'flaying-edge': { how: 'point', into: 40, way: 0.84 }, 'second-lance': { how: 'point', into: 60 }, 'breakers-saw': { how: 'point', into: 120, way: 0.06 }, 'quick-spur': { how: 'point', into: 24 },
   'override': { way: 0.1, hangs: 0.5 }, 'garden-heart': { way: 0 }, 'hull-iron': { way: 0 }, 'keel-line': { way: 0 },
 };
-/** So wide a hand is over its knuckles, in dots, where `parts.ts` does not say it. How far behind the heel of the hand its forearm is wholly there, and where it ends, for all of it that is painted. */
-const WIDE = 244, WHOLE = 0.36, ENDS = 0.68, SOFT = 36;
+/** How far behind the heel of the hand its forearm is wholly there, and where it ends, for all of it that is painted. */
+const WHOLE = 0.36, ENDS = 0.68, SOFT = 36;
 /** Turned from the dock to the fight: there an arm comes from below, here from the left. */
 const turned = ({ h }: Handed, x: number, y: number): At => [h - y, x];
 function heldOf(name: string, hand: Handed): Held {
   const { w, h, wrist, half, heel, works } = hand, { how = 'flat', into = 6, way = works.way, hangs = 0 } = DOES[name] ?? {}, x = Math.sin(way), y = -Math.cos(way);
   /* its working end is where it ends that way: where the table says only its middle, as for a mirror, it goes on to the edge of its picture */ const far = Math.max(0, Math.min(x > 0.01 ? (w - 4 - works.x) / x : x < -0.01 ? (4 - works.x) / x : 1e4, y < -0.01 ? (4 - works.y) / y : 1e4)), tip = turned(hand, works.x + x * far, works.y + y * far);
   const room = wrist.y - heel, ends = room > 24 ? heel + ENDS * room : wrist.y, whole = room > 24 ? Math.min(ends - 20, heel + WHOLE * room) : ends - SOFT, at = turned(hand, wrist.x, Math.min(heel, whole - 10)), long = Math.hypot(tip[0] - at[0], tip[1] - at[1]);
-  return { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: at, tip, lean: way, long, s: 2 / (hand.knuckles ?? WIDE), how, into, hangs };
+  return { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: at, tip, lean: way, long, s: 2 / hand.knuckles, how, into, hangs };
 }
 const all = new Map<string, Held | null>();
 /** The hand that keeps this part, by the name of its picture; null: it has none, and what she grows herself is a bare hand. */

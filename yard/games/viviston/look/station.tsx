@@ -6,7 +6,7 @@ import type { CardOffer } from '../rules/types.ts';
 import { painted, partPicture } from '../client/art.ts';
 import { HANDS, handPicture, takenBy } from '../client/hold-hand.ts';
 import { url } from './art.ts';
-import type { Reach } from './dock-lay.ts';
+import { dotOf, sizeOf } from './dock-lay.ts';
 import { partIn } from './parts.ts';
 import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
@@ -35,7 +35,7 @@ const Held = ({ pinch, children }: { readonly pinch: readonly [number, number]; 
 const Thing = ({ lies, look, children }: { readonly lies: Lies; readonly look?: CSSProperties; readonly children: ReactNode }) => <span className="lk-thing" data-lies={[lies.x, lies.y, lies.w, lies.h, lies.ox, lies.oy].map(Math.round).join()} style={{ left: lies.x, top: lies.y, width: lies.w, height: lies.h, ...look }}>{children}</span>;
 
 /** The hand of the station leans a little, so that what it holds is over its wrist. For a page `high` it is so large, and its wrist is so far over the collar. */
-const LEANS = (-22 * Math.PI) / 180, large = (high: number): number => 0.00155 * high, lifted = (high: number): number => 0.1 * high;
+const LEANS = (-22 * Math.PI) / 180, large = (high: number): number => dotOf(244, high), lifted = (high: number): number => 0.1 * high;
 const UP = HANDS.up;
 const pinched = (high: number): readonly [number, number] => { const x = (UP.pinch.x - UP.wrist.x) * large(high), y = (UP.pinch.y - UP.wrist.y) * large(high), c = Math.cos(LEANS), s = Math.sin(LEANS); return [x * c - y * s, x * s + y * c - lifted(high)]; };
 /** How high it is drawn, and whose hand it is. */
@@ -49,16 +49,14 @@ function Holds({ high, skin, id, src, round = false }: Of & { readonly id: strin
 /** A part that is held out: painted hand and all, or its own picture in a hand. `less`: so much smaller than its hand is high, for the room it has. */
 export function PartHeld({ card, high, skin, less }: Of & { readonly card: CardOffer; readonly less: number }) {
   const own = partIn(card.id); if (own === null) { const by = pictureOf(card); return by === null ? <Held pinch={pinched(high)}><Fingers high={high} skin={skin} front={false} /></Held> : <Holds high={high} skin={skin} id={card.id} {...by} />; }
-  const { hand, src } = own, s = (less * high) / (hand.wrist.y + 8), reach = 176 * s;
+  const { hand, src } = own, s = less * sizeOf(hand, high), reach = 176 * s;
   return (
     <Held pinch={pinched(high)}>
-      <Thing lies={{ x: -hand.wrist.x * s, y: -hand.wrist.y * s, w: hand.w * s, h: hand.h * s, ox: hand.pinch.x * s, oy: Math.max(0, (hand.pinch.y - 130) * s) }} look={{ '--round': `radial-gradient(circle at ${hand.pinch.x * s}px ${hand.pinch.y * s}px, #000 ${reach * 0.9}px, transparent ${reach}px)` } as CSSProperties}><InSkin src={src} skin={skin} style={{ clipPath: `inset(0 0 ${(hand.h - hand.wrist.y - 12) * s}px 0)` }} /></Thing>
+      <Thing lies={{ x: -hand.wrist.x * s, y: -hand.wrist.y * s, w: hand.w * s, h: hand.h * s, ox: hand.pinch.x * s, oy: Math.max(0, (hand.pinch.y - 130) * s) }} look={{ '--round': `radial-gradient(circle at ${hand.pinch.x * s}px ${hand.pinch.y * s}px, #000 ${reach * 0.9}px, transparent ${reach}px)` } as CSSProperties}><InSkin src={src} skin={skin} style={{ clipPath: `inset(0 0 ${(hand.h - hand.wrist.y) * s - 3}px 0)` }} /></Thing>
       <span className="lk-empty"><Fingers high={high} skin={skin} front={false} /></span>
     </Held>
   );
 }
-/** How far its picture goes to both sides of its wrist. */
-export function reachOf(card: CardOffer): { readonly reach?: Reach } { const hand = partIn(card.id)?.hand; if (hand === undefined) return {}; const high = hand.wrist.y + 8; return { reach: { left: hand.wrist.x / high, right: (hand.w - hand.wrist.x) / high } }; }
 /** A part by itself: cut free, or its old picture, whose ground is taken away. */
 export function pictureOf(card: Pick<CardOffer, 'id' | 'way'>): { readonly src: string; readonly round: boolean } | null { const cut = painted(`find/${card.id}`), old = partPicture(card); return cut !== null ? { src: cut, round: false } : old === null ? null : { src: old.url, round: old.shows }; }
 
@@ -74,7 +72,7 @@ export function Comes({ id, high, stands: { pic, cut }, x }: { readonly id: stri
 }
 /** Blood, as the fight counts it, a large drop. */
 export function Drop({ high, skin }: Of) {
-  const at = pinched(high), h = 0.56 * high, w = h / 1.3;
+  const at = pinched(high), h = 0.48 * high, w = h / 1.3;
   return (
     <Held pinch={at}><Fingers high={high} skin={skin} front={false} />
       <Thing lies={{ x: at[0] - 0.42 * w, y: at[1] - 0.66 * h, w, h, ox: w / 2, oy: 0 }}>
@@ -92,4 +90,4 @@ const Open = ({ high, skin, size, lean = 0, other = false, ghost = false }: Of &
 /** A hand, and the larger one it becomes. */
 export const Grows = ({ high, skin }: Of) => <Held pinch={[0, -0.42 * high]}><Open high={high} skin={skin} size={0.96} ghost /><Open high={high} skin={skin} size={0.64} /></Held>;
 /** An empty hand that is held out for what may stay here. */
-export const Asks = ({ high, skin }: Of) => <Held pinch={[-0.12 * high, -0.42 * high]}><Open high={high} skin={skin} size={0.88} lean={-20} other /></Held>;
+export const Asks = ({ high, skin }: Of) => <Held pinch={[-0.09 * high, -0.34 * high]}><Open high={high} skin={skin} size={0.67} lean={-20} other /></Held>;
