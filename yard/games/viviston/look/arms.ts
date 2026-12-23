@@ -5,7 +5,9 @@ import { clamp, picture } from './art.ts';
 /** The arm as it is painted, drawn out straight from her back to the wrist: its size, the middle of it, where the elbow is, half its wrist. */
 const ARM = { w: 780, h: 280, mid: 152, elbow: 492, wrist: 82 };
 /** The hands, their forearm coming from the left: the middle and half the width of the wrist, the middle of the palm, half the palm, and how far the finger tips are from it. */
-const HANDS = { 'hand-grip': { wrist: [140, 350], half: 86, palm: [262, 318], wide: 118, far: 330 }, 'hand-open': { wrist: [78, 256], half: 54, palm: [270, 260], wide: 92, far: 330 }, 'hand-flat': { wrist: [142, 164], half: 56, palm: [240, 170], wide: 84, far: 330 } } as const;
+const HANDS = { 'hand-grip': { wrist: [140, 350], half: 86, palm: [262, 318], wide: 118, far: 330 }, 'hand-open': { wrist: [78, 256], half: 54, palm: [270, 260], wide: 92, far: 330 }, 'hand-flat': { wrist: [142, 164], half: 56, palm: [240, 170], wide: 84, far: 330 }, 'hand-hold': { wrist: [90, 357], half: 58, palm: [262, 330], wide: 88, far: 280 } } as const;
+/** What `hand-hold` holds lies between its thumb and its fingers, with its upper edge here, in the web. The same hand without its thumb is `hand-hold-front`, and lies over it. */
+const WEB = [325, 252] as const;
 type Hand = keyof typeof HANDS;
 type Pose = { readonly hand: Hand; readonly flip: number; readonly root: Spot; readonly elbow: Spot; readonly wrist: Spot; readonly aim: number; readonly s: number; readonly arm: number; readonly long: number; readonly side: number; readonly palm: Spot; readonly lit: number; readonly pale: number };
 /** How far a wrist bends, in radians. */
@@ -13,14 +15,14 @@ const BENDS = 1.1;
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {
-  const arm = await picture('arm'), hands: Readonly<Record<Hand, HTMLImageElement>> = { 'hand-grip': await picture('hand-grip'), 'hand-open': await picture('hand-open'), 'hand-flat': await picture('hand-flat') };
-  const back = behind.getContext('2d')!, fore = front.getContext('2d')!, was = new Map<string, { side: number; aim: number; t: number }>(); let w = 0, h = 0, d = 1, drawn = '', held = false;
+  const arm = await picture('arm'), hands: Readonly<Record<Hand, HTMLImageElement>> = { 'hand-grip': await picture('hand-grip'), 'hand-open': await picture('hand-open'), 'hand-flat': await picture('hand-flat'), 'hand-hold': await picture('hand-hold') }, fingers = await picture('hand-hold-front');
+  const back = behind.getContext('2d')!, fore = front.getContext('2d')!, was = new Map<string, { side: number; aim: number; t: number }>(), webs = new Map<string, Spot & { readonly turn: number }>(); let w = 0, h = 0, d = 1, drawn = '', held = false;
 
   function posed(r: Reach, now: number, calm: boolean): Pose {
-    const on = r.on, holds = on !== null && on.is !== 'wound', hand: Hand = holds ? 'hand-grip' : on === null && r.lit > 0.5 ? 'hand-open' : 'hand-flat', H = HANDS[hand], shy = r.tremble * (calm ? 0 : 1) * 2.2, s = (r.size * (holds ? 1.12 : 1)) / H.wide;
+    const on = r.on, pinches = on?.hull === 'between', holds = on !== null && on.is !== 'wound', hand: Hand = pinches ? 'hand-hold' : holds ? 'hand-grip' : on === null && r.lit > 0.5 ? 'hand-open' : 'hand-flat', H = HANDS[hand], shy = r.tremble * (calm ? 0 : 1) * 2.2, s = (r.size * (holds ? 1.12 : 1)) / H.wide;
     const palm = { x: r.palm.x + shy * Math.sin(now * 41), y: r.palm.y + shy * Math.sin(now * 53 + 1) }, dx = palm.x - r.root.x, dy = palm.y - r.root.y, dir = dx < 0 ? -1 : 1;
     // On her back it lies along it, on a wound it lies aslant, and what it holds it takes in the middle.
-    const rests = on === null && Math.abs(dy) < 1.2 * r.size, want = rests ? (dir > 0 ? 0.10 : Math.PI - 0.10) : on === null ? (dy > 0 ? Math.PI / 2 - dir * 0.35 : Math.atan2(dy, dx)) : holds ? Math.atan2(on.y - palm.y, on.x - palm.x) : Math.PI / 2 + dir * 0.6;
+    const rests = on === null && Math.abs(dy) < 1.2 * r.size, want = rests ? (dir > 0 ? 0.10 : Math.PI - 0.10) : pinches ? (dir > 0 ? 0 : Math.PI) : on === null ? (dy > 0 ? Math.PI / 2 - dir * 0.35 : Math.atan2(dy, dx)) : holds ? Math.atan2(on.y - palm.y, on.x - palm.x) : Math.PI / 2 + dir * 0.6;
     const old = was.get(r.id), step = old === undefined || calm ? 1 : clamp((now - old.t) * 9), turn = old === undefined ? 0 : Math.atan2(Math.sin(want - old.aim), Math.cos(want - old.aim)), aim = old === undefined ? want : old.aim + turn * step;
     const flip = Math.cos(aim) < 0 ? 1 : -1, deep = (34 / 42) * r.size, root = { x: r.root.x - (r.out?.x ?? 0) * deep, y: r.root.y - (r.out?.y ?? -1) * deep }, thin = (s * H.half) / ARM.wrist;
     /** Everything between her back and the palm, for a hand that points this way. */
@@ -54,21 +56,24 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
       g.setTransform(d * c, d * z, -d * z * way, d * c * way, d * (a.x - ox), d * (a.y - oy)); g.drawImage(arm, a.u, 0, Math.max(1, b.u - a.u), ARM.h, -more / 2, -ARM.mid * broad, l + more, ARM.h * broad);
     }
   }
+  const lay = (g: CanvasRenderingContext2D, p: Pose, im: HTMLImageElement): void => { const c = Math.cos(p.aim) * p.s * d, z = Math.sin(p.aim) * p.s * d, H = HANDS[p.hand]; g.globalAlpha = 1; g.setTransform(c, z, -z * p.flip, c * p.flip, d * p.palm.x, d * p.palm.y); g.drawImage(im, -H.palm[0], -H.palm[1]); };
   function limb(g: CanvasRenderingContext2D, p: Pose): void {
     const all = line(p), end = all.find((q) => q.u >= FOOT * ARM.w) ?? all[0]!, a = all[0]!, r = Math.hypot(end.x - a.x, end.y - a.y) + ARM.h * p.arm; g.filter = p.lit > 0.02 || p.pale > 0.02 ? `brightness(${(1 + 0.12 * p.lit).toFixed(2)}) saturate(${(1 - 0.5 * p.pale).toFixed(2)})` : 'none';
     const n = Math.ceil(2 * r * d); if (foot.width < n) foot.width = foot.height = n; f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, n, n); slices(f, p, all, 0, FOOT, a.x - r, a.y - r);
     f.setTransform(d, 0, 0, d, 0, 0); f.globalCompositeOperation = 'destination-in'; const fade = f.createLinearGradient(r, r, r + (end.x - a.x) * 0.92, r + (end.y - a.y) * 0.92); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.35, 'rgba(0,0,0,.35)'); fade.addColorStop(1, 'rgba(0,0,0,1)'); f.fillStyle = fade; f.fillRect(0, 0, 2 * r, 2 * r);
     g.globalAlpha = 1; g.setTransform(d, 0, 0, d, 0, 0); g.drawImage(foot, 0, 0, n, n, a.x - r, a.y - r, n / d, n / d); slices(g, p, all, FOOT, 2, 0, 0);
-    const c = Math.cos(p.aim) * p.s * d, z = Math.sin(p.aim) * p.s * d, H = HANDS[p.hand]; g.globalAlpha = 1; g.setTransform(c, z, -z * p.flip, c * p.flip, d * p.palm.x, d * p.palm.y); g.drawImage(hands[p.hand], -H.palm[0], -H.palm[1]); g.filter = 'none';
+    lay(g, p, hands[p.hand]); g.filter = 'none';
   }
   const clear = (g: CanvasRenderingContext2D): void => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.imageSmoothingQuality = 'high'; };
   return {
     draw(arms, now, calm) {
       if (w === 0) return; for (const id of was.keys()) if (!arms.some((r) => r.id === id)) was.delete(id);
       const all = arms.map((r) => ({ r, p: posed(r, now, calm) })), key = JSON.stringify(all.map(({ r, p }) => [p.hand, r.on?.hull, ...[p.root, p.elbow, p.wrist, p.palm].flatMap((q) => [Math.round(q.x * 2), Math.round(q.y * 2)]), Math.round(p.s * 400), Math.round(p.aim * 200), Math.round(p.lit * 20), Math.round(p.pale * 20)])); if (key === drawn) return; drawn = key;
-      const under = all.filter(({ r }) => r.on?.hull === 'under'); if (held || under.length > 0) { clear(back); held = under.length > 0; for (const { p } of under) limb(back, p); }
-      clear(fore); for (const { r, p } of all) if (r.on?.hull !== 'under') limb(fore, p);
+      webs.clear(); for (const { r, p } of all) if (p.hand === 'hand-hold') { const c = Math.cos(p.aim) * p.s, z = Math.sin(p.aim) * p.s, [x, y] = [WEB[0] - HANDS['hand-hold'].palm[0], (WEB[1] - HANDS['hand-hold'].palm[1]) * p.flip]; webs.set(r.id, { x: p.palm.x + c * x - z * y, y: p.palm.y + z * x + c * y, turn: p.flip < 0 ? p.aim : p.aim - Math.PI }); }
+      const under = all.filter(({ r }) => r.on?.hull === 'under' || r.on?.hull === 'between'); if (held || under.length > 0) { clear(back); held = under.length > 0; for (const { p } of under) limb(back, p); }
+      clear(fore); for (const { r, p } of all) if (r.on?.hull === 'between') lay(fore, p, fingers); else if (r.on?.hull !== 'under') limb(fore, p);
     },
+    web: (id) => webs.get(id) ?? null,
     size(W, H, dpr) { w = W; h = H; d = Math.min(2, Math.max(1, dpr)); drawn = ''; for (const c of [behind, front]) { c.width = Math.round(w * d); c.height = Math.round(h * d); } },
     dispose() { was.clear(); },
   };
