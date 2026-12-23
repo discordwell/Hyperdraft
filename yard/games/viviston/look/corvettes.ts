@@ -1,7 +1,7 @@
 // The corvettes of the Melk: painted from the side, the bow a split wedge full of teeth, to the left and down. The drawing of all ships goes on keeping its books (shields, shots), but does not show these.
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Hull, Hulls } from '../client/fight/hulls-types.ts';
-import { clamp, hash, picture } from './art.ts';
+import { clamp, hash, picture, url } from './art.ts';
 
 /** A ship as it is painted, in dots of its picture, in three pieces that lie on one another: the hull, the upper jaw, the lower one. Its middle, the tip of its bow, where the jaws turn, and where its fire comes out. */
 type Ship = { readonly body: string; readonly beak: string; readonly jaw: string; readonly w: number; readonly mid: readonly [number, number]; readonly bow: readonly [number, number]; readonly hinge: readonly [number, number]; readonly fires: readonly (readonly [number, number])[] };
@@ -11,6 +11,8 @@ const SHIPS: readonly Ship[] = [
   { body: 'ship-3', beak: 'beak-3', jaw: 'jaw-3', w: 1185, mid: [594, 113], bow: [15, 119], hinge: [484, 122], fires: [[1168, 77], [1168, 135]] },
 ];
 const KINDS: ReadonlySet<string> = new Set(['picket', 'greaser', 'bailiff', 'tagalong', 'bumboat', 'wrecker', 'limpet', 'fireship', 'clerk', 'ram', 'lighter', 'seenAndNotHeard', 'handsToYourself', 'usualChannels']);
+/** The pictures of the ship that will be met as the `n`th of its fight, one over the other, for where it is shown small; null for one that is no corvette. */
+export const smallCorvette = (kind: string, n: number): readonly string[] | null => { const s = SHIPS[n % SHIPS.length]!; return KINDS.has(kind) ? [url(s.jaw), url(s.body)] : null; };
 /** How long the longest of them is, bow to stern, for half the room it has: far off, and in her hand, where it is as long as her arm. */
 const FAR = 4.7, HELD = 6.4;
 /** How the bow hangs by itself, how far the jaw opens. */

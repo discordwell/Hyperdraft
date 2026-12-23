@@ -25,3 +25,5 @@ export const BARE: Flank = {
 };
 /** THE ONE LINE TO CHANGE for another flank. */
 export const FLANK: Flank = BARE;
+/** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
+export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };

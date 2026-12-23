@@ -30,7 +30,7 @@ import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND, begin } from "./sound/index.ts";
 import { sound } from "./sound/mouth.ts";
-import { BAR_CSS } from "./spine.ts";
+import { BAR_CSS, TITLE_CSS } from "./spine.ts";
 import { skins } from "./theme.ts";
 import { listen } from "./steps/open.ts";
 import { Title } from "./title.tsx";
@@ -54,7 +54,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + BAR_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + BAR_CSS + TITLE_CSS }));
   listen();
   softly();
   answers(sound);

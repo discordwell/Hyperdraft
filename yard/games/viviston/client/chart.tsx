@@ -11,7 +11,6 @@ import { healBy } from "../rules/reckon.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
-import { painted } from "./art.ts";
 import { PartStamp, PartTile } from "./card.tsx";
 import { partWide, partsRoom } from "./chart-css.ts";
 import type { Cost } from "../fight/cost.ts";
@@ -40,6 +39,7 @@ import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
 import { flickers, floats } from "./rocks.ts";
 import { Said } from "./steps/said.tsx";
+import { body } from "./ship.ts";
 import type { Moored } from "./ships.ts";
 import { HULL, moor } from "./ships.ts";
 import { sound } from "./sound/mouth.ts";
@@ -158,7 +158,7 @@ function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onL
   const name = stop.group === null ? called : `${called}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
   const drawn = stop.been ? <Bare size={(stop.here ? 26 : 19) * (phone ? 0.64 : 1)} here={stop.here} /> : (
     <>
-      {ships !== undefined && <span className="pl-ships">{stop.foes.map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} /></span></i>; })}</span>}
+      {ships !== undefined && <span className="pl-ships">{stop.foes.map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} n={i} /></span></i>; })}</span>}
       <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />
     </>
   );
@@ -216,7 +216,6 @@ export function ChartPage(props: Props) {
   const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
   const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
   const berthAt = (id: string): At => berth(spot(id), taken, ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? (feed !== null && left < 150 ? 44 : 18) : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
-  const she = useRef<HTMLImageElement>(null);
   // What the painted fight is made of comes while the chart is read, or the press leads into an empty page for a moment (2026-12-23).
   useEffect(() => { const wait = setTimeout(() => { void painting(); void import("../look/corvettes.ts"); void import("../look/arms.ts"); }, 400); return () => clearTimeout(wait); }, []);
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
@@ -242,11 +241,12 @@ export function ChartPage(props: Props) {
       const on = leg.at(Math.min(1, left / leg.days));
       const ease = (from: At, by: number): At => ({ x: on.x + (from.x - on.x) * by, y: on.y + (from.y - on.y) * by });
       const p = t < 0.2 ? ease(out, (1 - t / 0.2) ** 2) : t > 0.8 ? ease(home, ((t - 0.8) / 0.2) ** 2) : on;
-      if (she.current !== null) Object.assign(she.current.style, { left: `${p.x}px`, top: `${p.y}px` });
+      // She herself, whose place the page keeps until it turns.
+      under().her.style.translate = `${(p.x - out.x) * box.scale}px ${(p.y - out.y) * box.scale}px`;
       if (t < 1) frame = requestAnimationFrame(go);
     };
     frame = requestAnimationFrame(go);
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); under().her.style.translate = ""; };
   }, [sails]);
   const live = !model.shell.busy;
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
@@ -323,7 +323,7 @@ export function ChartPage(props: Props) {
   // Beside the name of the act stands what was left behind, and nothing else is said there (asked for so, 2026-12-23).
   const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: feed === null ? 12 : 150, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
   return (
-    <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
+    <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x - (body.sits?.x ?? 0) * w, y: here.y - (body.sits?.y ?? 0) * w, w }}>
       <style>{SPINE_CSS}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
       <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
@@ -347,7 +347,6 @@ export function ChartPage(props: Props) {
           {sails === null && <path className="lies" d={lies(spot(obs.chart.at), here, w)} />}
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
-        <img ref={she} className="pl-she" src={painted("look/whale") ?? undefined} alt="" draggable={false} style={{ left: here.x, top: here.y, width: w }} />
         {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + badgeWide(calls.kind) * 0.61 + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b>{CHART.arrive(calls.days)}</span>}</>}
         {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * off), top: goal.y - (beside === 0 ? off : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
         <City shown={box.scale} lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
