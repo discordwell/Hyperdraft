@@ -28,9 +28,9 @@ line for the lead to read.
   under a minute. A fight with ground of its own starts from the run Student Driver has (`yard/games/broadside/rules/`: map, stops, shops,
   rewards), with a fight of its own put in; say so to the harness's lead first (branch `harness/main`), who moves it to
   `packages/run` in that hour.
-- **That paragraph is at most 150 words and shows the scene alone:** no cards, no numbers, the bottom quarter quiet. Before it is painted, somebody
-  who has been told nothing reads it: **what is this, and where is it?** If that is not his thing, it is written again from his words. Whatever
-  they could do without comes out. The answer stands on the page of six, and so does what had to be invented to paint it, as questions to
+- **That paragraph is at most 150 words and shows the scene alone:** no cards, no numbers. Before it is painted, somebody who has been told
+  nothing reads it, once: **what is this, and where is it?** If that is not his thing, it is written again from his words; what they could
+  not tell is answered from them, and what they could do without comes out. The answer stands on the page of six, and so does what had to be invented to paint it, as questions to
   him, three at most: he may have been there. Ask the same two of the first built fight and of the first map.
 - **A world we choose ourselves** is never dreams or light, nor another worn theme (`BRIEF.md` 5.104), nor what a fresh agent says first: ask a
   few, and cross out what they agree on.
