@@ -52,10 +52,10 @@ const skin = (rim, edge = '#000000') => new T.ShaderMaterial({ toneMapped: false
 const edgeOf = (it) => (it.ours ? PAINT.ours : PAINT.theirs).edge
 const geo = (name, thin, his) => shape(`boat ${name}${his ? ' his' : ''}${thin ? ' rim' : ''}`, (g) => { if (thin) { g.thin = g.rim = true; const tri = g.tri; g.tri = function (...a) { if (!this.rim) tri.apply(this, a) } } (his ? HIS : SHAPES)[name](g) }, 5)
 /** Where she stands before it: its shape in its own light, seen through her. It is drawn only where something at least thirty units nearer hides it, so it never lies over the ship itself. */
-const seen = (light) => new T.ShaderMaterial({ toneMapped: false, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, uniforms: { c: { value: new T.Color(light) } }, vertexShader: 'void main(){ vec4 v = modelViewMatrix*vec4(position, 1.0), a = projectionMatrix*v, b = projectionMatrix*vec4(v.xyz*(1.0 - 30.0/length(v.xyz)), 1.0); gl_Position = vec4(a.xy, b.z/b.w*a.w, a.w); }', fragmentShader: 'uniform vec3 c; void main(){ gl_FragColor = vec4(pow(c, vec3(1.0/2.2)), 0.85); }' })
+const seen = (light) => new T.ShaderMaterial({ toneMapped: false, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, uniforms: { c: { value: new T.Color(light) } }, vertexShader: 'void main(){ vec4 p = vec4(position, 1.0);\n#ifdef USE_INSTANCING\n p = instanceMatrix*p;\n#endif\n vec4 v = modelViewMatrix*p, a = projectionMatrix*v, b = projectionMatrix*vec4(v.xyz*(1.0 - 30.0/length(v.xyz)), 1.0); gl_Position = vec4(a.xy, b.z/b.w*a.w, a.w); }', fragmentShader: 'uniform vec3 c; void main(){ gl_FragColor = vec4(pow(c, vec3(1.0/2.2)), 0.85); }' })
 /** One shape of a ship, and its outline once more, a little wider. it: that ship, as `boatOf` has it. through: it can be seen through a great ship that hides it */
 export function body(name, it, through = false) {
-  if (BOATS[name]?.swarm) return flock(name, it)
+  if (BOATS[name]?.swarm) return flock(name, it, through)
   const g = new T.Group(), a = new T.Mesh(geo(name, false, it.his), skin(false)), b = new T.Mesh(geo(name, true, it.his), skin(true, edgeOf(it))); a.renderOrder = 1; g.add(b, a); if (through) { g.through = new T.Mesh(a.geometry, seen(it.light.drive)); g.through.renderOrder = 2.5; g.through.visible = false; g.add(g.through) } g.skins = [a.material, b.material]
   g.dress = dressed(g); return g
 }
@@ -77,9 +77,9 @@ export function parted(name, it) {
 }
 const dressed = (g) => (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }
 /** Several of one shape that go together, each with a place and a mind of its own. fly(t, run, load): where each is now; where: their places then, [x, y, z, heading]; lost: so many of them are gone */
-function flock(name, it) {
-  const w = it.swarm, g = new T.Group(), n = w.at.length, lead = w.lead ? 1 : 0, set = []; g.skins = []; g.where = w.at.map(([x, z]) => [x, w.high, z, 0]); g.fire = w.at.map(() => 0)
-  const crowd = (what, from, to, load) => { for (const thin of [true, false]) { const m = new T.InstancedMesh(geo(what, thin, it.his), skin(thin, edgeOf(it)), to - from); m.frustumCulled = false; m.renderOrder = thin ? 0 : 1; g.add(m); g.skins.push(m.material); set.push({ m, from, load }) } }
+function flock(name, it, through) {
+  const w = it.swarm, g = new T.Group(), n = w.at.length, lead = w.lead ? 1 : 0, set = []; g.skins = []; g.where = w.at.map(([x, z]) => [x, w.high, z, 0]); g.fire = w.at.map(() => 0); if (through) { g.through = new T.Group(); g.through.visible = false; g.add(g.through) } // a flight as well as a single ship (act 1 by hand, 2026-12-23: his Fighters lay behind the bow of The Carrier, took a Corvette of hers, and nobody saw them)
+  const crowd = (what, from, to, load) => { for (const thin of [true, false]) { const m = new T.InstancedMesh(geo(what, thin, it.his), skin(thin, edgeOf(it)), to - from); m.frustumCulled = false; m.renderOrder = thin ? 0 : 1; g.add(m); g.skins.push(m.material); set.push({ m, from, load }); if (through && !thin && !load) { const s = new T.InstancedMesh(m.geometry, seen(it.light.drive), m.count); s.instanceMatrix = m.instanceMatrix; s.frustumCulled = false; s.renderOrder = 2.5; g.through.add(s) } } }
   if (lead) crowd(w.lead, 0, 1); crowd(w.of, lead, n); if (w.load) crowd(w.load, 0, n, true)
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), P = new T.Vector3(), one = new T.Vector3(1, 1, 1), none = new T.Vector3()
   g.fly = (t, run = 0, load = 1, low = 0) => { // low: 1 when this is the last of its fuel: an engine catches, burns short and is out again, each at its own time, and they can hardly hold their places (the lead, 2026-12-23)
