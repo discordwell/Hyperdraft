@@ -9,7 +9,7 @@ import type { Shown } from '../../kit/compare';
 import { still } from '../../kit/motion';
 import { moves } from './act';
 import type { Bout } from './fight';
-import { HOP_UP, betterScene, downScene, hopMs, outOfBasket, overHedge, unveilScene, waveOf } from './scene';
+import { HOP_UP, couchScene, downScene, hopMs, outOfBasket, overHedge, unveilScene, waveOf } from './scene';
 import { Cat, Drawing, bodyOf, tagAt } from './Drawn';
 import { edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
@@ -42,10 +42,10 @@ export interface Spot extends Seat {
   idle?: boolean;
   /** In the hand: how it leans away from the one that is up, or into the place of the one that is gone; -1 to 1. */
   aside?: number;
-  /** In the hand: which from the left; when a number that has changed is turned over, ms from now; and where the couch does more for it than before, how many cats are told so before it. */
+  /** In the hand: which from the left; when a number that has changed is turned over, ms from now; and where the couch has changed it, how many cats are told so before it. */
   nth?: number;
   turns?: number;
-  better?: number;
+  couch?: number;
 }
 
 /** A name that needs smaller letters for its line. */
@@ -83,8 +83,8 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
   return out;
 }
 
-/** `struck`: the fight on the sill is decided. `awake`: how far the house that won has woken up. `better`: by how much the couch does more for your hand than when you last chose. */
-export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, awake = 0, better = 0): Spot[] {
+/** `struck`: the fight on the sill is decided. `awake`: how far the house that won has woken up. `better`: by how much the couch does more for your hand than on the board before, and when it does. */
+export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, awake = 0, better: { by: number; after: number } | 0 = 0): Spot[] {
   const play = usePlay<CatsBoard>(), { board, zone, card: find } = play, { trick } = board, settled = struck || board.phase !== 'answer'; // before that nobody is seen to have won
   const out: Spot[] = (['you', 'foe'] as const).flatMap((who) => lying(at, board, zone, find, who, awake && play.table.over?.won === (who === 'you') ? awake : 0));
   // Who has gone somewhere from the last trick, home, back to a hand or out into the garden, is not on the sill any more.
@@ -119,7 +119,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
     out.push({
       id: c.id, ghost: c.ghost, card, where: 'hand', who: 'you', x, y, u: handU, flip: false,
       pose: lost && !raised ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark,
-      box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: numberOf(mark, card, null), won: mark?.wins === true, nth: i, turns: hopMs(i, n, better) + HOP_UP, better: better > 0 ? n - 1 - i : undefined,
+      box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: numberOf(mark, card, null), won: mark?.wins === true, nth: i, turns: hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better ? n - 1 - i : undefined,
       aside: up >= 0 && i !== up ? 1 / (i - up) : goes >= 0 && i !== goes ? -0.6 / (i - goes) : 0,
     });
   });
@@ -143,8 +143,8 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : Number(a.ghost) - Number(b.ghost)));
 }
 
-/** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`), and is turned over then: `way`, upwards or downwards. */
-function useTurned({ id, where, tag = null, turns = 0, better, ghost }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
+/** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`, `couchScene`), and is turned over then: `way`, upwards or downwards. */
+function useTurned({ id, where, tag = null, turns = 0, couch, ghost }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
   const { table, el } = usePlay<CatsBoard>(), now = where === 'hand' && !ghost ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now });
   useEffect(() => {
     if (shown.tag === now) return;
@@ -152,11 +152,9 @@ function useTurned({ id, where, tag = null, turns = 0, better, ghost }: Spot, at
       show({ tag: now });
       return;
     }
-    const timer = setTimeout(() => {
-      const way = parseInt(String(now), 10) < parseInt(String(shown.tag), 10) ? 'down' : 'up', cat = el(`thing:${id}`);
-      show({ tag: now, way });
-      if (way === 'up' && better !== undefined && cat) betterScene(cat, better, at);
-    }, turns);
+    const [was, is] = [shown.tag, now].map((n) => parseInt(String(n), 10)), cat = couch !== undefined && is !== was && el(`thing:${id}`);
+    if (cat) couchScene(cat, is > was, couch!, turns, at);
+    const timer = setTimeout(() => show({ tag: now, way: is < was ? 'down' : 'up' }), turns);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now]);

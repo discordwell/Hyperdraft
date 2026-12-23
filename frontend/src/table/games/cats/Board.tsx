@@ -110,23 +110,25 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   }, [nobody]);
   const beat = table.beat as CatBeat | null, { fight, struck } = useFight(at, board, beat?.kind === 'bout' ? beat : null, table.beatMs);
   const dealt = useDeal(table);
-  const better = useBetter(table, board);
-  useTurns(table, board, better, fx);
+  const trick = useRef(board.trick);
+  trick.current = board.trick ?? trick.current;
+  const late = table.lookingBack || still() ? 0 : landsMs(beat, trick.current, at), better = useBetter(board);
+  useTurns(table, board, fx);
   const [awake, wakes] = useState(table.over ? WAVES : 0); // how much of the house that won has woken up at the end
   useScenes(at, board, table, beat, hold ? over : null, fx, wakes);
-  const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0, better), leading = board.phase === 'lead' && hold !== null;
+  const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0, better && { by: better, after: late }), leading = board.phase === 'lead' && hold !== null;
   const px = dense();
-  const late = (board.turn - 1) / Math.max(1, board.rounds - 1); // each round the room is a little later
+  const dusk = (board.turn - 1) / Math.max(1, board.rounds - 1); // each round the room is a little later
   useWarm(at, board);
   return (
     <>
       <PlainRoom at={at} />
-      <Painted rank={FIRST} job={{ what: 'room', at, px }} late={late} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
+      <Painted rank={FIRST} job={{ what: 'room', at, px }} late={dusk} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
       <Neighbours at={at} board={board} dare={daring(betOf(board, hold, over), hold)} />
       <Painted job={{ what: 'hedge', at, px }} className="cats-hedge" style={{ left: at.win.x, top: at.hedge.y - 34 * at.k * at.s, width: at.win.w, height: at.hedge.h + 34 * at.k * at.s, zIndex: Z.hedge }} />
       <Curtains at={at} px={px} />
       <Butterfly at={at} />
-      {(['foe', 'you'] as const).map((who) => <Places key={who} who={who} at={at} board={board} leading={leading} over={over} beat={beat} />)}
+      {(['foe', 'you'] as const).map((who) => <Places key={who} who={who} at={at} board={board} leading={leading} over={over} beat={beat} late={late} />)}
       <Sill at={at} board={board} over={over} fight={fight} struck={struck} stands={new Set(spots.flatMap((s) => (s.where === 'sill' ? [s.id] : [])))} />
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: Z.lap }} />
       <div className="cats-blanket" data-hand="" style={{ left: 0, top: at.lap.y, width: at.W, height: at.H - at.lap.y, zIndex: Z.lap }} />
@@ -181,21 +183,20 @@ function useDeal(table: BoardProps<CatsBoard>['table']): number {
   return out;
 }
 
-/** By how much your couch makes your cats better now than when you chose last. */
-function useBetter({ yours, lookingBack }: BoardProps<CatsBoard>['table'], { phase, turn, you: { couch_better: now } }: CatsBoard): number {
-  const last = useRef({ turn, now, by: 0 });
-  if (yours && !lookingBack && last.current.turn !== turn && (phase === 'lead' || phase === 'answer')) last.current = { turn, now, by: now - last.current.now };
-  return last.current.turn === turn ? last.current.by : 0;
+/** By how much your couch makes your cats better on this board than on the one before it. */
+function useBetter(board: CatsBoard): number {
+  const { couch_better: now } = board.you, last = useRef({ board, now, by: 0 });
+  if (last.current.board !== board) last.current = { board, now, by: now - last.current.now };
+  return last.current.by;
 }
 
 /** When the turn goes from one house to the other, those whose it is stir. */
-function useTurns({ yours, thinking }: BoardProps<CatsBoard>['table'], { phase }: CatsBoard, better: number, fx: React.RefObject<HTMLElement>) {
+function useTurns({ yours, thinking }: BoardProps<CatsBoard>['table'], { phase }: CatsBoard, fx: React.RefObject<HTMLElement>) {
   const was = useRef<'you' | 'foe' | null>(null), now = yours && (phase === 'lead' || phase === 'answer') ? 'you' : thinking ? 'foe' : null;
   useEffect(() => {
     if (!now || was.current === now) return;
-    if (was.current) turnScene(fx.current?.closest('.cats') ?? null, now === 'you', better);
+    if (was.current) turnScene(fx.current?.closest('.cats') ?? null, now === 'you');
     was.current = now;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, fx]);
 }
 
@@ -320,10 +321,8 @@ function useLate<T>(now: T, ms: number): T {
   return ms > 0 || due.current > performance.now() ? shown : now;
 }
 
-function Places({ who, at, board, leading, over, beat }: { who: Who; at: Layout; board: CatsBoard; leading: boolean; over: PlaceName | null; beat: CatBeat | null }) {
-  const trick = useRef(board.trick);
-  trick.current = board.trick ?? trick.current;
-  const late = usePlay<CatsBoard>().table.lookingBack || still() ? 0 : landsMs(beat, trick.current, at), side = useLate(board[who], late);
+function Places({ who, at, board, leading, over, beat, late }: { who: Who; at: Layout; board: CatsBoard; leading: boolean; over: PlaceName | null; beat: CatBeat | null; late: number }) {
+  const side = useLate(board[who], late);
   const house: HouseAt = at[who], mine = who === 'you', s = at.s, z = mine ? Z.places : 1;
   const stake = board.trick && board.phase === 'answer' ? board.trick.place : null, bowl = house.bowl.w / 150, fill = side.counts.bowl / Math.max(1, side.holds);
   const scene = beat && (beat.kind === 'sick' || beat.kind === 'well') && beat.side === who ? beat.kind : undefined;

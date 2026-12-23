@@ -76,7 +76,7 @@ export function downScene(thing: HTMLElement, { x, y, who, where, place, card }:
   }
   if (where === 'sill') {
     puffs(heavy > 0.5 ? 3 : 2, ['#fbf4e2', '#e9dcc0']);
-    say('thump', how);
+    say('thump', { ...how, gain: -5 + 8 * heavy });
     return;
   }
   if (where !== 'house' || !place) return;
@@ -150,31 +150,30 @@ export function overHedge(thing: HTMLElement, at: Layout, ms: number, springs: (
 const HOP_MS = 380;
 /** So far into its hop a cat is highest, ms: there its number is turned over, if it has another one now. */
 export const HOP_UP = 200;
-/** When the cat that sits at `i` of `n` hops, as your turn begins: from the left to the right; or, when the couch does more for them than before (`better`), from the couch outwards and a little slower, so that each is seen to get it. */
-export const hopMs = (i: number, n: number, better: number): number => (better > 0 ? (n - 1 - i) * 75 : i * 45);
-/** Steps up from one cat to the next, in half tones. */
-const RISES = [0, 2, 4, 7, 9, 12, 14, 16];
+/** When the cat that sits at `i` of `n` hops: as your turn begins from the left to the right; where the couch has changed what they are worth (`couch`), from the couch outwards and slower, so that each is seen to get it. */
+export const hopMs = (i: number, n: number, couch: boolean): number => (couch ? (n - 1 - i) * 75 : i * 45);
+const hops = (cat: HTMLElement, delay: number) =>
+  moves(cat.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.05, .92)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-11%) translateY(-10px) scale(.97, 1.05)', offset: 0.55, easing: 'ease-in' }, { transform: 'scale(1.06, .93)', offset: 0.82 }, { transform: 'none' }], HOP_MS, { delay });
 
 /** Whose turn it is stirs: your cats bob up one after another, or the ears behind the hedge do. */
-export function turnScene(room: Element | null, yours: boolean, better: number): void {
-  say(yours ? 'turn' : 'theirs', { after: yours ? 0.18 : 0.32, gain: yours && better > 0 ? -5 : 0 }); // theirs once your cat has jumped
+export function turnScene(room: Element | null, yours: boolean): void {
+  say(yours ? 'turn' : 'theirs', { after: yours ? 0.18 : 0.32 }); // theirs once your cat has jumped
   if (!yours) {
     room?.querySelectorAll('.cats-ears').forEach((ears, i) => moves(ears, [{ transform: 'none' }, { transform: 'translateY(-26%)', offset: 0.4 }, { transform: 'none' }], 380, { delay: 300 + i * 55, easing: 'ease-in-out' }));
     return;
   }
   const hand = [...(room?.querySelectorAll<HTMLElement>('.cats-thing[data-where=hand]') ?? [])].sort((a, b) => a.offsetLeft - b.offsetLeft);
-  hand.forEach((cat, i) => {
-    const after = hopMs(i, hand.length, better);
-    moves(cat.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.05, .92)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-11%) translateY(-10px) scale(.97, 1.05)', offset: 0.55, easing: 'ease-in' }, { transform: 'scale(1.06, .93)', offset: 0.82 }, { transform: 'none' }], HOP_MS, { delay: after });
-  });
-  if (better < 0) say('worse', { after: HOP_UP / 1000 });
+  hand.forEach((cat, i) => hops(cat, hopMs(i, hand.length, false)));
 }
 
-/** The couch does more for this cat now: the number on its collar has just gone up. `nth`: after how many others. */
-export function betterScene(cat: HTMLElement, nth: number, at: Layout): void {
-  const act = cat.querySelector<HTMLElement>('.cats-act'), tag = cat.querySelector<HTMLElement>('.cats-tag'), px = Math.max(0.6, at.k * at.s), x = cat.offsetLeft + cat.offsetWidth / 2;
-  burst(layerOf(cat.closest('.cats')), { shape: 'spark', n: 6, ink: ['#fff6d8', '#ffd978', '#ffc93c'], x, y: cat.offsetTop + (act?.offsetTop ?? 0) + (tag?.offsetTop ?? 0), way: -90, wide: 230, far: 80 * px, sinks: 8, size: 0.44 * px, ms: 440 });
-  say('better', { pitch: RISES[Math.min(RISES.length - 1, nth)], pan: panOf(x, at) });
+/** Steps from one cat of the hand to the next, in half tones. */
+const STEPS = [0, 2, 4, 7, 9, 12, 14, 16];
+/** The couch does more for a cat of your hand than before, or less, and in `ms` the number on its collar is turned over: it hops, and is heard, higher than the one before it, or lower. `nth`: after how many others. */
+export function couchScene(cat: HTMLElement, up: boolean, nth: number, ms: number, at: Layout): void {
+  const act = cat.querySelector<HTMLElement>('.cats-act'), tag = cat.querySelector<HTMLElement>('.cats-tag'), px = Math.max(0.6, at.k * at.s), x = cat.offsetLeft + cat.offsetWidth / 2, step = STEPS[Math.min(STEPS.length - 1, nth)];
+  hops(cat, Math.max(0, ms - HOP_UP));
+  if (up) burst(layerOf(cat.closest('.cats')), { shape: 'spark', n: 6, ink: ['#fff6d8', '#ffd978', '#ffc93c'], x, y: cat.offsetTop + (act?.offsetTop ?? 0) + (tag?.offsetTop ?? 0), way: -90, wide: 230, far: 80 * px, sinks: 8, size: 0.44 * px, ms: 440, after: ms });
+  say('better', { after: ms / 1000, pitch: up ? step : -3 - step, gain: up ? 0 : -2, pan: panOf(x, at) });
 }
 
 const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`.cats-thing[data-home^="${home}"]`) ?? [])];

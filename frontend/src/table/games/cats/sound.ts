@@ -164,9 +164,9 @@ export default {
       paw(s, 0);
       paw(s, 0.042, 0.65);
     }),
-    thump: voice(200, -13, (s) => {
-      wood(s, 0, 196, 0.55, 0.12);
-      thud(s, 0, 140, 0.11, 0.4);
+    thump: voice(140, -16, (s) => { // onto the sill, twice in every trick: the most heard of all, so a light cat hardly is, and a heavy one is (`downScene`)
+      wood(s, 0, 196, 0.55, 0.09);
+      thud(s, 0, 140, 0.09, 0.4);
       paw(s, 0, 1, 0.8);
       paw(s, 0.034, 0.8, 0.8);
       s.tone({ type: 'sine', freq: 170, to: 95, at: 0, dur: 0.1, attack: 0.002, peak: 0.6 });
@@ -264,12 +264,11 @@ export default {
       chirrup(s, 0, 0.21, 460, 780);
       bell(s, 0.16, 2350, 0.3, 0.16);
     }),
-    // The couch does more for the cats of your hand than before, or less: one string for each, climbing from cat to cat.
+    // The couch does more for the cats of your hand than before, or less: one string for each, higher from cat to cat, or lower.
     better: voice(230, -17, (s) => {
       pluck(s, 0, note('D5'), 0.17, 0.8);
       bell(s, 0, note('D7'), 0.16, 0.1);
     }),
-    worse: voice(300, -17, (s) => notes(s, [['A4', 0], ['F4', 0.09]], 0.16), 2),
     theirs: voice(300, -18, (s) => s.through([s.filter('lowpass', 1200)], () => chirrup(s, 0, 0.24, 420, 330)), 2),
     round: voice(700, -13, (s) => {
       struck(s, { at: 0, f: note('E6'), ring: 0.5, peak: 0.55, modes: [1, 1.5, 2.4, 3.6], dull: 1.1 });

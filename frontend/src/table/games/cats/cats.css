@@ -193,7 +193,7 @@
 .cats-label > .cats-patch { position: absolute; left: calc(-10px * var(--k)); top: calc(-25px * var(--k)); } /* over the corner, and off the first letter of a long name */
 .cats-label b { font: italic 700 calc(16px * var(--k))/1.02 var(--t-display); white-space: nowrap; }
 .cats-label b[data-long] { font-size: calc(14px * var(--k)); letter-spacing: -.02em; }
-.cats-by { position: absolute; left: 50%; top: 0; translate: -50% 0; padding: .1em .55em .16em; border-radius: 99px; font: 800 calc(16px * var(--k))/1.1 var(--t-font); white-space: nowrap; background: #dfe0ec; color: #4a4f78; opacity: 0; transition: opacity .12s; }
+.cats-by { position: absolute; left: 50%; bottom: calc(66px * var(--k)); translate: -50% 0; /* under its number, and not over its eyes */ padding: .1em .55em .16em; border-radius: 99px; font: 800 calc(16px * var(--k))/1.1 var(--t-font); white-space: nowrap; background: #dfe0ec; color: #4a4f78; opacity: 0; transition: opacity .12s; }
 .cats-by[data-wins] { background: var(--t-good); color: #fff; }
 .cats-thing[data-up] > .cats-by { opacity: 1; }
 .cats-basket { position: absolute; }
@@ -220,7 +220,8 @@
 .cats[data-phone] .cats-rule { font-size: 12px; line-height: 1.05; padding: 2px 5px; box-shadow: 0 0 0 2px #b98a4a, 1px 3px 5px rgb(15 25 45 / .45); }
 .cats[data-phone] .cats-rule[data-who=foe] { font-size: 11px; }
 .cats[data-phone] .cats-next { font-size: 12px; }
-.cats[data-phone] .cats-by { font-size: 12.5px; }
+.cats[data-phone] .cats-by { font-size: 12.5px; bottom: 50px; }
+.cats[data-phone] .cats-thing[data-held] > .cats-by { display: none; } /* the paper on the sill says it */
 .cats[data-phone] .cats-basket .t-pile-count { font-size: 13px; padding: 0 4px; min-width: 18px; right: 6%; bottom: 8%; }
 .cats[data-phone] .cats-tools .t-controls { gap: 8px; }
 .cats[data-phone] .cats-tools .t-controls:has(> .t-undo) { grid-template-columns: 92px minmax(0, 1fr); }
@@ -290,6 +291,7 @@
 .cats-story-rounds [data-way=you] .cats-story-cat { bottom: calc(50% + 9px + var(--long)); }
 .cats-story-rounds [data-way=foe] .cats-story-cat { top: calc(50% + 9px + var(--long)); }
 .cats-story-rounds button:not([data-way]) :is(.cats-story-cat, i) { display: none; }
+.cats-story-rounds [data-told]:not([data-way]) .cats-story-cat { display: block; bottom: calc(50% + 11px); transform-origin: 50% 100%; } /* it brought neither side anything */
 .cats-story-rounds [data-turned] .cats-story-cat { box-shadow: 0 0 0 3px var(--t-bad); }
 .cats-story-rounds [data-turned][data-way=you] .cats-story-cat { box-shadow: 0 0 0 3px var(--t-good); }
 .cats-story-line { display: block; width: 100%; min-height: 2.24em; margin: 8px 0 0; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/1.12 var(--t-font); text-wrap: balance; cursor: pointer; }
@@ -330,7 +332,8 @@
 .t-table[data-game=cats] .t-door :is(.t-door-nav, .t-door-head > :not(h1), .t-seat-words > :not(strong)) { color: #fff6e2; opacity: 1; font-weight: 700; text-shadow: 0 1px 2px #2a2236, 0 0 5px #2a2236, 0 0 12px rgb(42 34 54 / .8); }
 .t-table[data-game=cats] .t-door-nav a { color: inherit; }
 .t-table[data-game=cats] .t-door-v { color: #fff; opacity: 1; -webkit-text-stroke: .14em #2a2236; paint-order: stroke fill; }
-.t-table[data-game=cats] .t-seat-face { border-radius: 18px; outline: 2px dashed rgb(255 246 226 / .8); outline-offset: -9px; box-shadow: 0 8px 22px rgb(15 10 50 / .5); }
+.t-table[data-game=cats] .t-seat-face { position: relative; border-radius: 18px; box-shadow: 0 8px 22px rgb(15 10 50 / .5); }
+.t-table[data-game=cats] .t-seat-face::after { content: ''; position: absolute; inset: 7px; width: auto; height: auto; border: 2px dashed rgb(255 246 226 / .8); border-radius: 12px; pointer-events: none; }
 .t-table[data-game=cats] .t-seat-deck { border-radius: 12px; box-shadow: 0 3px 8px rgb(15 10 50 / .45); }
 .t-table[data-game=cats] .t-seat-deck > span { inset: auto 5px 5px; padding: 2px 3px 4px; border-radius: 5px; background: #fdf6e4; color: #3a2d45; font: italic 700 13.5px/1.05 var(--t-display); letter-spacing: -.02em; }
 .t-table[data-game=cats] .t-seat-deck[aria-checked=true] { translate: 0 -5px; box-shadow: 0 0 0 3px #fff6e2, 0 0 0 7px var(--t-accent), 0 10px 16px rgb(15 10 50 / .5); }
@@ -338,6 +341,16 @@
 .t-table[data-game=cats] .t-door-foot .t-button { background: #2d3a86; color: #fff6e2; border-radius: 12px; outline: 2px dashed rgb(255 246 226 / .5); outline-offset: -5px; box-shadow: 0 3px 7px rgb(15 10 50 / .45); }
 .t-table[data-game=cats] .t-door-foot .t-button:is([aria-checked=true], .t-start) { background: #c43f63; outline-color: rgb(255 246 226 / .8); }
 .t-table[data-game=cats] .t-door-foot .t-button:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+@media (max-width: 700px), (max-height: 880px) { /* there it stays at the foot of the window while the page slides under it: the blanket's border, and wool */
+  .t-table[data-game=cats] .t-door-foot { padding-top: 24px; background: linear-gradient(#f4ecdf 0 4px, #d4607a 4px 10px, #f4ecdf 10px 14px, transparent 14px), repeating-linear-gradient(62deg, rgb(255 255 255 / .07) 0 2px, transparent 2px 5px), repeating-linear-gradient(-62deg, rgb(20 20 70 / .12) 0 2px, transparent 2px 5px), #4159ae; box-shadow: 0 -6px 14px rgb(15 10 50 / .4); }
+}
+@media (max-width: 700px) {
+  .t-table[data-game=cats] .t-seat-decks { margin-block: -5px; padding-block: 9px; }
+  .t-table[data-game=cats] .t-seat-deck[aria-checked=true] { translate: none; box-shadow: 0 0 0 2px #fff6e2, 0 0 0 5px var(--t-accent); }
+  .t-table[data-game=cats] .t-seat-deck > span { inset: auto 4px 4px; font-size: 12.5px; }
+  .t-table[data-game=cats] .t-seat-face { border-radius: 12px; }
+  .t-table[data-game=cats] .t-seat-face::after { inset: 4px; border-width: 1.5px; border-radius: 9px; }
+}
 .cats-deck { --rise: 120px; --from: 1; min-height: 96px; background: radial-gradient(120% 90% at 70% 0, #5aa596, #2f716c 70%); }
 .cats-deck[data-of=karen] { background: radial-gradient(120% 90% at 70% 0, #d98a86, #7d3450 72%); }
 .cats-deck[data-of=reginald] { background: linear-gradient(#e9b864 0 78%, #c98a48 78%); }
