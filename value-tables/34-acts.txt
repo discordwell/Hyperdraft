@@ -1,0 +1,225 @@
+34. Action economy: what gives, saves, returns or denies an act, how many a fight, and what it pays.  (07:32)
+commit bec5a90cdd. 470 fights, the bot that stands, Hard, --steps 6000: 320 with random decks (20 of each of the seven ways and of the young, rares in, three keepsakes, every card in 16 or more fights; Seal, Cookiecutters, Oarfish),
+48 with the eight decks that won by hand in Act 3 (Shells, Slime, Wavers), 102 with decks of the bot's own runs. Seeds 60000 to 60850, tuned on by nothing. Health is not measured here but for the keepsakes (24 pairs each at Act 2's and 3's hunts, table to follow).
+An act: a strike, a guard, a meal of 2 food, a card drawn, a mana, a source laid, a body that joins (once, though it guards every round after), a kin's strike that does not come (a kin gone or Dazzled 1, the hunter's halved strike 1/2).
+marks: G gives, S saves (goes on by itself, no act or no mana for it), R returns, D denies. mana: what it costs, y young. casts and "a fight": in the fights whose deck holds it. "-": the events do not tell it; the sentence stands. The deck with the endless pair is left out of the Whale's row.
+
+card                 ra mana marks casts a cast a fight  of which              what it does; what it pays beside mana and itself
+-- rise (cards whose first way it is)
+firefly-squid        ra 4  R    0.6  4.0   2.4  R2.4                 all small ones, for a turn; pays they sink again
+glass-shrimp         co 2  SR   1.1  2.1   2.2  S1.7 R0.5            a meal of 2 for the biggest; itself; pays Rise: its strike
+feather-star         co 2  GR   1.3  1.6   2.1  G1.3 R0.7            a card each time it joins; itself; pays Rise: its strike; two cards to the spent pile
+comb-jelly           un 2  G    0.6  3.5   2.0  G2.0                 a mana for each that joined
+beaked-whale         ra 5y R    0.5  3.2   1.7  R1.7                 all others, new again
+snipe-eel            co 2  GR   0.6  2.3   1.4  G1.1 R0.3            a fry with its growth each time it leaves; itself; pays Rise: its strike
+cleaner-shrimp       un 2  GR   0.8  1.5   1.2  G1.0 R0.2            a strike each time it joins; itself; pays Rise: its strike
+moray                co 3  GR   0.8  1.3   1.1  G0.9 R0.2            a strike of the biggest each time it joins; itself; pays Rise: its strike
+jet-away             co 1  RD   0.6  1.6   1.0  R0.3 D0.7            a follower; a strike at Maren; pays the follower's strike
+lanternfish          co 1  R    1.3  0.6   0.7  R0.7                 itself, by Rise; pays Rise: its strike
+upwelling            ra 4  GR   0.2    ?   0.7  G0.4 R0.3            the mana of all she takes back; all of them; pays their strikes
+nautilus             un 3  GR   0.4  1.7   0.7  G0.6 R0.1            1, 2, 3 cards as it joins; itself; pays Rise: its strike
+bomber-worm          co 2  D    0.7  0.8   0.6  D0.6                 a kin's strike
+flapjack-octopus     un 2  G    0.4  1.2   0.4  G0.4                 a source more laid; pays a source from the hand
+dim-water            un 0  R    0.4  1.1   0.4  R0.4                 any follower; pays its first mana
+argonaut             un 3  R    0.3  1.0   0.3  R0.3                 another, new again
+undertow             co 0  R    0.2  1.0   0.2  R0.2                 a follower and 2 mana of its cost; pays the follower's strike
+pyrosome             un 3  G    0.5    -     -                       the first join of a turn twice
+octopus-squid        un 3  RD   0.5    -     -                       the kin that hits it is Dazzled; itself
+octopus-garden       un 0  G    0.6    -     -                       the newest's join again; pays its first mana
+night-rise           ra 4  SR   0.1    -     -                       the turn a new one waits; every follower, by Rise
+follow-the-light     un 3  G    0.1    -     -                       all joins of the turn again
+false-bottom         un 3  S    0.5    -     -                       1 damage and a growth each join, by itself
+-- gulp (cards whose first way it is)
+what-falls           ra 4  S    0.7  8.2   6.0  S6.0                 a meal of the whole fall for each; pays the fall
+tripod-fish          co 2  S    0.6  7.1   4.5  S4.5                 a meal at each drop
+remora               un 1  G    0.8  4.2   3.5  G3.5                 a card a turn; pays a guest: no place
+elephant-seal        ra 4  G    1.0  2.5   2.5  G2.5                 a mana for each grown; pays its act
+gobble               un 3  S    0.6  3.7   2.3  S2.3                 a meal of the whole fall; pays the fall
+splitting-star       un 2  G    0.8  2.6   2.0  G2.0                 a body of its own size each turn it splits; pays its act
+basket-star          un 3  GS   0.6  2.4   1.5  G1.2 S0.3            a card each turn one eats; a meal a strike
+pilotfish            co 1  S    0.7  1.8   1.2  S1.2                 the guard of the one that strikes, each turn; pays a guest: no place
+sea-cucumber         co 1  S    0.7  1.1   0.8  S0.8                 a meal of 2 as it strikes
+punch                co 2  G    0.8  1.0   0.8  G0.8                 a strike of any one
+stir-the-silt        co 1  S    0.5  1.0   0.5  S0.5                 a meal of 2
+sperm-whale          ra 7y G    0.4  1.4   0.5  G0.5                 a strike as it joins
+grab                 co 1  GD   0.6  0.8   0.5  G0.5                 a strike of the biggest; the strike back
+sixgill-shark        co 5y GD   0.5  0.7   0.4  G0.2 D0.2            a strike as it joins; the strike back
+frilled-shark        un 4  G    0.4  0.9   0.4  G0.4                 two strikes more, each turn
+black-swallower      ra 4  D    0.3  1.0   0.3  D0.3                 a kin, all its strikes
+whiptail-gulper      un 3  S    0.6  0.4   0.2  S0.2                 a meal of 1 a strike
+deep-mantis-shrimp   un 3  G    0.6  0.2   0.1  G0.1                 a strike a guest; pays guests
+settle               co 2  G    0.5  0.0   0.0                       a card, if one sank
+tongue-louse         co 1  S    0.6    -     -                       a meal of 1 a strike; pays a guest: no place
+pearlfish            un 1  S    1.0    -     -                       the host's growth, when it leaves; pays a guest: no place
+one-body             ra 1  S    0.5    -     -                       a place, and one strike for all; pays a body
+marine-snow          un 2  S    0.3    -     -                       food each turn by itself
+-- shoal (cards whose first way it is)
+spawn-and-die        un 1  G    0.7  7.5   5.1  G5.1                 a fry for each power; pays a body
+the-bloom            ra 5  G    0.5  6.9   3.2  G3.2                 six fry
+salp                 un 2  GS   0.8  3.8   2.9  G1.8 S1.0            a Salp for each food; a meal each; pays the fall
+anglers-mate         un 1  G    0.7  3.7   2.7  G2.7                 a fry a turn; pays a guest: no place
+little-fry           co 1  G    0.9  2.4   2.2  G2.2                 a fry and a card
+herring-ball         un 3  G    0.7  2.4   1.7  G1.7                 two fry
+spawning-run         co 2  G    0.8  2.0   1.7  G1.7                 two fry
+the-shoal-turns      ra 5  G    0.3  3.4   1.0  G1.0                 a strike of each follower
+reef-edge            co 0  G    0.9  1.0   0.9  G0.9                 a fry; pays its first mana
+bait-ball            un 2  S    0.6  1.3   0.9  S0.9                 every striker's guard, one round
+lantern-shark        un 3  G    0.7  1.2   0.8  G0.8                 a fry that strikes, each turn of three strikers
+light-up             co 2  G    0.8  1.0   0.8  G0.8                 a card (and power)
+krill                co 1  G    0.7  1.0   0.7  G0.7                 a fry, if another joined
+barreleye            un 3  G    0.6  0.8   0.5  G0.5                 a card a third strike
+siphonophore         ra 4  S    0.3    -     -                       others' keywords
+-- bones (cards whose first way it is)
+sinking              co 1  G    0.9  3.2   2.9  G2.9                 two fry and a card for each 2 power; pays a body
+swimming-cucumber    co 1  R    3.4  0.8   2.7  R2.7                 itself, on top of the deck; pays a draw
+whale-ribs           ra 0  G    0.3  7.5   2.5  G2.5                 a mana for each that sinks
+coelacanth           un 6  R    0.1    ?   1.9  R1.9                 itself, free; pays four sunk
+cannonball           un 2  G    0.8  2.1   1.6  G1.6                 two fry (and damage); pays a body
+barrel-shrimp        un 2  GS   0.3  4.2   1.2  G1.2                 a fry each turn by itself; pays a body
+immortal-jelly       un 3  R    0.3  2.4   0.7  R0.7                 itself, once a turn
+whale-fall           ra 6  R    0.2  2.7   0.7  R0.7                 all that sank
+old-bones            co 2  R    0.6  1.0   0.6  R0.6                 a card back
+giant-oarfish        ra 6y R    0.8  0.7   0.6  R0.6                 itself, twice
+down-they-go         un 2  G    0.3  1.5   0.5  G0.5                 a card each; pays bodies
+the-bones-rise       un 4  R    0.2  1.0   0.2  R0.2                 a body from the spent pile
+open-arms            ra 4  GD   0.1    ?   0.2  G0.2                 a kin and all of its kind
+bone-worm            un 2  S    0.6  0.3   0.2  S0.2                 a meal of a spent card, each turn; pays cards of the spent pile
+warm-silt            un 0  G    0.4  0.2   0.1  G0.1                 a card; pays its first mana and a body
+the-feast            ra 3  S    0.7    -     -                       growth each sinking, by itself
+handsaw-fish         un 4  GD   0.5    -     -                       the kin it sinks, free
+cloak-anemone        un 1  S    0.9    -     -                       the host's body, once; pays a guest: no place
+carve-the-marrow     un 3  G    0.0    -     -                       a join twice; pays a body
+-- vent (cards whose first way it is)
+vent-shrimp          co 1  R    0.5  1.3   0.6  R0.6                 itself, free, at each Vent
+old-seep-worm        ra 2  G    0.6  1.0   0.6  G0.6                 2 Heat a turn stood; pays its act
+yeti-crab            co 2  G    0.7  0.7   0.5  G0.5                 1 or 2 mana; pays its act
+vent-skate           un 3  G    0.5  0.5   0.3  G0.3                 a 2/2 a Vent of 2
+scald-them           un 2  D    0.3  0.8   0.2  D0.2                 each kin of 2 or less
+spout                co 1  G    0.4  0.4   0.2  G0.2                 a card, if the fall is gone
+opah                 un 3  G    0.5  0.3   0.1  G0.1                 a strike more a Vent
+hot-plume            un 4  D    0.3  0.2   0.1  D0.1                 each kin of 1 for three food; pays the fall
+ventworm             un 3  S    0.9    -     -                       a Vent each turn by itself
+pearl-octopus        ra 3  G    0.5    -     -                       all starts and ends again; pays a Vent
+hot-light            co 2  D    0.1    -     -                       1 damage for each that joined; pays the fall
+giant-tube-worm      co 2  S    0.8    -     -                       a Vent each turn by itself; pays cannot eat
+black-smoker         ra 3  S    0.0    -     -                       a bigger Vent, by itself
+-- ink (cards whose first way it is)
+feel-around          co 1  G    0.6  3.0   1.8  G1.8                 a card more than it takes
+strawberry-squid     un 3  G    0.6  2.7   1.7  G1.7                 a strike for each card drawn: two a turn at least
+change-colour        co 0  G    0.6  2.2   1.3  G1.3                 1 mana; after ink 2 and a card
+everything-she-knows ra 4  R    0.4  2.8   1.2  R1.2                 every spent trick
+flashlight-fish      un 2  G    0.5  1.8   0.9  G0.9                 a fry a trick
+shape-in-the-ink     un 1  GS   0.4  2.0   0.8  G0.8                 a copy of the biggest each ink, by itself
+carry-stones         co 1  G    0.5  1.0   0.5  G0.5                 2 mana
+nodule-field         un 0  G    0.4  1.0   0.4  G0.4                 a source more laid; pays its first mana
+jet                  co 2  RD   0.6  0.5   0.3  R0.2 D0.2            itself after a Vent; 4 damage sinks a kin
+same-again           un 1  G    0.1  1.0   0.1  G0.1                 a trick twice
+vampire-squid        un 3  G    0.6    -     -                       every ink twice
+nine-brains          un 2  S    0.3    -     -                       1 damage a card drawn, by itself
+leave-it-to-wait     un 1  S    0.0    -     -                       the mana of a card; pays two turns
+eight-arms           ra 3  GS   0.1    -     -                       a trick twice, each turn by itself
+coffinfish           co 2  S    0.5    -     -                       three unspent mana
+bloody-belly         un 2  S    0.4    -     -                       a trick for nothing; pays it must leave
+-- sting (cards whose first way it is)
+alarm-jelly          co 2  G    0.9  1.4   1.2  G1.2                 a strike in the hunt's turn; pays must be hit
+trailing-threads     co 2  GS   1.0  1.0   1.0  G1.0                 a card; Sting that goes on by itself
+mussel-bed           un 0  G    0.8  1.0   0.8  G0.8                 a 0/3 that guards
+jelly-bloom          un 2  GS   0.8  1.0   0.8  G0.8                 a card; Sting that goes on by itself; pays Sting on her own
+numb                 un 2  SD   0.5  1.2   0.6  D0.6                 Sting that goes on; the strikes of a foe weaker
+warm-shallows        un 0  S    0.5    -     -                       Sting that goes on; pays its first mana
+viperfish            un 3  GD   0.7    -     -                       a strike from each kin Dazzled; pays needs Dazzle
+sea-nettle           un 3  S    0.5    -     -                       Sting that goes on
+mauve-stinger        co 2  S    0.6    -     -                       Sting that goes on
+lions-mane           ra 4  S    0.6    -     -                       Sting that stays
+giant-squid          ra 6y GD   0.4    -     -                       each Stung or Dazzled kin
+fire-urchin          co 1  S    0.8    -     -                       Sting that goes on
+boxer-crab           un 3  S    0.2    -     -                       Sting that goes on, doubled
+blanket-octopus      un 3  S    0.5    -     -                       her own Sting on the hunter too
+-- the starter and sources
+goatfish             st 1  G    0.6  1.0   0.6  G0.6                 a card of two
+nip                  st 1  D    0.3  0.4   0.1  D0.1                 2 damage sinks a small kin
+-- none of the four, 41 cards (body, damage, food, growth): black-water, boil-up, bristlemouth, brittle-star, cough-it-up, drop-off, eelpout, giant-larvacean, greenland-shark, grenadier, grouper, hatchetfish, hatching, hoff-crab, hot-seep, humboldt-squid, king-crab, kitefin-shark, leatherback, megamouth, mimic-octopus, mirrorbelly, ocean-sunfish, orange-roughy, pelican-eel, quake, rockfish, scale-worm, scaly-snail, scraps, sea-lily, sea-pigs, sea-spider, snapping-shrimp, source-drift, source-glow, source-heat, squat-lobster, trench-amphipod, turncoat-octopus, wreckfish
+
+keepsake             marks acts a fight  saves (health, fights)  what it does
+driftwood            G     7.6         7.5 (24)   2 mana a source inked
+hollow-stone         S    ~4.5         9.9 (24)   a meal of 2 a strike, all
+cork                 G     3.0         6.1 (24)   2 mana and a card at the fourth join of a turn
+moon-snail-collar    G     2.9         5.0 (24)   2 mana at the third card
+ambergris            G     2.9         1.1 (24)   two cards a hit of 6
+gizzard-stone        S    ~2.8         2.0 (24)   a meal for each guard
+rent-book            G    ~2.5         7.7 (24)   a strike of the biggest for 2 unspent mana
+jawbone              S    ~2.5         3.5 (24)   a meal a strike of the biggest
+cracked-jar          S    ~2.3         9.8 (24)   food for unspent mana
+tide-table           G     2.0        11.7 (24)   two cards on turn 4
+cuttlebone           R     1.8         5.7 (24)   a trick each ink
+squid-pen            GS    1.7         2.0 (24)   a follower of 2 or less each ink, free
+brass-pulley         RS    1.3         0.6 (24)   the first follower by Rise; 1 mana
+squirt               D     1.2        -2.0 (24)   1, 2, 3 damage to each kin
+bright-pebble        G    ~1.0         6.2 (24)   a fry
+fishing-float        G    ~1.0         5.4 (24)   a card of four, once
+ships-bell           S    ~1.0         2.2 (24)   1 mana and a turn's wait, once
+message-in-a-bottle  S    ~1.0        -0.7 (24)   one trick's mana
+grave-goods          G     0.8         2.3 (24)   a mana a turn after four sunk
+rib-cage             R     0.8        19.0 (24)   the dearest spent follower on turn 4
+cairn                G    ~0.8         2.4 (24)   a source more laid each turn
+bit-of-amber         R     0.8         9.1 (24)   the biggest sunk, once
+twin-pearl           G     0.8         2.5 (24)   a twin of the first big one
+manganese-heart      G    ~0.7         2.3 (24)   a source more on turn 1
+full-net             G     0.7        -0.2 (24)   a card a turn with a full floor
+pumice               D     0.2         1.0 (24)   1 damage a kin a Vent
+cracked-stone        D     0.1         1.3 (24)   1 damage a source laid
+inkwell              G       -         7.0 (24)   two clouds more a source inked
+divers-weight        G       -         5.3 (24)   the first join three times
+jar-of-stings        S       -         1.8 (24)   Sting that goes on
+loose-spine          S       -         0.5 (24)   Sting that goes on
+whale-rib            G       -        -0.1 (24)   a card in hand
+kettle               S       -        -0.8 (24)   a Vent each turn
+music-box            S       -        -2.9 (24)   1 mana a turn with a trick
+blot                 D       -        -3.3 (24)   every foe's meal, the kin that come
+mermaids-purse       -                12.0 (24)   
+mooring-rope         -                 9.9 (24)   
+picked-bones         -                 6.7 (24)   
+pearl-shell          -                 6.6 (24)   
+rusty-bell           -                 6.2 (24)   
+barnacles            -                 5.2 (24)   
+glass-bottle         -                 3.8 (24)   
+ash-tray             -                 3.2 (24)   
+spiny-shell          -                 3.1 (24)   
+sailors-ledger       -                 2.6 (24)   
+egg-case             -                 2.6 (24)   
+crossed-spines       -                 2.3 (24)   
+lunch-tin            -                 2.0 (24)   
+leather-trunk        -                 1.8 (24)   
+sunken-log           -                 1.6 (24)   
+iron-filings         -                 1.4 (24)   
+crab-claw            -                 1.1 (24)   
+sea-glass            -                 0.7 (24)   
+lantern-shard        -                 0.6 (24)   
+warm-stone           -                 0.6 (24)   
+mussel-shell         -                -0.1 (24)   
+whale-tooth          -                -0.1 (24)   
+
+the clouds of the ink      acts a fight, in every deck: Glow 4.5, Drift 3.8, Heat 2.3; 3.2 inks of 2.2 cards a fight, 1.5 acts for each card inked, no mana
+
+ways      cost     lost  acts a round: her cards (G S R D)          keepsakes  ink   mana left over a round
+rise      28.7 +-4.6  7 of 40  1.56  (0.88 0.29 0.36 0.04)     0.22      1.92   1.9
+gulp      26.1 +-4.2  3 of 40  1.23  (0.83 0.34 0.05 0.01)     0.22      1.11   2.0
+shoal     23.0 +-3.9  4 of 40  1.73  (1.24 0.30 0.15 0.02)     0.19      2.02   1.7
+bones     23.1 +-3.6  2 of 40  0.93  (0.54 0.09 0.27 0.03)     0.14      1.27   1.9
+vent      33.6 +-3.6  3 of 40  0.76  (0.34 0.27 0.12 0.04)     0.12      0.94   2.1
+ink       30.4 +-3.8  2 of 40  1.23  (0.84 0.11 0.19 0.08)     0.28      1.79   2.0
+sting     17.0 +-3.0  1 of 40  0.63  (0.47 0.10 0.01 0.05)     0.12      1.16   1.5
+young     21.2 +-3.1  2 of 40  1.77  (0.89 0.32 0.56 0.00)     0.20      1.44   1.9
+the eight decks that won by hand: 1.9 to 5.4 from cards, 0.9 to 3.7 from keepsakes, 1.1 to 2.9 from ink, 1.1 to 3.0 mana left; the endless one 85. The bot's own Act 2 decks: 0.57 from cards.
+
+1. TWO OF THE FOUR AT ONCE, most acts a fight first: Salp 2.9, Glass Shrimp 2.2, Feather Star 2.1, Basket Star 1.5, Snipe Eel 1.4, Barrel Shrimp, Cleaner Shrimp 1.2, Moray 1.1, Jet Away, Trailing Threads 1.0. Each pays mana and something more (its strike, the fall, a body). One pair has no end: practised Beaked Whale with a Moray (its strike calls all back, Moray joining makes it strike again): 2 of 6 Act 3 hunts were over on turn 2, and by hand "the loop itself is just a button".
+2. COSTS NOTHING: practised Change Colour (it pays the ink itself, comes back by that ink, and gives 2 mana, every turn); Mussel Bed (a guard on a source that gives its mana at once, where every other source with a gift waits a turn). Next to nothing: Remora 3.5 and Angler's Mate 2.7 acts a fight for 1 mana and no place; Little Fry, a body and its card back for 1 mana. Of the keepsakes Rib Cage: 19.0 +-4.7 health a fight, the next 12.0.
+3. MANA IS NOT SHORT, CARDS ARE: about 2 mana and 2 cards are left at END TURN in every way. What gives mana alone saves little (Music Box -2.9, Message -0.7, Ship's Bell 2.2, Manganese Heart 2.3, Cairn 2.4), what gives a card or a body more (Rib Cage 19.0, Tide Table 11.7, Bit of Amber 9.1, Bright Pebble 6.2, Fishing Float 5.4).
+4. THE WAY THAT CANNOT KEEP UP IS VENT: 0.76 acts a round from its cards and the dearest fights (33.6 +-3.6; the others together 24.2). Of its own cards only Jet does two, and Spout's card came 5 times in 32 fights. Sting has fewer still (0.63) and needs none: its Sting works by itself, and its fights are the cheapest (17.0).
+5. ALWAYS RIGHT: THE INK. First ink on turn 1 in 136 of 150 fights, on turn 2 in the other 14; when she holds cards enough she inks in 84 turns of 100; in the random decks it gives about as many acts as all her cards together (0.9 to 2.0 a round beside 0.6 to 1.8), for no mana. Its rising price is the only brake.
+Yes or no (each is measured on the same seeds before it lands):
+6. Spout: "Drop 1 food, then Vent 2. Draw a card.", its condition gone, practised too. Vent's own card that draws.
+7. Vent Skate: "When you Vent, a 2/2 pup joins.", not only at 2 or more at once: a body a turn beside Ventworm, Giant Tube Worm or Kettle.
+8. Practised Change Colour: "When you ink with other cards, this comes back to your hand." It no longer pays the ink itself.
+9. Beaked Whale is offered from Act 2 on, as Hollow Stone, Inkwell and Lantern Shard are: the pair keeps its strength, its halves are met far apart (it needs one line in the offers, which know no act for a card yet).
+10. The ink: I measure the first ink at two cards, and no ink on turn 1, against today's, on 100 fights: whether the first turn's ink is a choice then. A number only, nothing lands.
