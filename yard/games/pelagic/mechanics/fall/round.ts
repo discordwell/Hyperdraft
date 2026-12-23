@@ -165,7 +165,10 @@ export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): Read
   return out;
 }
 
-/** Step 4: the strikes land, one after another. One that strikes more than once sets out again before each after its first. */
+/**
+ * Step 4: the strikes land, one after another. One that strikes more than once sets out again before each after its first.
+ * How often is asked before each: a strike it is given while it strikes is a strike it makes.
+ */
 function strikes(es: EncSim, s: FallState, out: ReadonlySet<string>, before: ReadonlyMap<string, EnemyUid>): void {
   const done = new Set<string>();
   for (;;) {
@@ -173,9 +176,8 @@ function strikes(es: EncSim, s: FallState, out: ReadonlySet<string>, before: Rea
     if (f === undefined || es.enc.outcome !== null) return;
     const one = bearerId(s, f);
     done.add(one);
-    const times = strikesOf(es, s, f);
     let lost = 0;
-    for (let i = 0; i < times && fit(es, s, f); i++) {
+    for (let i = 0; i < strikesOf(es, s, f) && fit(es, s, f); i++) {
       if ((i > 0 || !out.has(one)) && !setsOut(es, s, f, STRIKE)) break;
       lost += lands(es, s, f, STRIKE, { kin: before.get(one) ?? null });
     }

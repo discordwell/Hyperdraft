@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { costNow } from "../mechanics/fall/mana.ts";
 import type { Given } from "./helpers/water.ts";
-import { Water } from "./helpers/water.ts";
+import { Water, saidAs } from "./helpers/water.ts";
 
 const at = (given: Given): Water => new Water(given);
 const SAFE = ["source-heat", "nip", "nip", "nip", "nip", "nip"];
@@ -89,5 +89,13 @@ describe("mana off a card", () => {
     const full = cost(w, "coelacanth") + 2;
     w.ink("coelacanth").end().cast("the-bones-rise", { name: ["coelacanth"] }).cast("undertow", { name: ["coelacanth"] });
     expect(cost(w, "coelacanth")).toBe(full - 2);
+  });
+});
+
+describe("a strike given to one that is striking", () => {
+  // Regression (run 5203, played by hand, 2026-12-23): each strike of a practised Beaked Whale has the Cleaner Shrimp join again; the second "strikes once more" was said and not made.
+  it("is made too, however many there are", () => {
+    const w = at({ floor: ["beaked-whale+", "cleaner-shrimp"] });
+    expect(saidAs(w, () => w.end([["beaked-whale+", "s"]])).filter((l) => l.includes("strikes the hunter")).length).toBeGreaterThan(3);
   });
 });
