@@ -240,7 +240,7 @@ const GOERS = {
   beetle: { steps: [["..bbb...", ".bBbbbh.", "bbbbbhhk", ".l.l.l.."], ["..bbb...", ".bBbbbhk", "bbbbbhh.", "l.l.l..."]], inks: { b: tone(I.azure, -2), B: I.ice, h: I.oak, k: I.brass, l: I.wood }, digs: false, pace: .5 },
 } as const satisfies Record<"mole" | "beetle", Goer>;
 /** So many steps from one crossing to the next, and how long a mole's way stands open behind him, in cells. */
-const GOES = { every: 520, open: 30 } as const;
+const GOES = { every: 1100, open: 30 } as const;
 /** One who crosses `box` once in a while, from one side of it to the other, now this way and now that. */
 function goer(who: Goer): (world: Raster, box: Lives, seed: number) => Thing {
   return (world, box, seed) => {
