@@ -275,10 +275,11 @@ export function answersAt(game: Game, run: RunState, r: Json | null, stop: MapSt
 /** Who a fight begins with, each name once. */
 export const foesOf = (game: Game, id: CaseId): string[] => [...new Set(caseDef(game.content, id).enemies.map((slot) => enemyDef(game.content, slot.enemy).name))];
 
-/** Who waits at a fight the run knows of, and who comes after them: "Barnacle, then Wax Acolyte". The beacon's always, the others by the lantern's light; null at any other stop. */
+/** Who waits at a fight the run knows of, and who comes after them: "Barnacle, then Wax Acolyte". The beacon's always, by the name of the fight where they are several, and the others by the lantern's light; null at any other stop. */
 export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapStop): string | null {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : run.map!.taken.includes(stop.id) || sees(game, run, r, stop) ? caseAt(run.map!, stop) : null;
   if (id === null) return null;
+  if (stop.kind === LAST_STOP && caseDef(game.content, id).enemies.length > 1) return caseDef(game.content, id).name;
   const named = (foes: readonly EnemyId[]): string => list([...new Set(foes)].map((foe) => {
     const n = foes.filter((x) => x === foe).length, { name } = enemyDef(game.content, foe);
     return n === 1 ? name : `${n} ${pluralOf(name)}`;

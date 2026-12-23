@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 import type { ActNo, GameState, MapStop, Profile, RunSetup } from "../../../packages/core/src/index.ts";
-import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, relicId, seed, startEncounter, step, stopAt } from "../../../packages/core/src/index.ts";
+import { bossCase, caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, relicId, seed, startEncounter, step, stopAt } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import type { Change } from "../content/road.ts";
 import { AMBUSH_FLAME, BED, SALE, choices } from "../content/road.ts";
-import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, reachOf, roadOf } from "../mechanics/road.ts";
+import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, reachOf, roadOf, waitingAt } from "../mechanics/road.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
 
@@ -88,6 +88,19 @@ it("names who waits at each fight the lantern shows, and who comes after them, a
   expect(dark.filter(s => s.kind === "fight" && s.row > 0 && s.name !== undefined)).toEqual([]);
   expect(dark.at(-1)!.name).toBe(stops.at(-1)!.name);
   expect(dark.at(-1)!.name).toBeTruthy();
+});
+
+it("has each act's keepers all met at its beacon, and calls two of them by the name of their fight", () => {
+  const met = new Map<string, string>();
+  for (let n = 1; n <= 60; n++) for (const on of ACTS) {
+    const { run } = newRun(game, { seed: seed(n), difficulty: "hard" });
+    run.act = on;
+    run.map = makeMap(game, run, on);
+    met.set(bossCase(game, run), waitingAt(game, run, null, run.map.stops.at(-1)!)!);
+  }
+  expect([...met.keys()].sort()).toEqual(Object.values(game.content.cases).filter(c => c.tier === "boss").map(c => c.id).sort());
+  expect(met.get("moth_2_choirs")).toBe("The Two Choirs");
+  expect(met.get("moth_2_organ")).toBe("The Drowned Organ");
 });
 
 // Regression (a test player, 2026-12-22): the dark's Flame came on top, and struck a first hand of 4 cards for 44 at the least.
