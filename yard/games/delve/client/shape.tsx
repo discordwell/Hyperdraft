@@ -613,15 +613,13 @@ export type Msg =
  * G2: a first-time hint (screens.json, First-time hints: "Hints inside the first night's fight and the first dig. Each
  * goes when done and never shows again on that device"). hints.tsx `HINTS` holds each one's words and what does it.
  */
-export const HINT_IDS = ["lay", "work", "dig", "dark"] as const;
+export const HINT_IDS = ["lay", "work", "dig"] as const;
 export type HintId = (typeof HINT_IDS)[number];
-/** The hints the shell's guide draws; what the dark does is said in the lesson's place (hints.tsx `DarkSaid`). */
-export type GuideId = Exclude<HintId, "dark">;
 /**
  * A hint as a page draws it: its id, its words (one sentence, held to WORDS.md and counted at rest), and where it points:
  * a block of the course, the hand, Work, or the seam's face (`DROP.block`, `ZONE.hand`, `CONTROL.work`, `face`).
  */
-export type Hint = { readonly id: GuideId; readonly words: string; readonly at: "hand" | "work" | "face" | { readonly block: number } };
+export type Hint = { readonly id: HintId; readonly words: string; readonly at: "hand" | "work" | "face" | { readonly block: number } };
 
 /**
  * G2: the run's counts, for the statistics drawer (stats.tsx; screens.json, Pause and statistics: "blocks dug, fights,
