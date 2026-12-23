@@ -305,6 +305,9 @@ export function apart(xs: readonly number[], d: number, most = Infinity, least =
   return runs.flatMap((r) => Array.from({ length: r.n }, () => Math.max(least, Math.min(r.at, end)))).map((at, i) => at + i * d);
 }
 
+/** How far a foe in a crowd steps after his health: all the way, three men stood before the Pay Wagon's wheels and the Bailiff behind it on them. */
+const FOLLOWS = 0.7;
+
 /** The window a fight's perches are chosen at (`pinsOf`): the desk's design size the composed screens are read at. */
 const PERCH_AT = { w: 1440, h: 900 } as const;
 
@@ -415,15 +418,17 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   const arranged = pins.length === 0 ? null : arrange(widths, from, to, pins);
   const placed = arranged === null ? { pins: [] as typeof pins, lefts: lefts0 } : { pins, lefts: arranged };
   const { lefts } = placed;
-  const feetX = lefts.map((l, i) => l + reach[i]!);
+  const rowX = lefts.map((l, i) => l + reach[i]!);
   const contactY = foes.map((_, i) => {
     const p = placed.pins.find((x) => x.i === i);
     return p === undefined ? floorY : perchY[p.perch]!;
   });
   // A foe's health stands on the stone under its feet, inside its own part between its neighbours'. Where a crowd's feet
-  // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it.
+  // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it, and each
+  // foe on the floor steps most of the way after his own (`FOLLOWS`).
   const theirs = theirsFrom(W, place), least = Math.min(PLATE_HOLDS + GAP, (to - theirs) / Math.max(1, foes.length));
-  const mids = apart(feetX, least, to - least / 2, theirs + least / 2);
+  const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
+  const feetX = rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : x + (mids[i]! - x) * FOLLOWS));
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
   const lineX = W < LINE_FROM.under ? LINE_FROM.narrow : LINE_FROM.act;
@@ -457,6 +462,13 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
     endColumn: { x: W - endW(W), y: bandTop, w: endW(W), h: BAND_H },
   } satisfies FightLayout;
 };
+
+/** Where in a foe's part of the stone his health stands on a desk: about his own middle `x`, as wide as the part leaves it there and no narrower than it holds. */
+export function healthRect(plate: Rect, x: number): Rect {
+  const least = Math.min(plate.w, PLATE_HOLDS), mid = Math.max(plate.x + least / 2, Math.min(x, plate.x + plate.w - least / 2));
+  const w = 2 * Math.min(mid - plate.x, plate.x + plate.w - mid);
+  return { ...plate, x: mid - w / 2, w };
+}
 
 /** Half a foe's row of three signs, the most he shows of what he will do. */
 const INTENT_HALF = 90;
