@@ -928,12 +928,12 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (last !== null) return [lastBeat(last), ...(ends ? [wonWith(uid, lastBeat(last).ms + HOLD.struck)] : [])];
       const falls: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) };
       const began = falls.how !== "flee" && wentDown(cue, uid), gone = began ? HOLD.struck : 0;
-      const won: readonly Beat[] = ends ? [...(began ? [] : lastBlow(cue, uid, at)), wonWith(uid, HOLD.chimes - gone), { beat: "hold", ms: HOLD.won - gone, press: "ends" }] : [];
+      const won: readonly Beat[] = ends ? [...(began ? [] : lastBlow(cue, uid, at)), wonWith(uid, HOLD.chimes - gone), { beat: "hold", ms: HOLD.won - gone, press: "over" }] : [];
       if (falls.how === "flee" || ("level" in at && at.level === "off")) return [falls, ...won];
       const down = began ? [falls] : [falls, fall(uid, at)];
       if (!bossOf(uid, at)) return [...down, ...won];
       const leave = list.slice(i + 1).flatMap(flat).filter((x) => x.e === "defeated" && x.how === "fled").length;
-      return [...down, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "ends" }];
+      return [...down, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "over" }];
     }
     case "cardMoved":
       return cardBeats(e, cue, at);
@@ -1023,6 +1023,6 @@ function seenOf(cue: Cue<DelveEvent>, at: At): readonly Beat[] {
   }
   if (cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
   // The fight is lost, and stands on the page until its end is told.
-  if (cue.t === "block" && cue.edge === "start" && cue.block.block === "encounterEnd" && isLost(at) && !("level" in at && at.level === "off")) return [{ beat: "hold", ms: HOLD.wrenLies, press: "ends" }];
+  if (cue.t === "block" && cue.edge === "start" && cue.block.block === "encounterEnd" && isLost(at) && !("level" in at && at.level === "off")) return [{ beat: "hold", ms: HOLD.wrenLies, press: "over" }];
   return [];
 }

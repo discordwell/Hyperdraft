@@ -23,7 +23,7 @@ import { poseAt } from "./motions.ts";
 import { endMusic } from "./quiet.ts";
 import { Tor } from "./tor.ts";
 import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "./last.ts";
-import { buried, contact, cracked, drawFigure, shadow, surface, type Cracked } from "./paint.ts";
+import { buried, contact, cracked, drawFigure, picture, shadow, surface, type Cracked } from "./paint.ts";
 import { clods, coldBreath, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
 import { CONTACT, contactOn, hardOf, type Contact } from "./chips.ts";
@@ -89,6 +89,8 @@ const CLIMBS = 420;
 const GIVES_WAY = { ms: 200, steps: 4 } as const;
 /** The room's lamps flare once as a fight is won (2026-12-23, as asked: "The lamps flare"): how far they throw their light then and how strong, how soon (ms) it is at its height, and how long it is there at all. */
 const FLARE = { reach: 96, most: 10, up: 110, ms: 900 } as const;
+/** The light thins out over so many rows at the foot of the room: the ground goes on under it in a picture of its own. */
+const FOOT = 22;
 const flareAt = (since: number): number => (since < 0 || since >= FLARE.ms ? 0 : since < FLARE.up ? since/FLARE.up : (1-(since-FLARE.up)/(FLARE.ms-FLARE.up))**1.2);
 
 /** The last of the earth one throws up digging comes down this long (ms) after he is through. */
@@ -638,7 +640,7 @@ export class FightStage {
       this.background = surface(room(place, rw, rh, yard, lamps));
       this.behind = behind;
       this.flaring = null;
-      this.flare = () => this.flaring ??= surface(room(place, rw, rh, yard, { ...lamps, reach: FLARE.reach, most: FLARE.most }));
+      this.flare = () => this.flaring ??= picture(room(place, rw, rh, yard, { ...lamps, reach: FLARE.reach, most: FLARE.most }), 0, FOOT);
       // Painted while nothing goes on, before the blow that needs it.
       if (typeof requestIdleCallback === "function") requestIdleCallback(() => void this.flare?.());
     }

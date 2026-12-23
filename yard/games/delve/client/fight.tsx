@@ -12,7 +12,6 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { CardFaceView, EnemyId, EnemyView, IntentView, MovesView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -54,15 +53,13 @@ import { usePace } from "./lively.ts";
 import { moving } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_COMES, MORE_CSS } from "./found.tsx";
-import { FIGHT_WON, HEAVES_UP } from "./foe-looks.ts";
-import { useLively } from "./lively.ts";
+import { COMES, FIGHT_WON, HEAVES_UP } from "./foe-looks.ts";
 import { isLow } from "./skin/hurt.ts";
 import { heartBeats } from "./skin/quiet.ts";
 import { ShakesBack, useMoves } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
-import { COMES } from "./foe-looks.ts";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
 import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
@@ -1306,7 +1303,10 @@ const HandBand = (props: { readonly place: Place; readonly l: FightLayout }) => 
 /** What is laid on the ground as the fight's start is folded in comes up on it; the ground is there from the first frame. */
 const COMES_CSS = `
 @keyframes delve-fight-comes { from { opacity: 0; } }
-[data-was-bare] > [data-region="course"], [data-was-bare] > [data-plate-of="hero"] { animation: delve-fight-comes var(--t-slow) ease-out backwards; }
+[data-was-bare] > [data-region="course"], [data-was-bare] > [data-plate-of="hero"] { animation: delve-fight-comes var(--t-slow) ease-out backwards; }`;
+
+/** The hand goes down out of the page (`useWon`). */
+const WON_CSS = `
 [data-won] > [data-zone="${ZONE.hand}"] { transform: translateY(110%); opacity: 0; transition: transform var(--won-ms) cubic-bezier(.5, 0, .8, .5) var(--won-after), opacity var(--won-ms) ease-in var(--won-after); }`;
 
 /** Her heart is heard while she has little health left and nothing else of the fight is (2026-12-23, as asked: "a low heart every 2 s"): so long (ms) after the last of it, and so often. */
@@ -1326,16 +1326,16 @@ function useHeart(on: boolean) {
 const HAND_SINKS = 460;
 /** The hand sinks away as a fight is won (2026-12-23, as asked: "The lamps flare, the hand sinks away"): how long after now it begins, ms; null in a fight that goes on. */
 function useWon(bare: boolean): number | null {
-  const store = useStore(), lively = useLively(), k = speedFactor[useSnap().shell.settings.speed], [won, setWon] = useState<number | null>(null);
+  const store = useStore(), pace = usePace(), [won, setWon] = useState<number | null>(null);
   useEffect(
     () =>
-      lively
+      pace > 0
         ? store.replayer.subscribe((d) => {
             const b = d.snap ? undefined : d.beats.find((x) => x.beat === "own" && x.move === FIGHT_WON);
-            if (b?.beat === "own") setWon((b.n ?? 0) * k);
+            if (b?.beat === "own") setWon((b.n ?? 0) * pace);
           })
         : undefined,
-    [store, lively, k],
+    [store, pace],
   );
   // Its end is told: what comes next on this page is another fight.
   useEffect(() => {
@@ -1357,7 +1357,7 @@ export function Fight(props: Props) {
   const goes = dropKey ?? (pointed !== null && real.aim !== null && pointed.aim === real.aim && pointed.obs === real.obs ? pointed.key : null);
   const m = useMemo(() => modelIf(real, goes), [real, goes]);
   const store = useStore();
-  const { settings, busy } = useSnap().shell, { labels: names, speed } = settings, hurry = speedFactor[speed];
+  const { settings: { labels: names }, busy } = useSnap().shell, pace = usePace();
   const dragged = useDragged();
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The opening gone by (its number): on a phone the stage's line waits for it, as the short stage holds one of them.
@@ -1538,8 +1538,9 @@ export function Fight(props: Props) {
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
-    <div data-region="fight" data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? FIGHT : { ...FIGHT, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * hurry)}ms` }}>
+    <div data-region="fight" data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? FIGHT : { ...FIGHT, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }}>
       {bare.current && <style>{COMES_CSS}</style>}
+      {won !== null && <style>{WON_CSS}</style>}
       <UnderSheet phone={phone !== null} open={(m.aim ?? m.peek ?? null) !== null}>
       <CutFace place={place} l={l} />
       {bar}

@@ -432,7 +432,7 @@ describe("A boss's fall", () => {
     // Regression (a film of each boss's last blow, 2026-12-23): he stood there whole again for 300 ms and more before he fell.
     expect(fell).toHaveLength(1);
     expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hit", who: boss }));
-    expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
+    expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "over" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
   });
@@ -512,7 +512,7 @@ describe("Wren with little health left", () => {
     const high: number[] = [];
     rests((s) => {
       const her = s.draw(() => {}, { level: "light", frozen: false } as never).facts.figures.find((x) => x.id === HERO)!;
-      high.push(her.box.h);
+      high.push(her.box!.h);
     });
     return { stage, high };
   }
