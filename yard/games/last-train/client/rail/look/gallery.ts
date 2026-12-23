@@ -8,7 +8,7 @@
 // One page takes them all, one after another, so a hundred cost little more than ten. shots.ts takes the moments that must
 // come out the same twice.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { load, serve } from "./serve.ts";
 
@@ -28,9 +28,9 @@ type Look = { readonly name: string; readonly spec: object; readonly who: readon
 
 const OLD = "steam_hammer";
 const CLIPS: Readonly<Record<string, Clip>> = {
-  ahead: { x: 0, y: 60, width: 760, height: 420 },
+  ahead: { x: 0, y: 60, width: 760, height: 660 },
   alongside: { x: 700, y: 220, width: 900, height: 480 },
-  aboard: { x: 560, y: 40, width: 760, height: 420 },
+  aboard: { x: 560, y: 0, width: 760, height: 460 },
 };
 
 function lookOf(name: string, uid: number): Look {
@@ -49,7 +49,8 @@ function lookOf(name: string, uid: number): Look {
 const looks = args.map((name, i) => lookOf(name, i + 1));
 const own = url === null ? await serve() : null;
 const { chromium } = await load("@playwright/test").then((m) => m.default ?? m);
-const browser = await chromium.launch({ ...(chrome === undefined ? {} : { executablePath: chrome }), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+// With no Chromium of Playwright's own, the machine's Chrome.
+const browser = await chromium.launch({ ...(chrome !== undefined ? { executablePath: chrome } : existsSync(chromium.executablePath()) ? {} : { channel: "chrome" }), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await (await browser.newContext({ viewport: { width: 1728, height: 934 } })).newPage();
 page.setDefaultTimeout(180_000);
 page.on("pageerror", (e: Error) => console.log(e.stack ?? e.message));

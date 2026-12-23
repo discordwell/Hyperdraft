@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Beat, GameClient } from "../src/game.ts";
 import { playable } from "../src/game.ts";
 import { installAudio } from "../src/audio/install.ts";
-import { SHARED_SOUNDS, bedsOf, sharedAudio, sharedBeat, sharedEvent } from "../src/audio/shared.ts";
+import { SHARED_SOUNDS, bedsOf, sharedAudio, sharedBeat, sharedEvent, sharedTouch } from "../src/audio/shared.ts";
 import { RecordingWorld } from "../node/audio-world.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -45,6 +45,14 @@ describe("the shared sounds", () => {
     expect(sharedBeat(card("lay:2", "hand"))).toBe("card.slide");
     expect(sharedBeat(card("car:2", "discard"))).toBe("card.slide");
     expect(sharedBeat(card("lay:2", "car:2"))).toBe("card.play");
+  });
+
+  it("tell a card picked up from one put back, and leave a control's press to what it does", () => {
+    const card1 = { kind: "card", id: "1", zone: "hand" } as const;
+    const [lift, back] = [sharedTouch("lift", card1), sharedTouch("back", card1)];
+    expect([lift?.sound, back?.sound]).toEqual(["card.slide", "card.slide"]);
+    expect(lift!.rate).toBeGreaterThan(back!.rate!);
+    expect([sharedTouch("over", card1), sharedTouch("press", { kind: "control", id: "deck" }), sharedTouch("lift", { kind: "control", id: "deck" })]).toEqual([null, null, null]);
   });
 
   it("say nothing for a wind-up, a status running down, or a page turning", () => {

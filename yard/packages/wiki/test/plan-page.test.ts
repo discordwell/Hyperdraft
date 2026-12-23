@@ -153,8 +153,13 @@ describe("the page a run is planned from", () => {
     };
     expect(planFaults(paying)).toEqual([]);
     const usual = [["fight", "event", "hard"], ["fight", "hard@The Drowned King", "hard"]];
-    expect(paidSays(paidAlong(paying, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all. Some fights pay otherwise, each named under What each stop gives. What you do there can pay more: Unknown.");
+    expect(paidSays(paidAlong(paying, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all, and what you do there can pay more: Unknown. Some fights pay otherwise, each named under What each stop gives.");
     expect(paidSays(paidAlong(paying, [["event"], []]))).toBe("");
+    // What a game can name is named in the same breath: the least a way pays read as the most (hyperdraft, 2026-12-23).
+    const cells = { ...paying, stops: paying.stops.map((s) => (s.as === "fight" || s.as === "hard" ? { ...s, mayPay: "what the cells you shut pay" } : s)) };
+    expect(planFaults(cells)).toEqual([]);
+    expect(paidSays(paidAlong(cells, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all, without what the cells you shut pay, and what you do there can pay more: Unknown. Some fights pay otherwise, each named under What each stop gives.");
+    expect(paidSays(paidAlong(cells, [["fight"], []]))).toBe("Pays 12 to 20 gold in all, without what the cells you shut pay.");
     expect(words(planPage(paying))).toContain("Pays 110 to 172 gold and up to 6 iron ore in all.");
     // A plan that puts no number on its stops says nothing of it.
     expect(html).not.toContain('class="pl-paid"');
@@ -285,9 +290,22 @@ describe("what changed from one step to the next", () => {
   it("marks one phrase as one piece, whatever words it took the place of", () => {
     expect(as("new", "2 damage to a foe. If that sinks it, drop 1 more food.", "2 damage to a foe, and 1 more for each trick you played before it this turn.")).toEqual([", and 1 more for each trick you played before it this turn"]);
   });
-  it("leaves the new words whole", () => {
-    const to = "Deal 8 damage twice, then draw 2 cards.";
-    expect(changed("Deal 5 damage. Draw a card.", to).filter((x) => x.as !== "gone").map((x) => x.text).join("")).toBe(to);
+  // Regression (hyperdraft, 2026-12-23, from a run planned out of the Beast's page): "by a third of its" into "by half its"
+  // took the space for a word gone, and the page read "by halfits own nerve".
+  it("leaves the new words whole, and every space between them", () => {
+    const says = [
+      "Deal 5 damage. Draw a card.",
+      "Deal 8 damage twice, then draw 2 cards.",
+      "It frightens every loose thing by a third of its own nerve. Used up.",
+      "It frightens every loose thing by half its own nerve.",
+      "Gain 6 Block, and draw a card.",
+      "Gain 6 Block draw a card.",
+      "Draw a card and gain 6 Block, and 2 more for each card used up this fight.",
+      "",
+    ];
+    for (const from of says) for (const to of says) expect(changed(from, to).filter((x) => x.as !== "gone").map((x) => x.text).join(""), `${from} > ${to}`).toBe(to);
+    expect(as("new", says[2]!, says[3]!)).toEqual(["half"]);
+    expect(as("gone", says[2]!, says[3]!)).toEqual(["Used up."]);
   });
 });
 
