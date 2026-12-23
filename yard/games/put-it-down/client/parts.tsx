@@ -22,6 +22,7 @@ import type { Shape } from "./engine.ts";
 import { engine } from "./engine.ts";
 import { Front, type Item, cutOf } from "./front.tsx";
 import { Key } from "./key.tsx";
+import { PHONE_BAR } from "./phone.ts";
 import { HUE, INK } from "./skin.tsx";
 
 export type Props = ViewProps<Shape>;
@@ -60,14 +61,18 @@ export function Minutes(props: { readonly n: number; readonly size?: number; rea
 /** The time by the clock when so many minutes of the morning are left. */
 export const clock = (left: number): string => ((at) => `${Math.floor(at / 60)}:${String(at % 60).padStart(2, "0")}`)(7 * 60 + MORNING - left);
 
-export function Bar(props: Props) {
-  const { obs: o, view: v } = props.model;
+/** How high it is on this form of the page. */
+export const useBar = (): number => (useForm() === "phone" ? PHONE_BAR : BAR_H);
+
+/** `clear`: on a phone it lies over the painted landing, whose people come up before it. */
+export function Bar(props: Props & { readonly clear?: boolean }) {
+  const { obs: o, view: v } = props.model, phone = useForm() === "phone";
   if (o === null || v === null) return null;
   const open = (drawer: string) => () => props.send({ kind: "drawer", open: drawer });
   return (
     <RunBar
       // Its letters are the shell's size for a page as low as a laptop's, which is a little under what is read here at a glance.
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, /* Over the painted landing too, which fills the fight's page. */ zIndex: 7, fontSize: 17, ["--fs-md" as string]: "17px" }}
+      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, /* Over the painted landing too, which fills the fight's page. */ zIndex: 7, fontSize: 17, ["--fs-md" as string]: "17px", ...(phone ? { height: PHONE_BAR, ...(props.clear === true ? { borderBottom: "none", background: "linear-gradient(180deg, rgb(23 22 27 / .9) 0, rgb(23 22 27 / .72) 55%, transparent 100%)" } : {}) } : {}) }}
       left={
         <>
           <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />

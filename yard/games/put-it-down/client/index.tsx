@@ -34,11 +34,16 @@ function route({ obs, view }: Model): Route {
   return page.at === "chart" ? { view: "run" } : page.at === "fight" ? { view: "fight" } : page.at === "end" ? { view: "ending" } : page.at === "rest" ? { view: "rest" } : { view: "service", service: page.at };
 }
 
+const onPhone = (): boolean => globalThis.document?.querySelector?.('[data-region="app"][data-form="phone"]') != null;
+
 /** What a hand does on the page for an action: a card dragged to its place, a pick out of the deck, a press. */
 function gesture(at: string): Gesture {
   const play = at.startsWith(FIGHT) ? playOf(at.slice(FIGHT.length)) : null;
   if (play !== null) return { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` };
   const press = `[data-action-key="${at}"]`;
+  // On a phone the rungs of an end are laid out for a thumb by a press on its ladder (rungs.tsx).
+  const lifts = /^lift:([01])=/.exec(at.startsWith(FIGHT) ? at.slice(FIGHT.length) : "");
+  if (lifts !== null && onPhone()) return { kind: "click", at: press, via: [`[data-control="rungs-${lifts[1]}"]`] };
   if (at.startsWith("pick:")) return { kind: "click", at: press, via: [`[data-control="${TAKE_OUT.pick(uidOf(at.slice(5)))}"]`] };
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
 }
@@ -61,6 +66,7 @@ export default defineGame<Shape>({
   },
   engine,
   fillsWindow: true,
+  forms: ["desk", "phone"],
   skin: skins,
   glyphs,
   art,

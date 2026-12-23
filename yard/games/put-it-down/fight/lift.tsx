@@ -7,6 +7,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whole } from "../client/art.tsx";
 import { cabinAt, doorAt } from "../client/moving.ts";
 import { INK } from "../client/skin.tsx";
+import { type Fit, TAP } from "../client/phone.ts";
 import { type Ev, type Fight, type Lift, lit, risesOf, signOf } from "./beam.ts";
 import { TRIPS } from "./foes.ts";
 import { CABIN, type Lay, cabinIn } from "./moves.ts";
@@ -52,7 +53,7 @@ const trips = (lift: Lift): string => ((n) => `${n} ${n === 1 ? "trip" : "trips"
 const Trips = ({ lift, size = 20 }: { readonly lift: Lift; readonly size?: number }) => <span style={{ display: "flex", gap: 6 }}>{TRIPS.map((_, i) => <svg key={i} width={size} height={size} viewBox="0 0 20 20" opacity={i < lift.gone ? 0.35 : 1}><path d="M2 2h16v16H2zM10 2v16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" /></svg>)}</span>;
 
 /** The doors, the frame round them and the sign: before the people. `now`: with the held act done. `end`: when the turn ends. `was`: the moment before. */
-export function Doors({ l, f, now, end, was, ev }: { readonly l: Lay; readonly f: Fight; readonly now: Fight; readonly end: Fight; readonly was: Fight | null; readonly ev: Ev | null }) {
+export function Doors({ l, f, now, end, was, ev, fit }: { readonly l: Lay; readonly f: Fight; readonly now: Fight; readonly end: Fight; readonly was: Fight | null; readonly ev: Ev | null; readonly fit: Fit }) {
   const lift = f.lift!, { x, w } = cabinIn(l);
   // As it goes down the sign is still the one that was full.
   const goes = ev?.t === "lift" && ev.does === "goes" && was?.lift != null;
@@ -75,11 +76,13 @@ export function Doors({ l, f, now, end, was, ev }: { readonly l: Lay; readonly f
           <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${trips(shows.lift!)}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>
             <span className="display" style={{ display: "flex", alignItems: "center", gap: 8, height: 26, padding: "0 10px", borderRadius: 5, background: full || then ? INK.lamp : "transparent" }}>{full || then ? <><Glyph name="down" size={24} /><Trips lift={{ ...shows.lift!, gone: shows.lift!.gone + (then ? 1 : 0) }} /></> : <Trips lift={shows.lift!} />}</span>
             <span style={{ display: "flex", gap: 4 }}>{Array.from({ length: n }, (_, i) => <span key={i} data-square={i < on ? "lit" : ""} style={{ width: squares, height: squares, boxSizing: "border-box", borderRadius: 4, background: i < on ? INK.lamp : INK.seam, border: `2px solid ${i < on ? INK.ivory : INK.dust}`, boxShadow: i < on ? `0 0 9px ${INK.lamp}` : undefined }} />)}</span>
+            {/* On a phone it is lower than a finger: room over and under it. */}
+            {fit.k < 1 && <span aria-hidden="true" style={{ position: "absolute", inset: `${-Math.max(0, (TAP / fit.k - CABIN.sign) / 2)}px 0` }} />}
           </div>
         </div>
       </div>
       {!lift.here && !goes && ev === null && (
-        <div {...away} data-lift="away" role="img" aria-label={`The lift is away: ${end.lift!.here ? "back at the turn's end" : "back a turn later"}, ${trips(lift)}`} className="display" style={{ pointerEvents: "auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, position: "absolute", left: x, width: w, top: l.floor - CABIN.h - CABIN.sign, boxSizing: "border-box", padding: "8px 4px", borderRadius: 3, background: INK.ivory, color: INK.lacquer, textAlign: "center", fontSize: 18, lineHeight: 1.25, zIndex: 3, transform: "rotate(-2deg)", boxShadow: `0 4px 10px ${INK.lacquer}` }}>
+        <div {...away} data-lift="away" role="img" aria-label={`The lift is away: ${end.lift!.here ? "back at the turn's end" : "back a turn later"}, ${trips(lift)}`} className="display" style={{ pointerEvents: "auto", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, position: "absolute", left: x, width: w, top: l.floor - CABIN.h - CABIN.sign, boxSizing: "border-box", padding: "8px 4px", borderRadius: 3, background: INK.ivory, color: INK.lacquer, textAlign: "center", fontSize: 18, lineHeight: 1.25, zIndex: 3, transform: `rotate(-2deg)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, boxShadow: `0 4px 10px ${INK.lacquer}` }}>
           <Trips lift={lift} />
           <Glyph name="next" size={24} /><span style={{ fontSize: 24, lineHeight: 1 }}>{end.lift!.here ? 1 : 2}</span>
         </div>

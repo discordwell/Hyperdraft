@@ -2,10 +2,12 @@
 // before it is pressed. While a card is held or a rung pointed at, both show the turn with it done.
 
 import { useEffect, useRef, useState } from "react";
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { PointerEvent, ReactNode } from "react";
+import type { Rect, Size } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
+import { Hand, placeLook } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -16,6 +18,7 @@ import { Board, endsOf, placesOf, playOf, tried } from "../fight/board.tsx";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { over } from "../fight/beam.ts";
+import type { End } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { cardOf, costNow, whyNot } from "../fight/door.ts";
 import { CARDS } from "../fight/cards.ts";
@@ -25,6 +28,8 @@ import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { FIGHT, endsAt } from "./engine.ts";
 import { Key } from "./key.tsx";
+import { PHONE_BAR, freeOfBar, onPage, phoneFight } from "./phone.ts";
+import { Rungs } from "./rungs.tsx";
 import { INK } from "./skin.tsx";
 import { pointsAt } from "./lesson.ts";
 import type { Props } from "./parts.tsx";
@@ -41,22 +46,38 @@ const rowAt = (n: number, w: number): { readonly x: number; readonly w: number }
   const x = Math.max(PILES, Math.min(SIDE, w - SIDE - n * (HAND.w + HAND.gap)));
   return { x, w: w - SIDE - x };
 };
+/** The widest a covered key is in a phone's hand. */
+const LOW_W = 88;
 /** END TURN is as wide as the longest it says, so that it stands still under the hand. */
 const END_W = 176;
 
-function Counter(props: { readonly glyph: string; readonly n: string; readonly title: string; readonly line: string; readonly open?: () => void; readonly control?: string }) {
+function Counter(props: { readonly glyph: string; readonly n: string; readonly title: string; readonly line: string; readonly open?: () => void; readonly control?: string; readonly at?: Rect | undefined }) {
   const tip = useTip({ title: props.title, line: props.line });
-  const look = { display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" } as const;
-  const says = <><Glyph name={props.glyph} size={26} />{props.n}</>;
-  return props.open === undefined ? <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={look}>{says}</span> : <button type="button" {...tip} data-control={props.control} aria-label={`${props.title} ${props.n}`} className="display" onClick={props.open} style={{ ...look, padding: "0 10px", minHeight: 40 }}>{says}</button>;
+  const { at } = props;
+  const look = { display: "inline-flex", alignItems: "center", gap: at === undefined ? 8 : 4, fontSize: at === undefined ? "var(--fs-xl)" : 16 } as const;
+  const says = <><Glyph name={props.glyph} size={at === undefined ? 26 : 19} />{props.n}</>;
+  return props.open === undefined ? <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={look}>{says}</span> : <button type="button" {...tip} data-control={props.control} aria-label={`${props.title} ${props.n}`} className="display" onClick={props.open} style={{ ...look, padding: "0 10px", minHeight: 40, ...(at === undefined ? {} : { position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, minWidth: 0, padding: 0, justifyContent: "center" }) }}>{says}</button>;
 }
 
 /** What the keys of the hand lie in: the piano's own front, as on every other page (front.tsx), its board, the red felt under it, and the bed. */
-const Bed = ({ top }: { readonly top: number }) => (
+const Bed = ({ top, phone }: { readonly top: number; readonly phone: boolean }) => (
   <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, pointerEvents: "none", background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 22px, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: "3px solid #4a4852", boxShadow: "0 -10px 24px -8px rgba(23,22,27,.55)" }}>
-    <div style={{ position: "absolute", left: 0, right: 0, top: 34, height: 5, background: INK.rust }} />
+    <div style={{ position: "absolute", left: 0, right: 0, top: phone ? 2 : 34, height: phone ? 3 : 5, background: INK.rust }} />
   </div>
 );
+
+/**
+ * A key raised to be read on a phone: over the row, whole and large, and beside what it can go to. While a finger slides along the hand it
+ * lets everything through; once it is up a press on it puts it back, and a drag takes it along as the key in the row itself would be.
+ */
+function Raised(props: { readonly uid: number; readonly up: boolean; readonly at: Rect; readonly close: () => void; readonly children: ReactNode }) {
+  const { at, up } = props;
+  const hands = (e: PointerEvent): void => {
+    const { pointerId, pointerType, isPrimary, clientX, clientY, button, buttons } = e.nativeEvent;
+    document.querySelector(`[data-hand-card="${props.uid}"]`)?.dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true, pointerId, pointerType, isPrimary, clientX, clientY, button, buttons }));
+  };
+  return <div data-raised-key={props.uid} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 6px 10px var(--ink))", touchAction: "none", pointerEvents: up ? "auto" : "none" }} {...(up ? { onPointerDown: hands, onClick: props.close } : {})}>{props.children}</div>;
+}
 
 /** In the lesson: what the step speaks of is ringed, and an end that is to be dragged shows which way. */
 function Points() {
@@ -118,12 +139,16 @@ export function FightPage(props: Props) {
   // While a step plays, the floor shows its moments; once the player can act, the turn as it would end now.
   const now = !m.shell.busy && m.legal.size > 0;
   const { asks, first } = useLastPress(held, look, m.local.up);
+  const on = useForm() === "phone" ? phoneFight({ w, h }) : null;
+  /** The end whose rungs are laid out for a thumb. */
+  const [laid, setLaid] = useState<End | null>(null);
+  useEffect(() => setLaid(null), [m.shell.busy, held]);
   if (shown === null) return null;
   const f = shown.fight;
   const then = now && over(f) === null ? tried(f, (held ?? look)?.slice(FIGHT.length) ?? null) : null;
-  const top = h - HAND.h - 36;
+  const top = on === null ? h - HAND.h - 36 : on.bed;
   // In the lesson its words stand at the top of the page, where somebody's head and number are: all of it stands lower, and the hand is nearly empty.
-  const board: Rect = { x: 16, y: BAR_H + 12 + (f.lesson ? 96 : 0), w: w - 32, h: top - BAR_H - 24 };
+  const board: Rect = on !== null ? on.rect : { x: 16, y: BAR_H + 12 + (f.lesson ? 96 : 0), w: w - 32, h: top - BAR_H - 24 };
   const plays = now ? [...m.legal].flatMap((k) => ((play) => (play === null ? [] : [{ ...play, key: key(k) }]))(playOf(k.slice(FIGHT.length)))) : [];
   const cards = [...f.hand].sort((a, b) => pitch(cardOf(f, a).id) - pitch(cardOf(f, b).id)).map((uid): HandCard => {
     const { id, level } = cardOf(f, uid);
@@ -133,29 +158,40 @@ export function FightPage(props: Props) {
     const ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
   });
-  const row = rowAt(cards.length, w);
+  // The lesson's words lie on the piano's front (skin.tsx), and its one key beside them.
+  const row = on === null ? rowAt(cards.length, w) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
+  const places = [...placesOf(f, board), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board) : [])].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
+  const table: Rect = on === null ? board : { x: 0, y: 0, w, h: on.bed };
+  const spots = on === null ? layHand(cards.length, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(cards.length, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 });
+  /** Where a raised key stands on a phone: near its place in the row, and clear of all it can go to; of the piano, where it can go anywhere. */
+  const raisedAt = (uid: number, size: Size): Rect => {
+    const i = cards.findIndex((c) => c.uid === uid), spot = spots[i] ?? { x: 0, w: 0 }, to = new Set(cards[i]?.ways.map((x) => x.at));
+    const lid = onPage({ x: board.x + board.w / 4, y: 0, w: board.w / 2, h: 10 }, on!.fit.k), aims = places.filter((p) => to.has(p.name)).map((p) => p.rect);
+    return placeLook({ x: row.x + spot.x, y: on!.row.y, w: spot.w, h: on!.row.h }, size, { x: 0, y: 0, w, h }, on!.foot, aims.length > 0 ? aims : [{ ...lid, h: on!.bed }]);
+  };
   const lost = f.down !== null || (then !== null && then.end.down !== null);
   const has = f.reach[0] + f.reach[1];
   const left = then === null || lost ? has : then.end.reach[0] + then.end.reach[1];
-  const pile = (glyph: string, n: number, title: string, line: string, drawer: string) => <Counter glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
+  const pile = (glyph: string, n: number, title: string, line: string, drawer: string, at?: Rect) => <Counter at={at} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <Points />
       <Behind picture="bg/fight" w={w} h={h} />
-      <Bar {...props} />
-      <Board shown={shown} then={then} rect={board} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} />
-      <Bed top={top - 2 + (f.lesson ? 100 : 0)} />
-      <div className="col" style={{ position: "absolute", left: 24, bottom: 24, gap: 10, alignItems: "flex-start" }}>
-        {pile("draw", f.draw.length, "Draw pile", "Keys still to draw.", "draw")}
-        {pile("discard", f.gone.length, "Discard pile", "Keys that were played, or left over at the end of a turn.", "gone")}
+      <Bar {...props} clear={on !== null} />
+      <Board shown={shown} then={then} rect={board} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: PHONE_BAR / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
+      {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
+      <div className="col" style={on !== null ? { position: "absolute", left: 0, top: 0, visibility: f.lesson ? "hidden" : undefined } : { position: "absolute", left: 24, bottom: 24, gap: 10, alignItems: "flex-start" }}>
+        {pile("draw", f.draw.length, "Draw pile", "Keys still to draw.", "draw", on?.piles[0])}
+        {pile("discard", f.gone.length, "Discard pile", "Keys that were played, or left over at the end of a turn.", "gone", on?.piles[1])}
       </div>
-      <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
-        <UndoButton />
+      <div className="row" style={on !== null ? { position: "absolute", left: on.end.x, top: on.end.y } : { position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
+        <UndoButton {...(on === null ? {} : { style: { position: "absolute", left: on.undo.x - on.end.x, top: on.undo.y - on.end.y, width: on.undo.w, height: on.undo.h, minWidth: 0, padding: 0, fontSize: 11 } })} />
         {/* The second click of a double click is the same press, and answers nothing. */}
         <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
-          <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+          <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, ...(on === null ? {} : { minWidth: 0, minHeight: 0, width: on.end.w, height: on.end.h, padding: 0, justifyContent: "center", fontSize: asks ? 15 : 18 }) }}>
             <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
-            {asks ? <span style={{ fontSize: "var(--fs-lg)" }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has && !lost ? "var(--hot)" : undefined }}>{lost ? <Glyph name="putdown" size={30} /> : then !== null && over(then.end) === "won" ? <Glyph name="home" size={28} /> : <><Glyph name="health" size={18} />{left < has ? `${has} \u2192 ${left}` : has}{then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
+            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null ? 6 : 4, fontSize: on === null ? "var(--fs-lg)" : 17, color: left < has && !lost ? "var(--hot)" : undefined }}>{lost ? <Glyph name="putdown" size={30} /> : then !== null && over(then.end) === "won" ? <Glyph name="home" size={28} /> : <><Glyph name="health" size={18} />{left < has ? `${has} \u2192 ${left}` : has}{then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
           </ActionButton>
         </span>
       </div>
@@ -163,18 +199,19 @@ export function FightPage(props: Props) {
         cards={cards}
         up={m.local.up}
         onUp={(up) => send({ kind: "local", msg: { up } })}
-        row={{ ...row, y: top + 18, h: HAND.h }}
-        spots={layHand(cards.length, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED }))}
-        table={{ rect: board, says: "the piano" }}
-        places={[...placesOf(f, board), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board) : [])]}
+        row={on === null ? { ...row, y: top + 18, h: HAND.h } : { ...row, y: on.row.y, h: on.row.h }}
+        spots={spots}
+        table={{ rect: table, says: "the piano" }}
+        places={places}
         draw={({ face }, at, how) => <Key face={face} w={at.w} h={at.h} zone="hand" playable={how.playable} selected={how.up || how.picked} tips sight={at.narrow ? at.inSight : undefined} />}
-        look={(card, how, _close, place) => {
+        look={(card, how, close, place) => {
+          if (on !== null) return <Raised uid={card.uid} up={how.up} at={raisedAt(card.uid, on.raised)} close={close}><Key face={{ ...card.face, uid: -1 }} w={on.raised.w} h={on.raised.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips /></Raised>;
           const it = <Key face={{ ...card.face, uid: -1 }} w={RAISED.w} h={RAISED.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips />;
           return place !== null ? it : <div style={{ position: "absolute", left: (w - RAISED.w) / 2, top: Math.max(BAR_H, top - RAISED.h - 8), zIndex: 9 }}>{it}</div>;
         }}
         // Held over somebody it hangs below him, small: his face and what will be left stay in sight.
-        heldOver={(place) => (place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: 130, h: 175, above: 8 })}
-        ghost={{ w: 96, h: 128 }}
+        heldOver={(place) => (on !== null ? (place.startsWith("who-") ? { w: 52, h: 70, above: -70 - 34 } : { w: 62, h: 84, above: 26 }) : place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: 130, h: 175, above: 8 })}
+        ghost={on === null ? { w: 96, h: 128 } : { w: 62, h: 84 }}
       />
     </div>
   );

@@ -24,6 +24,8 @@ const parted = (title: string): string => title.split(" ").map((word) => PARTED[
 const LIP = 12;
 /** The black keys end here, whatever the picture gives way. */
 const BLACK = 0.27;
+/** A covered key lower than this lies in a phone's hand: its name takes two lines of 12 px, and its picture what is left. */
+const LOW = 120;
 
 export type KeyProps = {
   readonly face: CardFace; readonly w: number; readonly h: number; readonly zone: string;
@@ -43,8 +45,9 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
   const [step, setStep] = useState(0);
   const steps = zone === "hand" ? HAND : PAGE;
   const said = `${face.text}|${face.title}|${w}|${h}|${sight ?? ""}`, seen = Math.min(w, sight ?? w);
-  const least = sight === undefined ? NAME_LEAST : IN_SIGHT_LEAST;
-  const name = Math.min(28, Math.max(NAME_LEAST, Math.round((sight ?? w) / 9.5)));
+  const low = sight !== undefined && h < LOW;
+  const least = sight === undefined ? NAME_LEAST : low ? 11 : IN_SIGHT_LEAST;
+  const name = low ? (h < 90 ? 12 : 13) : Math.min(28, Math.max(NAME_LEAST, Math.round((sight ?? w) / 9.5)));
   // The name first, since what it takes the words have not: smaller until its longest word stands whole, and only then parted.
   useLayoutEffect(() => {
     const it = called.current;
@@ -66,16 +69,16 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
   });
   const title = parted(face.title.replace(/\++$/, "")), last = title.lastIndexOf(" ") + 1;
   const narrow = sight !== undefined, forked = face.upgraded && !narrow;
-  const { size, back: share } = narrow ? { size: 16, back: sight < 80 ? 0.62 : 0.76 } : steps[step]!;
-  const lip = front?.h ?? (playable ? LIP : 3);
+  const { size, back: share } = low ? { size: 12, back: 0.5 } : narrow ? { size: 16, back: sight < 80 ? 0.62 : 0.76 } : steps[step]!;
+  const lip = front?.h ?? (playable ? (low ? 5 : LIP) : low ? 2 : 3);
   const sunk = front === undefined && !playable;
   const back = Math.round((h - (front?.h ?? 0)) * share);
-  const black = { w: Math.max(18, Math.round(seen * 0.16)), h: Math.round((h - (front?.h ?? 0)) * BLACK) };
+  const black = { w: Math.max(18, Math.round(seen * 0.16)), h: Math.round((h - (front?.h ?? 0)) * (low ? 0.36 : BLACK)) };
   return (
     <div
       className="card" data-card={face.title} data-card-uid={face.uid} data-card-zone={zone} data-card-kind={face.kind} data-rarity={face.rarity}
       data-upgraded={face.upgraded ? "true" : undefined} data-tier={face.tier} data-selected={selected ? "true" : undefined}
-      style={{ position: "relative", width: w, height: h, textAlign: "center", color: INK.lacquer, borderRadius: "3px 3px 9px 9px", overflow: "hidden", transform: sunk ? `translateY(${LIP - 3}px)` : undefined, transition: "transform 90ms ease-out", boxShadow: playable ? `0 3px 0 ${INK.shade}, 0 10px 16px rgb(0 0 0 / 0.35)` : "none", filter: playable ? undefined : "brightness(0.74) saturate(0.7)", ...style, ...(flying ? { visibility: "hidden" } : {}) }}
+      style={{ position: "relative", width: w, height: h, textAlign: "center", color: INK.lacquer, borderRadius: "3px 3px 9px 9px", overflow: "hidden", transform: sunk ? `translateY(${low ? 5 : LIP - 3}px)` : undefined, transition: "transform 90ms ease-out", boxShadow: playable ? `0 3px 0 ${INK.shade}, 0 10px 16px rgb(0 0 0 / 0.35)` : "none", filter: playable ? undefined : "brightness(0.74) saturate(0.7)", ...style, ...(flying ? { visibility: "hidden" } : {}) }}
     >
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(90deg, ${INK.bone} 0, ${INK.ivory} 5%, ${INK.ivory} 94%, ${INK.bone} 100%)` }} />
       <div aria-hidden="true" className="card-window" style={{ position: "absolute", left: 0, top: 0, width: w, height: back, overflow: "hidden" }}>{face.art !== null && <Art artKey={face.art} w={sight === undefined ? Math.max(w, Math.round(back * 1.5)) : seen} h={back} style={sight === undefined ? {} : { position: "absolute", left: 0, top: 0, width: seen }} />}</div>
@@ -95,7 +98,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
       })}
       {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner. */}
       {face.upgraded && narrow && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
-      <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + 9, bottom: lip + (narrow ? 2 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : 9), bottom: lip + (low ? 0 : narrow ? 2 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>
           {/* The fork stays by the last word. */}
           {forked ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<Fork /></span></> : title}
