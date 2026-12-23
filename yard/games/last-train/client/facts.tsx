@@ -478,8 +478,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       continue;
     }
     if (sc.view === "board" && o.legal.some((l) => l.action.t === "mech" && l.action.payload.startsWith(`${TRAIN_ACTS.buck}:`))) {
-      // Buck's cards, held out before the run goes on; the pages of the chart are the boards after them.
-      push("run-buck", lt(own(s)), picked === null ? [] : [pickedTag(picked)]);
+      // Buck's cards, held out before the run goes on; the pages of the chart are the boards after them. On a phone he has said who he is by then.
+      push("run-buck", lt(own(s)), ["seam:1", ...(picked === null ? [] : [pickedTag(picked)])]);
     } else if (sc.view === "board") {
       // Each board by what it offers (the stops of the next row, Water's choice, a stop's offers), a Pick-up just made
       // said under the chart; the first with two stops open or more (the chart's choice, read against the act ahead:

@@ -36,6 +36,7 @@ import type { Model, Shape } from "../shape.tsx";
 import { SEL } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { terms } from "../../wiki/terms.ts";
+import { asks, choose, standing } from "../../test/helpers/road-stops.ts";
 import { BLOCK_WORDS, KINDS } from "../words.tsx";
 import { workshopWord } from "./page-at.tsx";
 
@@ -199,6 +200,16 @@ describe("the pages between fights", () => {
     expect((html.match(/data-card-zone="reward"/g) ?? []).length).toBe(3);
   });
 
+  // Regression (a player's look, 2026-12-23): File a claim gave three cards on a bare page, with no word of where she was.
+  it("heads the cards a stop gives with the stop's name, as it heads a fight's with the fight", () => {
+    const at = standing("unknown", { act: 1, stands: "a1-desk", money: 200 });
+    const claim = asks(at).ways.find((w) => w.payload === "road:claim")!;
+    const { state } = choose(at, claim.payload.slice("road:".length));
+    const title = story.scenes.find((x) => x.key === "a1-desk")!.title;
+    expect(draw(modelOf(state), Reward)).toContain(`>${title}</h2>`);
+    expect(draw(modelOf(seen.cardReward!, { won: { fight: "Heelers", gold: 12, heal: 4 } }), Reward)).toMatch(/Heelers(<!-- -->)?: beaten/);
+  });
+
   it("draws the fittings a hard fight pays, each by its picture through the shell's offer", () => {
     const m = modelOf(seen.relicReward!);
     const html = draw(m, Reward);
@@ -282,24 +293,6 @@ describe("the run's end", () => {
 const SEAMS = game.content.acts.some((a, i) => (i < game.content.acts.length - 1 && (a.closing?.length ?? 0) > 0) || (a.opening?.length ?? 0) > 0);
 
 describe("the act seam", () => {
-  // Regression (T7 r2 looker-rules 1): the pack declares no closing or opening, so Act 1's boss reward went straight
-  // into Act 2's first fight with nothing said. Every act a run starts shows its card (core rule 186: the act's number
-  // and name) over its own place, the heal between acts under it, before the pack's own pictures.
-  it("plays the act card as a run starts its next act: the act's number and name over its place, and the heal", () => {
-    const { after, panels } = seen.seam!;
-    const card = panels.find((p) => p.panel === "act/2");
-    expect(card, "Act 2's card").toBeDefined();
-    expect(card!.lines[0]!.says).toBe(`Act Two: ${game.content.acts[1]!.name}.`);
-    expect(panelKey(card!.panel)).toBe(backdropOf(2));
-    const at = panels.indexOf(card!);
-    const m = modelOf(after, {}, panels);
-    const o = over({ ...m, seamAt: at });
-    expect(o?.name).toBe(`scene:${at + 1}`);
-    const html = draw({ ...m, seamAt: at }, o!.view);
-    expect(html).toContain(`Act Two: ${game.content.acts[1]!.name}.`);
-    expect(html).toContain(`data-art="${backdropOf(2)}"`);
-  });
-
   it("draws each picture of the seam over the page, its lines by who says them, until the player has gone on from each", () => {
     const { after, panels } = seen.seam!;
     expect(panels.length).toBeGreaterThan(SEAMS ? 1 : 0);

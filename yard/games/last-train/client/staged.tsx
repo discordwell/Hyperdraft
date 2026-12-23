@@ -245,9 +245,6 @@ export const findStaging = (picture: string, train: DrawnTrain, low: number, at:
 /** The rail's row in the last page's field. */
 const FIELD_RAIL = 0.551;
 
-/** An act's title: the run's own train on that act's line, on its way in. Regression (a player's run, 2026-12-22): it was a field with no train in it. */
-export const actStaging = (picture: string, train: DrawnTrain): Staging => ({ picture, low: 0.1, focus: 0, stood: trainWith(train, { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.27 }) });
-
 /**
  * The run's last page: the train the run built, at rest in the field with its fire out, and a cow of the herd for each
  * carriage the damned climbed aboard with. A run's end looks back at the run. Regression (a player's run, 2026-12-22): it

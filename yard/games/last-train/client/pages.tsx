@@ -29,12 +29,12 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
 import { STRIP } from "./strip.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible, bossName } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible, bossName, nameOfStop } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
 import { BERTH } from "../content/keys.ts";
 import { SHE_BUYS } from "../mechanics/road/shop.ts";
-import { ACT_CARD, ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
+import { ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
@@ -45,7 +45,7 @@ import { startPage } from "./start.tsx";
 import type { Found } from "./find.tsx";
 import { FindPlace, findLayout } from "./find.tsx";
 import type { Staging } from "./staged.tsx";
-import { Front, Moving, actStaging, atRest, moves, painted, shopStaging, stagingOf } from "./staged.tsx";
+import { Front, Moving, atRest, moves, painted, shopStaging, stagingOf } from "./staged.tsx";
 import type { Given } from "./stop.tsx";
 import { BillOn, GivenThing, HIS_BILL, SELL_WORDS, collecting, givenCards, onItsWay, stopPicture } from "./stop.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
@@ -372,13 +372,17 @@ export function fittingsOf(m: Model): readonly Found[] | null {
   }));
 }
 
-/** Over fittings no fight paid (find.tsx): left on a siding where the stop is a Wreck, else the name of the stop they were had at. */
+/** Over what a page offers where no fight is known to have paid it: left on a siding where the stop is a Wreck, else the name of the stop it was had at. */
 export function foundAt(o: Observation): string {
   const { map } = o.run;
-  const here = map?.stops.find((s) => s.id === map.at);
-  if (here === undefined || here.kind === "find") return bible("find/title");
-  return here.name ?? bossName(o.run.act) ?? "";
+  return map?.stops.find((s) => s.id === map.at)?.kind === "find" ? bible("find/title") : nameOfStop(o);
 }
+/** That name, heading the page. */
+const FoundAt = (props: { readonly o: Observation }) => (
+  <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", lineHeight: 1.1 }}>
+    {foundAt(props.o)}
+  </h2>
+);
 
 /** The room the page's words take over the place where fittings are found: a fight's heading and what it paid, each line said as it closed, or the name of where they were had. */
 export const FIND_HEAD = { haul: 112, line: 32, find: 60 } as const;
@@ -443,17 +447,13 @@ export function Reward(props: Props) {
   const card = rewardCard(props.box, room + strip);
   const berths = berth.length > 0 ? <BerthRow berth={berth} o={o} lay={lay} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />;
   const found = fittingsOf(m);
+  // Regression (a player's look, 2026-12-23): a stop's three cards stood on a bare page, with no word of where she was.
+  const paid = won === null ? <FoundAt o={o} /> : <Haul won={won} o={o} />;
   if (found !== null)
     return (
       <>
         <Find {...props} found={found} leave={leave} below={room}>
-          {won !== null ? (
-            <Haul won={won} o={o} />
-          ) : (
-            <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", lineHeight: 1.1 }}>
-              {foundAt(o)}
-            </h2>
-          )}
+          {paid}
         </Find>
         {berths}
       </>
@@ -463,7 +463,7 @@ export function Reward(props: Props) {
     <>
     {strip > 0 && <UnderStrip box={props.box} top={BAR_H + strip} />}
     <Page {...props} region="reward" style={{ bottom: room, ...(strip > 0 ? { top: BAR_H + strip } : {}) }}>
-      {won !== null && <Haul won={won} o={o} />}
+      {paid}
       <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
         {choice.options.map((f, i) => (
           <OfferedCard key={`${f.card}-${i}`} face={f} uid={1000 + i} actionKey={keyOf(f.card)} zone={ZONE.reward} w={card.w} h={card.h} grown={card.grown} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
@@ -955,11 +955,7 @@ export function endingPictures(flags: readonly string[] = []): readonly ScenePic
 }
 
 /** A panel's picture with its lines: its own painted picture where it has one, else its place with who speaks stood in it. */
-export function picturedOf(panel: string, lines: readonly Said[], o: LtObs | null = null): ScenePicture {
-  if (panel.startsWith(ACT_CARD)) {
-    const s = actStaging(panelKey(panel), trainNow(o));
-    return stagedAs(s, lines);
-  }
+export function picturedOf(panel: string, lines: readonly Said[]): ScenePicture {
   const picture = panelKey(panel);
   const own = picture === `panel/${panel.replace(/^(scene|panel)\//, "").replace(/-/g, "_")}`;
   // A painted scene is laid again whole (staged.tsx `painted`): the window's own drawing of it is cut to the window.
@@ -1131,9 +1127,6 @@ const SCENE_PICTURES: Readonly<Record<string, string>> = {
  * painted and unused.
  */
 export function panelKey(panel: string): string {
-  // An act card (engine.tsx `actCard`) stands over the act's own place.
-  const card = panel.startsWith(ACT_CARD) ? Number(panel.slice(ACT_CARD.length)) : null;
-  if (card !== null && Number.isInteger(card)) return backdropOf(card);
   const id = panel.replace(/^(scene|panel)\//, "");
   const own = `panel/${id.replace(/-/g, "_")}`;
   if (art.picture(own) !== null) return own;
@@ -1154,11 +1147,11 @@ export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
     ...inPictures(o.seam).flatMap((p) => {
       const said = saidOn(p);
       // The last of what is said there is said over the carriages he takes, as they roll away.
-      return taken !== null && p.panel === COLLECTS ? [picturedOf(p.panel, said.slice(0, -1), o), stagedAs(taken, said.slice(-1))] : [picturedOf(p.panel, said, o)];
+      return taken !== null && p.panel === COLLECTS ? [picturedOf(p.panel, said.slice(0, -1)), stagedAs(taken, said.slice(-1))] : [picturedOf(p.panel, said)];
     }),
     ...(o.inner.run.map?.scenes ?? []).filter((x) => !here.includes(x.id)).flatMap((x) => {
       const met = stopPicture(o, x.id);
-      return inPictures(x.panels).map((p) => (met === null ? picturedOf(p.panel, saidOn(p), o) : stagedAs(met, saidOn(p))));
+      return inPictures(x.panels).map((p) => (met === null ? picturedOf(p.panel, saidOn(p)) : stagedAs(met, saidOn(p))));
     }),
   ];
   const won = o.inner.screen.view === "over" && o.inner.screen.result === "won";

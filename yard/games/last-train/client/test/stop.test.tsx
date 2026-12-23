@@ -11,6 +11,7 @@ import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { story } from "../../bible/story.ts";
 import { BILLED } from "../../content/flags.ts";
 import { EVENTS, EVENT_KEYS } from "../../content/events/index.ts";
 import { game } from "../../content/index.ts";
@@ -113,6 +114,29 @@ describe("a stop on its page", () => {
       expect(told(markup)).toContain(esc(claim.name));
       expect(told(markup)).toContain("You have 12.");
     }
+  });
+
+  // Regression (a player's look, 2026-12-23): a choice shut for want of a plain fight ahead, or of a card to give, said "Not now."
+  it("a choice that is shut for any other reason says which", () => {
+    // Every plain fight of the line is behind her.
+    const last = standing("unknown", { act: 1, stands: "a1-desk", money: 200 });
+    last.run.map = { ...last.run.map!, stops: last.run.map!.stops.map((s) => (s.kind === "fight" ? { ...s, kind: "water" as const, case: null } : s)) };
+    const bare = standing("unknown", { act: 3, stands: "a3-wait", cards: [] });
+    bare.run.relics = [];
+    for (const [s, why] of [[last, "There is no plain fight left ahead."], [bare, "You have no rare card and no fitting."]] as const) {
+      expect(asks(s).ways.filter((w) => !w.can).map((w) => w.short)).toContain(why);
+      for (const [form, size] of BOXES) expect(told(at(s, form, size).markup)).toContain(why);
+    }
+  });
+
+  // Regression (a player's look, 2026-12-23): nothing on the page said where she was, though the chart and the page after it did.
+  it("is headed with its name, the one the chart has for it", () => {
+    for (const [name, s] of stops(PLAY))
+      for (const [form, size] of BOXES) {
+        const { markup } = at(s, form, size);
+        const title = story.scenes.find((x) => x.key === name.replace(/^deal-(\d)$/, "a$1-deal"))?.title ?? (name.startsWith("pickup") ? "Pick-up" : "Wreck");
+        expect(/data-region="stop-name"[^>]*>([^<]*)</.exec(markup)?.[1], `${name} on ${form}`).toBe(esc(title));
+      }
   });
 
   it("the signs on a choice add up to what it does to her health, money and train", () => {

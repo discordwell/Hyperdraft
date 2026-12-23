@@ -324,15 +324,13 @@ export function PhoneReward(props: Props) {
   return (
     <>
       <div data-region="reward" style={{ ...at(f.content), ...SCROLLS_DOWN }}>
-        {won !== null && (
-          <div data-region="haul" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.32 }}>
-              {won.fight}: beaten
-            </h2>
-            {won.gold > 0 && <PaidGold n={won.gold} />}
-            {won.heal > 0 && <PaidHeal n={won.heal} />}
-          </div>
-        )}
+        <div data-region="haul" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.32 }}>
+            {won === null ? foundAt(o) : `${won.fight}: beaten`}
+          </h2>
+          {won !== null && won.gold > 0 && <PaidGold n={won.gold} />}
+          {won !== null && won.heal > 0 && <PaidHeal n={won.heal} />}
+        </div>
         <Along past={0} zone={ZONE.reward} style={{ justifyContent: L.scrolls ? "flex-start" : "center" }}>
           {choice.options.map((c, i) => (
             <OfferedCard key={`${c.card}-${i}`} face={c} uid={1000 + i} actionKey={keyOf(c.card)} zone={ZONE.reward} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Take ${c.name}`, line: `${kindSays(c.type)}It goes into your deck.` }} />

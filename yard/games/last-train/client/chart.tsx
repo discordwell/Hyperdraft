@@ -426,13 +426,16 @@ const BOARD_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", mi
 const BOARD_BUTTON_PHONE: CSSProperties = { ...BOARD_BUTTON, minHeight: TAP, padding: "2px 8px", fontSize: 15 };
 
 /**
- * The board beside her on the chart: what a drink just taken healed (`drink`), what the stop she stands at offers, what the last step set or
- * picked up, and every other legal action. Null where there is nothing to say. Its height is reckoned from what is on it.
+ * The board beside her on the chart: what a drink just taken healed (`drink`), or the way to a new act; what the stop she stands at offers; what the
+ * last step set, picked up or lost her; and every other legal action. Null where there is nothing to say. Its height is reckoned from what is on it.
  */
 export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, drink: number | null = null): SheetProps["board"] {
   const rows: { readonly h: number; readonly node: ReactNode }[] = [];
   const button = phone ? BOARD_BUTTON_PHONE : BOARD_BUTTON;
-  if (drink !== null) rows.push({ h: phone ? TAP : 48, node: <DrinkNote key="drink" healed={drink} phone={phone} /> });
+  const { healed = null, lost = false, train } = pageObs(m)?.road ?? {};
+  if (drink !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="drink" healed={drink} glyph="water" page="t:water" line="Daisy's health, back from the water tower." phone={phone} /> });
+  if (healed !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="healed" healed={healed} glyph="health" line="Daisy heals between two acts." phone={phone} /> });
+  if (lost && train !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="lost" region="lost" says={lostWords(train.cars.length)} phone={phone} /> });
   if (parts.choice.length > 0) {
     const { word } = stopWords(o);
     const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
@@ -450,24 +453,24 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
       ),
     });
   }
-  if (m.picked !== undefined) rows.push({ h: phone ? TAP : 48, node: <PickedNote key="picked" flatcars={m.picked} phone={phone} /> });
+  if (m.picked !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked)} phone={phone} /> });
   if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: phone ? TAP : 48, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
   if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
   if (rows.length === 0) return null;
   const [around, gap] = phone ? [16, 6] : [26, 8];
   // A note alone takes less of a phone's chart than a choice does.
   const note = parts.choice.length === 0 && parts.plain.length === 0;
-  const small = drink !== null && rows.length === 1;
+  const small = (drink !== null || healed !== null) && rows.length === 1;
   return { node: rows.map((r) => r.node), w: small ? (phone ? 104 : 140) : phone ? (note ? 164 : 200) : 284, h: around + rows.reduce((a, r) => a + r.h, 0) + (rows.length - 1) * gap };
 }
 
-/** A drink taken: what it healed. */
-function DrinkNote(props: { readonly healed: number; readonly phone: boolean }) {
+/** What a drink healed, or the way to a new act. */
+function HealedNote(props: { readonly healed: number; readonly glyph: GlyphName; readonly line: string; readonly page?: string; readonly phone: boolean }) {
   const { healed, phone } = props;
-  const tip = useTip({ title: `Healed ${healed}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
+  const tip = useTip({ title: `Healed ${healed}`, line: props.line }, props.page === undefined ? undefined : { page: props.page });
   return (
     <span {...tip} data-region="rest-note" role="img" aria-label={`Healed ${healed}`} className="display" style={{ ...BOARD_NOTE, fontSize: phone ? 18 : 26, color: INKS.plum }}>
-      <Glyph name="water" size={phone ? 18 : 26} />
+      <Glyph name={props.glyph} size={phone ? 18 : 26} />
       <span>+{healed}</span>
     </span>
   );
@@ -530,11 +533,14 @@ export function pickedWords(flatcars: number): TipWords {
   return flatcars > 0 ? { title: `A carriage picked up: ${flatcars} now`, line: "Your train has one more place for a card." } : { title: "No room for a carriage", line: "Your train has all the carriages it can pull, so you got money instead." };
 }
 
-function PickedNote(props: { readonly flatcars: number; readonly phone: boolean }) {
-  const w = pickedWords(props.flatcars);
+/** The back carriage the last step lost her to the Hangman, said there too: the rule's own words (mechanics/train/rulebook.ts `train.back-car`). */
+export const lostWords = (flatcars: number): TipWords => ({ title: `A carriage taken: ${flatcars} now`, line: "Your train is a carriage short until you beat the Hangman Express." });
+
+function CarriageNote(props: { readonly region: "picked" | "lost"; readonly says: TipWords; readonly phone: boolean }) {
+  const w = props.says;
   const tip = useTip(w);
   return (
-    <span {...tip} data-region="picked" role="img" aria-label={w.title} style={BOARD_NOTE}>
+    <span {...tip} data-region={props.region} role="img" aria-label={w.title} style={BOARD_NOTE}>
       <Glyph name="flatcar" size={props.phone ? 26 : 34} />
       <span style={{ fontSize: props.phone ? 13 : 16 }}>
         <Words text={w.title} />
@@ -847,7 +853,7 @@ export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts
     map: said,
     open: parts.stops,
     phone,
-    boss: waitingAt(act),
+    boss: { ...waitingAt(act), hauls: act === 1 && pageObs(m)?.road?.train.hauled === true },
     foesOf: (id) => foesOf(map.stops.find((s) => s.id === id)!),
     said: (id, state, plan) => stopSaid(said, act, id, state, plan),
     runTo: to !== map.at ? to : null,
@@ -860,6 +866,12 @@ export function stopWords(o: Observation): { readonly word: string; readonly say
   const map = mapOf(o);
   const here = map?.stops.find((s) => s.id === map.at);
   return { word: here === undefined ? "" : (map?.kinds[here.kind] ?? ""), says: (here?.says ?? "").replace(MONEY, "money") };
+}
+
+/** The name of the stop the run stands at: of what stands there, or who was fought there, else its kind's. */
+export function nameOfStop(o: Observation): string {
+  const map = mapOf(o);
+  return map?.stops.find((s) => s.id === map.at)?.name ?? stopWords(o).word;
 }
 
 /** What a fitting is, said where a stop ahead pays one (T7 r1 p1, first-timer 6: nothing said what a fitting is). */

@@ -34,7 +34,7 @@ import { art } from "./art.tsx";
 import { SHOP_CARD } from "./faces.ts";
 import { BILL, RIDER_TALL, drawnTrain, trainNow } from "./road.tsx";
 import { castName } from "./said.ts";
-import { BAR_H } from "./chart.tsx";
+import { BAR_H, nameOfStop } from "./chart.tsx";
 import { roadPage } from "./wiki.tsx";
 import { PHONE_FACE } from "./phone/pages.tsx";
 import { BAR_H as PHONE_BAR, TAP } from "./phone/rect.tsx";
@@ -88,14 +88,17 @@ function paintedStop(act: number, key: string | null): string | null {
 
 // ---- the place ---------------------------------------------------------------------------------------------------------
 
-/** What lies by the line at a Wreck, each a figure the fights draw: carriages off their wheels. */
+/**
+ * What lies by the line at a Wreck, each a figure the fights draw: carriages off their wheels, nearer than the line and across the middle
+ * of the page. Regression (a player's look, 2026-12-23): they lay small at its right, and most of the page was bare ground.
+ */
 function lyingBy(stop: Pick<StopNow, "kind">, span: { readonly from: number; readonly w: number }): readonly Stood[] {
   if (stop.kind !== "wreck") return [];
   const x = (share: number): number => span.from + share * span.w;
   return [
-    { art: "car_empty", x: x(0.66), feet: 0.6, h: 0.075, tilt: 14 },
-    { art: "car_caboose", x: x(0.77), feet: 0.64, h: 0.16, tilt: 172 },
-    { art: "car_empty", x: x(0.9), feet: 0.62, h: 0.075, tilt: -21 },
+    { art: "car_empty", x: x(0.29), feet: 0.65, h: 0.09, tilt: 14 },
+    { art: "car_caboose", x: x(0.5), feet: 0.71, h: 0.21, tilt: 172 },
+    { art: "car_empty", x: x(0.72), feet: 0.67, h: 0.09, tilt: -21 },
   ];
 }
 
@@ -219,13 +222,6 @@ function Asked(props: { readonly asks: string; readonly px: number }) {
   );
 }
 
-/** Why a choice can't be taken now, said on it. */
-function short(w: Way, o: Observation): string {
-  const mark = askedMark(w.asks);
-  if (mark === null) return "Not now.";
-  return mark.glyph === "gold" ? `You have ${o.run.gold}.` : `You have ${o.run.hp}.`;
-}
-
 /** The sizes a choice's words are set at, by form. */
 export const WAY_PX = { desk: { name: 21, words: 16, sign: 18, picture: 52 }, phone: { name: 15, words: 12, sign: 14, picture: 34 } } as const;
 
@@ -235,19 +231,25 @@ export function fittingIn(gives: string): string | null {
   return relic === undefined ? null : (relic.id as string);
 }
 
+/** The ground of a ticket that can't be taken now: grey, and as solid as the others, for its words are read too. */
+const SHUT = "color-mix(in srgb, var(--game-ink-bone) 58%, var(--game-ink-steel))";
 /** A choice's ticket: its name and what it asks, and what it gives. `bill`: what his bill takes, where the page says that at the card. */
-export function Ticket(props: { readonly way: Way; readonly o: Observation; readonly bill: string | null; readonly phone: boolean }) {
+export function Ticket(props: { readonly way: Way; readonly bill: string | null; readonly phone: boolean }) {
   const { way: w, phone } = props;
   const px = WAY_PX[phone ? "phone" : "desk"];
   const { marks, text } = givenMarks(w.gives, [...(props.bill === null ? [] : [props.bill]), `Give him ${w.asks}.`]);
   const fitting = fittingIn(w.gives);
   return (
-    <span data-ticket="" data-region="stop-way" style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: phone ? 2 : 5, padding: phone ? "5px 8px" : "11px 15px", minHeight: phone ? TAP : 0, boxSizing: "border-box", borderRadius: "var(--radius)", background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum)", textAlign: "left", textTransform: "none", letterSpacing: 0 }}>
+    <span data-ticket="" data-region="stop-way" style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: phone ? 2 : 5, padding: phone ? "5px 8px" : "11px 15px", minHeight: phone ? TAP : 0, boxSizing: "border-box", borderRadius: "var(--radius)", background: w.can ? "var(--game-ink-bone)" : SHUT, color: "var(--game-ink-plum)", border: "2px solid var(--game-ink-plum)", textAlign: "left", textTransform: "none", letterSpacing: 0 }}>
       <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 10, rowGap: 2 }}>
         <span className="display" style={{ fontSize: px.name, lineHeight: 1.12 }}>{w.name}</span>
         <Asked asks={props.bill === null ? w.asks : w.asks.replace(/^a bill of sale on .*/, "a bill of sale")} px={px.sign} />
       </span>
-      {!w.can && <span className="display" style={{ fontSize: px.words, lineHeight: 1.2 }}>{short(w, props.o)}</span>}
+      {w.short !== undefined && (
+        <span data-way-short="" className="display" style={{ fontSize: px.words, lineHeight: 1.2 }}>
+          <Words text={w.short} />
+        </span>
+      )}
       <span data-way-gives={w.gives} style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 10 }}>
         {fitting !== null && (
           <span style={{ flex: "none", width: px.picture, height: px.picture }}>
@@ -275,13 +277,13 @@ export function Ticket(props: { readonly way: Way; readonly o: Observation; read
 
 const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", boxShadow: "none", minWidth: 0, minHeight: 0, textTransform: "none", textAlign: "left", letterSpacing: 0 };
 
-/** A choice: the control that takes it, or, where it can't be taken now, the same drawn dim with why on it. */
+/** A choice: the control that takes it, or, where it can't be taken now, the same drawn grey with why on it. */
 export function Choice(props: { readonly way: Way; readonly page: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const { way: w } = props;
   const tip = useTip({ title: w.name, line: w.asks === "" ? "" : `Takes ${w.asks}.` }, { focusable: false, page: props.page });
   if (!w.can)
     return (
-      <span data-way-shut={w.payload} role="img" aria-label={`${w.name}: takes ${w.asks}`} style={{ opacity: 0.55, ...props.style }}>
+      <span data-way-shut={w.payload} role="img" aria-label={[`${w.name}${w.asks === "" ? "" : `: takes ${w.asks}`}.`, w.short ?? ""].join(" ").trim()} style={props.style}>
         {props.children}
       </span>
     );
@@ -393,11 +395,12 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
       <style>{LIT}</style>
       <div data-region="stop" data-stop={stop.key ?? stop.kind} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, ...L.line }}>
         {place}
+        <StopName name={nameOfStop(o)} phone={phone} />
         {/* Under the rail: what is said, over the choices. */}
         <div style={{ position: "absolute", left: L.pad, right: L.pad, top: beside ? L.pad : rail + (phone ? 0 : 6), bottom: L.pad, display: "grid", gridTemplateColumns: columns, gridTemplateRows: `minmax(0, 1fr) auto${under ? " auto" : ""}`, columnGap: L.gap, rowGap: phone ? 4 : 12, containerType: "size" }}>
           {beside && <span style={{ gridColumn: 1, gridRow: "1 / -1", alignSelf: "end" }}>{billed}</span>}
           {stop.kind === "pickup" ? (
-            choices.map((c, i) => <RiderChoice key={c.payload} way={c} stop={stop} o={o} column={i + 1} phone={phone} />)
+            choices.map((c, i) => <RiderChoice key={c.payload} way={c} stop={stop} column={i + 1} phone={phone} />)
           ) : (
             <>
               <div style={{ gridColumn: `${first} / -1`, gridRow: 1, minHeight: 0, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 24 }}>
@@ -419,7 +422,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
               )}
               {choices.map((c, i) => (
                 <Choice key={c.payload} way={c} page={roadPage(stop.kind)} style={{ gridColumn: first + i, gridRow: 2, display: "grid" }}>
-                  <Ticket way={c} o={o} phone={phone} bill={bills.words} />
+                  <Ticket way={c} phone={phone} bill={bills.words} />
                 </Choice>
               ))}
             </>
@@ -428,6 +431,16 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
         </div>
       </div>
     </Moving.Provider>
+  );
+}
+
+/** The stop's name over its picture's top left corner, where no scene is painted with a face. */
+function StopName(props: { readonly name: string; readonly phone: boolean }) {
+  const { name, phone } = props;
+  return (
+    <h2 className="display" data-region="stop-name" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 4 : 10, margin: 0, fontSize: phone ? 20 : "var(--fs-title)", lineHeight: 1.15, color: "var(--game-ink-bone)", WebkitTextStroke: `${phone ? 4 : 7}px var(--game-ink-plum)`, paintOrder: "stroke fill" }}>
+      {name}
+    </h2>
   );
 }
 
@@ -447,7 +460,7 @@ export const BillWords = (props: { readonly words: string; readonly px: number; 
 );
 
 /** A rider by the line, the control that picks her up: she stands over what she brings, and what she calls out stands over her, or beside her on a phone, which has no room over her. */
-function RiderChoice(props: { readonly way: Way; readonly stop: StopNow; readonly o: Observation; readonly column: number; readonly phone: boolean }) {
+function RiderChoice(props: { readonly way: Way; readonly stop: StopNow; readonly column: number; readonly phone: boolean }) {
   const { phone } = props;
   const key = choiceOf(props.way);
   if (!isRider(key)) return null;
@@ -462,7 +475,7 @@ function RiderChoice(props: { readonly way: Way; readonly stop: StopNow; readonl
         <Calls lines={hailOf(props.stop, key)} style={{ flex: phone ? "0 1 auto" : "none", alignSelf: phone ? "center" : "flex-start" }} />
       </span>
       <span style={{ gridRow: 2, display: "grid" }}>
-        <Ticket way={props.way} o={props.o} phone={phone} bill={null} />
+        <Ticket way={props.way} phone={phone} bill={null} />
       </span>
     </Choice>
   );
