@@ -100,7 +100,9 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[], firs
   // it: whoever speaks is never behind them. The lever stands before him in its corner.
   const ox = stands(FOLK.ox, w - (478 - 80 * clamp01((s - u) / 0.2)) * k, 742, 33);
   const player = stands(FOLK.player, Math.min(330 * u, ox.x + 38 * k - 958 * k), 958, 93);
-  const [from, to] = [44 * u, Math.min(ox.x + 28 * k, leverAt(box).r.x - 14)];
+  // Clinker's face stands clear at their left where he speaks.
+  const from = Math.max(44 * u, first.length === 0 ? 0 : 0.72 * 256 * k);
+  const to = Math.min(ox.x + 28 * k, leverAt(box).r.x - 14);
   const cw = Math.min(276 * s, (to - from - (n - 1) * gap) / n);
   const ch = (cw * 378) / 276;
   const wide = n * cw + (n - 1) * gap;

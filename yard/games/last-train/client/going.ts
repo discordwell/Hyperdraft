@@ -758,7 +758,9 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
     copy.style.zIndex = "calc(var(--z-flight) - 1)";
     const { x, y } = sheAt(app);
     const far = Math.hypot(Math.max(x, app.offsetWidth - x), Math.max(y, app.offsetHeight - y));
-    const closes = copy.animate([{ clipPath: `circle(${far}px at ${x}px ${y}px)` }, { clipPath: `circle(0px at ${x}px ${y}px)` }], { duration: GOES.closes * pace, delay: stays, easing: "cubic-bezier(.45, 0, .25, 1)", fill: "both" });
+    // The lever's corner is the farthest from her and goes first: where it was pulled the page sets off slower, so that the arm is seen to land.
+    const easing = pulled ? "cubic-bezier(.75, 0, .25, 1)" : "cubic-bezier(.45, 0, .25, 1)";
+    const closes = copy.animate([{ clipPath: `circle(${far}px at ${x}px ${y}px)` }, { clipPath: `circle(0px at ${x}px ${y}px)` }], { duration: GOES.closes * pace, delay: stays, easing, fill: "both" });
     gone(copy, closes);
     return [closes];
   }
