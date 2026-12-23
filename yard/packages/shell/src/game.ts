@@ -332,8 +332,8 @@ export type Slice<G extends GameShape> = {
   readonly kept?: { write(local: LocalOf<G>): unknown; read(raw: unknown): LocalOf<G> | null };
   /**
    * The part of the local state this device keeps across runs (a hint once done), under `yard.<ns>.device`: read into the
-   * local state as each run and the title begin, and written as it changes during a run; nothing but the browser clears
-   * it (ask G2-device-flags: a slice's `kept` rides the save, which a new run replaces, so hints done came back).
+   * local state as each run and the title begin, and written as it changes during a run or by a message sent on the title;
+   * nothing but the browser clears it (ask G2-device-flags: a slice's `kept` rides the save, which a new run replaces, so hints done came back).
    */
   readonly device?: { write(local: LocalOf<G>): unknown; read(raw: unknown, local: LocalOf<G>): LocalOf<G>; readonly titles?: readonly DeviceTitle[] };
 };
@@ -529,7 +529,14 @@ export type Delivered<E extends GameEvent> = {
   readonly blows?: Readonly<Record<FigureId, readonly BlowAhead[]>>;
   /** The card a play that starts here takes out of the hand, where the overlay flies it (stage/fx/fx.ts). */
   readonly plays?: CardPlayed;
+  /** The falls this cue's blow brings with it, whose `defeat` beats stand among its beats: what is heard of each. */
+  readonly falls?: readonly FallAhead<E>[];
+  /** Its fall was seen and heard with the blow it is from: only what its event changes comes here. */
+  readonly fell?: true;
 };
+
+/** A fall that goes with a blow: the cue it was, its beats, how long after the blow it begins and how long it holds what follows (ms at Normal). */
+export type FallAhead<E extends GameEvent> = { readonly cue: Cue<E>; readonly beats: readonly Beat[]; readonly after: number; readonly dur: number };
 
 /** A card on its way out of the hand: to the figures its play acts on, and on to where it ends. */
 export type CardPlayed = {
@@ -553,7 +560,7 @@ export type BlowAhead = { readonly who: FigureId; readonly at: number; readonly 
  * from. A stage moves by beats alone (`StageProps.replay`), so a replay draws the same whatever the game's state, and a
  * stage built outside the round (`Theatre`) can read nothing of the game's.
  */
-export type StageCue = Omit<Delivered<GameEvent>, "cue">;
+export type StageCue = Omit<Delivered<GameEvent>, "cue" | "falls">;
 
 export type Replay<G extends GameShape> = {
   readonly shown: Log<EventOf<G>>;
@@ -673,8 +680,14 @@ export type Beat =
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut }
-  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. `force`, 0 to 1: the whole stage feels it, as a hit's. */
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number }
+  /**
+   * A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. `force`, 0 to 1: the whole stage feels it, as a hit's.
+   *
+   * A fall that comes straight after the blow it is from begins with that blow, a moment after its pause (stage/timeline.ts
+   * `withItsBlow`), and is heard there; what its event changes on the page keeps its time. `late`: it waits for its own
+   * cue. `after` is the replay's word for one that goes with the blow in its cue: how long after it, ms.
+   */
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly late?: true; readonly after?: number }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
@@ -709,7 +722,11 @@ export type Beat =
    * Heard and never seen: a sound of the game's table (`GameAudio.sounds`), asked for by the cue table, which knows what
    * an event alone does not (whose card it is, how many came before it). It takes no time and moves no other beat.
    */
-  | ({ readonly beat: "sound" } & SoundAsk)
+  | ({
+      readonly beat: "sound";
+      /** In place of the sounds the cue has of its own (`GameAudio.event`, `beat`): a card that burns does not tear too. */
+      readonly instead?: true;
+    } & SoundAsk)
   /**
    * A moment for the game's own drawing on the stage (`StageTable.scenery`): a train's run starting, its highball. The
    * shell moves nothing for it. `ms` holds the next cue that long (absent: it starts with this one). `after`: the drawing
@@ -1068,7 +1085,7 @@ export type CardSlots = {
   readonly rarityRoom?: (face: CardFace, w: number) => number;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
   readonly pinned?: (what: string, h: number) => ReactNode;
-  /** The strip across the face's foot; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
+  /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean) => ReactNode;
   /**
    * Where the kind's word stands at the foot of a card's picture: absent or "centre", its middle; "left", its left corner,
@@ -1585,8 +1602,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * boss's music is there as he is. Absent: each is drawn as it is wanted.
    */
   soon?(page: PageKind, at: BedAt): readonly string[];
-  /** The sound the page makes as it turns from one kind to another, and what the page then shows of the run (null with none open); null for none. */
-  page?(from: PageKind, to: PageKind, obs: ObsOf<G> | null): SoundAsk | null;
+  /**
+   * The sound the page makes as it turns from one kind to another, and what the page then shows of the run (null with none
+   * open); null for none. `model`: the page's own, for one that lays its things out one after another and is heard at each:
+   * a list, each `after` its own moment.
+   */
+  page?(from: PageKind, to: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): SoundAsk | readonly SoundAsk[] | null;
   /**
    * The sound as what lies over the page turns, by its name (`Views.over`'s, or `intro:` and the introduction's screen);
    * null for nothing over it.
@@ -1596,7 +1617,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * The sound of a change of the page that no cue tells and no page turns with, by its model before and after: a control
    * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.
    */
-  model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | null;
+  model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | readonly SoundAsk[] | null;
+  /**
+   * How far the page's beds stand down for now, dB, read off the page as it is drawn at every change of it; 0 for not at
+   * all. The quiet after a last blow lasts until the page says 0 again, and a blow meanwhile takes them no higher.
+   */
+  hush?(page: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): number;
   /**
    * The sound of the player's own hand on the page; null for none. `over`: the mouse, or the keys' focus, comes to a thing
    * that can be pressed, once for each and never while a replay plays. `press`: a control pressed. `lift`: a card of the
@@ -1826,6 +1852,11 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * ("Swing: 6 damage."). Absent, or none for a move, the line is words alone. `hard`: the numbers are Hard's.
    */
   foeSigns?(id: string, hard?: boolean): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[];
+  /**
+   * A line at the head of the panel's own page that asks something of the game, on the title too: a press sends `msg` to its
+   * slice and shuts the panel (a lesson shown again).
+   */
+  readonly front?: { readonly title: string; readonly says: string; readonly msg: MsgOf<G> };
   /**
    * The foes' pictures for their pages where the game's stage builds its figures (cinema/still.ts): the figure the player
    * meets, and each foe's key in them, by its id. Absent, or where no 3D is drawn, a page shows the foe's painted idle.

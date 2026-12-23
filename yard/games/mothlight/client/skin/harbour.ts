@@ -7,8 +7,10 @@ export const cornerStyle = `[data-region="page-rules"] button { text-transform: 
 // on stand in the dark half, the first of them lit. The words' case is set here as in skin/pages.ts, for the title stands
 // before the script that adds those rules has come (packages/shell/src/app/early.ts).
 export const harbourStyle = `
-.title-sky { position: absolute; left: 50%; top: 0; height: 100%; width: auto; max-width: none; min-width: 100%; object-fit: cover; translate: -50% 0; opacity: 0; transition: opacity 600ms ease-out; }
-.title-sky[data-seen]:not([data-gone]) { opacity: 1; transition-duration: 240ms; }
+.title-still { position: absolute; inset: 0; transition: opacity 400ms ease-in-out; }
+.title-still[data-gone] { opacity: 0; }
+.title-still img { position: absolute; }
+.title-still .title-sky { inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .title-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
 .title-side { position: absolute; left: max(26px, calc(118 * var(--u))); top: 0; bottom: 0; width: max(240px, 36%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: max(12px, calc(44 * var(--u))); padding-bottom: calc(40 * var(--u)); }
 .harbour .name { text-transform: none; font-family: var(--font-display); font-size: max(46px, calc(122 * var(--u))); line-height: 1; letter-spacing: -0.01em; color: #eaf3f6; text-shadow: 0 0 calc(50 * var(--u)) #7fb6be55; }

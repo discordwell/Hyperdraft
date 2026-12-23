@@ -73,7 +73,7 @@ describe("the pick", () => {
     if (o.inner.screen.view !== "encounter") throw new Error("no fight");
     const [inHand] = o.inner.screen.hand;
     const held: Local = { ...slice.init(), aim: inHand!.uid as number };
-    expect(slice.onSettle!(o, held)).toBe(held);
+    expect(slice.onSettle!(o, held).aim).toBe(held.aim);
     const played = commit(s, o.legal.find((l) => l.action.t === "inner" && l.action.action.t === "play" && l.action.action.card === inHand!.uid)!.key);
     expect(slice.onSettle!(played.step.after, held).aim).toBeNull();
   });

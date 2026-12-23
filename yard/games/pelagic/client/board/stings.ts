@@ -5,7 +5,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
 import type { Board, Fish, Kin } from "./board.ts";
 import type { Measure } from "./measure.ts";
-import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
+import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { plateH } from "./pins.ts";
 import type { Rest } from "./stand.ts";
@@ -58,7 +58,7 @@ export function ruleAt(b: Pick<Board, "hunter">, m: Measure): Box | null {
   if (m.phone || b.hunter === null || b.hunter.own === null) return null;
   const wide = lifeBox(m, { moves: false, doubt: false, marks: 0 }).w / 2;
   const t = stagesAt(m).b;
-  return { l: m.hunterBar.x * m.k - wide, r: m.hunterBar.x * m.k + wide, t, b: Math.max(t + letter(m, 14.5, 11) * 5, ruleFoot(b, m) * m.k) };
+  return { l: m.hunterBar.x * m.k - wide, r: m.hunterBar.x * m.k + wide, t, b: Math.max(t + ruleLetter(m) * 5, ruleFoot(b, m) * m.k) };
 }
 
 /** Both lives, the hunter's stages and its rule, and the number of each strike of its. */
