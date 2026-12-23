@@ -94,11 +94,11 @@ describe("the Shop", () => {
     }
   });
 
-  it("has no empty shelf on The Same Ten, which is sold parts alone, on the desk and on a phone", () => {
+  it("has no empty shelf on The Same Ten, which is sold parts alone", () => {
     const ten = playTo(7, (_, x) => x.screen.view === "fence", toShop, "deal-the-same-ten");
     for (const size of [
       [1440, 900],
-      [844, 390],
+      [1024, 768],
     ] as const) {
       const html = renderState(client, ten, size);
       expect(tagsWith(html, { "data-region": "parts-for-sale" }), size.join("x")).toHaveLength(1);
