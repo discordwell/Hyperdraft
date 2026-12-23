@@ -129,7 +129,7 @@
 .mx[data-fight] .mx-row > [data-side=left] { right: calc(100% - var(--edge-left) + (var(--off) + .04) * var(--w)); }
 .mx-row[data-who=you] { top: calc(var(--far) + var(--row) + var(--mid)); }
 .mx-unit { position: relative; width: var(--w); aspect-ratio: var(--a, 1.34); flex: none; border-radius: 11px; }
-.mx-unit-in { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; border: max(3px, calc(var(--w) * .022)) solid var(--edge); border-radius: inherit; background: var(--edge); box-shadow: 0 2px 0 rgb(0 0 0 / .28), 0 9px 18px -4px rgb(24 18 34 / .42); transition: transform .25s, filter .25s; }
+.mx-unit-in { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; border: max(3px, calc(var(--w) * .022)) solid var(--edge); border-radius: inherit; background: var(--edge); box-shadow: 0 2px 0 rgb(0 0 0 / .28), 0 9px 18px -4px rgb(24 18 34 / .42); transition: transform .25s; }
 .mx-name { position: absolute; left: 0; right: 0; bottom: 0; padding: .16em 36cqw .2em .5em; overflow: hidden; background: var(--edge); color: #fff; font: 700 max(11px, min(6.6cqw, 104cqw / var(--chars, 16)))/1.15 var(--t-font); text-wrap: balance; } /* the whole name: a long one is smaller, and in a small one it takes two lines */
 :is([data-frame=W], [data-frame=M]) > .mx-unit-in > .mx-name { color: var(--mx-ink); }
 .mx-pt { position: absolute; right: -1px; bottom: -1px; display: flex; align-items: baseline; justify-content: center; min-width: 30cqw; padding: .1em .32em .06em; border-radius: .36em 0 0 0; background: var(--mx-paper); color: var(--mx-ink); font: 900 max(17px, 14.5cqw)/1 var(--t-font); letter-spacing: -.01em; }
@@ -142,7 +142,7 @@
 .mx-signs { position: absolute; left: 2.5cqw; top: 2.5cqw; display: flex; flex-wrap: wrap; gap: 1.5cqw; max-width: 70cqw; }
 .mx-signs i { display: grid; place-items: center; width: max(17px, 12.5cqw); height: max(17px, 12.5cqw); border-radius: 50%; background: rgb(255 253 246 / .94); color: var(--mx-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
 .mx-signs svg { width: 72%; height: 72%; }
-.mx-unit[data-tapped] > .mx-unit-in { transform: rotate(5deg) scale(.95); filter: saturate(.55) brightness(.74); }
+.mx-unit[data-tapped] > .mx-unit-in { transform: rotate(4deg) scale(.95); } .mx-unit[data-tapped] > .mx-unit-in::after { content: ''; position: absolute; inset: 0; background: rgb(64 60 78 / .42); } /* a veil, and not a filter: that is worked out again whenever anything moves */
 .mx-unit[data-sick]:not([data-tapped]) > .mx-unit-in > .t-painting { filter: saturate(.6) brightness(1.06) contrast(.92); }
 .mx-worn { position: absolute; left: 8%; top: -15%; z-index: 0; display: flex; gap: 4px; }
 .mx-unit[data-same] { margin-left: calc(var(--w) * -.7); }
