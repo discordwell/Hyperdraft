@@ -65,10 +65,11 @@ ${NEW_RUN} button[data-control="start"]:not([data-deal]) { ${PLATE}; width: 340p
 [data-form="phone"] ${NEW_RUN} button[data-control="start"]:not([data-deal]) { width: 210px; height: 46px; font-size: ${gothic(32)}; }
 `;
 
-/** A part's rule and a gift's read in the letters of a card's rule, and the smallest line of a page on a desk is 15 px high. */
+/** A part's rule and a gift's read in the letters of a card's rule, and no line of a page on a desk stands under 16 px (lead, 2026-12-23). */
 const letters = `
-[data-words="rules"] { font-family: ${RULE}; letter-spacing: normal; }
-[data-form="desk"] .small { font-size: 14.5px; }
+[data-words="rules"], [data-region="wants-out"] span:not(.display) { font-family: ${RULE}; letter-spacing: normal; }
+[data-form="desk"] .small { font-size: 16px; }
+[data-form="desk"] :is([data-words="rules"], [data-road-sign], [data-region="wants-out"] span:not(.display)) { --fs-sm: 16px; }
 `;
 
 /** The live picture comes up over the still of her in one short fade, and no second one of the shell's. */
@@ -83,11 +84,16 @@ const story = `
 
 /** Over a button it is lighter and 1 px up; pressed, darker and 2 px down on that frame. A card and a thing on a shelf answer in their own way. */
 const PLAIN = "button:not(:disabled, [data-hand-card] *, [data-own-touch], :has([data-card]))";
+/** The cards a won fight offers: the one under the pointer comes forward and the others stand back. */
+const ROW = '[data-region="reward"] > [data-zone="reward"]';
 const buttons = `
 button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease-out, opacity var(--let-go) ease-out, color var(--let-go) ease-out; }
 @media (hover: hover) {
   button:hover:not(:disabled) { outline: none; }
   ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab); }
+  ${ROW} > button { transition: scale var(--grab) var(--ride-ease), opacity var(--grab) linear; }
+  ${ROW} > button:hover { scale: 1.06; z-index: 1; }
+  ${ROW}:has(> button:hover) > button:not(:hover) { opacity: 0.75; }
 }
 ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration: 0s; }
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
