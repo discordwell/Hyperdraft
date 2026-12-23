@@ -45,7 +45,10 @@ export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => v
 
 const named = (attribute: string, value: string) => `[data-${attribute}=${JSON.stringify(value)}]`;
 
-/** What is to be touched now breathes: what the move begins at, then where it goes, or its button. */
+/**
+ * What is to be touched now breathes: what the move begins at, then where it goes, or its button. A board whose things must not be scaled
+ * lets something of its own on them move instead, with `animation-play-state: var(--t-lesson, paused)`.
+ */
 function Breath({ moves }: { moves: readonly Move[] }) {
   const { hold, marked, sent, table } = usePlay();
   if (sent || !table.yours) return null;
@@ -57,7 +60,7 @@ function Breath({ moves }: { moves: readonly Move[] }) {
   };
   const at = held !== null ? own.map(next) : marked && moves.includes(marked) ? [named('move', marked.id), '.t-end'] : moves.map((m) => (m.source === null ? next(m) : named('thing', m.source)));
   const all = [...new Set(at)].map((s) => `.t-play ${s}:not([data-ghost], [data-raised])`).join(',');
-  return <style>{`@media (prefers-reduced-motion: no-preference) { ${all} { animation: t-lesson 1.7s ease-in-out infinite; } }`}</style>;
+  return <style>{`@media (prefers-reduced-motion: no-preference) { ${all} { --t-lesson: running; animation: t-lesson 1.7s ease-in-out infinite; } }`}</style>;
 }
 
 /** The board under a lesson: of what can be used, only what the step means has the game's light. Everything else can still be used. */
