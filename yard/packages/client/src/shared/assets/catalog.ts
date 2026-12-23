@@ -320,6 +320,8 @@ export function buildCatalog(content: Content): CatalogRow[] {
     const own = standingBy(p);
     rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: own?.file ?? `person.${worn}`, standin: null, facing: own?.facing ?? "right", poseScale: 1, role: null, act: null }));
   }
+  // Old Tuesday with his stick and his bundle, for a place with no fire to stand at (figure-in.ts).
+  rows.push(row({ key: "person/tuesday_afoot", kind: "person", contentId: "tuesday_afoot", file: "char.tuesday.idle", standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   // Whoever stands by in a body of his own needs nobody to stand in for him (Frankie, Mr. Laszlo).
   const standing = new Set(rows.map((r) => r.key));
   for (const p of Object.keys(content.people).sort()) {

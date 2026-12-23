@@ -725,7 +725,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.relic(e.relic)} is used up.`);
         break;
       case "cardGained": {
-        const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime})`;
+        const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime === "encounter" ? w.fight : e.lifetime})`;
         joined.set(e.card, { at: lines.length, by, leaves });
         lines.push(`${by}${n.card(e.card)} joins your deck${leaves}.`);
         break;

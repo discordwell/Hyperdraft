@@ -92,6 +92,11 @@ describe("a line's tail", () => {
     const p = bubblePlace(m, voice, w, h, false, [rail]);
     expect(overlaps({ x: p.x, y: p.y, w, h }, rail)).toBe(false);
     expect([p.y, p.tail]).toEqual([free.y, null]);
+    // Nell's words, once she has walked out of the Incline (2026-12-23): on a phone they lay on Ashworth's intent, pushed
+    // there by a place kept for the room's chip, which hung elsewhere. A row of intents with no gap wide enough hides least.
+    const intents: Rect[] = [0.5, 0.75].map((x) => ({ x: x * m.layout.backdrop.w, y: free.y, w: 60 * u, h: 40 * u }));
+    const clear = bubblePlace(m, voice, w, h, true, intents);
+    expect(intents.some((i) => overlaps({ x: clear.x, y: clear.y, w, h }, i))).toBe(false);
   });
 
   // The maintainer, 2026-12-05: Big Sal's office, Talk terms staged before any play, the tail of Sal's line ran through

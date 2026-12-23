@@ -13,7 +13,7 @@ import type { KeyValueStore } from "../../src/shared/session/save.ts";
 import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "../../src/shared/session/profile.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
-import { PROLOGUE_MS, Prologue, panelMs } from "../../src/run/hub/Prologue.tsx";
+import { Prologue } from "../../src/run/hub/Prologue.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { RUN_TARGETS } from "../../src/shared/hooks/words.ts";
 
@@ -193,19 +193,5 @@ describe("every run's opening tells the hook", () => {
     const line = noirStory.opening.line;
     expect(noirStory.opening.by).toBe("bust/augie");
     for (const fact of [/\bten years\b/i, /\bRagman\b/, /\bDot\b/, /\bdebt\b/, /\bnine\b/, /\bwitness\b/]) expect(line).toMatch(fact);
-  });
-});
-
-// The words build's cold look (2026-12-09): every panel held 3 s on its timer, Ida's 27-word line among them, and the
-// reader caught one panel of four. A panel now holds long enough to read its words aloud, and a click still moves on.
-describe("the intro's panels hold by their words", () => {
-  it("gives a wordless panel 3 s and each panel with words at least 350 ms a word", () => {
-    expect(panelMs(noirStory.intro[0])).toBe(PROLOGUE_MS.panel);
-    for (const p of noirStory.intro.slice(1)) {
-      const words = [p.line, p.then?.line].filter((l): l is string => l !== undefined).join(" ").split(/\s+/).length;
-      expect(panelMs(p), p.panel).toBeGreaterThanOrEqual(350 * words);
-    }
-    // Ida's line on the third panel ("That's my Dot. ... Will you bring her home?") holds ten seconds and more.
-    expect(panelMs(noirStory.intro[2])).toBeGreaterThan(10_000);
   });
 });

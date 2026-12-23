@@ -25,7 +25,7 @@ import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef, touchable } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
 import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encounter.ts";
-import { paysGold } from "./engine/energy.ts";
+import { paysGold, priceOf } from "./engine/energy.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { heldBy } from "./engine/taken.ts";
 import { everybodyRises, fallEnds, getsUpOf, lying, mayGetUp, standingHealth, staysDown } from "./engine/down.ts";
@@ -45,7 +45,7 @@ import { lifeLeft } from "./engine/lives.ts";
 export type { NothingWhy };
 import type { PlanUnknown } from "./engine/forecast.ts";
 import { forecastTurn } from "./engine/forecast.ts";
-import { comeInText, onInText, planOf, tellView } from "./plan.ts";
+import { answerView, comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
@@ -92,8 +92,10 @@ export type CardFaceView = {
    * "card rarity should have a visual indication"; every face carries it, in hand, deck, offers and the Fence.
    */
   readonly rarity: Rarity;
-  /** Null for Junk. */
+  /** What it takes to play, as this run pays for cards. Null for Junk. */
   readonly cost: number | null;
+  /** Its cost is gold: the run has no energy (content `DealRules` goldForEnergy). */
+  readonly paysGold?: true;
   /** What the face costs and is, in the game's words, where a module says it (Mechanic.cardHead): "1 Glow, 1/1 follower". */
   readonly head?: string;
   /** After symbolIsWild statics, as the case will read them. */
@@ -183,8 +185,6 @@ export type IntentView = {
   readonly parts: readonly PartView[];
   /** What it would do as well if the blow got through, and your Block as it stands keeps out (ops.ts `isThroughBlock`); absent when there is no such part. */
   readonly stopped?: readonly PartView[];
-  /** What you can give him so that he does not do it (engine/answer.ts); absent when nothing stops it, and for Hesitate. */
-  readonly answer?: AnswerView;
   /** What he does instead this turn, once you do what he minds (engine/second.ts); absent when there is no such thing. */
   readonly second?: SecondView;
 };
@@ -193,7 +193,7 @@ export type IntentView = {
 export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly step: string | null; readonly but?: string; readonly name: string; readonly text: string; readonly parts: readonly PartView[] };
 
 /**
- * An intent's answer: the symbol a card pitched at him must show, or the gold he takes now. `cards`: the cards of the
+ * What stops an enemy's move: the symbol a card pitched at him must show, or the gold he takes now. `cards`: the cards of the
  * hand that would do; beside gold, the one he takes in its place, to keep. `open`: whether you can give either now.
  */
 export type AnswerView = { readonly symbol: CardSymbol; readonly does?: AnswerDoes; readonly gold: null; readonly cards: readonly CardUid[]; readonly open: boolean } | { readonly symbol: null; readonly gold: number; /** You have that much. */ readonly afford: boolean; readonly cards: readonly CardUid[]; readonly open: boolean };
@@ -248,6 +248,8 @@ export type EnemyView = {
   readonly intent: IntentView | null;
   /** Its intent is hidden now: under hideIntents (V34f, every enemy's), or a module hides it (ask T3-contract 6). Absent when shown. */
   readonly intentHidden?: true;
+  /** What you can give him so that he does not do what he means to (engine/answer.ts), hidden intent or not: a room's rule may ask for it. Absent when nothing stops it, for Hesitate and for one just in. */
+  readonly answer?: AnswerView;
   /**
    * Rule 54 (2026-12-06, BRIEF 5.8, the owner: "when you defeat the current enemy and new enemies come in, they should
    * not attack right away."): it came in during your turn and takes no part in the coming enemy turn, so Incoming
@@ -959,7 +961,7 @@ export function kitPieceView(p: KitPiece): KitPieceView {
   return { ...rest, picture: picture ?? `piece/${p.kind}` };
 }
 
-/** The full kit's pieces and the one that has come, of which one stays behind (rule 191), the new one last. */
+/** The full kit's pieces and the one that has come, of which one stays behind (rule 190), the new one last. */
 const leavingPieces = (game: Game, run: RunState, piece: FoundPiece): readonly LeavingPieceView[] =>
   piecesToLeave(run, piece).map((p) => ({ ...kitPieceView(p), symbol: p.kind === "book" ? "book" : KIND_SYMBOL[p.kind], says: pieceUseSaid(pieceUse(game, run, p.kind)), ...(p === piece ? { pays: REFUSED_FIND_GOLD } : {}) }));
 
@@ -1017,11 +1019,11 @@ function costInHand(es: EncSim, uid: CardUid): number | null {
   return face === null || !hasEnergyPool(es.game) || face.keywords.includes("unplayable") ? null : playCost(es, uid, face);
 }
 
-/** A face's cost in energy: null for Junk, for a card that cannot be played, and for every card of a game with no energy pool (X4b). */
+/** What a face costs to play in this game: null for Junk, for a card that cannot be played, and for every card of a game with no energy pool (X4b). */
 function faceCost(game: Game, def: CardDef, upgraded: boolean): number | null {
   if (def.type === "junk" || !hasEnergyPool(game)) return null;
   const face = upgraded ? def.upgraded : def.base;
-  return face.keywords.includes("unplayable") ? null : face.cost;
+  return face.keywords.includes("unplayable") ? null : priceOf(game, face.cost);
 }
 
 /** Printed faces by game and card, both sides: a card's printed text reads no run and no case. */
@@ -1045,7 +1047,7 @@ function upgradeOf(game: Game, def: CardDef): CardFaceView["upgrade"] {
 function faceViewOf(tc: TextCtx, def: CardDef, tier: number, symbols: readonly CardSymbol[], text: string = cardTextAt(tc, def, tier)): CardFaceView {
   const upgraded = tier > 0;
   const head = mechCardHead(tc.game, def, tier, tc.now);
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), ...(head === null ? {} : { head }), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics, tc.now) };
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: faceCost(tc.game, def, upgraded), ...(paysGold(tc.game) ? { paysGold: true as const } : {}), ...(head === null ? {} : { head }), symbols, upgraded, tier, tierMark: tierMark(tc.game, def, tier), text, upgrade: upgradePeek(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics, tc.now) };
 }
 
 /**
@@ -1132,9 +1134,12 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   // numbers are the card's own (peek look, defect 1: a Strength-boosted Jab read 7 in hand and 6 struck in its peek).
   const up = upgradedCopy(es, uid);
   const handCost = (s: EncSim) => costInHand(s, uid);
+  // Its foot too: a symbol a room has struck off this card (Forty Men at the Pay Window) is struck off its better side.
+  const after = effectiveSymbols(up, uid);
+  const foot = after.join() === symbols.join() ? {} : { symbols: after };
   return {
     ...view,
-    upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up), ...newSymbols(def) } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(es.game, def, true), text: text(up), ...newSymbols(def) } },
+    upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up), ...foot } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(es.game, def, true), text: text(up), ...foot } },
   };
 }
 
@@ -1493,7 +1498,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const reach = { ...(def.untouchable === true && def.healthShows !== true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
+    const answer = answerView(es, e);
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;

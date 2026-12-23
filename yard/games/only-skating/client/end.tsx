@@ -22,7 +22,7 @@ import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { game } from "../content/index.ts";
-import { Meant, ON_HARD } from "./boards.tsx";
+import { Meant, ON_HARD } from "./skin/boards.tsx";
 import { cardLanding } from "./playback.ts";
 import type { EndingKey, Shape, SkateObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";

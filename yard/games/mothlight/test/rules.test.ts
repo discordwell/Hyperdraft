@@ -2,9 +2,11 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
-import { lanternOf, wickOf } from "../mechanics/wick.ts";
+import { lanternOf, shortHand, wickOf } from "../mechanics/wick.ts";
 import type { ActNo } from "../../../packages/core/src/index.ts";
 import { endTurnPlan, legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
+import { mechOfferWeight } from "../../../packages/core/src/mechanic.ts";
+import { cardKey } from "../content/cards.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
 import { begin, cocoon, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
@@ -29,6 +31,22 @@ describe("1. Lights", () => {
       return [s, play(s, "endTurn:")].map((x) => page(x).hand.length);
     };
     expect([hands("1_pier", 0), hands("2_pier", 1), hands("2_pier", 0), hands("3_pier", 0)]).toEqual([[5, 5], [5, 5], [4, 5], [4, 5]]);
+  });
+
+  // Regression (2026-12-23): with a Tide Clock's lost card a run on 42 health met 5 energy with 3 cards in hand, and was over in that first turn.
+  it("takes no card from a hand that is short already, and says between fights what it will take", () => {
+    const starts = (relics: string[]) => {
+      const s = fight(Array.from({ length: 30 }, () => "fold"), { room: "2_pier", lit: 0, relics });
+      expect(page(s).mech, relics.join()).toMatchObject({ wick: { dark: shortHand(game, s.run, []) } });
+      return page(s).hand.length;
+    };
+    expect([[], ["clock"], ["candle"], ["clock", "candle"], ["owl"], ["clock", "owl"], ["chart"], ["plimsoll"]].map(starts)).toEqual([4, 4, 4, 3, 5, 4, 6, 6]);
+  });
+
+  it("leans to a card's kind, and not to one the deck has", () => {
+    const weigh = mechOfferWeight(game, fight(["shoal", "prism", "red", ...FILL]).run)!, of = (k: string) => weigh(game.content.cards[cardKey(k)]!.id, { place: 0 } as never);
+    expect(of("salt")).toBeGreaterThan(1);
+    expect(of("shoal")).toBe(1);
   });
 
   // Regression (2026-12-23): its fights began with a card fewer and against stronger foes, for a dark its holder cannot leave.
@@ -135,13 +153,25 @@ describe("1. Lights", () => {
     expect(rares(["sunrise"], ["fireflyjar"], 2)).toEqual([true, true]);
   });
 
+  it("offers no second half of a pair that breaks the game in the first act, and every one after it", () => {
+    const all = rewardCards(game), bare = (act: ActNo, ...deck: string[]) => {
+      const names = mechOfferCards(game, { ...fight([...deck, ...FILL]).run, act }, all).map((c) => c.name);
+      return (...cards: string[]) => cards.filter((c) => names.includes(c));
+    };
+    const pair = ["Moth Dance", "Daybreak", "Flying Cinders", "Tinderbox"];
+    expect(bare(1)(...pair, "Ash Moths")).toEqual([...pair, "Ash Moths"]);
+    expect(bare(1, "ashmoths+")(...pair, "Ash Moths", "Open the Jar")).toEqual(["Ash Moths", "Open the Jar"]);
+    expect(bare(1, "dance")("Ash Moths", "Open the Jar", "Moth Swarm", "Tinderbox")).toEqual(["Tinderbox"]);
+    expect(bare(2, "ashmoths")(...pair)).toEqual(pair);
+  });
+
   // A relic that was only half of a pair did nothing in most decks (2026-12-23).
   it("gives each relic that waits for a kind of card something in every deck", () => {
     const with_ = (relic: string, ...keys: string[]) => play(fight([...FILL, ...FILL], { room: "1_pier", relics: [relic] }), ...keys);
     expect([marks(with_("gaff"), 0), marks(with_("gaff"), 1)]).toEqual([{ bleeding: 2 }, { bleeding: 2 }]);
     expect(marks(with_("line"))).toEqual({ shaken: 1 });
     expect([page(with_("dial")).energy, page(play(quiet(with_("dial")), "endTurn:")).energy]).toEqual([4, 4]);
-    expect(with_("table", "endTurn:").run.hp).toBe(with_("hook", "endTurn:").run.hp + 2);
+    expect(with_("table", "endTurn:").run.hp).toBe(with_("hook", "endTurn:").run.hp + 4);
     expect(page(with_("doublewick", "play:1")).block).toBe(cocoon() + 3);
   });
 
