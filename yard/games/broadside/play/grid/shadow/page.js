@@ -175,7 +175,7 @@ function apart(t) {
   if (him) for (const e of t.root.querySelectorAll('.tag.line')) { const c = e.dataset.of === 'bow' ? him.tube : him.bays[e.dataset.of]; leads(e, box(e), c && px(flat(c.at), UP), 0) }
 }
 /** Last of all: no words lie on other words, under a panel or outside the picture. Who comes later in this order gives way, by as little as it takes. (Letters 8 and 14, 2026-12-23: "labels of two things must not lie on each other"; "Chaser" stood half beyond the left edge.) */
-const FIRST = ['less', 'chip', 'able', 'when', 'needs', 'work', 'runs', 'own', 'line', 'soon', 'ns', 'armor', 'fullside'], rank = (e) => { const i = FIRST.findIndex((c) => e.classList.contains(c)); return i < 0 ? 99 : i }
+const FIRST = ['less', 'chip', 'able', 'when', 'needs', 'work', 'runs', 'own', 'line', 'soon', 'ns', 'armor', 'fullside'], rank = (e) => { const i = FIRST.findIndex((c) => e.classList.contains(c)); return i < 0 ? 99 : i || (/^(me|him)$/.test(e.dataset.of) ? 0.5 : 0) } // the number of a small ship stands at it, and that of a great one gives way along her or him (act 2 by hand, 2026-12-23: his "2 of 4" pushed the −1 of her Corvette onto her bow, and End turn cost no hull)
 let stood = null // where each button on the board stood while nobody pointed at it: { state, at: key -> [x, y] }
 function clear(t) {
   const phone = t.root.classList.contains('phone'), room = { left: 4, top: 4, right: innerWidth - 4, bottom: innerHeight - 4 }, plain = (b) => ({ left: b.left, right: b.right, top: b.top, bottom: b.bottom })
@@ -448,6 +448,7 @@ function armor(t, g, mine, points = null, all = null, turn = null) {
     for (let i = plates; i < n; i++) { const d = lain ? -0.1 - (i - plates) * 0.1 : out + (i - plates) * 0.11, on = i >= n - used; high.line(a ? [flat(from(g, a * (3.5 + d), -1.3)), flat(from(g, a * (3.5 + d), 1.3))] : [flat(from(g, -3.3, o * (1.5 + d))), flat(from(g, 3.1, o * (1.5 + d)))], on ? 2.8 : 1.5, on ? PALE : tone, on ? 1 : 0.6, { y: lain ? UP + 0.4 : UP * 0.6 }) }
     if (side === points) { // '10 - 3: 7', all of hers together less his plates: the lead's words, 2026-12-23
       const q = all[side], [l, r] = a ? [from(g, a * 3.7, -1.5), from(g, a * 3.7, 1.5)] : [from(g, -3.5, o * 1.7), from(g, 3.5, o * 1.7)]; high.line([flat(l), flat(r)], 5, q.all ? HERS : PALE, 1, { y: UP })
+      if (q.all && Number(t.root.querySelector(`.tag.less[data-of=him][data-at=${side}]`)?.dataset.all) === q.all) continue // nobody can add to what goes there already, and its number stands there: "1 of 2" and "1 − 2: 0" were two signs for one thing (act 2 by hand, 2026-12-23)
       t.tag(says, 0, !q.all ? `<i>${n}</i>` : n ? `<b>${q.all}</b>−<i>${n}</i>:<em>${Math.min(q.through, g.most ?? 99)}</em>${q.through > g.most ? '<small>at most</small>' : ''}` : `<em>${Math.min(q.all, g.most ?? 99)}</em>${q.all > g.most ? '<small>at most</small>' : ''}`, `armor his asked${n ? '' : ' bare'}`); continue
     }
     if (!mine || !reached || t.focus !== 'me') continue // the sum in words, where one points at her. At his sides the number stands unasked, and its box has the sum (signs.js; letter 46)
