@@ -44,13 +44,14 @@ export function entrance(w: number, h: number, jumps = 0) {
 }
 
 // Turf before the house, darker to its far edge, `depth` rows back; the trodden road across it, its middle on row `road`.
-export function yard(r: Raster, depth: number, road?: number) {
+// No tuft grows where it is `bare`.
+export function yard(r: Raster, depth: number, road?: number, bare: (x: number, z: number) => boolean = () => false) {
   const n = Math.ceil(r.w/24)+4;
   for (let i=-n;i<=n;i++) for (let k=-4;k<=depth;k++) {
     const j=k+Math.floor(i/2), seed=noise(i,j,7);
     const off = road === undefined ? Infinity : Math.abs(k-road), trod = off < 2 || off === 2 && seed%3 > 0;
     r.box(i*12,-12,j*12,12,12,12,trod ? I.oak : seed%5===0 ? I.hill : GROUND.fell.top,"rock",-4-seed%3-(k===depth?2:0),seed);
-    if (off > 2 && seed%13===4) tuft(r,i*12+2,j*12+3,b => noise(i,j,b),I.turf,"leaf",-3);
+    if (off > 2 && seed%13===4 && !bare(i*12,j*12)) tuft(r,i*12+2,j*12+3,b => noise(i,j,b),I.turf,"leaf",-3);
   }
 }
 
