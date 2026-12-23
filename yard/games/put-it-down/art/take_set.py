@@ -15,13 +15,18 @@ KEYS = {
     "over-to-you": ("overto", (400, 90, 960)), "shoulder-in": "shoulder", "get-on-then": "geton", "toolbox": "toolbox", "that-goes-up-too": "upstairs", "stand-back": "aside", "in-the-middle": "middle",
     "play-something": "play", "quiet-now": "quiet", "on-three": "three", "let-it-drop": "drop", "ease-it-down": "ease", "give-me-a-hand": "lend",
 }
+RARER = {
+    "seesaw": "seesaw", "floor-wax": "wax", "and-again": "again", "give-it-a-shake": "shake", "counterweight": "counter", "coming-through": "through", "crate-under-it": "prop", "ive-got-it": "gotit", "as-we-were": "aswere",
+    "all-youve-got": "allgot", "never-mind-my-back": "myback", "double-straps": "straps", "keep-playing": "tune", "to-and-fro": "rock", "round-again": "round", "long-way-down": "longway", "near-enough": "near",
+    "just-for-a-second": "second", "already-scratched": "worn", "stuck-key": "stuck",
+}
 PAGES = {"places/shop": "bg.shop", "places/rest": "bg.rest", "places/won": "bg.won", "places/lost": "bg.lost"}
 STOPS = {"places/narrow-door": "stop.door", "places/blind-tuner": "stop.tuner", "places/soup": "stop.soup", "stops/wedding": "stop.wedding", "stops/dentist": "stop.dentist", "stops/exam": "stop.exam", "stops/card-players": "stop.cards", "stops/echo": "stop.echo", "stops/basket": "stop.basket"}
 
 
 def main():
     sets = Path(sys.argv[1]) / "sets"
-    jobs = [(f"keys/{k}", f"card.{v if isinstance(v, str) else v[0]}", None if isinstance(v, str) else v[1], 640) for k, v in KEYS.items()]
+    jobs = [(f"{of}/{k}", f"card.{v if isinstance(v, str) else v[0]}", None if isinstance(v, str) else v[1], 640) for of, them in (("keys", KEYS), ("keys2", RARER)) for k, v in them.items()]
     jobs += [(k, v, None, 1920) for k, v in PAGES.items()] + [(k, v, None, 1280) for k, v in STOPS.items()]
     for stem, name, box, wide in jobs:
         come = sorted(sets.glob(f"{stem}-????????.png"), key=lambda p: p.stat().st_mtime)

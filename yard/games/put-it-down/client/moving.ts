@@ -10,13 +10,18 @@ import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
 /** The classes of what moves by itself, while the board says it may (`on`). */
-export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano" } as const;
+export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano", rests: "pid-rests", waits: "pid-waits" } as const;
 const STYLE = `
 @keyframes pid-late { from { visibility: hidden } }
 @keyframes pid-breathe { to { scale: 1.014 .972 } }
 @keyframes pid-shift { 0%, 38% { rotate: 0deg; translate: 0 } 44%, 60% { rotate: 2.6deg; translate: 3px 0 } 66%, 82% { rotate: -1.8deg; translate: -2px 0 } 90%, 100% { rotate: 0deg; translate: 0 } }
 @keyframes pid-bear { to { scale: 1.012 .982 } }
 @keyframes pid-sway { from { rotate: -.11deg; translate: 0 -.7px } to { rotate: .11deg; translate: 0 .9px } }
+@keyframes pid-other { 0%, 74.9% { visibility: hidden } 75%, 95% { visibility: visible } 95.1%, 100% { visibility: hidden } }
+@keyframes pid-same { 0%, 74.9% { visibility: visible } 75%, 95% { visibility: hidden } 95.1%, 100% { visibility: visible } }
+.${IDLE.waits} { visibility: hidden }
+.${IDLE.on} .${IDLE.waits} { animation: pid-other 9s step-end infinite }
+.${IDLE.on} .${IDLE.rests} { animation: pid-same 9s step-end infinite }
 .${IDLE.on} .${IDLE.body} { animation: pid-breathe 1.55s ease-in-out infinite alternate, pid-shift 11s ease-in-out infinite }
 .${IDLE.on} .${IDLE.mover} { transform-origin: 50% 100%; animation: pid-bear 1.3s ease-in-out infinite alternate }
 .${IDLE.on} .${IDLE.piano} { transform-box: fill-box; transform-origin: 50% 50%; animation: pid-sway 2.6s ease-in-out infinite alternate }

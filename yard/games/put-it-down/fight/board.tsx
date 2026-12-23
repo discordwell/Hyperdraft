@@ -13,7 +13,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { type Place, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { type Painted, figureOf, whole } from "../client/art.tsx";
+import { type Painted, figureOf, painted, whole } from "../client/art.tsx";
 import { IDLE, TALL, WIDE, boxAt, chipAt, grandAt, hasten, holdAt, holdsOf, moverAt, play, settle, shadeAt } from "../client/moving.ts";
 import { HUE, INK } from "../client/skin.tsx";
 import { BAR_H } from "../client/parts.tsx";
@@ -173,11 +173,11 @@ export function wayOf(w: Body, ev: Ev | null, gone = false): readonly string[] {
   if (gone) return ["walks", "stands"];
   if (ev?.t === "slide" && ev.uid === w.uid) return ev.rides === true ? ["rides", "stands"] : ["slides"];
   if (ev !== null && "lost" in ev && ev.lost[w.uid] !== undefined && w.place < 0) return ["hit", "stands"];
-  if (ev?.t === "act" && ev.uid === w.uid) return ev.does === "put" ? ["empty", "stands"] : ev.does === "tug" ? ["tugs", "stands"] : ev.does === "tie" ? ["ties", "stands"] : ev.does === "hang" ? ["hangs", "stands"] : ev.does === "walk" || ev.does === "run" ? ["walks", "stands"] : w.place >= 0 ? ["sits", "stands"] : ["stands"];
+  if (ev?.t === "act" && ev.uid === w.uid) return ev.does === "put" ? ["empty", "stands"] : ev.does === "tug" ? ["tugs", "stands"] : ev.does === "tie" ? ["ties", "stands"] : ev.does === "hang" ? ["hangs", "climbs", "stands"] : ev.does === "on" ? ["climbs", "sits", "stands"] : w.place >= 0 && (ev.does === "walk" || ev.does === "run") ? ["walks", "stands"] : w.place >= 0 ? ["sits", "stands"] : ["stands"];
   return w.place >= 0 ? ["sits", "stands"] : ["stands"];
 }
 /** A cut-out stands with its feet in the middle of the box's foot, as large as it is. `flip`: it was painted going to the left. */
-const Cut = ({ p, flip = false }: { readonly p: Painted; readonly flip?: boolean }) => <img src={p.url} alt="" draggable={false} style={{ position: "absolute", left: (BODY - p.w) / 2, bottom: -3, width: p.w, height: p.h, maxWidth: "none", transform: flip ? "scaleX(-1)" : undefined }} />;
+const Cut = ({ p, flip = false, now, after }: { readonly p: Painted; readonly flip?: boolean; readonly now?: string | undefined; readonly after?: string }) => <img src={p.url} className={now} alt="" draggable={false} style={{ animationDelay: after, position: "absolute", left: (BODY - p.w) / 2, bottom: -3, width: p.w, height: p.h, maxWidth: "none", transform: flip ? "scaleX(-1)" : undefined }} />;
 const picOf = (w: Body, ev: Ev | null, gone = false): Painted | null => figureOf(w.id, ...wayOf(w, ev, gone), "sits", "stands");
 /** How far his head is over the box he stands in. */
 const over = (w: Body, ev: Ev | null): number => Math.max(-30, (picOf(w, ev)?.h ?? (isThing(w) ? BODY : FLAT)) - BODY);
@@ -185,7 +185,12 @@ const over = (w: Body, ev: Ev | null): number => Math.max(-30, (picOf(w, ev)?.h 
 const FLAT = 168;
 const Flat = ({ w }: { readonly w: Body }) => ((n) => <Art artKey={`foe/${w.id}`} w={n} h={n} fit="contain" style={{ position: "absolute", left: (BODY - n) / 2, bottom: 0, width: n, height: n }} />)(isThing(w) ? BODY : FLAT);
 
-const Figure = ({ w, ev, gone = false }: { readonly w: Body; readonly ev: Ev | null; readonly gone?: boolean }) => <div className={isThing(w) ? undefined : IDLE.body} style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", animationDelay: ((n) => `${-(n * 0.83) % 3.1}s, ${-(n * 3.7) % 11}s`)(Number(w.uid.slice(1))) }}>{((p) => (p === null ? <Flat w={w} /> : <Cut p={p} flip={ev?.t === "slide" && ev.uid === w.uid && ev.dir > 0} />))(picOf(w, ev, gone))}</div>;
+const Figure = ({ w, ev, gone = false }: { readonly w: Body; readonly ev: Ev | null; readonly gone?: boolean }) => <div className={isThing(w) ? undefined : IDLE.body} style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", animationDelay: ((n) => `${-(n * 0.83) % 3.1}s, ${-(n * 3.7) % 11}s`)(Number(w.uid.slice(1))) }}>{((p) => {
+  if (p === null) return <Flat w={w} />;
+  // Left alone he does something of his own now and then: a spoonful, the fan, a look at the watch.
+  const own = ev === null && !gone ? painted(`foe.${w.id}.${w.place >= 0 ? "sits" : "stands"}.waits`) : null, after = `${-(Number(w.uid.slice(1)) * 2.9) % 9}s`;
+  return <><Cut p={p} flip={ev?.t === "slide" && ev.uid === w.uid && ev.dir > 0} now={own === null ? undefined : IDLE.rests} after={after} />{own !== null && <Cut p={own} now={IDLE.waits} after={after} />}</>;
+})(picOf(w, ev, gone))}</div>;
 /** Bleached, with a pale line round him: he stands out before the painted wall and is not taken for one who is there. */
 const PALE = `grayscale(.7) brightness(1.5) contrast(.7) drop-shadow(0 0 1px ${INK.ivory}) drop-shadow(0 0 2px ${INK.ivory})`;
 /** Somebody where he will be, pale. */
