@@ -118,8 +118,16 @@ describe("the cue table on the train's whistle", () => {
       expect(laid[t.i]!.beats, `${t.ev} ${t.n}`).toContainEqual(expect.objectContaining({ beat: "status", who: t.ev === "heat" ? FIG.engine : FIG.caboose, glyph: t.ev, delta: t.n }));
       for (const start of [t.car, t.act]) if (start !== null) expect(t.i).toBeGreaterThan(start);
     }
+    // The gang stays on its own car, on its rail, and what it strikes with crosses to her.
     const act = laid.findIndex((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
-    expect(laid[act]!.beats).toEqual([{ beat: "turn", who: gang }, { beat: "attack", who: gang, at: [FIG.hero], hits: 1, swing: "blow", weight: "medium" }]);
+    expect(laid[act]!.beats).toMatchObject([{ beat: "turn", who: gang }, { beat: "attack", who: gang, at: [FIG.hero], hits: 1, swing: "shot", weight: "medium", stays: true }, { beat: "scenery", cue: "drives:1", who: gang, n: 0 }]);
+  });
+
+  it("has a dog run at her itself", () => {
+    const { laid } = stepLaid(fightStart(game, "a1_heelers" as FightKey), "endTurn:");
+    const blow = first(laid, (b) => b.beat === "attack" && b.who !== FIG.hero).b;
+    expect(blow).toMatchObject({ swing: "bite" });
+    expect(blow).not.toHaveProperty("stays");
   });
 
   // Regression (played, 2026-12-22): with a long train a turn took six to ten seconds, a fifth of them after a blow had

@@ -302,20 +302,27 @@ export function comesPlace(l: TrainLayout, of: readonly ComesRow[]): ComesPlace 
   if (rows.length === 0) return null;
   const taken = groundTaken(l);
   const near = { x: l.hero.plate.x, y: l.hero.plate.y + l.hero.plate.h + 8 };
-  const table = clearPlace(l, taken, { w: comesWidth(rows), h: comesHeight(rows.length) }, near, 8);
-  if (table !== null) return { rect: table, rows, strip: null };
+  const table = (kept: readonly ComesRow[]): ComesPlace | null => {
+    const rect = clearPlace(l, taken, { w: comesWidth(kept), h: comesHeight(kept.length) }, near, 8);
+    return rect === null ? null : { rect, rows: kept, strip: null };
+  };
+  const whole = table(rows);
+  if (whole !== null) return whole;
   const wide = l.stage.w - 2 * EDGE - 20;
   let first: ComesPlace | null = null;
-  // Fewer rows, the rest summed, where the sky is too low for all.
-  for (let most = COMES_MOST; most > 2; most--)
+  // Fewer rows, the rest summed, where the sky is too low for all: on lines there, or in a lower table.
+  for (let most = COMES_MOST; most > 2; most--) {
+    const kept = comesFit(of, most);
     for (const share of [1, 0.75, 0.5]) {
-      const kept = comesFit(of, most);
       const strip = stripLines(kept, wide * share);
       const size = { w: 20 + Math.max(...strip.map((line) => line.reduce((x, r, i) => x + (i > 0 ? STRIP.apart : 0) + stripWidth(r), 0))), h: strip.length * STRIP.line + 2 * STRIP.pad };
       const rect = clearPlace(l, taken, size, { x: near.x, y: 0 }, 2);
       first ??= { rect: { x: EDGE, y: l.bar.y + l.bar.h + 2, ...size }, rows: kept, strip };
       if (rect !== null) return { rect, rows: kept, strip };
     }
+    const lower = table(kept);
+    if (lower !== null) return lower;
+  }
   return first;
 }
 
