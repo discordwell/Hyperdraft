@@ -5,7 +5,7 @@ import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
-import { PORTER } from "./names.ts";
+import { PORTER, SIDE_DOOR } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
@@ -15,6 +15,7 @@ import { makeWorld } from "./world.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
 export { shots } from "./stills.ts";
+export { trophies } from "./trophies.ts";
 export { Corridor } from "./corridor.tsx";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
@@ -22,8 +23,10 @@ export const cast = (key: string) => {
   const figure = figureOf(key);
   const built = figure === "fallen" ? makeFallen(key) : makeCast(key);
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
-  // Behind the Beast too, who goes about behind everything else (places.ts).
-  if (key === "enemy/beast_a3_portal") built.root.position.z = -3;
+  // Behind the Beast too, who goes about behind everything else (places.ts), and behind the last in the spiders' line (foe-acts.ts `farBack`).
+  if (key === "enemy/beast_a3_portal") built.root.position.z = -6;
+  // It stands before whoever waits behind it.
+  if (unstanced(key)[0] === SIDE_DOOR) built.root.position.z = 1;
   return built;
 };
 

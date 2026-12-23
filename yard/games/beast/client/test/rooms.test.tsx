@@ -206,7 +206,7 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     // The run may hold Reading Glasses, which make it four.
     const said = offerWords("study", 10, studyAll(obsOf(state))).tip;
     expect(`${said.title} ${said.line}`).not.toMatch(/Ruth/);
-    const markup = renderView(state, viewsOf(null).run, modelOf(held(obsOf(state))));
+    const markup = renderView(state, viewsOf(null).rest!, modelOf(held(obsOf(state))));
     const b = /<button[^>]*data-control="choose-study"[^>]*>/.exec(markup)?.[0] ?? "";
     expect(html2text(b)).toContain(`data-tip="${said.title}"`);
   });

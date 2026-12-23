@@ -51,7 +51,7 @@ export type ActTwoFight = {
   /**
    * On Hard, who joins the first from turn two (content/second.ts), so the room asks its question of one row twice
    * (2026-12-23, as asked: "Reach it by what the room asks, not by a bigger number alone, and never on turn one"). Coming
-   * one after the other, a third and a fourth foe cost the strongest player nothing more.
+   * one after the other, a third and a fourth foe cost the strongest player nothing more. Empty: nobody.
    */
   readonly hard?: readonly InActTwo[];
   /** The turn the second wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). Absent: it waits for the cleared room. */
@@ -90,7 +90,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], turnOne: { 1: "waits" }, then: ["crawler"], sends: "crawler" },
   // In order: one comes down off the shelf, then the other (the two at once cost the strong player 24 health as a cold
   // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
-  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler" },
+  // Nobody more on Hard (2026-12-23): with a third Watch in on turn two, two of them struck together, 44 in one turn, and nine
+  // whole runs of the strongest paid nothing here or 62 and more.
+  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler", hard: [] },
 
   // ---- the middle fights, one a run: the Mason has taken Marl (story 7.2, boss-2.harm) ----------------------------------
   // Three since 2026-12-23, as asked: the same fight stood there in every run. Each asks one thing of the row she lays, and
@@ -102,8 +104,10 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // Crawler's Bite was 38, and the players' boards lost most of the room's whole cost there.
   { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, sends: "crawler", over: "last" },
   // How long her row runs unbroken: the eel's Shock grows with every block of it, and the hod-carrier behind her gap drops a
-  // stone on each block she leaves. The eel coils on turn one. On Hard a second eel runs the same stretch, under a crawler.
-  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, hard: ["eel", "crawler"], sends: "eel" },
+  // stone on each block she leaves. The eel coils on turn one, and bites on turn two, so her Shock is seen coming to turn
+  // three (2026-12-23): on turn two it met a full row before any wall, up to 47 on Hard, and what the room cost was nothing
+  // or the whole run. On Hard a crawler comes from turn two; a second eel shocked the same row twice.
+  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, hard: ["crawler"], sends: "eel" },
   // Which card strikes whom: one card a Work gets into the shell-beast, and the climber behind it that nothing hits grabs her
   // past her walls. The one uncoils on turn one and the other sits it out: unlit, its Climb Out beside that was 26 on Hard
   // with nothing laid. On Hard there are two climbers to reach from turn two, and a hod-carrier's stones where she leaves a gap.
@@ -169,7 +173,7 @@ function caseOf(f: ActTwoFight): CaseDef {
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: f.slot === "boss" ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined ? {} : { hardWaves: [second(slotsTwo(joins))] }),
+    opening: f.slot === "boss" ? BOSS_SAYS.mason : null, people: [], enemies: slotsTwo(f.foes, f.turnOne), waves, ...(joins === undefined || joins.length === 0 ? {} : { hardWaves: [second(slotsTwo(joins))] }),
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],

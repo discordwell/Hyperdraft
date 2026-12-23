@@ -11,7 +11,7 @@
 // the stage up with the replay. The owner, 2026-12-07 (BRIEF 5.16): figures idle lightly, react when hit, and move when
 // they attack.
 
-import type { Beat, FallHow, FigureId, StageFigure, StageScene, StageTable, Swing, WayOut, Weight } from "../game.ts";
+import type { Beat, FallHow, FigureId, OwnMove, StageFigure, StageScene, StageTable, Swing, WayOut, Weight } from "../game.ts";
 import type { AttackBeat } from "./beats.ts";
 import { Strikes, melee } from "./beats.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
@@ -599,7 +599,7 @@ export class Director {
    */
   dips = true;
   /** Arrivals whose beat landed before the scene placed the figure (the beat lands before React renders). */
-  private readonly arrivals = new Map<FigureId, { readonly t: number; readonly from: "left" | "right" | "floor"; readonly out: WayOut | undefined }>();
+  private readonly arrivals = new Map<FigureId, { readonly t: number; readonly from: "left" | "right" | "floor"; readonly out: WayOut | undefined; readonly by: OwnMove | undefined }>();
   /** Who stands in the light now, and who the scene says stands in it at rest. */
   private light: FigureId | null = null;
   private acting: FigureId | null = null;
@@ -638,6 +638,15 @@ export class Director {
   /** Who stands in the light now. */
   lit(): FigureId | null {
     return this.light;
+  }
+
+  /** The fight has yet to begin: whoever stands there is gone, and the next scene is the first. */
+  again(): void {
+    this.rigs.clear();
+    this.standing.clear();
+    this.arrivals.clear();
+    this.fx = [];
+    this.placedOnce = false;
   }
 
   // ---------------------------------------------------------------------------
@@ -770,7 +779,8 @@ export class Director {
           this.lieDown(r);
           r.alpha.place(0);
           this.getUp(r, arrival.t);
-        } else this.walkIn(r, x, arrival.t, arrival.from, arrival.out);
+        } else if (arrival.by !== undefined) this.comeBy(r, x, arrival.t, arrival.by);
+        else this.walkIn(r, x, arrival.t, arrival.from, arrival.out);
       } else if (!this.placedOnce && this.enters && !this.reduced && !this.snapped) {
         // A fight's start: each fighter walks in from its own side, never standing there before the first frame.
         this.walkIn(r, x, t, f.faces === "right" ? "left" : "right");
@@ -935,6 +945,12 @@ export class Director {
       r.feetY = y;
       // A figure down from the start (a save opened mid-fight): already lying in its defeat pose, or crumpled.
       if (f.kind === "down") this.lieDown(r);
+      const arrival = this.arrivals.get(f.id);
+      this.arrivals.delete(f.id);
+      if (arrival?.by !== undefined) {
+        this.comeBy(r, x, arrival.t, arrival.by);
+        return;
+      }
       // At the start it stands there; later it comes into the picture, unseen in a cut's hold or fading in.
       if (!this.reduced && !this.snapped && this.placedOnce) {
         if (swap !== null) r.alpha.set(t, 0).set(swap, 1);
@@ -1066,6 +1082,16 @@ export class Director {
     r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
   }
 
+  /** It comes in by a move of its own (`OwnMove`) from its place, and stands there once that is over, as one that walked in. */
+  private comeBy(r: Rig, x: number, t: number, by: OwnMove): void {
+    r.slot.place(x);
+    if (this.reduced) return;
+    // Its figure is built as it is first drawn, after this, so the stage cannot say yet that it has the move.
+    this.act(r.who, by.pose, t, by.ms, by.at ?? [], [], "goes");
+    r.slot.to(t, by.ms, x, ease.out);
+    if (r.kind === "fighter") r.pool.set(t, 0).to(t + by.ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
+  }
+
   /**
    * It steps out of a way open on another's body (`WayOut`), once that one stands: small in the opening, two blinks at
    * the light, then down to the floor and to its place, at its own size as it gets there.
@@ -1128,10 +1154,10 @@ export class Director {
         this.status(b.who, b.delta, t);
         return;
       case "arrive":
-        this.arrive(b.who, b.from, t, b.out);
+        this.arrive(b.who, b.from, t, b.out, b.by);
         return;
       case "defeat":
-        this.defeat(b.who, b.how, t);
+        this.defeat(b.who, b.how, t, b.by);
         this.jolt(b.who, t, b.force ?? 0);
         return;
       case "pose":
@@ -1962,11 +1988,11 @@ export class Director {
    * (the replay's, `Delivered.blows`): it is halfway as the first lands and home as long after the last as the stage's own
    * walk back would take. `ms`: it runs evenly over that instead.
    */
-  private act(who: FigureId, name: string, t: number, ms: number | null, aim: readonly FigureId[], blows: readonly Landing[]): void {
+  private act(who: FigureId, name: string, t: number, ms: number | null, aim: readonly FigureId[], blows: readonly Landing[], as?: "goes"): void {
     const r = this.rigs.get(who);
     if (r === undefined || r.leaveAt !== null) return;
     this.cutMove(r, t);
-    const plays = this.env.plays?.(who, name) ?? false;
+    const plays = as ?? this.env.plays?.(who, name) ?? false;
     const mine = blows.filter((b) => b.t >= t);
     const last = mine.at(-1);
     let end = t + (ms ?? MOVE_MS);
@@ -2101,10 +2127,10 @@ export class Director {
    * figure already walking in (a fight's start) goes on walking, never sent back to the edge. From the floor, one that
    * fell gets up where it lies.
    */
-  arrive(who: FigureId, from: "left" | "right" | "floor", t: number, out?: WayOut): void {
+  arrive(who: FigureId, from: "left" | "right" | "floor", t: number, out?: WayOut, by?: OwnMove): void {
     const r = this.rigs.get(who);
     if (r === undefined) {
-      this.arrivals.set(who, { t, from, out });
+      this.arrivals.set(who, { t, from, out, by });
       return;
     }
     if (from === "floor") {
@@ -2112,7 +2138,8 @@ export class Director {
       return;
     }
     if (!r.slot.still(t)) return;
-    this.walkIn(r, r.slot.final(), t, from, out);
+    if (by !== undefined) this.comeBy(r, r.slot.final(), t, by);
+    else this.walkIn(r, r.slot.final(), t, from, out);
   }
 
   /**
@@ -2182,7 +2209,7 @@ export class Director {
    * away from the side it faces, fading into the dark, still facing the fight. Down: it goes over and lies there
    * (`goDown`).
    */
-  defeat(who: FigureId, how: FallHow, t: number): void {
+  defeat(who: FigureId, how: FallHow, t: number, by?: OwnMove): void {
     const r = this.rigs.get(who);
     if (r === undefined || r.leaveAt !== null) return;
     if (how === "down") {
@@ -2200,6 +2227,11 @@ export class Director {
       if (how === "fall") r.pose.cut(t, falls ? "defeat" : "hit");
       if (stays) r.kind = "down";
       else r.leaveAt = t + beat.reducedHold;
+      return;
+    }
+    if (by !== undefined) {
+      this.act(who, by.pose, t, by.ms, by.at ?? [], [], "goes");
+      r.leaveAt = t + by.ms;
       return;
     }
     if (how === "flee") {

@@ -16,7 +16,7 @@ import type { AtBoss, AtNext, MapHeads, WalkEvent } from "../shape.tsx";
 import { metalInk } from "../bar.tsx";
 import { mapWho } from "../heads.tsx";
 import { WaitMark } from "../waits.tsx";
-import { Arrives } from "../walk.tsx";
+import { Arrives, StandsIn } from "../walk.tsx";
 import { mapGlyphs, stopPays, wayWords } from "../grid.tsx";
 import type { HillPlaces } from "../hillmap.tsx";
 import { HereSpot, reachOf, roomStates, signLook } from "../hillmap.tsx";
@@ -111,6 +111,7 @@ export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonl
         return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} reach={reach(s)} />;
       })}
       {here !== undefined && <HereSpot hero={props.hero} room={here} />}
+      {here !== undefined && <StandsIn at={here} />}
       {goes !== undefined && <Arrives at={goes} size={size} />}
       {props.atBoss !== undefined && <WaitMark comes at={props.atBoss} h={WAIT_H} beside style={{ position: "absolute", left: beside.x + beside.w / 2, top: beside.y, transform: "translateX(-50%)" }} />}
       {props.atNext?.stops.map((id) => {

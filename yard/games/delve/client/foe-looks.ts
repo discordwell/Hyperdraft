@@ -127,6 +127,8 @@ export const RUNS_BACK = "runs-back";
 export const HURLS = "hurls";
 /** The blow that fells a foe with no last act has landed: it goes down under it in one movement (2026-12-23), and its `defeat` beat, which comes later, only takes it off the stage. */
 export const FELLED = "felled";
+/** The blow that takes Wren's last health throws her down, and she lies where it did (2026-12-23; skin/struck.ts `fallenBody`). */
+export const WREN_FALLS = "wren-falls";
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**
@@ -154,6 +156,12 @@ export const TOR_RAMS = "tor-rams";
 export const TOR_HAILS = "tor-hails";
 /** It strikes back at a card of hers that struck it. */
 export const TOR_SNAPS = "tor-snaps";
+/** It comes to its fight up out of the ground, in three heaves, and stands (2026-12-23). */
+export const TOR_RISES = "tor-rises";
+/** Who comes so, by content id: named once it stands there (fight.tsx). */
+export const HEAVES_UP: ReadonlySet<string> = new Set(["delve_tor"]);
+/** The three heaves, as shares of its rising: when each begins, and when its whole weight is on its feet. */
+export const HEAVES = { first: 0, second: .32, third: .58, stands: .88 } as const;
 /** The Mason drags the course to him, then he swings his maul up from the floor, thrusts his long bar past her walls, strikes and rings for the Watch, pokes and takes his stand, or brings the maul round and down. */
 export const MASON_HAULS = "mason-hauls";
 export const MASON_STEPS = "mason-steps";
