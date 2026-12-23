@@ -153,6 +153,8 @@ export type End = {
     readonly wipe?: number;
     /** What of `takes` they close in with; absent where Block of hers met any of it, since nobody can say which. */
     readonly closes?: number;
+    /** What of `takes` the end costs her by itself, no hit (the place's price for a landing, a gift's); absent where that is all of it or none. */
+    readonly price?: number;
     readonly bail?: number;
   } | null;
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */

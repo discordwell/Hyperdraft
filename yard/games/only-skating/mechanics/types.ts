@@ -316,6 +316,8 @@ export type SpotTrickView = {
   readonly note: string | null;
   readonly says: string;
   readonly rule: string;
+  /** It can't be done any more, and what `says` says goes on all the same. */
+  readonly still: boolean;
   /** The rule's numbers that stand chalked on the place, null for one that is off it. */
   readonly chalked: readonly (number | null)[];
   /** The kinds of trick it asks for, in order, and whether the line has each. */
