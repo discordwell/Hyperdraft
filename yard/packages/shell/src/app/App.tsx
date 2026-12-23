@@ -471,6 +471,9 @@ export function App() {
     if (s.screen !== "title") void part?.want();
   }, [part, s.screen]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
+  // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
+  // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
+  const covered = partComing && s.screen === "game" && kind === "fight" && intro !== null && store.game.needs !== undefined;
   const waiting = useRef(false);
   waiting.current = waits;
   // The pictures of the page he left give the line to it.
@@ -540,7 +543,7 @@ export function App() {
     <BoxContext.Provider value={f}>
       {waits ? (
         <Waiting title={store.game.words.title} inks={SKIN_INKS} at="absolute" says={WAIT_WORDS} />
-      ) : (
+      ) : covered ? null : (
         <>
           {frame !== null && <FramePage at={frame} />}
           {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}

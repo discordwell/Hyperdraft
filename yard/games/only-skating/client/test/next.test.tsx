@@ -6,7 +6,7 @@ import { game } from "../../content/index.ts";
 import { FINAL_NAMES, art } from "../art.tsx";
 import client from "../index.tsx";
 import { INTRO } from "../intro.ts";
-import { nextPictures } from "../next.ts";
+import { firstPictures, nextPictures, storyFrom } from "../next.ts";
 import type { SkateObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 
@@ -29,6 +29,23 @@ describe("the pictures that come next", () => {
     const story = ["scene.a1-home", "scene.a1-mid", "scene.a1-late", "scene.a1-close", "scene.a2-open", "scene.a2-home", "scene.a3-open"].map((k) => at(list, k));
     expect(Math.max(...starter)).toBeLessThan(story[0]!);
     expect(story).toEqual([...story].sort((a, b) => a - b));
+  });
+
+  it("leaves out of the introduction what is behind somebody: all of it once it was told here, else what she has gone past", () => {
+    const intro = INTRO.screens!.map((s) => art.picture(s.picture));
+    const told = (story: boolean, shell: { readonly intro: boolean; readonly introAt: number; readonly screen: string }) => storyFrom({ story, getSnapshot: () => ({ shell }) } as unknown as Parameters<typeof storyFrom>[0]);
+    try {
+      told(false, { intro: false, introAt: 0, screen: "title" });
+      expect(firstPictures().story).toEqual(intro);
+      told(true, { intro: false, introAt: 0, screen: "title" });
+      expect(firstPictures().story).toEqual([]);
+      expect(at(nextPictures(null), ART.card(String(game.content.starterDeck[0])))).toBe(0);
+      // One she looks at now is the page's own.
+      told(false, { intro: true, introAt: 0, screen: "game" });
+      expect(firstPictures().story).toEqual(intro.slice(1));
+    } finally {
+      told(false, { intro: false, introAt: 0, screen: "title" });
+    }
   });
 
   it("in a run: the deck she carries and her own act's scenes before any other act's, and no introduction first", () => {

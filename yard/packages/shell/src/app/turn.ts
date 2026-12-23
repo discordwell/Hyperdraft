@@ -24,6 +24,7 @@
 // clock stands, so the page that comes begins at its beginning however long it took to draw.
 
 import { flushSync } from "react-dom";
+import { letGo } from "../art/coming.ts";
 import type { GameClient, GameShape, Speed, Views } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
 import { speedFactor } from "../stage/timing.ts";
@@ -228,6 +229,8 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     store.turning = "goes";
     const go = clock.stand();
     waits(true);
+    // What pages before this one still fetch gives the line to it.
+    letGo();
     const on = () => {
       goes = store.waits = false;
       store.turning = null;
