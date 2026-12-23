@@ -79,9 +79,12 @@ function strikes(t, future) {
 function fireSays(v, side, shot, later) {
   const n = v.me.power[side], the = (q) => `the ${kinds[q.kind].name}`
   if (!n) return later ? 'next turn' : v.me.loads.some((g) => g.side === side && g.id && !g.laid) ? (v.me.parts.some((q) => q.id === 'gallery') ? 'fewer than three' : 'no card here fires') : side
-  if (shot?.gone?.length) return `fire: wrecks ${shot.gone.length > 1 ? `${shot.gone.length}${through(v, shot).length ? '<br>flies on through' : ''}` : kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1}`
+  // A side with a Roll Call calls everybody home before it fires, so Bombers do not strike then. (A person, 2026-12-23: "The fire label did not say that their target would now live"; the words are the lead's.)
+  const away = v.me.calls[side].map((k) => cards[k].name)
+  const home = away.length ? `<br>${WORDS.calls(away.join(' and '))}` : ''
+  if (shot?.gone?.length) return `fire: wrecks ${shot.gone.length > 1 ? `${shot.gone.length}${through(v, shot).length ? '<br>flies on through' : ''}` : kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1}${home}`
   const bare = v.foes.filter((q) => q.bare === side).sort((a, b) => a.hull - b.hull)[0], weak = v.foes.find((q) => shot?.hits.some((h) => !h.dmg && h.to === q.id))
-  return bare && (bare.hull <= n || !weak) ? `no gun faces ${the(bare)}` : weak ? `too small for ${the(weak)}` : 'fire: nobody there'
+  return (bare && (bare.hull <= n || !weak) ? `no gun faces ${the(bare)}` : weak ? `too small for ${the(weak)}` : 'fire: nobody there') + home
 }
 
 /** Whom a side wrecks behind somebody it wrecks: what is left of that shot flies on, and the next gun fires through where the first one was. (The lead, 2026-12-22, when somebody had to work out why "wrecks 2": "One line or a mark that the side flies on through".) */
@@ -117,13 +120,18 @@ function apart(t) {
   const sides = [...t.root.querySelectorAll('.tag.side')].map((e) => e.getBoundingClientRect())
   for (const e of t.root.querySelectorAll('.tag.needs:not(.comes)')) { const r = e.getBoundingClientRect(), q = sides.find((q) => q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom); if (q) { const y = r.top + r.height / 2 > q.top + q.height / 2 ? q.bottom - r.top + 2 : q.top - r.bottom - 2; e.style.marginTop = `${(parseFloat(e.style.marginTop) || 0) + y}px`; const p = put.find((o) => Math.abs(o.left - r.left) < 1 && Math.abs(o.top - r.top) < 1); if (p) { p.top += y; p.bottom += y } } }
   put.push(...sides)
+  // Nor does it lie over her. (A person, 2026-12-23: "lies over the ship"; the lead: "Short and beside her.")
+  const me = t.seen.me, { left: X, top: Y } = t.root.getBoundingClientRect(), hull = [[3.2, -1], [3.2, 1], [-3.2, -1], [-3.2, 1]].map(([f, l]) => t.scene.px(t.scene.flat(by(me, f, l * 1.4)), t.scene.UP))
+  const her = { left: X + Math.min(...hull.map((p) => p[0])), right: X + Math.max(...hull.map((p) => p[0])), top: Y + Math.min(...hull.map((p) => p[1])), bottom: Y + Math.max(...hull.map((p) => p[1])) }
   // Who is only coming gives way to who is there: a line up or down, or aside, or without its words; `before she swings` is left out where there is no room. (A player, 2026-12-23, with four or five on the board.)
   const box = (e) => { const all = [...e.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width); return all.length ? all : [e.getBoundingClientRect()] }
   for (const e of t.root.querySelectorAll('.tag.when,.tag.needs.comes,.tag.first')) {
-    const free = (rs, x, y) => rs.every((r) => put.every((q) => q.left > r.right + x - 1 || r.left + x > q.right - 1 || q.top > r.bottom + y - 1 || r.top + y > q.bottom - 1))
+    const bars = e.matches('.when') ? put : [...put, her], free = (rs, x, y) => rs.every((r) => bars.every((q) => q.left > r.right + x - 1 || r.left + x > q.right - 1 || q.top > r.bottom + y - 1 || r.top + y > q.bottom - 1))
     const all = box(e), h = Math.max(...all.map((r) => r.height)) + 1, w = all[0].width + 2, ways = [[0, 0], [0, -h], [0, h], [w, 0], [-w, 0], [0, -2 * h], [0, 2 * h]]
     let way = ways.find(([x, y]) => free(all, x, y)), rs = all
+    if (!way && e.matches('.first')) { const [r] = all; way = [[her.left - r.right - 3, 0], [her.right - r.left + 3, 0], [0, her.top - r.bottom - 3], [0, her.bottom - r.top + 3]].sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1])).flatMap(([x, y]) => [[x, y], ...(x ? [[x, h], [x, -h]] : [[x, y + Math.sign(y) * h]])]).find(([x, y]) => Math.hypot(x, y) < 3 * h + r.width / 2 && free(all, x, y)) }
     if (!way && e.matches('.first')) { e.remove(); continue }
+    if (!way && e.matches('.comes') && e.querySelector('span')) { e.classList.toggle('left'); rs = box(e); way = ways.slice(0, 3).find(([x, y]) => free(rs, x, y)) } // its words on the other side of its number
     if (!way && e.matches('.when')) way = [0, 0]
     if (!way) { e.querySelector('span')?.remove(); e.classList.remove('left'); e.classList.add('mute'); rs = box(e); way = ways.find(([x, y]) => free(rs, x, y)) ?? [0, 0] }
     const [x, y] = way; if (x) e.style.marginLeft = `${x}px`; if (y) e.style.marginTop = `${y}px`
@@ -132,10 +140,10 @@ function apart(t) {
 }
 /** In a turn at whose end she swings: where each of them will be to her when that is done. Its place on the ice stays where it is.
  *  (A player, 2026-12-23, thought she swings and then they move. "before she swings" was true, and they loaded the wrong side because of it. The lead: "say what they need: where it will be to HER when the swing is done".) */
-const swung = (t, a) => (a && a.after.me.face !== t.seen.me.face ? (q) => WORDS.lies(...from(a.after.me, q.at), t.root.classList.contains('phone')) : null)
+const swung = (t, a) => (a && a.after.me.face !== t.seen.me.face ? (q) => WORDS.lies(...from(a.after.me, q.at), true) : null)
 function first(t, future) {
   const a = future.turns[0], lies = swung(t, a), here = new Set(t.seen.foes.map((q) => q.id)); if (!lies) return
-  for (const q of a.after.foes) if (here.has(q.id)) t.tag(t.scene.flat(q.at), 0, lies(q), 'first')
+  for (const q of a.after.foes) if (here.has(q.id)) t.tag(t.scene.flat(q.at), 0, `${kinds[q.kind].name}, ${lies(q)}`, 'first')
 }
 /** Who comes at the end of this turn and of the next, where they will be. */
 function coming(t, future) {

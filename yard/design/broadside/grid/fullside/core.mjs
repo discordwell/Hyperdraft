@@ -234,7 +234,7 @@ function hitGun(s, S, g, n, by, who) {
   if (lost && CARDS[lost].word) { const n = count(s, S) + 1; salvo(s, S, [[S, g, c], ...(CARDS[lost].word > 1 ? firing(s, S) : [])], n) }
 }
 /** Everybody Pays: whoever hits her this turn is hit for 5; with the drilled one before its shot. Says whether it is still there. */
-const PAYS = 5, DOORS = 5, LONG = 3, GALLERY = 4, MAST = 3, BOW = 4
+const PAYS = 5, DOORS = 5, LONG = 3, GALLERY = 4, MAST = 3, BOW = 5
 function pay(s, p, before) { if (s.pays && !!CARDS[s.pays].first === before && !s.over && s.pieces.includes(p)) hit(s, p, PAYS, 'trap'); return s.pieces.includes(p) }
 
 // ---------------------------------------------------------------- her turn: three orders, and a side fires when she likes
@@ -315,6 +315,8 @@ export const fires = (s, S) => strength(s, S) > 0
 /** Small ships of hers that are away: out on the board, or lost in this fight. */
 const SMALL = ['barge', 'fighters', 'bombers', 'spotter', 'empty']
 export const away = (s) => s.out.filter((c) => SMALL.includes(base(c))).length + s.pieces.reduce((n, p) => n + (p.kind === 'barge') + (p.fighters === 1) + !!p.bombers + !!p.spotter, 0)
+/** Whom a side calls home before it fires, by the kind of their card: whoever is out on the board, when it has a Roll Call that is ready. */
+export const calls = (s, S) => (s.guns[S].some((c) => c?.ready && CARDS[c.card].calls) ? ['bombers', 'fighters', 'spotter', 'barge'].filter((k) => s.pieces.some((p) => (k === 'barge' ? p.kind === k : k === 'fighters' ? p.fighters === 1 : p[k]))) : [])
 /** All of them come back to the hand, and cost no order this turn. (Counted 2026-12-22: orders are scarce here and cards are not. When each still cost one, the card did nothing for The Boats.) */
 function callHome(s) {
   const back = (id) => { const c = s.hand.find((q) => q.id === id && q.free && !q.own); if (c) s.hand[s.hand.indexOf(c)] = { ...c, free: c.free + 1 }; else s.hand.push({ uid: `${s.turn}h${s.next++}`, id, free: 1 }) } // one card for all of a kind: ten cards in a hand cannot be read
@@ -484,7 +486,7 @@ function go(s, p) {
   let [f, l] = p.to ?? [p.f, p.l]
   if (rams(p) && p.hits) {
     const z = zone(p), S = p.l < 0 ? 'L' : 'R', by = name(p), barge = s.pieces.find((q) => q.kind === 'barge' && zone(q) === z && Math.abs(q.f) <= 1), cells = line(s, p)
-    if (z === 'front' && has(s, 'ironbow')) { say({ t: 'shot', id: by, cells: [...cells, cell(s, 3, 0)], at: cell(s, 3, 0) }); say({ t: 'hit', by: 'her bow', to: by, dmg: p.needs, stopped: 0, cell: at(s, p) }); gone(s, p) }
+    if (z === 'front' && has(s, 'ironbow') && size(s, p) <= BOW) { say({ t: 'shot', id: by, cells: [...cells, cell(s, 3, 0)], at: cell(s, 3, 0) }); say({ t: 'hit', by: 'her bow', to: by, dmg: p.needs, stopped: 0, cell: at(s, p) }); gone(s, p) }
     else if (z === 'front') { p.needs = Math.max(1, p.needs - 1); say({ t: 'shot', id: by, cells: [...cells, cell(s, 3, 0)], at: cell(s, 3, 0) }); say({ t: 'hit', by: 'her bow', to: by, dmg: 1, stopped: 0, cell: at(s, p) }) }
     else if (barge) { say({ t: 'shot', id: by, cells, at: at(s, barge) }); say({ t: 'hit', by, to: name(barge), dmg: barge.needs, stopped: 0, cell: at(s, barge) }); gone(s, barge) }
     else if (pay(s, p, true)) { const on = z === 'back' ? [['L', 4], ['R', 4], [null, 4]] : [[S, 1], [S, 2], [S, 3]]; say({ t: 'shot', id: by, cells: [...cells, ...on.map(([T, g]) => (T ? gunCell(s, T, g) : cell(s, 2 - g, 0)))], at: z === 'back' ? cell(s, -3, 0) : gunCell(s, S, 2) }); for (const [T, g] of whole(s, on)) hitGun(s, T, g, FOES[p.kind].blow, by, p); pay(s, p, false) }

@@ -233,6 +233,7 @@ test('each part on her deck gives what it says and takes what it says', () => {
   assert.deepEqual(with_('doors', { port: { 3: 'shell' }, foes: [toll(0), ...far] }).map((s) => [lost(s), end(s).pieces.some((p) => p.kind === 'toll')]), [[1, true], [1, false]]); assert.deepEqual(with_('doors', { foes: [toll(0), ...far] }).map(lost), [2, 3])
   assert.deepEqual(with_('doors', { port: { 3: 'shutter' }, foes: [toll(0), ...far] }).map((s) => [end(s).guns.L[2]?.card, end(s).pieces.some((p) => p.kind === 'toll')]), [['shutter', true], ['shutter', false]]) // the card need not fall
   assert.deepEqual(with_('gallery', { port: shells(1, 2, 3, 4, 5), foes: far }).map(power), [5, 9]); assert.deepEqual(with_('gallery', { port: shells(1, 2, 3, 4), foes: far }).map(power), [4, 8]); assert.deepEqual(with_('gallery', { port: shells(1, 2, 3), foes: far }).map(power), [3, 7]); assert.deepEqual(with_('gallery', { port: shells(1, 2), foes: far }).map(power), [2, 0])
+  assert.deepEqual(with_('gallery', { port: { ...shells(2, 3), 1: 'lamp' }, foes: far }).map(power), [2, 6]) // every loaded card is a gun there, also a Roll Call that counts 0. (A person, 2026-12-23: "four guns loaded and the 4 did not come".)
   assert.deepEqual([1, 2].map((g) => with_('magazine', { port: shells(g), foes: far }).map(power)), [[1, 1], [1, 2]])
   assert.deepEqual(with_('bench', { port: { 3: 'gap', 1: 'reckon' }, foes: [toll(0), foe(2, 'toll', 2, -4, 1, 1), ...far] }).map((s) => { const a = end(s), b = end(a); return [a.hand.some((c) => c.id === 'gap'), b.hand.some((c) => c.id === 'reckon') && b.out.length === 0] }), [[false, false], [true, true]])
   assert.equal(with_('bench', { port: { 3: 'gap', 1: 'reckon' }, foes: [toll(0), foe(2, 'toll', 2, -4, 1, 0), ...far] }).map((s) => end(s).hand.filter((c) => ['gap', 'reckon'].includes(c.id)).length).join(), '0,2') // every one of a turn
@@ -240,7 +241,12 @@ test('each part on her deck gives what it says and takes what it says', () => {
   assert.deepEqual([starts(), end(end(starts('deck'))), starts('bench')].map((s) => [s.hand.length, s.hand.filter((c) => c.own).length, end(s).hand.length]), [[5, 0, 5], [5, 1, 5], [4, 0, 5]])
   assert.deepEqual([starts(), starts('boatyard')].map((s) => [rules.see(s).small.filter((q) => q.kind === 'barge').length, rules.step(s, 'wheel:1').state.orders]), [[0, 2], [2, 1]])
   const third = end(end(starts('deck'))), own = third.hand.find((c) => c.own); assert.equal(rules.step(third, rules.legal(third).find((k) => k.card === own.uid).key).state.orders, third.orders - 1) // an order, as for any others
-  for (const id of [...Object.keys(rules.ROAD.parts), ...rules.ROAD.ways]) assert.ok(rules.ROAD.seats[id] >= 0 && WORDS.parts[id].text, id)
+  for (const id of [...Object.keys(rules.ROAD.parts), ...rules.ROAD.ways]) assert.ok(rules.ROAD.seats[id] >= 0 && WORDS.parts[id].text && WORDS.parts[id].text.length < 137, id) // a longer one covers its own price at the Works (a person, 2026-12-23)
+})
+test('what a person did not see before they fired and swung is told', () => { // 23 December: their Roll Call called the Bombers home before they struck; three rows at the wheel were alike, and none said why
+  const s = board({ port: { 1: 'lamp', 2: 'shell' }, starboard: { 1: 'shell' }, foes: [foe(1, 'toll', 0, 4, 1, 5, { bombers: 1, bombs: 'bombers', due: 2 }), foe(2, 'fireboat', 0, -4, 5), ...far] })
+  assert.deepEqual(rules.see(s).me.calls, { port: ['bombers'], starboard: [] }); assert.equal(rules.step(s, 'fire:port').state.pieces.some((p) => p.bombers), false)
+  assert.deepEqual([0, 1].map((wait) => rules.see(board({ foes: [foe(1, 'tug', 0, 4, 2, wait), ...far], helm: { by: 1, in: 1 } })).me.orders.map((o) => o.held).filter(Boolean)), [[WORDS.held], []])
 })
 test('at the chain a line holds the wheel, coming up against it makes it smaller, and whoever breaks it is through', () => {
   const chain = (f, l, needs, wait) => foe(1, 'chain', f, l, needs, wait), tug = (wait) => foe(2, 'tug', 0, 4, 2, wait), helm = { by: 1, in: 1 }
