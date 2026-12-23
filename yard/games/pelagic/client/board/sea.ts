@@ -20,16 +20,19 @@ function release(root: T.Object3D): void {
   });
 }
 
+const cameraOf = (): T.PerspectiveCamera => new T.PerspectiveCamera(53.13, 1, 0.05, 250);
+
 function place(backdrop: string): Place {
-  const had = left;
+  const had = left !== null && isWhole(left.on) ? left : null;
   left = null;
-  const kept = had !== null && isWhole(had.on) ? had : null;
-  if (kept?.backdrop === backdrop) return kept;
-  if (kept !== null) release(kept.scene);
-  const on = kept?.on ?? glass({});
+  if (had?.backdrop === backdrop) return had;
+  const on = had?.on ?? glass({});
   const world = makeWorld(backdrop);
   const scene = new T.Scene();
   scene.add(world.root);
+  // Before the last one goes, whose programs it takes over.
+  on.renderer.compile(scene, cameraOf());
+  if (had !== null) release(had.scene);
   return { on, backdrop, world, scene };
 }
 
@@ -43,15 +46,8 @@ function leave(p: Place): void {
   left = p;
 }
 
-const cameraOf = (): T.PerspectiveCamera => new T.PerspectiveCamera(53.13, 1, 0.05, 250);
-
 /** Makes the place before the hunt that stands in it. */
-export function readySea(backdrop: string): void {
-  if (left?.backdrop === backdrop) return;
-  const p = place(backdrop);
-  p.on.renderer.compile(p.scene, cameraOf());
-  leave(p);
-}
+export const readySea = (backdrop: string): void => leave(place(backdrop));
 
 export function sea3d(backdrop: string): Sea {
   const p = place(backdrop);

@@ -11,4 +11,4 @@ export { frame as storyFrame } from "../skin/story/frame.ts";
 export { hoopArt, stopAlive } from "../skin/stops/index.ts";
 export { unknownAlive } from "../skin/unknowns/index.ts";
 export { storyAlive } from "../skin/story/index.ts";
-export { sceneOf } from "./table.tsx";
+export { nextWater, sceneOf } from "./table.tsx";

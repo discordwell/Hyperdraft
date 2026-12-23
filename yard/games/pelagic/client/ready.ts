@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { DEEP } from "./later.tsx";
+import type { PgObs } from "./shape.tsx";
 
 /** Has the browser read each of these pictures, by its address, and keeps it for as long as what this gives is kept. */
 export function read(pictures: readonly string[]): readonly HTMLImageElement[] {
@@ -42,9 +43,10 @@ export function inTurn(things: readonly (() => void)[]): () => void {
   };
 }
 
-/** Holds the hunt ready that she can go into from the slope: what its 3D is drawn on and with, the water at `backdrop`, and the pictures of her cards. */
-export function useHuntReady(backdrop: string | null, cards: readonly string[]): void {
+/** Holds the hunt ready that she can go into from the slope: what its 3D is drawn on and with, its water, and the pictures of her cards. `toFoot`: the way to the act's boss is open. */
+export function useHuntReady(o: PgObs | null, toFoot: boolean): void {
   const { it } = useLater(DEEP);
-  const all = [...new Set(cards)].join(" ");
-  useEffect(() => (it === null || backdrop === null ? undefined : inTurn([...it.huntReady(backdrop), ...all.split(" ").map((card) => () => void it.cardWindow(card))])), [it, backdrop, all]);
+  const water = it === null || o === null ? null : it.nextWater(o, toFoot);
+  const cards = [...new Set(o?.run.deck.map((c) => c.card as string))].join(" ");
+  useEffect(() => (it === null || water === null ? undefined : inTurn([...it.huntReady(water), ...cards.split(" ").map((card) => () => void it.cardWindow(card))])), [it, water, cards]);
 }

@@ -1,6 +1,7 @@
 // A canvas drawn on in 3D, with its renderer. A hunt has two, the sea's and the animals' (sea.ts, cast.ts), and leaves them
 // for the next: making one stops the page until the graphics chip is ready for it, and then once more for each of the
-// programs it draws with. The first two are made while the slope is at rest (ready.ts).
+// programs it draws with. A program goes with the last thing drawn by it, so each keeps one such thing that no hunt lets go.
+// The first two are made while the slope is at rest (ready.ts).
 
 import * as T from "three";
 
@@ -22,14 +23,8 @@ export function discard(g: Glass): void {
   g.renderer.forceContextLoss();
 }
 
-const held = new WeakSet<object>();
-/** Takes it off the page until the next hunt: it keeps its programs, whoever they were made for, and no room for a picture. */
+/** Takes it off the page until the next hunt, with no room for a picture. */
 export function putBy(g: Glass): void {
-  for (const p of g.renderer.info.programs ?? []) {
-    if (held.has(p)) continue;
-    held.add(p);
-    p.usedTimes++;
-  }
   g.canvas.remove();
   g.renderer.setSize(1, 1, false);
 }

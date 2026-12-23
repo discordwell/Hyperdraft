@@ -160,35 +160,29 @@ const NAMED: readonly string[] = ["lap", ...Array.from({ length: 8 }, (_, i) => 
 
 /** The last hunt's glass, for the next. */
 let left: Glass | null = null;
-function castGlass(): Glass {
+/** Every animal has the skin and the ink round it that Maren has, so one of her keeps the glass's programs, and a sore the sores'. */
+function castGlass(act: Act): Glass {
   const had = left;
   left = null;
   if (had !== null && isWhole(had)) return had;
   const on = glass({ alpha: true, powerPreference: "high-performance" });
   on.renderer.autoClear = false;
   on.renderer.setClearColor(0x000000, 0);
+  const { root } = makeCast("maren", act);
+  root.add(soreOf([]));
+  on.renderer.compile(root, new T.OrthographicCamera());
   return on;
 }
-/** Called while what was drawn on it still stands, so that its programs are kept. */
 function leave(on: Glass): void {
   if (left !== null || !isWhole(on)) return discard(on);
   putBy(on);
   left = on;
 }
-
-/** Makes, before the first hunt, what its animals are drawn on and with: every one has the skin and the ink round it that Maren has. */
-export function readyCast(act: Act): void {
-  if (left !== null) return;
-  const on = castGlass();
-  const { root } = makeCast("maren", act);
-  root.add(soreOf([{ x: 0, y: 0, rx: 1, ry: 1, rot: 0, col: "#000" }]));
-  on.renderer.compile(root, new T.OrthographicCamera());
-  leave(on);
-  release(root);
-}
+/** Makes, before the first hunt, what its animals are drawn on and with. */
+export const readyCast = (act: Act): void => leave(castGlass(act));
 
 export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLCanvasElement } {
-  const on = castGlass();
+  const on = castGlass(act);
   const { canvas, renderer } = on;
   const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
   camera.position.z = 10;
