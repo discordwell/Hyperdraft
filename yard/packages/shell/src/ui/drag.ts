@@ -157,8 +157,17 @@ function cardInPlace(uid: number, from: string): HTMLElement | null {
   return [...document.querySelectorAll<HTMLElement>(`[data-card-uid="${uid}"]`)].find((el) => el.getAttribute("data-card-zone") === from && el.closest("[data-drag-ghost], [data-drag-back]") === null) ?? null;
 }
 
-/** A card dropped where nothing takes it, flying back from where it was let go. */
-export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number };
+/** Where the lifted card's place stands, at the card's own size however the hand turns it; null where the page has it no more. */
+function placeOf(s: DragState): Rect | null {
+  const el = cardInPlace(s.uid, s.from);
+  if (el === null) return null;
+  const r = designRect(el);
+  const [w, h] = [el.offsetWidth, el.offsetHeight];
+  return { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h };
+}
+
+/** A card dropped where nothing takes it, flying back from where it was let go. `refused`: it was let go on a place, which did not take it. */
+export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number; readonly refused: boolean; /** Its place, where it lands: a game shows the card there again once `getBack` holds it no more. */ readonly home: Rect | null };
 
 /** How long a card takes to spring back. */
 export const BACK_MS = 180;
@@ -168,6 +177,7 @@ export class DragStore {
   private state: DragState | null = null;
   private back: DragBack | null = null;
   private backs = 0;
+  private laid: DragState | null = null;
   private readonly listeners = new Set<() => void>();
 
   subscribe = (fn: () => void): (() => void) => {
@@ -179,21 +189,34 @@ export class DragStore {
 
   getBack = (): DragBack | null => this.back;
 
+  /** Where the pointer let this card go, in the drop that is being answered; null for any other card and at any other time. */
+  letGo = (uid: number): Rect | null => (this.laid?.uid === uid ? { x: this.laid.x - this.laid.grab.x, y: this.laid.y - this.laid.grab.y, w: this.laid.w, h: this.laid.h } : null);
+
+  /** Asks what a drop does, with where it was known to what it sets off (`letGo`). */
+  drop(held: DragState, ask: () => DropResult): DropResult {
+    this.laid = held;
+    try {
+      return ask();
+    } finally {
+      this.laid = null;
+    }
+  }
+
   set(s: DragState | null): void {
     this.state = s;
     for (const fn of [...this.listeners]) fn();
   }
 
   /** The card let go at `s` springs back to its place, and is gone when it lands. */
-  springBack(s: DragState): void {
-    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, id: ++this.backs };
+  springBack(s: DragState, refused = false): void {
+    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, id: ++this.backs, refused, home: placeOf(s) };
     this.back = back;
     for (const fn of [...this.listeners]) fn();
     setTimeout(() => {
       if (this.back?.id !== back.id) return;
       this.back = null;
       for (const fn of [...this.listeners]) fn();
-    }, BACK_MS + 40);
+    }, BACK_MS);
   }
 }
 
@@ -368,7 +391,7 @@ export function startDrag(opts: {
     // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
     swallowReleaseClick();
     const held: DragState = { ...s, ...point, ...over(point) };
-    if ((held.over === null && opts.away !== true) || opts.blocked() || opts.onDrop(s.uid, held.over, held) === "none") store.springBack(held);
+    if ((held.over === null && opts.away !== true) || opts.blocked() || store.drop(held, () => opts.onDrop(s.uid, held.over, held)) === "none") store.springBack(held, held.over !== null);
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
   const cancel = (event: Event) => {

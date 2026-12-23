@@ -276,7 +276,7 @@ const CSS = `
 [data-form="phone"] [data-region="page-rules"] button { min-width: 56px; min-height: 48px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
 
 /* The shell's own layers, out to the window's edges */
-[data-form="phone"] :is([data-region="intro"], [data-wiki-scrim]) { ${OVER("var(--ground)")} }
+[data-form="phone"] [data-wiki-scrim] { ${OVER("var(--ground)")} }
 [data-form="phone"] [data-control="rules"] { min-width: 48px !important; min-height: 48px !important; }
 [data-form="phone"] [data-region^="drawer-"] { box-shadow: ${PAST}px 0 0 var(--ink), 0 ${PAST}px 0 var(--ink), 0 -${PAST}px 0 var(--ink), ${PAST}px ${PAST}px 0 var(--ink), ${PAST}px -${PAST}px 0 var(--ink), -8px 0 24px var(--shadow) !important; border-radius: 0; border-left-color: transparent !important; }
 

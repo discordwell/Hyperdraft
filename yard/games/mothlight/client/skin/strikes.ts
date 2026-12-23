@@ -1058,7 +1058,281 @@ export const foeLooks: Readonly<Record<FoeBlow["move"], Look>> = {
     },
     lasts: 900,
   },
+  // A long white whisker laid across Pip, and drawn back into the fog.
+  whisk: {
+    come(c, u) { whisker(c, into(u * 1.03), 1); },
+    land(c, ms) {
+      const p = ms / 280;
+      if (p < 1) whisker(c, 1 - soft(p), 1 - p * p);
+      slash(c, mark(c), 1.15 + 0.4 * c.power, c.k % 2 ? 0.5 : 2.6, ms, C.foam);
+      struck(c, ms, 0.7 + 0.4 * c.power, C.moon);
+    },
+    lasts: 620,
+  },
+  // It comes down on its side, and the water it was in gets up and goes for Pip.
+  roll: {
+    come(c, u) {
+      const g = c.spots.ground, v = part(u, 0.12, 1), x = mix(c.from[0] - 0.7, c.to.x + 0.35, soft(v) * 0.45 + into(v) * 0.55), h = (1 + 1.2 * c.power) * out(v * 2.4);
+      splash(c, c.from[0] - 0.45, u * 340, 1.5 + c.power, C.moon);
+      crest(c, x + 0.55, h * 0.7, 2.3, 0.8, SWELL, C.moon, -1, -1);
+      crest(c, x, h, 2.5, 1.1, SWELL, C.foam, 3, -1);
+      for (let i = 0; i < 12; i++) { const q = (u * 3 + rnd(i, 3)) % 1; c.pen.put("drop", x - 0.2 + 0.9 * q + 0.3 * rnd(i, 4), g + h * (0.95 + 0.4 * sin(q * Math.PI)) - 0.2 * rnd(i, 5), 0.11, 0.06, 0.4 - q, C.foam, 0.85 * (1 - q) * v); }
+      shine(c, [x, g + h], 1.9, 0.6, C.moon);
+      ripple(c, x, 240, 1);
+    },
+    land(c, ms) {
+      const p = ms / 480;
+      if (p < 1) crest(c, c.to.x + 0.2 - 1.1 * out(p), (1 + 1.2 * c.power) * (1 - soft(p)), 2.5, 1.1 * fade(p * 0.8), SWELL, C.foam, 3, -1);
+      splash(c, c.to.x - 0.1, ms, 1.2 + c.power, C.moon);
+      splash(c, c.to.x + 0.7, ms - 70, 0.7 + 0.6 * c.power, C.deep);
+      struck(c, ms, 1 + 0.6 * c.power, C.moon);
+    },
+    lasts: 950,
+  },
+  // What lay on the bottom, stirred: it rolls along the water and comes up round Pip.
+  mud: {
+    come(c, u) {
+      const g = c.spots.ground, v = into(u) * 0.5 + u * 0.5;
+      for (let i = 0; i < 9; i++) {
+        const q = v - i * 0.075;
+        if (q > 0) smoke(c, mix(c.from[0] - 0.55, c.to.x + 0.1, q), g + 0.1 + 0.34 * rnd(i, 3) * sin(q * Math.PI), 0.75 + 0.75 * rnd(i, 5) * v, 0.95 * (1 - i / 12), i, i % 2 ? SILT_LIT : SILT);
+      }
+      ripple(c, mix(c.from[0] - 0.55, c.to.x, v), 220, 0.8);
+    },
+    land(c, ms) {
+      const p = ms / 760, g = c.spots.ground, m = mark(c);
+      for (let i = 0; i < 9 && p < 1; i++) { const f = (i - 4) / 4; smoke(c, c.to.x + f * (0.35 + 0.65 * out(p)), g + 0.1 + (0.35 + 0.75 * rnd(i, 7)) * (1 - 0.5 * abs(f)) * out(p), 0.85 + 0.6 * p, 0.95 * (1 - p), i, i % 2 ? SILT_LIT : SILT); }
+      scatter(c, "dot", m, ms, { n: 16, far: 0.9, size: 0.1, tint: SILT, up: 1.6, fall: 5, add: 0, life: 640 });
+      scatter(c, "drop", m, ms, { n: 10, far: 0.8, size: 0.08, tint: SILT_LIT, up: 1.4, fall: 4.6, life: 560, salt: 9 });
+      struck(c, ms, 0.75 + 0.4 * c.power, C.moon);
+    },
+    lasts: 950,
+  },
+  // The spine at the edge of its fin: in, held for a moment, and torn out again.
+  barb: {
+    come(c, u) { const a = upon(c, -0.4, -0.3), m = mark(c); thorn(c, over(a, m, into(u), 0.12), heading(a, m), min(1, u * 5)); },
+    land(c, ms) {
+      const a = upon(c, -0.4, -0.3), m = mark(c), p = ms / 440, back = part(p, 0.32, 1);
+      if (p < 1) thorn(c, lerp(m, a, 0.6 * back * back), heading(a, m) + 0.05 * sin(ms / 14) * (1 - part(p, 0, 0.3)), 1 - part(p, 0.55, 1));
+      slash(c, m, 1.2 + 0.4 * c.power, heading(a, m), ms, C.white);
+      struck(c, ms, 0.8 + 0.5 * c.power, C.moon);
+      drip(c, ms - 140, 8, C.brine);
+    },
+    lasts: 950,
+  },
+  // One note held till the church hums: a stave drawn out from him to Pip, with the note riding at its head.
+  hold: {
+    come(c, u) {
+      const m = mark(c), a: P = [c.from[0] - 0.3, c.from[1] + 0.3], v = into(u) * 0.6 + u * 0.4, time = c.spots.time;
+      for (let i = 0; i < 5; i++) c.pen.band(trail(22, (q) => { const p = over(a, m, v * q, 0.35); return [p[0], p[1] + (i - 2) * 0.1 * (0.5 + q) + (0.05 + 0.1 * c.power) * sin(q * 15 - time * 30) * sin(Math.PI * q)]; }), (q) => 0.022 + 0.03 * q, i % 2 ? C.white : eyes(c), (q) => 0.25 + 0.6 * q);
+      const p = over(a, m, v, 0.35);
+      note(c, p, 0.75 + 0.5 * c.power, 0.12 * sin(time * 20), 1, C.white);
+      shine(c, p, 1.8, 0.8, eyes(c));
+      ripple(c, p[0], 220, 0.7);
+    },
+    land(c, ms) {
+      const p = ms / 620, m = mark(c), [x, y] = at(c.to);
+      for (let i = 0; i < 4; i++) { const q = clamp(p * 1.5 - i * 0.13), s = 0.7 + (2 + 1.6 * c.power) * out(q); c.pen.put("ring", x, y, s * 0.8, s, 0, i % 2 ? C.white : eyes(c), q > 0 ? 0.85 * fade(q) : 0, 1, 0.07); }
+      struck(c, ms, 1 + 0.6 * c.power, eyes(c));
+      for (let i = 0; i < 5; i++) { const w = 2.2 + 0.36 * i, far = 1.3 * out(p); note(c, [m[0] + cos(w) * far, m[1] + sin(w) * far - 0.4 * p * p], 0.26, (rnd(i, 3) - 0.5) * 2 * p, fade(p), i % 2 ? eyes(c) : C.white); }
+      splash(c, c.to.x, ms, 0.7 + 0.5 * c.power, C.moon);
+    },
+    lasts: 900,
+  },
+  // Too low to hear: it comes under the water, which stands up in ridges as it passes.
+  low: {
+    come(c, u) {
+      const g = c.spots.ground, v = into(u) * 0.4 + u * 0.6;
+      for (let i = 0; i < 6; i++) {
+        const q = clamp(v * 1.2 - i * 0.055), x = mix(c.from[0], c.to.x, q), h = 0.5 * (1 - i / 9) * sin(Math.PI * min(1, q * 1.05)) ** 0.5;
+        c.pen.band(trail(11, (k) => [x + 0.1 * h * sin(k * 9), g + (k - 0.12) * h * 1.9]), (k) => 0.12 * sin(Math.PI * min(1, k + 0.08)) * (1 - 0.5 * k), i % 2 ? C.deep : eyes(c), (k) => 0.8 * (1 - k), "water", 0.6);
+        if (i % 2 === 0) ripple(c, x, 260, 1);
+      }
+      c.sky.dark = max(c.sky.dark, 0.24 * sin(Math.PI * clamp(u) * 0.7));
+      shine(c, [mix(c.from[0], c.to.x, v), g], 1.6, 0.5, eyes(c));
+    },
+    land(c, ms) {
+      const p = ms / 620, [x, y] = at(c.to), g = c.spots.ground, shake = 0.09 * sin(ms / 13) * (1 - clamp(p));
+      c.sky.dark = max(c.sky.dark, 0.24 * fade(p)); c.sky.knock = max(c.sky.knock, 0.05 * fade(ms / 300));
+      for (let i = 0; i < 5; i++) { const s = 1.5 + 0.32 * i; c.pen.put("ring", x + shake * (i % 2 ? 1 : -1), mix(g, y + 0.5, i / 4), s, s * 0.26, 0, i % 2 ? C.white : eyes(c), 0.8 * fade(p), 1, 0.12); }
+      struck(c, ms, 0.8 + 0.4 * c.power, eyes(c));
+      splash(c, x, ms, 0.9, C.moon);
+    },
+    lasts: 900,
+  },
+  // Up the scale, a note to a blow.
+  notes: {
+    come(c, u) {
+      const m = mark(c), step = -0.35 + 0.34 * c.k, a: P = [c.from[0] - 0.3, c.from[1] + 0.35], lift = 0.3 + step, v = into(u) * 0.35 + u * 0.65, p = over(a, m, v, lift);
+      for (let i = 0; i < 3; i++) c.pen.band(trail(12, (q) => { const w = over(a, m, max(0, v - 0.45 * (1 - q)), lift); return [w[0], w[1] + (i - 1) * 0.1]; }), (q) => 0.03 * q, i === 1 ? C.white : C.gold, (q) => 0.7 * q);
+      note(c, p, 0.72, 0.5 * sin(u * 9 + c.k), 1, C.gold, c.k % 2 === 1);
+      shine(c, p, 1.4, 0.8, C.warm);
+    },
+    land(c, ms) {
+      const p = ms / 420, m = mark(c), s = 0.4 + 1.1 * out(p);
+      c.pen.put("ring", m[0], m[1], s, s, 0, C.gold, 0.85 * fade(p), 1, 0.09);
+      struck(c, ms, 0.7 + 0.4 * c.power, C.gold);
+      scatter(c, "star", m, ms, { n: 6, far: 0.8, size: 0.13, tint: C.gold, up: 1.6, fall: 3, life: 480 });
+    },
+    lasts: 520,
+  },
+  // Straight up out of him, and out of the roof again: thin, bright, and it breaks glass.
+  high: {
+    come(c, u) {
+      const m = mark(c), a: P = [c.from[0] - 0.25, c.from[1] + 0.5], top: P = [mix(a[0], m[0], 0.62), 2.3], up = out(part(u, 0, 0.45)), down = into(part(u, 0.45, 1));
+      beam(c, a, lerp(a, top, up), 0.035, C.gold, 0.9 * (1 - down));
+      if (up > 0.9) c.pen.put("star", top[0], top[1], 1.3 * (1 - 0.6 * down), 1.3 * (1 - 0.6 * down), u * 4, C.white, 1);
+      if (down > 0) for (let i = 0; i < 3; i++) beam(c, lerp(top, [m[0] + (i - 1) * 0.18, m[1]], max(0, down - 0.4)), lerp(top, [m[0] + (i - 1) * 0.18, m[1]], down), 0.04 + 0.03 * c.power, i === 1 ? C.white : C.gold, 0.95);
+      shine(c, down > 0 ? lerp(top, m, down) : top, 2, up, C.gold);
+    },
+    land(c, ms) {
+      const p = ms / 560, m = mark(c);
+      for (let i = 0; i < 9; i++) { const w = rnd(i, 4) * TAU, far = (0.4 + 0.9 * rnd(i, 6)) * out(p); pane(c, m[0] + cos(w) * far, m[1] + sin(w) * far + 0.5 * p - 1.7 * p * p, 0.2 + 0.2 * rnd(i, 7), w + p * 5, fade(p), p * 2, i % 2 ? C.gold : C.moon); }
+      struck(c, ms, 1 + 0.6 * c.power, C.gold);
+    },
+    lasts: 700,
+  },
+  // All the air in him, seen by the cold: it goes over Pip, and some of it stays about him.
+  breath: {
+    come(c, u) {
+      const m = at(c.to), a: P = [c.from[0] - 0.35, c.from[1] + 0.35];
+      gather(c, a, part(u, 0, 0.45), 14, 1.1, C.moon);
+      for (let i = 0; i < 11; i++) {
+        const v = clamp(part(u, 0.25, 1) * 1.35 - rnd(i, 3) * 0.35), p = lerp(a, [m[0], m[1] + (rnd(i, 5) - 0.5) * 1.1], v);
+        if (v > 0) c.pen.put("smoke", p[0], p[1] + 0.1 * sin(v * 6 + i), 0.35 + 1.1 * v, 0.3 + 0.8 * v, i + v, i % 3 ? C.moon : C.white, 0.42 * sin(Math.PI * min(1, v + 0.1)), 0.4, i + v * 2);
+      }
+    },
+    land(c, ms) {
+      const p = ms / 700, [x, y] = at(c.to);
+      for (let i = 0; i < 7; i++) c.pen.put("smoke", x - 1.2 * out(p) * rnd(i, 4), y + (i - 3) * 0.24, 1.1 + 0.6 * p, 0.8, i + p, C.moon, 0.4 * fade(p), 0.4, i + p);
+      struck(c, ms, 0.6 + 0.4 * c.power, C.moon);
+      own(c, ms, eyes(c));
+    },
+    lasts: 800,
+  },
+  // The crook grows out of his hand till it reaches over Pip, and comes down.
+  crook: {
+    come(c, u) { const up = soft(part(u, 0, 0.5)), fall = into(part(u, 0.45, 1)); crozier(c, up, fall, up); if (fall > 0) shine(c, at(c.to), 2.4, fall, C.gold); },
+    land(c, ms) {
+      const p = ms / 620, [x] = at(c.to);
+      crozier(c, 1, 1 - 0.05 * sin(min(1, p * 4) * Math.PI), 1 - soft(part(p, 0.2, 0.9)));
+      c.sky.knock = max(c.sky.knock, 0.1 * fade(ms / 280));
+      struck(c, ms, 1.4 + 0.7 * c.power, C.gold);
+      splash(c, x, ms, 1.2 + 0.8 * c.power, C.moon);
+      scatter(c, "shard", mark(c), ms, { n: 10, far: 1, size: 0.1, tint: C.silk, up: 1.6, fall: 4.4, add: 0.4, life: 620 });
+    },
+    lasts: 900,
+  },
+  // The string of them goes out like a whip, and the last bead is the heavy one.
+  beads: {
+    come(c, u) {
+      const m = mark(c), a: P = [c.from[0] - 0.55, c.from[1] - 0.35], v = into(u) * 0.5 + u * 0.5, way = c.k % 2 ? -1 : 1, n = 13;
+      const run = (q: number): P => { const p = over(a, m, v * q, 0.55 * way); return [p[0], p[1] + 0.32 * way * sin(q * 7 - u * 7) * (1 - u) * q]; };
+      c.pen.band(trail(24, run), () => 0.022, C.gold, () => 0.8);
+      for (let i = 1; i <= n; i++) { const p = run(i / n), big = i % 5 === 3; c.pen.put("orb", p[0], p[1], big ? 0.24 : 0.17, big ? 0.24 : 0.17, 0, big ? C.gold : C.pale, 1, 0.35); }
+      const p = run(1);
+      c.pen.put("star", p[0], p[1], 0.75, 0.75, 0, C.gold, 1);
+      shine(c, p, 1.3, 0.6, C.gold);
+    },
+    land(c, ms) {
+      const m = mark(c);
+      struck(c, ms, 0.75 + 0.4 * c.power, C.gold);
+      slash(c, m, 1 + 0.4 * c.power, c.k % 2 ? 2.5 : 0.6, ms, C.white);
+      for (let i = 0; i < 9; i++) { const p = ms / (420 + 160 * rnd(i, 8)), w = 1.3 + 2.4 * rnd(i, c.k + 3), far = 1.1 * out(p); if (p < 1) c.pen.put("orb", m[0] + cos(w) * far, m[1] + sin(w) * far - 1.3 * p * p, 0.15, 0.15, 0, i % 4 ? C.pale : C.gold, fade(p), 0.35); }
+    },
+    lasts: 620,
+  },
+  // The candles on his back burn up, and what is over leans across the water to Pip.
+  kneel: {
+    come(c, u) {
+      const m = mark(c);
+      for (let i = 0; i < 7; i++) {
+        const a: P = [c.from[0] + (i - 3) * 0.24, c.from[1] + 0.5 + 0.12 * (i % 3)], rise = soft(part(u, 0, 0.4)), go = into(part(u, 0.34 + 0.03 * i, 0.9 + 0.016 * i)), p = over([a[0], a[1] + 0.3 * rise], m, go, 0.35 + 0.06 * i);
+        if (go >= 1) continue;
+        c.pen.band(trail(7, (q) => over([a[0], a[1] + 0.3 * rise], m, max(0, go - 0.22 * (1 - q)), 0.35 + 0.06 * i)), (q) => 0.08 * q, C.warm, (q) => 0.7 * q * min(1, go * 8));
+        c.pen.put("flame", p[0], p[1], 0.26, 0.5 * (0.4 + 0.6 * rise), 0, C.gold, rise, 0.7, c.spots.time * 2 + i);
+        if (i % 3 === 0) shine(c, p, 1.4, 0.7 * rise, C.warm);
+      }
+    },
+    land(c, ms) { struck(c, ms, 1 + 0.4 * c.power, C.warm); scatter(c, "ember", mark(c), ms, { n: 16, far: 0.9, size: 0.06, tint: C.gold, up: 1.4, fall: 1.8, life: 620 }); own(c, ms, C.warm); },
+    lasts: 800,
+  },
+  // A cold light opens over Pip, and has weight.
+  penance: {
+    come(c, u) {
+      const [x, y] = at(c.to), g = c.spots.ground, k = soft(u * 1.7), down = into(part(u, 0.3, 1)), wide = mix(1.5, 0.75, soft(u)) * c.to.size * 0.5;
+      c.sky.dark = max(c.sky.dark, 0.5 * k);
+      c.pen.band([[x, 3.4], [x, mix(2.6, g, soft(part(u, 0, 0.5)))]], () => wide, C.moon, (q) => 0.34 * k * (1 - 0.4 * q), "light", 1, 2.6);
+      for (let i = 0; i < 3; i++) { const h = mix(2.1 + 0.3 * i, y + 0.62 * c.to.size + 0.3 * i, down), s = wide * (2.1 - 0.35 * i); c.pen.put("ring", x, h, s, s * 0.3, 0, i ? C.moon : C.white, k, 1, 0.1); }
+      for (let i = 0; i < 9; i++) { const q = (rnd(i, 2) + u * (1.2 + rnd(i, 3))) % 1; c.pen.put("dot", x + (rnd(i, 4) - 0.5) * wide * 1.5, mix(2.8, g, q), 0.06, 0.06, 0, C.white, 0.8 * k * sin(Math.PI * q)); }
+      shine(c, [x, y + 0.8], 2.2, 0.9 * k, C.moon);
+    },
+    land(c, ms) {
+      const p = ms / 640, [x, y] = at(c.to), g = c.spots.ground, wide = 0.38 * c.to.size;
+      c.sky.dark = max(c.sky.dark, 0.5 * (1 - soft(p)));
+      c.sky.knock = max(c.sky.knock, 0.08 * fade(ms / 260));
+      c.pen.band([[x, 3.4], [x, g]], (q) => wide * (0.7 + 0.5 * q) * (1 - 0.6 * clamp(p)), C.white, (q) => fade(p) * (0.35 + 0.6 * q), "light", 1, 3.1);
+      for (let i = 0; i < 3; i++) { const s = 1 + (2.2 + i) * out(p); c.pen.put("ring", x, g + 0.05, s, s * 0.2, 0, i ? C.moon : C.white, 0.85 * fade(p), 1, 0.08); }
+      burst(c, [x, y + 0.2], ms, 1.3 + 0.6 * c.power, C.moon);
+      struck(c, ms, 1 + 0.5 * c.power, C.moon);
+      splash(c, x, ms, 0.8 + 0.6 * c.power, C.moon);
+    },
+    lasts: 900,
+  },
 };
+const SWELL = tint("#24598c"), SILT = tint("#1f3f4b"), SILT_LIT = tint("#7fa9b4"), BONE = tint("#efe6d2"), HAIR = tint("#dcebf2");
+/** A place on Grey Whiskers, out from its middle by so much of its size. */
+const upon = (c: Cut, dx: number, dy: number): P => { const size = c.spots.list.find((s) => s.foe && s.x === c.from[0])?.size ?? 2.1; return [c.from[0] + dx * size, c.from[1] + dy * size]; };
+/** Grey Whiskers' long whisker, `v` of the way to Pip, from over and from under by turns; its end curls till it is there. */
+function whisker(c: Cut, v: number, alpha: number) {
+  if (v <= 0.02) return;
+  const way = c.k % 2 ? -1 : 1, a = upon(c, -0.7, -0.36), m = mark(c), curl = 1 - v;
+  const line = trail(28, (q): P => {
+    const p = over(a, [m[0] - 0.25, m[1]], v * q, way * (0.35 + 0.55 * v)), t = max(0, q - 0.55) / 0.45, r = 0.42 * curl * t, w = t * 4.6;
+    return [p[0] + r * sin(w), p[1] + way * r * (1 - cos(w)) + 0.035 * sin(q * 9 - c.spots.time * 14)];
+  });
+  const thick = (q: number) => 0.075 * (1 - 0.84 * q) * min(1, 0.5 + q * 6) + 0.012;
+  c.pen.band(line, (q) => thick(q) + 0.024, C.night, () => 0.75 * alpha, "solid", 0);
+  c.pen.band(line, thick, HAIR, () => alpha, "solid", 0);
+  c.pen.band(line, (q) => 0.45 * thick(q), C.foam, (q) => alpha * (0.2 + 0.8 * q), "light", 0.4);
+}
+/** The barbed spine of its fin, its point at `p`. */
+function thorn(c: Cut, p: P, turn: number, alpha: number) {
+  if (alpha < 0.02) return;
+  const along = (d: number, side = 0): P => [p[0] - cos(turn) * d - sin(turn) * side, p[1] - sin(turn) * d + cos(turn) * side];
+  // Thickest a third of the way along, and lost at its root in the fog it came out of.
+  const line = trail(14, (q) => along(1.6 * (1 - q), 0.2 * (1 - q) ** 2)), thick = (q: number) => 0.115 * (1 - q) ** 0.8 * min(1, 0.45 + 2 * q) + 0.012, seen = (q: number) => alpha * min(1, q * 4);
+  c.pen.band(line, (q) => thick(q) + 0.024, C.night, (q) => 0.8 * seen(q), "solid", 0);
+  for (let i = 0; i < 4; i++) c.pen.band([along(0.24 + i * 0.22, 0.02), along(0.33 + i * 0.22, 0.1), along(0.47 + i * 0.22, 0.14)], (q) => 0.06 * (1 - q) + 0.005, BONE, () => alpha, "solid", 0);
+  c.pen.band(line, thick, BONE, seen, "solid", 0);
+  c.pen.band(line, (q) => 0.4 * thick(q), C.foam, (q) => alpha * q * q, "light", 0.5);
+}
+/** A note of light, its head at `p`; `two`: a pair under one bar. */
+function note(c: Cut, [x, y]: P, size: number, turn: number, alpha: number, t: Tint, two = false) {
+  if (alpha < 0.02) return;
+  const from = (dx: number, dy: number): P => [x + (cos(turn) * dx - sin(turn) * dy) * size, y + (sin(turn) * dx + cos(turn) * dy) * size];
+  for (const side of two ? [0, 0.52] : [0]) {
+    const head = from(side, side * 0.16);
+    c.pen.put("orb", head[0], head[1], 0.62 * size, 0.46 * size, turn + 0.4, t, alpha, 0.5);
+    c.pen.band([from(side + 0.17, side * 0.16), from(side + 0.18, 0.36 + side * 0.16), from(side + 0.18, 0.72 + side * 0.16)], () => 0.035 * size, t, () => alpha, "solid", 0.6);
+  }
+  c.pen.band(trail(9, (u) => (two ? from(0.16 + 0.55 * u, 0.7 + 0.17 * u) : from(0.19 + 0.3 * sin(u * 2.3), 0.72 - 0.42 * u))), (u) => (two ? 0.06 : 0.07 * (1 - 0.8 * u)) * size, t, () => alpha, "solid", 0.6);
+}
+/** The Abbot's crook of light, grown `long` of the way to Pip out of where he stands and `down` of its way over onto him. */
+function crozier(c: Cut, long: number, down: number, alpha: number) {
+  if (alpha < 0.02) return;
+  const foot: P = [c.from[0] - 0.75, c.spots.ground + 0.25], m = at(c.to), far = Math.hypot(m[0] - foot[0], m[1] + 0.35 - foot[1]) * mix(0.55, 1, long), a = mix(Math.PI * 0.46, heading(foot, [m[0], m[1] + 0.35]) + (m[1] + 0.35 < foot[1] ? TAU : 0), down), r = 0.62;
+  const on = (d: number, side: number): P => [foot[0] + cos(a) * d - sin(a) * side, foot[1] + sin(a) * d + cos(a) * side];
+  // From the top of its staff it curls over to the side it falls to.
+  const curl = (u: number): P => { const w = Math.PI - u * TAU * 1.25, k = r * mix(1, 0.2, u ** 0.8); return on(far - r * 0.5 + k * sin(w), r + k * cos(w)); };
+  c.pen.band(trail(14, (u) => on(u * (far - r * 0.5), 0)), (u) => 0.05 + 0.05 * u, C.gold, (u) => alpha * (0.25 + 0.75 * u), "light", 0.7);
+  c.pen.band(trail(26, curl), (u) => 0.12 * (1 - 0.55 * u), C.gold, () => alpha, "light", 0.7);
+  for (let i = 1; i < 4; i++) { const p = on(far * (0.3 + 0.18 * i), 0); c.pen.put("orb", p[0], p[1], 0.24, 0.24, 0, C.warm, alpha, 0.5); }
+  const gem = on(far - r * 0.5, r);
+  c.pen.put("star", gem[0], gem[1], 0.9, 0.9, 0, C.white, alpha);
+  shine(c, gem, 1.8, 0.8 * alpha, C.gold);
+  if (down > 0 && down < 1) for (let i = 1; i < 5; i++) { const b = mix(Math.PI * 0.46, a, 1 - 0.09 * i * down); c.pen.put("streak", foot[0] + cos(b) * far, foot[1] + sin(b) * far, 1.1, 0.1, b + Math.PI / 2, C.gold, 0.5 * alpha * down * (1 - i / 5)); }
+}
 /** A key of light, its bow at `p` and its bit at the end `turn` points to; `flat`: how much of the bit is seen, for one that turns in a lock. */
 function key(c: Cut, [x, y]: P, size: number, turn: number, alpha: number, t: Tint, flat = 1) {
   if (alpha < 0.02) return;
