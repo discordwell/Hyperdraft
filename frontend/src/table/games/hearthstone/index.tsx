@@ -10,6 +10,7 @@ import TERMS from './terms.json';
 import type { Hearthstone } from './types';
 import lesson from './lesson.json';
 import './hearthstone.css';
+import './read.css';
 import './lesson.css';
 
 function tell(step: Step<Hearthstone>, before: Hearthstone) {
@@ -47,6 +48,7 @@ export default defineGame<Hearthstone>({
   Face,
   Picture: DoorWindow,
   DeckFace: DeckWindow,
+  says: () => [],
   terms: TERMS,
   wiki: true,
   about: (card, id, board) => ({

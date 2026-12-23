@@ -194,15 +194,19 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   });
   useEffect(() => {
     const base = own.current?.getBoundingClientRect();
-    for (const { zone } of rows) {
+    for (const { who, zone } of rows) {
       for (const { id, ghost } of zone) {
         const it = ghost ? null : play.el(`thing:${id}`), away = stood.current.has(id) && it?.getAnimations?.().some((a) => a.id === 'blow'); // it bursts where it hangs, not where it struck
         const r = away ? null : it?.querySelector('.fi-drawn')?.getBoundingClientRect();
         const card = board.cards[id];
-        if (r?.width && base && card) stood.current.set(id, { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0 });
+        if (r?.width && base && card) stood.current.set(id, { who, x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0 });
       }
     }
-    if (!burst) for (const id of stood.current.keys()) if (!rows.some(({ zone }) => zone.some((c) => c.id === id && !c.ghost))) stood.current.delete(id); // it may come again
+    for (const [id, was] of stood.current) {
+      if (rows.some(({ zone }) => zone.some((c) => c.id === id && !c.ghost))) continue;
+      if (burst) was.gone = true; // its scraps still fly from there; it may come again
+      else stood.current.delete(id);
+    }
   });
   useEffect(() => fetchAll([...board.you.floor, ...board.foe.floor, ...board.you.hand].map((id) => board.cards[id]?.draw ?? '')), [board]);
   // How many cards they swap says nothing: your own hand is asked for at once.

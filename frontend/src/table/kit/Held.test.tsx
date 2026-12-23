@@ -9,7 +9,7 @@ Object.assign(card, { animate: goes, getBoundingClientRect: () => new DOMRect(90
 Object.defineProperties(card, { offsetWidth: { value: 100 }, offsetHeight: { value: 140 } });
 const hand = (carried: boolean, coming: object | null) => ({
   hold: carried ? { source: 'whale', picked: [] } : null, carried, by: 'drag', aim: null, sent: false, ways: null, points: false, notes: null, aimed: null,
-  el: (key: string) => (key === 'thing:whale' ? card : null), pointer: { current: { x: 400, y: 300 } }, table: { step: { n: 4 }, coming },
+  el: (key: string) => (key === 'thing:whale' ? card : null), pointer: { current: { x: 400, y: 300 } }, readAt: { current: null }, table: { step: { n: 4 }, coming },
 }) as unknown as Play;
 const lets = (coming: object | null) => {
   const { rerender } = render(<Here.Provider value={hand(true, null)}><Held /></Here.Provider>);

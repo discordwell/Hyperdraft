@@ -55,6 +55,8 @@
 :is(.pk-spot, .pk-front):has(> .pk-mon[data-evolves]) { z-index: 42 !important; }
 .pk-dim { position: absolute; inset: 0; z-index: 41; opacity: 0; pointer-events: none; background: #0b1430; transition: opacity .3s; }
 .pk:has(.pk-mon[data-evolves=glows]) .pk-dim { opacity: .42; }
+.pk[data-struck=dark] .pk-dim { opacity: .46; transition-duration: .16s; }
+.pk[data-struck] .pk-front { z-index: 42 !important; } /* the two stand in the light of it, until all is as light as before */
 .pk:has(.pk-mon[data-evolves=glows][data-great]) .pk-dim { opacity: .62; }
 .pk-evolve { position: absolute; inset: 0; z-index: 4; border-radius: 4.6% / 3.3%; overflow: clip; opacity: 0; background: #fff; pointer-events: none; }
 .pk-evolve-face { position: absolute !important; inset: 0; opacity: 0; }
@@ -427,7 +429,7 @@
 [data-game=pokemon] :is(.t-seat-face, .t-seat-deck) { background: linear-gradient(rgb(255 255 255 / .55), rgb(255 255 255 / .25)), linear-gradient(160deg, #dbe9f4, #a9c8dd); }
 [data-game=pokemon] .t-seat-face { box-shadow: inset 0 0 0 7px #f5f8f6, 0 10px 30px rgb(20 35 60 / .28); }
 [data-game=pokemon] .t-seat-face > img { position: relative; }
-[data-game=pokemon] .t-announce-card { left: 50%; top: 45%; width: min(250px, 40vw); translate: -50% -54%; }
+@media (min-width: 701px) { [data-game=pokemon] .t-announce-card { left: auto; right: 1.6vw; top: calc(var(--t-strip) + 12px); } } /* over their Prizes and their Bench, beside the two in front */
 [data-game=pokemon] .t-back { aspect-ratio: 63 / 88; background: center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 63 88%22%3E%3Crect width=%2263%22 height=%2288%22 rx=%223.2%22 fill=%22%231c3f86%22/%3E%3Crect x=%223.5%22 y=%223.5%22 width=%2256%22 height=%2281%22 rx=%222%22 fill=%22%232d62b8%22/%3E%3Cpath d=%22M3.5 60C18 50 18 34 31.5 30S52 12 59.5 8v32C48 46 45 60 31.5 64S12 78 3.5 82Z%22 fill=%22%234c86d9%22 opacity=%22.7%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 1 30 0Z%22 fill=%22%23e23c2f%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 0 30 0Z%22 fill=%22%23f7f5ee%22/%3E%3Cpath d=%22M16.5 44h30%22 stroke=%22%2317274a%22 stroke-width=%223%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%2215%22 fill=%22none%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%224.6%22 fill=%22%23f7f5ee%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3C/svg%3E"); }
 [data-game=pokemon] .t-back .t-face-in { visibility: hidden; }
 [data-game=pokemon] .t-line path, [data-game=pokemon] .t-line circle { stroke-width: 4; }
