@@ -19,7 +19,7 @@ import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
 import { creditsOf, CREDITS } from "../credits.ts";
-import { hardLine, regularLine } from "../hard.ts";
+import { hardLine, regularLine, underIt } from "../hard.ts";
 import { registryOf, rulesTexts, termsOf, words } from "../index.tsx";
 import { faceKind } from "../table.tsx";
 
@@ -120,9 +120,10 @@ describe("HARD", () => {
     const added = deck(hard).filter((c, i, all) => all.indexOf(c) === i && all.filter((x) => x === c).length > deck(regular).filter((x) => x === c).length);
     expect(added).toEqual([String(game.content.hardJunk)]);
     const junk = game.content.cards[game.content.hardJunk]!;
+    expect(words.hard).toContain(`You start with a ${junk.name} card in your deck.`);
     // The verifier's break M52 (T7 r1, 2026-12-15): HARD's words lost that the junk stays, and no test saw it.
     expect(junk.type === "junk" && junk.leaves).toBe("never");
-    expect(words.hard).toContain(`a ${junk.name} stuck in your deck`);
+    expect(words.hard).toContain("It does nothing and can't be removed.");
     // The acts' foes have more health and hit harder on Hard (content/level.ts); no fight's waves or steps differ, and no
     // fight heals after it on either.
     const foes = Object.values(game.content.enemies);
@@ -132,8 +133,14 @@ describe("HARD", () => {
     const e = game.content.economy;
     expect(e.healAfterCase.hard).toBe(e.healAfterCase.regular);
     expect(e.bossHealMissing.hard).toBeLessThan(e.bossHealMissing.regular);
-    expect(words.hard).toMatch(/^Harder fights, less healing between acts, and a /);
-    expect(words.regular).toBe("Foes hit softer and fall sooner.");
+    expect(words.hard).toMatch(/^Harder fights, and less healing between acts\. You start with/);
+    expect(words.regular).toMatch(/^Foes hit softer and fall sooner than on Hard\./);
+  });
+
+  it("says it in one line under each, from the same numbers", () => {
+    const junk = game.content.cards[game.content.hardJunk]!, e = game.content.economy;
+    expect(underIt(game.content)).toEqual({ regular: "Foes hit softer and fall sooner.", hard: `Harder fights, less healing between acts, and a ${junk.name} stuck in your deck.` });
+    expect(underIt({ ...game.content, economy: { ...e, bossHealMissing: { regular: 10000, hard: 10000 } } }).hard).toBe(`Harder fights and a ${junk.name} stuck in your deck.`);
   });
 
   it("says harder fights and less healing where a pack's Hard has them", () => {
@@ -142,10 +149,10 @@ describe("HARD", () => {
     // The pack with its foes the same on both.
     const pack = { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).map(([id, { hardBaseHp: _, ...x }]) => [id, { ...x, pattern: { ...x.pattern, actions: x.pattern.actions.map(({ hardEffect: __, ...a }) => a) } }])) as unknown as typeof game.content.enemies };
     expect(regularLine(pack)).toBeNull();
-    expect(hardLine({ ...pack, economy: { ...even, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights and a /);
-    expect(hardLine({ ...pack, economy: { ...e, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights, less healing between acts, and a /);
-    expect(hardLine({ ...pack, economy: { ...even, healAfterCase: { regular: 10, hard: 5 } } })).toMatch(/^Less healing after fights and a /);
-    expect(hardLine({ ...pack, economy: { ...e, healAfterCase: { regular: 10, hard: 5 } } })).toMatch(/^Less healing after fights and between acts and a /);
+    expect(hardLine({ ...pack, economy: { ...even, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights\. You start with/);
+    expect(hardLine({ ...pack, economy: { ...e, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights, and less healing between acts\. You start with/);
+    expect(hardLine({ ...pack, economy: { ...even, healAfterCase: { regular: 10, hard: 5 } } })).toMatch(/^Less healing after fights\./);
+    expect(hardLine({ ...pack, economy: { ...e, healAfterCase: { regular: 10, hard: 5 } } })).toMatch(/^Less healing after fights and between acts\./);
   });
 });
 

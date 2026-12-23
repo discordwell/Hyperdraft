@@ -37,11 +37,11 @@ const DIFFICULTY = [
 ] as const;
 
 /** A difficulty's button, its words a tooltip like every other control (ask T7-title-pages). */
-function DifficultyButton(props: { readonly d: { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }; readonly on: boolean; readonly onPick: () => void; readonly style?: CSSProperties | undefined; /** Its words stand under it: no tooltip says them again. */ readonly said?: boolean }) {
+function DifficultyButton(props: { readonly d: { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }; readonly on: boolean; readonly onPick: () => void; readonly style?: CSSProperties | undefined }) {
   const d = props.d;
   const tip = useTip({ title: d.title, line: d.line });
   return (
-    <button type="button" {...(props.said === true ? {} : tip)} role="radio" aria-checked={props.on} aria-label={`${d.label}: ${d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${d.v}`} onClick={props.onPick} style={props.style}>
+    <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${d.label}: ${d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${d.v}`} onClick={props.onPick} style={props.style}>
       {d.label}
     </button>
   );
@@ -50,18 +50,18 @@ function DifficultyButton(props: { readonly d: { readonly v: Difficulty; readonl
 /**
  * Regular or Hard, side by side: a press picks. `look`: a button's own style, picked and not, where the page has another
  * ground than the skin's. No tooltip of the page stands on them. Regression (a first player, 2026-12-22): that of a mark
- * on the wall under them did. `says`: what each does stands under it, read without pointing at anything.
+ * on the wall under them did. `says`: a line for each to stand under it, read without pointing at anything.
  */
-export function HowHard(props: { readonly difficulty: Difficulty; readonly onPick: (difficulty: Difficulty) => void; readonly look?: (picked: boolean) => CSSProperties; readonly says?: boolean }) {
+export function HowHard(props: { readonly difficulty: Difficulty; readonly onPick: (difficulty: Difficulty) => void; readonly look?: (picked: boolean) => CSSProperties; readonly says?: Readonly<Record<Difficulty, string>> | undefined }) {
   const { words } = useStore().game;
   return (
     <div data-tip-clear="" className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
       {DIFFICULTY.map((d) => {
-        const button = <DifficultyButton key={d.v} d={{ ...d, line: difficultyLine(words, d.v) }} on={props.difficulty === d.v} onPick={() => props.onPick(d.v)} style={props.look?.(props.difficulty === d.v)} said={props.says === true} />;
-        return props.says !== true ? button : (
+        const button = <DifficultyButton key={d.v} d={{ ...d, line: difficultyLine(words, d.v) }} on={props.difficulty === d.v} onPick={() => props.onPick(d.v)} style={props.look?.(props.difficulty === d.v)} />;
+        return props.says === undefined ? button : (
           <div key={d.v} data-does={d.v}>
             {button}
-            <p aria-hidden="true">{difficultyLine(words, d.v)}</p>
+            <p>{props.says[d.v]}</p>
           </div>
         );
       })}
@@ -95,8 +95,8 @@ export function RecordNotice(props: { readonly style?: CSSProperties | undefined
   );
 }
 
-/** `says`: what Regular and Hard do is written under them (`HowHard`). */
-export function NewRun(props: { readonly says?: boolean }) {
+/** `says`: what Regular and Hard do, written under them (`HowHard`). */
+export function NewRun(props: { readonly says?: Readonly<Record<Difficulty, string>> }) {
   const store = useStore();
   const snap = useSnap();
   const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
@@ -111,7 +111,7 @@ export function NewRun(props: { readonly says?: boolean }) {
       BACK
     </TipButton>
   );
-  const how = <HowHard difficulty={difficulty} onPick={setDifficulty} says={props.says === true} />;
+  const how = <HowHard difficulty={difficulty} onPick={setDifficulty} says={props.says} />;
   return (
     <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: !phone ? 18 : high < 360 ? 6 : 12, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
       {/* A phone has no room for the title over the deals: the way back stands beside how hard. */}

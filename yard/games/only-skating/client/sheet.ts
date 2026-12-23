@@ -49,7 +49,7 @@ const newRun = `
 ${NEW_RUN} { align-items: flex-start !important; justify-content: flex-start !important; gap: 14px !important; padding: 0 !important; inset: 330px auto 80px 100px !important; width: 860px; }
 ${NEW_RUN} [role="radiogroup"] { gap: 44px !important; align-items: flex-start; flex-wrap: nowrap; }
 ${NEW_RUN} [data-does] p { margin: 12px 0 0; white-space: nowrap; color: var(--game-bone); }
-${NEW_RUN} [data-does]:has([data-selected="true"]) ~ [data-does] p, ${NEW_RUN} [data-does]:has(~ [data-does] [data-selected="true"]) p { opacity: 0.72; }
+${NEW_RUN} [data-does]:has([data-selected="true"]) ~ [data-does] p, ${NEW_RUN} [data-does]:has(~ [data-does] [data-selected="true"]) p { opacity: 0.86; }
 ${NEW_RUN} [role="radio"] { ${BARE}; position: relative; height: 56px; font-size: ${gothic(40)}; }
 ${NEW_RUN} [role="radio"][data-selected="true"] { outline: none; opacity: 1; color: var(--game-bone); }
 ${NEW_RUN} [role="radio"][data-selected="true"]::after { content: ""; position: absolute; inset: auto -8px -5px; height: 14px; background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; }
