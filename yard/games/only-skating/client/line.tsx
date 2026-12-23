@@ -49,6 +49,7 @@ import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
+import type { SpotArrival } from "../mechanics/types.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import { SumParts, figure, partsSaid, said, whole, wholeFigure } from "./sum.tsx";
 import { FRAMED_EDGE, KIND_INK } from "./skin.tsx";
@@ -225,26 +226,42 @@ export function blockThen(now: number, then: N | undefined): Pick<PlateModel, "b
   return { blockThen: <Num now={now === 0 ? "" : String(now)} would={written(then)} by={{ to: "over", size: 0.8, gap: 6, ink: "var(--paper)" }} ink="var(--on-chip)" attrs={now === 0 ? {} : { "data-value-of": valueField.block(FIG.hero) }} /> };
 }
 
+/** What one who steps in does, by the sign his own kind wears for it (foe-signs.ts `MECH_GLYPH`). */
+const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "shorthanded", rope: "roped", collect: "collect", frame: "framed", fee: "fee", hush: "hush", polish: "broom" };
+/** Those that say how much, and those that each of several does. */
+const COUNTED_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "collect", "fee", "polish"]);
+const EACH_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "fee"]);
+
 /**
  * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
  * them, so she knows it before she spends a huge one on what stands now. `short`, on a phone: how many, and who they are a
  * tap away; three names lay across what each foe is about to do.
  */
-export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit">; readonly style: CSSProperties; readonly short?: true }) {
-  const { next, nextHits, nextSwing, nextSays, nextNoHit } = props.line;
+export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">; readonly style: CSSProperties; readonly short?: true }) {
+  const { next, nextHits, nextSwing, nextSays, nextNoHit, nextDoes } = props.line;
   const who = next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
   const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
-  const now = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : ", and they do nothing the turn they come.";
+  const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null ? "." : ", and they do nothing the turn they come.";
+  const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
   const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}` }));
   if (next.length === 0) return null;
-  // The blow she has to meet first: the one as they step in, where there is one.
-  const first = nextSwing > 0 ? nextSwing : (nextHits ?? 0);
+  // What she has to meet first: what they do as they step in, where they do something.
+  const first = nextSwing > 0 ? nextSwing : nextDoes !== null ? 0 : (nextHits ?? 0);
+  const size = props.short === true ? 14 : 18;
+  const much = nextDoes === null || !COUNTED_DEEDS.has(nextDoes.does) ? 0 : nextDoes.n * (EACH_DEEDS.has(nextDoes.does) ? next.reduce((n, x) => n + x.n, 0) : 1);
   return (
     <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", padding: "4px 8px", background: "var(--ink)", color: "var(--paper)", fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
       Next in: {props.short === true ? next.reduce((n, x) => n + x.n, 0) : who}
       {first > 0 && (
         <span data-next-hits={first} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
-          <Glyph name={nextNoHit ? "health" : "hit"} size={props.short === true ? 14 : 18} /> {nextNoHit && props.short !== true ? `−${first}` : first}
+          <Glyph name={nextNoHit ? "health" : "hit"} size={size} /> {nextNoHit && props.short !== true ? `−${first}` : first}
+        </span>
+      )}
+      {nextDoes !== null && (
+        // Dim while the line as it stands gives him nothing to do.
+        <span data-next-does={nextDoes.does} data-n={much} style={{ marginLeft: 8, whiteSpace: "nowrap", opacity: nextDoes.n === 0 ? 0.45 : 1 }}>
+          <Glyph name={nextDoes.kind === undefined ? DEED_GLYPH[nextDoes.does] : `no-${nextDoes.kind}`} size={size} />
+          {much > 0 && ` ${much}`}
         </span>
       )}
     </span>

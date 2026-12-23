@@ -466,7 +466,7 @@ export function hang(es: EncSim, s: LineState, uid: number, by: EnemyUid): void 
 
 /** So much of her coin, whatever Block she has. */
 export function robs(es: EncSim, k: number, by: EnemyUid): void {
-  takeCoin(es, k, (took) => `${foeName(es, by)} takes ${took} coin.`);
+  takeCoin(es, k, (took) => `${foeName(es, by)} takes ${took} coin.`, by);
 }
 
 /** What stayed in the line as she landed goes, with what it had on the bar. */
@@ -502,7 +502,7 @@ function offLine(es: EncSim, s: LineState, taken: readonly LineCard[], by: Enemy
     for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - c.put[kind]);
   }
   const names = taken.map((c) => cardName(es, c.uid)).join(" and ");
-  emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`);
+  emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`, by === null ? undefined : { foe: by });
 }
 
 /** The framer takes the best trick of a riding line that no one has in a frame: it scores only when she lands on him, or once he falls. */
@@ -633,11 +633,11 @@ export function foeName(es: EncSim, uid: EnemyUid | null): string {
 }
 
 /** Takes up to `k` of her coin, never below 0; returns what it took. */
-function takeCoin(es: EncSim, k: number, say: (took: number) => string): number {
+function takeCoin(es: EncSim, k: number, say: (took: number) => string, by?: EnemyUid): number {
   const took = Math.min(k, Math.max(0, es.run.gold));
   if (took <= 0) return 0;
   gainGold(es, -took);
-  emitMech(es, LINE, FOE_EV.paid, took, () => say(took));
+  emitMech(es, LINE, FOE_EV.paid, took, () => say(took), by === undefined ? undefined : { foe: by });
   return took;
 }
 
