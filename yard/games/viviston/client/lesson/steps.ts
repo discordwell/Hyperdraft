@@ -39,7 +39,7 @@ const gripOn = (s: State, id: string): number => door.ask(s).gripOn(id);
 const box = (s: State): State["things"][number] | undefined => s.things.find((x) => x.id === hand(s, "a0")?.on);
 const PALM = book.cards["palm"]?.grip ?? 0;
 
-/** Laid when the lesson begins, and not before. Its ships are of the first act, as they are met right after it: both strike every turn and do nothing else here. */
+/** Laid when the lesson begins, and not before. Its ships are of the first act, as they are met right after it; of what only they can do nothing happens here. */
 export const steps = (): readonly Step<State>[] => [
   {
     over: "Hold", state: position({ hands: ["palm"], ships: [{ kind: "wrecker", hull: 13 }] }), moves: /^grab:a0:f1$/, given: (s) => hand(s, "a0")?.on === "f1",
@@ -62,7 +62,7 @@ export const steps = (): readonly Step<State>[] => [
     good: (s) => wounded(s) === 0, answer: (s, was) => `It did not strike, and lost ${(ship(was, "f1")?.hull ?? 0) - (ship(s, "f1")?.hull ?? 0)}.`,
   },
   {
-    over: "Throw", state: position({ hands: ["greatArm"], ships: [{ kind: "clerk", hull: 6, tame: true }, { kind: "wrecker", hull: 4, strikes: 2 }], on: { a0: ["f1", 6] } }), moves: /^throw:f1:f2$/, given: (s) => ship(s, "f1")?.tame !== true,
+    over: "Throw", state: position({ hands: ["greatArm"], ships: [{ kind: "bumboat", hull: 6, tame: true }, { kind: "wrecker", hull: 4, strikes: 2 }], on: { a0: ["f1", 6] } }), moves: /^throw:f1:f2$/, given: (s) => ship(s, "f1")?.tame !== true,
     asks: "The ship in the hand was caught last turn too, so it can be thrown. Drag that ship onto the other one.", then: [],
     good: (s) => ship(s, "f2") === undefined, answer: (_, was) => { const n = ship(was, "f2")?.hull; return `The smaller hull was ${n}, so each lost ${n}. The ${nameOf(ship(was, "f2")?.kind ?? "")} broke.`; },
   },
