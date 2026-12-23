@@ -7,6 +7,7 @@ export const INK = {
   him: '#96302d', himToo: '#74241f', himDark: '#1c0c0e', himEdge: '#f0a08c', // he, the same
   foe: '#c23c33', foeToo: '#8f2b26', foeMark: '#ffb59c',
   bay: '#4d4c49', lamp: '#fff4dc', fire: '#fff2d2', // the floor of an open bay and the lamps round it; an engine that burns, a shot
+  hersShot: '#cfeaff', foeShot: '#ff8d79', // what they fire: the color of the side it comes from
   ice: '#93b2c6', rock: '#8a8580', // rubble, and what drifts far off
 }
 /** how much of its color a face keeps: in a shadow, where it does not look up, and where it looks at the sun; and where the sun stands, for the eye: right, up, near */
