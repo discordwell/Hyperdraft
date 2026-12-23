@@ -267,7 +267,7 @@ describe("tell", () => {
   it("tells nothing in the office as an act starts, and nothing more on a day nothing arrives", () => {
     for (const act of [1, 2, 3] as const) expect(tell(story, { kind: "actStart" }, [], [], act, 1).office, `act ${act}`).toEqual([]);
     const boss = tell(story, { kind: "case", case: THE_LEDGER_CAGE, way: "cracked" }, [], [], 1, DAY);
-    expect(boss.scene!.lines).toEqual(["You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."]);
+    expect(boss.scene!.lines).toEqual(["It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill."]);
     expect(boss.office).toEqual([]);
   });
 

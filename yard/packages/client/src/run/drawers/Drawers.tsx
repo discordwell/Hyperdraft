@@ -8,8 +8,8 @@ import { TURN_RULE } from "@yard/protocol";
 import type { Told } from "@yard/content-noir";
 import { noirStory, witnessOf } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
-import { inCasebook, plainLine } from "../../shared/ui/flags.ts";
-import { useSnap } from "../../shared/app/context.tsx";
+import { inCasebook, known, plainLine } from "../../shared/ui/flags.ts";
+import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { Drawer } from "../../shared/ui/Drawer.tsx";
 import { CardFace } from "../../shared/ui/CardFace.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
@@ -50,6 +50,7 @@ function Faces(props: { readonly cards: readonly CardView[]; readonly act: numbe
 }
 
 export function Drawers(props: { readonly kind: DrawerKind }) {
+  const store = useStore();
   const snap = useSnap();
   const [sort, setSort] = useState<Sort>("type");
   const obs = snap.obs;
@@ -104,7 +105,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       );
     case "casebook":
       return (
-        <Drawer title={`CASEBOOK ${inCasebook(obs.run)}`} kind="casebook">
+        <Drawer title={`CASEBOOK ${inCasebook(store.game.content, obs.run)}`} kind="casebook">
           {/* The open leads, each as its card says it (BUILD-WORDS W5: the same speech, never a longer one). */}
           {obs.screen.view === "board" && obs.screen.leads.length > 0 && (
             <div className="col" data-casebook-leads="true" style={{ gap: 12, marginBottom: 18 }}>
@@ -120,14 +121,14 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
               ))}
             </div>
           )}
-          {obs.run.flags.length === 0 ? obs.run.promises === undefined && (
+          {known(store.game.content, obs.run).length === 0 ? obs.run.promises === undefined && (
             <p className="serif">
               <Words text="Nothing yet. When you learn something that changes a later case, it goes here." />
             </p>
           ) : (
             // Room for a number of two figures: a long run's casebook goes past nine.
             <ol className="type" style={{ margin: 0, paddingLeft: "2.4em", display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-              {[...obs.run.flags].reverse().map((f) => (
+              {[...known(store.game.content, obs.run)].reverse().map((f) => (
                 <li key={f} data-flag={f}>
                   {obs.run.flagMeanings[f] ?? f}
                 </li>

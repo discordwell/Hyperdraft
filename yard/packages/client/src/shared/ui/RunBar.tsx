@@ -224,7 +224,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
       <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ page: "t:deck", title: `Your deck, ${deck} cards`, line: "" }} onClick={() => store.openDrawer("deck")} data={{ control: "deck", deck }} />
       {/* In a fight the Casebook holds only what has been learned, so with nothing learned yet it is not there to open
           onto a sentence saying so (the words build's screen look, 2026-12-09: "CASEBOOK 0 / Nothing yet. ..."). */}
-      {(props.fight !== true || inCasebook(run) > 0) && <BarPart sym="casebook" n={inCasebook(run) || undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, what you were promised, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />}
+      {(props.fight !== true || inCasebook(store.game.content, run) > 0) && <BarPart sym="casebook" n={inCasebook(store.game.content, run) || undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, what you were promised, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />}
       <BarPart sym="log" label="Log" tip={{ title: "Log", line: "" }} onClick={() => store.openDrawer("log")} data={{ control: "log" }} />
       <BarButton tip={{ title: "Rules", line: "What every word in the game means.", page: null }} data-control="rules" style={bar} onClick={() => openWiki()}>
         ?

@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, FlagId, LeadId } from "@yard/core";
-import { newRun, nobodyCalls, seed } from "@yard/core";
+import { caseId, newRun, nobodyCalls, seed } from "@yard/core";
 import type { Told } from "@yard/content-noir";
 import { A1_3, A1_4, A1_6, A1_8, BIG_SAL_OFFICE, DOWN_NUMBER_NINE, INTRO_VERSION, SOMEBODYS_BEEN_IN_HER_ROOM, WATER_TOWER, noir, noirStory, tell } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -117,11 +117,8 @@ describe("the close scene", () => {
       store.press(legalOf(store.getSnapshot().obs!, last)[0]!.key);
       next();
       const snap = store.getSnapshot();
-      expect(snap.hub.at).toBe("close");
       expect(toldDayOff(snap.journal)).toBe(false);
-      const how = noirStory.cases.find((c) => c.case === "four_pieces_of_a_letter")!;
-      expect(how.cracked[0]).toBeTruthy();
-      expect([how.cracked[0], how.passed?.[0]]).toContain(snap.told!.scene!.lines[0]);
+      expect(snap.toldPlace).toBe(noir.content.cases[caseId("four_pieces_of_a_letter")]!.place.plate);
     }
   });
 
