@@ -280,6 +280,11 @@ export type BeastObs = Observation & {
   readonly hype?: number;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
+  /**
+   * The fight's bonus once it is taken in place of its prize money, by its name, and what he gave back for it: on every
+   * reward page that offered it, Nan's opening too, which has no `paid`. Absent before, and elsewhere.
+   */
+  readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
 
 /**
