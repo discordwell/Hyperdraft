@@ -216,7 +216,7 @@ export function road(toy) {
     if (stop.kind === 'works') s.here = { stock: parts(s, die).slice(0, WORKS.machines).map((id) => ({ id, price: WORKS.price[T.parts[id]] })), way: stop.way ? { id: stop.way, price: WORKS.page } : null, strike: WORKS.strike + WORKS.more * s.struck }
   }
   function fights(s, id) {
-    let f = toy.start(seedOf(s), id, s.hard, { deck: s.deck, parts: [...s.parts, ...s.ways.filter((w) => !isCard(w))], lights: s.districts, of: s.of, taken: s.taken, next: s.next.filter((how) => T.next.includes(how)) })
+    let f = toy.start(seedOf(s), id, s.hard, { deck: s.deck, parts: [...s.parts, ...s.ways.filter((w) => !isCard(w))], lights: s.districts, of: s.of, at: s.at, taken: s.taken, next: s.next.filter((how) => T.next.includes(how)) })
     const by = { underWay: () => toy.legal(f).find((k) => k.to?.wheel)?.key, first: () => 'end' }
     for (const how of s.next) if (!T.next.includes(how) && !toy.over(f)) { const key = by[how]?.(); if (key) f = toy.step(f, key).state }
     if (s.fewer) for (const list of ['late', 'due']) if (f[list]?.length) f = { ...f, [list]: f[list].slice(s.fewer) } // whoever would have come next stays away

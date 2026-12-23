@@ -276,6 +276,28 @@ Four, seen on the chart from the first stop, each with the part that stands on i
 - What makes one of them harder is who comes in the first two turns. The Relief Shift with a second Powder Boat, ready to fire when it came, cost 6.2, and 7.3 with the strong deck above; with a Line Boat in its place 3.7.
 - A plain Freighter astern in the place of the Gate Crew's laden one made it 2.3, and nobody had to choose any more.
 
+### A fight grows
+
+Three careful people sailed the Harbor on Hard and three came through, where the strong player with the first deck brought 69 of 100. So people are stronger than it, or their decks are. The bar is counted since then with **the cards and parts two of them had at each stop** (`PEOPLE` in `count/stops.mjs`), in every fight that can stand there, and the aim is the lead's (23 December): from stop 3 on a plain fight costs such a deck about 2 of 12, a hard one 4, the last one 5; the first stop stays mild, and nothing on turn one without a choice.
+
+- **From the third stop on somebody more comes**, in the second or third turn: `more` beside `foes` in `road.mjs`. Usually a Fire Boat or a Torpedo Boat, on the side the fight leaves free.
+- **From the sixth stop on everybody is one size heavier** (`heavy`; the Chain is not), so that a volley no longer ends it. Nobody more than doubles.
+- `GROWS` in `rules.mjs` holds the two stops; the road hands `start` the stop as `at`. A fight started without it is as at the first stop.
+
+What a fight costs those two decks, districts of 12 (`node fullside/count/stops.mjs 2`, THREE, all fights of the stop; in brackets how many of 100 cost nothing):
+
+| Stop | plain, before | plain, grown | hard, before | hard, grown |
+|---|---|---|---|---|
+| 3 | 2.2 | 3.1 (22) | | |
+| 5 | | 2.6 | | 3.2 |
+| 6 | 2.1 | 3.7 | 2.4 | 3.6 |
+| 8 | 2.0 | 3.1 | 3.7 | 3.4 |
+| the wall | 1.3 | 2.5 | | |
+
+- Before, a third to a half of them cost nothing at all.
+- At the wall the deck that swings pays 1.6 and the one that fights with one side 3.4. That is less than the 5 it should be, but a first deck pays 5.8 there, and a road does not bring everybody a deck like these two.
+- A second size more from the eighth stop was tried: whole roads went from 42 to 40 of 100, which is nothing, and Line Boats of 3 looked absurd. It is out again.
+
 ## The drilled cards
 
 On the road a card can be drilled, once, at the price of two of the three watches between two stops, which would have mended four districts. It is then a card of its own, `breath*`, and still a Held Breath to whoever asks for one (`base` in `core.mjs`). By the lead's rule what multiplies is another, a count, a reach or a condition gone, never only a number, and its text differs in as few words as it can: `drill` in `words.mjs` takes only what is replaced.
@@ -307,7 +329,7 @@ Tried and changed, because it gave nothing or less than nothing: a Held Breath t
 At the mouth of the Harbor, in `road.mjs` (`last`). Nobody in it is wicked: the chain is drawn because she is heavier than anything the mouth was built for, and the people on the tugs have brought her in for thirty winters.
 
 - **The Chain** lies ahead of her from side to side and keeps its distance. A side of 12 breaks it, and that is the end of the fight, whoever is left. It lies before a side for one turn after a swing. Whenever she comes up against it, it costs her 3 districts and is 2 smaller afterwards: so it ends for the weakest deck too, and each turn of waiting has its price.
-- **A Harbor Tug** comes beside her on the side with fewer loaded guns and shoots at nothing. When it is ready its line is on her, and then the wheel does not answer until it is wrecked (3). So the question of the fight is which is first: the swing with a full side, or the tug.
+- **A Harbor Tug** comes beside her on the side with fewer loaded guns and shoots at nothing. When it is ready its line is on her, and then the wheel does not answer until it is wrecked (3, and 4 at the wall, where everybody is heavier). One has its line on her from the start, a second comes from the other side in the second turn, a third in the fourth. So the question of the fight is which is first: the swing with a full side, or the tug.
 - Boats come one after the other so that a side has to be kept for them. More of them early is what makes it dear, not a larger chain.
 
 | Version, with a deck of two cards twice, 36 fights each, THREE | Costs of 12 | Lost |
@@ -364,11 +386,11 @@ Twelve with the two ways to move of the Works (Anchor, Second Engine). A small o
 | Signal Mast | small | 2 | Each side counts 3 more while a small ship is out, and 1 less while none is. |
 | Cross Passage | small | 3 | Joins port gun 3 and starboard gun 3. When one side fires, the gun across fires with it, if it is ready, and stands open too. |
 | Workshop | small | 3 | A card that is knocked out is back in your hand next turn. You draw four cards on the first turn. |
-| Flight Deck | small | 5 | Every fifth turn from the first, Fighters stand on it in the place of a card. Small ships come home to your hand. |
+| Flight Deck | small | 5 | Every fifth turn from the third, Fighters stand on it in the place of a card. Small ships come home to your hand. |
 | Blast Doors | great | 1 | Whoever hits a loaded gun is hit for 5. A hit on an open gun costs 1 district more. |
 | Bellows | great | 2 | Between port gun 2 and starboard gun 2. Cards there are ready at once and count 1 more, and stop nothing of a hit. |
 | Long Gallery | great | 3 | A side of three ready guns or more counts 4 more. A side of fewer does not fire. |
-| Boat Yard | great | 5 | Small ships cost no order, and one that is wrecked goes to your pile and is not lost. The wheel costs two. |
+| Boat Yard | great | 5 | Every fight begins with a Tug made fast at port gun 5 and starboard gun 5. The wheel costs two orders. |
 | Anchor | a way to move | 4 | The wheel costs no order, and she swings at the end of this turn, not of the next. Then the anchor is hauled in: the wheel does not answer for two turns. |
 | Second Engine | a way to move | 4 | Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot. |
 
@@ -378,7 +400,7 @@ When it cost nothing it brought 96 of 100 roads through the Harbor on Hard; with
 
 Tried and left: the side on the outside of the swing cannot fire for a turn. It was built and never counted, because she could still turn every turn.
 
-### The others do not pay yet
+### What the others are worth
 
 One part on her deck in the four hard fights, districts left of 30 against none (`ADD=1 LIGHTS=30`, 36 fights, 0.5 off): Flight Deck +1.3, Cross Passage +1.2, End Guns +0.6, Bellows +0.1, Iron Bow 0.0, Signal Mast −0.5, Long Gallery −0.8, Workshop −0.9, Boat Yard −1.2, Blast Doors −3.3. After that count the last five and the Iron Bow were changed to what the table above says, and they are not counted again singly. In whole roads parts taken as they come bring 54 of 100 through, and none 69.
 

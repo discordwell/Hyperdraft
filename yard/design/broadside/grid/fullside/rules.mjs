@@ -1,6 +1,6 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, FOES, GUNS, NEAR, OUT, ROUND, RULES, SEAT, SIZE, START, base, blow, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, hides, inLane, last, line_, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, wheelCosts, zone } from './core.mjs'
+import { CARDS, FAR, FOES, GUNS, NEAR, OUT, ROUND, RULES, SEAT, SIZE, START, base, blow, bodyOf, calls, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, hides, inLane, last, line_, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, wheelCosts, zone } from './core.mjs'
 import { FIGHTS, FIRST, HARD, LAST, TRADES } from './road.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
@@ -55,6 +55,8 @@ export const ROAD = {
   opens: Object.fromEntries(FIGHTS.map(({ id, foes }) => [id, foes.map(([, kind]) => kind).find((kind) => FOES[kind].lobs)]).filter(([, kind]) => kind)), // whose first blow it is
   next: ['tailed', 'underWay', 'first'],
 }
+/** On the road a fight grows with the stop it stands at (`at`): from the third on somebody more comes, `more` in road.mjs, and from the sixth on everybody is one size heavier. (The lead, 2026-12-23, after two people had come through the Harbor on Hard nearly unhurt: "so that a volley no longer ends it". Counted: README.md, "A fight grows".) */
+export const GROWS = { more: 3, heavy: 6 }
 /** A harder start: one Chaser more, already astern; the wheel over, for no order; everybody's timer one less. */
 const TAIL = [0, 'pilot', -5, -1, 4]
 const PIECE = { battery: 'twin', ironbow: 'plating', doors: 'plating', magazine: 'turret', mast: 'claw', passage: 'plating', gallery: 'twin', bench: 'claw', anchor: 'anchor', fires: 'thruster', deck: 'hangar', boatyard: 'hangar' }
@@ -63,10 +65,10 @@ const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, 
 
 /** deck: one of DECKS, or on a voyage or a road what she has by now: { deck, parts: which ones, lights: what is left of them, of: how many there are, next: the harder starts }. */
 export function start(seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l) => l.id === lineup).deck ?? 'first') {
-  const on = [...LINEUPS, ...ROAD.lineups].find((l) => l.id === lineup), hard = difficulty === 'hard' ? 1 : 0, next = deck.next ?? [], foes = [...(hard && on.hard || on).foes, ...(next.includes('tailed') ? [TAIL] : [])], hull = deck.of ?? HULL[difficulty]
+  const on = [...LINEUPS, ...ROAD.lineups].find((l) => l.id === lineup), stop = deck.at ?? 1, hard = difficulty === 'hard' ? 1 : 0, next = deck.next ?? [], foes = [...(hard && on.hard || on).foes, ...(stop >= GROWS.more && on.more || []), ...(next.includes('tailed') ? [TAIL] : [])], hull = deck.of ?? HULL[difficulty]
   if (typeof deck === 'string') return newFight(seed, foes, { deck: DECKS[deck], parts: PARTS[deck], hull, hard })
   const parts = []; for (const id of deck.parts ?? []) parts[SEAT[id].row] = id
-  const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard, taken: deck.taken }); s.hull = deck.lights ?? hull
+  const s = newFight(seed, foes, { deck: deck.deck, parts, hull, hard, taken: deck.taken, heavy: +(stop >= GROWS.heavy) }); s.hull = deck.lights ?? hull
   if (next.includes('underWay')) { const { orders } = s; wheel(s, seed % 2 ? 1 : -1); s.orders = orders }
   if (next.includes('first')) for (const p of s.pieces) if (p.wait > 0) p.wait--
   return s
@@ -203,7 +205,7 @@ export function see(s) {
   const then = guns((S, g) => s.guns[S][g] && !s.guns[S][g].ready).length && quiet(() => end(clone(s))), counts = (S, g) => { const c = s.guns[S][g], d = !c.ready && then.guns[S][g]; return d ? value(then, d) : value(s, c) }
   const gun = s.turn === 1 && s.pieces.find((p) => p.kind === 'gunbarge' || p.kind === 'chain')
   const lobs = s.turn === 1 && s.pieces.find((p) => FOES[p.kind]?.lobs && zone(p) === 'corner' && p.wait < (gun?.wait ?? 9))
-  if (s.helm && s.pieces.some(line_)) orders.push({ text: WORDS.tied, in: s.helm.in })
+  if (s.helm && s.pieces.some(line_)) orders.push({ text: WORDS.tied, in: s.helm.in, held: WORDS.held })
   else if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
   return {
     ...(s.haul ? { idle: { wheel: WORDS.hauls(s.haul) } } : {}),
@@ -211,7 +213,7 @@ export function see(s) {
     turn: s.turn, size: [SIZE, SIZE], crew: [s.orders, 3], hand: s.hand.map((c) => (c.free ? { ...c, as: { cost: `×${c.free}`, goes: WORDS.free } } : ['double', 'lamp'].includes(base(c.id)) && free(s, c) ? { ...c, as: { goes: WORDS.freeGun } } : price(s, c) > 1 ? { ...c, as: { cost: '2 orders' } } : c)), piles: { draw: s.deck.length, spent: s.pile.length, out: s.out.length },
     me: {
       id: 'me', kind: 'her', n: 0, at: cell(s, 0, 0), face: s.face, facing, cells: hers, hull: Math.max(0, s.hull), hullMax: s.hullMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
-      power: { port: strength(s, 'L'), starboard: strength(s, 'R') }, ready: { port: strength(s, 'L'), starboard: strength(s, 'R') }, orders,
+      power: { port: strength(s, 'L'), starboard: strength(s, 'R') }, ready: { port: strength(s, 'L'), starboard: strength(s, 'R') }, orders, calls: { port: calls(s, 'L'), starboard: calls(s, 'R') },
       // what she shows herself, each side from the bow: a Shutter is a lid that is shut, a card that waits glows, one that will fire burns
       guns: Object.fromEntries(['L', 'R'].map((S) => [SIDE[S], GUNS.map((g) => lid(s, S, g))])),
       loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: c.card, n: counts(S, g), holds: c.holds, laid: !c.ready, ice: s.ice?.[S + g] } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g], ice: s.ice?.[S + g] } }),
