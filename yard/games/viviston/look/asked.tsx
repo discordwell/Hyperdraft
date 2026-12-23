@@ -1,5 +1,5 @@
 // What is asked at a dock and in the drift: which part grows further and which way, which one goes home, and what goes when no rack is free. Her own hands stand up with what is asked about, and it
-// is done to them: pulled up is more, pressed back in behind her is gone, and to a side is one of two ways (asked for so, 2026-12-23). What can be had, and what it costs, is the old pages' (`client/pages.tsx`).
+// is done to them: one is pulled to her heart to grow, off into the black behind her to be gone, and to a side for one of two ways (asked for so, 2026-12-23). What can be had, and what it costs, is the old pages' (`client/pages.tsx`).
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import type { CardInDeck, CardOffer } from '../rules/types.ts';
@@ -7,7 +7,9 @@ import { Does, Grip } from '../client/card.tsx';
 import { nameOf } from '../client/engine.ts';
 import { faceOf, piles, waysOf } from '../client/face.ts';
 import { lettersIn } from '../client/fit.ts';
+import type { Spot } from '../client/fight/arms-types.ts';
 import { racksOf } from '../client/her.ts';
+import { her } from '../client/her-layer.tsx';
 import type { AskOf, Props } from '../client/parts.tsx';
 import { Choice, Page, bodyOf, isPhone } from '../client/parts.tsx';
 import { boxPaint, paintNumber } from '../client/racks.ts';
@@ -29,8 +31,13 @@ const askOf = <K extends AskOf<'further' | 'home' | 'room'>['ask']>({ model: { o
 
 /** One that is asked about: what is pressed for it, and what is told of it. `card` null: it is a container. */
 type Asked = { readonly id: string; readonly card: CardOffer | null; readonly name: string; readonly n: number; readonly k: string; readonly control: string; readonly tells: Partial<Pointing>; readonly alike?: readonly string[]; /** A line of this page about it alone. */ readonly note?: string; /** It is only shown. */ readonly shown?: boolean; /** Which container it is, of how many racks. */ readonly box?: readonly [i: number, racks: number] };
-/** So large a hand stands there; what it is pulled up to; and how far it goes back in behind her, in its own heights. */
-const REST = 0.86, UP = 1.12, IN = 1.05;
+/** So large a hand stands there. */
+const REST = 0.86;
+/** Where one is pulled to: her heart, behind her foremost ribs, or the black behind her tail. It need not be pulled all the way: so far, in the page's own pixels, and it goes on by itself. */
+type Goal = 'heart' | 'black';
+const PULLS = { desk: 210, phone: 90 } as const;
+/** On the window. */
+function goalOf(goal: Goal, box: Props['box']): Spot { const heart = goal === 'heart' ? her()?.place('rib:1') : null; return heart != null ? { x: heart.x, y: heart.y } : { x: box.offset.x + 0.085 * box.size.w * box.scale, y: box.offset.y + 0.74 * box.size.h * box.scale }; }
 
 /** A part of hers as her hand has it, and where it has none of its own its picture between the fingers of one; a container likewise. */
 function inHand({ id, card, box }: Pick<Asked, 'id' | 'card' | 'box'>): Pick<InHand, 'id' | 'whole' | 'looks' | 'find'> {
@@ -38,16 +45,22 @@ function inHand({ id, card, box }: Pick<Asked, 'id' | 'card' | 'box'>): Pick<InH
   return { id, whole, looks: src === null ? null : <img src={src} alt="" draggable={false} data-round={by?.round === true} />, find: card?.id ?? null };
 }
 
-/** All of them in her hands. `goes`: "up": it is only chosen, and nothing is paid by that; "in": it is gone then. */
-function Asks({ props, at, all, goes, title, under, back }: { readonly props: Props; readonly at: string; readonly all: readonly Asked[]; readonly goes: 'up' | 'in'; readonly title: string; readonly under: ReactNode; readonly back: boolean }) {
+/** All of them in her hands. Pulled to her heart it is only chosen, and nothing is paid by that. */
+function Asks({ props, at, all, goal, title, under, back }: { readonly props: Props; readonly at: string; readonly all: readonly Asked[]; readonly goal: Goal; readonly title: string; readonly under: ReactNode; readonly back: boolean }) {
   const { box, send } = props, root = useRef<HTMLDivElement>(null), phone = isPhone(box), few = !phone && all.length <= FEW, n = all.length, many = few ? null : manyOf(box, n), row = few ? rowOf(box, n, n) : null, stand = many?.stand ?? standsOf(box);
-  const seats = (many?.at ?? row) as readonly (InMany | InRow)[], high = seats[0]?.thing.h ?? 0, way = { x: 0, y: (goes === 'up' ? -0.5 : 0.6) * high * box.scale };
-  const pulled = usePull(props, root, Object.fromEntries(all.map((a) => [a.id, { open: a.shown !== true, free: goes === 'up' && !phone, way: () => way, tells: a.tells }])), { takes: () => (goes === 'up' ? 240 : 420) }), { near, far, held } = pulled;
-  const things = all.map((a, i): InHand => { const { thing, arm } = seats[i]!, is = far(a.id), behind = many?.at[i]?.far === true; return { ...inHand(a), thing: goes === 'in' ? { ...thing, y: thing.y + IN * thing.h * is } : thing, arm, grows: REST + (goes === 'up' ? (UP - REST) * is : 0), ...(behind ? { far: true } : {}) }; });
+  const seats = (many?.at ?? row) as readonly (InMany | InRow)[], onScreen = ({ thing }: InMany | InRow): Spot => ({ x: box.offset.x + thing.x * box.scale, y: box.offset.y + thing.y * box.scale });
+  /** So far on the way to where it goes, or all of it. */
+  const way = (i: number, all = false) => (): Spot => { const from = onScreen(seats[i]!), to = goalOf(goal, box), x = to.x - from.x, y = to.y - from.y, long = Math.max(1, Math.hypot(x, y)), k = all ? 1 : Math.min(1, (PULLS[phone ? 'phone' : 'desk'] * box.scale) / long); return { x: x * k, y: y * k }; };
+  const pulled = usePull(props, root, Object.fromEntries(all.map((a, i) => [a.id, { open: a.shown !== true, free: goal === 'heart' && !phone, way: way(i), tells: a.tells }])), { takes: () => (goal === 'heart' ? 480 : 620) }), { near, held } = pulled;
+  const things = all.map((a, i): InHand => { const { thing, arm } = seats[i]!; return { ...inHand(a), thing, arm, grows: REST * (held?.id === a.id && held.is === 'done' ? 0.8 : 1), ...(many?.at[i]?.far === true ? { far: true } : {}) }; });
+  // Where the one is that is pulled: under the pointer, a little on its way, or there.
+  const spot = useRef<Spot>({ x: 0, y: 0 }), which = held === null ? -1 : all.findIndex((a) => a.id === held.id);
+  if (held !== null && which >= 0) { const from = onScreen(seats[which]!), by = held.is === 'pulled' && held.by !== undefined ? held.by : way(which, held.is === 'done')(), k = held.is === 'lifted' ? held.far : 1; spot.current = { x: from.x + by.x * k - (held.is === 'done' && goal === 'black' ? 0.2 * innerWidth : 0), y: from.y + by.y * k }; }
   const back0 = stand.y - 0.026 * stand.w, one = all.find((a) => a.id === near) ?? null;
   return (
     <Page {...props} at={at} bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={back ? <Choice k="back" className="hf-plain" control="back">Back</Choice> : undefined}>
-      <Hands things={things} arms={n} box={box} root={root} near={near} />
+      <Hands things={things} arms={n} box={box} root={root} near={near} lifted={which < 0 ? null : held!.id} at={spot} />
+      {goal === 'heart' ? <Heart on={near !== null} box={box} /> : <Away one={held?.is === 'done' ? null : one} box={box} high={(seats[0]?.thing.h ?? 0) * REST} />}
       {few && <p className="lk-asks" data-low=""><b>{title}</b><span>{under}</span></p>}
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
         {many !== null && <Told at={many.told} phone={phone} one={one}><b>{title}</b><span>{under}</span></Told>}
@@ -78,19 +91,32 @@ function Told({ at, phone, one, children }: { readonly at: { readonly top: numbe
   );
 }
 
+/** Behind her foremost ribs it is warm, while one is there that could be pulled to it. */
+function Heart({ on, box }: { readonly on: boolean; readonly box: Props['box'] }) {
+  useEffect(() => { const p = her()?.place('rib:1'); if (p != null) void her()?.tell({ lamps: [{ x: p.x, on: on ? 0.9 : 0 }] }); }, [on, box]);
+  useEffect(() => () => { void her()?.tell({ lamps: [] }); }, []);
+  return null;
+}
+/** Where it goes, faintly: small already, and turning. */
+function Away({ one, box, high }: { readonly one: Asked | null; readonly box: Props['box']; readonly high: number }) {
+  if (one === null || one.shown === true) return null;
+  const { whole, looks } = inHand(one), { x, y } = goalOf('black', box);
+  return <span className="lk-away" style={{ left: (x - box.offset.x) / box.scale, top: (y - box.offset.y) / box.scale, height: high * 1.1, width: high * 1.1 }}>{whole === null ? looks : <img src={whole.src} alt="" draggable={false} />}</span>;
+}
+
 const askedOf = (props: Props, all: ReturnType<typeof piles>, k: string, tells: (c: CardInDeck) => Partial<Pointing>, note: (c: CardInDeck) => string = () => ''): readonly Asked[] => all.map(({ card, n, uids }) => ({ id: card.uid, card, name: faceOf(card).name, n, k: `${k}:${card.uid}`, control: k, tells: { card, ...tells(card) }, ...(n > 1 && card.from === 'start' ? { alike: uids } : {}), ...(note(card) === '' ? {} : { note: note(card) }) }));
 
 /** What grows further, and then which way. */
 export function AskFurther(props: Props) {
   const page = askOf(props, 'further'), { obs } = props.model; if (page === null || obs === null) return null;
   const can = new Set(page.cards), card = obs.deck.find((c) => c.uid === page.uid), pays = FURTHER.pays(page.days, page.price); if (card !== undefined) return <Fork key={card.uid} props={props} page={page} card={card} pays={pays} />;
-  return <Asks props={props} at="further" goes="up" back={page.back} title={FURTHER.title} under={pays} all={askedOf(props, piles(obs.deck.filter((c) => can.has(c.uid))), 'pick', () => ({ will: {} }))} />;
+  return <Asks props={props} at="further" goal="heart" back={page.back} title={FURTHER.title} under={pays} all={askedOf(props, piles(obs.deck.filter((c) => can.has(c.uid))), 'pick', () => ({ will: {} }))} />;
 }
 /** Which part goes home. What was promised for it is said once where it is the same for every one, else at each. */
 export function AskHome(props: Props) {
   const page = askOf(props, 'home'), { obs } = props.model; if (page === null || obs === null) return null;
   const of = new Map(page.cards.map((c) => [c.uid, c])), gives = [...new Set(page.cards.map((c) => c.gives))], all = gives.length === 1 ? (gives[0] ?? '') : '', pays: Will = page.price > 0 ? { containers: obs.containers - page.price } : {};
-  return <Asks props={props} at="home" goes="in" back={page.back} title={HOME.title} under={<>{HOME.pays(page.price)}{HOME.frees}{all !== '' && <b className="lk-good"> {all}</b>}</>}
+  return <Asks props={props} at="home" goal="black" back={page.back} title={HOME.title} under={<>{HOME.pays(page.price)}{HOME.frees}{all !== '' && <b className="lk-good"> {all}</b>}</>}
     all={askedOf(props, piles(obs.deck.filter((c) => of.has(c.uid)), (c) => `${of.get(c.uid)?.frees}${of.get(c.uid)?.gives}`), 'home', (c) => ({ will: { ...(of.get(c.uid)?.frees === true ? { rack: 'free' } : {}), ...pays } }), (c) => (all === '' ? (of.get(c.uid)?.gives ?? '') : ''))} />;
 }
 /** No rack is free for what joins: what is in them stands there, and one goes. */
@@ -101,7 +127,7 @@ export function AskRoom(props: Props) {
   const parts = askedOf(props, piles(racks.flatMap((r) => (r.holds === 'part' ? [r.card] : []))), 'over', (c) => ({ will: { goes: rackOf(c.uid) } }));
   const waits: readonly Asked[] = page.card === null ? [] : [{ id: 'waits', card: page.card, name: nameOf(page.card.id), n: 1, k: '', control: '', tells: {}, note: NEEDS, shown: true }];
   const box: readonly Asked[] = last < 0 ? [] : [{ id: 'container', card: null, name: ROOM.container, n: obs.containers, k: 'over:container', control: 'over', tells: { will: { containers: obs.containers - 1, goes: last } }, note: SEAM.brings(obs.containers), box: [last, racks.length] }];
-  return <Asks props={props} at="room" goes="in" back={false} title={ROOM.title} under={page.card === null ? ROOM.lost : ROOM.waits(nameOf(page.card.id))} all={[...waits, ...box, ...parts]} />;
+  return <Asks props={props} at="room" goal="black" back={false} title={ROOM.title} under={page.card === null ? ROOM.lost : ROOM.waits(nameOf(page.card.id))} all={[...waits, ...box, ...parts]} />;
 }
 /** Under the one that is to have the rack. */
 const NEEDS = 'needs a rack';

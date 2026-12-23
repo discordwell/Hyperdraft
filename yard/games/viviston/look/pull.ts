@@ -10,8 +10,8 @@ import type { Pointing } from '../client/point.ts';
 import { point, usePoint } from '../client/point.ts';
 import { clamp } from './art.ts';
 
-/** `far`: how far it is on its way, 0 to 1. */
-export type Held = { readonly id: string; readonly far: number; readonly is: 'pulled' | 'lifted' | 'done' };
+/** `far`: how far it is on its way, 0 to 1. `by`: while it is pulled, how far the pointer has gone with it on the screen. */
+export type Held = { readonly id: string; readonly far: number; readonly is: 'pulled' | 'lifted' | 'done'; readonly by?: Spot };
 /** One that can be pulled: how far and which way on the screen until it is what it becomes, and what is told of it while it is pulled. */
 export type Pulled = { readonly open: boolean; /** Nothing is paid by it and it can be taken back: one click does it. */ readonly free?: boolean; readonly way: () => Spot; readonly tells: Partial<Pointing> };
 
@@ -51,7 +51,7 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
         const was = id; share = -1; for (const w of ways) { const s = w.begins + (by.x * w.x + by.y * w.y) / (w.x * w.x + w.y * w.y); if (s > share) { share = s; id = w.id; } } share = clamp(share);
         // A captured pointer has left what it was over: what it would come to stays on the bar all the same.
         if (was !== id || point.get().el === null) tells(id);
-        hold({ id, far: Math.round(share * 60) / 60, is: 'pulled' });
+        hold({ id, far: Math.round(share * 60) / 60, is: 'pulled', by });
       };
       const end = (m: PointerEvent): void => {
         if (m.pointerId !== finger) return; for (const [name, f] of ENDS) removeEventListener(name, f); if (!up) return;
