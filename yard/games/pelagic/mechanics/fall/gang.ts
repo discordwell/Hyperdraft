@@ -9,7 +9,6 @@ import type { CardId, CardInstance, CardUid, Game, HubActs, HubAt, HubOffer, Rel
 import {
   cardDef,
   deckCards,
-  drawFrom,
   drawWeighted,
   eventAt,
   foundTier,
@@ -33,6 +32,7 @@ import { followDeck, gainCard, loseCard } from "./button.ts";
 import { cardOf, faceAt, idOf } from "./data.ts";
 import { homeMenu, practicePrice, setHome } from "./home.ts";
 import { cardWeight, colourLean } from "./lean.ts";
+import { pairWeight } from "./pairs.ts";
 import type { KitPiece } from "./run.ts";
 import { fallSettle, kitName, withPiece } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -245,7 +245,7 @@ function pickThree(game: Game, run: RunState, stop: string, colour: Colour, kind
 
 /** The keepsake a way gives at this stop, or null when none is left to give; the way says which, so from the map's seed too. */
 function keepsakeAt(game: Game, run: RunState, stop: string): RelicId | null {
-  return drawFrom(mapSeed(run), rngKeys.prize(run.act, stop, "relics"), 0, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r) ?? null;
+  return drawWeighted(mapSeed(run), rngKeys.prize(run.act, stop, "relics"), 0, relicPool(game, run, ["common", "uncommon", "rare"]), (r) => r, (r) => pairWeight(game, run, r)) ?? null;
 }
 
 /** A way's price in catch, or 0. */
