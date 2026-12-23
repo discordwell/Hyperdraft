@@ -5,8 +5,8 @@
 
 /** Where an engine stands: its wheels' line, and how tall it is drawn. */
 export type Stands = { readonly y: number; readonly height: number };
-/** What goes with it. */
-export type Goes = { readonly rail: number; readonly scale: number };
+/** What goes with it. `land`: the scale the land is drawn at, the train's own but where a page sets it apart. */
+export type Goes = { readonly rail: number; readonly scale: number; readonly land: number };
 
 export class Trip {
   private from: Goes | null = null;
@@ -16,7 +16,7 @@ export class Trip {
 
   /** Her engine sets out from `at` to `end`, and what goes with it to `to`; `now`: it is there at once. */
   aim(to: Goes, at: Stands | null, end: Stands | null, now: boolean): void {
-    if (this.to !== null && to.rail === this.to.rail && to.scale === this.to.scale) return;
+    if (this.to !== null && to.rail === this.to.rail && to.scale === this.to.scale && to.land === this.to.land) return;
     const from = now || at === null || end === null ? to : this.value(at);
     [this.from, this.to, this.set, this.end] = [from, to, at, end];
   }
@@ -35,6 +35,7 @@ export class Trip {
     const u = Math.max(Math.abs(rises), Math.abs(grows)) < 0.5 ? 1 : Math.abs(rises) >= Math.abs(grows) ? (at.y - set.y) / rises : (at.height - set.height) / grows;
     const k = Math.min(1, Math.max(0, u));
     if (k === 1) this.set = null;
-    return { rail: from.rail + (to.rail - from.rail) * k, scale: from.scale + (to.scale - from.scale) * k };
+    const on = (what: keyof Goes): number => from[what] + (to[what] - from[what]) * k;
+    return { rail: on("rail"), scale: on("scale"), land: on("land") };
   }
 }

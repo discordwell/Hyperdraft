@@ -1,8 +1,8 @@
 // Buck's three cards (mechanics/train/runstate.ts `BUCKS_CARDS`), held out where he climbs aboard: the cab over the whole
-// page, the three on its floor to read and take, what he says of himself and of them at his mouth, and the lever as the way
-// past them. They are drawn wherever the board holds them out, by the acts it offers and never by the scene's name, so
-// the rules may move the choice: over the last picture the step played, or with none playing (a run come back to) over the
-// scene he climbs aboard in.
+// page, Clinker's word to a new driver at Clinker's mouth, the three on its floor to read and take, what Buck says of
+// himself and of them at his own, and the lever as the way past them. They are drawn wherever the board holds them out, by
+// the acts it offers and never by the scene's name, so the rules may move the choice: over the last picture the step
+// played, or with none playing (a run come back to) over the scene he climbs aboard in.
 
 import type { CSSProperties } from "react";
 import { useRef } from "react";
@@ -39,21 +39,28 @@ function aboard(): StoryPicture {
 const CAB = "panel/home_cab";
 /** Where the chart hangs in the cab, in shares of its painting. */
 const WALL = { x: 0.655, y: 0.26, w: 0.205, h: 0.33 } as const;
-/** Everyone in it: the file of each, its size there, and where his mouth is in Buck's. */
+/** Everyone in it: the file of each, its size there, and where the mouth is in Buck's and in Clinker's. */
 const FOLK = { stoker: { w: 207, h: 279 }, player: { w: 958, h: 485 }, ox: { w: 1180, h: 873 } } as const;
-const MOUTH = { x: 0.13, y: 0.32 } as const;
+const MOUTH = { ox: { x: 0.13, y: 0.32 }, stoker: { x: 0.58, y: 0.25 } } as const;
+/** Who speaks before Buck, as the scene names him. */
+const CLINKER = castName("stoker");
+
+/** What a finger is told, about as wide as it stands on a phone. */
+export const HOW_W = 142;
 
 export type GiftLay = Near & {
   readonly cards: readonly Rect[];
   readonly folk: { readonly stoker: Rect | null; readonly player: Rect; readonly ox: Rect };
   /** His words: how large, and the corner of their plate, px from its left. */
   readonly says: Rect & { readonly px: number; readonly mouth: number };
+  /** Clinker's words before them, or null: over his head on a desk; on a phone at his right, he behind the first card. */
+  readonly first: (Rect & { readonly px: number; readonly side: "below" | "left"; readonly mouth: number }) | null;
   /** What a finger is told (`HOW`). */
   readonly how: { readonly x: number; readonly y: number; readonly px: number };
 };
 
-/** The cab with `n` cards on its floor and `says` said, as drawn (1728 by 934; a phone 844 by 390) and for any other window. */
-export function giftLay(box: DesignBox, n: number, says: readonly string[]): GiftLay {
+/** The cab with `n` cards on its floor, `says` said by Buck and `first` by Clinker before him, as drawn (1728 by 934; a phone 844 by 390) and for any other window. */
+export function giftLay(box: DesignBox, n: number, says: readonly string[], first: readonly string[] = []): GiftLay {
   const near = nearOf(box);
   const { phone, s, u, top } = near;
   const { w, h } = box.size;
@@ -62,18 +69,31 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[]): Gif
   const stands = (of: { readonly w: number; readonly h: number }, x: number, wide: number, foot: number): Rect => ({ x, y: h - foot * s - (wide * k * of.h) / of.w, w: wide * k, h: (wide * k * of.h) / of.w });
   if (phone) {
     const [side, gap, px] = [12, 7, Math.max(12, 12.5 * s)];
-    const beside = (cw: number): number => side + n * (cw + gap) + 4;
-    const words = (cw: number) => plateSize(says, px, w - beside(cw) - 8, { x: 20, y: 13 });
+    const line = plateSize(first, 12, 290, { x: 20, y: 13 });
+    // Over the cards: Clinker's head, his line at its right, and then what a finger is told.
+    const at = (cw: number) => {
+      const [y, x] = [h - side - cw * 1.4, side + n * (cw + gap) + 4];
+      const over = { x: side + 60 + 14, y: y - 2 - line.h, ...line };
+      const how = { x: first.length === 0 ? side : over.x + over.w + 6, y: y - 18, px: 13 };
+      // Buck's words keep clear of both: on a phone lower than most the cards leave them more room than that.
+      return { x, y, over, how, says: plateSize(says, px, w - 8 - Math.max(x, first.length === 0 ? 0 : how.x + HOW_W + 6), { x: 20, y: 13 }) };
+    };
     // What he says stands over the lever: on a low phone the cards make room for a wider plate of it.
-    let cw = Math.min((w - side - Math.max(186, 238 * u) - n * gap) / n, (h - top - 20 - side) / 1.4);
-    while (cw > 132 && top + 6 + words(cw).h > leverAt(box).r.y - 4) cw -= 3;
-    const [ch, y] = [cw * 1.4, h - side - cw * 1.4];
-    const cards = Array.from({ length: n }, (_, i): Rect => ({ x: side + i * (cw + gap), y, w: cw, h: ch }));
-    const x = beside(cw);
-    const size = words(cw);
+    let cw = Math.min((w - side - Math.max(186, 238 * u) - n * gap) / n, (h - top - (first.length > 0 ? 50 : 20) - side) / 1.4);
+    while (cw > 132 && top + 6 + at(cw).says.h > leverAt(box).r.y - 4) cw -= 3;
+    const { x, y, over, how, says: size } = at(cw);
+    const cards = Array.from({ length: n }, (_, i): Rect => ({ x: side + i * (cw + gap), y, w: cw, h: cw * 1.4 }));
+    const clinker = first.length === 0 ? null : { x: side, y: y - 48, w: 60, h: (60 * FOLK.stoker.h) / FOLK.stoker.w };
     const ox = stands(FOLK.ox, x + 4 * u, 330, -22);
     const plate = { x: w - 8 - size.w, y: top + 6, ...size };
-    return { ...near, cards, folk: { stoker: null, player: stands(FOLK.player, 190 * u, 440, 51), ox }, says: { ...plate, px, mouth: Math.max(8, ox.x + ox.w * MOUTH.x - plate.x) }, how: { x: side, y: y - 18, px: 13 } };
+    return {
+      ...near,
+      cards,
+      folk: { stoker: clinker, player: stands(FOLK.player, 190 * u, 440, 51), ox },
+      says: { ...plate, px, mouth: Math.max(8, ox.x + ox.w * MOUTH.ox.x - plate.x) },
+      first: clinker === null ? null : { ...over, px: 12, side: "left", mouth: Math.max(8, Math.min(over.h - 8, clinker.y + clinker.h * MOUTH.stoker.y - over.y)) },
+      how,
+    };
   }
   const gap = 14 * u;
   // A window as narrow as it is tall has more of him past its edge. She stands up to his face, and the cards lie before
@@ -90,7 +110,19 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[]): Gif
   const px = Math.max(16, 26 * s);
   const size = plateSize(says, px, 460 * s, { x: 36, y: 26 });
   const plate = { x: Math.min(w - 12 - size.w, 1290 * u), y: Math.max(top + 10 * s, ox.y - 60 * s - size.h), ...size };
-  return { ...near, cards, folk: { stoker: stands(FOLK.stoker, Math.max(0, Math.min(196 * u, x0 - 0.86 * 256 * k)), 256, 69), player, ox }, says: { ...plate, px, mouth: Math.max(10, ox.x + ox.w * MOUTH.x - plate.x) }, how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: 18 } };
+  const stoker = stands(FOLK.stoker, Math.max(0, Math.min(196 * u, x0 - 0.86 * 256 * k)), 256, 69);
+  const line = plateSize(first, px, 560 * s, { x: 36, y: 26 });
+  const from0 = stoker.x + stoker.w * MOUTH.stoker.x;
+  // Over his horns, and never over a card.
+  const over = { x: Math.max(12, from0 - 0.5 * line.w), y: Math.min(stoker.y - 20 * s, h - foot - ch - 8) - line.h, ...line };
+  return {
+    ...near,
+    cards,
+    folk: { stoker, player, ox },
+    says: { ...plate, px, mouth: Math.max(10, ox.x + ox.w * MOUTH.ox.x - plate.x) },
+    first: first.length === 0 ? null : { ...over, px, side: "below", mouth: from0 - over.x },
+    how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: 18 },
+  };
 }
 
 type Props = ViewProps<Shape>;
@@ -118,8 +150,8 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
   const touch = useInputKind() === "touch";
   const { lever, leaves } = useWayOn(model, box);
   useWayKeys(model, props.send);
-  const says = picture.lines.map((l) => l.text);
-  const l = giftLay(box, gift.cards.length, says);
+  const [first, says] = [picture.lines.filter((l) => l.by === CLINKER), picture.lines.filter((l) => l.by !== CLINKER)].map((of) => of!.map((l) => l.text)) as [string[], string[]];
+  const l = giftLay(box, gift.cards.length, says, first);
   const { left, right } = box.bleed ?? { left: 0, right: 0 };
   const ms = GOES.comes * paceOf(model.shell);
   const comes = (name: string, from: number, takes: number): CSSProperties => (ms === 0 ? {} : { animation: `${name} ${Math.round(ms * takes)}ms ${EASE} ${Math.round(ms * from)}ms backwards` });
@@ -135,9 +167,21 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
         <div style={comes("lt-climbs-in", 0, 0.7)}>
           <Person id="ox" r={l.folk.ox} model={model} after={1.3} />
         </div>
+        {l.first !== null && (
+          <div {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left: l.first.x, top: l.first.y, transformOrigin: l.first.side === "below" ? `${l.first.mouth}px 100%` : `0 ${l.first.mouth}px`, ...comes("lt-speaks", 0, 0.4) }}>
+            <Say mouth={{ side: l.first.side, at: l.first.mouth }} style={{ fontSize: l.first.px, width: l.first.w, maxWidth: "none" }}>
+              <span className="sr-only" data-words="screen">{`${CLINKER}: `}</span>
+              {first.map((line, i) => (
+                <span key={i} data-words="story" style={{ display: "block" }}>
+                  {line}
+                </span>
+              ))}
+            </Say>
+          </div>
+        )}
         <div {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left: l.says.x, top: l.says.y, transformOrigin: `${l.says.mouth}px 100%`, ...comes("lt-speaks", 0.35, 0.4) }}>
           <Say mouth={{ side: "below", at: Math.min(l.says.mouth, l.says.w - 40), toward: "right" }} style={{ fontSize: l.says.px, width: l.says.w, maxWidth: "none" }}>
-            <span className="sr-only" data-words="screen">{`${picture.lines[0]?.by ?? ""}: `}</span>
+            <span className="sr-only" data-words="screen">{`${picture.lines.at(-1)?.by ?? ""}: `}</span>
             {says.map((line, i) => (
               <span key={i} data-words="story" style={{ display: "block", ...(i > 0 ? { marginTop: ".35em" } : {}) }}>
                 {line}

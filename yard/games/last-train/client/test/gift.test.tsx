@@ -8,7 +8,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { story } from "../../bible/story.ts";
 import { take, winFight } from "../../test/helpers/chart-walk.ts";
-import { giftLay } from "../gift.tsx";
+import { HOW_W, giftLay } from "../gift.tsx";
 import { leverAt } from "../near.ts";
 import { giftOf } from "../way.tsx";
 import { client } from "../index.tsx";
@@ -17,6 +17,8 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Shape } from "../shape.tsx";
 import { boxAt, esc, redrawOver, tagsWith } from "./page-at.tsx";
 
+/** What Buck says in his scene, and what Clinker does before him. */
+const SAID = (["ox", "stoker"] as const).map((by) => story.scenes.find((s) => s.key === "a1-switch")!.lines!.flatMap((l) => (l.by === by ? [l.text] : []))) as [string[], string[]];
 const SAYS = story.scenes.find((s) => s.key === "a1-switch")!.lines!.at(-1)!.text;
 
 /** A run at the first switch, its scene playing. */
@@ -48,18 +50,22 @@ describe("Buck's cards", () => {
 
   // Regression (a player's look, 2026-12-23): on a phone he said who he was in a picture the size of a stamp, beside the
   // cards. The cab is the whole page, he stands in it as tall as they do, and says who he is and what they are at once.
-  it("lie in one picture with him and all he says, on a desk and on a phone", () => {
+  // Regression (2026-12-22): the bible held Clinker's line for a new driver while no page of the game said it.
+  it("lie in one picture with him and all he says, after Clinker's word to a new driver, on a desk and on a phone", () => {
     const said = story.scenes.find((s) => s.key === "a1-switch")!.lines!;
+    expect(said.map((l) => l.by)).toEqual(["stoker", "ox", "ox"]);
     for (const [size, form] of [[{ w: 1728, h: 934 }, "desk"], [{ w: 844, h: 390 }, "phone"]] as const) {
       const store = atSwitch();
       const markup = redrawOver(store, size, form);
       for (const l of said) expect(markup).toContain(esc(l.text));
       for (const c of giftOf(model(store))!.cards) expect(controls(markup, c.key)).toBe(1);
-      expect(tagsWith(markup, { "data-stood": "ox" })).toHaveLength(1);
+      for (const id of ["stoker", "ox"]) expect(tagsWith(markup, { "data-stood": id })).toHaveLength(1);
+      expect(markup).toMatch(/Clinker: <\/span><span data-words="story"[^>]*>Keep the boiler hot/);
+      expect(markup).toMatch(/Buck: <\/span><span data-words="story"[^>]*>I&#x27;m Buck/);
       expect(tagsWith(markup, { "data-control": "scene-continue" })).toHaveLength(0);
     }
     for (const size of PHONE_GRID) {
-      const l = giftLay(boxAt(size), 3, said.map((x) => x.text));
+      const l = giftLay(boxAt(size), 3, ...SAID);
       expect(l.folk.ox.h).toBeGreaterThan(l.cards[0]!.h * 0.8);
     }
   });
@@ -99,16 +105,15 @@ describe("Buck's cards", () => {
   });
 
   it("stand whole on the cab's floor at every size, with what he says and the way past them clear of them", () => {
-    const said = story.scenes.find((s) => s.key === "a1-switch")!.lines!.map((l) => l.text);
     const desks = ([[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 934], [1920, 1080], [2560, 1080]] as const).map(([w, h]) => {
       const b = boxFor({ w, h }, "desk", true);
       if (!b.ok) throw new Error("no box");
       return b.box;
     });
     for (const box of [...desks, ...PHONE_GRID.map((size) => boxAt(size))]) {
-      const l = giftLay(box, 3, said);
+      const l = giftLay(box, 3, ...SAID);
       const where = `${box.form ?? "desk"} ${box.size.w}x${box.size.h}`;
-      const parts = [...l.cards, l.says, leverAt(box).r];
+      const parts = [...l.cards, l.says, l.first!, leverAt(box).r, ...(box.form === "phone" ? [{ x: l.how.x, y: l.how.y, w: HOW_W, h: 15 }] : [])];
       for (const [i, p] of parts.entries()) {
         expect(inside(p, box.size), `${i} at ${where}`).toBe(true);
         expect(p.y, `${i} at ${where}`).toBeGreaterThanOrEqual(l.top);
@@ -117,7 +122,10 @@ describe("Buck's cards", () => {
       expect(l.cards[0]!.w, where).toBeGreaterThanOrEqual(box.form === "phone" ? 130 : 170);
       // Whoever speaks is seen: no card lies over his face.
       const face = { x: l.folk.ox.x + 0.07 * l.folk.ox.w, y: l.folk.ox.y, w: 0.3 * l.folk.ox.w, h: 0.45 * l.folk.ox.h };
-      for (const c of l.cards) expect(meets(c, face), where).toBe(false);
+      const { stoker } = l.folk;
+      const his = { x: stoker!.x + 0.1 * stoker!.w, y: stoker!.y, w: 0.6 * stoker!.w, h: 0.4 * stoker!.h };
+      expect(stoker!.y, where).toBeGreaterThanOrEqual(l.top);
+      for (const c of l.cards) for (const f of [face, his]) expect(meets(c, f), where).toBe(false);
     }
   });
 });
