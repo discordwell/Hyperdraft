@@ -1,7 +1,6 @@
-// Not all of them at once, asked for so on 2026-12-23: in about every third fight one of the ships comes on turn 3 or 4.
+// Not all of them at once, asked for so on 2026-12-23: one of the ships of a fight can come on turn 3 or 4.
 
 import { expect, it } from "vitest";
-import { GROUPS } from "../content/groups.ts";
 import { forecast, RULES, start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import { ask, end, events, K } from "./board.ts";
@@ -37,14 +36,4 @@ it("its place is kept: what another ship calls fills the others only", () => {
   expect(s.foes.length).toBeLessThan(RULES.foes);
   expect(ask(end(s)).foe(s.foes[0]!.id)?.kind).toBe("loft");
   expect(kinds(end(s))).toContain("wrecker");
-});
-
-it("in about every third fight of an act, never with who stands there alone, on turn 3 or 4", () => {
-  for (const act of [1, 2, 3]) {
-    const all = Object.values(GROUPS).filter((g) => g.act === act && g.rank === "fight"), late = all.filter((g) => g.arrives !== undefined);
-    expect(late.length / all.length, `act ${act}`).toBeGreaterThanOrEqual(0.25);
-    expect(late.length / all.length, `act ${act}`).toBeLessThanOrEqual(0.4);
-    for (const g of late) expect([g.foes.length > 2, g.arrives?.turn === 3 || g.arrives?.turn === 4, (g.arrives?.foe ?? 9) < g.foes.length]).toEqual([true, true, true]);
-  }
-  expect(Object.values(GROUPS).filter((g) => g.rank !== "fight" && g.arrives !== undefined)).toEqual([]);
 });

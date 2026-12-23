@@ -2,10 +2,7 @@
 
 import type { Act, C, SeenFoe, SeenThing } from "../../fight/types.ts";
 
-/**
- * Hammers rain, and edges stab (asked for so, 2026-12-23): what comes on several bays at once is blunt and takes the blood as it lands, each blow a small one, so that there is
- * more to answer than there are hands and whoever plays chooses what to let through; an edge goes for one bay and opens a wound. So many bays, never one of them twice.
- */
+/** One blow on each of so many bays, never two on one (asked for so, 2026-12-23): small ones that a container stops whole, or cuts for a hand that heals. `more`: blunt, or what else each of them is. */
 export function rain(roll: (n: number) => number, bays: number, n: number, more: Partial<Act> = {}): Act[] {
   const left = [0, 1, 2, 3, 4];
   return Array.from({ length: Math.min(bays, left.length) }, (): Act => ({ t: "shot", rib: left.splice(roll(left.length), 1)[0] ?? 0, n, ...more }));

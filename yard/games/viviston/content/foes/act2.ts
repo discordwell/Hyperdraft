@@ -2,13 +2,13 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { graze, GRAZES, rain } from "./common.ts";
+import { graze, GRAZES } from "./common.ts";
 
 /** Can you be in two places? */
 export const boom = foe({
-  act: 2, blunt: true, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 4, bays: 4 },
-  text: "Strikes {bays:word} bays. Caught or not, it mends at once unless the other one is hurt in the same turn.",
-  plan: (_f, _turn, roll, n) => rain(roll, n.bays, n.hit),
+  act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 13 },
+  text: "Caught or not, it mends at once unless the other one is hurt in the same turn.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
   on: {
     after: (c, f) => {
       const other = c.s.foes.find((g) => g.kind === "boom" && g.id !== f.id);
@@ -51,9 +51,9 @@ export const cutter = foe({
 
 /** What gets worse if you leave it? */
 export const kettle = foe({
-  act: 2, blunt: true, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 3, bays: 3, times: 2, tires: 2 },
-  text: "Strikes {bays:word} bays. After every turn that ends with no hand on it, its blows are {times:times} as large. It pulls hard: hands on it tire by {tires} a turn.",
-  plan: (f, _turn, roll, n) => rain(roll, n.bays, Number(f.memo["n"] ?? n.first)),
+  act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 7, times: 2, tires: 2 },
+  text: "After every turn that ends with no hand on it, its blow is {times:times} as large. It pulls hard: hands on it tire by {tires} a turn.",
+  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }],
   on: {
     tire: (_c, _f, n) => n.tires,
     night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },
@@ -70,7 +70,7 @@ export const loft = foe({
   },
 });
 export const pigeon = foe({
-  act: 0, blunt: true, hull: 7, pull: 3, wreck: 3, parts: CARRIES.loft, n: { hit: 4 },
+  act: 0, hull: 7, pull: 3, wreck: 3, parts: CARRIES.loft, n: { hit: 5 },
   // What it does, and nothing else: asked for so, 2026-12-23.
   text: "Strikes every turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
@@ -78,7 +78,7 @@ export const pigeon = foe({
 
 /** What can't be thrown at? */
 export const bouncer = foe({
-  act: 2, blunt: true, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 5, bays: 3 },
+  act: 2, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 9, bays: 2 },
   text: "Strikes {bays:word} bays side by side. Sends back whatever we throw at it, until it's caught.",
   plan: (_f, _turn, roll, n) => { const rib = roll(6 - n.bays); return Array.from({ length: n.bays }, (_, i): Act => ({ t: "shot", rib: rib + i, n: n.hit })); },
   on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) && !c.caught(f) ? "back" : undefined) },
@@ -104,7 +104,7 @@ function handBack(c: C, f: SeenFoe): void {
 
 /** What do you do about your own hand? */
 export const pressBoat = foe({
-  act: 2, blunt: true, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 10 },
+  act: 2, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 13 },
   text: "Takes our strongest hand and strikes with its grip as well. Caught, it gives it back.",
   plan: (f, _turn, roll, n) => {
     const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";

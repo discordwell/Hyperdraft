@@ -59,7 +59,8 @@ export function door(book: FightBook): Door {
       seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, ...(o.arrives === undefined ? {} : { arrives: o.arrives }), deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
       containers: o.containers, lights: o.lights, city: o.city, hits: o.rules.foeHits, hulls: o.rules.foeHull, ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }), begins: o.begins, carry: o.carry,
     }),
-    legal: (s) => keys(k, s).map((key) => act(s, key)),
+    // All of them, each container of hers too: the page can do nothing else, and one that can't be pulled out says nothing (reported on 2026-12-23: only three of nine came).
+    legal: (s) => keys(k, s, true).map((key) => act(s, key)),
     read: (s, key) => (can(k, s, key) ? act(s, key) : null),
     step(s, a) {
       const r = step(k, s, a.key);
