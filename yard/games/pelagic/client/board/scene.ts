@@ -1007,7 +1007,7 @@ export class Scene {
         a.swell = 0.26;
         this.ring(a.x, a.y, a.w * 0.44);
         // While the turn plays its plate already says what it comes to.
-        if (n > 0) this.tally(a.id, { x: a.x + 20, y: a.y - a.h * 0.5 - 14 }, "grow", n, this.board.playing ? "silent" : "flies");
+        if (n > 0) this.tally(a.id, { x: a.x + 20, y: a.y - a.h * 0.5 - 14 }, "grow", n, this.board.playing ? "silent" : "counts");
         return;
       case "bolt": {
         if (at === undefined) return;

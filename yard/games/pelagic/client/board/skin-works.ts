@@ -29,7 +29,7 @@ const frac = (x: number): number => x - Math.floor(x);
 /** Points along an arm: as many as it is long. */
 const STEP = 17;
 /** How long a piece of its end stays rolled up in a fist. */
-const FIST = 150;
+const FIST = 210;
 /**
  * Her arm from its root along `way`, `v` of the way there: what of it has unrolled lies along the way, and the rest is
  * still rolled up at the end of that, so that the roll runs out along it and its end is thrown at what it reaches for.
@@ -64,10 +64,10 @@ function unrolled(way: Way, v: number, clock: number, o: { readonly slack?: numb
   return pts;
 }
 
-/** How it goes to a place, in a low arc. */
+/** How it goes to a place, in an arc as high as there is water over that. */
 function wayTo(root: Pt, to: Pt): Way {
   const [dx, dy] = [to.x - root.x, to.y - root.y];
-  const far = Math.hypot(dx, dy) || 1;
+  const far = (Math.hypot(dx, dy) || 1) * clamp((to.y - 170) / 160, -0.4, 1);
   return swimway(root, { x: root.x + dx * 0.3 + 10, y: root.y + dy * 0.12 - far * 0.13 }, { x: to.x - dx * 0.26, y: to.y - dy * 0.1 - far * 0.09 }, to);
 }
 
@@ -113,7 +113,7 @@ function armNow(s: Scene, M: Actor, w: Work): Arm {
   }
   if (w.how === "arm") return { pts: unrolled(wayTo(root, { x: w.into.x + w.into.dx * 16, y: w.into.y + w.into.dy * 16 }), v, s.clock, { slack }), alpha, thick: 1.5, behind: never };
   const at = w.ball ?? w.into;
-  return { pts: unrolled(wayBehind(root, { x: at.x - 24, y: at.y }), v, s.clock, { slack, fist: FIST }), alpha, thick: 1.8, behind: never };
+  return { pts: unrolled(wayBehind(root, { x: at.x - 30, y: at.y + 26 }), v, s.clock, { slack, fist: FIST }), alpha, thick: 1.9, behind: never };
 }
 
 function arm(g: G, s: Scene, w: Work, over: boolean): void {

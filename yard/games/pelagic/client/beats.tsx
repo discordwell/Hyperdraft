@@ -23,7 +23,7 @@ import { RUSH, feltMs, heardComing, heardGoing, heardLanding, rowOf, throughMs, 
 import { blowOf, clashes } from "./strikes.ts";
 import { turnedIn } from "./turned.ts";
 import type { Works } from "./works.ts";
-import { WAITS, besideOf, doing, heardOf, worksOf } from "./works.ts";
+import { COMES, WAITS, besideOf, doing, heardOf, worksOf } from "./works.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Kid = GameEvent | Block<GameEvent>;
@@ -481,10 +481,13 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
    * `on`: where each is told.
    */
   const throws: { readonly how: Works; readonly who: FigureId; readonly to: FigureId[]; readonly on: number[] }[] = [];
+  const card = play ? playedCard(b, at) : null;
   kids.forEach((x, i) => {
     if (isBlock(x)) return;
     const { cause } = chain[i]!;
-    const beside = cause?.by === "card" ? besideOf(cause.key) : null;
+    // Where a kin is met the log names who struck it and not whose doing that was: it is the card's played.
+    const by = cause?.by === "card" ? cause.key : goes.has(i) && !throws.some((t) => t.how === "holds") ? card : null;
+    const beside = by === null ? null : besideOf(by);
     if (beside === "knocks" && isEv(x, FALL_EV.grow)) throws.push({ how: beside, who: FIG.hero, to: [FIG.follower(mechOf(x)!.about!.block as number)], on: [i] });
     if (beside === "holds" && goes.has(i)) throws.push({ how: beside, who: FIG.hero, to: [goes.get(i)!], on: [i] });
     if (!isFoeHit(x) || told.has(i) || !hers(i)) return;
@@ -753,11 +756,18 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     const waits = (ms: number): Beat => own(lv, "nears", FIG.hero, {}, ms);
     if (!atOnce) put(first - 1, ...sets, waits(WAITS[how]));
     else {
-      for (const i of between) beside.add(i);
+      const cards = between.filter((i) => isMove(i) && beatsAt(i).length > 0);
       put(left, ...sets);
-      put(first - 1, waits(WAITS[how] - FLIES_MS * [left, ...between].filter((i) => i < first - 1 && isMove(i) && beatsAt(i).length > 0).length));
+      if (how === "hurls") for (const i of cards) {
+        // The card of the one that is hurled goes where it goes once that one is there.
+        put(first, ...beatsAt(i));
+        told.add(i);
+      }
+      for (const i of between) beside.add(i);
+      put(first - 1, waits(WAITS[how] - (how === "hurls" ? 0 : FLIES_MS * cards.filter((i) => i < first - 1).length)));
     }
     // Her fist is in one of hers as that one grows, and it sets out from there.
+    if (how === "holds" && lv !== "off") put(atOnce ? left : first - 1, ...sounding(lv, how, 0, true).map((x): Beat => (x.beat === "sound" ? { ...x, after: COMES.holds } : x)));
     if (how === "knocks") put(first, own(lv, "meets", to[0]!, { to: doing(how, []), n: 0 }, 0), ...sounding(lv, how, 0, true));
   }
 
@@ -791,7 +801,6 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   const hugged = act && actor !== null && theirs.length === 0 ? kids.find((x): x is Hit => !isBlock(x) && x.e === "hit" && x.target.unit === "player") : undefined;
   if (hugged !== undefined) put(-1, ...winds(lv, actor!, { ref: null, n: through(hugged) }, "first"));
   if (play) {
-    const card = playedCard(b, at);
     // As the card leaves the hand, which is as it is let go. Regression (the lead's film, 2026-12-23): Maren moved first, and the
     // card let go stood in its place in the hand for that long, and left it a second time. What hurts moves her itself.
     if (throws.length === 0) put(left, { beat: "pose", who: playActor(card, at), pose: card === null ? "play" : artSlug(card), as: "play" });

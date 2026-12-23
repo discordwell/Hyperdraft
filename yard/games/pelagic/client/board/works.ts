@@ -138,13 +138,13 @@ function roundOf(s: Scene, a: Actor): NonNullable<Work["round"]> {
 /** One of hers, curled up, goes over and over through the water at whoever it is hurled at. */
 function hurls(s: Scene, w: Work, f: Actor): void {
   s.past.dead.add(f.id);
-  Object.assign(f, { tween: null, play: { tense: 1, sleep: 0, lie: 0, doze: 0, s: 0.7 } });
+  Object.assign(f, { tween: null, play: { tense: 1, sleep: 0, lie: 0, doze: 0, s: 0.9 } });
   s.after(w.gathers, () => {
     if (f.gone) return;
     const from = { x: f.x, y: f.y };
-    Object.assign(f, { flash: 0.5, play: { ...f.play, hit: 1, s: 0.62 } });
+    Object.assign(f, { flash: 0.5, play: { ...f.play, hit: 1, s: 0.82 } });
     s.spray(from, { dx: 1, dy: 0 }, 0.2, true);
-    s.course(f, (e) => ({ x: lerp(from.x, w.into.x, e), y: lerp(from.y, w.into.y, e) - 120 * Math.sin(Math.PI * e), rot: 15 * e }), w.comes - w.gathers, (t) => t ** 1.3);
+    s.course(f, (e) => ({ x: lerp(from.x, w.into.x, e), y: lerp(from.y, w.into.y, e) - 56 * Math.sin(Math.PI * e), rot: 15 * e }), w.comes - w.gathers, (t) => t ** 1.3);
   });
 }
 
