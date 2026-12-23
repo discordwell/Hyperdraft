@@ -66,7 +66,7 @@ function Placed(props: { readonly of: Where; readonly room: Room; readonly rim: 
 /** The picture beside an event, and beside what came of it. */
 export function WhereAt(props: { readonly id: EventAt["id"]; readonly box: Props["box"]; readonly act: number }) {
   const { id, box, act } = props, of = EVENTS[id], own = PAINTED.has(`event/${id}`);
-  return <Beside box={box} act={act} whole picture={own ? `event/${id}` : undefined} {...(own || of === undefined ? {} : { placed: (room: Room) => <Placed of={of} room={room} rim={onPhone(box) ? 1 : 2} /> })} from={1196} fromPhone={592} under={50} />;
+  return <Beside box={box} act={act} whole picture={own ? `event/${id}` : undefined} {...(own || of === undefined ? {} : { placed: (room: Room) => <Placed of={of} room={room} rim={onPhone(box) ? 1 : 2} /> })} from={1018} fromPhone={592} under={50} />;
 }
 
 /** The leaf is left bare round them, as in a fight (stage/paint.ts, SPARED). */
