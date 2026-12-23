@@ -13,6 +13,8 @@ const MOUTH_MS = 60;
 const RUNS_IN_MS = 45;
 /** How long what it leaves is seen. */
 const LEAVES_MS = 260;
+/** The smallest it is drawn, as a share of its size at scale 1: behind a long train it is still a thing one sees go. */
+const LEAST = 0.8;
 
 /** The thing itself, heading along x, `n` its size: 0 a scratch's to 3 a crushing blow's. */
 function thing(pen: Pen, kind: Shot, n: Size, k: number): void {
@@ -22,8 +24,8 @@ function thing(pen: Pen, kind: Shot, n: Size, k: number): void {
     pen.poly([-l, -h, l * 0.45, -h, l, 0, l * 0.45, h, -l, h], DRAW.iron, line);
     pen.poly([-l * 0.86, -h * 0.68, l * 0.4, -h * 0.68, l * 0.66, -h * 0.1, -l * 0.86, -h * 0.1], DRAW.steel);
   } else if (kind === "steam") {
-    const r = 9 + 3.4 * n;
-    pen.puff([[-2.5 * r, 0.1 * r, r * 0.5], [-1.5 * r, -0.2 * r, r * 0.72], [-0.35 * r, 0.15 * r, r * 0.95], [0.6 * r, -0.1 * r, r * 0.8]], DRAW.white, line / k);
+    const r = 10 + 4.2 * n;
+    pen.puff([[-4.6 * r, -0.1 * r, r * 0.3], [-3.6 * r, 0.12 * r, r * 0.44], [-2.5 * r, -0.14 * r, r * 0.62], [-1.4 * r, 0.16 * r, r * 0.82], [-0.2 * r, -0.1 * r, r], [0.8 * r, 0.1 * r, r * 0.78]], DRAW.white, line / k);
   } else if (kind === "shot") {
     for (const [x, y] of [[0, 0], [-16, -11], [-13, 12], [-32, -2], [10, -8]] as const) pen.dot(x, y, 3.6 + n, DRAW.ironDeep, line / k);
   } else {
@@ -66,7 +68,7 @@ function leaves(marks: Marks, kind: Shot, n: Size, lands: number, at: () => Poin
 export function shoot(marks: Marks, o: { readonly kind: Shot; readonly size: Size; readonly from: () => Point; readonly to: () => Point; readonly lands: number; readonly k: number }): void {
   const { kind, size, lands } = o;
   const leavesAt = lands - SHOT_MS;
-  const k = Math.max(0.55, o.k);
+  const k = Math.max(LEAST, o.k);
   const line = Math.max(1.5, 3 * k);
   marks.add(leavesAt - 20, leavesAt + MOUTH_MS, (pen, t) => {
     const a = o.from();
