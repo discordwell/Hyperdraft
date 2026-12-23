@@ -4,6 +4,7 @@
 
 import type { LessonEnd } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { togetherCell } from "./art.tsx";
@@ -19,7 +20,9 @@ const TAG_H = 0.13;
 
 function Together(props: { readonly w: number; readonly h: number }) {
   const phone = useForm() === "phone";
-  const counted = useCounted(PRICES.length);
+  const store = useStore();
+  // Heard as the fight's own count is.
+  const counted = useCounted(PRICES.length, (n) => store.send({ kind: "local", msg: { t: "heard", what: "counts", step: n - 1 } }));
   const at = togetherCell(props);
   // The fight's own tag, 14 px high on a phone and 23 on a desk (pay.tsx), as large as this picture is.
   const k = (props.h * TAG_H) / (phone ? 14 : 23);
