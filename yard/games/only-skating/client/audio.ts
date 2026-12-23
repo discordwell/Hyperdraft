@@ -22,7 +22,7 @@ import { askedOf, pressAnswered } from "./touches.ts";
 
 const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
-/** Over the page of a run lost her board rolls in alone, and his glass shuts over it (glass.tsx). */
+/** Over the page of a run lost her board rolls in alone, goes over and lies (skin/board-lies.tsx). */
 const HERS_COMES: readonly SoundAsk[] = [{ sound: "board.roll", rate: 0.86, gain: 4 }, { sound: "board.down", rate: 0.82, gain: -5, after: 840 }];
 
 /**

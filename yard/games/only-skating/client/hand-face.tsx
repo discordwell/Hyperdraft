@@ -37,7 +37,7 @@ export function HandFace(given: CardProps) {
   // ("HURRI-CANE") and a second line of title is a line off the picture.
   const track = props.face.title.length >= 9 && !props.face.title.includes(" ") ? "-0.04em" : "0em";
   return (
-    <div ref={box} style={{ display: "contents", "--track-display": track, "--words-grow": Math.max(1, words / FACE_WORDS) } as CSSProperties}>
+    <div ref={box} {...(words < FACE_WORDS ? { "data-small-words": "" } : {})} style={{ display: "contents", "--track-display": track, "--words-grow": Math.max(1, words / FACE_WORDS) } as CSSProperties}>
       <Card {...props} textLeast={words > FACE_WORDS ? FACE_WORDS - words / 100 : words} style={{ ...lies, ...props.style }} />
     </div>
   );

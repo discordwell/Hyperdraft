@@ -118,6 +118,11 @@ ${SPINE} > :is([data-spine-picture], [data-card-signs]) { display: none; }
 ${SPINE} > [data-card-marks] { left: 3cqw !important; top: calc(46% + 28px) !important; bottom: 2cqw !important; z-index: 2; flex-flow: row wrap !important; place-content: center !important; gap: 1px 7px !important; color: var(--on-card); }
 /* A kind's sign on cream is its ink, darker. */
 ${KINDS.map((k) => `${CARD} [data-card-marks] [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
+/* No card is read at under 16 px (lead, 2026-12-23): one whose words had to go lower grows under the pointer. */
+@media (hover: hover) {
+  [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover { z-index: 4; }
+  [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover > button { scale: 1.2; transform-origin: 50% 100%; transition: scale var(--grab) ease-out, translate var(--grab) ease-out; }
+}
 /* Held, or looked at in a fan, it straightens. */
 [data-fan]:is(:hover, :focus-visible) .card, .card[data-selected="true"], [data-peek] .card { rotate: 0deg; }
 `;
