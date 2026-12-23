@@ -104,6 +104,8 @@ function changed(from: Model, to: Model): Ask | null {
   return null;
 }
 
+const sounds = ({ shell: { settings } }: Model): boolean => settings.sound && settings.effects > 0;
+
 /** The hand, on a clock in ms: `touch` answers each touch of the page, `over` each change of what lies over it, `model` each change of the page itself. */
 export function hand(now: () => number, kind: () => InputKind = inputKind) {
   let heard = Number.NEGATIVE_INFINITY;
@@ -145,6 +147,8 @@ export function hand(now: () => number, kind: () => InputKind = inputKind) {
     over: (from: string | null, to: string | null): Ask | null => alone(turned(from, to)),
     model: (from: Model, to: Model): Ask | null => {
       step = to.shell.revision;
+      // The press that turns the sound on was told while it was off: the first thing it lets through is its own answer.
+      if (!sounds(from) && sounds(to)) return wander(PRESS);
       // Dragged out over the open field and let go there, a card that could be for either of two foes is put down in its
       // row again and stands ready: it was never out of the hand, and only the page says that it lies there.
       const stands = to.aim !== null && to.aim !== from.aim && up?.card === String(to.aim) && up.step === from.shell.revision && step === from.shell.revision;

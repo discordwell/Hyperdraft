@@ -129,6 +129,12 @@ describe("the player's hand", () => {
     expect(await story.hears(() => story.store.closeIntro())).toEqual(["hand.skip"]);
   });
 
+  it("hears the sound turned on by the press that does it", async () => {
+    const page = await pageOn("title-settings");
+    page.store.setSettings({ sound: false });
+    expect(await page.hears(() => (page.touch("press", control("sound-on")), page.store.setSettings({ sound: true })))).toEqual(["hand.press"]);
+  });
+
   it("takes a card back with one sound, by UNDO or by its keys", async () => {
     for (const by of ["control", "keys"] as const) {
       const page = await pageOn("fight");
