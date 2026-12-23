@@ -21,6 +21,7 @@ import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
+import type { NumberLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
@@ -1575,6 +1576,8 @@ export type AudioMix = {
   readonly gain?: Partial<Readonly<Record<"master" | "music" | "effects" | "ui", number>>>;
   /** How long one bed fades into the next, ms. */
   readonly crossfadeMs?: number;
+  /** How long a bed takes to come up, ms, where the next page's is to be heard sooner than the last one's is gone. Absent: `crossfadeMs`. */
+  readonly riseMs?: number;
   /** How far a page's ground sinks while a tune plays over it (`GameAudio.bed`), dB. Absent: not at all. */
   readonly groundUnder?: number;
   /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */
@@ -1655,6 +1658,8 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * all. The quiet after a last blow lasts until the page says 0 again, and a blow meanwhile takes them no higher.
    */
   hush?(page: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): number;
+  /** Whether the page's beds are heard through a wall, their low part alone, read off the page as `hush` is: a fight's music from outside its door. Absent: never. */
+  muffled?(page: PageKind, obs: ObsOf<G> | null): boolean;
   /**
    * The sound of the player's own hand on the page; null for none. `over`: the mouse, or the keys' focus, comes to a thing
    * that can be pressed, once for each and never while a replay plays. `press`: a control pressed. `lift`: a card of the
@@ -1669,6 +1674,11 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
    */
   readonly early?: boolean;
+  /**
+   * How many drawn beds are held past their page, the one that plays among them; what is wanted, plays or is named by
+   * `soon` is held whatever this says. Each is its whole length in memory. Absent: five.
+   */
+  readonly loopsKept?: number;
   /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a
@@ -1743,7 +1753,8 @@ export type GameClient<G extends GameShape> = {
    * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
    * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
    * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. A card played
-   * goes to where it acts in `plays`, and on to its pile. 0 for none of it. Absent: the shell's. `false`: each stands where
+   * goes to where it acts in `plays`, and on to its pile. One an undo brings back glides home in `undone` from where it lay,
+   * and is heard as a card put back is; the shell's is 0. 0 for none of it. Absent: the shell's. `false`: each stands where
    * the page puts it at once, and a card played flies only by a `card` beat of the game's.
    */
   readonly handMoves?: false | Partial<HandMoves>;
@@ -1753,6 +1764,11 @@ export type GameClient<G extends GameShape> = {
    * as it is at once.
    */
   readonly counts?: false | Partial<Counts>;
+  /**
+   * The game's own numbers over a figure: how long one stands, where, and its picture (stage/fx/numbers.ts). Absent: the
+   * shell's, which rise from the plate and are gone after `POP_MS`.
+   */
+  readonly numbers?: NumberLook;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended

@@ -155,7 +155,7 @@ function sculpt(parent: THREE.Group, material: THREE.Material, draw: (tools: {
 }
 
 /** `lamp`: where the lantern's flame burns. `light`: how bright it is, and how much of it falls on Pip; 0 is out. */
-export type Pip = { root: THREE.Group; lamp: THREE.Object3D; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; animate(time: number, attack: number, hit: number): void };
+export type Pip = { root: THREE.Group; lamp: THREE.Object3D; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. */ worn(by: number, eased?: number): void; animate(time: number, attack: number, hit: number): void };
 
 export function makePip(): Pip {
   const root = new THREE.Group();
@@ -163,6 +163,7 @@ export function makePip(): Pip {
   const body = joint(flight, 0, 0, 0);
   const head = joint(body, 0, .106, .03);
   const eyes = joint(head, 0, -.012, .178);
+  const lids = joint(head, 0, -.012, .178);
   const scarf = joint(body, -.11, -.08, -.04);
   const arm = joint(body, .112, -.116, .03);
   const lamp = joint(arm, .235, 0, .094);
@@ -186,12 +187,6 @@ export function makePip(): Pip {
       oval(white, [side*.11,-.048,.019], [.119,.099,.119], side*.28);
       taper(white, [side*.173,-.048,.035], [side*.266,-.012,.029], .062, 0);
       taper(cream, [side*.162,-.08,0], [side*.244,-.09,.012], .055, 0);
-      cord(copper, [[side*.077,.13,0],[side*.121,.286,0],[side*.206,.34,-.025],[side*.277,.32,-.04]], .009);
-      oval(amber,[side*.247,.337,-.035],[.068,.031,.023],-side*.32);
-      for (let index = 0; index < 6; index++) {
-        const along = .182 + index*.02;
-        taper(gold,[along*side,.337,-.036],[(along+.034)*side,.38-index*.006,-.035],.012,0);
-      }
       oval(navy,[side*.071,-.016,.106],[.105,.106,.073],side*.19);
     }
     taper(white,[-.044,.103,.04],[-.097,.222,.027],.068,0);
@@ -202,6 +197,26 @@ export function makePip(): Pip {
         oval(amber,[side*(.105+index*.013),-.062+index*.006,.169-index*.004],[.004,.004,.004]);
       }
     }
+  });
+  const feelers = sides.map(side => {
+    const root = joint(head, side*.077, .13, 0);
+    sculpt(root, cloth, ({oval, taper, cord}) => {
+      cord(copper, [[0,0,0],[side*.044,.156,0],[side*.129,.21,-.025],[side*.2,.19,-.04]], .009);
+      oval(amber,[side*.17,.207,-.035],[.068,.031,.023],-side*.32);
+      for (let index = 0; index < 6; index++) {
+        const along = .105 + index*.02;
+        taper(gold,[along*side,.207,-.036],[(along+.034)*side,.25-index*.006,-.035],.012,0);
+      }
+    });
+    return root;
+  });
+  const brows = sides.map(side => {
+    const lid = joint(lids, side*.079, .064, 0);
+    sculpt(lid, cloth, ({oval, cord}) => {
+      oval(navy,[0,.022,.006],[.043,.034,.016]);
+      cord(copper,[[-.034,-.004,.013],[0,-.011,.021],[.034,-.004,.013]],.0042);
+    });
+    return lid;
   });
   sculpt(eyes, shine, ({oval}) => {
     for (const side of sides) {
@@ -271,26 +286,43 @@ export function makePip(): Pip {
   }
   let swung = 0;
   const swing = (by: number) => { swung = by; };
+  let tired = 0, glad = 0;
+  const worn = (by: number, eased = 0) => { tired = by; glad = eased; };
   function animate(time: number, attack: number, hit: number) {
-    const breath = Math.sin(time*3.6), beat = Math.sin(time*24);
+    // Hurt, all of it hangs; a blow of its own is still struck whole.
+    const low = (tired < 1 ? .28*tired : .28 + .72*(tired-1))*(1-.75*attack), lift = glad*(1-low);
+    // The breath comes short: two of them to one, and shallower.
+    const breath = Math.sin(time*3.6)*(1-low) + Math.sin(time*8.4)*.8*low, beat = Math.sin(time*24);
+    // Now and then it sinks a little and catches itself.
+    const slips = low*Math.max(0,Math.sin(time*1.05))**9;
     const recoil = hit*Math.sin(time*63);
-    flight.rotation.z = .022*breath - .094*attack + .135*hit + .026*recoil;
+    flight.rotation.z = .022*breath - .094*attack + .135*hit + .026*recoil + .07*low;
+    flight.rotation.x = .1*low;
+    flight.position.y = -.035*low - .035*slips + .02*lift;
+    body.scale.set(1+.012*low*breath, 1+.02*low*breath, 1+.03*low*breath);
     body.rotation.y = .245 + .043*breath + .16*attack - .24*hit;
-    head.rotation.set(.045*breath + .11*attack - .19*hit, .065*attack, -.045*breath + .09*attack - .05*hit);
-    head.position.y = .106 + .005*breath;
+    head.rotation.set(.045*breath*(1-.6*low) + .11*attack - .19*hit + .2*low + .1*slips - .1*lift, .065*attack, -.045*breath*(1-.6*low) + .09*attack - .05*hit + .15*low);
+    head.position.y = .106 + .005*breath - .03*low;
     const blink = Math.max(0, Math.cos(time*2.1+2)) ** 180;
-    eyes.scale.y = Math.max(.14, (1-blink)*(1-hit*.86));
-    scarf.rotation.z = .123*breath + .036*beat - .54*attack - .035*hit;
+    eyes.scale.y = Math.max(.14, (1-blink)*(1-hit*.86)*(1-.12*low));
+    // The lids come half way down, and slope away outward.
     sides.forEach((side,index) => {
-      wings[index]!.rotation.set(0,side*(.39+.43*beat+.32*attack+.37*hit),side*(.055*Math.cos(time*24)-.07*hit)-flight.rotation.z*.85,'ZYX');
-      feet[index]!.rotation.set(.32+side*.24*breath+.51*attack,0,side*.17-.15*breath-.39*attack);
+      brows[index]!.visible = low > .02;
+      brows[index]!.position.y = .062 - .045*low - .014*slips;
+      brows[index]!.rotation.z = -side*.34*low;
+      feelers[index]!.rotation.set(.25*low, 0, side*(-1.42*low - .07*slips + .1*lift + .035*Math.sin(time*2.3+index)*(1-low)));
     });
-    arm.rotation.z = -.14+.055*breath+.92*attack-.165*hit;
+    scarf.rotation.z = (.123*breath + .036*beat)*(1-.75*low) - .54*attack - .035*hit + .8*low;
+    sides.forEach((side,index) => {
+      wings[index]!.rotation.set(0,side*(.39+.43*beat*(1-.86*low+.5*slips)+.32*attack+.37*hit+.34*low-.12*lift),side*(.055*Math.cos(time*24)-.07*hit-1.68*low+.24*slips+.1*lift)-flight.rotation.z*.85,'ZYX');
+      feet[index]!.rotation.set(.32+side*.24*breath*(1-.7*low)+.51*attack-.14*low,0,side*.17-.15*breath-.39*attack);
+    });
+    arm.rotation.z = -.14+.055*breath*(1-.5*low)+.92*attack-.165*hit-.55*low;
     lamp.rotation.z = -arm.rotation.z + .13*Math.sin(time*4.1) + .96*attack - .29*hit + swung;
     lamp.rotation.y = -body.rotation.y;
     glass.color.setScalar((.012 + Math.min(1.25, .35 + .75*burning)*Math.min(1, burning*6))*(1+.04*beat) + 1.2*attack*Math.min(1, burning));
     cloth.emissive.setRGB(.024+.32*hit,.013+.043*hit,.023+.021*hit);
   }
   animate(0,0,0);
-  return {root, lamp: wick, light, swing, animate};
+  return {root, lamp: wick, light, swing, worn, animate};
 }

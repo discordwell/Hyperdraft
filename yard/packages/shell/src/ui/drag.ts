@@ -151,14 +151,17 @@ export function refit(s: DragState, card: { readonly w: number; readonly h: numb
   return { ...s, x: p.x, y: p.y, grab, w, h };
 }
 
+/** A card in the air, which lies in no place. */
+const IN_AIR = "[data-drag-ghost], [data-drag-back], [data-fx]";
+
 /** The lifted card in its place, by its uid and zone (page.ts `data-card-uid`, `data-card-zone`), never its ghost. */
 function cardInPlace(uid: number, from: string): HTMLElement | null {
   if (typeof document === "undefined") return null;
-  return [...document.querySelectorAll<HTMLElement>(`[data-card-uid="${uid}"]`)].find((el) => el.getAttribute("data-card-zone") === from && el.closest("[data-drag-ghost], [data-drag-back]") === null) ?? null;
+  return [...document.querySelectorAll<HTMLElement>(`[data-card-uid="${uid}"]`)].find((el) => el.getAttribute("data-card-zone") === from && el.closest(IN_AIR) === null) ?? null;
 }
 
 /** Where the lifted card's place stands, at the card's own size however the hand turns it; null where the page has it no more. */
-function placeOf(s: DragState): Rect | null {
+function placeOf(s: Pick<DragState, "uid" | "from">): Rect | null {
   const el = cardInPlace(s.uid, s.from);
   if (el === null) return null;
   const r = designRect(el);
@@ -167,10 +170,16 @@ function placeOf(s: DragState): Rect | null {
 }
 
 /** A card dropped where nothing takes it, flying back from where it was let go. `refused`: it was let go on a place, which did not take it. */
-export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number; readonly refused: boolean; /** Its place, where it lands: a game shows the card there again once `getBack` holds it no more. */ readonly home: Rect | null };
+export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number; readonly refused: boolean; /** How long it takes, and how large it begins, of `w` by `h`. */ readonly ms: number; readonly begins: number; /** Its place, where it lands: a game shows the card there again once `getBack` holds it no more. */ readonly home: Rect | null };
 
 /** How long a card takes to spring back. */
 export const BACK_MS = 180;
+
+/** Where the cards lie that are not in the hand, by uid: each where it is drawn on the page itself. */
+export function cardsOut(): ReadonlyMap<number, Rect> {
+  const lying = [...document.querySelectorAll<HTMLElement>('[data-card-uid][data-card-zone]:not([data-card-zone="hand"])')].filter((el) => el.closest(IN_AIR) === null);
+  return new Map(lying.map((el) => [Number(el.dataset["cardUid"]), designRect(el)]));
+}
 
 /** The drag in progress, as a tiny store React reads (DragLayer.tsx draws it). */
 export class DragStore {
@@ -209,14 +218,27 @@ export class DragStore {
 
   /** The card let go at `s` springs back to its place, and is gone when it lands. */
   springBack(s: DragState, refused = false): void {
-    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, id: ++this.backs, refused, home: placeOf(s) };
+    this.fly({ uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, refused, ms: BACK_MS, begins: 1, home: placeOf(s) });
+  }
+
+  /** A card that lay at `lay` and is in the hand now goes home from there, as large as it lay. False where the hand has it not. */
+  comesHome(uid: number, lay: Rect, ms: number): boolean {
+    const home = placeOf({ uid, from: "hand" });
+    if (home === null) return false;
+    const { w, h } = home;
+    this.fly({ uid, from: "hand", x: lay.x + (lay.w - w) / 2, y: lay.y + (lay.h - h) / 2, w, h, refused: false, ms, begins: Math.min(1, lay.w / w), home });
+    return true;
+  }
+
+  private fly(way: Omit<DragBack, "id">): void {
+    const back = { ...way, id: ++this.backs };
     this.back = back;
     for (const fn of [...this.listeners]) fn();
     setTimeout(() => {
       if (this.back?.id !== back.id) return;
       this.back = null;
       for (const fn of [...this.listeners]) fn();
-    }, BACK_MS);
+    }, back.ms);
   }
 }
 

@@ -2,7 +2,7 @@ import { alive, type Piece, type Way } from '../alive.ts'
 import { eyeOf } from '../profile.ts'
 import { bottle } from '../stops/things.ts'
 import { rising } from '../story/water.ts'
-import { actor, at, band, bubbles, coat, define, faint, fine, food, glow, lamp, ledge, line, octopus, oval, p, path, ring, round, sequence, shade, shape, sin, stand, stroke, swim, trail, use, type Picture } from './kit.ts'
+import { again, actor, at, band, bubbles, coat, define, faint, fine, food, glow, lamp, ledge, line, octopus, oval, p, path, ring, round, sequence, shade, shape, sin, stand, stroke, swim, trail, use, type Picture } from './kit.ts'
 import { around, her, near, open, pulses, who, whole } from './living.ts'
 
 /** A small lanternfish as the school shows it: a dark back over a lit side, and its light round it. */
@@ -104,7 +104,7 @@ export const blue: Readonly<Record<string,Picture>> = {
     return [...open('blue',{ pool: [760,330,900,470], far: ['fight',.24], foot: .75, shine: .9 }), whole(glow(720,60,960,440,p.foam,.8)),
       ...gone(1130,215,400,[-.8,.5],4,true), ...gone(290,215,380,[.9,.4],-6), ...gone(120,560,230,[.8,-.6],-4,false,.16), ...gone(700,120,190,[.1,.9],0,false,.16),
       who('bosun','blue',320,690,430,{ strike: .8 },{ by: [5,6], ms: 3900 }), ...gone(620,700,200,[-1,.1],-6,true), who('whisk','blue',700,395,330,{ recoil: .4 },{ by: [10,8], ms: 2700 }),
-      whole(faint(going,.27),[620,500,800,480],tries),
+      whole(faint(again(going,'faint'),.27),[620,500,800,480],tries),
       whole(define('going',going) + '<linearGradient id="half" gradientUnits="userSpaceOnUse" x1="0" y1="450" x2="0" y2="960"><stop offset=".3" stop-color="#000"/><stop offset=".62" stop-color="#fff"/></linearGradient>' +
         `<mask id="fading" maskUnits="userSpaceOnUse" x="0" y="0" width="1960" height="1000"><path d="M0 0H1960V1000H0Z" fill="url(#half)"/></mask><g mask="url(#fading)">${use('going',0,0)}</g>`,[620,500,800,480],tries,pulses(.35,4700)),
       whole(looking(1215,700,300,[-.8,-.5],6,true),near(1215,700,170),tries), whole(glow(1200,790,150,70,p.core,.9),[1040,710,320,160],pulses(.2,4700))]
@@ -145,7 +145,7 @@ export const blue: Readonly<Record<string,Picture>> = {
   // The pack goes over, looking. Maren has nothing under her at all.
   'a1-swarm': () => {
     const swarm = [[470,700,.9,-60],[560,770,1.1,-96],[660,820,1.15,-80],[770,830,1.2,-104],[880,790,1.1,-70],[960,720,.95,-110],[620,690,.95,-90],[830,700,.95,-84],[720,730,1.1,-92]] as const
-    const dart = define('dart',actor('pack_squid','blue',0,0,300) + path('M-70 -28Q-58 0 -72 28L-56 26Q-42 0 -54 -30ZM-34 -26Q-22 0 -36 26L-20 24Q-6 0 -18 -26Z',p.red))
+    const dart = define('dart',again(actor('pack_squid','blue',0,0,300),'dart') + path('M-70 -28Q-58 0 -72 28L-56 26Q-42 0 -54 -30ZM-34 -26Q-22 0 -36 26L-20 24Q-6 0 -18 -26Z',p.red))
     const pack = trail([[1990,60],[1500,150],[980,70],[420,130],[-60,40]],17).map((s,i) => faint(use('dart',s.x,s.y+(i%3-1)*46,.42+.1*(i%3),s.angle-180,true),.75))
     // Each lot shoots on a little and is carried back, never two lots at once.
     const shoots = (ms: number, from: number, far: number): Way => ({ ms, from, ease: 'ease-in-out', steps: [{},{ at: .3, x: .2*far },{ at: .42, x: -.8*far, y: 5 },{ at: .6, x: -far, y: 7 },{}] })

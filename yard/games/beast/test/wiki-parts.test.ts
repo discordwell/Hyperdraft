@@ -10,7 +10,7 @@ import { fenceActions, newRun, rollFenceStock, seed, step } from "../../../packa
 import { describeWaves } from "../../../packages/wiki/src/cases.ts";
 import { ACT_ONE_PIECES, pieceCaseId } from "../content/act1/index.ts";
 import { ONE_HAND } from "../content/fights.ts";
-import { HARD_PUSH } from "../content/hard.ts";
+import { HARD_PUSH, hardBlowOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { caseDataOf, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, saysOf } from "../mechanics/cage/foes/index.ts";
@@ -111,8 +111,11 @@ describe("what Hard adds in Acts 2 and 3", () => {
     expect(meeting!.filter((l) => l.startsWith("On Hard"))).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, .*: 1 Office Security comes in\./)]);
     expect(nets!.filter((l) => l.startsWith("On Hard"))).toEqual([]);
     const said = runParts(game).find((p) => p.title === "Hard")!.lines;
-    expect(hardMore).toHaveLength(2);
+    expect(hardMore).toHaveLength(4);
     for (const l of hardMore) expect(said).toContain(l);
+    const blows = (id: string) => caseParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each move"));
+    expect(blows("beast_a2_desk")).toEqual([expect.stringContaining(`hits ${hardBlowOf(2, { key: "a2_desk", kind: "post" }).blow} harder from turn two on`)]);
+    expect(blows("beast_a2_nets")).toEqual([]);
   });
 });
 

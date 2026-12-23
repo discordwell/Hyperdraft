@@ -24,6 +24,7 @@ import { ROOM_DOOR } from "../room-door.ts";
 import type { BeastEvent, BeastState, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { stanced } from "../skin/foe-acts.ts";
+import { fieldOf } from "../skin/field.tsx";
 import { ROOM_DOOR_ART } from "../skin/names.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneWith } from "../table.tsx";
@@ -63,6 +64,8 @@ function told(step: ReturnType<typeof press>, size: { readonly w: number; readon
     ...sceneWith(DRESS)(m, b.box)!,
     page: renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => {}, box: b.box, dress: DRESS }))),
   });
+  // Each event of going in a while after the one before it; a card's a while after the door is gone (client/beats.tsx holds them so).
+  const when = (x: BeastEvent): number => step.events.indexOf(x);
   const after = (is: (x: GameEvent) => boolean) => {
     const at = step.events.findIndex((x) => is(x as unknown as GameEvent));
     if (at < 0) throw new Error("no such event");
@@ -70,7 +73,7 @@ function told(step: ReturnType<typeof press>, size: { readonly w: number; readon
     tells = null;
     for (const x of step.events.slice(0, at + 1)) {
       view = e.fold(view, x);
-      tells = toldAfter(tells, { cue: { t: "event", event: x } as unknown as Delivered<BeastEvent>["cue"] });
+      tells = toldAfter(tells, { cue: { t: "event", event: x } as unknown as Delivered<BeastEvent>["cue"], at: when(x) });
     }
     return look(model({ shown, view, told: tells }));
   };
@@ -173,7 +176,7 @@ describe("the Beast goes into SCP-3125's room", () => {
   const part = thingFigure(uidOf("beast_a3_scp_3125"));
   const hers = inPage(sceneOf("a3-boss").lines![6]!.text);
 
-  it("goes up to the door and into its light, and the room stands behind it with SCP-3125 folded up in it", () => {
+  it("goes up to the door and into its light, and the room stands behind it empty till SCP-3125 unfolds there", () => {
     for (const size of SIZES) {
       const name = `${size.w} by ${size.h}`;
       const at = told(inside, size);
@@ -195,6 +198,18 @@ describe("the Beast goes into SCP-3125's room", () => {
       const [folded, out] = [there, then].map((p) => p.figures.find((f) => f.id === part)!) as [StageFigure, StageFigure];
       expect(folded.art, name).toBe(stanced(out.art, "folded"));
       expect([folded.feet, folded.height], `${name}: where it stays`).toEqual([out.feet, out.height]);
+      // Nothing of it is over the empty room, nor while it unfolds; then all of it.
+      const falls = at.after((x) => x.e === "defeated"), stands = at.after((x) => x.e === "cardMoved");
+      expect(falls.page, name).toContain('data-room-light="falls"');
+      for (const p of [there, falls]) {
+        for (const what of ["data-plate-of", "data-intent-of"]) expect(p.page, `${name}: ${what}`).not.toContain(`${what}="${part}"`);
+        expect(p.figures.find((f) => f.id === part), name).toEqual(folded);
+        expect(fieldOf(p), `${name}: no field yet`).toBeNull();
+      }
+      expect(stands.page, name).toContain(`data-plate-of="${part}"`);
+      expect(stands.figures.find((f) => f.id === part)!.art, name).toBe(out.art);
+      expect(fieldOf(stands), name).not.toBeNull();
+      expect(stands.page, `${name}: hers till the turn is told`).toContain(hers);
       for (const p of [there, then]) expect(p.figures.some((f) => f.art.startsWith(ROOM_DOOR_ART)), `${name}: the door is behind him`).toBe(false);
       expect(there.figures[0]!.feet, name).toEqual(then.figures[0]!.feet);
     }

@@ -26,6 +26,18 @@ const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
 const HELD = { videos: '"videos":[{', book: '"book":["' } as const;
 const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost", plans: [], caged: [], left: 0 };
 
+/** What each moment of the front gate's chain gives way to as the next thing is told, later in the replay. */
+const AFTER: { readonly [K in NonNullable<CageTold["gate"]>]?: NonNullable<CageTold["gate"]> } = { changes: "free", in: "there", there: "stands" };
+
+/** The cage's events that change one of its counts by their `n`: which count, and which way. Each is heard as it is told. */
+const COUNTS_BY: Readonly<Partial<Record<string, readonly ["bars" | "hype", 1 | -1]>>> = {
+  barsUp: ["bars", 1], barsDown: ["bars", -1], cut: ["bars", -1], breaks: ["bars", -1], taken: ["bars", -1],
+  "trophies:toolbox": ["bars", 1], "trophies:whistle": ["bars", 1], "trophies:night_vision": ["bars", 1], "trophies:folding_chairs": ["bars", 1],
+  "crowd:helped": ["bars", 1], "dread:held": ["bars", 1], "giveaway:tape": ["bars", 1],
+  "trophies:studio_audience": ["hype", 1], "trophies:foam_finger": ["hype", 1], "trophies:catch_release": ["hype", 1], "trophies:laugh_track": ["hype", 1],
+  hypeUp: ["hype", 1], tinHype: ["hype", 1], ringHype: ["hype", 1], pleaserHype: ["hype", 1], wildHype: ["hype", 1], hypeSpent: ["hype", -1],
+};
+
 /**
  * What the dare's words say of a dare judged. One lost as its room clears is told `owed`, and in the run's last fight
  * `last` (mechanics/dare `settle`). Regression (the coordinator's walk of One to One, 2026-12-23): those two were not
@@ -40,6 +52,8 @@ const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "wo
  */
 export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats" | "at">>): CageTold | null {
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
+  // The replay waits as a fight ends only for a boss's cell to be carried off (beats.tsx `carriedOff`).
+  if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), carried: true };
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
   if (e.e === "mech" && e.by === CAGE && e.ev === "script") {
@@ -48,7 +62,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   }
   // What shows nothing of its own is told with the line before it (stage/timeline.ts), and is not yet what follows it.
   if (told?.script !== undefined && told.script.over !== true && (d.at ?? 0) > told.script.at) return toldAfter({ ...told, script: { ...told.script, over: true } }, d);
-  if ((told?.gate === "changes" || told?.gate === "in") && (d.at ?? 0) > (told.gateAt ?? 0)) return toldAfter({ ...told, gate: told.gate === "in" ? "there" : "free" }, d);
+  const next = told?.gate === undefined ? undefined : AFTER[told.gate];
+  if (told !== null && next !== undefined && (d.at ?? 0) > (told.gateAt ?? 0)) return toldAfter({ ...told, gate: next, gateAt: d.at ?? 0 }, d);
   if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
     const { strikes, ...was } = told;
     return { ...was, struck: [...(was.struck ?? []), strikes] };
@@ -63,7 +78,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
   if (e.ev === "unlocked") return { ...was, gate: "changes", gateAt: d.at ?? 0 };
-  if (e.ev === "entered") return { ...was, gate: "in", gateAt: d.at ?? 0 };
+  // Where nothing moves, nothing holds this cue, and all of it is there at once.
+  if (e.ev === "entered") return { ...was, gate: d.beats?.length === 0 ? "stands" : "in", gateAt: d.at ?? 0 };
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
@@ -79,6 +95,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   // A door shuts on everything in the cage (rules.ts `door`: `shut`, then the bars its cell `taken`).
   if (e.ev === "shut") return { ...was, shut: was.shut ?? 0 };
   if (e.ev === "taken" && was.shut !== undefined) return { ...was, shut: was.shut + e.n };
+  const counts = COUNTS_BY[e.ev];
+  if (counts !== undefined) return { ...was, [counts[0]]: (was[counts[0]] ?? 0) + counts[1] * e.n };
   return told;
 }
 
