@@ -29,7 +29,7 @@ import { bedrockOf, type Ground } from "./plan.ts";
 import { useMoves } from "./refused.tsx";
 import { ZONE } from "./shape.tsx";
 import type { Faced, FightLayout } from "./table.tsx";
-import { HAND_LEAST, HAND_RAISES, HAND_WIDEST, HAND_WORDS, blockOf, handFull, handSlots } from "./table.tsx";
+import { HAND_RAISES, HAND_WIDEST, HAND_WORDS, blockOf, handFull, handSlots } from "./table.tsx";
 
 /** How far a card rises in its place as it is thrown, or while it is picked up and another one is pointed at. */
 const LIFT = 12;
@@ -37,6 +37,8 @@ const LIFT = 12;
 const OUT = LIP.desk - 4;
 /** How much of its right edge a card can have under the next one and lose no word: its frame and the margin beside it. */
 const MARGIN = 6;
+/** The narrowest a card's words are tried on beside its first thing: two or three to a line. */
+const WORDED = 78;
 /** How long after the pointer left the hand the row goes back to the middle, in ms. */
 const CENTRES = 500;
 
@@ -140,8 +142,8 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
       <Peekable card={item.card} uid={uid} o={props.o} w={full.w} h={full.h} side="above">
         {covered && (
           <div style={whole ? { visibility: "hidden" } : undefined}>
-            {/* A strip has its name, its picture and the first thing it does; what shows more of itself has all its words, where they stand there whole. */}
-            <Card {...shared} face={strip < HAND_LEAST ? { ...faced.face, text: "" } : faced.face} w={strip} zone={ZONE.hand} short="first" textLeast={HAND_WORDS} />
+            {/* All its words where they stand there whole, else the first thing it does alone, as on a strip with no room for a line of them. */}
+            <Card {...shared} face={strip < WORDED ? { ...faced.face, text: "" } : faced.face} w={strip} zone={ZONE.hand} short="first" textLeast={HAND_WORDS} windowMost={strip < WORDED ? strip : undefined} />
           </div>
         )}
         {whole &&
