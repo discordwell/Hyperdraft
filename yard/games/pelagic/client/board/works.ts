@@ -5,6 +5,8 @@
 // or has hold of whom it strikes, and the strike itself is the stage's. State and motion only; how it looks is skin-works.ts's.
 
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
+import { heftOf } from "../beats.tsx";
+import type { Heft } from "../blow.ts";
 import { feltMs, holdMs } from "../blow.ts";
 import { FIG } from "../shape.tsx";
 import type { Works } from "../works.ts";
@@ -29,7 +31,7 @@ export type Work = {
   readonly from: Pt;
   readonly seed: number;
   /** What it takes, once that is told. */
-  n: number | null;
+  blow: Heft | null;
   /** Where it goes in, which moves with whoever it is for until it has landed. */
   readonly on: () => Pt;
   into: Into;
@@ -114,7 +116,7 @@ function begins(s: Scene, who: FigureId, to: string | undefined, n: number): voi
     const on = placeOf(s, a, how);
     const thrown = how === "hurls" ? s.actor(who) : undefined;
     const ball = thrown === undefined ? null : { id: who, x: thrown.x - thrown.w * 0.3, y: thrown.y };
-    s.works.all.push({ id: s.works.made++, how, to: id, at: s.clock, comes, gathers, from, seed: s.dice(), n: null, on, into: into(s, on(), how, ball ?? from), landed: null, hold: 0, ball, food: [], round: how === "holds" ? roundOf(s, a) : null });
+    s.works.all.push({ id: s.works.made++, how, to: id, at: s.clock, comes, gathers, from, seed: s.dice(), blow: null, on, into: into(s, on(), how, ball ?? from), landed: null, hold: 0, ball, food: [], round: how === "holds" ? roundOf(s, a) : null });
     if (thrown !== undefined) hurls(s, s.works.all.at(-1)!, thrown);
   }
   if (how !== "sends") throwsIt(s, M, how, comes, gathers);
@@ -129,7 +131,7 @@ function reaches(s: Scene, M: Actor, how: Works, all: readonly FigureId[], kept:
       const a = s.actor(id);
       const on = a === undefined ? s.placeOf(id) : placeOf(s, a, how);
       if (on === null) continue;
-      const w: Work = { id: s.works.made++, how, to: id, at: s.clock, comes, gathers: comes * GATHERS[how], from, seed: s.dice(), n: null, on, into: into(s, on(), how, from), landed: null, hold: 0, ball: null, food: [], round: null };
+      const w: Work = { id: s.works.made++, how, to: id, at: s.clock, comes, gathers: comes * GATHERS[how], from, seed: s.dice(), blow: null, on, into: into(s, on(), how, from), landed: null, hold: 0, ball: null, food: [], round: null };
       s.works.all.push(w);
       if (how !== "sends") s.after(comes, () => {
         Object.assign(w, { landed: s.clock, n: 0 });
@@ -163,7 +165,7 @@ function throwsIt(s: Scene, M: Actor, how: Works, comes: number, gathers: number
 export function stings(s: Scene, by: Actor, a: Actor, secs: number): void {
   const on = placeOf(s, a, "stings");
   const from = by.id === FIG.hero ? armRoot(by) : { x: by.x + by.f * by.w * 0.3, y: by.y + by.h * 0.1 };
-  const w: Work = { id: s.works.made++, how: "stings", to: a.id, at: s.clock, comes: secs, gathers: 0, from, seed: s.dice(), n: null, on, into: into(s, on(), "stings", from), landed: null, hold: 0, ball: null, food: [], round: null };
+  const w: Work = { id: s.works.made++, how: "stings", to: a.id, at: s.clock, comes: secs, gathers: 0, from, seed: s.dice(), blow: null, on, into: into(s, on(), "stings", from), landed: null, hold: 0, ball: null, food: [], round: null };
   s.works.all.push(w);
   s.after(secs, () => Object.assign(w, { landed: s.clock, n: 0 }));
 }
@@ -178,7 +180,7 @@ function vents(s: Scene, who: FigureId, to: string | undefined, n: number, secs:
   const gathers = comes * GATHERS.vents;
   const from = { x: food.reduce((sum, p) => sum + p.x, 0) / food.length, y: food.reduce((sum, p) => sum + p.y, 0) / food.length };
   const on = placeOf(s, a, "vents");
-  s.works.all.push({ id: s.works.made++, how: "vents", to: id, at: s.clock, comes, gathers, from, seed: s.dice(), n: null, on, into: into(s, on(), "vents", from), landed: null, hold: 0, ball: null, food, round: null });
+  s.works.all.push({ id: s.works.made++, how: "vents", to: id, at: s.clock, comes, gathers, from, seed: s.dice(), blow: null, on, into: into(s, on(), "vents", from), landed: null, hold: 0, ball: null, food, round: null });
   s.mood.quake = Math.max(s.mood.quake, 0.2 + 0.08 * Math.min(5, n));
   s.after(gathers, () => s.fizz(from.x, from.y, 5 + Math.min(9, 2 * n)));
   const M = s.actor(FIG.hero);
@@ -224,16 +226,16 @@ function holds(s: Scene, w: Work, a: Actor | undefined): void {
 }
 
 /** It is there, and takes `n`. */
-function gets(s: Scene, w: Work, n: number, secs: number): void {
+function gets(s: Scene, w: Work, blow: Heft, secs: number): void {
   const a = s.actor(w.to);
   if (w.how === "knocks") return knocked(s, w, a);
   const ball = w.ball === null ? undefined : s.actor(w.ball.id);
   if (ball !== undefined) Object.assign(ball, { gone: true, fade: 0, tween: null });
-  w.n = n;
+  w.blow = blow;
   w.landed = s.clock;
-  w.hold = (secs * holdMs(n)) / feltMs(n);
+  w.hold = (secs * holdMs(blow.felt)) / feltMs(blow.felt);
   if (a === undefined) return;
-  lands(s, a, undefined, w.into, n, secs, undefined, LEAVES[w.how]);
+  lands(s, a, undefined, w.into, blow, secs, undefined, LEAVES[w.how]);
   if (w.how === "boils" || w.how === "jet" || w.how === "vents") s.scalds(a);
 }
 
@@ -242,20 +244,20 @@ export function works(s: Scene, b: Extract<Beat, { readonly beat: "own" }>, secs
   if (b.move === "works") return begins(s, b.who, b.to, b.n ?? 0);
   if (b.move === "vent") return vents(s, b.who, b.to, b.n ?? 1, secs);
   if (b.move !== "meets") return;
-  const n = b.n ?? 0;
+  const blow = heftOf(b);
   const { how } = readDoing(b.to);
   const a = s.actor(b.who);
   if (a === undefined) return;
-  const felt = secs > 0 ? secs : s.calm ? 0 : feltMs(n) / 1000;
-  const w = s.works.all.find((x) => x.to === b.who && x.how === how && x.n === null);
+  const felt = secs > 0 ? secs : s.calm ? 0 : feltMs(blow.felt) / 1000;
+  const w = s.works.all.find((x) => x.to === b.who && x.how === how && x.blow === null);
   if (w === undefined) {
     if (how === "knocks") return;
     // Nothing of it was seen to come.
-    return lands(s, a, undefined, into(s, placeOf(s, a, how)(), how, s.m.food), n, felt, undefined, LEAVES[how]);
+    return lands(s, a, undefined, into(s, placeOf(s, a, how)(), how, s.m.food), blow, felt, undefined, LEAVES[how]);
   }
   // The telling was hurried past it: it takes what it takes when it gets there.
-  if (s.clock < w.at + w.comes - 0.05 && secs <= 0) w.n = n;
-  else gets(s, w, n, felt);
+  if (s.clock < w.at + w.comes - 0.05 && secs <= 0) w.blow = blow;
+  else gets(s, w, blow, felt);
 }
 
 export function stepWorks(s: Scene): void {
@@ -270,7 +272,7 @@ export function stepWorks(s: Scene): void {
       if (struck !== undefined || a === undefined || a.gone) w.hold = Math.min(w.hold, (struck === undefined ? s.clock : struck.at + struck.hold + LETS) - w.landed!);
       continue;
     }
-    if (w.landed === null && w.n !== null && s.clock >= w.at + w.comes) gets(s, w, w.n, feltMs(w.n) / 1000);
+    if (w.landed === null && w.blow !== null && s.clock >= w.at + w.comes) gets(s, w, w.blow, feltMs(w.blow.felt) / 1000);
   }
   // One that is never told has gone by, and with it whoever was hurled.
   for (const w of now.all) if (w.ball !== null && w.landed === null && s.clock >= w.at + w.comes + 2) Object.assign(s.actor(w.ball.id) ?? {}, { gone: true, fade: 0 });
