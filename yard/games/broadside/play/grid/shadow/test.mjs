@@ -99,14 +99,16 @@ test('the space the game chooses beside a foe is not in the way of a torpedo of 
   const other = { ...s, ships: [...s.ships, { ...s.ships[0], id: 77, x: x - 4 * dx, y: y - 4 * dy }] }; assert.notDeepEqual(lies(press(other, `send:${hers}:${his}`), hers), near, 'the only one the other can get to'); assert.ok(rules.legal(press(other, `send:${hers}:${his}`)).some((k) => k.key === `send:s77:${his}`))
   const under = { ...s, him: { ...s.him, face: (s.face + 1) % 4, x: x - 2 * dx + 5 * dy, y: y - 2 * dy - 5 * dx } }; assert.ok(rules.see(under).him.shadow.map(String).includes(String(near))); assert.notDeepEqual(lies(press(under, `send:${hers}:${his}`), hers), near, 'he comes over it')
 })
-test('a Guard Flight can be sent to whatever it could take out from where it stands three spaces off, and takes it out', () => { // the lead, 2026-12-23, of a fresh player: the board framed Drones green for it, and pointing at them said "too far"
+test('a Guard Flight stops the first hit of a turn on the ship it was sent to, goes where that one goes, and does the same for her', () => {
   const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { waits: 0, rubble: [], hand: [], ships: [], torps: [] }); Object.assign(s.him, { hand: [], deck: [], pile: [], ships: [], bays: Array(6).fill(null) })
   const ship = (own, card, x, y) => { const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][own.face], a = x - own.x, b = y - own.y, K = CARDS[card], p = { id: s.next++, kind: card, card, x, y, face: 0, hull: K.hull, of: K.hull, go: K.go, fuel: K.fuel ?? null, load: 0, guard: K.guards ?? 0, sent: 0, on: null, at: null, keep: [a * dx + b * dy, b * dx - a * dy], prey: null, boarded: 0, age: 0, struck: 0 }; own.ships.push(p); return `s${p.id}` }
-  for (const [far, can] of [[CARDS.guard.go + CARDS.guard.near, true], [CARDS.guard.go + CARDS.guard.near + 1, false]]) {
-    s.ships = []; s.him.ships = []; const [x, y] = cell(s, 2, 5), [a, b] = cell(s, 2 + far, 5), guard = ship(s, 'guard', x, y), his = ship(s.him, 'drones', a, b), key = `send:${guard}:${his}`
-    assert.equal(rules.legal(s).some((k) => k.key === key), can); assert.equal(rules.refuses(s, guard).some((r) => String(r.to.cell) === String([a + s.ox, b + s.oy])), !can, 'framed for it, and too far'); assert.equal(rules.see(s).ships.find((p) => p.id === guard).foes.includes(his), can)
-    if (can) { const t = press(s, key); assert.deepEqual(rules.see(t).ships.find((p) => p.id === guard).work.map((w) => [w.to, w.how]), [[his, 'guard']]); assert.ok(!press(t, 'end').him.ships.some((p) => `s${p.id}` === his)) }
-  }
+  const [x, y] = cell(s, 0, 7), [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][s.face], tug = ship(s, 'frigate', x, y), guard = ship(s, 'guard', ...cell(s, 0, 4)), foes = [[x + dx, y + dy], [x - dx, y - dy]].map((at) => ship(s.him, 'corvette', ...at)); [s.him.x, s.him.y] = cell(s, 0, 14)
+  const lost = (t, id) => rules.see(t).ships.find((p) => p.id === id)?.hit ?? null, sent = press(s, `send:${guard}:${tug}`), told = rules.see(sent).ships.find((p) => p.id === guard)
+  s.ships[0].hull = 9
+  assert.equal(lost(s, tug), 2 * CARDS.corvette.hits); assert.equal(lost(sent, tug), CARDS.corvette.hits, 'the first of two hits is stopped'); assert.deepEqual(told.guards, { n: 1, who: tug }); assert.equal(told.does, 'Stops 2 for your Frigate')
+  const away = cell(s, 1, 6), gone = press(sent, `send:${tug}:c${away[0] + s.ox},${away[1] + s.oy}`), [p, q] = [guard, tug].map((id) => rules.see(gone).ships.find((r) => r.id === id).cell); assert.equal(Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]), 1, 'and it goes where that one is sent')
+  const s2 = structuredClone(s); s2.ships = s2.ships.filter((r) => `s${r.id}` === guard); s2.him.ships = []; s2.still = 1; const [a, b] = cell(s, 1, 2); s2.torps = [0, 1].map((i) => ({ id: s.next++, kind: 'torpedo', card: 'torpedo', mine: 0, x: cell(s, -1 - 2 * i, -4)[0], y: cell(s, -1 - 2 * i, -4)[1], face: (s.face + 1) % 4, n: 4, run: 3, turns: 0, hull: 1 }))
+  const by = press(s2, `send:${guard}:c${a + s.ox},${b + s.oy}`), port = (t) => rules.see(t).me.armor.port.reached; assert.equal(port(s2), 8); assert.equal(port(by), 4, 'beside her, on whatever side, it stops the first hit on her'); assert.equal(press(by, 'end').lights - press(s2, 'end').lights, 4)
 })
 test('home again it is whole and in the hand; without fuel it is lost, and out of the deck', () => {
   let s = lays(still({ hand: ['fighters'] }), 'fighters', 1), { id, bays } = ship(s, 'fighters'); assert.ok(bays.length)
