@@ -979,7 +979,7 @@ describe("The Last Rally", () => {
     for (let t = 1; t <= 4; t++) {
       out.push(enc(s).enemies.filter((e) => !seen.has(e.uid as number)).map((e) => `${e.enemy} ${e.intent!.action}`));
       for (const e of enc(s).enemies) seen.add(e.uid as number);
-      s = well(end(noir, s));
+      s = end(noir, edit(s, (x) => { x.run.hp = x.run.maxHp = 500; }));
     }
     return out;
   };
