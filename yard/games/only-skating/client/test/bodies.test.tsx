@@ -169,8 +169,8 @@ describe("the bodies out of files", () => {
     expect(bite({ at: 0 })).toBeLessThan(0.4);
     for (const y of [bite({}), bite({ at: 0.5, again: true }), bite({ again: true })]) (expect(y).toBeGreaterThan(0.95), expect(y).toBeLessThan(1.45));
     // Where they stand they are never the same.
-    const poses = [2, 3.3, 4.9, 6.1].map((t) => [one!, two!].map((cast) => (cast.animate(t, 0, 0, null, told), settle(cast.root), at(cast, "feeltip-1").x - at(cast, "feel-1").x)));
-    expect(Math.max(...poses.map(([a, b]) => Math.abs(a! - b!)))).toBeGreaterThan(0.03);
+    const poses = [2, 3.3, 4.9, 6.1].map((t) => [one!, two!].map((cast) => (cast.animate(t, 0, 0, null, told), settle(cast.root), at(cast, "feeltip-1").z - at(cast, "feel-1").z))).map(([a, b]) => a! - b!);
+    expect(Math.max(...poses) - Math.min(...poses)).toBeGreaterThan(0.03);
     // It lies on its plates, nothing of it in the floor, and its feet are in over its belly.
     const apart = (cast: Cast): number => at(cast, "foot4").distanceTo(at(cast, "foot5"));
     one!.animate(12, 0, 0, null, told);
