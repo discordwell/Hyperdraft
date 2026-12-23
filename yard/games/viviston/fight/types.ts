@@ -203,6 +203,8 @@ export type State = {
   letBy: readonly string[];
   /** Hands to go among the spent as the turn ends. */
   later: readonly Card[];
+  /** Ships of this fight that are still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. Left out: a fight from a build where all were there at once. */
+  comes?: readonly { readonly kind: string; readonly in: number; readonly slot: number }[];
   /** The rib every shot comes to, whatever it was aimed at, while no hand says otherwise. */
   lure: number | null;
   /** Her blood as the fight began. */
@@ -544,7 +546,7 @@ export type FoeOf<N> = {
   readonly meek?: boolean;
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;
-  /** It strikes with a hammer, a ram, a weight or a press: what gets through takes the blood at once and leaves no wound. Left out, its weapon has an edge, and opens one. A missile and what goes off are always blunt (asked for so, 2026-12-23). */
+  /** It strikes with a hammer, a ram, a weight or a press: what gets through takes the blood at once and leaves no wound. Left out, its weapon has an edge, and opens one. (asked for so, 2026-12-23). */
   readonly blunt?: boolean;
   /** Caught, it can be thrown the same turn. */
   readonly light?: boolean;

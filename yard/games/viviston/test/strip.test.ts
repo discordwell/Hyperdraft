@@ -29,7 +29,7 @@ test("two parts make a machine of the upper half of a bay, three of the whole of
   expect(machines(16, 7)).toEqual(["highlow", "highlow", "", "", ""]);
   expect(machines(16, 12)).toEqual(["highlow", "highlow", "highlow", "highlow", ""]);
   expect(machines(16, 16)).toEqual(["highlow", "highlow", "highlow", "highlow", "highlow"]);
-  // Where a find has opened the plate, that one cubicle stays hers.
+  // Where a find has opened one, that one cubicle stays hers.
   expect(machines(18, 12)).toEqual(["highlow", "highlow", "high", "high", ""]);
 });
 
@@ -39,6 +39,11 @@ test("a part that joins moves the one container whose place it takes, and no oth
     expect(before.filter((n, i) => after[i] !== n).length, `${containers} on ${racks}, ${parts} parts`).toBeLessThanOrEqual(1);
     expect(new Set(after).size).toBe(containers);
   }
+});
+
+test("a find that opens cubicles moves none of her containers", () => {
+  for (const racks of [16, 18, 20, 22]) for (let parts = 0; parts <= racks; parts++) for (let containers = 0; containers <= racks - parts; containers++)
+    expect(cargoIn(racks + 2, parts, containers).slice(0, containers), `${containers} on ${racks}, ${parts} parts`).toEqual(cargoIn(racks, parts, containers).slice(0, containers));
 });
 
 test("as a fight begins each container stands in a cubicle of its own, at the bay it guards from", () => {

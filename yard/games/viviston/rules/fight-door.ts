@@ -3,7 +3,7 @@
 // its state.
 
 import type { Hands } from "./run-verbs.ts";
-import type { Begin, CardInDeck, Held, Json, Rank, Rules, Use } from "./types.ts";
+import type { Arrives, Begin, CardInDeck, Held, Json, Rank, Rules, Use } from "./types.ts";
 
 export type FightSetup = {
   readonly seed: number;
@@ -12,6 +12,8 @@ export type FightSetup = {
   /** The foe group's id, and its foes'. */
   readonly group: string;
   readonly foes: readonly string[];
+  /** Which of them comes later, and with which turn. */
+  readonly arrives?: Arrives;
   readonly deck: readonly CardInDeck[];
   readonly people: readonly Held[];
   /** Kinds, one for each hand. */
@@ -66,9 +68,9 @@ export type FightResult = {
 /** `F` is the fight's state: plain JSON. Every function is pure. */
 export interface FightDoor<F = unknown> {
   start(setup: FightSetup): F;
-  /** Exactly one act of the kind "end" is always among them. Where a hand drags freely, a fair sample of places. */
+  /** All that can be done now: the page offers nothing else. Exactly one act of the kind "end" is always among them. */
   legal(f: F): readonly FightAct[];
-  /** An act by its key, one that `legal` left out of its sample included; null when it cannot be done. */
+  /** An act by its key; null when it cannot be done. */
   read(f: F, key: string): FightAct | null;
   step(f: F, act: FightAct): FightStepped<F>;
   /** The state if the turn ended now. */

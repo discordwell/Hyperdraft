@@ -51,17 +51,12 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   type Lay = Spot & { readonly by: Spot };
   const still = (it: Lay | null, at: Spot): Lay | null => (it !== null && Math.hypot(it.by.x - at.x, it.by.y - at.y) < 60 ? it : null);
   let lay: Lay | null = null;
-  /** The one place for what is said in the new look: the words from its top on, whole, and under them the pictures as large as there is room for; where there is too little there are none (asked for so, 2026-12-23). */
+  /** The one place for what is said in the new look: the words from its top on, whole (asked for so, 2026-12-23). */
   let edges: Edges | null = null, stood_ = "";
-  const PICTURE = { least: 84, most: 128 } as const;
   const stands_ = ({ x, top, foot, wide, px, from, to }: Says, fresh: boolean): Edges => {
     const as = `${Math.round(from)} ${Math.round(to)} ${top} ${foot}`; if (!fresh && as === stood_ && edges !== null) return edges; stood_ = as;
     const { style } = card; card.dataset["stands"] = ""; style.left = `${x}px`; style.top = `${top}px`; style.maxWidth = `${Math.min(wide, to - from)}px`; style.fontSize = `${px}px`;
-    const steps = card.querySelector<HTMLElement>(".hs-steps"), high = (): number => card.offsetHeight, room = foot - top; if (steps !== null) steps.style.display = "none"; if (high() > room) for (const el of card.querySelectorAll(":scope > .hs-means")) el.remove();
-    if (steps !== null) {
-      const words = high(), box = steps.querySelector("svg")?.viewBox.baseVal, k = px / 16; steps.style.display = ""; style.setProperty("--picture", "0px");
-      const fits = (room - high()) * ((box?.width ?? 1) / (box?.height || 1)); if (fits < PICTURE.least * k || high() < words) steps.style.display = "none"; else style.setProperty("--picture", `${Math.min(PICTURE.most * k, fits)}px`);
-    }
+    if (card.offsetHeight > foot - top) for (const el of card.querySelectorAll(":scope > .hs-means")) el.remove();
     const half = card.offsetWidth / 2; style.left = `${Math.max(from + half, Math.min(to - half, x))}px`; const r = card.getBoundingClientRect(); return (edges = { left: r.left, top: r.top, right: r.right, bottom: r.bottom });
   };
   const tell: Options["tell"] = (what) => {

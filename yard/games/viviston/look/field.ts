@@ -15,7 +15,7 @@ import { atRest, PALM, restsAt, ROOTED, type Row } from './rests.ts';
 export type Piece = { readonly src: string; readonly upper?: number; readonly at?: readonly [x: number, y: number]; readonly wide?: number; readonly turn?: number };
 export type Lying = {
   readonly id: string; readonly pieces: readonly Piece[]; readonly hands: number; readonly lifted: boolean;
-  /** She has the hands for it, and may. */ readonly open: boolean;
+  /** She has the hands for it, and may. */ readonly open: boolean; /** It is hers now, and is seen in her. */ readonly gone?: boolean;
   /** Its middle, and the room it has: in the pixels of the page the field is laid for. */ readonly at: Spot; readonly wide: number; readonly high: number;
 };
 /** `across`, `down`: how much of it is there of its room. */
@@ -83,7 +83,7 @@ export class Field {
   private readonly arms: Arms; private readonly how: { readonly calm: boolean; readonly pace: () => number };
   private told: Told | null = null; private pointed: string | null = null; private frame = 0; private last = 0; private dots = 1; private from = -1;
   private readonly seen = new Map<string, Lit>(); private asked = '';
-  /** How far each thing has come to her, 0 to 1, how far it has sunk back, and how plainly it is pointed at. */ private readonly is = new Map<string, { has: number; sunk: number; near: number }>();
+  /** How far each thing has come to her, 0 to 1, how far it has sunk back, and how plainly it is pointed at. */ private readonly is = new Map<string, { has: number; sunk: number; near: number; gone: number }>();
   /** What each arm does or did last, and how far it is there. */ private readonly works = new Map<number, { work: Work; far: number; on: boolean; short: boolean; /** How far it has closed. */ shut: number }>();
   /** The arms of the hands that have something: they come up from behind her. */ private readonly rear = Object.assign(document.createElement('div'), { className: 'lk-call-seen' }); private readonly holds: Arms; private hand: readonly [HTMLImageElement, HTMLImageElement] | null = null;
   constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, how: { readonly calm: boolean; readonly pace: () => number }) {
@@ -132,7 +132,7 @@ export class Field {
   private draw(t: number): void {
     this.frame = requestAnimationFrame(this.draw); const { told, g, dots, how } = this; if (told === null || her()?.coming() !== false) return; if (this.from < 0) { if (this.hand === null || told.things.some((x) => !this.seen.has(x.id))) return; this.from = t; this.gives(); }
     const k = Math.max(0.01, how.pace()), dt = Math.min(100, t - this.last), now = how.calm ? 0 : t / 1000, come = how.calm ? 1 : clamp((t - this.from) / (420 * k)), long = this.long(), size = PALM * long * LARGE, to = (was: number, end: number, ms: number): number => (how.calm ? end : was + Math.sign(end - was) * Math.min(Math.abs(end - was), dt / (ms * k))); this.last = t;
-    for (const x of told.things) { const was = this.is.get(x.id) ?? { has: x.lifted ? 1 : 0, sunk: 0, near: 0 }; this.is.set(x.id, { has: to(was.has, x.lifted ? 1 : 0, MS.comes), sunk: to(was.sunk, x.lifted || x.open ? 0 : 1, MS.comes), near: to(was.near, this.pointed === x.id ? 1 : 0, MS.light) }); }
+    for (const x of told.things) { const was = this.is.get(x.id) ?? { has: x.lifted ? 1 : 0, sunk: 0, near: 0, gone: 0 }; this.is.set(x.id, { gone: to(was.gone, x.gone === true ? 1 : 0, MS.reaches), has: to(was.has, x.lifted ? 1 : 0, MS.comes), sunk: to(was.sunk, x.lifted || x.open ? 0 : 1, MS.comes), near: to(was.near, this.pointed === x.id ? 1 : 0, MS.light) }); }
     g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high';
     const byId = new Map(told.things.map((x) => [x.id, x])), reaches: Reach[] = [], held: Reach[] = [], poses = new Map<string, { readonly pose: Pose; readonly seen: number }[]>(), all = new Map<string, ReturnType<Field['hold']>>();
     for (let i = 0; i < told.hands; i++) {
@@ -149,7 +149,7 @@ export class Field {
       if (w.shut < 0.5) reaches.push({ ...lies, ...(slid == null ? {} : { root: { x: slid.x, y: slid.y }, out: { x: slid.nx, y: slid.ny } }), size: lies.size * (1 + (LARGE - 1) * q), palm: bowed(lies.palm, end, q, 0.03 * long), lit: 1 });
     }
     for (const x of told.things.toSorted((a, b) => Number(a.lifted) - Number(b.lifted))) {
-      const l = this.seen.get(x.id), s = this.is.get(x.id)!; if (l === undefined) continue; const h = this.hangs(x, now), dark = ease(s.sunk), put = (c: HTMLCanvasElement, much: number): void => { if (much <= 0.004) return; g.globalAlpha = much * come; g.drawImage(c, -l.w / dots / 2, -l.h / dots / 2, l.w / dots, l.h / dots); }, hands = poses.get(x.id) ?? [];
+      const l = this.seen.get(x.id), s = this.is.get(x.id)!; if (l === undefined) continue; const h = this.hangs(x, now), dark = ease(s.sunk), put = (c: HTMLCanvasElement, much: number): void => { if (much <= 0.004) return; g.globalAlpha = much * come * (1 - ease(s.gone)); g.drawImage(c, -l.w / dots / 2, -l.h / dots / 2, l.w / dots, l.h / dots); }, hands = poses.get(x.id) ?? [];
       // All of a hand behind it, and its thumb before it.
       for (const p of hands) this.lays(p, false);
       g.save(); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(h.size, h.size); if (dark > 0) put(l.dark, 1); put(l.light, 1 - dark); if (s.near + s.has > 0) { g.globalCompositeOperation = 'lighter'; put(dark > 0.5 ? l.dark : l.light, 0.16 * s.near + 0.12 * ease(s.has)); } g.restore();

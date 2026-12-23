@@ -15,7 +15,7 @@ import { does } from "../client/fight/foretell.ts";
 import { Givers } from "../client/fight/given.ts";
 import { lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
-import { keys, RULES, step } from "../fight/engine.ts";
+import { RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
 import { frontOf, postOf, standsAt } from "../look/bays.ts";
 import { bayAt, cargoIn } from "../rules/cubicles.ts";
@@ -26,6 +26,8 @@ import { fights, footAt, rowIn } from "../look/stand.ts";
 import { BOOK, K, ask, board, end } from "./board.ts";
 
 const door = makeDoor(BOOK);
+/** What the page is given to do: just what the game gives it, never more (2026-12-23: these tests knew acts that the game kept to itself). */
+const keys = (_: typeof K, s: State, _all = true): string[] => door.legal(s).map((a) => a.key);
 
 // The pictures come through React, which the rules' tests do not have.
 vi.mock("../client/art.ts", () => ({ painted: () => null }));
@@ -136,6 +138,16 @@ test("a turn of which no picture was drawn leaves the board at its end, and it g
   expect(stage.view?.blood).toBe(done.state.blood);
   expect(stage.view?.turn).toBe(done.state.turn);
   stage.dispose();
+});
+
+test("the ships of a new fight wait until the doors over her back have begun to fall, and no longer than that; whoever takes something up has them at once", async () => {
+  for (const [falls, takes] of [[true, false], [false, true], [false, false]] as const) {
+    const s = board({ hand: ["palm"], foes: ["picket"], turn: 1 }), stage = up(1728, 934, false, false), seen = stage as unknown as { p(id: string): Spot; home: ReadonlyMap<string, Spot>; o: { her: { falls?: () => number } } }, see = s as unknown as Fight; let clock = 0, since = 0;
+    seen.o.her.falls = () => since; const draw = (ms: number): void => { for (let i = 0; i < ms / 16; i++) frame?.((clock += 16)); }, far = (): number => { const { x, y } = seen.p("f1"), to = seen.home.get("f1")!; return Math.hypot(x - to.x, y - to.y); };
+    stage.show({ see, next: see, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage); draw(1500); expect(far(), "it waits").toBeGreaterThan(200);
+    if (falls) since = 0.4; if (takes) stage.down(seen.p("a0")); draw(1600); if (falls || takes) expect(far(), "it is there").toBeLessThan(60); else expect(far()).toBeGreaterThan(200);
+    if (!falls && !takes) { draw(12000); expect(far(), "where no door falls it comes all the same").toBeLessThan(60); } stage.dispose();
+  }
 });
 
 test("the turn that wins the fight ends with the last break, though the page after it is no fight", async () => {
@@ -835,6 +847,21 @@ test("in her open bays a hand takes any container out of its own cubicle, and on
   for (const q of s.things) { expect(seen.p(q.id), q.id).toMatchObject(stood(q.rack!)); expect(keys(K, s, true), q.id).toContain(`grab:a0:${q.id}`); }
   expect(lifted, "her own picture of the third is not drawn").toEqual(["box:2"]);
   stage.dispose(); stacks = false; cargo = new Map();
+});
+
+test("of a full hold every container comes out, each from its own cubicle: the one under the pointer, and the one a hand is brought to", async () => {
+  // Reported on 2026-12-23: of nine only three came, for the game named one to a bay, and these tests were given all of them.
+  stacks = true; const { bays } = FLANK, all = cargoIn(16, 0, 16), stood = (n: number): Spot => { const { x, y } = standsAt(bays!, n); return { x, y }; };
+  cargo = new Map(all.flatMap((n, i) => [[`box:${i}`, stood(n)], [`cubicle:${n}`, stood(n)]] as [string, Spot][]));
+  const s: State = { ...board({ hand: ["palm", "palm"], foes: ["picket"], crates: 16, turn: 2 }), cubicles: all }; s.things.forEach((q, i) => { q.rack = all[i]!; q.home = bayAt(all[i]!); });
+  for (const q of s.things) for (const by of ["pointer", "hand"]) {
+    done = []; const stage = up(), seen = stage as unknown as { p(id: string): Spot }; await lies(stage, s);
+    const box = stood(q.rack!), a = { ...seen.p("a0") }, [from, to] = by === "hand" ? [a, box] : [box, a];
+    stage.down({ ...from }); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); frame?.(400); stage.move({ ...to }); frame?.(416); stage.up({ ...to });
+    expect(done, `${q.id} in cubicle ${q.rack}, by ${by}`).toEqual([`grab:a0:${q.id}`]);
+    stage.dispose();
+  }
+  stacks = false; cargo = new Map();
 });
 
 test("a gun that loads says what it will fire and when, caught or not, and one that breaks this turn neither that nor what it scrapes", async () => {
