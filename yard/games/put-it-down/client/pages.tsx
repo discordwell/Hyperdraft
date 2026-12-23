@@ -25,7 +25,7 @@ import { ENDINGS, PICKS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
 import { Building, Carried, Names, Stayed, doorOf } from "./building.tsx";
 import type { Model } from "./engine.ts";
-import { type Item, act, cutOf, press } from "./front.tsx";
+import { type Item, STANDS, STANDS_PHONE, act, cutOf, pictureOf, press, seenAt } from "./front.tsx";
 import { phoneHigh, plan } from "./house.ts";
 import { Key } from "./key.tsx";
 import type { Props } from "./parts.tsx";
@@ -118,8 +118,16 @@ export const MapDrawer = (props: Props) => {
 // ---------------------------------------------------------------------------
 // What a fight or a find leaves.
 
-/** How large a thing stands on the piano: as high as the picture over the board leaves it room, and several as wide as they fit beside each other. */
-const standsHigh = ({ w, h }: Size, keys: "found" | "cards", n: number, phone: boolean): number => phone ? ((cut) => (keys === "cards" ? cut.board - 8 - 0.03 * h : Math.min(150, h - PHONE_BAR - cut.keys - cut.board - 8, n > 1 ? (w - 40) / n - 250 : 150)))(cutOf(h, true, keys)) : ((cut) => Math.min(n > 1 ? Math.min(240, (w - 36 * (n + 1)) / n - 312) : 300, h - BAR_H - cut.keys - cut.board - 24))(cutOf(h, false, keys));
+/** The picture where something is offered, and how far to the right its people reach: to the raised hand of the man on the stairs, and the wave of it. */
+const OFFER = { w: 1920, h: 640 }, HAND = 1062;
+/** What there is beside that hand, up to where the things stand. */
+export const besideHand = (size: Size, keys: "found" | "cards", phone: boolean): number => size.w - (phone ? STANDS_PHONE : STANDS) - seenAt(HAND, OFFER, pictureOf(size, phone, phone ? PHONE_BAR : BAR_H, keys));
+/** How large a thing stands on the piano: as high as the picture over the board leaves it room, and as wide, with its paper (`Standing`: 380, or 300 beside one of 240 and less; on a phone 236), as `room` is. */
+export const standsHigh = ({ w, h }: Size, keys: "found" | "cards", n: number, phone: boolean, room = w - (phone ? 40 : 72)): number => {
+  const cut = cutOf(h, phone, keys), each = (room - (n - 1) * (phone ? 14 : 36)) / n;
+  if (phone) return keys === "cards" ? cut.board - 8 - 0.03 * h : Math.min(150, h - PHONE_BAR - cut.keys - cut.board - 8, each - 242);
+  return Math.min(h - BAR_H - cut.keys - cut.board - 24, each >= 300 + 392 && n === 1 ? 300 : Math.min(n === 1 && each > 240 + 392 ? each - 392 : 240, Math.max(each - 312, 0)));
+};
 /** `between`: keys with nothing on them among them. */
 const spread = (items: readonly Item[]): readonly (Item | null)[] => items.flatMap((x, i) => (i === 0 ? [x] : [null, x]));
 
@@ -128,11 +136,12 @@ export function OfferPage(props: Props) {
   if (page === null) return null;
   const { cards, artifacts, gained, gold } = page;
   const { size } = props.box, phone = useForm() === "phone";
+  const high = (keys: "found" | "cards", n: number): number => standsHigh(size, keys, n, phone, besideHand(size, keys, phone));
   if (cards === null)
     return (
       <Page
         {...props} at="reward" picture="bg/offer" title={BOARD.find} keys="found" region="options"
-        stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={standsHigh(size, "found", artifacts?.length ?? 1, phone)} />)}
+        stands={(artifacts ?? []).map((id) => <Standing key={id} id={id} at={`artifact:${id}`} h={high("found", artifacts?.length ?? 1)} />)}
         items={[act({ at: "decline", says: KEYS.leave, moveOn: "leave" })]}
       />
     );
@@ -140,7 +149,7 @@ export function OfferPage(props: Props) {
     <Page
       {...props} at="reward" picture="bg/offer" title={BOARD.offer} keys="cards" region="options"
       says={gold > 0 ? <Minutes n={gold} plus /> : undefined}
-      {...(gained === null ? {} : { stands: <Standing id={gained} h={standsHigh(size, "cards", 1, phone)} /> })}
+      {...(gained === null ? {} : { stands: <Standing id={gained} h={high("cards", 1)} /> })}
       items={((all: readonly Item[], none: Item) => (phone ? [...all, none] : [null, null, ...spread(all), none, null]))(cards.map((c, i) => cardKey({ id: c.id, level: c.level, at: `card:${c.id}`, uid: 1000 + i, zone: "reward" })), act({ at: "pass", says: KEYS.none, moveOn: "leave" }))}
     />
   );
@@ -269,16 +278,12 @@ export function EventPage(props: Props) {
   const page = placeOf(props.model, "event"), phone = useForm() === "phone";
   const story = page === null ? undefined : EVENTS[page.id];
   if (page === null || story === undefined) return null;
-  const { w, h } = props.box.size;
-  const cut = cutOf(h, phone, "trades"), bar = phone ? PHONE_BAR : BAR_H;
-  const [span, size] = [page.choices.length > 2 ? 3 : 4, saidAt(h)];
+  const [span, size] = [page.choices.length > 2 ? 3 : 4, saidAt(props.box.size.h)];
   return (
     <Page
-      {...props} at="event" picture="bg/event" title={words.name(page.id)} says={story.says} keys="trades" region="choices"
+      {...props} at="event" picture={`stop/${page.id}`} title={words.name(page.id)} says={story.says} keys="trades" region="choices"
       items={(phone ? (all: readonly Item[]) => all : spread)([...page.choices.map((c) => trade({ at: `choose:${c.id}`, word: story.named[c.id] ?? c.id, span, size, pays: c.pays, gives: <Side of={c.gives} size={size} />, shut: c.shut })), act({ at: "leave", says: KEYS.walk, moveOn: "leave" })])}
-    >
-      <Art artKey={`stop/${page.id}`} w={w} h={h - bar - cut.keys - cut.board} style={{ position: "absolute", left: 0, top: bar, height: `calc(100% - ${bar}px)` }} />
-    </Page>
+    />
   );
 }
 

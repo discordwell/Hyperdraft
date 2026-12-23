@@ -1,0 +1,77 @@
+// What can be set, on the piano's front (front.tsx) in place of the shell's drawer: every choice is a white key, those of one thing beside each
+// other under a brass plate that names it, the two volumes are slid on the black board, and the ways out are the last keys. What there is to
+// set, and its words, are the shell's (ui/settings.ts). On a phone the shell's own drawer is shown: it is as wide as a thumb needs.
+
+import { useEffect, useRef } from "react";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { closes } from "../../../packages/shell/src/ui/click.ts";
+import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
+import { Settings, Slider } from "../../../packages/shell/src/ui/Settings.tsx";
+import { type SettingRow, useSettings } from "../../../packages/shell/src/ui/settings.ts";
+import { Front, type Item, cutOf, eachOf, idOf, press } from "./front.tsx";
+import type { Props } from "./parts.tsx";
+import { INK, MAKER } from "./skin.tsx";
+
+export const SettingsPage = (props: Props) => (props.box.form === "phone" ? <Settings /> : <Board {...props} />);
+
+const CSS = `
+.pid-slide { appearance: none; background: transparent; border-radius: 6px; }
+.pid-slide::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, ${INK.lamp} var(--at), #55525f var(--at)); }
+.pid-slide::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, ${INK.lamp} var(--at), #55525f var(--at)); }
+.pid-slide::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 24px; height: 40px; margin-top: -17px; border: none; border-radius: 2px 2px 6px 6px; background: linear-gradient(180deg, ${INK.ivory} 0 78%, #b9ac93 84%, ${INK.bone} 100%); box-shadow: 0 3px 6px #000a, inset 0 0 0 1px #b9ac93; }
+.pid-slide::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 40px; border: none; border-radius: 2px 2px 6px 6px; background: linear-gradient(180deg, ${INK.ivory} 0 78%, #b9ac93 84%, ${INK.bone} 100%); box-shadow: 0 3px 6px #000a, inset 0 0 0 1px #b9ac93; }
+.pid-slide:hover::-webkit-slider-thumb { filter: brightness(1.06); }
+.pid-plate { position: absolute; bottom: 0; box-sizing: border-box; padding: 0 2px 13px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; }
+.pid-plate::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 6px; border: 2px solid ${INK.brass}; border-bottom: none; }
+.pid-plate > .display { font-size: 17px; line-height: 1.2; color: ${INK.lamp}; }
+.pid-note { font-size: 15px; line-height: 1.2; color: ${INK.bone}; text-wrap: balance; }
+.pid-many .pid-white { padding: 0 2px !important; letter-spacing: 0.01em; }
+.pid-many .pid-says { left: 1px; right: 1px; }
+.pid-narrow .pid-white { text-transform: none; letter-spacing: 0; }
+`;
+/** How much of a key's width a plate leaves free at each end, so that neighbours are told apart. */
+const APART = 5;
+/** How high the plates stand: under the board's name. */
+const PLATES = 0.58;
+
+function Board({ box: { size } }: Props) {
+  const store = useStore(), { rows, ways } = useSettings();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  const slid = rows.filter((r) => r.slides !== undefined), picked = rows.filter((r) => r.slides === undefined);
+  const items: readonly Item[] = [
+    press({ control: "drawer-close", tip: CLOSE_TIP, says: "Close", go: closes(() => store.openDrawer(null)), first: true }),
+    ...picked.flatMap((row) => row.options.map((o) => press({ control: `${row.id}-${o.v}`, setting: `${row.id}-${o.v}`, tip: { title: `${row.title}: ${o.label.toLowerCase()}`, line: o.line }, says: o.label, go: () => row.pick(o.v), picked: row.value === o.v }))),
+    ...ways.map((way) => press({ control: way.id, tip: { title: way.title, line: way.line }, says: way.title, go: way.go })),
+  ];
+  const { board } = cutOf(size.h, false, "settings"), each = eachOf(size.w, items.length), high = Math.round(board * PLATES);
+  const first = Math.floor((Math.max(size.w / each, items.length) - items.length) / 2);
+  const from = (row: SettingRow): number => first + 1 + picked.slice(0, picked.indexOf(row)).reduce((n, r) => n + r.options.length, 0);
+  const plate = (at: number, n: number) => ({ left: at * each + APART, width: n * each - 2 * APART, height: high }) as const;
+  const last = ways.find((w) => w.note !== undefined);
+  return (
+    <div ref={ref} tabIndex={-1} role="dialog" aria-label="Settings" data-region="drawer-settings" className={`pid-many${each < 72 ? " pid-narrow" : ""}`} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)", overflow: "hidden", background: INK.lacquer, color: INK.ivory, outline: "none" }}>
+      <style>{CSS}</style>
+      <Front
+        size={size} picture="bg/title" title="SETTINGS" keys="settings" items={items}
+        plates={
+          <>
+            {slid.map((row, i) => (
+              <div key={row.id} style={{ position: "absolute", top: 12, [i === 0 ? "left" : "right"]: "4%", width: "25%", ["--at" as string]: `${row.slides!.at * 100}%` }}>
+                <span className="display" aria-hidden="true" style={{ display: "flex", justifyContent: "space-between", fontSize: 17, lineHeight: 1.2, color: INK.lamp }}><span>{row.title}</span><span>{Math.round(row.slides!.at * 100)}</span></span>
+                <Slider name={row.id} title={row.title} slides={row.slides!} className="pid-slide" />
+              </div>
+            ))}
+            {picked.map((row) => (
+              <div key={row.id} role="radiogroup" aria-label={row.title} aria-owns={row.options.map((o) => idOf(`${row.id}-${o.v}`)).join(" ")} className="pid-plate" style={plate(from(row), row.options.length)}>
+                <span className="display">{row.title}</span>
+                {row.note !== undefined && <span className="pid-note" style={{ fontFamily: MAKER }}>{row.note}</span>}
+              </div>
+            ))}
+            {last !== undefined && <div className="pid-plate" style={plate(first + items.length - ways.length, ways.length)}><span className="pid-note" style={{ fontFamily: MAKER }}>{last.note}</span></div>}
+          </>
+        }
+      />
+    </div>
+  );
+}
