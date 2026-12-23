@@ -197,14 +197,16 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   }
   /** The doors over her back as they are now, and what they make of the light in her. */
   function lidded(): void {
-    if (lids === null || shaded === null || leaves === null || F.doors === undefined || F.bays === undefined || k <= 0) return; const now = doorsNow(), { width, height } = canvas;
+    if (lids === null || shaded === null || deep === null || leaves === null || F.doors === undefined || F.bays === undefined || k <= 0) return; const now = doorsNow(), { width, height } = canvas;
     for (const [[c, q], fine] of [[lids, 1], [shaded, 0.5]] as const) { const W = Math.round(width * fine), H = Math.round(height * fine), d = W / Math.max(1, w); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, H); q.setTransform(k * d, 0, 0, k * d, ox * d, oy * d); q.imageSmoothingQuality = 'high'; }
-    doors(lids[1], leaves, F.doors, now, 1 / k); shades(shaded[1], F.bays.at.toReversed().map(({ storeys: [low, high] }) => [high, low] as const), now);
+    doors(lids[1], leaves, F.doors, now, 1 / k); shades(shaded[1], deep[0], F.bays.at.toReversed().map(({ storeys: [low, high] }) => [high, low] as const), now);
   }
   /** Somebody who sees her sees them move, and hears it; nothing waits for them, and a page that shows no movement has them at once and hears the lock alone. Else they are as they should be. */
   function goes(to: boolean, swings: Told['swings'] = true): void {
     wants = to; early = swings === 'early'; if (to === open || /* dead she has nobody who opens them */ (to && dead != null)) return; open = to; moves = null; if (swings === false || lids === null || !seen() || document.hidden || host.style.visibility === 'hidden') return;
     if (still) return void (swings === true && sound.doors(!open));
+    // Nothing of hers is carried through a door that falls.
+    if (!open) void cargo?.then((it) => it.ends());
     const from = moves = performance.now() / 1000; if (swings !== 'unheard') sound.doors(!open);
     const run = (): void => { if (moves !== from) return; if (performance.now() / 1000 > from + lasts(!open) + AFTER) moves = null; lidded(); if (moves !== null) requestAnimationFrame(run); }; run();
   }

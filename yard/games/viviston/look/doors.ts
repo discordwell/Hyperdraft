@@ -45,46 +45,56 @@ export const lightAt = (shuts: boolean, t: number): readonly number[] => all(shu
 export type Now = { readonly shut: readonly number[]; readonly tremble: readonly number[]; readonly still: readonly number[]; readonly light: readonly number[] };
 export const nowAt = (shuts: boolean, t: number, { still }: Pick<Doors, 'still'>): Now => ({ shut: shutAt(shuts, t), tremble: trembleAt(shuts, t), still: stillAt(shuts, t, still.length), light: lightAt(shuts, t) });
 
+/** As thick as this a leaf is that is seen from its edge, for how broad it lies; and so far on its way it turns its face. */
+const THIN = 0.52, TURNS = [0.05, 0.2] as const;
 /** Draws them. `px`: how many dots one pixel of the window is. */
 export function doors(g: CanvasRenderingContext2D, sheet: CanvasImageSource, { flat, still, upright, lean }: Doors, now: Now, px: number): void {
   // From her head to her tail, so that each lies over the edge of the one before it.
-  for (let i = LEAVES - 1; i >= 0; i--) if (now.shut[i]! < 0.999) leaf(i, true);
   for (let i = LEAVES - 1, j = still.length - 1; j >= 0 || i >= 0;) {
     // Over her brow two, then by turns two leaves and what is over the post behind them.
-    if (j >= 0 && (j >= still.length - 2 || i < 2 * (j - 1) || i < 0)) { cap(j); j--; } else { leaf(i, false); i--; }
+    if (j >= 0 && (j >= still.length - 2 || i < 2 * (j - 1) || i < 0)) { cap(j); j--; } else { leaf(i, false); leaf(i, true); i--; }
   }
   function cap(j: number): void {
     const { cut: [x, y, w, h], at: [ax, ay] } = still[j]!, out = now.still[j]!; if (out <= 0) return;
-    // It slides out of what is beside it: up out of its post, or along her back from under the plate before it.
-    const along = j === 0 || j >= still.length - 2;
-    g.save(); g.beginPath(); g.rect(ax, ay - 4, w, h + 8); g.clip(); g.drawImage(sheet, x, y, w, h, ax + (along ? w * (1 - out) : 0), ay + (along ? 0 : h * (1 - out)), w, h); g.restore();
+    // It unfolds out of what is beside it, never cut off: up from the foot of its post, or along her back out of the plate before it.
+    const along = j === 0 || j >= still.length - 2, [cx, cy] = [ax + w * (along ? 1 : 0.4), ay + h * (along ? 0.4 : 1)];
+    g.save(); g.globalAlpha = Math.min(1, 5 * out); g.translate(cx, cy); g.scale(along ? out : 0.8 + 0.2 * out, along ? 0.7 + 0.3 * out : out); g.drawImage(sheet, x, y, w, h, ax - cx, ay - cy, w, h); g.restore();
   }
-  /** One leaf: `stands`, as far as it is still seen from its edge, else its face. Both turn on the same hinge and are as thick as one another at each moment, so that the one becomes the other as it falls. */
+  /** One leaf: `edge`, as it is seen from its edge, else its face. Both turn on the same hinge and are as long and as thick as one another at each moment. The face is whole from the start, under the edge that goes, so nothing is ever seen through a leaf. */
   function leaf(i: number, edge: boolean): void {
-    const { cut: [x, y, w, h], at: [ax, ay], hinge: [hx, hy], way } = flat[i]!, how = now.shut[i]!, seen = Math.min(1, Math.max(0, (how - 0.12) / 0.38)), face = seen * seen * (3 - 2 * seen);
-    const end = [way > 0 ? ax + w : ax, ay + h * (way > 0 ? 0.42 : 0.58)] as const, down = Math.atan2(end[0] - hx, hy - end[1]), up = (way * lean * Math.PI) / 180, turn = up + (down - up) * how, broad = Math.min(1, Math.max(0, how));
-    const stands = upright[way > 0 ? 0 : 1]!, [ux, uy, uw, uh] = stands.cut;
+    const how = now.shut[i]!, gone = smooth((how - TURNS[0]) / (TURNS[1] - TURNS[0])); if (edge ? gone >= 1 : how <= TURNS[0]) return;
+    const { cut: [x, y, w, h], at: [ax, ay], hinge: [hx, hy], way } = flat[i]!, end = [way > 0 ? ax + w : ax, ay + h * (way > 0 ? 0.42 : 0.58)] as const, down = Math.atan2(end[0] - hx, hy - end[1]), up = (way * lean * Math.PI) / 180, broad = Math.sin((Math.PI / 2) * clamp(how));
+    const stands = upright[way > 0 ? 0 : 1]!, [ux, uy, uw, uh] = stands.cut, /* so long is what stands, for the length of what lies */ short = stands.hinge[1] / Math.hypot(end[0] - hx, end[1] - hy);
     // The middle of the plate as it lies, over the line from its hinge to its tip.
-    const mid = (ax + w / 2 - hx) * Math.cos(down) + (ay + h / 2 - hy) * Math.sin(down), thick = 0.52 + 0.48 * broad;
-    g.save(); g.translate(0, now.tremble[i]! * px);
-    if (edge) { if (face >= 1) return void g.restore(); g.translate(hx, hy); g.rotate(turn); g.translate(mid * broad, 0); g.scale(1 + 0.9 * broad, 1 + 0.16 * broad); g.globalAlpha = how < 0.12 ? 1 : 1 - face ** 3; g.drawImage(sheet, ux, uy, uw, uh, -stands.hinge[0], -stands.hinge[1], uw, uh); }
-    else if (face > 0) { g.translate(hx, hy); g.rotate(turn); g.translate(mid * broad, 0); g.scale(thick, 1); g.translate(-mid, 0); g.rotate(-down); g.globalAlpha = face; g.drawImage(sheet, x, y, w, h, ax - hx, ay - hy, w, h); }
+    const mid = (ax + w / 2 - hx) * Math.cos(down) + (ay + h / 2 - hy) * Math.sin(down), thick = THIN + (1 - THIN) * broad, long = short + (1 - short) * broad;
+    g.save(); g.translate(hx, hy + now.tremble[i]! * px); g.rotate(up + (down - up) * how); g.translate(mid * broad, 0);
+    if (edge) { g.globalAlpha = 1 - gone; g.scale(thick / THIN, long / short); g.drawImage(sheet, ux, uy, uw, uh, -stands.hinge[0], -stands.hinge[1], uw, uh); }
+    else { g.scale(thick, long); g.translate(-mid, 0); g.rotate(-down); g.drawImage(sheet, x, y, w, h, ax - hx, ay - hy, w, h); }
     g.restore();
   }
 }
 
-/** Light comes from the upper left: so far to the right it falls for each dot it falls down. */
-const SLANT = 0.5;
-/** What the doors do to the light in her: under each leaf that lies it is darker, and where one has just risen a shaft of light falls in. `bays`: from her tail on, the upper half of each and the lower one. Over what she carries, and behind her hide. */
-export function shades(g: CanvasRenderingContext2D, bays: readonly (readonly [Room, Room])[], now: Now): void {
+/** Light comes from the upper left: so far to the right it falls for each dot it falls down. And so soft is the edge of it. */
+const SLANT = 0.5, SOFT = 16;
+/** What the doors do to the light in her: under each leaf that lies it is darker, and where one has just risen a shaft of light falls in. `hers`: the picture of what she carries; the light makes that brighter and leaves what is empty dark. `bays`: from her tail on, the upper half of each and the lower one. Over what she carries, and behind her hide. */
+export function shades(g: CanvasRenderingContext2D, hers: CanvasImageSource, bays: readonly (readonly [Room, Room])[], now: Now): void {
   bays.forEach(([high, low], n) => {
-    const [a, b] = [Math.min(1, Math.max(0, now.shut[2 * n]!)), Math.min(1, Math.max(0, now.shut[2 * n + 1]!))], left = high.x - high.wide / 2, right = left + high.wide, top = high.y - high.high / 2 - 30, foot = high.y + high.high / 2, mid = high.x - 15 * SLANT, over = SLANT * (foot - top);
-    const under = (first: boolean): void => { g.beginPath(); if (first) { g.moveTo(left, top); g.lineTo(mid, top); g.lineTo(mid + over, foot); g.lineTo(left, foot); } else { g.moveTo(mid, top); g.lineTo(right, top); g.lineTo(right, foot); g.lineTo(mid + over, foot); } g.closePath(); };
-    const least = Math.min(a, b), dark = g.createLinearGradient(0, top + 30, 0, foot); dark.addColorStop(0, 'rgba(9,2,13,.62)'); dark.addColorStop(0.45, 'rgba(9,2,13,.34)'); dark.addColorStop(1, 'rgba(9,2,13,.2)'); g.fillStyle = dark;
-    if (least > 0) { g.globalAlpha = least; g.fillRect(left, top, right - left, foot - top); }
-    if (Math.abs(a - b) > 0.01) { g.globalAlpha = Math.abs(a - b); under(a > b); g.fill(); }
-    if (a + b > 0) { g.globalAlpha = (a + b) / 2; g.fillStyle = 'rgba(9,2,13,.2)'; g.fillRect(low.x - low.wide / 2, low.y - low.high / 2, low.wide, low.high); }
-    for (const first of [true, false]) { const lit = now.light[2 * n + (first ? 0 : 1)]!; if (lit <= 0) continue; const shaft = g.createLinearGradient(0, top + 20, 0, foot + 8); shaft.addColorStop(0, 'rgba(255,232,222,.52)'); shaft.addColorStop(1, 'rgba(255,214,206,.08)'); g.globalAlpha = lit; g.globalCompositeOperation = 'lighter'; g.fillStyle = shaft; under(first); g.fill(); g.globalCompositeOperation = 'source-over'; }
-    g.globalAlpha = 1;
+    const left = high.x - high.wide / 2, top = high.y - high.high / 2, foot = top + high.high, over = SLANT * high.high, [a, b] = [clamp(now.shut[2 * n]!), clamp(now.shut[2 * n + 1]!)], [p, q] = [now.light[2 * n]!, now.light[2 * n + 1]!];
+    /** What is under the leaf by her tail, and what is under the other one: the line between them is as steep as the light, and soft. */
+    const halves = (css: string, first: number, second: number): CanvasGradient => { const long = Math.hypot(1, SLANT), [nx, ny] = [SOFT / long, (-SLANT * SOFT) / long], [mx, my] = [high.x, top + high.high / 2], s = g.createLinearGradient(mx - nx, my - ny, mx + nx, my + ny); s.addColorStop(0, `rgba(${css},${first})`); s.addColorStop(1, `rgba(${css},${second})`); return s; };
+    const down = (css: string, stops: readonly number[]): CanvasGradient => { const s = g.createLinearGradient(0, top, 0, foot); stops.forEach((v, i) => s.addColorStop(i / (stops.length - 1), `rgba(${css},${v})`)); return s; };
+    const fill = (css: string | CanvasGradient, how: GlobalCompositeOperation = 'source-over', much = 1): void => { g.globalCompositeOperation = how; g.globalAlpha = much; g.fillStyle = css; g.fillRect(left, top, high.wide, high.high); };
+    g.save(); g.beginPath(); g.rect(left, top, high.wide, high.high); g.clip();
+    if (p + q > 0) {
+      const all = (much: number): void => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = much; g.drawImage(hers, 0, 0, g.canvas.width, g.canvas.height); g.restore(); };
+      all(1); g.globalCompositeOperation = 'lighter'; all(0.9); fill(halves('0,0,0', p, q), 'destination-in'); fill(down('0,0,0', [0, 0.25, 0.75]), 'destination-out');
+      // What is in the air is seen in it a little.
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const wide = high.wide * 0.42, far = wide / (1 + SLANT * SLANT);
+      for (const [x, lit] of [[left - over * 0.2, p], [high.x - over * 0.2, q]] as const) { const beam = g.createLinearGradient(x, top, x + far, top - SLANT * far); for (const [at, v] of [[0, 0], [0.3, 0.16], [0.7, 0.12], [1, 0]] as const) beam.addColorStop(at, `rgba(255,226,216,${v * lit})`); g.fillStyle = beam; g.beginPath(); g.moveTo(x, top); g.lineTo(x + wide, top); g.lineTo(x + wide + over, foot); g.lineTo(x + over, foot); g.fill(); }
+    }
+    const least = Math.min(a, b); if (least > 0) fill(down('9,2,13', [0.62, 0.36, 0.2]), 'source-over', least);
+    if (Math.abs(a - b) > 0.01) fill(halves('9,2,13', 0.42 * (a - least), 0.42 * (b - least)));
+    g.restore();
+    if (a + b > 0) { g.globalAlpha = (a + b) / 2; g.fillStyle = 'rgba(9,2,13,.2)'; g.fillRect(low.x - low.wide / 2, low.y - low.high / 2, low.wide, low.high); g.globalAlpha = 1; }
   });
 }
