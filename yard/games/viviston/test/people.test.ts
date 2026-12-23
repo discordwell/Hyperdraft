@@ -693,6 +693,13 @@ describe("crane", () => {
     expect(allowed(s, "grab:a5:c2")).toBe(true);
     expect(allowed(press(s, "grab:a5:c2"), "throw:c2:f1")).toBe(false);
   });
+  // Letting go ends the turn of the hand in it. If it did not, a hand that grows each time it lets go would drop and take the same
+  // ship every turn, and hold it for a whole fight.
+  it("does not let a hand that let go act a second time", () => {
+    const s = end(press(board({ hand: places.map(() => "palm"), places, foes: [POST], crates: 4 }), "grab:a5:f1"));
+    const at = s.arms.find((a) => a.at === 5)!.id, dropped = press(s, `drop:${at}`);
+    expect([allowed(s, `drop:${at}`), allowed(dropped, `grab:${at}:f1`), allowed(dropped, `grab:${at}:c0`)]).toEqual([true, false, false]);
+  });
   it("draws a hand of two places, which takes only this one", () => {
     const s = begin({ places, deck: ["greatArm", "palm", "palm", "palm", "palm", "palm"] });
     expect([s.arms.find((a) => a.card === "greatArm")?.at, s.arms.length, ask(s).taken()]).toEqual([5, 6, 6]);
