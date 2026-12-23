@@ -426,8 +426,8 @@ export function timesLook(n: number, least: number, most: number): { readonly px
 }
 /** The desk's multiplier, in the row's own px: the least is the size of the plain cards' points after it, the most fills the iron. */
 const TIMES_PX = { least: 26, most: 42 } as const;
-/** What it was steps aside over it, at one size and to one height, however large it stands. */
-const overIt = (px: number): Aside => ({ to: "over", size: (OVER.size * COUNT_PX) / px, gap: -0.4 * (px - COUNT_PX) });
+/** What it was steps aside over it, at one size and to one height, however large it stands: clear of its head, and under what the multiplier is made of. */
+const overIt = (px: number): Aside => ({ to: "over", size: (OVER.size * COUNT_PX) / px, gap: 24 - 0.64 * px });
 
 /** The tricks' points, in the size and the gold of the multiplier that takes them: the two are read as one. */
 function Tricks(props: { readonly line: LineView; readonly then: N | undefined }) {
@@ -458,7 +458,7 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
 }
 
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
 
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: its

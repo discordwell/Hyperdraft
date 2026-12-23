@@ -537,7 +537,7 @@ export function PhoneFight(props: Props) {
             const full = costWith(would, h.uid) ?? plannedCost(mech?.line ?? null, h.uid, aim === h.uid);
             const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
             return (
-              <div key={h.uid} {...{ [HAND_PLACE]: h.uid }} style={{ position: "absolute", left: p.x + (lies.way?.by[i] ?? 0), top: 0, width: p.w, height: card.h, zIndex: i + 1 }}>
+              <div key={h.uid} {...{ [HAND_PLACE]: h.uid }} {...(stamp?.barred === true ? { "data-roped": "" } : {})} style={{ position: "absolute", left: p.x + (lies.way?.by[i] ?? 0), top: 0, width: p.w, height: card.h, zIndex: i + 1 }}>
                 <div style={{ position: "absolute", inset: 0, ...(air === h.uid ? { opacity: 0 } : {}) }}>
                   <HandControl card={h} note={stamp?.line} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
                     <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />

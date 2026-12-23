@@ -15,7 +15,9 @@ import type { Point } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
-import type { LandingItem, TimesPart } from "../mechanics/types.ts";
+import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { look } from "./art.tsx";
 import { type Playback, type PlayedStep, landingOn, playbackOf, stepAt } from "./playback.ts";
 import { wouldCome } from "./num.tsx";
 import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
@@ -57,11 +59,23 @@ export function said(x: number): string {
 export const whole = (x: number): string => (x < 1e15 ? x.toLocaleString("en-US") : said(x));
 
 /** What adds to the multiplier and is no symbol of the bar, by its sign. */
-const PART_GLYPH = { grip: "grip", rides: "ride", cards: "deck", crowd: "crowd" } as const satisfies Partial<Record<TimesPart["what"], GlyphName>>;
-const PART_WORD: Readonly<Record<TimesPart["what"], { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, cards: { one: "cards", many: "cards" }, crowd: { one: "for the crowd", many: "for the crowd" }, most: { one: "at most", many: "at most" } };
+const PART_GLYPH = { grip: "grip", rides: "ride", crowd: "crowd" } as const satisfies Partial<Record<TimesPart["what"], GlyphName>>;
+/** What cards of hers add by their own words, and nothing on the bar does: it is told by the card, and not by what it counts. */
+type OfCards = "cards" | "styles" | "hand";
+const ofCards = (what: TimesPart["what"]): what is OfCards => what === "cards" || what === "styles" || what === "hand";
+const PART_WORD: Readonly<Record<Exclude<TimesPart["what"], OfCards | "most">, { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, crowd: { one: "for the crowd", many: "for the crowd" } };
 
-/** The multiplier's parts in words: "1, four tricks +1, two spins +0.5, three kinds +1". */
-export const partsSaid = (parts: readonly TimesPart[]): string => ["1", ...parts.map((p) => (p.what === "most" ? `and no more than ${p.n}` : p.what === "cards" ? `cards +${figure(p.adds)}` : `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many} +${figure(p.adds)}`))].join(", ");
+/** The multiplier's parts in words, what a card or a part of hers gives by its name: "1, four tricks +1, two spins +0.5, three kinds +1, Steeze +14". */
+export const partsSaid = (parts: readonly TimesPart[]): string =>
+  [
+    "1",
+    ...parts.flatMap((p) => {
+      if (p.what === "most") return [`and no more than ${p.n}`];
+      const from = p.from ?? [], anybody = p.adds - from.reduce((n, g) => n + g.adds, 0);
+      const of = ofCards(p.what) ? "cards" : `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many}`;
+      return [...(Math.abs(anybody) > 1e-9 ? [`${of} +${figure(anybody)}`] : []), ...from.map((g) => `${g.name} +${figure(g.adds)}`)];
+    }),
+  ].join(", ");
 
 /** What one kind of trick on the bar brings to the multiplier, however it brings it: how many of it lie there, and what they add. */
 export type KindPart = { readonly kind: Kind; readonly n: number; readonly adds: number };
@@ -70,13 +84,26 @@ export type KindPart = { readonly kind: Kind; readonly n: number; readonly adds:
  * symbol. They add up to what `parts` do. A reader of the parts as they are said ("four tricks +1, two spins +0.5") looked
  * for four tricks and two spins beside each other on the bar, and asked what the board's sign counts (2026-12-23).
  */
-export function byKind(parts: readonly TimesPart[]): { readonly kinds: readonly KindPart[]; readonly together: number; readonly rest: readonly TimesPart[] } {
+export function byKind(parts: readonly TimesPart[]): { readonly kinds: readonly KindPart[]; readonly together: number; readonly given: readonly Gives[]; readonly rest: readonly TimesPart[] } {
   const of = parts.find((p) => p.what === "tricks"), adds = (what: TimesPart["what"]): number => parts.find((p) => p.what === what)?.adds ?? 0;
   const kinds = KINDS.map((kind): KindPart => {
     const n = of?.of?.[kind] ?? 0;
     return { kind, n: kind === "spin" ? Math.max(n, parts.find((p) => p.what === "spin")?.n ?? 0) : n, adds: (of === undefined ? 0 : (n * of.adds) / of.n) + (kind === "spin" ? adds("spin") : kind === "flip" ? adds("flips") : 0) };
   });
-  return { kinds: kinds.filter((k) => k.n > 0 || k.adds !== 0), together: adds("kinds"), rest: parts.filter((p) => p.what in PART_GLYPH || p.what === "most") };
+  return { kinds: kinds.filter((k) => k.n > 0 || k.adds !== 0), together: adds("kinds"), given: givenBy(parts), rest: parts.filter((p) => p.what in PART_GLYPH || p.what === "most") };
+}
+
+/** What single cards of hers give, the most first; last, with no name, what none of them is known to have given. */
+function givenBy(parts: readonly TimesPart[]): readonly Gives[] {
+  const of = parts.filter((p) => ofCards(p.what)), out = new Map<string, Gives>();
+  for (const g of of.flatMap((p) => p.from ?? [])) out.set(g.name, { ...g, adds: (out.get(g.name)?.adds ?? 0) + g.adds });
+  const named = [...out.values()].sort((a, b) => b.adds - a.adds), left = of.reduce((n, p) => n + p.adds, 0) - named.reduce((n, g) => n + g.adds, 0);
+  return Math.abs(left) > 1e-9 ? [...named, { key: "", name: "", adds: left }] : named;
+}
+/** The picture of a card that gives, as small as a sign. */
+function Giver(props: { readonly by: Gives; readonly size: number }) {
+  const art = props.by.key === "" ? null : look.cardArt(props.by.key), w = props.size * 1.6, h = props.size * 1.2;
+  return art === null ? <Glyph name="deck" size={props.size} /> : <span data-gives={props.by.key} style={{ position: "relative", width: w, height: h, borderRadius: 3, overflow: "hidden", flex: "none" }}><Art artKey={art} w={w} h={h} fit="cover" /></span>;
 }
 
 /** Four of a kind are an Ultimate, and as many signs are drawn; past that a sign and how many. */
@@ -84,14 +111,16 @@ const SIGNS = 4;
 
 /**
  * What the multiplier is made of, in signs, the 1 it starts at first: each kind on the bar, a sign for each that lies
- * there, and what they add; the kinds' signs together with what they add for being so many; then what is no symbol.
+ * there, and what they add; the kinds' signs together with what they add for being so many; then the card that gives the
+ * most, by its picture (2026-12-23: a multiplier of 27 before a card was played, 14 of it from one Style, and nothing said
+ * which), and what the others give together; then what is no symbol.
  * (2026-12-21, the owner's wording for it: "x3.5: 1, four tricks +1, two spins +0.5, three kinds +1", which `partsSaid`
  * says under the pointer.) `was`: what it is made of now, where `parts` is what a card looked at would make it: what comes
  * with the card is in its light. `of`: what stands round a kind (the kerb's words for it).
  */
 export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly was?: readonly TimesPart[] | undefined; readonly glyph?: number; readonly style?: CSSProperties; readonly of?: (k: KindPart, signs: ReactNode) => ReactNode }) {
   const size = props.glyph ?? 16;
-  const { kinds, together, rest } = byKind(props.parts), was = props.was === undefined ? null : byKind(props.was);
+  const { kinds, together, given, rest } = byKind(props.parts), was = props.was === undefined ? null : byKind(props.was);
   const adds = (x: number, before: number | undefined): ReactNode => <span style={was !== null && before !== x ? wouldCome() : { color: "var(--game-spin)" }}>+{figure(x)}</span>;
   const signs = (k: KindPart): ReactNode => {
     const had = was === null ? k.n : (was.kinds.find((x) => x.kind === k.kind)?.n ?? 0);
@@ -122,12 +151,22 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
           {adds(together, was?.together)}
         </span>
       )}
+      {[given.slice(0, 1), given.slice(1)].map((of, i) => {
+        const sum = (x: readonly Gives[]): number => x.reduce((n, g) => n + g.adds, 0);
+        const before = i === 0 ? was?.given.find((g) => g.name === of[0]?.name)?.adds : was === null ? undefined : sum(was.given.filter((g) => g.name !== given[0]?.name));
+        return of.length === 0 ? null : (
+          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
+            {i === 0 ? <Giver by={of[0]!} size={size} /> : <Glyph name="deck" size={size} />}
+            {adds(sum(of), before)}
+          </span>
+        );
+      })}
       {rest.map((p) => p.what === "most" ? (
         <span key={p.what} style={{ color: "var(--hot)" }}>{`\u2264${p.n}`}</span>
       ) : (
         <span key={p.what} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
           <Glyph name={PART_GLYPH[p.what as keyof typeof PART_GLYPH]} size={size} />
-          {p.what !== "cards" && <span>{figure(p.n)}</span>}
+          <span>{figure(p.n)}</span>
           {adds(p.adds, was?.rest.find((x) => x.what === p.what)?.adds)}
         </span>
       ))}

@@ -459,6 +459,8 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   // The kind it is a trick of here: a plain card is one of the spot's under Locals Only.
   const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : d.kind;
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
+    const { roped, ropedOff = "grind" } = mech.line.marks;
+    if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, barred: true };
     const ban = m.bans.find((b) => b.kind === kind);
     if (ban !== undefined) return { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}` };
     if (m.hush?.next === true) return { glyph: "hush", says: "0" };
@@ -907,6 +909,7 @@ export function Fight(props: Props) {
               <div
                 key={h.uid}
                 {...{ [HAND_PLACE]: h.uid }}
+                {...(stamp?.barred === true ? { "data-roped": "" } : {})}
                 data-stands=""
                 // What one card says lies over the others only where nothing else is left (shell `placeSparing`).
                 data-tip-spare="cards"
