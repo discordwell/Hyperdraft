@@ -262,7 +262,7 @@ function thrown(r: Raster, c: readonly [number, number, number], size: readonly 
 }
 
 // The print: the stones of the wall it stood on flat in it, what the Tor left, and the ground broken up round it.
-function print(r: Raster, at: Ruin) {
+function print(r: Raster, at: Garden) {
   const { foot: f, wall: z } = at;
   for (let i=0;i<8;i++) {
     const x = f.x+2+i*12, a = noise(i,3,9);
