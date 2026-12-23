@@ -5,9 +5,8 @@
 import type { ReactNode } from "react";
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { EndCost } from "../../mechanics/ends.ts";
-import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { MANNER } from "../book/manner.ts";
-import { OnEndTurn } from "../ends.tsx";
+import { EndButton, OnEndTurn } from "../ends.tsx";
 import { INK } from "../inks.ts";
 import { frameOf } from "../pages/frame.ts";
 
@@ -26,7 +25,7 @@ export function Corner(props: { readonly end: ActionKey | null; /** What it cost
   const flap = `M 0 0 Q ${n(FOLD * 0.26)} ${n(-H * 0.455)} ${n(FOLD * 0.5)} ${n(-H * 0.643)} Q ${n(FOLD * 0.81)} ${n(-H * 0.25)} ${n(FOLD)} 0 Z`;
   const { flake, iron } = INK, { lit, gold } = MANNER.book.fillet;
   return (
-    <ActionButton actionKey={props.end} tip={null} moveOn="end-turn" control="end-turn" className="m-corner" attrs={{ ...(props.spent ? { "data-spent": "" } : {}), ...(props.flat || props.end === null ? { "data-flat": "" } : {}), ...(props.cost?.dies === "yes" ? { "data-dies": "" } : {}) }} style={{ position: "absolute", right: props.right, bottom: 0, width: W, height: H }}>
+    <EndButton cost={props.cost} actionKey={props.end} className="m-corner" attrs={{ ...(props.spent ? { "data-spent": "" } : {}), ...(props.flat || props.end === null ? { "data-flat": "" } : {}), ...(props.cost?.dies === "yes" ? { "data-dies": "" } : {}) }} style={{ position: "absolute", right: props.right, bottom: 0, width: W, height: H }}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         <defs><linearGradient id="c-curl" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-72"><stop offset="0" stopColor="#b9a67c" /><stop offset=".4" stopColor="#e6d8b4" /><stop offset="1" stopColor={flake} /></linearGradient></defs>
         <path className="c-press" d={`M -4 ${H} L ${W * 0.46} ${H * 0.44} L ${W} -4 L ${W} ${H} Z`} fill="transparent" />
@@ -41,7 +40,7 @@ export function Corner(props: { readonly end: ActionKey | null; /** What it cost
         <g className="c-ring" fill="none" strokeLinejoin="round"><path d={under(1, -1)} stroke={flake} strokeWidth={8} /><path d={under(1, -1)} stroke="var(--focus)" strokeWidth={4} /></g>
       </svg>
       <span style={{ right: Math.round(H / 10), bottom: Math.round(H * 0.09) }}><OnEndTurn cost={props.cost} size={Math.round(H * 0.215)} />End turn</span>
-    </ActionButton>
+    </EndButton>
   );
 }
 

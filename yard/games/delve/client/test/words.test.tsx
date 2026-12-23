@@ -6,7 +6,7 @@ import { KINDS } from "../../mechanics/course/kinds.ts";
 import { edgeBarWords } from "../../mechanics/course/ops/edges.ts";
 import { glyphs } from "../glyphs.tsx";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import { cardText } from "../../mechanics/course/words.ts";
+import { cardText, digNeeds } from "../../mechanics/course/words.ts";
 import type { CourseCardData } from "../../mechanics/types.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { words } from "../index.tsx";
@@ -32,12 +32,9 @@ describe("the glossary", () => {
     expect(Object.keys(words.keywords).filter((k) => !shown.has(k))).toEqual([]);
   });
 
-  it("names the levels as the module does, low to high", () => {
-    // Ask T4-tier-names: the line said the old ladder ("bare, slate, bluesilver, salt-iron and roots-metal").
-    const line = words.keywords["level"]!;
-    const at = TIER_NAMES.map((n) => line.indexOf(n));
-    expect(at.every((i) => i >= 0)).toBe(true);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  // As asked, 2026-12-23: a level is a number, and a metal's name belongs to the ore alone.
+  it("names no metal for a level", () => {
+    expect(TIER_NAMES.filter((n) => words.keywords["level"]!.includes(n))).toEqual([]);
   });
 });
 
@@ -91,7 +88,7 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
   });
 
   it("seam says when a card digs, in the tuning's reach", () => {
-    expect(words.keywords["seam"]).toContain(`no more than ${COURSE_TUNING.digReach === 1 ? "one metal" : `${COURSE_TUNING.digReach} metals`} softer than the seam`);
+    expect(words.keywords["seam"]).toContain(digNeeds(COURSE_TUNING));
   });
 
   it("each turn, Wall, stands up again, tool and noise say the rules the faces leave to them", () => {

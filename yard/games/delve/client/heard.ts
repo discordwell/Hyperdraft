@@ -39,7 +39,7 @@ export function louder(v: DelveView, e: GameEvent): LoudWork | null {
 export const RING = { ms: 200, next: 80, most: 240, rests: 40 } as const;
 
 /**
- * A ring out of block `from`, or of a keepsake in the run bar, `wait` ms after its event, the `event`th of the Work's. `lights`: the mark it lights, as
+ * A ring out of block `from`, or of a keepsake on her belt, `wait` ms after its event, the `event`th of the Work's. `lights`: the mark it lights, as
  * many noises on as that is from the first; null for one nobody hears. `hushed`: no ring but a hush, and the mark it puts out.
  */
 export type Ringing = { readonly key: string; readonly event: number; readonly from: number; readonly relic?: string; readonly wait: number; readonly lights: number | null; readonly hushed?: number };

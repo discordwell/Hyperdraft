@@ -117,7 +117,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.tier (stacks) ----------------------------------------------------------------------------------------
   {
     id: "tier-stacks",
-    title: "One roots-metal Pick gains no level and the other gains three, past roots-metal, and in the next Work both activate at their own level",
+    title: "One level 4 Pick gains no level and the other gains three, past level 4, and in the next Work both activate at their own level",
     teaches: [],
     // Two Lamp-eaters stand: the Picks strike the first, the Chisel the one behind it.
     setup: fight(17, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Eater: 1 } }),
@@ -357,7 +357,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "face-too-soft",
-    title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a level by a Read the Grain, as the second card to its right, it digs",
+    title: "A level 1 Pick is too low for the caves' seam and hits instead, and lifted a level by a Read the Grain, as the second card to its right, it digs",
     teaches: [],
     // The Shell-Beast: the stone Pick is the first card laid to strike it, so its hit gets in.
     setup: fight(9, [card("PickA", "pick"), card("Grain", "grain"), card("BraceA", "brace")], { enemies: { Shell: 1 } }),

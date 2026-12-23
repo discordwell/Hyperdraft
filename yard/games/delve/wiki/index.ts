@@ -49,7 +49,7 @@ import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
 import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { sizes } from "../mechanics/course/who.ts";
-import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
+import { PLACE_NAMES, digNeeds, levelName, tierName } from "../mechanics/course/words.ts";
 import { wakingWords } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING, noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
@@ -126,9 +126,10 @@ const PEOPLE: NonNullable<PackWikiData["people"]> = [
 const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   hit: { title: "Hit", line: "It hits Wren for the number beside it. Her Guard takes the hit first, then her walls." },
   guard: { title: "Guard", line: "It gains the number beside it in Guard. A hit on it takes its Guard before its health." },
-  arrive: { title: "Calls one in", line: "As many more foes as the number beside it come into the fight." },
-  // A foe's mend, drawn as the fight screen draws it (client/table.tsx `partsOf`).
-  health: { title: "Heals", line: "It heals the number beside it: it gets back that much health, never above its most." },
+  // As asked (2026-12-23): each sign by the name it has in the game, a horn with how many come and the heart for all health.
+  arrive: { title: "Calls", line: "It calls as many more foes into the fight as the number beside it." },
+  // A foe's mend too, drawn as the fight screen draws it (client/table.tsx `partsOf`).
+  health: { title: "Health", line: "As a foe's move: it gets back that much health, never above its most. Beside a foe that sleeps, waits or is on its way: the health it comes with." },
 };
 const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard", arrives: "arrive", heal: "health" };
 
@@ -222,9 +223,9 @@ function tierSaid(act: number): string {
   const top = Math.max(floor, by.tier[i]!);
   const low = Math.max(floor, by.tier[i]! - 1);
   const below = by.below[i]!;
-  if (below >= 10000 || top === low) return `in Act ${act} at ${tierName(low)}`;
-  if (below <= 0) return `in Act ${act} at ${tierName(top)}`;
-  return below === 5000 ? `in Act ${act} half at ${tierName(top)} and half at ${tierName(low)}` : `in Act ${act} at ${tierName(top)}, or ${tierName(low)} about ${pct(below)} of the time`;
+  if (below >= 10000 || top === low) return `in Act ${act} at ${levelName(low)}`;
+  if (below <= 0) return `in Act ${act} at ${levelName(top)}`;
+  return below === 5000 ? `in Act ${act} half at ${levelName(top)} and half at ${levelName(low)}` : `in Act ${act} at ${levelName(top)}, or ${levelName(low)} about ${pct(below)} of the time`;
 }
 
 /** What a site holds and who sleeps in it (content/digs.ts), at the numbers of an act: the event's line where it is dug. */
@@ -376,7 +377,7 @@ export const wikiData: PackWikiData = {
       {
         title: "Dig the seam, raise your cards",
         // looker-first-timer F8: the face's tier limit, as rule course.face states it.
-        text: `While the fight's seam holds ore, a card that digs, laid on the last block, digs ore in place of the rest of its words, if its level is no more than ${said(COURSE.digReach)} below the seam's metal. Ore is paid when the fight is won, and after each fight the forge spends it to raise your cards a level at a time.`,
+        text: `While the fight's seam holds ore, a card that digs, laid on the last block, digs ore in place of the rest of its words, if its level is high enough: ${digNeeds(COURSE)}. Ore is paid when the fight is won, and after each fight the forge spends it to raise your cards a level at a time.`,
         rules: rules("course.face", "course.forge"),
       },
       {

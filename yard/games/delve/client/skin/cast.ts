@@ -5,6 +5,7 @@ import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
 import { tool, type Tool } from "./tools.ts";
+import { HANGS, NAPE, braid, face } from "./wren.ts";
 
 type Family = "person" | "stone" | "beast" | "bear" | "thaw" | "serpent" | "shell" | "crawler";
 type Person = { family: "person"; coat: string; hood: string; face: string; item: Tool };
@@ -211,7 +212,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.oak, x,2,-1, boot,1,7, "grain");
     b(I.coal, x,0,-1, boot,1,7);
   });
-  const arm = wide ? 5 : 4;
+  const arm = wide ? 5 : hero ? 3 : 4;
   /** What hangs from her side's shoulder: it is swung as one. */
   const swung = (build: () => void) => about(m, 0,neck-3, s.arm, build);
   about(m, size/2,leg, s.tilt, () => {
@@ -266,6 +267,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.oak,13,leg+10,5,2,12,8,"grain");
   }
   b(p.coat, 0,leg,0, size,neck-leg,7, "weave");
+  if (hero) b(p.coat, -1,leg-1,-1, size+2,3,9, "weave", 1);
   b(I.peat, 0,leg+2,-1, size,2,9, "hide");
   b(I.crown, 3,leg+2,-2, 3,2,1, "steel");
   for (let y = leg+5; y < neck; y += 3) b(I.brass, 4,y,-1, 1,1,1, "steel");
@@ -310,14 +312,19 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     }
   }
   const scarf = hero ? I.scarf : king ? I.brass : mask ? I.mantle : I.copper;
-  b(scarf, -1,neck-2,-1, size+2,3,9, "weave");
+  b(scarf, -1,neck-(hero ? 3 : 2),-1, size+2,hero ? 2 : 3,9, "weave");
   if (hero) {
-    b(I.scarf, 8,neck-1,4, 8,3,3, "weave");
-    b(I.scarf, 15,neck-3,4, 2,3,3, "weave");
+    b(I.scarf, 9,neck-7,4, 7,3,3, "weave");
+    b(I.scarf, 14,neck-11,4, 2,5,3, "weave");
   }
   m.joint(s.reach, neck + (s.down ? -2 : s.hit ? 1 : 0), 0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
+    if (hero) {
+      face(m, s.hit || s.down, 0);
+      // A blow throws it forward over her shoulder, so her hit pose takes no more room behind her than her body does (table.tsx `HIT_REACH`).
+      return s.hit ? braid(m, NAPE, 12, 18, 3) : braid(m, NAPE, ...HANGS);
+    }
     const head = king ? 14 : guard || digger ? 13 : tender ? 10 : 11;
-    b(king ? I.slateDeep : p.hood, -1,0,0, head,11,hero ? 8 : 10, hero ? "hide" : king ? "rock" : "weave");
+    b(king ? I.slateDeep : p.hood, -1,0,0, head,11,10, king ? "rock" : "weave");
     b(p.face, 0,0,-1, head-3,8,2, mask || king ? "rock" : "hide");
     if (hearth) {
       // The lintel of a little roof frames the hearth keeper's mask.
@@ -354,15 +361,6 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       if (id==="noonman") b(I.beard,-4,8,-3,17,2,15,"weave");
       else b(I.granite,-3,8,-2,16,5,12,"rock");
     }
-    if (hero) {
-      b(I.hair, -1,7,-2, 5,2,2, "hide");
-      b(I.hair, 6,6,-2, 3,3,2, "hide");
-      b(I.hair, 8,1,-1, 2,6,3, "hide");
-      b(I.wood, -1,9,-1, 11,1,11, "grain");
-      b(I.brass, 1,8,-2, 5,4,3, "steel");
-      b(I.lamp, 2,9,-3, 3,2,1, "glass");
-      b(I.gold, 10,3,1, 1,2,2, "steel");
-    }
     if (id === "hallminer" || id === "watch" || id === "foreman") {
       b(p.hood, -2,7,-2, 13,2,12, "steel");
       b(id === "hallminer" ? I.crown : I.iron, 3,7,-3, 3,4,3, "steel");
@@ -387,7 +385,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
         b(king ? I.gold : I.litEye, x,4,-3, 2,2,1, "glass");
       } else {
         b(I.eye, x,3,-2, 3,2,1);
-        b(I.key, x,3,-3, 2,hero ? 2 : 3,1);
+        b(I.key, x,3,-3, 2,3,1);
       }
     }
     if (!king) b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);

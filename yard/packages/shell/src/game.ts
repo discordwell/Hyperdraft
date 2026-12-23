@@ -424,8 +424,9 @@ export type DealDress = {
     /** What an ending's main control says after the game's own words for it, with none and with the one just played; ", no deal" and " with <name>" where the game does not say. */
     readonly again?: { readonly none: string; readonly on: (name: string) => string };
     /**
-     * One line in place of the wall while the player has met none of them and is offered none ("Win on Hard and your next
-     * run can take a wager."). The wall of unknown marks stands there for a game that gives none.
+     * What one mark in place of the wall says in its tooltip while the player has met none of them and is offered none ("Win
+     * on Hard and your next run can take a wager."), once a run has ended in this browser. The wall of unknown marks stands
+     * there for a game that gives none.
      */
     readonly closed?: string;
   };
@@ -1158,6 +1159,11 @@ export type CardFace = {
    * A "\n" in it sets its number on a line of its own, for a narrow face. "" for a card with nothing to say so large. Absent, as in every other game: `text` alone, drawn as it always was.
    */
   readonly first?: string;
+  /**
+   * All it says, for a game whose face draws a part of it apart from its words (the points of a trick, over its picture):
+   * its explanation says this (2026-12-23, as asked: held, a card told all but its number). Absent: `first` and `text`.
+   */
+  readonly said?: string;
   /** What `first` says comes to nothing now (a foe keeps the hit): its number stands where it was, struck through. */
   readonly stopped?: true;
   /** Its type word, for the frame's shape and its tooltip. */
@@ -1270,6 +1276,8 @@ export type Intent = {
   readonly chips: readonly IntentChip[];
   /** Drawn as an unread stamp: the figure's intent is not seen from here. */
   readonly unread: boolean;
+  /** What the stamp says, where the game has more to say than that the move is hidden. */
+  readonly says?: string;
 };
 
 /**

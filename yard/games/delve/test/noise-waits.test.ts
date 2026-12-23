@@ -92,7 +92,7 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
   });
 
   it("the page says who goes on ahead, and with whom; past the boss's own fight there is nobody to wait with", () => {
-    expect(viewOf(enter(2, { act: 1, count: 0 })).ahead).toBe("the Great Tor");
+    expect(viewOf(enter(2, { act: 1, count: 0 })).ahead).toBe("the boss of this act");
     expect(viewOf(enter(7, { act: 1, count: 0 })).ahead).toBeNull();
   });
 

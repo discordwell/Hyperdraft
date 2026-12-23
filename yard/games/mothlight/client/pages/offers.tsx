@@ -140,7 +140,7 @@ export function DealCard({ k, deed, now, beside, ...f }: FaceAt & Omit<Dealt, "u
   if (read !== null)
     return (
       <button type="button" className="deal-card" data-opens={k ?? undefined} aria-label={f.face.title} data-gone={k === null ? "" : undefined} style={{ display: "block", width: f.at.w * f.size, height: f.at.h * f.size }} onClick={() => read({ face: f.face, now, k, deed: k === null ? undefined : (deed ?? "Take it") })}>
-        <Face {...f} face={plainFace(f.face)} least={PHONE_LEAST} />
+        <Face {...f} face={plainFace(f.face, now === undefined)} least={PHONE_LEAST} />
       </button>
     );
   return (

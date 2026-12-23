@@ -15,6 +15,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { OreCount, metalName } from "./bar.tsx";
 import { BOARD, BOARD_ROUND } from "./blocks.ts";
+import { overBelt } from "./frame/room.ts";
 import { FORGED_W, Forged, PaneFace, paneFace } from "./bunk.tsx";
 import { LISTED, STRIP, Strip, changed, markedNew, useListed } from "./listed.tsx";
 import type { Say } from "./listed.tsx";
@@ -26,7 +27,7 @@ import type { Stone } from "./raise.tsx";
 import type { DelveObs, Raised } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
 import { faceOf, firesAtMetal } from "./table.tsx";
-import { BAR, CARD, CARD_BUTTON, FORGE_LINE, OTHERS_CLEAR, TOP_TIER, forgeStands, forgeWords, offerWords } from "./views.tsx";
+import { CARD, CARD_BUTTON, FORGE_LINE, OTHERS_CLEAR, TOP_TIER, forgeStands, forgeWords, offerWords } from "./views.tsx";
 import type { ForgeOffer, ForgeRaise, ForgeStand, ForgeTile, OrePrice } from "./views.tsx";
 
 /** How wide a card of the forge is on a desk, beside the act's map and on a won fight's ledge, and the gap between two, in px. */
@@ -173,7 +174,7 @@ function ShortTile(props: Placed & { readonly raise: ForgeRaise }) {
 /** The card the forge just raised, in its place in the list: what it says now, with the level it stands at, in the room it took before. */
 function RaisedTile(props: Placed & { readonly card: CardView; readonly from: number; /** What the card the last blow fell on answers with (raise.tsx `struck`). */ readonly attrs: Readonly<Record<string, string>>; readonly style: CSSProperties }) {
   const { card: c, o } = props, f = faceOf(c, c.uid, o), fires = firesAtMetal(c.card, c.tier, o);
-  const said = { title: `${c.name}, raised to ${metalName(c.tier)}`, line: `It reads now: ${f.said.line}` };
+  const said = { title: `${c.name}, raised to level ${c.tier}`, line: `It reads now: ${f.said.line}` };
   const tip = useListed(said), over: CSSProperties = { gridArea: "1/1" };
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={o} w={props.w} h={STRIP.least} grows face={CARD}>
@@ -230,13 +231,13 @@ function Raises(props: { readonly offer: Offered; readonly o: Observation; reado
  * their places (views.tsx `forgeStands`), laid out as the page says (`lay`), so no card moves as one is raised. `pane`: where
  * the one pointed at stands large, beside the list, or over it from the page's left edge `upTo` where the cards a fight offers begin, whose words it leaves in sight. It stays while it shows a raise, though no offer is left.
  */
-export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly raised: Raised | null; readonly o: DelveObs; readonly lay: ForgeLay; readonly pane?: "left" | { readonly upTo: number }; readonly short?: string | null; readonly onPlate?: boolean; /** Its cards alone, in a room that needs no word for them (slabs.tsx). */ readonly bare?: boolean; /** Its top on the page, where it stands apart from the column. */ readonly top?: number; /** Where Wren strikes what is raised, on a page with her at the stone. */ readonly stone?: Stone | null }) {
+export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly raised: Raised | null; readonly o: DelveObs; readonly lay: ForgeLay; readonly pane?: "left" | { readonly upTo: number }; readonly short?: string | null; readonly onPlate?: boolean; /** Its cards alone, in a room that needs no word for them (slabs.tsx). */ readonly bare?: boolean; /** Its top and its middle on the page, where it stands apart from the column. */ readonly at?: { readonly top: number; readonly mid: number }; /** Where Wren strikes what is raised, on a page with her at the stone. */ readonly stone?: Stone | null }) {
   // How high the forge raises a card here: the place's metal (synthesis 2.13; T7 r4 fixer, 2026-12-09,
   // looker-first-timer F8: after one raise Drive Home was no longer offered, and nothing said bluesilver is as high as
   // the Fell's forge goes).
   const tip = useTip({ title: "The forge", line: forgeWords(props.o.inner) });
   const { raised, lay, o, pane } = props, pace = usePace(), box = useDesignBox();
-  const page = box?.size ?? { w: 1024, h: 768 }, large = paneFace({ w: page.w, h: page.h - BAR });
+  const page = box?.size ?? { w: 1024, h: 768 }, large = paneFace(overBelt(page, "desk"));
   const stands = forgeStands(o, props.tiles, raised?.places);
   const list = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<number | null>(null);
@@ -256,7 +257,7 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
     ? { gridAutoFlow: "column", gridAutoColumns: "max-content", gridTemplateRows: `${lay.row}px` }
     : { gridTemplateColumns: `repeat(${lay.cols}, ${lay.w}px)`, gridAutoRows: "max-content", ...(lay.maxH === undefined ? {} : { overflowY: "auto", overflowX: "hidden" }) };
   return (
-    <div data-region="forge" {...(props.onPlate === true ? OTHERS_CLEAR : {})} className="col" style={{ position: "relative", ...(props.onPlate === true ? BOARD_ROUND : {}), gap: GAP, alignItems: "center", flex: "none", ...(props.top === undefined ? {} : { position: "absolute", top: props.top, left: "50%", transform: "translateX(-50%)" }) }}>
+    <div data-region="forge" {...(props.onPlate === true ? OTHERS_CLEAR : {})} className="col" style={{ position: "relative", ...(props.onPlate === true ? BOARD_ROUND : {}), gap: GAP, alignItems: "center", flex: "none", ...(props.at === undefined ? {} : { position: "absolute", top: props.at.top, left: props.at.mid, transform: "translateX(-50%)" }) }}>
       {props.bare !== true && <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Glyph name="forge" size={30} />
         {open === 0 && props.short != null ? (
@@ -300,7 +301,7 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
           offer={shown}
           o={o.inner}
           size={pane === "left" ? large : faceWithin(large, pane.upTo - EDGE)}
-          style={pane === "left" ? { right: "calc(100% + 24px)", top: (lay.maxH ?? 0) / 2, transform: "translateY(-50%)" } : { bottom: "calc(100% + 16px)", left: `calc(50% - ${page.w / 2 - EDGE}px)` }}
+          style={pane === "left" ? { right: "calc(100% + 24px)", top: (lay.maxH ?? 0) / 2, transform: "translateY(-50%)" } : { bottom: "calc(100% + 16px)", left: `calc(50% - ${(props.at?.mid ?? page.w / 2) - EDGE}px)` }}
         />
       )}
     </div>

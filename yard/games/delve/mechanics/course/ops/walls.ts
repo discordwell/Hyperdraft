@@ -148,7 +148,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     part: "P-mason",
     fields: {},
     fire: () => undefined,
-    words: () => "hits with the card beside it",
+    words: () => "hits with cards beside it, losing half its health",
     // A strike a Work beside it, where there is room for one, at the health it has once it has fired.
     worth: (_op, _n, thing, r) => (freeBeside(r.c, thing) === 0 ? 0 : FOE_HP_AT_LEAF * STRIKES_BESIDE * (thing.health + sizeAt(r.t, r.data(thing.card).wall!.mend, thing.tier))),
     scales: () => [],

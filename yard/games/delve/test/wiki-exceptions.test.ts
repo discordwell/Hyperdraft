@@ -22,11 +22,12 @@ describe("a page that states a limit", () => {
     [T.seam, /digs where it lies|[Aa]ll the ore that is left/],
     [T.face, /of any ore/],
     [T.face, /digs where it lies|[Aa]ll the ore that is left/],
-    [T.metal, /past the metal of the ore you pay/],
-    [T.forge, /past the metal of the ore you pay|next raise costs no ore/],
+    [T.metal, /past the level your ore stops at/],
+    [T.forge, /past the level your ore stops at|next raise costs no ore/],
     [T.reach, /behind your walls|No hit passes/],
     [T.work, /left in your hand stay/],
-    ["u:run.healing", /\b[Hh]eals? (?:\d+|last turn)/],
+    // What heals a wall says "left heals", and is the walls' page.
+    ["u:run.healing", /(?<!\bleft )\b[Hh]eals? (?:\d+|last turn)/],
   ] as const)("%s names what its words %s", (term, re) => {
     const names = saying(re);
     expect(names.length).toBeGreaterThan(0);

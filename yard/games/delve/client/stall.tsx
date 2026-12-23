@@ -37,9 +37,10 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot as saysWhy } from "../../../packages/shell/src/ui/refused.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
-import { cardText, tierName } from "../mechanics/course/words.ts";
+import { cardText, levelName } from "../mechanics/course/words.ts";
 import type { Change } from "./event.ts";
 import { Card, OFFERS } from "./card.tsx";
 import { useDragged, useDropUnder } from "./course.tsx";
@@ -48,6 +49,7 @@ import { placeOfAct } from "./grid.tsx";
 import { Peekable } from "./peek.tsx";
 import { noOf, sayNo } from "./no.ts";
 import { useMoves } from "./refused.tsx";
+import { OverPage } from "./frame/over.tsx";
 import { Crushing, HandedOver, Slot, WaresComeUp, comesUp } from "./stall-moves.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
 import { CardPane } from "./deck.tsx";
@@ -62,9 +64,9 @@ import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./ta
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
-import { FRAMED, WALL } from "./frame/asked.ts";
-import { Herself, hersIn } from "./frame/herself.tsx";
-import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
+import { WALL, overBelt } from "./frame/room.ts";
+import { type Hers, Herself, hersIn } from "./frame/herself.tsx";
+import { CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, PriceTag, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -297,8 +299,8 @@ function usePressElsewhere(on: boolean, shut: () => void): void {
   }, [on]);
 }
 
-/** What the drag, the presses and the mouse on her page come to, for both its forms. `top`: where the page starts under its bar. */
-export function useTrading(props: Props, s: Stall, o: Observation, top: number) {
+/** What the drag, the presses and the mouse on her page come to, for both its forms. */
+export function useTrading(props: Props, s: Stall, o: Observation) {
   const inHand = useHeld(s);
   const overOut = useDropUnder() === DROP.takeOut;
   const refused = props.model.refused ?? null;
@@ -322,7 +324,9 @@ export function useTrading(props: Props, s: Stall, o: Observation, top: number) 
     mine: (uid: number) => ({ change: asking !== null && s.trade(uid, asking) !== null ? { adds: [asking], drops: [uid] } : undefined, picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
     pair:
       p.key === null || p.mine === null || p.hers === null ? null : (
-        <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} top={top} onBack={() => set(null)} />
+        <OverPage>
+          <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} onBack={() => set(null)} />
+        </OverPage>
       ),
   };
 }
@@ -344,7 +348,7 @@ export function inMetal(c: CardFaceView, tier: number, o: Observation): CardFace
   const g = playedGame(o);
   const def = g.content.cards[c.card];
   const text = def === undefined || tier === c.tier ? null : cardText(g, def, tier, o.run.relics.map((r) => r.relic));
-  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + tier - c.tier } };
+  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: { word: c.tierMark.word === null ? null : levelName(tier), plus: c.tierMark.plus + tier - c.tier } };
 }
 
 /** How one of hers stands: at rest, lit for the card held, dark for it, or traded. `gold`: what the card held needs on top for it. */
@@ -405,11 +409,11 @@ export function AddsGold(props: { readonly n: number; readonly goes?: boolean; r
 const WIDE_TAG = 120;
 
 /** What pays for one of hers: a card for a card, or a starting card and its gold, or either, on the tag a price in gold stands on, as high. Traded for, it keeps its room (B5.13). */
-function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<typeof waysToPay>; readonly w: number }) {
-  const { card, gold } = props.ways;
+function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<typeof waysToPay>; readonly w: number; readonly says: TipWords }) {
+  const { card, gold } = props.ways, tip = useTip(props.says, { focusable: false });
   const says = gold === 0 ? "A card for a card" : `${card ? "A common card, or a" : "A"} starting card and ${gold} gold`;
   return (
-    <span data-price-tag="" data-card-for-card={gold === 0 ? "card" : card ? "either" : "starter"} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...PRICE_TAG, visibility: props.sold ? "hidden" : undefined }}>
+    <span {...tip} data-price-tag="" data-card-for-card={gold === 0 ? "card" : card ? "either" : "starter"} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...PRICE_TAG, visibility: props.sold ? "hidden" : undefined }}>
       <Glyph name="card" size={18} />
       {gold === 0 && (
         <>
@@ -449,6 +453,8 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   const f = faceOf(shown, uid, props.o);
   const tip = useListed({ title: f.said.title, line: `${tradeLine(c.slot, props.s.starter)} ${f.said.line}` });
   const costs = lit.key === null || lit.gold === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: lit.gold, on: [lit.key] });
+  // What pays for it, on its tag: the card's own words are on the card (2026-12-23: the tag had nothing under the pointer).
+  const price = { title: f.said.title, line: tradeLine(c.slot, props.s.starter) };
   const style: CSSProperties = { position: "relative", display: "block", width: size.w, height: size.h };
   const light = lightOf(props.picked ? "lit" : lit.as, over || props.picked);
   const clear = props.clear === true ? { "data-tip-clear": "" } : {};
@@ -473,7 +479,7 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
       </Peekable>
       {/* What pays for it stands where a ware for gold has its price, over the light; the gold a starting card takes, while one is held. */}
       <span style={{ position: "relative", zIndex: 1, flex: "none", margin: "0 -8px", transition: EASE, ...(lit.as === "dark" ? DARK : {}) }}>
-        {lit.gold > 0 ? <WarePrice price={lit.gold} stock={lit.as === "lit" ? "open" : "short"} claims={costs} /> : <CardForCard sold={c.slot.sold} ways={waysToPay(props.s, c.slot.card.rarity)} w={size.w} />}
+        {lit.gold > 0 ? <WarePrice price={lit.gold} stock={lit.as === "lit" ? "open" : "short"} claims={costs} says={price} /> : <CardForCard sold={c.slot.sold} ways={waysToPay(props.s, c.slot.card.rarity)} w={size.w} says={price} />}
       </span>
     </span>
   );
@@ -509,16 +515,19 @@ export function Crusher(props: { readonly s: Stall; readonly held: PackCard | nu
   const size = crusherSize(r.w);
   return (
     <span data-removal={s.removal} data-lit={as} {...saysWhy(s.removal === "short" ? shortOf(price, s.gold) : null)} style={{ position: "absolute", left: r.x, top: r.y + r.h - size.h, width: size.w, height: size.h }}>
-      <TakeOutPress s={s} tip={tip} label={gone === null ? says.title : `${gone.name} is out of your deck`} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h, transition: EASE, ...(as === "lit" ? (over ? CRUSHER_OVER : CRUSHER_LIT) : as === "dark" ? DARK : s.removal === "short" ? CRUSHER_SHORT : {}) }}>
-        <span data-crusher="" style={{ display: "block" }}>
-          <Art artKey={s.removal === "used" ? CRUSHER_SPENT_ART : CRUSHER_ART} w={size.w} h={size.h} fit="contain" />
+      <TakeOutPress s={s} tip={tip} label={gone === null ? says.title : `${gone.name} is out of your deck`} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h }}>
+        <span style={{ display: "block", transition: EASE, ...(as === "lit" ? (over ? CRUSHER_OVER : CRUSHER_LIT) : as === "dark" ? DARK : s.removal === "short" ? CRUSHER_SHORT : {}) }}>
+          <span data-crusher="" style={{ display: "block" }}>
+            <Art artKey={s.removal === "used" ? CRUSHER_SPENT_ART : CRUSHER_ART} w={size.w} h={size.h} fit="contain" />
+          </span>
+          <Crushing gone={gone} size={size} />
+          {gone !== null && <Crushed card={gone} o={props.o} in={size} />}
         </span>
-        <Crushing gone={gone} size={size} />
-        {gone !== null && <Crushed card={gone} o={props.o} in={size} />}
+        {/* A part of what is pressed, so it says and does what the crusher does. */}
+        <span style={{ position: "absolute", left: 0, right: (size.w * 6) / CRUSHER.w, top: size.h - 14, display: "grid", justifyItems: "center" }}>
+          <PriceTag price={price} stock={stock} claims={takeOutCosts(s)} />
+        </span>
       </TakeOutPress>
-      <span style={{ position: "absolute", left: 0, right: (size.w * 6) / CRUSHER.w, top: size.h - 14, display: "grid", justifyItems: "center", pointerEvents: "none" }}>
-        <WarePrice price={price} stock={stock} claims={takeOutCosts(s)} />
-      </span>
     </span>
   );
 }
@@ -564,9 +573,9 @@ export const SHUT_REMOVAL: Msg = { t: "removing", open: false };
 export const takeOutCosts = (s: Stall): Readonly<Record<string, string>> => removalCosts(s.pack.flatMap((c) => s.takeOut(c.uid) ?? []), s.fence.removalPrice);
 
 /** The deck opened over her stall, on the desk and on a phone (LN539; takeout.tsx), its kinds of card in the order the pack stands in beside her wares. */
-export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; readonly top: number; readonly first: number | null; readonly send: Props["send"] }) {
+export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; readonly first: number | null; readonly send: Props["send"] }) {
   const { s } = props, kinds = packKinds(s, props.o.inner), first = kinds.find(({ uids }) => uids.includes(props.first ?? -1));
-  return <DeckOut o={props.o} cards={kinds.map(({ c: { card, uid }, uids }) => ({ card, key: s.takeOut(uid), alike: uids.length }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" top={props.top} first={first?.c.uid ?? null} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
+  return <DeckOut o={props.o} cards={kinds.map(({ c: { card, uid }, uids }) => ({ card, key: s.takeOut(uid), alike: uids.length }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" first={first?.c.uid ?? null} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
 }
 
 /** The cards of the pack that are just alike, as one of its list: the first of them is the one a drag or a press gives. */
@@ -620,21 +629,27 @@ const BOARD = 32;
 const CAPTION = 24;
 /** The least room between the last shelf and the ground, for its wheels and the honesty box. */
 const UNDER = 84;
-/** The gap between the stall and the pack, and between the cards of the pack and round them. */
-const ASIDE = 40;
+/** The gap between the stall and the pack, and in a window too narrow for that; and the gap between the cards of the pack and round them. */
+const ASIDE = 40, CLOSE = 16;
 const PACK_GAP = 8;
-const LEAVE = 44;
+const LEAVE = 44, LEAVE_W = 100;
+/** The least the cart and the crusher take of a page across. */
+const LEAST = 592;
+/** How far the rock at the right edge stands into the page's own edge. */
+const EDGE_W = WALL.desk - 8;
 
 export type StallLayout = {
   readonly ware: Size;
   /** A keepsake's place on the lower shelf, as tall as a ware. */
   readonly keepsake: Size;
-  /** Where the wares stand, on the page under its bar: the cards that are traded for, the two for gold, and the keepsakes. */
+  /** Where the wares stand, on the page: the cards that are traded for, the two for gold, and the keepsakes. */
   readonly first: readonly Rect[];
   readonly own: readonly Rect[];
   readonly keepsakes: readonly Rect[];
   readonly crusher: Rect;
   readonly leave: { readonly x: number; readonly y: number };
+  /** Her place: the cart has hers, so she stands on the ground before it, at the page's left as ever, her plate in Leave's row. */
+  readonly her: Hers;
   /** How wide the cart and the crusher are, and the room the pack has beside them. */
   readonly stall: number;
   readonly pack: Size;
@@ -644,14 +659,15 @@ export type StallLayout = {
 
 /**
  * The page in `box`: the cart at the left, the cards that are traded for on its first shelf and what gold buys on its
- * second, each as wide as the first shelf lets it be; the crusher on the ground beside it; Leave under both; and the
+ * second, each as wide as the first shelf lets it be; the crusher on the ground beside it; she and Leave under both; and the
  * room the pack has at the right.
  */
 export function stallLayout(box: Size, n: { readonly first: number; readonly own: number; readonly keepsakes: number }): StallLayout {
   const k = CARD.h / CARD.w;
-  const w = box.w - 2 * PAD;
-  const h = box.h - BAR;
-  const stall = Math.floor(0.594 * w);
+  const w = box.w - 2 * PAD - EDGE_W;
+  const { h } = overBelt(box, "desk");
+  // In the narrowest window a keepsake on its second shelf is still wide enough to be known.
+  const stall = Math.floor(Math.max(0.594 * w, Math.min(LEAST, 0.64 * w)));
   const across = Math.max(n.first, 4);
   const byWidth = (stall - 2 * POST - BESIDE - (across - 1) * WARE_GAP) / (across + WIDER);
   const fixed = PAD / 2 + CLOTH + 2 * BOARD + CAPTION + 4 + UNDER + 10 + LEAVE + PAD;
@@ -675,7 +691,8 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   const kw = Math.floor(Math.min(cw, (inner - from - (n.keepsakes - 1) * WARE_GAP) / Math.max(1, n.keepsakes)));
   const keepsake = { w: kw, h: ware.h };
   const keepsakes = Array.from({ length: n.keepsakes }, (_, i): Rect => ({ x: x + inner - (n.keepsakes - i) * (kw + WARE_GAP) + WARE_GAP, y: y2, ...keepsake }));
-  const cell = h / ROWS;
+  const foot = Math.min(ground + 14, h - PAD - LEAVE), hers = hersIn({ size: box, form: "desk" }).plate, plate = { ...hers, y: foot + Math.round((LEAVE - hers.h) / 2) };
+  const cell = h / ROWS, leave = plate.x + plate.w + 32;
   const up = (y: number): number => Math.round((h - y) / cell);
   return {
     ware,
@@ -684,10 +701,11 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
     own,
     keepsakes,
     crusher: { x: x + inner + POST + BESIDE, y: ground - crusherSize(crusherW).h, ...crusherSize(crusherW) },
-    leave: { x: PAD, y: Math.min(ground + 14, h - PAD - LEAVE) },
+    leave: { x: leave, y: foot },
+    her: { feet: { x: plate.x + plate.w * 0.55, y: foot - 4 }, height: Math.min(150, foot - 4 - (y2 + ware.h + BOARD)), plate },
     stall,
-    pack: { w: w - stall - ASIDE, h: h - 2 * PAD - CAPTION - PACK_GAP },
-    cart: { from: Math.round((x - POST + 4) / cell), to: Math.round((x + inner + POST - 4) / cell), shelves: [up(y1 + ware.h), up(y2 + ware.h)], board: Math.round(BOARD / cell), roof: up(top), hem: up(y1 - 2), ground: up(ground) },
+    pack: { w: w - stall - (0.594 * w < LEAST ? CLOSE : ASIDE), h: h - 2 * PAD - CAPTION - PACK_GAP },
+    cart: { from: Math.round((x - POST + 4) / cell), to: Math.round((x + inner + POST - 4) / cell), shelves: [up(y1 + ware.h), up(y2 + ware.h)], board: Math.round(BOARD / cell), roof: up(top), hem: up(y1 - 2), ground: up(ground), free: [Math.ceil((leave + LEAVE_W + 2) / cell), Math.floor((x + inner + POST + BESIDE) / cell)] },
   };
 }
 
@@ -722,13 +740,14 @@ const placed = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, t
 function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const { s } = props;
   const o = props.o.inner;
-  const t = useTrading(props, s, o, 0);
+  const t = useTrading(props, s, o);
   const held = t.inHand;
   const came = useCame(s);
   // The card lifted is as large as one of a hand, under the pointer.
   const lift = useLift(props, s, o, (at) => ({ x: at.x - SMALL_LAYOUT.w / 2, y: at.y - SMALL_LAYOUT.h / 2, ...SMALL_LAYOUT }));
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const l = stallLayout(FRAMED ? { ...props.box.size, w: props.box.size.w - WALL.desk + 8 } : props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+  const l = stallLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+  const page = overBelt(props.box.size, "desk");
   const list = useRef<HTMLDivElement>(null);
   // The card pointed at, of the pack's or of hers: it stands large between the two while it is there.
   const [over, setOver] = useState<number | null>(null);
@@ -750,13 +769,13 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const unlit: CSSProperties = { transition: EASE, ...(held === null ? {} : DARK) };
   // A drag begun beside a card picks out no words of the page (seen 2026-12-22).
   return (
-    <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none", ...(FRAMED ? { paddingRight: PAD + WALL.desk - 8 } : {}) }}>
+    <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none", paddingRight: PAD + EDGE_W }} her={null}>
       <WaresComeUp />
       <RoadsideStall place={placeOfAct(o.run.act)} cart={l.cart} />
-      <Slot cart={l.cart} h={props.box.size.h - BAR} />
+      <Slot cart={l.cart} h={page.h} />
       <HandedOver paid={props.model.paid ?? null} o={props.o} />
       <div {...shut} style={{ position: "absolute", inset: 0 }}>
-        <UnderCart cart={l.cart} h={props.box.size.h - BAR} />
+        <UnderCart cart={l.cart} h={page.h} />
         <div data-zone="shop" {...OFFERS}>
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} {...point(WARE_UID + c.index)} {...leave} style={placed(l.first[i]!)}>
@@ -786,8 +805,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           </div>
         )}
         <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o} r={l.crusher} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
-        {FRAMED && <Herself model={props.model} feet={{ x: hersIn(props.box).feet.x - 14, y: 806 }} plate={{ ...hersIn(props.box).plate, y: 814 }} h={150} phone={false} />}
-        <div className="row" style={{ position: "absolute", left: FRAMED ? 330 : l.leave.x, top: FRAMED ? 810 : l.leave.y, gap: 16 }}>
+        <Herself model={props.model} hers={l.her} plateOnly={l.her.height < 90} phone={false} />
+        <div className="row" style={{ position: "absolute", left: l.leave.x, top: l.leave.y, gap: 16 }}>
           {s.leave !== null && (
             <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip}>
               Leave
@@ -798,7 +817,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       </div>
       <div className="col" {...shut} style={{ flex: "none", width: l.pack.w, alignItems: "center", justifyContent: "center", gap: 0, position: "relative" }}>
         {/* Why a card of the pack trades for nothing stands in the caption's room, by the card. */}
-        {t.line === null ? <Caption of="data-pack-caption" text="Your pack" line="Leave a card on the cart and take one of the same rarity. It comes in your card's metal." /> : <Why text={t.line} />}
+        {t.line === null ? <Caption of="data-pack-caption" text="Your pack" line="Leave a card on the cart and take one of the same rarity. It comes at your card's level." /> : <Why text={t.line} />}
         <div className="col" style={{ gap: 0, width: "100%", maxHeight: l.pack.h }}>
           <div ref={list} data-zone={ZONE.hand} {...leave} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: PACK_GAP, padding: PACK_GAP, flex: "0 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
             {pack.map((k) => (
@@ -811,7 +830,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
         </div>
         {large !== undefined && held === null && !under && <CardPane {...large} o={o} style={{ right: "calc(100% + 16px)", top: PAD }} />}
       </div>
-      {opened && <StallTakeOut s={s} o={props.o} top={0} first={props.model.removes ?? null} send={props.send} />}
+      {opened && <StallTakeOut s={s} o={props.o} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
       <LiftedFromHand />
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceOf(c.card, uid, o).face))(s.pack.find((x) => x.uid === uid))} />

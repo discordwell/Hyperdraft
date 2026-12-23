@@ -26,14 +26,13 @@ import { sidesOf } from "../book/on.ts";
 import { PHONE_EDGE, roomFrom } from "../pages/frame.ts";
 import { INK } from "../skin.tsx";
 import { Entry, EntrySlip } from "../hand/Entry.tsx";
-import type { Form, Measure } from "../hand/lay.ts";
-import { shareOut, slipOf } from "../hand/lay.ts";
+import type { EntrySpot, Measure } from "../hand/lay.ts";
+import { AGAIN, AT_A_FOE, shareOut, slipOf } from "../hand/lay.ts";
 import { nameOf } from "../pages/entry.tsx";
 import { reachOf, tallOf } from "./outline.ts";
 import type { Hers } from "./reach.ts";
 import { backBy, castsAt, fromAbove, risesOf } from "./reach.ts";
 import { SUIT, inSuit, lordAt, onKnees } from "./suit.ts";
-import { AGAIN, AT_A_FOE } from "./Rack.tsx";
 import { inPit, pitOf } from "./told.ts";
 
 type Foe = { readonly uid: number; readonly enemy: string };
@@ -48,8 +47,8 @@ const TAP = PHONE.tap;
 const EDGE_W = PHONE_EDGE;
 /** Her own health and what is on her, in her margin; and the room a foe's intent takes over its head. */
 const PLATE_H = 50;
-/** The ground at the picture's foot, a line of health and one of words (book/on.ts). */
-const FEET_H = 37;
+/** The ground at the picture's foot, a line of health and one of signs (book/on.ts); under it is the frame. */
+const FEET_H = 47;
 /** Her heart, before her health. */
 const HEART = 26;
 /** The same where the page is narrow and the health's bar goes under its number. */
@@ -84,7 +83,7 @@ function partsOf(size: Size): Parts {
 function sideways(W: number, H: number, from: number): Parts {
   const top = from + 4, L = W - EDGE_W, her = 146, end = 108, hero = clamp(W * 0.25, 142, 236), x = EDGE + her + 8;
   const handH = clamp(H * 0.26, 82, 104), hand: Rect = { x, y: H - handH - EDGE, w: W - her - end - 4 * 8 - EDGE, h: handH };
-  const foot = Math.min(hand.y, H - EDGE - END_H) - 5, feet = foot - PLATE_H - 3, counters = H - EDGE - COUNTERS_H;
+  const foot = Math.min(hand.y, H - EDGE - END_H) - 5, feet = foot - FEET_H - 11, counters = H - EDGE - COUNTERS_H;
   const shell = Math.min(SHELL_H, counters - 4 - top - PLATE_H - TAP - 4);
   return {
     upright: false, hand, feet, stands: feet,
@@ -215,12 +214,12 @@ export function phoneSpots(n: number, { w: room, h }: Rect, needs: Needs = () =>
 }
 
 /** A card of the hand: its initial, its sum, its name, and what of its miniature there is room for. Marked to be given, it is cut out of the page; glued into her hand, it has the glue along its foot. */
-export function PhoneCard(props: { readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean; /** Its place is bare: it is under the finger. */ readonly bare?: boolean; readonly written: Form; readonly measure: Measure }): ReactNode {
+export function PhoneCard(props: { readonly card: HandCard; readonly spot: EntrySpot; readonly state: CardState; readonly peek: "more" | "less" | null; readonly goes?: string | null; readonly glued?: boolean; /** Its place is bare: it is under the finger. */ readonly bare?: boolean; readonly measure: Measure }): ReactNode {
   const { card, spot, state } = props, goes = props.goes ?? null, out = state.up || goes !== null;
   const strip = goes ?? (props.glued === true ? "Glued" : null);
   return (
     <span data-phone-card="" data-then={props.peek ?? undefined} data-goes={goes ?? undefined} style={{ position: "absolute", inset: 0, display: "block", visibility: props.bare === true ? "hidden" : undefined, transform: out ? `translateY(${spot.h < 70 ? -1 : -8}px)` : "none", transition: "transform .12s ease-out" }}>
-      <Entry face={card.face} w={spot.w} h={spot.h} written={props.written} paint={state.playable} says={card.says} cut={out} measure={props.measure} />
+      <Entry face={card.face} w={spot.w} h={spot.h} written={spot.as} paint={state.playable} says={card.says} cut={out} measure={props.measure} />
       {strip !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "1px 2px 3px", background: goes !== null ? "var(--focus)" : "#5f4a1c", color: goes !== null ? "var(--ink)" : "#fff8df", fontSize: 14, lineHeight: 1.05, textAlign: "center" }}>{strip}</span>}
     </span>
   );
@@ -276,7 +275,6 @@ ${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)) { displ
 ${F} [data-control="moult"] { padding: 2px 8px !important; }
 ${F} [data-control="moult"] .display { font-size: 21px !important; }
 ${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: 26px !important; }
-${F} [data-control="moult"]:is(:disabled, [data-why]) .display { font-size: 17px !important; }
 ${F} [data-region="band"] > .col { flex-direction: row; align-items: center; padding: 0 3px !important; }
 ${F} [data-region="band"] > .col > span { min-height: 46px; min-width: 44px; gap: 3px !important; justify-content: center; }
 ${F} [data-region="band"] > .col > span:first-child { font-size: 26px !important; }
