@@ -373,6 +373,22 @@ describe("what the page promises, played", () => {
     expect(said.fire!.foes![String(uids(state)[0])]!.n).toBe(healthOf(done(own, state, "").state, uids(state)[0]!));
   });
 
+  // Regression (random trains, 2026-12-23): what couples the hand as the next turn ends couples cards nobody knows yet, and one
+  // that puts every fire out left the carriages the page had called sure to burn up.
+  it("a card nobody knows, coupled as the next turn ends, leaves no fire of that end sure", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "putOut" }] } }, { cab_lantern: [{ do: "on", hears: "turnEnd", then: [{ do: "couple", from: "hand", n: "all" }] }] });
+    const { s, cars } = fightWith(own, { hand: [], cars: ["brace"], draw: ["bellows"], fittings: ["cab_lantern"] });
+    const lit = edit(s, (_es, t) => void (t.alight = { [String(cars[0])]: 2 }), own);
+    const foe = String(uids(lit)[0]);
+    const said = turnAhead(own, lit, "")!;
+    expect(said.fire!.gone.map((g) => [g.at, g.card, g.sure])).toEqual([["next", cars[0], false]]);
+    expect(said.fire!.foes![foe]).toMatchObject({ sure: false, falls: false });
+    const next = keeps(own, said, lit, "");
+    const after = done(own, next, "").state;
+    expect(carsOf(after)).toContain(cars[0]);
+    expect(healthOf(after, Number(foe))).toBeLessThanOrEqual(said.fire!.foes![foe]!.n);
+  });
+
   // Regression (random trains, 2026-12-22): a copy of the fight read ahead kept Daisy standing at a million health and more,
   // and a carriage that hits for a share of her health felled every foe on it: in the fires' reading, and over the foes' heads.
   it("a carriage that hits for half her health hits for half of what she has, on every copy read ahead", () => {
