@@ -20,7 +20,7 @@ Three places ask for the rest, and a page seldom has to:
 
 - **What a step of the run did** (`heard.ts`): `...heard(cue.event, at.before ?? null)` among the beats of the client's cue table. Days, eating, healing, containers, parts, people, arms, a signal, a fight begun, an act.
 - **A press on an act's button, and UNDO** (`mouth.ts`): heard from the click itself.
-- **The fight** (`client/fight/voice.ts`): a sound for each thing the board plays. It learns whose every ship is.
+- **The fight** (`client/fight/voice.ts`): a sound for each thing the board plays. It learns whose every ship is, and what it strikes with (`client/weapons.ts`).
 
 Anything else a page says at its moment: `import { sound } from "./sound/mouth.ts"`
 
@@ -37,16 +37,20 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.eat()`, `sound.grow()` | She eats a wreck; a part joins, or grows further, or another arm does |
 | `sound.aboard()`, `sound.home()` | Somebody comes aboard; somebody goes home |
 | `sound.through()`, `sound.stops()`, `sound.burn()` | Shields: a hand goes slowly through one; something fast stops at one; hers and theirs rub at the end of a turn |
-| `sound.brace()` | She holds her breath: somebody is about to fire |
-| `sound.comes({ whose })`, `sound.shot(harm, { whose })`, `sound.holds({ whose })` | One of them comes alongside; strikes her; does something to her that is no blow |
+| `sound.brace()` | She holds her breath: somebody is about to strike |
+| `sound.comes({ whose })`, `sound.holds({ whose })` | One of them comes alongside; does something to her that is no blow |
+| `sound.dints()` | Her shield gives, before whatever comes slowly is through it: some 300 ms ahead of the blow |
+| `sound.blow(weapon, harm, { whose })` | A weapon of theirs is in one of her ribs, now. `weaponOf(kind)` knows which |
+| `sound.taking(tool)` | They take something of ours, or keep it off: hook, magnet, scoop, net, noose. `takesOf(kind)` |
+| `sound.creeps(near)` | A missile creeps nearer, 0 to 1: a low pulse, until it is told `null` |
 | `sound.dent(harm, { whose })`, `sound.caught({ whose })`, `sound.hull({ whose })` | Something lands on one and it holds; it is held fast; it breaks |
 | `sound.absolute()` | The last of them is met |
-| `sound.radio()`, `sound.word()` | Somebody is on the radio; one word of theirs, as a quarter of the city fires |
+| `sound.radio()`, `sound.word()` | Somebody is on the radio; one word of theirs, as a quarter of the city burns a ship |
 | `sound.take()`, `sound.lay()`, `sound.choice()`, `sound.no()` | Something taken up; put down; a choice made; it cannot be done |
 | `sound.day()` | One light goes out: once for each, some 450 ms apart |
 | `sound.hush()` | The act was skipped |
 
-Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed sinks, speed. `whose` is `"melk"`, `"bitaxi"` or `"court"`: `peopleOf(kind)` in `client/peoples.ts` knows it by the kind of a ship, `met(group)` in `heard.ts` by the group. `bell`, `clicks`, `chord`, `gun` and `dreadnought` are old names of `brace`, `holds`, `comes`, `shot` and `absolute`.
+Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed sinks, speed. `whose` is `"melk"`, `"bitaxi"` or `"court"`: `peopleOf(kind)` in `client/peoples.ts` knows it by the kind of a ship, `met(group)` in `heard.ts` by the group.
 
 ## Who it is, by ear
 
@@ -55,13 +59,21 @@ Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed 
 - **The Lishanist Court**: one low tone, the A under the bass stave (55 Hz), the same in every sound and every bed. Shutters, one dry tick. Then nothing. Its sounds are never varied; those of the other two are, by 4 % in speed, each time.
 - **A shield** is two low notes that nearly agree. How fast they beat against each other is how much it is made to hold: a slow hand slows it to nothing, a grip that catches drives it until it goes.
 
+## What they strike with
+
+Nothing is shot: eleven weapons, and each is known with the eyes shut (asked for by the lead, 2026-12-23). A blow is three sounds: her shield dints (`dints`), the weapon is in the rib (`strikes.ts`, one drawing for each people that has it, beginning at the moment of the impact), and she answers (`wound`). Held at her shield, it is `stops` and no weapon.
+
+What each of them does in the bone is said where it is drawn. A new one has to be unlike all the others before anybody has listened to it: compare them on `bench.html`.
+
 ## Decided
+
+- **An hour of it.** Nothing goes by a clock: her heart goes by her breath, a figure is never the same as the one before it, her song never comes twice alike in one bed. What repeats has nothing sharp above 4 kHz (`dull` in beds.ts). In a fight her heart, the rush of a wound and a missile's pulse go further away while nothing happens, and are near again with the next thing that does (`away` in mouth.ts). Asked for by the lead, 2026-12-23.
 
 - There is one song. Her half is six notes, A D E A G E, and stops on the wrong one. The city has the other half, A B A F# E D, and is heard over the radio: the Shadow is where it is first heard whole, and the end, won, opens on its last notes. Nobody plays it: it is hummed. It has no beat of its own but the breath of whoever hums it.
 - The tune has no third in it, so it is the same tune over the bright chords of the Approach and the dark ones of the Cordon.
 - `day` is a voice on the radio with a note of the city's half, cut off: whoever loses six lights has heard it go out.
-- The Approach is lines that sink slowly onto their note, far engines under them. The Cordon is one thing held too long, and hollow spars; twice a garden goes by. The Shadow is one warm voice of hers, the Court's tone every 48 seconds, and more and more of the city answering.
-- In a fight she pulls, at the pace of a long haul. The Melk knock across it, the Bitaxi touch between, the Court keeps its clock and does not mind her.
+- The Approach is lines that sink slowly onto their note, far engines under them. The Cordon is one thing held too long, and hollow spars; twice a garden goes by. The Shadow is one warm voice of hers, the Court's tone now and then, and more and more of the city answering.
+- In a fight she pulls, at the pace of a long haul. The Melk knock across it, the Bitaxi touch between, the Court sounds its one tone, always the same and never when one expects it, and does not mind her.
 - The prisoner in a hard ship hums her tune through the hull, a note further each time.
 - The Harrow says back what she hums two bars later, through tar. The Winter Garden is the one lovely place among them. In Absolute the tone goes from shutter to shutter past ninety empty places.
 - The drift is her heart, half as fast, and everything else off. A dock is many people talking, near, with no word to be made out.

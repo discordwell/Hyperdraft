@@ -266,7 +266,7 @@ export const FLESH = {
       some(b, 0.92, [[0, take === 0 ? 57 : 59, 1.6], [1.6, 62, 2.2]], 0.5, { unit: 0.3, vowel: "mm", singers: 14, loose: 0.07, low: 0.35 }, g);
     },
   },
-  /** Before they fire: she holds her breath, and all that can be tightened is. */
+  /** Before they strike: she holds her breath, and all that can be tightened is. */
   brace: {
     bus: "effects", takes: 2, ms: 1700, level: -6,
     draw: (b, take, out) => {

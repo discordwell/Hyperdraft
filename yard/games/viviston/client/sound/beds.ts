@@ -16,7 +16,7 @@ import { mix } from "./kit.ts";
 export { TAIL };
 
 /** Each bed's own gain, so that all of them are heard as equally loud: measured, 20 LUFS under full scale; the quiet places 2 less. */
-const LEVEL = { title: 1, lanes: 1.06, ring: 0.87, roads: 1.14, hard: 0.95, boss1: 1.07, boss2: 1.26, boss3: 0.73, quiet: 0.75, port: 0.99, won: 0.93, lost: 0.57, fight1: 1.16, fight2: 1.29, fight3: 1.51 } as const;
+const LEVEL = { title: 1, lanes: 1.06, ring: 0.87, roads: 1.14, hard: 0.99, boss1: 1.07, boss2: 1.26, boss3: 0.73, quiet: 0.82, port: 0.99, won: 0.93, lost: 0.67, fight1: 1.16, fight2: 1.29, fight3: 1.51 } as const;
 
 // ---------------------------------------------------------------------------
 // The song. Six eighths to a bar; a line starts one eighth before its first bar.
@@ -90,10 +90,12 @@ function weight(b: Band): Record_ {
   const [note, path, secs] = b.pick(kinds);
   return b.record({ of: "bend", kind: "turn", note, path, secs });
 }
+/** How far ahead of a clock her heart is at `x` of the bed, in beats: quicker for the first half of it, slower for the other. */
+const ahead = (x: number): number => 0.9 * Math.sin(x * 2 * Math.PI);
 /** Her heart, `n` times in the whole of a bed, so that it goes on over the seam. It goes by her breath, as hearts do: closer together, further apart, never by a clock. */
 function heart(b: Band, n: number, loud: number | ((x: number) => number), seat = b.seat(0, 0.9, 0.12)): void {
   for (let i = 0; i < n; i++) {
-    const at = i + 0.15 * Math.sin(i * 1.37) + 0.12 * Math.sin(i * 0.53 + 1);
+    const at = i + ahead(i / n) + 0.15 * Math.sin(i * 1.37) + 0.12 * Math.sin(i * 0.53 + 1);
     b.note(b.record({ of: "struck", kind: "heart", note: 0, take: i % 3 }), 0.8 + (at * b.secs) / n, (typeof loud === "number" ? loud : loud(i / n)) * b.between(0.75, 1.15), seat, b.between(0.93, 1.06));
   }
 }
@@ -289,6 +291,9 @@ export function roads(ctx: BaseAudioContext, grown: number): void {
 // on the first of eight, unevenly after that (three, three and two), and she hums. Across it, through her flank, whoever
 // is alongside. One knows who it is before one has looked.
 
+/** What she does again and again has no edge to it: it comes through a metre of her. */
+const dull = (b: Band, up = 3200) => (to: AudioNode): AudioNode => b.filter("lowpass", up, 0.6, to);
+
 type Bar = { /** Where it begins, its eighth part, and which of eight it is. */ readonly at: number; readonly unit: number; readonly i: number; readonly chord: Chord; /** How near they are: 1, 2. */ readonly near: 1 | 2 };
 /** Says whether they are to be heard alone in that bar: then she keeps still. */
 type Them = (b: Band) => (bar: Bar) => boolean;
@@ -307,9 +312,7 @@ const melk = (heavy = 1): Them => (b) => {
 };
 /** The Bitaxi: hollow bone, tapped in quick pairs, now here and now there; small touches; and high over it a spar that sings. */
 const bitaxi: Them = (b) => {
-  // What repeats all through a fight has no edge to it.
-  const dull = (to: AudioNode): AudioNode => b.filter("lowpass", 3200, 0.6, to);
-  const round = [b.seat(-0.75, 0.45, 0.3, dull), b.seat(0.7, 0.45, 0.3, dull), b.seat(-0.25, 0.4, 0.35, dull), b.seat(0.3, 0.4, 0.35, dull)] as const;
+  const round = ([[-0.75, 0.45, 0.3], [0.7, 0.45, 0.3], [-0.25, 0.4, 0.35], [0.3, 0.4, 0.35]] as const).map(([pan, dry, wet]) => b.seat(pan, dry, wet, dull(b)));
   const high = [b.seat(-0.5, 0.12, 0.6), b.seat(0.55, 0.12, 0.6)] as const;
   let k = 0;
   return ({ at, unit, i, chord, near }) => {
@@ -327,13 +330,13 @@ const bitaxi: Them = (b) => {
 /** The Court: one dry tick, and one low tone, a bar long, every time the same. Then nothing. When it comes again is what nobody can tell: a clock would be a comfort. */
 const court: Them = (b) => {
   const still = b.seat(0, 0.9, 0.06);
-  const when = [[2], [5], [0, 5], [3], [1, 6], [0, 3], [4]] as const;
+  const when = [[3], [6], [4], [], [2], [1, 6], [5]] as const;
   let part = -1;
   return ({ at, unit, i }) => {
     if (i === 0) part++;
     if (!(when[part % when.length] as readonly number[]).includes(i)) return false;
     b.hit("click", 0, at, 0.24, still);
-    b.tone(at, 8 * unit, 0.24, still);
+    b.tone(at, 8 * unit, 0.21, still);
     return true;
   };
 };
@@ -384,7 +387,7 @@ function work(ctx: BaseAudioContext, how: Work): Band {
   const crowd = b.pair(0.8, 0.5, 0.4);
   const few = b.pair(0.9, 0.68, 0.42);
   const gut = [b.seat(-0.25, 0.8, 0.14), b.seat(0.25, 0.75, 0.16)] as const;
-  const back = b.seat(0, 0.95, 0.16);
+  const back = b.seat(0, 0.95, 0.16, dull(b, 2400));
   const tar = b.pair(0.45, 0.6, 0.6, (to) => b.filter("lowpass", 420, 0.8, to));
   const they = how.them(b), pluck = plucks(b);
   parts.forEach((p, k) => {
@@ -481,7 +484,7 @@ export function hard(ctx: BaseAudioContext, grown: number): void {
   const { far, near } = her(grown);
   const crowd = b.pair(0.8, 0.5, 0.45);
   const still = b.seat(0, 0.9, 0.06);
-  const back = b.seat(0, 0.9, 0.16);
+  const back = b.seat(0, 0.9, 0.16, dull(b, 2400));
   const gut = b.seat(-0.2, 0.7, 0.2);
   // A chord a bar of four seconds, eight to a round.
   const rounds: readonly (readonly Chord[])[] = [
@@ -493,7 +496,7 @@ export function hard(ctx: BaseAudioContext, grown: number): void {
     [Dm, Am, Bb, C, C, Gm, D5, D5],
   ];
   // One tick, four seconds of the tone, and then not again for half a minute, or for three quarters of one.
-  const tones: ReadonlySet<number> = new Set([0, 9, 16, 26, 33, 43]);
+  const tones: ReadonlySet<number> = new Set([0, 12, 19, 31, 43]);
   const pluck = plucks(b);
   rounds.forEach((ch, r) => ch.forEach((c, i) => {
     const bar = r * 8 + i, t = bar * 4;
@@ -592,7 +595,7 @@ export function boss3(ctx: BaseAudioContext, grown: number): void {
   const big: Mass = { ...far, vowel: grown > 0.3 ? "ah" : "oh" };
   const crowd = b.pair(0.85, 0.5, 0.45);
   const few = b.pair(1, 0.66, 0.45);
-  const back = b.seat(0, 0.9, 0.2);
+  const back = b.seat(0, 0.9, 0.2, dull(b, 2400));
   // Its bass is always the A, so none of these stands on its own feet until the last.
   const bars: readonly Chord[] = [
     D5, D5, D5, ...DARK, Gm, Dm, Eb, Eb, A9, A9, Dm, Am, Bb, C, C, A4, ...THEIRS,
@@ -666,7 +669,7 @@ export function quiet(ctx: BaseAudioContext, grown: number): void {
     // Now and then she forgets one, and the next is deeper for it.
     if (i % 7 === 4) continue;
     const deep = i % 7 === 5;
-    for (const [ear, seat] of chest.entries()) b.note(b.record({ of: "struck", kind: "air", note: 0, take: (i + ear) % 5 }), 1.6 + ((i + 0.17 * Math.sin(i * 2.4)) * b.secs * 2) / beats, (deep ? 0.42 : 0.28) * b.between(0.8, 1.15), seat, deep ? 0.8 : b.between(0.9, 1.08));
+    for (const [ear, seat] of chest.entries()) b.note(b.record({ of: "struck", kind: "air", note: 0, take: (i + ear) % 5 }), 1.6 + ((i * 2 + ahead((i * 2) / beats) + 0.34 * Math.sin(i * 2.4)) * b.secs) / beats, (deep ? 0.42 : 0.28) * b.between(0.8, 1.15), seat, deep ? 0.8 : b.between(0.9, 1.08));
   }
   const crowd = b.pair(0.85, 0.3, 0.7);
   // The warmth of the rest of them, twice, as somebody turns over in their sleep.

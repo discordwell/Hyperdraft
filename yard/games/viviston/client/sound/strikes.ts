@@ -288,7 +288,7 @@ export const STRIKES = {
       tock(b, 0.56, 440, 0.5, g);
     },
   },
-  // A slug that has crept all this way: a push from within, and no fire to be heard in it.
+  // A missile that has crept all this way: a push from within, and no fire to be heard in it.
   "missile.melk": {
     bus: "effects", takes: 1, ms: 2100, level: -2.5,
     draw: (b, _take, out) => {
