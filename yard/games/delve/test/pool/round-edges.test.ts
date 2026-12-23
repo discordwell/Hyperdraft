@@ -234,7 +234,7 @@ describe("the faces, at stone, as the game says them", () => {
     sledge: "Edge. Hit every foe for 15. Counts as two edges.",
     crowbar: "Edge. Hit the front foe for 15. What is left hits the next foe twice as hard, and so on.",
     hone: "The next card gains a tier each fire, all fight.",
-    mark: "Frees its block. After a Work with a later edge, your edges fire a tier higher all fight. Noise 2.",
+    mark: "Frees its block. After a Work with a later edge, edges gain a tier all fight. When laid, noise 2.",
     wedge: "The front foe gains 5 Cracks. Each hit of the next card gives its foe 5 more.",
     scoring: "Edge. Hit the front foe for 5. The next card's first hit gives as many Cracks as it deals.",
     bar: "Stays. The front foe gains 2 Cracks. Edges to its right hit for +1 per Cracks.",
