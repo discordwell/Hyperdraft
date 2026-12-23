@@ -6,8 +6,8 @@ import { nearest, partOf } from '../shadow/ships.mjs'
 import { G } from './game.mjs'
 
 const { D } = C
-/** Where a great ship lies after this turn: the same thing, further on. It turns about its middle. */
-const next = (a) => { const by = a.helm?.in === 1 ? a.helm.by : 0, go = by ? 0 : C.pace(a), [dx, dy] = D[a.face]; return { ...a, x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4, dash: 0, still: a.still ? a.still - 1 : 0, helm: a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
+/** Where a great ship lies after this turn: the same thing, further on. It turns about its middle, and the mass of act 3 stops it. */
+const next = (a, mass = null) => { const [by, go] = C.barred(mass, a, a.helm?.in === 1 ? a.helm.by : 0, a.helm?.in === 1 ? 0 : C.pace(a)), [dx, dy] = D[a.face]; return { ...a, x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4, dash: 0, still: a.still ? a.still - 1 : 0, helm: a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
 /** The armor that something flying one way meets, by that way against her face: from behind, on a side, on the bow, on a side. */
 const { stern, port, bow, starboard } = C.RULES.armor, armor = [stern, port, bow, starboard]
 /** The parts of a great ship a small one can lie beside: its bays, its bow, its stern. */
@@ -29,7 +29,16 @@ function blind(from) {
   if (!h.hand.length) for (let i = 0; i < (h.held ?? 0) && h.deck.length; i++) h.hand.push({ uid: `o${i}`, id: h.deck.pop() })
   return s
 }
-export const M = { ...G, turned, swap, blind, mixed, next, armor, WHERE, besideHim, rel, lays, D,
+/** The cells a torpedo comes to in three turns, `[x, y, the turn, which way it flies]`: the ground stops it, and near the mass it turns. */
+function flies(s, p) {
+  const out = [], q = { ...p }
+  for (let turn = 1; turn <= 3; turn++) {
+    const ice = C.rubbleIn(s, turn - 1), [dx, dy] = D[q.face]; for (let i = 0; i < q.run; i++) { q.x += dx; q.y += dy; if (C.inMass(s, q.x, q.y) || ice.includes(q.y * C.W + q.x)) return out; out.push([q.x, q.y, turn, q.face]) }
+    if (s.mass && !q.bent && C.fromMass(s, q.x, q.y) <= C.RULES.mass) { const by = Math.sign((s.mass[1] - q.y) * dx - (s.mass[0] - q.x) * dy); if (by) { q.face = (q.face + by + 4) % 4; q.bent = 1 } }
+  }
+  return out
+}
+export const M = { ...G, flies, turned, swap, blind, mixed, next, armor, WHERE, besideHim, rel, lays, D,
   him: (s) => s.him, ships: (s, mine) => (mine ? s.ships : s.him.ships), torps: (s, mine) => s.torps.filter((p) => !!p.mine === !!mine && p.kind === 'torpedo'),
   sides: () => SIDES,
   /** The key with which p comes to side q of the other, `to` being what ways() gives for it: '' when it is there, null when it cannot: beside an empty bay before a full one, for there it is the hull that is hit. */
@@ -37,6 +46,8 @@ export const M = { ...G, turned, swap, blind, mixed, next, armor, WHERE, besideH
   on: (a, x, y) => { const [t, o] = rel(a, x, y); return Math.abs(t) <= 3 && Math.abs(o) <= 1 },
   brings: (a, b) => C.count(a, b),
   maySwing: (s, w) => !w || C.canWheel(s),
+  /** Near the mass this swing comes with this turn and not with the next. */
+  atOnce: (s, w) => !!w && C.quick(s, w),
   /** The turn is over and these two swings had been ordered in it. */
   swung: (s, w, h) => { if (w && !s.helm) s.helm = { by: w, in: 1 }; if (h && !s.him.helm) s.him.helm = { by: h, in: 1 } },
 }

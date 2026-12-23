@@ -93,6 +93,10 @@ const taken = () => { const o = some(0.24), x = touch(0.0008, some(0.06), 0, 0.5
 const thrown = () => { const o = some(0.9), in1 = near(0.13, 0.1), x = touch(0.0011, some(in1 + 0.02), 0, 0.45); touch(0.0034, x, in1, 1.1); strikes(o, x, { lo: 75, hi: 1400, dry: 0.24, tilt: -0.1 }); weight(o, { f0: 112, f1: 46, fall: 0.035, lasts: 0.12, at: in1, k: 0.85, drive: 2.4 }); return o }
 /** It does not go: there is nothing behind it that rings */
 const dead = () => { const o = some(0.16); weight(o, { f0: 210, f1: 128, fall: 0.012, lasts: 0.022, k: 0.8, drive: 2.5 }); rush(o, { lo: 180, hi: 620, env: dies(0.013), k: 0.8 }); return o }
+/** A press: one short contact, and hardly any plate behind it */
+const pressed = () => { const o = some(0.12), x = touch(0.0010); strikes(o, x, { lo: 300, hi: 1500, dry: 0.03, tilt: -0.1 }); weight(o, { f0: near(205, 0.06), f1: 128, fall: 0.01, lasts: 0.018, k: 0.45 }); return o }
+/** A thin plate off a stack of them: it slides, and lies */
+const drawn = () => { const o = some(0.2), t = near(0.055, 0.2); rush(o, { lo: 420, hi: 1500, to: 2500, over: t, env: (u) => (u < t ? (u / t) ** 1.5 : Math.exp(-(u - t) / 0.006)), k: 0.5 }); strikes(o, touch(0.0009, some(t + 0.01), t, 0.6), { lo: 330, hi: 1900, dry: 0.035, tilt: -0.1 }); return o }
 /** Far off: a grain on her skin */
 const grain = () => { const o = some(0.05), f = near(1250, 0.25); ring(o, touch(0.0005), f, 0.012, 1); ring(o, touch(0.0005), f * 1.62, 0.008, 0.5); return o }
 
@@ -106,7 +110,7 @@ const works = (sec, o) => { const x = bends(sec, { env: () => 1, ...o }), n = Ma
 
 /** How each is made, how many of it there are, and how loud it is made. */
 const MAKE = {
-  dead: [2, dead], laid: [3, laid], taken: [2, taken], thrown: [2, thrown], bolt: [4, bolt], shut: [3, shut], grain: [4, grain],
+  pressed: [5, pressed], drawn: [6, drawn], dead: [2, dead], laid: [3, laid], taken: [2, taken], thrown: [2, thrown], bolt: [4, bolt], shut: [3, shut], grain: [4, grain],
   low: [1, () => round(8.3, [[41, 7, 1], [55, 8, 0.85], [73, 11, 0.6], [98, 16, 0.34], [131, 24, 0.17]], swells(0.34, 4, 7)), 0.1], hum: [1, () => round(6.1, [[187, 14, 0.7], [243, 18, 1], [318, 24, 0.75], [437, 40, 0.4], [610, 80, 0.16]], swells(0.4, 3, 5, 8)), 0.1],
   limp: [1, () => works(6.7, { path: [[0, 11], [0.2, 13], [0.34, 8], [0.5, 12], [0.7, 14], [0.84, 7], [1, 11]], soft: 0.0021, uneven: 0.5, lo: 110, hi: 1300, dry: 0.1, tilt: 0 }), 0.1], loads: [1, () => works(7.7, { path: [[0, 21], [0.3, 25], [0.6, 22], [0.8, 27], [1, 21]], soft: 0.006, uneven: 0.16, lo: 45, hi: 520, dry: 0.34, tilt: 0.15 }), 0.1], burn: [1, () => { const o = round(3.1, [[64, 30, 0.9], [120, 60, 0.8], [230, 130, 0.65], [430, 260, 0.42], [820, 600, 0.2]], swells(0.16, 19, 31)); return o }, 0.1],
   gun: [4, gun], inside: [4, inside], stopped: [4, stopped], rap: [5, rap], slide: [2, slide], rail: [3, rail], pushed: [2, pushed], creak: [5, creak], groan: [6, groan], moan: [4, moan], ice: [4, ice], loose: [2, loose], shove: [2, shove], torpedo: [2, torpedo], torn: [3, torn], crushed: [3, crushed], slam: [2, slam],

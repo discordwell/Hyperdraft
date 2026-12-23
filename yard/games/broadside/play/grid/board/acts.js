@@ -5,7 +5,7 @@
 //   work  { id, to, n, how, shuts }: a ship of hers does its work, and the hit it makes is in `does`; shuts: the bay it takes       home { id, bay }: it goes aboard
 //   ram   { id: who rams, to, by: 'both' when it is bow against bow, side, dmg, cost, with: whom it pushes }
 //   drift { way, with }: the rubble moves a space, and whoever hides in it goes along
-//   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }          order { is, text, ... }
+//   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }     dies { id }: a great ship is lost     order { is, text, ... }
 // `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
 export function acts(events, bodies) {
   const out = [], at = new Map(bodies.map((b) => [b.id, b.at])), push = (a) => { const act = { with: [], does: [], ...a }; out.push(act); return act }
@@ -30,6 +30,7 @@ export function acts(events, bodies) {
     } else if (e.t === 'shot') now = push({ do: 'shot', id: e.id, cells: e.cells, at: e.at, ...(e.falls ? { falls: e.falls } : {}) })
     else if (e.t === 'held') now = next?.t === 'hit' && events.slice(i + 1, i + 8).some((g) => g.t === 'gone' && g.id === e.id) ? push({ do: 'strike', id: e.id, at: next.cell ?? at.get(e.by), on: e.by }) : push({ do: 'held', id: e.id, by: e.by })
     else if (e.t === 'hit') { if (!now) now = push({ do: 'push' }); now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e, cell: e.cell ?? at.get(e.to) }) }
+    else if (e.t === 'gone' && (e.id === 'him' || e.id === 'me') && e.why === 'destroyed') { push({ do: 'dies', id: e.id }); now = null }
     else if (e.t === 'gone' && e.why === 'fuel') { push({ do: 'fuel', id: e.id }); now = null }
     else if (e.t === 'gone') { if (now && e.why !== 'left') now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e }); else push({ do: 'gone', id: e.id, why: e.why }) }
     else if (e.t === 'work' && e.to === null) now = null // what a ship sends out comes next, as something new

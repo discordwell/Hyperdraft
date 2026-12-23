@@ -15,15 +15,18 @@ const here = dirname(fileURLToPath(import.meta.url)), her = join(here, '../grid/
 const ORDER = ['the bed', 'End turn', 'a torpedo leaves', 'one gun', 'a full side', 'a torpedo goes in', 'the ram', 'his end']
 const SOUNDS = {
   'the bed, going': [6, [0.1, 'is', 1, 0, 0]], 'the bed': [7, [0, 'is', 0, 0, 0]], 'a quarter gone': [6, [0, 'is', 0, 0, 0.3]], 'half gone': [6, [0, 'is', 0, 0, 0.55]], 'three quarters gone': [7, [0, 'is', 0, 0, 0.8]], 'the bed stops': [8, [0, 'is', 0, 0, 1]],
-  'far off': [0.6, [0, 'far', 0]], 'an order laid': [1.5, [0, 'laid']], 'taken back': [1.5, [0, 'taken']], 'refused': [1, [0, 'dead']], 'End turn': [2.5, [0, 'turn']],
+  'one of them goes': [1, [0, 'far', 0, 'goes']], 'one turns': [0.6, [0, 'far', 0, 'turns']], 'one shoots': [0.6, [0, 'far', 0, 'shot']], 'one is hit': [0.6, [0, 'far', 0, 'hit']], 'one breaks': [1.6, [0, 'far', 0, 'breaks']],
+  'his gun': [0.8, [0, 'far', 0, 'gun']], 'his armor holds': [0.8, [0, 'far', 0, 'stopped']], 'his bay holds': [1, [0, 'far', 0, 'held']], 'he is hit': [1.5, [0, 'far', 0, 'in']], 'his bay is lost': [1.5, [0, 'far', 0, 'lost']],
+  'a press': [0.8, [0, 'pressed']], 'a card taken up': [0.8, [0, 'lifted']], 'a card drawn': [0.8, [0, 'drawn', 1]], 'five cards drawn': [1.5, [0, 'drawn', 5]], 'a card spent': [0.8, [0, 'spent']], 'an order laid': [1.5, [0, 'laid']], 'taken back': [1.5, [0, 'taken']], 'refused': [1, [0, 'dead']], 'End turn': [2.5, [0, 'turn']],
   'a gun loaded': [2.5, [0, 'breath', 0.4]], 'a bay shuts': [3, [0, 'lid', 1, 0.4]], 'a bay opens': [2.5, [0, 'lid', 0, 0.4]], 'a flight leaves': [2, [0, 'leaves', 'flight', 0.4]], 'a ship leaves': [2.5, [0, 'leaves', 'ship', 0.4]], 'a torpedo leaves': [3, [0, 'leaves', 'torpedo', 0.4]], 'one comes home': [2, [0, 'home', 0.4]],
+  'her guns are run out': [1.2, [0, 'aims', [0.4, 0, -0.4], 0.8]],
   'one gun': [3.5, [0, 'gun', 0.3, 0, 1, false], [0.26, 'gun', 0.3, 0, 1, true]], 'two guns': [3.5, [0, 'gun', 0.3, 0, 2, false], [0.24, 'gun', 0.3, 0, 2, true], [0.48, 'gun', 0, 1, 2, false], [0.72, 'gun', 0, 1, 2, true]],
   'a full side': [5, [0, 'gun', 0.4, 0, 3, false], [0.24, 'gun', 0.4, 0, 3, true], [0.48, 'gun', 0, 1, 3, false], [0.72, 'gun', 0, 1, 3, true], [0.96, 'gun', 0, 1, 3, true], [1.2, 'gun', -0.4, 2, 3, false], [1.44, 'gun', -0.4, 2, 3, true]],
   'shots, stopped': [1.5, [0, 'knock', 0.4, 'shots']], 'shots go in': [2.5, [0, 'out', 0.4, 1, 0.1, 0.21, 'shots']], 'a gun, stopped': [1.5, [0, 'knock', 0.4, 'gun']], 'a gun goes in': [3, [0, 'out', 0.4, 2, 0.1, 0.21, 'gun']], 'a torpedo, stopped': [2, [0, 'knock', 0.4, 'torpedo']], 'a torpedo goes in': [4.5, [0, 'out', 0.4, 3, 0.1, 0.21, 'torpedo']], 'a bay is lost': [3, [0, 'held', 0.4, 'gun', true]], 'she has little left': [5, [0, 'out', 0.4, 2, 0.1, 0.21, 'gun', true]],
   'she swings into ice': [3, [0, 'out', 0.4, 2, 0.1, 0.21, 'ice']], 'ice at her bow': [2.5, [0, 'ice', 0.4], [0.2, 'ice', 0.4], [0.45, 'ice', 0.4]], 'a flight crushed': [2.5, [0, 'crush', 0.3, 0.2]], 'a ship crushed': [3.5, [0, 'crush', 0.3, 0.9]], 'boarded': [3, [0, 'board', 0.4]],
   'a swing is ordered': [9, [0, 'loads', 2]], 'it comes next': [7, [0, 'loads', 1]], 'taken back again': [2.5, [0, 'loads', 0]], 'she swings': [7.5, [0, 'loads', 1], [1.5, 'groan', 3.4, -0.2, 0.3]],
-  'the ram': [5, [0, 'ram', true], [0, 'out', 0.5, 1, 0.1, 0.21, 'ram']], 'he rams her': [5.5, [0, 'ram', false], [0, 'out', 0.3, 5, 0.1, 0.21, 'ram']], 'his end': [6, [0, 'won']], 'her end': [7.5, [0, 'lost', 0.4]],
-  'a turn cut short': [3, [0, 'won'], [0.9, 'cut']],
+  'the ram': [5, [0, 'ram', true], [0, 'out', 0.5, 1, 0.1, 0.21, 'ram']], 'he rams her': [5.5, [0, 'ram', false], [0, 'out', 0.3, 5, 0.1, 0.21, 'ram']], 'his end': [6, [0, 'won', 0.4, 0.1, 1.35]], 'her end': [6, [0, 'lost', 0.4, 0.1, 1.35]],
+  'a turn cut short': [3, [0, 'won', 0.4, 0.1, 1.35], [2, 'cut']],
 }
 
 // ---------------------------------------------------------------- the browser: one, with the two files of her voice in it

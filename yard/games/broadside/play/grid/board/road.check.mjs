@@ -49,7 +49,7 @@ async function wanders(seed) {
   r.state = R.start(seed, seed % 2 ? 'hard' : 'regular')
   for (let i = 0; i < 1500 && !r.state.end; i++) {
     const s = r.state, keys = R.legal(s), go = keys.find((k) => k.kind === 'go'), key = (go && die() < 0.4 ? go : keys[Math.floor(die() * keys.length)]).key; look('.road'); bad.push(...window.cut().map((q) => `${R.see(s).stop.kind}: ${q}`))
-    if (die() < 0.05) for (const at of [...document.querySelectorAll('.road [data-stop]')].map((e) => e.dataset.stop)) { document.querySelector(`.road [data-stop="${at}"] *`).dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); look('.tip') }
+    if (die() < 0.05) for (const at of [...document.querySelectorAll('.road [data-stop]')].map((e) => e.dataset.stop)) { document.querySelector(`.road [data-stop="${at}"] *`).dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); look('.road .tip') }
     if (key !== 'sail') { r.act(key); continue }
     const t = R.step(s, key).state; r.state = t.place !== 'fight' || t.end ? t : R.stands(t, seed % 3 === 0 && (t.act || t.at > 4) ? { ...t.fight, over: 'lost' } : window.beaten(t.fight), true)
   }
@@ -99,7 +99,7 @@ async function goes(size, touch, fought) {
     for (let i = 0; i < 12; i++) {
       const { asks, want, nexts, afters } = await page.evaluate(() => { const r = window.table.road, v = r.rules.see(r.state); return { asks: v.asks, want: r.state.want, nexts: v.course.nexts, afters: v.course.afters } }); if (!asks) break
       const to = (list, lane) => (s.act === 0 && list.includes(lane) ? lane : list[s.at % list.length]), lane = s.at === 0 && want.next === undefined ? `next:${to(nexts, way[0])}` : `after:${to(afters, way[s.at + 1])}`; await view(asks === 'course' ? 'chart' : 'stop')
-      await press(asks === 'course' ? `.stop[data-road="${lane}"]` : asks === 'keep' ? `[data-road="keep:${s.here.finds.findIndex((f, k) => !f.steel && want.keep?.[k] === undefined)}"]` : `.road .has [data-road^="${asks}:"]`, `${at}, asked for ${asks}`)
+      await press(asks === 'course' ? `.stop[data-road="${lane}"]` : asks === 'keep' ? `[data-road="keep:${s.here.finds.findIndex((f, k) => !f.steel && want.keep?.[k] === undefined)}"]` : asks === 'one' ? '.road .has .pick' : `.road .has [data-road^="${asks}:"]`, `${at}, asked for ${asks}`)
     }
     // where the way needs another lane than the only one that was open, it is ordered already; else it is ordered here
     if (!s.act && s.at && s.at + 1 < way.length && await page.evaluate((k) => !!document.querySelector(`.stop[data-road="${k}"]`) && window.table.road.rules.legal(window.table.road.state).some((q) => q.key === k), `after:${way[s.at + 1]}`)) { await view('chart'); await press(`.stop[data-road="after:${way[s.at + 1]}"]`, at) }

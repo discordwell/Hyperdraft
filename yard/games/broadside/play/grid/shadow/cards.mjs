@@ -20,7 +20,7 @@ export const CARDS = {
   // ordnance
   torpedo: { cost: 1, torp: 1, run: 3, hits: 4 },
   slow: { cost: 1, torp: 1, run: 2, hits: 8 },
-  mine: { cost: 0, mine: 1, hits: 5 },
+  mine: { cost: 0, mine: 1, hits: 4 },
   spread: { cost: 2, torp: 1, run: 3, hits: 2, side: 1 },
   gun: { cost: 1, gun: 1, brings: 2 },
   long: { cost: 2, gun: 1, brings: 4, through: 1 },
@@ -74,13 +74,20 @@ export const plain = (id) => CARDS[id]?.of ?? id
 /** What can be bolted on for a run: two rules at most. Each is good by itself in most decks, and what it takes is said where it takes something; what it does with one certain card comes on top (the owner, 23 December). */
 export const PARTS = {
   deck2: { out: 7, hull: 1, from: 2 }, // hull: every ship has so much more, which any deck feels; seven are for a deck full of them
-  bunkers: { go: 1 }, // go: every ship goes so much further. A hit on a bay costs her hull as well
+  bunkers: { go: 1 }, // go: every ship goes so much further. A hit on a loaded bay costs her hull as well as what lies in it
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
   ram: { hits: 7 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. A hit on her bow costs double
   magazine: { bays: [0, 3], hits: 1 }, // bays: a Torpedo lies in each when a fight begins, whatever the deck is. hits: on every torpedo of hers
   bowTugs: {}, // once a fight the wheel answers this turn, for all three orders
   telegraph: { slow: 1, fast: 4 },
   crew: {}, // a bay that was hit can be used the same turn
+  // Six more, so that each captain has one that is like him (the lead, 2026-12-23: twelve or more over three acts). What they bring out or lay ready is no card of her deck.
+  gundeck: { bays: [1, 4], reach: 1 }, // bays: a loaded gun lies in each when a fight begins. reach: every gun of hers reaches so much further
+  plates: { armor: 1 }, // armor: so much more on both her sides, in every fight
+  rack: { every: 3 }, // every so many turns a mine lies right behind her
+  patrol: { ship: 'fighters', bay: 1, fuel: 1 }, // ship: it is out when a fight begins, beside that bay. fuel: every flight of hers has so much more
+  escort: { ship: 'corvette', bay: 4 },
+  rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
 }
 /** from: the act a thing can first be met in, 1 where nothing is said. Of a pair that breaks the game the first half lies in act 1 and the second later, so that it is found and not dealt: every flight here, what makes them work twice or come home at once there. */
 for (const [id, from] of Object.entries({ again: 2, aboard: 2, rerun: 2, destroyer: 2, long: 2, over: 2 })) { CARDS[id].from = from; CARDS[`${id}2`].from = from }

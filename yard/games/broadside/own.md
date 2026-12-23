@@ -34,6 +34,14 @@ Space is empty, and some of it is not: here and there lie blocks of ice and rock
 **Each act has a ground of its own** (`ground.mjs`). In act 1 the rubble lies still. **In act 2 it moves:** all of it one space, the same way, at the end of every turn, and the page shows from the first turn which way. Most of it crosses, so what covers one side now covers the other a few turns on. Whoever hides in it is carried along unseen, a torpedo has to be timed, and a small foe before it is moved along. It hurts nobody: at a great ship it breaks.
 (It moves when both great ships have gone and before the bays open. So everything this turn meets it where the page draws it, and a torpedo never leaves a bay into rubble that has just come. Whoever goes along with a great ship lets it pass: carried off, the ships beside her would have been scattered every turn by something nobody ordered.)
 
+**In act 3 there is one dark mass**, three by three, near the middle. Nobody breaks it and nothing goes through it: every shot ends there, and a great ship stops before it. Within three spaces it pulls, and the page draws that line. A torpedo that lies inside it when the turn ends turns a quarter toward the mass, once, so there is a shot round the corner, hers and his. A great ship inside it that swings toward the mass swings at once and not a turn later: the one place where she is quick. It cannot be hidden either: such a swing is seen.
+(The letter had every small ship turn as well. They go where they are sent and nobody asks which way they look, so it would have been a sentence for nothing.)
+
+**No empty end.** In about 150 matches of a careful test player, three were empty at the end: nobody hit for three turns and nobody nearer. What it came from was the starting place. Long Range began so far to the side that the first five turns were empty and three of eight matches ran out; now he begins ahead of her and none did. Dead Stop, who hardly goes, begins three spaces nearer: two of twelve ran out, not three of eight. What is left are matches in which she herself keeps off with a whole hull until he leaves on turn 12, and that is her choice.
+(Tried and taken out again: a captain who has hit nobody for two turns wants to come nearer. Played with it and without, 32 matches each, the ends were the same: he already comes as near as his ship can.)
+
+**A mine goes off under the keel**, past any armor: 4. A great ship meets a mine with its bow, and the 4 armor there left 1 of its 5, so nobody had a reason to lay one. Now a Minelayer that lies before a bow and is sent aside leaves what cannot be missed: three mines, 12, from the better one. Whoever sees it lying there swings away or shoots it, for it has a hull of 1.
+
 ## What a match does that a fight does not
 
 `duel.md` is the design; these came out of playing it.
