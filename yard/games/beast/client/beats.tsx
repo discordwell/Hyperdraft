@@ -874,7 +874,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return at.level === "off" || he === null ? [] : [{ beat: "pose", who: thingFigure(he), pose: UNLOCKS, as: "attack", ms: CHANGES }, hold(CHANGES, at)];
   },
   entered: (_e, _cue, at) => (at.level === "off" ? [] : [hold(LIGHT_FULL, at)]),
-  script: (e, cue) => scriptBeats(e.n, saidBefore(cue, "script")),
+  script: (e, cue, at) => scriptBeats(e.n, saidBefore(cue, "script"), at.level === "off"),
   derealized: (_e, _cue, at) => [hold(GOING.first, at)],
   // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
   // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.
