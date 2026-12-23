@@ -71,7 +71,8 @@ import { Peekable, inDrawer } from "./peek.tsx";
 import { EventPlace } from "./places.tsx";
 import { KingPage } from "./king-page.tsx";
 import { kingAsked, kingStartOf, leaveKing } from "./king.ts";
-import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, paintDigAhead, useDigFrame } from "./lastdig.tsx";
+import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } from "./climb.tsx";
+import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import { BOARD, BOARD_ROUND, stoneOn } from "./blocks.ts";
 import { ACTS } from "./skin/lastdig.ts";
@@ -1268,16 +1269,14 @@ function useLastDig(o: DelveObs | null, box: Props["box"]) {
   const freshDeal = useFreshDeal(), fresh = setOut === null ? freshDeal : null, laid = offer || fresh !== null;
   const { size } = box, form = box.form ?? "desk";
   const dug = o === null ? null : dugOf(o), reached = won ? ACTS - 1 : (dug?.hollows.at(-1)?.act ?? (o?.inner.run.act ?? 1) - 1);
-  const room = digRoom({ w: size.w, h: size.h - (form === "phone" ? PHONE.bar : BAR) }, form, reached, laid);
+  const room = digRoom({ w: size.w, h: size.h - (form === "phone" ? PHONE.bar : BAR) }, form, reached, laid, won);
   return { won, setOut, offer, fresh, laid, dug, room, measure: useDigFrame(room, form, reached) };
 }
 
 /** The last page's picture, painted under the last turn of the run's last fight. */
 const EndingAhead = memo(function EndingAhead(props: { readonly obs: DelveObs; readonly box: Props["box"] }) {
   const { dug, measure } = useLastDig(props.obs, props.box);
-  useEffect(() => {
-    if (dug !== null && measure !== null) paintDigAhead(measure, dug);
-  });
+  useEndingAhead(measure, dug, props.box.form ?? "desk");
   return null;
 });
 function FightPage(props: Props) {
@@ -1307,7 +1306,10 @@ function Ending(props: Props) {
   const tip = useTip({ title: "Back to the title", line: "Leave the ending." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
   const { won, setOut, offer, fresh, laid, dug, room, measure } = useLastDig(o, props.box);
-  const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone";
+  const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone", bar = phone ? PHONE.bar : BAR;
+  // Where the page's body stands: under the strip, or over the belt where her frame is asked for (frame/asked.ts).
+  const climb = useClimb(dug, measure, props.box, { w: size.w, h: size.h - (FRAMED ? BELT.desk : bar), top: FRAMED ? 0 : bar });
+  const { lit, send } = useLights(props.send);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   // Closed rock under each of the quieter ways, so its words stand clear of the picture.
   const quiet: CSSProperties = { ...QUIET, background: RUN.shut[2], color: "var(--paper)", ...(phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {}) };
@@ -1321,7 +1323,7 @@ function Ending(props: Props) {
         </TipButton>
       ) : (
         <>
-          <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={again} />
+          <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={won ? props.send : send} noDeal={offer} style={again} />
           <ChooseButton send={props.send} deals={!offer} style={quiet} />
         </>
       )}
@@ -1403,12 +1405,15 @@ function Ending(props: Props) {
   const rock = WAYS_H[form] - (phone ? 4 : 8);
   return (
     <Page {...props} region="ending" body={{ padding: 0, gap: 0 }}>
-      <div {...ending} style={{ position: "absolute", inset: 0 }}>
-        <DigPicture dug={dug} {...measure} />
-        <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: room.sky * (phone ? (laid ? 0.92 : 0.8) : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
+      <div {...ending} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        <Climbs climb={climb} measure={measure}>
+          <DigPicture dug={dug} {...measure} />
+          {lit && <LitHouse measure={measure} />}
+          <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: room.sky * (phone ? (laid ? 0.92 : 0.8) : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
+          <DigSpots o={o} {...measure} form={form} />
+        </Climbs>
         <div style={{ position: "absolute", left: 8, right: 8, bottom: 0, height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
         {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock, height: DEALS_H[form] })}
-        <DigSpots o={o} {...measure} form={form} />
       </div>
     </Page>
   );
@@ -1864,8 +1869,8 @@ export const views: Views<Shape> = {
   route,
   over: () => null,
   whole: (m, box) => {
-    const rock = route(m).view === "run" ? rockOf(m, box) : null;
-    return rock === null || isRockWhole(rock, pixelsOf(box));
+    const { view } = route(m), rock = view === "run" ? rockOf(m, box) : null;
+    return view === "ending" ? isClimbWhole() : rock === null || isRockWhole(rock, pixelsOf(box));
   },
   stage: sceneOf,
   keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
