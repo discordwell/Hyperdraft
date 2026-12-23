@@ -11,7 +11,7 @@ import type { Board, Fish } from "./board.ts";
 import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import type { Laid } from "./end.ts";
-import { flashOf, laidAt } from "./end.ts";
+import { darkOf, flashOf, laidAt } from "./end.ts";
 import { goesFor } from "./gloves.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
@@ -59,7 +59,8 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     // Whoever has been bitten hollow is that much paler, for as long as it lives.
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
     glass: clamp(a.glass),
-    dark: clamp(a.haunt),
+    // Where Maren falls the light is hers alone.
+    dark: clamp(Math.max(a.haunt, a.id === FIG.hero ? 0 : (a.side === "hers" ? 0.5 : 0.86) * darkOf(s.actor(FIG.hero)?.end ?? null, clock))),
     ...(s.blows.marks.has(a.id) ? { sores: s.blows.marks.get(a.id)!.map((q) => ({ on: q.on, look: q.look, alpha: soreness(q, s.clock) })) } : {}),
     ...(end === null ? {} : { eye: true, ...(end.apart > 0 ? { apart: { k: end.apart, long: a.w, up: a.end!.goes === "up", ...(a.end!.each === undefined ? {} : { flat: a.end!.each }) } } : {}) }),
   };
@@ -137,7 +138,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     if (p.order === "g") continue;
     pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5);
   }
-  const show = b.planning ? 1 : 0.4;
+  const show = b.planning ? 1 : 0.4 * (1 - darkOf(s.actor(FIG.hero)?.end ?? null, clock));
   sign(g, "attack", m.zone.l + (attackers === 0 ? (m.zone.r - m.zone.l) * 0.42 : 70), attackers === 0 ? m.zone.cy : m.zone.t + 34, attackers === 0 ? 34 : 17, show * (attackers === 0 ? 0.72 : 0.5) * (1 - 0.6 * mood.hold), clock);
   sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show * 0.62, clock);
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
