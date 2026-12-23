@@ -228,7 +228,7 @@
 .clk-taken { width: 0; height: 0; z-index: 2108; }
 .clk-taken > div { position: absolute; }
 .clk-taken .clk-cast { display: none; }
-.t-table:has(.clk-taken) .t-moving > .clk-robot { display: none; }
+.t-table:has(.clk-taken) .t-moving > :is(.clk-robot, .clk-part) { display: none; }
 .clk-sling { position: absolute; left: 50%; transform: translateX(-50%); z-index: -1; overflow: visible; }
 .clk-sling path { fill: none; stroke: #c98f2a; stroke-width: calc(var(--s) * 3.4px); filter: drop-shadow(0 0 1px #2a2420) drop-shadow(0 0 1px #2a2420); }
 .t-table:has(.clk[data-lift]) .t-held { display: none; }
