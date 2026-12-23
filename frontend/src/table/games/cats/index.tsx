@@ -60,5 +60,6 @@ export default defineGame<CatsBoard>({
   banner: () => null,
   dies: () => false, // nobody dies here: a cat lies down somewhere else
   Story,
+  ends: () => 1700, // the light goes out, the winners jump
   cause: (_, last) => `${last.board.you.score} to ${last.board.foe.score}`,
 });
