@@ -124,8 +124,8 @@ export type Piece = {
   readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way; readonly hitFirst?: 1 }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
-  /** On Hard one more stands at its door from turn one, and comes in on turn two: this one, or whom content/hard.ts says. */
-  readonly hardDoor?: true | Foe;
+  /** On Hard one more stands at its door from turn one, and comes in on turn two (content/hard.ts). */
+  readonly hardDoor?: true;
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
   /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
@@ -201,9 +201,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // First One Out, whom noise can reach: the big one lies across the door, so whatever he aims lands on it, and only what
   // scares the whole room gets to the rest. A moth is with it. 2026-12-22 (`LIGHTER`): no second moth after them.
   { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth"], hardDoor: true, people: [RUTH_BEHIND] },
-  // The Flagpole, many small cards and no big one: the thing at the top only comes down so far for each. A moth is round the
-  // lights. 2026-12-22 (`LIGHTER`): no second moth off the pole.
-  { key: "a3_pole", scene: "a3-pole", kind: "middle", things: ["pole", "big_moth"], hitFirst: 1, hardDoor: "crawler", people: [RUTH_BEHIND] },
+  // The Flagpole, many small cards and no big one: the thing at the top only comes down so far for each. A moth goes once
+  // round the lights and then hits as well. 2026-12-22 (`LIGHTER`): no second moth off the pole.
+  { key: "a3_pole", scene: "a3-pole", kind: "middle", things: ["pole", "big_moth"], hitFirst: 1, hardDoor: true, people: [RUTH_BEHIND] },
   // The Old Watchtower, how tall a wall to leave standing for tomorrow: only bars that stood before this turn hold the Thing
   // in the Old Wing, up its stairs, and with more than 1 to spare the crawler under its door slips out. 2026-12-22: it was a
   // moth and a walker, 15 in hits on turn one and nothing to decide. 2026-12-23: the old one rises for two turns before it
