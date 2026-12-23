@@ -47,6 +47,18 @@ export const THINGS = {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 1900, q: 0.9, attack: 0.0008, peak: 0.5 });
     s.modal(0.006, [{ f: s.vary(620, 0.02), decay: 0.045, amp: 0.55 }, { f: 1480, decay: 0.025, amp: 0.25 }]);
   }),
+  // Under the hand: a board that gives and the rope that holds it, and a card pressed with the thumb. `touch.press` is that
+  // board coming up again, for what makes no sound of its own.
+  "press.down": fx("ui", 170, -7, 5, (s) => {
+    const f = s.vary(208, 0.07);
+    s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 900, q: 0.7, attack: 0.001, peak: 0.6 });
+    s.modal(0.002, [{ f, decay: 0.06, amp: 0.75 }, { f: f * 2.32, decay: 0.036, amp: 0.4 }, { f: f * 4.1, decay: 0.016, amp: 0.2 }]);
+    creak(s, 0.02, 0.1, s.vary(104, 0.12), 0.16);
+  }),
+  "press.card": fx("ui", 130, -8, 4, (s) => {
+    paper(s, 0, 0.07, 1100, 600, 0.7);
+    s.burst({ at: 0.004, dur: 0.045, type: "lowpass", freq: s.vary(480, 0.1), q: 0.8, attack: 0.002, peak: 0.8 });
+  }),
   "touch.lift": fx("ui", 110, -8, 3, (s) => {
     paper(s, 0, 0.09, 1300, 2700);
     s.burst({ at: 0.01, dur: 0.012, type: "bandpass", freq: s.vary(1700, 0.1), q: 1, attack: 0.001, peak: 0.3 });

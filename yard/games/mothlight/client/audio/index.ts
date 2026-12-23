@@ -5,6 +5,7 @@ import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
+import { takeHand } from "./hand.ts";
 import { fails, wingsHeard } from "./hurt.ts";
 import { GAIN } from "./mix.ts";
 import { BEDS, SOUNDS } from "./table.ts";
@@ -42,6 +43,7 @@ export const audio: GameAudio<Shape> = {
   mix: { gain: GAIN, crossfadeMs: 2200, groundUnder: 5, ringOn: true },
   blow: { sound: "blow.first" },
   early: true,
+  bedHand: takeHand,
   at: (obs) => {
     const part = keeperPart(obs);
     // Off a fight, a part means the run is over and won.
@@ -88,6 +90,7 @@ export const audio: GameAudio<Shape> = {
     switch (what) {
       case "over":
         return { sound: on.kind === "card" ? "touch.card" : "touch.over" };
+      // How a thing gives under the hand is heard as it is seen (press.ts), and here only that it comes up again.
       case "down":
         return null;
       case "press":
