@@ -375,13 +375,35 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   );
 }
 
-/** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says. */
 /** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
 export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
   return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
 }
 
-export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined }) {
+/** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says; in its parts where the game's cards have them (`CardSlots.sides`). */
+export function RulesText(props: RulesProps) {
+  const sides = useStore().skin.card?.sides;
+  const now = sides?.(props.text) ?? null;
+  if (now === null) return <SaidRules {...props} />;
+  const before = props.was === undefined ? null : (sides?.(props.was) ?? null);
+  return (
+    <>
+      {now.map((s, i) => (
+        <div key={i} data-side={i}>
+          <span data-side-name="">
+            <PlainRules {...props} text={s.name} />
+          </span>
+          <span style={{ fontSize: 0 }}>{s.mark}</span>
+          <SaidRules {...props} text={s.text} was={before === null ? props.was : before[i]?.text} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+type RulesProps = { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined };
+
+function SaidRules(props: RulesProps) {
   const { was, ...rest } = props;
   // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn. A number and the word
   // after it stay on one line, as they do unmarked (keywords.ts `wordParts`), and so does a run of glyphs marked in part.

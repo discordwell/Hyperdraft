@@ -1082,6 +1082,9 @@ export type CardFace = {
 /** One icon with its number, an icon alone, or a number or sign alone. */
 export type CardMark = { readonly glyph?: string; readonly text?: string };
 
+/** A part of a card's words (`CardSlots.sides`): "Play", ": ", "Deal 6 damage." */
+export type CardSide = { readonly name: string; readonly mark: string; readonly text: string };
+
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
 export type CardSlots = {
   readonly cost?: (face: CardFace) => ReactNode;
@@ -1101,6 +1104,12 @@ export type CardSlots = {
    * for a game that draws a mark of its own in the right one (the Beast's loudness covered the end of "SCARE").
    */
   readonly kind?: "centre" | "left";
+  /**
+   * The parts of a card's words, for a game whose card says more than one thing (what it does played, and laid): each is
+   * drawn as a paragraph of its own (`data-side`) with its name running in before it (`data-side-name`), and the mark
+   * between the two is kept unseen, so the words read as the engine says them. Null: they are one sentence after another.
+   */
+  readonly sides?: (text: string) => readonly CardSide[] | null;
   /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
    * `--card-frame`; "game", always the game's (a card wrapper may set it, as the second game's metal frames do), the
@@ -1239,6 +1248,8 @@ export type Skin = {
   readonly fonts: FontSet;
   /** The game's own tokens, installed as `--game-<name>` custom properties. */
   readonly game: Readonly<Record<string, string>>;
+  /** The game's own rules, after the shell's in one stylesheet, so they stand from the page's first frame (app/early.ts): the shape of its buttons, say. */
+  readonly css?: string;
   readonly card?: CardSlots;
 };
 
