@@ -8,7 +8,7 @@ import { KINDS } from "../content/foes.ts";
 import { book, tongue } from "../content/index.ts";
 import { textOf } from "../fight/words.ts";
 import { QUESTIONS } from "../wiki/words.ts";
-import { ENTRIES, FIGHT_RULES, PART_IDS } from "../wiki/pages.ts";
+import { entries, FIGHT_RULES, PART_IDS } from "../wiki/pages.ts";
 import { sheetOf } from "../wiki/source.ts";
 import * as WORDS from "../client/words.ts";
 import { NAMES, SIGNAL_NAMES } from "../content/names.ts";
@@ -44,7 +44,7 @@ test("nobody aboard is taken for the ship: no card of a person says she or her",
   expect(Object.keys(book.people).filter((id) => /\b(she|hers?)\b/i.test(tongue.personWords(id)))).toEqual([]);
 });
 test("nor does the wiki, on the page of any of them or of a word of the fight", () => {
-  const own = new Set(FIGHT_RULES.map((r) => `t:${r.id}`)), pages = ENTRIES.filter((e) => /^[crae]:/.test(e.id) || own.has(e.id));
+  const own = new Set(FIGHT_RULES.map((r) => `t:${r.id}`)), pages = entries().filter((e) => /^[crae]:/.test(e.id) || own.has(e.id));
   expect(pages.length).toBeGreaterThan(PART_IDS.length + 60);
   expect(pages.flatMap((e) => vague(e.id, `${e.title}. ${e.text}`))).toEqual([]);
 });
@@ -65,7 +65,7 @@ const said = [
   WORDS, NAMES, SIGNAL_NAMES, Object.values(PEOPLE).map(({ pic, ...p }) => p), SHIPS, HARD, BOSSES, SIGNALS,
   Object.values(PARTS).map((p) => [p.name, "own" in p ? [p.own?.name, p.metal?.name] : [], ([null, "own", "metal"] as const).filter((way) => way === null || "own" in p).map((way) => textOf(p, way))]),
   // What somebody may type into the search stands in a page's text too and is never shown: the old words find it there.
-  ENTRIES.map((e) => [e.title, SEARCHED.reduce((text, words) => text.replace(words, ""), e.text)]),
+  entries().map((e) => [e.title, SEARCHED.reduce((text, words) => text.replace(words, ""), e.text)]),
 ].flatMap(sentences).filter((x) => /^[^a-z]| /.test(x));
 test("whoever holds the siege is one of three peoples, and nobody a player reads of is of the four before them", () => {
   // The ships of the four were taken out, and every name and word of theirs with them (asked for so by the lead, 2026-12-22).

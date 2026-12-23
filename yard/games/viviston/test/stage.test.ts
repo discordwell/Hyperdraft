@@ -1635,3 +1635,19 @@ test("one arm gives several one after the other, each within half a second, and 
   expect(g.caught(5.1)).toEqual([{ thing: "k3", more: 5, by: false }]);
   expect(g.carried("k3", to.k1, 5.11)).toBeNull();
 });
+
+test("a turn that plays twice as fast has each blow in her as its wound opens", async () => {
+  for (const fast of [1, 2]) {
+    const stage = up(1728, 934, false, false), seen = stage as unknown as { astray: ReadonlyMap<string, { readonly how: number }> }, see = (q: State): Fight => q as unknown as Fight;
+    const before = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 30, acts: [{ t: "shot", n: 6, rib: 2 }] }] }), after = step(K, before, "end"), played = { n: 1, key: "end", events: after.events as readonly Ev[] };
+    stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before)) });
+    await opens(stage);
+    let now = 1000; frame?.(now);
+    let t = 0;
+    stage.show({ see: see(before), next: see(after.state), played, clock: () => t, legal: new Set() });
+    for (; stage.view?.wounds[2]?.n === 0 && t < 4000; t += 16 * fast) frame?.((now += 16));
+    expect(stage.view?.wounds[2]?.n, `${fast}`).toBe(6);
+    expect(seen.astray.get("f1")?.how, `${fast}`).toBeGreaterThan(0.95);
+    stage.dispose();
+  }
+});

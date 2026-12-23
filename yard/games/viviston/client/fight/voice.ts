@@ -24,6 +24,8 @@ export function voice(): Voice {
   const kinds = new Map<string, string>();
   const whose = (id: string | null | undefined): { readonly whose: People } => ({ whose: peopleOf(kinds.get(id ?? "") ?? "") ?? "melk" });
   let burnt = -ONE;
+  /** What was thrown last. */
+  let thrown: string | null = null;
 
   /** What somebody strikes her with is in the rib now; what has no weapon is heard by the wound alone. */
   const strikes = (by: string | null | undefined, n: number, how: How = {}): void => {
@@ -66,7 +68,7 @@ export function voice(): Voice {
       case "born": case "become": return sound.grow();
       case "drink": return n >= 4 ? sound.eat({ gain: -6 }) : undefined;
       // What she throws.
-      case "throw": return sound.tumble();
+      case "throw": thrown = id; return sound.tumble(id[0] === "f" ? { rate: 0.86 } : {});
       // A container that is no more bursts, whatever it was thrown at; the hull it struck says so by itself.
       case "gone": return id[0] === "c" ? sound.burst(10) : undefined;
       case "blast": return sound.blow("missile", n + 8, { ...whose(id), gain: 2 });
@@ -78,7 +80,13 @@ export function voice(): Voice {
       case "city": return sound.word();
       case "block": strikes(e.by, n); return id[0] === "c" ? sound.burst(n, { after: 90, gain: -7 }) : undefined;
       // What her hands do to a hull is heard as they press.
-      case "hurt": return n > 0 && e.by !== "hands" && e.by !== "bleeding" ? sound.dent(n, whose(id)) : undefined;
+      case "hurt": {
+        if (n <= 0 || e.by === "hands" || e.by === "bleeding") return;
+        // A ship thrown at a ship: the blow itself, the one that is hit, and a little after it the one that was thrown.
+        if (id === thrown) return sound.dent(n, { ...whose(id), after: 70, gain: -7 });
+        if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -3 });
+        return sound.dent(n, whose(id));
+      }
       case "break": return sound.hull(whose(id));
       // Her wounds.
       case "wound": strikes(e.by, n); return sound.wound(n, { after: 80 });
