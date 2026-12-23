@@ -265,7 +265,9 @@ export class InkPainter {
         return;
       }
       const r = m.phone ? 13 / m.k : 20;
-      c.as.forEach((x, j) => deed(x, { x: slot.x - slot.side * (slot.w * 0.45 - j * r * 1.9), y: slot.y - slot.h * 0.47 }, r, 0.2, a.fill));
+      // One at the corner of its card, more in a row over its name.
+      const row = c.as.length > 1;
+      c.as.forEach((x, j) => deed(x, row ? { x: slot.x + (j - (c.as.length - 1) / 2) * r * 1.9, y: Math.max(r * 1.1, slot.y - slot.h / 2 - r * 0.8) } : { x: slot.x - slot.side * slot.w * 0.45, y: slot.y - slot.h * 0.47 }, r, 0.2, a.fill));
     });
     for (const draw of after) draw();
   }
