@@ -206,7 +206,7 @@ export function encounterObservation(): Observation {
       })),
       scene: {
         name: "The Cellar",
-        intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, nothing: null, parts: [{ part: "arrives", arrivals: [{ enemy: RAT, name: "Sewer Rat", count: 1 }] }] },
+        intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, nothing: null, parts: [{ part: "arrives", arrivals: [{ enemy: RAT, name: "Sewer Rat", count: 1, said: "1 Sewer Rat" }] }] },
         tell: null,
         at: null,
       },
@@ -217,7 +217,7 @@ export function encounterObservation(): Observation {
         waiting: [],
         line: null,
       },
-      ifCleared: { then: "next", comes: [{ enemy: RAT, name: "Sewer Rat", count: 3 }], text: "3 Sewer Rats come in" },
+      ifCleared: { then: "next", comes: [{ enemy: RAT, name: "Sewer Rat", count: 3, said: "3 Sewer Rats" }], text: "3 Sewer Rats come in" },
       fightThrough: null,
       beats: [
         { state: "done", steps: [{ key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], at: 0.17, pose: "lips", faces: "left", placed: 1, size: 1, filled: true, onFill: null, onFillParts: [] }] },

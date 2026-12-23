@@ -324,10 +324,11 @@
     {
       "id": "noise.bill",
       "by": "noise",
-      "text": "One thing sleeps in the rock beside each fight's seam. The Work that passes a mark wakes it, and it steps in front of the other foes as that Work ends. It first acts in the next turn's foes' turn.",
+      "text": "One thing sleeps in the rock beside each fight's seam. One mark of the fight wakes it: the first in the first act and the third in the second and third acts. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It first acts in the next turn's foes' turn.",
       "kind": "exact",
       "examples": [
-        "noise-bill"
+        "noise-bill",
+        "noise-stirs"
       ]
     },
     {
@@ -795,7 +796,7 @@
     },
     {
       "n": 33,
-      "text": "Light the Room and Struck Lode are offered as rewards; Light the Room is a light: it holds its block only for the Work it is set, then stands beside the course still lit for the rest of the fight, where it rings at every Work and lifts every card laid a tier for each step of the lights lit, itself among them, from the second.",
+      "text": "Light the Room and Struck Lode are offered as rewards; Light the Room is a light: it holds its block only for the Work it is set, then stands beside the course still lit for the rest of the fight, where it rings at every Work and lifts every card laid a tier for each step of the lights lit, itself among them, from the third.",
       "rules": [
         "course.stands",
         "course.spike"

@@ -115,7 +115,7 @@ const BLOWS = {
   /** Its shoulder down, and through whatever stands there. */
   ram: { keys: [[0,STILL],[.2,{low:3,tilt:15,arm:-26,stride:-14},out],[.32,{tilt:-26,arm:-34,low:2,stride:24}],[.5,{tilt:-41,arm:-38,reach:-3,stride:40},fall],[.64,{tilt:-34,stride:-10}],[1,STILL]], backs: { tilt: 4, arm: -20, stride: -8, low: 2 } },
   /** Both fists go into the ground, and what they had hold of goes up over its head. */
-  hurl: { keys: [[0,STILL],[.12,{low:5,tilt:-26,arm:34,stride:18},out],[.16,{tilt:-30}],[.27,{low:0,up:3,tilt:18,arm:176,stride:0},out],[.36,{up:0}],[.5,{tilt:11,arm:168}],[.7,{arm:148,tilt:7}],[1,STILL]], backs: { low: 5, tilt: -24, arm: 40, stride: 14 }, down: .5 },
+  hurl: { keys: [[0,STILL],[.1,{low:5,tilt:-26,arm:34,stride:18},out],[.13,{tilt:-30}],[.22,{low:0,up:3,tilt:18,arm:176,stride:0},out],[.32,{up:0}],[.5,{tilt:11,arm:168}],[.7,{arm:148,tilt:7}],[1,STILL]], backs: { low: 5, tilt: -24, arm: 40, stride: 14 }, down: .5 },
   /** A card of hers has struck it, and its fist is there: no wind-up worth the name. */
   jerk: { keys: [[0,STILL],[.22,{tilt:11,arm:34,stride:-8},out],[.5,{tilt:-24,arm:98,reach:-6,stride:24},fall],[.64,{tilt:-14,arm:84}],[1,STILL]], backs: { arm: 40, tilt: 6 } },
 
@@ -191,10 +191,11 @@ export class Foes {
 
   clear() { this.acts.clear(); this.last = null; }
 
-  /** A foe's attack begins at `t`; its first of `hits` blows is due at `blow`. With none it calls, or takes its stand. */
-  begin(who: FigureId, blows: readonly [BlowName, BlowName], hits: number, t: number, blow: number) {
+  /** A foe's attack begins at `t`, and each of its blows lands as its number shows (`lands`; 2026-12-22: the second swing of two was over before its number). With none it calls, or takes its stand. */
+  begin(who: FigureId, blows: readonly [BlowName, BlowName], lands: readonly number[], t: number) {
+    const hits = lands.length;
     const off = this.off(who, t), body = this.acts.get(who)?.over === undefined ? null : this.body(who, t, 0);
-    this.acts.set(who, { blow: blows[hits > 0 ? 0 : 1], began: t, ...(body === null ? {} : { from: { way: { ...off, stays: 0 }, body } }), of: hits, contacts: [hits > 0 ? Math.max(blow, t+1) : t+CALL/2], landed: hits > 0 ? 0 : 1 });
+    this.acts.set(who, { blow: blows[hits > 0 ? 0 : 1], began: t, ...(body === null ? {} : { from: { way: { ...off, stays: 0 }, body } }), of: hits, contacts: hits > 0 ? lands.map((at) => Math.max(at, t+1)) : [t+CALL/2], landed: hits > 0 ? 0 : 1 });
     this.last = who;
   }
 
@@ -215,12 +216,11 @@ export class Foes {
     return { x: a.way.x*u, y: a.way.y*u };
   }
 
-  /** A blow on somebody of hers landed at `t`; the next is due `dur` after it. */
-  landed(t: number, dur: number) {
+  /** A blow on somebody of hers landed at `t`. */
+  landed(t: number) {
     const a = this.last === null ? undefined : this.acts.get(this.last);
     if (a === undefined || a.landed >= a.of) return;
     a.contacts[a.landed++] = t;
-    if (a.landed < a.of) a.contacts.push(t+dur);
   }
 
   /** It is struck itself: what it was about is over, but for its way home. */

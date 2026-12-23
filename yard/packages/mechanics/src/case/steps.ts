@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { caseDef, comeBackOnStep, drive, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging } from "@yard/core";
+import { caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete, stepDone } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
@@ -46,8 +46,9 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   const lost = life !== undefined && !stepDone(es, s);
   s.filled = true;
   if (lost) s.lost = true;
-  // One of them was enough: the others of its beat ask nothing more, and fill nothing.
-  const over = es.enc.progress.beats[beat]?.any === true ? es.enc.progress.beats[beat]!.steps.filter((x) => !x.filled) : [];
+  // One of them was enough, or the man the case was about is down: the others of its beat ask nothing more, and fill nothing.
+  const hisFall = key === endsWith(es.game.content, es.enc.caseId, es.enc.progress.beats, beat);
+  const over = hisFall || es.enc.progress.beats[beat]?.any === true ? es.enc.progress.beats[beat]!.steps.filter((x) => !x.filled) : [];
   for (const x of over) x.filled = x.over = true;
   es.log.open("caseStep", s.def.name);
   // Rules 175 and 184: its line is said and those it takes out of the picture leave, the moment it fills.
@@ -72,6 +73,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     fireAtOnce(es, { on: "playerStepFilled", optional: false });
     if (es.enc.outcome === null) refreshSwappedIntents(es);
   }
+  if (hisFall && es.enc.outcome === null) othersRun(es);
   es.log.close();
   // Rule 183: the next beat opens once the beat's last step has filled and its on-fill effect and reactions are done (rule 33).
   openNextBeat(es, beat);
@@ -80,6 +82,12 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   if (openBeatIndex(es.enc.progress.beats) !== beat) placeHeld(es);
   // The fill may have taken the last of them off the floor (core engine/down.ts): the room is then as clear as after a fall.
   if (lay && lying(es).length === 0) settleFight(es);
+}
+
+/** Nobody stays to fight for a man who is down: whoever stands runs, and whoever lies there is taken along. */
+function othersRun(es: EncSim): void {
+  for (const d of [...lying(es)]) takeAway(es, d.enemy.uid, "fled");
+  for (const uid of es.enc.enemies.map((e) => e.uid)) defeatEnemy(es, uid, "fled");
 }
 
 /** Rules 35, 37, 40, 183: fill the open beat's complete steps (a Defeat or two-way step already true), left to right, then check victory. */

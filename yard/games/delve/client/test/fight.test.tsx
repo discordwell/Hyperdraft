@@ -1402,6 +1402,18 @@ describe("a foe's crowded line", () => {
     expect([...now.shown, ...now.folded].map((k) => k.glyph).sort()).toEqual(signs.map((k) => k.glyph).sort());
   });
 
+  // Regression (a fresh player, 2026-12-22): the Mason's Rise, his Cracks and "→ 545, 16, −144" stood on his plate at half
+  // the size of the others'.
+  it("reads a boss's line at its size at 1728 by 934, his Rise, his Cracks and what the row leaves of him", () => {
+    const b = boxFor({ w: 1728, h: 934 });
+    if (!b.ok) throw new Error("no box");
+    const plate = fightLayout(b.box, [1, 2], 0, 5, 8, { heavy: [false, true] }, 2).figures[2]!.plate;
+    const marks = (["front", "stuck", "reach"] as const).map((glyph): Mark => ({ glyph, n: glyph === "stuck" ? 8 : null, tip: { title: glyph, line: "" } }));
+    const line = foeLineHeld([{ glyph: "rise", n: 3, tip: "" }, { glyph: "cracks", n: 144, tip: "" }], marks, { hp: 545, block: 16, down: false, lost: false, hit: null, back: [], bite: 144 }, statusLine(plate), false);
+    expect(line.u).toBeGreaterThanOrEqual(READ_SCALE);
+    expect(line.shown.map((k) => k.glyph)).toContain("stuck");
+  });
+
   it("keeps its numbers and what the row laid makes of it, and lists the rest in its hover and in the figure's", () => {
     const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never);
     for (const kept of ['data-mark="stuck"', "→"]) expect(laid.line).toContain(kept);

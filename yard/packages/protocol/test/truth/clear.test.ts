@@ -114,24 +114,19 @@ describe("what clearing the room brings is what felling the last one standing do
     expect(seen.get("cracked") ?? 0).toBeGreaterThan(5);
   });
 
-  it("the Ledger Cage: the Ragman alone, the keys held for Out the rag chute; his fall cracks the case, and no Ragpicker comes", () => {
-    // The look's game (keys-b.json) reached turn 5 this way; here the state is set as it stood: beats 1 and 2 and Dot's
-    // page done, the Ragman's Defeat open with Out the rag chute after it, three keys held, the Ragman alone.
+  it("the Ledger Cage: the Ragman alone, the book on his wrist unread; his fall cracks the case, and no Ragpicker comes", () => {
     let s = encounterOf(noir, { ...starter(noir, THE_LEDGER_CAGE), hp: 999 }, 4242);
-    const steps = (x: GameState) => (x.screen.screen === "encounter" ? x.screen.enc.progress.beats : []);
-    const last = steps(s).length - 1;
     s = edit(s, (c) => {
       if (c.screen.screen !== "encounter") return;
       const enc = c.screen.enc;
       const beats = enc.progress.beats;
-      for (let b = 0; b < last; b++) for (const st of beats[b]!.steps) st.filled = st.key !== "defeat_the_ragman";
-      enc.progress.held = { symbols: ["key", "key", "key"], wilds: 0 };
+      for (const b of beats.slice(0, -1)) for (const st of b.steps) st.filled = true;
       enc.enemies = enc.enemies.filter((e) => e.enemy === RAGMAN);
       enc.enemies[0]!.hp = 1;
       enc.enemies[0]!.block = 0;
     });
     const v = observe(noir, s).screen as EncounterView;
-    expect(v.beats.map((b) => b.steps.map((x) => `${x.key}${x.filled ? "*" : ""}`)).join(" > ")).toMatch(/defeat_the_ragman > out_the_rag_chute$/);
+    expect(v.beats.map((b) => b.steps.map((x) => `${x.key}${x.filled ? "*" : ""}`)).join(" > ")).toMatch(/dots_page,defeat_the_ragman$/);
     expect(promiseOf(v.ifCleared)).toBe("cracked");
     const bad: string[] = [];
     check(s, "ledger cage", bad, new Map());

@@ -10,6 +10,7 @@ import { act3FoeId } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
 import { KEEPERS } from "../wiki/foes.ts";
+import { wikiData } from "../wiki/index.ts";
 import { turnsOf } from "../wiki/king.ts";
 import { NAMES, names, own, pageNames } from "../wiki/plan.ts";
 import { terms } from "../wiki/terms.ts";
@@ -86,6 +87,8 @@ describe("The King's page", () => {
     expect(turns!.lines).toHaveLength(met.length + 2);
     expect(pattern.actions.some((a) => !met.includes(a.id))).toBe(true);
     for (const id of met) expect(text).toContain(`${pattern.actions.find((a) => a.id === id)!.name}: `);
+    // His rule says it in the fight, so the page would have it a second time.
+    expect(wikiData.own!.enemyParts!(act3FoeId("stowe")).flatMap((p) => p.lines).filter((line) => /bucket/.test(line))).toHaveLength(1);
   });
   it("is the only one told so", () => {
     for (const e of ENEMIES) if (e.id !== act3FoeId("stowe")) expect(turnsOf(e.id)).toEqual([]);

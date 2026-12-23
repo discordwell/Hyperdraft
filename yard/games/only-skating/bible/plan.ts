@@ -33,7 +33,7 @@ export const PROMISES = [
   "Each Hands symbol played gives 1 Grip. Decay never takes Grip and no feat reads it.",
   "After a turn she rides, the bar loses one symbol of each kind it holds, less what her flips save. Points never decay.",
   "The line's multiplier works on the points of tricks only; a plain card's points add after. It is spin's figure, with 0.25 more for each symbol on the bar and 0.5, 1 or 2 more for two, three or four kinds (LN665, LN666).",
-  "Four spins on the bar when she lands is a 720: the landing takes the arm's jump.",
+  "Four spins on the bar when she lands is a 720: the landing takes the jump to four times.",
   "Ride with four grinds leading and her Block does not fall at her next turn's start: Last Rail.",
   "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, or lands with a foe still standing. A landing that ends the fight pays none of it.",
   "Ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under.",
@@ -67,7 +67,7 @@ export const PROMISES = [
   // The gods' deal.
   "A blessing works from the moment she takes it, for good.",
   "A debt's Bailiff comes to her next fight and every fight after until the debt goes, one a turn, the oldest debt's first. Landing the feat led by his god's kind while he stands pays it, and from then on he fights for her: each time she lands he hits too, harder for each trick of his god's kind she has landed in that fight.",
-  "His first hit is larger for each blessing she held when she took his, and doubles each turn he stands. Knocked out, he is gone for that fight and the debt stands.",
+  "His first hit is larger for each blessing she held when she took his, never falls on a fight's first turn, and doubles each turn after it. Knocked out, he is gone for that fight and the debt stands.",
   "A debt a feat has paid is paid for the run; a fight takes nothing for one she still owes.",
   "A blessing once taken cannot be handed back.",
   "A flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts the whole fight.",

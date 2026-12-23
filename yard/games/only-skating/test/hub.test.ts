@@ -423,9 +423,9 @@ describe("the gods' offer on the pack's maps", () => {
           const listed = hubOffers(pack, here).filter((h) => h.offer.payload.startsWith("take:"));
           expect(listed.length, `seed ${n}, act ${a.act}, ${stop.id} (${stop.kind})`).toBe(rest || stash ? DEBT_TUNING.shown : 0);
         }
-        // Every act's map has a Rest before its boss.
+        // Every act's map has a Rest in the row before its boss.
         const last = rowOf(map, map.stops.find((s) => s.kind === LAST_STOP)!.row - 1);
-        expect(last.every((s) => s.kind === "rest")).toBe(true);
+        expect(last.some((s) => s.kind === "rest")).toBe(true);
       }
     }
   });

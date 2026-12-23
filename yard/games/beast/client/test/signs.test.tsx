@@ -29,13 +29,14 @@ import { turnOf } from "../turn.tsx";
 import { OVER_IT, landsOn } from "../signs.tsx";
 import { frightLine, signMarks } from "../cage.tsx";
 import { faceOf, forThisFight, intentOf, signAfter } from "../table.tsx";
-import { shutOn } from "../fight.tsx";
+import { boothNumbers, shutOn } from "../fight.tsx";
 import { viewsOf } from "../views.tsx";
 import type { Shape } from "../shape.tsx";
-import { barsDrawn, lostBy, thingFigure } from "../shape.tsx";
+import { SIGN_GLYPH, barsDrawn, lostBy, thingFigure } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { unstanced } from "../skin/foe-acts.ts";
 import { CAST_AIR } from "../skin/reach.ts";
+import type { CardNumber } from "../table.tsx";
 import { sceneOf } from "../table.tsx";
 
 function storeOf(f: FoeFight, clock = new ManualClock()): Store<Shape> {
@@ -376,21 +377,43 @@ describe("the sign over a thing", () => {
   });
 });
 
-// Regression (2026-12-22): a phone's END TURN said only "10" where SCP-079 broke five bars and 5 reached him.
-describe("END TURN beside SCP-079, whose hits break his bars first", () => {
+// Regression (2026-12-22): a phone's END TURN said only "10" where the hits broke five bars and 5 reached him.
+describe("END TURN with a cage that will burst, whose hits break his bars first", () => {
   /** Its row: a number it says, and the pictures in it. */
   const row = (bars: number, w: number, h: number) => {
-    const markup = page(foeFight([{ key: "scp_079", move: "Slam Every Door" }], ["duck"], { bars }), null, w, h);
+    const markup = page(foeFight([{ key: "guard", in: true, panic: 40, move: "Throw the Net" }], ["duck"], { bars }), null, w, h);
     const from = markup.indexOf('data-end-under="press"');
     const under = markup.slice(from, from + 6000).split("</button>")[0]!;
     const says = (v: string) => Number(new RegExp(`data-value-of="${v}"[^>]*>(\\d+)<`).exec(under)?.[1] ?? Number.NaN);
-    return { broken: says("breaks:press"), hits: says("hits"), past: says("hits-past"), blocked: under.includes('data-glyph="block"') };
+    return { broken: says("breaks:press"), costs: says("costs:press"), blocked: under.includes('data-glyph="block"') };
   };
 
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("says the bars it breaks, the hits and what reaches him, on %s", (_, w, h) => {
-    expect(row(4, w, h)).toEqual({ broken: 4, hits: 13, past: 9, blocked: false });
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("says the bars it breaks and what reaches him, on %s", (_, w, h) => {
+    expect(row(4, w, h)).toEqual({ broken: 4, costs: 9, blocked: false });
     // The bars take all of it, and his Block has no part in that.
-    expect(row(20, w, h)).toEqual({ broken: 13, hits: 13, past: Number.NaN, blocked: false });
+    expect(row(20, w, h)).toEqual({ broken: 13, costs: Number.NaN, blocked: false });
+  });
+});
+
+// SCP-079 (2026-12-22; mechanics/cage/foes/scp_079.ts): its screen shows how full its memory is, and once it is, the cards that
+// frighten it say how many times over before one is laid.
+describe("SCP-079's full memory", () => {
+  const f = foeFight(["scp_079", "crawler"], ["duck", "duck", "duck", "surprise", "duck"], { bars: 14 });
+  const tooMany = (markup: string) => [...markup.matchAll(/data-card-uid="(\d+)"|(data-too-many)=/g)].reduce<{ readonly card: number; readonly out: readonly number[] }>((a, x) => (x[1] !== undefined ? { ...a, card: Number(x[1]) } : { ...a, out: [...a.out, a.card] }), { card: 0, out: [] }).out;
+  const full = [0, 1, 2].reduce<FoeFight>((g, i) => playIn(g, i), f);
+
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("is on every card that would frighten it, and on no other, with nothing before and nothing after, on %s", (_, w, h) => {
+    const on = (g: FoeFight) => tooMany(page(g, null, w, h));
+    expect([on(f), on(playIn(playIn(f, 0), 1))]).toEqual([[], []]);
+    expect(on(full)).toEqual([f.hand[3]]);
+    expect(on(playIn(full, 4))).toEqual([]);
+  });
+
+  it("is said over it while the card is held on it, and its plate does not say so again", () => {
+    expect(drawn(page(full), "data-too-many-on")).toEqual([]);
+    const alone = [0, 1, 2].reduce<FoeFight>((g, i) => playIn(g, i), foeFight(["scp_079"], ["duck", "duck", "duck", "surprise"], { bars: 14 }));
+    expect(drawn(page(alone, 3), "data-too-many-on")).toEqual([{ v: String(alone.things[0]), then: true }]);
+    expect(signMarks(turnOf(alone.game, alone.s), turnOf(alone.game, alone.s)!.previews[`play:${alone.hand[3]}:e${alone.things[0]}`]!, alone.things[0]!, () => "", OVER_IT)).toEqual([]);
   });
 });
 
@@ -495,10 +518,10 @@ describe("END TURN, the slips and the turn's end say one number for a Clerk", ()
             }, pack));
             const drawn = page(f);
             const at = `turn ${turn}, ${hard ? "hard" : "regular"}, ${n} of ${uids.length} in, ${bars} bars`;
-            const said = /data-hits-after="press".*?data-value-of="hits-past">(\d+)<\/span>(<span[^>]*>\+\?)?/.exec(drawn);
+            const said = /data-costs="press".*?−<\/span>(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
             const end = press(f);
             const cuts = end.signs.reduce((sum, x) => sum + (x.kind === "cuts" ? (x.n ?? 0) * ((x.on as { readonly cards?: readonly unknown[] }).cards?.length ?? 0) : 0), 0);
-            // In the dark rooms END TURN says the part he can know, "+?" after it: the cuts.
+            // In the dark rooms END TURN says the part he can know, "+?" after it, or "?" alone where he can know none: the cuts.
             expect(said?.[2] === undefined ? end.lost : cuts, `${at}: END TURN`).toBe(Number(said?.[1] ?? 0));
             const slips = tagged(drawn, "data-cut").reduce((sum, x) => sum + Number(x.v), 0);
             expect(cuts, `${at}: the slips`).toBe(slips);
@@ -602,6 +625,24 @@ describe("SCP-914's booths", () => {
   it("says before he lets go that a card upgraded already comes out of Fine as it was, and that one it has no move for stays as it is", () => {
     expect(drawn(page(on("Fine", ["surprise", 1]), 0), "data-makes")).toEqual([{ v: "leaves", then: true }]);
     expect(drawn(page(playIn(playIn(on("Rough"), 0, 0), 3, 0)), "data-makes")).toEqual([{ v: "nothing", then: false }]);
+  });
+
+  // Regression (2026-12-22, played under One More Crisp): shut in and bursting out, it upgraded a card with nothing said.
+  it("says on its own line what it makes of the card once it is in the cage and the cage will burst, and nothing where the door holds", () => {
+    const said = (bars: number) => {
+      const f = foeFight([{ key: "scp_914", move: "Fine", fright: 134 }, "clerk"], ["surprise"], { bars });
+      const g = playIn(f, 0, 0);
+      const [turn, then] = [turnOf(f.game, f.s)!, turnOf(g.game, g.s)!];
+      expect(lineOf(g, 0).inCage).toBe(true);
+      const held = turn.previews[`play:${f.hand[0]}:e${f.things[0]}`]!;
+      return [signMarks(turn, null, f.things[0]!, () => "It"), signMarks(turn, held, f.things[0]!, () => "It"), signMarks(then, null, g.things[0]!, () => "It")].map((xs) => xs.map((x) => x.glyph));
+    };
+    expect([said(3), said(60)]).toEqual([[[], [SIGN_GLYPH.refines], [SIGN_GLYPH.refines]], [[], [], []]]);
+  });
+
+  it("shows a card's numbers in it only where they leave its name whole", () => {
+    const n = (k: number) => Array.from({ length: k }, () => ({ glyph: "fright", n: 10 }) as unknown as CardNumber);
+    expect([["Surprise!", 1], ["Jump Scare", 2], ["The Unboxing", 3]].map(([title, k]) => boothNumbers(title as string, n(k as number), 1, 80).length)).toEqual([1, 2, 0]);
   });
 
   it("lets the card out of the right one as the turn ends, the left one empty, and is done with it by the next hand", () => {

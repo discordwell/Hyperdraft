@@ -82,7 +82,7 @@ export const PROMISES = [
   // A3 r2 fixer (the referee's F18): it reads the lights standing (the true-text C10), not those set this fight.
   // A4 r2 (2026-12-18, LN442, the owner: "it should, itself, count as a light source"): it is a light again, lit beside
   // the course for the rest of the fight, and counts in the lights lit as every light does.
-  "Light the Room and Struck Lode are offered as rewards; Light the Room is a light: it holds its block only for the Work it is set, then stands beside the course still lit for the rest of the fight, where it rings at every Work and lifts every card laid a tier for each step of the lights lit, itself among them, from the second.",
+  "Light the Room and Struck Lode are offered as rewards; Light the Room is a light: it holds its block only for the Work it is set, then stands beside the course still lit for the rest of the fight, where it rings at every Work and lifts every card laid a tier for each step of the lights lit, itself among them, from the third.",
   "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it.",
   // A3 r1 (the integrator, 2026-12-12; synthesis 12.4's added promises, L52-examples): the pool's own, each shown by
   // the test its title names.

@@ -1,5 +1,5 @@
 // Family `noise` (A3 r1; part P-noise): the ops that make, read and quiet the noise from a card (synthesis 12.2 S36,
-// S42, S43) and the port's verbs over the noise module's state (its marks, its noise, its arrivals). The noise module
+// S42, S43) and the port's verbs over the noise module's state (its marks, its noise). The noise module
 // itself is mechanics/noise/**, P-noise's too; `course` writes none of its state (promise 11), so these verbs reach it
 // through the noise's own exports, and a ring is heard as a spike's is (the course's `rang` event).
 //
@@ -16,7 +16,7 @@ import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../../packages/core/src/index.ts";
 import type { About } from "../../types.ts";
 import { COURSE } from "../../types.ts";
-import { arrivedOf, marksOf } from "../../noise/index.ts";
+import { marksOf } from "../../noise/index.ts";
 import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
 import { countWords, rise } from "./counts.ts";
 import { SCALES } from "../scales.ts";
@@ -105,12 +105,11 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
 
 /**
  * The real port's noise verbs (port.ts joins them), over the noise module's state, which the course reads and never
- * writes: the marks and the arrivals through the noise's exports, and a hush as the course's public event `hushed`, which
+ * writes: the marks through the noise's exports, and a hush as the course's public event `hushed`, which
  * the noise hears as the Work ends (its `turnEnd`).
  */
-export const noisePort = (es: EncSim): PortSlice<"marks" | "hush" | "arrived" | "holdBack"> => ({
+export const noisePort = (es: EncSim): PortSlice<"marks" | "hush" | "holdBack"> => ({
   marks: () => marksOf(es),
   hush: (n) => emitMech(es, COURSE, "hushed", n),
-  arrived: () => arrivedOf(es),
   holdBack: () => emitMech(es, COURSE, "barred", 1),
 });

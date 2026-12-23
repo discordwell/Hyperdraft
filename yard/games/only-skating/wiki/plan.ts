@@ -12,7 +12,7 @@ import { game } from "../content/index.ts";
 import { MAP } from "../content/map.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { PUMP_ACT, offerPlace, shownAt } from "../mechanics/debt/hub.ts";
-import { debtPrice } from "../mechanics/debt/price.ts";
+import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
@@ -84,6 +84,8 @@ export const own: OwnPlan = {
   kinds: [{ id: "blessing", one: "blessing", many: "blessings" }],
   things: BLESSINGS,
   pools: { blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
+  // Whoever comes up with her is no offer's: the hole holds one of them, and the hard fight at its end gives it.
+  from: Object.fromEntries(under!.holds!.map((h) => [String(h.relic), "Beat Old No, at the end of the undercity. He holds one of three, not the same one every run."])),
   opens: [offer("blessings", { note: `After your first fight. ${note}` })],
   stops: {
     rest: {
@@ -91,11 +93,13 @@ export const own: OwnPlan = {
       gives: [
         "Until a debt is paid, its god's Bailiff comes to every fight.",
         `His health is ${inActs((a) => size(a).hp)}.`,
-        `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn. The Carver's hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and each blessing you hold as you take one adds ${shareWords(Math.round(t.bailiff.perBlessing * 10000))}.`,
+        `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn. The Carver's hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and he hits for ${moreEach(t)} for each blessing you hold as you take one.`,
         "Land what he wants while he stands and the debt is paid. From then on he comes to every fight on your side.",
         `Each time you land he hits too, for ${inActs((a) => t.yours.per[a - 1]!)}, for each trick of his god's kind you've landed in that fight.`,
       ],
     },
+    // A road meets each fight once in an act (content/map.ts `once`), so two hard fights there are never the same one.
+    hard: { once: true },
     boss: { gives: BOSS_TAKES },
     under_hard: { gives: ["And a board part nothing else in the run gives, not the same one every run."] },
     door: { gives: [`A side road in Act ${under!.act}: ${numberWord(fights)} fights and a Stash, then a ladder back up, or one hard fight first.`] },

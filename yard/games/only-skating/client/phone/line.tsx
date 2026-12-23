@@ -55,6 +55,9 @@ const cellLook = (w: number, extra?: CSSProperties): CSSProperties => ({
   ...extra,
 });
 
+/** The size `said` is written at in the points' cell, `most` where it fits: a digit of the plain face is 0.57 em wide. */
+const inCell = (said: string, most: number): number => Math.min(most, Math.floor((LINE_CELL.points - 4) / (said.length * 0.57)));
+
 /** One count of the line: its glyph over its number, its words a tap's popout, its term where it has one. */
 function Cell(props: { readonly glyph: GlyphName; readonly n: number | string; readonly valueOf?: string; readonly term: string | null; readonly title: string; readonly line: string; readonly w?: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children?: ReactNode }) {
   const tip = usePhoneTermTip(props.term, { title: props.title, line: props.line });
@@ -78,8 +81,9 @@ function SpotCell(props: { readonly line: LineView }) {
   const tip = usePhoneTermTip(TERM.spot, { title: `This fight's spot: ${SPOT_WORDS[s.shape]}`, line: s.bonus ? `Where this fight is skated. It favours ${kinds}. ${s.kinds.map((k) => KIND_FOR[k]).join(" ")}${ultimate}` : "Where this fight is skated. Its bonus is eaten for this fight." });
   return (
     <span {...tip} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${SPOT_WORDS[s.shape]}${s.bonus ? "" : ", eaten"}`} style={cellLook(LINE_CELL.spot, { opacity: s.bonus ? 1 : 0.45 })}>
-      <Glyph name={spotGlyph(s.shape)} size={20} />
-      <span style={{ display: "inline-flex", gap: 1 }}>
+      <Glyph name={spotGlyph(s.shape)} size={18} />
+      {/* A spot of every kind has five marks (the Last Park): two rows of them, inside its cell. */}
+      <span style={{ display: "inline-flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 42, gap: 1 }}>
         {s.kinds.slice(0, 4).map((k) => (
           <Glyph key={k} name={kindGlyph(k)} size={11} />
         ))}
@@ -131,6 +135,8 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const title = open ? `Your line: ${sumWords(v)}` : "Your line";
   const sum = sumOf(v);
   const times = sum.times;
+  const points = String(sum.points);
+  const stacked = sum.plain > 0 && inCell(`${points}×${figure(times)}`, 12) < 12;
   const named = props.cards.map((c) => `${c.name} +${c.points}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
   const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
   // The line's points are the line's own words, not an anchor of their own: every other cell of the row is one, so a hold
@@ -183,19 +189,20 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         style={cellLook(LINE_CELL.points, { cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", borderLeft: "var(--stroke-hair) solid var(--game-iron-edge)", borderRight: "var(--stroke-hair) solid var(--game-iron-edge)" })}
       >
         {props.dealt && times === 1 && <Glyph name="line" size={18} />}
-        {/* "46" over "×5.25"; with plain cards in it too, "4×1.58" over "+10". */}
+        {/* "46" over "×5.25"; with plain cards in it too, "4×1.58" over "+10", or each on a row of its own where the two
+            are too wide for the cell. */}
         {props.dealt && (
-          <span style={{ display: "inline-flex", flexDirection: sum.plain > 0 ? "row" : "column", alignItems: "center", gap: 1, fontSize: sum.plain > 0 ? 12 : "var(--fs-md)", letterSpacing: sum.plain > 0 ? 0 : undefined }}>
+          <span style={{ display: "inline-flex", flexDirection: sum.plain > 0 && !stacked ? "row" : "column", alignItems: "center", gap: 1, fontSize: sum.plain > 0 ? 12 : inCell(points, 16), letterSpacing: sum.plain > 0 ? 0 : undefined }}>
             <span data-value-of={VALUE.line}>{sum.points}</span>
             {times !== 1 && (
-              <span data-line-times={figure(times)} style={{ fontSize: sum.plain > 0 ? 12 : "var(--fs-sm)", color: "var(--game-spin)" }}>
+              <span data-line-times={figure(times)} style={{ fontSize: sum.plain > 0 ? 12 : inCell(`×${figure(times)}`, 14), color: "var(--game-spin)" }}>
                 ×{figure(times)}
               </span>
             )}
           </span>
         )}
         {props.dealt && sum.plain > 0 && (
-          <span data-value-of={VALUE.linePlain} style={{ fontSize: "var(--fs-md)" }}>
+          <span data-value-of={VALUE.linePlain} style={{ fontSize: stacked ? 12 : inCell(`+${sum.plain}`, 16) }}>
             +{sum.plain}
           </span>
         )}
