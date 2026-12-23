@@ -9,8 +9,10 @@ import { WHERE_CSS } from "./where.tsx";
 import { LEAF_CSS } from "./leaf.ts";
 import { OYSTER_CSS } from "./oyster.tsx";
 import { ENTRY_CSS } from "./entry.tsx";
+import { HERS_CSS } from "./hers.tsx";
 import { PHONE_CSS } from "./phone.ts";
-import { DEALS, GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
+import { TAKES_CSS } from "./takes.tsx";
+import { GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
 
 const PAGE = `
 .m-page { position: absolute; inset: 0; overflow: hidden; background: ${INK.chalk}; color: ${INK.iron}; }
@@ -230,22 +232,14 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-deal { display: flex; flex-wrap: wrap; justify-content: center; align-content: safe center; overflow-y: auto; overflow-x: hidden; padding: calc(12 * var(--u)) calc(12 * var(--u)) calc(16 * var(--u)); min-height: 0; margin: 0 auto; }
 .m-dealt { display: flex; flex-direction: column; align-items: center; gap: calc(12 * var(--u)); }
 .m-dealt[data-gone] .m-face { visibility: hidden; }
-@keyframes m-deals { from { opacity: 0; transform: translate(calc(-150 * var(--u)), calc(40 * var(--u))) rotate(-7deg); } 40% { opacity: 1; } }
-@keyframes m-drops { to { opacity: 0; transform: translateY(calc(130 * var(--u))) rotate(3deg); } }
-.m-offer .m-dealt { animation: m-deals ${DEALS.comes}ms calc(${DEALS.after}ms + var(--nth) * ${DEALS.apart}ms) cubic-bezier(.2, .7, .3, 1) backwards; }
-.m-offer .m-dealt[data-drops] { animation: m-drops ${TAKES_MS.goes * 0.7}ms cubic-bezier(.5, 0, .9, .6) forwards; }
 /* A copy of what is on its way over the page (goes.tsx). */
 .m-lifted { position: absolute; z-index: 3; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
 .m-lifted > * { display: block; width: 100% !important; height: 100% !important; margin: 0 !important; }
 
 .m-offer { display: flex; flex-direction: column; padding: calc(44 * var(--u)) calc(64 * var(--u)) calc(26 * var(--u)); gap: calc(16 * var(--u)); }
 .m-frieze ~ .m-top { margin-top: calc(164 * var(--u)); }
-.m-frieze ~ .m-top + .m-deal { margin-top: calc(-8 * var(--u)); }
-.m-margin { position: absolute; right: 8px; bottom: 8px; }
 .m-top { flex: none; height: calc(104 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(40 * var(--u)); }
-.m-offer .m-deal, .m-offer .m-things { flex: 1; }
-/* Never a scroller: a card that did not fit was cut off by it unseen, by the player and by the checks, which take a scroller at its word. */
-.m-offer .m-deal { overflow: visible; }
+.m-offer .m-things { flex: 1; }
 .m-foot { display: flex; justify-content: center; min-height: calc(62 * var(--u)); }
 .m-paid { display: flex; align-items: center; gap: calc(32 * var(--u)); font-size: max(16px, calc(28 * var(--u))); white-space: nowrap; }
 .m-paid [data-art], .m-paid .m-jar { flex: none; width: calc(58 * var(--u)); height: calc(58 * var(--u)); overflow: hidden; display: inline-grid; place-items: center; }
@@ -494,4 +488,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `:is(.m-end-deck, .
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

@@ -10,8 +10,9 @@ export const GROWS_MS = 900;
 export const TAKES_MS = { goes: 300, lands: 120 } as const;
 /** An answer at an event: what it takes goes, then what it gives comes, and the bar's number as it lands; the replay holds the page for all of it. */
 export const TRADES = { pays: 180, gets: 240, lands: 80 } as const;
-/** The cards a won fight leaves are dealt one after another: the first after so long, each so long in coming. */
-export const DEALS = { after: 90, apart: 70, comes: 220 } as const;
+/** A card she takes after a fight is written into her entry (hers.tsx): the pen, then the colour in its initial, and it stands there a moment. The replay holds the page for all of it. */
+export const WRITES = { pen: 400, paint: 100, stands: 60 } as const;
+export const WRITES_MS = WRITES.pen + WRITES.paint + WRITES.stands;
 /** The gold it paid: the first coin rises after so long, when the leaf is off what lies there, the next so long after it, each so long on the way; and how long the purse counts. */
 export const COIN = { most: 6, after: 300, apart: 55, goes: 440, counts: 320 } as const;
 /** A jar that lay in a fight's litter goes to its place on the bar once the gold is in: it rises after so long, the next so long after it, each so long on the way. */

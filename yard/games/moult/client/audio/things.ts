@@ -76,11 +76,6 @@ export const THINGS = {
     t.strike(0.05, skin(t.vary(270, 0.05), 0.045), 1, 0.0022, 0.5);
     t.band(0.05, 0.05, { f: [1500, 800], q: 0.6, peak: 0.25, shape: (u) => (1 - u) ** 2 });
   }),
-  /** Set down for her to take, on a leaf that lies on a table. */
-  "card.dealt": fx(150, -9, 4, (t) => {
-    slip(t, 0, 0.04, 1900, 1300, 0.5);
-    t.strike(0.036, skin(t.vary(350, 0.05), 0.035), 1, 0.0016, 0.5);
-  }),
   "card.drop": fx(140, -15, 4, (t) => slip(t, 0, 0.09, 1500, 900, 1)),
   /** Used up: what was written on it is scraped off. */
   "card.gone": fx(300, -10, 3, (t) => {
