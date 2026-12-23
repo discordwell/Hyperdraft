@@ -12,6 +12,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Run } from "../play/run/road.mjs";
 import type { Shape } from "./engine.ts";
+import { savedRun } from "./saved.ts";
 import { Title } from "./title.tsx";
 import picture from "./title.webp?inline";
 import { MENU, pageNow, setPage, tunedOf } from "./window.ts";
@@ -93,6 +94,7 @@ export function Game(props: ViewProps<Shape>) {
       loud: () => store.getSnapshot().shell.settings.sound,
       sound: (on) => void store.send({ kind: "settings", patch: { sound: on } }),
       tuned: () => tunedOf(store.getSnapshot().shell.settings),
+      saved: () => (store.getSnapshot().shell.save.kind === "ok" ? savedRun(store.game) : null),
       front: () => store.getSnapshot().shell.screen !== "game",
       stands: () => setStands(true),
     };
