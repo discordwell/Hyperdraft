@@ -23,10 +23,10 @@
     "They order first, and you see it: cards, ships sent, Fire. One order is sealed: whether they swing, and which way. The pale outlines show where they can lie after the next turn.",
     "Every great ship has armor: 2 on each long side, 4 on the bow, none behind. What reaches a side in one turn is added up, and the armor takes that much of it. So let things arrive together, or come from behind.",
     "What gets past the armor hits what lies in that bay. An empty bay costs hull.",
-    "A bow that goes into the side or the back of the other takes 6 hull past any armor, and costs 1. Bow against bow costs both 3.",
+    "A bow that goes into the side or the back of the other takes 5 hull past any armor, and costs 1. Bow against bow costs both 3. Whoever rams lies still the next turn.",
     "A small ship that lies where the other great ship comes is crushed. Flights get out of the way.",
     "Your flights take out theirs, and torpedoes: send them there.",
-    "Everything happens to both at once. After turn twelve they get away, and nobody has won anything."
+    "Everything happens to both at once. After turn twelve they break off. If half their hull is gone by then, you have won. If not, nobody has."
   ],
   "words": [
     {"name": "her way", "means": "Every space she will cover this turn. What is still there when she comes is crushed."},
@@ -81,7 +81,7 @@
     "deck2": {"name": "Second Hangar", "text": "Seven ships can be out, and each has 1 more hull. You hold four cards, not five.", "piece": "hangar"},
     "bunkers": {"name": "Long Tanks", "text": "Every ship goes one space further, and fuel lasts two turns longer. A hit on a bay costs hull as well.", "piece": "plating"},
     "catapult": {"name": "Launch Rail", "text": "What is laid on her port bow bay leaves at once. No gun lies there.", "piece": "thruster"},
-    "ram": {"name": "Ram", "text": "Every foe right beside her when she has gone takes 2, and one she pushes aside takes 6. Against a great ship her ram takes 9 and costs her nothing. A hit on her bow costs double.", "piece": "claw"},
+    "ram": {"name": "Ram", "text": "Every foe right beside her when she has gone takes 2, and one she pushes aside takes 6. Against a great ship her ram takes 7 and costs her nothing. A hit on her bow costs double.", "piece": "claw"},
     "magazine": {"name": "Magazine", "text": "A Torpedo lies ready in both bow bays when a fight begins. Your torpedoes bring 2 more, and run one space a turn less.", "piece": "twin"},
     "crew": {"name": "Repair Crew", "text": "A bay that was hit opens again at once.", "piece": "turret"},
     "bowTugs": {"name": "Bow Thrusters", "text": "Once a fight, for all three orders, she swings this turn and not the next.", "piece": "claw"},

@@ -97,8 +97,14 @@ const leaves = (id: string, act: number, cards: number): readonly Offer[] => [
   { how: "choose", draws: [{ pool: `deck-${id}`, times: cards }], acts: [act + 1] },
   ...(run.captain(id).parts.length === 0 ? [] : [{ how: "choose" as const, draws: [{ pool: `ship-${id}`, times: run.captain(id).parts.length }], acts: [act + 1] }]),
 ];
-const shipOf = (id: string): string => { const c = run.captain(id); return `${c.hull} hull${c.parts.length === 0 ? "" : `, ${listed(c.parts.map((p) => WORDS.parts[p]!.name))}`}. His deck: ${listed([...tally(c.deck)].map(([card, n]) => `${n} ${WORDS.cards[card]!.name}`))}.`; };
-const matches = (ids: readonly string[], act: number, cards: number): readonly Who[] => ids.map((id) => ({ name: run.captain(id).name, chance: 1 / ids.length, foes: foesOf(id), says: [shipOf(id)], ...(cards === 0 ? {} : { offers: leaves(id, act, cards) }) }));
+/** His ship and his deck, a line each. */
+export const shipOf = (id: string): readonly [string, string] => {
+  const c = run.captain(id);
+  const card = (k: string): string => `${WORDS.cards[k]!.name}${run.plain(k) === k ? "" : " (refitted)"}`;
+  return [`${c.hull} hull. ${c.parts.length === 0 ? "No parts" : listed(c.parts.map((p) => WORDS.parts[p]!.name))}.`, `His deck: ${listed([...tally(c.deck.map(card))].map(([name, n]) => `${n} ${name}`))}.`];
+};
+export const captainId = (id: string): string => `w:${id}`;
+const matches = (ids: readonly string[], act: number, cards: number): readonly Who[] => ids.map((id) => ({ name: run.captain(id).name, page: captainId(id), chance: 1 / ids.length, foes: foesOf(id), says: shipOf(id), ...(cards === 0 ? {} : { offers: leaves(id, act, cards) }) }));
 const captainsOf = (act: number): readonly Who[] => matches(run.act(act).captains, act, CAPTAIN.offer.cards);
 const endsOf = (act: number): readonly Who[] => matches(run.act(act).end, act, act === ACTS.length - 1 ? 0 : END.offer.cards);
 
