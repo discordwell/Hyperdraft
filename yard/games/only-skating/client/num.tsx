@@ -5,6 +5,7 @@
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
+import { ATTR } from "../../../packages/shell/src/page.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { comesDown, pageRate } from "./pace.ts";
 import { SIGN_RED } from "./skin/palette.ts";
@@ -51,6 +52,11 @@ const aside = ({ to, size, gap = 0, ink }: Aside): CSSProperties => ({
 
 /** Whether what comes to stand on the page now is what it said of the card before (would.ts `useWould`): a number then is there at once and only comes down onto its place. */
 export const Foretold = createContext(false);
+/**
+ * On a number that was foretold: the shell doesn't count up to it either (packages/shell/src/ui/numbers.ts). Regression
+ * (2026-12-23, traced): with a line lying, the 23 a card promised at every foe's feet went back to 20 as it lay down and ran up to 23.
+ */
+const useSaid = (): Readonly<Record<string, string | undefined>> => ({ [ATTR.valueSaid]: useContext(Foretold) ? "" : undefined });
 
 /**
  * How a number takes its new value, in ms at Normal: `after` a wait, running up to it for `roll`, or coming down onto its
@@ -101,7 +107,7 @@ function useTaken(now: string, takes: Takes | undefined, box: RefObject<HTMLElem
 export function Taking(props: { readonly now: string; readonly takes: Takes; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties }) {
   const box = useRef<HTMLSpanElement>(null);
   return (
-    <span ref={box} {...props.attrs} style={{ display: "inline-block", ...props.style }}>
+    <span ref={box} {...props.attrs} {...useSaid()} style={{ display: "inline-block", ...props.style }}>
       {useTaken(props.now, props.takes, box)}
     </span>
   );
@@ -132,12 +138,13 @@ export function Num(props: { readonly now: string; readonly would?: string | und
   const { would, by, ink = WOULD_INK } = props;
   const box = useRef<HTMLSpanElement>(null);
   const now = useTaken(props.now, props.takes, box);
+  const stands = useSaid();
   const changes = would !== undefined && (would !== now || props.anew === true);
   // It grows to the right where the old one goes left or another stands after it, else both ways.
   const from = props.holds === true || by.to === "left" ? ({ left: 0, justifyContent: "flex-start" } as const) : ({ left: "50%", justifyContent: "center" } as const);
   return (
     <span ref={box} style={{ position: "relative", display: "inline-block", whiteSpace: "nowrap", ...(props.holds === true && changes && would !== UNSURE ? { minWidth: `${Math.max(now.length, would.length)}ch` } : {}), ...props.style }}>
-      <span {...props.attrs} {...(changes ? { "data-was": by.to } : {})} style={{ position: "relative", display: "inline-block", ...(changes ? { ...aside(by), opacity: 0.8 } : {}) }}>
+      <span {...props.attrs} {...stands} {...(changes ? { "data-was": by.to } : {})} style={{ position: "relative", display: "inline-block", ...(changes ? { ...aside(by), opacity: 0.8 } : {}) }}>
         {changes && props.sign}
         {now}
       </span>
