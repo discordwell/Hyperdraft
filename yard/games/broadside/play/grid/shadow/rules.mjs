@@ -295,7 +295,7 @@ function stopped(s, turn, his) {
 }
 /** A great ship as the page draws it, seen from its own chair. his: the state in her chair, when it is he. */
 function greatOf(s, a, his) {
-  const ways = !his && s.him && !over(s) ? cone(s, lies(s, a)) : null, me = { shape: 'her', at: [s.x, s.y], face: s.face }, orders = [], go = course(heaved(s, a, his ? 'him' : 'me')), to = his ? a.after.him : a.after, then = { shape: 'her', at: [to.x + a.dx, to.y + a.dy], face: to.face }
+  const ways = !his && s.him && !over(s) ? cone(s, lies(s, a)) : null, me = { shape: 'her', at: [s.x, s.y], face: s.face }, orders = [], to = his ? a.after.him : a.after, then = { shape: 'her', at: [to.x + a.dx, to.y + a.dy], face: to.face }
   const no = s.helm && stopped(his ?? s, s.helm.in, his); if (s.helm && !(his && s.helm.in >= 2)) orders.push({ text: no ?? `${his ? 'swings' : 'she swings'} to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in, by: no ? 0 : s.helm.by })
   if (s.rung || s.dash) orders.push({ text: `${his ? 'goes' : 'she goes'} ${s.dash || s.speed} ahead`, in: 1 })
   if (s.still === 1) orders.push({ text: `${his ? 'lies' : 'she lies'} still after the ram`, in: 1 })
@@ -309,7 +309,7 @@ function greatOf(s, a, his) {
   return {
     id: his ? 'him' : 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 }, armor: armorOf(s, a, his ? 'him' : 'me'), then: { at: then.at, face: then.face, cells: B.cells(then).map((c) => [...c]) },
     parts: stood(s.parts, s.sits), speed: s.speed,
-    ready: { port: ready(0), starboard: ready(3) }, orders, ...(his || over(s) ? {} : { cone: cone(s, { x: then.at[0], y: then.at[1], face: then.face, still: to.still }, true) }), fires: !!s.fire, ...(!his && { silent: silent(s) }), full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] : cellsIn(go.swept), wake: his ? [] : s.wake.map((i) => [i % W, Math.floor(i / W)]),
+    ready: { port: ready(0), starboard: ready(3) }, orders, ...(his || over(s) ? {} : { cone: cone(s, { x: then.at[0], y: then.at[1], face: then.face, still: to.still }, true) }), fires: !!s.fire, ...(!his && { silent: silent(s) }), full: { port: fullSide(s, 0), starboard: fullSide(s, 3) }, shadow: over(s) ? [] /* nobody goes on: at the rim there is no next space */ : cellsIn(course(heaved(s, a, his ? 'him' : 'me')).swept), wake: his ? [] : s.wake.map((i) => [i % W, Math.floor(i / W)]),
     bays: s.bays.map((c, b) => ({ bay: b, side: b < 3 ? 'port' : 'starboard', cells: outer(s, b), at: cell(s, ROWS[b % 3].reduce((x, y) => x + y) / ROWS[b % 3].length, b < 3 ? -1 : 1), ...holds(s, a, c, b, his, ways) })), tube: tubeOf(s, a, his, ways),
     guns: { port: [0, 1, 2].map((b) => look(s, b)), starboard: [3, 4, 5].map((b) => look(s, b)) },
   }

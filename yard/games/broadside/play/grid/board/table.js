@@ -53,11 +53,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
     his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
     const ran = road?.begins() ? road.had() : null; if (ran) trip = null
     losses = []; away = []; least = 0
-    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = says = null; cardsOf.anew(); root.classList.remove('ended', 'alone', 'leads'); root.querySelector('.tb-holds')?.remove()
+    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; cardsOf.anew(); root.classList.remove('ended', 'alone', 'leads'); root.querySelector('.tb-holds')?.remove()
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
-    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; sc.world(road?.on ? road.state.act : 0); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); if (!road?.on && !fronts) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, thought = fronts ? null : thinks(); if (thought) { busy = true; void thought.then(() => { if (film === mine) finish(true) }) } draw(); for (const id of sunk()) void sc.dies(id, true); if (!by && V.him && rules.over(S)) root.classList.add('ended')
+    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; sc.world(road?.on ? road.state.act : 0); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); refresh(); layout() /* it draws: before that, what was ahead in the last fight was drawn into this one, and its rubble broke there, seen and heard */; frame(V, F); sc.settle(bodies(V)); if (!road?.on && !fronts) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, thought = fronts ? null : thinks(); if (thought) { busy = true; void thought.then(() => { if (film === mine) finish(true) }) } draw(); for (const id of sunk()) void sc.dies(id, true); if (!by && V.him && rules.over(S)) root.classList.add('ended')
   }
   /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
   function recall(all) {
@@ -185,8 +185,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** One press shows the end of whatever is happening. */
   /** The same for an order within the turn, which holds nobody up. */
   function hurry() { if (busy || !plays) return; film++; last = Promise.resolve(); sc.stands(); finish(false) }
-  let says = null, asked = false // the words of the last page while they are not there yet, and that somebody has pressed for them
-  function skip() { if (says) { says(); return true } if (sc.flying) { sc.lands(); return true } if (closing) { asked = true; closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
+  let lastly = null, asked = false // the words of the last page while they are not there yet, and that somebody has pressed for them
+  function skip() { if (lastly) { lastly(); return true } if (sc.flying) { sc.voice.cut(); sc.lands(); return true } if (closing) { asked = true; closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
   function undo() {
     if (!past.length || road && !road.undoes()) return
     sc.sound('taken'); const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
@@ -681,10 +681,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
     begin(state); sc.hear(false); sc.lend((stage) => title(stage, { shows: () => { shows(); void sc.cards.ready().finally(() => { pictured = true; setTimeout(sc.ready, 500) }) } }))
   }
   /** From what stands here into what is set next, with the same ship. What she is seen from goes round her to where that has it; what else stood here goes out over the first pictures of it, and the page comes when the eye has come. Any press is the end of it.
-   *  words(): puts there what is to be read. That does not wait for the eye: it is there half a second after the way has begun, or at a press, and Menu stays in the bar until then. */
-  api.passes = (words = null) => {
-    if (words) { const mine = says = () => { says = null; root.classList.remove('leads'); words() }; root.classList.add('leads'); setTimeout(() => { if (says === mine) mine() }, asked ? 0 : 500); asked = false } else root.classList.add('flies')
-    const last = sc.flies(1.7, () => last.classList.add('leaves'), () => { if (words) return says?.(); root.classList.remove('flies'); for (const e of root.children) if (e.tagName !== 'CANVAS') e.animate([{ opacity: 0 }, {}], 350) })
+   *  words(): puts there what is to be read. That does not wait for the eye: it is there half a second after the way has begun, or at a press, and Menu stays in the bar until then. heard: she goes there under her engines; not when she is lost. */
+  api.passes = (words = null, heard = true) => {
+    if (heard) sc.voice.sails(1.7, 'first')
+    if (words) { const mine = lastly = () => { lastly = null; root.classList.remove('leads'); words() }; root.classList.add('leads'); setTimeout(() => { if (lastly === mine) mine() }, asked ? 0 : 500); asked = false } else root.classList.add('flies')
+    const last = sc.flies(1.7, () => last.classList.add('leaves'), () => { if (words) return lastly?.(); root.classList.remove('flies'); for (const e of root.children) if (e.tagName !== 'CANVAS') e.animate([{ opacity: 0 }, {}], 350) })
     last.className = 'tb-last'; last.addEventListener('animationend', () => last.remove()); canvas.after(last)
   }
   /** From the first page into the run its holder has now. lessons: they come before it. */
@@ -693,7 +694,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let stood = null
   api.ends = (html, after) => {
     const words = () => { root.classList.add('last'); open(html, 'ends') }; if (stood && !stood.gone) return words()
-    if (sc.flying) words(); else api.passes(words)
+    if (sc.flying) words(); else api.passes(words, after !== 'lost')
     stood = sc.lend((stage) => title(stage, { after, leaves: () => root.classList.remove('last') }), { dead: after === 'lost' })
   }
   if (!options.front) { begin(options.state); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } if (rules.over(S) && !road?.on && panel.hidden) result() } requestAnimationFrame(tick)

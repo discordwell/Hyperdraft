@@ -127,6 +127,11 @@ test('whoever is held stays where it is, and nobody who goes along with her is c
   const held = at(2), t = rules.step(s, 'end').state, [tug, corvette] = t.ships; assert.deepEqual([corvette.x, corvette.y], held); assert.notDeepEqual([tug.x, tug.y], held)
 })
 
+test('a match that ends with one of the two at the rim of the window can still be looked at', () => { // 23 December: The Salvo made off at four spaces a turn as it ended, and the page stopped
+  const s = rules.now(rules.start(1, 'match.salvo', 'hard', { deck: ['gun'] })); Object.assign(s, { waits: 0, x: 8, y: 6, face: 3 }); Object.assign(s.him, { x: 40, y: 36, face: 0, speed: 4, helm: null })
+  for (const over of ['won', 'lost', 'away']) assert.deepEqual(rules.see({ ...s, over }).him.shadow, [], over)
+})
+
 test('a Decoy draws the guns of a captain, all that bear on its side, and none when it lies behind her', () => { // 23 December: in a match nobody aimed at it
   const lost = (off) => {
     const s = rules.now(rules.start(1, 'match.fullside', 'hard', { deck: ['gun'] })), h = s.him, [x, y] = cell(s, 0, off), gun = () => ({ card: 'gun', what: 'gun', hull: 1 })

@@ -121,6 +121,7 @@ declare module "*/run/table.mjs" {
   export const ACTS: readonly { readonly id: string; readonly name: string; readonly abreast: number; readonly rows: number; readonly captains: { readonly least: number; readonly most: number; readonly from: number }; readonly fights: number; readonly first: string | null; readonly last: readonly string[]; readonly holds: Readonly<Record<string, number>> }[];
   export const KINDS: number;
   export const START: { readonly steel: number; readonly offer: { readonly odds: Odds; readonly refitted: number } };
+  export const LEANS: { readonly from: number; readonly times: number };
   export const FIGHT: { readonly steel: number; readonly mended: number; readonly offer: { readonly cards: number; readonly first: Odds; readonly odds: Odds; readonly refitted: readonly number[] } };
   export const JAM: { readonly at: number; readonly brings: number };
   export const REFUSED: number;
