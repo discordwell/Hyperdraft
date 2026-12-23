@@ -21,9 +21,6 @@ import type { Kind } from "./shape.tsx";
 import rule from "./fonts/barlow-semi-condensed-500.woff2";
 import courier from "./fonts/courier-prime-400.woff2";
 import gothic from "./fonts/league-gothic-400.woff2";
-import serifItalic from "./fonts/source-serif-4-400-italic.woff2";
-import serif from "./fonts/source-serif-4-400.woff2";
-import serifBold from "./fonts/source-serif-4-600.woff2";
 import { SHEET } from "./sheet.ts";
 import { CardSigns } from "./signs.tsx";
 import { DISPLAY, PALETTE, RULE } from "./skin/inks.ts";
@@ -95,9 +92,6 @@ export const FIGURE_INKS = {
 /** The page's typefaces (fonts/, its licence beside them). League Gothic is narrow: it is drawn a quarter larger than a size says, so one size fits a line of any of them. */
 const FACES: readonly ({ readonly family: string; readonly url: string; readonly sizeAdjust?: string } & FontFaceDescriptors)[] = [
   { family: "League Gothic", url: gothic, weight: "400", sizeAdjust: "125%" },
-  { family: "Source Serif 4", url: serif, weight: "400" },
-  { family: "Source Serif 4", url: serifItalic, weight: "400", style: "italic" },
-  { family: "Source Serif 4", url: serifBold, weight: "600" },
   { family: "Courier Prime", url: courier, weight: "400" },
   // Its middle weight is the one weight there is: light on dark, the thin one runs away at a card's size.
   { family: "Barlow Semi Condensed", url: rule, weight: "400" },
@@ -149,10 +143,10 @@ export const vigil: Skin = {
     stage: { keyline: null, flash: PALETTE.bone, pool: PALETTE.rose, dark: PALETTE.ink, rim: PALETTE.rose, shade: PALETTE.night },
   },
   fonts: {
-    // Names, numbers and buttons are League Gothic, what is told is Source Serif, and Courier is where a typewriter wrote.
-    // A card's rule is in one face wherever the card is shown, the deck's list too (2026-12-22, yardkit: Georgia there):
-    // a plain sans, for League Gothic cannot be read at 16.
-    faces: { display: DISPLAY, card: RULE, body: '"Source Serif 4", Georgia, "Times New Roman", serif', mono: '"Courier Prime", "Courier New", Courier, monospace' },
+    // One family for the whole page (2026-12-23, the owner's nits: the place's sentence stood in a serif beside the
+    // poster's letters): names, numbers and buttons are League Gothic, and whatever is a sentence has the face a card's
+    // rule has, for League Gothic cannot be read at 16. Courier is where a typewriter wrote.
+    faces: { display: DISPLAY, card: RULE, body: RULE, mono: '"Courier Prime", "Courier New", Courier, monospace' },
     load(fonts) {
       for (const { family, url, ...how } of FACES) fonts.add(new FontFace(family, `url("${url}")`, how));
       return loadFaces(fonts, FACES.map((f) => `${f.style ?? "normal"} ${f.weight} 16px "${f.family}"`));

@@ -4,7 +4,6 @@
 
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { CURVE } from "./pace.ts";
-import { RULE } from "./skin/inks.ts";
 import { STICKERS } from "./stickers.ts";
 import { TURNS } from "./turns.ts";
 
@@ -27,7 +26,7 @@ const title = `
 ${TITLE} { display: flex !important; flex-flow: row wrap !important; align-items: center !important; align-content: flex-start; justify-content: flex-start !important; gap: 0 34px !important; padding: 0 !important; inset: 548px 0 0 100px !important; text-align: left !important; }
 ${TITLE} > .col:not([data-save-refused]), ${TITLE} > .row, ${TITLE} > .col > .col { display: contents !important; }
 ${TITLE} h1, ${NEW_RUN} h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-${TITLE} p { flex: 1 0 100%; max-width: none !important; font: italic 25px/34px var(--font-body) !important; white-space: nowrap; }
+${TITLE} p { flex: 1 0 100%; max-width: none !important; font: 400 25px/34px var(--font-body) !important; white-space: nowrap; }
 ${TITLE}::before, ${TITLE}::after { content: ""; flex: 1 0 100%; order: 2; height: 18px; }
 ${TITLE}::after { order: 4; }
 ${TITLE} button { order: 3; ${BARE}; font-size: ${gothic(28)}; }
@@ -39,7 +38,7 @@ ${TITLE} [data-region="past"] p { font: 400 18px/24px var(--font-body) !importan
 body:has(${TITLE}) [data-region="page-rules"] [data-control="plan"] { display: none; }
 body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline: 8px; font-size: ${gothic(26)}; }
 [data-form="phone"] ${TITLE} { inset: var(--under-name) 0 0 24px !important; gap: 0 22px !important; }
-[data-form="phone"] ${TITLE} p { font: italic 15px/22px var(--font-body) !important; }
+[data-form="phone"] ${TITLE} p { font: 400 15px/22px var(--font-body) !important; }
 [data-form="phone"] ${TITLE} button { font-size: ${gothic(20)}; }
 [data-form="phone"] ${TITLE} :is([data-control="new-run"], [data-control="continue"]) { margin-top: 8px; height: 46px; font-size: ${gothic(26)}; }
 [data-form="phone"] ${TITLE} .col > button:first-child { width: 210px; font-size: ${gothic(32)}; }
@@ -79,9 +78,12 @@ ${NEW_RUN} button[data-control="start"]:not([data-deal]) { ${PLATE}; width: 340p
 [data-form="phone"] ${NEW_RUN} button[data-control="start"]:not([data-deal]) { width: 210px; height: 46px; font-size: ${gothic(32)}; }
 `;
 
-/** A part's rule and a gift's read in the letters of a card's rule, and no line of a page on a desk stands under 16 px (lead, 2026-12-23). */
+/**
+ * Whatever is a sentence is set in lines of one length, so that none ends on two words by themselves (the owner's nits,
+ * 2026-12-23), and no line of a page on a desk stands under 16 px (lead, 2026-12-23).
+ */
 const letters = `
-[data-words="rules"], [data-region="wants-out"] span:not(.display) { font-family: ${RULE}; letter-spacing: normal; }
+[data-form] { text-wrap-style: balance; }
 [data-form="desk"] .small { font-size: 16px; }
 [data-form="desk"] :is([data-words="rules"], [data-road-sign], [data-region="wants-out"] span:not(.display)) { --fs-sm: 16px; }
 `;
