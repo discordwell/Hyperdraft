@@ -1,5 +1,5 @@
 // Pelagic's cue table (beats.tsx), laid out by the shell's own replay timeline (packages/shell/src/stage/timeline.ts)
-// over real steps of the client's engine from the scripted frames: a card's blow winds up before the hit it is owed; at a
+// over real steps of the client's engine from the scripted frames: what a card throws sets out before it lands; at a
 // turn's end her strikes go in one after another, each on the kin or the hunter the engine says, in its order; each strike
 // of the hunt's runs down its own lane before whoever stands in it takes it; whoever goes is seen to go and whoever comes
 // to come; and a long chain is counted after its first links, and ends on the true board. From yard/:
@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Beat, Block, FrameRecord } from "../../../../packages/shell/src/game.ts";
 import { MOMENT_TAG } from "../../../../packages/shell/src/page.ts";
-import { Strikes } from "../../../../packages/shell/src/stage/beats.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { FULL_LINKS, cues } from "../beats.tsx";
@@ -18,6 +17,7 @@ import { frames, proposedKey } from "../facts.tsx";
 import { isHunter } from "../foes.ts";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
+import { COMES, readDoing } from "../works.ts";
 
 type Step = { readonly key: string; readonly before: PgObs; readonly after: PgObs; readonly laid: readonly Laid<Shape>[]; readonly state: PgState };
 
@@ -66,41 +66,34 @@ const eventsOf = (st: Step) => st.laid.flatMap((c) => (c.cue.t === "event" ? [c.
 /** The fights the walks play: the first turn of every case the frames hold, and the turn's end with followers striking. */
 const walks: Step[] = all.filter((f) => /^encounter-[a-z0-9_]+$/.test(f.id)).flatMap((f) => fightSteps(f.save as PgState, 60));
 
-describe("an attack", () => {
-  it("is set on a cue before the hit it is owed, and every hit it is owed lands, over every walked fight", () => {
-    const faults: string[] = [];
-    let attacks = 0;
-    for (const st of walks) {
-      const strikes = new Strikes();
-      const owed = new Map<string, { at: number; hits: number; landed: number }>();
-      for (const { i, b } of beats(st.laid)) {
-        if (b.beat === "attack") {
-          strikes.attack(b);
-          if (b.hits > 0) {
-            attacks++;
-            owed.set(b.who, { at: i, hits: b.hits, landed: 0 });
-          }
+/** What a card of hers that hurts brings of the stage's, and when: it sets out, and it is there. */
+const thrown = (st: Step) => st.laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && (b.move === "works" || b.move === "meets") ? [{ at: c.at, b, cue: c.cue }] : [])));
+
+describe("a card that hurts", () => {
+  it("sets out before it is there, and is there as what it takes is taken, over every walked fight", () => {
+    let there = 0;
+    for (const st of walks.filter((x) => x.key.startsWith("play:"))) {
+      const seen = thrown(st);
+      const out = new Map<string, number>();
+      for (const { at, b } of seen) {
+        if (b.move === "works") for (const who of readDoing(b.to).to) out.set(who, at);
+        else {
+          const { how } = readDoing(b.to);
+          there++;
+          expect(at - out.get(b.who)!, `${st.key}: ${b.who}`).toBeGreaterThanOrEqual(COMES[how] - 1);
         }
-        if (b.beat !== "hit") continue;
-        const by = strikes.hit(b.who);
-        if (by === null) continue;
-        const a = owed.get(by.who)!;
-        a.landed++;
-        if (a.landed === 1 && i <= a.at) faults.push(`${st.key}: ${by.who}'s attack is on the cue of its first hit on ${b.who}`);
       }
-      for (const [who, a] of owed) if (a.landed !== a.hits) faults.push(`${st.key}: ${who}'s attack is owed ${a.hits} hits and lands ${a.landed}`);
+      // Whoever a card's own blow takes health of is met by it on the very cue the health goes.
+      const hits = st.laid.filter((c) => c.cue.t === "event" && c.cue.event.e === "hit" && c.beats.some((b) => b.beat === "own" && b.move === "meets"));
+      for (const c of hits) if (c.cue.t === "event" && c.cue.event.e === "hit") expect(c.beats.some((b) => b.beat === "own" && b.move === "meets" && b.who === FIG.foe((c.cue as { event: { target: { uid: number } } }).event.target.uid)), st.key).toBe(true);
     }
-    expect(attacks).toBeGreaterThan(0);
-    expect(faults).toEqual([]);
+    expect(there).toBeGreaterThan(0);
   });
 
-  it("winds up: the replay holds its cue until its first hit lands", () => {
+  it("is there soon: nobody waits half a second for it", () => {
     const f = frame("encounter-boss_1-blow-light");
-    const st = stepLaid(f.save as PgState, momentKey(f));
-    const attack = st.laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who === FIG.hero))!;
-    const hit = st.laid.find((c) => c.seq > attack.seq && c.beats.some((b) => b.beat === "hit"))!;
-    expect(attack.dur).toBeGreaterThan(0);
-    expect(attack.at + attack.dur).toBe(hit.at);
+    const seen = thrown(stepLaid(f.save as PgState, momentKey(f)));
+    expect(seen.find((x) => x.b.move === "meets")!.at - seen[0]!.at).toBeLessThan(500);
   });
 });
 

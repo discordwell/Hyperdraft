@@ -28,6 +28,7 @@ import { paintHeld } from "./skin-holdfast.ts";
 import { paintBlows, paintLimb, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
+import { paintWorksOver, paintWorksUnder, worksFigures } from "./skin-works.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
@@ -67,7 +68,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
 }
 
 /** Everyone the cast draws now, the furthest first, with whoever sits in a boss's mouth and whom his arms are after. */
-export const figuresNow = (s: Scene): readonly Figure[] => withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) })));
+export const figuresNow = (s: Scene): readonly Figure[] => [...withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) }))), ...worksFigures(s)];
 
 /** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
 export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
@@ -198,6 +199,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     }
   }
   paintLimb(g, s);
+  paintWorksUnder(g, s);
   paintBossUnder(g, s, act);
 
   // Where a held fish would stand in each of them: a gap in the current; at rest its own small shade and picture, as every place has.
@@ -336,23 +338,6 @@ function turn(g: G, s: Scene, r: Rope, before: boolean): void {
 /** A kin she has Grabbed: her own arm round it. */
 // ---- over them ----------------------------------------------------------------------------------------------------------------
 
-/** Maren's own arm across the water: out to what it is thrown at, held there, and back. */
-function whips(g: G, s: Scene): void {
-  const M = s.actor(FIG.hero);
-  if (M === undefined) return;
-  for (const q of s.whips) {
-    const a = s.actor(q.to);
-    const t = s.clock - q.at;
-    if (a === undefined || t < 0) continue;
-    const back = clamp((t - q.out - q.hold) / 0.2);
-    // Faster and faster, so that it is at its fastest as it lands.
-    const u = t < q.out ? (t / q.out) ** 1.8 : 1 - back ** 2;
-    const A = { x: M.x + M.w * 0.34, y: M.y - M.h * 0.06 };
-    const tip = { x: lerp(A.x, a.x - a.w * 0.34, u), y: lerp(A.y, a.y, u) - 70 * Math.sin(Math.PI * u) };
-    tentacle(g, strand(A, tip, { sag: -26 * u, wave: 16 * (1 - u) + 5, phase: s.clock * 16, loops: 1.2 }), 30, 9, "hers", smooth(0, 0.12, u));
-  }
-}
-
 /** The arm a kin throws at its catch. */
 function cast(g: G, s: Scene, r: Rope): void {
   const k = s.actor(FIG.foe(r.kin));
@@ -388,7 +373,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     cast(g, s, r);
     turn(g, s, r, true);
   }
-  whips(g, s);
+  paintWorksOver(g, s);
   paintOwnOver(g, s, act);
   paintBossOver(g, s, act);
   paintBottomOver(g, s);

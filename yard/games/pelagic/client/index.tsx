@@ -33,6 +33,7 @@ import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { printedFaceOf, upgradesOf } from "./cards.tsx";
+import { runSaid } from "./ended.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
@@ -81,6 +82,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   forms: ["desk", "phone"],
   fillsWindow: true,
   turn,
+  runSaid,
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,
   // A look at her deck is drawn in the water by the game's own page (looking.tsx), so the shell is told of none and draws no
