@@ -134,18 +134,18 @@ export function see(s) {
 export const afloat = (s) => ({ ...s, lights: 99, lightsMax: 199 })
 /** The same turn if none of her Bombers lay before a bay: do they keep it from firing? */
 export const cleared = (s) => ({ ...s, boats: [] })
-/** What this END and the ones after it do to her as things stand, summed for each side: [{ sides: [{ side, n, by: [kind], out: [card] }], n, lost }]. She is taken to come through each, so that a turn that sinks her does not hide the next.
+/** What this END and the ones after it do to her as things stand, summed for each side: [{ sides: [{ side, n, by: [kind], out: [card] }], at: { bay: n }, n, lost }]. She is taken to come through each, so that a turn that sinks her does not hide the next.
  *  (A fresh player, 2026-12-22: "The turn after: nothing" stood there, that turn brought two hits of 4, and she was lost.) */
 export function losses(from, far = 3) {
   const out = []; let s = afloat(from), left = from.lights
   for (let i = 0; i < far && !over(s); i++) {
-    const kind = new Map([...s.chains.map((c) => [`f${c.by}`, c.kind]), ...s.foes.map((f) => [fid(f), f.kind])]), [dx, dy] = B.dirs[s.face], me = [s.x + s.ox, s.y + s.oy], sides = new Map(), r = step(s, 'end')
+    const kind = new Map([...s.chains.map((c) => [`f${c.by}`, c.kind]), ...s.foes.map((f) => [fid(f), f.kind])]), [dx, dy] = B.dirs[s.face], me = [s.x + s.ox, s.y + s.oy], sides = new Map(), at = {}, r = step(s, 'end')
     for (const e of r.events) if (e.t === 'hit' && e.to === 'me') {
       const side = e.past === 'falls' ? `falls.${kind.get(e.by)}` : e.bay >= 0 ? (e.bay < 3 ? 'port' : 'starboard') : (e.cell[0] - me[0]) * dx + (e.cell[1] - me[1]) * dy > 0 ? 'bow' : 'stern'
-      const q = sides.get(side) ?? { side, n: 0, by: [], out: [] }; sides.set(side, q); q.n += e.dmg; if (e.dmg) q.by.push(kind.get(e.by) ?? 'torpedo'); if (e.lost) q.out.push(...(e.side ? e.side.map((b) => s.bays[b]?.card ?? e.card) : [e.card]))
+      const q = sides.get(side) ?? { side, n: 0, by: [], out: [] }; sides.set(side, q); q.n += e.dmg; if (e.dmg && e.bay >= 0) at[e.bay] = (at[e.bay] ?? 0) + e.dmg; if (e.dmg) q.by.push(kind.get(e.by) ?? 'torpedo'); if (e.lost) q.out.push(...(e.side ? e.side.map((b) => s.bays[b]?.card ?? e.card) : [e.card]))
     }
     const all = [...sides.values()], n = all.reduce((a, q) => a + q.n, 0), lost = left > 0 && left - n <= 0
-    left += lost || left <= 0 ? -n : r.state.lights - s.lights; out.push({ sides: all, n, lost }); s = r.state
+    left += lost || left <= 0 ? -n : r.state.lights - s.lights; out.push({ sides: all, at, n, lost }); s = r.state
   }
   return out
 }

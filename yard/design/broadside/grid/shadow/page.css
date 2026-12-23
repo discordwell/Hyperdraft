@@ -21,3 +21,8 @@
 .tag.chip.laid{translate:0 24px}.phone .tag.chip.laid{translate:0 15px}
 /* The ice slides under the districts and the turn (a fresh player, 2026-12-23): a dark edge under them, so that they can be read over a ridge. */
 .tb-top::before{content:'';position:absolute;inset:0 -20px -16px;z-index:-1;background:linear-gradient(#060b16d9 45%,#060b1600)}
+/* Where the turn after hits her: dashed, as everything of the next turn is. */
+.tag.later{padding:2px 6px;border-radius:5px;border:2px dashed #ff5a6b;background:#1a0a12d9;color:#ffd3d8;font:700 18px/1.1 "Barlow Condensed";white-space:nowrap}.tag.later i{font:600 12.5px/1 Barlow;font-style:normal;margin-right:5px;color:#ffb3ba}.phone .tag.later{font-size:14px;padding:1px 4px;border-width:1.5px}.phone .tag.later i{font-size:9.5px;margin-right:3px}
+/* On a phone the turn after stands over the ice: a ground under it, as on a desk. */
+.phone .tb-way.stands{padding:5px 7px;border-radius:7px;background:#0b1424c7;box-sizing:border-box}
+.phone .tb-right [data-do=undo]{padding-block:6px;font-size:13px}

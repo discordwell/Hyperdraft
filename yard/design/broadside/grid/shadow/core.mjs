@@ -11,6 +11,7 @@ export const RULES = {
   tugs: true, // in steam every card that is no small ship goes out as a Tug
   seen: true, // when the Anchor falls, they choose again where to go: only who cannot leave is caught
   leaves: 1, dark: 4, creep: 2, // with so many lights or fewer she can put them out, once a fight: one bold thing is left when she is going down (a fresh player, 2026-12-22: 'slowly drowning'). creep: so far the foes get in the dark. When they stood still, a player that turned the wheel blindly waited for 4 lights and won the last fight 93 times of 100
+  breaks: 0, // 1: a full side that is told to fire breaks the loose ice that comes down on her
   wake: true, // a foe that fires out of her wake fires past every card: whoever stays in one place opens the ice all around her
   alone: 8, // so many turns the last big ship stays by itself, or several that have nothing left to throw; then they break off. A bay full of what never fires could not hurt it, and it could not hurt her: 1 fight in 400 never ended (22 December)
 }
@@ -303,7 +304,7 @@ export const canRing = (s, by) => has(s, 'telegraph') && !s.rung && !s.over && s
 /** From this turn on she goes one space more or less. They hear it, and choose again where to go. */
 export function ring(s, by) { if (!canRing(s, by)) return false; s.speed += by; s.rung = 1; s.orders--; if (RULES.seen) settle(s); say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }); return true }
 export const canFire = (s) => !s.fire && !s.anchored && s.bays.some((c, b) => count(s, b) && !CARDS[c.card].itself)
-export function fire(s) { const cost = fireCosts(s); if (!canFire(s) || s.orders < cost || s.over) return false; s.fire = 1; s.orders -= cost; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
+export function fire(s) { const cost = fireCosts(s); if (!canFire(s) || s.orders < cost || s.over) return false; s.fire = 1; s.orders -= cost; const [port, starboard] = [0, 3].map((q) => [0, 1, 2].filter((i) => count(s, q + i)).length); say({ t: 'order', is: 'given', what: 'fire', side: port > starboard ? 'port' : 'starboard', in: 1 }); return true } // side: whose people answer. A full side to port was told to fire, and "The starboard pipes" spoke (my own road on a phone, 2026-12-23)
 export const fullSide = (s, q) => !!(s.bays[q] && s.bays[q + 1] && s.bays[q + 2])
 /** How many foes lie before the bays of b's side, as far as her guns reach. */
 const onSide = (s, b) => { const q = b < 3 ? 0 : 3, o = b < 3 ? -1 : 1, met = new Set(); for (const f of s.foes) for (const [x, y] of cellsOf(f)) for (let far = 2; far < 2 + RULES.reach; far++) for (const r of ROWS) for (const t of r) { const c = cell(s, t, o * far); if (c[0] === x && c[1] === y) met.add(f) } return met.size }
@@ -403,6 +404,7 @@ function loosen(s) {
 function tight(s) {
   for (const c of s.chains.slice()) if (!--c.in) {
     s.chains = s.chains.filter((q) => q !== c); const lies = B.nums(her(s)), at = c.cells.find(([x, y]) => lies.includes(y * W + x)); if (s.dark === 1) continue
+    const breaks = at && s.fire && (c.kind === 'ice' || (RULES.breaks > 1 && c.kind === 'depot')) && [0, 3].filter((q) => fullSide(s, q) && (RULES.breaks === 1 || [0, 1, 2].some((i) => CARDS[s.bays[q + i].card].breaks))); if (breaks?.length) { s.fire = 2; say({ t: 'broke', id: `c${c.by}.${s.turn + 1}`, at, n: c.n, bays: breaks }); continue }
     say({ t: 'shot', id: `f${c.by}`, cells: [], at: at ?? c.mid, falls: `c${c.by}.${s.turn + 1}` }); if (!at) continue
     const { n } = c; s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false, past: 'falls' }); if (s.lights <= 0) { s.over = 'lost'; return }
   }
