@@ -136,7 +136,7 @@ export function BlowMarks(props: { readonly layout: FightLayout; readonly wide: 
   const marks = [{ figure: FIG.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), at: chestOf(f, 1) }))];
   return (
     <>
-      <style>{`${blows} { --game-pop-least: ${BLOW.least * u}px; --game-pop-more: ${BLOW.more * u}px; --pop-hot: var(--game-spin); --pop-edge: ${INK_EDGE}; color: var(--paper); }
+      <style>{`${blows} { --game-pop-least: ${BLOW.least * u}px; --game-pop-more: ${BLOW.more * u}px; --game-pop-hot: var(--game-spin); --game-pop-edge: ${INK_EDGE}; color: var(--paper); }
 ${blows} [data-fx-sign] { display: none; }
 [data-fx="pop"][data-fx-of="hit"][data-fx-who="${FIG.hero}"] { color: var(--game-rose); }`}</style>
       {marks.map(({ figure, at }) => {
