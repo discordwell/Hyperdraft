@@ -252,6 +252,7 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
       break;
     case "go": return ev.last === true ? [{ sound: "goes.last", after: 260 }, ...steps(9, 900, 115, 0, 1.6)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
     case "tell": return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : [{ sound: "word", after: at - 40 }];
+    case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "crack": return [{ sound: "snaps", after: at }];
     // Only a crate put on says how it came to this (beam.ts `put`); a card that changes nothing one can see is heard by its note.
     case "stay": return shown.nth === undefined ? [] : [{ sound: "crate.on", after: at }];

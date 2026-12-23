@@ -6,7 +6,7 @@ import { INK } from "../client/skin.tsx";
 import { type End, PLACES } from "./beam.ts";
 
 /** In px beside people of 150 to 190, from left to right as they stand. */
-const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], rice: [84, 66], oil: [30, 42], watch: [24, 26] };
+const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], bowl: [62, 54], rice: [84, 66], oil: [30, 42], watch: [24, 26] };
 const ORDER = Object.keys(SIZES);
 /** How far behind the front of the lid their feet are. */
 const BACK = 13;
@@ -31,7 +31,25 @@ export function Skateboard({ at, long }: { readonly at: End; readonly long: numb
   );
 }
 
-export function Things({ lid, long }: { readonly lid: readonly string[]; readonly long: number }) {
+/** The bowl: its water stands level, however the piano leans. ../client/moving.ts turns it (`data-water`) as the piano goes. */
+const Bowl = ({ leans }: { readonly leans: number }) => (
+  <g>
+    <clipPath id="pid-bowl"><path d="M22 14Q2 34 4 58Q8 92 50 98Q92 92 96 58Q98 34 78 14Z" /></clipPath>
+    <g clipPath="url(#pid-bowl)">
+      <rect width={100} height={100} fill={INK.ivory} opacity={0.55} />
+      <g data-water="" style={{ transformOrigin: "50px 42px", transform: `rotate(${-leans}deg)` }}>
+        <rect x={-60} y={42} width={220} height={120} fill={INK.sky} />
+        <path d="M-60 42H160" stroke={INK.ivory} strokeWidth={5} />
+        <path d="M34 68q12-13 28-1l11-9q-3 10 1 20l-12-8q-15 12-28-2Z" fill={INK.rust} />
+        <circle cx={42} cy={66} r={2.4} fill={INK.lacquer} />
+      </g>
+    </g>
+    <path d="M22 14Q2 34 4 58Q8 92 50 98Q92 92 96 58Q98 34 78 14" fill="none" stroke={INK.lacquer} strokeWidth={4} />
+    <ellipse cx={50} cy={14} rx={28} ry={5} fill="none" stroke={INK.lacquer} strokeWidth={4} />
+  </g>
+);
+
+export function Things({ lid, long, leans }: { readonly lid: readonly string[]; readonly long: number; readonly leans: number }) {
   const all = ORDER.filter((id) => lid.includes(id)).map((id) => ((p) => ({ id, url: whole(`relic.${id}`), w: p?.w ?? SIZES[id]![0], h: p?.h ?? SIZES[id]![1] }))(painted(`relic.${id}`)));
   let x = long / 2 - all.reduce((n, { w }) => n + w + 6, -6) / 2;
   return (
@@ -42,7 +60,7 @@ export function Things({ lid, long }: { readonly lid: readonly string[]; readonl
         return (
           <g key={id} data-thing={id} style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}>
             <ellipse cx={left + w / 2} cy={-BACK - 1} rx={w * 0.52} ry={5} fill={INK.lacquer} opacity={0.35} />
-            {url !== null ? <image href={url} x={left} y={-BACK - h} width={w} height={h} /> : <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: shapeOf(`relic/${id}`) }} />}
+            {url !== null ? <image href={url} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" ? <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none"><Bowl leans={leans} /></svg> : <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: shapeOf(`relic/${id}`) }} />}
           </g>
         );
       })}

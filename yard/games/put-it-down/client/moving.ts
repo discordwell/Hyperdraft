@@ -148,6 +148,9 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
 
   const ms = shown.ms < w.ms ? w.ms : shown.ms;
   film(find("data-grand"), ms, (t) => ({ transform: grandAt(l, moves.h(t)) }));
+  // The water in the bowl stays level, and swings a little after the piano has stopped.
+  film(find("data-water"), ms, (t) => ({ transform: `rotate(${-tilt(l, moves.h(t)) + (t < w.at || ev.t !== "tip" ? 0 : 5 * Math.sin((t - w.at) / 28) * Math.max(0, 1 - (t - w.at) / 260))}deg)` }));
+  if (ev.t === "thing") film(find(`data-thing="${ev.id}"`), ms, (t) => ((u) => ({ transform: `translateY(${-26 * 4 * u * (1 - u)}px) scale(${1 + 0.35 * Math.sin(u * Math.PI)})` }))(Math.max(0, Math.min(1, (t - w.wind) / 340))));
   for (const e of ENDS) {
     film(find(`data-mover="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).box }));
     film(find(`data-arm="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).arm }));

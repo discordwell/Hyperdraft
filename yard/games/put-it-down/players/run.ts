@@ -93,7 +93,7 @@ function keyWorth(s: S, id: string, level = 0): number {
   // Half of what was measured is luck, and in a deck that has grown already one more takes less from the rest.
   return (0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0) + kin(id, s)) * again - 0.05 * Math.max(0, s.deck.length - 14);
 }
-const THINGS: Readonly<Record<string, number>> = { oil: 5, cage: 4, rice: 5, webbing: 6, skate: 5, gloves: 7, watch: 2.5 };
+const THINGS: Readonly<Record<string, number>> = { oil: 5, cage: 4, rice: 5, webbing: 6, skate: 5, bowl: 5, gloves: 7, watch: 2.5 };
 const thingWorth = (id: string): number => THINGS[id] ?? 0;
 
 /** The minutes the floors still ahead will take, and a rung is worth the more the fewer there are. */

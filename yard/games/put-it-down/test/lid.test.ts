@@ -32,3 +32,13 @@ describe("the skateboard", () => {
     expect([wants(g)["widow"], g.skate]).toEqual([100 - 2 * 3, 1]);
   });
 });
+
+test("the goldfish bowl: a turn that ends level leaves both 1 more strength in the next, and only in that", () => {
+  const f = landing([5, 5], [["widow", 4, 100]]);
+  f.who[0]!.plan = null;
+  const calm = { ...f, rules: { ...f.rules, bowl: 1 } };
+  expect(door.forecast(calm).owe).toEqual([-1, -1]);
+  const next = act(calm, "end");
+  expect(next.arms).toEqual([f.rules["his"]! + 1, f.rules["hers"]! + 1]);
+  expect(act({ ...next, h: [5, 4], began: [5, 4], hold: [9, 9] }, "end").arms).toEqual([f.rules["his"], f.rules["hers"]]);
+});

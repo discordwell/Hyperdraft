@@ -74,7 +74,7 @@ export type Fight = {
   just: Record<Just, number>;
   /** How often it was played from the lid. */
   played: number;
-  /** Where both ends hung when this turn began; what each will have less next turn; what a crate under an end holds; whether an end lies on the floor on purpose, until the turn ends. */
+  /** Where both ends hung when this turn began; what each will have less next turn, or more, where it is under 0; what a crate under an end holds; whether an end lies on the floor on purpose, until the turn ends. */
   began: [number, number]; owe: [number, number]; prop: [number, number]; laid: [boolean, boolean];
   /** How often each key was played this turn. */
   times: Record<string, number>;
@@ -106,6 +106,8 @@ export type Ev =
   | { readonly t: "weigh"; readonly heavy: readonly [number, number]; readonly held: readonly [number, number]; readonly short: readonly [number, number] }
   /** The lift: it goes down with them, it comes back with others, its floor comes up, or one gets out in place of one who went home. `last`: it stays down, and the floor is won. */
   | { readonly t: "lift"; readonly does: "goes" | "comes" | "rises" | "opens"; readonly uids: readonly string[]; readonly last?: true }
+  /** Something on the lid does what it does. */
+  | { readonly t: "thing"; readonly id: string }
   /** `crack`: a rung is broken by hand. */
   | { readonly t: "stay" | "crack" };
 /** A moment of a step, for the board to show: the fight then, what just happened, how long it stands, and how many moments of the step came before it. */
@@ -459,6 +461,11 @@ export const heldBy = (f: Fight, e: End): number => heldAt(f, e) + (e === 1 && f
 export function turnOver(f: Fight, log: Log): void {
   ending(f, log);
   if (over(f) !== null) return;
+  // The water in the goldfish bowl stands still.
+  if (f.rules["bowl"]! > 0 && isLevel(f)) {
+    for (const e of ENDS) f.owe[e] -= f.rules["bowl"]!;
+    say(f, log, { t: "thing", id: "bowl" });
+  }
   f.tied = null;
   for (const w of f.who) if (w.plan?.do === "tie") act(f, w, [0, 0], log);
 }
