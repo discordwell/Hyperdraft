@@ -43,7 +43,8 @@ function asks(first: () => string, then: string): Pick<Step<Water>, "asks" | "wr
 const steps = (): readonly Step<Water>[] => [
   {
     over: "",
-    state: water("nets", 0, 15, 2, "wake", "beam"),
+    // Three energy, as a turn has: done right it ends with 1 left, and Pip stands there with his lantern lit.
+    state: water("nets", 0, 15, 3, "wake", "beam"),
     ...asks(() => (byFinger() ? "Tap a card, then the fish. Order matters." : "Drag both cards onto the fish. Order matters."), "Afterglow hits harder after another card."),
     moves: /^play:/,
     given: (now) => now.won || now.hand === 0,

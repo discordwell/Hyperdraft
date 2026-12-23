@@ -12,7 +12,6 @@ Paths are from `yard/games/mothlight/`. Written 2026-12-22 on `mothlight/main` w
 | The moves of the foes that answer the player: their rule in place of an order | `wiki/foes.ts` |
 | What is held back until a run has met it: foes from Act 2 on, and the page of what rises as a boss falls (that it comes back, the boss's own page says from the start, as its plate does) | `wiki/index.ts`: `foldsFrom`, `comesBack` |
 | Which page a tooltip leads to, by the words it opens with; why a card can't be played | `client/wiki.tsx` |
-| The first fight's guide: three lines about the one saved energy | `client/guide.ts` |
 
 Every sentence with a rule word in it marks the word. Point at it for the popout, press it for its page. The box in the wiki answers from these pages alone; on the site a model answers after it, from the same pages.
 
@@ -27,7 +26,6 @@ Numbers, cards, relics and foes are read from the game's data. Change a number a
 
 ## How to turn a thing off
 
-- **The guide**: take `tutorial` out of `client/index.tsx` (two lines), then delete `client/guide.ts` and its test. Nothing else reads it.
 - **A question**: delete it and its proof.
 - **One word's marks**: delete its term, and what names its id with it; the types say where.
 - **All of it**: take `terms`, `kinds` and `wiki` out of `client/index.tsx`. The words are then plain text, and nothing on the screens opens the wiki.

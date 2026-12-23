@@ -13,6 +13,8 @@ export const lessonStyle = `
 [data-region="lesson"]::before { content: ""; position: absolute; z-index: -1; inset: 0 0 ${u(-70, -30)}; background: linear-gradient(180deg, rgba(${NIGHT}, 0.72), rgba(${NIGHT}, 0.42) 55%, transparent); }
 [data-region="lesson"] > span { display: contents; }
 [data-region="lesson"] small { font-family: var(--font-display); font-size: ${u(19, 13)}; line-height: 1.2; color: rgba(${MOON}, 0.72); }
+/* On a phone it stands in the corner: under the words is what the fish is about to do. */
+[data-region="lesson"][data-form="phone"] small { position: absolute; left: 14px; top: 12px; }
 [data-region="lesson"] b { display: none; }
 [data-region="lesson"] p { font-family: var(--font-display); font-size: ${u(40, 21)}; line-height: 1.15; text-align: center; text-shadow: 0 0 ${u(24, 12)} rgba(${NIGHT}, 0.9); animation: lesson-asks 420ms ease-out both; }
 [data-region="lesson"][data-good="true"] p { color: rgb(${LAMP}); animation-name: lesson-right; }
@@ -138,9 +140,9 @@ export function tideOver(home: HTMLElement, at: Rect, pace: number, under: () =>
   over.append(sheet);
   home.append(over);
   const gone = (): void => over.remove();
-  // It slows as it runs up, and draws back faster and faster.
-  void sheet.animate([{ translate: `0 ${out}` }, { translate: "0 0" }], { duration: TIDE.comes * pace, easing: "cubic-bezier(0.22, 0.6, 0.36, 1)", fill: "both" }).finished.then(() => {
+  // It slows as it runs up and draws back faster and faster, but it never lies still: a page of nothing but water is long.
+  void sheet.animate([{ translate: `0 ${out}` }, { translate: "0 0" }], { duration: TIDE.comes * pace, easing: "cubic-bezier(0.25, 0.5, 0.7, 0.88)", fill: "both" }).finished.then(() => {
     under();
-    void sheet.animate([{ translate: "0 0" }, { translate: `0 ${out}` }], { duration: TIDE.goes * pace, delay: TIDE.lies * pace, easing: "cubic-bezier(0.55, 0.05, 0.8, 0.5)", fill: "both" }).finished.then(gone, gone);
+    void sheet.animate([{ translate: "0 0" }, { translate: `0 ${out}` }], { duration: TIDE.goes * pace, delay: TIDE.lies * pace, easing: "cubic-bezier(0.3, 0.12, 0.75, 0.6)", fill: "both" }).finished.then(gone, gone);
   }, gone);
 }

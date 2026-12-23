@@ -31,6 +31,7 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | The chart, the shop, the cove, the wreck, the dark water, the last page | `client/road/` (their pictures, drawn by code: `client/road/skin/pictures/`) |
 | The picture on each card, by its id, one file a plan | `client/card-art/` (`kit.ts` says how one is made and holds the pen, `skin.ts` each plan's light, `things.ts` what several cards show; a card nobody has drawn shows an emblem of what it does) |
 | The picture of each relic, by its id | `client/relic-art/` (`kit.ts` holds the pen; `lanterns.ts` the six to start with, lit and dark; `lamps.ts`, `shore.ts` and `relics.ts` the rest; one nobody has drawn shows a thing its name speaks of, from `things.ts`) |
+| The lesson before a first run: three small waters of one move each, between the story and the lanterns. It comes by itself once, to a player who has no run behind them; Settings plays it again | `client/lesson/`: `waters.ts` has the positions and their words, `page.tsx` when it comes and what a wrong move does; `client/skin/lesson.ts` how it looks, and the tide. The shell's `lesson/` leads through it |
 | The title, the new run, a card or a relic to take, an upgrade | `client/pages/`; `client/views.tsx` says which page stands when |
 | Every sound and all the music, drawn by code in the page | `client/audio/` (`cues.ts` says what each event sounds like; `node games/mothlight/client/audio/render.ts OUT` writes a WAV, a picture and the measured levels of each) |
 | What comes next | [next.md](next.md) |
