@@ -85,11 +85,13 @@ let whole = false, reached: readonly Reach[] = [];
 /** How far beside its place she still is while she comes into the picture. */
 let astray = 0;
 /** A board of the page's size, before it is shown anything. */
+/** Whether her hands rest on her back, and how bright each of her ribs was lit last. */
+let rests = false, glows: Readonly<Record<string, number>> = {};
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728;
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, canvas: () => null, grasps: whole, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), tell: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, canvas: () => null, grasps: whole, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
   return stage;
@@ -433,6 +435,29 @@ test("a hand that takes shots takes the shot, though its number lies on a contai
     expect(done, `${w}x${h}, the palm`).toEqual(["grab:a1:c8"]);
     stage.dispose();
   }
+});
+
+// The number of the blow hung over her back, where the container stood, and the rib under the hand was brighter than the one that is struck (2026-12-23).
+test("where her hands rest, a blow has its number on its rib, with a container before it or without, and of all ribs that one is the brightest", async () => {
+  rests = true;
+  const stage = up(), s = step(K, board({ hand: ["palm"], foes: [{ kind: "picket", acts: [{ t: "shot", n: 6, rib: 4 }] }], crates: 6 }), "grab:a0:c5").state;
+  await lies(stage, s);
+  const seen = stage as unknown as { incoming: ReadonlyMap<string, Spot>; p(id: string): Spot }, from = { ...seen.p("c5") }, front = (rib: number): Spot => ({ x: stage.rib(rib).x, y: from.y });
+  let clock = 500; const over = (at: Spot): void => { stage.move(at); for (let i = 0; i < 4; i++) frame?.((clock += 60)); };
+  const onItsRib = (where: string): void => { const at = seen.incoming.get("xf1.0") as Spot, rib = stage.rib(4); expect([Math.abs(at.x - rib.x) < 40, at.y > from.y + 40, at.y < rib.y], `${where}: ${at.x},${at.y}`).toEqual([true, true, true]); };
+  expect(s.things.find((x) => x.id === "c5")?.rib).toBe(4);
+  onItsRib("before it is taken up");
+  stage.down(from);
+  for (const rib of [3, 2, 0]) {
+    over({ x: front(rib).x, y: from.y - 60 }); over(front(rib));
+    onItsRib(`over rib ${rib}`);
+    const { "rib:4": struck = 0, ...others } = glows;
+    expect(Object.keys(others), `over rib ${rib}`).toContain(`rib:${rib}`);
+    expect(struck, `over rib ${rib}`).toBeGreaterThan(Math.max(...Object.values(others)));
+  }
+  over({ x: from.x, y: from.y - 230 }); onItsRib("in the air");
+  over(from); onItsRib("brought back");
+  stage.dispose(); rests = false;
 });
 
 test("while something is dragged every mark stays where it was when the drag began", async () => {
