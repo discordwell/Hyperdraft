@@ -24,7 +24,7 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP, faceOf } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signsIn, stageHigh } from "../phone/fight.tsx";
+import { BAR_PARTS, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, sheetSet, signsIn, stageHigh } from "../phone/fight.tsx";
 import { signRows } from "../ticket.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
@@ -33,6 +33,7 @@ import { phoneRunLayout } from "../phone/chart.tsx";
 import { layOut } from "../sheet/layout.ts";
 import { pressBox } from "../sheet/press.ts";
 import { BAR_H, FOOT, GAP, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, lineH, meets, textW, wrap } from "../phone/rect.tsx";
+import { cardSides } from "../sides.ts";
 
 const EPS = 0.5;
 
@@ -433,6 +434,22 @@ describe("a held card's sheet and the bar", () => {
       const hb = sheetRoom(l.phone.sheet, "Headbutt", "Play: Deal 6 damage. Couple: Deal 2 damage.");
       expect(hb.h, `${size.w}x${size.h}`).toBe(BAR_H);
       expect(hb.y + hb.h).toBeLessThanOrEqual(l.foes[0]!.box.y + EPS);
+    }
+  });
+
+  // Regression (seen at 844 by 390, 2026-12-23): a card whose two halves together are a line, or little more, had a sheet one
+  // line high for words drawn one half under the other, and what it does coupled lay under the sheet's foot.
+  it("has room for both halves of a ticket, in one run or each from its own line", () => {
+    for (const size of PHONE_GRID) {
+      const room = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf).phone.sheet;
+      for (const f of faceTexts()) {
+        const { words } = phoneCardSheet(sheetRoom(room, f.title, f.text));
+        const set = sheetSet(words, f.title, f.text);
+        expect(set, `${size.w}x${size.h} ${f.title}`).not.toBeNull();
+        const { px, run } = set!;
+        const lines = run ? wrap(f.text, px, words.w).lines : (cardSides(f.text) ?? [f]).reduce((n, half) => n + wrap(half.text, px, words.w).lines, 0);
+        expect(words.h, `${size.w}x${size.h} ${f.title}`).toBeGreaterThanOrEqual(lineH(SHEET_TITLE_PX) + lines * lineH(px));
+      }
     }
   });
 

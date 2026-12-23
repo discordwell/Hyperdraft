@@ -35,7 +35,7 @@ import { Bolt, RIM, Signs, Wheels, holesPath, signRows, slipPath } from "../tick
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import type { TabWriting } from "./fight.tsx";
-import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, TAB_SIGN, TAB_STUB, nameRoom, phoneCardSheet, sheetHolds, sheetRoom, signsIn } from "./fight.tsx";
+import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, TAB_SIGN, TAB_STUB, nameRoom, phoneCardSheet, sheetRoom, sheetSet, signsIn } from "./fight.tsx";
 import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
@@ -168,7 +168,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
   const says = props.held ? (props.idle ? IDLE_LINE : next) : (props.why ?? "").replace(`${label} `, "");
   const title = says === "" || props.held ? label : `${label} ${says}`;
   const s = phoneCardSheet(sheetRoom(props.room, title, card.text));
-  const px = sheetHolds(s.words, title, card.text) ?? 12;
+  const { px, run } = sheetSet(s.words, title, card.text) ?? { px: 12, run: true };
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div
@@ -197,7 +197,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
           )}
         </div>
         {/* The card's own words as its face says them, each keyword's meaning a tap away (LN496: no tooltip lost). */}
-        <div data-sheet-line="" data-words="rules" style={{ fontSize: px, lineHeight: 1.32 }}>
+        <div data-sheet-line="" data-run={run ? "" : undefined} data-words="rules" style={{ fontSize: px, lineHeight: 1.32 }}>
           <RulesText text={card.text} size={px} tips />
         </div>
       </div>

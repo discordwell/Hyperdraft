@@ -29,6 +29,7 @@ import { SIGHT } from "../ahead.tsx";
 import { reachOf } from "../reach.ts";
 import { ART, FIG } from "../shape.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
+import { cardSides } from "../sides.ts";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -752,25 +753,40 @@ export function phoneCardSheet(room: Rect): CardSheet {
  * sheet took the whole room, and a card of one line hid the head of a foe aboard, whom it was held to strike.
  */
 export function sheetRoom(room: Rect, name: string, text: string): Rect {
-  const px = sheetHolds(phoneCardSheet(room).words, name, text);
-  if (px === null) return room;
-  for (let h = BAR_H; h < room.h; h += 2) if (sheetHolds(phoneCardSheet({ ...room, h }).words, name, text) === px) return { ...room, h };
+  const whole = sheetSet(phoneCardSheet(room).words, name, text);
+  if (whole === null) return room;
+  for (let h = BAR_H; h < room.h; h += 2) {
+    const set = sheetSet(phoneCardSheet({ ...room, h }).words, name, text);
+    if (set?.px === whole.px && set.run === whole.run) return { ...room, h };
+  }
   return room;
 }
 
+/** How a sheet's words are set: at `px`, both halves of a ticket in one `run`, or each from a line of its own. */
+export type SheetSet = { readonly px: number; readonly run: boolean };
 /**
- * The px a sheet's words set a card's words at, or null when they do not stand whole at the rules' least (12): its name
- * on one line at 15 px in the display face, then its words broken at spaces, every word whole.
+ * How a sheet sets a card's words, or null when they do not stand whole at the rules' least (12): its name on one line at
+ * 15 px in the display face, then its words broken at spaces, every word whole; each half from a line of its own with the
+ * gap the page has between them (cardwords.ts), in one run where they are one line together or have no room for two.
+ * Regression (seen at 844 by 390, 2026-12-23): both were measured as one run and drawn one under the other, so the sheet of
+ * a card with few words was a line too low and hid what it does coupled.
  */
-export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
+export function sheetSet(words: Pick<Rect, "w" | "h">, name: string, text: string): SheetSet | null {
   const title = wrap(name, SHEET_TITLE_PX, words.w, "display");
   if (!title.fits) return null;
-  for (const px of [SHEET_RULES_PX, 12]) {
-    const body = wrap(text, px, words.w);
-    if (body.fits && title.lines * lineH(SHEET_TITLE_PX) + body.lines * lineH(px) <= words.h) return px;
+  const room = words.h - title.lines * lineH(SHEET_TITLE_PX);
+  const sizes = [SHEET_RULES_PX, 12];
+  // The gap between the halves in one run is no more than two letters' width.
+  const inRun = (px: number) => wrap(text, px, words.w - 1.4 * px);
+  for (const px of sizes) {
+    if (inRun(px).lines === 1 && lineH(px) <= room) return { px, run: true };
+    const halves = (cardSides(text)?.map((side) => `${side.name} ${side.text}`) ?? [text]).map((half) => wrap(half, px, words.w));
+    if (halves.every((half) => half.fits) && halves.reduce((h, half) => h + half.lines * lineH(px), (halves.length - 1) * 0.6 * px) <= room) return { px, run: false };
   }
-  return null;
+  const px = sizes.find((n) => inRun(n).fits && inRun(n).lines * lineH(n) <= room);
+  return px === undefined ? null : { px, run: true };
 }
+export const sheetHolds = (words: Pick<Rect, "w" | "h">, name: string, text: string): number | null => sheetSet(words, name, text)?.px ?? null;
 
 // ---- where a card is dropped ------------------------------------------------------------------------------------------
 
