@@ -287,9 +287,10 @@ export const COURSE_SPAN = 8;
 
 /**
  * The fight's layout for a box, the foes standing now (left to right), the arrivals told, and the course's length. A
- * block keeps its size whatever the length up to the cap, or to `COURSE_SPAN` for a course with no top, so a prop that
- * widens the course moves nothing but Work; past that the blocks shrink so the whole course fits. `cap`: the most blocks
- * a course holds (8.1), 0 for no top (A3 r1 cap 1).
+ * block keeps its size whatever the length up to the cap, or to `COURSE_SPAN` for a course with no top; past that the
+ * blocks shrink so the whole course fits. Work stands past the longest course of full blocks, so a course that widens
+ * moves nothing (a fresh player, 2026-12-23: with a fifth block Work had gone from where it was). `cap`: the most blocks a
+ * course holds (8.1), 0 for no top (A3 r1 cap 1).
  */
 export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0, group = foes.length, names = false): FightLayout {
   if (box.form === "phone") return phoneFightLayout(box, foes, told, len, cap, shapes, pack, group, names);
@@ -305,17 +306,22 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
-  const span = cap > 0 ? cap : Math.max(COURSE_SPAN, len);
-  const fit = (W - 2 * EDGE - BESIDE_W - 8 - workW - workGap - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
-  const block = Math.floor(Math.min(fit, lerp(96, 112, fy)));
+  const courseX = EDGE + BESIDE_W + 8;
+  // The blocks that `span` of them and the den after them may have, short of `right`.
+  const sized = (span: number, right: number): number => (right - workGap - courseX - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
+  const span = cap > 0 ? cap : COURSE_SPAN;
+  const fullBlock = Math.floor(Math.min(sized(span, W - EDGE - workW), lerp(96, 112, fy)));
+  const workX = courseX + span * (fullBlock + BLOCK_GAP) + denW(fullBlock) + workGap;
+  const block = len <= span ? fullBlock : Math.floor(sized(len, workX));
   const marks = 26;
   const cell = Math.round(block * 1.3);
   const courseTop = bandTop - 8 - marks - cell;
-  const course: CourseBox = { x: EDGE + BESIDE_W + 8, y: courseTop, block, gap: BLOCK_GAP, marks, cell };
+  const course: CourseBox = { x: courseX, y: courseTop, block, gap: BLOCK_GAP, marks, cell };
   const n = Math.max(1, cap > 0 ? Math.min(len, cap) : len);
   const end = courseEnd(course, n);
   const den: Rect = { x: end + BLOCK_GAP, y: course.y + marks + cell - block, w: denW(block), h: block };
-  const work: Rect = { x: den.x + den.w + workGap, y: course.y + marks + Math.round((cell - 64) / 2), w: workW, h: 64 };
+  const fullCell = Math.round(fullBlock * 1.3);
+  const work: Rect = { x: workX, y: bandTop - 8 - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -1133,8 +1139,20 @@ export function markName(glyph: GlyphName): string {
 }
 const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "Lit", dark: "Dark", night: "Night", snap: "Snaps", reach: "Reach", closing: "Closing" };
 
-/** A foe's mark on the course (CourseView.foes): a glyph, a number or none, and its words. */
-export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } };
+/** A foe's mark on the course (CourseView.foes): a glyph, a number or none, and its words. `does`: what that does here, by its signs, drawn after the glyph. */
+export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly does?: readonly GlyphName[]; readonly tip: { readonly title: string; readonly line: string } };
+
+/**
+ * What the dark does in each place, by its signs: on the meadow it hides a move and lets its blow by Guard, in the caves it
+ * makes a night thing Ravenous (whose own sign and number stand beside the dark's on its plate), and in the Old Country it
+ * hides a move. A foe's plate and the act's map draw the same. The coordinator, 2026-12-23, word for word: "The dark means
+ * another thing in each act: ONE short line under the act's name on its map with the dark's sign, and in the act's first
+ * fight the sign on each foe in the dark is that act's own."
+ */
+export const DARK_DOES: Readonly<Record<Place, readonly GlyphName[]>> = { fell: ["unread", "past-guard"], salt: ["ravenous"], hall: ["unread"] };
+/** The same in one line, under the act's name on its map. `more`: how much harder the caves' night things hit. */
+export const darkLine = (place: Place, more: number): string =>
+  place === "fell" ? "In the dark, foes hide their moves and hit past Guard." : place === "salt" ? `In the dark, night things hit ${more} harder.` : "Foes hide their moves until a light stands.";
 
 /**
  * Where an unlit foe stands, by place, and what that costs (synthesis 2.11; course/words.ts `DARK`). In words the game
@@ -1188,8 +1206,9 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
  * A foe's marks, from the course's view of it: the front one, lit or unlit, a night thing, and what it snaps back for.
  * On the Fell an unlit foe's mark stands beside its unread stamp and says only a wall stops its hits; a night thing in
  * the dark there says what the light laid in the row does to it (`light`, the forecast's). `ring`: how many Standing Stones stand.
+ * `seen`: its move shows though the dark hides most (rule light.hall), so its mark doesn't say it is hidden.
  */
-export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH, ring = 0): Mark[] {
+export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH, ring = 0, seen = false): Mark[] {
   if (f === undefined) return [];
   const unlit = (hat ? UNLIT_HAT : UNLIT)[place];
   const out: Mark[] = [];
@@ -1197,7 +1216,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   // A light laid in the row lights it when it fires, and the mark says so before Work (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F8: a dark foe's tag said nothing of the light reaching it).
   const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line} The light on your course lights it when it fires.` } : unlit;
-  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, tip: lights });
+  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "salt" ? {} : { does: (hat ? DARK_DOES.hall : DARK_DOES[place]).filter((g) => g !== "unread" || !seen) }), tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
   if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: f.snapsPast === true ? "Every hit of a card you lay draws one, past any wall. Only Guard meets it." : "When a card you lay hits it while no wall stands, it hits back at once." } });
@@ -1462,11 +1481,11 @@ export const chipItem =
   (digits: number, name = ""): LineItem =>
   (u) =>
     Math.max(chipWidth(u, digits), nameWidth(name, chipNamePx(u)));
-/** A mark with `digits` in its number, and with Names on its name under it. */
+/** A mark with `digits` in its number, `more` glyphs after its own, and with Names on its name under it. */
 export const markItem =
-  (digits: number, name = ""): LineItem =>
+  (digits: number, name = "", more = 0): LineItem =>
   (u) =>
-    Math.max(markWidth(u, digits), name === "" ? 0 : nameWidth(name, markNamePx(u)) + 2 * 2 * u);
+    Math.max(markWidth(u, digits) + more * (Math.max(12, 20 * u) + 2 * u), name === "" ? 0 : nameWidth(name, markNamePx(u)) + 2 * 2 * u);
 
 /**
  * The scale a status line's items are drawn at: the largest, up to 0.8, at which every item stands inside the line, in as

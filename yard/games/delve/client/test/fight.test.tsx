@@ -58,6 +58,7 @@ import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
 import { nextFace } from "../peek.tsx";
+import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
@@ -161,14 +162,25 @@ describe("the fight's layout", () => {
     expect(height(alone)).toBe(height(s));
   });
 
-  it("keeps a block's size and Wren's place when the course widens: only Work moves", () => {
+  it("keeps a block's size and Wren's place when the course widens", () => {
     const box = boxes[0]!.box;
     const four = fightLayout(box, [1, 2], 0, 4);
     const five = fightLayout(box, [1, 2], 0, 5);
     expect(cellAt(five.course, 3)).toEqual(cellAt(four.course, 3));
     expect(five.figures).toEqual(four.figures);
-    expect(five.work.x).toBeGreaterThan(four.work.x);
   });
+
+  // Regression (a fresh player, 2026-12-23): "WORK button moves when the row has 5 blocks."
+  for (const { name, box } of boxes)
+    it(`holds Work in one place at ${name} whatever the row's length, clear of the row`, () => {
+      const at = (len: number) => fightLayout(box, [1, 2], 0, len, 0);
+      const lens = [3, 4, 5, 6, 8, 10, 12];
+      expect(new Set(lens.map((n) => JSON.stringify(at(n).work))).size).toBe(1);
+      for (const n of lens) {
+        const l = at(n), last = cellAt(l.course, n - 1);
+        expect(last.x + last.w, `${n} blocks`).toBeLessThan(l.work.x);
+      }
+    });
 });
 
 /**
@@ -1568,14 +1580,10 @@ describe("a fight's opening (G2: the Event screen; LN46)", () => {
 
   // The G2 gate (screen.dress at every size): the King's opening, 12 words, read 14 with his name inside the caption.
   it("captions the line alone, its speaker on a tab over it, inside the caption's words", () => {
-    // ADDENDUM 10 item 7 (2026-12-19): the boss is gone to from the run page, its one stop.
-    const s = scripted(FRAME.bossWay);
-    const boss = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel")!;
-    const r = engine.step(s, boss.key);
-    if (!r.ok) throw new Error(r.reason);
-    const enc = engine.observe(r.state).inner.screen;
+    const s = masonSpeaks(scripted(FRAME.bossWay));
+    const enc = engine.observe(s).inner.screen;
     if (enc.view !== "encounter" || enc.stage.line === null) throw new Error("no boss line");
-    const page = pageOf(storeOf(r.state));
+    const page = pageOf(storeOf(s));
     const by = page.indexOf("data-stage-by");
     expect(by).toBeGreaterThan(0);
     expect(page.slice(by, page.indexOf("</span>", by))).toContain(enc.stage.line.name);

@@ -1,11 +1,12 @@
 // What an event gives and takes (content/events.ts `Change`): whether it can be had, what it is called, what it is worth to a
 // run, and the change made. The events' choices (events.ts) and the places an event is dug at (digsite.ts) both pay by it.
 
-import type { CardId, Game, Json, RelicId, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import type { CardInstance, Game, Json, RelicId, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, offerTier, relicPool, rngKeys, rollBelow } from "../../../../packages/core/src/index.ts";
 import type { Change } from "../../content/events.ts";
 import type { CourseRun } from "../types.ts";
 import { oreOf, withFree } from "./forge.ts";
+import { PRICED, keepsakeId } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
 import { numberWord, tierName } from "./words.ts";
@@ -16,21 +17,34 @@ export const actMetal = (game: Game, run: RunState): number => {
   return t.seamMetal[Math.min(Math.max(run.act, 1), t.seamMetal.length) - 1]!;
 };
 
-/** The run's cards of a kind that an event may take, lowest tier first (an act-long card is not the deck's to give). */
-export const cardsOfKind = (run: RunState, card: CardId) =>
-  Object.values(run.deck)
-    .filter((c) => c.card === card && c.lifetime === "run")
-    .sort((a, b) => a.tier - b.tier || a.uid - b.uid);
+const RARITY = ["common", "uncommon", "rare"] as const;
 
-/** The keepsakes an event may give: common to rare, none the run holds. */
-export const keepsakesLeft = (game: Game, run: RunState): RelicId[] => relicPool(game, run, ["common", "uncommon", "rare"]);
+/**
+ * The card an event takes of the run's (`Change` picked): the second best of those she took or bought, by its
+ * tier, then its rarity, then the later come; her one where she has one, undefined where she has none. Never a starter, nor
+ * junk, nor an act-long card.
+ */
+export function pickedOut(game: Game, run: RunState): CardInstance | undefined {
+  const rank = (c: CardInstance) => RARITY.findIndex((r) => r === game.content.cards[c.card]?.rarity);
+  const best = Object.values(run.deck)
+    .filter((c) => c.lifetime === "run" && rank(c) >= 0)
+    .sort((a, b) => b.tier - a.tier || rank(b) - rank(a) || b.uid - a.uid);
+  return best[1] ?? best[0];
+}
+
+const PRICED_IDS: ReadonlySet<string> = new Set(PRICED.map(keepsakeId));
+/** The keepsakes an event may give: common to rare, or rare alone, none the run holds, and none with a price of its own (`PRICED`). */
+export const keepsakesLeft = (game: Game, run: RunState, c: Extract<Change, { readonly k: "keepsake" }>): RelicId[] => relicPool(game, run, c.rare === true ? ["rare"] : RARITY).filter((r) => !PRICED_IDS.has(r));
 
 // ---- words -----------------------------------------------------------------------------------------------------------
 
 const article = (name: string): string => (/^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
-const cardName = (game: Game, c: Extract<Change, { readonly k: "card" | "lose" }>): string => game.content.cards[kindId(c.kind)]?.name ?? c.kind;
+const cardName = (game: Game, c: Extract<Change, { readonly k: "card" }>): string => game.content.cards[kindId(c.kind)]?.name ?? c.kind;
 
-/** One change as a choice's price says it: "6 health", "45 gold", "a Brace from your deck". */
+/** The card it takes, where no run says which. */
+const PICKED = "your second best card, never one you started with";
+
+/** One change as a choice's price says it: "6 health", "45 gold", "your bluesilver Cairn". */
 export function priceWord(game: Game, run: RunState, c: Change): string {
   switch (c.k) {
     case "hp":
@@ -39,8 +53,10 @@ export function priceWord(game: Game, run: RunState, c: Change): string {
       return `${Math.abs(c.n)} gold`;
     case "ore":
       return `${Math.abs(c.n)} ${tierName(actMetal(game, run))} ore`;
-    case "lose":
-      return `${article(cardName(game, c))} from your deck`;
+    case "picked": {
+      const mine = pickedOut(game, run);
+      return mine === undefined ? PICKED : `your ${tierName(mine.tier)} ${game.content.cards[mine.card]?.name ?? mine.card}`;
+    }
     default:
       return getWord(game, run, c);
   }
@@ -59,10 +75,10 @@ export function getWord(game: Game, run: RunState, c: Change): string {
       return c.n === 1 ? "a raise at the forge for nothing" : `${numberWord(c.n)} raises at the forge for nothing`;
     case "card":
       return article(cardName(game, c));
-    case "lose":
-      return `lose ${article(cardName(game, c))}`;
+    case "picked":
+      return `lose ${priceWord(game, run, c)}`;
     case "keepsake":
-      return "a keepsake";
+      return c.rare === true ? "a rare keepsake" : "a keepsake";
   }
 }
 
@@ -71,7 +87,7 @@ export function getWord(game: Game, run: RunState, c: Change): string {
 
 /**
  * About what a change is worth to a run, in health, for the cheap player that takes the first act listed: the order of
- * the choices, best first. Draft weights (A6 tunes them): a keepsake 15, a raise 10, a card 8, a gold 1/5, an ore 2.5,
+ * the choices, best first. Draft weights (A6 tunes them): a keepsake 15, a rare one 20, a card given up 16, a raise 10, a card 8, a gold 1/5, an ore 2.5,
  * a health lost twice over once half is gone. The search's players weigh each choice on futures instead.
  */
 export function worth(run: RunState, c: Change): number {
@@ -86,10 +102,10 @@ export function worth(run: RunState, c: Change): number {
       return c.n * 10;
     case "card":
       return 8;
-    case "lose":
-      return 0;
+    case "picked":
+      return -16;
     case "keepsake":
-      return 15;
+      return c.rare === true ? 20 : 15;
   }
 }
 
@@ -132,15 +148,15 @@ export function change(sim: Sim, r: Json | null, stop: string, c: Change, k: { n
       sim.log.emit({ e: "cardGained", card: uid, def: id, tier, lifetime: "run" });
       return r;
     }
-    case "lose": {
-      const card = cardsOfKind(run, kindId(c.kind))[0];
-      if (card === undefined) throw new Error(`the deck holds no ${c.kind} to give`);
+    case "picked": {
+      const card = pickedOut(game, run);
+      if (card === undefined) throw new Error("the deck holds no card to pick out");
       delete run.deck[card.uid];
       sim.log.emit({ e: "cardRemoved", card: card.uid });
       return r;
     }
     case "keepsake": {
-      const got = drawFrom(run.seed, rngKeys.event(run.act, stop, "keepsake"), 0, keepsakesLeft(game, run), (x) => x);
+      const got = drawFrom(run.seed, rngKeys.event(run.act, stop, "keepsake"), 0, keepsakesLeft(game, run, c), (x) => x);
       if (got !== undefined) giveRelic(sim, got);
       return r;
     }

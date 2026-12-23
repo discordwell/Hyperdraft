@@ -15,7 +15,7 @@ import type { Change, EventChoice, EventDef, Outcome } from "../../content/event
 import { EVENTS, EVENT_BY_ID, betOf, givesOf, walksOn } from "../../content/events.ts";
 import type { CourseRun, EventMet } from "../types.ts";
 import { NIGHT_ACT, bunkApply, bunkMenu } from "./bunk.ts";
-import { actMetal, cardsOfKind, change, getWord, keepsakesLeft, priceWord, worth } from "./changes.ts";
+import { actMetal, change, getWord, keepsakesLeft, pickedOut, priceWord, worth } from "./changes.ts";
 import { DIG_ON, digOnApply, digOnMenu } from "./digon.ts";
 import type { Dig } from "./digsite.ts";
 import { digApply, digAt, digMenu } from "./digsite.ts";
@@ -64,13 +64,13 @@ function canPay(game: Game, run: RunState, r: Json | null, c: Change): boolean {
       return c.n >= 0 || run.gold >= -c.n;
     case "ore":
       return c.n >= 0 || (oreOf(r)[actMetal(game, run)] ?? 0) >= -c.n;
-    case "lose":
-      return cardsOfKind(run, kindId(c.kind)).length > 0;
+    case "picked":
+      return pickedOut(game, run) !== undefined;
     case "raise":
     case "card":
       return true;
     case "keepsake":
-      return keepsakesLeft(game, run).length > 0;
+      return keepsakesLeft(game, run, c).length > 0;
   }
 }
 

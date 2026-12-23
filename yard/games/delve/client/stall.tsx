@@ -8,10 +8,11 @@
 // one pressed lights what trades for it, and a press on one of those lays the two side by side with the price and a Trade
 // button (trade.tsx). A press alone never spends a card. The mouse over one of hers lights the cards of the pack that pay
 // for it. A starting card wears the gold it takes with it, as her tag says it. Her own two cards and her keepsakes
-// are for gold, a press each. A card dragged onto the take-out tile leaves the deck for gold, once a visit: without it
+// are for gold, a press each. The take-out tile takes a card out of the deck for gold, once a visit: without it
 // only a rest makes a deck smaller. LN539 (the owner, 2026-12-19: a removal "should only show your deck when you click and
 // should allow you to back out"): a press on the tile opens the deck over the stall (takeout.tsx `DeckOut`), where a card
-// is picked and one button takes it, with Back beside it; and a card let go off the tile goes back unpaid.
+// is picked and one button takes it, with Back beside it. A card dropped on the tile opens the same deck with that one
+// picked, and nothing goes before the button (2026-12-23: it went at the drop); let go off the tile it goes back unpaid.
 //
 // `stallOf` is what both forms of the page read (phone/views.tsx `PhoneTrader`): what each card pays for comes from the
 // engine's legal actions alone.
@@ -140,9 +141,12 @@ export function removalLine(stock: RemovalStock, price: number, gold: number): s
 
 // ---- the card held -----------------------------------------------------------------------------------------------------
 
-/** The action a card let go on `target` takes, or null: it goes back. */
-export const letGoAt = (s: Stall, uid: number, target: string | null): ActionKey | null =>
-  target === null ? null : target === DROP.takeOut ? s.takeOut(uid) : target.startsWith(DROP.trade("")) ? s.trade(uid, target.slice(DROP.trade("").length)) : null;
+/** What a card let go on `target` sends: its trade, or the deck opened with it picked where it may be taken out. Null: it goes back. */
+export function letGoAt(s: Stall, uid: number, target: string | null): Parameters<Props["send"]>[0] | null {
+  if (target === DROP.takeOut) return s.takeOut(uid) === null ? null : { kind: "local", msg: { t: "removing", open: true, card: uid } };
+  const key = target !== null && target.startsWith(DROP.trade("")) ? s.trade(uid, target.slice(DROP.trade("").length)) : null;
+  return key === null ? null : { kind: "act", key };
+}
 
 /** How far a finger goes before its way is read, in client px. */
 const WAY = 6;
@@ -184,8 +188,8 @@ export function useLift(props: Props, s: Stall, o: Observation): (uid: number, t
         card: tab === undefined ? own : tab(own),
         blocked: () => latest.current.model.shell.replayKind === "other",
         onDrop: (held, target) => {
-          const key = letGoAt(latest.current.s, held, target);
-          if (key === null) {
+          const sent = letGoAt(latest.current.s, held, target);
+          if (sent === null) {
             // It goes back and shakes (`refusedAt`). Refused by one of hers it stays picked, so what it does pay for is lit and
             // her line says why (`lineOf`); refused by the take-out tile, her line says why no card, or not this one, comes out.
             const { s: now, o } = latest.current;
@@ -193,7 +197,7 @@ export function useLift(props: Props, s: Stall, o: Observation): (uid: number, t
             if (c !== undefined && target !== null) send({ kind: "local", msg: { t: "refused", uid: held, why: target === DROP.takeOut ? staysIn(now, c, o) : null } });
             return "none";
           }
-          send({ kind: "act", key });
+          send(sent);
           return "taken";
         },
       });
@@ -527,9 +531,9 @@ export const SHUT_REMOVAL: Msg = { t: "removing", open: false };
 export const takeOutCosts = (s: Stall): Readonly<Record<string, string>> => removalCosts(s.pack.flatMap((c) => s.takeOut(c.uid) ?? []), s.fence.removalPrice);
 
 /** The deck opened over her stall, on the desk and on a phone (LN539; takeout.tsx), its cards in the order the pack stands in beside her wares. */
-export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; readonly top: number; readonly send: Props["send"] }) {
+export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; readonly top: number; readonly first: number | null; readonly send: Props["send"] }) {
   const { s } = props;
-  return <DeckOut o={props.o} cards={s.pack.map(({ card, uid }) => ({ card, key: s.takeOut(uid) }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" top={props.top} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
+  return <DeckOut o={props.o} cards={s.pack.map(({ card, uid }) => ({ card, key: s.takeOut(uid) }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" top={props.top} first={props.first} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
 }
 
 /** A card of the pack: dragged onto one of hers, or onto the take-out tile, or pressed to trade it. */
@@ -689,7 +693,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           ))}
         </div>
       </div>
-      {opened && <StallTakeOut s={s} o={props.o} top={0} send={props.send} />}
+      {opened && <StallTakeOut s={s} o={props.o} top={0} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
       <LiftedFromHand />
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o).face, names)))(s.pack.find((x) => x.uid === uid))} />
