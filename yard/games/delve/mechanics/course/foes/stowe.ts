@@ -15,6 +15,7 @@ import { harmOf } from "../tally.ts";
 import { placeOf } from "./arrive.ts";
 import type { Foe, FoeCtx, WorkDone } from "./foe.ts";
 import { armsEmpty, giveBack, heldSaid, takeCard } from "./holds.ts";
+import { stepsTo } from "./steps.ts";
 
 const MINER = act3FoeId("hallminer");
 
@@ -47,12 +48,25 @@ const behind = ({ es, foe }: FoeCtx): number => {
   return Array.from({ length: KING.parts - 1 }, (_, i) => i + 1).filter((i) => hp * KING.parts <= maxHp * i).length;
 };
 
-/** One Hall Miner more comes in and stands in front of him, while fewer than his cap stand. He closes ranks before he strikes. */
-function call(x: FoeCtx): void {
+/** One Hall Miner more comes in and stands in front of him, while fewer than his cap stand; null where none does. He closes ranks before he strikes. */
+function call(x: FoeCtx): EnemyUid | null {
   const { es, foe } = x;
-  if (rank(x).length >= KING.rankCap) return;
+  if (rank(x).length >= KING.rankCap) return null;
   x.sign("calls", { foe });
-  addEnemy(es, MINER, { origin: arrivalOrigin(es, MINER), cast: null, ownStep: null, from: null, opensOn: actionId("hallminer_2"), ...placeOf(es, MINER) });
+  return addEnemy(es, MINER, { origin: arrivalOrigin(es, MINER), cast: null, ownStep: null, from: null, opensOn: actionId("hallminer_2"), ...placeOf(es, MINER) });
+}
+
+/**
+ * He calls one in and sends him onto her course, or with his cap standing, of those who stand in front of him the last a
+ * hit comes to (2026-12-23, as asked: "at the cap of three a man already standing steps down onto the course, so three
+ * notches at once cost the last three blocks that have not fired"). In the line he keeps his place.
+ */
+function send(x: FoeCtx, by?: number): void {
+  const man = call(x) ?? rank(x).findLast((e) => x.c.foes?.[e.uid]?.at === undefined)?.uid ?? null, at = stepsTo(x.c);
+  if (man === null || at === null) return;
+  // One called in the foes' turn has his own state only as hers starts.
+  (x.c.foes ??= {})[man] = { ...(x.c.foes[man] ?? { ask: "hallminer" }), at };
+  x.steps(man, at, by);
 }
 
 /**
@@ -60,11 +74,11 @@ function call(x: FoeCtx): void {
  * for him until his turn, so a row that takes three notches in one Work has more to come through than one that takes one a
  * turn. What he mends back is ahead of him again. A fight saved before he had notches starts from the health it has.
  */
-function stepsIn(x: FoeCtx): void {
+function stepsIn(x: FoeCtx, by?: number): void {
   const now = behind(x), was = (x.me.own?.["past"] as number | undefined) ?? now;
   x.me.own = { ...x.me.own, past: now };
   for (let i = was; i < now; i++) {
-    call(x);
+    send(x, by);
     addBlock(x.es, { unit: "enemy", uid: x.foe as EnemyUid }, KING.closes[x.hard ? 1 : 0]);
   }
 }
@@ -87,20 +101,22 @@ function passOn(x: FoeCtx): void {
 export const MENDS_SAID = `At each of his moves he mends ${KING.mends} of the health he has lost, unless you have the bucket the King's menders patch him with.`;
 
 export const stowe: Foe = {
-  says: () => "Each turn he takes the card that hurt most, and its block. A Hall Miner carries them off.",
+  says: () => "Each turn he takes the card that hurt most, and its block. At each notch of his health a Hall Miner steps onto your course.",
   more: [
     "Before he strikes he takes the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. The Cracks a card lays count for it, 1 health a point. Of two that did as much, the one further right. The course closes up over the block, so the face moves. You still draw as many cards as before.",
     "He holds them until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block at the right end of the course.",
     "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the course and what fires from your hand he passes over.",
     "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. The course never goes below three blocks: at three he takes the card and leaves the block.",
-    `His health bar has ${KING.parts - 1} notches. Each time he comes down past one, a Hall Miner steps in front of him at once, in the middle of your Work too, and what fires after that meets the Miner. His men close ranks as he does: ${KING.closes[0]} Guard for the King on Regular and ${KING.closes[1]} on Hard, until his turn. One hit past two notches brings two, and twice the Guard. No more than ${KING.rankCap} stand at a time.`,
+    `His health bar has ${KING.parts - 1} notches. Each time he comes down past one, in the middle of your Work too, a Hall Miner steps onto the block furthest right that has yet to fire. Nothing there fires or digs until he is felled. Three notches in one Work take three blocks. So what must land goes first.`,
+    `He calls a new man for each. When ${KING.rankCap} stand, one of those in front of him steps down instead. Once the whole course has fired, the man takes the last block, for your next Work.`,
+    `His men close ranks at each notch too: ${KING.closes[0]} Guard for the King on Regular and ${KING.closes[1]} on Hard, until his turn.`,
     MENDS_SAID,
     `One more Hall Miner comes in after his blow when none has empty arms, while fewer than ${KING.rankCap} stand, unless you have the King's horn.`,
   ],
   has: (me, thing) => heldSaid(me, thing, "holds"),
   enters: (x) => void (x.me.own = { past: 0 }),
-  landed: stepsIn,
-  sees: stepsIn,
+  landed: (x, hit) => stepsIn(x, hit.card),
+  sees: (x) => stepsIn(x),
   counted: (x, done) => {
     const { most: _, ...own } = x.me.own ?? {};
     const most = hurtMost(x, done);

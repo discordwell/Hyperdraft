@@ -333,7 +333,8 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       { expect: [events("fired:1@0/BraceA", "fired:1@3/PickA", "dug:2@3/PickA"), seen("dug", 2), seen("seam.ore", 2), { check: "enemyHp", enemy: "Bear", is: 47 }] },
       // A roots-metal Mattock hits 50.
       work("{Mattock}@0"),
-      { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore.2", is: 2 }] },
+      // The 2 dug, and the 3 a Fight chosen on the map pays (rule course.plain-pay).
+      { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore.2", is: 5 }] },
     ],
   },
   {
