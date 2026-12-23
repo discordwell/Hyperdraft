@@ -76,7 +76,7 @@ describe("the way on", () => {
     const { scene } = live;
     live.more();
     show(board("Ink"));
-    expect({ same: live.scene === scene, off: off(), quiet: live.quiet(), swims: live.swims() }).toEqual({ same: true, off: ["e4", "e5", "e6"], quiet: true, swims: null });
+    expect({ same: live.scene === scene, off: off(), quiet: live.quiet(), swims: live.swims() }).toEqual({ same: true, off: ["e4", "e5", "e6", "e7"], quiet: true, swims: null });
     runs(1);
     expect({ off: off(), quiet: live.quiet() }).toEqual({ off: [], quiet: false });
   });

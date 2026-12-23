@@ -21,6 +21,7 @@ import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import { hadTheGuide } from "../lesson/had.ts";
+import { leadsOn } from "../lesson/look.tsx";
 import { lesson, waters } from "../lesson/waters.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { modelOf } from "./told.ts";
@@ -67,14 +68,19 @@ describe("the first lesson", () => {
           const { good } = told(w, now);
           expect(now.obs.run.hp > 0, done.join()).toBe(good);
           const orders = (w.then.length === 0 ? s : was).draft!.orders.map((o) => `${o.follower}:${o.kind}`).sort();
-          seen.add(good !== true ? "wrong" : [...(done.some((k) => k.includes(":ink:")) ? ["ink"] : []), ...orders].join(" "));
+          seen.add(good !== true ? "wrong" : [...done.filter((k) => k.includes(":ink:")).slice(-1).map((k) => k.replace(/.*:ink:c\d+/, "ink ")), ...orders].join(" "));
           return;
         }
         // However often a fish is sent about, a turn is what it is told as it ends.
         const id = JSON.stringify([s.inner.screen, s.draft]);
         if (met.has(id)) return;
         met.add(id);
-        const open = engine.legal(now.obs).filter((l) => opens(w, now, lesson.order(l.key)!));
+        // The squids are all alike: each of hers tries to guard but one of them, and no two the same.
+        const kin = boardOf(modelOf(s))!.kin.map((k) => k.uid);
+        const open = engine.legal(now.obs).filter((l) => opens(w, now, lesson.order(l.key)!)).filter((l) => {
+          const g = /^order:(\d+):g>(\d+)$/.exec(l.key);
+          return g === null || kin[Number(g[1]) - 1] === Number(g[2]);
+        });
         expect(open, done.join()).not.toHaveLength(0);
         for (const l of open) {
           const r = engine.step(s, l.key);
@@ -90,7 +96,8 @@ describe("the first lesson", () => {
       Guard: ["1:g", "wrong"],
       Feed: ["1:e"],
       Cards: ["1:e"],
-      Ink: ["ink 1:s 2:s", "wrong"],
+      // Glow holds the squids off, and it takes them both; heat leaves the hunter to Bosun alone; a ghost more is not enough.
+      Ink: ["ink g 1:s 2:s", "ink h 1:s", "ink h 1:s 2:e", "ink h 1:s 2:s", "ink h 1:s 2:w", "wrong"],
     });
   });
 
@@ -139,10 +146,27 @@ describe("the first lesson", () => {
     expect(await way(GUARD, /:g>2$/, END)).toBe(true);
     expect(await way(FOOD, /:e$/)).toBe(true);
     expect(await way(CARD, /^play:/, /^play:/, END)).toBe(true);
-    expect(await way(INK, /^play:/, END)).toBe(false);
-    expect(await way(INK, /:ink:/, /^order:1:s$/, /^order:2:s$/, END)).toBe(true);
+    expect(await way(INK, /:ink:c\d+d$/, END)).toBe(false);
+    expect(await way(INK, /:ink:c\d+g$/, /^order:1:s$/, /^order:2:s$/, END)).toBe(true);
     expect(at.said()).toBeNull();
     expect(at.store.obs()).toEqual(engine.observe(at.run));
+  });
+
+  it("leads from the title to the page where a run begins, and to the title where one is under way", () => {
+    const kept = new Map<string, string>();
+    const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+    const after = (): string => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: createReplayer });
+      const page = store as unknown as Store<GameShape>;
+      playLesson(page);
+      const off = leadsOn(page);
+      store.lesson()!.buttons.find((b) => b.is === "skip")!.go();
+      off();
+      return store.getSnapshot().shell.screen;
+    };
+    expect(after()).toBe("newRun");
+    new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: createReplayer }).newRun("regular", { intro: false });
+    expect(after()).toBe("title");
   });
 
   it("is not for one who had the guide it took the place of", () => {
