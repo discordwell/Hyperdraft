@@ -1,6 +1,6 @@
 import { GROUND, INK as I, RUN } from "../skin.tsx";
 import type { Place } from "../shape.tsx";
-import { gate, groundAt, heights, house, lampPost, land, pillar, room } from "./land.ts";
+import { gate, groundAt, heights, house, lampPost, land, pillar, room, star, tuft } from "./land.ts";
 import { cart, laid, lampOf, shaded, type CartAt } from "./stall.ts";
 import { noise, type Grain, type Raster } from "./voxels.ts";
 
@@ -49,6 +49,7 @@ export function yard(r: Raster, depth: number, road?: number) {
     const j=k+Math.floor(i/2), seed=noise(i,j,7);
     const off = road === undefined ? Infinity : Math.abs(k-road), trod = off < 2 || off === 2 && seed%3 > 0;
     r.box(i*12,-12,j*12,12,12,12,trod ? I.oak : seed%5===0 ? I.hill : GROUND.fell.top,"rock",-4-seed%3-(k===depth?2:0),seed);
+    if (off > 2 && seed%9===4) tuft(r,i*12+2,j*12+3,b => noise(i,j,b),I.turf,"leaf",-3);
   }
 }
 
@@ -58,7 +59,7 @@ export function night(r: Raster, clear: (x: number) => boolean, moon: number | n
   r.fill(0,0,r.w,r.h,GROUND.fell.sky);
   for (let i=0;i<r.w;i++) {
     const x=noise(i,9)%r.w;
-    if (clear(x)) r.fill(x,r.h-1-noise(i,4)%Math.ceil(r.h/2),1,1,i%5 ? I.mist : I.moon);
+    if (clear(x)) star(r,x,r.h-1-noise(i,4)%Math.ceil(r.h/2),i%5 ? I.mist : I.moon);
   }
   if (moon !== null) for (let j=-5;j<=5;j++) for (let k=-5;k<=5;k++)
     if (j*j+k*k < 26 && (j-2)**2+(k-2)**2 > 18) r.fill(moon+j,r.h-14+k,1,1,I.moon);
