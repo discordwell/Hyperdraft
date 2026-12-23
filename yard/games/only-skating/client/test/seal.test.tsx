@@ -58,14 +58,15 @@ function lastRoom(s: GameState): GameState | null {
   return null;
 }
 
-/** Four of the kind she owes for, and two of each other: no more tricks than a new deck has cards. */
-const FOUR: readonly (readonly [number, Kind])[] = (["flip", "spin", "grind", "hands"] as const).flatMap((k) => Array.from({ length: k === "flip" ? 4 : 2 }, () => [9000, k] as const));
+/** Four of every kind, each a card of her own (`DECK`): a landing that pays any debt and reaches everybody. */
+const FOUR: readonly (readonly [number, Kind])[] = (["spin", "grind", "hands", "flip"] as const).flatMap((k) => Array.from({ length: 4 }, () => [9000, k] as const));
+const DECK = [...STARTER, ...STARTER];
 const OWES = { debt: <R extends object>(r: R): R => ({ ...r, owed: [{ id: 1, god: "flip", blessing: "edge", act: 1, from: "stash" }] }) };
 
 describe("a landing's button", () => {
   it.each(Object.keys(FIGHTS))("says what the last one of %s takes, and the place takes nothing for a fight that is won", (key) => {
     for (const owes of [{}, OWES]) {
-      const at = lastRoom(unhurt(fightOf(game, fight(key), STARTER, { difficulty: "hard", act: FIGHTS[key]!.act, hp: 60, ...owes } as never)));
+      const at = lastRoom(unhurt(fightOf(game, fight(key), DECK, { difficulty: "hard", act: FIGHTS[key]!.act, hp: 60, ...owes } as never)));
       if (at === null) continue;
       const s = bailiffIn(at);
       for (const line of [lineFor(s, 5), lineFor(s, 900_000), tricksFor(s, FOUR)])
@@ -80,7 +81,7 @@ describe("a landing's button", () => {
   });
 
   it("says ALL DOWN and takes nothing in The Play, Again where the last to go is a Bailiff paid by it", () => {
-    const at = lastRoom(unhurt(fightOf(game, fight("a3-rewrite"), STARTER, { difficulty: "hard", act: 3, hp: 60, ...OWES } as never)))!;
+    const at = lastRoom(unhurt(fightOf(game, fight("a3-rewrite"), DECK, { difficulty: "hard", act: 3, hp: 60, ...OWES } as never)))!;
     const s = tricksFor(edit(game, bailiffIn(at), (es) => void (es.run.hp = 7)), FOUR);
     expect(debtIn(game, s).standing).toHaveLength(1);
     const e = lands(s).find((x) => x.wins)!;
