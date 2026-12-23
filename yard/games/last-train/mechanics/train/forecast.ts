@@ -565,10 +565,10 @@ const readsCinders = (a: Act): boolean => a.do === "burn" || (a.do === "discard"
 
 /**
  * Whether the next pass may turn on which cards come up: a car coupled then, or a fitting, burns or counts the hand's
- * Cinders where a Cinder may lie under the cards that come up: in a pile now, or on a carriage a foe can send to the
- * discard pile, which a long draw shuffles in again. One that discards a Cinder sends there what the lever has only just
- * thrown. A card that comes up and couples does nothing in any reading (types.ts `blind`), and every other car does the
- * same whatever is drawn. `played`: a card played first.
+ * Cinders where a Cinder may lie under the cards that come up: in a pile now, on a carriage a foe can send to the
+ * discard pile, or thrown to a full hand by then; a long draw shuffles that pile in again. One that discards a Cinder
+ * sends there what the lever has only just thrown. A card that comes up and couples does nothing in any reading (types.ts
+ * `blind`), and every other car does the same whatever is drawn. `played`: a card played first.
  */
 function turnsOnTheDraw(game: Game, state: GameState, payload: string, played: number | null = null): boolean {
   if (state.screen.screen !== "encounter") return false;
@@ -586,7 +586,9 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, played: n
   const first = card === undefined ? [] : (cardData(game.content.cards[card.card]!)?.played[tierOf(card.tier)] ?? []);
   const acts = flatActs([...first, ...sides, ...(train?.lasting ?? []).map((l) => l.rule), ...boltedOf(game, state.run, enc.tier).flatMap((b) => b.rules)]);
   if (acts.some((a) => a.do === "discard")) return true;
-  return acts.some(readsCinders) && [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER);
+  // A Cinder thrown to a full hand goes to the discard pile.
+  const thrown = acts.some((a) => a.do === "throw" && a.to === "hand");
+  return acts.some(readsCinders) && (thrown || [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER));
 }
 
 /** The most health she can have where it is known only as far as `n`: all of hers where something may heal her, and what she stands up again with where that may be yet to come. */

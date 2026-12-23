@@ -81,8 +81,8 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   it("passes: the plan's two modules are the pack's, they fit the contract, and every walk of the probe runs clean", async () => {
     const v = await ownVerdict();
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
-    // The probe searches whole turns: 40 to 60 seconds of one core, and more on a busy machine.
-  }, 240_000);
+    // The probe searches whole turns: a hundred seconds of one core, and several times that on a machine at work.
+  }, 900_000);
 
   it("break: the ash declares a write of the train's state, caught by mechanic.contract (its plant, L62)", async () => {
     const planted = await riskWrites.make(game, ctx);

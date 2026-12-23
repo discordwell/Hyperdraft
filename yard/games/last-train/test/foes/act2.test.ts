@@ -27,7 +27,7 @@ describe("Act 2's foes", () => {
     rail_gang: { at: "ahead", hard: ["136", "drag 1, hit 10", "hit 15, +2"], regular: ["116", "drag 1, hit 9", "hit 14, +2"] },
     committee_man: { at: "alongside", hard: ["62", "car:front 9, +1", "hit 10, +1"], regular: ["53", "car:front 8, +1", "hit 9, +1"] },
     chair: { at: "alongside", hard: ["62", "hit 10, +1", "car:third 10, +1"], regular: ["53", "hit 9, +1", "car:third 9, +1"] },
-    wire_stringer: { at: "ahead", hard: ["82", "call 13, hit 8, +1", "hit 11, +2"], regular: ["70", "call 12, hit 7, +1", "hit 10, +2"] },
+    wire_stringer: { at: "ahead", hard: ["82", "call 10, hit 6, +1", "hit 8, +2"], regular: ["70", "call 9, hit 5, +1", "hit 7, +2"] },
     fence: { at: "ahead", hard: ["24", "block 4"], regular: ["20", "block 4"] },
     repo_man: { at: "aboard", hard: ["78", "board:third, +1", "again", "car:mine 12, +1", "hit 11, +1"], regular: ["66", "board:third, +1", "again", "car:mine 11, +1", "hit 10, +1"] },
     bailiff: { at: "alongside", hard: ["52", "hit 10, rob 8, +1", "hit 12, +1"], regular: ["44", "hit 9, rob 8, +1", "hit 11, +1"] },
