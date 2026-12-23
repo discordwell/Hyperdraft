@@ -30,7 +30,7 @@ import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import { terms } from "../wiki/terms.ts";
 import { FALL } from "../mechanics/types.ts";
-import { frame } from "../skin/unknowns/frame.ts";
+import { frame, spots } from "../skin/unknowns/frame.ts";
 import { RunBar, barHeight } from "./bar.tsx";
 import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
@@ -185,7 +185,21 @@ function Water(props: { readonly m: Model; readonly o: Observation | null; reado
 export type Behind = { readonly art: string; readonly lit?: boolean };
 
 /** The picture of the story a page tells, by its art key, and where it and the page's words stand. */
-type Met = MetLayout & { readonly art: string };
+type Met = MetLayout & { readonly art: string; readonly piece: string; /** Cards stand before it, and it steps back. */ readonly dim?: boolean };
+
+/** Where Maren is in an Unknown's picture, and what a choice there takes from or gives to: nothing is drawn there (homing.tsx finds them). */
+function Spots(props: { readonly piece: string; readonly w: number; readonly h: number }) {
+  const all = spots[props.piece];
+  if (all === undefined) return null;
+  const k = Math.max(props.w / frame.w, props.h / frame.h);
+  const lies = ([x, y, w, h]: (typeof all)["her"]): CSSProperties => ({ position: "absolute", left: (x - w / 2) * k, top: props.h / 2 + (y - h / 2 - frame.h / 2) * k, width: w * k, height: h * k });
+  return (
+    <>
+      <i data-her="" style={lies(all.her)} />
+      <i data-it="" style={lies(all.it)} />
+    </>
+  );
+}
 
 /**
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
@@ -202,6 +216,8 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
       {met !== undefined && (
         <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
           <Art artKey={met.art} w={met.picture.w} h={met.picture.h} style={{ objectPosition: "left center" }} />
+          <Spots piece={met.piece} w={met.picture.w} h={met.picture.h} />
+          <i data-dim={met.dim === true ? "on" : ""} style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: met.dim === true ? 0.72 : 0, transition: "opacity 260ms ease-out" }} />
         </div>
       )}
       <RunBar m={props.m} box={props.box} send={props.send} />
@@ -349,6 +365,10 @@ const OFFERED = `
 [data-offered] > button:enabled:is(:hover, :focus-visible) .card { translate: 0 -7px; box-shadow: 0 12px 22px -8px var(--ink); }
 [data-offered] > button:enabled:is(:hover, :focus-visible) { outline: none; box-shadow: none; }
 [data-offered] > button:enabled:is(:hover, :focus-visible) .card { outline: 3px solid var(--focus); outline-offset: 1px; }
+[data-zone="unknown"] > [data-offered] { animation: pelagic-offered 340ms cubic-bezier(.2,.9,.3,1.15) backwards; }
+[data-zone="unknown"] > [data-offered]:nth-of-type(2) { animation-delay: 60ms; }
+[data-zone="unknown"] > [data-offered]:nth-of-type(n+3) { animation-delay: 120ms; }
+@keyframes pelagic-offered { from { opacity: 0; transform: translateY(70px) scale(.72); } }
 [data-price] { transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), color 140ms ease-out; }
 :is([data-offered], [data-tile]):has(button:enabled:is(:hover, :focus-visible)) [data-price] { transform: scale(1.22); color: var(--game-glow); }
 `;
@@ -481,7 +501,7 @@ export function unknownNow(o: PgObs): UnknownNow | null {
   const hub: readonly HubView[] = o.screen.hub ?? [];
   const ways: Way[] = [];
   const cards: StepCard[] = [];
-  let piece: string | null = null;
+  const piece = o.unknown;
   let step: string | null = null;
   for (const h of hub) {
     const p = fallPayload(h.key as string);
@@ -490,7 +510,6 @@ export function unknownNow(o: PgObs): UnknownNow | null {
     const key = h.key as string as ActionKey;
     const [verb, a, b] = p.split(":");
     if (verb === "way" && a !== undefined && b !== undefined) {
-      piece ??= a;
       // The three of a "one of three" are named on the button, and their faces are in its words (`WayButton`).
       const faces = (o.ways[p] ?? []).flatMap((c) => printedView(c) ?? []);
       ways.push({ key, name: h.name, price: h.price, gives: faces.length === 0 ? h.gives : STOP_WORDS.oneOf(faces.map((f) => f.name)), cards: faces });
@@ -536,6 +555,7 @@ export function metLayout(box: DesignBox, body: Rect, pad: number): MetLayout {
  */
 export function Unknown(props: Props) {
   const m = props.model;
+  const store = useStore();
   const o = pageObs(m);
   if (o === null) return null;
   const now = unknownNow(o);
@@ -545,18 +565,19 @@ export function Unknown(props: Props) {
   const phone = props.box.form === "phone";
   const foot = others.length === 0 ? null : <Foot box={props.box} others={others} />;
   const title = <Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={THING.term(TERM.unknown)} box={props.box} />;
-  if (now?.step === null && now.piece !== null) {
+  const piece = now?.piece ?? null;
+  if (now?.step === null && piece !== null) {
     return (
-      <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={{ art: ART.met(now.piece), ...metLayout(props.box, l.body, l.pad) }}>
+      <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={{ art: ART.met(piece), piece, ...metLayout(props.box, l.body, l.pad) }}>
         {now.ways.map((w) => (
-          <WayButton key={w.key} w={w} tap={l.tap} phone={phone} />
+          <WayButton key={w.key} w={w} tap={l.tap} phone={phone} taken={o !== m.obs && store.lastStep()?.key === w.key} />
         ))}
       </StopPage>
     );
   }
   const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap, pair: now?.step === "practise" });
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title}>
+    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} {...(piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } })}>
       {now !== null && now.step !== null && <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>{STOP_WORDS.step[now.step] ?? ""}</p>}
       {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} deck={o.run.deck} size={faces} gap={l.gap} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
     </StopPage>
@@ -564,12 +585,12 @@ export function Unknown(props: Props) {
 }
 
 /** A way's button: its name, then what it costs and what it gives, said on it (LN2045), all of it seen without a pointer. */
-function WayButton(props: { readonly w: Way; readonly tap: number; readonly phone: boolean }) {
+function WayButton(props: { readonly w: Way; readonly tap: number; readonly phone: boolean; /** It is the one she took, on a page that goes. */ readonly taken: boolean }) {
   const w = props.w;
   const faces = w.cards.length === 0 ? undefined : { key: w.cards.map((c) => c.card).join(), wide: 3 * SMALL_TIP.w + 40, node: <WayFaces cards={w.cards} /> };
   const tip = useTip({ ...STOP_WORDS.wayTip(w.name, w.price, w.gives), extra: faces });
   return (
-    <ActionButton actionKey={w.key} tip={tip} control="way" style={{ width: "100%", minHeight: props.tap, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: props.phone ? "6px 12px" : "8px 14px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+    <ActionButton actionKey={w.key} tip={tip} control="way" {...(props.taken ? { attrs: { "data-taken": "" } } : {})} style={{ width: "100%", minHeight: props.tap, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: props.phone ? "6px 12px" : "8px 14px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
         {w.name}
       </span>

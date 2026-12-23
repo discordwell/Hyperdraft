@@ -17,6 +17,8 @@ import type { KeepsakeOffer } from "./stops.tsx";
 import { Foot, MoveOn, STOP_WORDS, at, isWide, stopLayout } from "./stops.tsx";
 
 const DRESS = `
+button[data-lying]:disabled { opacity: 1; }
+[data-lying]:disabled > .plate, [data-lying]:disabled > [data-it] > :first-child { opacity: 0; transition: opacity 160ms ease-out; }
 button[data-lying]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
 [data-lying] > [data-it] { transition: transform 140ms ease-out; }
 [data-lying]:is(:hover, :focus-visible):not(:disabled) > [data-it] { transform: translateY(-6%); }

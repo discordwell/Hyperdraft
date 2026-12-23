@@ -410,6 +410,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         if (e.unit.unit === "player" && e.after <= 0 && e.cause !== "heal") return [{ beat: "defeat", who: FIG.hero, how: "fall", weight: "heavy" }];
         // What it eats does it good as it goes down, and its health rises then.
         if (e.unit.unit === "enemy" && isEv(kids[i + 1], FALL_EV.feeds)) return [own(lv, "feeds", whoOf(e.unit), { n: e.delta })];
+        if (e.unit.unit === "player" && e.cause === "damage") return seenIn(e, at, lv);
         return e.cause === "heal" && e.delta > 0 && e.unit.unit === "player" ? [{ beat: "heal", who: FIG.hero, amount: e.delta }] : [];
       case "block":
         return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
@@ -453,7 +454,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case "mech":
         return e.by === FALL ? fallBeats(e, i, by) : [];
       default:
-        return coreBeats(e, at);
+        return e.e === "gold" || e.e === "relic" ? seenIn(e, at, lv) : coreBeats(e, at);
     }
   };
 
@@ -648,6 +649,13 @@ function counted(b: Beat, first: number, lv: MotionLevel | undefined): Beat {
 }
 
 /** The events of the core's that mean the same wherever they come. */
+/** How long a stop's page stands for what a choice there costs or gives to be seen in its picture (homing.tsx), before the page after it. */
+const SEEN = { hp: 420, gold: 380, relic: 260 } as const;
+function seenIn(e: Extract<GameEvent, { readonly e: keyof typeof SEEN }>, at: At, lv: MotionLevel | undefined): readonly Beat[] {
+  const from = at.before?.screen.view;
+  return lv === "off" || from === undefined || from === "encounter" || from === "fence" ? [] : [{ beat: "hold", ms: SEEN[e.e] }];
+}
+
 function coreBeats(e: GameEvent, at: At): readonly Beat[] {
   switch (e.e) {
     case "turnStarted":

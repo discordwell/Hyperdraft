@@ -231,9 +231,12 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
   const o = pageObs(props.m);
   if (o === null) return null;
   const dress = props.dress === undefined ? DRESS : props.dress;
-  const hp = healthOf(props.m, o);
-  const fit = keepsakesFit(props.box, o);
-  const all = o.run.relics.length <= fit;
+  // Between two hunts what she holds is there at once, and is seen to get there (homing.tsx); a hunt's own step is told as it goes.
+  const { obs } = props.m;
+  const now = obs !== null && o.screen.view !== "encounter" && obs.screen.view !== "encounter" ? obs : o;
+  const hp = now === obs ? now.run.hp : healthOf(props.m, o);
+  const fit = keepsakesFit(props.box, now);
+  const all = now.run.relics.length <= fit;
   const kit = kitLine(o);
   const deeds = o.screen.view === "encounter" ? (mechOf(o)?.fall.deeds ?? []) : [];
   const h = barHeight(props.box, o, dress);
@@ -246,10 +249,10 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
       {...(props.middle === undefined ? {} : { middle: props.middle })}
       left={
         <>
-          <Health hp={hp} max={o.run.maxHp} />
-          <Catch n={o.run.gold} />
+          <Health hp={hp} max={now.run.maxHp} />
+          <Catch n={now.run.gold} />
           {deeds.length > 0 && <Deeds deeds={deeds} />}
-          <Keepsakes o={o} upTo={all ? o.run.relics.length : fit - 1} />
+          <Keepsakes o={now} upTo={all ? now.run.relics.length : fit - 1} />
           {!all && <BarItem glyph={MARK.keepsake} valueOf={undefined} label={SAY.keepsakes.label} control="keepsakes" onClick={() => props.send({ kind: "drawer", open: KEEPSAKE_DRAWER })} tip={SAY.keepsakes.tip} />}
           {kit !== null && <Kit line={kit} />}
         </>
