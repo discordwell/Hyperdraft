@@ -242,11 +242,11 @@ Why it fights the way it does. What it does exactly stands in `content/foes/`.
 | Magpie | A loop of cable round our strongest wrist, and it hits us with our own arm. |
 | Eclipse | It is here for the city: it slides between a mirror and its quarter. |
 | Conclave | A vault: it has to open to strike, and a hand in the door keeps it open. |
-| Successor | At the Court every post has a deputy, and when one falls he takes it over. |
+| Successor | At the Court every post has a deputy, and when one falls he takes it over, and what is left of him. |
 | Halcyon | A hospital: it mends the others and harms nobody. |
 | Barrier | An empty hulk laid across the way, too heavy for two hands. |
 | Maul | It is all mass and comes from far away, so it strikes seldom, and can be stopped only as it arrives. |
-| Champion | A duel has rules: one hand at a time. |
+| Champion | A duel has rules: one hand at a time. With nobody left to fight for, it goes home. |
 | Looter | It came for the cargo, and its hold is open. |
 | Ambush | It is shut and dark, and only a hand on the plate feels which blade is being drawn. |
 | Precedent | The Court answers like with like: it does back what we did most. |
