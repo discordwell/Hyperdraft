@@ -167,7 +167,7 @@ describe("a touch", () => {
   test("is heard by what it does", () => {
     const { does } = handled();
     const presses = ["endTurn:3:s", "start", "undo", "intro-continue", "travel:1a", "settings", "takeCard:pilotfish", "stone:glow", "rules", ""].map((id) => does("press", on(id)));
-    expect(presses).toEqual(["ui.end", "ui.start", "ui.undo", "ui.go", "ui.go", "ui.press", "ui.lift", "ui.put", "ui.open", "ui.press"]);
+    expect(presses).toEqual(["ui.end", "ui.start", "ui.undo", "ui.go", "ui.go", "ui.press", "ui.lift", "ui.lift", "ui.open", "ui.press"]);
     expect([does("lift", card), does("back", card), does("refused", card)]).toEqual(["ui.lift", "ui.back", "ui.refused"]);
   });
 
@@ -189,10 +189,11 @@ describe("a touch", () => {
     expect(passes()).toBe(true);
   });
 
-  test("of a card on the deck's page or in one of Maren's arms is heard by where it goes, and of a pearl by the stone it falls into", () => {
+  test("of a card on the deck's page or in one of Maren's arms is heard by where it goes, and what she is offered as it comes and as it lands", () => {
     const { does } = handled();
     for (const zone of ["home", "down", "arms"]) expect(does("press", { ...card, zone }), zone).toBeNull();
-    expect([does("back", on("stone:glow")), does("back", on("hole:glow"))]).toEqual(["ui.back", "ui.put"]);
+    expect(does("press", { ...card, zone: "look" })).toBeNull();
+    expect(["shows:0", "lands:hand", "lands:pool", "lands:draw", "lands:spent"].map((id) => does("back", on(id)))).toEqual(["ui.put", "ui.put", "ui.put", "ui.back", "ui.back"]);
   });
 
   test("of the pointer is heard now and then in a sweep, and not on the heels of a press", () => {
@@ -208,7 +209,7 @@ describe("a touch", () => {
 
 describe("the page", () => {
   test("goes down with one water and comes back with another, and leaves a hunt's beginning and a run's end to their own", () => {
-    expect([turned("title", "run"), turned("title", "fight"), turned("run", "service"), turned("run", "rest")].map((a) => a?.sound)).toEqual(Array(4).fill("ui.down"));
+    expect([turned("title", "fight"), turned("run", "service"), turned("run", "rest")].map((a) => a?.sound)).toEqual(Array(3).fill("ui.down"));
     expect([turned("reward", "run"), turned("fight", "reward"), turned("rest", "run"), turned("run", "title")].map((a) => a?.sound)).toEqual(Array(4).fill("ui.up"));
     expect([turned("run", "fight"), turned("fight", "ending")]).toEqual([null, null]);
     for (const from of PAGE_KINDS) for (const to of PAGE_KINDS) if (from !== to && to !== "ending" && !(from === "run" && to === "fight")) expect(turned(from, to), `${from} to ${to}`).not.toBeNull();
@@ -216,7 +217,8 @@ describe("the page", () => {
 
   test("each picture of the story comes in with its own, and the last one goes down to the slope; an act's begins with its own sound", () => {
     expect([turned("newRun", "run"), overTurned("intro:0", "intro:1"), overTurned("intro:1", "intro:2")].map((a) => a?.sound)).toEqual(["ui.whale", "ui.hollis", "ui.pack"]);
-    expect([overTurned("scene:2", "scene:3"), overTurned("intro:2", null), overTurned("scene:2", null), overTurned(null, "scene:2")].map((a) => a?.sound)).toEqual(["ui.picture", "ui.down", "ui.down", undefined]);
+    expect([overTurned("scene:2", "scene:3"), overTurned("intro:2", null), overTurned("scene:2", null), overTurned(null, "scene:2")].map((a) => a?.sound)).toEqual(["ui.picture", "ui.slope", "ui.slope", undefined]);
+    expect(turned("title", "run")?.sound).toBe("ui.slope");
   });
 
   const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), home: "11 12", undo: 1 };
