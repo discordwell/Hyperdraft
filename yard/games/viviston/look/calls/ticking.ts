@@ -19,7 +19,7 @@ export const ticking: Call = {
     return {
       deeds: { pull: { takes: 'thing', from: held, to: out(240), ...grip, heard: 'flesh', line: [-64 * unit, 320 * unit] }, move: { takes: 'thing', from: held, to: out(-64), ...grip, heard: 'flesh' }, round: { takes: 'hand', to: { x: sits.x - 46 * unit, y: sits.y - 26 * unit }, on: { x: sits.x, y: sits.y, r: 60 * unit, is: 'wound' }, by: 0, rests: 260 } },
       // A hand goes to it, and stops short of the light.
-      hands: moved !== null ? [] : [{ near: tail.x - 420 * unit, does: (lies, rest) => {
+      hands: moved !== null ? [] : [{ near: tail.x - 130 * unit, does: (lies, rest) => {
         const go = soft(120, 620, t), start = 13 * unit * AT.ticks.reduce((a: number, at) => a + rings(at, 260, t, 0.5), 0), there = { x: tail.x - 150 * unit - start, y: tail.y + 70 * unit + 0.5 * start };
         return { ...lies, size: lies.size * mix(1, 1.36, go), palm: bowed(rest.palm, there, go, 40 * unit), lit: go > 0.02 ? 1 : 0, tremble: 0.3 * soft(500, 800, t) };
       } }],

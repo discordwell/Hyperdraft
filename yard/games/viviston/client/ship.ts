@@ -20,6 +20,12 @@ export type View =
   | { readonly is: "whole"; /** Her middle, and how long she is. */ readonly at: Spot; readonly long: number }
   | { readonly is: "close"; readonly part: string; readonly at: Spot; /** 1 is ordinary. */ readonly near: number; /** One length of hers takes this many pixels at the most. */ readonly most: number };
 
+/** What there is to be seen, in places of the window. */
+export type Sees = {
+  /** What is pointed at or taken up, or where she has just been struck. */ readonly near?: Spot | null;
+  /** The ships that are there: the one that strikes next is the first, those that will not strike come last. `onto`: the rib that one will hit. None: they are gone. Left out: there is no fight, and she may get tired. */ readonly ships?: readonly { readonly id: string; readonly at: Spot; readonly onto?: Spot }[];
+  /** It comes out of the dark, and she has eyes for nothing else. */ readonly all?: Spot | null;
+};
 /** What she is told, in the game's own words. Only what has changed is named: all else stays as it was told last. */
 export type Told = {
   /** All that is on her, by id: `box:3` a container in the third rack, `card:s4`, `person:pim`, `arm:0`, `maybe` what is only thought of, `way` how far she has come. Each says itself where it sits, how far it has grown, and whether it is lit or out of sight. */
@@ -47,8 +53,12 @@ export type Told = {
   readonly golden?: Readonly<Record<string, number>>;
   /** The piece of a part, by the part's id, is being set into its seat on her strip: 0, a hand still has it and she does not draw it; up to 1, its foot has sunk in. All that are not named stand in theirs. It stays as it was told last. */
   readonly sinks?: Readonly<Record<string, number>>;
-  /** What her eye is on, a place in the window; null: nothing. It stays as it was told last. */
-  readonly sees?: Spot | null;
+  /** All her hatches stand open, as on the title, at a dock and at the end of an act; false: each is shut unless something goes in or out. It stays as it was told last (asked for so, 2026-12-23). */
+  readonly open?: boolean;
+  /** How far these hatches are to be open, 0 shut to 1, by their names or by a container behind them: `hatch:3/1` is the upper one at rib 3, `hatch:3/0` the lower one, `box:4` that of the fifth container. They go there in a quarter of a second. All that are not named look after themselves. It stays as it was told last (asked for so, 2026-12-23). */
+  readonly hatches?: Readonly<Record<string, number>>;
+  /** What her eyes have to look at beside the pointer; null: nothing. It stays as it was told last. */
+  readonly sees?: Sees | null;
   /** How hard a ship in her hands pulls at her, about 0 to 1: she goes up with it. It stays as it was told last. */
   readonly pulled?: number;
   /** How far she opens her mouth, 0 shut to 1. It stays as it was told last. */
@@ -59,11 +69,11 @@ export type Told = {
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `front:0` where that stands which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide` and `high`: of a container, of a piece on her strip and of a seat there, how large it stands there. */
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `front:0` where that hangs which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `hatch:3/1` the upper hatch at that rib and `hatch:3/0` the lower one; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide` and `high`: of a container, of a piece on her strip and of a seat there, how large it stands there; of `bleeds:0`, the room that is free for it. */
   place(id: string, level?: boolean): (Mark & { readonly wide?: number; readonly high?: number }) | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
-  under(x: number, /** Out of her belly, and not out of her back; null where no arm can. */ below?: boolean): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
+  under(x: number): (Spot & { readonly nx: number; readonly ny: number; readonly tone: number }) | null;
   /** The part of her at this place in the window. */
   pick(x: number, y: number): string | null;
   /** The colour a container on her is painted. */
@@ -110,8 +120,8 @@ export type HerBody = {
   readonly rests?: boolean;
   /** Her containers stand in open bays, one at each rib: only the top one of a bay can be lifted, and that is the one that is taken, whichever of them is pointed at. All of them are on her, however many she has. */
   readonly stacks?: boolean;
-  /** So many arms have a place of their own on her back, each its own. */
-  readonly roots?: number;
+  /** So many of her arms stand on ribs over her back, each on its own, and so many reach up from ribs under her. */
+  readonly roots?: { readonly above: number; readonly below: number };
   /** This run ends: her hands will leave her back, and float, or where it is won be held up (asked for so, 2026-12-23). */
   readonly loosens?: (of: Observation, phone: boolean, won: boolean) => Loosens;
   /** A hand keeps this part in its fist and works with it: how far from the heel of the hand its working end is then, in halves of a palm, and whether it goes round a hull or over it and ends beyond; null: with this one a hand is bare. */

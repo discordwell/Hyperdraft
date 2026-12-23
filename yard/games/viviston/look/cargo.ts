@@ -13,6 +13,8 @@ const PACE = 1, HURRIES = 4;
 const FADES = 0.42;
 /** How long the foot of a piece takes to sink into her, in seconds. */
 const SINKS = 0.36;
+/** So many seconds before a container is there its hatch opens. */
+const OPENS = 0.42;
 /** Where something of hers stands, or would. `deep`: so far its foot goes down into her as it is set in. */
 export type Stood = Room & { readonly deck: boolean; readonly deep: number };
 /** What is asked of her, in the window's pixels and as she lies when no blow has moved her: the sheets go with her. */
@@ -21,6 +23,7 @@ type Asks = {
   /** Where that arm grows out of her, and where over her back its hand rests, and half of its palm. */ readonly arm: (arm: Haul['arm']) => { readonly root: Spot; readonly rests: Spot; readonly palm: number } | null;
   /** Whether she has it in its place in the picture that is seen of her now. */ readonly has: (what: string) => boolean;
   /** A container by its picture, and a part by its piece. */ readonly look: (what: string) => Pick<Stowed, 'picture' | 'paint'> | { readonly piece: string } | null; /** a dot of her picture */ readonly dot: () => number;
+  /** The hatch behind which this container stands is to be open now. */ readonly opens: (what: string) => void;
   /** So far the foot of this piece has sunk in; null: it stands there and nothing more is to be said of it. */ readonly sinks: (what: string, how: number | null) => void;
 };
 export type Cargo = { readonly sheets: readonly HTMLCanvasElement[]; haul(what: Haul): Promise<Hauling | null> };
@@ -29,10 +32,11 @@ const come = new Map<string, Promise<HTMLImageElement>>();
 const pictureAt = (src: string): Promise<HTMLImageElement> => { let it = come.get(src); if (it === undefined) { const im = new Image(); im.src = src; come.set(src, (it = im.decode().then(() => im))); } return it; };
 
 export async function cargoOn(host: HTMLElement, before: Element, asks: Asks): Promise<Cargo> {
-  type Going = { load: Load; readonly stands: () => void; readonly done: () => void; readonly sinks: ((how: number | null) => void) | null };
+  type Going = { load: Load; readonly stands: () => void; readonly done: () => void; readonly sinks: ((how: number | null) => void) | null; /** The container of hers whose hatch opens for it as it leaves, and as it comes. */ readonly hatch: { readonly of: string; readonly leaves: boolean; readonly comes: boolean } | null };
   const loads = await loadsOn(host, before), all = new Map<string, Going>(); let frame = 0, count = 0;
   const seconds = (): number => performance.now() / 1000;
   const step = (): void => {
+    for (const { load: { way, began, quick }, hatch } of all.values()) { const t = (seconds() - began) * quick; if (hatch !== null && ((hatch.leaves && t < HELD + 0.2) || (hatch.comes && (lasts(way).stands - t) / quick < OPENS))) asks.opens(hatch.of); }
     for (const { id, is } of loads.step(seconds(), [...all.values()].map((q) => q.load))) { const q = all.get(id)!; if (is.stands) { q.sinks?.(Math.max(0.01, is.sunk)); q.stands(); } if (is.done) { all.delete(id); q.sinks?.(null); q.done(); } }
     if (all.size > 0) frame = requestAnimationFrame(step); else { frame = 0; loads.step(seconds(), []); }
   };
@@ -50,7 +54,7 @@ export async function cargoOn(host: HTMLElement, before: Element, asks: Asks): P
       const goes: Way = { from: at(from ?? stood!, ends[0] ? high : outer.high), to: at(to ?? { x: stood!.x, y: stood!.y - deep }, ends[1] ? high : outer.high), high, before: hand, after: hand, ...(deep > 0 ? { sinks: { deep, long: SINKS } } : {}) }, dim = stood === null || stood.deck || box === null ? 0 : 1;
       const id = `${what} ${++count}`, skips = held ? HELD : 0, now = seconds(); let stands = (): void => undefined, done = (): void => undefined;
       const load: Load = { id, way: goes, root: own.root, began: now - skips / pace, born: now, quick: pace, look, palm: palm ?? own.palm, k: asks.dot(), shade: [from === null ? dim : 0, to === null ? dim : 0], hers: () => to === null && asks.has(what!) };
-      const told = { stands: new Promise<void>((r) => { stands = r; }), done: new Promise<void>((r) => { done = r; }) }, sinks = deep > 0 ? (how: number | null): void => asks.sinks(what!, how) : null; sinks?.(0); all.set(id, { load, stands, done, sinks }); if (frame === 0) frame = requestAnimationFrame(step);
+      const told = { stands: new Promise<void>((r) => { stands = r; }), done: new Promise<void>((r) => { done = r; }) }, sinks = deep > 0 ? (how: number | null): void => asks.sinks(what!, how) : null; sinks?.(0); all.set(id, { load, stands, done, sinks, hatch: box === null || what === null ? null : { of: what, leaves: from === null, comes: to === null } }); if (frame === 0) frame = requestAnimationFrame(step);
       const end = (): void => { if (!all.delete(id)) return; sinks?.(null); stands(); done(); };
       return { ...told, end, hurry: () => { const q = all.get(id); if (q === undefined || q.load.quick === HURRIES) return; const t = (seconds() - q.load.began) * q.load.quick; if (t >= lasts(goes).all) return end(); q.load = { ...q.load, quick: HURRIES, began: seconds() - t / HURRIES }; } };
     },
