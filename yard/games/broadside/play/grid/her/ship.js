@@ -79,16 +79,20 @@ export { DIES }
 export function bays(p, list, { quiet = false } = {}) {
   list.forEach((q, i) => {
     const b = p.bays[q?.bay ?? i]; if (!b) return; const holds = (q?.holds === undefined ? q?.id && 'gun' : q.holds) || null, name = holds && holds !== 'gun' ? hullOf(String(q.kind ?? q.card ?? q.id ?? 'corvette').match(/^[a-zA-Z]+/)?.[0], p.side) ?? (p.side === 'you' ? { torpedo: 'torpedoOurs', mine: 'mineOurs' } : { torpedo: 'theirTorpedo', mine: 'theirMine' })[holds] ?? 'corvette' : null
-    const was = b.gun; b.dead = q?.shut === 'hit' ? 1 : 0; b.shut = q?.shut && !b.dead ? 1 : 0; b.theirs = q?.shut === 'taken' ? 1 : 0; b.gun = holds === 'gun' ? 1 : 0; if (b.gun > was && !quiet) voice.breath(b.i % 3 * 3, 1, b.s)
+    const was = b.gun; b.dead = q?.shut === 'hit' ? 1 : 0; b.shut = q?.shut && !b.dead ? 1 : 0; b.theirs = q?.shut === 'taken' ? 1 : 0; b.gun = holds === 'gun' ? 1 : 0; if (b.gun > was && !quiet) voice.breath(b.i % 3 * 3, 1, b.s); if (holds && `${name} ${holds}` !== b.has && !quiet) { b.named = b.lit > 0.5; b.lit = 1; voice.lies?.(holds, b.s) } b.rails = /torpedo|mine/.test(holds) ? 1 : 0
     if (`${name} ${holds}` !== b.has) { b.what?.removeFromParent(); b.what = name ? load(p, b, name, holds) : null; b.has = `${name} ${holds}`; b.came = quiet ? -9 : clock }
-  }); if (quiet) for (const b of p.bays) { b.lid = b.shut; b.out = b.gun * (b.dead ? 0.3 : 1); b.soot = b.dead; b.hot = 0; b.held = -9; b.torn = false }
+  }); if (quiet) for (const b of p.bays) { b.lid = b.shut; b.rise = b.gun; b.bars = b.rails; b.lit = 0; b.out = b.gun * (b.dead ? 0.3 : 1); b.soot = b.dead; b.hot = 0; b.held = -9; b.torn = false }
 }
+/** the card that is held lies over the bay at this place, or over none: the light in it goes up before the card is let go */
+export const over = (p, at) => { const q = at && own(p, at); p.over = q ? p.bays.filter((b) => b.s === Math.sign(q[1])).sort((a, b) => Math.abs(a.x - q[0]) - Math.abs(b.x - q[0]))[0].i : null }
+/** how long until one sees what was laid in bay i, in seconds: whoever writes its name waits for that, unless the name stood there while the card was held over it */
+export const until = (p, i) => p?.bays[i]?.named ? 0 : Math.max(0, 0.5 - (clock - (p?.bays[i]?.came ?? -9)))
 /** what lay in bay i has left it: from now on it is a ship like any other */
 export function leaves(p, i) { const b = p?.bays?.[i]; if (b?.what) { b.what.removeFromParent(); b.what = null; b.has = 'null null' } }
 /** what lies in a bay, as it is outside: a swarm stands in rows */
 function load(p, b, name, holds) {
   const it = boatOf(name, p.side), w = it.swarm, g = new T.Group(), k = Math.min(1.4, 32 / it.long, 38 / it.wide), hull = body(name, it); if (w) hull.fly?.(0, 0, 1); hull.scale.setScalar(k); g.add(hull)
-  g.position.set(b.x, p.build.floor + (holds === 'torpedo' ? 3 : 1.4 * k), b.s * Math.max(p.build.back + 3 + it.long * k / 2, 44)); g.rotation.y = -b.s * Math.PI / 2 * (holds === 'home' ? -1 : 1); p.sway.add(g); return g
+  g.position.set(b.x, p.build.floor + (holds === 'torpedo' ? 3 : 1.4 * k), b.s * Math.max(p.build.back + 3 + it.long * k / 2, 44)); g.way = [holds === 'home' ? b.s * 78 : b.s * 2, g.position.z]; g.rotation.y = -b.s * Math.PI / 2 * (holds === 'home' ? -1 : 1); p.sway.add(g); return g
 }
 // ---------------------------------------------------------------- the ship itself
 export function make(kind, { side: whose = 'you', square = S } = {}) {
@@ -96,7 +100,7 @@ export function make(kind, { side: whose = 'you', square = S } = {}) {
   const set = (geo) => { const m = new T.InstancedMesh(geo.clone(), part, 6); m.now = new T.InstancedBufferAttribute(new Float32Array(24), 4); m.geometry.setAttribute('now', m.now); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m }
   p.sway = new T.Group(); p.sway.name = kind; p.add(p.sway); p.rotation.order = 'YXZ'; const hull = new T.Mesh(g.hull, steel(uni, build)); hull.castShadow = hull.receiveShadow = true; hull.frustumCulled = false; p.hull = hull; p.bare = g.hull; p.more = burning([])
   p.moves = Object.fromEntries(Object.entries(g).filter(([k]) => k !== 'hull').map(([k, geo]) => [k, set(geo)])); p.sway.add(hull, ...Object.values(p.moves))
-  Object.assign(p, { kind, build, uni, side: whose, square, u: square / S, bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, theirs: 0, out: 0, gun: 0, back: 0, draw: 0, dead: 0, soot: 0, hot: 0, held: -9, torn: false, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, slide: 0, slideV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
+  Object.assign(p, { kind, build, uni, side: whose, square, u: square / S, bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, theirs: 0, out: 0, gun: 0, back: 0, draw: 0, dead: 0, soot: 0, hot: 0, held: -9, torn: false, rise: 0, rails: 0, bars: 0, lit: 0, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, slide: 0, slideV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.scale.setScalar(p.u); ships.add(p); return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); if (o.sunk === false) mends(p); else if (o.sunk && !p.end) ends(p, p.met ?? MET[p.side] ?? { x: -14, z: 24 }, clock - LONG); return put(p) }
@@ -141,7 +145,7 @@ export function play(p, motion, o = {}) {
 }
 
 /** What ../board/scene.js still asks for from the days when there was a field under her. There is nothing there now that could change */
-export const travels = () => {}, opens = () => {}, cast = () => {}
+export const travels = () => {}, cast = () => {}
 
 // ---------------------------------------------------------------- one picture
 export function frame(camera, seconds) {
@@ -154,24 +158,24 @@ export function frame(camera, seconds) {
   U.uHush.value += (hush - U.uHush.value) * (1 - Math.exp(-dt * (hush ? 5 : 1.4))); if (ships.size) shadows(); light.end(seconds)
 }
 /** shadows are painted again when a great ship, the light, a lid or a gun has moved */
-function shadows() { const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, ...[...ships].flatMap((p) => [p.hull.geometry.id * 9, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.lay ?? 0, p.sway.children.length, ...p.bays.flatMap((b) => [b.lid * 40, (b.out - b.back) * 40])])], clock, 5) }
+function shadows() { const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, ...[...ships].flatMap((p) => [p.hull.geometry.id * 9, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 140, p.sway.position.z * 4, p.lay ?? 0, p.sway.children.length, ...p.bays.flatMap((b) => [b.lid * 40, (b.out - b.back) * 40, b.rise * 20, b.what ? b.what.position.z : 0])])], clock, 5) }
 function step(p) { const a = p.act; if (!a) { for (const b of p.bays) b.draw = 0; return put(p) } a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {
   step(p); sway(p, late(p, dt), dt)
   p.blows = p.blows.filter((b) => { const t = clock - b.t0; if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.updateMatrixWorld(true);
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? Math.min(p.lit[i], fails(clock - blow.t0 - after(blow.gone.indexOf(i), blow.step))) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit); p.uni.uDark.value = p.dark.length ? 1 : 0
-  for (const b of p.bays) { b.soot = b.dead ? 1 : Math.max(0, b.soot - dt * 0.9); b.hot = Math.max(0, b.hot - dt / (b.hot > 0.4 ? 1.2 : 7)); p.uni.uBay.value[b.i].set(b.soot, b.dead ? Math.max(0.10, b.hot) : b.hot * b.soot, clock - b.held < 0.16 ? 1 : 0) }
+  for (const b of p.bays) { b.soot = b.dead ? 1 : Math.max(0, b.soot - dt * 0.9); b.hot = Math.max(0, b.hot - dt / (b.hot > 0.4 ? 1.2 : 7)); p.uni.uBay.value[b.i].set(b.soot, b.dead ? Math.max(0.10, b.hot) : b.hot * b.soot, clock - b.held < 0.16 ? 1 : 0, b.lit = p.over === b.i ? Math.min(1, b.lit + dt * 8) : Math.max(0, b.lit - dt * 2.4)) }
   doors(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm) : 0
 }
 const M = new T.Matrix4(), ONE = V(1, 1, 1), AT = V(), PORT = new T.Quaternion().setFromAxisAngle(UP, Math.PI), AHEAD = new T.Quaternion()
 /** The lids, the gates and the guns. A gun comes when the way is open, and a lid closes when the gun is in. What has fired is thrown back and stays in: it is loaded again another day */
 function doors(p, dt) {
-  const { lid, gate, besides, great } = p.moves, { build: B } = p, go = (a, to, by) => (Math.abs(to - a) <= by * dt ? to : a + Math.sign(to - a) * by * dt)
+  const { lid, gate, besides, great, rail } = p.moves, { build: B } = p, go = (a, to, by) => (Math.abs(to - a) <= by * dt ? to : a + Math.sign(to - a) * by * dt)
   for (const b of p.bays) {
-    b.lid = go(b.lid, b.out > 0.3 ? 0 : b.shut, 0.75); b.out = go(b.out, b.lid < 0.3 ? b.gun * (b.dead ? 0.3 : 1) : 0, b.torn ? 2.4 : 0.8); if (b.out <= 0.001) b.torn = false; b.back = go(b.back, 0, 0.5); const e = slowly(b.lid), out = slowly(b.out), kick = b.back * b.back * 0.62 + b.draw, z = (d) => b.s * d, turn = b.s > 0 ? AHEAD : PORT
+    b.lid = go(b.lid, b.out > 0.3 ? 0 : b.shut, 0.75); b.rise = b.torn ? 0 : go(b.rise, b.gun && b.lid < 0.3 ? 1 : b.out > 0.02 ? b.rise : 0, 3.2); b.bars = go(b.bars, b.rails && b.lid < 0.5 ? 1 : 0, 4); b.out = go(b.out, b.lid < 0.3 && (b.rise > 0.99 || b.torn) ? b.gun * (b.dead ? 0.3 : 1) : 0, b.torn ? 2.4 : 1.7); if (b.out <= 0.001) b.torn = false; b.back = go(b.back, 0, 0.5); const e = slowly(b.lid), out = slowly(b.out), kick = b.back * b.back * 0.62 + b.draw, z = (d) => b.s * d, turn = b.s > 0 ? AHEAD : PORT
     const set = (m, x, y, d, size = 1) => { m.setMatrixAt(b.i, M.compose(AT.set(b.x + x, y, z(d)), turn, ONE.setScalar(size))); m.now.setXYZW(b.i, b.theirs, clock - b.shot < 8 ? clock - b.shot : -1, b.i, 0) }
-    set(lid, 0, B.lid.y, lerp(B.lid.in, B.lid.shut, e)); set(gate, 0, lerp(B.gate.down, B.gate.up, e), B.gate.z); if (besides) set(besides, 0, B.besides.y, B.besides.in + (out - kick) * B.besides.out); set(great, 0, B.great.y, B.great.in + (out - kick) * B.great.out, b.out <= 0.001 || b.torn ? 0 : 1)
-    if (b.what) { b.what.visible = b.lid < 0.98; b.what.scale.setScalar(Math.max(0.001, smooth(0, 0.35, clock - b.came))) }
+    set(lid, 0, B.lid.y, lerp(B.lid.in, B.lid.shut, e)); set(gate, 0, lerp(B.gate.down, B.gate.up, e), B.gate.z); if (besides) set(besides, 0, B.besides.y, B.besides.in + (out - kick) * B.besides.out); set(great, 0, B.great.y - 26 * (1 - slowly(b.rise)), B.great.in + (out - kick) * B.great.out, b.rise <= 0.01 || b.torn ? 0 : 1); set(rail, 0, B.floor + 0.2, lerp(22, 57, slowly(b.bars)), b.bars > 0.01 ? 1 : 0)
+    if (b.what) { b.what.visible = b.lid < 0.98; const t = clamp((clock - b.came - (b.rails ? 0.12 : 0)) / 0.45), [from, to] = b.what.way; b.what.position.z = lerp(from, to, 1 - (1 - t) ** 3) }
   }
   for (const m of Object.values(p.moves)) { m.instanceMatrix.needsUpdate = true; m.now.needsUpdate = true }
 }
