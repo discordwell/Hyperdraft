@@ -451,7 +451,6 @@ export const ZONE = {
   remove: "remove",
   shed: "study",
   /** The shed's copies as they are, beside what the work makes of one of them. */
-  shedNow: "study-now",
   /** A card coupled on flatcar n: drawn on the train, on its car. */
   car: (flatcar: number): string => `car:${flatcar}`,
   /** A card marked to lay on flatcar n: drawn on that flatcar, out of the hand, until the whistle or a lift. */
