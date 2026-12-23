@@ -223,9 +223,9 @@ describe("the fight on a phone", () => {
       const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
       // The stage runs from the bar to the band's row: the band takes one row of tabs, its gap and the foot.
       expect(l.bandTop).toBeGreaterThanOrEqual(size.h - FOOT - TAB_H.tall - 6 - EPS);
-      // Every foe stands at least a fifth of the box tall at 390 and more, a sixth at the shortest.
+      // Every foe stands at least a fifth of the box tall at 390 and more, a sixth at the shortest, to the pixel a height is rounded by.
       const foe = l.foes[0]!;
-      expect(foe.height).toBeGreaterThanOrEqual(size.h >= 390 ? size.h / 5 : size.h / 6);
+      expect(foe.height).toBeGreaterThanOrEqual((size.h >= 390 ? size.h / 5 : size.h / 6) - 1);
     }
   });
 
