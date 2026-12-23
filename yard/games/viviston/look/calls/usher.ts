@@ -1,4 +1,4 @@
-// One Degree Too Warm: an officer of the Court, put off his ship, as a camera for heat sees him, in the hand he has crept into; beside him his little boat with its one lit window, and the hammer of a Melk ship that it has in tow.
+// An Officer Thrown Out: an officer of the Court, put off his ship, as a camera for heat sees him, in the hand he has crept into; beside him his little boat with its one lit window, and the hammer of a Melk ship that it has in tow.
 import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, rings, soft } from '../../client/signals/scene.ts';
 import { lies } from '../stand.ts';

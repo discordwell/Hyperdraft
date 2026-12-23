@@ -10,6 +10,7 @@ import { CSS } from "./css.ts";
 import { EndPage } from "./ending.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
+import { stageNow } from "./fight/board.tsx";
 import { FightPage, board } from "./fight.tsx";
 import { AT_HER } from "./frame.ts";
 import { Handbook } from "./handbook/over.tsx";
@@ -193,6 +194,7 @@ export default defineGame<Shape>({
     layer: () => ({ passed: [], open: [] }),
     over: (model) => (model.local.meeting ? { name: "scene", view: OverPage } : model.local.look === null && model.local.pair === null ? null : { name: model.local.look ?? "pair", view: OverPage }),
     stage: () => null,
+    waits: () => stageNow()?.awaits === true,
     keys(e, model, send) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;
       const key = e.key.toLowerCase();
