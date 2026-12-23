@@ -5,6 +5,8 @@
 //   pnpm yard look --game ID [--at URL] [--tree DIR] [ORDER]...    opens it (or goes on with the one open), then the orders;
 //                                                                  the build is made first where it is older than the checkout
 //   pnpm yard look ORDER                                           one more, on the browser that is open
+//   pnpm yard look --game ID --drawn ...                           opens it with its 3D drawn, however slow this machine is at
+//                                                                  it: for whoever judges what a person sees
 //   pnpm yard look -                                               orders from the input, a line each
 //   pnpm yard look --game ID --once ORDER...                       opens one of its own, takes the orders, and closes it
 //
@@ -52,7 +54,7 @@ const VERBS = ["run", "state", "press", "hover", "drag", "key", "wait", "picture
 const NO_CARD = /GPU stall|GL Driver|software WebGL|WebGLRenderer: \S+ extension not supported/i;
 
 /** `since`: when the browser was opened, on the build as it was then. */
-type Open = { readonly game: string; readonly port: number; readonly pid: number; readonly at: string | null; readonly since: number };
+type Open = { readonly game: string; readonly port: number; readonly pid: number; readonly at: string | null; readonly drawn: boolean; readonly since: number };
 const doorOf = (game: string): string => join(CACHE, game, "look.json");
 const alive = (o: Open): boolean => {
   try {
@@ -110,7 +112,7 @@ export function wentAndCame(before: readonly string[], after: readonly string[])
 }
 const FEW = 8;
 
-type Setup = { readonly game: string; readonly at: string | null; readonly tree: string | null };
+type Setup = { readonly game: string; readonly at: string | null; readonly tree: string | null; /** Its 3D is drawn, however slowly. */ readonly drawn: boolean };
 
 /** The browser held open, and how it takes an order. */
 async function open(o: Setup): Promise<{ order(line: string, more: boolean): Promise<string>; close(): Promise<void> }> {
@@ -123,7 +125,7 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
   const browser = await launch();
   const slow = await drawsSlowly(browser);
   // Drawn on the processor, a page that is one 3D scene takes seconds a frame and no press lands.
-  let flat = slow && m.rules === "own";
+  let flat = slow && !o.drawn && m.rules === "own";
   const logged = new Set<string>();
   const made = (p: Page): void => {
     p.on("pageerror", (e) => logged.add(`page error: ${e.message.split("\n")[0]}`));
@@ -167,10 +169,11 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
       was = is;
     }
   };
+  /** Regression (classic, 2026-12-23): said once and not with the picture, a stranger judged a fight whose beasts were not drawn as one that has none. */
   const picture = async (file?: string): Promise<string> => {
     const at = file === undefined ? join(shots, `${String(++n).padStart(3, "0")}.png`) : resolve(file);
     await page.screenshot({ path: at });
-    return `picture: ${at}`;
+    return `picture: ${at}${flat ? "\n(not what a player sees: this machine has no graphics card and draws the page's 3D too slowly to use, so figures and places may be missing from the picture. `close`, then `--drawn` opens it with them)" : ""}`;
   };
   /** Five frames in a second and a half is the least a drag needs; under that the page is opened again without its 3D. */
   const tooSlow = (): Promise<boolean> =>
@@ -187,7 +190,7 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
   const show = async (save: unknown, tags?: readonly string[]): Promise<void> => {
     begun = save === null;
     await loadSave(page, save, tags);
-    if (flat || !slow || !(await tooSlow())) return;
+    if (flat || !slow || o.drawn || !(await tooSlow())) return;
     flat = true;
     await page.context().close();
     page = await openPage(browser, url, { held: false, flat, made });
@@ -195,7 +198,7 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
   };
   /** The same for a page that play came to: a title may be drawn fast enough where its fights are not. */
   const lighten = async (): Promise<void> => {
-    if (flat || !slow || !begun) return;
+    if (flat || !slow || o.drawn || !begun) return;
     const { kind, here } = await T((t) => t.now(), null);
     // Between the title and a run's first page nothing is kept to go on with.
     if ((here === null && kind !== "title") || tried.has(kind)) return;
@@ -208,12 +211,6 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
     const on = page.locator('[data-control="continue"]').first();
     if (here !== null && (await on.count()) > 0) await on.click();
     await rest();
-  };
-  /** Said once the page is drawn without its 3D, and again wherever a page is opened. */
-  let toldFlat = false;
-  const unlit = (): string => {
-    toldFlat ||= flat;
-    return flat ? ". Its 3D is not drawn: this machine has no graphics card, and drew it too slowly to use" : "";
   };
   const spot = (p: Point): string => `${Math.round(p.x)},${Math.round(p.y)}`;
   const where = async (words: string, among: "card" | "any" = "any"): Promise<Point> => {
@@ -298,8 +295,8 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
     if (verb === "run") {
       const r = await run(words);
       if ("list" in r) return r.list;
-      did = `${r.opened}${unlit()}`;
-    } else if (verb === "state") did = `opened ${await state(words)}${unlit()}`;
+      did = r.opened;
+    } else if (verb === "state") did = `opened ${await state(words)}`;
     else if (verb === "press") {
       const p = await where(words);
       await page.mouse.move(p.x, p.y);
@@ -332,7 +329,6 @@ async function open(o: Setup): Promise<{ order(line: string, more: boolean): Pro
     else throw new Error(`no order is called "${verb}": ${VERBS.join(", ")}`);
     await rest();
     await lighten();
-    if (!opens && flat && !toldFlat) did += unlit();
     return [did, ...(opens ? [] : [wentAndCame(before, (await said()).map(told))]), ...(more ? [] : [await picture()])].join("\n");
   };
   await orClose(lighten());
@@ -370,7 +366,7 @@ async function hold(o: Setup): Promise<void> {
   });
   http.listen(0, "127.0.0.1", () => {
     mkdirSync(dirname(door), { recursive: true });
-    writeFileSync(door, JSON.stringify({ game: o.game, port: (http.address() as { port: number }).port, pid: process.pid, at: o.at, since } satisfies Open));
+    writeFileSync(door, JSON.stringify({ game: o.game, port: (http.address() as { port: number }).port, pid: process.pid, at: o.at, drawn: o.drawn, since } satisfies Open));
   });
   setInterval(() => void (Date.now() - last > IDLE_MS && leave()), 60_000);
   process.on("SIGTERM", () => void leave());
@@ -383,7 +379,7 @@ async function start(o: Setup): Promise<Open> {
   const log = join(CACHE, o.game, "look.log");
   mkdirSync(dirname(door), { recursive: true });
   const out = openSync(log, "w");
-  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "--hold", "--game", o.game, ...(o.at === null ? [] : ["--at", o.at]), ...(o.tree === null ? [] : ["--tree", resolve(o.tree)])], { detached: true, stdio: ["ignore", out, out] });
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "--hold", "--game", o.game, ...(o.at === null ? [] : ["--at", o.at]), ...(o.tree === null ? [] : ["--tree", resolve(o.tree)]), ...(o.drawn ? ["--drawn"] : [])], { detached: true, stdio: ["ignore", out, out] });
   let ended = false;
   child.on("exit", () => (ended = true));
   child.unref();
@@ -414,12 +410,12 @@ const send = async (o: Open, line: string, more = false): Promise<{ readonly ok:
 };
 
 export async function main(argv: readonly string[]): Promise<number> {
-  const { values: v, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { game: { type: "string" }, at: { type: "string" }, tree: { type: "string" }, hold: { type: "boolean", default: false }, once: { type: "boolean", default: false } } });
-  if (v.hold) return await hold({ game: v.game!, at: v.at ?? null, tree: v.tree ?? null }), await new Promise<number>(() => undefined);
+  const { values: v, positionals } = parseArgs({ args: [...argv], allowPositionals: true, options: { game: { type: "string" }, at: { type: "string" }, tree: { type: "string" }, hold: { type: "boolean", default: false }, drawn: { type: "boolean", default: false }, once: { type: "boolean", default: false } } });
+  if (v.hold) return await hold({ game: v.game!, at: v.at ?? null, tree: v.tree ?? null, drawn: v.drawn }), await new Promise<number>(() => undefined);
   const orders = positionals[0] === "-" ? readFileSync(0, "utf8").split("\n").filter((l) => l.trim() !== "") : ordersIn(positionals);
   if (v.once && v.game !== undefined) {
     if (v.at === undefined) await nowBuilt(readManifest(v.game), "look");
-    const held = await open({ game: v.game, at: v.at ?? null, tree: v.tree ?? null }).catch((x: unknown) => {
+    const held = await open({ game: v.game, at: v.at ?? null, tree: v.tree ?? null, drawn: v.drawn }).catch((x: unknown) => {
       if (!(x instanceof PageDied)) throw x;
       console.log(`not done: the page throws as it loads and never comes up\npage error: ${x.message}`);
       return null;
@@ -442,8 +438,8 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.error(up.length === 0 ? `no browser is open: pnpm yard look --game <id> opens one` : `${up.map((o) => o.game).join(", ")} are open: say which with --game`);
     return 2;
   }
-  // The same game served elsewhere is another page.
-  if (to !== null && v.at !== undefined && to.at !== v.at) {
+  // The same game served elsewhere is another page, and so is one with its 3D drawn.
+  if (to !== null && ((v.at !== undefined && to.at !== v.at) || (v.drawn && !to.drawn))) {
     await send(to, "close");
     while (alive(to)) await new Promise((r) => setTimeout(r, 100));
     to = null;
@@ -453,7 +449,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     if (v.at === undefined) await nowBuilt(readManifest(v.game!), "look");
     console.error(`opening a browser on ${v.game!}; the first look at a new build takes up to some minutes`);
     const done = going("opening");
-    to = await start({ game: v.game!, at: v.at ?? null, tree: v.tree ?? null }).finally(done);
+    to = await start({ game: v.game!, at: v.at ?? null, tree: v.tree ?? null, drawn: v.drawn }).finally(done);
     if (orders.length === 0) console.log(`${to.game} is open, and stays so. \`pnpm yard look <order>\`: ${VERBS.join(", ")}`);
   }
   else if (to.at === null && orders[0] !== "close") {
