@@ -471,12 +471,13 @@ export class Tips {
     this.hide(id);
     const mouse = (e as Partial<globalThis.PointerEvent>).pointerType === "mouse";
     if (mouse && (e as Partial<globalThis.PointerEvent>).button === 2) return;
-    if (t?.closest("[data-tip-through]") != null) {
+    const anchor = t?.closest("[data-tip]") ?? null;
+    const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
+    // A finger's second tap on what a tap only explains ends there: it would open the same words anew.
+    if (t?.closest("[data-tip-through]") != null && (mouse || !again || actsOf(anchor))) {
       if (mouse && this.on.win !== null) swallowReleaseClick(this.on.win);
       return;
     }
-    const anchor = t?.closest("[data-tip]") ?? null;
-    const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
     if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
     e.preventDefault();
     e.stopPropagation();
