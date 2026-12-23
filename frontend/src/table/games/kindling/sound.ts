@@ -157,7 +157,7 @@ const voices: Record<string, Voice> = {
   /** The same into one of the largest: at 0.47 s. */
   tower: v(1900, -1, (s) => s.hall(1, 1700, -12, () => {
     s.chain(s.noise(0, 0.52), s.filter('bandpass', 190, 0.8, { to: 1400, at: 0, until: 0.48 }), s.swell(0, 0.43, 0.02, 0.05, 1.3));
-    for (const at of [0.06, 0.18, 0.29, 0.39]) paper(s, at, 0.1, 420, 1500, 0.7);
+    for (const at of [0.01, 0.15, 0.28, 0.39]) paper(s, at, 0.1, 420, 1500, 0.7);
     thud(s, 0.47, 86, 0.42, 1.3);
     s.burst({ at: 0.47, dur: 0.16, type: 'bandpass', freq: 900, to: 360, q: 0.6, attack: 0.001, peak: 1.3 });
     flame(s, 0.46, 0.8, 110, 0.9);
