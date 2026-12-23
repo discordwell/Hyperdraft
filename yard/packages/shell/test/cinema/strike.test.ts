@@ -52,14 +52,17 @@ function file(): THREE.Group {
 const striker = (by: BlowBy) => stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "fold", goes: "runs", strikes: { blow: by } });
 type Swing = NonNullable<Told["swing"]>;
 /** Every corner of him at a moment of a blow, `carried` that far to the left by the stage. */
-function seen(cast: ReturnType<typeof striker>, swing: Swing | null, carried = 0) {
-  cast.animate(0, 0, 0, null, { struck: null, walked: null, ...(swing === null ? {} : { swing }) });
+const seen = (cast: ReturnType<typeof striker>, swing: Swing | null, carried = 0) => told(cast, swing === null ? {} : { swing }, 0, carried);
+/** And at a moment of whatever the stage tells him, `hit` far into a blow he takes. */
+function told(cast: ReturnType<typeof striker>, by: Partial<Told>, hit = 0, carried = 0) {
+  cast.animate(0, 0, hit, null, { struck: null, walked: null, ...by });
   cast.root.position.x = -carried;
   settle(cast.root);
   const at = new THREE.Vector3();
   return Object.fromEntries(meshesOf(cast.root).map((mesh) => [mesh.name, Array.from({ length: mesh.geometry.getAttribute("position").count }, (_, i) => cornerOf(mesh, i, at).toArray())]));
 }
 type Seen = ReturnType<typeof seen>;
+const far = (a: Seen, b: Seen): number => Math.max(...Object.keys(a).flatMap((name) => a[name]!.map((c, i) => Math.hypot(...c.map((v, k) => v - b[name]![i]![k]!)))));
 const across = (corners: readonly (readonly number[])[]): readonly [number, number] => [Math.min(...corners.map((c) => c[0]!)), Math.max(...corners.map((c) => c[0]!))];
 const low = (all: Seen): number => Math.min(...["sole1", "sole-1"].flatMap((s) => all[s]!.map((c) => c[1]!)));
 const LANDS: Swing = { at: 1, left: 1, by: "raise", held: 0, went: 0.14, gone: 0 };
@@ -97,10 +100,28 @@ describe("a body strikes from the hip", () => {
 
   it("comes out of how he stands and goes back into it without a jump", () => {
     for (const by of ROWS) {
-      const cast = striker(by), far = (a: Seen, b: Seen) => Math.max(...Object.keys(a).flatMap((name) => a[name]!.map((c, i) => Math.hypot(...c.map((v, k) => v - b[name]![i]![k]!)))));
-      const rests = seen(cast, null);
+      const cast = striker(by), rests = seen(cast, null);
       expect(far(rests, seen(cast, { at: 0.002, left: 1, by: "raise" })), `${by} begins`).toBeLessThan(0.02);
       expect(far(rests, seen(cast, { at: 1, left: 0.004, by: "raise", held: 1, went: 0.14, gone: -0.14 })), `${by} ends`).toBeLessThan(0.02);
     }
+  });
+});
+
+describe("a body takes a blow", () => {
+  const struck = (hard: number): NonNullable<Told["struck"]> => ({ ms: 0, toward: 1, hard, flash: false });
+
+  it("bends back from a heavy one further than from a light one, and stands on the floor in both", () => {
+    const cast = striker("chop"), rests = seen(cast, null), [light, heavy] = [0.1, 1].map((hard) => told(cast, { struck: struck(hard) }, 1));
+    const back = (all: Seen): number => across(all["head"]!)[1] - across(rests["head"]!)[1];
+    expect(back(light!)).toBeGreaterThan(0.05);
+    expect(back(heavy!)).toBeGreaterThan(1.5 * back(light!));
+    for (const all of [light!, heavy!]) expect(Math.abs(low(all))).toBeLessThan(0.03);
+  });
+
+  it("goes down from where the blow has bent him, and lies there with his legs on the floor too", () => {
+    const cast = striker("chop"), bent = told(cast, { struck: struck(1) }, 1);
+    expect(far(bent, told(cast, { struck: struck(1), felled: { ms: 0, left: 1 } }, 1))).toBeLessThan(0.02);
+    const lies = told(cast, { felled: { ms: 2000, left: 1 } });
+    for (const sole of ["sole1", "sole-1"]) expect(Math.min(...lies[sole]!.map((c) => c[1]!)), sole).toBeLessThan(0.06);
   });
 });

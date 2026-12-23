@@ -306,7 +306,9 @@ export function stand(figure: Figure, as: Stands): Cast {
     over.rotation.z = faces * fallen.over * left;
     round.rotation.y += -faces * fallen.round * left;
     model.rotation.x = fallen.pitch * left;
-    model.position.set(0, -figure.legs.hip, 0).applyEuler(model.rotation).add(at.set(0, figure.legs.hip - figure.low, 0));
+    // From where the blow that felled him has put his hips.
+    const put = model.position.clone().setY(model.position.y + figure.low);
+    model.position.set(0, -figure.legs.hip, 0).applyEuler(model.rotation).add(at.set(0, figure.legs.hip - figure.low, 0)).add(put);
     // One with knees goes down on those, his thighs under him, whatever his fall says of legs in one piece.
     const knees = fallen.knees * left, bent = fallen.shins ?? (kneed ? 1.35 * fallen.knees * (1 - 0.8 * down) : 0), back = kneed && fallen.shins === undefined ? -0.15 * knees : knees;
     legs([back, back], fallen.close * left);
