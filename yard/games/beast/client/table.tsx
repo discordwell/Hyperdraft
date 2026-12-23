@@ -48,6 +48,8 @@ import { atSideDoor, sideDoor } from "./side-door.ts";
 import { SIDE_DOOR } from "./skin/names.ts";
 import { DOORMAN_READY, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
+import { AT_LAPTOP, cutOf } from "./script-shots.ts";
+import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
@@ -920,8 +922,15 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const at = l.stands.get(SCENE_FIGURE);
     // At the back, behind the things on the 2D stage, which draws in this order.
     if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
-    return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string, cageOf(o)?.gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w } } satisfies CagedScene;
+    const cut = fightCut(m, l);
+    return { rect: l.stage, ...(cut === null ? {} : { shot: cut.shot }), backdrop: look.backdrop(enc.case.id as string, cageOf(o)?.gate?.stage), figures, acting: null, bandTop: l.bandTop, cage: { x: l.cage.x - l.stage.x, w: l.cage.w } } satisfies CagedScene;
   };
+}
+
+/** The cut the fight's stage stands in, while a scene of the last room's script is told (script-shots.ts), or null. */
+export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands">): Cut | null {
+  const at = placesOf(m).find((x) => x.enemy === AT_LAPTOP);
+  return cutOf(m, l.stage, l.stands.get(HERO), at === undefined ? undefined : l.stands.get(thingFigure(at.uid)));
 }
 
 /**
