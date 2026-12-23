@@ -194,7 +194,7 @@ describe("the wiki", () => {
     expect(grips(["mother+own:4", "palm:3"], { a0: "f1", a1: "a0" }), "herself").toEqual([4, 3]);
     expect([grips(["palm+own:3", "palm:3", "palm:3"], { a0: "f1", a1: "f1", a2: "f1" }), grips(["palm+own:3", "palm+own:3"], { a0: "f1", a1: "f1" })], "Palms").toEqual([[6, 3, 3], [6, 6]]);
     const bled = (grip: number, at: string): number => { const t = board({ hand: [`palm:${grip}`], people: ["agnieszka"], foes: [{}], wounds: { 0: 5, 2: 3 }, on: { a0: at } }); return t.blood - night(t).blood; };
-    expect([bled(6, "w0"), bled(1, "w0"), bled(1, "w2")], "Agnieszka: only what no hand is on").toEqual([3, 3, 5]);
+    expect([bled(6, "w0"), bled(1, "w0"), bled(1, "w2")], "Agnieszka: half of what a hand is on, and nothing of what it closed").toEqual([3, 3 + 2, 5 + 1]);
     const each = Number(PARTS["secondBreakfast"]?.n["each"]), fed = (foes: { hull: number }[], on: Record<string, string>): number => night(board({ hand: ["secondBreakfast+own:3", "palm:1", "palm:9"], foes, on, blood: 40 })).blood - 40;
     expect(fed([{ hull: 3 }, { hull: 90 }], { a0: "f1", a1: "f1", a2: "f1" }) - fed([{ hull: 3 }, { hull: 90 }], { a0: "f1" }), "two more hands on it").toBe(2 * each);
     expect(fed([{ hull: 90 }], { a0: "f1", a1: "f1", a2: "f1" }), "it did not break").toBe(3);

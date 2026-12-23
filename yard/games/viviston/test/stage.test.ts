@@ -243,7 +243,7 @@ test("how many turns Ifeoma still keeps quiet stands by the end of the turn", as
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
     const stage = up(w, h, phone);
     let s = board({ hand: ["palm", "palm"], deck: ["palm", "palm", "palm", "palm"], foes: ["picket"], people: ["ifeoma"], on: { a0: "f1" } });
-    for (const says of [/2 quiet turns left/, /1 quiet turn left/, /no quiet turns left/]) {
+    for (const says of [/1 quiet turn left/, /no quiet turns left/]) {
       await lies(stage, s);
       const said = rules.stands(s as unknown as Fight)[0]?.says ?? "";
       expect(said).toMatch(says);

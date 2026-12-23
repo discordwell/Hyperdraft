@@ -408,7 +408,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
   qagnieszka: { as: { cast: { me: "palm", p: "agnieszka", w: 9, blood: 40 }, steps: [
     { says: "A wound", acts: [], arrow: null },
     { says: "A hand on it", acts: ["grab:me:w"], arrow: ["me", "w"] },
-    { says: "It does not bleed", acts: ["end"], during: true, arrow: ["me", "w"], hits: ["w"] },
+    { says: "It bleeds half", acts: ["end"], during: true, arrow: ["me", "w"], hits: ["w"] },
   ] } },
   qifeoma: { as: { cast: { me: "palm", p: "ifeoma", f: [40, 9], blow: { by: "f", ns: [8] } }, steps: [
     { says: "Hold a ship", acts: ["grab:me:f"] },
@@ -421,7 +421,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     { says: "Next turn it strikes", acts: ["end"], arrow: null, now: { me: "gone" } },
   ] } },
   qlunt: { as: { cast: { me: "palm", b: "palm", p: "lunt", f: [40, 14] }, steps: [
-    { says: "First hand: twice", acts: ["grab:me:f"] },
+    { says: "First hand: 2 more", acts: ["grab:me:f"] },
     { says: "The next: as usual", acts: ["grab:b:f"] },
     { says: "Both squeeze", acts: ["end"], during: true, arrow: null, hits: ["f"] },
   ] } },

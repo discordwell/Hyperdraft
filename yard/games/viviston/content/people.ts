@@ -106,16 +106,15 @@ export const PEOPLE = {
   },
   sixtieth: {
     tier: "ship", looks: "tongue",
-    // Each ship once, or one hand would keep a ship that is alone still for ever (the lead, 2026-12-23).
     fight: rule({
-      n: { turns: 1 }, text: "The first time you let go of a ship, it does nothing that turn.",
+      n: { turns: 1, ships: 1 }, text: "The first ship you let go of in a fight does nothing that turn.",
       on: {
         letGo: (c, _a, n, l) => {
           const f = c.foe(l.id);
           if (!f || l.why !== "drop") return;
-          const often = Number(f.memo["sixtieth"] ?? 0);
-          if (often > c.holders("qsixtieth").length || f.still > 0) return;
-          c.memo(f, "sixtieth", often + 1);
+          const had = Number(c.noted("sixtieth", "had") ?? 0);
+          if (had >= n.ships + c.holders("qsixtieth").length || f.still > 0) return;
+          c.note("sixtieth", "had", had + 1);
           c.still(f, n.turns);
         },
       },
@@ -124,11 +123,11 @@ export const PEOPLE = {
   lunt: {
     tier: "plain", looks: "fan",
     fight: rule({
-      n: { x: 2 }, text: "The first hand on each ship has {x:times} its grip there.",
+      n: { x: 2 }, text: "The first hand on each ship has {x} more grip there.",
       on: {
         grab: (c, a, _n, id) => { const f = c.foe(id); if (f && f.memo["heard"] === undefined) c.memo(f, "heard", a.id); },
         // Asked of a hand that is not there yet: as if it were the first.
-        power: (c, a, n, g, on) => { const f = c.foe(on); return f && (f.memo["heard"] ?? c.holders(f.id)[0]?.id ?? a.id) === a.id ? g * n.x : g; },
+        power: (c, a, n, g, on) => { const f = c.foe(on); return f && (f.memo["heard"] ?? c.holders(f.id)[0]?.id ?? a.id) === a.id ? g + n.x : g; },
       },
     }),
   },
@@ -206,7 +205,7 @@ export const PEOPLE = {
   },
   agnieszka: {
     tier: "plain", looks: "eye",
-    fight: rule({ n: {}, text: "A wound with a hand on it does not bleed.", on: { bleeds: (c, _a, _n, b, rib) => (c.holders(`w${rib}`).length > 0 ? 0 : b) } }),
+    fight: rule({ n: { share: 2 }, text: "A wound with a hand on it bleeds half as much.", on: { bleeds: (c, _a, n, b, rib) => (c.holders(`w${rib}`).length > 0 ? Math.floor(b / n.share) : b) } }),
   },
   abernathys: {
     tier: "plain", looks: "sail",
@@ -404,14 +403,14 @@ export const PEOPLE = {
   },
   maud: {
     tier: "signal", looks: "mast", great: true,
-    fight: rule({ n: {}, text: "As a turn ends, each empty hand hits the ship with the least hull for its grip.", on: { empty: (c, a) => { const f = c.weakest(), x = c.power(a); if (f && x > 0) c.hurt(f, x, a); } } }),
+    fight: rule({ n: { share: 2 }, text: "As a turn ends, each empty hand hits the ship with the least hull for half its grip.", on: { empty: (c, a, n) => { const f = c.weakest(), x = Math.ceil(c.power(a) / n.share); if (f && x > 0) c.hurt(f, x, a); } } }),
   },
   ifeoma: {
     // Not in the first act: asked for so by the lead, 2026-12-23. Hauling Hook grown to Second Cast stands there too, and would rest every other turn.
     tier: "plain", looks: "eye", acts: [2, 3],
     // Her words: asked for so by the lead, 2026-12-23. As often as every other turn, every other turn was one.
     fight: rule({
-      n: { quiet: 2 }, text: "The first {quiet:word} turns of a fight on which none of your hands acts, no ship acts and no wound bleeds.",
+      n: { quiet: 1 }, text: "The first turn of a fight on which none of your hands acts, no ship acts and no wound bleeds.",
       on: {
         ends: (c, _a, n) => {
           const had = Number(c.noted("ifeoma", "had") ?? 0);
