@@ -15,7 +15,7 @@ import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
-import { HELD, MIDDLE, clasped, lapOf, lost as letGo, ringAt } from "./holdfast.ts";
+import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Tip } from "./cast.ts";
 import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
@@ -1545,23 +1545,33 @@ export class Scene {
         return;
       }
       case "letsGo": {
-        // All her arms draw in on Maren; the one that had Whisk opens, and the two that had the jelly, and that drifts off
-        // with its light. He joins the floor from there (`come`).
+        // She hugs what she has the harder; then the arm that had Whisk opens, and the two that had the jelly, and that
+        // drifts off with its light; and all of them close on Maren. He joins the floor from there (`come`).
         const { hold } = this.boss;
         const M = this.actor(FIG.hero);
-        a.play = { coil: 0.9 };
-        hold.squeezed = this.clock;
-        if (M !== undefined) M.play = { hit: 0.7 };
-        this.mood.quake = Math.max(this.mood.quake, 0.6);
-        this.after(this.calm ? 0 : secs * 0.42, () => {
+        const at = (share: number): number => (this.calm ? 0 : secs * share);
+        a.play = { coil: 1 };
+        this.mood.quake = Math.max(this.mood.quake, 0.35);
+        this.after(at(0.36), () => {
           hold.let = true;
+          hold.opened = this.clock;
           if (!this.calm) hold.jelly = { at: this.clock, from: lapOf(this, a) };
-          a.play = { strike: 0.8 };
-          a.swell = 0.2;
-          this.mood.quake = 1;
+          a.play = { strike: 0.9 };
+          a.swell = 0.24;
+          this.mood.quake = Math.max(this.mood.quake, 0.5);
           this.ring(a.x, a.y, a.w * 0.4);
-          this.ring(a.x, a.y, a.w * 0.6);
-          for (let i = 0; i < 4; i++) this.after(i * 0.07, () => this.fizz(a.x - a.w * 0.2, a.y, 9));
+          const { x, y } = slipAt(this, a);
+          for (let i = 0; i < 4; i++) this.after(i * 0.07, () => this.fizz(x, y, 9));
+        });
+        this.after(at(0.87), () => {
+          const round = M === undefined ? null : ringAt(this, M, MIDDLE);
+          hold.squeezed = this.clock;
+          this.mood.quake = 1;
+          if (M === undefined || round === null) return;
+          M.play = { hit: 0.9 };
+          this.burst(round.x, round.y, WATER.hers, 18, 300);
+          this.ring(round.x, round.y, 60);
+          this.ring(round.x, round.y, 110);
         });
         this.after(secs + 0.3, () => {
           a.play = null;
@@ -1820,6 +1830,8 @@ export class Scene {
       shed.fade = 0;
       return;
     }
+    // With motion off he is in his place at once, and so no longer at her.
+    if (isNew && this.calm && !kin && by.from === this.board.hunter?.fig && this.board.hunter?.fate?.word === "clasp") this.boss.hold.has = null;
     if (isNew && !this.calm) {
       const from = this.actor(by.from);
       // Kin come from where they were seen to wait, at the water's edge.
@@ -1829,9 +1841,9 @@ export class Scene {
       // Out of Mother Holdfast's arm, and down to the floor.
       const { hold } = this.boss;
       if (!kin && from !== undefined && from.id === this.board.hunter?.fig && this.board.hunter.fate?.word === "clasp") {
-        const at = this.marks.get("maw") ?? { x: from.x - from.w * 0.3, y: from.y - from.h * 0.14 };
+        const { x, y, rot } = slipAt(this, from);
         hold.has = null;
-        Object.assign(a, { x: at.x, y: at.y, rot: 1.15, s: HELD / a.size.h, fade: 1, tween: null, v: { x: -900, y: -520 }, swell: 0.3 });
+        Object.assign(a, { x, y, rot, s: HELD / a.size.h, fade: 1, tween: null, v: { x: -900, y: -520 }, swell: 0.3 });
         this.fizz(a.x, a.y, 16);
         return;
       }
@@ -1959,7 +1971,10 @@ export class Scene {
     // A card's bite can fell it before it has struck: then no strike comes any more, its kin's neither.
     for (const ref of this.lanes.keys()) this.past.struck.add(ref);
     a.tween = null;
-    if (this.board.hunter?.fate?.word === "clasp") letGo(this, a);
+    if (this.board.hunter?.fate?.word === "clasp") {
+      letGo(this, a);
+      this.parts();
+    }
     a.play = { hit: 1, dead: 0.5, tense: 0 };
     a.shake = this.calm ? 0 : 1.6;
     this.mood.quake = Math.max(this.mood.quake, 1);
@@ -1981,6 +1996,29 @@ export class Scene {
     this.after(this.calm ? 0 : 1.5, () => {
       a.gone = true;
       this.fizz(a.x, a.y, 22);
+    });
+  }
+
+  /** The one arm of Mother Holdfast's that has not let go drags Maren down after it, till she leaves it the arm it has. */
+  private parts(): void {
+    const M = this.actor(FIG.hero);
+    if (M === undefined) return;
+    const { x, y, rot } = M;
+    this.after(this.calm ? 0 : DRAGS.from, () => {
+      M.play = { hit: 0.45 };
+      this.glide(M, { x: x + 58, y: y + 16, rot: rot + 0.2 }, DRAGS.till - DRAGS.from, quick);
+    });
+    this.after(this.calm ? 0 : DRAGS.till, () => {
+      const at = ringAt(this, M, 0);
+      parted(this);
+      // As she is drawn from here on: with a stump there (skin/cast.ts).
+      M.art = `${M.art}-late`;
+      M.play = null;
+      M.swell = -0.14;
+      this.glide(M, { x, y, rot }, 0.42, (t) => 1 - (1 - t) ** 3);
+      this.mood.quake = Math.max(this.mood.quake, 0.7);
+      this.burst(at.x, at.y, WATER.hers, 16, 300);
+      this.fizz(at.x, at.y, 14);
     });
   }
 

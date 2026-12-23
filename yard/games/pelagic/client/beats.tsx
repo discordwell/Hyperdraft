@@ -103,7 +103,7 @@ const MS = {
   lightOut: { on: 900, off: 300 },
   meal: { on: 760, off: 240 },
   clasp: { on: 520, off: 180 },
-  letsGo: { on: 760, off: 260 },
+  letsGo: { on: 1560, off: 300 },
   bite: { on: 260, off: 180 },
   circles: { on: 460, off: 200 },
   mad: { on: 1300, off: 300 },

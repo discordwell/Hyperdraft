@@ -366,8 +366,8 @@ export const atTheTop = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) ==
 /** One that dives, on any turn: its blow comes straight up from under it. */
 export const dives = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "dives";
 export const isUnder = (h: Pick<Hunter, "art" | "rests"> | null): boolean => h?.rests === true && dives(h);
-/** One whose head or belly, hanging under it, is what tells its rule: a sleeper's eye, what a Swallower holds. */
-export const hangs = (h: Pick<Hunter, "own"> | null): boolean => (h?.own?.word === "sleeps" && h.own.until !== null) || h?.own?.word === "holds";
+/** One whose head or belly, hanging under it, is what tells its rule: a sleeper's eye, what a Swallower holds, the jelly in Mother Holdfast's arms. */
+export const hangs = (h: Pick<Hunter, "own"> | null): boolean => (h?.own?.word === "sleeps" && h.own.until !== null) || h?.own?.word === "holds" || h?.own?.word === "clasp";
 /** One that comes in a line, and is seen to by the trail it leaves (skin-own.ts). */
 export const trails = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "ahead";
 /** How far on such a one lies. */

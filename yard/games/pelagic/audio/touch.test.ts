@@ -189,6 +189,12 @@ describe("a touch", () => {
     expect(passes()).toBe(true);
   });
 
+  test("of a card on the deck's page or in one of Maren's arms is heard by where it goes, and of a pearl by the stone it falls into", () => {
+    const { does } = handled();
+    for (const zone of ["home", "down", "arms"]) expect(does("press", { ...card, zone }), zone).toBeNull();
+    expect([does("back", on("stone:glow")), does("back", on("hole:glow"))]).toEqual(["ui.back", "ui.put"]);
+  });
+
   test("of the pointer is heard now and then in a sweep, and not on the heels of a press", () => {
     const h = handled();
     let heard = 0;
@@ -202,17 +208,18 @@ describe("a touch", () => {
 
 describe("the page", () => {
   test("goes down with one water and comes back with another, and leaves a hunt's beginning and a run's end to their own", () => {
-    expect([turned("newRun", "run"), turned("title", "fight"), turned("run", "service"), turned("run", "rest")].map((a) => a?.sound)).toEqual(Array(4).fill("ui.down"));
+    expect([turned("title", "run"), turned("title", "fight"), turned("run", "service"), turned("run", "rest")].map((a) => a?.sound)).toEqual(Array(4).fill("ui.down"));
     expect([turned("reward", "run"), turned("fight", "reward"), turned("rest", "run"), turned("run", "title")].map((a) => a?.sound)).toEqual(Array(4).fill("ui.up"));
     expect([turned("run", "fight"), turned("fight", "ending")]).toEqual([null, null]);
     for (const from of PAGE_KINDS) for (const to of PAGE_KINDS) if (from !== to && to !== "ending" && !(from === "run" && to === "fight")) expect(turned(from, to), `${from} to ${to}`).not.toBeNull();
   });
 
-  test("a picture of the story sinks into the next, and the last one down to the slope; an act's begins with its own sound", () => {
-    expect([overTurned("intro:0", "intro:1"), overTurned("intro:2", null), overTurned("scene:2", null), overTurned(null, "scene:2")].map((a) => a?.sound)).toEqual(["ui.picture", "ui.down", "ui.down", undefined]);
+  test("each picture of the story comes in with its own, and the last one goes down to the slope; an act's begins with its own sound", () => {
+    expect([turned("newRun", "run"), overTurned("intro:0", "intro:1"), overTurned("intro:1", "intro:2")].map((a) => a?.sound)).toEqual(["ui.whale", "ui.hollis", "ui.pack"]);
+    expect([overTurned("scene:2", "scene:3"), overTurned("intro:2", null), overTurned("scene:2", null), overTurned(null, "scene:2")].map((a) => a?.sound)).toEqual(["ui.picture", "ui.down", "ui.down", undefined]);
   });
 
-  const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), undo: 1 };
+  const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), home: "11 12", undo: 1 };
   const change = (more: Partial<Held>, was: Partial<Held> = {}) => changed({ ...HELD, ...was }, { ...HELD, ...more })?.sound ?? null;
 
   test("a drawer opens and closes, and the shop's list", () => {
@@ -227,6 +234,25 @@ describe("the page", () => {
     // A new turn's orders, and those of a fish that has just joined, are nobody's hand.
     expect(change({ orders: sent, turn: 3 })).toBeNull();
     expect(change({ orders: new Map([...HELD.orders, [7, "w>"]] as const) })).toBeNull();
+  });
+
+  test("the pointer passes over a place unheard with a fish in the hand, until it is put there", () => {
+    const at = { ms: 0 };
+    const h = hand(() => at.ms);
+    const passes = () => ((at.ms += 1000), h.touch("over", on("plan")) !== null);
+    h.changed(HELD, { ...HELD, fish: 3 });
+    expect(passes()).toBe(false);
+    h.changed({ ...HELD, fish: 3 }, HELD);
+    expect(passes()).toBe(true);
+    h.touch("lift", on("follower:3"));
+    expect(passes()).toBe(false);
+    h.changed(HELD, { ...HELD, orders: new Map([...HELD.orders, [3, "s>"]] as const) });
+    expect(passes()).toBe(true);
+  });
+
+  test("a card moved on the deck's page is heard; one that goes home for a card just taken has its cue", () => {
+    expect(change({ drawer: "gang", home: "11" }, { drawer: "gang" })).toBe("ui.put");
+    expect(change({ home: "11" })).toBeNull();
   });
 
   test("nothing that stays as it was is heard", () => {

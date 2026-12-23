@@ -503,6 +503,99 @@ describe("the Verger's locks", () => {
   });
 });
 
+describe("the Two Choirs, and the Abbot who comes when both have fallen", () => {
+  const FLASH = ["flash", "spark", "flash", "sweep", "wisp", "spark", "flash"];
+  /** Seven cards in hand, no Flame anywhere and energy to spare. */
+  const choirs = (deck: readonly string[] = FLASH): GameState => {
+    const s = laid.withEnergy(plain(fight("2_choirs", [...deck, ...FILL, ...FILL], { lit: 1, hp: 500 })), 9), { piles } = laid.enc(s);
+    piles.hand = deck.map((_, i) => ({ ...piles.hand[0]!, uid: cardUid(i + 1) }));
+    piles.unseen = piles.unseen.filter((uid) => !piles.hand.some((h) => h.uid === uid));
+    return s;
+  };
+  const alone = (deck?: readonly string[]): GameState => {
+    const s = choirs(deck);
+    for (const e of foesOf(s)) e.hp = 1;
+    const up = laid.withEnergy(play(s, "play:4"), 9);
+    // Felled in your turn, he is out of reach until the next: here he has been there a while.
+    Object.assign((laid.enc(up).mech as unknown as { foes: object }).foes, { rising: [], last: null });
+    return up;
+  };
+  const deals = (state: GameState, key: string): number[] => { const after = hps(play(state, key)); return hps(state).map((hp, i) => hp - after[i]!); };
+
+  it("one takes half from a card if the last card that hit anyone hit it, for one hit and for several", () => {
+    const s = choirs();
+    expect([names(s), marks(s), marks(s, 1)]).toEqual([["Brother Ebb", "Brother Flow"], { calls: null }, { calls: null }]);
+    expect(deals(s, "play:2:e1")).toEqual([9, 0]);
+    const one = play(s, "play:1:e1");
+    expect([marks(one), marks(one, 1)]).toEqual([{ hushed: null }, { calls: null }]);
+    expect(deals(one, "play:3:e1")).toEqual([3, 0]);
+    expect(deals(one, "play:2:e1")).toEqual([6, 0]);
+    expect(deals(one, "play:2:e2")).toEqual([0, 9]);
+    // Struck half, he is still the last; a card that hits nobody changes nothing; the other's turn opens him again.
+    expect(marks(play(one, "play:3:e1", "play:5"))).toEqual({ hushed: null });
+    const other = play(one, "play:2:e2");
+    expect([marks(other), marks(other, 1)]).toEqual([{ calls: null }, { hushed: null }]);
+  });
+
+  it("a card that hits both counts as the last on both", () => {
+    const one = play(choirs(), "play:1:e1");
+    expect(deals(one, "play:4")).toEqual([7, 13]);
+    const both = play(one, "play:4");
+    expect([marks(both), marks(both, 1)]).toEqual([{ hushed: null }, { hushed: null }]);
+    expect(deals(both, "play:3:e2")).toEqual([0, 3]);
+    expect(marks(play(both, "play:3:e2"))).toEqual({ calls: null });
+  });
+
+  it("whose turn it is holds from one turn of yours to the next", () => {
+    const next = plain(play(laid.quiet(play(choirs(), "play:1:e2")), "endTurn:"));
+    expect([marks(next), marks(next, 1)]).toEqual([{ calls: null }, { hushed: null }]);
+  });
+
+  it("the one left alone loses the rule and burns, and nobody does where both fall to one card", () => {
+    const s = play(choirs(), "play:1:e2");
+    foesOf(s)[0]!.hp = 1;
+    const left = play(s, "play:3:e1"), gains = Number(/gains (\d+) Flame/.exec(plateOf(s)["calls"]!)![1]);
+    expect([names(left), marks(left), foes(left)[0]!.statuses["grit"]]).toEqual([["Brother Flow"], {}, gains]);
+    expect([deals(left, "play:2:e2"), deals(play(left, "play:2:e2"), "play:6:e2")]).toEqual([[9], [9]]);
+    expect(renderObservation(observe(game, left))).not.toContain("Call and answer");
+    const up = alone();
+    expect([names(up), foes(up)[0]!.statuses["grit"] ?? 0]).toEqual([["The Abbot"], 0]);
+  });
+
+  it("the Abbot takes half from an attack played right after an attack, and not after anything else or in a new turn", () => {
+    const s = alone();
+    expect(marks(s)).toEqual({ withdraws: null });
+    const one = play(s, "play:1:e3");
+    expect([deals(s, "play:1:e3"), marks(one)]).toEqual([[5], { drawn: null }]);
+    expect([deals(one, "play:3:e3"), deals(one, "play:2:e3")]).toEqual([[3], [6]]);
+    const between = play(one, "play:5");
+    // The wisp's Flame is on the blow too.
+    expect([marks(between), deals(between, "play:3:e3")]).toEqual([{ withdraws: null }, [5 + page(between).statuses["grit"]!]]);
+    expect(marks(play(laid.quiet(one), "endTurn:"))).toEqual({ withdraws: null });
+  });
+
+  it("both rules take a card that happens twice in full both times, and what comes by itself in full", () => {
+    const twice = laid.withEnergy(laid.fight(["twins", "swoop", "ripples", "ripples", ...FILL, ...FILL, ...FILL], { room: "2_choirs", foes: [900, 900], lit: 1 }), 9), blow = laid.nums("swoop")[0]! + laid.flame(twice);
+    expect(laid.lost(laid.play(twice, "play:1", "play:2:e1"))).toEqual([2 * blow, 0]);
+    // What a card left for this turn neither halves nor changes whose turn it is.
+    const later = laid.nums("ripples")[1]! + laid.flame(twice), swept = laid.play(twice, "play:3"), next = laid.play(laid.quiet(swept), "endTurn:");
+    expect(laid.lost(next).map((n, i) => n - laid.lost(swept)[i]!)).toEqual([later, later]);
+    expect(marks(next)).toEqual({ hushed: null });
+    const up = alone(["twins", "spark", "flash", "sweep", "wisp"]);
+    expect(deals(play(up, "play:3:e3"), "play:2:e3")).toEqual([6]);
+    expect(deals(play(up, "play:1"), "play:2:e3")).toEqual([18]);
+    expect(marks(play(up, "play:1", "play:2:e3"))).toEqual({ drawn: null });
+  });
+
+  it("the number a card shows is what the Abbot then loses to it", () => {
+    const one = play(alone(), "play:1:e3"), text = (state: GameState, uid: number) => page(state).hand.find((c) => c.uid === uid)!.text;
+    expect([text(one, 3), text(one, 2)]).toEqual(["Deal 3 damage. Burns.", "Deal 2 damage 3 times."]);
+    expect([deals(one, "play:3:e3"), deals(one, "play:2:e3")]).toEqual([[3], [6]]);
+    // Over two of them a card that hits all tells what each is dealt.
+    expect(text(play(choirs(), "play:1:e1"), 4)).toBe("Deal 7 or 13 damage to every foe.");
+  });
+});
+
 describe("what it takes from you", () => {
   it("a thief has the costliest card left in your hand until it falls, and a second thief the next one", () => {
     const deck = [...FILL, "beam", "sweep", "flash", "beam", "soot", "beam", "beam", "beam", "beam", "beam"];
@@ -781,7 +874,7 @@ describe("a boss in its shapes", () => {
   });
 
   // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.
-  it.each(["1_yard", "1_quay", "1_fog", "2_doors", "2_beacon", "2_organ", "3_beacon", "3_light", "3_chambers"])("cannot be waited out: %s", (room) => {
+  it.each(["1_yard", "1_quay", "1_fog", "2_doors", "2_beacon", "2_organ", "2_choirs", "3_beacon", "3_light", "3_chambers", "3_whale"])("cannot be waited out: %s", (room) => {
     let state = fight(room, FILL, { hp: 9999 });
     const shadows = () => page(state).hand.filter((c) => c.card === cardKey("shadow")).length;
     const turns = Array.from({ length: 24 }, () => {
@@ -870,6 +963,126 @@ describe("the Shipwright, who boards up with what you gain", () => {
 });
 
 // The Shoal was a room of every act, and a guest took three fights for the same one met again (2026-12-22).
+describe("the Whale, who swallows your cards", () => {
+  /** The two on top go down as the turn starts; the next five are the hand. */
+  const whale = (under: readonly string[], hand: readonly string[], ...rest: readonly string[]): GameState =>
+    plain(fight("3_whale", [...under, ...hand, ...rest], { lit: 1, hp: 400 }));
+  const cards = (state: GameState): string[] => page(state).hand.map((c) => c.name);
+  /** Leaves it this much to lose until they come up. */
+  const near = (state: GameState, left: number): GameState => {
+    const e = foesOf(state)[0]!;
+    e.hp -= marks(state)["swallows"]! - left;
+    return state;
+  };
+
+  it("has two more as each of your turns starts, says which, and hits harder for each it holds", () => {
+    const s = whale(["flash", "sweep"], FILL, "lens", "spark", ...FILL, ...FILL), all = foes(s)[0]!;
+    expect(cards(s)).toEqual(Array.from({ length: 5 }, () => "Cocoon"));
+    expect(marks(s)).toMatchObject({ swallows: 80, belly: 2 });
+    expect(plateOf(s)["belly"]).toMatch(/^Flash, Sweep\. It hits 6 harder for them\./);
+    const later = end(s);
+    expect(marks(later)).toMatchObject({ swallows: 80, belly: 4 });
+    expect(plateOf(later)["belly"]).toMatch(/^Flash, Sweep, Lens, Sparks\. It hits 12 harder/);
+    // The plate's number falls as they come up, before you end your turn.
+    const free = play(near(whale(["flash", "sweep"], ["flash", ...FILL]), 5), "play:3:e1");
+    expect(shown(all) - shown(foes(free)[0]!)).toBe(6 * all.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0));
+    end(free);
+  });
+
+  it("gives them all back to your hand once it has lost 80, by one hit, between two of a card or by a card that happens twice", () => {
+    for (const [card, left] of [["flash", 5], ["spark", 4], ["spark", 9], ["sweep", 1]] as const) {
+      const s = near(whale(["lens", "diver"], [card, "fold", "fold", "fold", "fold"], ...FILL), left), hp = hps(s)[0]!;
+      const after = play(s, legalOf(s).find((k) => k.startsWith("play:3"))!);
+      expect(cards(after), card).toEqual(["Cocoon", "Cocoon", "Cocoon", "Cocoon", "Lens", "Dive"]);
+      expect(marks(after)).toEqual({ swallows: 80 - (hp - hps(after)[0]! - left), returns: null });
+    }
+    const short = near(whale(["lens", "diver"], ["flash", ...FILL]), 6);
+    expect(marks(play(short, "play:3:e1"))).toMatchObject({ swallows: 1, belly: 2 });
+    const twice = near(whale(["lens", "diver"], ["twins", "flash", "fold", "fold", "fold"], ...FILL), 6);
+    expect(cards(play(twice, "play:3", "play:4:e1")).slice(-2)).toEqual(["Lens", "Dive"]);
+  });
+
+  it("gives them back once for each 80, and keeps count through a blow that passes one", () => {
+    const s = laid.withEnergy(near(whale(["lens", "diver"], ["sweep", "sweep", "sweep", "fold", "fold"], ...FILL, ...FILL), 8), 9);
+    const one = play(s, "play:3");
+    expect(marks(one)).toMatchObject({ swallows: 75 });
+    const next = end(one);
+    expect(marks(next)).toMatchObject({ swallows: 75, belly: 2 });
+  });
+
+  it("gives them back as your turn starts where it bled past the 80 on its own, and strikes first with what its plate showed", () => {
+    const s = near(whale(["lens", "diver"], FILL, ...FILL, ...FILL), 3);
+    foesOf(s)[0]!.statuses.bleeding = 4;
+    const next = end(s);
+    expect(cards(next).slice(0, 2)).toEqual(["Lens", "Dive"]);
+    expect(cards(next)).toHaveLength(7);
+    expect(marks(next)).toMatchObject({ belly: 2 });
+  });
+
+  it("takes no more than lie in the draw pile, so there is always a hand to draw", () => {
+    let s = fight("3_whale", ["flash", "sweep", ...FILL, "lens"], { hp: 9999, lit: 1 });
+    for (let turn = 0; turn < 6; turn++) {
+      s = play(s, "endTurn:");
+      expect(page(s).hand).toHaveLength(5);
+    }
+  });
+
+  it("swallows you as it falls: what it still holds is in your hand for nothing, and stays there", () => {
+    const s = whale(["lens", "diver"], ["flash", ...FILL], ...FILL);
+    foesOf(s)[0]!.hp = 5;
+    const inside = play(s, "play:3:e1");
+    expect(names(inside)).toEqual(["Rib", "Rib", "Rib", "The Heart"]);
+    expect(page(inside).hand.slice(-2).map((c) => [c.name, c.cost])).toEqual([["Lens", 0], ["Dive", 0]]);
+    expect(new Set(foes(inside).slice(0, 3).map((e) => e.intent!.name)).size).toBe(3);
+    for (const e of foes(inside).slice(0, 3)) expect(plateOf(s)["returns"]).toContain(`One Rib opens with ${e.intent!.text}.`);
+    expect(plateOf(s)["returns"]).toContain(`The Heart opens with ${foes(inside)[3]!.intent!.text}.`);
+    expect(cards(end(inside)).slice(0, 2)).toEqual(["Lens", "Dive"]);
+  });
+
+  it("a dark lantern's Flame is shared by the four inside, not given to each", () => {
+    const s = laid.withEnergy(plain(fight("3_whale", ["lens", "diver", "flash", ...FILL], { lit: 0, hp: 400 })), 9);
+    const flame = (state: GameState): readonly number[] => foes(state).map((e) => e.statuses.grit ?? 0);
+    const [outside] = flame(fight("3_whale", FILL, { lit: 0, hp: 400 }));
+    foesOf(s)[0]!.hp = 5;
+    const inside = flame(play(s, "play:3:e1"));
+    expect(inside).toHaveLength(4);
+    expect(inside.reduce((a, b) => a + b)).toBe(outside);
+  });
+
+  describe("and its Heart", () => {
+    const heart = (...hand: readonly string[]): GameState => {
+      const s = laid.withEnergy(plain(fight("3_whale", ["flash", "flash", "flash", ...FILL, ...hand, ...FILL], { lit: 1, hp: 900 })), 0);
+      foesOf(s)[0]!.hp = 5;
+      return laid.withEnergy(plain(play(s, "play:3:e1", "endTurn:")), 12);
+    };
+    const uid = (state: GameState, name: string): number => page(state).hand.find((c) => c.name === name)!.uid;
+
+    it("takes half while a Rib stands, and all once the last is down, in the middle of a card too", () => {
+      const s = heart("sweep", "spark", "flash", "flash"), at = uid(s, "Sweep");
+      for (const e of laid.enc(s).enemies) e.block = 0;
+      expect(marks(s, 3)).toMatchObject({ caged: 3 });
+      expect(hps(play(s, `play:${at}`)).map((n, i) => hps(s)[i]! - n)).toEqual([13, 13, 13, 7]);
+      expect(hps(s)[3]! - hps(play(s, `play:${uid(s, "Sparks")}:e5`))[3]!).toBe(6);
+      for (const e of foesOf(s).slice(0, 3)) e.hp = 13;
+      const bare = play(s, `play:${at}`);
+      expect(names(bare)).toEqual(["The Heart"]);
+      expect(hps(s)[3]! - hps(bare)[0]!).toBe(13);
+      expect(marks(bare)).toMatchObject({ caged: 0 });
+      expect(hps(bare)[0]! - hps(play(bare, `play:${uid(bare, "Sparks")}:e5`))[0]!).toBe(9);
+    });
+
+    it("strikes once more for each Rib that has fallen, as its plate shows at once, and all of them leave with it", () => {
+      const s = heart("flash", "flash", "sweep"), hits = (state: GameState): number => foes(state).at(-1)!.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0);
+      foesOf(s)[0]!.hp = 5;
+      const one = play(s, legalOf(s).find((k) => k.endsWith(":e2"))!);
+      expect([names(one).length, hits(one) - hits(s)]).toEqual([3, 1]);
+      end(one);
+      foesOf(one)[2]!.hp = 1;
+      expect(play(one, legalOf(one).find((k) => k.endsWith(":e5"))!).screen.screen).not.toBe("encounter");
+    });
+  });
+});
+
 it("no room goes by the name of another, or of a card, a relic or a foe", () => {
   const { cases, cards, relics, enemies } = game.content;
   const names = [cases, cards, relics, enemies].flatMap((all) => Object.values(all).map((d: { readonly name: string }) => d.name));
@@ -973,10 +1186,10 @@ describe("a second wave", () => {
 
   // Two guests met such a blow unwarned: 42 at the Drowned Organ, and 55 at 19 health from the light come on (2026-12-22).
   it("says before it what each that strikes at once will strike with, and strikes with that", () => {
-    for (const room of ["2_deep", "2_stalls", "2_beacon", "2_organ", "3_beacon", "3_light"]) for (const lit of [0, 2]) {
+    for (const room of ["2_deep", "2_stalls", "2_beacon", "2_organ", "3_beacon", "3_light", "3_whale"]) for (const lit of [0, 2]) {
       const s = down(fight(room, ["flash", "flash", "flash", "flash", "flash", ...FILL], { lit }));
       const told = plateOf(s)["next"] ?? plateOf(s)["returns"]!;
-      const after = play(s, "play:1:e1");
+      const after = play(s, "play:3:e1");
       const move = plateOf(after)["answers"] ?? page(after).enemies[0]!.intent!.text;
       expect(told, room).toContain(move);
     }
