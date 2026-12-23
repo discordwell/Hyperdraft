@@ -101,7 +101,7 @@ export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
   for (const S of ['L', 'R']) if (fires(s, S)) keys.push({ key: `fire:${SIDE[S]}`, kind: 'fire', text: `Fire ${SIDE[S]}`, n: strength(s, S), to: { side: SIDE[S] } })
-  if ((s.orders > 0 || helmFree(s)) && !s.helm) {
+  if ((s.orders > 0 || helmFree(s)) && !s.helm && !s.haul) {
     keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Wheel to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Wheel to starboard', to: { wheel: 1 } })
   }
   if (s.orders > 0 && s.parts.includes('fires') && s.ran !== s.turn) keys.push({ key: 'fires', kind: 'helm', text: 'Second Engine' })
@@ -201,14 +201,16 @@ export function see(s) {
   // a card just laid says what it will count when it can fire. (A player, 2026-12-22: Hard Over, laid after a swing, read 4 and next turn 1, "I planned a turn on the 4".)
   const then = guns((S, g) => s.guns[S][g] && !s.guns[S][g].ready).length && quiet(() => end(clone(s))), counts = (S, g) => { const c = s.guns[S][g], d = !c.ready && then.guns[S][g]; return d ? value(then, d) : value(s, c) }
   const gun = s.turn === 1 && s.pieces.find((p) => p.kind === 'gunbarge' || p.kind === 'chain')
+  const lobs = s.turn === 1 && s.pieces.find((p) => p.kind === 'powder' && zone(p) === 'corner' && p.wait < (gun?.wait ?? 9))
   if (s.helm && s.pieces.some(line_)) orders.push({ text: WORDS.tied, in: s.helm.in })
   else if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
   return {
-    ...(gun ? { note: WORDS[gun.kind === 'chain' ? 'chained' : 'through'](gun.wait, blow(s, gun), s.parts.includes('anchor')) } : {}), // (The lead, 2026-12-22: what has to be answered two turns early is "said at the start of the fight".)
+    ...(s.haul ? { idle: { wheel: WORDS.hauls(s.haul) } } : {}),
+    ...(lobs ? { note: WORDS.lobs(WORDS.kinds.powder.name, lobs.wait, lobs.l < 0 ? 'port' : 'starboard', lobs.f > 0 ? '1 and 2' : '4 and 5') } : gun ? { note: WORDS[gun.kind === 'chain' ? 'chained' : 'through'](gun.wait, blow(s, gun), s.parts.includes('anchor')) } : {}), // (The lead, 2026-12-22: what has to be answered two turns early is "said at the start of the fight".)
     turn: s.turn, size: [SIZE, SIZE], crew: [s.orders, 3], hand: s.hand.map((c) => (c.free ? { ...c, as: { cost: `×${c.free}`, goes: WORDS.free } } : ['double', 'lamp'].includes(base(c.id)) && free(s, c) ? { ...c, as: { goes: WORDS.freeGun } } : price(s, c) > 1 ? { ...c, as: { cost: '2 orders' } } : c)), piles: { draw: s.deck.length, spent: s.pile.length, out: s.out.length },
     me: {
       id: 'me', kind: 'her', n: 0, at: cell(s, 0, 0), face: s.face, facing, cells: hers, hull: Math.max(0, s.hull), hullMax: s.hullMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
-      ...(s.outer ? { shut: SIDE[s.outer] } : {}), power: { port: strength(s, 'L'), starboard: strength(s, 'R') }, ready: { port: strength(s, 'L'), starboard: strength(s, 'R') }, orders,
+      power: { port: strength(s, 'L'), starboard: strength(s, 'R') }, ready: { port: strength(s, 'L'), starboard: strength(s, 'R') }, orders,
       // what she shows herself, each side from the bow: a Shutter is a lid that is shut, a card that waits glows, one that will fire burns
       guns: Object.fromEntries(['L', 'R'].map((S) => [SIDE[S], GUNS.map((g) => lid(s, S, g))])),
       loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: c.card, n: counts(S, g), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),

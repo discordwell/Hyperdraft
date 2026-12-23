@@ -255,11 +255,18 @@ test('the first line of a fight on Hard is true for the parts she has', () => { 
     if (kind === 'gunbarge') assert.equal(/answers this turn/.test(note), end(rules.step(s, 'wheel:1').state).face !== s.face, note)
   }
 })
-test('with the Anchor the side on the outside of the swing cannot fire for one turn, and the board says so', () => {
-  const five = Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, 'shell'])), far5 = [foe(8, 'gunbarge', 5, 0, 8, 9), foe(9, 'toll', 0, -4, 1, 9)], seen = (s) => { const { power, shut } = rules.see(s).me; return [power.port > 0, power.starboard > 0, shut ?? null] }
-  for (const [by, shut, now] of [[1, 'port', [false, true]], [-1, 'starboard', [true, false]]]) {
-    const s = end(rules.step({ ...board({ port: five, starboard: five, foes: far5, parts: ['anchor'] }), delay: 1 }, `wheel:${by}`).state); assert.deepEqual(seen(s), [...now, shut]); assert.ok(!has(s, `fire:${shut}`)); assert.deepEqual(seen(end(s)), [true, true, null])
-    assert.deepEqual(seen(end({ ...board({ port: five, starboard: five, foes: far5 }), helm: { by, in: 1 } })), [true, true, null]) // without it the swing costs nothing more
+test('an Anchor swings her at the end of this turn for no order, and then the wheel does not answer for two turns, and says so', () => { // the lead, 2026-12-23: "a great deed, not a habit"
+  const here = (s) => [has(s, 'wheel:1'), rules.see(s).idle?.wheel ?? null], far5 = [foe(8, 'gunbarge', 5, 0, 8, 9), foe(9, 'toll', 0, -4, 1, 9)], start = { ...board({ foes: far5, parts: ['anchor'] }), delay: 1 }, ordered = rules.step(start, 'wheel:1').state
+  assert.deepEqual([ordered.orders, here(start)], [start.orders, [true, null]]); let s = end(ordered); assert.notEqual(s.face, start.face)
+  assert.deepEqual([here(s), here(s = end(s)), here(end(s))], [[false, 'hauling in, 2 turns'], [false, 'hauling in, 1 turn'], [true, null]])
+  const plain = end({ ...board({ foes: far5 }), helm: { by: 1, in: 1 } }); assert.deepEqual(here(plain), [true, null]) // without it the wheel is slow and never hauls
+})
+test('a Powder Boat fires first from where no gun reaches it, at the two guns nearest to it, as the first line says, and then comes beside her', () => {
+  for (const [f, l, side, guns] of [[-5, 4, 'starboard', [4, 5]], [5, -4, 'port', [1, 2]]]) {
+    const all = Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, 'shell'])), at = (wait, more) => ({ ...board({ foes: [foe(1, 'powder', f, l, 4, wait), ...far], ...more }), turn: 1 }), lost = (loaded) => 12 - end(at(0, { [side]: Object.fromEntries(loaded.map((k) => [k, 'shell'])) })).hull
+    assert.ok(rules.see(at(1)).note.includes(`fires in 1 at ${side} guns ${guns.join(' and ')}`)); assert.deepEqual([lost([]), lost(guns), lost([3])], [4, 2, 4])
+    const s = rules.step(at(1, { port: all, starboard: all }), `fire:${side}`).state; assert.ok(s.pieces.some((p) => p.kind === 'powder')) // five guns, and none reaches it
+    const after = end(end(at(0))).pieces.find((p) => p.kind === 'powder'); assert.ok(Math.abs(after.f) <= 2 && Math.abs(after.l) === 4, `${after.f} ${after.l}`)
   }
 })
 test('a fight that is won while one is still on its way says that this one turns back', () => { // 23 December: "The last ones run: you win", and a Line Boat had been said to come next turn

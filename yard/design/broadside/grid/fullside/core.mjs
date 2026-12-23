@@ -18,6 +18,7 @@ export const FOES = {
   gunbarge: { needs: 8, load: 3, shot: 'through', most: 5, wide: 1 }, // keeps ahead of her, and is beside her for one turn after a swing
   torpedoer: { needs: 3, load: 3, shot: 'torpedo', most: 6 }, // far out on her emptier side
   // At the end of the Harbor (the lead, 2026-12-22: "tugs with lines on her, toll boats, fire boats, the chain across the mouth. The Harbormaster is right and nobody is wicked"). Whoever breaks the chain is through, and the others let her go.
+  powder: { needs: 4, load: 3, shot: 'two', most: 4, lobs: 1 }, // off her bow or her quarter, where no gun reaches it, its first shot goes over whoever lies between; then it comes beside her. (The lead, 2026-12-23: "somebody who fires at the end of the first or second turn from where she cannot reach them yet, and says so, so that the question is which blow to take and not whether")
   tug: { needs: 3, load: 0, shot: 'line', most: 0 }, // beside her, on her emptier side: while its line is on her the wheel does not answer
   chain: { needs: 12, load: 3, shot: 'chain', blow: 3, gives: 2, most: 3, wide: 1 }, // ahead, and beside her for one turn after a swing. Each time she comes up against it it is `gives` smaller, so that it ends for the weakest deck too
 }
@@ -228,7 +229,6 @@ function hitGun(s, S, g, n, by, who) {
   if (lost && CARDS[lost].word) { const n = count(s, S) + 1; salvo(s, S, [[S, g, c], ...(CARDS[lost].word > 1 ? firing(s, S) : [])], n) }
 }
 /** Everybody Pays: whoever hits her this turn is hit for 5; with the drilled one before its shot. Says whether it is still there. */
-const OUTER = true // the Anchor's price: after a swing the side on the outside of it cannot fire for a turn (the lead, 2026-12-23: "the side that swings outward cannot fire on the turn after. Count it, and keep it only if the Anchor stays a part people want")
 const PAYS = 5, DOORS = 5, GALLERY = 4, MAST = 2, BOW = 3
 function pay(s, p, before) { if (s.pays && !!CARDS[s.pays].first === before && !s.over && s.pieces.includes(p)) hit(s, p, PAYS, 'trap'); return s.pieces.includes(p) }
 
@@ -299,10 +299,10 @@ export function lay(s, i, S, g, x) {
 }
 
 /** The guns across her that fire with this side, through a Cross Passage. */
-const across = (s, S) => s.parts.map((p, g) => { const c = s.guns[other[S]][g]; return p === 'passage' && s.outer !== other[S] && c?.ready && CARDS[c.card].shoots && [other[S], g, c] }).filter(Boolean)
+const across = (s, S) => s.parts.map((p, g) => { const c = s.guns[other[S]][g]; return p === 'passage' && c?.ready && CARDS[c.card].shoots && [other[S], g, c] }).filter(Boolean)
 /** How strong each shot is if this side fires now; 0 if it cannot: a card that only counts does not fire by itself. */
 export function strength(s, S) {
-  const n = firing(s, S).length, long = has(s, 'gallery'); if (!n || s.outer === S || (long && s.guns[S].filter((c) => c?.ready).length < 3)) return 0
+  const n = firing(s, S).length, long = has(s, 'gallery'); if (!n || (long && s.guns[S].filter((c) => c?.ready).length < 3)) return 0
   return count(s, S) + across(s, S).reduce((k, [, , c]) => k + value(s, c), 0) + (long && n >= 4 ? GALLERY : 0) + (has(s, 'mast') && ships(s) > 0 ? MAST : 0)
 }
 export const fires = (s, S) => strength(s, S) > 0
@@ -360,13 +360,15 @@ function slide(s, n) {
 }
 /** With an Anchor the wheel costs no order. (Counted 2026-12-22 on Hard: when it only answered at once, it won 13 last fights of 100 more than no part; now 22.) */
 export const helmFree = (s) => s.parts.includes('anchor')
+/** After that swing the anchor is hauled in, and for so many turns the wheel does not answer. (The lead, 2026-12-23: "a great deed, not a habit". When it cost nothing, 96 of 100 roads through the Harbor on Hard, with no part 73.) */
+const HAUL = 2
 /** She swings at the end of the next turn; with an Anchor at the end of this one. how 'fires': the Second Engine, at once, once a turn.
  *  (The lead, 2026-12-22: "A part must change what she does in the very next fight". Counted: an Anchor that was good for once a fight and shook every loaded card was used in 1 of 100 fights, now in all; an engine that drew ahead only after the shots in 11, now in 80.) */
 export function wheel(s, by, how) {
   const paid = how || !helmFree(s)
   if (s.over || (s.orders < 1 && paid)) return false
   if (how === 'fires') { if (!s.parts.includes('fires') || s.ran === s.turn) return false; s.ran = s.turn; s.orders--; say({ t: 'order', is: 'done', what: 'ahead' }); slide(s, 2); return true }
-  if (s.helm) return false
+  if (s.helm || s.haul) return false
   s.helm = { by, in: s.delay }
   if (paid) s.orders--
   say({ t: 'order', is: 'given', what: 'wheel', by, in: s.delay })
@@ -390,7 +392,7 @@ function won(s) {
 export function shots(s) {
   return s.pieces.filter((p) => p.side === 'foe' && p.wait === 0 && FOES[p.kind] && !['crash', 'line'].includes(FOES[p.kind].shot) && !hides(s, p)).map((p) => {
     const z = zone(p), shot = FOES[p.kind].shot, e = z === 'front' ? 0 : 4
-    if (z === 'corner') return null
+    if (z === 'corner') return FOES[p.kind].lobs && !p.near ? { p, z, hits: (p.f > 0 ? [0, 1] : [4, 3]).map((g) => [p.l < 0 ? 'L' : 'R', g]) } : null // the two guns nearest to it
     if (shot === 'chain') return z === 'front' ? { p, z, hits: [[null, 0]] } : null
     if (shot === 'rake') return z === 'back' && p.l ? { p, z, hits: [4, 3, 2, 1, 0].map((g) => [p.l < 0 ? 'L' : 'R', g]) } : null
     if (shot === 'torpedo') return { p, z, hits: [], torpedo: 1 }
@@ -415,11 +417,11 @@ function shoot(s, { p, z, hits, torpedo }) {
     if (q) { say({ t: 'shot', id: by, cells: [at(s, t)], at: at(s, t) }); hit(s, q, 3, by); return }
     s.pieces.push(t); say({ t: 'new', piece: bodyOf(s, t) }); return
   }
-  const b = p.kind !== 'chain' && between(s, p), cells = line(s, p)
+  const lobs = z === 'corner', b = p.kind !== 'chain' && !lobs && between(s, p), cells = lobs ? [1, 2].map((k) => cell(s, p.f - k * Math.sign(p.f), p.l - k * Math.sign(p.l))) : line(s, p); if (lobs) p.near = 1
   if (b) { const c = beside(z) ? cell(s, p.f, b.l) : cell(s, b.f, p.l); say({ t: 'shot', id: by, cells: cells.slice(0, 1 + cells.findIndex((q) => String(q) === String(c))), at: c }); hit(s, b, 3, by, c); return }
   if (!pay(s, p, true)) return
   const on = hits.map(([S, g]) => (S ? gunCell(s, S, g) : cell(s, 2 - g, 0)))
-  if (shotOf(p) === 'rake') cells.push(cell(s, -3, p.l)); else if (!beside(z)) cells.push(cell(s, 3 * Math.sign(p.f), p.l))
+  if (shotOf(p) === 'rake') cells.push(cell(s, -3, p.l)); else if (!beside(z) && !lobs) cells.push(cell(s, 3 * Math.sign(p.f), p.l))
   say({ t: 'shot', id: by, cells: [...cells, ...on], at: on.at(-1), ...(shotOf(p) === 'through' && z === 'front' ? { falls: `${by}.${s.turn}` } : {}) })
   for (const [i, [S, g]] of whole(s, hits).entries()) hitGun(s, S, g, (shotOf(p) === 'chain' ? FOES.chain.blow : shotOf(p) === 'rake' || (shotOf(p) === 'through' && !S) ? 1 : 2) + (!i && z === 'front' && has(s, 'ironbow')), by, p) // the last is the Iron Bow's price
   if (p.kind === 'chain') p.needs = Math.max(1, p.needs - FOES.chain.gives)
@@ -448,6 +450,7 @@ export function plan(s, p) {
     p.to = [2 - from, p.l < 0 ? -NEAR : NEAR]
     for (const S of ['L', 'R']) for (const g of GUNS) if (!s.guns[S][g] && !s.pieces.some((q) => q !== p && q.to && q.to[0] === 2 - g && Math.sign(q.to[1]) === OUT[S])) { const w = Math.abs(g - from) + (S === mine ? 0 : 5.5); if (w < least) { least = w; p.to = [2 - g, NEAR * OUT[S]] } }
   } else if (p.kind === 'fireboat') p.to = [p.row, NEAR * p.home]
+  else if (p.kind === 'powder') p.to = zone(p) === 'corner' && !p.near ? [p.f, p.l] : [Math.max(-1, Math.min(2, p.f)), p.l < 0 ? -NEAR : NEAR]
   else if (p.kind === 'pilot') p.to = [-NEAR - 1, n('L') === n('R') ? (p.l < 0 ? -1 : 1) : -emptier]
   else if (p.kind === 'torpedoer') p.to = [0, FAR * emptier]
   else if (p.kind === 'gunbarge' || p.kind === 'chain') p.to = [NEAR + 1, 0]
@@ -525,7 +528,7 @@ export function end(s) {
   for (const t of s.pieces.filter((p) => p.kind === 'torpedo')) if (!s.over) run(s, t)
   if (s.over) return s
   const by = s.helm && !held && --s.helm.in <= 0 ? s.helm.by : 0
-  s.outer = OUTER && by && has(s, 'anchor') ? (by > 0 ? 'L' : 'R') : null
+  if (by && helmFree(s)) s.haul = HAUL; else if (s.haul) s.haul--
   s.came = by ? 1 : 0 // she has swung: Hard Over counts 3 for one turn
   if (by) { swing(s, by); s.helm = null; for (const c of [...s.guns.L, ...s.guns.R]) if (c) c.swung = 1 }
   if (has(s, 'ironbow')) { const p = foes(s).filter((q) => zone(q) === 'front' && q.kind !== 'torpedo').sort((a, b) => a.f - b.f)[0]; if (p && size(s, p) <= BOW) { say({ t: 'hit', by: 'her bow', to: name(p), dmg: p.needs, stopped: 0, cell: at(s, p) }); gone(s, p) } }
