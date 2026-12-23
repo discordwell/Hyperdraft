@@ -62,7 +62,7 @@ export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
 }
 
 /**
- * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the turned ones along the top.
+ * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the tired ones last.
  * `more`: who else is to stand among them. Where a rule of the hunter's own is written under its life, the rest stand under that.
  */
 export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "comes">>, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
@@ -73,16 +73,12 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   for (const k of kin) if (carried(k)) at.set(k.uid, backOf(m));
   const strikes = kin.filter((k) => k.does === "strike" || k.does === "hidden");
   const eats = kin.filter((k) => k.does === "eat");
-  const rest = kin.filter((k) => !strikes.includes(k) && !eats.includes(k) && !carried(k));
-  const slept = rest.filter((k) => k.tapped);
-  const idle = rest.filter((k) => !k.tapped);
+  const rest = kin.filter((k) => !strikes.includes(k) && !eats.includes(k) && !carried(k)).sort((a, z) => Number(z.tapped) - Number(a.tapped));
   const n = strikes.length;
-  // One that lies turned now and will strike when it wakes stands taller than a row: they go two deep.
-  const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
+  const deep = n > 3;
   // Two that have grown tall stand as far apart as they are high, with the numbers of the upper one between them.
   const tall = Math.max(0, ...strikes.filter(waves).map((k) => kinSize(k).h * grown(k.view.growth) + 34));
-  // So do those that hang asleep yet, whose numbers are at their tails.
-  const pitch = n < 2 ? 0 : Math.min(Math.max(strikes.some((k) => k.tapped) ? 108 : 92, tall), 216 / (n - 1));
+  const pitch = n < 2 ? 0 : Math.min(Math.max(92, tall), 216 / (n - 1));
   strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
@@ -92,9 +88,8 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   const dark = b.comes?.some((c) => c.kin.some(bites)) === true;
   const right = dark ? W - 336 : W - 62;
   const near = dark && n === 0 ? m.front - 300 : deep ? m.front + (m.phone ? 336 : under ? 150 : 300) : n > 0 ? m.front + 150 : m.front - 110;
-  const low = slept.length > 0 || deep;
-  const high = { x: right, y: slept.length > 0 ? 430 : 412, to: near };
-  const deeper = { x: right, y: under ? Math.max(540, ((ruleFoot(b, m) + 58) * 694) / m.H) : low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near };
+  const high = { x: right, y: 412, to: near };
+  const deeper = { x: right, y: under ? Math.max(540, ((ruleFoot(b, m) + 58) * 694) / m.H) : deep ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near };
   const rows = under ? [deeper, high] : [high, deeper];
   // No closer than their numbers are wide, which a small phone writes large beside them.
   const plate = (letter(m, 20, 13) * 3.1) / m.k;
@@ -105,19 +100,13 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   };
   // One that grows says both what it is and what it will be.
   const says = (k: Homed): number => plate * (k.then === null ? 1 : 2.05);
-  slept.forEach((k) => put(k, Math.max(90, kinSize(k).h + 30, says(k)), 0));
-  idle.forEach((k) => put(k, Math.max(kinSize(k).w + 10, says(k)), low && !under ? 1 : 0));
+  rest.forEach((k) => put(k, Math.max(kinSize(k).w + 10, says(k)), deep && !under ? 1 : 0));
   return at;
 }
 
-/**
- * Whether a kin that strikes says its numbers at its side, since another is right under it. Of three or fewer, with one that
- * hangs asleep yet, all say them under themselves: at its side one's lay on the next one's (Auntie Glim's, 2026-12-22).
- */
+/** Whether a kin that strikes says its numbers at its side, since another is right under it. */
 export function atItsSide(b: Pick<Board, "kin" | "lanes">, k: Kin): boolean {
-  if (k.does !== "strike") return false;
-  const strikes = b.kin.filter((x) => x.does === "strike" || x.does === "hidden");
-  return strikes.length > 3 ? k.tapped || b.lanes.length > 4 : !strikes.some((x) => x.tapped) && b.lanes.length > 4;
+  return k.does === "strike" && b.lanes.length > 4;
 }
 
 /** Where each of hers that the plan has stand on the hunt's side comes to stand there, by its id: beside the kin there are, in nobody's way. */
@@ -399,8 +388,13 @@ export function stations(rows: readonly number[], m: Measure): readonly Pt[] {
 }
 
 /** Whether each defender comes right up to its catch: the attackers stand in ranks (`attackers`). */
-/** Whether a kin lies turned, as Magic's tapped do: it cannot block. */
-export const lies = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k.holds === null;
+/**
+ * How one that is tired hangs: lower by so much of its height, its nose down by so much. It lay turned by a quarter, as the
+ * cards of another game do, whose word "tapped" was here too (the lead, 2026-12-23, of a stranger's play: "the word is tired, and a tired one looks it").
+ */
+export const TIRED = { low: 0.16, nose: 0.26 } as const;
+/** Whether a kin hangs tired in its own place: it cannot block. */
+export const tires = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k.holds === null;
 
 // ---- the hunter's own place -------------------------------------------------------------------------------------------------
 
@@ -492,7 +486,7 @@ export function laneWays(b: Pick<Board, "lanes" | "hunter">, at: ReadonlyMap<num
     .map((lane) => {
       const p = byHunter(lane.ref) ? null : at.get(lane.foe);
       // On a phone a little higher: its number is written as large there, and stands clear of his life.
-      const S: Pt = lane.flags.includes("sword") ? swordAt(b, m) : p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + over + (m.phone ? 66 : 92) + step * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      const S: Pt = lane.flags.includes("sword") ? swordAt(b, m) : p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + over + (m.phone ? 66 : 92) + step * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - 74, y: p.y + (lane.tapped ? 26 : 0) };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);
@@ -609,7 +603,7 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
     else if (f.order.kind === "s") p = packed.get(f.id) ?? { x: m.zone.cx, y: m.zone.cy };
     else if (f.order.kind === "g") p = guarding(b, ways, f.id, m) ?? m.wait;
     else p = table.get(f.id) ?? m.food;
-    figures.set(f.fig, { x: p.x, y: p.y, ...size });
+    figures.set(f.fig, { x: p.x, y: p.y + (f.tapped ? TIRED.low * size.h : 0), ...size });
   }
   const line = b.kin.filter((k) => k.holds !== null).sort((a, z) => (figures.get(`f${a.holds!.fish}`)?.y ?? 0) - (figures.get(`f${z.holds!.fish}`)?.y ?? 0));
   const at = stations(line.map((k) => figures.get(`f${k.holds!.fish}`)?.y ?? m.zone.cy), m);
@@ -618,7 +612,7 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
     const to = k.holds === null ? undefined : packed.get(k.holds.fish);
     const p = i < 0 ? hs.get(k.uid)! : (to?.kin ?? at[i]!);
     const s = to?.s ?? 1;
-    figures.set(k.fig, { x: p.x, y: p.y, w: kinSize(k).w * s, h: kinSize(k).h * s });
+    figures.set(k.fig, { x: p.x, y: p.y + (tires(k) ? TIRED.low * kinSize(k).h : 0), w: kinSize(k).w * s, h: kinSize(k).h * s });
   }
   return { figures, homes: hs, ways, packed, table };
 }

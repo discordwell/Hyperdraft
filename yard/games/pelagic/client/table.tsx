@@ -104,18 +104,15 @@ export function layoutFor(m: Pick<Model, "obs" | "shown">, box: DesignBox, windo
 /** The narrowest a card is drawn whole: past it its rules are read in the look; and the narrowest it is drawn, a finger's width. */
 const WHOLE = 118;
 const SLOT_LEAST = PHONE.tap;
-/**
- * A card of a desk's hand raised (raised.tsx): how large, the least it is where the others need the room, and how high it is
- * where the hand itself is low; and what is left between two cards while one is up.
- */
+/** A card of a desk's hand raised (raised.tsx): how large, the least wide it is where the others need the room, and how high it is where the hand itself is low. */
 const RAISED = { w: 236, h: 330, least: 188, low: 290 } as const;
-/** How large a card of this hand comes up: as wide as leaves each of the others what it shows. */
-export function raisedSize(hand: Pick<Rect, "w">, slots: readonly HandSpot[]): { readonly w: number; readonly h: number; readonly least: number } {
-  const [first] = slots, n = slots.length;
-  const h = Math.max(RAISED.low, Math.min(RAISED.h, Math.round((first?.h ?? RAISED.h) * 1.41))), most = Math.round((RAISED.w * h) / RAISED.h);
-  const least = Math.min(RAISED.least, most), left = first === undefined || n < 2 ? most : hand.w - (n - 1) * (first.w + TIGHT);
-  const w = Math.max(least, Math.min(most, left));
-  return { w, h: Math.round((RAISED.h * w) / RAISED.w), least };
+/**
+ * How large a card of this hand comes up, where it has the room. The same however many she holds, for the yard's hand lays
+ * its row anew with another, whatever the pointer is on. `under`: how far over the row it may reach, where something is asked there.
+ */
+export function raisedSize(hand: Pick<Rect, "h">, under = Number.POSITIVE_INFINITY): { readonly w: number; readonly h: number } {
+  const h = Math.min(hand.h + under, Math.max(RAISED.low, Math.min(RAISED.h, Math.round(hand.h * 1.41))));
+  return { w: Math.round((RAISED.w * h) / RAISED.h), h };
 }
 
 /**

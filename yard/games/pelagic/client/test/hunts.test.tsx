@@ -49,7 +49,7 @@ function turns(given: Given, count: number, sends: (ready: readonly number[]) =>
     const draft: FallPayload = { orders, spend };
     const planned: PgState = { ...state, draft };
     const was = boardIn(planned)!;
-    const r = engine.step(planned, `endTurn:${payloadText(draft)}` as unknown as ActionKey);
+    const r = engine.step({ ...planned, spending: spend.length > 0 }, `endTurn:${payloadText(draft)}` as unknown as ActionKey);
     if (!r.ok) throw new Error(r.reason);
     const next = engine.observe(r.state);
     const goes = next.screen.view === "encounter";
@@ -145,7 +145,7 @@ describe("a hunter's own rule on the page", () => {
 
   it("the food her orders leave is what the Rattails wear, and what each of their strikes is stronger by", () => {
     const given: Given = { hunt: "a3-rattails", floor: FLOOR, food: 12, health: 60 };
-    const [full, eaten] = [turns(given, 3, none).at(-1)!.was, turns(given, 3, (ids) => ids.slice(0, 1), { kind: "e" }).at(-1)!.was];
+    const [full, eaten] = [turns(given, 2, none).at(-1)!.was, turns(given, 2, (ids) => ids.slice(0, 1), { kind: "e" }).at(-1)!.was];
     for (const b of [full, eaten]) expect(b.hunter!.own!.will).toBe(b.hunter!.own!.wears);
     expect(eaten.hunter!.own!.wears).toBeLessThan(full.hunter!.own!.wears);
     const bare = (b: Board): readonly number[] => b.lanes.map((l) => l.amount - b.hunter!.own!.wears);
@@ -182,12 +182,12 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("a guard that will live through the Goosebeak's first strike is seen to cost it a breath, and the turn it goes up on comes nearer", () => {
-    const given: Given = { hunt: "a3-goosebeak", floor: ["sperm-whale^9"], health: 80 };
+    const given: Given = { hunt: "a3-goosebeak", floor: ["sperm-whale^20"], health: 80 };
     const [waits, holds] = [none, (ids: readonly number[]) => ids].map((who) => turns(given, 1, who, { kind: "g", guards: "h" })[0]!) as [Turn, Turn];
     expect([waits, holds].map(({ was, now }) => [was.hunter!.own!.wears, was.hunter!.own!.will, was.hunter!.own!.then, now!.hunter!.own!.wears])).toEqual([[6, 5, 5, 5], [6, 4, 4, 4]]);
     expect([waits, holds].map(({ was }) => was.hunter!.own!.now)).toEqual([7, 6].map((n) => `It goes up for air after turn ${n}, and you win.`));
     // With two breaths left it goes up on the turn a guard holds.
-    const up = turns(given, 9, (ids) => ids, { kind: "g", guards: "h" }).at(-1)!;
+    const up = turns(given, 9, (ids) => ids, { kind: "g", guards: "h" }, 400).at(-1)!;
     expect([up.was.turn, up.was.hunter!.own!.count!.n, up.was.hunter!.own!.now, up.was.verdict, up.now]).toEqual([4, 2, "It goes up for air this turn, and you win.", "wins", null]);
   });
 
@@ -278,7 +278,8 @@ describe("a hunter's own rule on the page", () => {
   it("each boss says from its first turn what turns its fight, until that has", () => {
     for (const hunt of ["boss-1", "boss-2", "boss-2b", "boss-3"]) {
       const { was, now } = turns({ hunt, floor: FLOOR }, 1, none)[0]!;
-      for (const b of [was, now!]) expect([b.hunter!.own!.later?.length ?? 0, b.hunter!.own!.turned, b.hunter!.own!.turns], hunt).toEqual([expect.toSatisfy((n: number) => n > 20), false, false]);
+      // Mother Holdfast has five arms round her at the end of turn 3 where nobody guards.
+      for (const b of hunt === "boss-2b" ? [was] : [was, now!]) expect([b.hunter!.own!.later?.length ?? 0, b.hunter!.own!.turned, b.hunter!.own!.turns], hunt).toEqual([expect.toSatisfy((n: number) => n > 20), false, false]);
     }
   });
 
@@ -288,7 +289,7 @@ describe("a hunter's own rule on the page", () => {
     const { was, now } = broken!;
     const keeps = was.fish[0]!;
     if (was.hunter!.fate?.word !== "sword" || now!.hunter!.fate?.word !== "sword") throw new Error("no sword");
-    expect([was.lanes.map((l) => l.flags.includes("sword")), was.hunter!.fate.holder, was.hunter!.own!.turns]).toEqual([[true], null, true]);
+    expect([was.lanes.map((l) => l.flags.includes("sword")), was.hunter!.fate.holder, was.hunter!.own!.turns]).toEqual([[true, false], null, true]);
     expect(was.hunter!.fate.gives).toEqual({ who: keeps.fig, n: keeps.then!.power - keeps.plate.power });
     expect(now!.hunter!.fate).toEqual({ word: "sword", holder: keeps.fig, gives: null });
     expect(now!.fish.find((f) => f.id === keeps.id)!.plate).toMatchObject(keeps.then!);

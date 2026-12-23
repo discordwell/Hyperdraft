@@ -135,7 +135,7 @@ export type Ghost = { readonly id: number; readonly name: string; readonly art: 
 export type Coming = { readonly turn: number; readonly kin: readonly { readonly name: string; readonly art: string }[] };
 
 /** A lane, one for each strike the hunt shows (`ref`): a strike coming across the water at Maren, or a dark one of which only that it comes is known. */
-export type Lane = StrikeAhead & { readonly fig: FigureId; readonly hidden: boolean; /** Its kin lies turned now: it wakes, and strikes, in the hunt's turn. */ readonly tapped: boolean };
+export type Lane = StrikeAhead & { readonly fig: FigureId; readonly hidden: boolean; /** Its kin is tired now, and strikes all the same. */ readonly tapped: boolean };
 
 export type Board = {
   /** The fight and turn it is of: a new one lets everyone settle. */

@@ -30,7 +30,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 2. Each of your Stung followers takes its Sting, which then falls by 1. (Section 7.)
 3. New kin arrive. Every foe shows what it will do this round.
 4. All that says "as your turn starts" happens: tricks you hold first, then followers in the order they joined, then keepsakes. A card set aside whose wait is over is played.
-5. You draw two. (On turn 1: your six cards, then your stones, their colours chosen with the hand showing.) You never start without a source, or without a card to play, while your deck has one: where you know the cards on top, it comes in place of the last of them you would draw, and that one stays on top.
+5. You draw three. (On turn 1: your six cards, then your stones, their colours chosen with the hand showing.) You never start without a source, or without a card to play, while your deck has one: where you know the cards on top, it comes in place of the last of them you would draw, and that one stays on top.
 
 **You play**, in any order, as often as you can pay: lay one source, two on turn 1; cast followers and tricks; use a follower's Act; have a follower with Rise go back to your hand; ink, once; and put each follower where it will strike, guard, eat or wait. Everything you play happens at once.
 

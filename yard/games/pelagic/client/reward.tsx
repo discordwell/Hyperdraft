@@ -204,7 +204,7 @@ export function Won(props: ViewProps<Shape>) {
           <Things offers={offers} lies={{ ...things!, line: things!.line - l.body.y }} box={box} out={outOf(from, middle((n - 1) / 2), n, things!.w + things!.gap, when)} each={points} />
         )}
       </div>
-      {row !== null && <Heaps backdrop={backdrop} pace={0} cards={[...Array(n).keys()].map((i) => ({ uid: 1000 + i, rect: { x: row.x + i * (row.size.w + row.gap), y: row.y, ...row.size } }))} />}
+      {row !== null && <Heaps backdrop={backdrop} cards={[...Array(n).keys()].map((i) => ({ uid: 1000 + i, rect: { x: row.x + i * (row.size.w + row.gap), y: row.y, ...row.size } }))} />}
       <RunBar m={m} box={box} send={send} her={{ x: stage.x + (her.x + u.marenBar.x - u.maren.x) * u.k, y: stage.y + u.marenBar.y * u.k, size: plateOf(u) }} />
       {l.foot !== null && <SaidLine o={o} box={box} foot={l.foot} wide={isWide(box)} alone={alone} />}
       {l.foot !== null && foot !== null && (
