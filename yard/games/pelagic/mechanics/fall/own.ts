@@ -306,17 +306,13 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   barrels: {
-    // How many reached her this turn: none while she gives orders.
-    figure: ({ s }) => s.flags[REACHED] ?? 0,
-    reached: ({ s }) => void (s.flags[REACHED] = (s.flags[REACHED] ?? 0) + 1),
+    reached: ({ s }) => void (s.flags[REACHED] = 1),
     over: ({ es, s, e, own }) => {
-      for (let n = s.flags[REACHED] ?? 0; n > 0; n--) {
-        const f = smallest(es, s);
-        if (f === null) return;
-        const was = lastOf(es, s, f);
-        sink(es, s, f, foeCause(es, e.uid));
-        if (!stands(s, f)) joinsHunt(es, s, own.kin, { who: { f: f.id }, was });
-      }
+      const f = s.flags[REACHED] === 1 ? smallest(es, s) : null;
+      if (f === null) return;
+      const was = lastOf(es, s, f);
+      sink(es, s, f, foeCause(es, e.uid));
+      if (!stands(s, f)) joinsHunt(es, s, own.kin, { who: { f: f.id }, was });
     },
   },
   races: { feeds: ({ es, s }) => kinFeed(es, s) },
@@ -409,7 +405,7 @@ function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest"
   if (es.enc.turn >= (s.flags[TURNED] ?? Infinity)) return own.risen + pack;
   return pack > 0 ? 0 : 1;
 }
-/** The flag that keeps how many of the hunt's strikes have taken health off her this turn. */
+/** The flag of a turn in which a strike of the hunter's took health off her. */
 const REACHED = "turn.reached";
 /** How many of its kin shine: one that is Dazzled does not. */
 const shining = (es: EncSim, s: FallState): number => es.enc.enemies.filter((k) => isKin(es, k) && k.hp > 0 && foeRead(s, k.uid).dazzled <= 0).length;

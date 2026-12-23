@@ -604,7 +604,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const prey = h.swallows ? biggest() : null;
     // Guards: against each strike, the one it costs least to send, where that is less than the strike.
     let through = 0;
-    let reached = 0;
+    let reached = false;
     for (const x of strikes) {
       let best: Body | null = null;
       let least = x.bites === null ? x.n * dear : x.n * BITTEN * Math.min(3, rounds);
@@ -621,7 +621,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
           past = goes;
         }
       }
-      if (best === null || past > 0) reached += 1;
+      if (x.from === null && x.n > 0 && (best === null || past > 0)) reached = true;
       if (best === null) {
         const bitten = x.bites === null ? null : biggest();
         if (bitten === null) through += x.n;
@@ -754,8 +754,8 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       sinks(b);
     }
     fallen.length = 0;
-    // Her smallest is its Pram for each strike that reached her.
-    for (; barrel !== null && reached > 0 && mine.length > 0; reached--) {
+    // Her smallest is its Pram where a strike of its own reached her.
+    if (barrel !== null && reached && mine.length > 0) {
       sinks(mine.reduce((x, y) => (y.power + y.toughness < x.power + x.toughness ? y : x)));
       if (kin.length < a.floor) kin.push({ power: foeOf(es.game, barrel.id)?.power ?? 0, health: barrel.hp, pattern: patternRead(es, barrel.id), taken: 0, tapped: false, shell: 0 });
     }
