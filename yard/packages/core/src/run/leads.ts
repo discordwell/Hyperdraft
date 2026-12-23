@@ -657,14 +657,14 @@ export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null, straight
   const joined = run.leads.find((l) => l.joined === lead);
   if (joined !== undefined) goCold(sim, joined);
   if (open.job !== undefined) takeJob(sim, lead, open.job, (gold) => gainGold(sim, gold));
-  playCase(sim, target, open.soured, open.job);
+  playCase(sim, target, open.soured, { job: open.job });
 }
 
-/** Starts a case from the board: a street case is keyed by act and day (rule 122). */
-export function playCase(sim: Sim, c: CaseId, soured: boolean, job?: DealtJob): void {
+/** Starts a case from the board, with the job taken with it: a street case is keyed by act and day (rule 122), and so is any a module's act starts (`byDay`). */
+export function playCase(sim: Sim, c: CaseId, soured: boolean, how: { readonly job?: DealtJob | undefined; readonly byDay?: true } = {}): void {
   const run = sim.state.run;
-  const street = caseDef(sim.game.content, c).street ? { act: run.act, day: run.day } : null;
-  startEncounter(sim, { caseId: c, soured, street, job });
+  const street = how.byDay === true || caseDef(sim.game.content, c).street ? { act: run.act, day: run.day } : null;
+  startEncounter(sim, { caseId: c, soured, street, job: how.job });
 }
 
 /** The case a route leads to. */

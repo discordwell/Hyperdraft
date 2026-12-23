@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
-import { aimedTo, initEncMech, mechAct, mechAimable, mechHeir, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAct, mechAimable, mechHeir, mechJunkFace, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Content, EnemyDef, Mark, PatternSwap } from "../content.ts";
@@ -235,8 +235,11 @@ export function finishEncounter(es: EncSim): void {
     if (enc.piles.resolving === card.uid) enc.piles.resolving = null;
     if (card.lifetime !== "favor") log.emit({ e: "cardRemoved", card: card.uid });
   }
-  // A Habit made for this fight is out of play with them: what closes the fight still reads the passives in force.
-  enc.piles.habits = enc.piles.habits.filter((uid) => run.deck[uid] !== undefined);
+  // They are out of every pile too: what closes the fight still reads the passives in force and the cards in hand.
+  const { piles } = enc;
+  const stays = (uid: CardUid): boolean => run.deck[uid] !== undefined;
+  piles.hand = piles.hand.filter((h) => stays(h.uid));
+  for (const pile of ["window", "unseen", "discard", "exhausted", "habits"] as const) piles[pile] = piles[pile].filter(stays);
   enc.pending = null;
   // The modules close on the fight closed: a card one loses for the run now leaves the deck at once (zones.ts loseForRun).
   const closed: EncSim = { ...es, closed: true };
@@ -255,6 +258,9 @@ export function finishEncounter(es: EncSim): void {
   }
   log.close();
 }
+
+/** The face a hand card is played with now: its own, or what the defining module gives a card with none (mechanic.ts `junkFace`); null where it can't be played. */
+export const faceNow = (es: EncSim, uid: CardUid): CardFace | null => faceOf(es.game, es.run, uid) ?? mechJunkFace(es, uid);
 
 /** Whether the card in hand can be played now: rules 9, 15, 71, 160, 167, each module's refusal (rule 81 is the first game's), and no pending choice. */
 export function canPlayCard(es: EncSim, uid: CardUid): boolean {
@@ -276,7 +282,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if (!favor && enc.turnState.played >= limit) return `you have played ${limit} cards this turn${cite(160)}`;
   if (favorOf(es, uid) === null && !enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
   if (!favor && dealRule(es.game, "playsFree") === true && enc.turnState.out?.includes(uid) === true) return "it has been played this turn";
-  const face = faceOf(es.game, es.run, uid);
+  const face = faceNow(es, uid);
   if (face === null) return wordsOf(es.game).junkRefused ?? `Junk cannot be played${cite(9)}`;
   // Rule 167 with Iron Liver's price (V34d): an Attack card marked to miss costs more, and then hits.
   if (face.keywords.includes("unplayable")) return "it cannot be played";
@@ -357,7 +363,7 @@ export function playedEffect(es: EncSim, face: CardFace): Effect {
  */
 export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): { readonly face: CardFace; readonly ctx: EffectCtx; readonly cost: number } {
   const { enc, log } = es;
-  const face = faceOf(es.game, es.run, uid);
+  const face = faceNow(es, uid);
   if (face === null) throw new Error(`card ${uid} cannot be played`);
   enc.closer = uid;
   if (isFavor(es.run, uid)) {
@@ -437,7 +443,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     return useFavor(es, uid);
   }
   const def = defOf(es.game, es.run, uid);
-  const face = faceOf(es.game, es.run, uid);
+  const face = faceNow(es, uid);
   const comes = es.enc.turnState.comesBack;
   delete es.enc.turnState.comesBack;
   const to = mechPlayedTo(es, uid) ?? (comes === undefined || usedUpAsPlayed(es, uid) ? null : comes === "hand" ? "hand" : "top");
