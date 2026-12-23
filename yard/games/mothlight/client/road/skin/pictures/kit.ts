@@ -66,6 +66,13 @@ export class Paint {
   rad(stops: readonly Stop[]): string { return this.def(id => `<radialGradient id="${id}">${this.stops(stops)}</radialGradient>`); }
   soft(n: number): string { return this.def(id => `<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${n}"/></filter>`); }
   clip(d: string): string { return this.def(id => `<clipPath id="${id}"><path d="${d}"/></clipPath>`); }
+  /** What lies under water, seen through it from above: `by` px this way and that. */
+  drowned(by: number): string { return this.def(id => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".013 .021" numOctaves="3" seed="7" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="${by * 2}" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".7"/></filter>`); }
+  /** A net of light on water seen from above, in the colours of `fill`, over the oval (x, y, rx, ry). */
+  dappled(fill: string, a: number, [x, y, rx, ry]: readonly [number, number, number, number]): string {
+    const net = this.def((id) => `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="turbulence" baseFrequency=".012 .017" numOctaves="1" seed="12"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 0 0 0 .8"/><feGaussianBlur stdDeviation=".8" result="net"/><feComposite in="SourceGraphic" in2="net" operator="in"/></filter>`);
+    return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" opacity="${a}" filter="${net}"/>`;
+  }
   fade(stops: readonly Stop[], page: readonly [number, number, number, number]): string {
     const g = this.lin(stops, [0, 1], page);
     return this.def(id => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${g}"/></mask>`);

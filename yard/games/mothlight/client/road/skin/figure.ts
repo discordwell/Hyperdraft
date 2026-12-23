@@ -28,6 +28,13 @@ export const figureStyle = `
 .road-figure:not([data-still]) .fig-far{animation:fig-far 4.3s linear infinite}
 .road-figure:not([data-still]):is([data-stance="sleeps"],[data-stance="fallen"]) .fig-breath{animation-name:fig-asleep;animation-duration:5.4s}
 .road-figure:is([data-stance="sleeps"],[data-stance="fallen"]) :is(.fig-head,.fig-eyes,.fig-wings,.fig-scarf,.fig-lantern){animation:none!important}
+.road-figure:is([data-stance="lies"],[data-stance="abed"]) :is(.fig-breath,.fig-wings){transform-origin:50% 50%!important}
+.road-figure:is([data-stance="lies"],[data-stance="abed"]) :is(.fig-lantern,.fig-scarf){animation:none!important}
+.road-figure:not([data-still]):is([data-stance="lies"],[data-stance="abed"]) .fig-breath{animation-name:fig-lies}
+.road-figure:not([data-still])[data-stance="lies"] .fig-eyes{animation-name:fig-winks}
+.road-figure:not([data-still])[data-stance="lies"] .fig-wings{animation-name:fig-spread}
+.road-figure[data-stance="abed"] :is(.fig-head,.fig-eyes,.fig-wings){animation:none!important}
+.road-figure:not([data-still])[data-stance="abed"] .fig-breath{animation-duration:5.4s}
 .road-figure[data-lamp="out"] .fig-low{animation:none!important;opacity:1;transition:opacity .2s}
 .road-figure{transition:filter .24s}
 .road-figure[data-lamp="out"]:not(:has(canvas)){filter:brightness(.6) saturate(.75)}
@@ -44,6 +51,9 @@ export const figureStyle = `
 @keyframes fig-goes{from{opacity:1}}
 @keyframes fig-breath{50%{transform:scale(1.006,1.018)}}
 @keyframes fig-asleep{45%{transform:scale(1.008,1.05)}}
+@keyframes fig-lies{50%{transform:scale(1.014)}}
+@keyframes fig-winks{0%,93%,100%{opacity:1}94%,97.5%{opacity:0}}
+@keyframes fig-spread{0%,70%,100%{transform:none}30%{transform:scale(.985)}76%{transform:scale(.96)}82%{transform:scale(1.01)}88%{transform:scale(.965)}}
 @keyframes fig-head{0%,100%{transform:rotate(-.7deg)}32%{transform:rotate(1deg) translateY(-.4%)}55%{transform:rotate(.5deg)}78%{transform:rotate(-1.3deg) translateY(-.3%)}}
 @keyframes fig-wings{0%,100%{transform:none}30%{transform:scaleX(.955)}56%{transform:scaleX(1.01)}72%{transform:scaleX(.98)}76%{transform:scaleX(.86)}80%{transform:scaleX(1.03)}84%{transform:scaleX(.88)}89%{transform:scaleX(1.02)}}
 @keyframes fig-scarf{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(2.4deg)}}
