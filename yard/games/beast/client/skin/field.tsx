@@ -29,8 +29,8 @@ const DRAINS = { colour: 0.86, light: 0.2 } as const;
 const FIVE = Array.from({ length: 5 }, (_, k) => `${Math.sin((k * 2 * Math.PI) / 5).toFixed(4)},${(-Math.cos((k * 2 * Math.PI) / 5)).toFixed(4)}`).join(" ");
 const over = { position: "absolute", inset: 0 } as const;
 
-export function Field(props: Pick<StageProps, "scene" | "clock" | "motion" | "frozen">) {
-  const { scene, clock, frozen } = props;
+export function Field(props: Pick<StageProps, "scene" | "clock" | "motion" | "frozen" | "replay">) {
+  const { scene, clock, frozen, replay } = props;
   const now = fieldOf(scene), stands = now !== null;
   const off = levelOf(props.motion()) === "off";
   const last = useRef<Spot | null>(null);
@@ -40,7 +40,8 @@ export function Field(props: Pick<StageProps, "scene" | "clock" | "motion" | "fr
   if (now !== null) last.current = now;
   useLayoutEffect(() => {
     if (stands) return setBurst(null);
-    setBurst(off ? null : last.current);
+    // It bursts in the step that shuts the part in: a page opened somewhere else (a run left, a save) has no field to end.
+    setBurst(off || replay.progress() === null ? null : last.current);
     last.current = null;
   }, [stands]);
   const colour = useRef<HTMLDivElement>(null), light = useRef<HTMLDivElement>(null), rings = useRef<SVGSVGElement>(null);
