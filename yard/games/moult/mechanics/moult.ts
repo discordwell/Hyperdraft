@@ -120,7 +120,7 @@ const own = (ev: Does | "fallOn" | "fallOnAll", n = 1): Op => ({ op: "mech", id:
 const s0 = (s: Fight | Json): Fight => s as unknown as Fight;
 const foeUnit = (uid: EnemyUid): UnitRef => ({ unit: "enemy", uid });
 
-const rules = (es: EncSim, of: Rule): number[] => staticsOf(es, "mech").flatMap((s) => (s.id === MOULT && s.of === of ? [s.n] : []));
+export const rules = (es: EncSim, of: Rule): number[] => staticsOf(es, "mech").flatMap((s) => (s.id === MOULT && s.of === of ? [s.n] : []));
 export const holdsRule = (es: EncSim, of: Rule): boolean => rules(es, of).length > 0;
 const sum = (es: EncSim, of: Rule): number => rules(es, of).reduce((n, x) => n + x, 0);
 
@@ -440,6 +440,17 @@ function waits(es: EncSim, s: Fight, hit: IncomingHit, pass: number, amount: num
   emitMech(es, MOULT, "waits", over, () => `${over} of it can wait.`, hit.source.src === "enemy" ? { foe: hit.source.enemy } : undefined);
   return { pass: stops, block, amount };
 }
+/** What her Might stops of a hit that finds her Soft (Barely Felt It): each so much of it, and that Might is gone. */
+function barelyFelt(es: EncSim, hit: number, from: EnemyUid | null): number {
+  const each = barelyNow(es), spent = each === 0 ? 0 : Math.min(es.enc.player.statuses.grit, Math.ceil(hit / each)), less = Math.min(hit, spent * each);
+  if (less <= 0) return 0;
+  emitMech(es, MOULT, "barely", less, () => `You barely felt it: ${less} less, for ${spent} Might.`, from === null ? undefined : { foe: from });
+  changeStacks(es, PLAYER, "grit", -spent);
+  if (holdsRule(es, "barelyBack") && from !== null) pushEffect(es, [own("fallOn", less)], { ...SELF, subject: { subj: "enemy", uid: from } }, null);
+  return less;
+}
+/** How much of a hit each Might of hers stops as she stands now; 0 where it stops none. */
+const barelyNow = (es: EncSim): number => (soft(es) && es.enc.player.statuses.grit > 0 ? Math.max(0, ...rules(es, "barely")) : 0);
 /** A foe's hit that nothing before her has stopped: what of it is over her Shell takes a limb, or no more than so much, or waits. */
 export function arrives(es: EncSim, s: Fight, hit: IncomingHit, pass: number, amount: number): HitAnswer {
   const block = !s.chin && !hit.flags.includes(FALL), stops = block && !hit.flags.includes(PAST) ? es.enc.player.block : 0;
@@ -856,6 +867,8 @@ export type MoultView = {
   readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; readonly might: number; /** And what the foes take of it. */ readonly taken?: number; readonly left: number; readonly smells: readonly EnemyUid[]; readonly after: number };
   readonly limbs: number; readonly lost: number; readonly fewer: number;
   readonly cast: number; readonly stand: { readonly hp: number; readonly of: number } | null;
+  /** How much of a hit each Might of hers stops now, at the price of itself (Barely Felt It); 0 where it stops none. */
+  readonly barely: number;
   readonly eyes: number; readonly slip: number; readonly grips: readonly { readonly foe: EnemyUid; readonly n: number }[];
   readonly moults: number; readonly moultsNow: number; readonly shedMost: number; readonly smelt: readonly EnemyUid[]; readonly halved: boolean;
   /** What waits for something to happen: hits that will find an empty shell; what she holds on to, and what it does as the turn ends. */
@@ -1001,16 +1014,7 @@ const mechanic: Mechanic<Fight & Json> = {
       const to = from !== s.front.foe ? s.front.foe : s.front.both ? everyFoe(es).find((uid) => uid !== from) : undefined;
       if (to !== undefined) return { pass: hit.amount, block: true, to };
     }
-    let { amount } = hit;
-    if (s.wedge === 1) amount = Math.floor(amount / 2);
-    const barely = soft(es) ? Math.max(0, ...rules(es, "barely")) : 0;
-    const less = barely > 0 ? Math.min(amount, es.enc.player.statuses.grit) : 0;
-    if (less > 0) {
-      amount -= less;
-      emitMech(es, MOULT, "barely", less, () => `You barely felt it: ${less} less.`, foe);
-      if (barely === 2 && from !== null) pushEffect(es, [own("fallOn", less)], { ...SELF, subject: { subj: "enemy", uid: from } }, null);
-      if (amount === 0) return { pass: 0, block: true, amount: 0 };
-    }
+    const amount = s.wedge === 1 ? Math.floor(hit.amount / 2) : hit.amount;
     for (let left = from === null ? 1 : missesOf(es, from); s.slip > 0; ) {
       s.slip -= 1;
       emitMech(es, MOULT, "missed", amount, () => "It misses.", foe);
@@ -1032,7 +1036,8 @@ const mechanic: Mechanic<Fight & Json> = {
       }
       return { pass: 0, block: true, amount };
     }
-    return arrives(es, s, hit, pass, amount);
+    const less = barelyFelt(es, pass, from);
+    return arrives(es, s, hit, pass - less, amount - less);
   },
   afterFoeHit(_es, s, hit) {
     if (!hit.attack) return;
@@ -1200,7 +1205,7 @@ const mechanic: Mechanic<Fight & Json> = {
   observe: (es, s): Json => ({
     holds: holdsNow(s), shell: es.enc.player.block, old: oldOf(es, s), idle: among(es, s.idle ?? 0, es.enc.player.block), soft: soft(es), hung: s.hung ?? 0,
     moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), left: ownMoults(es, s), smells: smellers(es), after: Math.min(es.enc.player.block, sum(es, "keeps")) + eyesOf(s, es.enc.player.block) },
-    limbs: limbsOf(s), lost: s.lost, fewer: missing(s), cast: s.cast, stand: s.stand, eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips.map(({ foe, n, might }) => ({ foe, n: takes(es, foe, n, SELF.source, might === true) })),
+    limbs: limbsOf(s), lost: s.lost, fewer: missing(s), cast: s.cast, stand: s.stand, barely: barelyNow(es), eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips.map(({ foe, n, might }) => ({ foe, n: takes(es, foe, n, SELF.source, might === true) })),
     moults: s.moults, moultsNow: s.moultsNow, shedMost: s.shedMost, smelt: s.smelt, halved: s.wedge === 1,
     decoys: s.decoys.length, most: s.most ?? null, held: s.held.map(({ foe, n, card }) => ({ foe, n: asHeld(es, () => takes(es, foe, n, { src: "card", card, attack: true }, true)) })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,
     boundless: s.boundless, owed: s.owed, due: s.due, shut: s.shut, chin: s.chin, better: s.better, front: s.front?.foe ?? null, turned: s.turned.map((t) => t.foe), tight: s.tight,

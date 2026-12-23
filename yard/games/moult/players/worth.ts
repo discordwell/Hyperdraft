@@ -9,7 +9,7 @@ import type { BeastData } from "../mechanics/beasts.ts";
 import { drawsBack, stillToCome } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
-import { TUNING, holdsNow, holdsRule, mightOf, moultCost, oldNext } from "../mechanics/moult.ts";
+import { TUNING, holdsNow, holdsRule, mightOf, moultCost, oldNext, rules } from "../mechanics/moult.ts";
 
 /** Each turn: damage with no Might, how often Might counts in it, Shell, and energy's worth of anything else. */
 export type Rates = { d: number; h: number; b: number; e: number };
@@ -275,15 +275,15 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const rivet = es.enc.piles.habits.map((uid) => es.run.deck[uid]!).find((c) => c.card === ("rivet" as never));
   const grown = slips ? r.b / TUNING.per : shut ? Math.min(holdsNow(s), p.block + 0.7 * r.b) / ((rivet?.tier ?? 0) > 0 ? 3 : 5) : 0;
   if (slips || holdsRule(es, "noShell")) r.b = 0;
-  // Barely Felt It holds while she is Soft: of the hits of a turn, about the half that comes once her Shell is through.
-  const numb = holdsRule(es, "barely");
+  // Barely Felt It: her Might stops so much of the hits that find her Soft, once: over about three turns, of whoever stands.
+  const stops = Math.max(0, ...rules(es, "barely")) * st.grit / (3 * Math.max(1, es.enc.enemies.length));
   // No hit over so much: a foe's turn is about 2.3 of them, and it is a turn or two more by the time most of them land.
   const small = s.most == null ? Infinity : 2.3 * (s.most.n + 1.5);
   const hit = r.d / Math.max(1, r.h);
   const mine = s.beasts;
   const boss = es.enc.tier === "boss";
   const casts = castWorth(es);
-  const felt = (t: number): number => { const n = Math.min(t, small); return numb ? Math.max(0.1 * n, n - 0.6 * st.grit) : n; };
+  const felt = (t: number): number => { const n = Math.min(t, small); return Math.max(0.3 * n, n - stops); };
   const foes = es.enc.enemies.filter((e) => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => PROPS.has(r.is)) !== true).map((e) => {
     const x = e.statuses as unknown as { exposed: number; shaken: number };
     return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)) };
