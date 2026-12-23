@@ -6,7 +6,7 @@ import { linesOf, faceOf, named, piles } from "../client/face.ts";
 import { laid, letters, lettersAt, lettersOf } from "../client/fit.ts";
 import { HEADS } from "../client/heads.ts";
 import { fresh, letGo, update } from "../client/local.ts";
-import { behindOf, bledOf, sceneAfter, sceneOf } from "../client/say.ts";
+import { behindOf, bledOf, meetsLast } from "../client/say.ts";
 import { nearOf } from "../client/engine.ts";
 import { madeBy } from "../client/whose.ts";
 import { END } from "../client/words.ts";
@@ -72,15 +72,13 @@ test("containers that found no rack are told of", () => {
   expect(behindOf([{ e: "containers", n: 1, why: "fight" }])).toBe(0);
 });
 
-test("the two scenes of the last fight are told once each, and let go of", () => {
+test("the last ship is shown once, before its fight, and let go of", () => {
   const last = { ...start, act: start.acts };
-  expect(sceneAfter([{ e: "fightBegun", group: "x", rank: "boss" }], last)).toBe("lastMeeting");
-  expect(sceneAfter([{ e: "fightBegun", group: "x", rank: "boss" }], start)).toBeNull();
-  expect(sceneAfter([{ e: "end", won: true }], last)).toBe("provostHands");
-  expect(sceneAfter([{ e: "end", won: false }], last)).toBeNull();
-  for (const id of ["lastMeeting", "provostHands"] as const) expect(sceneOf(id, last).says.length).toBeGreaterThan(2);
-  expect(letGo({ ...fresh, scene: "lastMeeting" })?.scene).toBeNull();
-  expect(update({ ...fresh, scene: "lastMeeting" }, { m: "told" }).scene).toBeNull();
+  expect(meetsLast([{ e: "fightBegun", group: "x", rank: "boss" }], last)).toBe(true);
+  expect(meetsLast([{ e: "fightBegun", group: "x", rank: "boss" }], start)).toBe(false);
+  expect(meetsLast([{ e: "end", won: true }], last)).toBe(false);
+  expect(letGo({ ...fresh, meeting: true })?.meeting).toBe(false);
+  expect(update({ ...fresh, meeting: true }, { m: "met" }).meeting).toBe(false);
 });
 
 // Player one, 2026-12-22: "The Big Loud One" lay among the wrecks as an empty card; it had been written before it was drawn.

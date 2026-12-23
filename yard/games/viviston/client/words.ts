@@ -11,7 +11,8 @@ export const hands = (n: number): string => s(n, "hand");
 export const lights = (n: number): string => s(n, "light");
 
 export const TITLE_WORDS = {
-  hook: "You are a freighter made of four hundred people, and you have a delivery for a city under siege.",
+  // Who she is, what is to be done and what presses: two plain sentences, and no other opening (asked for so, 2026-12-23).
+  hook: "You are a living freight ship, bringing containers to Viviston, a city under siege. One of its lights goes out each day.",
   fresh: "New run",
   regular: { title: "Regular", line: "The siege strikes more softly." },
   hard: { title: "Hard", line: "The game as it is meant." },
@@ -167,15 +168,16 @@ export const GRAVES = {
 } as const;
 export const SIGNAL = { leave: "Go on", /** Beside choices, "Go on" did not say that it takes none of them (2026-12-23). */ none: "None of these" } as const;
 export const SEAM = {
-  after: ["", "The Approach is behind us", "The Cordon is behind us"],
   mends: (n: number): string => `+${n} blood`, on: "Go on",
-  lastMeeting: "Somebody's in our berth", provostHands: "Built for nine hundred",
+  /** In place of what the lights do to the last ship (`CITY.fires` in wiki/words.ts). */
+  dark: "No light is left to burn the last ship.",
 } as const;
 export const END = {
   won: "Delivered", lost: "Lost",
-  wonLine: "Viviston has let us in, and somebody is at the dock counting containers.",
+  /** Under her small picture. */
+  before: "As she set out",
   /** Player seven, 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number } | null): string => `Against ${amid(who)}.${near === null ? "" : ` It had ${near.left} of ${near.of} left.`}`, beat: (who: string, n: number): string => `We got past ${amid(who)} with ${n} blood left.`,
-  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} still in her racks`, lights: (n: number): string => `${lights(n)} still lit`, thrown: (n: number): string => `${boxes(n)} thrown, or struck`,
+  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} lost with her`, lights: (n: number): string => `${lights(n)} still lit`, thrown: (n: number): string => `${boxes(n)} thrown, or struck`,
   aboard: "Still aboard", nobody: "Nobody but us", home: "Parts gone home", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`,
   bled: (n: number, wounds: number): string => `We bled ${n} on the last turn${wounds === 0 ? "" : wounds === 1 ? ", out of one wound" : `, out of ${wounds} wounds`}.`, title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`, day: (n: number): string => `Day ${n}`,
 } as const;
