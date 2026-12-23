@@ -7,7 +7,7 @@
 
 import * as THREE from "three";
 import { act, createElement } from "react";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { look } from "../art.tsx";
@@ -17,6 +17,11 @@ import { CONTAINMENT } from "../skin/drawn-room.ts";
 import { Painted } from "../skin/painted.tsx";
 import { makeWorld } from "../skin/world.ts";
 import { openDocument } from "./small-dom.ts";
+
+// `act` stands only in React's development half (vitest.config.ts draws with the other). Hoisted over the imports.
+vi.hoisted(() => {
+  process.env["NODE_ENV"] = "test";
+});
 
 /** A canvas that writes down what is done with its pen, and what the browser does to it. */
 type Made = { readonly canvas: HTMLCanvasElement; readonly done: string[]; readonly lose: () => void };
