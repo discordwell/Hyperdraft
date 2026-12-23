@@ -150,17 +150,23 @@ export type End = {
     readonly grip: number;
     readonly wipeOut: boolean;
     readonly held: number;
-    /** What of `takes` a wipe-out is, as her next turn starts. */
-    readonly wipe?: number;
-    /** What of `takes` they close in with; absent where Block of hers met any of it, since nobody can say which. */
-    readonly closes?: number;
     /** What of `takes` the end costs her by itself, no hit (the place's price for a landing, a gift's); absent where that is all of it or none. */
     readonly price?: number;
     readonly bail?: number;
   } | null;
+  /** What `after.takes` is made of, in the order it comes; absent where that is hidden, or paid by Bail Money. */
+  readonly made?: readonly Takes[];
+  /** What a ride does besides what it takes off her (the line's words), and her energy next turn where falling off costs her some. */
+  readonly rides?: { readonly more: string; readonly energy: number | null };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
 };
+
+/**
+ * One thing that takes of her health while an end of the turn plays out, and how much, after Block: their hits, their
+ * closing in, falling off, what Dead Hang held, what a part or a card of hers asks (`name`), or what she gets back (`mends`).
+ */
+export type Takes = { readonly why: "hits" | "closes" | "falls" | "hangs" | "asks" | "mends"; readonly n: number; readonly name?: string };
 
 /** The fight's turn as the page draws it: null off a fight's player turn and while a choice is pending. */
 export type LineTurn = {
@@ -527,7 +533,6 @@ export const VALUE = {
   linePlain: "line:plain",
   bar: (k: Kind): string => `bar:${k}`,
   grip: "grip",
-  closing: "closing",
   held: "held",
   sand: "sand",
   debts: "debts",
