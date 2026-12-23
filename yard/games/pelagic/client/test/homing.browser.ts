@@ -1,6 +1,6 @@
 // What is bought, taken and practised goes home over the page (../homing.tsx), and the page never waits for it, in a real
 // browser by a real mouse at 1728 by 934: a card bought and the shop left at once; two things bought one after the other;
-// a card practised with the next stop pressed over it; and with motion off
+// a card practised with the next stop pressed over it; a night slept, a keepsake taken and a way of an Unknown; and with motion off
 // nothing in the air. After each the page has nothing left of it: no layer, nothing hidden, the bar's numbers its own.
 // On a page served by packages/shell/bin/live.ts, from yard/:
 //   node games/pelagic/client/test/homing.browser.ts [--url http://127.0.0.1:5301/]
@@ -101,6 +101,12 @@ for (const motion of ["light", "off"] as const) {
   await press("^offDuty:study");
   await page.waitForTimeout(900);
   await tells("a card practised and the slope gone on down", 2, async () => (await press("^upgrade"), await page.waitForTimeout(500), await press("^travel")));
+  await load(at(STOP.rest, 100));
+  await tells("a night slept", 1, () => press("^offDuty:rest"));
+  await load(at(STOP.treasure, 100));
+  await tells("a keepsake out of the hoard and the slope gone on down", 2, async () => (await press("^takeRelic"), await page.waitForTimeout(900), await press("^travel")));
+  await load(at(STOP.unknown, 100));
+  await tells("a way of an Unknown", 1, () => press("^mech:fall:way:"));
   await page.close();
 }
 await browser.close();

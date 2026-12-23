@@ -2,7 +2,7 @@
 // has a wind-up, a contact and a consequence, in picture and in sound"). Motion only, and pure: where the body is and how
 // it holds itself so long after the blow. What of the water goes with it is scene.ts's, its paint skin-end.ts's.
 
-import type { Goes } from "../ends.ts";
+import type { Goes } from "../../skin/goes.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import { late } from "./skin-paint.ts";

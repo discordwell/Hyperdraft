@@ -16,7 +16,7 @@ import { buildBed } from "./build.ts";
 import { SMALL_MOST, conductor } from "./chain.ts";
 import { heardComing } from "../client/blow.ts";
 import type { Cue, PelagicSound } from "./cues.ts";
-import { CUES, FALL_CUES, LADDERS, ONES, RUNGS, SOUNDS, bedFor, busOf, cueOf, cueOfBeat, isLadder, rungOf } from "./cues.ts";
+import { CUES, FALL_CUES, HOMES, LADDERS, ONES, RUNGS, SOUNDS, bedFor, busOf, cueOf, cueOfBeat, isLadder, rungOf } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import type { Read } from "./play.ts";
 import { MIX, SOUND_TABLE, bedsOf, pelagicAudio } from "./play.ts";
@@ -63,8 +63,8 @@ describe("the cues", () => {
     for (const e of [ev({ e: "newer" }), fall("newer"), fall("toString"), ev({ e: "mech", by: "other", ev: "join", n: 1 })]) expect(cueOf(e)).toBeNull();
   });
 
-  test("every sound but a chain's own is some event's", () => {
-    const heard = new Set([...FALLS, ...CORE].map(cueOf).concat(BEATS.map(cueOfBeat)).concat([0, 1].map((nth) => heardComing(3, nth, 400).sound as Cue)));
+  test("every sound but a chain's own is some event's, or is heard as a thing gets home", () => {
+    const heard = new Set<Cue | null>([...HOMES, ...[...FALLS, ...CORE].map(cueOf).concat(BEATS.map(cueOfBeat)).concat([0, 1].map((nth) => heardComing(3, nth, 400).sound as Cue))]);
     expect([...LADDERS, ...ONES].filter((c) => !heard.has(c))).toEqual([]);
   });
 
