@@ -77,7 +77,7 @@ function useFlares(n: number, pace: number) {
     if (!more || pace === 0 || typeof flare?.animate !== "function" || picture == null) return;
     const all = [
       flare.animate([{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, offset: 0.16, easing: "ease-out" }, { opacity: 0.75, scale: 0.8, offset: 0.4 }, { opacity: 0, scale: 0.9 }], { duration: 900 * pace }),
-      picture.animate([{ scale: 1, rotate: "0deg" }, { scale: 1.42, rotate: "-9deg", offset: 0.16, easing: "ease-out" }, { scale: 1.16, rotate: "7deg", offset: 0.42 }, { scale: 1, rotate: "-3deg", offset: 0.7 }, { scale: 1, rotate: "0deg" }], { duration: 1000 * pace }),
+      picture.animate([{ scale: 1, rotate: "0deg", filter: "brightness(1)" }, { scale: 1.42, rotate: "-9deg", filter: "brightness(1.5)", offset: 0.16, easing: "ease-out" }, { scale: 1.16, rotate: "7deg", filter: "brightness(1.2)", offset: 0.42 }, { scale: 1, rotate: "-3deg", filter: "brightness(1)", offset: 0.7 }, { scale: 1, rotate: "0deg", filter: "brightness(1)" }], { duration: 1000 * pace }),
     ];
     return () => { for (const a of all) a.cancel(); };
   }, [n]);

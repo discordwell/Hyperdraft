@@ -2,6 +2,7 @@
 // Pip's health between fights and the piles in one. Every number is painted on the board its thing stands on.
 
 import type { ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { DesignBox, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -91,6 +92,20 @@ export type BoatProps = {
   readonly top?: number;
 };
 
+/** Where its bow was last seen, down from the top of the page. */
+let lay: number | null = null;
+
+/** From where it lay on the page before, to where it lies on this one. */
+function useRows(at: number, pace: number) {
+  const el = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const from = lay;
+    lay = at;
+    if (from !== null && from !== at && pace > 0 && typeof el.current?.animate === "function") el.current.animate([{ translate: `0 ${from - at}px` }, { translate: "0 0" }], { duration: 640 * pace, easing: "cubic-bezier(0.4, 0, 0.3, 1)" });
+  }, [at]);
+  return el;
+}
+
 export function Boat({ box, send, gold, cards, health, piles, chart, top }: BoatProps) {
   const phone = box.form === "phone", berth = berthOf(box, piles !== undefined), { w, h, x, bow, row, rows } = berth, pace = paceOf(useSnap());
   /** A fight's on a desk: what is owned in the bow, and all the cards in one row under it. */
@@ -98,8 +113,9 @@ export function Boat({ box, send, gold, cards, health, piles, chart, top }: Boat
   const come = { hp: useLanded("health", health?.hp ?? 0), gold: useLanded("gold", gold), cards: useLanded("deck", cards) };
   const boards = Array.from({ length: rows }, (_, i) => ({ y: bow + (i + 1) * row - boardOf(berth), h: boardOf(berth) }));
   const map = !low ? () => send({ kind: "local", msg: { t: "chart", open: chart?.open !== true } }) : () => send({ kind: "drawer", open: "map" });
+  const el = useRows(top ?? box.size.h - h, pace);
   return (
-    <div data-region="boat" {...(phone ? { "data-tip-through": "" } : {})} {...(pace > 0 && !phone ? { "data-rides": "" } : {})} className="boat" style={{ left: x, width: w, height: h, ...(top === undefined ? { bottom: 0 } : { top }) }}>
+    <div ref={el} data-region="boat" {...(phone ? { "data-tip-through": "" } : {})} {...(pace > 0 && !phone ? { "data-rides": "" } : {})} className="boat" style={{ left: x, width: w, height: h, ...(top === undefined ? { bottom: 0 } : { top }) }}>
       <img src={hullSvg(w, h, boards, top !== undefined)} width={w + 2 * HULL_PAST} height={h + HULL_PAST} alt="" draggable={false} />
       {health !== undefined && <Thing berth={berth} at={{ col: 0, row: 0 }} picture="heart" label={`Health ${health.hp} of ${health.most}`} tip={{ title: `Health ${health.hp} of ${health.most}`, line: "At 0 the run is over." }}><Number berth={berth} of={valueField.hp(HERO)}>{`${come.hp}/${health.most}`}</Number></Thing>}
       {piles !== undefined && phone && <SmallPiles berth={berth} at={{ col: 0, row: 0 }} piles={piles} />}

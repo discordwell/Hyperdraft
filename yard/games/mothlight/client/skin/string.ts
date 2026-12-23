@@ -68,7 +68,7 @@ export function hullSvg(w: number, h: number, boards: readonly { readonly y: num
       <linearGradient id="deep" x2="0" y2="1"><stop stop-color="#2a1c2c"/><stop offset="1" stop-color="#3a2630"/></linearGradient>
       <linearGradient id="board" x2="0" y2="1"><stop stop-color="#7d523a"/><stop offset="1" stop-color="#5d3a30"/></linearGradient><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#0e0814" stop-opacity=".75"/><stop offset="1" stop-color="#0e0814" stop-opacity="0"/></linearGradient>
       <radialGradient id="warm" cx="1" cy="0" r="1.1"><stop stop-color="rgb(${LAMP})" stop-opacity=".3"/><stop offset=".6" stop-color="rgb(${LAMP})" stop-opacity=".07"/><stop offset="1" stop-color="rgb(${LAMP})" stop-opacity="0"/></radialGradient></defs>
-      <g fill="none" stroke="rgb(${MOON})" stroke-linecap="round"><path d="${wave(5, 0.3, 1)}" stroke-width="1.6" stroke-opacity=".34" stroke-dasharray="26 6 9 12"/></g>
+      <g fill="none" stroke="rgb(${MOON})" stroke-linecap="round"><path d="${wave(5, 0.05, 0.34)}" stroke-width="1.6" stroke-opacity=".4" stroke-dasharray="26 6 9 12"/></g>
       <path d="${out}" fill="${wood.dark}" stroke="#1b1220" stroke-width="3"/><path d="${side(1.5, 3.5)}" fill="url(#side)"/><path d="${rail}" fill="${wood.dark}"/><path d="${inner}" fill="url(#deep)"/>
       <g clip-path="url(#in)"><path d="${planks}" stroke="#241722" stroke-width="1.6" fill="none"/><path d="${ribs}" stroke="#573a38" stroke-width="4.4" fill="none"/><path d="${keel}" stroke="#573a38" stroke-width="5"/>
         ${boards.map((b) => `<rect y="${b.y + b.h - 1}" width="${w}" height="${b.h * 0.5}" fill="url(#shade)"/><rect y="${b.y - 4}" width="${w}" height="${b.h + 4}" fill="url(#board)"/><path d="M0 ${b.y - 3.4}H${w}" stroke="${wood.light}" stroke-width="1.6"/><path d="M0 ${b.y + b.h * 0.42}H${w * 0.34}M${w * 0.6} ${b.y + b.h * 0.56}H${w}" stroke="#46292a" stroke-width="1.2" stroke-opacity=".7"/>`).join("")}</g>
@@ -92,7 +92,7 @@ const CSS = `
 .string-lamp > span { position: absolute; }
 .lamp-light, .lamp-flare, .pip-shine { position: absolute; left: 50%; top: 56%; translate: -50% -50%; border-radius: 50%; pointer-events: none; }
 .lamp-light { width: 200%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(255, 246, 214, 0.62), rgba(${LAMP}, 0.42) 26%, rgba(${LAMP}, 0.13) 58%, transparent); }
-.lamp-flare { width: 460%; aspect-ratio: 1; opacity: 0; background: radial-gradient(closest-side, rgba(255, 252, 236, 0.95), rgba(255, 224, 150, 0.6) 22%, rgba(${LAMP}, 0.2) 52%, transparent); }
+.lamp-flare { width: 540%; aspect-ratio: 1; opacity: 0; background: radial-gradient(closest-side, #fffdf0, rgba(255, 244, 206, 0.95) 17%, rgba(255, 220, 142, 0.62) 28%, rgba(${LAMP}, 0.24) 54%, transparent); }
 .string-lamp:hover .lamp-light, .string-lamp:focus-visible .lamp-light { background: radial-gradient(closest-side, rgba(255, 250, 230, 0.95), rgba(${LAMP}, 0.62) 30%, rgba(${LAMP}, 0.2) 62%, transparent); }
 .string-lamp:focus-visible { outline: none; }
 /* A hook with nothing on it yet: a bulb of dark glass. */
@@ -126,7 +126,8 @@ const CSS = `
 button.boat-thing:is(:hover, :focus-visible) > i { transform: translate(-50%, -3px) scale(1.14); }
 button.boat-thing:is(:hover, :focus-visible) > i::before { opacity: 1; }
 button.boat-thing:is(:hover, :focus-visible) { color: rgb(${LAMP}) !important; }
-.boat-thing:focus-visible { outline: none; }
+/* What is pointed at is brighter, with no line round it. */
+:is(.boat-thing, .string-quay button):is(:hover, :focus-visible) { outline: none !important; }
 /* Several small ones side by side, on a phone. */
 .boat-thing .boat-small { position: absolute; left: 50%; transform: translateX(-50%); aspect-ratio: 1; }
 .boat-small > img { width: 100%; height: 100%; }
