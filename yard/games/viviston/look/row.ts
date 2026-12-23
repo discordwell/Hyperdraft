@@ -5,6 +5,8 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 
 /** A place by its middle, in the page's own pixels. */
 export type Sized = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+/** How much larger the one is that is pointed at. */
+export const NEAR = 1.06;
 /** The thing itself; `all` that is pressed for it, its words over it; `words`: how high those may be. `arm`: counted from her stern, null: she has not that many. */
 export type InRow = { readonly thing: Sized; readonly all: Sized; readonly words: number; readonly arm: number | null };
 
