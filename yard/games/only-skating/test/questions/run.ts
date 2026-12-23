@@ -330,11 +330,11 @@ export const PROOFS: Proofs = {
   },
   "what-to-call": {
     says: "fact",
-    shows: "with a deck of flips most of all, flips stand first, and a turn ended without a word calls them",
+    shows: "with a deck of flips most of all, flips stand first, and neither a card nor the turn's end is there before she calls",
     run: () => {
       const s = fightOf(game, fight("a4-park"), ["kickflip", "kickflip", "kickflip", "three_sixty", "three_sixty"], { act: 4, asks: true });
       expect(viewOf(s).crowd!.asks![0]).toMatchObject({ kind: "flip", tricks: 3 });
-      expect(viewOf(rides(s)).crowd).toMatchObject({ asks: null, called: "flip" });
+      expect(legal(s).filter((k) => k.startsWith("play:") || k.startsWith("endTurn:"))).toEqual([]);
     },
   },
   // ---- the undercity --------------------------------------------------------------------------------------------------------

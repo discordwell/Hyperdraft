@@ -12,6 +12,7 @@ import { subjectOf } from "../../skin/cast.ts";
 import { marks } from "../../skin/marks.ts";
 import { p } from "../../skin/palette.ts";
 import { figureOf } from "../../skin/roster.ts";
+import { whale } from "../../skin/story/whale.ts";
 import { art, stage } from "../art.tsx";
 import { coloursOf, headOfFace, pipsOf, printedFaceOf } from "../cards.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -70,7 +71,7 @@ describe("marks", () => {
     expect(cost).toMatch(/<\/svg>1<\/span>/);
   });
 
-  it("prints each tier's pips and generic amount, and only the body or source in the band", () => {
+  it("prints each tier's pips and generic amount, a follower's body in the corner over its name, and a source alone in the band", () => {
     const seen = new Set<string>();
     for (const { id } of cards) for (const tier of [0, 1]) {
       const face = printedFaceOf(id, tier)!;
@@ -94,9 +95,15 @@ describe("marks", () => {
         expect(cost).toBe("");
         expect(paths(band)).toEqual(coloursOf(id).flatMap(key => paths(glyphs[key]!.svg)));
       } else if (head?.body) {
-        // A body is its power and toughness, "2/3", as on the board (body.tsx).
-        expect(band).toContain(`data-body="${head.body.power}/${head.body.toughness}"`);
-        expect(band).toContain(`${head.body.power} power, ${head.body.toughness} toughness`);
+        // A body is its power and toughness, "2/3", as on the board (body.tsx). A brief face has no corner, so its band has them.
+        // The card asks for its strip as a whole one first, and a brief one asks again for the same place (skin.tsx `band`).
+        const place = { form: "desk", w: 180 } as const;
+        expect(render(slots.band!(face, false, place)), face.title).toBe("");
+        for (const drawn of [render(slots.rarity!(face)), render(slots.band!(face, true)), render(slots.band!(face, false, place))]) {
+          expect(drawn).toContain(`data-body="${head.body.power}/${head.body.toughness}"`);
+          expect(drawn).toContain(`${head.body.power} power, ${head.body.toughness} toughness`);
+        }
+        expect(band).toBe("");
       } else expect(band).toBe("");
       const pearls = { starter: 1, common: 1, uncommon: 2, rare: 3, special: 3 }[face.rarity];
       expect(names(render(slots.rarity!(face)))).toEqual(Array(pearls).fill("rarity"));
@@ -131,6 +138,8 @@ it("keeps the text on each fill at WCAG AA contrast", () => {
 
 // Stamps share their original 24-unit path data with glyphs on the card frame.
 const stampPaths = new Set(Object.values(marks).flatMap(paths));
+// The story's dead whale, which draws one shape again on purpose, sinks through each act's slope too.
+const whalePaths = new Set(paths(whale(0, 0, 1, 0)));
 
 // A kin that comes back in each act is one animal (kin_squid, kin_squid_2, kin_squid_3): it keeps its picture and figure.
 const SAME_KIN = /^kin_.*_\d$/;
@@ -141,7 +150,7 @@ function check(key: string, size: { w: number; h: number }) {
   expect(svg, key).toMatch(/^<svg .*<path .+<\/svg>$/s);
   expect(svg, key).not.toMatch(/<text|<image|NaN|Infinity|undefined/);
   expect(art.standIn(key)(size), key).toBe(svg);
-  const contours = paths(svg).filter(d => !stampPaths.has(d));
+  const contours = paths(svg).filter(d => !stampPaths.has(d) && !whalePaths.has(d));
   // A card's, a keepsake's, an Unknown's or the story's picture may draw one shape again on purpose (the warm source's two flames),
   // and works out its curves.
   if (!/^(card|relic|met|panel)\//.test(key)) {
@@ -198,15 +207,13 @@ describe("art made in Node", () => {
   });
 
   it("places the same member of a school more than once from a single definition", () => {
-    const schools = ["krill", "kit_first", "kit_freed", "kit_pigs", "kit_sparks"];
+    const kits = ["kit_first", "kit_freed", "kit_pigs", "kit_sparks"];
     function reused(svg: string, id: string) {
       expect(svg.split(` id="${id}"`).length - 1, id).toBe(1);
       expect(svg.split(`<use href="#${id}"`).length - 1, id).toBeGreaterThan(1);
     }
-    for (const id of schools) {
-      reused(art.standIn(figureOf("follower", id))(STAND_IN_BOX), id + "-one");
-      reused(art.standIn(ART.card(id))({ w: 240, h: 120 }), id + "-one");
-    }
+    for (const id of ["krill", ...kits]) reused(art.standIn(figureOf("follower", id))(STAND_IN_BOX), id + "-one");
+    for (const id of kits) reused(art.standIn(ART.card(id))({ w: 240, h: 120 }), id + "-one");
     const swarm = art.standIn("panel/intro_3")({ w: 1440, h: 900 });
     reused(swarm, "dart");
   });

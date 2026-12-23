@@ -166,6 +166,29 @@ describe("a hunter's own rule on the page", () => {
     expect([kept.fish.some((f) => f.lost), kept.hunter!.after < kept.hunter!.hp]).toEqual([false, true]);
   });
 
+  it("the Phantom Jelly's next arm hangs in sight until she inks, with a card in the hand too, and is down in the next turn if she does not", () => {
+    const water = (): Water => new Water({ hunt: "a3-phantom", floor: ["wreckfish"], hand: ["scraps", "nip"], health: 80 });
+    const seen = (w: Water, x: Partial<PgState> = {}): readonly unknown[] => {
+      const { wears, will, then } = boardIn({ inner: w.state, draft: NO_DRAFT, spending: false, ...x })!.hunter!.own!;
+      return [wears, will, then];
+    };
+    const w = water();
+    expect(seen(w)).toEqual([3, 4, 4]);
+    w.ink("scraps:d");
+    expect(seen(w)).toEqual([3, 3, null]);
+    expect([seen(w.end()), seen(water().end())]).toEqual([[3, 4, 4], [4, 4, null]]);
+  });
+
+  it("a guard that will live through the Goosebeak's first strike is seen to cost it a breath, and the turn it goes up on comes nearer", () => {
+    const given: Given = { hunt: "a3-goosebeak", floor: ["sperm-whale^9"], health: 80 };
+    const [waits, holds] = [none, (ids: readonly number[]) => ids].map((who) => turns(given, 1, who, { kind: "g", guards: "h" })[0]!) as [Turn, Turn];
+    expect([waits, holds].map(({ was, now }) => [was.hunter!.own!.wears, was.hunter!.own!.will, was.hunter!.own!.then, now!.hunter!.own!.wears])).toEqual([[6, 5, 5, 5], [6, 4, 4, 4]]);
+    expect([waits, holds].map(({ was }) => was.hunter!.own!.now)).toEqual([7, 6].map((n) => `It goes up for air after turn ${n}, and you win.`));
+    // With two breaths left it goes up on the turn a guard holds.
+    const up = turns(given, 9, (ids) => ids, { kind: "g", guards: "h" }).at(-1)!;
+    expect([up.was.turn, up.was.hunter!.own!.count!.n, up.was.hunter!.own!.now, up.was.verdict, up.now]).toEqual([4, 2, "It goes up for air this turn, and you win.", "wins", null]);
+  });
+
   it("the Goosebeak's last breath wins the hunt, with its health on it and hers lost to its last strikes", () => {
     const last = turns({ hunt: "a3-goosebeak", floor: ["wreckfish"], health: 80 }, 9, none, undefined, 400).at(-1)!;
     expect([last.was.turn, last.now]).toEqual([7, null]);

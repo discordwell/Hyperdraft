@@ -32,6 +32,9 @@ import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, ope
 export const WICK_TUNING = { spark: 2, carry: 2, more: 1, lean: 8, beacon: 2, warm: 3, dark: 1 };
 export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2 damage per hit for this fight.";
 export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 1 more for each win like it in a row. Win with any other and it goes out: each light in it heals you 3.";
+/** The same by the button, under its own name: with the rest of the rules after it nobody read it to the end (a stranger, 2026-12-23). */
+export const stakeRule = `Your lantern stays lit: the next fight starts with ${WICK_TUNING.carry} Flame, and ${WICK_TUNING.more} more for each win like it in a row. If not, it goes out, and each light in it heals you ${WICK_TUNING.warm}.`;
+export const darkBrief = "In the dark you start with 1 card fewer, and foes with Flame.";
 /** Without it a streak ran through all three acts, and a run that kept it began every fight of the third with 16 Flame and more: each was over before a foe had moved. */
 export const beaconRule = "Light a beacon and gain 2 max health for each light in your lantern. Then all but one go out.";
 /** A light was a small gift before: a run won as often with none (7 of 27 starts either way, 2026-12-22), and two fights of three began without. The numbers are the rooms' (content/coasts.ts `DARK`). */
@@ -247,7 +250,7 @@ function answer(es: EncSim, s: Fight): void {
 function catches(es: EncSim, s: Fight, n: number): void {
   for (let k = 0; k < n; k++) {
     s.caught += 1;
-    emitMech(es, WICK, "catch", s.caught, () => "The wick catches.");
+    emitMech(es, WICK, "catch", s.caught, () => "You come to 1 energy.");
     later(es, s, { ev: "catch", n: s.caught });
   }
 }
@@ -319,8 +322,7 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   },
   bleed: (es, _s, _n, ctx) => void (ctx.target !== null && bleed(es, { unit: "enemy", uid: ctx.target })),
   bleedAll: (es) => foes(es).forEach((uid) => bleed(es, { unit: "enemy", uid })),
-  give: (es, _s, _n, ctx) => give(es, ctx.target === null ? [] : [ctx.target], ctx),
-  giveAll: (es, _s, _n, ctx) => give(es, foes(es), ctx),
+  giveAll: (es, _s, n, ctx) => give(es, foes(es), n, ctx),
   spread(es, _s, _n, ctx) {
     if (ctx.target === null || enemyByUid(es, ctx.target) === null) return;
     const has = marksOn(es, { unit: "enemy", uid: ctx.target });
@@ -343,11 +345,11 @@ function choose(es: EncSim, s: Fight, n: number, must: boolean): void {
   beginModuleChoice(es, { id: WICK, ev: must ? "burn" : "burnUpTo" }, n, must);
 }
 
-function give(es: EncSim, to: readonly EnemyUid[], ctx: EffectCtx): void {
+function give(es: EncSim, to: readonly EnemyUid[], times: number, ctx: EffectCtx): void {
   const has = marksOn(es, PLAYER);
   if (to.length === 0) return;
   for (const [id, n] of has) changeStacks(es, PLAYER, id, -n);
-  for (const uid of to) for (const [id, n] of has) applyStatus(es, { unit: "enemy", uid }, id, n, ctx);
+  for (const uid of to) for (const [id, n] of has) applyStatus(es, { unit: "enemy", uid }, id, times * n, ctx);
 }
 
 /** The end of a card's words: where it happens twice, they begin again, on the same foe or the one with the most health. */
@@ -568,7 +570,8 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     carried(game, run, fight) {
       const lit = fight?.s?.lit ?? run.lit;
       const lantern = fight !== undefined ? `${lit} ${lit === 1 ? "light" : "lights"} in your lantern` : `lantern lit: next fight starts with ${flameOf(lit, game)} Flame`;
-      return [...(lit === 0 ? [] : [lantern]), ...carriedWords(run, fight === undefined ? null : atBeacon(fight.es) ? "beacon" : "before")].join("; ") || null;
+      const ahead = carriedWords(run, fight === undefined ? null : atBeacon(fight.es) ? "beacon" : "before", game);
+      return [...(lit === 0 || ahead.some((said) => /^next fight: .*you start with \d+ Flame/.test(said)) ? [] : [lantern]), ...ahead].join("; ") || null;
     },
     settle(sim, run, after) {
       return after === "rest" ? litByRest(sim.game, sim.state.run, run) : run;

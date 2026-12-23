@@ -42,7 +42,7 @@ describe("a thing's wiki page", () => {
       ["Burned", "t:burn"],
       ["power", "t:power"],
       ["Next turn", "t:next-turn"],
-      ["Win now and the lantern stays lit", "t:lantern"],
+      ["Win with exactly 1 energy left", "t:lantern"],
       ["Win with exactly 0, 1 or 2 energy left", "t:lantern"],
       ["Your lantern is out", "t:lantern"],
       ["Your lantern: 2 lights", "t:lantern"],

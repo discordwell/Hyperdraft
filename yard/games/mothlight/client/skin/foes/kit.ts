@@ -69,6 +69,9 @@ export function wardrobe(act: number) {
 /** What is painted with this lamp has the kit's `hole` cut through it. */
 export const PIERCED = 11;
 
+/** How much a clear skin hides of what is in it: `face` where it faces you, `edge` where you look along it. */
+const CLEAR = { face: 0.1, edge: 0.97 } as const;
+
 /** Enamel, brass and light. `ragged`: it can be worn through (`thin`), as cloth and dark are, and have a hole burned in it. */
 function enamel(ragged: boolean, inside: boolean) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: inside || ragged ? THREE.DoubleSide : THREE.FrontSide });
@@ -107,7 +110,24 @@ function enamel(ragged: boolean, inside: boolean) {
         outgoingLight = mix(outgoingLight, vec3(1.9, 0.63, 0.45) + 0.32 * outgoingLight, flash);
         #include <opaque_fragment>`);
   };
-  return { material, lamps: lamps.value, flash, thin, clock, hole: hole.value, line: line.value };
+  const paint = material.onBeforeCompile;
+  let clear: THREE.MeshStandardMaterial | null = null;
+  /** The same paint as a skin that what is in it is seen through, but for its edge and what shines on it. */
+  function glass() {
+    if (clear !== null) return clear;
+    clear = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+    clear.customProgramCacheKey = () => "foe-clear";
+    clear.onBeforeCompile = (shader, renderer) => {
+      paint(shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+        float along = pow(1. - saturate(dot(normal, geometryViewDir)), 1.7), shines = smoothstep(.1, .7, coating.z);
+        outgoingLight = outgoingLight * mix(.25, 1., max(along, shines)) + vColor.rgb * .6 * rim;
+        diffuseColor.a = max(mix(${CLEAR.face}, ${CLEAR.edge}, along), shines);
+        #include <opaque_fragment>`);
+    };
+    return clear;
+  }
+  return { material, glass, lamps: lamps.value, flash, thin, clock, hole: hole.value, line: line.value };
 }
 
 const parsed = new Map<string, THREE.Color>();
@@ -119,6 +139,8 @@ const colorOf = (hex: string): THREE.Color => {
 
 /** A joint of a body: shapes are laid down in it, then baked into one mesh. */
 export class Part extends THREE.Group {
+  /** Its shapes are a clear skin: what is in it is seen through them. */
+  glassy = false;
   private positions: number[] = [];
   private normals: number[] = [];
   private colors: number[] = [];
@@ -398,6 +420,12 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
       parent.add(part);
       return part;
     },
+    /** A joint whose shapes are a clear skin, over what lies in it. */
+    glass(parent: Part, x: number, y: number, z: number): Part {
+      const part = kit.joint(parent, x, y, z);
+      part.glassy = true;
+      return part;
+    },
     /** A joint left out when its place is measured: a chain that runs off to another. */
     reach(parent: Part, x: number, y: number, z: number): Part {
       const part = kit.joint(parent, x, y, z);
@@ -482,7 +510,7 @@ export function assemble(key: string, act: number, build: Build, options: { read
   rig.add(slump);
   slump.add(body);
   build(kit);
-  for (const part of parts) part.bake(skin.material);
+  for (const part of parts) part.bake(part.glassy ? skin.glass() : skin.material);
   const animate: Model["animate"] = (time, attack, hit, move, tells = REST) => {
     // A fight tells every body its health, and leaves out a rule that is over.
     const { wind, strike, blow } = phase(move), rest = tells.health === undefined ? kit.rest : REST, tell = (name: Tell) => tells[name] ?? rest[name] ?? 0;

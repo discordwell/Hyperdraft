@@ -212,7 +212,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       relic([on("cardMissed", [{ op: "damage", amount: 5, times: 1, target: allEnemies }])]),
       "Whenever an Attack card misses, deal 5 damage to all enemies.",
     ],
-    ["Pawn Ticket (V27)", relic([on("caseClosed", [{ op: "reward", grant: { grant: "gold", amount: 10 } }])]), "When you close a case, gain 10 gold."],
+    ["Pawn Ticket (V27)", relic([on("caseClosed", [{ op: "reward", grant: { grant: "gold", amount: 10 } }])]), "When you close a case, gain $10."],
     ["Shoeshine Kit (V27)", relic([on("caseClosed", [{ op: "heal", amount: 3 }])]), "When you close a case, heal 3."],
     ["Rabbit's Foot (V22)", relic([on("floor", [block(5)])]), "Whenever you spend 2 or more cards and none fits, gain 5 Block."],
     ["Ashtray (V7, V8)", relic([cond("turnStart", atLeast({ count: "exhausted" }, 3), [energy(1)])]), "At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy."],
@@ -289,9 +289,9 @@ describe("text in combat (rule 47)", () => {
 // Regression (the owner, BRIEF 5.14 and 5.17, 2026-12-08: the old hook "just doesn't fit", and it was "baked into
 // everything"): no string a player reads names it, in any case or spelling. The strings are found as the story checks
 // find them (packages/lint/src/story): every string in the content package's exports, and the literals and JSX text of the
-// client's, the wiki's and the text game's sources, tests left out.
+// client's, the wiki's and the text game's sources, tests left out. "$4" is an amount a rule may name, and passes.
 describe("the old hook, in no string a player reads", () => {
-  const OLD_HOOK = /four[\s_.-]*dollars?|\b4\s*dollars?|four[\s_.-]*bills?|\$\s*4\b|another[\s_.-]*dollars?/i;
+  const OLD_HOOK = /four[\s_.-]*dollars?|\b4\s*dollars?|four[\s_.-]*bills?|another[\s_.-]*dollars?/i;
   const YARD = fileURLToPath(new URL("../../../", import.meta.url));
 
   /** Every string reachable from a module's exports, with its path, as the story checks read a value's strings. */
@@ -316,7 +316,7 @@ describe("the old hook, in no string a player reads", () => {
     const src = `const a = <button>AGAIN, FROM THE ${name.toUpperCase()}</button>; // ${name} in a comment is not read\nconst b = "${name.toLowerCase().replace(" ", "-")}";`;
     expect(named(literals(src).map((l) => ({ path: "src", text: l.text })))).toEqual([`src: AGAIN, FROM THE ${name.toUpperCase()}`]);
     expect(OLD_HOOK.test(name.toLowerCase().replace(" ", "-")) && OLD_HOOK.test(name.replace(" ", ""))).toBe(true);
-    expect(["Head Start", "Twelve Dollars and a Watch", "Marked Bill", "a dollar a body", "$40"].filter((t) => OLD_HOOK.test(t))).toEqual([]);
+    expect(["Head Start", "Twelve Dollars and a Watch", "Marked Bill", "a dollar a body", "$40", "Miss it and you pay $4."].filter((t) => OLD_HOOK.test(t))).toEqual([]);
   });
 
   it("is in no string of the content: the cases, leads, relics, cards, people, story, city, words and wiki", () => {
@@ -498,7 +498,7 @@ describe("no string a player reads says a choice does nothing", () => {
   }
 
   it("finds each phrase it bans, in any case, and passes \"does nothing\"", () => {
-    const fault = ["If it fills: 10 gold. The case never needs it.", "The story remembers this.", "Nothing in the game reads it yet.", "It has No Effect."];
+    const fault = ["If it fills: $10. The case never needs it.", "The story remembers this.", "Nothing in the game reads it yet.", "It has No Effect."];
     expect(found(fault.map((text) => ({ path: "x", text })))).toHaveLength(4);
     expect(found([{ path: "x", text: "A Rewrite aimed at a step that has filled does nothing." }])).toEqual([]);
   });

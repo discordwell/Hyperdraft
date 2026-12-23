@@ -20,12 +20,12 @@ export const roundsRule: RoomRule = {
       const [n, price] = [served(es), priceOf(es)];
       if (n === 0) return;
       gainGold(es, -n * price);
-      emitMech(es, "case", "round", n, () => `${n === 1 ? "One of them has" : `${n} of them have`} a drink on you: ${n * price} gold, and ${n} on the case.`);
+      emitMech(es, "case", "round", n, () => `${n === 1 ? "One of them has" : `${n} of them have`} a drink on you: $${n * price}, and ${n} on the case.`);
       fillWilds(es, n);
     },
   },
   observe: (es) => {
     const n = served(es);
-    return { short: n === 0 ? (es.enc.enemies.length === 0 ? "Nobody left to drink" : "You can't stand a round") : `${n} ${n === 1 ? "drink" : "drinks"} on you: ${n * priceOf(es)} gold` };
+    return { short: n === 0 ? (es.enc.enemies.length === 0 ? "Nobody left to drink" : "You can't stand a round") : `${n} ${n === 1 ? "drink" : "drinks"} on you: $${n * priceOf(es)}` };
   },
 };

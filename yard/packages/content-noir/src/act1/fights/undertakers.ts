@@ -3,7 +3,7 @@
 // swings at you; the last one standing has only you.
 
 import type { Condition, EnemyId } from "@yard/core";
-import { caseId, enemyId, goldText, leadId } from "@yard/core";
+import { caseId, enemyId, leadId } from "@yard/core";
 import { MR_PLUMB } from "../../favors.ts";
 import { action, attack, cycle, damage, says, step, symbols, together } from "../../dsl.ts";
 import type { Fight } from "./fight.ts";
@@ -36,7 +36,7 @@ export const undertakers: Fight = {
   ],
   case: {
     id: CASE, name: "Two Undertakers", act: 1, tier: "normal", street: false,
-    mech: says(`The one left standing pays you. Plumb, left: a card and a favor. Osgood, right: ${goldText(OSGOOD_PAYS)} gold.`, "Who is left pays you"),
+    mech: says("The one left standing pays you.", "Who is left pays you"),
     grows: GROWS,
     place: { plate: "bg/case/two_undertakers", mirror: false, ways: [] },
     opening: null,
