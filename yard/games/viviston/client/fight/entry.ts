@@ -54,8 +54,10 @@ export class Entry {
     const t = this.t(now) - FALLS; if (this.asked || t < -0.1 || t > PASSES || seen()[0] == null) return;
     this.asked = true;
     setTimeout(() => requestAnimationFrame(() => {
-      this.asked = false; this.lit ??= paper(w / 4, h / 4); this.lit.clearRect(0, 0, w, h);
-      for (const c of seen()) { if (c === null || c.width < 2) continue; const at = c.getBoundingClientRect(); this.lit.drawImage(c, at.left / 4, at.top / 4, at.width / 4, at.height / 4); }
+      this.asked = false; this.lit ??= paper(w / 4, h / 4);
+      // What was seen before goes little by little: should she not be there to be read once, the shadow doesn't blink.
+      const g = this.lit; g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over";
+      for (const c of seen()) { if (c === null || c.width < 2) continue; const at = c.getBoundingClientRect(); g.drawImage(c, at.left / 4, at.top / 4, at.width / 4, at.height / 4); }
     }), 0);
   }
   /** Its own outline, black and without an edge: drawn small, and small again. */
