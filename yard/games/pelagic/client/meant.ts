@@ -9,6 +9,7 @@ import { useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import { findTerms } from "../../../packages/wiki/src/registry.ts";
 import { TERM } from "../content/term-ids.ts";
+import { OWN_WORDS } from "./own-words.ts";
 import { THING } from "./shape.tsx";
 
 /** Each term a card's words name, in their order: its line, "Vent 2" with the card's own number. */
@@ -37,8 +38,6 @@ export function meant(terms: CompiledTerms | null, text: string): string {
 }
 const MEANT = new Map<string, string>();
 
-/** The words only some cards carry and nobody knows from elsewhere, the first to be said where there is not room for all. */
-const OWN = [TERM.shoal, TERM.stung, TERM.rise, TERM.guest, TERM.act, TERM.young, TERM.through, TERM.quick, TERM.dazzled, TERM.gulp, TERM.vent, TERM.fry, TERM.pup, TERM.ghost, TERM.held, TERM.shell, TERM.glow, TERM.drift, TERM.heat, TERM.copy, TERM.grows, TERM.look, TERM.stones, TERM.ink] as const;
 /** How many lines they may take in a tooltip, how wide it is for them, and about how many letters stand on one. */
 const [LINES, WIDE, LETTERS] = [5, 400, 41];
 
@@ -50,7 +49,7 @@ export function ownWords(terms: CompiledTerms | null, text: string): string {
   const lines = linesOf(terms, text);
   const says = new Set<string>();
   let room = LINES;
-  for (const id of OWN) {
+  for (const id of OWN_WORDS) {
     const takes = Math.ceil((lines.get(id)?.length ?? 0) / LETTERS);
     if (takes === 0 || (says.size > 0 && takes > room)) continue;
     says.add(id);
