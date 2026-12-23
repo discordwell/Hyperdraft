@@ -481,11 +481,12 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           {stands.map((s) => (
             <Figure key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} dyes={dyes[s.who]} size={sizeOf(card(s.id))} fights={s.fights} doom={!!falls.get(s.id)?.dies || undone.includes(s.who)} worn={worn(s.id)} />
           ))}
+          {/* Whose turn it is not, their half lies in the dark, but not who stands on it. */}
+          <div className="ty-shade" /><div className="ty-shade" data-of="foe" />
           <Backs l={l} />
           {SIDES.map((who) => <Piles key={who} who={who} l={l} />)}
         </div>
         <Ribs />
-        <div className="ty-shade" /><div className="ty-shade" data-of="foe" />
         <i className="ty-sweep" />
         <i className="ty-ache" />
         <div className="ty-plates">
