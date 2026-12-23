@@ -1,6 +1,6 @@
 // The player that prices a card by playing its deck with it and without it (src/deck-trials.ts), on made-up decks: an
 // ordinary one, and one chosen from a collection (shelf-game.ts). It plays each run from its start, so it knows what its
-// trials told it on the way. Most tests give it rounds enough to answer; the ones on SHIPPED play it as it ships, and
+// trials told it on the way. Most tests give it rounds enough to answer; the ones on DECK_TRIALS play it as it ships, and
 // deck-trials.soak.test.ts counts those answers over more starts.
 
 import { readFileSync } from "node:fs";
