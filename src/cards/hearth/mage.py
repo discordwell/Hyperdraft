@@ -43,7 +43,7 @@ spell(M, "falling_star", "Falling Star", 4, "Deal {6} damage to any target. Embe
       "kamigawa/cancel", lambda g, me, src, t: g.hit(t, 6, src.id, me, spell=True), "any:character",
       ember=lambda g, me, card, t: g.hit(foe_hero(g, me), 2, card.id, me))
 
-minion(M, "cloud_reader", "Cloud Reader", 2, 2, 2, "Your spells deal 1 more damage. Glow: Your spells deal 1 more damage.",
+minion(M, "cloud_reader", "Cloud Reader", 2, 2, 2, "Your spells deal 1 more damage. Glow: The same.",
        "kamigawa/soratami_savant", spell_damage=1, glow={"spell_damage": 1})
 
 
