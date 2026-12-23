@@ -255,11 +255,6 @@ describe("a fight's own line (first-timer 2)", () => {
 // ---- first-timer 8, 10, 11, 12, 14: words and marks a first-timer read wrong ---------------------------------------------
 
 describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => {
-  it("draws the Pay Wagon's call as health paid, never as a heal", () => {
-    expect(glyphs["wages"]!.title).toBe("Pays its own health");
-    expect(glyphs["wages"]!.svg).toContain("M1.5 12h5");
-  });
-
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
     expect(closingWords({ next: 4, anyway: false })).toMatch(/^Every turn you end without landing/);
   });

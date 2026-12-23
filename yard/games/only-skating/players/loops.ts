@@ -4,7 +4,7 @@
 //
 //   node games/only-skating/players/loops.ts                          every card, five at a time, in a deck that goes round
 //   node games/only-skating/players/loops.ts --deck scout,scout,mixtape,mixtape,kickflip+ [--parts twin_tail] [--plays 300]
-//   node games/only-skating/players/loops.ts --pairs                  the same with each Style and each part
+//   node games/only-skating/players/loops.ts --pairs                  every five fixed with every five Styles and every five parts
 //
 // Held by test/stale.test.ts: past its fourth lap no line adds anything.
 
@@ -117,10 +117,11 @@ export function lapsOf(turn: Turn, round: number): readonly Gains[] {
   });
 }
 
-/** What a turn still adds from one play to another: each count that has grown, by how much. Empty for one that ended before. */
-export function addsPast(turn: Turn, from: number, to: number): Partial<Gains> {
-  const [a, b] = [turn.gains[from], turn.gains[to]];
-  return a === undefined || b === undefined ? {} : (Object.fromEntries(GAINS.filter((g) => b[g] > a[g] + 1e-9).map((g) => [g, b[g] - a[g]])) as Partial<Gains>);
+/** What a turn still adds past its fourth lap, by its sixth: each count that goes past the most it ever was, by how much. One that comes and goes (a multiplier that counts her hand) is none, and neither is one she pays for in health at each lap: her health ends it. */
+export function addsPast(turn: Turn, round: number): Partial<Gains> {
+  if (turn.gains.length <= 6 * round || turn.gains[6 * round]!.health < turn.gains[5 * round]!.health) return {};
+  const most = (g: keyof Gains, laps: number): number => Math.max(...turn.gains.slice(0, laps * round + 1).map((x) => x[g]));
+  return Object.fromEntries(GAINS.map((g) => [g, most(g, 6) - most(g, 5)] as const).filter(([, n]) => n > 1e-9)) as Partial<Gains>;
 }
 
 /** The Styles, and the parts that do something in a fight. */
@@ -133,15 +134,16 @@ export type Asked = { readonly cards: readonly string[]; readonly parts: readonl
 export function ask({ cards, parts }: Asked): { readonly on: boolean; readonly adds: Partial<Gains>; readonly turn: Turn } {
   const deck = [...Array.from({ length: cards.length + 1 }, () => "scout"), ...cards];
   const turn = goOn(loopFight(deck, parts, ENDLESS, 1000), deck.length * 7);
-  return { on: turn.on, adds: addsPast(turn, deck.length * 5, deck.length * 6), turn };
+  return { on: turn.on, adds: addsPast(turn, deck.length), turn };
 }
 
-/** Every card, as it is and fixed, alone, then with each Style and part (`pairs`), five cards at a time. */
+const fives = <T,>(all: readonly T[]): readonly (readonly T[])[] => Array.from({ length: Math.ceil(all.length / 5) }, (_, i) => all.slice(i * 5, i * 5 + 5));
+
+/** Every card, as it is and fixed, five in a deck; then (`pairs`) every five fixed with every five Styles and every five parts. */
 export function everyLoop(pairs: boolean): readonly Asked[] {
-  const some = (upgraded: string): readonly (readonly string[])[] => Array.from({ length: Math.ceil(CARDS.length / 5) }, (_, i) => CARDS.slice(i * 5, i * 5 + 5).map((c) => c + upgraded));
-  const five = [...some(""), ...some("+")];
-  const alone = five.map((cards): Asked => ({ cards, parts: [] }));
-  return !pairs ? alone : [...STYLES.flatMap((s) => some("+").map((cards): Asked => ({ cards: [...cards, `${s}+`], parts: [] }))), ...PART_KEYS.flatMap((p) => some("+").map((cards): Asked => ({ cards, parts: [p] })))];
+  const fixed = fives(CARDS.map((c) => `${c}+`));
+  if (!pairs) return [...fives(CARDS), ...fixed].map((five) => ({ cards: five, parts: [] }));
+  return [...fives(STYLES.map((c) => `${c}+`)).flatMap((styles) => fixed.map((five) => ({ cards: [...five, ...styles], parts: [] }))), ...fives(PART_KEYS).flatMap((parts) => fixed.map((five) => ({ cards: five, parts })))];
 }
 
 /** The same asked again without the card that ended it, until it goes on or has none left; and those cards. */

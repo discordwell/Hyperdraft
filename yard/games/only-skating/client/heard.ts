@@ -5,7 +5,6 @@
 //
 // Every length here is in ms at Normal: at Fast a sound comes as much sooner as what it belongs to (`SoundAsk.after`).
 
-import { CANNON } from "./blows.ts";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable, Settings, SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
 import { ACT_LEAD, windowPause } from "../../../packages/shell/src/stage/weight.ts";
@@ -19,6 +18,7 @@ import { FIG, ZONE, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
 import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
+import { DIE } from "./skin/below/names.ts";
 import { crowdSound, debtSound } from "./sounds.ts";
 
 /**
@@ -154,6 +154,8 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean): r
   });
   for (const p of poses) {
     if (p.pose.startsWith("line/")) continue;
+    // A boss who goes over by himself is heard as he goes (`defeatAsks`).
+    if (p.pose === DIE && foeAt(at, p.who) === "pay_wagon") out.push({ sound: "boss.falls", dip: GONE });
     if (p.pose.startsWith("slam")) {
       // She is up for the breath before it.
       const breath = breathOf(line.length), from = (p.after ?? 0) + breath, wind = (p.ms ?? 0) * SLAM_LANDS - breath, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
@@ -187,20 +189,20 @@ const foeAt = (at: At, who: string): string | undefined => {
   return screen?.view === "encounter" ? screen.enemies.find((e) => FIG.foe(e.uid) === who)?.enemy : undefined;
 };
 
-/** What each shoots with, and what is heard before it: a rifle and its bolt; the Pay Wagon's gun, for its own shell and not its crew's rifles; the Cook's fire. */
-function shotAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly Ask[] {
+/** What each shoots with, and what is heard before it: a rifle and its bolt; the Pay Wagon's gun; the Cook's fire. */
+function shotAsks(b: BeatOf<"attack">, at: At): readonly Ask[] {
   const leaves = Math.max(0, ACT_LEAD[b.weight] - 24), who = foeAt(at, b.who);
-  const deals = cue.t === "block" ? Math.max(0, ...cue.block.children.map((e) => ("e" in e && e.e === "hit" ? e.amount : 0))) : 0;
   if (who === "cook") return [{ sound: "foe.flame", after: Math.max(0, leaves - 70), dip: 7 }];
-  if (who === "pay_wagon" && deals >= CANNON) return [{ sound: "foe.breech" }, { sound: "foe.cannon", after: leaves, dip: 12 }];
+  if (who === "pay_wagon") return [{ sound: "foe.breech" }, { sound: "foe.cannon", after: leaves, dip: 12 }];
   return [{ sound: "foe.bolt" }, { sound: "foe.shot", after: leaves, dip: 5 }];
 }
+
 /** A swing of a size, at its loudest as the cue it is laid on ends: with the blow, however far he has to come for it. */
 const swingAsk = (size: 1 | 2 | 3 | 4): Ask => ({ sound: `foe.swing.${size}`, lands: SWINGS[size] });
 
 /** One comes for her: his boots, and what he swings, at its loudest as it lands; or he shoots, and it is heard as it leaves. */
 function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly Ask[] {
-  if (b.swing === "shot" && b.hits > 0) return shotAsks(b, cue, at);
+  if (b.swing === "shot" && b.hits > 0) return shotAsks(b, at);
   const size = SIZE[b.weight];
   // One who does not strike only moves.
   if (b.hits === 0) return [{ sound: `foe.comes.${size}`, gain: -3 }];
@@ -287,6 +289,8 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // In the blow's own cue he goes over once its stop is done, slower where the replay goes slower; else he falls here and now.
   const slow = beats.findLast((x): x is BeatOf<"pace"> => x.beat === "pace")?.rate ?? 1;
   const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + LIES) / slow - body)));
+  // The Pay Wagon has gone over by now, and was heard (`poseAsks`).
+  if (b.weight === "boss" && at.level !== "off" && foeAt(at, b.who) === "pay_wagon") return [];
   if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }];
   return last ? [{ sound: "foe.last", after: lies(BODY.last), dip: GONE }] : [{ sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }];
 }
@@ -356,6 +360,14 @@ function bossIn(caseId: string, at: At): readonly Ask[] {
   return [wagon ? { sound: "boss.rolls", after: 330, dip: 9 } : { sound: "boss.step", after: 620, dip: 9 }];
 }
 
+/** Her way over the map: a push, and then her wheels until she stops in the ring. */
+function rideAsks(beats: readonly Beat[]): readonly Ask[] {
+  const way = heldFor(beats);
+  if (way < MAP_RIDE) return [];
+  rides = true;
+  return [{ sound: "board.push", gain: -3 }, { sound: "map.ride", after: way - MAP_RIDE }];
+}
+
 /** What an event says that no beat does. */
 function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[] {
   const e = cue.event, fight = at.view.encounter !== null && at.view.encounter !== undefined, won = cue.within.some((b) => b.block === "encounterEnd");
@@ -386,12 +398,6 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       const way = heldFor(beats);
       // While hers is on its way the two she did not take drop off the page.
       return [{ sound: "card.taken", after: way }, ...(way === 0 ? [] : [0, 1].map((i): Ask => ({ sound: "card.slide", after: 35 * i, rate: 0.84 - 0.05 * i, gain: -4 })))];
-    }
-    case "day": {
-      const way = heldFor(beats);
-      if (way < MAP_RIDE) return [];
-      rides = true;
-      return [{ sound: "board.push", gain: -3 }, { sound: "map.ride", after: way - MAP_RIDE }];
     }
     case "cardRemoved":
       // What was hers for one fight only goes with the fight.
@@ -498,6 +504,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
     }
   }
   if (cue.t === "event") out.push(...eventAsks(cue, at, beats));
+  if (cue.t === "panel") out.push(...rideAsks(beats));
   if (ridesOn(cue)) out.push({ sound: "board.push" });
   if (bootsStart(cue, at)) out.push({ sound: "foes.boots" });
   return out;

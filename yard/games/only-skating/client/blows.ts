@@ -13,8 +13,6 @@ export function hurts(lost: number): { readonly force: number; readonly jolt: nu
 }
 
 /** How long a shot is on its way, ms: a cannon's shell is seen coming, a pistol's is a streak. */
-export const SHELL = 150;
+const SHELL = 150;
 const BULLET = 70;
-/** The least a cannon's shell does (content/act1.ts `cannon`); what its crew does besides is with rifles. */
-export const CANNON = 8;
-export const flightOf = (deals: number, cannon = false): number => (cannon && deals >= CANNON ? SHELL : BULLET);
+export const flightOf = (enemy: string | undefined): number => (enemy === "pay_wagon" ? SHELL : BULLET);

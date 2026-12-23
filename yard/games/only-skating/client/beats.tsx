@@ -34,7 +34,7 @@
 
 import type { Game, GameEvent, HowDone, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import { cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
-import type { Beat, Block, Cue, CueTable, FigureId, MotionLevel, Swing, Weight } from "../../../packages/shell/src/game.ts";
+import type { Beat, Block, Cue, CueTable, FigureId, MotionLevel, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { READ_MS } from "../../../packages/shell/src/stage/timing.ts";
 import { game } from "../content/index.ts";
@@ -50,11 +50,11 @@ import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
 import { flightOf, hurts, joltOf } from "./blows.ts";
-import { DIE, RISE, isBelow } from "./skin/below/names.ts";
+import { DIE, RISE, endsItself, isBelow } from "./skin/below/names.ts";
 import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
-import { isWays, waysBeats } from "./ways.ts";
+import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -192,6 +192,8 @@ function velvetIn(at: At): number | null {
  * (the blow is seen to land), and how much of it is watched before the replay goes on; a click cuts it short.
  */
 const END = { ms: 1250, after: 140, watched: 1100 } as const;
+/** The Pay Wagon goes over on its side: its two knocks are those of `boss.falls`, 700 and 1100 ms after the blow (skin/cast.ts). */
+const WAGON_END = { ms: 1400, after: 140, watched: 1360 } as const;
 /** A Handful is on the stage, still unseen, this long before it gets up: a figure has to stand there to move. */
 const UP_AFTER = 50;
 
@@ -202,8 +204,9 @@ const UP_AFTER = 50;
  */
 function endOf(uid: number, cue: EventCue, at: At): readonly Beat[] {
   const of = [...foesIn(at.before), ...foesIn(at.obs)].find((f) => f.uid === uid)?.enemy as string | undefined;
-  if (of === undefined || at.level === "off" || !isBelow(of) || !fells(uid, cue)) return [];
-  return [{ beat: "pose", who: FIG.foe(uid as never), pose: DIE, as: "hit", after: END.after, ms: END.ms }, { beat: "hold", ms: END.after + END.watched, press: "ends" }];
+  if (of === undefined || at.level === "off" || !endsItself(of) || !fells(uid, cue)) return [];
+  const end = isBelow(of) ? END : WAGON_END;
+  return [{ beat: "pose", who: FIG.foe(uid as never), pose: DIE, as: "hit", after: end.after, ms: end.ms }, { beat: "hold", ms: end.after + end.watched, press: "ends" }];
 }
 
 /**
@@ -258,6 +261,22 @@ function ofHit(uid: number, cue: EventCue): boolean {
   return last !== undefined && !isBlock(last) && last.e === "hit" && last.target.unit === "enemy" && last.target.uid === uid;
 }
 
+/**
+ * What a boss's place does as one of its things moves, by its fight and the thing ("" for the row's own): steel, in time
+ * with what is seen (skin/cast.ts `strongbox`).
+ */
+const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, { readonly sounds: readonly SoundAsk[]; readonly ms: number }>>>> = {
+  "a1-boss": {
+    "": { sounds: [{ sound: "foe.breech", rate: 0.7, after: 215 }, { sound: "foe.block", rate: 0.62, after: 480 }], ms: 780 },
+    plate: { sounds: [{ sound: "foe.block", rate: 0.84 }], ms: 150 },
+  },
+};
+/** The place does something by itself: a boss's own move, else the floor under what came down. */
+function movedBeats(thing: string | undefined, at: At): readonly Beat[] {
+  const own = BOSS_MOVES[mechOf(at.before ?? null)?.line.spot.trick?.key ?? ""]?.[thing ?? ""];
+  if (own !== undefined) return [...own.sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(own.ms, at.level)];
+  return [{ beat: "sound", ...PLACE }, hold(thing === undefined ? HOLD.place : HOLD.comes, at.level)];
+}
 /** Whether foe `uid`, whose `defeated` this is, went over on the fight's last blow. */
 function fellLast(uid: number, cue: EventCue, at: At): boolean {
   const { list, i } = placeOf(cue);
@@ -506,7 +525,7 @@ function actBeats(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at
   const turn: Beat = { beat: "turn", who };
   if (hits === 0 && !acts) return [turn];
   const swing = swingOf(uid, at), hardest = Math.max(0, ...evs.filter(isHeroHit).map((e) => e.amount));
-  return [turn, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing, weight: weightOf(who, at), ...(swing === "shot" ? { flies: flightOf(hardest, foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy === "pay_wagon") } : {}) }];
+  return [turn, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing, weight: weightOf(who, at), ...(swing === "shot" ? { flies: flightOf(foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy) } : {}) }];
 }
 
 /** The foe whose act a cue is in, or null outside one. */
@@ -607,7 +626,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.spotDone:
       return [{ beat: "sound", ...TRICK }, hold(HOLD.trick, at.level)];
     case LINE_EV.spotMoved:
-      return [{ beat: "sound", ...PLACE }, hold((e.about?.own as SpotMoved | undefined)?.thing === undefined ? HOLD.place : HOLD.comes, at.level)];
+      return movedBeats((e.about?.own as SpotMoved | undefined)?.thing, at);
     case LINE_EV.held:
     case LINE_EV.heldLanded:
       return [stamp(HERO, "held", e.n)];
@@ -636,6 +655,9 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case FOE_EV.collected:
       // The Block she had left goes over to the Receiver: how much, on it, before it moves again.
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "collect", e.n), hold(HOLD.line, at.level)];
+    case FOE_EV.kept:
+      // The cards of the landing go over to it: how many, on it, before it hits her with them.
+      return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "seized", e.n), hold(HOLD.line, at.level)];
     case FOE_EV.lifted:
       return e.about?.foe === undefined ? [] : [hold(HOLD.lifts, at.level), stamp(FIG.foe(e.about.foe as number), "shorthanded", e.n)];
     case FOE_EV.aimBroken:
@@ -719,7 +741,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       const { list, i } = placeOf(cue), last = list[i - 1];
       if (last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.hand)) return handPays(e.delta, at);
       // Coin a foe's act takes is stamped on the foe who took it: a loot's on the blow that takes it (`lootOf`), any
-      // other (a fee, the strongbox) where it is taken.
+      // other (a fee) where it is taken.
       if (e.delta >= 0 || hitAfter(cue)) return [];
       const by = actorAt(cue, at);
       return by === null ? [] : [stamp(FIG.foe(by), "gold", -e.delta)];
@@ -760,6 +782,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
     if (cue.t === "event") return eventBeats(cue, at);
+    if (cue.t === "panel") return panelBeats(cue);
     if (cue.t !== "block" || cue.edge !== "start") return [];
     if (cue.block.block === "play") return playBeats(cue.block, at);
     if (cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
@@ -769,5 +792,5 @@ export const cues: CueTable<Shape> = {
     }
     return [];
   },
-  panels: () => [],
+  panels: waysPanels,
 };
