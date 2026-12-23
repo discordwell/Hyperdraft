@@ -118,7 +118,8 @@ function Keepsake(props: { readonly held: Observation["run"]["relics"][number]; 
   const tip = useTip({ title: held.name, line: held.text }, { page: THING.relic(held.relic) });
   const art = ART.relic(held.relic);
   return (
-    <span {...(spent ? { "data-spent": "" } : {})} style={{ display: "block", ...(spent ? { opacity: 0.4, filter: "grayscale(1)" } : {}) }}>
+    // What it does in a hunt comes out of here, and it jumps (board/live.ts).
+    <span data-kept={held.relic} {...(spent ? { "data-spent": "" } : {})} style={{ display: "block", ...(spent ? { opacity: 0.4, filter: "grayscale(1)" } : {}) }}>
       <Sways i={i + 2} far={5}>
         <span {...tip} role="img" aria-label={held.name} data-held={art} style={{ display: "block", width: AT.picture, height: AT.picture, borderRadius: "50%" }}>
           <Art artKey={art} w={AT.picture} h={AT.picture} fit="contain" />
