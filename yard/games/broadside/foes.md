@@ -23,6 +23,8 @@ Each foe asks one question, and its shape answers "what does it do" before a wor
 3. *Act 3, the Other One:* a ship and a deck as good as hers, who rams.
 The Fort (it does not move, three batteries with an arc each) is a place one can choose to go to in act 2.
 
+**Rubble** (`rubble` in `road.mjs`, `ground.mjs`): one to three rocks of two by two to a field, unevenly set, the middle open. Each has a reason, written behind it: cover from the first shot, or one of her three ways shut. No walls: in a row they read as paving. On it the short fights of act 1 cost 0.7 to 3.5 (6 seeds each).
+
 **Hard fights** carry one part each, seen on the chart. Two for act 1, three each for 2 and 3.
 
 **What moving them has changed (23 December).** A Gunship of size 4 with one shot of 4 fell to a single Torpedo, and whatever lay in a bay took its shot whole: no fight of act 1 cost the test player anything. With size 5 and two shots of 2 something has to arrive together, and an empty or a thin bay costs hull. A Railgun that a loaded gun could stop was no threat: its shot goes on through now. A Carrier of size 10 that kept sixteen spaces away was not reached in twenty turns.
