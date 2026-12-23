@@ -7,22 +7,23 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 
 ## Painting them
 
-386 pictures in 18 lists, after the first ten. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
+386 pictures in 20 lists, after the first ten. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
 
 | Lists | First, second | What is in them |
 |---|---|---|
 | `ten` | 10, 5, 1 | The first ten, across all kinds, as painted; then what four of them wait for: Brace's and Full Freight's carriages at work, the Yard Bull and the Outrider striking and hit; Full Freight's at work once more, since the file that came was the old round's |
+| `soon` | 9, 1 | What a run shows in its first half hour, before every other list (asked for by the painter, 23 December): Headbutt's card and carriage, Cinder, Full Freight's carriage at work, and the cards Buck holds out. The second list is painted from the first at once |
 | `want-01` | 10, 20 | The foes that were flat, Yard Bull first, then the Hangman Express, the Rail Gang, the Company Town and the others |
-| `want-02` | 28, 15 | Headbutt's and Brace's carriages, then the common cards any train meets: Rivet Gun, Sand the Rails, Axle Grease, Mail Car, Cowcatcher |
-| `want-03` | 29, 14 | The other commons, Cinder, the first uncommons |
+| `want-02` | 25, 14 | Headbutt's and Brace's carriages, then the common cards any train meets: Rivet Gun, Sand the Rails, Axle Grease, Mail Car, Cowcatcher |
+| `want-03` | 28, 14 | The other commons, Cinder, the first uncommons |
 | `want-04` | 29, 14 | Uncommons, Ear Tag |
 | `want-05` | 31, 15 | The last uncommons, the rares, Stoker's Pride with its card |
 | `want-06` | 12, 22 | The foes whose picture was of another place: Cow Tipper, the Chair, the Ice Car, the Turntable, the Night Mail and the others; the opening of Act 3 |
 | `want-07` | 20 | Fittings |
-| `more-01` | 25, 14 | Headbutt's card, then the other commons that came from a house, a garden or a fair: Branding Iron, Kerosene, Cattle Car, Bull Bar, Milk Run, Ratchet, Cowhand, Well Done, Cow Pie, Graze, the cards of Hot Lunch and Trip Hammer; the Brand Inspector, the Slag Ladle |
+| `more-01` | 21, 14 | Headbutt's card, then the other commons that came from a house, a garden or a fair: Branding Iron, Kerosene, Cattle Car, Bull Bar, Milk Run, Ratchet, Cowhand, Well Done, Cow Pie, Graze, the cards of Hot Lunch and Trip Hammer; the Brand Inspector, the Slag Ladle |
 | `more-02` | 55, 27 | The Devil on his horse, in his black coat; Her Hook; 25 uncommons and rares; the carriages at work of Dead Man's Switch, Coupling Rod, Double Shift and Runaway Boiler, whose pictures at rest stay (`kept`); nine fittings |
 
-The painted lists are named in `want.json`, `painted`, and stand as they are: the kit never writes one over. A row changed since is asked for again in another list, as Headbutt's card is, whose carriage is in `want-02`.
+The painted lists are named in `want.json`, `painted`, and stand as they are: the kit never writes one over. A row changed since is asked for again in another list, as Headbutt's card was.
 
 The old pictures stand until the new ones are in. A card's picture may go in by itself; a carriage goes in with its picture at work, and a foe with all three of its poses, since the old ones show another thing.
 
