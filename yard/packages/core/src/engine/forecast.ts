@@ -58,6 +58,7 @@ import { mechHidesIntent, mechTurnAhead, payloadsOf, uncompared } from "../mecha
 import type { ActWatch } from "./enemy-turn.ts";
 import { endTurnThroughEnemyTurn, openPlayerTurn, runTurnEnd } from "./turn.ts";
 import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
+import { UNHURT } from "./unhurt.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
 import { isAbout, nobodyComes } from "../run/worn.ts";
@@ -68,7 +69,7 @@ import { statusTableOf } from "../statuses.ts";
 const quiet = createLog(false);
 
 /** Added to your health on the copy where you would fall, and to the most you can have: so much that no hit ends the forecast before the last one, and what heals you still stops where it would. */
-const SPARE = 1_000_000_000;
+const SPARE = UNHURT;
 
 /** The fight on a copy that knows no more than the player does: its unseen order and its rolls to come are drawn again from public information. */
 function publicCopy(es: EncSim, log: EventLog): EncSim {

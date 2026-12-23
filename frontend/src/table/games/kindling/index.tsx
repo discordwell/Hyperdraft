@@ -1,0 +1,50 @@
+/** Kindling: small paper creatures on a table at night. What each may become stands as a shadow on the wall, and you feed it light. */
+import { defineGame } from '../../module';
+import { beat } from './beat';
+import { DeckFace, DoorPicture } from './Door';
+import { isNarrow } from './layout';
+import { Lights, Shadows } from './Screens';
+import { signs } from './signs';
+import { Slip } from './Slip';
+import { Story } from './Story';
+import { KinTable } from './Table';
+import type { KinBoard } from './types';
+import { modeName } from './Ways';
+import { TERMS, about, tell } from './words';
+import './kindling.css';
+
+export default defineGame<KinBoard>({
+  id: 'kindling',
+  name: 'Kindling',
+  line: 'Feed a small creature light, and it grows into what it was fed.',
+  theme: {
+    '--t-ground': '#4b615d', '--t-ink': '#f3ead3', '--t-panel': '#fbf3df', '--t-panel-ink': '#2b2f4a', '--t-accent': '#a8363c', '--t-accent-ink': '#fff6e2',
+    '--t-good': '#2f7d4a', '--t-bad': '#a92a3b', '--t-can': '#fff0b8', '--t-aim': '#b8323f', '--t-radius': '8px',
+    '--t-display': "'Young Serif', Georgia, serif", '--t-font': "'Alegreya', Georgia, serif",
+  },
+  fonts: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Young+Serif&display=swap',
+  Board: KinTable,
+  Face: Slip,
+  Picture: DoorPicture,
+  DeckFace,
+  reminder: 'An attack ends your turn',
+  intro: [
+    { title: 'What you feed it is what it becomes', text: 'Burn any card at a creature and its light stays there. When all the cups in a shadow are full, the creature steps into it.', picture: <Shadows /> },
+    { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. An attack on an empty front puts out one. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },
+  ],
+  terms: TERMS,
+  signs,
+  emptyDeck: 'A turn that begins with an empty deck puts out one of that side’s candles.',
+  wiki: true,
+  // A phone's strip has room for whose turn it is; the rest stands in the question.
+  yourMove: (board) => (board.turn_of !== 'foe' ? 'Your turn' : !board.attack_may_come ? 'Their turn ends' : isNarrow() ? 'Their turn' : 'Their turn. They have not attacked yet'),
+  banner: (board) => (board.turn_of === 'foe' ? null : 'Your turn'),
+  about,
+  beat,
+  tell,
+  Story,
+  reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter
+  modeName,
+  pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.label),
+  dies: (from, to, card) => /front|bench/.test(from) && (to === null ? card.form !== 'jack' : /ghosts$/.test(to)), // Jack of Knives goes back to their hand by himself, and leaves a ghost when he falls
+});

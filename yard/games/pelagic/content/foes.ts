@@ -119,6 +119,8 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
 
 type HunterSpec = {
   readonly name: string;
+  /** The name is of several: the text says that they hit, and are hit. */
+  readonly several?: true;
   readonly health: number;
   /** Its strikes' numbers show only while the floor glows. */
   readonly dark?: true;
@@ -165,7 +167,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(5)], [heavy(6), light(3)], [light(6), light(3)], [heavy(8), light(4)], [light(7), light(4)], [heavy(9), light(5)]],
     frenzy: [[light(6), heavy(9)]] },
   // Strike before you guard: what she takes off it is a strike that never comes. (Nothing grows on turn 1.)
-  "a1-barracudinas": { name: "Barracudinas", health: 24,
+  "a1-barracudinas": { name: "Barracudinas", several: true, health: 24,
     own: { word: "fewer", each: 4, says: "It strikes once for every 4 health left, or part of 4." },
     turns: [[rest("Circle")], [light(1)], [light(1)], [light(2)], [light(3)], [light(3)], [light(3)]],
     frenzy: [[light(3)]] },
@@ -176,7 +178,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [eat(2), light(3)], [eat(2), heavy(5)], [eat(2), light(3), light(2)], [eat(2), heavy(6), light(2)], [eat(2), light(4), light(2)], [eat(2), heavy(6), light(2)]],
     frenzy: [[eat(2), light(4), heavy(6)]] },
   // Guards with a bite: a bird a turn, and each dies of whatever it meets. One not met is there again the turn after, beside the next.
-  "a1-gannets": { name: "Gannets", health: 22,
+  "a1-gannets": { name: "Gannets", several: true, health: 22,
     own: { word: "told", says: "A gannet dives in every turn." },
     turns: [[grow(1)], [light(1)], [light(2)], [light(3)], [light(3), light(2)], [light(3), light(2)], [light(4), light(2)]],
     frenzy: [[light(4), heavy(5)]] },
@@ -250,7 +252,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(6)], [light(8), light(6)], [heavy(12), light(6)], [light(8), light(7)]],
     frenzy: [[light(8), heavy(11)]] },
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
-  "a2-cookies": { name: "Cookiecutters", health: 62,
+  "a2-cookies": { name: "Cookiecutters", several: true, health: 62,
     own: { word: "bites", says: "Cookiecutters bite your biggest, not you, and the holes never close." },
     turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(5)], [light(8), light(6)], [heavy(12), light(6)]],
     frenzy: [[light(9), heavy(10)]] },
@@ -315,7 +317,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(10), light(5)], [heavy(14), light(7), light(4)], [light(9), heavy(10), light(6)], [heavy(15), light(8), light(5)]],
     frenzy: [[light(9), heavy(14), light(6)]], grows: 2 },
   // Eat, to guard yourself: a heap of food is a danger for once.
-  "a3-rattails": { name: "Rattails", health: 115,
+  "a3-rattails": { name: "Rattails", several: true, health: 115,
     own: { word: "smells", says: "Its strikes are 1 stronger for each food in the fall." },
     turns: [[grow(1)], [light(6), light(3), stir(2)], [heavy(9), light(4), stir(2)], [light(7), light(4), stir(2)], [heavy(10), light(4), stir(2)]],
     // Two strikes and not three: each food is on every one of them.
@@ -451,6 +453,7 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   return {
     id: foeId(hunterOf(fight.key)),
     name: h.name,
+    ...(h.several === undefined ? {} : { several: h.several }),
     acts: [fight.act],
     role: ROLE[fight.tier],
     hp: Math.round((h.health * EASIER.health) / 100),

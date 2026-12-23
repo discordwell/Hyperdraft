@@ -1,0 +1,20 @@
+{
+ "keywords": {
+  "Worker": "Mines the ground of its lane instead of striking.",
+  "Quick": "May act the turn it comes.",
+  "Ranged": "Takes no hit back when it strikes.",
+  "Reach": "Can guard against flying mobs.",
+  "Flies": "Only mobs that fly or have Reach can guard against it.",
+  "Climbs": "Its hit passes over blocks.",
+  "Digs": "Destroys every block its hit meets, and goes on.",
+  "Oil": "What reaches the player leaves as much oil. At 8 oil a player is compleated and loses, Bed or no Bed.",
+  "Burns": "Destroyed at daybreak if it stands in the light.",
+  "Glows": "Lights its square and the squares beside it at night.",
+  "Bed": "When you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up."
+ },
+ "spoken": {
+  "Worker": "A mob that can mine the ground of its lane instead of striking.",
+  "Oil": "At 8 oil a player is compleated and loses, Bed or no Bed.",
+  "Bed": "When you would fall, you wake here at 20 health instead. You lose your gear, and the Bed is used up."
+ }
+}

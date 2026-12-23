@@ -14,6 +14,7 @@ from typing import Optional
 
 from . import faults
 from .face_down import is_face_down
+from .steady import answers, kept
 from .types import (
     GameState, GameObject, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult,
     CardType, Color, Event, EventType, ZoneType,
@@ -53,7 +54,7 @@ def live_queries(state: GameState, subject_id: Optional[str]) -> list[Intercepto
     queries = state.interceptors.of(InterceptorPriority.QUERY)
     if not queries:
         return queries
-    known = state.known
+    known = answers(state)
     if known is None:
         return [i for i in queries if interceptor_is_live(i, state, subject_id)]
     by_subject = known.get("live queries")
@@ -284,11 +285,15 @@ def _make_query_event(query_type: str, obj: GameObject, current_value) -> Event:
 
 def _live_queries(query_type: str, obj: GameObject, state: GameState) -> list[Interceptor]:
     """The live QUERY interceptors that answer ``query_type`` for ``obj``, by timestamp."""
+    return kept(state, (query_type, obj.id), _answering, query_type, obj, state)
+
+
+def _answering(query_type: str, obj: GameObject, state: GameState) -> list[Interceptor]:
     live = live_queries(state, obj.id)
     if not live:
         return live
     probe = Event(type=_QUERY_EVENT_TYPES[query_type], payload={'object_id': obj.id})
-    return [i for i in live if _accepts(i, probe, state)]
+    return [i for i in live if accepts(i, probe, state)]
 
 
 def _answer(interceptor: Interceptor, event: Event, state: GameState) -> InterceptorResult:
@@ -328,7 +333,7 @@ def _granted_after_queries(obj: GameObject, state: GameState, printed) -> set[st
     return names | {value.replace(" ", "_") for value in names}
 
 
-def _accepts(interceptor: Interceptor, event: Event, state: GameState) -> bool:
+def accepts(interceptor: Interceptor, event: Event, state: GameState) -> bool:
     try:
         return bool(interceptor.filter(event, state))
     except Exception:
@@ -338,4 +343,4 @@ def _accepts(interceptor: Interceptor, event: Event, state: GameState) -> bool:
 
 def _is_abilities_query(interceptor: Interceptor, obj: GameObject, state: GameState) -> bool:
     """Check if interceptor is an abilities query for this object."""
-    return _accepts(interceptor, Event(type=EventType.QUERY_ABILITIES, payload={'object_id': obj.id}), state)
+    return accepts(interceptor, Event(type=EventType.QUERY_ABILITIES, payload={'object_id': obj.id}), state)

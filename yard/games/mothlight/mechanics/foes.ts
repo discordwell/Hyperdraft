@@ -3,7 +3,7 @@
 
 import type { ActionId, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, mechState, settle, staticsOf, toHandOrDiscard,
+  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, mechState, pluralOf, settle, staticsOf, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CountOf, Rule } from "./kinds.ts";
 import { AMBUSH, MARKS, WICK } from "./kinds.ts";
@@ -344,7 +344,9 @@ export const outOfReach = (es: EncSim, uid: EnemyUid): boolean => (mechState(es,
 function darken(es: EncSim, e: EnemyState): void {
   const { lit, waiting, dreads } = es.enc.mech?.[WICK] as unknown as { readonly lit: number; readonly waiting: readonly Waiting[]; readonly dreads: boolean };
   const dark = Math.max(0, (roomOf(es)?.dark ?? 0) - waiting.reduce((n, w) => n + (w.from === AMBUSH ? (w.foes?.flame ?? 0) : 0), 0));
-  const flame = (lit === 0 && dreads ? dark : 0) + (lightIsTaken(es.game) ? THEIRS : 0);
+  // Not at a beacon: the Harbour Master strikes eight times, and there the first act cost 24 health of 64 where it costs 8 (29 trial runs, 2026-12-23).
+  const theirs = lightIsTaken(es.game) && es.game.content.cases[es.enc.caseId]?.tier !== "boss" ? THEIRS : 0;
+  const flame = (lit === 0 && dreads ? dark : 0) + theirs;
   if (flame > 0) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", flame, { source: { src: "case" }, target: null, subject: null, paired: false });
 }
 
@@ -354,7 +356,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
   if (ids.length === 0) return null;
   const said = [...new Set(ids)].map((id) => {
     const n = ids.filter((x) => x === id).length, more = es.enc.enemies.some((e) => e.enemy === id), has = `${healthOf(es, id)} health`;
-    return n === 1 ? `${more ? "another" : "the"} ${nameOf(es, id).replace(/^The /, "")} (${has})` : `${n} ${more ? "more " : ""}${nameOf(es, id)}s (${has} each)`;
+    return n === 1 ? `${more ? "another" : "the"} ${nameOf(es, id).replace(/^The /, "")} (${has})` : `${n} ${more ? "more " : ""}${pluralOf(nameOf(es, id))} (${has} each)`;
   });
   // Two of two readers took "the others leave" for the end of the fight, with who comes said apart from it (2026-12-22).
   const leader = es.enc.enemies.find((e) => traitOf(es, e, "leads") !== undefined), others = es.enc.enemies.length > 1;
@@ -364,7 +366,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
     const braces = [...new Set(ids.map((id) => braceOf(es, id)))];
     return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if ${bareWords(roomOf(es)?.bare)}. ${many ? "They make" : "It makes"} no move that turn.${rulesOf(es, ids)}`;
   }
-  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Only Bleeding hurts what comes until your next hand.${opening(es, s, next!)}`;
+  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Until your next hand only Bleeding hurts what comes, and nothing you set for next turn does.${opening(es, s, next!)}`;
 }
 
 /**
@@ -394,9 +396,10 @@ function opening(es: EncSim, s: Fight, next: Rise): string {
     const named = `${at.enc.enemies.some((x) => x !== e && x.enemy === e.enemy) ? "each" : "the"} ${nameOf(at, e.enemy).replace(/^The /, "")}`;
     const move = moveText(at, e, e.intent!.action);
     if (traitOf(at, e, "answers") !== undefined) return marksOf(at, then, e).find((m) => m.id === "answers")!.says;
-    if (traitOf(at, e, "dial") !== undefined) {
+    const turns = traitOf(at, e, "dial");
+    if (turns !== undefined) {
       const { at: late } = comes(s.plays), last = late.enc.enemies[i]!;
-      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}.`;
+      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}. ${traitDef(turns, "").says}`;
     }
     const drinks = traitOf(at, e, "drinks");
     return `${named[0]!.toUpperCase()}${named.slice(1)} opens with ${move}.${drinks === undefined ? "" : ` ${traitDef(drinks, "").says}`}`;
@@ -430,7 +433,7 @@ function byEnergy(es: EncSim, e: EnemyState, ...ends: readonly [string, number][
 
 /** One a hit has felled, with its move still to make. */
 const downWords = "It is down. It makes this move as your turn ends, then falls. Bleeding on it ends it first.";
-const risingWords = "Only Bleeding hurts it until you draw your next hand. It makes its move all the same.";
+const risingWords = "Until you draw your next hand only Bleeding hurts it, and nothing you set for next turn does. It makes its move all the same.";
 function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const mine = read(es, s, e);
   const says = (t: Trait): string => traitDef(t, nameOf(es, e.enemy)).says;

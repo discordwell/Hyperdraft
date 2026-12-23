@@ -18,7 +18,7 @@ A move's id is the core's act with colons: ``strike:a07:base``. How a hand makes
 | ``choose``  | the card that asks             | a piece, or ``sq0..8``                                          |
 | ``end``     |                                |                                                                 |
 
-``sq`` and ``foe`` are as the mover sees them.
+``sq`` and ``foe`` are as the mover sees them. A monster refused for the light of torches names them as its ``targets``.
 """
 from __future__ import annotations
 
@@ -32,7 +32,6 @@ from src.cards.minecraft import world as cards  # fills the core's cards
 from src.engine import minecraft_core as C
 
 SEATS = ("p1", "p2")
-SHOWS = ("draw",)  # what the core logs when a seat turns something up
 CAUSE = {"killed": "no health left and no Bed to wake in", "compleated": f"{C.OIL} oil: compleated"}
 
 
@@ -88,7 +87,8 @@ def spot(place: str, whose: tuple[str, str]) -> str:
 
 
 def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> str:
-    """What an act did to health, in numbers, for ``me`` to read: what it was aimed at, then the other side, then your own."""
+    """What an act did to health, in numbers, for ``me`` to read: what it was aimed at, then the other side, then your own.
+    A semicolon stands between two of them: names have commas in them (Glissa, the Traitor)."""
     out = []
     for p in w.pieces.values():
         now = after.pieces.get(p.id)
@@ -96,7 +96,8 @@ def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> 
         woke = "bed" in p.card.keys and after.seats[p.owner].deaths > w.seats[p.owner].deaths
         if left != p.hp and not woke:
             rank = 0 if p.id == aim else 1 if p.owner != me else 3
-            out.append((rank, f"{'your ' if p.owner == me else ''}{title(w, p.id)} {p.hp} → {left}"))
+            comes_to = "back to hand" if now is None and p.id in after.seats[p.owner].hand else f"{p.hp} → {left}"
+            out.append((rank, f"{'your ' if p.owner == me else ''}{title(w, p.id)} {comes_to}"))
     for seat in (1 - me, me):
         mine = seat == me
         a, b = w.seats[seat], after.seats[seat]
@@ -108,7 +109,7 @@ def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> 
             out.append((4 if mine else 2, f"{'your' if mine else 'their'} oil {a.oil} → {b.oil}"))
     if after.over is not None:
         out.append((5, "you win" if after.over == me else "nobody wins" if after.over == 2 else "they win"))
-    said = ", ".join(words for _, words in sorted(out, key=lambda x: x[0]))
+    said = "; ".join(words for _, words in sorted(out, key=lambda x: x[0]))
     return f" ({said})" if said else ""
 
 
@@ -148,7 +149,7 @@ def _words_for(w: C.World, act: tuple, after: C.World, seat: int, me: int, own: 
         return f"{who} {at}{_changes(w, after, me, target)}"
     if kind == "craft":
         made, cost = C.MADE[act[1]], materials(C.recipe_cost(w, seat, act[1]))
-        return f"Craft a {made} {spot(act[2], whose)} for {cost}" if act[2] else f"Craft an {made} for {cost}: {whose[0]} strike deals {C.card(made).atk}"
+        return f"Craft a {made} {spot(act[2], whose)} for {cost}" if act[2] else f"Craft an {made} for {cost}: {whose[0]} strike deals {C.fist(after, seat)}"
     if kind == "play":
         name, at = w.names[act[1]], act[2]
         if at is None:
@@ -157,6 +158,8 @@ def _words_for(w: C.World, act: tuple, after: C.World, seat: int, me: int, own: 
             return f"Play {name} on {whose[w.pieces[at].owner != seat]} {title(w, at)}{_changes(w, after, me, at)}"
         return f"Play {name} {spot(at, whose)}{_changes(w, after, me)}"
     source = w.names[w.ask.source]
+    if act[1] == w.ask.source:
+        return f"{source}: stay what it is"
     if act[1] in w.pieces:
         return f"{source}: choose {whose[w.pieces[act[1]].owner != seat]} {title(w, act[1])}"
     return f"{source}: a Wall {spot(act[1], whose)}"
@@ -180,10 +183,19 @@ def _hand_ground(act: tuple, w: C.World, seat: str) -> dict[str, Any]:
         if act[2] in ("base", "torch"):
             return {"source": source, "placement": f"{act[2]}{lane}"}
         return {"source": source, "targets": (SEATS[1 - SEATS.index(seat)] if act[2] == "you" else act[2],)}
-    source, at = (act[1], act[2]) if kind == "play" else (w.ask.source, act[1])
+    if kind == "choose":  # nothing to pick up: the places and mobs asked for are lit themselves
+        if w.ask.source == act[1]:
+            return {}
+        return {"targets": (act[1],)} if act[1] in w.names else {"placement": act[1]}
+    source, at = act[1], act[2]
     if at is None:
         return {"source": source}
     return {"source": source, "targets": (at,)} if at in w.names else {"source": source, "placement": at}
+
+
+def turns_up(w: C.World, seat: int, e: dict[str, Any]) -> bool:
+    """Whether what the core logged shows ``seat`` a card it did not know: one drawn, or one the other side loses unseen."""
+    return e["is"] == "draw" or e["is"] == "discard" and e["seat"] != seat and e["id"] not in w.seats[e["seat"]].shown
 
 
 class MinecraftPort:
@@ -217,7 +229,7 @@ class MinecraftPort:
             if words in said:  # a second copy of a card in hand
                 words += f" (copy {sum(x.startswith(words) for x in said) + 1})"
             said.add(words)
-            shows = any(e["is"] in SHOWS for e in after.log or ())
+            shows = any(turns_up(w, seat, e) for e in after.log or ())
             out.append(Action(act_id(act), words, "end_turn" if act[0] == "end" else act[0], chance=shows,
                               **_hand_ground(act, w, d.seat)))
         if not w.ask:
@@ -232,7 +244,8 @@ class MinecraftPort:
             spec = w.card(cid)
             if cid in able:
                 continue
-            out.append(Action(f"no:{cid}", f"Play {spec.name}", "play", source=cid, disabled_reason=why_not(w, seat, spec)))
+            why, torches = why_not(w, seat, spec)
+            out.append(Action(f"no:{cid}", f"Play {spec.name}", "play", source=cid, targets=torches, disabled_reason=why))
         for m in C.mobs(w, seat):
             if m.id not in able:
                 why = "It came this turn" if m.fresh else "It is tired" if m.tired else "It has stepped this turn" if m.moved else "Nothing to do here"
@@ -285,7 +298,7 @@ class MinecraftPort:
     def facts(self, game: MinecraftGame) -> dict[str, Any]:
         w = game.world
         return {
-            "turn": w.turn, "me": w.me, "torch": list(w.torch), "grid": [list(g) for g in w.grid], "shift": w.shift, "fog": w.fog,
+            "turn": w.turn, "me": w.me, "torch": list(w.torch), "grid": [list(g) for g in w.grid], "shift": w.shift, "fog": w.fog, "rush": w.rush,
             "ask": [w.ask.seat, w.ask.source, list(w.ask.options)] if w.ask else None, "over": w.over, "seed": w.seed, "rolls": w.rolls,
             "names": dict(w.names),
             "seats": [{k: sorted(v) if isinstance(v, frozenset) else list(v) if isinstance(v, (list, tuple)) else v
@@ -295,9 +308,20 @@ class MinecraftPort:
         }
 
 
-def why_not(w: C.World, seat: int, spec: C.Card) -> str:
-    """Why this card cannot be played now."""
+def why_not(w: C.World, seat: int, spec: C.Card) -> tuple[str, tuple[str, ...]]:
+    """Why this card cannot be played now, and the torches (``torch0..2``) that alone keep it out."""
     s = w.seats[seat]
+    if spec.kind == C.MONSTER and C.affords(s, spec.cost):
+        torches = [n for n in range(3) if C.torchlit(w, n) and C.room(w, seat, n)]
+        if torches:
+            guarded = not any("torch" in C.lane_targets(w, seat, n) for n in torches)
+            it = "a torch" if torches[1:] else "the torch"
+            why = f"Too bright: their guard keeps {it}" if guarded else f"Too bright: strike {it} out"
+            return why, tuple(f"torch{n}" for n in torches)
+    return _why_not(s, spec), ()
+
+
+def _why_not(s: C.Seat, spec: C.Card) -> str:
     if not C.affords(s, spec.cost):
         short = [max(0, n - have) for n, have in zip(spec.cost, s.mats)]
         return f"You need {materials(short)} more"

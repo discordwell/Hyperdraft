@@ -27,6 +27,10 @@ export type ActLook = {
   readonly standsAs: Readonly<Record<string, string>>;
   /** The people who stand on top of a pole, which leans as the fight's own rule says (stage/scene.ts `leanOf`), by person id. */
   readonly onPole?: readonly string[];
+  /** The fights whose bystanders are asleep on their feet, their heads down, by case id. */
+  readonly asleep?: readonly string[];
+  /** The fights the detective is in on his back, by case id. */
+  readonly onHisBack?: readonly string[];
   /** By person id, whose standing painting (`person.<name>`) a bystander wears until his own is made. */
   readonly wears: Readonly<Record<string, string>>;
   /** By person id, the painted portrait shown beside his words, where he has none of his own (`bust.<name>`). */

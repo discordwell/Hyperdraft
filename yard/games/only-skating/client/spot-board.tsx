@@ -1,0 +1,295 @@
+// The spot's own trick on the page (mechanics/line/spots.ts; docs/yard/only-skating/spots.md "On the page"): the board on
+// two chains under the run bar that says it, with what it pays; the chalk on the thing it is done to, or the button that
+// lands the line there; and what happens as it is done: the thing moves, the pay goes where it goes, the board is taken up.
+// Nobody says a word of it.
+
+import type { CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import type { Point, Rect } from "../../../packages/shell/src/game.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { designRect } from "../../../packages/shell/src/ui/drag.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { payOf } from "../mechanics/line/spot-verbs.ts";
+import { payWords, rowOf } from "../mechanics/line/spots.ts";
+import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
+import { HOLD } from "./beats.tsx";
+import { Claim, EdgeWord, LAND, LINE_LOOK, afterLine, claimsOf, tookWords } from "./line.tsx";
+import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid } from "./shape.tsx";
+import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
+import { play, run } from "./spot-play.ts";
+import { spotOf, spotOfFight } from "./spots.ts";
+import { clamp01, useSince } from "./sum.tsx";
+
+// ---- what it pays, as pictures -----------------------------------------------------------------------------------------------
+
+/** A pay as its pictures and its number: on the board, on the map's stop, and as it goes where it goes. */
+export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; readonly n: string } {
+  switch (p.pays) {
+    case "coin":
+      return { glyphs: ["gold"], n: `${p.n}` };
+    case "card":
+      return { glyphs: ["deck"], n: "+1" };
+    case "rare":
+      return { glyphs: ["deck", "prize"], n: "+1" };
+    case "fixed":
+      return { glyphs: ["deck", "upgrade"], n: "" };
+    case "fix":
+      return { glyphs: ["upgrade"], n: "" };
+    case "throw":
+      return { glyphs: ["discard"], n: "" };
+    case "double":
+      return { glyphs: ["deck"], n: "×2" };
+    case "part":
+      return { glyphs: ["relic"], n: "+1" };
+    case "most":
+      return { glyphs: ["health"], n: `+${p.n}` };
+    case "tip":
+      return { glyphs: ["elite"], n: "+1" };
+    case "fewer":
+      return { glyphs: ["arrive"], n: `−${p.n}` };
+    case "here":
+      return { glyphs: [], n: "" };
+  }
+}
+
+/** Where a pay goes on the page: her purse, her deck, her parts, her health, the map, or the sign that says who is next in. */
+function goesTo(p: SpotPay): string | null {
+  const field = (v: string): string => `[data-value-of="${v}"]`;
+  switch (p.pays) {
+    case "coin":
+      return field(VALUE.gold);
+    case "most":
+      return field(valueField.hp(FIG.hero));
+    case "tip":
+      return `[data-control="${CONTROL.map}"]`;
+    case "fewer":
+      return "[data-next-in]";
+    case "here":
+      return null;
+    default:
+      return `[data-control="${CONTROL.deck}"]`;
+  }
+}
+
+export function PayMark(props: { readonly pay: SpotPay; readonly size: number }) {
+  const { glyphs, n } = payMark(props.pay);
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 2, whiteSpace: "nowrap" }}>
+      {glyphs.map((g) => (
+        <Glyph key={g} name={g} size={props.size} />
+      ))}
+      {n}
+    </span>
+  );
+}
+
+// ---- the board ---------------------------------------------------------------------------------------------------------------
+
+const DESK = { from: 0.405, wide: 640, text: 20, line: 24 } as const;
+/** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
+const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
+const CHAIN = 9;
+
+/** Where the board hangs: over the middle of the stage, in the same place in every fight. */
+export const boardAt = (w: number, phone: boolean): { readonly x: number; readonly w: number } => (phone ? { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right } : { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.38)) });
+
+/** Whether the line as it stands would do the trick, by one end of the turn or another. */
+export const wouldDo = (turn: LineTurn | null): boolean => turn?.ends.some((e) => e.trick !== undefined) === true;
+
+/**
+ * The board: the place's name, the sentence and what it pays. Lit while the line would do it; dark once it can't be done
+ * any more; taken up as it is done. `top`: what it hangs from.
+ */
+export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place: string; readonly lit: boolean; readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly phone?: boolean }) {
+  const { trick, paid } = props;
+  const p = props.phone === true;
+  const look = p ? TOUCH : DESK;
+  const row = rowOf(trick.key);
+  const pays = row?.pays ?? [];
+  const up = paid !== null && row?.again !== true;
+  const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays)}.`}`.trim() });
+  if (row === null || (trick.state === "done" && row.again !== true)) return null;
+  const r = boardAt(props.wide, p);
+  const gone = trick.state === "gone";
+  const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN, borderLeft: "3px dotted var(--game-iron-edge)" };
+  return (
+    <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN), width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
+      <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", display: "flex", alignItems: "center", gap: p ? 0 : 14, padding: p ? "2px 6px 3px" : "5px 14px 7px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: props.lit && !gone ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: props.lit && !gone ? "0 0 14px var(--hot)" : undefined, opacity: gone ? 0.45 : 1, pointerEvents: "auto", transition: "opacity 300ms, box-shadow 200ms" }}>
+        {!p && <span aria-hidden="true" style={{ ...chain, left: 26 }} />}
+        {!p && <span aria-hidden="true" style={{ ...chain, right: 26 }} />}
+        <span style={{ display: "block", minWidth: 0 }}>
+          {!p && (
+            <span className="display" data-words="line" style={{ display: "block", fontSize: "var(--fs-sm)", lineHeight: 1.1, opacity: 0.75 }}>
+              {props.place}
+            </span>
+          )}
+          <span data-words="line" style={{ fontSize: look.text, lineHeight: `${look.line}px`, textWrap: "balance" }}>
+            {trick.says}
+          </span>
+          {p && (
+            <span aria-hidden="true" className="display" style={{ display: "inline-flex", gap: 6, marginLeft: 6, fontSize: 13, verticalAlign: "bottom" }}>
+              {pays.map((x, i) => (
+                <PayMark key={i} pay={x} size={13} />
+              ))}
+            </span>
+          )}
+        </span>
+        {!p && pays.length > 0 && (
+          <span className="display" style={{ flex: "none", maxWidth: 190, display: "flex", flexDirection: "column", gap: 3, paddingLeft: 14, borderLeft: "var(--stroke-hair) solid var(--game-iron-edge)", fontSize: "var(--fs-sm)", lineHeight: 1.1 }}>
+            {pays.map((x, i) => (
+              <span key={i} data-spot-pays={x.pays} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                {payMark(x).glyphs.map((g) => (
+                  <Glyph key={g} name={g} size={18} />
+                ))}
+                <span data-words="line">{payOf(x).short ?? payOf(x).words}</span>
+              </span>
+            ))}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---- the thing on the stage ----------------------------------------------------------------------------------------------------
+
+/** Where the thing the trick is done to stands on the page: its set's own point, else the floor between her and them. */
+export function thingAt(l: Pick<FightLayout, "stage" | "hero" | "foes">, key: string): { readonly at: Point; readonly own: boolean } {
+  const id = spotOfFight(key);
+  if (id !== null) {
+    const s = spotOf(id).sign;
+    return { at: { x: Math.round(l.stage.x + s.x * l.stage.w), y: Math.round(l.stage.y + s.y * l.stage.h) }, own: true };
+  }
+  const first = l.foes.reduce((x, f) => Math.min(x, f.plate.x), l.stage.x + l.stage.w);
+  return { at: { x: Math.round((l.hero.plate.x + l.hero.plate.w + first) / 2), y: Math.round(l.hero.feet.y) }, own: false };
+}
+
+/** Keeps the thing on the stage where the fight has it, and plays its move as the trick is done. It draws nothing itself. */
+export function useThing(trick: SpotTrickView | null, paid: Paid | null): void {
+  const name = trick === null ? null : (rowOf(trick.key)?.thing ?? null);
+  const far = trick?.at ?? 0;
+  useEffect(() => {
+    if (name !== null) play(name, far);
+  }, [name, far]);
+  const when = paid === null ? null : `${paid.replay}:${paid.at}`;
+  useEffect(() => {
+    if (name !== null && when !== null) run(name, HOLD.trick / 1000);
+  }, [name, when]);
+}
+
+/** Chalk round the thing the trick is done to, lit with the board. */
+function ChalkMark(props: { readonly at: Point; readonly lit: boolean; readonly size: number }) {
+  const s = props.size;
+  return (
+    <svg aria-hidden="true" data-chalk={props.lit ? "lit" : "plain"} width={s} height={s} viewBox="0 0 60 60" style={{ position: "absolute", left: props.at.x - s / 2, top: props.at.y - s / 2, pointerEvents: "none", overflow: "visible", zIndex: "var(--z-live)", color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.8 }}>
+      <path d="M31 5C14 4 5 17 6 31c1 15 12 24 26 23 14-1 23-12 22-26C53 14 43 6 27 7" fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round" strokeDasharray="9 1.5 14 1" />
+    </svg>
+  );
+}
+
+/** What of the trick stands on the stage: the button on a thing she can land on, else chalk where the set has the thing. */
+export function SpotThing(props: { readonly line: LineView; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean }) {
+  const trick = props.line.spot.trick;
+  if (trick === null) return null;
+  const { at: to, own } = thingAt(props.l, trick.key);
+  const p = props.phone === true ? { x: to.x, y: Math.max(to.y, UNDER_THE_LINE) } : to;
+  const end = props.turn?.ends.find((e) => e.kind === "thing");
+  if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} {...(props.phone === true ? { phone: true } : {})} />;
+  return own ? <ChalkMark at={p} lit={props.live && wouldDo(props.turn)} size={props.phone === true ? 34 : 72} /> : null;
+}
+
+const THING = { w: 156, h: 54 } as const;
+const THING_TOUCH = { w: 104, h: 44 } as const;
+/** On a phone the line's counts run over the top of the stage to y 96: the button and the name of what it does stay under them. */
+const UNDER_THE_LINE = 136;
+
+/** The button that lands the line on the thing in the row that is no foe, and the place it is dropped on. */
+function ThingMark(props: { readonly end: End; readonly name: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean }) {
+  const e = props.end;
+  const p = props.phone === true;
+  const size = p ? THING_TOUCH : THING;
+  const rect: Rect = { x: Math.round(props.at.x - size.w / 2), y: Math.round(props.at.y - size.h / 2), w: size.w, h: size.h };
+  const lit = props.ready || props.ringed;
+  const took = tookWords(e.took, props.foeName);
+  const tip = useTip({ title: `${LAND} on ${props.name}: ${e.deals ?? 0} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp)}`}` });
+  return (
+    <>
+      <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: rect.x - 24, top: rect.y - 70, width: rect.w + 48, height: rect.h + 94, pointerEvents: "none" }} />
+      <ActionButton
+        actionKey={e.key}
+        tip={tip}
+        attrs={{ "data-tip-clear": "", "data-land": "thing", ...(props.ringed ? { "data-ringed": "true" } : {}) }}
+        style={{ ...at(rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${p ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: p ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.ringed ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}) }}
+      >
+        <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: p ? 4 : 7, fontSize: p ? 12 : "var(--fs-md)", lineHeight: 1 }}>
+          {LAND}
+          <span data-value-of={VALUE.landsThing} style={{ fontSize: p ? 15 : 26, lineHeight: 1 }}>
+            {e.deals ?? 0}
+          </span>
+          each
+        </span>
+        <span className="display" style={{ fontSize: p ? 11 : "var(--fs-sm)", lineHeight: 1 }}>
+          on {props.name}
+        </span>
+        {e.trick !== undefined && <EdgeWord word={e.trick.name} trick {...(p ? { phone: true } : {})} />}
+        {claimsOf(e).map((s, i) => (
+          <Claim key={i} says={s} />
+        ))}
+      </ActionButton>
+    </>
+  );
+}
+
+// ---- done ----------------------------------------------------------------------------------------------------------------------
+
+/** How long each pay takes to where it goes, and how long after the one before it leaves. */
+const FLIES_MS = 560;
+const LEAVES_MS = 110;
+
+/** What the trick paid, on its way from the board to where it goes. */
+export function PayFlight(props: { readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly phone?: boolean }) {
+  const { paid } = props;
+  const still = levelOf(useSnap().shell.settings.motion) === "off";
+  const t = useSince(paid);
+  const here = useRef<HTMLDivElement>(null);
+  const [to, setTo] = useState<readonly (Point | null)[]>([]);
+  const when = paid === null ? null : `${paid.replay}:${paid.at}`;
+  useEffect(() => {
+    if (paid === null) return;
+    setTo(
+      paid.pays.map((p) => {
+        const by = goesTo(p);
+        const el = by === null ? null : (here.current?.closest('[data-region="fight"]')?.querySelector(by) ?? null);
+        const r = el === null ? null : designRect(el);
+        return r === null ? null : { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+      }),
+    );
+    // Where things are is asked once a trick: the bar doesn't move under it.
+  }, [when]);
+  if (paid === null || t === null || t > HOLD.trick + 200) return null;
+  const phone = props.phone === true;
+  const r = boardAt(props.wide, phone);
+  const from: Point = { x: r.x + r.w * 0.75, y: props.top + (phone ? 40 : 62) };
+  return (
+    <div ref={here} aria-hidden="true" data-pay-flight="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
+      {paid.pays.map((p, i) => {
+        const goal = to[i] ?? null;
+        const far = still || goal === null ? 0 : clamp01((t - 160 - i * LEAVES_MS) / FLIES_MS);
+        const eased = far * far * (3 - 2 * far);
+        const x = goal === null ? from.x : from.x + (goal.x - from.x) * eased;
+        const y = (goal === null ? from.y : from.y + (goal.y - from.y) * eased) + Math.sin(far * Math.PI) * (phone ? 24 : 60) + (still ? i * 30 : 0);
+        if (payMark(p).glyphs.length === 0 || far >= 1) return null;
+        return (
+          <span key={i} className="display" style={{ position: "absolute", left: x, top: y, transform: `translate(-50%, -50%) scale(${1 + 0.35 * Math.sin(far * Math.PI)})`, padding: "3px 9px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)", fontSize: phone ? 15 : 24, lineHeight: 1 }}>
+            <PayMark pay={p} size={phone ? 16 : 26} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}

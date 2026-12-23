@@ -210,7 +210,10 @@ export type RewardGrant =
   | { readonly grant: "relic"; readonly tier: "normal" | "boss" }
   // What a person can give you beside those (docs/yard/four-dollars/fights.md, part 16).
   | { readonly grant: "namedRelic"; readonly relic: RelicId }
-  /** A choice of one of these relics, or of none: the ones a room showed before it was played (the Beast's one-hand rooms, 2026-12-22). */
+  /**
+   * A choice of one of these relics, or of none: the ones a room showed before it was played (the Beast's one-hand rooms,
+   * 2026-12-22), or a module's own stake on the fight (last-train's Riders' Camp).
+   */
   | { readonly grant: "relicOf"; readonly relics: readonly RelicId[] }
   /** One of these things, which you pick (`PrizeThing`). */
   | { readonly grant: "oneOf"; readonly of: readonly PrizeThing[] }
@@ -677,8 +680,12 @@ export type StaticMod =
   /** Each symbol of the kind on your cards is there twice. */
   | { readonly mod: "symbolTwice"; readonly symbol: Sym };
 
-/** V32: the run numbers a relic may change. */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes";
+/**
+ * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).
+ * `fenceRelics`, `fenceLess` and `restAndStudy` are above 0 only by one of the two: more relics on the Fence's shelf, so
+ * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study.
+ */
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

@@ -11,13 +11,18 @@ import { measuringRung } from "../../../harness/jobs/ladder.ts";
 import * as pack from "../content/index.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
-import { CINDER, FITTING_KEYS, card, fight, foe } from "../content/keys.ts";
+import { CINDER, FITTING_KEYS, card, fight, fitting, foe } from "../content/keys.ts";
 import { CARD_KEYS } from "../content/keys.ts";
-import { carHit, enemyOpText } from "../mechanics/train/foes.ts";
+import { enemyOpText } from "../mechanics/train/foes.ts";
+import { carHit } from "../mechanics/train/hits.ts";
+import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
-import { cardWords, fittingWords, trainRules, trainTell } from "../mechanics/train/words.ts";
+import { trainRules } from "../mechanics/train/rulebook.ts";
+import { trainTell } from "../mechanics/train/tells.ts";
+import { cardWords, relicWords } from "../mechanics/train/words.ts";
 import type { TrainCtx, TrainPort, TrainRun, TrainState, TrainTuning } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { fittingHolds } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { edit, endTurn, fightOf, fixture, flat, play, read, trainIn, uidsOf } from "./helpers/train-fixture.ts";
@@ -155,7 +160,7 @@ describe("finding 5: a carriage sitting out for Drag hears nothing (promise 6)",
   // draw's hearing (index.ts afterDraw) runs on a chain outside the run, so Drag never reaches it.
   it("finding 5: a coupled Dining Car on the back carriage under Drag 1 gains no energy from the opening draw", () => {
     const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "coal_shovel", "dining_car"];
-    const s = fightOf("first", deck, { fittings: ["berth_1"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
+    const s = fightOf("first", deck, { fittings: ["first_class_berth"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
     expect(trainIn(s).cars["1"]).toBe(uidsOf(s.run, "dining_car")[0]);
     const dragged = edit(s, (_es, t) => {
       t.drag = 1;
@@ -266,7 +271,7 @@ describe("finding 9: the train's lines say what happened", () => {
   it("finding 9: no card, fitting or rule calls one pass of the train a 'run', the word a whole run has", () => {
     const pass = /\b(this|each|last|next|a given) run\b|\bfires twice each run\b/i;
     const texts: string[] = [
-      ...FITTING_KEYS.map((k) => fittingWords(k)),
+      ...FITTING_KEYS.map((k) => relicWords(game, game.content.relics[fitting(k)]!)!),
       ...trainRules().map((r) => r.text),
       ...CARD_KEYS.flatMap((k) => [0, 1].map((tier) => cardWords(game, cardDef(game.content, card(k)), tier) ?? "")),
     ];
@@ -279,10 +284,10 @@ describe("finding 9: the train's lines say what happened", () => {
 describe("finding 13: the screen says what the train has and what a foe will do", () => {
   it("finding 13: a Berth's card is named on the run's line once chosen", () => {
     const s = fightOf("first", ["headbutt", "headbutt", "headbutt", "brace", "brace", "steam_hammer"], {
-      fittings: ["berth_2"],
+      fittings: ["first_class_berth"],
       run: (r, run) => ({ ...r, berths: { berth_2: uidsOf(run, "steam_hammer")[0]! } }),
     });
-    expect(carriedOf(fixture, s.run).join(" ")).toContain("Berth 2: Steam Hammer");
+    expect(carriedOf(fixture, s.run).join(" ")).toContain("First-Class Berth: Steam Hammer on carriage 2");
   });
 
   it("finding 13: a boarding says it takes the nearest carriage when the one it names is not there", () => {
@@ -294,7 +299,9 @@ describe("finding 13: the screen says what the train has and what a foe will do"
   });
 
   it("finding 13: the Cinder's face says what it burns with Asbestos Gloves bolted on", () => {
-    expect(cardWords(game, cardDef(game.content, CINDER), 0)).toMatch(/Asbestos Gloves/);
+    const says = (held: readonly string[]) => cardWords(game, cardDef(game.content, CINDER), 0, held);
+    expect(says([])).toContain(`burns you for ${ASH_TUNING.burn}.`);
+    expect(says([fitting("asbestos_gloves")])).toContain(`burns you for ${fittingHolds("asbestos_gloves", "softCinders")}.`);
   });
 });
 
