@@ -95,11 +95,12 @@ function useLandingHeard(game: string, theirs: boolean): void {
   }, [game]);
 }
 
+const STOPS_MS = 90;
 /** What the person's hand does: a card comes under the pointer, is taken up, held over a place that takes it, let go there or put back. */
 function useHandHeard(): void {
   const { raised, hold, sent, aim, marked, notes, table, pointer } = usePlay();
   const source = hold?.source ?? null;
-  const now = { raised, source, sent, aim, note: notes?.n ?? 0, n: table.step?.n };
+  const now = { raised, source, sent, note: notes?.n ?? 0, n: table.step?.n };
   const was = useRef(now);
   const letGo = useRef<number>(); // on the board with this number
   useEffect(() => {
@@ -113,7 +114,16 @@ function useHandHeard(): void {
     if (notes && now.note !== prev.note && !hold && notes.at !== null) return say('refuse');
     if (source && source !== prev.source) return say('lift');
     if (!source && prev.source && letGo.current !== now.n) return say('back');
-    if (aim !== null && aim !== prev.aim && !marked && !sent) return say('aim');
     if (raised !== null && raised !== prev.raised && !hold && !pointer.current.touch) say('over');
   });
+  // Every creature a dragged card only passes over ticked, and the last of them right under the drop: heard is where it stops.
+  const aimed = useRef(aim);
+  useEffect(() => {
+    const fresh = aim !== aimed.current;
+    aimed.current = aim;
+    if (!fresh || aim === null || marked || sent) return;
+    const stops = setTimeout(() => say('aim'), STOPS_MS);
+    return () => clearTimeout(stops);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aim, sent, source]);
 }
