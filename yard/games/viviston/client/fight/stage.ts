@@ -350,7 +350,8 @@ export class Stage {
   /** How far to the left of a ship what is said of it begins; null: there is no room, for one that lies before a rib has another beside it, five in a row stand so close that their numbers were one long line, and what is hers now has the corner. */
   private leftOf(f: Foe): number | null {
     if (DRAWN.has(f.kind) || f.kind.startsWith("turret") || moved(f)) return null;
-    const { z, phone } = this, air = (this.air.get(f.id) ?? Infinity) / z, out = (phone ? 162 : air < 300 ? 148 : 182) + (f.hull > 99 ? 14 : 0);
+    // Where nothing is said on its ring they stand nearer: they were as near to the ship beside it.
+    const { z, phone } = this, v = this.view as Fight, air = (this.air.get(f.id) ?? Infinity) / z, says = this.o.rules.reach(v, f) === null && this.o.rules.pull(v, f) !== null, out = (!says ? 128 : phone ? 162 : air < 300 ? 148 : 182) + (f.hull > 99 ? 14 : 0);
     return air < 262 || this.p(f.id).x - (out + 26) * z < (phone ? 76 : 122 * z) ? null : out;
   }
   /** Where a ship's number stands: off its hull, in one line with its catch, which stands on the top of its ring; what this turn leaves of it is between the two, what it burns is under it. All of that lay on the ship, and with two hands on it there was no ship left (asked for so, 2026-12-23). Before a rib it is over its shoulder, for the bows point down to the left. What is no ship has it in its middle. */
