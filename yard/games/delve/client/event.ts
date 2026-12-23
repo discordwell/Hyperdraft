@@ -2,7 +2,7 @@
 // stands at on the board between fights (mechanics/course/events.ts), its choices with their prices and what each
 // gives, and once one is taken, what it did. The page itself is views.tsx `EventPage`; this file reads the state.
 
-import { shortOf as purseLacks } from "../../../packages/shell/src/ui/refused.ts";
+import { shortOf as purseLacks } from "../../../packages/shell/src/ui/short.ts";
 import type { Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import type { Find, Hears } from "../content/digs.ts";
 import type { Amount, Change as Gets, EventChoice } from "../content/events.ts";
