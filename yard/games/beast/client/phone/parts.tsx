@@ -10,6 +10,7 @@ import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { Card } from "../pictured.tsx";
 import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
@@ -62,35 +63,35 @@ export function listedWords(words: Pick<TipWords, "title" | "line">, rows: reado
   return rows.length === 0 ? words : { ...words, extra: { key: `${key}:${rows.map((r) => r.title).join("|")}`, node: <ListedRows rows={rows} /> } };
 }
 
+/** A part drawn with words of its own: what they say, and where it stands (page px of the app's box). */
+export type Drawn = { readonly row: Listed; readonly at: Rect };
+
 /**
- * The words of every part drawn in `r` (page px of the app's box, `host` its element) under the page's own root, each
- * part as its tooltip says it (`data-tip`, `data-tip-line`), top to bottom, once each: a figure's intent, its line or
- * plate and its chips, the counts over his head. Read when a finger presses the column, so it is the page as drawn.
+ * Every part drawn in `r` (page px of the app's box, `host` the page's own root) that has words (`data-tip`,
+ * `data-tip-line`): a figure's intent, its line or plate and its chips, the counts over his head. Read when a finger
+ * presses the column, so it is the page as drawn.
  */
-export function wordsIn(host: Element | null, r: Rect, skip: Element | null): Listed[] {
+export function drawnIn(host: Element | null, r: Rect, skip: Element | null): readonly Drawn[] {
   if (host === null) return [];
-  const app = host.closest('[data-region="app"]') ?? host;
-  const b = app.getBoundingClientRect();
-  const k = (app as HTMLElement).offsetWidth > 0 ? b.width / (app as HTMLElement).offsetWidth : 1;
-  const seen = new Set<string>();
-  const found: { readonly y: number; readonly x: number; readonly row: Listed }[] = [];
+  const found: Drawn[] = [];
   for (const el of host.querySelectorAll<HTMLElement>("[data-tip]")) {
-    // The folded signs' own mark says how many: the column lists the signs themselves.
+    // The folded signs' own mark is a press of its own.
     if (skip?.contains(el) === true || el.matches("[data-more-signs]") || el.closest("[data-column-of]") !== null || el.closest('[data-zone="hand"]') !== null || el.closest('[data-region="run-bar"]') !== null) continue;
     const title = el.getAttribute("data-tip") ?? "";
-    if (title === "") continue;
-    const q = el.getBoundingClientRect();
-    if (q.width < 1 || q.height < 1) continue;
-    const cx = (q.left + q.width / 2 - b.left) / k;
-    const cy = (q.top + q.height / 2 - b.top) / k;
+    const at = designRect(el);
+    if (title === "" || at.w < 1 || at.h < 1) continue;
+    const cx = at.x + at.w / 2, cy = at.y + at.h / 2;
     if (cx < r.x || cx > r.x + r.w || cy < r.y || cy > r.y + r.h) continue;
-    const line = el.getAttribute("data-tip-line") ?? "";
-    const key = `${title}\n${line}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    found.push({ y: cy, x: cx, row: { title, line } });
+    found.push({ row: { title, line: el.getAttribute("data-tip-line") ?? "" }, at });
   }
-  return found.sort((a, c) => a.y - c.y || a.x - c.x).map((f) => f.row);
+  return found;
+}
+
+/** The sign a finger at `p` is on: the nearest that a finger's width round its middle, or its own box, holds; of two, the smaller. Null for none. Pure. */
+export function signAt(drawn: readonly Drawn[], p: { readonly x: number; readonly y: number }): Listed | null {
+  const off = (at: Rect): readonly [x: number, y: number] => [Math.max(at.x - p.x, p.x - at.x - at.w, 0), Math.max(at.y - p.y, p.y - at.y - at.h, 0)];
+  const near = drawn.filter(({ at }) => off(at)[0] <= Math.max(0, TAP - at.w) / 2 && off(at)[1] <= Math.max(0, TAP - at.h) / 2);
+  return near.sort((a, c) => Math.hypot(...off(a.at)) - Math.hypot(...off(c.at)) || a.at.w * a.at.h - c.at.w * c.at.h)[0]?.row ?? null;
 }
 
 // ---- a card's sheet ---------------------------------------------------------------------------------------------------

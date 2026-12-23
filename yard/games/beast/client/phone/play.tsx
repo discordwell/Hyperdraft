@@ -8,8 +8,8 @@
 // it where it is dropped. A finger held on a tab reads its card for as long as it is down, in the same place, and its
 // forecast as a picked card's; lifted or slid off, the card is back in the hand and nothing is played. A finger held on
 // the card picked, on its tab or on its face, opens all there is about it: the card's sheet, with the card made better.
-// A tap on a column with no card picked lists everything drawn in it, each with its words; while a card is picked, a
-// hold does.
+// A tap on a sign of a column with no card picked explains that sign, and one anywhere else on it the thing; while a card
+// is picked, a hold does.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -42,7 +42,7 @@ import { useSnap, useStore } from "../../../../packages/shell/src/app/context.ts
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { look } from "../art.tsx";
 import { Card, useCardPicture } from "../pictured.tsx";
-import { mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, gateLit, gateUp, EXACT, heldOffLine, frightPast, playNow, pushOfLine, CLASS_NAME, FreeCards, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
+import { mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, gateLit, gateUp, EXACT, heldOffLine, frightOf, playNow, pushOfLine, CLASS_NAME, FreeCards, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink } from "../cage.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, PALETTE } from "../skin.tsx";
 import { StripEnd, useBetterHeard } from "../black-bar.tsx";
@@ -68,8 +68,8 @@ import type { PhoneFightLayout } from "./fight.tsx";
 import { END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, captionHolds, cornerOf, endRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
 import { TabMarks, chipRows, lineChips } from "./marks.tsx";
-import type { Listed } from "./parts.tsx";
-import { PhoneSheet, PhoneStyle, box, listedWords, wordsIn } from "./parts.tsx";
+import type { Drawn, Listed } from "./parts.tsx";
+import { PhoneSheet, PhoneStyle, box, drawnIn, listedWords, signAt } from "./parts.tsx";
 import { holdPress, holdReads } from "./press.ts";
 import type { HeldRead } from "./press.ts";
 import { TAP, lineH } from "./rect.tsx";
@@ -645,19 +645,15 @@ export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "p
  * A thing's line on a phone, one row a tap tall (phone/fight.tsx `LINE`): its Fright and where it breaks over the
  * Fright's strip, the cage's gate at the strip's end where it has room, and from `LINE.full` its push; a card picked
  * shows what it would make them, dashed, and lights the gate where it lands right there. Its other chips (phone/marks.tsx: its Block, Cornered, its marks,
- * its statuses, what the card held makes of it; its push on a narrow line) stand over its top edge, each with its words,
- * which its column lists, a tap away.
+ * its statuses, what the card held makes of it; its push on a narrow line) stand over its top edge. A finger on
+ * any of them reads it alone (`Column`).
  */
 function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; readonly onBody: readonly ThingMark["id"][]; readonly turn: number; /** A card is held, so a tap on it is a play and not a question. */ readonly held: boolean; readonly page: string | null; readonly box: Rect; readonly preview: LinePreview; readonly gives: number; readonly chips: readonly LineChip[] }) {
   const up = useRises(props.rises);
   const x = rising(props.thing, up);
   const fig = thingFigure(x.uid);
   const arrived = useAlong(fig);
-  // Its column has said its name, its rule and its Fright: the plate adds only what is past its nerve. Regression (played
-  // by finger, 2026-12-23): a thing's words said its rule twice, stood 370 px tall and covered END TURN and the bar.
-  const past = frightPast(x);
-  const pastTip = useTip({ title: "Fright", line: past ?? "" });
-  const tip = past === null ? {} : pastTip;
+  const tip = useTip({ title: "Fright", line: frightOf(x) });
   const push = useTip({ title: `Push: ${x.push}`, line: pushOfLine(x) });
   const pv = props.preview;
   const ghost = pv === null || (pv.fright === x.fright && pv.atLeast !== true) ? null : pv.fright;
@@ -720,17 +716,17 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
 
 /**
  * The columns over the stage a finger reads and plays on (phone/fight.tsx `columns`): his, the cage's, each thing's and
- * the right corner's (his dares and notes). With no card picked a tap lists everything drawn in it; with a card picked
- * a tap on a thing it aims at plays it there, a tap on him or the cage plays a card that aims at no thing, and a hold
- * lists. Each loose thing's column takes a dragged card as its figure does.
+ * the right corner's (his dares and notes). With no card picked a tap explains the sign it lands on, or else the thing;
+ * with a card picked a tap on a thing it aims at plays it there, a tap on him or the cage plays a card that aims at no
+ * thing, and a hold explains. Each loose thing's column takes a dragged card as its figure does.
  */
 function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCard | null; readonly heroX: number; readonly thingCol: (uid: number) => Rect | null; readonly act: (key: ActionKey) => void; readonly chips: (uid: number) => readonly LineChip[] }) {
   const b = props.bits;
   const { l, m } = b;
   const picked = props.picked;
   const aims = picked === null ? [] : b.aimKeys;
-  // Each thing's column also lists its line's chips by their words, wherever they stand (over a narrow line's top edge,
-  // over a crowd's), so none is left out of it (phone/marks.tsx).
+  // Each thing's column also has its line's chips by their words (phone/marks.tsx), so one that is drawn nowhere is told
+  // with the thing itself.
   const cols: { readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly key: ActionKey | null; readonly drop: string | null; readonly rows?: readonly Listed[]; readonly page?: string | null; /** The loose thing the picked card can be aimed at here, by uid. */ readonly aims?: number }[] = [];
   const free = b.freeAim;
   cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage });
@@ -774,11 +770,14 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
 
 function Column(props: { readonly onOver: ((on: boolean) => void) | null; readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly playKey: ActionKey | null; readonly drop: string | null; readonly picked: boolean; readonly act: (key: ActionKey) => void; readonly rows: readonly Listed[]; readonly page: string | null }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [rows, setRows] = useState<readonly Listed[]>([]);
+  // The sign the finger came down on, and all the column's signs. A finger on a sign reads that sign alone, in its one or two
+  // sentences; anywhere else on the column it reads the thing, with what the thing has no sign for; the wiki has the rest
+  // (as asked, 2026-12-23). Every sign's words stood in one list whatever was held: 160 words, 374 px tall on a phone of 390.
+  const [on, setOn] = useState<{ readonly sign: Listed | null; readonly drawn: readonly Drawn[] }>({ sign: null, drawn: [] });
   // A finger reads the column with no card picked: a tap opens its words; with a card picked a tap plays and a hold reads.
   // It names its wiki page (`data-thing`), which its popout's WIKI opens. Regression (beast-wiki verify r1, 2026-12-20): a
   // thing's column carried no page, so a foe's page could be reached on a phone only by typing its name.
-  const said = useSaid(listedWords(props.words, columnRows(props.words, rows, props.rows), props.id), { acts: props.picked, focusable: false });
+  const said = useSaid(on.sign ?? listedWords(props.words, unsigned(props.words, on.drawn.map((d) => d.row), props.rows), props.id), { acts: props.picked, focusable: false });
   // A finger comes onto it as it touches down and goes as it lifts: the page shows the play between the two.
   const over = props.onOver;
   const tip: typeof said =
@@ -802,16 +801,18 @@ function Column(props: { readonly onOver: ((on: boolean) => void) | null; readon
   // played anywhere, so there the first tap only shuts the words.
   const through = over === null ? {} : { "data-tip-through": "" };
   const arrived = useArrived(props.id === "cage" || props.id === "corner" ? HERO : props.id);
-  const read = () => {
-    const host = ref.current?.closest('[data-region="fight"]') ?? null;
-    const next = wordsIn(host, props.r, ref.current);
-    setRows((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
+  const read = (e: PointerEvent<HTMLElement>) => {
+    const drawn = drawnIn(ref.current?.closest('[data-region="fight"]') ?? null, props.r, ref.current);
+    const next = { sign: signAt(drawn, designPoint(e.clientX, e.clientY)), drawn };
+    setOn((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
   };
+  // A mouse points without a press.
+  const reads = { onPointerDownCapture: read, onPointerMoveCapture: (e: PointerEvent<HTMLElement>) => void (e.pointerType === "mouse" && read(e)) };
   const style: CSSProperties = { ...box(props.r), zIndex: Z_COLUMNS, touchAction: "manipulation", background: "transparent", border: "none", padding: 0, minHeight: 0, minWidth: 0, opacity: arrived ? 1 : 0 };
   if (props.playKey !== null)
     return (
       <ActionButton actionKey={props.playKey} tip={tip} control={`column-${props.id}`} attrs={{ "data-column-of": props.id, ...through, ...clear, ...thing, ...(props.drop === null ? {} : { "data-drop": props.drop }) }} style={style}>
-        <span ref={(el) => void (ref.current = el as HTMLDivElement | null)} onPointerDownCapture={read} style={{ position: "absolute", inset: 0 }} />
+        <span ref={(el) => void (ref.current = el as HTMLDivElement | null)} {...reads} style={{ position: "absolute", inset: 0 }} />
       </ActionButton>
     );
   return (
@@ -824,26 +825,17 @@ function Column(props: { readonly onOver: ((on: boolean) => void) | null; readon
       {...(props.drop === null ? {} : { "data-drop": props.drop })}
       role="img"
       aria-label={props.words.title}
-      onPointerDownCapture={read}
+      {...reads}
       style={style}
     />
   );
 }
 
-/**
- * What a column lists: what is drawn in it (`drawn`, top to bottom), then each of its thing's chips not drawn in it,
- * once each, and never the column's own words again.
- */
-export function columnRows(own: Listed, drawn: readonly Listed[], chips: readonly Listed[]): readonly Listed[] {
-  const seen = new Set<string>([`${own.title}\n${own.line}`]);
-  const out: Listed[] = [];
-  for (const r of [...drawn, ...chips]) {
-    const k = `${r.title}\n${r.line}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    out.push(r);
-  }
-  return out;
+/** What of a thing's chips no sign drawn in its column says, once each, and never the thing's own words again: folded away, or drawn elsewhere. */
+export function unsigned(own: Listed, drawn: readonly Listed[], chips: readonly Listed[]): readonly Listed[] {
+  const key = (r: Listed): string => `${r.title}\n${r.line}`;
+  const said = new Set([own, ...drawn].map(key));
+  return chips.filter((r) => !said.has(key(r)) && said.add(key(r)));
 }
 
 // ---- the hand ---------------------------------------------------------------------------------------------------------------

@@ -18,7 +18,7 @@ import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
-import { frightPast } from "../cage.tsx";
+import { frightOf } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { pushInLine } from "../phone/play.tsx";
@@ -109,15 +109,17 @@ it("tells a card picked once, on its own face", () => {
   }
 });
 
-it("adds to a thing's own words only what stands past its nerve, and never its name and its rule again", () => {
+it("says a thing's Fright on its line, and never its name and its rule again", () => {
   const { s, page } = picked("surprise", false);
   const things = engine.observe(s).turn!.cage.things;
   expect(things.length).toBeGreaterThan(1);
-  for (const t of things) expect(plate(page, t.uid), t.name).not.toContain(`data-tip="${t.name}"`);
+  for (const t of things) {
+    expect(plate(page, t.uid), t.name).toContain('data-tip="Fright"');
+    expect(plate(page, t.uid), t.name).not.toContain(`data-tip="${t.name}"`);
+  }
   const { waits: _, ...first } = things[0]!;
   const loose: CageThing = { ...first, name: "Night Guard", fright: 3, nerve: 14, panic: 0, inCage: false };
-  expect(frightPast(loose)).toBeNull();
-  expect(frightPast({ ...loose, fright: 14, inCage: true })).toBeNull();
-  expect(frightPast({ ...loose, fright: 16, panic: 2, inCage: true })).toMatch(/^Fright 16 of 14: 2 more than he breaks at\. /);
-  expect(frightPast({ ...loose, fright: 16, waits: true })).toMatch(/^Fright 16 of 14: he's waiting/);
+  expect(frightOf(loose)).toMatch(/^Fright 3 of 14/);
+  expect(frightOf({ ...loose, fright: 16, panic: 2, inCage: true })).toMatch(/^Fright 16 of 14: 2 more than he breaks at\. /);
+  expect(frightOf({ ...loose, fright: 16, waits: true })).toMatch(/^Fright 16 of 14: he's waiting/);
 });
