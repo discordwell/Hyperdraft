@@ -518,14 +518,16 @@ in the drain says nothing about them:
   and no paper it would be 8.
 
 ### 6. The Crater (`a2-bowl`, bowl)
-> **Ride before you land: one ride, a card comes Fixed; two, a part.**
+> **Each ride before you land: hits reach you a third less, and more prize.**
 - **On the stage:** she rides the rim of a whole crater, lifted out of the ground on four `chains`. Each ride it goes up
   a link: mud falls off it, the ground gets smaller, and the Attendants go on polishing.
-- **The rule:** each ride with a line up before her first landing is a link. Her first landing pays by them. None:
-  nothing. One: a card of the offer comes Fixed. Two: a part. Three or more: both.
+- **The rule:** each ride with a line up before her first landing is a link. While she is up there every hit on her is a
+  third less a link, a Bailiff's too, and at three nothing reaches her. Her first landing brings her down and pays by the
+  links. None: nothing. One: a card of the offer comes Fixed. Two: a part. Three: both.
 - **Why:** they are lifting it out of the ground while she is in it, and the longer she waits the further it is down.
 - **Pays:** that.
-- **There:** two Crater Attendants (128), then one more, as now. They polish the end off a riding line, 13, 15 and 21.
+- **There:** two Crater Attendants (128), then one more, who hits her for 13 as he steps in. They polish the end off a
+  riding line, 13, 15 and 21, both at once: 26, 30, 42. The links are the answer to that: riding, it is 17, 10, 0.
 - **The turn:** *a grind deck* has 156, and one is down and nothing for it. Or it rides: 19 gets through and two tricks
   go off the end. *A spin deck* has 345, which fells both, or rides behind its Block with 627 to land next turn, for
   nothing but nerve.
@@ -533,6 +535,9 @@ in the drain says nothing about them:
 - **Played:** 19 health for one link and 29 for two; 4 or 5 without.
 - **Rows:** 6 without, 8 with. He never rides for it, since a part is worth nothing to a player who looks one turn
   ahead. One who rides for it whatever is coming gets it in eleven of twelve, for 25, and falls in five.
+- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 36, 14, 14, 2, 2, 1
+  before; 27, 13, 18, 8, 2, 1 with the links and the blow as he steps in, 7.5 health on average for 4.8. Of the three
+  dearest, one rode for the part and paid 45 of 84 for it over four turns; the other two were the gods' men.
 
 ### 7. The Floating Man (`a2-air`, bowl)
 > **Land four tricks running, each worth more than the last: nobody else comes.**
