@@ -68,7 +68,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
     const begins = performance.now() + (document.body.dataset["came"] === "chart" ? SAILS * moves() : 0);
     const draw = (t: number): void => {
       frame = requestAnimationFrame(draw);
-      const ship = her(), here = from >= 0 || brings(what, container.paint);
+      const ship = her(), dots = Math.min(pace.ratio(), 2), scale = (innerWidth / 1728) * (box.form === "phone" ? 1.35 : 1), here = from >= 0 || brings(what, container.paint, scale * dots);
       if (ship === null || ship.coming() || !ready) return;
       const early = from < 0 && (t < begins || (!here && t < begins + WAITS));
       if (early && !sits) return;
@@ -77,14 +77,14 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
         void ship.tell({ hang: false });
         waits = says(cues(told), when);
       }
-      const [w, h, dots] = [innerWidth, innerHeight, Math.min(pace.ratio(), 2)], as = `${w}x${h}x${dots}`;
+      const [w, h] = [innerWidth, innerHeight], as = `${w}x${h}x${dots}`;
       if (size !== as) {
         size = as;
         arms.size(w, h, dots);
         for (const { canvas } of [back, front]) { canvas.width = Math.round(w * dots); canvas.height = Math.round(h * dots); }
       }
       kinds.forEach((_, i) => { const x = placeOf(`arm:${i}`)?.x, r = x === undefined ? null : ship.under(x); roots[i] = r; });
-      const s = box.scale, scale = (w / 1728) * (box.form === "phone" ? 1.35 : 1);
+      const s = box.scale;
       const at: Place = {
         k: scale, roots, part: placeOf, now: still ? 0 : t / 1000, box: container,
         room: { left: room.left * s + box.offset.x, right: room.right * s + box.offset.x, top: room.top * s + box.offset.y, bottom: room.bottom * s + box.offset.y },
