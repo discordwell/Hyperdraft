@@ -1,5 +1,6 @@
 // Writes the music out, for nobody hears a tune by reading it: each state as the page draws it, as a WAV with a picture of it, and a
-// table of how loud it is, over time too, how long it took to draw and whether its round has a join. From yard/:
+// table of how loud it is beside the others (the game's own gain, ../music.ts `mix`, comes on top), over time too, how long it took
+// to draw and whether its round has a join. From yard/:
 //
 //   node games/put-it-down/client/music/render.mjs OUT [only]     node games/put-it-down/client/music/render.mjs --read [state]
 //
@@ -42,8 +43,8 @@ async function drawn(id) {
   const b = BEDS[id], ctx = new OfflineAudioContext(2, Math.ceil((b.seconds + b.tail) * b.rate), b.rate);
   await b.draw(ctx);
   const laid = performance.now();
-  const all = foldTail(await ctx.startRendering(), b.seconds), n = roundOf(all, b.seconds);
-  return { laid, rate: b.rate, sides: [0, 1].map((c) => all.getChannelData(c).slice(0, n)) };
+  const all = foldTail(await ctx.startRendering(), b.seconds), n = roundOf(all, b.seconds), loud = 10 ** ((b.level ?? 0) / 20);
+  return { laid, rate: b.rate, sides: [0, 1].map((c) => all.getChannelData(c).slice(0, n).map((v) => v * loud)) };
 }
 function measured(path) {
   const r = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", path, "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], { encoding: "utf8" }).stderr;
