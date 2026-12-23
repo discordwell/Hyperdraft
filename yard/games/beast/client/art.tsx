@@ -1681,7 +1681,7 @@ const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] === u
 const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT || key === ART.title ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
-const pictureGround = (card: string): Drawn => ({ w, h }) => {
+export const pictureGround = (card: string): Drawn => ({ w, h }) => {
   const scare = (pack.content.cards as Readonly<Record<string, { readonly type: string } | undefined>>)[kindId(card as KindKey)]?.type === "attack";
   return svg({ w, h }, flat(box(0, 0, w, h), scare ? PALETTE.lemon : PALETTE.pool) + (scare ? flat(ellipse(0.8 * w, 0.5 * h, 0.4 * h, 0.4 * h), PALETTE.creamLight) : flat(box(0, 0.76 * h, w, 0.24 * h), PALETTE.tile)));
 };
@@ -1715,8 +1715,8 @@ export const stage: StageTable = {
   backdrop: (key) => (FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.
   pool: "rings",
-  // The fight's picture stays standing under what a won fight pays (room-behind.tsx).
-  pages: ["fight", "reward", "service"],
+  // The fight's picture stays standing under what a won fight pays (room-behind.tsx), and as a lost run ends (rewind.tsx).
+  pages: ["fight", "reward", "service", "ending"],
 };
 
 /**
@@ -1792,6 +1792,7 @@ export const look: Look = {
   gate: steel.gate,
   star,
   cell: steel.cell,
+  bareCell: steel.bareCell,
   cagePainted: (figure) => cagePainted(figure),
   tally,
   camera,

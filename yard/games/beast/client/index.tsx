@@ -199,6 +199,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // An aimed card is dragged onto a loose thing, any other card onto the stage; each end of the turn is its own control,
   // and every other action is clicked (gestures.tsx).
   gestures,
+  // The cards beside the one that is up go aside by the hand's own row (fight.tsx).
+  handMoves: { way: 0 },
   frames,
   facts,
   // The game's sound (audio.ts; L47, LN202): its synthesized effects, a bed under every page, and the rules that choose them.

@@ -792,7 +792,10 @@ describe("SCP-914's booths", () => {
     const made = o.run.deck.filter((c) => forThisFight(o, c.uid as unknown as number) !== null);
     expect(made.map((c) => c.uid as unknown as number)).toContain(on(move, card).hand[0]);
     for (const c of made) expect(faceOf(c, c.uid as unknown as number, o).loud, c.text).toBe(Number(/Loud (\d+)\.$/.exec(c.text)![1]));
-    for (const [w, h] of [[1728, 934], [844, 390]] as const) expect(tagged(deckOf(store, w, h), "data-this-fight").map((x) => x.v), `${w}`).toEqual([...marks]);
+    expect(tagged(deckOf(store, 1728, 934), "data-this-fight").map((x) => x.v)).toEqual([...marks]);
+    // On a phone each says it in words, whole, after its own.
+    const phone = deckOf(store, 844, 390).replace(/<[^>]*>/g, "").replaceAll("\u00a0", " ");
+    for (const c of made) expect(phone).toContain(forThisFight(o, c.uid as unknown as number)!.line);
   });
 });
 

@@ -89,10 +89,10 @@ export function LargeCard(props: { readonly s: Stack; readonly o: Observation; r
   return (
     <div data-study-large={s.uid} style={{ flex: "none", width: lay.side, paddingTop: LIST.apart.y, display: "flex", flexDirection: "column", gap: GAP_UNDER }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        {pair && <span style={{ width: w, height: h }}>{now !== null && <Card face={now} w={w} h={h} zone="now" tips />}</span>}
+        {pair && <span style={{ width: w, height: h }}>{now !== null && <Card face={now} w={w} h={h} zone="now" tips read />}</span>}
         {pair && now !== null && <Glyph name="raised" size={LIST.between - 12} style={{ transform: "rotate(90deg)" }} />}
         <span data-her-table="" style={{ position: "relative", width: w, height: h, ...(props.away === true ? { visibility: "hidden" } : {}) }}>
-          <Card face={then} w={w} h={h} zone="then" tips />
+          <Card face={then} w={w} h={h} zone="then" tips read />
           {s.made && <MadeMark />}
         </span>
       </div>

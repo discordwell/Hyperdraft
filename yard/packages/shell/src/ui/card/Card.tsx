@@ -51,6 +51,8 @@ export type CardProps = {
   readonly playable?: boolean | undefined;
   /** Keyword tooltips on pointing; off where the card is too small to point at words. */
   readonly tips?: boolean | undefined;
+  /** Drawn to be read, its words whole on it (the card pointed at beside a list): resting the mouse on it opens nothing that says them again. Its words' own explanations open, and a right click holds it. */
+  readonly read?: boolean | undefined;
   /** The kind's word on the face (default on); a hand may leave it to the tooltip to keep the words at rest few. */
   readonly kindWord?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
@@ -716,7 +718,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
     ref,
     on: {
       onPointerEnter: (e: PointerEvent<HTMLDivElement>) => {
-        if (e.pointerType === "mouse" && !outer(e.currentTarget)) tipStore.hover(hover(e.currentTarget));
+        if (e.pointerType === "mouse" && props.read !== true && !outer(e.currentTarget)) tipStore.hover(hover(e.currentTarget));
       },
       onPointerLeave: (e: PointerEvent<HTMLDivElement>) => {
         if (e.pointerType === "mouse") tipStore.unhover(id.current);
@@ -725,7 +727,7 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
         if (e.pointerType !== "mouse") return tipStore.touchMove(at(e));
         // The innermost thing under the mouse only: a word or a corner inside the card hears the move first.
         const el = e.currentTarget;
-        if (!outer(el) && (e.target as Element).closest("[data-tip], [data-card]") === el) tipStore.movedOn(hover(el));
+        if (props.read !== true && !outer(el) && (e.target as Element).closest("[data-tip], [data-card]") === el) tipStore.movedOn(hover(el));
       },
       onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
         const el = e.currentTarget;
