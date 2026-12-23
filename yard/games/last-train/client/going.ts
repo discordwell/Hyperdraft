@@ -23,7 +23,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { fellAt } from "./land.tsx";
 import { stopOf } from "./stop.tsx";
 import type { LtObs, Model } from "./shape.tsx";
-import { FIG, VALUE, keptDeck, pageObs } from "./shape.tsx";
+import { FIG, VALUE, ZONE, keptDeck, pageObs } from "./shape.tsx";
 
 /** How long each takes, in ms at Normal. */
 export const GOES = {
@@ -134,9 +134,25 @@ function shownNow(m: Model, now: BarNumbers): { readonly n: BarNumbers; readonly
 /** What a reader of the page finds a thing by: a copy has none of it. */
 const NAMES = ["data-region", "data-zone", "data-part", "data-control", "data-action-key", "data-action-name", "data-action-label", "data-move-on", "data-way", "data-card", "data-card-uid", "data-card-zone", "data-drop", "data-value-of", "data-stop", "data-stop-state", "data-held", "data-engine", "data-tip-clear", "id", "role", "aria-label", "aria-live", "tabindex"];
 
+/** A copy's own movements by the sheet begin anew with it: each is set on from where it stood, one that has ended at its end. Regression (a film, 2026-12-23): her train, long come to a stand at a stop, stood 200 px off its place as the stop's page went. */
+function goesOn(from: Element, copy: HTMLElement | SVGElement): void {
+  const { animationName, animationDelay } = getComputedStyle(from);
+  if (animationName === "none") return;
+  const plays = from.getAnimations().filter((a) => a instanceof CSSAnimation);
+  const delays = animationDelay.split(", ").map((d) => parseFloat(d) * (d.endsWith("ms") ? 1 : 1000));
+  copy.style.animationDelay = animationName.split(", ").map((name, i) => {
+    const t = plays.find((a) => a.animationName === name)?.currentTime;
+    return typeof t === "number" ? `${delays[i % delays.length]! - t}ms` : "-1000s";
+  }).join(", ");
+}
+
 function copyOf(el: Element): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement;
-  for (const x of [copy, ...copy.querySelectorAll("*")]) for (const name of NAMES) x.removeAttribute(name);
+  const from = [el, ...el.querySelectorAll("*")];
+  [copy, ...copy.querySelectorAll<HTMLElement | SVGElement>("*")].forEach((x, i) => {
+    goesOn(from[i]!, x);
+    for (const name of NAMES) x.removeAttribute(name);
+  });
   copy.setAttribute("aria-hidden", "true");
   copy.inert = true;
   // A control that takes no press is drawn faint; these go as they were pressed.
@@ -247,7 +263,8 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
   const root = bar.parentElement;
   if (app === null || a === null || b === null || root === null) return null;
   const gave = gaveBy(a.inner, b.inner);
-  const first = (...by: readonly string[]): HTMLElement | null => by.map((s) => root.querySelector<HTMLElement>(s)).find((x) => x !== null) ?? null;
+  const first = (...by: readonly string[]): HTMLElement | null => by.map((s) => app.querySelector<HTMLElement>(s)).find((x) => x !== null) ?? null;
+  const drawn = (zone: string, uid: number): string => `[data-card-zone="${zone}"][data-card-uid="${uid}"]`;
   const things: Lifted["things"][number][] = [];
   const took: HTMLElement[] = [];
   const add = (el: HTMLElement | null, goes: Lifted["things"][number]["goes"]): void => {
@@ -257,12 +274,15 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
   };
   for (const c of gave.cards) add(first(`[data-action-key$=":${c.card}"] [data-card]`), "deck");
   for (const f of gave.fittings) add(first(`[data-action-key$=":${f}"] [data-art="relic/${f}"]`), { fitting: f });
-  for (const u of gave.lost) add(first(`[data-action-key] [data-card-uid="${u}"]`, `[data-card-uid="${u}"]`), "off");
+  // A card given up is the one picked, standing large beside the deck, where the page has it so.
+  for (const u of gave.lost) add(first(`[data-take-out-large] [data-card-uid="${u}"]`, `[data-action-key] [data-card-uid="${u}"]`, `[data-card-uid="${u}"]`), "off");
+  // The copies of a card stand in one pile beside the one better card the work makes of any of them.
   for (const u of gave.better) {
-    const to = first(`[data-zone="shed"] [data-card-uid="${u}"]`);
+    const old = first(drawn(ZONE.shedNow, u));
+    const to = first(drawn(ZONE.shed, u)) ?? old?.closest("[data-shed-copies]")?.querySelector<HTMLElement>(`[data-card-zone="${ZONE.shed}"]`) ?? null;
     if (to === null) continue;
-    add(first(`[data-zone="shedNow"] [data-card-uid="${u}"]`), { onto: standsAt(to, app) });
     add(to, "deck");
+    add(old, { onto: standsAt(to, app) });
   }
   const p = lastPress();
   const at = app.getBoundingClientRect();

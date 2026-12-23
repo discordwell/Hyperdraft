@@ -56,9 +56,11 @@ const CSS = `
 @keyframes lt-gone { from, to { opacity: 0 } }
 @keyframes lt-ground { 60%, to { translate: 0 105% } }
 @keyframes lt-hand { 50%, to { translate: 0 110% } }
-@keyframes lt-lever { 65%, to { translate: 26% 115% } }
+@keyframes lt-lever { 65%, to { translate: 10% 60% } }
 @keyframes lt-hole { from { --hole: 0px } to { --hole: 130vmax } }
 ${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`)} { view-transition-name: lt-${name} }`).join("\n")}
+/* The lever hangs from a point: a picture is taken of what has a size, so it is the whole page's while one is. */
+${over(` ${PIECES.lever}`)} { width: 100%; height: 100% }
 ${over("::view-transition-old(root)")} { animation: lt-out var(--turn-ms) ease-out both }
 ${Object.keys(PIECES).map((name) => `${over(`::view-transition-old(lt-${name})`)} { animation: lt-${name} var(--turn-ms) cubic-bezier(.5, 0, .9, .6) both }`).join("\n")}
 ${chart(STOPS, "::view-transition-old(root)")} ${opensAt("var(--she-x, 50%)", "var(--she-y, 50%)")}
