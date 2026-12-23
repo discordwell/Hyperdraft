@@ -29,7 +29,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
-import { pieceCaseId, sceneOf } from "../content/fights.ts";
+import { sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
@@ -366,9 +366,9 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Par
   const settings = m.shell?.settings;
   if (m.told?.gate === "open" || m.told?.gate === "changes" || m.told?.gate === "free") return [];
   if (gateOf(o)?.stage === "two" && settings !== undefined && settings.speed !== "instant" && levelOf(settings.motion) !== "off") return [];
-  if (m.told?.gate === "in" || m.told?.gate === "there") return GATE_BEATS.part?.[0] ?? [];
+  if (m.told?.gate === "in" || m.told?.gate === "there" || m.told?.gate === "stands") return GATE_BEATS.part?.[0] ?? [];
   const gate = gateCaptions(o);
-  // What SCP-3125's part says goes with it, as the door shuts on it (2026-12-23): its last line stood on until its turn had been told.
+  // What is said beside SCP-3125's part goes with it, as the door shuts on it (2026-12-23).
   if (partIsShut(o, m.view)) return [];
   if (gate !== null) return gate;
   return m.view?.encounter?.turn === 1 ? (FIGHT_LINES.get(o.screen.case.id) ?? []) : [];
@@ -377,16 +377,14 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Par
 // ---- the front gate's lines (A4 r3, the act-three author; mechanics/cage/gate.ts) ------------------------------------------
 
 /**
- * The gate's lines by its chain's stage (bible a3-boss). 2026-12-23, the coordinator: a boss says his one line as he comes
- * in, and only his own, so the Doorman's two forms say one each (the second's is the owner's, LN696) on their first turn;
- * and "everything of SCP-3125 stays exactly as it is": at its room's open door Ruth's, once in the rest, a beat a turn,
- * the last held.
+ * The gate's lines by its chain's stage (bible a3-boss): the Doorman Unlocked's own (LN696) on his first turn, and Ruth's,
+ * who comes along, on the first in SCP-3125's room. Nobody says another word there (2026-12-23, as asked).
  */
 const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = (() => {
   const scene = sceneOf("a3-boss");
   const l = scene.lines ?? [];
   const beats = (lines: readonly (StoryScene["opening"] | undefined)[]) => lines.flatMap((x) => (x === undefined ? [] : beatsOf(speakerName(x.by), x.text)));
-  return { one: [[...FIGHT_LINES.get(pieceCaseId({ key: "a3_gate" }))!], []], two: [...beats([l[3]]), []], door: beats([l[5]]), part: beats([l[6], l[7], l[8]]) };
+  return { two: [...beats([l[3]]), []], part: [...beats([l[5]]), []] };
 })();
 
 /** Whether the room's part is shut in by what the page has told of the step, though the step's first observation has it standing. */
@@ -421,7 +419,8 @@ function gateCaptions(o: BeastObs): readonly Said[] | null {
 
 // 2026-12-21, the owner: "The end-turn button should look like the next video symbol."
 // The cover plays the video. End turn skips to the next one. Both marks are his chalk on the same riveted steel.
-export function DiscFace(props: { readonly size: number; readonly mark: "play" | "next" }) {
+export function DiscFace(props: { readonly size: number; readonly mark: "play" | "next"; /** Filled with his chalk, its mark in the light of the paper. */ readonly lit?: boolean }) {
+  const [face, ring, mark, light] = props.lit === true ? ([INKS.chalk, INKS.chalkLight, PALETTE.paper, INKS.chalkLight] as const) : ([INKS.steel, INKS.steelRing, INKS.chalk, INKS.chalkLight] as const);
   const rivets = Array.from({ length: 8 }, (_, k) => {
     const a = (Math.PI * 2 * k) / 8 + Math.PI / 8;
     return { x: (50 + 42.8 * Math.cos(a)).toFixed(2), y: (50 + 42.8 * Math.sin(a)).toFixed(2) };
@@ -438,15 +437,15 @@ export function DiscFace(props: { readonly size: number; readonly mark: "play" |
   });
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 100 100" aria-hidden="true" data-disc-face={props.mark} style={{ display: "block", flex: "none" }}>
-      <circle cx="50" cy="50" r="46" fill={INKS.steel} stroke={INKS.line} strokeWidth="5" />
-      <circle cx="50" cy="50" r="39.6" fill="none" stroke={INKS.steelRing} strokeWidth="2" />
+      <circle cx="50" cy="50" r="46" fill={face} stroke={INKS.line} strokeWidth="5" />
+      <circle cx="50" cy="50" r="39.6" fill="none" stroke={ring} strokeWidth="2" />
       {rivets.map((r, i) => (
         <circle key={i} cx={r.x} cy={r.y} r="2.6" fill={INKS.rivet} />
       ))}
-      <polygon points={`${left},${50 - half} ${tip},50 ${left},${50 + half}`} fill={INKS.chalk} />
-      {next && <rect x="65" y="28" width="10" height="44" rx="1" fill={INKS.chalk} />}
+      <polygon points={`${left},${50 - half} ${tip},50 ${left},${50 + half}`} fill={mark} />
+      {next && <rect x="65" y="28" width="10" height="44" rx="1" fill={mark} />}
       {grain.map((d, i) => (
-        <path key={i} d={d} stroke={INKS.chalkLight} strokeWidth="1.2" strokeLinecap="round" />
+        <path key={i} d={d} stroke={light} strokeWidth="1.2" strokeLinecap="round" />
       ))}
     </svg>
   );

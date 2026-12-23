@@ -1,16 +1,20 @@
-import { Box3, Group } from 'three';
+import { Box3, Group, type Object3D } from 'three';
 import { makeTitle, type Cast, type Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
 import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
 import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
+import { LEAVES } from './below/names.ts';
 import { goldenHand } from './golden.ts';
+import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
-import { FIVE_OVER, plays, trickFor } from './plays.ts';
+import { BOSS_GOES, FIVE_OVER, plays, trickFor } from './plays.ts';
 import { mix } from './poses.ts';
+import { smallAt } from '../life.ts';
 import { ROLL, TALL, betweenStances, isFive, stanceOf, type Five, type Stance } from './tricks.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
+import { makeShots } from './shots.ts';
 
 export { step, type Step };
 
@@ -26,7 +30,11 @@ function fightCast(key: string, mode: Step, rank: number) {
   root.add(rig.root);
   rig.root.scale.setScalar(scale);
   rig.root.position.y = FEET_DROP - .53 / DRAWN_SHARE - idle.min.y * scale;
-  if (!heroGodsOf(key)) return { ...rig, root };
+  if (!heroGodsOf(key)) {
+    const muzzle = rig.root.getObjectByName('muzzle');
+    const whole = 'plays' in rig ? rig : { ...rig, ...sinking(rig) };
+    return { ...whole, root, ...(muzzle ? { muzzle } : {}), ...(key.includes('bailiff') ? leaving(whole, root) : {}) };
+  }
   // The golden hand stands in her units on her own ground, and comes and goes with her.
   const golden = goldenHand(), ground = new Group();
   ground.scale.setScalar(scale/TALL);
@@ -39,6 +47,71 @@ function fightCast(key: string, mode: Step, rank: number) {
   };
   return { ...rig, root, plays, ...skating(rig, scale, front) };
 }
+
+/** How a Bailiff who is paid goes: the share of it he takes to turn his back, the steps he walks off in, how far that is in his heights, and how he rocks over each foot. */
+const GOES = { turn: .16, steps: 6, far: 2.3, up: .022, rock: .035 };
+
+/** He turns his back and walks off to the side he came in from, as he walked in, a step at a time; once off he stays off. */
+function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 'animate' | 'plays'> {
+  let gone = false;
+  return {
+    plays: (name) => name === LEAVES || (rig.plays?.(name) ?? false),
+    animate(time, attack, hit, act) {
+      gone ||= act?.name === LEAVES;
+      if (!gone) return rig.animate(time, attack, hit, act);
+      rig.animate(time, 0, 0, null);
+      const at = act?.name === LEAVES ? act.at : 1, round = Math.min(1, at/GOES.turn), foot = Math.max(0, at-GOES.turn)/(1-GOES.turn)*GOES.steps;
+      const part = foot-Math.floor(foot), swing = foot > 0 && foot < GOES.steps ? Math.sin(part*Math.PI) : 0;
+      root.rotation.set(0, Math.PI*round*round*(3-2*round), swing*GOES.rock*(Math.floor(foot)%2 ? 1 : -1));
+      root.position.x += (Math.floor(foot)+part*part*(3-2*part))/GOES.steps*GOES.far;
+      root.position.y += swing*GOES.up;
+    },
+  };
+}
+
+const clamp = (n: number) => Math.min(1, Math.max(0, n));
+
+/**
+ * How far down one is `ms` into his own going: he creaks in the angle of the blow, gives way, stops dead, and gives way
+ * again to the ground. The blow bent him back and he goes down forward, so he is well past upright where he stops first.
+ */
+export function sunkAt(ms: number): number {
+  const [first, last] = BOSS_GOES.knocks, falls = 150;
+  const to = (knock: number) => clamp((ms-(knock-falls))/falls)**2;
+  return .04*clamp((ms-300)/(first-falls-300))+.74*to(first)+.22*to(last);
+}
+
+/** One of theirs, who has a wreck of his own drawn (`defeat`) and goes down into it where he stands. */
+function sinking(rig: ReturnType<typeof makeCast>): Pick<Cast, 'animate' | 'plays'> {
+  const parts: Object3D[] = [];
+  rig.root.traverse(part => parts.push(part));
+  const stand = () => parts.map(part => ({ at: part.position.clone(), turn: part.quaternion.clone(), size: part.scale.clone() }));
+  let goes: { readonly from: ReturnType<typeof stand>; readonly to: ReturnType<typeof stand> } | null = null;
+  return {
+    plays: name => name === 'defeat',
+    animate(time, attack, hit, act) {
+      if (act?.name !== 'defeat' && !goes) { rig.animate(time, attack, hit); return; }
+      if (!goes) {
+        rig.animate(time, 0, 1);
+        const from = stand();
+        rig.pose('defeat', time, 0, 0);
+        goes = { from, to: stand() };
+      }
+      // Down for good: what is done to one that lies there does not stand him up.
+      const k = act?.name === 'defeat' ? sunkAt(act.at*BOSS_GOES.ms) : 1, { from, to } = goes;
+      parts.forEach((part, i) => {
+        part.position.lerpVectors(from[i]!.at, to[i]!.at, k);
+        part.quaternion.slerpQuaternions(from[i]!.turn, to[i]!.turn, k);
+        part.scale.lerpVectors(from[i]!.size, to[i]!.size, k);
+      });
+    },
+  };
+}
+
+/** She waits, and taps her tail down: how far the board and she lean back, and how far behind her middle its back truck is, in her units. */
+const TAP = { tilt: .13, back: 30 };
+/** The lean of it over its time: slowly back, a moment there, and down on all four at once. */
+const tapped = (at: number) => at < .45 ? Math.sin(at/.45*Math.PI/2) : at < .62 ? 1 : Math.max(0, 1-((at-.62)/.2)**2);
 
 /** How much of a trick goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
 const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
@@ -70,7 +143,11 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
       if (!act) met = null;
       golden(met?.five ?? null, met?.at ?? 0, time);
       rig.pose('roll', time, attack, hit, stance);
-      if (!stance) { marks.clear(); return; }
+      const tap = !stance && !act && attack === 0 && hit === 0 && time > 0 ? smallAt() : null;
+      const tilt = tap?.what === 'tail' ? TAP.tilt*tapped(tap.at) : 0;
+      // Over her back truck: the nose comes up as far as the tail goes down.
+      rig.root.rotation.z = tilt;
+      if (!stance) { marks.clear(); return tilt === 0 ? undefined : [-TAP.back*size*(1-Math.cos(tilt)), TAP.back*size*Math.sin(tilt)]; }
       // Sparks fly by the trick's own clock where the page's stands still.
       marks.draw(stance, time || (act?.at ?? 0));
       return [stance.at[0]*size, stance.at[1]*size];
@@ -91,11 +168,13 @@ function cinema(mode: Step): Cinema & { step: Step } {
     },
     makeWorld(name, title) {
       ranks.clear();
-      return makeWorld(name, title, mode);
+      const world = makeWorld(name, title, mode);
+      return title ? world : withMachine(world, name, mode);
     },
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
+    makeShots, clears: true,
     float: 0, turn: -.23, titleX: .42, titleHeight: 2.59, titleY: -.21
   };
 }

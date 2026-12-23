@@ -32,7 +32,7 @@ ${phone} .hf-end > h1 { left: 14px; top: 6px; font-size: 27px; } ${phone} .hf-en
 ${phone} .hf-landed { left: 14px; } ${phone} .hf-before { left: 8px; width: 17%; } ${phone} .hf-before > figcaption { font-size: 11px; } ${phone} .hf-road > p { font-size: 11.5px; } ${phone} .hf-road > p > b { font-size: 15px; }
 ${phone} .hf-became { left: 14px; right: 14px; bottom: 48px; gap: 12px; } ${phone} .hf-had { gap: 3px 4px; } ${phone} .hf-still-aboard { font-size: 11.5px; gap: 5px; } ${phone} .hf-made[data-end="true"] { box-shadow: 0 0 0 2px #d4301f, 0 0 12px 3px #d4301f88; }
 /* On the title: the last one, far off in the haze. */
-.hf-last { position: absolute; left: 83.5%; top: 10%; width: 10%; filter: brightness(.62) saturate(.55); opacity: .8; pointer-events: none; animation: hf-far 90s ease-in-out infinite alternate; } @keyframes hf-far { from { transform: translate(-6%, 0); } to { transform: translate(8%, 5%); } } ${phone} .hf-last { top: 20%; }
+.hf-last { position: absolute; left: 83.5%; top: 10%; width: 10%; filter: brightness(.62) saturate(.55); opacity: .8; pointer-events: none; animation: hf-far 90s ease-in-out infinite alternate, hf-far-in 1.8s ease-out backwards; } @keyframes hf-far-in { from { opacity: 0; } } @keyframes hf-far { from { transform: translate(-6%, 0); } to { transform: translate(8%, 5%); } } ${phone} .hf-last { top: 20%; }
 
 @media (prefers-reduced-motion: reduce) { .hf-city, .hf-city > canvas, .hf-end *, .hf-road[data-told] * { transition: none !important; } }
 `;

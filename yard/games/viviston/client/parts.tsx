@@ -13,6 +13,7 @@ import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { crewRow, lightsCard } from "./bar.ts";
@@ -34,6 +35,7 @@ import { leaving } from "./move/leave.ts";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Collars, Station } from "./station.tsx";
+import { wanted } from "../look/index.ts";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, UNDO, WHY, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
@@ -51,6 +53,8 @@ export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs
 
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
+/** Where she stands as she fights, and on the page that is the fight gone quiet. */
+export const fighting = (box: DesignBox): Stand => ({ x: box.size.w * 0.5, y: box.size.h * (isPhone(box) ? 0.54 : 0.57), w: box.size.w * 0.8 });
 /** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). `room`: all of her fits there, or her body and not her hands (`reaching`). */
 export function overhead(box: DesignBox, rest: number, bare: boolean, room: (box: DesignBox, top: number, bottom: number) => Stand = within): Stand {
   const top = barOf(box) + (bare ? 0 : isPhone(box) ? 24 : 64);
@@ -75,7 +79,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
-      {docked && <><Station box={box} stand={view} /><Collars stand={view} /></>}
+      {docked && !wanted && <><Station box={box} stand={view} /><Collars stand={view} /></>}
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} />
       <Bar {...props} obs={obs} />
@@ -167,7 +171,7 @@ function nearest(uids: readonly string[], el: HTMLElement): string | null {
  * shows what it leaves on the bar, a press takes it, a right click on a part shows both ways it can grow. A finger points
  * with its first tap and takes with its second.
  */
-export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
+export function Choice(props: Over & { readonly k: string; readonly className?: string; readonly control?: string; readonly children: ReactNode; readonly can?: Can; readonly card?: CardOffer; readonly send?: Send<Shape>; readonly moveOn?: string; readonly style?: CSSProperties; /** It is drawn small: its whole card shows beside it. */ readonly peek?: boolean; /** Somebody it names, who is told of beside it. */ readonly who?: string | undefined; /** The reason is said by the page already. */ readonly quiet?: boolean; /** What she has too few of to do it, where the reason alone does not say. */ readonly short?: string | undefined; /** What is told of it beside the pointer. */ readonly tip?: TipProps; /** It stands for all of these cards of hers: the one nearest to it is shown. */ readonly alike?: readonly string[] }) {
   const { can, card, who, send } = props;
   const touch = useInputKind() === "touch";
   const el = useRef<HTMLSpanElement>(null);
@@ -185,14 +189,14 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
   const why = can !== undefined && !can.open && can.why !== null ? WHY[can.why] : undefined;
   return (
     <span
-      ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} data-why={can?.open === false ? (can.why ?? undefined) : undefined} style={props.style}
+      ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} data-why={can?.open === false ? (can.why ?? undefined) : undefined} data-short={props.short} style={props.style}
       onPointerEnter={(e: PointerEvent) => { if (e.pointerType !== "touch") enter(); }}
       onPointerLeave={(e: PointerEvent) => { if (e.pointerType !== "touch") point.leave(el.current); }}
       onFocus={(e) => { if ((e.target as Element).matches(":focus-visible")) enter(); }}
       onClickCapture={(e: MouseEvent) => { if (touch && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); } }}
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
     >
-      <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={null}>{props.children}</ActionButton>
+      <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={props.tip ?? null}>{props.children}</ActionButton>
       {why !== undefined && props.quiet !== true && <small className="hf-why">{why}</small>}
     </span>
   );

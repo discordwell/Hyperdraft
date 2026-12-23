@@ -2,6 +2,7 @@
 // page has a moment only the page knows, so the page says it, through a second player of the shell's own kind: the same
 // levels, the same settings, the same rules (nothing before the first press, nothing while the page is hidden).
 
+import type { SignalId, SIGNALS } from "../../story/signals.ts";
 import type { GameAudio, Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { pageShown, windowPresses } from "../../../../packages/shell/src/audio/install.ts";
@@ -38,7 +39,7 @@ if (typeof window !== "undefined") {
     const on = e.target instanceof Element ? e.target.closest('[data-control="undo"], [data-action-key]') : null;
     if (on === null) return;
     if (on.matches('[data-control="undo"]')) return say("undo");
-    say(CHOICES.has(on.closest<HTMLElement>(".hf")?.dataset["page"] ?? "") ? "choice" : "lay");
+    say(CHOICES.has(on.closest<HTMLElement>(".hf")?.dataset["page"] ?? "") ? "choice" : "lay", { gain: 3 });
   }, true);
 }
 
@@ -62,6 +63,8 @@ export function say(sound: Sound, { rate = 1, step, dip = 0, ...how }: How = {})
 // Her heart, which goes on for as long as somebody says how much blood she has.
 
 let share: number | null = null;
+/** Nothing goes on by itself: a boss is about to come. */
+let held = false;
 /** What her open wounds take each turn, those with a hand on them not counted. */
 let leaks = 0;
 let beating: ReturnType<typeof setTimeout> | undefined;
@@ -69,7 +72,7 @@ let beating: ReturnType<typeof setTimeout> | undefined;
 const away = (times: number): number => -Math.min(9, times * 0.45);
 let beats = 0;
 function beat(): void {
-  if (share === null) return;
+  if (share === null || held) return;
   // Full, it is every four seconds and hardly there. Nearly empty, it is all there is.
   const low = (1 - share) ** 1.6, far = away(beats++);
   say("heart", { gain: mix(-11, 1, low) + far, rate: mix(0.94, 1.1, low) });
@@ -87,10 +90,67 @@ let near: number | null = null;
 let creeping: ReturnType<typeof setTimeout> | undefined;
 let pulses = 0;
 function creep(): void {
-  if (near === null) return;
+  if (near === null || held) return;
   say("creeps", { gain: mix(-10, 0, near) + away(pulses++), rate: mix(0.9, 1.12, near) });
   creeping = setTimeout(creep, mix(4600, 1500, near) * (0.96 + Math.random() * 0.08));
 }
+
+// ---------------------------------------------------------------------------
+// What makes no sound as it comes: the music draws back before it.
+
+/** How far, in dB, and how often a step of that is taken, in ms: more often than a dip of the music holds. */
+const DRAWS = 9, EACH = 90;
+let thinning: ReturnType<typeof setInterval> | undefined;
+/** The music grows thin for so many ms, a little at first; left alone it comes back by itself. 0: it is over. */
+function thins(ms: number): void {
+  clearInterval(thinning);
+  if (ms <= 0 || document.hidden || settings().effects <= 0) return;
+  const from = performance.now();
+  thinning = setInterval(() => {
+    const t = (performance.now() - from) / ms;
+    if (t >= 1) return clearInterval(thinning);
+    hand?.sink(DRAWS * t * (2 - t));
+  }, EACH);
+}
+
+// ---------------------------------------------------------------------------
+// What her hand pulls, for as long as somebody says how far it is.
+
+/** On its whole way it gives so many times, and never two of them nearer than that, ms. */
+const GIVES = 9, NEARER = 55;
+type Pull = { readonly id: Sound; readonly from: number; readonly to: number; readonly free?: Sound; readonly only?: readonly number[] };
+/** What is heard at each of them; how high it is as she begins, and at the end; and what has come free then. A line is heard only as it goes tight, and once more half way. */
+const PULLED = {
+  skin: { id: "pull.skin", from: 0.9, to: 1.5 }, iron: { id: "pull.iron", from: 1.15, to: 0.85, free: "free.iron" },
+  flesh: { id: "pull.flesh", from: 0.88, to: 1.2 }, line: { id: "taut", from: 0.92, to: 1.06, only: [1, 5] },
+} as const satisfies Record<string, Pull>;
+let pulled: { readonly what: keyof typeof PULLED; readonly step: number; readonly at: number } | null = null;
+function pulls(what: keyof typeof PULLED, far: number | null): void {
+  if (far === null) { pulled = null; return; }
+  const of: Pull = PULLED[what];
+  const now = performance.now(), step = Math.round(Math.max(0, Math.min(1, far)) * GIVES), was = pulled?.what === what ? pulled : { what, step: 0, at: -NEARER }, free = step === GIVES ? of.free : undefined;
+  pulled = was;
+  if (step === was.step || (now - was.at < NEARER && free === undefined)) return;
+  pulled = { what, step, at: now };
+  // A quick hand goes past a step: what is heard at that one alone is heard then.
+  if (of.only === undefined || of.only.some((q) => was.step < q && q <= step)) say(of.id, { rate: mix(of.from, of.to, step / GIVES), gain: step < was.step ? -5 : 0 });
+  if (free !== undefined) say(free, { after: 90 });
+}
+
+/** An answer there is at a signal: `ticking.pull`. */
+type Answer = { [K in SignalId]: `${K}.${(typeof SIGNALS)[K]["choices"][number]["id"]}` }[SignalId];
+/** What is heard as a deed of hers at a signal is done, by the signal and the answer; one that is not here has nothing to say. */
+const THERE: { readonly [K in Answer]?: readonly (How & { readonly id: Sound })[] } = {
+  "ticking.pull": [{ id: "free.flesh" }, { id: "fuse", gain: -7, after: 160 }], "ticking.move": [{ id: "sits.flesh" }], "ticking.round": [{ id: "palm" }],
+  "vote.talk": [{ id: "palm" }], "vote.leave": [{ id: "letGo.look", gain: -5, rate: 1.12 }],
+  "knocking.open": [{ id: "door", dip: 3 }], "knocking.supper": [{ id: "shares", dip: 3 }],
+  "rentedArm.hire": [{ id: "clasp" }],
+  "usher.gun": [{ id: "falls.iron", dip: 5 }], "usher.tea": [{ id: "clasp", gain: -3, rate: 0.93 }],
+  // A container is set down on the ship that sleeps, and nobody is to wake of it.
+  "asleep.blanket": [{ id: "rack", gain: -4, rate: 0.85 }],
+  "sister.own": [{ id: "cases" }], "sister.wilf": [{ id: "hollow" }], "sister.look": [{ id: "palm" }],
+};
+function there(deed: string): void { for (const { id, ...how } of THERE[deed as Answer] ?? []) say(id, how); }
 
 function theirs(what: "comes" | "grip" | "dent" | "caught" | "hull", { whose = "melk", ...how }: Whose): void {
   say(`${what}.${whose}`, how);
@@ -132,12 +192,24 @@ export const sound = {
   },
   /** One beat of her heart, and none after it but those that are asked for. */
   beat: (how?: How): void => { sound.blood(null); sound.open(0); say("heart", how); },
+  /** One beat, whatever goes on by itself. */
+  once: (how?: How): void => say("heart", how),
+  /** She holds her breath: until it is told false, neither her heart nor what creeps is heard by itself. Then they take a moment (asked for so, 2026-12-23). */
+  hold(on: boolean): void {
+    if (held === on) return;
+    held = on; clearTimeout(beating); clearTimeout(creeping);
+    if (!on) { beating = setTimeout(beat, 900); creeping = setTimeout(creep, 900); }
+  },
   breath: (how?: How): void => say("breath", how),
   groan: (how?: How): void => say("groan", how),
+  /** She is dead, and goes farther and farther away. */
+  drifts: (how?: How): void => say("drifts", how),
   // Her hands.
   arm: (how?: How): void => say("arm", how),
   /** One finger of hers, or the pointer, lies on something: hardly there. `hand`: it is a hand of hers that it lies on. */
-  feels: (hand = false): void => say("take", hand ? { gain: -10, rate: 0.84 } : { gain: -14 }),
+  feels: (hand = false): void => say("take", hand ? { gain: -10, rate: 0.84 } : { gain: -11 }),
+  /** One that was let go over nothing is back at her. */
+  skin: (how?: How): void => say("skin", how),
   /** A new hand comes out of her, the `i`th of those that come now: its joint goes home a little higher than the one before. */
   out: (i: number, how?: How): void => say("out", { step: i, ...how }),
   /** It closes on a ship, or on what is left of one. */
@@ -196,6 +268,8 @@ export const sound = {
   blow: (weapon: Weapon, harm = 8, { whose = "melk", ...how }: Whose = {}): void => lands(blowOf(weapon, whose), harm, how),
   /** And in the new look what each of them has there: it strikes her with it, or takes something. */
   bite: (id: Bite, harm = 8, how: How = {}): void => lands(id, harm, how),
+  /** Something comes that makes no sound, and touches her in so many ms: the music grows thin until then (asked for so, 2026-12-23). 0: it is there, or comes no more. */
+  thins,
   /** They take something of ours, or keep it off, each with a tool of their own. */
   taking: (tool: Takes, how?: How): void => say(tool, how),
   /** How near something is that creeps toward her, 0 to 1: a low pulse, until it is told null. */
@@ -215,6 +289,19 @@ export const sound = {
   hull: (how: Whose = {}): void => theirs("hull", { dip: 6, ...how }),
   /** The last ship. */
   absolute: (how: How = {}): void => say("absolute", { dip: 5, ...how }),
+  // What her hands do where nobody fights, in the new look (asked for so, 2026-12-23).
+  /** How far something is that her hand pulls, 0 to 1, each time that changes: skin that becomes more, iron out of its bed, what sits in her flesh, or a line with something on it. null: it is let go of. */
+  pulls,
+  /** A deed of hers at a signal is done: `there("ticking.pull")`. */
+  there,
+  /** Her own hand comes to lie on her flank. */
+  palm: (how?: How): void => say("palm", how),
+  /** Her jaws part for what is held before them. */
+  gapes: (how?: How): void => say("gapes", how),
+  /** Her hand lies on a hull, and somebody sleeps in there. */
+  sleeper: (how?: How): void => say("sleeper", how),
+  /** The shadow of the last ship of the act falls on her: felt more than heard. */
+  shadow: (how?: How): void => say("shadow.look", how),
   // What happens at a signal (client/signals/heard.ts).
   jolt: (how?: How): void => say("jolt", how),
   knock: (how?: How): void => say("knock", how),
@@ -237,6 +324,8 @@ export const sound = {
   day: (how?: How): void => say("day", how),
   choice: (how?: How): void => say("choice", how),
   no: (how?: How): void => say("no", how),
+  /** A container of the price that she has not got. */
+  empty: (how?: How): void => say("empty", how),
   // The music.
   /** It is over, gone within so many ms, and does not begin again while the page is the same. The next page's begins as ever. */
   still: (over = 500): void => hand?.end(over),

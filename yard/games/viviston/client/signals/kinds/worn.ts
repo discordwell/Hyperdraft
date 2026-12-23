@@ -2,6 +2,7 @@
 // for by the lead, 2026-12-23). A skin is made once for each part, in the part's own place, and lies over its colours, so it goes with it.
 
 import type { G } from "../scene.ts";
+import { SPENDS } from "../scene.ts";
 
 const SIDE = 256;
 let tile: HTMLCanvasElement | null = null, row = 0;
@@ -11,11 +12,11 @@ function field(x: number, y: number, wide: number, high: number, seed: number): 
   const u = (x / SIDE) * wide, v = (y / SIDE) * high, i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, a = p * p * (3 - 2 * p), b = q * q * (3 - 2 * q), at = (k: number, l: number): number => some((i + k) % wide, (j + l) % high, seed);
   return (at(0, 0) * (1 - a) + at(1, 0) * a) * (1 - b) + (at(0, 1) * (1 - a) + at(1, 1) * a) * b;
 }
-/** Makes the grain, some rows in every picture; true: it is there. */
+/** Makes some rows more of the grain; true: it is there. */
 function grained(): boolean {
   if (tile === null) { tile = document.createElement("canvas"); tile.width = tile.height = SIDE; }
   if (row >= SIDE) return true;
-  const g = tile.getContext("2d") as G, rows = 32, im = g.createImageData(SIDE, rows);
+  const g = tile.getContext("2d") as G, rows = 16, im = g.createImageData(SIDE, rows);
   for (let y = 0; y < rows; y++) for (let x = 0; x < SIDE; x++) {
     // Broad stains, streaks along it, and dust.
     const Y = row + y, n = 0.44 * field(x, Y, 5, 7, 1) + 0.34 * field(x, Y, 9, 46, 2) + 0.22 * some(x, Y, 3) - 0.5, at = (y * SIDE + x) * 4, light = n > 0;
@@ -29,8 +30,8 @@ type Box = { readonly x: number; readonly y: number; readonly w: number; readonl
 /** Dots of a skin to a unit of its part. */
 const FINE = 1.6;
 const skins = new Map<string, { readonly w: number; readonly skin: HTMLCanvasElement }>();
-/** How many skins may still be made in this picture, and whether one was not. */
-let may = Infinity, lacks = false;
+/** Until when skins may be made in this picture (one always may), how many were, and whether one was not. */
+let until = Infinity, made = 0, lacks = false;
 /** A scratch: thin at both ends, light, with its dark side below it. */
 function scratch(c: G, x: number, y: number, long: number, way: number, bends: number, much: number, wide: number): void {
   const to = { x: x + Math.cos(way) * long, y: y + Math.sin(way) * long };
@@ -45,8 +46,8 @@ export function worn(g: G, name: string, box: Box, shape: (g: G) => void, edge: 
   const had = skins.get(name);
   let skin = had !== undefined && Math.abs(had.w - box.w) < 1 ? had.skin : null;
   if (skin === null) {
-    if (tile === null || may <= 0) { lacks = true; return; }
-    may--;
+    if (tile === null || (made > 0 && performance.now() > until)) { lacks = true; return; }
+    made++;
     skin = document.createElement("canvas"); skin.width = Math.ceil(box.w * FINE); skin.height = Math.ceil(box.h * FINE);
     const c = skin.getContext("2d") as G, seed = [...name].reduce((n, v) => n * 1.7 + v.charCodeAt(0) * 0.013, 0), r = (i: number, k: number): number => some(i + 1, k, seed), X = (i: number): number => box.x + box.w * r(i, 5), Y = (i: number): number => box.y + box.h * (0.1 + 0.76 * r(i, 6));
     c.scale(FINE, FINE); c.translate(-box.x, -box.y);
@@ -66,10 +67,11 @@ export function worn(g: G, name: string, box: Box, shape: (g: G) => void, edge: 
   g.drawImage(skin, box.x, box.y, box.w, box.h);
 }
 let scrap: G | null = null;
-/** Makes one skin of what `draw` draws in every picture; true: they are all there. */
+/** Makes the skins of what `draw` draws, some in every picture; true: they are all there. */
 export function skinned(draw: (g: G) => void): boolean {
-  if (!grained()) return false;
+  until = performance.now() + SPENDS; made = 0; lacks = false;
+  while (!grained()) if (performance.now() > until) { until = Infinity; return false; }
   scrap ??= document.createElement("canvas").getContext("2d") as G;
-  may = 1; lacks = false; draw(scrap); may = Infinity;
+  draw(scrap); until = Infinity;
   return !lacks;
 }

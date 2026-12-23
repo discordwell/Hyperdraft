@@ -1,22 +1,22 @@
 // The last fight: Perkin Loy, in the shells he has to hand. The King's; whatever she broke at the end of the second act,
 // and of the first; and her own of eleven years ago. Break one and he is out on the floor, running for the next, and
 // what she does to him there is done to that one already. Only hers lies to his hand: he is in it at once, and she meets
-// it whole. Out of the last there is only the man.
+// it whole, for one blow of his at least. Out of the last there is only the man.
 
-import type { EncSim, FallenFoe, FlagId, StatusKey } from "../../../../packages/core/src/index.ts";
+import type { EncSim, FallenFoe, FlagId, FoeTrait, StatusKey } from "../../../../packages/core/src/index.ts";
 import { changeStacks, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
 import { LEFT, LOY as SAYS } from "../../content/story.ts";
 import { TUNING } from "../moult.ts";
 import type { At, Beasts, Coming, DeedOf, Table } from "./own.ts";
-import { becomes, might, pick, risesAs, say, unit, whole, yourTurn } from "./own.ts";
+import { becomes, breaksBy, isRest, might, pick, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
 /** The shells of the bosses by act, and the first and the last of them all. The flag of a boss she broke is `broke_` and its id. */
 export const SHELLS = { king: "loy_king", second: ["number_nine", "robber", "victualler"], first: ["stag", "wallfish", "hornet"], hers: "loy_her" } as const;
 export const OPEN = "loy_open", CAST = "loy_cast", MAN = "loy";
 
 export type LoyRule =
-  /** One of his shells. `far`: the next lies a run away; `last`: there is none after it; `light`: it is no more than a cast of hers, and does not come down on her. */
-  | { readonly is: "wears"; readonly far?: true; readonly last?: true; readonly light?: true }
+  /** One of his shells. `far`: the next lies a run away; `stops`: hers is the next; `last`: there is none after it; `light`: it is no more than a cast of hers, and does not come down on her. */
+  | { readonly is: "wears"; readonly far?: true; readonly stops?: true; readonly last?: true; readonly light?: true }
   | { readonly is: "runs" }
   | { readonly is: "copies"; readonly on: string; readonly times: number }
   | { readonly is: "mended" }
@@ -44,33 +44,35 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
     delete loy.falls;
     const man = risesAs(a, fallen, MAN, "sits");
     Object.assign(man.mine, { n: a.es.enc.turn, done: true });
+    breaksBy(man);
     return say(man, "undone", 1, `Loy undoes it, and sits down on the floor. “${SAYS.floor}”`);
   }
   // One that still comes down as he runs past the next is the only one that does: he had not got that one on.
   if (!running && !inCast) loy.falls = a.e.enemy as string;
-  if (yourTurn(a.es)) loy.broke = true;
+  breaksBy(a);
   const broke = running ? "Loy runs past that one." : "It breaks, and Loy falls out of it.";
   if (next === SHELLS.hers) {
     const up = risesAs(a, fallen, next, comesDown(loy) ?? "cuts");
     say(up, "shellBroken", loy.at, broke);
+    say(up, "blowStops", up.e.hp, null);
     return say(up, "pullsOn", loy.at, `Loy gets into your old shell. “${SAYS.hers}”`);
   }
   const up = risesAs(a, fallen, OPEN, comesDown(loy) ?? "runs", inCast ? loy.left : maxOf(a, next));
   up.e.maxHp = maxOf(a, next);
   say(up, "shellBroken", loy.at, broke);
 }
-/** The rest of the blow that broke his shell is lost, whatever he is in by then, but for a card that says where it goes; the next card's is not. */
-const lost = (a: At): boolean => a.s.beasts.loy?.broke === true && a.s.broke?.on !== true;
-const blowOver = (a: At): void => void delete a.s.beasts.loy?.broke;
+/**
+ * The rest of the blow that broke his shell is lost, whatever he is in by then, but for a card that says where it goes; the next card's is not.
+ * Nothing goes on into hers: one Crusher with the Two Collars broke the Wallfish and that one, and he never had a turn in it (2026-12-23, by hand).
+ */
+const lost = (a: At): boolean => isRest(a) && (a.s.broke?.on !== true || (a.e.enemy as string) === SHELLS.hers);
 
 /** The move of a shell that has still to come down on her. */
 const comesDown = (loy: Beasts["loy"]): string | null => (loy?.falls === undefined ? null : loy.falls === SHELLS.king ? "tumbles_king" : "tumbles");
-/** What is left of a shell when he gets into it, whatever she did to him on the way: so she meets each of them. */
-const atLeast = (e: { readonly maxHp: number }): number => Math.ceil(e.maxHp / 4);
 /** In the open: the shell he runs for, whose health is on his plate, and how much of it nothing takes there. */
 export const runsFor = (es: EncSim, loy: Beasts["loy"]): { readonly shell: string; readonly keeps: number } | null => {
   const e = es.enc.enemies.find((x) => (x.enemy as string) === OPEN), shell = loy?.shells[loy.at];
-  return e === undefined || shell === undefined ? null : { shell, keeps: atLeast(e) };
+  return e === undefined || shell === undefined ? null : { shell, keeps: quarterOf(e) };
 };
 
 /** The shell he gets into when he is out of the one he is in, or as he runs. */
@@ -95,6 +97,26 @@ function dresses(a: At): void {
   say(a.anew(e), "pullsOn", loy.at, cast > 0 ? "Loy gets into the shell you left." : "Loy is in the next one.");
 }
 
+/** He makes no move this turn: a shell that has still to come down does so on the next. */
+const waits = (a: At): boolean => a.e.intent?.hesitate === true;
+/**
+ * What he comes with next turn, a turn before it: a shell that was put off, or the first blow out of the shell he gets into.
+ * Made to wait as he fell out of Number Nine he showed no blow, and the shell that came down after all was told nowhere (2026-12-23, by hand).
+ */
+function nextTurn(a: At): readonly FoeTrait[] {
+  const loy = a.s.beasts.loy!, falls = comesDown(loy), is = (says: string, n?: number): readonly FoeTrait[] => [{ id: "next", name: "Next turn", says, ...(n === undefined ? {} : { n }) }];
+  const blow = (what: string, n: number, times: number): string => `${what}, ${n}${times > 1 ? `, ${times} times` : ""}.`;
+  if (waits(a)) {
+    if (falls === null) return [];
+    const { n, times } = a.opens(a.e.enemy as string, falls), each = n * 2 ** a.s.waiters.filter((w) => w.foe === a.e.uid).length;
+    return is(blow("The shell comes down on you", each, times), each * times);
+  }
+  const cast = castFor(a) > 0;
+  if (falls === "tumbles_king") return is(cast ? blow("Boathook", a.opens(OPEN, "takes_cast").n, 1) : "Loy runs. No blow.");
+  const into = (a.e.enemy as string) !== OPEN ? (a.e.enemy as string) : cast ? CAST : loy.shells[loy.at]!, { name, n, times } = a.opens(into);
+  return is(blow(name, n, times));
+}
+
 /** The shells after the one he wears or runs for. */
 const rest = (a: At): readonly Coming[] => a.s.beasts.loy!.shells.slice(a.s.beasts.loy!.at + 1).map((id) => whole(a.es, id));
 
@@ -103,28 +125,25 @@ const comes = (a: At): void => void (a.s.beasts.loy ??= { shells: [SHELLS.king, 
 
 export const LOY: Table<LoyRule> = {
   wears: {
-    words: { name: "Perkin Loy", says: (r) => (r.last === true ? "Break the shell. There is no next one." : r.light === true ? "Break it and Loy runs for the next one." : `Break the shell and it comes down on you. ${r.far === true ? "Then Loy runs for the next one." : "Loy goes straight into the next one."}`) },
+    words: { name: "Perkin Loy", says: (r) => (r.last === true ? "Break the shell. There is no next one." : r.light === true ? "Break it and Loy runs for the next one." : `Break the shell and it comes down on you. ${r.far === true ? "Then Loy runs for the next one." : r.stops === true ? "The blow stops there, and Loy goes straight into the last one." : "Loy goes straight into the next one."}`) },
     begins: comes,
     put: (a, r) => (r.last === true ? comesDown(a.s.beasts.loy) : null),
     takes: (a, _r, n) => (lost(a) ? 0 : n),
-    settled: blowOver,
-    turn: blowOver,
     acted: (a) => void delete a.s.beasts.loy!.falls,
+    marks: (a) => (comesDown(a.s.beasts.loy) === null ? [] : nextTurn(a)),
     gone: (a, r, was) => void (was.was.hp <= 0 && out(a, was, r.light === true)),
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
   runs: {
-    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell, down to a quarter of it. Loy does not hit you, unless your cast lies there: then that is the next shell, and the boathook comes with it." },
+    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell, down to a quarter of it." },
     live: true,
     begins: comes,
     // A cast is the nearest, so near that the boathook comes the same turn: a small one left there each turn kept Loy from
     // ever striking (2026-12-23, by hand).
     put: (a) => comesDown(a.s.beasts.loy) ?? (a.s.cast > 0 ? "takes_cast" : null),
-    takes: (a, _r, n) => (lost(a) ? 0 : Math.min(n, a.e.block + Math.max(0, a.e.hp - atLeast(a.e)))),
-    bears: (a, _r, n) => Math.min(n, a.e.block + Math.max(0, a.e.hp - atLeast(a.e))),
-    instead: (a) => (a.e.block === 0 && a.e.hp <= atLeast(a.e) ? "Down to a quarter: it takes no more." : null),
-    settled: blowOver,
-    turn: blowOver,
+    takes: (a, _r, n) => (lost(a) ? 0 : n),
+    // What is left of a shell when he gets into it, whatever she did to him on the way: so she meets each of them.
+    floor: (a) => quarterOf(a.e),
     gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, false)),
     // His health now is the next shell's: it is told as good as gone, for what it will do to her.
     toCome: (a) => [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: 1 }, ...rest(a)],
@@ -136,7 +155,8 @@ export const LOY: Table<LoyRule> = {
     marks(a) {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
-      return [a.s.cast > 0 ? { id: "toCast", name: `Runs for ${castFor(a) > a.s.cast ? "the biggest cast you left" : "your cast"}, ${castFor(a)} Shell`, says: "It is the nearest. If you have left several, Loy takes the biggest." } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: "It starts with the health Loy has left now." }];
+      const says = `Loy gets into it as ${["this turn", "your next turn", "the turn after your next"][Number(waits(a)) + Number(comesDown(loy) === "tumbles_king")]!} ends.`;
+      return [...nextTurn(a), a.s.cast > 0 ? { id: "toCast", name: `Runs for ${castFor(a) > a.s.cast ? "the biggest cast you left" : "your cast"}, ${castFor(a)} Shell`, says } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says }];
     },
   },
   // What she does, he does: the third of his turns is a moult and a Crusher.
@@ -160,11 +180,15 @@ export const LOY: Table<LoyRule> = {
   // as every foe shows its move: a stranger who let him be for a turn took the game for stuck.
   sits: {
     words: null,
-    open: (a) => !a.mine.done,
-    bears: (a, _r, n) => (a.mine.done ? 0 : n),
+    open: (a) => !shutTo(a),
+    bears: (a, _r, n) => (shutTo(a) ? 0 : n),
+    plays: rested,
     settled: rested,
     begun: rested,
-    closing: (a) => void (a.mine.done = true),
+    closing(a) {
+      rested(a);
+      a.mine.done = true;
+    },
     dusk(a) {
       if (a.es.enc.turn <= a.mine.n) return;
       ends(a, LEFT.alive);
@@ -174,6 +198,8 @@ export const LOY: Table<LoyRule> = {
     fell: (a) => ends(a, LEFT.dead),
   },
 };
+/** Nothing reaches him: not the rest of the blow that undid him, nor what comes by itself between her turns. A jar that undid him is over once it is empty. */
+const shutTo = (a: At): boolean => a.mine.done && (a.s.beasts.brokenBy === undefined || isRest(a));
 /** What was left on him before she could choose is off again before it can act. */
 function rested(a: At): void {
   if (!a.mine.done) return;

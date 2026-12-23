@@ -1,20 +1,24 @@
 // The fight's stage over a whole Work, with no browser: the shell's own replayer drives it, and the page places its
 // figures at every step, as skin/theatre.tsx does.
 
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Beat } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import { courseIn } from "../../test/helpers/course-fixture.ts";
 import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts";
+import { Effects } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { stage as table } from "../art.tsx";
+import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
+import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
+import { REST } from "../skin/wren.ts";
 import { takeBeds } from "../skin/quiet.ts";
 import { FightStage } from "../skin/stage.ts";
 import { layoutOfModel, sceneOf } from "../table.tsx";
@@ -68,7 +72,7 @@ function standing(s: DelveState) {
     }
     return r.state;
   };
-  return { stage, seen, works, rests, now: () => now };
+  return { stage, seen, works, rests, replay, now: () => now };
 }
 const lay = (f: ReturnType<typeof foeFight>): DelveState => ({ inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) });
 const hits = (seen: ReturnType<typeof played>["seen"], who: (id: string) => boolean) => seen.filter((c) => c.beats.some((b) => b.beat === "hit" && who(b.who))).map((c) => c.t);
@@ -422,7 +426,7 @@ describe("A boss's fall", () => {
     let down = false;
     // His fight's music ends with the blow that fells him, once, and not before.
     const ends: boolean[] = [];
-    takeBeds({ sink() {}, end: () => void ends.push(down), again() {} });
+    takeBeds({ sink() {}, end: () => void ends.push(down), again() {}, play() {} });
     const { seen, stage } = played(lay(f), (st) => void (down ||= st.boss.down(boss)));
     expect(ends).toEqual([false]);
     const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), over = seen[seen.findLastIndex(falls) + 1]!;
@@ -431,7 +435,9 @@ describe("A boss's fall", () => {
     // Regression (a film of each boss's last blow, 2026-12-23): he stood there whole again for 300 ms and more before he fell.
     expect(fell).toHaveLength(1);
     expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hit", who: boss }));
-    expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
+    // Regression (the joined game played through, 2026-12-23): the hand lay there until the page turned.
+    expect(seen.flatMap((c) => handSinksAfter(c.beats) ?? []).filter((ms) => first.t + ms + 460 < over.t)).toHaveLength(1);
+    expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "over" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
   });
@@ -443,12 +449,117 @@ describe("The blow that takes her last health", () => {
     const f = lay(foeFight([{ key: "wolf" }], ["brace"], { lit: true })), at = (hp: number): DelveState => ({ ...f, inner: { ...f.inner, run: { ...f.inner.run, hp } } });
     let now = 0;
     const ends: number[] = [];
-    takeBeds({ sink: () => {}, end: () => void ends.push(now), again: () => {} });
+    takeBeds({ sink: () => {}, end: () => void ends.push(now), again: () => {}, play: () => {} });
     const works = (s: DelveState) => played(s, (_, t) => void (now = t)).seen;
     works(at(70));
     expect(ends).toEqual([]);
     const lost = works(at(1)), blow = hits(lost, (who) => who.startsWith(HERO));
     expect(ends).toHaveLength(1);
     expect(Math.abs(ends[0]! - blow.at(-1)!)).toBeLessThanOrEqual(2 * STEP);
+  });
+});
+
+// 2026-12-23, as asked of a fight won: "The music stops with the blow. He hits the ground, then the chime. The lamps flare, the hand sinks away. The page turns 1.5 s after the blow."
+describe("the last foe of a fight falls", () => {
+  const heardAt = (seen: ReturnType<typeof played>["seen"], sound: string) => seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === sound ? [c.t + (b.after ?? 0)] : [])));
+  const cutAt = (seen: ReturnType<typeof played>["seen"]) => seen.find((c) => c.beats.some((b) => b.beat === "cut"))!.t;
+  /** The fight worked to its end: what was told, and when its music ended. */
+  function won(foes: readonly FoePut[], row: Row) {
+    let now = 0;
+    const ends: number[] = [];
+    takeBeds({ sink: () => {}, end: () => void ends.push(now), again: () => {}, play: () => {} });
+    const { state, seen } = played(lay(foeFight(foes, row, { lit: true, len: 5 })), (_, t) => void (now = t));
+    expect(engine.observe(state).inner.screen.view).not.toBe("encounter");
+    return { seen, ends };
+  }
+  const near = (t: number, to: number) => expect(Math.abs(t - to), `${t} beside ${to}`).toBeLessThanOrEqual(2 * STEP);
+
+  it("ends the music with the blow, is on the ground before the one chime, and turns the page 1.5 s after the blow", () => {
+    const { seen, ends } = won([{ key: "wolf", hp: 2 }], ["pick"]), [blow] = hits(seen, (who) => !who.startsWith(HERO)), chimes = heardAt(seen, "fight.won");
+    expect(ends).toHaveLength(1);
+    near(ends[0]!, blow!);
+    expect(chimes).toHaveLength(1);
+    expect(chimes[0]!).toBeGreaterThan(heardAt(seen, "foe.fall")[0]!);
+    near(cutAt(seen), blow! + 1500);
+  });
+
+  it("does so for the last of several, and for none before him", () => {
+    const { seen, ends } = won([{ key: "wolf", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", "pick"]), blows = hits(seen, (who) => !who.startsWith(HERO));
+    expect(blows).toHaveLength(2);
+    expect(ends).toHaveLength(1);
+    near(ends[0]!, blows[1]!);
+    expect(heardAt(seen, "fight.won")).toHaveLength(1);
+    near(cutAt(seen), blows[1]! + 1500);
+  });
+
+  // Found 2026-12-23 in a film: she walked off, and the number of a wound stayed hanging in the air. Asked for: "gone before she takes the first step".
+  it.each([["a wolf", [{ key: "wolf", hp: 2 }], ["pick"]], ["two wolves", [{ key: "wolf", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", "brace", "pick"]], ["one who strikes her first", [{ key: "eel", hp: 2 }, { key: "wolf", hp: 2 }], ["pick", null, null, "pick"]], ["a boss", [{ key: "tor", hp: 2 }], ["pick"]]] as const)("has no number hang over the stage as she walks off from %s, and has her home as the page turns", (_, foes, row) => {
+    const s = lay(foeFight(foes, row, { lit: true, len: 5 })), page = standing(s), home = page.stage.actor.ground.home;
+    const fx = new Effects(page.replay as never, { now: page.now, loop: () => {}, frozen: () => false } as never, { level: () => "light", numbers: { stands: numbers.stands, then: numbers.then!, place: (said) => (said.n > 0 ? { x: 0, y: 0, w: 1, h: 1 } : null) }, locate: (what) => (what.includes("card") ? null : { x: 0, y: 0, w: 9, h: 9 }) });
+    const told: { readonly t: number; readonly x: number; readonly hang: number }[] = [];
+    page.works(s, ({ actor }, t) => void told.push({ t, x: actor.x(page.stage.driver.time.now()), hang: fx.active().length }));
+    const blow = hits(page.seen, (who) => !who.startsWith(HERO)).at(-1)!, after = told.filter((x) => x.t > blow + STEP), out = after[0]!.x;
+    const cut = page.seen.find((c) => c.beats.some((b) => b.beat === "cut"))!.t;
+    expect(told.some((x) => x.hang > 0)).toBe(true);
+    expect(Math.abs(out - home)).toBeGreaterThan(100);
+    const sets = after.find((x) => x.x !== out)!;
+    expect(sets.hang, `${sets.t - blow} ms after the blow`).toBe(0);
+    expect(after.filter((x) => x.t >= sets.t && x.t < cut && x.hang > 0)).toEqual([]);
+    expect(told.findLast((x) => x.t < cut)!.x).toBe(home);
+  });
+
+  it.each([["crawler", [null, null, null, "pick"]], ["eel", [null, "brace", "brace", "pick"]], ["watch", ["pick", null, null, null, "brace"]]] as const)("lets a %s do the last thing it does before the chime, and turns the page no later for it than its act takes", (key, row) => {
+    const { seen, ends } = won([{ key, hp: 2 }], row), blow = hits(seen, (who) => !who.startsWith(HERO)).at(-1)!, chimes = heardAt(seen, "fight.won");
+    near(ends[0]!, blow);
+    expect(ends).toHaveLength(1);
+    expect(chimes).toHaveLength(1);
+    for (const t of hits(seen, (who) => who.startsWith(HERO))) expect(chimes[0]!).toBeGreaterThan(t);
+    expect(cutAt(seen)).toBeGreaterThanOrEqual(chimes[0]!);
+    expect(cutAt(seen) - blow).toBeLessThanOrEqual(2600);
+  });
+});
+
+// 2026-12-23, as asked: "Under a third she stoops, her helmet lamp gutters." Before: 9 of 70 looked like 70.
+describe("Wren with little health left", () => {
+  // No canvas in Node: a picture holds nothing.
+  beforeAll(() => {
+    const ctx = { createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => {} };
+    vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+  /** How high she stands and what is drawn of her, over a breath and more. */
+  function stands(hp: number) {
+    const f = lay(foeFight([{ key: "wolf" }], ["brace"], { lit: true })), { stage, rests } = standing({ ...f, inner: { ...f.inner, run: { ...f.inner.run, hp } } });
+    const high: number[] = [];
+    rests((s) => {
+      const her = s.draw(() => {}, { level: "light", frozen: false } as never).facts.figures.find((x) => x.id === HERO)!;
+      high.push(her.box!.h);
+    });
+    return { stage, high };
+  }
+  it("stoops under a third of it, and at a third stands as ever", () => {
+    const most = engine.observe(lay(foeFight([{ key: "wolf" }], ["brace"]))).inner.run.maxHp, third = Math.ceil(most / 3);
+    const whole = stands(most).high, low = stands(third - 1).high;
+    expect(stands(third).high).toEqual(whole);
+    expect(Math.max(...low)).toBeLessThan(Math.min(...whole));
+  });
+
+  it("has her lamp low, and at times out, but never dark for a whole second", () => {
+    const at = Array.from({ length: 6000 }, (_, i) => gutters(i * 10));
+    expect(new Set(at)).toEqual(new Set([0.5, 0, 1]));
+    for (let i = 0; i + 100 <= at.length; i += 10) expect(at.slice(i, i + 100).some((x) => x < 1)).toBe(true);
+  });
+
+  // 2026-12-23, as asked: "Near death it is breath and lamp, no heart".
+  it("is heard as she is seen: a breath in as her chest begins to rise, one out before the next, and the flame as her lamp begins to flicker", () => {
+    const bowed = (t: number) => stooped(REST, 1, t).lean, steps = Array.from({ length: 240 }, (_, n) => n), when = (sound: string, moves = true) => steps.filter((n) => heardAt(n, moves).includes(sound as never));
+    const lowest = steps.filter((n) => bowed(n * BEAT) > bowed(n * BEAT - 50) && bowed(n * BEAT) > bowed(n * BEAT + 50));
+    expect(when("hero.breath.in")).toEqual(lowest);
+    expect(when("hero.breath.out")).toEqual(lowest.map((n) => n + 1));
+    const flickers = steps.filter((n) => Array.from({ length: 50 }, (_, i) => gutters(n * BEAT + i * 10)).some((x) => x !== 0.5));
+    expect(when("hero.lamp").length).toBeGreaterThan(20);
+    expect(new Set(when("hero.lamp").flatMap((n) => [n, n + 1]))).toEqual(new Set(flickers));
+    expect(when("hero.lamp", false)).toEqual([]);
+    expect(when("hero.breath.in", false)).toEqual(lowest);
   });
 });

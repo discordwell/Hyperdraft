@@ -1,10 +1,52 @@
 // How long each enemy steps out of the row to strike Augie (director.ts `stepOut`), and how long Augie needs to dash to
 // the enemy his play strikes first (director.ts `dash`), told by the stage to the store, which times an enemy act and a
-// play by them (timeline.ts `Replay.step`, `Replay.dash`). Only the stage knows where its figures stand and how far their
+// play by them (timeline.ts `Replay.step`, `Replay.dash`); and where his hand is, which a played card goes into. Only the stage knows where its figures stand and how far their
 // paintings reach. One pair per store; none while no stage draws (motion off, the DOM fallback, a test without a
 // stage), and then no act or play grows.
 
-export type StageReach = { readonly step: (uid: number) => number; readonly dash: (uid: number) => number };
+export type Chest = { readonly x: number; readonly y: number; readonly w: number; readonly side: 1 | -1 };
+
+/** Where a foe is on his way: px from where his place is, whether he is still on his way in, and how much of his light is left once he is beaten (1 to 0). */
+export type Foot = { readonly off: number; readonly comes: boolean; readonly light: number };
+
+export type StageReach = {
+  readonly step: (uid: number) => number;
+  readonly dash: (uid: number) => number;
+  /** Augie's leading hand as he is drawn now, in the screen's px, or null while he is not. */
+  readonly hand: () => { readonly x: number; readonly y: number } | null;
+  /** The chest of Augie or of a foe where he stands now, how wide he is, and the way he looks, in the screen's px; null for one who is not there. */
+  readonly chest: (who: "augie" | number) => Chest | null;
+  /** A foe who stands in the room unseen comes in from its edge now (a boss, as his light comes). */
+  readonly enters: (uid: number) => void;
+  /** Where a foe is on his way now, or null for one who is not on the stage: his bar and his chips go with him (encounter/Along.tsx). */
+  readonly foot: (uid: number) => Foot | null;
+};
+
+/** Whether the stage of a store has drawn its people: whoever lies over it on the way in waits for it. */
+type Stands = { readonly get: () => boolean; readonly set: (drawn: boolean) => void; readonly heard: (fn: () => void) => () => void };
+
+const stands = new WeakMap<object, Stands>();
+
+export function stageStands(store: object): Stands {
+  let s = stands.get(store);
+  if (s !== undefined) return s;
+  let drawn = false;
+  const listeners = new Set<() => void>();
+  s = {
+    get: () => drawn,
+    set: (next) => {
+      if (next === drawn) return;
+      drawn = next;
+      for (const fn of listeners) fn();
+    },
+    heard: (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+  stands.set(store, s);
+  return s;
+}
 
 type Reach = { readonly get: () => StageReach | null; readonly set: (fns: StageReach | null) => void };
 

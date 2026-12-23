@@ -46,6 +46,8 @@ function lines(says: readonly Run[], across: number): number {
   }
   return at > 0 && at + word > across ? n + 1 : n;
 }
+/** How many lines plain words take in a place `w` wide, in letters `size` high. */
+export const rowsOf = (text: string, w: number, size: number): number => lines([{ text, in: "plain" }], w / size);
 const said = ({ text, spans }: Written): readonly Run[] => (spans ?? [{ text, changed: false }]).map((s) => ({ text: s.text, in: s.changed ? "strong" : "plain" }));
 /** The largest letters in which all of this stands on a card of `w` by `h`, `most` at most; 0 when they would be smaller than `least`. */
 /** How much larger than its words the name on a card is, and on one that says its rule short. */
@@ -66,7 +68,7 @@ export function lettersIn(card: Written, across: number, down: number, least = 1
 }
 /** What somebody does and what they ask for, on a slip of a dock `w` by `h`: how wide they stand there, where the words begin, and the letters in which both are read whole. On a desk too they stand narrow, or their words were 11 pixels high (2026-12-23). */
 export const SLIM = { phone: { figure: 0.16, words: 0.185, right: 6 }, desk: { figure: 0.19, words: 0.215, right: 8 } } as const;
-export const lettersSlim = (card: Written, w: number, h: number, phone: boolean): number => { const { words, right } = SLIM[phone ? "phone" : "desk"]; return lettersIn(card, w * (1 - words) - right, h * (phone ? 0.9 : 0.92), phone ? 7.5 : 9, phone ? 11 : 17, true, 1.14); };
+export const lettersSlim = (card: Written, w: number, h: number, phone: boolean): number => { const { words, right } = SLIM[phone ? "phone" : "desk"]; return lettersIn(card, w * (1 - words) - right, h * (phone ? 0.9 : 0.91), phone ? 7.5 : 9, phone ? 11 : 17, true, 1.14); };
 /** The largest letters for the words of a strip, `w` by `h` for them alone, under a name of one line. */
 export function lettersOf(card: Written, w: number, h: number): number {
   for (let size = 17; size >= 13; size -= 0.1) if (lines(said(card), w / size) * 1.24 * size <= h) return size;

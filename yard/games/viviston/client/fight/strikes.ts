@@ -1,7 +1,7 @@
 // The blows that are on their way, land, and go home: where each ship is meanwhile, and its weapon in the picture. How a weapon moves and what it looks like is in blows.ts.
 import type { Weapon } from "../weapons.ts";
 import type { Spot } from "./arms-types.ts";
-import type { Blow, Pose } from "./blows.ts";
+import type { Pose, Way } from "./blows.ts";
 import { BLOWS, GOES, sleeve, struts } from "./blows.ts";
 import type { Metal } from "./metal.ts";
 
@@ -12,8 +12,11 @@ export type Aim = {
   /** How large its weapon is, 1 an ordinary one's. */ readonly size: number;
   /** It stays where it is, and only the weapon goes: a shutter, the great ones. */ readonly fixed: boolean;
   /** It is the missile itself. */ readonly self?: boolean;
+  /** It is painted striking, and moves so: no weapon is drawn for it here. */ readonly way?: Way | undefined;
 };
-type Strike = Aim & { /** When it falls, and how long before that it was known. */ readonly at: number; readonly lead: number; /** What it struck first has given way, and it goes on to here. */ on: { readonly to: Spot; readonly at: number } | null; /** When the same ship strikes again. */ next: number; /** For whoever is spared the movement: it is there, stands in her as it does at the end of the blow, and is home again. */ readonly still: boolean };
+/** A blow of one just now: seconds since it touched, less than 0 before that, how things stand with it, and where it strikes. */
+export type Doing = { readonly t: number; readonly p: Pose; readonly to: Spot };
+type Strike = Aim & { /** When it falls, and how long before that it was known. */ readonly at: number; readonly lead: number; /** What it struck first has given way, and it goes on to here. */ on: { readonly to: Spot; readonly at: number } | null; /** When the same ship strikes again. */ next: number; /** For whoever is spared the movement: it is there, stands in her as it does at the end of the blow, and is home again. */ readonly still: boolean; /** So many seconds it stays where it fell, where another one waits for its turn. */ rests: number };
 /** A weapon that is held ready: how far it is seen, and how far its ship hangs back with it. */
 type Held = { aim: Aim; how: number; back: number };
 /** How far a ship is out of its place, how it leans there, and how far on it is with that, 0 to 1. */
@@ -23,11 +26,11 @@ type Home = (id: string) => Spot;
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 const up = (a: number, b: number, t: number): number => { const k = clamp((t - a) / Math.max(1e-6, b - a)); return k * k * (3 - 2 * k); };
 const turn = (p: Spot, a: number): Spot => { const c = Math.cos(a), s = Math.sin(a); return { x: c * p.x - s * p.y, y: s * p.x + c * p.y }; };
-const blowOf = (a: Aim): Blow => (a.self === true ? GOES : BLOWS[a.weapon]);
+const blowOf = (a: Aim): Way => a.way ?? (a.self === true ? GOES : BLOWS[a.weapon]);
 /** How far a ship at `home` goes to strike there, and how it leans then. `side`, `down`: which way round its weapon is held: -1 for a bow that points right, and for a ship that is below. */
 export function stand(aim: Omit<Aim, "id">, home: Spot, z: number): Spot & { readonly lean: number; readonly side: 1 | -1; readonly down: 1 | -1 } {
-  const { to, size, fixed } = aim, bow = aim.self === true ? { x: 0, y: 0 } : aim.bow, { stand: [x, y], along, turns, by } = blowOf({ ...aim, id: "" }), side = aim.bow.x <= 0 ? 1 : -1, down = to.y >= home.y ? 1 : -1; if (fixed || by === "flies") return { x: 0, y: 0, lean: 0, side, down };
-  const off = Math.atan2(to.y - home.y, to.x - home.x) - Math.atan2(aim.bow.y, aim.bow.x), lean = Math.max(-turns, Math.min(turns, Math.atan2(Math.sin(off), Math.cos(off)))), b = turn(bow, lean), out = ((along ?? 0) * z * size) / Math.max(1, Math.hypot(b.x, b.y));
+  const { to, size, fixed } = aim, bow = aim.self === true ? { x: 0, y: 0 } : aim.bow, { stand: [x, y], along, turns, by, lies } = blowOf({ ...aim, id: "" }), side = aim.bow.x <= 0 ? 1 : -1, down = to.y >= home.y ? 1 : -1; if (fixed || by === "flies") return { x: 0, y: 0, lean: 0, side, down };
+  const off = Math.atan2(to.y - home.y, to.x - home.x) - Math.atan2(aim.bow.y, aim.bow.x), lean = lies ?? Math.max(-turns, Math.min(turns, Math.atan2(Math.sin(off), Math.cos(off)))), b = turn(bow, lean), out = ((along ?? 0) * z * size) / Math.max(1, Math.hypot(b.x, b.y));
   if (along !== undefined) return { x: to.x - home.x - b.x * (1 + out), y: to.y - home.y - b.y * (1 + out), lean, side, down };
   return { x: to.x + side * x * z * size - home.x - b.x, y: to.y + down * y * z * size - home.y - b.y, lean, side, down };
 }
@@ -41,13 +44,13 @@ const FOLDED = 0.42, OUT = 0.6;
 export class Strikes {
   private all: Strike[] = []; private readonly held = new Map<string, Held>();
   /** It falls in `lead` seconds. */
-  add(aim: Aim, now: number, lead: number, still = false): void {
+  add(aim: Aim, now: number, lead: number, still = false, rests = Infinity): void {
     const last = this.all.findLast((s) => s.id === aim.id); if (last !== undefined) last.next = now + lead;
     if (!this.held.has(aim.id)) this.held.set(aim.id, { aim, how: 0, back: 0 });
-    this.all.push({ ...aim, bow: last?.bow ?? aim.bow, at: now + lead, lead: Math.max(0.05, lead), on: null, next: Infinity, still });
+    this.all.push({ ...aim, ...(last === undefined || aim.way?.again === undefined ? {} : { way: aim.way.again }), bow: last?.bow ?? aim.bow, at: now + lead, lead: Math.max(0.05, lead), on: null, next: Infinity, still, rests });
   }
   /** What stood in its way was not enough: the same blow goes on, to there in `lead` seconds. */
-  goesOn(id: string, to: Spot, now: number, lead: number): void { const s = this.all.findLast((q) => q.id === id); if (s !== undefined) s.on = { to, at: Math.max(s.at + 0.05, now + lead) }; }
+  goesOn(id: string, to: Spot, now: number, lead: number, rests = Infinity): void { const s = this.all.findLast((q) => q.id === id); if (s !== undefined) { s.rests = Math.min(s.rests, rests); } if (s !== undefined) s.on = { to, at: Math.max(s.at + 0.05, now + lead) }; }
   /** Who will strike this turn or the next holds the weapon drawn back, and turns to where it means to strike. The others put theirs away. */
   ready(aims: readonly Aim[], dt: number): void {
     const armed = new Set(aims.map((a) => a.id)), to = (from: number, goal: number, fast: number): number => from + (goal - from) * (1 - Math.exp(-dt * fast));
@@ -58,28 +61,33 @@ export class Strikes {
   strikes(id: string): boolean { return this.all.some((s) => s.id === id); }
   bow(id: string): Spot | null { return this.all.find((s) => s.id === id)?.bow ?? null; }
   /** Of one: its pose, where it strikes now, and how much of the ship it has: the blow before lets go of it as the one after takes it. */
-  private state(s: Strike, now: number): { readonly b: Blow; readonly p: Pose; readonly to: Spot; readonly has: number } {
+  private state(s: Strike, now: number): Doing & { readonly b: Way; readonly has: number } {
     const b = blowOf(s), had = this.all.slice(0, this.all.indexOf(s)).findLast((q) => q.id === s.id), ends = (q: Strike): number => q.on?.at ?? q.at, last = ends(s), there = now >= s.at && now < s.next, free = (q: Strike, next: number): number => ends(q) + Math.min(0.12, (next - ends(q)) * 0.3);
-    if (s.still) return { b, p: b.pose(there ? LANDED : -99), to: s.on !== null && now >= s.on.at ? s.on.to : s.to, has: Number(there) };
-    const t = now < s.at ? ((now - s.at) * b.sets) / Math.min(b.sets, s.lead) : now < last ? 0 : now - last, on = s.on === null ? 0 : up(s.at, s.on.at, now), to = s.on === null ? s.to : { x: s.to.x + (s.on.to.x - s.to.x) * on, y: s.to.y + (s.on.to.y - s.to.y) * on };
-    return { b, p: b.pose(t), to, has: (had === undefined ? 1 : up(free(had, s.at), s.at - 0.03, now)) * (s.next === Infinity ? 1 : 1 - up(free(s, s.next), s.next - 0.03, now)) };
+    if (s.still) return { b, t: there ? LANDED : -99, p: b.pose(there ? LANDED : -99), to: s.on !== null && now >= s.on.at ? s.on.to : s.to, has: Number(there) };
+    const t = now < s.at ? ((now - s.at) * b.sets) / Math.min(b.sets, s.lead) : now < last ? 0 : now - last < s.rests && s.rests < b.stays ? ((now - last) * b.stays) / s.rests : now - last + Math.max(0, b.stays - s.rests), on = s.on === null ? 0 : up(s.at, s.on.at, now), to = s.on === null ? s.to : { x: s.to.x + (s.on.to.x - s.to.x) * on, y: s.to.y + (s.on.to.y - s.to.y) * on };
+    return { b, t, p: b.pose(t), to, has: (had === undefined ? 1 : up(free(had, s.at), s.at - 0.03, now)) * (s.next === Infinity ? 1 : 1 - up(free(s, s.next), s.next - 0.03, now)) };
   }
   /** Where the ships are that are out of their places; `home`: where one belongs. */
   away(now: number, home: Home, z: number): ReadonlyMap<string, Away> {
     this.all = this.all.filter((s) => { const b = blowOf(s), on = now < Math.min((s.on?.at ?? s.at) + (s.still ? Math.max(b.stays, SEEN) : b.stays + b.home), s.next + (s.still ? 0 : 0.1)); if (!on && b.by === "flies") { const h = this.held.get(s.id); if (h !== undefined) h.how = 0; } return on; });
     const out = new Map<string, Away>(), add = (id: string, a: Away): void => { const had = out.get(id); out.set(id, had === undefined ? a : { x: had.x + a.x, y: had.y + a.y, lean: had.lean + a.lean, how: Math.min(1, had.how + a.how) }); };
-    for (const { aim, back } of this.held.values()) if (blowOf(aim).by === "ship" && !aim.fixed && back > 0.01) { const d = stand(aim, home(aim.id), z); add(aim.id, { x: -d.x * BACK * back, y: -d.y * BACK * back, lean: d.lean * 0.7 * back, how: 0 }); }
+    for (const { aim, back } of this.held.values()) if (blowOf(aim).by === "ship" && !aim.fixed && back > 0.01) { const d = stand(aim, home(aim.id), z); add(aim.id, { x: -d.x * BACK * back, y: -d.y * BACK * back, lean: blowOf(aim).lies === undefined ? d.lean * 0.7 * back : 0, how: 0 }); }
     for (const s of this.all) {
       const { p, to, has } = this.state(s, now), d = stand({ ...s, to }, home(s.id), z), near = p.near * has, aside = s.fixed ? 0 : (p.aside ?? 0) * d.side * z * s.size * clamp(near);
-      add(s.id, { x: d.x * near + aside, y: d.y * near, lean: d.lean * Math.max(0, near), how: clamp(near) });
+      add(s.id, { x: d.x * near + aside, y: d.y * near, lean: d.lean * Math.max(0, near), how: clamp(Math.max(near, p.dark ?? 0)) });
     }
     return out;
   }
+  /** The blow that has the most of this ship now; null: it strikes nobody. */
+  private most(id: string, now: number): (Doing & { readonly s: Strike; readonly has: number }) | null {
+    return this.all.filter((s) => s.id === id).map((s) => ({ s, ...this.state(s, now) })).reduce<(Doing & { readonly s: Strike; readonly has: number }) | null>((a, b) => (a === null || b.has > a.has ? b : a), null);
+  }
+  /** What a ship is doing, for a picture that shows it itself. */
+  doing(id: string, now: number): Doing | null { return this.most(id, now); }
   /** The weapons, over her and under the ships. `at`: where a ship is now, with `away` in it; `seen`: how plainly it is seen; `runs`: the clock its wheels go by. */
   draw(g: CanvasRenderingContext2D, now: number, runs: number, at: Home, away: ReadonlyMap<string, Away>, z: number, seen: (id: string) => number, metal: (id: string) => Metal): void {
     for (const [id, h] of this.held) {
-      const mine = this.all.filter((s) => s.id === id).map((s) => ({ s, ...this.state(s, now) })).reduce<{ readonly s: Strike; readonly p: Pose; readonly to: Spot; readonly has: number } | null>((a, b) => (a === null || b.has > a.has ? b : a), null);
-      const aim: Aim = mine?.s ?? h.aim, b = blowOf(aim); if (aim.self === true || (b.by === "ship" && !aim.fixed) || h.how < 0.02) continue;
+      const mine = this.most(id, now), aim: Aim = mine?.s ?? h.aim, b = BLOWS[aim.weapon]; if (aim.way !== undefined || aim.self === true || (b.by === "ship" && !aim.fixed) || h.how < 0.02) continue;
       const m = metal(id), p = mine?.p ?? b.pose(-99), q = at(id), bow = turn(aim.bow, away.get(id)?.lean ?? 0), one = z * aim.size, side = aim.bow.x <= 0 ? 1 : -1, tip = { x: q.x + bow.x, y: q.y + bow.y }, to = mine?.to ?? aim.to, down = to.y >= q.y ? 1 : -1;
       const held = (at: Spot, lies: number): void => { g.save(); g.translate(at.x, at.y); g.rotate(lies - Math.PI / 2); g.scale(one, one); sleeve(g, m); g.restore(); };
       g.save(); g.globalAlpha *= h.how * seen(id);

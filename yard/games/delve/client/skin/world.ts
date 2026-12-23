@@ -1,12 +1,12 @@
 import { GROUND, INK as I, RUN } from "../skin.tsx";
 import type { Place } from "../shape.tsx";
-import { gate, groundAt, heights, house, lampPost, land, pillar, room } from "./land.ts";
+import { gate, groundAt, heights, house, lampPost, land, pillar, room, star, tuft } from "./land.ts";
 import { cart, laid, lampOf, shaded, type CartAt } from "./stall.ts";
 import { noise, type Grain, type Raster } from "./voxels.ts";
 
-// Both halls turn the same way as the court. The copy sits against
+// The hall turns the same way as the court. The copy sits against
 // quieter dressed stone. A wide landing runs out towards the viewer.
-function vault(r: Raster, threshold: number, title: boolean) {
+function vault(r: Raster, threshold: number) {
   r.fill(0,0,r.w,r.h,I.slateDeep);
   const span = Math.ceil(r.w/24)+5;
   for (let i=-span;i<=span;i++) {
@@ -14,13 +14,13 @@ function vault(r: Raster, threshold: number, title: boolean) {
     const focus = x+back*7.5 > 0;
     for (let k=0;k<=Math.ceil(r.h/12);k++) {
       const seed = noise(i,k,6);
-      const ink = title && focus ? I.granite : I.slateDeep;
+      const ink = focus ? I.granite : I.slateDeep;
       r.box(x,k*12,back*12,12,12,12,ink,"bed",-(seed%2)-3,seed);
     }
     for (let j=back-1;j>=Math.floor(i/2)-2;j--) {
       const n = noise(i,j,3);
-      const light = title ? (focus ? -2 : -8) : -5;
-      r.box(x,-12,j*12,12,12,12, title && !focus ? I.slateDeep : j===back-1 ? I.granite : I.slate,"rock",light-n%2,n);
+      const light = focus ? -2 : -8;
+      r.box(x,-12,j*12,12,12,12, !focus ? I.slateDeep : j===back-1 ? I.granite : I.slate,"rock",light-n%2,n);
     }
   }
 }
@@ -29,26 +29,29 @@ function vault(r: Raster, threshold: number, title: boolean) {
 // even at the narrowest design width (1024 by 768).
 export const titleHero = { x: .73, y: .846, height: .47 };
 
-export function entrance(w: number, h: number) {
+/** `jumps`: how far the gate's bars are up, in its cells. */
+export function entrance(w: number, h: number, jumps = 0) {
   const r=land(w,h);
   const c = Math.round(w*titleHero.x);
   const marks = [Math.round(w*.49),Math.round(w*.949)].map(a=>groundAt(r,a,17,1));
   for (const {x,z} of marks) r.lamp(x,24,z,43);
-  vault(r,16,true);
+  vault(r,16);
   const {x,z}=groundAt(r,c,74,1);
-  gate(r,x,0,z,2);
+  gate(r,x,0,z,2,jumps);
   for (const a of [-68,56]) pillar(r,x+a,-16,z-5,112);
   for (const {x,z} of marks) lampPost(r,x,0,z,2);
   return r.contact();
 }
 
 // Turf before the house, darker to its far edge, `depth` rows back; the trodden road across it, its middle on row `road`.
-export function yard(r: Raster, depth: number, road?: number) {
+// No tuft grows where it is `bare`.
+export function yard(r: Raster, depth: number, road?: number, bare: (x: number, z: number) => boolean = () => false) {
   const n = Math.ceil(r.w/24)+4;
   for (let i=-n;i<=n;i++) for (let k=-4;k<=depth;k++) {
     const j=k+Math.floor(i/2), seed=noise(i,j,7);
     const off = road === undefined ? Infinity : Math.abs(k-road), trod = off < 2 || off === 2 && seed%3 > 0;
     r.box(i*12,-12,j*12,12,12,12,trod ? I.oak : seed%5===0 ? I.hill : GROUND.fell.top,"rock",-4-seed%3-(k===depth?2:0),seed);
+    if (off > 2 && seed%13===4 && !bare(i*12,j*12)) tuft(r,i*12+2,j*12+3,b => noise(i,j,b),I.turf,"leaf",-3);
   }
 }
 
@@ -58,7 +61,7 @@ export function night(r: Raster, clear: (x: number) => boolean, moon: number | n
   r.fill(0,0,r.w,r.h,GROUND.fell.sky);
   for (let i=0;i<r.w;i++) {
     const x=noise(i,9)%r.w;
-    if (clear(x)) r.fill(x,r.h-1-noise(i,4)%Math.ceil(r.h/2),1,1,i%5 ? I.mist : I.moon);
+    if (clear(x)) star(r,x,r.h-1-noise(i,4)%Math.ceil(r.h/2),i%5 ? I.mist : I.moon);
   }
   if (moon !== null) for (let j=-5;j<=5;j++) for (let k=-5;k<=5;k++)
     if (j*j+k*k < 26 && (j-2)**2+(k-2)**2 > 18) r.fill(moon+j,r.h-14+k,1,1,I.moon);
@@ -204,17 +207,4 @@ function loose(r: Raster, { foot: f, wall: z }: Garden) {
     const seed = noise(i,17), n = 3+seed%3;
     r.box(f.x+a,0,z+b,n+2,n,n,I.stone,"rock",-1-seed%2,seed);
   }
-}
-
-export function chamber(w: number, h: number) {
-  const r=land(w,h);
-  const lamps=[9,w-9].map(u=>groundAt(r,u,50,1));
-  for (const {x,z} of lamps) r.lamp(x,23,z,48);
-  vault(r,10,false);
-  for (const {x,z} of lamps) {
-    pillar(r,x-13,0,z+7,h);
-    r.box(x-7,0,z-6,13,10,13,I.stone,"rock",-1);
-    lampPost(r,x,10,z,1);
-  }
-  return r.contact();
 }

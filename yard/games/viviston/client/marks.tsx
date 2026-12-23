@@ -3,6 +3,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { StopKind } from "../rules/types.ts";
+import { wanted } from "../look/index.ts";
+import { paintedFace } from "../look/people.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
 import { HEADS } from "./heads.ts";
@@ -18,9 +20,19 @@ export const Hand = ({ size = 20, open = false }: { readonly size?: number; read
 export const Hands = ({ n, size = 20 }: { readonly n: number | null; readonly size?: number }) =>
   n === null ? null : <span className="hf-hands" data-n={n} aria-label={`${n} ${n === 1 ? "hand" : "hands"}`}>{n === 0 ? <><b style={{ fontSize: size * 0.95 }}>0</b><Hand size={size} open /></> : Array.from({ length: n }, (_, i) => <Hand key={i} size={size} />)}</span>;
 
+/** A container that is not there: its side is two doors, and behind them it is hollow. */
+const Hollow = ({ paint, size }: { readonly paint: string; readonly size: number }) => (
+  <svg className="hf-box" viewBox="0 0 34 20" width={size * 1.7} height={size} aria-hidden="true" data-lacks="true">
+    <rect x={0.6} y={0.6} width={32.8} height={18.8} rx={0.8} fill="#0b1013" />
+    <path d="M1.4 18.8L8.4 13.8H25.6L32.6 18.8Z" fill="#34444a" /><path d="M8.4 5.2H25.6V13.8H8.4Z" fill="#172024" /><path d="M1 1L8.4 5.2M33 1L25.6 5.2" stroke="#4a5b61" strokeWidth={0.7} />
+    <rect x={1} y={1} width={32} height={18} fill="none" stroke={paint} strokeWidth={1.3} />
+    {[0, 1].map((n) => <g key={n} className="hf-leaf" data-side={n}><rect x={0.6 + 16.4 * n} y={0.6} width={16.4} height={18.8} fill={paint} /><path d={[4, 7.6, 11.2, 14.8].map((x) => `M${x + 16.2 * n} 3.5V16.5`).join("")} stroke="#00000038" strokeWidth={1.3} /><path d={`M${0.6 + 16.4 * n} 1.6h16.4`} stroke="#ffffff50" strokeWidth={1.6} /></g>)}
+  </svg>
+);
 /** A shipping container, seen from its side: the one in this rack of so many. */
-export function Box({ i, racks, size = 20, gone = false }: { readonly i: number; readonly racks?: number | undefined; readonly size?: number; readonly gone?: boolean }) {
+export function Box({ i, racks, size = 20, gone = false, lacks = false }: { readonly i: number; readonly racks?: number | undefined; readonly size?: number; readonly gone?: boolean; /** She has not got it (`short.tsx`). */ readonly lacks?: boolean }) {
   const paint = boxPaint(i, racks);
+  if (lacks) return <Hollow paint={paint} size={size} />;
   return (
     <svg className="hf-box" viewBox="0 0 34 20" width={size * 1.7} height={size} aria-hidden="true" data-gone={gone}>
       <rect x={0.6} y={0.6} width={32.8} height={18.8} rx={0.8} fill={paint} />
@@ -83,9 +95,14 @@ export function StopBadge({ kind, size, className, whose }: { readonly kind: Sto
 // People: the whole of them, or small, their face cut out of it. Whoever is not painted yet is a dark pod with the name on it
 // (asked for by the lead, 2026-12-23).
 
+/** The picture of somebody, and where their head is in it. The new look has its own of some (look/people.ts). */
+function seen(id: string): { readonly src: string | null; readonly head: (typeof HEADS)[string] | undefined } {
+  const own = wanted ? paintedFace(id) : null;
+  return own ?? { src: painted(`whole/${id}`), head: HEADS[id] };
+}
 /** Somebody's face, small. */
 export function Face({ id, size }: { readonly id: string; readonly size: number }) {
-  const url = painted(`whole/${id}`), head = HEADS[id];
+  const { src: url, head } = seen(id);
   const style = { width: size, height: size };
   if (url === null || head === undefined) return <span className="hf-photo hf-photo-back" style={{ ...style, fontSize: size * 0.46 }}><b>{nameOf(id).replace(/^The /, "").charAt(0)}</b></span>;
   const [x, y, wide] = head, w = size / wide;
@@ -104,8 +121,8 @@ const Pod = ({ id, w, h }: { readonly id: string; readonly w: number | string; r
 );
 /** Somebody as large as `w` by `h` lets them be: whole, on whatever they are before, or down to the waist in the window of their pod. */
 export function Figure({ id, w, h }: { readonly id: string; readonly w: number | string; readonly h: number | string }) {
-  const url = painted(`whole/${id}`), style = { width: w, height: h };
+  const { src: url, head } = seen(id), style = { width: w, height: h };
   if (url === null) return <Pod id={id} w={w} h={h} />;
-  if (HEADS[id]?.[3] === "waist") return <span className="hf-figure hf-window" style={style}><span><img src={url} alt="" draggable={false} /></span></span>;
+  if (head?.[3] === "waist") return <span className="hf-figure hf-window" style={style}><span><img src={url} alt="" draggable={false} /></span></span>;
   return <img className="hf-figure" src={url} alt="" draggable={false} style={style} />;
 }

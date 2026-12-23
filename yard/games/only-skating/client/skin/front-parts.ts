@@ -2,6 +2,7 @@
 // painted, sandbags, wire, a row of teeth marks. A set takes what it needs and draws the rest itself.
 
 import * as T from 'three';
+import { lettered } from './lettering.ts';
 import { box, cord, egg, mesh, plate, rod, soot, type Paint, type Pt, type XY } from './materials.ts';
 import { P } from './palette.ts';
 import type { Kit } from './spot.ts';
@@ -81,6 +82,7 @@ const STROKES: Readonly<Record<string, string>> = {
 /** Words painted on a board by hand, `h` high, from the middle of the line at `x`, `y`. */
 export function words(p: T.Object3D, ink: Paint, text: string, x: number, y: number, z: number, h: number, r: () => number = () => .5, bold = .17): void {
   const u = h/4, w = u*3.1; let at = x-w*(text.length-1)/2-u;
+  lettered(p, x, y, z, w*text.length, h);
   for (const letter of text) {
     for (const line of (STROKES[letter] ?? '').split(',')) {
       const pts = line.split(' ').filter((s) => s !== '').map((s): XY => [at+Number(s[0])*u+(r()-.5)*u*.3, y+Number(s[1])*u-h/2+(r()-.5)*u*.3]);
@@ -153,4 +155,11 @@ export function flat(p: T.Object3D, dye: Paint, shape: readonly XY[], y: number,
 export function leaned(p: Group, x: number, y: number, z: number, back = .3, tilt = 0): Group {
   const g = new T.Group(); g.position.set(x, y, z); g.rotation.set(-back, 0, tilt); p.add(g);
   return g;
+}
+
+/** A round thing turned from its outline, `[out, up]` from its foot, as smooth as `n` sides make it: pots, a dome, a chimney. */
+export function turned(p: T.Object3D, dye: Paint, outline: readonly XY[], n = 18): T.Mesh {
+  // Each stretch of the outline has its own edge: a lip stays a lip.
+  const at = outline.flatMap((a, i) => (i === 0 || i === outline.length-1 ? [a] : [a, [a[0], a[1]+.01] as XY]));
+  return mesh(p, dye, new T.LatheGeometry(at.map((a) => new T.Vector2(Math.max(.01, a[0]), a[1])), n));
 }

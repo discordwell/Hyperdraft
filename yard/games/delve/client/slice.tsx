@@ -6,6 +6,7 @@
 // Codex: no intro, no row scene, no act seam's or ending's pictures).
 
 import type { CardView } from "../../../packages/core/src/index.ts";
+import { dugBy, paysAt } from "./place-times.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { atBunk } from "./bunk.tsx";
@@ -13,7 +14,7 @@ import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
 import { lineKeyOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
-import type { DelveEvent, Gained, GivenNow, HintId, Local, Opening, PaidNow, Shape, Spent } from "./shape.tsx";
+import type { DelveEvent, Fell, Gained, GivenNow, HintId, Local, Opening, PaidNow, Shape, Spent } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
 import { tookOff } from "./taken.tsx";
 import { walkOf } from "./walk.tsx";
@@ -41,6 +42,22 @@ function gainedRead(raw: unknown): Gained | null {
     return whole(o.metal) && whole(o.n) && o.n > 0 ? [{ metal: o.metal, n: o.n }] : [];
   });
   return g.gold === 0 && ore.length === 0 ? null : { gold: g.gold, ore };
+}
+
+/** Who lies there after a fight won: the last of those that stood as its last Work began, and where among them. */
+export function fellOf(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "fell">): Fell | null {
+  if (leavesReward(step)) return local.fell ?? null;
+  if (step.after.inner.screen.view !== "reward") return null;
+  const was = step.before.inner.screen;
+  if (was.view !== "encounter") return local.fell ?? null;
+  const last = was.enemies.at(-1);
+  return last === undefined ? null : { enemy: last.enemy, i: was.enemies.length - 1, of: was.enemies.length };
+}
+/** The same as a save keeps it. */
+function fellRead(raw: unknown): Fell | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { enemy, i, of } = raw as { readonly enemy?: unknown; readonly i?: unknown; readonly of?: unknown };
+  return typeof enemy === "string" && Object.hasOwn(game.content.enemies, enemy) && Number.isInteger(i) && Number.isInteger(of) && (i as number) >= 0 && (of as number) > (i as number) && (of as number) < 9 ? { enemy, i: i as number, of: of as number } : null;
 }
 
 /** Every event of a step's log, depth first. */
@@ -163,9 +180,13 @@ export function givenBy(step: Pick<Committed<Shape>, "before" | "after">, night:
   return given.relics.length + given.cards.length === 0 ? null : given;
 }
 
-/** What a step at the stall paid with; null for any other step, and for one that leaves it. */
+/** What a step at the stall, or at an event's place, paid with; null for any other step, and for one that leaves it. */
 export function paidBy(step: Pick<Committed<Shape>, "before" | "after" | "action">): PaidNow | null {
   const { before, after, action: a } = step;
+  if (paysAt(before.event, after.event)) {
+    const left = before.inner.run.deck.find((c) => after.inner.run.deck.every((x) => x.uid !== c.uid));
+    return { card: left ?? null, crushed: false, gold: Math.max(0, before.inner.run.gold - after.inner.run.gold) };
+  }
   if (a.t !== "inner" || before.inner.screen.view !== "fence" || after.inner.screen.view !== "fence") return null;
   const crushed = removedBy(step), gave = a.action.t === "tradeCard" ? (a.action.give as unknown) : null;
   return { card: crushed ?? before.inner.run.deck.find((c) => (c.uid as unknown) === gave) ?? null, crushed: crushed !== null, gold: Math.max(0, before.inner.run.gold - after.inner.run.gold) };
@@ -208,6 +229,7 @@ export const slice: Slice<Shape> = {
     linePassed: i.local.linePassed ?? null,
     healed: i.local.healed ?? 0,
     gained: i.local.gained ?? null,
+    fell: i.local.fell ?? null,
     rested: i.local.rested,
     spent: i.local.spent ?? null,
     passes: i.local.passes ?? null,
@@ -222,6 +244,7 @@ export const slice: Slice<Shape> = {
     more: i.local.more ?? [],
     given: i.local.given ?? null,
     paid: i.local.paid ?? null,
+    dug: i.local.dug ?? null,
     picked: i.local.picked ?? null,
     refused: i.local.refused ?? null,
     walk: i.local.walk ?? null,
@@ -256,12 +279,12 @@ export const slice: Slice<Shape> = {
   // the fight.").
   // A save from before the hints were the device's keeps its hints done too, read beside the device's.
   kept: {
-    write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null, hand: local.hand ?? null }),
+    write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null, fell: local.fell ?? null, hand: local.hand ?? null }),
     read: (raw) => {
       if (typeof raw !== "object" || raw === null) return null;
-      const r = raw as { readonly healed?: unknown; readonly gained?: unknown; readonly hand?: unknown };
+      const r = raw as { readonly healed?: unknown; readonly gained?: unknown; readonly fell?: unknown; readonly hand?: unknown };
       const count = (n: unknown): number => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
-      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained), hand: count(r.hand) || null };
+      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained), fell: fellRead(r.fell), hand: count(r.hand) || null };
     },
   },
   // The hints done are the device's, across runs (`Slice.device`; ask G2-device-flags, answered by harness HV-c,
@@ -297,6 +320,7 @@ export const slice: Slice<Shape> = {
       linePassed: lineKeyOf(step.before) ?? local.linePassed ?? null,
       healed: healedOf(step, local),
       gained: gainedOf(step, local),
+      fell: fellOf(step, local),
       rested: night?.on === "sleep" ? night.heals : stays ? local.rested : 0,
       spent: night !== null && night.on !== "sleep" ? night : stays ? (local.spent ?? null) : null,
       passes: night?.on ?? null,
@@ -311,6 +335,7 @@ export const slice: Slice<Shape> = {
       ...handOpened(step, local),
       given: givenBy(step, night),
       paid: paidBy(step),
+      dug: dugBy(step.before.event, step.after.event),
       picked: null,
       refused: null,
       walk: walkOf(step.before, step.after),

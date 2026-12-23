@@ -1,6 +1,8 @@
 // The Extra Dog (mechanics/cage/foes/extra_dog.ts): it sits while it has company, and left alone it hits three times.
 
 import { describe, expect, it } from "vitest";
+import { hardBlowIn } from "../../mechanics/cage/port.ts";
+import { read } from "../helpers/cage-fixture.ts";
 import { asShown, foeFight, moveOf, playIn, press } from "../helpers/foe-fight.ts";
 
 const kinds = (x: { readonly signs: readonly { readonly kind: string }[] }): string[] => x.signs.map((s) => s.kind);
@@ -20,7 +22,9 @@ describe("the Extra Dog", () => {
     const turn = asShown(f);
     expect(turn).toMatchObject({ signs: [], lost: 3 * n });
     // And again the next turn, while nothing has come to sit with it.
-    expect(moveOf(turn.after, 0)).toBe(`Get Up ${n}x3`);
+    const { enc } = read(turn.after.s, f.game);
+    const more = hard ? hardBlowIn(f.game, f.game.content.cases[enc.caseId]!, enc.enemies[0]!.enemy, 3, enc.turn) : 0;
+    expect(moveOf(turn.after, 0)).toBe(`Get Up ${n + more}x3`);
   });
 
   it("the card that would leave it alone shows it getting up, if the door will hold", () => {

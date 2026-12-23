@@ -132,7 +132,8 @@ export type Blows = { readonly n: number; readonly times: number };
  * after a moult now. `otherwise`: the fight as it would stand if she had no Shell on, or, where she has none,
  * had some, and the foes whose move would then be another.
  */
-export type Tried = Observation & { /** Of a card that strikes a foe more than once with the same blow: how hard, and how many times. */ readonly blows?: Readonly<Record<string, Readonly<Record<number, Blows>>>>; readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** The foes it would break the shell of (Perkin Loy climbs into another, and has all of that one's health). */ readonly breaks?: Readonly<Record<string, readonly number[]>>; /** And the Shell each foe would have left. */ readonly shells?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** And the Shell she would then wear. */ readonly wears?: Readonly<Record<string, number>>; /** And what each foe would strike her for on the spot, before Shell. */ readonly answers?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** And the health that and the turn's end after it would take from her. */ readonly costs?: Readonly<Record<string, number>>; /** And what a foe hit would do of itself, in a word or two: the Vinegaroon sprays, the Doorhead shuts. */ readonly heeds?: Readonly<Record<string, Heeds>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** What a hit now does to a foe in place of harm, in its rule's own words, by foe. */ readonly instead?: Readonly<Record<number, string>>; /** While cards are asked for out of the hand: the Shell she gains by giving none, one, two of them and so on. */ readonly given?: readonly number[] | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null; /** What the choice just made at one did, until she walks on. */ readonly came?: CameAt | null };
+export type Took = { readonly health: number; readonly shell: number };
+export type Tried = Observation & { /** Of a card that strikes a foe more than once with the same blow: how hard, and how many times. */ readonly blows?: Readonly<Record<string, Readonly<Record<number, Blows>>>>; readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** The foes it would break the shell of (Perkin Loy climbs into another, and has all of that one's health). */ readonly breaks?: Readonly<Record<string, readonly number[]>>; /** And the Shell each foe would have left. */ readonly shells?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** And the Shell she would then wear. */ readonly wears?: Readonly<Record<string, number>>; /** And what each foe would strike her for on the spot, before Shell. */ readonly answers?: Readonly<Record<string, Readonly<Record<number, number>>>>; /** And what of hers would go to every hit it brings down on her there and then, a foe's or the ceiling's. */ readonly hers?: Readonly<Record<string, Took>>; /** And the health that and the turn's end after it would take from her. */ readonly costs?: Readonly<Record<string, number>>; /** And what a foe hit would do of itself, in a word or two: the Vinegaroon sprays, the Doorhead shuts. */ readonly heeds?: Readonly<Record<string, Heeds>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** What a hit now does to a foe in place of harm, in its rule's own words, by foe. */ readonly instead?: Readonly<Record<number, string>>; /** While cards are asked for out of the hand: the Shell she gains by giving none, one, two of them and so on. */ readonly given?: readonly number[] | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null; /** What the choice just made at one did, until she walks on. */ readonly came?: CameAt | null };
 
 /**
  * The fight as it would stand if she moulted now, played on a copy: every foe's new intent, what is then coming, and what
@@ -205,8 +206,19 @@ function blowsIn(events: readonly LogEntry[]): Readonly<Record<number, Blows>> {
   return Object.fromEntries([...on].flatMap(([uid, all]) => (all.length > 1 && all.every((n) => n === all[0]) ? [[uid, { n: all[0]!, times: all.length }]] : [])));
 }
 
+/** What the hits on her in a play take off her. */
+function tookIn(events: readonly LogEntry[]): Took {
+  let health = 0, shell = 0;
+  walk(events, (e) => {
+    if (e.e === "hit" && e.target.unit === "player") shell += e.absorbed;
+    if (e.e === "hp" && e.unit.unit === "player" && e.cause === "damage") health -= e.delta;
+    return false;
+  });
+  return { health, shell };
+}
+
 type Heeds = { readonly foe: number; readonly says: string };
-const HEEDS: Readonly<Record<string, string>> = { squirts: "Your Shell will not count double", shuts: "It shuts, and no blow comes" };
+const HEEDS: Readonly<Record<string, string>> = { squirts: "Your Shell will not count double", shuts: "It shuts, and no blow comes", blowStops: "The blow stops here" }, STAYS_OPEN = "It stays open";
 
 /** What struck her as she fell in the middle of her turn, by the foe whose rule it was: the fight that keeps count is gone with her. */
 function lastHits(events: readonly LogEntry[]): Readonly<Record<number, number>> {
@@ -221,10 +233,10 @@ function lastHits(events: readonly LogEntry[]): Readonly<Record<number, number>>
 }
 
 /** `before` is the fight as it stands. What a play leaves is read off its state: a view of it for each card in the hand cost more than all the rest of the page. */
-function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "tries" | "breaks" | "blows" | "shells" | "wears" | "answers" | "costs" | "heeds">> {
-  if (before.screen.view !== "encounter" || state.screen.screen !== "encounter") return { tries: {}, breaks: {}, blows: {}, shells: {}, wears: {}, answers: {}, costs: {}, heeds: {} };
-  const g = played(state), had = struckIn(state.screen.enc), foes = before.screen.enemies;
-  const wears: Record<string, number> = {}, heeds: Record<string, Heeds> = {}, breaks: Record<string, readonly number[]> = {}, out: Record<string, Record<number, number>> = {}, shells: Record<string, Record<number, number>> = {}, blows: Record<string, Readonly<Record<number, Blows>>> = {}, answers: Record<string, Readonly<Record<number, number>>> = {}, costs: Record<string, number> = {};
+function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "tries" | "breaks" | "blows" | "shells" | "wears" | "answers" | "hers" | "costs" | "heeds">> {
+  if (before.screen.view !== "encounter" || state.screen.screen !== "encounter") return { tries: {}, breaks: {}, blows: {}, shells: {}, wears: {}, answers: {}, hers: {}, costs: {}, heeds: {} };
+  const g = played(state), had = struckIn(state.screen.enc), foes = before.screen.enemies, open = foes.filter((e) => (e.traits ?? []).some((t) => t.id === "openDoor")).map((e) => e.uid);
+  const wears: Record<string, number> = {}, heeds: Record<string, Heeds> = {}, breaks: Record<string, readonly number[]> = {}, out: Record<string, Record<number, number>> = {}, shells: Record<string, Record<number, number>> = {}, blows: Record<string, Readonly<Record<number, Blows>>> = {}, answers: Record<string, Readonly<Record<number, number>>> = {}, hers: Record<string, Took> = {}, costs: Record<string, number> = {};
   for (const l of before.legal) {
     const climbs = (l.key as string) === MOULT_KEY;
     if (l.action.t !== "play" && !climbs) continue;
@@ -234,19 +246,29 @@ function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "t
     const dies = r.state.screen.screen !== "encounter" && r.state.run.hp <= 0;
     const back = r.state.screen.screen !== "encounter" ? (dies ? lastHits(r.events) : {}) : Object.fromEntries(Object.entries(struckIn(r.state.screen.enc)).flatMap(([uid, n]) => ((now) => (now > 0 ? [[uid, now]] : []))(n - (had[Number(uid)] ?? 0))));
     answers[l.key as string] = back;
+    const took = tookIn(r.events);
     // What ending the turn after it would come to as well: her bar is striped over all of it.
-    if (Object.keys(back).length > 0) costs[l.key as string] = ((after) => state.run.hp - r.state.run.hp + (after.view === "encounter" ? coming(after.incoming).afterBlock : 0))(observe(g, r.state).screen);
+    if (Object.keys(back).length > 0 || took.health + took.shell > 0) costs[l.key as string] = ((after) => state.run.hp - r.state.run.hp + (after.view === "encounter" ? coming(after.incoming).afterBlock : 0))(observe(g, r.state).screen);
     // What a moult leaves is `climb`'s to say.
     if (climbs) continue;
     const left = r.state.screen.screen === "encounter" ? r.state.screen.enc.enemies : dies ? state.screen.enc.enemies : [];
     blows[l.key as string] = blowsIn(r.events);
-    walk(r.events, (e) => { if (e.e === "mech" && HEEDS[e.ev] !== undefined) heeds[l.key as string] = { foe: (e.about as { readonly foe: number }).foe, says: HEEDS[e.ev]! }; return false; });
+    walk(r.events, (e) => {
+      const hit = e.e === "hit" && e.target.unit === "enemy" ? e.target.uid : null;
+      if (hit !== null && open.includes(hit) && left.some((x) => x.uid === hit && x.hp > 0)) heeds[l.key as string] ??= { foe: hit, says: STAYS_OPEN };
+      if (e.e !== "mech" || HEEDS[e.ev] === undefined) return false;
+      const { foe } = e.about as { readonly foe: number }, kind = (of: readonly { readonly uid: number; readonly enemy: string }[]): string | undefined => of.find((x) => x.uid === foe)?.enemy;
+      // At a floor of its health the number says so itself ("no lower").
+      if (e.ev !== "blowStops" || kind(left) !== kind(foes)) heeds[l.key as string] = { foe, says: HEEDS[e.ev]! };
+      return false;
+    });
     if (r.state.screen.screen === "encounter") wears[l.key as string] = r.state.screen.enc.player.block;
+    hers[l.key as string] = took;
     shells[l.key as string] = Object.fromEntries(left.map((e) => [e.uid, e.block]));
     breaks[l.key as string] = foes.filter((e) => (e.enemy as string).startsWith("loy_") && left.some((x) => x.uid === e.uid && x.enemy !== e.enemy)).map((e) => e.uid);
     out[l.key as string] = Object.fromEntries(foes.map((e) => [e.uid, left.find((x) => x.uid === e.uid)?.hp ?? 0]));
   }
-  return { tries: out, breaks, blows, shells, wears, answers, costs, heeds };
+  return { tries: out, breaks, blows, shells, wears, answers, hers, costs, heeds };
 }
 
 const played = (state: GameState) => gameForRun(game, state.run);
@@ -261,13 +283,33 @@ function inTodaysWords(state: GameState): GameState {
   return { ...state, run: { ...state.run, mech: { ...state.run.mech, [MOULT]: { ...mine, owed } } } } as unknown as GameState;
 }
 
+/** A run begun while she paid with gold: a pearl for every five, and one for what is left over. What lies on a counter she stands at costs a fifth. */
+function inPearls(state: GameState): GameState {
+  const { run, screen } = state, mine = run.mech?.[MOULT] as { readonly pearls?: true; readonly tally?: { readonly had?: { readonly gold: number } } } | undefined;
+  if (mine?.pearls === true) return state;
+  const fifth = (n: number): number => Math.round(n / 5), purse = (n: number): number => Math.ceil(n / 5);
+  const cheaper = <T extends { readonly price: number; readonly full?: number }>(x: T): T => ({ ...x, price: fifth(x.price), ...(x.full === undefined ? {} : { full: fifth(x.full) }) });
+  const { tally } = mine ?? {}, had = tally?.had;
+  return {
+    ...state,
+    run: { ...run, gold: purse(run.gold), mech: { ...run.mech, [MOULT]: { ...mine, pearls: true, ...(had === undefined ? {} : { tally: { ...tally, had: { ...had, gold: purse(had.gold) } } }) } } },
+    screen: screen.screen !== "fence" ? screen : { ...screen, stock: { ...screen.stock, cards: screen.stock.cards.map(cheaper), relics: screen.stock.relics.map(cheaper), removalPrice: fifth(screen.stock.removalPrice) } },
+  } as unknown as GameState;
+}
+
+/** What the chassis logs in words that are not this game's: one pearl counted as many, and a jar that owes her something. */
+const OURS: readonly (readonly [RegExp, string])[] = [
+  [/\b1 pearls\b/g, "1 pearl"], [/^(.+) no longer owes you one\.$/, "$1 is left behind."], [/^(.+) owes you one\.$/, "And a jar: $1."], [/^You and (.+) are even\.$/, "$1 is used up."],
+];
+const inOurWords = (line: string): string => OURS.reduce((said, [theirs, ours]) => said.replace(theirs, ours), line);
+
 export const engine: Engine<Shape> = {
   // Not raised as the game grows: a run saved under another number is refused before `migrateSave` is asked.
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   // A run saved by an earlier build goes on where this one can still show it and play it (the game says `anyBuild`): a
   // game changes several times a day while somebody is in the middle of a run.
-  migrateSave: (state) => continueRetired(game, inTodaysWords(state as GameState)),
+  migrateSave: (state) => continueRetired(game, inPearls(inTodaysWords(state as GameState))),
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
@@ -303,7 +345,7 @@ export const engine: Engine<Shape> = {
     return a.t === "doneChoosing" ? "Keep the rest" : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
   },
   // The log a player reads says when a turn starts with a rule, not its number.
-  narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
+  narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }).map(inOurWords),
   own: (action) => OWN.has(action.t) || isMoult(action),
   undoable: (action, log) => (UNDOABLE.has(action.t) || isMoult(action)) && !walk(asBlocks(log), (e) => reveals(e, isMoult(action))),
   // The cards given to a card that asks for them go back into the hand with it, at one press.

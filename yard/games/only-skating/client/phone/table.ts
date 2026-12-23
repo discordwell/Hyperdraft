@@ -24,9 +24,9 @@ import { look } from "../art.tsx";
 import { game } from "../../content/index.ts";
 import { FOES } from "../../content/keys.ts";
 import { STICKER_W } from "../line.tsx";
-import type { FightLayout, FightPlace, LayoutOf, Share } from "../shape.tsx";
+import type { FightLayout, FightPlace, LaidFoe, LayoutOf, Share } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
-import { CARD_W_LEAST, SLOT, scaleOf, spanOf } from "../table.tsx";
+import { CARD_W_LEAST, SLOT, apart as spread, roomOf, scaleOf } from "../table.tsx";
 
 // ---- sizes, in design px (a CSS px on a phone) ----------------------------------------------------------------------------
 
@@ -63,11 +63,13 @@ const LINE_TOP = 4;
 /**
  * A plate is a tap high (the shell's Plate on a phone is never shorter), one row: its health, then its statuses. Scuff's
  * runs from the box's edge toward the foes' part, as wide as the room under her leaves, so her marks and the debts' crack
- * stand in its one row; a foe's at most PLATE_W, inside its own part of the width.
+ * stand in its one row; a foe's PLATE_W, or as wide as its chips ask, inside its own part of the width.
  */
 export const PLATE_H = PHONE.tap;
 const HERO_PLATE_W = 320;
 const PLATE_W = 170;
+/** The least a foe's plate is wide: three figures of health over the most beside them ("161/161"). */
+const PLATE_HOLDS = 66;
 /** The gap from a figure's feet to its plate. */
 const PLATE_GAP = 4;
 /**
@@ -99,6 +101,8 @@ export const RING = PHONE.tap;
 export const RING_ROOM = RING + 2;
 /** The least width a foe's plate keeps its health and bar on one row at on a phone (the shell's Plate wraps under it). */
 const PLATE_ONE_ROW = 110;
+/** What each status chip of a foe asks of its plate beside them: a tap, and the gap to the next. */
+const PLATE_CHIP = PHONE.tap + PHONE.gap;
 /** The gap between a plate's two rows on a phone (the shell's Plate: its row gap at PHONE.u). */
 const PHONE_PLATE_ROW_GAP = 5;
 /** A phone plate's row with a status chip in it: the chip's tap-high press area and the plate's padding (Velvet's, 54 to 60). */
@@ -106,6 +110,8 @@ const PLATE_CHIPPED = 62;
 const PLATE_CHIP_SLACK = PLATE_CHIPPED - PLATE_H;
 /** How far a ring's debt badge stands over the ring on a phone (line.tsx `LandMark` with `ribbon`). */
 const RING_BADGE = 4;
+/** Where a landing's ring begins over a foe's plate, which grows up under it by a row for as many of its chips as it is wide for (measured at 844 by 390: 44 px high with none, 67 with one). */
+export const ringTop = (plate: Pick<Rect, "y" | "w">, chips: number): number => plate.y - RING_ROOM - 23 * Math.ceil(chips / Math.max(1, Math.floor(plate.w / PLATE_CHIP)));
 /** The least a fight's tallest figure is drawn, as a share of the box's height: past it a crowd stands closer than its rooms. */
 const LEAST_TALLEST = 0.16;
 
@@ -297,7 +303,7 @@ export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: numb
 /** The least Scuff is drawn on a phone, as a share of the box's height: a fourteenth, beside a boss twice her height. */
 export const LEAST_HERO = 1 / 14;
 
-function laidOut(box: DesignBox, foes: readonly { readonly uid: number; readonly enemy: string }[], place: FightPlace, perch: { readonly uid: number; readonly perch: Share } | null): FightLayout {
+function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: { readonly uid: number; readonly perch: Share } | null): FightLayout {
   const { w: W, h: H } = box.size;
   const set = SET[place];
   const card = phoneCard(box);
@@ -312,7 +318,7 @@ function laidOut(box: DesignBox, foes: readonly { readonly uid: number; readonly
   const perched = perch === null ? null : { uid: perch.uid, ...at(perch.perch) };
   const floor = foes.filter((f) => f.uid !== perchedUid);
   const scale: ReadonlyMap<number, number> = new Map(foes.map((f) => [f.uid, scaleOf(f.enemy)]));
-  const span: ReadonlyMap<number, { readonly left: number; readonly right: number }> = new Map(foes.map((f) => [f.uid, spanOf(look.figureArt(f.enemy))]));
+  const span: ReadonlyMap<number, { readonly left: number; readonly right: number }> = new Map(foes.map((f) => [f.uid, roomOf(f)]));
   const wide = (uid: number): number => span.get(uid)!.left + span.get(uid)!.right;
   const part = foesPart(box);
   const contactOf = (uid: number): number => (uid === perchedUid && perched !== null ? perched.y : floorY);
@@ -340,7 +346,10 @@ function laidOut(box: DesignBox, foes: readonly { readonly uid: number; readonly
   const order = [...placed].sort((a, b) => a.x - b.x);
   const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
   const lower = new Set(foes.length >= CROWDED ? order.filter((_, i) => i % 2 === 1).map((p) => p.uid) : []);
-  const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? part.from : (order[i - 1]!.x + p.x) / 2, hi: i === order.length - 1 ? part.to : (p.x + order[i + 1]!.x) / 2 }]));
+  // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
+  const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));
+  const mids = spread(order.map((p) => p.x), each, part.to - each / 2, part.from + each / 2);
+  const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? part.from : (mids[i - 1]! + mids[i]!) / 2, hi: i === order.length - 1 ? part.to : (mids[i]! + mids[i + 1]!) / 2 }]));
   const counters: Rect = { x: 0, y: bandTop, w: PHONE.edge + COUNTERS_W, h: H - bandTop };
   const endColumn: Rect = { x: W - PHONE.edge - END_W, y: bandTop, w: END_W, h: H - bandTop };
   const handX = PHONE.edge + COUNTERS_W + PHONE.gap;
@@ -351,7 +360,7 @@ function laidOut(box: DesignBox, foes: readonly { readonly uid: number; readonly
     foes: foes.map((f) => {
       const p = byUid.get(f.uid)!;
       const { lo, hi } = bounds.get(f.uid)!;
-      const plateW = Math.round(Math.max(PHONE.tap, Math.min(PLATE_W, hi - lo - apart)));
+      const plateW = Math.round(Math.max(PHONE.tap, Math.min(Math.max(PLATE_W, PLATE_ONE_ROW + PLATE_CHIP * (f.chips ?? 0)), hi - lo - apart)));
       const plateX = Math.round(clamp(p.x - plateW / 2, Math.max(part.from - PHONE.gap, lo + apart / 2), Math.min(part.to, hi - apart / 2) - plateW));
       const landX = clamp(p.x, plateX + LAND_HALF, plateX + plateW - LAND_HALF);
       return {

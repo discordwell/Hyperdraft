@@ -23,7 +23,8 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { CRUSHER_ART, FRAME, KEY } from "../shape.tsx";
 import { OPEN_REMOVAL } from "../stall.tsx";
-import { TAKE_LINE, goneWords, rewardKind, route, stockLine } from "../views.tsx";
+import { stopOf } from "../skin/wayside.ts";
+import { goneWords, rewardKind, route, stockLine } from "../views.tsx";
 import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { STAGE_LINE_MS } from "../fight.tsx";
@@ -120,7 +121,6 @@ describe("the run's first choice (LN122, LN123)", () => {
     // Never a fight's reward: no fight was won, and with nothing to raise the forge says nothing.
     expect(page).not.toContain("data-won");
     expect(page).not.toContain("You won the fight.");
-    expect(page).not.toContain(TAKE_LINE);
     expect(page).not.toContain('data-region="forge"');
     // Its three cards and the skip, each a control; the fight it opens named.
     const takes = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "takeCard");
@@ -160,7 +160,8 @@ describe("the stops of the map that are no fight", () => {
     const page = pageOf(storeOf(s));
     expect(page).not.toContain("data-won");
     expect(page).toContain(`data-event-art="${ev.id}"`);
-    expect(page).toContain(`data-art="event/${ev.id}"`);
+    // The bench, the cottage and the tinker are places that fill the page; the others are a picture on it.
+    expect(page).toContain(stopOf(ev.id) === null ? `data-art="event/${ev.id}"` : 'data-cinema="event"');
     for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
     // Every choice is a control, Walk on among them; one the run cannot pay stands with why.
     expect(ev.choices.filter((c) => c.walk)).toHaveLength(1);

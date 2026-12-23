@@ -1,0 +1,42 @@
+// How each ship moves as it strikes: whole and heavy, from its place to her and home again. Seconds are from the moment it touches her; the sound counts by the same ones: it touches at 0, is at work until 0.55, and goes home.
+import type { Pose, Way } from '../client/fight/blows.ts';
+import { clamp } from './art.ts';
+
+export const up = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
+/** Slowly first, then all its weight. */
+export const fall = (a: number, b: number, t: number, weight = 2.2): number => clamp((t - a) / (b - a)) ** weight;
+const SETS = 0.75, WORKS = 0.55, HOME = 0.65;
+/** It draws back, hangs a moment, comes with everything, and shakes as it hits. `far`: which part of the way it comes. */
+const comes = (t: number, far = 1): number => (t < 0 ? -0.15 * up(-SETS, -0.5, t) + (far + 0.15) * fall(-0.5, 0, t) : far * (1 - up(WORKS, WORKS + HOME, t)) + 0.02 * Math.sin(t * 46) * Math.exp(-t * 7));
+const way = (turns: number, pose: (t: number) => Pose, more: Partial<Way> = {}): Way => ({ sets: SETS, stays: WORKS, home: HOME, stand: [0, 0], by: 'ship', turns, pose, ...more });
+
+/** It bites: its bow is wide open as it comes, shuts on the rib, presses, and lets go. */
+export const BITES = way(0.3, (t) => ({ near: comes(t), open: t < 0 ? up(-0.6, -0.2, t) * (1 - fall(-0.09, 0, t, 1)) : 0.45 * up(WORKS, WORKS + 0.12, t) * (1 - up(0.8, 1.2, t)) }));
+/** It runs along her: bow first and level, and the row of teeth under it goes over the rib from the bow to past its middle. */
+export const SLIDES = way(0.1, (t) => ({ near: t < 0 ? up(-SETS, -0.02, t) : 1 - up(WORKS, WORKS + HOME, t), aside: t < 0 ? 78 + 150 * (1 - up(-0.6, 0, t)) : 78 - 236 * clamp(t / WORKS), bite: up(-0.03, 0.03, t) * (1 - up(0.5, 0.6, t)) }), { lies: 0.21 });
+/** It comes a part of the way and throws its hook the rest: chain taut at 0.15, it hauls until the hook tears free, and winds it in. */
+export const HOOKS = way(0.25, (t) => ({ near: t < 0 ? -0.10 * up(-SETS, -0.5, t) + 0.50 * up(-0.52, -0.06, t) : (0.40 - 0.14 * up(0.02, 0.15, t) - 0.05 * up(0.15, WORKS, t) + 0.012 * Math.sin(t * 70) * up(0.12, 0.18, t)) * (1 - up(WORKS, WORKS + HOME, t)), out: t < 0 ? fall(-0.34, 0, t, 1.7) : 1 - up(WORKS, WORKS + 0.5, t), turn: t < 0 ? 0.5 * Math.sin((t + 0.34) * 16) * up(-0.34, -0.2, t) * (1 - up(-0.14, 0, t)) : 0.05 * Math.sin(t * 60) * up(0.12, 0.2, t) * (1 - up(0.5, 0.6, t)), bite: up(0, 0.05, t) * (1 - up(0.5, 0.6, t)) }));
+/** It comes down with its cutters open, they touch, and it presses them in. */
+export const CUTS = way(0.35, (t) => ({ near: comes(t) + 0.012 * up(0, 0.1, t) * (1 - up(0.5, 0.6, t)) * Math.sin(t * 60), open: up(-0.5, -0.3, t) * (1 - up(0.7, 0.95, t)), bite: up(0, 0.05, t) * (1 - up(0.5, 0.6, t)) }));
+/** It creeps in a third of the way and lets its missile go: that hits with its nose, leans into her, and slides off by 0.6; when the ship is on its way home the next one comes up under the clamps. */
+export const LETS_GO = way(0.22, (t) => ({ near: t < 0 ? 0.36 * up(-SETS, -0.3, t) - 0.05 * up(-0.32, -0.2, t) : 0.31 * (1 - up(0.45, WORKS + HOME, t)), out: t < 0 ? fall(-0.36, 0, t, 1.6) : t < 0.62 ? 1 : 0, turn: 0.30 * up(0.02, 0.5, t), gone: up(0.4, 0.6, t), late: t < 0.62 ? 0 : 1 - up(0.72, 1.12, t), bite: up(0, 0.04, t) * (1 - up(0.2, 0.32, t)) }));
+/** It throws its lump round on its chains: it hits with all of its weight, the chains go slack and settle from 0.3 to 0.6, and it is hauled back to the plate. */
+export const SWINGS = way(0.3, (t) => ({ near: t < 0 ? -0.10 * up(-SETS, -0.5, t) + 0.66 * up(-0.55, -0.08, t) : (0.56 + 0.03 * up(0, 0.12, t)) * (1 - up(WORKS, WORKS + HOME, t)), out: t < 0 ? fall(-0.42, 0, t, 1.5) : 1 - 0.07 * up(0.02, 0.3, t) - 0.93 * up(WORKS, 1.1, t), turn: t < 0 ? 0.7 * Math.sin(Math.PI * clamp((t + 0.42) / 0.42)) : 0.10 * Math.sin((t - 0.02) * 17) * Math.exp(-t * 5), bite: up(-0.02, 0.02, t) * (1 - up(0.18, 0.3, t)) }));
+/** Its doors fly open on the way, and what stands behind the middle one knocks. */
+export const KNOCKS = way(0.25, (t) => ({ near: comes(t), open: up(-0.36, -0.14, t) * (1 - up(0.75, 1, t)), bite: up(-0.02, 0.02, t) * (1 - up(0.2, 0.32, t)) }));
+/** It is the missile itself: it creeps, then comes, and is there until it goes. */
+export const GOES_OFF = way(0.25, (t) => ({ near: t < 0 ? fall(-0.95, 0, t, 1.7) : 1, open: 0.4 + 0.6 * up(-0.95, -0.1, t) }), { sets: 0.95, stays: 0.6, home: 0.05 });
+/** How large the Ambush is as it strikes, against what it is in its place. */
+const GREAT = 1.42;
+/** Its blades: all at once out of their slots as it touches, and back in by 0.7. */
+const blades = (t: number): number => up(-0.03, 0.05, t) * (1 - up(WORKS, 0.7, t));
+/** The Ambush goes back into the dark until nothing is seen of it, and comes out of there: first only its edge, its shape fills on the way, and it is larger than any other ship ever is; without a sound until it touches (asked for so, 2026-12-23). */
+export const LOOMS = way(0.3, (t) => ({
+  near: t < 0 ? -0.42 * up(-1.25, -0.9, t) + 1.42 * fall(-0.9, 0, t, 2.1) : comes(t), large: t < 0 ? 1 + (GREAT - 1) * up(-0.8, -0.05, t) : 1 + (GREAT - 1) * (1 - up(WORKS, WORKS + HOME, t)),
+  dark: t < 0 ? up(-1.25, -0.95, t) * (1 - up(-0.72, -0.1, t)) : 0.9 * up(0.6, 0.9, t) * (1 - up(0.95, WORKS + HOME, t)), open: blades(t),
+}), {
+  sets: 1.25, longer: 0.5,
+  again: way(0.3, (t) => ({ near: comes(t), large: 1 + (GREAT - 1) * (t < 0 ? 1 : 1 - up(WORKS, WORKS + HOME, t)), dark: t < 0 ? 0 : 0.9 * up(0.6, 0.9, t) * (1 - up(0.95, WORKS + HOME, t)), open: blades(t) })),
+});
+/** It stays where it is: what it does is done by others, or at its own place. */
+export const STAYS = way(0.05, () => ({ near: 0 }));

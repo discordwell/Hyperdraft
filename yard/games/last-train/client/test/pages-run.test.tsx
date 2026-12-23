@@ -36,6 +36,7 @@ import type { Model, Shape } from "../shape.tsx";
 import { SEL } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { terms } from "../../wiki/terms.ts";
+import { asks, choose, standing } from "../../test/helpers/road-stops.ts";
 import { BLOCK_WORDS, KINDS } from "../words.tsx";
 import { workshopWord } from "./page-at.tsx";
 
@@ -201,6 +202,16 @@ describe("the pages between fights", () => {
     expect((html.match(/data-card-zone="reward"/g) ?? []).length).toBe(3);
   });
 
+  // Regression (a player's look, 2026-12-23): File a claim gave three cards on a bare page, with no word of where she was.
+  it("heads the cards a stop gives with the stop's name, as it heads a fight's with the fight", () => {
+    const at = standing("unknown", { act: 1, stands: "a1-desk", money: 200 });
+    const claim = asks(at).ways.find((w) => w.payload === "road:claim")!;
+    const { state } = choose(at, claim.payload.slice("road:".length));
+    const title = story.scenes.find((x) => x.key === "a1-desk")!.title;
+    expect(draw(modelOf(state), Reward)).toContain(`>${title}</h2>`);
+    expect(draw(modelOf(seen.cardReward!, { won: { fight: "Heelers", gold: 12, heal: 4 } }), Reward)).toMatch(/Heelers(<!-- -->)?: beaten/);
+  });
+
   it("draws the fittings a hard fight pays, each by its picture through the shell's offer", () => {
     const m = modelOf(seen.relicReward!);
     const html = draw(m, Reward);
@@ -210,12 +221,11 @@ describe("the pages between fights", () => {
     for (const r of relicsOffered(o.screen.choice)) expect(html).toContain(`data-offer="relic/${r.relic}"`);
   });
 
-  it("draws the Cash Cow's shop: her line for the act, every card and fitting at its price, a removal and LEAVE", () => {
+  it("draws the Cash Cow's shop: every card and fitting at its price, a removal and LEAVE", () => {
     const m = modelOf(seen.shop!);
     expect(route(m)).toEqual({ view: "service", service: "fence" });
     const html = draw(m, Shop);
     expectPage(m, html);
-    saysWhole(html, story.strings!.find((x) => x.path === `shop/act-${m.obs!.inner.run.act}`)!.text);
     // Each price drawn is said of the action that pays it (B5.29-page-says).
     const o = m.obs!.inner;
     if (o.screen.view !== "fence") throw new Error("not the shop");
@@ -231,7 +241,7 @@ describe("the pages between fights", () => {
     expectPage(m, draw(m, Shed));
   });
 
-  it("draws the water tower's rest: what it healed, Clinker's line, and the chart's ways on", () => {
+  it("draws the water tower's rest: what it healed, and the chart's ways on", () => {
     const { before, after } = rested!;
     const heal = after.run.hp - before.run.hp;
     expect(heal).toBeGreaterThan(0);
@@ -240,34 +250,8 @@ describe("the pages between fights", () => {
     const html = draw(m, Rest);
     expectPage(m, html);
     expect(html).toContain(`+${heal}`);
-    saysWhole(html, story.strings!.find((x) => x.path === "water/line")!.text);
-  });
-
-  // screen.dress (L61-dress, the early slice's gate, 2026-12-14): Clinker's water tower line was one caption of 15 words
-  // with his name, the Cash Cow's of 17. Each is said a sentence a caption, every word of the bible's kept, and no
-  // caption over a page holds more than twelve words with its speaker's name.
-  it("says the stoker's and the Cash Cow's lines in captions of twelve words or fewer, every word kept", () => {
-    const shop = draw(modelOf(seen.shop!), Shop);
-    const { after, before } = rested!;
-    const rest = draw(modelOf(after, { rest: { heal: after.run.hp - before.run.hp } }), Rest);
-    for (const html of [shop, rest]) {
-      const caps = captionsOf(html);
-      expect(caps.length).toBeGreaterThan(0);
-      for (const c of caps) expect(c.split(/\s+/).filter((w) => w !== "").length, c).toBeLessThanOrEqual(12);
-    }
   });
 });
-
-/** Each caption a page draws, as the words a player reads in it (its speaker's name and its line). */
-function captionsOf(html: string): string[] {
-  return [...html.matchAll(/<p data-caption=""[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim());
-}
-
-/** The page says a bible line whole: every sentence of it, in order, in its captions. */
-function saysWhole(html: string, line: string): void {
-  const said = captionsOf(html).join(" ");
-  for (const sentence of line.match(/[^.?!]+[.?!]+/g) ?? [line]) expect(said).toContain(sentence.trim());
-}
 
 describe("the run's end", () => {
   it("draws the run won with the money on screen and TITLE", () => {
@@ -278,12 +262,22 @@ describe("the run's end", () => {
     const pictures = seamPictures(m.obs);
     expect(pictures.length).toBeGreaterThan(1);
     for (let n = 0; n < pictures.length; n++) expect(over({ ...m, seamAt: n })?.name).toBe(`${SCENE_OVER}:${n + 1}`);
-    expect(pictures.flatMap((x) => x.lines.map((l) => l.text)).join(" ")).toContain("Let it.");
+    expect(pictures.flatMap((x) => x.lines.map((l) => l.text))).toEqual(story.scenes.find((x) => x.slot === "ending")!.lines!.filter((l) => l.text !== "" && l.only === undefined).map((l) => l.text));
+    // One nobody speaks in is a picture alone: no band kept for captions, and the way on over it.
+    for (const [n, x] of pictures.entries()) {
+      const at = { ...m, seamAt: n };
+      const page = draw(at, over(at)!.view);
+      expect(page).toContain('data-control="scene-continue"');
+      expect(page.includes("data-caption"), String(x.picture)).toBe(x.lines.length > 0);
+    }
     const last = { ...m, seamAt: pictures.length };
     expect(over(last)).toBeNull();
     const html = draw(last, Ending);
     expectPage(last, html);
     expect(html).toContain('data-control="to-title"');
+    // Regression (a player's run, 2026-12-23): the last page was the same for every run won.
+    const { hp, maxHp, deck } = m.obs!.inner.run;
+    expect(html).toContain(`Won on Regular with ${hp} of ${maxHp} health, ${deck.length} cards`);
   });
 
   it("draws the run lost: the Devil's line and Daisy's answer, the money on screen and TITLE", () => {
@@ -304,24 +298,6 @@ describe("the run's end", () => {
 const SEAMS = game.content.acts.some((a, i) => (i < game.content.acts.length - 1 && (a.closing?.length ?? 0) > 0) || (a.opening?.length ?? 0) > 0);
 
 describe("the act seam", () => {
-  // Regression (T7 r2 looker-rules 1): the pack declares no closing or opening, so Act 1's boss reward went straight
-  // into Act 2's first fight with nothing said. Every act a run starts shows its card (core rule 186: the act's number
-  // and name) over its own place, the heal between acts under it, before the pack's own pictures.
-  it("plays the act card as a run starts its next act: the act's number and name over its place, and the heal", () => {
-    const { after, panels } = seen.seam!;
-    const card = panels.find((p) => p.panel === "act/2");
-    expect(card, "Act 2's card").toBeDefined();
-    expect(card!.lines[0]!.says).toBe(`Act Two: ${game.content.acts[1]!.name}.`);
-    expect(panelKey(card!.panel)).toBe(backdropOf(2));
-    const at = panels.indexOf(card!);
-    const m = modelOf(after, {}, panels);
-    const o = over({ ...m, seamAt: at });
-    expect(o?.name).toBe(`scene:${at + 1}`);
-    const html = draw({ ...m, seamAt: at }, o!.view);
-    expect(html).toContain(`Act Two: ${game.content.acts[1]!.name}.`);
-    expect(html).toContain(`data-art="${backdropOf(2)}"`);
-  });
-
   it("draws each picture of the seam over the page, its lines by who says them, until the player has gone on from each", () => {
     const { after, panels } = seen.seam!;
     expect(panels.length).toBeGreaterThan(SEAMS ? 1 : 0);

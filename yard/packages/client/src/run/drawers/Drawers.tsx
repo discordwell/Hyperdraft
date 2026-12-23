@@ -8,17 +8,21 @@ import { TURN_RULE } from "@yard/protocol";
 import type { Told } from "@yard/content-noir";
 import { noirStory, witnessOf } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
-import { inCasebook, plainLine } from "../../shared/ui/flags.ts";
-import { useSnap } from "../../shared/app/context.tsx";
-import { Drawer } from "../../shared/ui/Drawer.tsx";
-import { CardFace } from "../../shared/ui/CardFace.tsx";
+import { inCasebook, known, plainLine } from "../../shared/ui/flags.ts";
+import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { usePace } from "../../shared/app/pace.ts";
+import { useFrameNow } from "../../shared/layout/phone.ts";
+import { phoneTextFloor } from "../../shared/layout/run-phone.ts";
+import { Drawer, DrawerIs } from "../../shared/ui/Drawer.tsx";
+import { ScaledCard } from "../../shared/ui/card/Card.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
 import { RelicTile } from "../../shared/ui/RelicTile.tsx";
 import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
-import { Face, SpeakerFace, StoryLines } from "../hub/parts.tsx";
+import { Face, SpeakerFace, StoryLines, useHold } from "../hub/parts.tsx";
 import { useCardWords } from "../LeadCard.tsx";
+import { FoundInRun } from "../FoundList.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 
 type Sort = "symbol" | "type" | "cost";
@@ -37,19 +41,49 @@ export function sortedDeck(cards: readonly CardView[], by: Sort): CardView[] {
   return [...cards].sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name) || Number(a.upgraded) - Number(b.upgraded) || a.uid - b.uid);
 }
 
+/** The cards themselves, as the hand draws them, at their own size. */
 function Faces(props: { readonly cards: readonly CardView[]; readonly act: number }) {
+  const phone = useFrameNow()?.form === "phone";
   return (
-    <div className="row" style={{ gap: 8 }}>
+    <div className="drawer-cards">
       {props.cards.map((c) => (
         <div key={c.uid} data-card-uid={c.uid}>
-          <CardFace face={c} act={props.act} />
+          <ScaledCard face={c} act={props.act} textFloor={phone ? phoneTextFloor(1) : undefined} />
         </div>
       ))}
     </div>
   );
 }
 
-export function Drawers(props: { readonly kind: DrawerKind }) {
+/** How long a drawer takes over the page, and back off it, in ms at Normal (shared/theme/css.ts `.drawer`). */
+const COMES = 200;
+const GOES = 130;
+
+/** The drawer that is open, and for a moment the one it came over, or the one just put away on its way back. */
+export function Drawers(props: { readonly kind: DrawerKind | null }) {
+  const pace = usePace();
+  const [now, setNow] = useState<{ readonly top: DrawerKind | null; readonly was: DrawerKind | null }>({ top: props.kind, was: null });
+  const seen = now.top === props.kind ? now : { top: props.kind, was: pace === 0 ? null : now.top };
+  if (seen !== now) setNow(seen);
+  useHold(seen.was === null ? null : (seen.top === null ? GOES : COMES) * pace, () => setNow((n) => ({ ...n, was: null })), seen);
+  return (
+    <>
+      {seen.was !== null && (
+        <DrawerIs.Provider key={seen.was} value={seen.top === null ? "going" : "under"}>
+          <DrawerOf kind={seen.was} />
+        </DrawerIs.Provider>
+      )}
+      {seen.top !== null && (
+        <DrawerIs.Provider key={seen.top} value="open">
+          <DrawerOf kind={seen.top} />
+        </DrawerIs.Provider>
+      )}
+    </>
+  );
+}
+
+function DrawerOf(props: { readonly kind: DrawerKind }) {
+  const store = useStore();
   const snap = useSnap();
   const [sort, setSort] = useState<Sort>("type");
   const obs = snap.obs;
@@ -63,7 +97,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
   switch (props.kind) {
     case "deck":
       return (
-        <Drawer title={`DECK ${obs.run.deck.length}`} kind="deck">
+        <Drawer title={`DECK ${obs.run.deck.length}`} kind="deck" wide>
           <div className="row" role="radiogroup" aria-label="Sort by" style={{ gap: 6, alignItems: "center", marginBottom: 10 }}>
             <span className="kicker">SORT BY</span>
             {(["symbol", "type", "cost"] as const).map((s) => (
@@ -104,7 +138,10 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       );
     case "casebook":
       return (
-        <Drawer title={`CASEBOOK ${inCasebook(obs.run)}`} kind="casebook">
+        <Drawer title={`CASEBOOK ${inCasebook(store.game.content, obs.run) || ""}`} kind="casebook" wide>
+          {/* On its left page what he learned, on its right what happened. */}
+          <div className="casebook-pages" style={{ display: "flex", gap: 36, alignItems: "flex-start" }}>
+          <div style={{ flex: "1 1 0", minWidth: 0 }}>
           {/* The open leads, each as its card says it (BUILD-WORDS W5: the same speech, never a longer one). */}
           {obs.screen.view === "board" && obs.screen.leads.length > 0 && (
             <div className="col" data-casebook-leads="true" style={{ gap: 12, marginBottom: 18 }}>
@@ -120,19 +157,28 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
               ))}
             </div>
           )}
-          {obs.run.flags.length === 0 ? obs.run.promises === undefined && (
+          {known(store.game.content, obs.run).length === 0 ? obs.run.promises === undefined && (
             <p className="serif">
               <Words text="Nothing yet. When you learn something that changes a later case, it goes here." />
             </p>
           ) : (
-            <ol className="type" style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-              {[...obs.run.flags].reverse().map((f) => (
+            // Room for a number of two figures: a long run's casebook goes past nine.
+            <ol className="type" style={{ margin: 0, paddingLeft: "2.4em", display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
+              {[...known(store.game.content, obs.run)].reverse().map((f) => (
                 <li key={f} data-flag={f}>
                   {obs.run.flagMeanings[f] ?? f}
                 </li>
               ))}
             </ol>
           )}
+          <FoundInRun journal={snap.journal} />
+          </div>
+          {snap.journal.length > 0 && (
+            <div data-casebook-log="true" style={{ flex: "1.3 1 0", minWidth: 0 }}>
+              <LogLines />
+            </div>
+          )}
+          </div>
         </Drawer>
       );
     case "log":
@@ -145,7 +191,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       const shown = new Set<number>([...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted, ...enc.habits].map((c) => c.uid));
       const unseen = obs.run.deck.filter((c) => !shown.has(c.uid)).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
       return (
-        <Drawer title={`DRAW ${enc.window.length + enc.unseenCount}`} kind="draw">
+        <Drawer title={`DRAW ${enc.window.length + enc.unseenCount}`} kind="draw" wide>
           <h3>WINDOW</h3>
           <Faces cards={enc.window} act={act} />
           <h3>ORDER UNKNOWN</h3>
@@ -155,13 +201,13 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
     }
     case "discard":
       return enc === null ? null : (
-        <Drawer title={`DISCARD ${enc.discard.length}`} kind="discard">
+        <Drawer title={`DISCARD ${enc.discard.length}`} kind="discard" wide>
           <Faces cards={enc.discard} act={act} />
         </Drawer>
       );
     case "exhausted":
       return enc === null ? null : (
-        <Drawer title={`EXHAUSTED ${enc.exhausted.length}`} kind="exhausted">
+        <Drawer title={`EXHAUSTED ${enc.exhausted.length}`} kind="exhausted" wide>
           <Faces cards={enc.exhausted} act={act} />
         </Drawer>
       );
@@ -177,6 +223,14 @@ const SAID = /“|^In the casebook: /;
  * no words (the ending's ledger, its last image) leaves no empty line.
  */
 function Log() {
+  return (
+    <Drawer title="LOG" kind="log">
+      <LogLines />
+    </Drawer>
+  );
+}
+
+function LogLines() {
   const snap = useSnap();
   const meanings = snap.obs?.run.flagMeanings ?? {};
   const end = useRef<HTMLDivElement>(null);
@@ -185,7 +239,6 @@ function Log() {
     end.current?.scrollIntoView({ block: "end" });
   }, [lines.length]);
   return (
-    <Drawer title="LOG" kind="log">
       <div className="type" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45 }}>
         {lines.map((l) =>
           l.head ? (
@@ -200,7 +253,6 @@ function Log() {
         )}
         <div ref={end} />
       </div>
-    </Drawer>
   );
 }
 
@@ -328,7 +380,7 @@ function Help() {
       <table style={{ borderCollapse: "collapse" }}>
         <tbody>
           {KEYS.map(([k, v]) => (
-            <tr key={k} style={{ borderBottom: "var(--stroke-hair) dashed var(--paper)" }}>
+            <tr key={k} style={{ borderBottom: "var(--stroke-hair) dashed currentColor" }}>
               <td className="display" style={{ padding: "6px 10px 6px 0", verticalAlign: "top" }}>
                 {k}
               </td>

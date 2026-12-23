@@ -10,9 +10,9 @@ import { PLATE, line, mix } from "./kit.ts";
 import { grind, near } from "./them.ts";
 
 /** Metal as heavy as a house, laid against her: it is dull, and what rings of it is over at once, for she lies on it. */
-const slab = (b: Bench, at: number, freq: number, loud: number, out: AudioNode, ring = 0.16): void => strike(b, at, loud, { freq, ratios: PLATE.slice(0, 7), ring, secs: ring * 1.6, hard: 0.2 }, out);
+export const slab = (b: Bench, at: number, freq: number, loud: number, out: AudioNode, ring = 0.16): void => strike(b, at, loud, { freq, ratios: PLATE.slice(0, 7), ring, secs: ring * 1.6, hard: 0.2 }, out);
 /** She gives under it: what is alive bends, slip after slip, before it breaks. */
-const yields = (b: Bench, from: number, until: number, freq: Points, loud: number, out: AudioNode): void =>
+export const yields = (b: Bench, from: number, until: number, freq: Points, loud: number, out: AudioNode): void =>
   stretch(b, from, until - from, freq, [[0, 24], [(until - from) * 0.75, 130], [until - from, 30]], loud, out);
 /** Points that go in one after another, each a small dull blow with flesh round it. */
 function points(b: Bench, from: number, until: number, n: number, low: number, loud: number, out: AudioNode): void {
@@ -23,14 +23,14 @@ function points(b: Bench, from: number, until: number, n: number, low: number, l
   }
 }
 /** Skin that rubs: it sticks and slips, softly, and is higher the harder it is pressed. */
-function rubs(b: Bench, loud: Points, freq: Points, out: AudioNode, slips = 24): void {
+export function rubs(b: Bench, loud: Points, freq: Points, out: AudioNode, slips = 24): void {
   const from = loud[0]![0], until = loud.at(-1)![0], g = b.gain(0.6, out);
   b.noise(from, until, b.filter("lowpass", slips, 0.7, b.into(1.7, g.gain)), 0.6);
   gust(b, loud, "bandpass", freq, 1.1, g);
   gust(b, loud.map(([t, v]) => [t, v * 0.35] as const), "bandpass", freq.map(([t, f]) => [t, f * 2.3] as const), 1.4, g);
 }
 /** Muscle at work, some eighteen times a second: felt more than heard, and the tighter it is the more of it there is. */
-function trembles(b: Bench, loud: Points, freq: number, out: AudioNode): void {
+export function trembles(b: Bench, loud: Points, freq: number, out: AudioNode): void {
   const from = loud[0]![0], until = loud.at(-1)![0], g = b.gain(0, out);
   line(g.gain, loud);
   for (const [r, l] of [[1, 0.6], [2, 0.42], [3, 0.24]] as const) {
@@ -41,7 +41,7 @@ function trembles(b: Bench, loud: Points, freq: number, out: AudioNode): void {
   }
 }
 /** A finger of hers comes to lie on something, or leaves it: `loud` less than 0.5 is hardly there. */
-function finger(b: Bench, at: number, low: number, loud: number, out: AudioNode): void {
+export function finger(b: Bench, at: number, low: number, loud: number, out: AudioNode): void {
   thud(b, at, low, low * 0.6, 0.09, 0.55 * loud, out);
   gust(b, [[at, 0], [at + 0.007, loud], [at + 0.06, 0]], "bandpass", b.between(380, 620), 0.9, out);
 }
@@ -167,6 +167,49 @@ export const BITES = {
       hit(b, "wire", 33 + take, 0.592, 0.8, g);
     },
   },
+  /** The Ambush has come in silence. Its touch is the heaviest there is before the end of the act: five blades out of their slots at once, as one weight with five edges; they stand in her, and go back into their slots all together. */
+  "ambush.look": {
+    bus: "effects", takes: 2, ms: 1700, level: 1,
+    draw: (b, take, out) => {
+      const g = near(b, 0.28, out), hard = b.strain(2.6, g);
+      thud(b, 0, 80 - take * 4, 27, 0.55, 1.4, hard);
+      for (const [i, f] of [61, 83, 108, 139, 181].entries()) {
+        const at = 0.001 + i * 0.0025;
+        slab(b, at, f * (1 + take * 0.05), 0.8 - i * 0.07, hard, 0.24 - i * 0.02);
+        thud(b, at, f * 2.1, f * 0.7, 0.13, 0.45, hard);
+      }
+      gust(b, [[0, 0], [0.002, 1.2], [0.04, 0.5], [0.09, 0]], "bandpass", [[0, 1250], [0.09, 420]], 0.7, hard);
+      // They stand in her as deep as they are long.
+      yields(b, 0.06, 0.46, [[0, 170], [0.4, 112]], 0.9, g);
+      trembles(b, [[0.1, 0], [0.24, 0.7], [0.5, 0.6], [0.56, 0]], 60 + take * 2, g);
+      // All five out of her, and shut away.
+      wet(b, 0.53, 0.72, 240, 980, 1, g);
+      thud(b, 0.7, 98, 42, 0.22, 0.8, hard);
+      slab(b, 0.702, 74 + take * 5, 0.55, hard, 0.12);
+    },
+  },
+  /** The Harrow shuts its jaw: two halves of a bow as long as a street, the one a little after the other, with a rib of hers between them. It is the heaviest thing of the first act (asked for so, 2026-12-23): what is under it gives far down, all of her shakes with it, and it is a while until that is still. */
+  "harrow.look": {
+    bus: "effects", takes: 2, ms: 2300, level: 2.8,
+    draw: (b, take, out) => {
+      const g = near(b, 0.34, out), hard = b.strain(3, g), second = 0.105 + take * 0.012;
+      for (const [at, f, l] of [[0, 74 - take * 3, 1], [second, 57 - take * 2, 1.15]] as const) {
+        thud(b, at, f, f * 0.4, 0.6, 1.4 * l, hard);
+        thud(b, at + 0.003, f * 2.3, f * 0.9, 0.2, 0.7 * l, hard);
+        for (const [i, r] of [1, 1.46, 2.09, 2.9].entries()) slab(b, at + i * 0.002, f * r, (0.8 - i * 0.14) * l, hard, 0.3 - i * 0.04);
+        gust(b, [[at, 0], [at + 0.002, 1.3 * l], [at + 0.05, 0.55 * l], [at + 0.11, 0]], "bandpass", [[at, 1150], [at + 0.11, 360]], 0.7, hard);
+      }
+      // Forty teeth, from the hinge to the tip.
+      grains(b, second + 0.01, second + 0.15, 16, 300, 1100, 0.6, hard, 1.2);
+      // It bears down, and she gives: slowly, and deep.
+      yields(b, 0.18, 0.55, [[0, 150], [0.37, 86]], 1.3, g);
+      grind(b, [[0.14, 41], [0.55, 33]], [[0.14, 0], [0.26, 0.4], [0.5, 0.45], [0.56, 0]], g);
+      trembles(b, [[0.1, 0], [0.26, 0.8], [0.52, 0.8], [1.3, 0.12], [1.7, 0]], 46, g);
+      // It opens, and what it held comes back up.
+      wet(b, 0.55, 0.9, 200, 820, 1, g);
+      thud(b, 0.58, 58, 84, 0.5, 0.8, g);
+    },
+  },
 
   // Her hands.
   /** Her bare hand closes: the palm lies down, four fingers and a thumb come round, skin draws over what it holds, and then she has the weight of it. */
@@ -212,8 +255,9 @@ export const BITES = {
 } as const satisfies Record<string, Drawn>;
 export type Bite = Exclude<keyof typeof BITES, "grip.look" | "squeeze.look" | "letGo.look">;
 
-/** With which sound each strikes there, or takes something: by their ids in the rules. The large ones and the last of the act bite as the Raider does until each has a picture of its own. */
+/** With which sound each strikes there, or takes something: by their ids in the rules. The other large ones bite as the Raider does until each has a picture of its own. */
 const SOUNDS: Readonly<Record<string, Bite>> = {
   picket: "raider.look", greaser: "slick.look", bailiff: "snatcher.look", wrecker: "scavenger.look", limpet: "boarder.look", tagalong: "lurker.look", fireship: "fuse.look", bumboat: "catcher.look",
+  seenAndNotHeard: "ambush.look", usualChannels: "harrow.look",
 };
 export const biteOf = (kind: string): Bite => SOUNDS[kind] ?? "raider.look";

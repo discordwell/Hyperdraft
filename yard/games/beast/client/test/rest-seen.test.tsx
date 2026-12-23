@@ -22,6 +22,7 @@ import type { BeastObs, BeastState, Healer } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { healedBefore, healedOf, slice } from "../slice.tsx";
 import { overOf, route } from "../views.tsx";
+import { script } from "./scripted.ts";
 
 const heal = (n: number): GameEvent => ({ e: "hp", unit: { unit: "player" }, delta: n, after: 50 + n, cause: "heal" }) as GameEvent;
 const started = { e: "encounterStarted" } as unknown as GameEvent;
@@ -35,7 +36,7 @@ describe("a rest the run went straight on from", () => {
   });
 
   it("stands over the fight the run came to, and goes when pressed", () => {
-    const frame = client.frames.scripted(null).find((f) => f.tags.includes("page:fight") && f.save !== null)!;
+    const frame = script(null).frames.find((f) => f.tags.includes("page:fight") && f.save !== null)!;
     const fight: BeastObs = client.engine.observe(frame.save as never);
     const board = { ...fight, turn: null, screen: { view: "board" } } as unknown as BeastObs;
     const step = { key: "travel:x", action: { t: "travel", stop: "x" }, before: { ...board, legal: [] }, after: fight, shown: [heal(12), started], lines: [], ended: null } as unknown as Committed<Shape>;
@@ -113,7 +114,7 @@ describe("a heal off a fight", () => {
   });
 
   it("is the heal between acts on the step that ends an act, drawn after the act's seam, and never names a Rest", () => {
-    const boss = client.frames.scripted(null).find((f) => f.id === FRAME.bossTrophies)!;
+    const boss = script(null).frames.find((f) => f.id === FRAME.bossTrophies)!;
     let state = boss.save as BeastState;
     let last: ReturnType<typeof stepOn> | null = null;
     for (let i = 0; i < 8 && state.run.act === 1; i++) {
@@ -131,6 +132,11 @@ describe("a heal off a fight", () => {
     expect(overOf(model)).toBe("scene");
     expect(overOf({ ...model, scene: 99 })).toBe(route(model).view === "run" ? null : "rested");
     expect(healedWords("acts").said).not.toMatch(/\bRest\b/);
+    // Regression (played, 2026-12-23): the next act's first fight began behind both, heard over the pictures, and everybody
+    // stood there when they were gone. The step plays on to the fight he came to, and waits there until he has gone on.
+    const left = engine.observe(boss.save as BeastState);
+    expect(route(model).view).toBe("fight");
+    for (const m of [model, { ...model, scene: 99 }]) expect([client.views.over(m)?.holds, client.views.over({ ...m, shown: left })?.holds]).toEqual([true, undefined]);
   });
 
   it("names a Rest only for the Rest room's sleep", () => {

@@ -1,5 +1,5 @@
 // A card in the hand (SPEC §6.1, §6.3). Press it to select it, and PLAY
-// (PLAY ON one target, or AIM) and SPEND stand on the half the press did not
+// (or AIM, with several targets) and SPEND stand on the half the press did not
 // land on; press its spend band to stage it in one press; or drag it up to
 // the stage to play it, or right to the clip or the case to spend it. A
 // staged card leaves an empty dashed place. During a hand choice each card shows the choice's glyph instead. A drawn
@@ -16,14 +16,15 @@ import { keyOf } from "../shared/app/legal.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
-import { Card } from "../shared/ui/card/Card.tsx";
+import { Card, overBand } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { aimedFace, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
-import { dragOf, startPress } from "./drag.ts";
+import { dragOf, pressCard, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
+import { RAISED, raisedRect } from "./hand-places.ts";
 import type { HandTag } from "./Holds.tsx";
 import { HandTagWords } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
@@ -49,7 +50,7 @@ const underName = (w: number): number => (w < 136 ? 32 : 38);
 
 /**
  * Where a selected card's controls stand: on its top, under its name, when the press that selected it landed on its lower
- * half (the spend band, the text), on its foot otherwise and for a key, so no control appears under the pointer.
+ * half (the spend band, the text), over its symbols otherwise and for a key, so no control appears under the pointer.
  */
 export function controlsAt(pressY: number | null, cardH: number): "top" | "foot" {
   return pressY !== null && pressY > cardH / 2 ? "top" : "foot";
@@ -87,7 +88,7 @@ function ChooseButton(props: { readonly actionKey: string | null; readonly choic
   );
 }
 
-export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
+export function HandCard(props: { /** It stands up, under the pointer or selected; and how far it stands aside for the one that does. */ readonly up: boolean; readonly aside: number; readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
   const store = useStore();
   const snap = useSnap();
   const fx = fxOf(store);
@@ -107,8 +108,8 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
   const pending = m.live ? m.enc.pending : null;
   const choosing = pending !== null && pending.choice !== "scryPlace";
   const selected = snap.selected === uid;
-  // Hidden while it is carried, and while it springs back from a drop nothing took.
-  const dragging = drag.get()?.uid === uid || drag.getBack()?.uid === uid;
+  // Hidden while it is carried, while it springs back from a drop nothing took, and once it is let go to be played.
+  const dragging = drag.holds(uid as CardUid);
   const marks = guideMarks(snap);
 
   if (slot.staged) {
@@ -127,9 +128,13 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
   }
   const control = playControl(options);
   const playable = face?.playable ?? control.kind !== "none";
-  const cardW = r.w;
-  const ctlW = Math.max(cardW, 232);
-  const ctlLeft = Math.min(Math.max(-(ctlW - cardW) / 2, m.layout.hand.x - r.x), m.layout.hand.x + m.layout.hand.w - r.x - ctlW);
+  // Its controls stand at the card's two sides as it stands up, half on it: its words and symbols stay to be read.
+  const big = raisedRect(r, m.layout.raisedTop);
+  // How far under its place's foot it ends, once up.
+  const below = big.y + big.h - r.y - r.h;
+  const ctlW = big.w + 132;
+  const ctlLeft = Math.min(Math.max(-(ctlW - r.w) / 2, m.layout.hand.x - r.x), m.layout.hand.x + m.layout.hand.w - r.x - ctlW);
+  const ctlTop = big.y - r.y + underName(r.w) * RAISED.k;
   const stage = props.spendable && !choosing ? () => store.stage(uid as CardUid) : undefined;
   // Rules 167, 168, 81: this turn's draw as the engine rolled it, on the card (ui-v2 D18).
   const misses = m.live && face?.miss === "misses";
@@ -152,30 +157,29 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
       data-card-uid={uid}
       data-hand-uid={uid}
       data-staged="false"
+      data-arriving={arrival !== null ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
+      data-serves={m.serves.up.has(uid) ? "true" : undefined}
+      data-up={props.up || selected ? "true" : undefined}
       data-pulls={props.pulls === true ? (dragging || selected ? "now" : "true") : undefined}
       data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}
-      style={at(r, { zIndex: selected || dragging ? "var(--z-preview)" : 2 + index })}
+      style={at(r, { ...({ "--up": `${big.y - r.y}px`, "--under": `${Math.max(0, -below) + 8}px`, "--tilt": `${[-0.5, 0.4, -0.3, 0.5, -0.4][index % 5]}deg` } as object), zIndex: props.up ? "var(--z-inspect)" : selected || dragging ? "var(--z-preview)" : 2 + index, ...(props.aside === 0 ? {} : { transform: `translateX(${props.aside}px)` }) })}
     >
       {selected && !choosing && (
         // The selected card's controls sit on the card, never over a plate's preview cut (the plates stand right over
         // the hand since the stage shows the whole picture: the maintainer's ruling, 2026-12-03), and never where the
-        // press that selected it was: on its foot after a press on its upper half or a key, over its picture after a
+        // press that selected it was: over its symbols after a press on its upper half or a key, over its picture after a
         // press on its lower half, so the next click there cannot play it by accident. Regression (screen look 1,
         // 2026-12-04): a press on the symbol band selected the card and put PLAY under the pointer. Its name stays in
         // sight above them, and why it cannot be played is said over its picture, whichever half was pressed.
         <>
-          {reason !== null && controls === "foot" && <div style={{ ...row, top: underName(r.w) }}>{reason}</div>}
-          <div className="row" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: underName(r.w) } : { bottom: 3 }) }}>
-            {control.kind === "play" && (
-              <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
-                {keyWord}PLAY ▲
-              </ActionButton>
-            )}
-            {control.kind === "playOn" && (
-              <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
-                {keyWord}PLAY ON {m.enemyName(control.target).toUpperCase()}
-              </ActionButton>
+          {reason !== null && controls === "foot" && <div style={{ ...row, left: big.x - r.x, width: big.w, top: ctlTop }}>{reason}</div>}
+          <div className="row enc-controls" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: ctlTop } : { bottom: (overBand(r.w) + 2) * RAISED.k - below }) }}>
+            {(control.kind === "play" || control.kind === "playOn") && (
+              // At whom, the aim's line and ring show: his name here lay over the card's words, cut short (2026-12-23).
+              <span style={{ flex: 1, display: "flex" }}>
+                <ActionButton keyboardOnly actionKey={control.key}>{keyWord}PLAY ▲</ActionButton>
+              </span>
             )}
             {control.kind === "aim" && (
               <span style={{ flex: 1, display: "flex" }}>
@@ -204,7 +208,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         {...tip}
         className="enc-lift"
         role="button"
-        aria-label={`${slotKey(index)}: ${raw.name}${raw.upgraded ? "+" : ""}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${misses ? " Drunk: played now, it misses (rule 167)." : ""}${face !== undefined && face !== null && face.deadSymbols.length > 0 ? " Drunk: its symbols are dead this turn, so it cannot be spent (rule 168)." : ""}`}
+        aria-label={`${slotKey(index)}: ${raw.name}${raw.upgraded ? "+" : ""}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${misses ? " Drunk: played now, it misses." : ""}${face !== undefined && face !== null && face.deadSymbols.length > 0 ? " Drunk: its symbols are dead this turn, so it cannot be spent." : ""}`}
         data-misses={misses ? "true" : undefined}
         data-select={uid}
         style={{ position: "relative", width: "100%", height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
@@ -212,11 +216,11 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
           tip.onPointerDown(e);
           const box = e.currentTarget.getBoundingClientRect();
           pressY.current = ((e.clientY - box.top) * r.h) / Math.max(1e-9, box.height);
-          if (choosing) return;
-          startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r);
+          if (!pressCard(store, uid as CardUid, e.currentTarget, arrival !== null) || choosing) return;
+          startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r, props.up || selected ? big : r);
         }}
         onClick={() => {
-          if (drag.swallowClick) return;
+          if (!drag.meant(uid as CardUid)) return;
           if (chooseKey !== null) store.press(chooseKey);
           else if (!choosing) store.select(uid as CardUid);
         }}
@@ -229,7 +233,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
           }
         }}
       >
-        <Card face={raw} act={m.act} w={r.w} h={r.h} trueSize uid={uid} playable={playable} paired={slot.paired} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} marks={drink} tip={false} typeWord={false} />
+        <Card face={raw} act={m.act} w={r.w} h={r.h} trueSize uid={uid} playable={playable} paired={slot.paired} onSpend={stage === undefined ? undefined : () => drag.meant(uid as CardUid) && stage()} tips faceDown={faceDown} marks={drink} lit={m.serves.lit} tip={false} typeWord={false} />
         {/* During a scry a number picks the panel's card at that place, not the hand's (keys.ts). */}
         {pending?.choice !== "scryPlace" && (
           <span className="enc-slot-no keycap" aria-hidden="true">

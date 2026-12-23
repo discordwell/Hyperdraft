@@ -4,7 +4,7 @@
 
 import type { Beat, BeatKind, FallHow, MotionLevel, OwnMove, Speed } from "../game.ts";
 import { melee } from "./beats.ts";
-import { ACT_LEAD, defeatMs, windowPause } from "./weight.ts";
+import { ACT_LEAD, blowPause, defeatMs, windowPause } from "./weight.ts";
 
 /**
  * `dur`: how long the beat's motion runs. `gap`: how long until the next cue may start (less than `dur` overlaps it).
@@ -52,6 +52,9 @@ export const GETS_UP_MS = 640;
 /** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. `off`: one that goes down, which has no stamp. */
 export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180, off: 80 } as const;
 
+/** What crosses over from one figure to another: a stamp's way, and pieces', each so long after the one before. */
+export const CROSSES = { stamp: 200, piece: 260, apart: 40 } as const;
+
 type BeatOf<K extends BeatKind> = Extract<Beat, { readonly beat: K }>;
 
 /**
@@ -87,13 +90,17 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
     if (b.hits <= 0) return fixed(100);
     const first = b.at[0];
     const step = melee(b.swing) && first !== undefined ? Math.max(0, c.reach(b.who, first)) : 0;
-    return fixed(ACT_LEAD[b.weight] + step);
+    return fixed(ACT_LEAD[b.weight] + step + (b.swing === "shot" ? (b.flies ?? 0) : 0));
   },
-  hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by, b.force)),
+  hit: (b, c) => {
+    if (c.level === "off") return fixed(readMs(b.blocked ? 0 : b.amount));
+    const dur = 220 + (b.pause ?? windowPause(b.amount, b.by, b.force));
+    return { dur, gap: b.next ?? dur };
+  },
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
   // One that goes down or off stamps nothing: its plate changes and the turn goes on.
-  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : b.delta <= 0 ? fixed(STAMP.off) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
+  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : b.delta <= 0 ? fixed(STAMP.off) : b.pieces !== undefined ? { dur: CROSSES.piece + CROSSES.apart * (b.pieces - 1), gap: STAMP.gap } : { dur: (b.by === undefined ? STAMP.land : CROSSES.stamp) + STAMP.hold + STAMP.drop, gap: b.by === undefined ? STAMP.gap : CROSSES.stamp }),
   arrive: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : b.out === undefined ? 350 : 350 + DOORWAY.out + DOORWAY.blinks)),
   defeat: (b, c) => (c.level !== "off" && b.by !== undefined ? ownMove(b.by) : fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight))),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.
@@ -105,8 +112,8 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   // It eases over beside whatever comes next.
   turned: () => fixed(0),
   // Cards fly overlapping, one every 90 ms; those of a whole hand, twice as close.
-  card: (b, c) => (c.level === "off" ? fixed(0) : b.quick === true ? { dur: 160, gap: 45 } : { dur: 200, gap: 90 }),
-  cut: (_b, c) => fixed(c.level === "off" ? 0 : 300),
+  card: (b, c) => (c.level === "off" ? fixed(0) : { dur: b.quick === true ? 160 : 200, gap: b.gap ?? (b.quick === true ? 45 : 90) }),
+  cut: (b, c) => fixed(c.level === "off" || b.same === true ? 0 : 300),
   hold: (b, c) => fixed(Math.max(0, b.ms) / (b.real === true ? (c.factor ?? 1) : 1)),
   // The game's own drawing moves with what comes next, unless the game holds for it; nothing waits for it at off.
   scenery: (b, c) => fixed(c.level === "off" ? 0 : Math.max(0, b.ms ?? 0)),
@@ -125,6 +132,18 @@ export function beatTiming(b: Beat, c: TimingCtx): Timing {
 }
 
 /**
+ * One that goes down under a blow of the same cue goes over once the blow's pause is out, and what comes next may start
+ * as he meets the floor: he is not getting up, so nobody waits to see him lie. Null for any other beat.
+ */
+function felledIn(b: Beat, beats: readonly Beat[], c: TimingCtx): Timing | null {
+  if (b.beat !== "defeat" || b.how !== "down" || c.level === "off") return null;
+  const blow = beats.find((x) => x.beat === "hit" && x.who === b.who);
+  if (blow?.beat !== "hit") return null;
+  const dur = blowPause(blow) + GOES_DOWN.fall;
+  return { dur, gap: blow.next ?? dur };
+}
+
+/**
  * The beats of one cue start together: the cue lasts as long as its longest beat and holds the next as long as its
  * longest gap.
  */
@@ -132,7 +151,7 @@ export function cueTiming(beats: readonly Beat[], c: TimingCtx): Timing {
   let dur = 0;
   let gap = 0;
   for (const b of beats) {
-    const t = beatTiming(b, c);
+    const t = felledIn(b, beats, c) ?? beatTiming(b, c);
     dur = Math.max(dur, t.dur);
     gap = Math.max(gap, t.gap);
   }
@@ -147,3 +166,6 @@ export const PRESS_LEAD_MS = 300;
 
 /** A skip's first press plays the rest at this many times speed. */
 export const SKIP_RATE = 4;
+
+/** A lesson's stage given to the run's first fight, ms at Normal: whoever stands there runs off, and then nobody is there. */
+export const CLEARS = { offMs: 300, emptyMs: 200 } as const;

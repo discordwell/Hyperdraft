@@ -121,8 +121,8 @@ describe("the pool's words", () => {
           "Put two Kickflips in your hand for this fight.",
         ],
         [
-          "+2 to the line. A flip. Lose 1 health for each other flip on the bar. This is back in hand.",
-          "+2 to the line. Two flips. Lose 1 health for each other flip on the bar. This is back in hand.",
+          "+2 to the line. A flip. Lose 1 health for each other flip on the bar. This is back in hand. Never stale.",
+          "+2 to the line. Two flips. Lose 1 health for each other flip on the bar. This is back in hand. Never stale.",
         ],
         [
           "Style. When you land, your next line starts with 3 points for each landing this fight.",
@@ -480,8 +480,11 @@ describe("what outlasts a landing", () => {
     expect([line(s).cards.map((c) => c.key), line(s).trickPoints, line(s).bar]).toEqual([["hung_up"], 4, { spin: 0, grind: 1, hands: 0, flip: 0 }]);
     const f = land(played(["kickflip", "hung_up"], "dummy", ["hung_up"]));
     expect([line(f).cards.map((c) => c.key), line(f).trickPoints, line(f).bar]).toEqual([["kickflip", "hung_up"], 13, { spin: 0, grind: 1, hands: 0, flip: 1 }]);
-    // It is there to land again with nothing played.
-    expect(lost(land(s))[0]!).toBeGreaterThan(lost(s)[0]!);
+    // It is there to land again, and by itself it does not: a landing wants a card played since the last.
+    expect(legalActions(game, s).some((l) => l.key.startsWith("endTurn:land"))).toBe(false);
+    const behind = playAll(plantHand(game, s, ["ollie"], 1), ["ollie"]);
+    expect(line(behind).cards.map((c) => c.key)).toEqual(["hung_up", "ollie"]);
+    expect(lost(land(behind))[0]!).toBeGreaterThan(lost(s)[0]!);
   });
   it("a trick that stayed is none of the next landing's for the golden hand", () => {
     const s = land(played(["ollie_180", "ollie_flip", "five_o", "kickflip", "hung_up"]));
@@ -738,17 +741,17 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     expect(inHand(game, back, "kick_out").length).toBe(1);
   });
   it("Kick Out fells a foe by its own hit: the rest of that foe's move is not done, and the fight goes on", () => {
-    // Regression, 2026-12-22 (an earlier build's saves played on): the wagon that takes coin fell to the landing that
-    // answered its hit, and loading the fallen wagon stopped the game.
-    const s = edit(game, played(["kickflip", "kick_out"], "load"), (es) => {
-      const wagon = es.enc.enemies[0]!;
-      es.enc.enemies.push({ ...structuredClone(wagon), uid: 77 as typeof wagon.uid });
-      wagon.hp = 1;
+    // Regression, 2026-12-22 (an earlier build's saves played on): a foe fell to the landing that answered its
+    // hit, and what was left of its move stopped the game.
+    const s = edit(game, played(["kickflip", "kick_out"], "sand"), (es) => {
+      const one = es.enc.enemies[0]!;
+      es.enc.enemies.push({ ...structuredClone(one), uid: 77 as typeof one.uid });
+      one.hp = 1;
     });
     const after = ride(s);
     expect(foes(after)).toEqual([77]);
     // The second one's move is whole: its hit found no line to answer it.
-    expect(read(game, s).run.gold - read(game, after).run.gold).toBe(10);
+    expect(line(after).sand).toBe(6);
   });
   it("Chicken: 2 Grip as she rides, and no foe makes its move; fixed, 1; with less they come on as ever", () => {
     const lostTo = (n: number, fixed: readonly CardKey[] = []): readonly number[] => { const s = grip(played(["chicken"], "bite", fixed), n), after = ride(s); return [hp(s) - hp(after), line(after).grip]; };
@@ -954,7 +957,7 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
   });
   it("Broken Record: it stays, twice as big each landing; fixed, three times", () => {
     const s = land(played(["kickflip", "broken_record"]));
-    expect([line(s).cards.map((c) => [c.key, c.points]), line(s).trickPoints, line(land(s)).trickPoints]).toEqual([[["broken_record", 6]], 6, 12]);
+    expect([line(s).cards.map((c) => [c.key, c.points]), line(s).trickPoints, line(land(playAll(plantHand(game, s, ["ollie"], 1), ["ollie"]))).trickPoints]).toEqual([[["broken_record", 6]], 6, 12]);
     expect(line(land(played(["broken_record"], "dummy", ["broken_record"]))).trickPoints).toBe(9);
   });
   it("Ledge Hog: everything on the bar is a grind, and each adds 1 to the multiplier", () => {

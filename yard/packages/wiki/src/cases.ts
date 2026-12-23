@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
@@ -266,9 +266,9 @@ function slotOnly(game: Game, slot: EnemySlot): string | null {
 /**
  * Who is in a fight and how much each can take there, for a page that sets fights side by side: those it opens with, each
  * kind once, then every later wave, then those a move or a step of it calls in. Regression (2026-12-22, hyperdraft): a
- * reader who planned a run of Delve! had to open seventeen pages for the foes of its first act.
+ * reader who planned a run of Delve! had to open seventeen pages for the foes of its first act. `sized`: own.ts `health`.
  */
-export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
+export function foesOf(game: Game, c: CaseDef, sized?: WikiOwn["health"]): readonly Foes[] {
   const { enemies } = game.content;
   const said = (id: EnemyId, difficulty: "regular" | "hard"): string => [...new Set(healthIn(game, enemies[id]!, difficulty, c))].sort((a, b) => a - b).join(" to ");
   // `onHard`: foes no other setting has, whose one health is Hard's.
@@ -279,7 +279,7 @@ export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
       const key = `${slot.enemy} ${only}`;
       const had = by.get(key);
       // A creature with a body of its own is said by it (core mechanic.ts `foeBody`), and no setting changes it here.
-      const body = mechFoeBody(game, slot.enemy);
+      const body = mechFoeBody(game, slot.enemy) ?? sized?.(slot.enemy, c.id) ?? null;
       const [health, hard] = body === null ? [said(slot.enemy, onHard ? "hard" : "regular"), said(slot.enemy, "hard")] : [body, body];
       by.set(key, had === undefined ? { name: enemies[slot.enemy]!.name, page: `e:${slot.enemy}`, health, ...(hard === health ? {} : { hard }), ...(only === null ? {} : { only }) } : { ...had, n: (had.n ?? 1) + 1 });
     }
@@ -405,11 +405,14 @@ function mapReach(game: Game, c: CaseDef): string[] {
     const after = first === undefined ? null : `only once you have ${wordsOf(game).passed} ${game.content.cases[first]?.name ?? first} this run`;
     const when = [low, after].filter((x) => x !== null);
     const comes = when.length === 0 ? "" : ` This one comes ${when.join(", and ")}.`;
-    out.push(`${capitalize(where)}${hidden}.${dealt}${comes}`);
+    // A first fight that no run on Hard starts on (core ActDef `coldOpensHard`).
+    const never = act?.coldOpensHard !== undefined && act.coldOpens.includes(c.id) && !act.coldOpensHard.includes(c.id) ? " On Hard it is never this one." : "";
+    out.push(`${capitalize(where)}${hidden}.${dealt}${comes}${never}`);
   }
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
+  if (act?.firstRun === c.id) out.push(`The first ${wordsOf(game).fight} of a player's very first run, and of no later one.`);
   if (out.length === 0) out.push("No stop on any act's map deals it, so a run never meets it.");
   return out;
 }
@@ -678,14 +681,13 @@ export function paysText(game: Game, c: CaseDef): string {
   const w = wordsOf(game);
   // The hero's health and the money by the game's words for them (a foe's health word is not the hero's).
   const hp = w.heroHealth ?? healthWord(w);
-  const gold = w.money ?? "gold";
   const relics = pluralOf(relicWord(w));
   // A pay of none is not said (W1 r1, looker-rules F10: "0 prize money; heal 0 health (Hard 0)" on a fight whose cells
   // pay it): a game whose fights pay their money another way says so in its own lines.
   const { regular, hard } = fightHeal(game.content, c.act);
   const heal = regular === 0 && hard === 0 ? [] : [`heal ${regular} ${hp} (Hard ${hard})`];
   // A tier's money is a number or a range, whichever way the game or the act states it (core `goldRange`): "15", or "10 to 20".
-  const money = (g: Gold) => (goldText(g) === "0" ? [] : [`${goldText(g)} ${gold}`]);
+  const money = (g: Gold) => (goldText(g) === "0" ? [] : [sumSaid(w, g)]);
   const goldOf = (tier: CaseTier): Gold => {
     const { lo, hi } = goldRange(eco, tier, c.goldTimes, game.content.acts.find((a) => a.act === c.act));
     return lo === hi ? lo : { min: lo, max: hi };
@@ -707,7 +709,7 @@ export function paysText(game: Game, c: CaseDef): string {
   }
   // A case that pays by how it ends (CaseDef.pays) says each way in place of its tier's money and card.
   if (c.pays !== undefined) {
-    const ways = c.pays.map((way) => `${way.says}: ${[...money(way.gold), ...(way.each === undefined ? [] : [`${way.each.gold} ${gold} for each ordinary case you closed by beating everybody (at least ${way.each.of.atLeast}, at most ${way.each.of.atMost})`]), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...(way.card ? [`1 of ${n} cards, ${skip}`] : []), ...(way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`])].join(" and ") || "nothing"}`);
+    const ways = c.pays.map((way) => `${way.says}: ${[...money(way.gold), ...(way.each === undefined ? [] : [`${sumSaid(w, way.each.gold)} for each ordinary case you closed by beating everybody (at least ${way.each.of.atLeast}, at most ${way.each.of.atMost})`]), ...(way.relic === true ? [`1 common ${relicWord(w)}`] : []), ...(way.card ? [`1 of ${n} cards, ${skip}`] : []), ...(way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`])].join(" and ") || "nothing"}`);
     return `${[...ways, ...heal].join("; ")} (rules 96 and 100)`;
   }
   // One relic offered is one relic, not a choice of one.

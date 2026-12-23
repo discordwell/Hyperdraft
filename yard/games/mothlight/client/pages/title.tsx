@@ -3,9 +3,10 @@
 // the title lies on a picture of it.
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
@@ -25,6 +26,8 @@ import type { Shape } from "../engine.tsx";
 import { overWindow, windowIn } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
 import { harbourStyle } from "../skin/harbour.ts";
+import { paceOf } from "../pace.ts";
+import { useTurning } from "../turning.ts";
 import { scaled } from "../skin/phone.ts";
 import { pipOn } from "../water.ts";
 
@@ -46,33 +49,41 @@ const WATER = art.picture("panel/sea")!, PIP = art.picture("panel/pip")!;
 const NOTHING = () => svgUrl('<svg xmlns="http://www.w3.org/2000/svg"/>');
 /** How tall Pip's picture is beside Pip in it (skin/stills.ts `drawPip`), its shape, and how high over Pip's feet its middle is (skin/theatre.tsx). */
 const PIP_STILL = { tall: 1.141, wide: 1.2, middle: 0.53 } as const;
+/** When Pip began to hover in the page's first frame, before this script: Pip goes on from there. */
+const HOVERS = globalThis.document?.querySelector(".title-pip")?.getAnimations?.()[0]?.startTime ?? null;
 
 /**
  * The title's sea with Pip on it in pictures, until the sea itself is drawn and lies where they lay. Each is there from the
  * page's first frame in a small copy of itself, before any script (art/use-coming.ts): the title was a name on dark blue
- * for five seconds, and Pip came four after the water (filmed 2026-12-23).
+ * for five seconds, and Pip came four after the water (filmed 2026-12-23). Pip hovers in it as over the sea itself, which on
+ * a slow line is twelve seconds on its way (skin/harbour.ts; filmed 2026-12-23).
  */
 function Still({ box, gone }: { readonly box: Props["box"]; readonly gone: boolean }) {
   const { x, y, w } = windowIn(box), { feet, height } = pipOn("title", box), h = height * PIP_STILL.tall;
   const sea = useComing(WATER, NOTHING, { across: w, fit: "cover" }), pip = useComing(PIP, NOTHING, { across: h * PIP_STILL.wide, fit: "contain" });
+  useLayoutEffect(() => {
+    const hover = pip.ref.current?.getAnimations?.()[0];
+    if (hover !== undefined && HOVERS !== null) hover.startTime = HOVERS;
+  }, []);
   return (
     <div className="title-still" data-gone={gone ? "" : undefined}>
       <img ref={sea.ref} src={sea.src} alt="" draggable={false} onLoad={sea.onLoad} onError={sea.onError} className="title-sky" style={sea.style} />
-      <img ref={pip.ref} src={pip.src} alt="" draggable={false} onLoad={pip.onLoad} onError={pip.onError} style={{ left: feet.x - x - (h * PIP_STILL.wide) / 2, top: feet.y - y - height * PIP_STILL.middle - h / 2, width: h * PIP_STILL.wide, height: h, transform: "scaleX(-1)", ...pip.style }} />
+      <img ref={pip.ref} src={pip.src} alt="" draggable={false} onLoad={pip.onLoad} onError={pip.onError} className="title-pip" style={{ left: feet.x - x - (h * PIP_STILL.wide) / 2, top: feet.y - y - height * PIP_STILL.middle - h / 2, width: h * PIP_STILL.wide, height: h, transform: "scaleX(-1)", ...pip.style }} />
     </div>
   );
 }
 
 export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
-  const going = goingOn(save), sea = useSeaDrawn();
+  const going = goingOn(save), sea = useSeaDrawn(), page = useTurning(sea ? "open" : "covered", paceOf(model));
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
       {going.words.title}
+      <GoesOn going={going} />
     </TipButton>
   );
   return (
-    <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
+    <div ref={page} className="harbour" data-region="title" data-still={paceOf(model) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
         <Still box={box} gone={sea} />
         <div className="title-shade" />
@@ -132,6 +143,8 @@ export function NewRun(props: Props) {
   // Won on Hard, three deals lie under the ways: in the dark until Hard is chosen, so that nothing on the page moves for
   // them. A press on one sets out with it, and the button with none.
   const hard = difficulty === "hard", deals = (store.dealsNow()?.offered.length ?? 0) > 0, laid = hard && deals;
+  // The story is told at the first run, and after that to whoever asks for it (2026-12-23).
+  const told = save.kind === "ok" || deals || store.past.last.length > 0, sets = (again: boolean) => () => props.send({ kind: "newRun", difficulty, variant, ...(again ? { again: true as const } : {}) });
   const notes: ReactNode[] = [];
   if (save.kind === "ok") notes.push(<GivesUp key="save" />);
   if (store.recordNotice) notes.push(<p key="record" data-region="record-notice">{RECORD_NOTICE}</p>);
@@ -149,7 +162,12 @@ export function NewRun(props: Props) {
           <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" className="quiet" onClick={() => props.send({ kind: "title" })}>
             Back
           </TipButton>
-          <TipButton words={{ title: "Set out", line: `Begin the run on ${hard ? "Hard" : "Regular"}${laid ? ", with no deal" : ""}.` }} data-control="start" data-move-on="start" className="go" onClick={() => props.send({ kind: "newRun", difficulty, variant })}>
+          {told && (
+            <TipButton words={{ title: "Story", line: `Set out on ${hard ? "Hard" : "Regular"}, with the story first.` }} data-control="story" data-move-on="start" className="quiet" onClick={sets(false)}>
+              Story
+            </TipButton>
+          )}
+          <TipButton words={{ title: "Set out", line: `Begin the run on ${hard ? "Hard" : "Regular"}${laid ? ", with no deal" : ""}.` }} data-control="start" data-move-on="start" className="go" onClick={sets(told)}>
             {laid ? "Set out, no deal" : "Set out"}
           </TipButton>
         </>

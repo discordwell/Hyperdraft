@@ -1,14 +1,55 @@
-// The quiet a boss leaves (2026-12-23): the music of his fight ends with the blow that fells him, his fall is heard alone,
-// and the next page's music begins as that page comes. His track played on, fast drums and all, over his fall and after it.
+// The page's music in the game's own hand. The quiet after a fight's last blow (2026-12-23): its music ends with the blow that fells a boss, with the one that fells
+// the last foe of any other fight, and with the one that fells her. What falls is heard alone, and the next page's music
+// begins as that page comes. The track played on, fast drums and all, over the fall and after it.
 
 import type { BedHand } from "../../../../packages/shell/src/game.ts";
+import type { DelveSound } from "../../audio/cues.ts";
+import { NEARS } from "../foe-looks.ts";
 
-/** How long (ms) his music takes to go: with the blow, and no click. */
+/** How long (ms) the music takes to go: with the blow, and no click. */
 const GOES = 180;
 let hand: BedHand | null = null;
 
 /** The page's music, given once as its sound is installed (audio.ts `bedHand`); none where nothing is heard. */
 export const takeBeds = (given: BedHand): void => void (hand = given);
-export const bossIsDown = (): void => hand?.end(GOES);
-/** The same as she is: nothing is heard after her fall until the last page (2026-12-23, as asked: "let the music go down with the blow and nothing sound until the page"). */
-export const wrenIsDown = bossIsDown;
+export const endMusic = (): void => hand?.end(GOES);
+/** The page after a fight asks for its act's music as the fight did, and what is over stays over while it is asked for: it begins again as that page has come. */
+export const nextMusic = (): void => queueMicrotask(() => hand?.again());
+let hush: { readonly act: number; readonly from: number; readonly ends: ReturnType<typeof setTimeout> } | null = null;
+/**
+ * The quiet before the boss of `act` (foe-looks.ts `NEARS`), as the page of his fight comes: whatever plays goes, and his music
+ * begins with him (`bossComes`), or by itself where he comes unseen.
+ */
+export function bossNears(act: number): void {
+  const quiet = NEARS[act - 1];
+  if (quiet === undefined) return;
+  if (hush !== null) clearTimeout(hush.ends);
+  hand?.end(GOES);
+  hush = { act, from: performance.now(), ends: setTimeout(bossComes, quiet.ms * 1.5) };
+}
+/** The act whose boss is on his way in that quiet, and how long it has been (ms), or null. */
+export const nearing = (): { readonly act: number; readonly gone: number } | null => (hush === null ? null : { act: hush.act, gone: performance.now() - hush.from });
+export function bossComes(): void {
+  if (hush === null) return;
+  clearTimeout(hush.ends);
+  hush = null;
+  hand?.again();
+}
+/** One of the sounds of Wren near death (skin/hurt.ts `heardAt`). */
+export const nearDeath = (sound: DelveSound): void => hand?.play({ sound });
+/** The time (ms) of the fight's stage, by which she is seen to breathe (skin/theatre.tsx gives it). */
+let time = (): number => performance.now();
+export const keepsTime = (now: () => number): void => void (time = now);
+export const stageTime = (): number => time();
+/** How far the title's music steps back under a knock (dB), and how long before it, ms. */
+const STEPS_BACK = { dB: 12, before: 50 } as const;
+/**
+ * The page's knocker (skin/title.ts): its two blows on the shut gate, the first in `blows[0]` ms. 2026-12-23, as asked: "It is
+ * what starts everything, so let it be heard for what it is: at least 6 dB over the title's bed". It lay 2 to 22 dB under it, as the harp played.
+ */
+export function knocks(blows: readonly number[]): void {
+  for (const [i, after] of blows.entries()) {
+    hand?.sink(STEPS_BACK.dB, Math.max(0, after-STEPS_BACK.before));
+    hand?.play({ sound: "gate.knock", after, gain: -i, dip: STEPS_BACK.dB });
+  }
+}

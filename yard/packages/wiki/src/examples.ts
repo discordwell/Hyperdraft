@@ -7,7 +7,7 @@
 // exactly what the build verified.
 
 import type { Action, CardDef, CardOffer, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, Json, MechAction, MechCheck, ModuleExample, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionKey, actionText as renderAction, andList, buildExampleState, cardLabel, cardUid, cardsForSale, caseDef, caseSteps, cloneState, createLog, ensureMap, enemyUid, examplePayload, finishEndedEncounters, mapRulesOf, observe, payloadOfLabels, playSceneAct, runExample, runRunExample, standOnStop, statusNameIn, statusTableOf, step, tierMark, withVoice, wordsOf } from "@yard/core";
+import { actionKey, actionText as renderAction, andList, buildExampleState, cardLabel, cardUid, cardsForSale, caseDef, caseSteps, cloneState, createLog, ensureMap, enemyUid, examplePayload, finishEndedEncounters, mapRulesOf, observe, payloadOfLabels, playSceneAct, runExample, runRunExample, standOnStop, statusNameIn, statusTableOf, step, sumSaid, tierMark, withVoice, wordsOf } from "@yard/core";
 import { foeName, narrate } from "@yard/protocol";
 import type { LeftOut } from "./left-out.ts";
 import { disguised, midSentence } from "./left-out.ts";
@@ -66,6 +66,8 @@ export type ExampleStyle = {
   readonly shown?: true;
   /** A pile's name in the game's words, where the chassis's word is not the game's (a game whose cards stand is not "exhausted"). */
   readonly piles?: Partial<Readonly<Record<PileId, string>>>;
+  /** An example fought in the last act is told with its foe unnamed (left-out.ts), and stands open where that act's own pages fold away. */
+  readonly unnamed?: true;
 };
 
 /** The module checks a game words for itself (`ExampleWords`); a `can` check is worded as every game's is. */
@@ -88,8 +90,8 @@ export type ExampleView = {
   readonly failures: readonly ExampleFailure[];
   /** Where it starts, as a heading: the case's name, or "Day 4 of Act 1". */
   readonly where: string;
-  /** The act it is set in (an Act 3 case folds the example behind a spoiler). */
-  readonly act: number;
+  /** The act it is set in (an Act 3 case folds the example behind a spoiler); null where its foe goes unnamed, which leaves nothing to fold. */
+  readonly act: number | null;
   /** Setup lines: HP, gold, deck, relics, flags, the board, the stated shuffles and picks. */
   readonly setup: readonly string[];
   readonly steps: readonly ShownStep[];
@@ -341,7 +343,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       // A game with no energy says so, never "You have 0 energy." (W1 r2, looker-rules F12).
       return game.content.economy.energy === 0 && check.is === 0 ? "There is no energy: every card is free." : `You have ${check.is} energy.`;
     case "gold":
-      return `You have ${check.is} ${w.money ?? "gold"}.`;
+      return `You have ${sumSaid(w, check.is)}.`;
     case "enemies":
       return check.are.length === 0 ? "No enemy is on the board." : `On the board, left to right: ${check.are.map(foes).join(", ")}.`;
     case "paired":
@@ -553,7 +555,7 @@ function encounterSetupLines(game: Game, names: CardNames, ex: ModuleExample, sh
   const s = ex.setup;
   const w = wordsOf(game);
   const level = s.difficulty === "hard" ? "Hard" : "Regular";
-  const health = `${s.hp} ${w.heroHealth ?? w.health ?? "HP"}, ${s.gold} ${w.money ?? "gold"}`;
+  const health = `${s.hp} ${w.heroHealth ?? w.health ?? "HP"}, ${sumSaid(w, s.gold)}`;
   if (shown !== null) {
     // As the screens say it (ExampleStyle.shown): the difficulty named as one, the deck as the hand shows it, a
     // keepsake by the game's word for it, the run's flags by what they mean.
@@ -819,13 +821,13 @@ function withFlagMeanings(game: Game, line: string): string {
 }
 
 /**
- * An example as the wiki shows it. `out`: what the wiki leaves out (left-out.ts), so an example of a left-out fight is
- * told with its foe unnamed, never by its name or its moves'.
+ * An example as the wiki shows it. `out`: the act whose foes its examples don't name (left-out.ts), so an example of a
+ * fight there is told with its foe unnamed, never by its name or its moves'.
  */
 export function viewExample(game: Game, ex: AnyExample, words: ExampleWords | null = null, style: ExampleStyle = {}, out: LeftOut | null = null): ExampleView {
   const as = out === null || isRunExample(ex) ? game : disguised(game, out, ex.setup.case);
   const v = isRunExample(ex) ? viewRunExample(game, ex) : viewEncounterExample(game, ex, words, style, as);
   const line = (l: string): string => (as === game ? withFlagMeanings(game, l) : midSentence(withFlagMeanings(game, l)));
   const said = v.steps.map((st): ShownStep => (st.kind === "act" ? { ...st, text: as === game ? st.text : midSentence(st.text), narration: st.narration.map(line) } : as === game ? st : { ...st, sentences: st.sentences.map(midSentence) }));
-  return { ...v, steps: said, setup: v.setup.map(line), caption: as === game ? v.caption : v.caption.map(midSentence) };
+  return { ...v, ...(as === game ? {} : { act: null, cases: new Set() }), steps: said, setup: v.setup.map(line), caption: as === game ? v.caption : v.caption.map(midSentence) };
 }

@@ -5,6 +5,7 @@
 import { fx, ground, hollow, horn, plate, swell, timber } from "./matter.ts";
 import type { Body, Take } from "./matter.ts";
 import { COMES, HARD, LANDS } from "../stage/told.ts";
+import { CUTS } from "../pages/times.ts";
 
 /** What a bowed string stands on (desk.ts `box`). */
 const gutBox: Body = [{ f: 225, t: 0.03, a: 1 }, { f: 430, t: 0.022, a: 0.8 }, { f: 118, t: 0.05, a: 0.9 }, { f: 1050, t: 0.01, a: 0.35 }];
@@ -32,8 +33,10 @@ const scrape = (t: Take, at: number, dur: number, peak: number): void => {
   t.creak(at, dur, { slips: [300, 170], body: [{ f: t.vary(1450, 0.08), t: 0.01, a: 1 }, { f: 2700, t: 0.006, a: 0.7 }, { f: 480, t: 0.018, a: 0.7 }], peak: 0.7 * peak, rise: 0.12, fall: 0.35, loose: 0.55 });
   t.band(at, dur, { f: [2600, 1500], q: 0.8, peak: 0.3 * peak, rough: 1, shape: (u) => swell(u, 0.15, 0.5) });
 };
-/** Coins of the country: thick, dull, in a bag. */
-const coin = (t: Take, at: number, peak: number): void => t.strike(at, [{ f: t.vary(1480, 0.12), t: 0.035, a: 1 }, { f: t.vary(2350, 0.12), t: 0.025, a: 0.7 }, { f: t.vary(3900, 0.1), t: 0.015, a: 0.3 }, { f: 320, t: 0.02, a: 0.5 }], peak, 0.0005);
+/** A pearl touches something hard: small, round and light, a dry tick that is gone at once. */
+const pearl = (t: Take, at: number, peak: number): void => t.strike(at, [{ f: t.vary(3050, 0.1), t: 0.007, a: 1 }, { f: t.vary(5100, 0.1), t: 0.004, a: 0.45 }, { f: t.vary(1280, 0.08), t: 0.009, a: 0.4 }], peak, 0.0003, 0.35);
+/** One set down on somebody's board. */
+const setDown = (t: Take, at: number, peak: number): void => { pearl(t, at, peak); t.strike(at + 0.001, timber(t.vary(420, 0.06), 0.03), 0.5 * peak, 0.0009, 0.4); };
 
 /** They stand there, s after a fight's page has come. */
 const STAND = (COMES.from + COMES.ms) / 1000;
@@ -56,6 +59,11 @@ export const THINGS = {
     t.strike(0, skin(t.vary(410, 0.08), 0.024), 0.9, 0.004, 0.6);
     t.band(0, 0.03, { f: [1700, 900], q: 0.8, peak: 0.3, shape: (u) => (1 - u) ** 2 });
   }, "ui"),
+  /** The finger goes down on a button, before it lets go and the button is pressed: the ball of it on vellum. The softest thing there is. */
+  "down": fx(60, -4, 3, (t) => {
+    t.strike(0, skin(t.vary(290, 0.06), 0.02), 1, 0.0032, 0.4);
+    t.band(0, 0.03, { f: [1100, 600], q: 0.7, peak: 0.16, shape: (u) => (1 - u) ** 2 });
+  }, "ui"),
   /** A button or a way on under the pointer: the edge of a nail on gold. */
   "tick": fx(60, 4, 4, (t) => {
     t.strike(0, [{ f: t.vary(2250, 0.05), t: 0.014, a: 1 }, { f: 3900, t: 0.008, a: 0.4 }, { f: 760, t: 0.012, a: 0.35 }], 0.8, 0.0008, 0.3);
@@ -63,6 +71,12 @@ export const THINGS = {
   "press": fx(90, 3, 3, (t) => {
     t.strike(0, skin(t.vary(360, 0.06), 0.03), 1, 0.0018, 0.5);
     t.strike(0.006, timber(300, 0.02), 0.25, 0.0014);
+  }, "ui"),
+  /** A pin goes into another hole of its strap (pages/board.ts): the leather gives, and brass stands on oak. */
+  "pin": fx(150, 2, 3, (t) => {
+    t.creak(0, 0.05, { slips: [120, 210], body: [{ f: t.vary(560, 0.06), t: 0.014, a: 1 }, { f: 1240, t: 0.008, a: 0.5 }], peak: 0.35, rise: 0.5, fall: 0.2 });
+    t.strike(0.058, [{ f: t.vary(1980, 0.04), t: 0.016, a: 1 }, { f: 3240, t: 0.01, a: 0.5 }], 0.35, 0.0005);
+    t.strike(0.06, timber(t.vary(330, 0.05), 0.03), 0.9, 0.0016, 0.4);
   }, "ui"),
   /** It does not go: two short knocks of a knuckle on the desk under the book. */
   "refused": fx(190, 1, 2, (t) => {
@@ -75,16 +89,18 @@ export const THINGS = {
     t.strike(0.05, skin(t.vary(270, 0.05), 0.045), 1, 0.0022, 0.5);
     t.band(0.05, 0.05, { f: [1500, 800], q: 0.6, peak: 0.25, shape: (u) => (1 - u) ** 2 });
   }),
-  /** Set down for her to take, on a leaf that lies on a table. */
-  "card.dealt": fx(150, -9, 4, (t) => {
-    slip(t, 0, 0.04, 1900, 1300, 0.5);
-    t.strike(0.036, skin(t.vary(350, 0.05), 0.035), 1, 0.0016, 0.5);
-  }),
   "card.drop": fx(140, -15, 4, (t) => slip(t, 0, 0.09, 1500, 900, 1)),
   /** Used up: what was written on it is scraped off. */
   "card.gone": fx(300, -10, 3, (t) => {
     scrape(t, 0, 0.11, 0.9);
     scrape(t, 0.14, 0.09, 0.6);
+  }),
+  /** The knife goes down through a leaf beside its fold in one draw (pages/cut.ts, times.ts CUTS), and it comes away. */
+  "card.cut": fx(320, -8, 3, (t) => {
+    const long = CUTS.cut / 1000;
+    t.creak(0, long, { slips: [260, 420], body: skin(t.vary(880, 0.06), 0.01), peak: 0.8, rise: 0.15, fall: 0.15, loose: 0.5 });
+    t.band(0, long, { f: [2300, 3600], q: 0.8, peak: 0.6, rough: 0.6, shape: (u) => swell(u, 0.12, 0.12) });
+    t.strike(long, skin(t.vary(430, 0.05), 0.03), 0.8, 0.0014, 0.5);
   }),
   /** A foe is dead: its colour is scraped off the leaf, and then the drawing under it. The stage's own strokes (company.ts SCRAPES_MS). */
   "scraped": fx(1020, -13, 3, (t) => {
@@ -119,6 +135,14 @@ export const THINGS = {
   // An upgrade made while she looks on (cues.ts REWRITTEN): the old words come off, the new go on, and gold is laid on the frame.
   "knife": fx(310, -8, 2, (t) => { for (const [at, dur, a] of [[0, 0.075, 0.9], [0.085, 0.07, 0.8], [0.165, 0.085, 1]] as const) scrape(t, at, dur, a); }),
   "pen": fx(520, -8, 2, (t) => { for (const [at, dur, a] of [[0, 0.05, 0.7], [0.07, 0.04, 0.6], [0.13, 0.08, 0.8], [0.235, 0.04, 0.6], [0.29, 0.14, 1]] as const) quill(t, at, dur, a); }),
+  /** The run goes by under the quill on the last page (pages/run.tsx, times.ts DRAWS `passes`): three of these, one on another's heels, and a press leaves out what is not begun. */
+  "pen.runs": fx(960, -10, 3, (t) => {
+    for (let at = 0; at < 0.76;) {
+      const long = t.between(0.045, 0.13);
+      quill(t, at, long, t.between(0.6, 1));
+      at += long + t.between(0.012, 0.04);
+    }
+  }),
   /** Leaf of gold breathed on, laid down and rubbed once with a tooth. */
   "gilt": fx(330, -8, 2, (t) => {
     t.strike(0, skin(t.vary(300, 0.05), 0.03), 0.7, 0.003, 0.5);
@@ -169,29 +193,33 @@ export const THINGS = {
     t.strike(0.065, [{ f: t.vary(520, 0.06), t: 0.03, a: 1 }, { f: 1180, t: 0.018, a: 0.5 }], 1, 0.0012, 0.3);
     for (const [at, f] of [[0.12, 460], [0.18, 610], [0.23, 540]] as const) t.bubble(at, t.vary(f, 0.1), 0.4, 1.6);
   }),
-  /** One coin into the purse, and what goes in after the sixth. */
-  "gold.coin": fx(90, -10, 6, (t) => coin(t, 0, 1)),
-  "gold.handful": fx(420, -11, 3, (t) => { for (let i = 0; i < 9; i++) coin(t, 0.028 * i + t.between(0, 0.02), 0.85 - 0.07 * i); t.thump(0.05, 130, 0.09, 0.3); }),
-  /** A coin of hers on somebody's board. */
-  "gold.paid": fx(140, -11, 6, (t) => { coin(t, 0, 0.8); t.strike(0.003, timber(t.vary(280, 0.06), 0.05), 0.6, 0.0014); }),
+  /** A pearl into her purse: onto the others, in soft leather, where it settles. */
+  "pearl.in": fx(110, -4, 6, (t) => {
+    pearl(t, 0, 1);
+    t.strike(0.003, skin(t.vary(300, 0.06), 0.02), 0.3, 0.003, 0.5);
+    pearl(t, t.between(0.017, 0.024), 0.4);
+    pearl(t, t.between(0.041, 0.05), 0.16);
+  }),
+  /** What goes in after the eighth, all at once: dry peas into a pouch. */
+  "pearl.handful": fx(420, -11, 3, (t) => {
+    for (let i = 0; i < 18; i++) pearl(t, 0.3 * (i / 18) ** 1.2 + t.between(0, 0.016), (0.95 - 0.04 * i) * t.between(0.6, 1));
+    t.band(0, 0.28, { f: [620, 380], q: 0.6, peak: 0.22, rough: 0.6, shape: (u) => swell(u, 0.2, 0.6) });
+    t.thump(0.05, 130, 0.09, 0.2);
+  }),
+  /** One of hers on somebody's board: it rolls a finger's width, and lies. */
+  "pearl.paid": fx(230, -8, 6, (t) => {
+    const rolls = t.between(0.1, 0.14);
+    setDown(t, 0, 1);
+    t.band(0.018, rolls, { f: [1150, 640], q: 1.1, peak: 0.16, rough: 0.9, shape: (u) => (1 - u) ** 0.7 });
+    t.strike(0.018 + rolls, timber(t.vary(610, 0.06), 0.014), 0.16, 0.0008);
+  }),
 
-  /** Her purse on his board, and it is not enough: two coins, and a knuckle where the third should lie. */
+  /** Her purse on his board, and it is not enough: two pearls, and a knuckle where the third should lie. */
   "price.short": fx(330, -9, 2, (t) => {
-    coin(t, 0, 0.7);
-    coin(t, 0.075, 0.6);
+    setDown(t, 0, 1.2);
+    setDown(t, 0.08, 1.05);
     t.strike(0.19, timber(t.vary(168, 0.04), 0.045), 1, 0.003, 0.4);
   }),
-  /** A number of the last page run up, 250 ms, and written there; the last of them with her whole hand. */
-  "counts": fx(330, -10, 3, (t) => {
-    for (let i = 0; i < 7; i++) t.strike(0.236 * (i / 7) ** 0.8, horn(t.vary(900 + 45 * i, 0.03), 0.01), 0.3 + 0.03 * i, 0.0006, 0.4);
-    t.strike(0.25, skin(t.vary(300, 0.04), 0.045), 1, 0.0018, 0.5);
-  }),
-  "counts.last": fx(620, -4, 1, (t) => {
-    for (let i = 0; i < 7; i++) t.strike(0.236 * (i / 7) ** 0.8, horn(t.vary(900 + 45 * i, 0.03), 0.01), 0.16 + 0.02 * i, 0.0006, 0.4);
-    t.strike(0.25, [...hollow(110, 0.16), ...plate(420, 0.05)], 1.1, 0.0018);
-    t.thump(0.25, 62, 0.2, 0.5);
-  }),
-
   /** Nobody touches the page, and in the wood a leaf comes down: it slides on the air twice, and lies on the others. It is on the ground 1.1 s in. */
   "leaf.falls": fx(1500, -17, 4, (t) => {
     for (const [at, a] of [[0.1, 0.5], [0.55, 0.7]] as const) t.band(at, 0.36, { f: [t.vary(1500, 0.1), 2300], q: 0.8, peak: 0.3 * a, rough: 0.6, shape: (u) => swell(u, 0.5, 0.4) });

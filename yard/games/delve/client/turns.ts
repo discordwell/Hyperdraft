@@ -19,7 +19,7 @@ export const TURN_IN = 400;
 /** How long each turn takes, ms at Normal; undefined for the shell's own. */
 export function turn(from: string, to: string): { readonly ms: number } | undefined {
   if (OVER.test(from) || OVER.test(to)) return undefined;
-  if (HOME.has(from) && HOME.has(to)) return { ms: 160 };
+  if (HOME.has(from) && HOME.has(to)) return { ms: 380 };
   if (from === "newRun") return { ms: 480 };
   if (from === "run" || walksOn(from, to)) return { ms: TURN_IN };
   // The run's end comes slowly off the stage it ended on (2026-12-23, as asked: "the turn has a breath before it").
@@ -29,9 +29,29 @@ export function turn(from: string, to: string): { readonly ms: number } | undefi
 
 const PAGE = (end: "from" | "to"): string => ["intro", "title", "newRun"].map((p) => `:not([data-turn-${end}="${p}"])`).join("") + ["over:", "drawer:"].map((p) => `:not([data-turn-${end}^="${p}"])`).join("");
 const OLD = "::view-transition-old(root)";
+/**
+ * From the title to the page behind NEW RUN and back (2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge as
+ * the page turns, what was under it sinks away and the choice comes up in its place"): the name is a piece of its own on both
+ * pages, so is what stands under it, and the one under goes before the other comes. The pieces are named for this turn alone.
+ */
+const AT_HOME = `html:is(${["goes", "turn"].flatMap((at) => [["title", "newRun"], ["newRun", "title"]].map(([a, b]) => `[data-${at}-from="${a}"][data-${at}-to="${b}"]`)).join(",")})`;
+const HOME_CSS = `
+@keyframes delve-sinks { to { transform: translateY(56px); opacity: 0; } }
+@keyframes delve-comes-up { 0%, 45% { transform: translateY(56px); opacity: 0; animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1); } }
+${AT_HOME} :is(.mine-title [data-region="title"] h1, .mine-title [data-region="new-run"] > h2) { view-transition-name: delve-name; }
+${AT_HOME} .mine-title :is([data-region="title"], [data-region="new-run"]) { view-transition-name: delve-under; }
+${AT_HOME}::view-transition-group(delve-name), ${AT_HOME}::view-transition-new(delve-name), ${AT_HOME}::view-transition-group(delve-under) { animation: none; }
+${AT_HOME}::view-transition-group(delve-under) { z-index: 1; }
+${AT_HOME}::view-transition-old(delve-name) { display: none; }
+${AT_HOME}${OLD} { animation-duration: calc(var(--turn-ms) * 0.4); }
+${AT_HOME}::view-transition-old(delve-under) { mix-blend-mode: normal; animation: delve-sinks calc(var(--turn-ms) * 0.45) cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+${AT_HOME}::view-transition-new(delve-under) { mix-blend-mode: normal; animation: delve-comes-up var(--turn-ms) both; }
+`;
 
-export const TURN_CSS = `
-@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
+/** What still hangs over the stage of a fight that is over is no part of its picture, which lies over the room it was won in (2026-12-23, as asked: "nothing of the numbers' layer is on the page"). */
+const OVER_CSS = `html[data-goes-from="fight"]:is([data-goes-to^="reward"], [data-goes-to="ending"]) [data-region="fx"] { visibility: hidden; }\n`;
+
+export const TURN_CSS = `${HOME_CSS}${OVER_CSS}@keyframes delve-turn-into { 0% { transform: none; opacity: 1; } 45% { opacity: 1; } 100% { transform: scale(2.1); opacity: 0; } }
 @keyframes delve-turn-off { from { transform: none; opacity: 1; } 55% { opacity: 1; } to { transform: scale(0.1); opacity: 0; } }
 html[data-turn-from="run"]${PAGE("to")}${OLD} { transform-origin: var(--stop-x, 50%) var(--stop-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }
 html:is([data-turn-from^="reward"], [data-turn-from^="service"])[data-turn-to="fight"]${OLD} { transform-origin: var(--on-x, 50%) var(--on-y, 50%); animation: delve-turn-into var(--turn-ms) cubic-bezier(0.5, 0, 0.8, 0.6) both; }

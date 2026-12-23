@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import type { Arms, Reach } from "./fight/arms-types.ts";
+import type { Arms, Reach, Spot } from "./fight/arms-types.ts";
 import type { Clear, Room, Root, Said } from "./greets.ts";
 import { Hands } from "./greets.ts";
 import { afterHer, bear, calm as still, her, idle, placeOf, under } from "./her-layer.tsx";
@@ -100,13 +100,24 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       drawn = list;
       pace.drew();
     };
-    /** What was drawn last, as a picture that goes with the page's words. The arms themselves are wanted at once by whoever comes next, and that may be a fight. */
+    /** What was drawn last, as a picture that goes with the page's words, and with her: she shrinks onto the chart, and at their old size they hung loose over it (2026-12-23). The arms themselves are wanted at once by whoever comes next, and that may be a fight. */
     const fades = (): void => {
-      const from = host.querySelector("canvas"), last = document.createElement("canvas"), k = calm ? 0 : turning();
-      if (from === null || arms === null || drawn.length === 0 || k === 0 || document.hidden) return;
+      const all = [...host.querySelectorAll("canvas")], from = all[0], last = document.createElement("canvas"), k = calm ? 0 : turning();
+      if (from === undefined || arms === null || drawn.length === 0 || k === 0 || document.hidden) return;
       arms.draw(drawn, performance.now() / 1000, calm);
-      last.width = from.width; last.height = from.height; last.className = "hff-arms"; last.getContext("2d")?.drawImage(from, 0, 0);
+      last.width = from.width; last.height = from.height; last.className = "hff-arms"; for (const c of all) last.getContext("2d")?.drawImage(c, 0, 0);
       host.append(last);
+      // Two places on her say how large she is now and where, against what she was in this picture.
+      const ends = (): readonly [Spot, Spot] | null => { const a = placeOf("rib:0"), b = placeOf("rib:4"); return a === null || b === null ? null : [a, b]; }, was = ends();
+      const along = (): void => {
+        if (!last.isConnected) return;
+        requestAnimationFrame(along);
+        const now = ends(); if (was === null || now === null) return;
+        const s = Math.hypot(now[1].x - now[0].x, now[1].y - now[0].y) / Math.max(1, Math.hypot(was[1].x - was[0].x, was[1].y - was[0].y));
+        last.style.transform = `translate(${now[0].x - was[0].x * s}px, ${now[0].y - was[0].y * s}px) scale(${s})`;
+      };
+      last.style.transformOrigin = "0 0";
+      along();
       last.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 * k, easing: "ease-in", fill: "forwards" }).finished.then(() => last.remove(), () => last.remove());
     };
     addEventListener("pointermove", move, { passive: true }); addEventListener("pointerdown", press, true); addEventListener("pointerup", lift, true); addEventListener("pointercancel", lift, true); document.documentElement.addEventListener("pointerleave", away);

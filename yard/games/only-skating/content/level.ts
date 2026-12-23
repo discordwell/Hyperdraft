@@ -3,8 +3,7 @@
 // Park's foes (park.ts) keep their own numbers.
 //
 // A foe's words keep its numbers true: a move that grows each round (a trait says "hits 4 more each time") grows by its
-// step times the level, rounded once, so every round grows the same and the trait says that step; the Pay Wagon's wages
-// are a called Trooper's levelled health, and its trait says them.
+// step times the level, rounded once, so every round grows the same and the trait says that step.
 
 import type { Amount, EnemyDef, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import { LINE } from "../mechanics/types.ts";
@@ -17,20 +16,24 @@ export type Rank = "plain" | "elite" | "boss";
 /**
  * By act and by who it is: a foe's health and its hits times these.
  *
- * On Hard a strong deck should pay for an ordinary fight of Acts 2 and 3 (8 to 10 health in Act 2) and stand in it three
- * or four turns; the hard fights and bosses ask their question by what they do ("getsUp", "aim", "fat", "seen" in
- * mechanics/line). A run without a risk in it should reach Act 3 a little too weak, so Act 3 ends more runs than Act 2.
- * Its hard fights and its boss are three rooms one after another (act3.ts `LATER3`), so one of them has less health than a
- * foe who stands alone would. The undercity's foes hit half as hard again as Act 1's others by their own numbers (act1.ts).
+ * Set for Hard on 2026-12-23 as one thing with the rules that meet a strong deck and spare a weak one: several rooms, each
+ * cleared by a landing of its own; whoever steps in swings as he comes; and what stayed in the line lands only behind a
+ * card. So the hits here are low and the rooms many. What is wanted, what stands and what was tried: docs/yard/only-skating/level.md.
  *
- * Read a change with `players/rows.ts`: of 100 runs `careful` wins 45 to 60, `giftless` (a strong person's habits, and no
- * gift taken) 35 to 45, and cards taken at random well under those.
+ * Read a change with `players/rows.ts`: of 100 whole runs on Hard `careful` should win 35 to 50, a person's habits
+ * (`habits`) no more than it, and cards taken at random under 20. An ordinary fight of Act 3 costs a good deck 5 to 10
+ * health and three to five turns, a hard one 10 to 20, an act's last 15 to 30 and five turns or more.
  */
 export const LEVEL: Readonly<Record<1 | 2 | 3, Readonly<Record<Rank, ActLevel>>>> = {
   1: { plain: { hp: 1.4, hit: 1.1 }, elite: { hp: 1.68, hit: 1.43 }, boss: { hp: 1.68, hit: 1.65 } },
-  2: { plain: { hp: 4, hit: 2.1 }, elite: { hp: 5, hit: 1.9 }, boss: { hp: 6.5, hit: 1.9 } },
-  3: { plain: { hp: 6.2, hit: 2.4 }, elite: { hp: 4.8, hit: 1.75 }, boss: { hp: 9.5, hit: 3.4 } },
+  2: { plain: { hp: 4, hit: 1.7 }, elite: { hp: 5, hit: 1.9 }, boss: { hp: 5, hit: 1.6 } },
+  3: { plain: { hp: 6.2, hit: 1.5 }, elite: { hp: 4.8, hit: 1.75 }, boss: { hp: 9.5, hit: 2.4 } },
 };
+/**
+ * What whoever steps into a cleared room of Act 3 hits for as he does (act3.ts), of his first hit. A deck that clears a
+ * room each turn meets hardly any other blow; a slow one meets every foe's own turns as well, and those are the ones kept low.
+ */
+export const STEPS_IN = 1.3;
 const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "elite" ? def.role : "plain");
 
 /**
@@ -78,12 +81,11 @@ function growing(def: EnemyDef): Map<string, { readonly base: number; readonly s
   return out;
 }
 
-/** A foe's health times `by.hp` and each attack's amount times `by.hit`, its words following; a trooper it calls is paid at `by.called`. */
-function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): EnemyDef {
+/** A foe's health times `by.hp`, each attack's amount times `by.hit`, its words following, and the Block it puts up times `by.block`: a boss's is as much less on Regular as his health. */
+function scaled(def: EnemyDef, by: ActLevel & { readonly block: number }): EnemyDef {
   const { hp, hit } = by;
   const grows = growing(def);
   const steps = new Map<number, number>();
-  let wages: { readonly from: number; readonly to: number } | null = null;
   const effect = (name: string, ops: readonly Op[]): Op[] =>
     ops.map((o) => {
       if (o.op === "attack") {
@@ -93,12 +95,7 @@ function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): Enem
         steps.set(g.step, step);
         return { ...o, amount: times(g.base, hit) + step * Math.round((o.amount - g.base) / g.step) };
       }
-      // The Pay Wagon's wages: the health of the Trooper it calls, an act's plain foe at the act's health.
-      if (o.op === "mech" && o.id === LINE && o.ev === "wages" && typeof o.n === "number") {
-        const to = times(o.n, by.called);
-        wages = { from: o.n, to };
-        return { ...o, n: to };
-      }
+      if (o.op === "gainBlock" && typeof o.amount === "number") return { ...o, amount: times(o.amount, by.block) };
       // What breaks an aim is a share of the foe's health, and grows with it.
       if (o.op === "mech" && o.id === LINE && o.ev === "aim" && typeof o.n === "number") return { ...o, n: times(o.n, hp) };
       return o;
@@ -107,8 +104,6 @@ function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): Enem
   const said = (t: TraitDef): TraitDef => {
     let says = t.says;
     if (/each (time|round)/i.test(says)) for (const [from, to] of steps) says = says.replace(new RegExp(`\\b${from} more\\b`), `${to} more`);
-    const w = wages as { readonly from: number; readonly to: number } | null;
-    if (w !== null && /pays each/.test(says)) says = says.replace(new RegExp(`\\b${w.from}\\b`), String(w.to));
     return says === t.says ? t : { ...t, says };
   };
   return { ...def, hp: Math.round(def.hp * hp), pattern: { ...def.pattern, actions }, ...(def.traits === undefined ? {} : { traits: def.traits.map(said) }) };
@@ -117,7 +112,7 @@ function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): Enem
 /** One act's foe at the act's level, more again for a boss or a hard fight's foe: whole on Hard, `REGULAR`'s share on Regular. */
 export function levelled(def: EnemyDef, act: 1 | 2 | 3): EnemyDef {
   const own = LEVEL[act][rankOf(def)];
-  const at = (share: ActLevel): EnemyDef => scaled(def, { hp: own.hp * share.hp, hit: own.hit * share.hit, called: LEVEL[act].plain.hp * share.hp });
+  const at = (share: ActLevel): EnemyDef => scaled(def, { hp: own.hp * share.hp, hit: own.hit * share.hit, block: rankOf(def) === "boss" ? share.hp : 1 });
   const hard = at({ hp: 1, hit: 1 });
   const regular = at(REGULAR);
   const same = (x: unknown, y: unknown): boolean => JSON.stringify(x) === JSON.stringify(y);

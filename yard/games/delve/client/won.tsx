@@ -1,5 +1,5 @@
 // What a fight won gives, seen and heard coming in (2026-12-23, as asked: "the ore and gold won come in as things and go to
-// their places on the bar"): the health, the gold and the ore spring from their marks beside "You won the fight.", fly to
+// their places on the bar"): the health, the gold and the ore spring from their marks by the last foe, fly to
 // their counts on the run bar a few at a time, and each count goes up as they land. The bar said the sum already as the page
 // came. The ore of a dig on (digon.tsx `Swing`) is counted as it lands too.
 
@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import type { SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { Beat, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -28,6 +28,8 @@ export const WON = { first: 260, kinds: 110, pieces: 45, ms: 460 } as const;
  * after it was dealt; a keepsake as a card; then what stands under them, and the forge.
  */
 export const DEALT = { first: 560, apart: 120, ms: 300, skip: 1080, forge: 1160 } as const;
+/** When her blow opens the rock behind the last foe (skin/theatre.tsx), in the same: as the page comes, and for a second choice on it. */
+export const BREAKS = { first: DEALT.first - 80, next: 110 } as const;
 /** A second choice on the same page, the card after a hard fight's keepsake, waits only for the page to turn: all of it comes so much sooner. */
 const SOONER = DEALT.first - 160;
 /** The page is all there. */
@@ -64,11 +66,19 @@ function kindsOf(m: Won): readonly Kind[] {
 export type Piece = { readonly to: Count; readonly mark: string; readonly n: number; readonly i: number; readonly of: number; readonly at: number };
 
 /** Every piece that comes in, ms at Normal. */
-export const piecesOf = (m: Won): readonly Piece[] =>
-  kindsOf(m).flatMap(({ to, n, mark }, k) => {
+const inPieces = (kinds: readonly Kind[]): readonly Piece[] =>
+  kinds.flatMap(({ to, n, mark }, k) => {
     const of = Math.min(MOST, n);
     return Array.from({ length: of }, (_, i) => ({ to, mark, i, of, n: Math.floor(((i + 1) * n) / of) - Math.floor((i * n) / of), at: WON.first + k * WON.kinds + i * WON.pieces }));
   });
+
+export const piecesOf = (m: Won): readonly Piece[] => inPieces(kindsOf(m));
+
+/** The gold of a tin dug out at the flattened cottage (place-times.ts), once the page after it stands: it comes in as a won fight's. */
+const inTin = (m: Model): number => (m.dug === "tin" ? ((m.shown ?? m.obs)?.event?.gave.reduce((n, g) => (g.k === "gold" ? n + g.n : n), 0) ?? 0) : 0);
+const outOfTin = (n: number): readonly Piece[] => inPieces([{ to: "gold", n, mark: "[data-tin]" }]);
+/** What is heard as it lands, from the step's own replay. */
+export const goldLands = (n: number): readonly Beat[] => outOfTin(n).map((p) => ({ beat: "sound", sound: "gold.lands", rate: 1 + 0.045 * p.i, after: p.at + WON.ms }));
 
 /** How many things the page offers, each dealt by itself: cards, pairs or keepsakes. */
 const offeredOf = (m: Pick<Model, "obs">): number => {
@@ -82,18 +92,21 @@ const at = (ms: number, pace: number) => ({ after: ms * pace, real: true }) as c
 const dealtSounds = (m: Model, sooner: number, pace: number): readonly SoundAsk[] =>
   Array.from({ length: offeredOf(m) }, (_, i) => ({ sound: "card.laid", rate: 1 + 0.03 * i, ...at(DEALT.first - sooner + i * DEALT.apart + DEALT.ms * 0.62, pace) }));
 
+/** Her blow on the rock, where it opens on something. */
+const opens = (m: Model, ms: number, pace: number): readonly SoundAsk[] => (offeredOf(m) === 0 ? [] : [{ sound: "course.dug", ...at(ms, pace) }]);
+
 /** What is heard as the page comes: each piece as it lands, a little higher each time, and each card as it is laid. The health has its own sound as it leaves its mark: the replay's. */
 export function wonSounds(m: Model): readonly SoundAsk[] {
   const pieces = piecesOf(m), pace = paceOf(m);
   if (pace === 0) return pieces.length === 0 ? [] : [{ sound: "ore.pay" }];
-  return [...pieces.filter((p) => p.to !== "health").map((p) => ({ sound: p.to === "gold" ? "gold.lands" : "ore.lands", rate: 1 + 0.045 * p.i, ...at(p.at + WON.ms, pace) })), ...dealtSounds(m, 0, pace)];
+  return [...opens(m, BREAKS.first, pace), ...pieces.filter((p) => p.to !== "health").map((p) => ({ sound: p.to === "gold" ? "gold.lands" : "ore.lands", rate: 1 + 0.045 * p.i, ...at(p.at + WON.ms, pace) })), ...dealtSounds(m, 0, pace)];
 }
 
 /** What is heard as another choice comes on the page of the first. */
 export function nextDealtSounds(from: Model, to: Model): readonly SoundAsk[] | null {
   const choice = (m: Model) => (m.obs?.inner.screen.view === "reward" ? (m.obs.inner.screen.choice?.choice ?? null) : null);
   const [was, is] = [choice(from), choice(to)], pace = paceOf(to);
-  return was === null || is === null || was === is || pace === 0 ? null : dealtSounds(to, SOONER, pace);
+  return was === null || is === null || was === is || pace === 0 ? null : [...opens(to, BREAKS.next, pace), ...dealtSounds(to, SOONER, pace)];
 }
 
 const REWARD = '[data-region="reward"]';
@@ -121,6 +134,16 @@ ${REWARD}>[data-zone="reward"] [data-card-uid]{transition:translate ${120 * pace
 ${REWARD}>[data-zone="reward"] button:is(:hover,:focus-visible) [data-card-uid]{translate:0 -7px;scale:1.04}
 }`;
 };
+
+/**
+ * In the room a fight was won in (slabs.tsx) the marks stand on the ground at once, and each slab comes out of the dark of
+ * its bed once her blow has opened the rock, one after another.
+ */
+const slabsCss = (pace: number, sooner: number): string => `
+@keyframes delve-slab-out{0%{opacity:0;filter:brightness(.15);translate:0 6px}20%{opacity:1;filter:brightness(.3)}55%{filter:brightness(.65);translate:0 -3px}100%{filter:none;translate:0 0}}
+${[1, 2, 3, 4, 5].map((i) => `${OFFERED}>:nth-child(${i}){animation:delve-slab-out ${DEALT.ms * pace}ms ${(DEALT.first + (i - 1) * DEALT.apart - sooner) * pace}ms steps(5) backwards}`).join("\n")}
+${REWARD}>[data-won]{animation:none}
+${REWARD}>[data-won]>:nth-child(2),${REWARD}>:is([data-pit],[data-way-on],[data-dig-on]){${`animation:delve-marks-come ${220 * pace}ms ${120 * pace}ms ease-out backwards`}}`;
 
 /** What has been seen to come in, so that a page drawn again brings none of it a second time. */
 const came = new WeakSet<Gained>();
@@ -205,10 +228,15 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; r
   // Read once, as the page comes with its bar.
   const [out, setOut] = useState<readonly Piece[]>(() => (lively && typeof document !== "undefined" && gained !== null && !came.has(gained) ? piecesOf(model) : []));
   const [air, setAir] = useState<Air | null>(null);
+  const tin = inTin(model), [had, setHad] = useState(tin);
+  if (tin !== had) {
+    setHad(tin);
+    if (lively && tin > 0) setOut(outOfTin(tin));
+  }
   const lands = useCallback((p: Piece) => setOut((all) => all.filter((x) => x !== p)), []);
   useLayoutEffect(() => {
-    if (out.length === 0 || gained === null) return;
-    came.add(gained);
+    if (out.length === 0) return;
+    if (gained !== null) came.add(gained);
     const host = document.querySelector<HTMLElement>('[data-region="app"]');
     const b = host?.getBoundingClientRect(), k = host === null || host.offsetWidth === 0 ? 1 : b!.width / host.offsetWidth;
     const at = (el: Element): Place => {
@@ -222,7 +250,7 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; r
     // A count with no place on the bar, or no mark on the page, has come already.
     setOut(all.map((x) => x.p));
     if (host !== null) setAir({ host, all });
-  }, []);
+  }, [had]);
   const dug = useDugOre(model);
   const flying = air?.all.filter((x) => out.includes(x.p)) ?? [];
   return {
@@ -232,11 +260,11 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; r
 }
 
 /** The page's sheet: how its things come, and once it stands, how those of a second choice do. */
-export function useComes(): string {
+export function useComes(stays = false): string {
   const pace = speedFactor[useSnap().shell.settings.speed], [stands, setStands] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setStands(true), STANDS * pace);
     return () => clearTimeout(id);
   }, []);
-  return comesCss(pace, stands ? SOONER : 0);
+  return comesCss(pace, stands ? SOONER : 0) + (stays ? slabsCss(pace, stands ? SOONER : 0) : "");
 }

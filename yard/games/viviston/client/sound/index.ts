@@ -40,8 +40,16 @@ export type Place = keyof typeof PLACES;
 /** How far she has grown is heard in four steps, each a bed of its own: the same notes, more and darker voices. */
 const STEPS = [0, 1, 2, 3] as const;
 type Step = (typeof STEPS)[number];
-export type Bed = Place | `${Place}+${1 | 2 | 3}`;
+export type Bed = Place | `${Place}+${1 | 2 | 3}` | typeof OPENS;
 const named = (place: Place, step: Step): Bed => (step === 0 ? place : `${place}+${step}`);
+
+/**
+ * The chart's music as a run is begun: its first part, which goes round by itself and is drawn in a quarter of the time. Its first
+ * bars are wanted about a second after a press on Hard (asked for so, 2026-12-23). Once she has been anywhere else in the run
+ * it is the whole, which is drawn meanwhile; from the title, where nothing is drawn ahead, she comes back to the first part.
+ */
+const OPENS = "chart.1.opens";
+let opened = false;
 
 /**
  * What is drawn before the first press, which no browser forbids: her hand closing (sounds.ts holds it), the page she is
@@ -51,21 +59,20 @@ const early = new Map<Bed, Promise<AudioBuffer>>();
 const asked = new Set<Bed>();
 
 type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
-const BEDS = Object.fromEntries(
-  (Object.keys(PLACES) as Place[]).flatMap((place) =>
-    STEPS.map((step): [Bed, DrawnBed] => {
-      const id = named(place, step);
-      const { secs, play } = PLACES[place];
-      return [id, { seconds: secs, tail: TAIL, rate: RATE, draw: (ctx) => {
-        asked.add(id);
-        if (early.has(id) && stops(ctx)) lay(id, ctx);
-        else play(ctx, step / 3);
-      } }];
-    }),
-  ),
-) as Record<Bed, DrawnBed>;
+const bed = (id: Bed, secs: number, play: (ctx: BaseAudioContext, grown: number) => void, grown = 0): DrawnBed => ({
+  seconds: secs, tail: TAIL, rate: RATE,
+  draw: (ctx) => {
+    asked.add(id);
+    if (early.has(id) && stops(ctx)) lay(id, ctx);
+    else play(ctx, grown);
+  },
+});
+const BEDS = {
+  ...Object.fromEntries((Object.keys(PLACES) as Place[]).flatMap((place) => STEPS.map((step) => [named(place, step), bed(named(place, step), PLACES[place].secs, PLACES[place].play, step / 3)]))),
+  [OPENS]: bed(OPENS, B.LANES_FIRST, B.lanes),
+} as Record<Bed, DrawnBed>;
 
-export async function begin(ids: readonly Bed[] = ["title", "chart.1"]): Promise<void> {
+export async function begin(ids: readonly Bed[]): Promise<void> {
   await drawn("closes");
   const world = browserWorld();
   for (const id of ids) {
@@ -99,7 +106,7 @@ export function tell(grown: number | null): void {
 }
 const grownOf = (o: Observation): number => told ?? Math.min(1, (o.racks.parts / 12) * 0.7 + (o.arms.length - 4) * 0.15);
 
-type Where = { readonly act: number | null; readonly boss: boolean; readonly place?: Place; readonly step?: Step; /** Where she may be next, the likeliest first. */ readonly next?: readonly Place[]; /** What of the sounds may be needed there. */ readonly near?: Near };
+type Where = { readonly act: number | null; readonly boss: boolean; readonly place?: Place; readonly step?: Step; /** Where she may be next, the likeliest first. */ readonly next?: readonly Place[]; /** What of the sounds may be needed there. */ readonly near?: Near; /** A boss who has not come yet. */ readonly awaits?: boolean };
 const act3 = (act: number): 1 | 2 | 3 => (act >= 3 ? 3 : act === 2 ? 2 : 1);
 
 const liesAt = (o: Observation): StopKind | undefined => o.chart.stops.find((x) => x.here)?.kind;
@@ -149,6 +156,8 @@ function nearBy(o: Observation): Near {
 /** The beds are the shell's; this is what makes them give way under what the page says itself (mouth.ts). */
 export let hand: BedHand | null = null;
 
+let awaited = false;
+
 /** The music of a place is half up 300 ms after it has begun, while the last one's still goes. ms */
 const RISES = 600;
 /** The shell plays the beds and what a step of the run did (heard.ts); what happens inside a page or a turn the page says (mouth.ts). */
@@ -158,20 +167,22 @@ export const SOUND: GameAudio<Shape> = {
   // The one that plays and those ahead.
   get loopsKept() { return small() ? 3 : 5; },
   bedHand: (it) => { hand = it; },
-  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { ui: 0 } },
+  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { master: 3, ui: 0 } },
   at: (shown): Where => {
     const o = bound(shown);
-    return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o) };
+    return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o), awaits: "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) };
   },
-  bed: (page: PageKind, at: Where): Bed => (at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0)),
-  // To a boss she comes in silence: the shell lays the beds of the page right after it has asked here, and that moment the boss's own is over again, until the board says that it pushes in (`fight/voice.ts`; asked for so, 2026-12-23).
-  page: (from, _to, o) => {
-    if (o !== null && "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) && !/^drawer:/.test(from)) queueMicrotask(() => hand?.end(0));
-    return null;
+  bed(page: PageKind, at: Where): Bed {
+    const id = at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0);
+    opened ||= id !== "chart.1" && id !== "title";
+    return id === "chart.1" && !opened ? OPENS : id;
   },
   // What may come next: the shell draws its beds, and the sounds are drawn from here.
   soon(_page, at: Where): readonly Bed[] {
     comes(at.near ?? NEAR.start);
+    // To a boss she comes in silence. The shell asks here and then begins its music at once, seconds before the page is another where the chart is slow to go: that moment it is over again, until the board says that the boss comes (`fight/voice.ts`, "pushes"; asked for so, 2026-12-23).
+    if (at.awaits === true && !awaited) queueMicrotask(() => hand?.end(0));
+    awaited = at.awaits === true;
     return (at.next ?? []).map((x) => named(x, at.step ?? 0));
   },
 };

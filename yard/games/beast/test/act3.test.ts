@@ -72,8 +72,8 @@ describe("act three's encounters", () => {
     expect(new Set(ACT_THREE_THING_KEYS.map((k) => ACT_THREE_THINGS[k].name)).size).toBe(ACT_THREE_THING_KEYS.length);
     const listed = new Set(ACT_THREE_CAST.map((c) => c.id));
     // Office Security is in Act 2's cast, and at the gatehouse too; the Thing in the Old Wing is in Act 1's, and up the
-    // watchtower (2026-12-22).
-    expect([...used].filter((id) => !listed.has(id)).sort()).toEqual([foeId("security"), foeId("old_wing")].sort());
+    // watchtower (2026-12-22); SCP-1048 and the bears it builds are in Act 1's, and in one or two rooms here on Hard (2026-12-23).
+    expect([...used].filter((id) => !listed.has(id)).sort()).toEqual([foeId("security"), foeId("old_wing"), foeId("bear")].sort());
     expect(ACT_THREE.people.map((p) => p.id as string).filter((id) => !listed.has(id))).toEqual([]);
   });
 
@@ -722,6 +722,9 @@ describe("SCP-3125's room", () => {
       s = r.state;
       // Each turn's lines are told as it begins, T5's scene once he has come through T5 (2026-12-23).
       expect(said(r.events).filter((x) => x.ev === "script").map((x) => x.told), `T${t}`).toEqual(SCRIPT[t]!.map((l) => expect.stringContaining(l.text)));
+      // The machine's own is told before its spider comes in (2026-12-23, as asked).
+      const told = r.events.findLastIndex((e) => e.e === "mech" && e.ev === "script"), comes = r.events.findIndex((e) => e.e === "arrived");
+      expect(comes, `T${t}`).toBeGreaterThan(told);
       expect(count(s, CHAIN.spider), `T${t}`).toBe(t - 2);
       expect(count(s, CHAIN.portal), `T${t}`).toBe(t === 7 ? 0 : 1);
     }

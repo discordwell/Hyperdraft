@@ -5,14 +5,18 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import { Arrival } from "./arrive.ts";
 import type { Borne } from "./bears.ts";
 import { Bears } from "./bears.ts";
 import { pictureGoes, takeOver } from "./first/first.tsx";
 import type { Body } from "./her.ts";
-import { partsOf, withMaybe } from "./her.ts";
+import { boxPart, partsOf, withMaybe } from "./her.ts";
+import { wanted } from "../look/index.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
-import { breath, inSlices } from "../ship/slices.ts";
+import { armsOpen } from "../ship-painted/ahead.ts";
+import { cardFree } from "../ship/card.ts";
+import { answered, nextFrame } from "../ship/waits.ts";
 import type { Her as Living, Mark, Part, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
@@ -85,27 +89,24 @@ export const her = (): Living | null => ship;
 const HIDDEN = 0.97;
 /** While she is on her way the page is not at rest: what the shell and the game fetch and draw ahead waits for her (2026-12-23, measured: her first picture stood behind a hundred others). */
 let onHerWay: (() => void) | null = askFor("her");
+/** She is not made yet, but will be. Where she cannot be drawn at all this ends as soon as that is known. */
+export const isOnHerWay = (): boolean => onHerWay !== null;
 const waiting: (() => void)[] = [];
 /** Does this once she stands, or where she never will, when the page has nothing else to do. */
 export function afterHer(what: () => void): void { if (onHerWay === null) what(); else waiting.push(what); }
 function stands(): void { onHerWay?.(); onHerWay = null; for (const what of waiting.splice(0)) idle(what); }
 /** A moment in which the page has nothing else to do. */
 export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
-/** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. The page after it goes on where this one left off. */
-let pieces: Generator<void, void> | null = null;
-const seenFirst = (steps: readonly (() => void)[]): (() => void) => {
-  let on = true;
-  const go = async (): Promise<void> => {
-    await inSlices((pieces ??= made.preparing()), () => on);
-    for (const step of steps) { await breath(); if (!on) return; step(); }
-  };
-  const frame = requestAnimationFrame(() => void go());
-  return () => { on = false; cancelAnimationFrame(frame); };
-};
+/** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. Her hands are made before her first picture, for behind it they would wait until it is drawn. */
+const arrival = new Arrival([nextFrame, made.prepare, armsOpen, cardFree, () => void theShip()], cardFree);
 
 let told = "";
 let growing = false;
+/** So long after she could not be grown a second time she is tried again by herself, in ms. */
+const AGAIN = 20_000;
 let next: Part[] | null = null;
+/** How often in a row she could not be grown. */
+let failed = 0;
 /** Grows her into these parts. Only the newest wish waits: what was pointed at in passing is never grown. */
 function show(parts: Part[]): void {
   if (growing) return void (next = parts);
@@ -115,14 +116,17 @@ function show(parts: Part[]): void {
   if (it === null) return stands();
   told = key;
   growing = true;
-  void it.tell({ parts }).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
+  void it.tell({ parts }).then(() => true, (e: unknown) => { console.warn("she could not grow", e); return false; }).then((grown) => {
     growing = false;
-    under().her.dataset["here"] = "true";
-    pictureGoes();
-    stands();
-    const later = next;
+    failed = grown ? 0 : failed + 1;
+    if (grown) { under().her.dataset["here"] = "true"; pictureGoes(); } else told = "";
+    if (grown || failed > 1) stands();
+    const later = next ?? (grown ? null : parts);
     next = null;
-    if (later !== null) show(later);
+    if (later === null) return;
+    if (failed < 2) return show(later);
+    // Twice not grown, she is tried again when the page is next seen or pressed, or wants her otherwise. Until then her picture stays where she would be.
+    void answered(() => undefined, AGAIN, 0).then(() => { if (!growing && told === "") show(later); });
   });
 }
 const look = (view: View): void => {
@@ -143,7 +147,7 @@ export type HerProps = Body & {
   readonly view: Stand;
   /** She is not on this page. */
   readonly away?: boolean;
-  /** She has died: she lies as she went down, her wounds open. */
+  /** She has died: she lies as she came to rest, her wounds open. */
   readonly dead?: boolean;
   /** What is pointed at is shown on her, close. */
   readonly preview?: boolean;
@@ -152,7 +156,9 @@ export type HerProps = Body & {
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
 export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, hidden = [] }: HerProps): ReactNode {
-  const { maybe, lit } = usePoint(), view = risen(asked, far);
+  const { maybe, lit, will } = usePoint(), view = risen(asked, far);
+  // In the new look the very containers that something pointed at would cost light up behind her ribs.
+  const pays = wanted ? Math.min(containers, will?.containers ?? containers) : containers;
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
   const [top, bottom] = view.band ?? [];
@@ -169,15 +175,15 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
   useLayoutEffect(() => {
     if (away) return;
     const put = (): void => {
-      const it = maybe === null ? null : withMaybe(body, maybe);
+      const it = maybe === null ? null : withMaybe(body, maybe), costs = new Set(Array.from({ length: containers - pays }, (_, i) => boxPart(pays + i)));
       const parts = it?.parts ?? partsOf(body);
       standAt(box, it !== null && preview ? nearer(box, view, far) : view);
-      show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
+      show(parts.map((p) => ({ ...p, ...(p.id === lit || costs.has(p.id) ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
     };
-    if (ship === null) return seenFirst([theShip, () => standAt(box, view), put]);
+    if (ship === null) return arrival.want([() => standAt(box, view), put]);
     const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
-  }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
+  }, [key, maybe, lit, pays, box, view.x, view.y, view.w, preview, away, hidden.join()]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
   // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
   const part = maybe !== null ? withMaybe(body, maybe).look : lit;

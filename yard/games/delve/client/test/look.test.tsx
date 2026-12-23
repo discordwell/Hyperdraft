@@ -4,7 +4,7 @@ import { construction, farHit, guardStone, implement, tiers } from "../skin/equi
 import { panel } from "../skin/story.ts";
 import { figure } from "../skin/cast.ts";
 import { room, section } from "../skin/rooms.ts";
-import { chamber, entrance } from "../skin/world.ts";
+import { entrance } from "../skin/world.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -445,13 +445,13 @@ describe("the skin", () => {
     expect(shares([[INK.paper,90],[INK.amber,6],[INK.ice,4]]).failed).toBe(true);
   });
 
-  it("measures LN9 on the seven generated scenes before the UI is composited", () => {
-    const scenes = [...PLACES.map(p=>room(p,288,86)), section(false), chamber(280,168), entrance(269,168), section(true)];
+  it("measures LN9 on the generated scenes before the UI is composited", () => {
+    const scenes = [...PLACES.map(p=>room(p,288,86)), section(false), entrance(269,168), section(true)];
     scenes.forEach((r,i) => {
       const counts = new Map<string, number>();
       for (const ink of r.pixels) counts.set(ink, (counts.get(ink) ?? 0)+1);
       const {report,failed} = shares(counts);
-      const name = [...PLACES, "map","reward","title","home"][i];
+      const name = [...PLACES, "map","title","home"][i];
       console.log("LN9", name, report);
       expect(failed, name+" "+report).toBe(false);
     });

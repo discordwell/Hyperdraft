@@ -11,5 +11,9 @@ export function SmallCard(card: CardProps) {
   const id = `${card.face.title}|${card.face.text}|${card.w}|${card.h}`;
   const [cut, setCut] = useState<string | null>(null);
   if (cut !== id) return <Card {...card} onCut={() => setCut(id)} />;
-  return <Card inSight={card.w} marksIn={card.w} {...card} spine />;
+  return (
+    <span data-named="" style={{ display: "contents" }}>
+      <Card inSight={card.w} marksIn={card.w} {...card} spine />
+    </span>
+  );
 }

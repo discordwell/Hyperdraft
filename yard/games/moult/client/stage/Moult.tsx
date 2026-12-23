@@ -67,7 +67,8 @@ export function MoultControl(props: { readonly view: MoultView; readonly enc: En
   // As high as its longest reason needs from the start, so nothing over it moves when there is one.
   return (
     <span ref={host} onPointerEnter={() => onPeek(can)} onPointerDown={() => onPeek(can)} onPointerLeave={off} onPointerCancel={off} onFocus={(e) => onPeek(can && e.target.matches(":focus-visible"))} onBlur={off} style={{ display: "block" }}>
-      <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" onPressed={off} style={{ width: "100%", height: phone ? 60 : 66, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
+      {/* A tap on it while its own words are open is a press on it (Tip.tsx), and not only the end of them. */}
+      <ActionButton actionKey={MOULT_KEY} reason={why} tip={tip} control="moult" attrs={tip["aria-describedby"] === undefined ? {} : { "data-tip-through": "" }} onPressed={off} style={{ width: "100%", height: phone ? 60 : 66, padding: "3px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textTransform: "none" }}>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, textAlign: "left" }}>
           <span className="display" style={{ fontSize: "var(--fs-xl)" }}>Moult</span>
           {why !== undefined ? <span style={{ fontSize: phone ? 14 : "var(--fs-sm)" }}>{why}</span> : (
@@ -91,26 +92,28 @@ export function MoultControl(props: { readonly view: MoultView; readonly enc: En
 
 /** Her four limbs: those she has painted, those she has lost pale. */
 function Limbs(props: { readonly v: MoultView }) {
-  const { limbs, lost, fewer } = props.v;
+  // Eight have the width of her Shell; with more they get smaller, and stay in their row.
+  const { limbs, lost, fewer } = props.v, wide = Math.min(22, Math.floor(208 / (limbs + lost)) - 4);
   const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` });
   return (
     <span {...tip} data-limbs={limbs} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}`} style={{ display: "inline-flex", gap: 4 }}>
       {Array.from({ length: limbs + lost }, (_, i) => (
-        <svg key={i} width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" opacity={i < limbs ? 1 : 0.5} dangerouslySetInnerHTML={{ __html: paintOf(i < limbs ? "limb" : "shamClaw") }} />
+        <svg key={i} width={wide} height={wide} viewBox="0 0 24 24" aria-hidden="true" opacity={i < limbs ? 1 : 0.5} dangerouslySetInnerHTML={{ __html: paintOf(i < limbs ? "limb" : "shamClaw") }} />
       ))}
     </span>
   );
 }
 
 /** The shells that are hers and that she is not in, each with its name and its number over its empty collar: what is in the one that lies behind her, and what is left in the one that stands before her. */
-export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed; /** How far down the tags of her cards in play reach: its own sign stands clear under them. */ readonly under: number }) {
+export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["cast"]; /** She has the Lodger: it is said what comes out of it as her turn ends. */ readonly lodger?: boolean; /** Where she stands: the shell itself says what its number says. */ readonly her: Placed; /** How far down the tags of her cards in play reach: its own sign stands clear under them. */ readonly under: number }) {
   const { cast, stand } = props.v;
+  const lodges = (n: number): string => (props.lodger === true ? ` As your turn ends it deals ${n} damage to every foe, and half of it is gone.` : "");
   const lost = useSyncExternalStore(castNow.subscribe, castNow.get, castNow.get);
   const place = useSyncExternalStore(castNow.subscribe, castNow.place, castNow.place), there = (which: "lies" | "stands"): boolean => place === undefined || place === "both" || place === which;
   return (
     <>
-      {cast > 0 && there("lies") && <OneCast n={cast} glyph="cast" says={{ title: `Your cast, ${cast} Shell in it`, line: stand === null ? "The shell you shed last. Cards use it." : "The shell you shed last. Cards use it before the one in front of you." }} at={props.at.lies} x={CAST_AT.lies} her={props.her} under={props.under} />}
-      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" says={{ title: `Standing cast, ${stand.hp} of ${stand.of} Shell`, line: "It takes the hits before you do." }} at={props.at.stands} x={CAST_AT.stands} her={props.her} under={props.under} />}
+      {cast > 0 && there("lies") && <OneCast n={cast} glyph="cast" says={{ title: `Your cast, ${cast} Shell in it`, line: `The shell you shed last. Cards use it${stand === null ? "" : " before the one in front of you"}.${lodges(cast)}` }} at={props.at.lies} x={CAST_AT.lies} her={props.her} under={props.under} />}
+      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" says={{ title: `Standing cast, ${stand.hp} of ${stand.of} Shell`, line: `It takes the hits before you do.${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} x={CAST_AT.stands} her={props.her} under={props.under} />}
     </>
   );
 }

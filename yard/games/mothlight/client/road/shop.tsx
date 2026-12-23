@@ -1,70 +1,78 @@
-// The night market: five cards on the cloth, three finds on the counter, and a brazier that burns one card for a price,
-// told when it is asked.
+// The shop is a boat (trader.tsx): five cards on the line between her masts, three finds in her hold, and a fire in her
+// stern that burns one card for a price, told when it is asked.
 
 import { useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { faceOf } from "../table.tsx";
 import { PickCard } from "./dark.tsx";
-import { Place, pictureOf, RelicPicture, wideOf } from "./place.tsx";
+import { BOAT, CLOTHS, FIRE, railAt } from "./lighter.ts";
+import { HIGH, Place, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { SELL } from "./sale.ts";
 import type { LightSale } from "./sale.ts";
-import { night, roadStyle, shadowText } from "./skin/look.ts";
+import { roadStyle } from "./skin/look.ts";
+import { Hung, Laid, Rail, Shade, Trader, litOf } from "./trader.tsx";
 
-export function Shop(props: { readonly box: DesignBox; readonly act: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly light: LightSale | null; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
+/** How far from its place's middle a find's words reach, and the two boards at her stern, clear of Pip's boat under her bow: in her own px. */
+const WORDS = 152, SELLS = { left: 1266, top: 676, width: 180 } as const, BURNS = { left: 1460, top: 652, width: 214 } as const;
+
+export function Shop(props: { readonly box: DesignBox; readonly act: number; /** Which of the run's stops this is. */ readonly stop: string; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly light: LightSale | null; /** Lights the shops have bought on this run. */ readonly sold: number; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
   const { stock, gold } = props;
-  const wide = wideOf(props.box), k = wide / 1728;
+  const wide = wideOf(props.box), scale = Math.min(1, wide / BOAT.w), left = (wide - BOAT.w * scale) / 2, top = HIGH - BOAT.h * scale, { card } = CLOTHS.desk;
   const [burning, setBurning] = useState(false);
   /** The fire's price stands on its button once it has been asked. */
   const [asked, setAsked] = useState(false);
-  const [selling, setSelling] = useState(false);
-  // On the front of the counter, under the relics: beside the fire it stood on the way out.
-  const sale = { position: "absolute", width: 420, left: 735 * k - 210, bottom: 28, textAlign: "center", padding: "10px 18px" } as const;
+  // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
+  const [selling, setSelling] = useState(0);
   const has = (key: string): string | null => (props.legal.some(l => l.key === key) ? key : null);
   const may = props.deck.filter(c => has(`removeCard:${c.uid}`) !== null);
   const short = gold < stock.removalPrice;
   return (
     <Place box={props.box} region="fence" picture={pictureOf("shop", props.act)}>
       <style>{roadStyle}</style>
-      {stock.cards.map((c, i) => (
-        <ActionButton key={i} actionKey={c.sold ? null : has(`buyCard:${c.card.card}`)} className="road-pick" control={`card-${i}`} reason={c.sold ? "Sold" : `It costs ${c.price} gold`} style={{ left: (212 + i * 262) * k - 104, top: 142, width: 208, opacity: c.sold ? 0 : 1 }}>
-          <span className="road-thing" style={{ display: "block", filter: c.price > gold ? "saturate(.5) brightness(.72)" : undefined }}><Card face={faceOf(c.card, 2000 + i)} w={208} h={292} zone="shop" tips /></span>
-          <Price n={c.price} short={c.price > gold} />
-        </ActionButton>
-      ))}
-      {stock.relics.map((r, i) => (
-        <ActionButton key={r.relic} actionKey={r.sold ? null : has(`buyRelic:${r.relic}`)} className="road-pick" control={`relic-${i}`} attrs={{ "data-thing": `r:${r.relic}` }} reason={r.sold ? "Sold" : `It costs ${r.price} gold`} style={{ left: (300 + i * 420) * k - 180, top: 512, width: 360, opacity: r.sold ? 0 : 1 }}>
-          <span className="road-thing" style={{ display: "grid", placeItems: "center", height: 132, filter: r.price > gold ? "saturate(.5) brightness(.72)" : undefined }}><RelicPicture relic={r.relic} size={128} /></span>
-          <span className="display" style={{ display: "block", marginTop: 14, fontSize: 23, textShadow: shadowText }}>{r.name}</span>
-          <span style={{ display: "block", fontSize: 17, lineHeight: 1.3, minHeight: 44, color: "var(--pale)", textShadow: shadowText }}><RulesText text={r.text} size={15} tips={false} /></span>
-          <Price n={r.price} short={r.price > gold} />
-        </ActionButton>
-      ))}
-      <span aria-hidden="true" className="road-flare" style={{ left: 1572 * k - 130, top: 430 }} />
-      {!stock.removalUsed && (
-        <TipButton words={{ title: "Remove a card", line: asked && short ? "You cannot pay for it." : "Once a visit, take a card out of your deck for good." }} className="road-answer" data-control="burn" disabled={(may.length === 0 && !short) || (asked && short)} onClick={() => { setAsked(true); setBurning(!short); }} style={{ position: "absolute", width: 236, left: 1572 * k - 118, top: 640, textAlign: "center", ...(asked && short ? { opacity: 1, background: night(0.6) } : {}) }}>
-          <strong className="display" style={{ display: "block", fontSize: 25, fontWeight: 600, opacity: asked && short ? 0.5 : 1 }}>Remove a card</strong>
-          {asked && <Price n={stock.removalPrice} short={short} />}
-        </TipButton>
-      )}
-      {props.light !== null && (selling ? (
-        <ActionButton actionKey={props.light.key} className="road-answer" control="sell" style={sale}><SaleLine gold={props.light.gold}>{SELL.sure}</SaleLine></ActionButton>
-      ) : (
-        <TipButton words={{ title: SELL.name, line: SELL.line }} className="road-answer" data-control="sell" onClick={() => setSelling(true)} style={sale}><SaleLine gold={props.light.gold}>{SELL.name}</SaleLine></TipButton>
-      ))}
+      <Trader act={props.act} stop={props.stop} lit={litOf(stock.cards, gold)} scale={scale} x={left} y={top}>
+        {stock.cards.map((c, i) => (
+          <Hung key={i} i={i} form="desk" act={props.act} out={c.price > gold} sold={c.sold} price={<Price n={c.price} />}>
+            <ActionButton actionKey={c.sold ? null : has(`buyCard:${c.card.card}`)} className="trader-pick" control={`card-${i}`} {...words(c.card.name, c.sold ? null : shortOf(c.price, gold))} style={{ left: 0, top: 0, width: card.w, height: card.h }}>
+              <span className="trader-card"><Card face={faceOf(c.card, 2000 + i)} w={card.w} h={card.h} zone="shop" tips /><Shade lamp={i} /></span>
+            </ActionButton>
+          </Hung>
+        ))}
+        {stock.relics.map((r, i) => (
+          <Laid key={r.relic} i={i} out={r.price > gold} sold={r.sold}>
+            <ActionButton actionKey={r.sold ? null : has(`buyRelic:${r.relic}`)} className="trader-pick" control={`relic-${i}`} attrs={{ "data-thing": `r:${r.relic}` }} {...words(r.name, r.sold ? null : shortOf(r.price, gold))} style={{ left: -WORDS, top: -128, width: 2 * WORDS, height: 300 }}>
+              <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /></span>
+              <span className="trader-said" style={{ left: 0, right: 0, top: 160 }}>
+                <b style={{ fontSize: 25 }}>{r.name}<span><Price n={r.price} /></span></b>
+                <span className="rule" style={{ marginTop: 7, fontSize: 18, lineHeight: 1.3 }}><RulesText text={r.text} size={17} tips={false} /></span>
+              </span>
+            </ActionButton>
+          </Laid>
+        ))}
+        <Rail form="desk" sold={props.sold} hook={props.light !== null} />
+        {props.light !== null && (selling === props.light.lights ? (
+          <ActionButton actionKey={props.light.key} className="trader-board" control="sell" style={SELLS}>{props.light.sure}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></ActionButton>
+        ) : (
+          <TipButton words={{ title: SELL.name, line: SELL.line(props.light) }} className="trader-board" data-control="sell" onClick={() => setSelling(props.light!.lights)} style={SELLS}>{SELL.name}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></TipButton>
+        ))}
+        {!stock.removalUsed && (
+          <TipButton words={{ title: "Remove a card", line: asked && short ? "You cannot pay for it." : "Once a visit, take a card out of your deck for good." }} className="trader-board trader-burns" {...whyNot(asked ? shortOf(stock.removalPrice, gold) : null)} data-control="burn" disabled={(may.length === 0 && !short) || (asked && short)} onClick={() => { setAsked(true); setBurning(!short); }} style={BURNS}>
+            Remove a card{asked && <span><Price n={stock.removalPrice} /></span>}<Ropes of={BURNS} />
+          </TipButton>
+        )}
+      </Trader>
       <ActionButton actionKey={has("leaveFence")} className="road-quiet" control="leave" moveOn="leave" style={{ position: "absolute", right: 54, bottom: 40, fontSize: 21 }}>Sail on</ActionButton>
-      {burning && may.length > 0 && !stock.removalUsed && <PickCard title={`Remove a card for ${stock.removalPrice} gold`} cards={may} wide={wide} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
+      {burning && may.length > 0 && !stock.removalUsed && <PickCard title={<>Remove a card <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginLeft: 12, color: "var(--warm)" }}><Glyph name="gold" size={32} />{stock.removalPrice}</span></>} cards={may} wide={wide} fire={{ x: left + FIRE.x * scale, y: top + (FIRE.y - 50) * scale }} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
     </Place>
   );
 }
 
-function Price(props: { readonly n: number; readonly short: boolean }) {
-  return <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 7, marginTop: 8, fontSize: 24, color: props.short ? "var(--dim)" : "var(--warm)", textShadow: shadowText }}><Glyph name="gold" size={22} />{props.n}</span>;
-}
-
-function SaleLine(props: { readonly gold: number; readonly children: string }) {
-  return <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 16, fontSize: 24 }}>{props.children}<span style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "var(--warm)" }}><Glyph name="gold" size={22} />+{props.gold}</span></span>;
-}
+/** What is too dear says so by its lamp and its price, and how much is missing once it is asked for; a screen reader is told at once. */
+const words = (name: string, short: string | null) => (short === null ? {} : { tip: null, short, label: `${name}, ${short}` });
+/** A board hangs from her rail by two ropes. */
+const Ropes = ({ of }: { readonly of: { readonly left: number; readonly top: number; readonly width: number } }) => <>{[24, of.width - 30].map(x => <i key={x} aria-hidden="true" className="trader-ropes" style={{ left: x, height: of.top + 9 - railAt(of.left + x) }} />)}</>;
+const Price = ({ n, more }: { readonly n: number; readonly more?: true }) => <><Glyph name="gold" size={22} />{more && "+"}{n}</>;

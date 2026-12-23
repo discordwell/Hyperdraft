@@ -3,8 +3,11 @@
 
 /** What it needs of a board. */
 export interface Table<S> {
-  /** Lays this state, with only these keys open, and tells of every change: an order, the end of a turn, an undo. `shown` comes when the board has played it. */
-  begin(state: S, opens: (now: S, key: string) => boolean, changed: (now: S, shown: Promise<void>) => void): void;
+  /**
+   * Lays this state, with only these keys open, and tells of every change: an order, the end of a turn, an undo. `shown` comes when the board has played it.
+   * `carries`: something is carried, and this is the state if it were let go of here; null over nothing that takes it, undefined when it is carried no more.
+   */
+  begin(state: S, opens: (now: S, key: string) => boolean, changed: (now: S, shown: Promise<void>) => void, carries: (would: S | null | undefined) => void): void;
 }
 
 /** A sentence, or one that is read from the state as it is and as it began. */
@@ -42,11 +45,11 @@ export function opens<S extends Turns>(l: Step<S>, now: S, key: string): boolean
   if (ends(l, now) > 0) return key === END;
   return l.given(now) ? key === END || l.also?.test(key) === true : l.moves.test(key);
 }
-/** The sentence for this state, and how it went once it is played. */
-export function told<S extends Turns>(l: Step<S>, now: S): Pick<Said, "text" | "waits" | "good"> {
+/** The sentence for this state, and how it went once it is played. What is carried away from where it was asked for is not `given` until it is back (asked for so, 2026-12-23). */
+export function told<S extends Turns>(l: Step<S>, now: S, would?: S | null): Pick<Said, "text" | "waits" | "good"> {
   const say = (x: Say<S>): string => (typeof x === "string" ? x : x(now, l.state)), n = ends(l, now);
   if (played(l, now)) { const good = l.good(now, l.state); return { text: say(good ? l.answer : (l.wrong ?? l.answer)), waits: null, good }; }
-  return n > 0 || l.given(now) ? { text: say(l.then[n] as Say<S>), waits: "end", good: null } : { text: say(l.asks), waits: "order", good: null };
+  return n > 0 || (l.given(now) && (would === undefined || (would !== null && l.given(would)))) ? { text: say(l.then[n] as Say<S>), waits: "end", good: null } : { text: say(l.asks), waits: "order", good: null };
 }
 
 /** Leads through the steps. `leave` when they are over, or skipped, which can be done at every moment. */
@@ -55,16 +58,19 @@ export function lead<S extends Turns>(table: Table<S>, steps: readonly Step<S>[]
   const out = (how: "done" | "skipped") => (): void => { run++; leave(how); };
   const ask = (at: number): void => {
     const l = steps[at] as Step<S>, mine = ++run, last = at + 1 >= steps.length, next = { word: last ? "Done" : "Next", go: last ? out("done") : () => ask(at + 1) };
+    let newest = l.state, would: S | null | undefined;
     const box = (now: S): void => {
-      const it = told(l, now), good = it.good;
-      say({ at, of: steps.length, over: l.over, ...it, buttons: [...(good === false ? [{ word: "Again", is: "on" as const, go: () => ask(at) }] : []), ...(good === null ? [] : [{ ...next, is: good ? ("on" as const) : ("plain" as const) }]), { word: "Skip", is: "skip", go: out("skipped") }] });
+      const it = told(l, now, would), good = it.good;
+      say({ at, of: steps.length, over: l.over, ...it, buttons: [...(good === false ? [{ word: "Again", is: "on" as const, go: () => ask(at) }] : []), ...(good === null ? [] : [{ ...next, is: good ? ("on" as const) : ("plain" as const) }]), /* beside Done there is nothing left to skip (asked for so, 2026-12-23) */ ...(last && good !== null ? [] : [{ word: "Skip", is: "skip" as const, go: out("skipped") }])] });
     };
-    let newest = l.state;
     table.begin(l.state, (now, key) => opens(l, now, key), (now, shown) => {
       newest = now;
       // What a turn came to is said once it has been seen.
       if (ends(l, now) === 0 && l.then.length > 0) return box(now);
       void shown.then(() => { if (mine === run && newest === now) box(now); });
+    }, (there) => {
+      would = there;
+      if (mine === run && ends(l, newest) === 0 && !played(l, newest)) box(newest);
     });
     box(l.state);
   };

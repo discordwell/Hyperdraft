@@ -13,11 +13,11 @@ import { Board, ms, useLifted } from "./fight/board.tsx";
 import { rules } from "./fight/rules.ts";
 import type { Fight } from "./fight/seam.ts";
 import { under } from "./her-layer.tsx";
+import { fights } from "../look/stand.ts";
 import { Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Page, isPhone } from "./parts.tsx";
 import type { Will } from "./point.ts";
-import { body } from "./ship.ts";
 import { FIGHT as WORDS } from "./words.ts";
 
 export type BoardProps = {
@@ -80,7 +80,7 @@ export function FightPage(props: Props) {
   const phone = isPhone(box);
   const { w, h } = box.size;
   return (
-    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={phone && body.rests === true ? /* a phone shows her large, and her stern is cut off (asked for so, 2026-12-23) */ { x: w * 0.4265, y: h * 0.577, w: w * 0.995 } : { x: w * 0.5, y: h * (phone ? 0.54 : 0.57), w: w * 0.8 }} without="touch" bare hidden={lifted} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}<Mark name="go" size={18} /></ActionButton>}>
+    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare hidden={lifted} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}<Mark name="go" size={18} /></ActionButton>}>
       <Board
         see={page.fight}
         next={next !== undefined && "at" in next && next.at === "fight" ? next.fight : null}

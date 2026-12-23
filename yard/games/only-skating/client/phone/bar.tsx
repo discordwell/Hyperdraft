@@ -8,12 +8,14 @@
 import type { ReactNode } from "react";
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingHeld } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar as ShellRunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { DebtBoard, placeNow, blessingState, blessingsByGod } from "../bar.tsx";
+import { DebtBoard, placeNow, blessingState, blessingsByGod, useBarStands } from "../bar.tsx";
+import { Takings } from "../takings.tsx";
 import { BehindItem } from "../grid.tsx";
 import { GODS_INK, DEBT_MEANS, godName, owedWords } from "../offer.tsx";
 import type { Gods, Shape } from "../shape.tsx";
@@ -43,7 +45,7 @@ function Act(props: { readonly act: number; readonly place: string | null }) {
 }
 
 /** Her board parts: the first two drawn, more as one count whose words name each. */
-function Parts(props: { readonly parts: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
+export function PhoneParts(props: { readonly parts: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const p = props.parts;
   const list = p.map((x) => `${x.name}: ${x.text}`).join(" ");
   const tip = useTip({ title: `Your board parts, ${p.length}`, line: list }, { focusable: false });
@@ -65,7 +67,7 @@ function Parts(props: { readonly parts: readonly { readonly relic: string; reado
 }
 
 /** What she owes: her board cracked once a debt in its god's sign, with the count; its term's page from its words. */
-function Debts(props: { readonly gods: Gods }) {
+export function PhoneDebts(props: { readonly gods: Gods }) {
   const g = props.gods;
   const n = g.owed.length;
   const tip = usePhoneTermTip(TERM.debt, { title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${owedWords(g)} ${DEBT_MEANS}` });
@@ -81,7 +83,7 @@ function Debts(props: { readonly gods: Gods }) {
 }
 
 /** Her blessings as one count, the mark of each god whose she holds before it; each named in its words. */
-function Blessings(props: { readonly gods: Gods }) {
+export function PhoneBlessings(props: { readonly gods: Gods }) {
   const g = props.gods;
   const by = blessingsByGod(g);
   const held = by.reduce((n, x) => n + x.held.length, 0);
@@ -109,6 +111,7 @@ function Blessings(props: { readonly gods: Gods }) {
  * fight, a rest just taken).
  */
 export function PhoneBar(props: ViewProps<Shape> & { readonly fight?: boolean; readonly map?: boolean; readonly middle?: ReactNode }) {
+  useBarStands();
   const m = props.model;
   const o = pageObs(m);
   if (o === null) return null;
@@ -123,15 +126,15 @@ export function PhoneBar(props: ViewProps<Shape> & { readonly fight?: boolean; r
         <>
           <Act act={o.run.act} place={placeNow(o)} />
           {props.fight !== true && <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
-          <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} />
-          <Parts parts={o.run.relics} />
+          <Takings model={m} purse={(waits) => <span style={{ display: "contents" }} {...(waits ? { [ATTR.valueWaits]: "" } : {})}><BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} /></span>} />
+          <PhoneParts parts={o.run.relics} />
         </>
       }
       {...(props.middle === undefined ? {} : { middle: props.middle })}
       right={
         <>
-          <Debts gods={o.gods} />
-          <Blessings gods={o.gods} />
+          <PhoneDebts gods={o.gods} />
+          <PhoneBlessings gods={o.gods} />
           <BehindItem o={o} />
           <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
           {o.run.map !== undefined && props.map !== false && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "Map", line: "Every stop of the act and the roads between them." }} />}

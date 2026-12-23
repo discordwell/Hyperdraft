@@ -48,7 +48,6 @@ import { slice, toldAfter } from "../slice.tsx";
 import { CONTROL, DROP, HERO, VALUE, fallenFigure, thingFigure } from "../shape.tsx";
 import { HYPE_UNREAD, PRESS_KEY, endLine, hypeDrawn } from "../cage.tsx";
 import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
-import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { foeRules } from "../../../../packages/wiki/src/behaviour.ts";
@@ -56,6 +55,7 @@ import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, P
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
+import { script } from "./scripted.ts";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
 
@@ -146,7 +146,7 @@ const inside = (a: Rect, b: Rect, slack = 0.5): boolean => a.x >= b.x - slack &&
 
 // ---- the layout -----------------------------------------------------------------------------------------------------------
 
-/** Between the open cage's bars: its gate stands open in the rest of its box (art.tsx `openCage`). */
+/** Between the open cage's bars: its gate stands open in the rest of its box (skin/cage.ts `openCage`). */
 const barsOf = (cage: Rect): Rect => ({ ...cage, w: cage.w * CAGE_BODY });
 
 describe("the fight's layout", () => {
@@ -706,6 +706,20 @@ describe("his dare", () => {
     }
     expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 1, 1).y).toBe(30);
     expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 0, 2).y).toBe(30);
+    // A third lifts them by a row: it stood on his health.
+    expect(daresAt({ heroPlate: { x: 0, y: 100, w: 200, h: 34 }, dares: { x: 0, y: 30, w: 200, h: 30 } }, 0, 3).y).toBe(0);
+  });
+});
+
+describe("his plate", () => {
+  // Regression (the coordinator, 2026-12-23): its lower half stood empty from every fight's first second.
+  it("is one row high with nothing to say, and has its second for a status or for the one dare that stands there", () => {
+    const row = (state: BeastState): boolean => onPage(render(state).markup, `[data-status-row="${HERO}"]`);
+    const bare = foeFight(["bear"], []).s as BeastState;
+    expect(row(bare)).toBe(false);
+    const marked = foeFight(["bear"], [], { before: (es) => { es.enc.player.statuses = { ...es.enc.player.statuses, grit: 2 }; } }).s as BeastState;
+    expect(row(marked)).toBe(true);
+    expect(row(script().frames.find((x) => x.id === "dare")!.save as BeastState)).toBe(true);
   });
 });
 
