@@ -418,7 +418,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Spot",
       kind: "term",
       forms: ["spot", "spots"],
-      short: "Where a fight is skated. Some have a trick of their own, on the board over the stage; the others have a bonus for one kind or two, shown by their symbols.",
+      short: "Where a fight is skated. Some have a trick of their own, on the board over the stage; the others favour the kinds whose symbols they show, and each gets its bonus there.",
       rules: only("line.spot", "line.spot-spin", "line.spot-grind", "line.spot-hands", "line.spot-flip", "line.ultimate-bonus"),
     },
     mark("grabbed", "Grabbed"),
