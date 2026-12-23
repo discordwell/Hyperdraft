@@ -35,7 +35,7 @@ export function playOf(key: string): { readonly uid: string; readonly at: string
  * The fight with the held act done (its key, or null for none), and what the turn's end would then do. `still`: no act is held, or it moves
  * nobody by itself, so that what it does is seen at the turn's end. `left`: what each will want after the act, or then after the turn's end.
  */
-export type Then = { readonly fight: Fight; readonly end: Fight; readonly still: boolean; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly left: Readonly<Record<string, number>>; /** What takes it off each: so many places, times what one takes at that slope. Where something else takes a part of it, nothing: a row of bare numbers said nothing to anybody. */ readonly how: Readonly<Record<string, string>> };
+export type Then = { readonly fight: Fight; readonly end: Fight; readonly still: boolean; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly left: Readonly<Record<string, number>>; /** What takes it off each: so many places, times what one takes at that slope. Where something else takes a part of it, or it is more than two slides, nothing: a row of numbers said nothing to anybody. */ readonly how: Readonly<Record<string, string>> };
 export function tried(f: Fight, key: string | null): Then {
   const act = key === null ? null : door.read(f, key);
   const done = act === null ? null : door.step(f, act);
@@ -50,7 +50,7 @@ export function tried(f: Fight, key: string | null): Then {
   const how: Record<string, string> = {};
   for (const { ev } of still ? log : (done?.events ?? []) as readonly Shown[]) if (ev !== null && "lost" in ev)
     for (const [uid, n] of Object.entries(ev.lost)) how[uid] = [how[uid], ev.t === "slide" && n === ev.far * ev.each ? `${ev.far} × ${ev.each}` : "?"].filter((x) => x !== undefined).join(" + ");
-  for (const [uid, sum] of Object.entries(how)) if (sum.includes("?")) delete how[uid];
+  for (const [uid, sum] of Object.entries(how)) if (sum.includes("?") || sum.split("+").length > 2) delete how[uid];
   for (const w of f.who) if (!isThing(w)) left[w.uid] = (still ? end : fight).who.find((x) => x.uid === w.uid)?.want ?? 0;
   return { fight, end, still, weigh, left, how };
 }
@@ -175,7 +175,7 @@ const Figure = ({ w, ev, gone = false }: { readonly w: Body; readonly ev: Ev | n
 /** Bleached, with a pale line round him: he stands out before the painted wall and is not taken for one who is there. */
 const PALE = `grayscale(.7) brightness(1.5) contrast(.7) drop-shadow(0 0 1px ${INK.ivory}) drop-shadow(0 0 2px ${INK.ivory})`;
 /** Somebody where he will be, pale. */
-const Pale = ({ w, spot }: { readonly w: Body; readonly spot: Spot }) => <div aria-hidden="true" data-pale="" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 2 }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} />))(figureOf(w.id, spot.turn === 0 && w.place < 0 ? "stands" : "sits", "stands"))}</div>;
+const Pale = ({ w, spot, floor }: { readonly w: Body; readonly spot: Spot; /** Whoever is there then stands. */ readonly floor: number }) => <div aria-hidden="true" data-pale="" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 2 }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} />))(figureOf(w.id, spot.y > floor - 1 ? "stands" : "sits", "stands"))}</div>;
 /** One who is gone after this moment, and is still seen to go. */
 const Goer = ({ w, ev }: { readonly w: Body; readonly ev: Ev | null }) => (
   <div aria-hidden="true" data-goer={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2, visibility: "hidden" }}>
@@ -204,7 +204,7 @@ function raised(l: Lay, f: Fight, ev: Ev | null): ReadonlyMap<string, number> {
   return up;
 }
 
-function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: Spot | null; readonly left: number; readonly will: string; readonly glide: string; /** What he says over his number, if anything. */ readonly aloud: string | null; /** What takes it off him. */ readonly how: string; readonly ev: Ev | null; /** How often he has slid this turn, where a key counts it. */ readonly slid: number; /** How far up his words are held. */ readonly up: number }) {
+function Person(props: { readonly floor: number; readonly w: Body; readonly spot: Spot; readonly then: Spot | null; readonly left: number; readonly will: string; readonly glide: string; /** What he says over his number, if anything. */ readonly aloud: string | null; /** What takes it off him. */ readonly how: string; readonly ev: Ev | null; /** How often he has slid this turn, where a key counts it. */ readonly slid: number; /** How far up his words are held. */ readonly up: number }) {
   const { w, spot } = props;
   const k = kindOf(w);
   const tip = useTip({ title: k.name, line: `Wants it ${w.want}. Weighs ${w.weight}${k.grip < 9 ? ` and slides at a slope of ${k.grip}` : ""}. ${props.will}` }, { page: `e:${w.id}` });
@@ -212,7 +212,7 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: S
   return (
     <div data-body={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2 }}>
       {/* Who only goes down with the piano is not shown twice: the dashed piano says it. */}
-      {props.then !== null && Math.abs(props.then.x - spot.x) + Math.abs(props.then.y - spot.y) > BODY / 2 && <Pale w={w} spot={props.then} />}
+      {props.then !== null && Math.abs(props.then.x - spot.x) + Math.abs(props.then.y - spot.y) > BODY / 2 && <Pale w={w} spot={props.then} floor={props.floor} />}
       <div aria-hidden="true" data-shade={w.uid} style={{ ...SHADE, transform: shadeAt(now), transition: glide }} />
       <div data-box={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(now), transition: glide }}><Figure w={w} ev={props.ev} /></div>
       <div {...tip} data-chip={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transform: chipAt(now), transition: glide, pointerEvents: "auto", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
@@ -339,9 +339,9 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       <Level l={l} f={now} asked={now.stay.near > 0 || now.stay.tune > 0 || now.just.quiet > 0 || now.who.some((w) => w.plays > 0) || inHand(f, "play", "quiet", "tune", "near")} />
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={now === f ? f : { ...f, h: now.h, arms: now.arms }} end={end} prefix={props.prefix} look={props.look} counts={(h, gone) => (then !== null && gone && (now.stay.worn > 0 || inHand(f, "worn"))) || (then !== null && inHand(f, "play") && isLevel(now) && h > Math.max(...now.h))} />)}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.h[e] <= end.floor[e]} />)}
-      {f.who.map((w) => <Person key={w.uid} w={w} up={ups.get(w.uid) ?? 0} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={then === null || then.still ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={then?.left[w.uid] ?? w.want} aloud={then !== null && steep(now, w.uid) ? "Too steep!" : f.turn === 1 ? "Put it down!" : null} how={then?.how[w.uid] ?? ""} ev={ev} will={isThing(w) ? "" : (now.who.find((x) => x.uid === w.uid) ?? w).plan === null ? "Does nothing this turn." : (WILL[w.plan?.do ?? ""] ?? "")} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
+      {f.who.map((w) => <Person key={w.uid} w={w} floor={l.floor} up={ups.get(w.uid) ?? 0} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={then === null || then.still ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={then?.left[w.uid] ?? w.want} aloud={then !== null && steep(now, w.uid) ? "Too steep!" : f.turn === 1 ? "Put it down!" : null} how={then?.how[w.uid] ?? ""} ev={ev} will={isThing(w) ? "" : (now.who.find((x) => x.uid === w.uid) ?? w).plan === null ? "Does nothing this turn." : (WILL[w.plan?.do ?? ""] ?? "")} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
       {goers.map((w) => <Goer key={w.uid} w={w} ev={ev} />)}
-      {then !== null && (then.still ? end : now).who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, then.still ? end : now, x)} />)}
+      {then !== null && (then.still ? end : now).who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, then.still ? end : now, x)} floor={l.floor} />)}
       {ev?.t === "go" && ev.last === true && <div className="display" data-won="" style={{ position: "absolute", left: "50%", top: l.floor - TOP * l.u - 40, transform: "translateX(-50%)", padding: "10px 34px", borderRadius: 14, background: INK.lacquer, color: INK.lamp, border: `3px solid ${INK.lamp}`, fontSize: 44, lineHeight: 1.2, whiteSpace: "nowrap", zIndex: 6 }}>ALL GONE HOME</div>}
       <div ref={air} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
       {then !== null && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} {...drag(e)} style={at({ x: l.x[e] + (e === 0 ? 14 : -74), y: yOf(l, now.h[e]) - THICK / 2 - 30, w: 60, h: 60 }, { zIndex: 4, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width="26" height="34" viewBox="0 0 26 34"><path d="M13 0l11 13H2ZM13 34l11-13H2Z" fill={INK.ivory} /></svg></div>)}

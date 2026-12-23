@@ -25,6 +25,7 @@ import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { FIGHT, endsAt } from "./engine.ts";
 import { Key } from "./key.tsx";
+import { INK } from "./skin.tsx";
 import { pointsAt } from "./lesson.ts";
 import type { Props } from "./parts.tsx";
 import { BAR_H, Bar, Behind, faceOf, key, uidOf } from "./parts.tsx";
@@ -47,6 +48,13 @@ function Counter(props: { readonly glyph: string; readonly n: string; readonly t
   const says = <><Glyph name={props.glyph} size={26} />{props.n}</>;
   return props.open === undefined ? <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={look}>{says}</span> : <button type="button" {...tip} data-control={props.control} aria-label={`${props.title} ${props.n}`} className="display" onClick={props.open} style={{ ...look, padding: "0 10px", minHeight: 40 }}>{says}</button>;
 }
+
+/** What the keys of the hand lie in: the piano's own front, as on every other page (front.tsx), its board, the red felt under it, and the bed. */
+const Bed = ({ top }: { readonly top: number }) => (
+  <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, pointerEvents: "none", background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 22px, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: "3px solid #4a4852", boxShadow: "0 -10px 24px -8px rgba(23,22,27,.55)" }}>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 34, height: 5, background: INK.rust }} />
+  </div>
+);
 
 /** In the lesson: what the step speaks of is ringed, and an end that is to be dragged shows which way. */
 function Points() {
@@ -134,6 +142,7 @@ export function FightPage(props: Props) {
       <Behind picture="bg/fight" w={w} h={h} />
       <Bar {...props} />
       <Board shown={shown} then={then} rect={board} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} />
+      <Bed top={top - 2 + (f.lesson ? 100 : 0)} />
       <div className="col" style={{ position: "absolute", left: 24, bottom: 24, gap: 10, alignItems: "flex-start" }}>
         {pile("draw", f.draw.length, "Draw pile", "Keys still to draw.", "draw")}
         {pile("discard", f.gone.length, "Discard pile", "Keys that were played, or left over at the end of a turn.", "gone")}
@@ -142,9 +151,9 @@ export function FightPage(props: Props) {
         <UndoButton />
         {/* The second click of a double click is the same press, and answers nothing. */}
         <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
-          <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+          <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
             <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
-            {asks ? <span style={{ fontSize: "var(--fs-lg)" }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has && !lost ? "var(--focus)" : undefined }}><Glyph name="health" size={18} />{lost ? "THE RUN IS LOST" : then !== null && people(then.end).length === 0 && !f.lesson ? "ALL GO HOME" : left < has ? `${has} to ${left}` : has}</span>}
+            {asks ? <span style={{ fontSize: "var(--fs-lg)" }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has && !lost ? "var(--hot)" : undefined }}><Glyph name="health" size={18} />{lost ? "THE RUN IS LOST" : then !== null && people(then.end).length === 0 && !f.lesson ? "ALL GO HOME" : left < has ? `${has} to ${left}` : has}</span>}
           </ActionButton>
         </span>
       </div>
