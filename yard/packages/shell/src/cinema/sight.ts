@@ -13,8 +13,11 @@ export type Sight = {
 };
 export const NOTHING: Sight = { x: 0, y: 0, here: 0, points: 0 };
 
-/** How far behind the pointer a look is, how long it takes to turn to it and away, and a hand to go out and back, in ms. */
-export const SIGHT = { behind: 150, turns: 220, hand: 250 } as const;
+/**
+ * How far behind the pointer a look is, how long it takes to turn to it and away (2026-12-23, as asked: "within 150 ms"),
+ * and a hand to go out and back, in ms.
+ */
+export const SIGHT = { behind: 150, turns: 150, hand: 250 } as const;
 
 const toward = (was: number, to: number, by: number): number => (to > was ? Math.min(to, was + by) : Math.max(to, was - by));
 
