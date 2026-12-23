@@ -186,11 +186,25 @@ function millstone(put: Put, x: number, y: number, z: number, radius: number, tu
   put(I.brass, x-1, y-1, z-3, 2, 2, 3, "steel", 0);
 }
 
+/** What cards are in pieces. */
+export const SCRAPS = [I.paper, I.wine, I.paper, I.rootsMetal, I.paperDim, I.azure, I.paper] as const;
+
+/** The pictures of one turn of its stones: not one of the furrows' own eighths, so that they are seen to go round. */
+export const TURN = 7;
+
+/** One whole turn of its stones, its pictures side by side, with no card in it: each stone draws down what is between them, and the crank goes round with the right one. */
+export function crusherTurns(): Raster {
+  const r = new Raster(CRUSHER.w*TURN, CRUSHER.h);
+  for (let k = 0; k < TURN; k++) crusher(false, k/TURN, 6).pixels.forEach((ink, i) => { if (ink) r.pixels[Math.floor(i/CRUSHER.w)*r.w+k*CRUSHER.w+i%CRUSHER.w] = ink; });
+  return r;
+}
+
 /**
  * The stone crusher: two round stones side by side on stone feet, a wide stone mouth over them, a card leaning down between
- * them and its scraps below. `held`: whether a card stands in it; without one, all of it lies in the heap.
+ * them and its scraps below. `held`: whether a card stands in it; without one, all of it lies in the heap, `tall` cells of
+ * it. `turned`: how far its stones have gone round, of 1.
  */
-export function crusher(held: boolean): Raster {
+export function crusher(held: boolean, turned = 0, tall = held ? 6 : 10): Raster {
   const r = new Raster(CRUSHER.w, CRUSHER.h), put = putter(r);
   const at = ROLLERS, mid = (at.x[0]+at.x[1])/2;
   // The slab it stands on, its two feet, and the dark between them.
@@ -210,19 +224,18 @@ export function crusher(held: boolean): Raster {
   put(I.turf, 40, at.y+28, 0, 5, 2, 6, "leaf", 1);
   put(I.turf, 0, 5, -5, 3, 2, 4, "leaf", 0);
   if (held) heldCard(r, 3);
-  millstone(put, at.x[0], at.y, -5, at.r, 0);
-  millstone(put, at.x[1], at.y, -5, at.r, .5);
+  millstone(put, at.x[0], at.y, -5, at.r, turned*8);
+  millstone(put, at.x[1], at.y, -5, at.r, .5-turned*8);
   // The crank the right one is turned by.
-  for (let i = 0; i < 8; i++) put(I.iron, at.x[1]-1+i, at.y-1-i, -9, 3, 2, 2, "steel", -2);
-  put(I.wood, at.x[1]+6, at.y-10, -15, 4, 4, 7, "grain", 2);
+  const arm = (2*turned-.25)*Math.PI, [across, up] = [Math.cos(arm)*Math.SQRT2, Math.sin(arm)*Math.SQRT2];
+  for (let i = 0; i < 8; i++) put(I.iron, at.x[1]-1+Math.round(across*i), at.y-1+Math.round(up*i), -9, 3, 2, 2, "steel", -2);
+  put(I.wood, at.x[1]-2+Math.round(across*8), at.y-2+Math.round(up*8), -15, 4, 4, 7, "grain", 2);
   // What is left of the cards: strips and pieces on their way down, and the heap.
-  const bits = [I.paper, I.wine, I.paper, I.rootsMetal, I.paperDim, I.azure, I.paper];
   if (held) for (const [ink, x, y, w, h] of [[I.paper, mid-3, 20, 2, 7], [I.wine, mid, 18, 2, 8], [I.paper, mid+2, 21, 2, 5], [I.rootsMetal, mid-5, 15, 3, 3], [I.paper, mid+4, 14, 3, 3], [I.paperDim, mid-1, 13, 3, 2]] as const) put(ink, x, y, -2, w, h, 1, "end", 0);
-  const tall = held ? 6 : 10;
   for (let up = 0; up < tall; up += 2) for (let a = up; a < 24-up; a += 2) {
     const n = noise(a, up, 7);
-    put(bits[n % 7]!, mid-12+a, 5+up, -6+(n >> 3) % 3, 2+n % 2, 2, 3, "end", -((n >> 5) % 3));
+    put(SCRAPS[n % 7]!, mid-12+a, 5+up, -6+(n >> 3) % 3, 2+n % 2, 2, 3, "end", -((n >> 5) % 3));
   }
-  for (const [x, z] of [[5, -9], [15, -10], [29, -9], [37, -10]] as const) put(bits[(x+8) % 7]!, x+3, 1, z, 3, 1, 2, "end", -1);
+  for (const [x, z] of [[5, -9], [15, -10], [29, -9], [37, -10]] as const) put(SCRAPS[(x+8) % 7]!, x+3, 1, z, 3, 1, 2, "end", -1);
   return r;
 }

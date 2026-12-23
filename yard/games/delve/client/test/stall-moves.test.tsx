@@ -7,12 +7,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import type { Block, MotionLevel, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { SKIP_RATE } from "../../../../packages/shell/src/stage/timing.ts";
+import { EVENTS } from "../../content/events.ts";
 import { eventSound } from "../audio.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { hurried } from "../hurry.ts";
 import type { DelveState } from "../shape.tsx";
-import { COINS, GIVEN, WARE, coinsFor, coinsIn, handedBeats } from "../stall-times.ts";
+import { CRUSHER, TURN, crusher, crusherTurns } from "../skin/stall.ts";
+import { COINS, CRUSHED, GIVEN, WARE, coinsFor, coinsIn, handedBeats } from "../stall-times.ts";
 import { eventAt, choiceKey } from "./event-at.ts";
 import { script } from "./scripted.ts";
 
@@ -78,10 +80,31 @@ describe("what is heard as things change hands", () => {
     expect(LANDS).toBeLessThanOrEqual(500);
   });
 
+  it("the crusher's stones are heard as the card comes to them, and the card as they tear it", () => {
+    const key = first(s, "removeCard");
+    expect(heard(s, key).filter(([id]) => id !== "stall.coin")).toEqual([["stall.mill", CRUSHED.goes], ["card.remove", CRUSHED.goes + CRUSHED.turn / 2]]);
+    expect(CRUSHED.goes + CRUSHED.turns * CRUSHED.turn).toBeLessThanOrEqual(500);
+  });
+
   it("all at once with motion off, and away from a stall", () => {
     expect(heard(s, first(s, "tradeCard"), "off").every(([, after]) => after === 0)).toBe(true);
-    const cups = eventAt("cups", { act: 1, gold: 300, hp: 20 });
-    for (const [, after] of heard(cups, choiceKey(engine.observe(cups), 0)!)) expect(after).toBe(0);
+    // The tinker's cups take gold, and may give a keepsake for it.
+    const cups = eventAt("cups", { act: EVENTS.find((e) => e.id === "cups")!.acts[0]!, gold: 300, hp: 20 }), all = heard(cups, choiceKey(engine.observe(cups), 0)!);
+    expect(all.length).toBeGreaterThan(0);
+    for (const [, after] of all) expect(after).toBe(0);
+  });
+});
+
+// "turns twice": one turn is painted, and gone through twice.
+describe("the crusher's stones", () => {
+  it("go round in one turn's pictures, no two alike and none with a card in it, and end as they stand at rest", () => {
+    const strip = crusherTurns();
+    expect([strip.w, strip.h]).toEqual([CRUSHER.w * TURN, CRUSHER.h]);
+    const picture = (k: number) => Array.from({ length: CRUSHER.h }, (_, y) => strip.pixels.slice(y * strip.w + k * CRUSHER.w, y * strip.w + (k + 1) * CRUSHER.w).join()).join();
+    expect(new Set(Array.from({ length: TURN }, (_, k) => picture(k))).size).toBe(TURN);
+    // The first is the crusher at rest but for its heap, which stands higher once it has had its card.
+    const rest = crusher(false), above = (px: readonly unknown[]) => px.slice(0, (CRUSHER.h - 18) * CRUSHER.w);
+    expect(above(Array.from({ length: CRUSHER.h }, (_, y) => [...strip.pixels.slice(y * strip.w, y * strip.w + CRUSHER.w)]).flat())).toEqual(above([...rest.pixels]));
   });
 });
 

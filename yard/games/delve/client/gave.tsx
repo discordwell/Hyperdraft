@@ -139,7 +139,8 @@ const FROM = {
   ],
 } as const;
 
-const first = (among: readonly string[]): Element | null => among.reduce<Element | null>((found, s) => found ?? document.querySelector(s), null);
+/** The first of these the page has. */
+export const first = (among: readonly string[]): Element | null => among.reduce<Element | null>((found, s) => found ?? document.querySelector(s), null);
 
 /** The page a thing crosses, whatever it is drawn on. */
 export const wholePage = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="app"]');

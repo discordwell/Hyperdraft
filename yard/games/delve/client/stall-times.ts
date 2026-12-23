@@ -12,6 +12,8 @@ export const GIVEN = { goes: 210, sinks: 90 } as const;
 /** The ware it pays for: it leaves its shelf as the box has what pays for it, and lands in the pack. */
 export const WARE = { waits: 170, goes: 320 } as const;
 
+/** A card the crusher takes: into its mouth, and down between its stones in two turns; its scraps fall meanwhile. */
+export const CRUSHED = { goes: 200, turns: 2, turn: 150 } as const;
 /** Gold: so many coins at most, one after another from the run bar to the slot. */
 export const COINS = { goes: 230, sinks: 50, apart: 40, each: 25, least: 2, most: 5 } as const;
 
@@ -41,6 +43,7 @@ export function handedBeats(e: Handed, at: { readonly obs: DelveObs | null; read
       return Array.from({ length: n }, (_, i): Beat => ({ beat: "sound", sound: "stall.coin", rate: PITCH[i]!, ...(at.level === "off" ? {} : { after: COINS.goes + i * COINS.apart }) }));
     }
     case "cardRemoved":
-      return stall === null || stall.crushed ? heard("card.remove", 0) : heard("stall.slot", waits(GIVEN.goes));
+      if (stall === null) return heard("card.remove", 0);
+      return stall.crushed ? [...heard("stall.mill", waits(CRUSHED.goes)), ...heard("card.remove", waits(CRUSHED.goes + CRUSHED.turn / 2))] : heard("stall.slot", waits(GIVEN.goes));
   }
 }

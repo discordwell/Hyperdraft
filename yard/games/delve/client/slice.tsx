@@ -160,8 +160,8 @@ export function givenBy(step: Pick<Committed<Shape>, "before" | "after">, night:
 export function paidBy(step: Pick<Committed<Shape>, "before" | "after" | "action">): PaidNow | null {
   const { before, after, action: a } = step;
   if (a.t !== "inner" || before.inner.screen.view !== "fence" || after.inner.screen.view !== "fence") return null;
-  const gave = a.action.t === "tradeCard" ? (a.action.give as unknown) : null;
-  return { card: before.inner.run.deck.find((c) => (c.uid as unknown) === gave) ?? null, gold: Math.max(0, before.inner.run.gold - after.inner.run.gold) };
+  const crushed = removedBy(step), gave = a.action.t === "tradeCard" ? (a.action.give as unknown) : null;
+  return { card: crushed ?? before.inner.run.deck.find((c) => (c.uid as unknown) === gave) ?? null, crushed: crushed !== null, gold: Math.max(0, before.inner.run.gold - after.inner.run.gold) };
 }
 
 /**

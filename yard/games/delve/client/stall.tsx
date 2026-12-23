@@ -46,7 +46,7 @@ import { placeOfAct } from "./grid.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SHAKE_CSS, shake, useMoves } from "./refused.tsx";
-import { HandedOver, Slot, WaresComeUp, comesUp } from "./stall-moves.tsx";
+import { Crushing, HandedOver, Slot, WaresComeUp, comesUp } from "./stall-moves.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
 import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
@@ -478,8 +478,8 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
 
 /** The crusher's picture, `w` wide: a card going down between its stones, or none once it has had its card. Its price stands on its slab. */
 const crusherSize = (w: number): Size => ({ w, h: Math.round((w * CRUSHER.h) / CRUSHER.w) });
-/** What of the picture the card it took shows in: over the round tops of its stones, and down into the gap between them. */
-const OVER = `polygon(0 0, 100% 0, ${[...OVER_STONES].reverse().map(([x, y]) => `${(100 * x) / CRUSHER.w}% ${100 - (100 * y) / CRUSHER.h}%`).join(", ")})`;
+/** Where the card it took shows: over the round tops of its stones as it comes to them, and down into the gap between them. */
+const OVER = `polygon(-20% -80%, 120% -80%, ${[...OVER_STONES].reverse().map(([x, y]) => `${(100 * x) / CRUSHER.w}% ${100 - (100 * y) / CRUSHER.h}%`).join(", ")})`;
 
 /** The light round the crusher while the card held can go in, on its own outline. */
 const CRUSHER_LIT: CSSProperties = { filter: "drop-shadow(0 0 3px var(--game-lit)) drop-shadow(0 0 12px var(--game-lit))" };
@@ -507,7 +507,10 @@ export function Crusher(props: { readonly s: Stall; readonly held: PackCard | nu
   return (
     <span data-removal={s.removal} data-lit={as} style={{ position: "absolute", left: r.x, top: r.y + r.h - size.h, width: size.w, height: size.h }}>
       <TakeOutPress s={s} tip={tip} label={gone === null ? says.title : `${gone.name} is out of your deck`} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h, transition: EASE, ...(as === "lit" ? (over ? CRUSHER_OVER : CRUSHER_LIT) : as === "dark" ? DARK : s.removal === "short" ? CRUSHER_SHORT : {}) }}>
-        <Art artKey={s.removal === "used" ? CRUSHER_SPENT_ART : CRUSHER_ART} w={size.w} h={size.h} fit="contain" />
+        <span data-crusher="" style={{ display: "block" }}>
+          <Art artKey={s.removal === "used" ? CRUSHER_SPENT_ART : CRUSHER_ART} w={size.w} h={size.h} fit="contain" />
+        </span>
+        <Crushing gone={gone} size={size} />
         {gone !== null && <Crushed card={gone} o={props.o} in={size} />}
       </TakeOutPress>
       <span style={{ position: "absolute", left: 0, right: (size.w * 6) / CRUSHER.w, top: size.h - 14, display: "grid", justifyItems: "center", pointerEvents: "none" }}>

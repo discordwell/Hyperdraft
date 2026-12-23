@@ -169,8 +169,8 @@ describe("the cue table", () => {
       const s = beatSound(b);
       if (s !== null) played.add(s);
     }
-    // Asked for by the client's own beats, as what is paid at a stall lands in the honesty box (client/stall-times.ts).
-    for (const s of ["stall.slot", "stall.coin"] as const) played.add(s);
+    // Asked for by the client's own beats, as what is paid at a stall gets where it goes (client/stall-times.ts).
+    for (const s of ["stall.slot", "stall.coin", "stall.mill"] as const) played.add(s);
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
@@ -205,6 +205,7 @@ describe("the mechanic's own sounds", () => {
     "the hand": ["row.lay", "row.lift", "card.draw"],
     "a Work": ["fire.wood", "fire.stone", "fire.metal", "course.dug", "course.quiet", "course.rang", "course.loosed", "course.walled", "course.built", "course.nothing", "course.beside", "course.shied", "course.stoned", "course.flat", "course.broke", "hit.foe", "hit.guarded"],
     "between fights": ["forge.raise", "card.gain", "keepsake.take", "kit.take", "ore.pay"],
+    "the stall": ["stall.lift", "stall.slot", "stall.coin", "stall.mill", "card.gain", "keepsake.take"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
     test(`each sound of ${group} differs from its neighbours by ear`, async () => {

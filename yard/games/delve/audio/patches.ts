@@ -415,6 +415,15 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0, dur: 0.005, type: "highpass", freq: 5000, attack: 0.0004, peak: 0.35 });
     knock(s, 0.055, 310, 0.06, 0.8);
   }),
+  // The crusher's stones go round twice on a card: each turn a heave of stone on stone, the grit under it, and a stop.
+  "stall.mill": fx(460, -3, (s) => {
+    for (const [at, f] of [[0, 210], [0.15, 250]] as const) {
+      scrape(s, at, 0.13, f, f * 2.1, 0.9);
+      grit(s, at + 0.02, 0.12, 22, 500, 2600, [-14, -4]);
+      knock(s, at + 0.13, f, 0.08, 0.8);
+    }
+    grit(s, 0.3, 0.14, 9, 1200, 3800, [-20, -10]);
+  }),
 
   // ---- The interface
   // The hand is full: a dull refusal.
