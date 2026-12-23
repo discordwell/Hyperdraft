@@ -3,6 +3,7 @@ import type { Move, Step } from '../types';
 import type { GameModule } from '../module';
 import { withSigns } from './mana';
 import { TERMS } from './signs';
+import { still } from '../kit/motion';
 import { has, type MagicBoard } from './shape';
 import { blowOf } from './strikes';
 
@@ -44,7 +45,7 @@ const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw
 /** What ended it, as either core says it. */
 const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of life': 'life ran out', 'empty library': 'library ran out', 'Out of cards': 'library ran out' };
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends'> = {
   terms: TERMS,
   signs: withSigns,
   about: (card) => {
@@ -52,6 +53,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
     return { text, line: card.line, glance: !text && has(card, 'Land'), terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
   },
   beat: blowOf,
+  ends: () => (still() ? 1300 : 2300), // what the loser had falls first
   tell,
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'The first hand'),
   yourMove: (board) => {

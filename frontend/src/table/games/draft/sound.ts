@@ -86,7 +86,7 @@ const voices: Record<string, Voice> = {
   // the packs
   rip: v(110, -11, (s) => rips(s, 0, s.between(0.055, 0.085), 1500, 5200)),
   foil: v(300, -6, (s) => rips(s, 0, 0.25, 1300, 5600), 3),
-  open: v(330, -8, (s) => { // the top is off and the foil springs back
+  torn: v(330, -8, (s) => { // the top is off and the foil springs back
     s.burst({ at: 0, dur: 0.05, type: 'bandpass', freq: 2600, q: 0.6, attack: 0.001, peak: 1 });
     thud(s, 0, 160, 0.09, 0.6);
     s.grains({ at: 0.02, span: 0.24, count: 22, dur: [0.002, 0.007], freq: [2200, 6200], q: 1.6, db: [-20, -7], accel: 1.5 });
@@ -146,6 +146,10 @@ const voices: Record<string, Voice> = {
       laid(s, i * 0.085 + 0.045, 0.55);
     }
   }, 1),
+  open: v(260, -17, (s) => { // all the blinds run up again
+    slats(s, 0, 0.15, 8, 0.7);
+    wood(s, 0.16, 310, 0.5, 0.05);
+  }),
   tap: v(200, -16, (s) => slats(s, 0, 0.13, 7, 0.9)), // the blinds come down
   unfurl: v(300, -9, (s) => { // cards pushed forward over the cloth
     s.burst({ at: 0, dur: 0.17, type: 'bandpass', freq: 560, to: 1500, q: 0.8, attack: 0.05, peak: 1 });

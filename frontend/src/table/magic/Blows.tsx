@@ -4,7 +4,7 @@ import { say } from '../audio';
 import { usePlay } from '../kit';
 import { still } from '../kit/motion';
 import { Bits, burst, ring, scrap } from './bits';
-import { clockOf } from './clock';
+import { clockOf, isLast } from './clock';
 import { flares, gives, jolts, weigh } from './felt';
 import { doesOf, goes, strikeOf, type Does, type Hit, type Mark } from './strikes';
 import { frameOf } from './mana';
@@ -91,14 +91,15 @@ export function Blows() {
   // A blow: everybody in the lane goes at the first it hits, and each leaves its mark.
   useLayoutEffect(() => {
     if (beat?.kind !== 'blow') return;
-    const clock = clockOf(beatMs), { wind, lands, felt, over } = clock, moved = new Set<string>(), hits = beat.blows as Hit[], dying = new Set(board.combat?.result?.dies ?? []);
+    const clock = clockOf(beatMs, beat), last = isLast(beat), { wind, lands, felt, over } = clock, moved = new Set<string>(), hits = beat.blows as Hit[], dying = new Set(board.combat?.result?.dies ?? []);
     say('swing', { after: Math.max(0, wind - 20) / 1000 });
     draw(hits.flatMap(([from, to, n], nth) => {
       const a = lay(from), b = lay(to), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to);
       if (!b) return [];
       if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan: pan(b.x), gain: Math.min(3, n * 0.5 - 2) });
       else say(!whom || dies ? weigh(n, dies || n >= 4) : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan: pan(b.x), gain: Math.min(2, n * 0.4 - 1.5) });
-      const size = Math.min(1.5, 0.8 + n * 0.09), mine: Omit<Drawn, 'key'>[] = [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, size, late: lands, flew: lands - wind }];
+      if (last && !whom) say('slam', { after: lands / 1000, pan: pan(b.x), gain: 2 });
+      const size = last && !whom ? 1.9 : Math.min(1.5, 0.8 + n * 0.09), mine: Omit<Drawn, 'key'>[] = [{ mark, x: b.x, y: b.y, from: way === 'throw' ? a : null, n: whom ? n : null /* a life says itself what it loses */, size, late: lands, flew: lands - wind }];
       if (!a || still()) return mine;
       const thing = el(`thing:${from}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
       if (body && !moved.has(from)) {
@@ -111,11 +112,11 @@ export function Blows() {
       const hit = el(`thing:${to}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
       flares(hit, lands, felt, 1.5 + Math.min(0.9, n * 0.12));
       gives(hit, dx, dy, n * (whom ? 0.8 : 1.3), { after: felt, turn: 0.6 });
-      bits.current?.add(burst(scrap, { x: b.x, y: b.y, ...(whom && { dx, dy }), n: Math.min(30, 3 + n * 2.4 + (dies ? 8 : 0)), speed: 280 + Math.min(620, n * 80), colours: whom ? paper(to) : ['#fff6e2', '#d5302c', '#f2b632'], after: felt - 15, size: 0.8 + Math.min(0.7, n * 0.08), falls: 1300 }));
+      bits.current?.add(burst(scrap, { x: b.x, y: b.y, ...(whom && { dx, dy }), n: last && !whom ? 60 : Math.min(30, 3 + n * 2.4 + (dies ? 8 : 0)), speed: last && !whom ? 1150 : 280 + Math.min(620, n * 80), colours: whom ? paper(to) : ['#fff6e2', '#d5302c', '#f2b632'], after: felt - 15, size: 0.8 + Math.min(0.7, n * 0.08), falls: 1300 }));
       return mine;
     }));
     if (still()) return;
-    const [from, to] = [lay(hits[0][0]), lay(hits[0][1])], most = Math.max(...hits.map(([, t, n]) => (card(t) ? n * 0.55 + (dying.has(t) ? 2 : 0) : n)));
+    const [from, to] = [lay(hits[0][0]), lay(hits[0][1])], most = last ? 14 : Math.max(...hits.map(([, t, n]) => (card(t) ? n * 0.55 + (dying.has(t) ? 2 : 0) : n)));
     if (from && to && most >= 1.5) jolts(lying(), to.x - from.x, to.y - from.y, most, felt, false);
     const mine = hits.filter(([, t]) => t === board.you.id).reduce((sum, [, , n]) => sum + n, 0);
     if (mine) own.current?.querySelector('.mx-ache')?.animate([{ opacity: 0 }, { opacity: Math.min(0.95, 0.35 + mine * 0.08), offset: 0.12 }, { opacity: 0 }], { duration: 620, delay: lands, easing: 'ease-out' });
@@ -195,6 +196,19 @@ export function Blows() {
     // One board, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board]);
+
+  // The match is over: what the loser had falls off the table (`data-lost` in magic.css), and the shutters come down over their window.
+  const { over } = table, ended = useRef(over !== null);
+  useEffect(() => {
+    if (!over || ended.current) return;
+    ended.current = true;
+    if (over.won === null) return;
+    const side = board[over.won ? 'foe' : 'you'];
+    say('spread', { after: 0.32, gain: side.creatures.length > 2 ? 1 : -4 });
+    side.lands.slice(0, 7).forEach((_, i) => say('pane', { after: 0.55 + i * 0.07, gain: 2 }));
+    // Once, as it ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over]);
 
   return (
     <div ref={own} className="mx-blows" aria-hidden>
