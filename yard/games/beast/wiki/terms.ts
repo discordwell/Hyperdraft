@@ -972,7 +972,7 @@ export const terms: GameTerms = {
       // The run bar's own words for the two (client/fight.tsx `PRIZE_LINE`). Regression (2026-12-21): the page left them
       // out, so the ask said the wiki does not cover what a Hard fight pays.
       page: [
-        `As a fight closes, each cell pays prize money by how many are in it: ${[1, 2, 3, 4].map((n) => `${cellOf(n)} for ${n === 1 ? "one thing" : numberWord(n)}`).join(", ")}.`,
+        `As a fight closes, each cell pays prize money by the heads in it: ${[1, 2, 3, 4].map((n) => `${cellOf(n)} for ${n === 1 ? "one thing" : numberWord(n)}`).join(", ")}.`,
         `A Hard fight pays ${hardPays} more, and the boss of each floor but the last ${bossPays} more.`,
         "A won dare pays it too, and so do a few rooms' bonuses.",
       ],
@@ -1027,7 +1027,7 @@ export const terms: GameTerms = {
       forms: ["Your bag", "Bag Check"],
       short: `The last boss counts your deck as it comes in. For each card over ${bagFree}, each of its hits lands 1 harder.`,
       page: [
-        `The last boss counts the cards in your deck each time it comes in. ${bagFree} are free.`,
+        `The last boss counts the cards in your deck each time it comes in, ${hardCard} too on Hard. ${bagFree} are free.`,
         "For each card over that, each of its hits lands 1 harder until it is shut in. No card takes that off it.",
         `The deck at the top of the screen keeps the count between fights: 22/${bagFree} is 22 cards, and ${bagFree + 3} +3 is ${bagFree + 3} cards, for which each hit lands 3 harder.`,
         "The Shop takes a card out for prize money, and the count comes down with it.",
@@ -1060,7 +1060,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Shop", "shop"],
       short: "Nan's hatch: buy a tray of two things, or pay to take a card out of your deck.",
-      page: ["The Shop sells trays for prize money, two things on each: a trophy or one of Nan's own cards, and a card with it. You buy a tray whole or not at all.", "The Shop takes a card out of your deck for prize money, and the price rises each time."],
+      page: ["The Shop sells trays for prize money, two things on each: a trophy or one of Nan's own cards, and a card with it. You buy a tray whole or not at all.", "The Shop takes one card a visit out of your deck, for prize money, and the price rises each time."],
       rules: [],
     }),
     // The run round the fights: the map's signs, trophies, the two settings and a room's bonus. Nothing here names the last

@@ -5,6 +5,8 @@
 // what waits behind the last boss, and three lines told him how to play.
 
 import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { fenceActions, newRun, rollFenceStock, seed, step } from "../../../packages/core/src/index.ts";
 import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
@@ -29,7 +31,7 @@ describe("a room one hand long, on its page", () => {
       expect(says === null, c.name).toBe(oneHand === undefined);
       if (oneHand === undefined || says === null) continue;
       for (const r of oneHand.rungs) expect(says, c.name).toMatch(words[r.pays.pays]);
-      expect(says, c.name).toMatch(/no other prize money or cards\.$/);
+      expect(says, c.name).toMatch(/no other prize money or cards but what a dare wins\.$/);
     }
     expect(cageOffer.now({} as never, { oneHand: {} } as never)).toBe(0);
   });
@@ -46,6 +48,19 @@ it("says of each room one hand long whose own question is not asked in it, and o
     said += names.length;
   }
   expect(said).toBeGreaterThan(0);
+});
+
+// Regressions (2026-12-23), from two Hard runs planned from the wiki alone: he had put money by for four cards to be taken out at one Shop.
+it("says that the Shop takes one card a visit, as it does", () => {
+  const { run } = newRun(game, { seed: seed(1), difficulty: "hard" });
+  const stock = { ...rollFenceStock(game, run), removalPrice: 0 };
+  const at = { ...newRun(game, { seed: seed(1), difficulty: "hard" }), screen: { screen: "fence" as const, stock } };
+  const outs = (s: GameState) => fenceActions(game, s).filter((a) => a.t === "removeCard");
+  expect(outs(at).length).toBeGreaterThan(1);
+  const after = step(game, at, outs(at)[0]!);
+  expect(after.ok && outs(after.state)).toEqual([]);
+  const said = "takes one card a visit out of your deck";
+  expect(runParts(game).flatMap((p) => p.lines).filter((l) => l.includes(said))).toHaveLength(1);
 });
 
 describe("the run's page on Hard", () => {
