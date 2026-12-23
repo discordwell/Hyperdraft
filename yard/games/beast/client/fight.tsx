@@ -1634,7 +1634,9 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
     const b = cellBox(inside);
     const i = groups.findIndex((g) => g.some((uid) => cell.includes(thingFigure(uid))));
     const pays = cage?.pays.shut[i];
-    const tally = i === groups.length - 1 ? props.tally : null;
+    const carried = props.m.told?.carried === true;
+    // Carried off, what it pays has been counted.
+    const tally = i === groups.length - 1 && !carried ? props.tally : null;
     if (own?.out === true && cell.includes(thingFigure(own.uid)))
       return <CellLeft key={`cell-${cell[0]}`} comes={props.m.told?.gate} box={b} cage={l.stood ?? l.cage} onDoor={props.onDoor} onHeard={props.onHeard} tag={pays !== undefined && <CellPay i={i} pays={pays} at={{ x: b.x + b.w / 2, y: b.y + b.h * 0.05 }} />} />;
     return (
@@ -1643,13 +1645,13 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
         figure={cell[0]!}
         home={inside.stands[0]!.feet.x - l.stage.x}
         box={b}
-        cage={l.cage}
+        cage={l.stood ?? l.cage}
         onDoor={props.onDoor}
         onHeard={props.onHeard}
         big={tally?.big ?? 0}
         of={tally?.prices.length ?? 1}
-        stood={props.m.told?.carried === true}
-        shut={<DrawnBox svg={look.cell({ w: l.cage.w, h: l.cage.h })} w={l.cage.w} h={l.cage.h} />}
+        stood={carried}
+        shut={<DrawnBox svg={look.cell({ w: (l.stood ?? l.cage).w, h: (l.stood ?? l.cage).h })} w={(l.stood ?? l.cage).w} h={(l.stood ?? l.cage).h} />}
         cell={drawn && <CellOver {...inside} />}
         tag={
           <>

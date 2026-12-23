@@ -451,7 +451,7 @@ export type Stand = { readonly id: FigureId; readonly feet: Point; readonly heig
  * hand's slots, each figure's feet and intent, each line's rect, and the spots by his plate and in the band.
  */
 export type FightLayout = Layout & {
-  /** The cage as it stood with the Doorman shut in it, while he comes out of it (`ownKey`). */
+  /** The cage as it stood with the Doorman shut in it, while he comes out of it (`ownKey`), or with a boss as his cell is carried off. */
   readonly stood?: Rect;
   readonly size: { readonly w: number; readonly h: number };
   readonly bar: Rect;
@@ -831,6 +831,8 @@ export function layoutWith(dress: Dress | null): LayoutOf {
   return (m, box) => {
     const l = lay(m, box) as FightLayout | null;
     const he = changing(m);
+    // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (boss-door.ts).
+    if (l !== null && m.told?.carried === true) return { ...l, stood: (lay({ ...m, told: { ...m.told, carried: undefined } }, box) as FightLayout).cage };
     if (l === null || he === null) return l;
     // He changes where he stood, in the cell as it stood with him in it: it is as tall as what is in it.
     const { cage: stood } = lay({ ...m, told: { ...m.told!, gate: "open" } }, box) as FightLayout;
