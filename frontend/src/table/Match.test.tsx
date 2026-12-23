@@ -891,6 +891,37 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual(['end']));
     });
 
+    // "Day next" told of the table that lies under it, and a mob's number of the one beside it (a critic, 2026-12-23).
+    describe('of what lies on each other the uppermost is told, also where it lets the pointer through', () => {
+      const drawn = (...all: Element[]) => { document.elementsFromPoint = () => all; };
+      afterEach(() => { Reflect.deleteProperty(document, 'elementsFromPoint'); });
+
+      it('a sign over a card, to a finger and to a mouse, and the card again beside it', async () => {
+        await sit();
+        const imp = screen.getByLabelText('Imp'), lamp = document.querySelector('.lamp')!, read = () => sheet()?.getAttribute('aria-label') ?? sheet()?.textContent;
+        drawn(lamp, imp);
+        await hold(imp, 320, 120);
+        expect(sheet()).toHaveTextContent('It goes out without oil.');
+        point('pointerup', imp, 320, 120, 'touch');
+        fireEvent.click(within(sheet()!).getByRole('button', { name: 'Close' }));
+        expect(sheet()).toBeNull();
+        point('pointerover', imp, 321, 121);
+        point('pointermove', imp, 321, 121);
+        await waitFor(() => expect(sheet()).toHaveTextContent('It goes out without oil.'));
+        drawn(imp);
+        point('pointermove', imp, 520, 121);
+        await waitFor(() => expect(read()).toBe('Imp'));
+      });
+
+      it('what a card wears outside of itself is the card', async () => {
+        await sit();
+        const floor = document.querySelector('.t-board')!, health = screen.getByLabelText('Imp').querySelector('.t-stat')!;
+        drawn(health, floor);
+        await hold(floor, 20, 20);
+        expect(sheet()).toHaveAttribute('aria-label', 'Imp');
+      });
+    });
+
     it('says the same under a mouse that rests on it, in place of the slip of the browser, and is gone with it', async () => {
       await sit();
       const bell = document.querySelector('.bell')!;
