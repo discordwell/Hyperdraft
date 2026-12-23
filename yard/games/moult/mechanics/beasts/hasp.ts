@@ -238,7 +238,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down: ${r.falls} on everybody, you too, and ${r.more} more each time.` },
+    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down: ${r.falls} on everybody, you too, and ${r.more} more each time. A cast in front of you does not stop it.` },
     card(a, r) {
       const { es, mine } = a;
       mine.n += mine.in ? 2 : 1;
@@ -250,7 +250,8 @@ export const HASP: Table<HaspRule> = {
       for (const e of [...es.enc.enemies]) dealHit(es, SELF.source, null, unit(e), n, false);
     },
     acted: (a, _r, move) => void (a.mine.in = move === "listens"),
-    marks: ({ mine }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `Play ${cardsTo(mine, r) === 1 ? "one more card" : counted(cardsTo(mine, r), "more card")} and the ceiling comes down: ${r.falls + r.more * mine.more} on everybody, you too. Then it counts again.${mine.in ? " It listens: each card counts for two this turn." : ""}` }],
+    // One who stood behind a cast of 40 took the 29 all the same, and had 14 health left (a hand, 2026-12-23).
+    marks: ({ mine, s }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `Play ${cardsTo(mine, r) === 1 ? "one more card" : counted(cardsTo(mine, r), "more card")} and the ceiling comes down: ${r.falls + r.more * mine.more} on everybody, you too${s.stand === null ? "" : ", past the cast in front of you"}. Then it counts again.${mine.in ? " It listens: each card counts for two this turn." : ""}` }],
   },
   // n: cards it has counted.
   door: {
