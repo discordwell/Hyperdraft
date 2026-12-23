@@ -768,8 +768,9 @@ export class ActorView {
   }
 
   /**
-   * Where the painting shown reaches furthest toward the other side, as drawn this frame (its lean included), or null
-   * until loaded: a contact painting's weapon end, where its blow's mark sits (art top-up 4).
+   * Where what he strikes with ends toward the other side, as drawn this frame (his lean included): his fist, what it
+   * holds, or the boot of a kick, where his blow's mark sits. Of a painting with no body yet, where it reaches furthest;
+   * null until loaded.
    */
   tip(s: Sample, r: Rig): { readonly x: number; readonly y: number } | null {
     const art = this.measured(s.pose);
@@ -778,9 +779,11 @@ export class ActorView {
     const ks = k * art.poseScale;
     const ax = art.placed?.anchor ?? art.feetX;
     const ay = art.placed?.baseline ?? art.bottom;
-    const act = this.reach(s.pose);
-    const up = (act !== null ? (r.side === 1 ? act.rightUp : act.leftUp) : ay - (r.side === 1 ? art.ends.right : art.ends.left)) * ks * s.sy;
-    const over = act !== null ? (r.side === 1 ? act.right : act.left) : (r.side === 1 ? art.right : art.left) - ax;
+    const toward = r.side === 1 ? "right" : "left";
+    const own = this.acts(s.pose) ? null : bodyOf(paintingFile(this.id, "", s.pose));
+    const end = (own !== null ? reachIn(own, s.pose, this.faces, true) : this.reach(s.pose))?.strikes[toward];
+    const up = (end?.up ?? ay - art.ends[toward]) * ks * s.sy;
+    const over = end?.x ?? art[toward] - ax;
     return { x: s.x + over * ks * s.sx + Math.sin(s.skew) * up, y: s.y - up };
   }
 
