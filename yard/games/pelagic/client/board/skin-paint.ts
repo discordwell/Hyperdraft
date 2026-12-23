@@ -392,14 +392,16 @@ export function inkCloud(g: G, x: number, y: number, r: number, clock: number, a
 
 // ---- a defender's line -------------------------------------------------------------------------------------------------
 
-/** What a kin throws: a squid's arm with its suckers, a jointed feeler, a stinging thread with its lights; Maren's own arm; and the Frozen Squid's, that has hooks on it. */
-export type Arm = "arm" | "feeler" | "thread" | "hers" | "hooks";
+/** What a kin throws: a squid's arm with its suckers, a jointed feeler, a stinging thread with its lights; Maren's own arm; the Frozen Squid's, that has hooks on it; a ribbon of the Phantom's; and a brisinga's ray. */
+export type Arm = "arm" | "feeler" | "thread" | "hers" | "hooks" | "ribbon" | "ray";
 const ARMS: Readonly<Record<Arm, { readonly skin: string; readonly shade: string; readonly dot: string; readonly thick: number }>> = {
   arm: { skin: "#f3ebf1", shade: "#cbb9d3", dot: "#c06f9b", thick: 1 },
   feeler: { skin: "#d5cedd", shade: "#a79fb1", dot: "#8d839c", thick: 0.86 },
   thread: { skin: "#efe6f2", shade: "#c7b5cf", dot: "#dff09a", thick: 0.66 },
   hers: { skin: "#a9708f", shade: "#7d4a69", dot: "#e6c3d4", thick: 1.2 },
   hooks: { skin: "#dce4f1", shade: "#93a4bb", dot: "#3b2c55", thick: 1.25 },
+  ribbon: { skin: "#a33a45", shade: "#6d212d", dot: "#c9666b", thick: 1.3 },
+  ray: { skin: "#ef8a4a", shade: "#b9572a", dot: "#ffd9a0", thick: 1 },
 };
 /** One hook on an arm: a dark claw, its root at the arm and its point back along it. */
 function hook(g: G, x: number, y: number, rot: number, r: number, col: string): void {
@@ -415,7 +417,7 @@ function hook(g: G, x: number, y: number, rot: number, r: number, col: string): 
   g.fill();
   g.restore();
 }
-export const armOf = (art: string): Arm => (/thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
+export const armOf = (art: string): Arm => (/phantom/.test(art) ? "ribbon" : /brisinga/.test(art) ? "ray" : /thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
 
 /** A dotted way from one place to another, over `lift`, its dots going along it: who goes where, before they do. */
 export function dots(g: G, from: Pt, to: Pt, lift: number, clock: number, ink: string, alpha = 1): void {

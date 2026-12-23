@@ -14,6 +14,8 @@ import { follow } from "./scene.ts";
 import { late } from "./skin-paint.ts";
 import { animal } from "./stand.ts";
 
+/** A place, and which way is on from there. */
+type Heading = Pt & Pick<Step, "dx" | "dy">;
 /** A blow where it has landed: which way it went, how hard, and how long the water stood still for it. */
 export type Contact = Pt & { readonly at: number; readonly dx: number; readonly dy: number; readonly k: number; readonly hold: number; readonly hers: boolean; readonly seed: number };
 /** What it leaves on a body for a while: where, in the body's own widths and heights, how it lies there, and what made it. */
@@ -146,7 +148,7 @@ function goes(s: Scene, a: Actor, l: LaneNow, from: number, to: number, secs: nu
 }
 
 /** `n` of `by`'s blow lands on `a`, and is felt for `secs`: at the end of the way it came down, or `where` it says, where it came down none. */
-export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Step | undefined, n: number, secs: number): void {
+export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Heading | undefined, n: number, secs: number): void {
   const l = where !== undefined && "way" in where ? where : undefined;
   const now = s.blows;
   const hers = a.side === "hers";
@@ -156,7 +158,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   const on = now.on;
   now.on = null;
   const reached = l === undefined ? null : meets(l, a);
-  const q: Step = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : along(l!.way.way, reached);
+  const q: Heading = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : along(l!.way.way, reached);
   const p = { x: q.x + q.dx * 12, y: q.y + q.dy * 12 };
   const does = by === undefined ? "darts" : strikesOf(by.art);
   // What the blow before it took makes room for it.
