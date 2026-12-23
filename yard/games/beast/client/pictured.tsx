@@ -41,7 +41,7 @@ const endOf = (cards: readonly string[], at: string): string => ` ${cards.map((c
 
 // The window's one row is as tall as the window, so a low one (a card with many words) shows the picture's middle,
 // where his face is, and not its top. Regression (seen on the pages, 2026-12-22): it showed the top of his head.
-const CSS = '.card-window:has(> img[data-art^="act/"]) { grid-template-rows: 100%; } .card-window > img[data-art^="act/"] { object-position: 50% 38%; }' + endOf(BY_TOP, "0%") + endOf(BY_FOOT, "100%") + bareCss();
+export const CSS = '.card-window:has(> img[data-art^="act/"]) { grid-template-rows: 100%; } .card-window > img[data-art^="act/"] { object-position: 50% 38%; }' + endOf(BY_TOP, "0%") + endOf(BY_FOOT, "100%") + bareCss();
 if (typeof document !== "undefined") document.head.appendChild(Object.assign(document.createElement("style"), { id: "beast-pictured", textContent: CSS }));
 
 /**

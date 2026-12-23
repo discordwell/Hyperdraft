@@ -35,6 +35,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS, HandedContract } from "./deals.tsx";
@@ -542,7 +543,7 @@ function Run(props: Dressed) {
 function RestPage(props: Dressed) {
   return (
     <Page {...props} region="rest">
-      {(room, o) => <RestRoom {...restOf(props.model, o)} w={room.w} h={room.h} form="desk" radius={props.dress?.frame.radius ?? 0} />}
+      {(room, o) => <RestRoom {...restOf(props.model, o)} now={props.model.obs} w={room.w} h={room.h} form="desk" radius={props.dress?.frame.radius ?? 0} />}
     </Page>
   );
 }
@@ -1025,6 +1026,8 @@ function Shop(props: Dressed) {
   const [gone, setGone] = useState<Gone | null>(null);
   // The tray under the pointer, for what its cards would do to the bag.
   const [over, setOver] = useState<string | null>(null);
+  // The first press on a tray takes it up, and only its BUY, or a second press on it, buys it (2026-12-23).
+  const taken = useTaken(props.model.obs);
   return (
     <Page {...props} region="fence" style={SHOP_BODY}>
       {(room, o) => {
@@ -1048,11 +1051,11 @@ function Shop(props: Dressed) {
                 slot={<PurseAt model={props.model} size={Math.min(20, inside.slot.h * 0.6)} />}
                 chute={<TakeOutOffer offer={offer} n={o.screen.removalPrice} gold={o.run.gold} gone={gone?.name ?? null} w={inside.chute.w} h={inside.chute.h} send={props.send} />}
               >
-                <TraysIn trays={parts.trays} o={o} window={inside.window} hatches={inside.hatches} onOver={setOver} />
+                <TraysIn trays={parts.trays} o={o} window={inside.window} hatches={inside.hatches} onOver={setOver} taken={taken} />
               </Machine>
               <div className="row" style={{ gap: 24, height: FOOT_H, alignItems: "center", justifyContent: "center", flex: "none" }}>
                 <Heading glyph="shop" words={SHOP_HEADING} />
-                <BagLine o={o} by={parts.trays.filter((t) => t.id === over && !t.sold).reduce((k, t) => k + trayCards(t), 0)} />
+                <BagLine o={o} by={parts.trays.filter((t) => t.id === (taken.up ?? over) && !t.sold).reduce((k, t) => k + trayCards(t), 0)} />
                 <Plain legal={parts.plain} />
               </div>
             </div>
@@ -1146,6 +1149,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
           const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
           props.onTaken({ name: face.title, card: { w, h, from: at, face: <Card face={face} w={w} h={h} zone="chute" /> } });
         }}
+        twice
         list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
         draw={({ face }, at) => (at.large ? <Card face={face} w={at.w} h={at.h} zone={at.zone} tips read /> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
       />
@@ -1300,7 +1304,7 @@ function Study(props: Dressed) {
           <>
             {reading !== null && <Reading w={reading.w} h={reading.h} n={studyAll(o)} />}
             <Heading glyph={PAGE_WORK[work].glyph} words={studyHeading(studyLeft(o), studyAll(o), work)} />
-            <StudyCards places={places} o={o} room={lies} at={stop?.on === "betters" || stop?.on === "tears" ? stop.card : null} />
+            <StudyCards places={places} o={o} now={props.model.obs} room={lies} at={stop?.on === "betters" || stop?.on === "tears" ? stop.card : null} />
             <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
             <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} {...studyLay(lies, work === "upgrade").large} />
           </>
