@@ -524,7 +524,7 @@ export function Water(props: Props) {
       ))}
 
       {/* That its tail will stun whoever struck, over the end of it. */}
-      {b.hunter !== null && b.hunter.tail !== null && <Pinned name="tip" at={pin("tip")} k={k} style={{ zIndex: 3 }}><TailMark h={b.hunter} size={size} /></Pinned>}
+      {b.hunter?.tail?.by === "tail" && <Pinned name="tip" at={pin("tip")} k={k} style={{ zIndex: 3 }}><TailMark h={b.hunter} size={size} /></Pinned>}
 
       {/* How much its belly holds, of how much it can, on it. */}
       {b.hunter?.own?.count?.what === "toughness" && <Pinned name="belly" at={pin("belly")} k={k} style={{ zIndex: 3 }}><Tag size={size} tone="hunt"><span>{b.hunter.own.count.n}</span>{b.hunter.own.then !== null && <span>→ {b.hunter.own.then}</span>}<span style={{ fontWeight: 650, opacity: 0.8 }}>/ {b.hunter.own.count.of}</span></Tag></Pinned>}
@@ -769,7 +769,7 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
     if (named) props.onPoint?.(on);
   };
   const aboard = f.riders.filter((g) => !g.pale).map((g) => (g.view.young === null ? g.name : `a young ${g.name} that needs ${g.view.young} more food`));
-  const line = [bodyLine(f.view), f.view.holes === 0 ? "" : `${f.view.holes} power and ${f.view.holes} toughness are bitten out of it, for this fight.`, saysNow(f.view), stungLine(f.stings, "your next turn"), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", f.view.last ? "It leaves as this turn ends, before the hunt strikes, so it can guard nothing." : "", props.line].filter((x) => x !== "").join(" ");
+  const line = [bodyLine(f.view), f.view.holes === 0 ? "" : `${f.view.holes} power and ${f.view.holes} toughness are bitten out of it, for this fight.`, saysNow(f.view), stungLine(f.stings, "your next turn"), f.view.slimed ? "It is slimed: it has half its power until it eats." : "", aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", f.view.last ? "It leaves as this turn ends, before the hunt strikes, so it can guard nothing." : "", props.line].filter((x) => x !== "").join(" ");
   const words = useTip({ title: f.name, line }, { page: followerPage(f.view.kind) });
   // A guest picked up is seen on its back before it is let go there, where its words would stand.
   const boards = named && props.names!.full !== null;
@@ -932,7 +932,7 @@ function HunterAnchor(props: AnchorProps) {
   const h = b.hunter!;
   const after = b.outcome?.after ?? null;
   // Only what it does next: its life, each strike and what all of them take are said where they stand.
-  const next = h.does === "hidden" ? "Its next move is hidden." : h.foe.intent === null ? termShort(TERM.hunter) : h.own?.word === "hungry" && h.does === "strike" ? `Next: ${h.eats === null ? "it strikes with all it has" : "it eats, and leaves out its heavy strike"}.` : `Next: ${h.foe.intent.text}.`;
+  const next = h.does === "hidden" ? "Its next move is hidden." : h.foe.intent === null ? termShort(TERM.hunter) : `Next: ${h.foe.intent.text}.`;
   const line = withLine(next, after === null ? null : foeLine(after, h.uid, true)) + eatLine(h.eats, h.uid);
   const size = hunterSize(b);
   return <FoeAnchor fig={h.fig} uid={h.uid} name={h.name} page={THING.foe(h.foe.enemy as string)} line={line} w={size.w * 0.9 * u.k} h={size.h * 0.9 * u.k} pin={props.pin} k={u.k} aimed={props.aimed.has(h.uid)} on={props.over === DROP.foe(h.uid)} aim={aimOn(props, h.uid)} />;
@@ -1084,8 +1084,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const a = b.outcome?.after ?? null;
   const said = u.phone ? statusChips(h.foe.statuses).map((c) => ` ${c.tip}`).join("") : "";
   const tip = useTip({ title: h.name, line: withLine(`Health ${h.hp} of ${h.max}.${said}`, a === null ? null : foeLine(a, h.uid, true)) }, { page: THING.foe(h.foe.enemy as string) });
-  // Whether the hungry one eats hangs on her orders: its meal is said, not the turn it shows.
-  const chips = besideLanes(h.foe).filter((c) => c.glyph !== "eat" || h.own?.word !== "hungry");
+  const chips = besideLanes(h.foe);
   // Under his life on a desk; before it on a phone, where his kin stand right under it.
   const kx = u.hunterBar.x * u.k;
   const v = h.view;
@@ -1222,9 +1221,15 @@ function TailMark(props: { readonly h: Hunter; readonly size: number }) {
     </span>
   );
 }
-/** The count as so many marks: those there are, those the plan adds (half lit) or takes (struck out), and those there might be. */
+/** The count as so many marks: those there are, those the plan adds (half lit) or takes (struck out), and those there might be. More than can be counted at a look are one bar. */
 function Pips(props: { readonly n: number; readonly of: number; readonly then: number }) {
   const { n, of, then } = props;
+  if (of > 15)
+    return (
+      <span aria-hidden="true" style={{ position: "relative", width: "8em", height: ".62em", borderRadius: 99, boxSizing: "border-box", border: "1.6px solid var(--game-hunt)", overflow: "hidden" }}>
+        {([[then, "var(--game-glow)"], [n, "var(--game-hunt)"]] as const).map(([to, background]) => <span key={background} style={{ position: "absolute", inset: 0, width: `${(100 * to) / of}%`, background }} />)}
+      </span>
+    );
   return (
     <span aria-hidden="true" style={{ display: "inline-flex", gap: ".22em" }}>
       {Array.from({ length: of }, (_, i) => {

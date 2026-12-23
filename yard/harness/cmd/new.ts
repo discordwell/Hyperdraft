@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 import { gameIds, readManifest } from "../../packages/core/node/manifest.ts";
 import { isGameId } from "../../packages/core/src/manifest.ts";
 import { heldFiles, namesIn, namesOf } from "../../packages/shell/node/game-names.ts";
+import { NOT_SAID } from "../run/own.ts";
 import { serveGame } from "./play.ts";
 
 export const about = '"<sentence>" --game <id> [--title "..."]: a new game that plays, at an address';
@@ -59,6 +60,7 @@ export function writeGame(yard: string, g: NewGame): void {
   change("content/index.ts", `name: ${JSON.stringify(id)}`, `name: ${JSON.stringify(g.id)}`);
   change("wiki/terms.ts", `game: ${JSON.stringify(id)}`, `game: ${JSON.stringify(g.id)}`);
   change("content/index.ts", OPENING, JSON.stringify(spoken(g.sentence)));
+  change("own.md", NOT_SAID, g.sentence.trim().replaceAll("\n", "\n> "));
   // The starter's wiki reads the page's credits, which are here only once the page is copied in.
   change("tsconfig.json", `"client",\n    "wiki"`, `"client"`);
 }
@@ -69,7 +71,7 @@ const OPENING = '"The road over the pass closes tonight. You have the last bag o
 /** What to change first, and the command that shows it. */
 const next = (id: string): string => `It plays from its opening to an ending with the starter's cards, foes and map. Make it yours, in this order:
   1. \`pnpm yard play --game ${id} --live\`: from now on each file you save is in the browser at once
-  2. games/${id}/own.md: its one tension in a sentence, then what it gives, sells and takes, in its own way and not the starter's
+  2. games/${id}/own.md: the rest of his message under the sentence, whole; its one tension in a sentence, then what it gives, sells and takes, in its own way and not the starter's
   3. games/${id}/content/index.ts: the opening's words, the rule of its own at the foot (the starter's is a cold that climbs), then the cards, the foes and the map
   4. games/${id}/content/events.ts: what happens on the road, and what each choice costs
   5. games/${id}/client/skin.tsx and art.tsx: its colours and its pictures

@@ -18,7 +18,7 @@ import type { Met } from "./met.ts";
 import { Odds, isWare, laidAt } from "./odds.ts";
 import type { Act, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
-import { PLAN_WORDS as W, actWord, actsWord, cap, count, foesSaid, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
+import { PLAN_WORDS as W, actWord, actsWord, besideLike, cap, count, foesSaid, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
 
 /** What the page round it brings. */
 export type PlanFrame = {
@@ -193,7 +193,13 @@ function givesView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string)
   const [starts, opens, hard] = [plan.starts ?? [], plan.opens ?? [], plan.hard ?? []];
   const start = starts.length + opens.length === 0 ? "" : `<article class="pl-stop"><h2>${mark("other")}As a run starts</h2>${list(starts)}${opens.map((o) => offerHtml(plan, o, frame, rich)).join("")}</article>`;
   const onHard = hard.length === 0 ? "" : `<article class="pl-stop" id="${ON_HARD}"><h2>${mark("other")}On Hard</h2>${list(hard)}</article>`;
-  const stops = plan.stops.map((s) => `<article class="pl-stop" data-as="${s.as}"><h2>${mark(s.as)}${esc(s.name)}</h2>${(s.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join("")}${list(s.gives ?? [])}${carriersOf(plan, s, frame)}${(s.hidden ?? []).map((h) => shut(plan, h, frame, rich, (h.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join(""))).join("")}</article>`);
+  const stops = plan.stops.map((s) => {
+    const beside = besideLike(plan, s);
+    const { gives = [], offers = [] } = beside ?? s;
+    const carry = carriersOf(plan, s, frame);
+    const like = beside === null ? "" : `<p>${esc(W.like(lower(beside.like.name), offers.length + gives.length > 0 || carry !== "" || s.hidden !== undefined))}</p>`;
+    return `<article class="pl-stop" data-as="${s.as}"><h2>${mark(s.as)}${esc(s.name)}</h2>${like}${offers.map((o) => offerHtml(plan, o, frame, rich)).join("")}${list(gives)}${carry}${(s.hidden ?? []).map((h) => shut(plan, h, frame, rich, (h.offers ?? []).map((o) => offerHtml(plan, o, frame, rich)).join(""))).join("")}</article>`;
+  });
   return `<div class="pl-stops">${start}${onHard}${stops.join("")}</div>`;
 }
 

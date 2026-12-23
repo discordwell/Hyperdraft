@@ -6,7 +6,8 @@
 //   $1.0    the first thing inside the second (a condition, a line, a repeat); $1!0 the first of its other branch
 //   $t0.0   the first thing its first trigger does; $b0 the first thing it does when it burns
 //   {kept}  of a Power in play: " (12 now)", the Block the foes would leave you
-//   ~it ~a  "it" or "a foe" in place of "the foe"; ~bare without whom it reaches; ~once without how often it lands
+//   ~it ~a  "it" or "a foe" in place of "the foe"; ~bare without whom it reaches; ~once without how often it lands;
+//   ~again  only how often it lands once more: "hit 3 more times"
 
 import type { Amount, CardDef, CardFace, CardNow, Count, DelayedEffect, Effect, EffectCtx, EncSim, Game, Op } from "../../../packages/core/src/index.ts";
 import { computeHit, evalAmount, hitFactors, hitOn, mechHitBonus, partsInHand, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
@@ -71,7 +72,7 @@ function opAt(from: Effect | "triggers", steps: readonly string[], card: CardDef
 
 /** What each count is called: "for each <each>", "equal to <equal>". */
 const EACH: Partial<Record<CountOf, string>> = {
-  caught: "time the wick caught this turn", spent: "energy spent", lights: "light in your lantern", stayed: "turn it stayed", lines: "thing set for next turn", watched: "time it has paid",
+  caught: "time the wick caught this turn", spent: "energy spent", lights: "light in your lantern", stayed: "turn it stayed", lines: "thing set for next turn",
   hand: "card in your hand", pile: "card in your draw pile", came: "Flame gained", out: "light put out", burnt: "card burned", dropped: "Block lost", ashes: "card burned this turn",
 };
 function each(of: Count): string {
@@ -146,6 +147,10 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   // Every foe gives the same number, or the card says what it does to one with no marks.
   const n = read(op.amount, now, (x, foe) => lands(now, x, foe), true) ?? (aimless(op.amount) ? read(op.amount, now, (x) => lands(now, x, null)) : null);
   const a = op.amount;
+  // One that reaches every foe is never aimed, so nothing later says what a shell or a mark makes of it: Sootfall said 21 and took 11 (a guest, 2026-12-23).
+  const apiece = op.target.sel === "allEnemies" && now.known ? [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, a, { ...now.ctx, target: e.uid }), e.uid)))] : [];
+  if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${whom}${times(op.times, now)}`;
+  if (apiece.length > 1) return `${apiece.slice(0, -1).join(", ")} or ${apiece.at(-1)!} damage${whom}${times(op.times, now)}`;
   if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${whom}${times(op.times, now)}`;
   return amount(typeof a === "number" ? lands(now, a, null) : a.base === 0 ? a : { ...a, base: lands(now, a.base, null) }, word, whom) + times(op.times, now);
 }
@@ -156,6 +161,11 @@ const MARK = { bleeding: "Bleeding", exposed: "Exposed", shaken: "Shaken", grit:
 function fill({ how, as }: Slot, op: Op, now: Now | null): string {
   if (how === "@") return op.op === "delay" && (op.turns ?? 1) > 1 ? `Each of your next ${op.turns} turns` : "Next turn";
   const said = phrase(as === "once" && op.op === "damage" ? { ...op, times: 1 } : op, now, how === "#");
+  // "hit again for each other card you played this turn", and in the hand how often that is (a guest, 2026-12-23).
+  if (as === "again" && op.op === "damage") {
+    const n = typeof op.times === "number" ? op.times : now === null ? null : read(op.times, now);
+    return n === 1 ? "hit again" : n !== null && n > 0 ? `hit ${n} more times` : `hit again for each ${each((op.times as Exclude<Amount, number>).of)}`;
+  }
   if (as === "it") return said.replace("the foe's", "its").replace("the foe", "it");
   if (as === "a") return said.replace("the foe", "a foe");
   return as === "bare" ? said.replace(" to every foe", "") : said;

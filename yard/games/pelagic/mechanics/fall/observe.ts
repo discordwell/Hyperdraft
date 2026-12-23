@@ -23,7 +23,7 @@ import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { costFree, costNow, eachRise, manaNow, nextFree } from "./mana.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
-import { cloudsOf, fallActs, fallPlays, inkTakes, riseProblem } from "./play.ts";
+import { cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
 import { countsRead } from "./scales.ts";
 import { deedDone, fightDeeds } from "./run.ts";
@@ -110,6 +110,8 @@ export type FollowerView = Creature & {
   /** Toughness bitten out of it for the fight; "now" is without it. */
   readonly holes: number;
   readonly stung: number;
+  /** Slimed by the hunter it struck: half its power until it next eats. */
+  readonly slimed: boolean;
   /** The keywords it has now, whoever gives them; its Gulp is `gulp`. */
   readonly keywords: readonly KeywordName[];
   readonly gulp: number;
@@ -216,7 +218,7 @@ export type HandView = {
   readonly cost: { readonly now: ManaCost; readonly printed: ManaCost } | null;
   /** A follower's body as it would join now, with all it has grown off the floor, and as printed; null for any other card. */
   readonly body: { readonly now: Body; readonly printed: Body } | null;
-  /** Cast young: for this much mana, and then it needs this much food. */
+  /** Cast young: for this much mana, and then it needs this much food. Null too where the whole one costs no more. */
   readonly young: { readonly cost: number; readonly food: number } | null;
   /** A guest: the followers it could go aboard now, and those that carry all the guests they can. */
   readonly aboard: readonly number[];
@@ -418,6 +420,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     pump: { power: f.pump.power + s.floorPump.power, toughness: f.pump.toughness + s.floorPump.toughness },
     damage: f.damage,
     holes: f.holes ?? 0,
+    slimed: f.slimed === true,
     stung: f.stung,
     keywords: KEYWORDS.filter((kw) => has(es, s, f, kw)),
     gulp: gulpOf(es, s, f),
@@ -536,7 +539,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     kind: fc.kind,
     cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost },
     body: printed === null ? null : { now: { power: printed.power + grown, toughness: printed.toughness + grown }, printed },
-    young: need === undefined || !("n" in need) ? null : { cost: fallTuning(game).young, food: foodToGrow(es, s, inst.card, inst.tier) },
+    young: need === undefined || !("n" in need) || !youngAsked(es, s, uid, fc, face) ? null : { cost: fallTuning(game).young, food: foodToGrow(es, s, inst.card, inst.tier) },
     aboard: guest ? s.followers.map((f) => f.id).filter((host) => legal({ way: "guest", host })(null, [])) : [],
     full: guest ? s.followers.filter((f) => f.guests.length >= guestsMost(es, s, f)).map((f) => f.id) : [],
     asks: face.ask ?? null,
@@ -581,12 +584,9 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
   const then: EncSim = { ...es, state: a.after, run: a.after.run, enc: a.after.screen.enc };
   const after = fallOf(then);
   if (after === null) return null;
-  // Whether a hungry one eats hangs on her orders, so it is what the turn run ahead has it do and not what it shows.
-  const hangs = (e: EnemyState): boolean => foeOf(es.game, e.enemy)?.own?.word === "hungry";
-  const eats = es.enc.enemies.filter((e) => hangs(e) || showsEat(es, e)).flatMap((e): EatView[] => {
+  const eats = es.enc.enemies.filter((e) => showsEat(es, e)).flatMap((e): EatView[] => {
     const left = enemyByUid(then, e.uid);
     const n = a.told.reduce((sum, t) => sum + (t.ev === FALL_EV.huntEats && t.who !== undefined && "e" in t.who && t.who.e === Number(e.uid) ? t.n : 0), 0);
-    if (n === 0 && hangs(e)) return [];
     // One that sinks before its turn, or of a hunt already won, eats nothing; the last meal of one that then swims away is said.
     if (n === 0 && (left === null || then.enc.outcome !== null)) return [];
     return [{ foe: Number(e.uid), name: enemyDef(es.game.content, e.enemy).name, n, body: left !== null && isKin(then, left) ? { power: kinPower(then, after, left), toughness: left.maxHp } : null, growth: after.foes[String(e.uid)]?.growth ?? 0, kept: a.told.some((t) => t.ev === FALL_EV.noEats && t.who !== undefined && "e" in t.who && t.who.e === Number(e.uid)) }];
@@ -712,6 +712,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.damage > 0) marks.push(`${f.damage} damage`);
   if (f.holes > 0) marks.push(`${f.holes} power and toughness bitten out of it`);
   if (f.stung > 0) marks.push(`Stung ${f.stung}`);
+  if (f.slimed) marks.push("slimed: half its power until it eats");
   if (f.strikes !== 1) marks.push(f.strikes === 0 ? "strikes nothing" : `strikes ${f.strikes} times`);
   // What its own words do not say: a keyword somebody else gives it.
   const words = [f, ...f.guests].map((x) => x.text).join(" ");
@@ -826,7 +827,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...(v.frees.length === 0 ? [] : [`The hunter lets ${andList(v.frees.map((id) => `${v.mouth.find((m) => m.id === id)?.name ?? "one of yours"} ${id}`))} go, and ${v.frees.length === 1 ? "it joins" : "they join"} you again.`]),
     ...(v.swallows.length === 0 ? [] : [`The hunter swallows ${named(v.swallows)}${v.ownAfter?.count?.what !== "toughness" ? "" : `, and holds ${v.ownAfter.count.n} of ${v.ownAfter.count.of} ${v.ownAfter.count.what}`}.`]),
     ...(will === null ? [] : [`It will then have ${will.n}${will.of === null ? "" : ` of ${will.of}`} ${will.what}.`]),
-    ...(v.stuns.length === 0 ? [] : [`Its tail stuns ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tapped next turn.`]),
+    ...(v.stuns.length === 0 ? [] : [`${v.hunter?.own?.word === "hooks" ? "Its hooks hold" : "Its tail stuns"} ${named(v.stuns)}, which ${v.stuns.length === 1 ? "stays" : "stay"} tapped next turn.`]),
     ...(v.crosses.length === 0 ? [] : [`What is left of ${named(v.crosses)} joins the hunt.`]),
     ...(v.bitten.length === 0 ? [] : [`${andList(v.bitten.map((b) => `${v.kin.find((k) => k.uid === b.foe)?.name ?? "A kin"} ${b.foe} bites ${b.n} toughness out of ${named([b.follower])}`))}, for good.`]),
     ...bossSaid(v, named),

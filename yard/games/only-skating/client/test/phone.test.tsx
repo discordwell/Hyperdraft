@@ -35,7 +35,7 @@ import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, SET, kindGlyph, readHub 
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, placeIn, spanOf } from "../table.tsx";
 
-/** The press floor on a phone, and the measure's own step (harness/checks/screen/phone.ts PRESS_STEP). */
+/** The press floor on a phone. */
 const PRESS = LIMITS["screen.phone-press"].value as number;
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= w + 0.5 && r.y + r.h <= h + 0.5;

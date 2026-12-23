@@ -13,13 +13,13 @@ import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Cause, Colour, FallState, FightDeed, Follower, Gives, How, KeywordName, Thing, Told, Way, Who } from "../types.ts";
 import { fallRunOf } from "../state.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
-import { cardByUid, faceAt, idOf } from "./data.ts";
+import { cardByUid, faceAt, foeOf, idOf } from "./data.ts";
 import { borrowed, byId, foodNeeded, has, hunterOf, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { lies } from "./verbs/card.ts";
-import { PACK, ownAway, ownFinds } from "./own.ts";
+import { PACK, ownAway } from "./own.ts";
 import { grownBefore } from "./verbs/join.ts";
 import { nth, numberWord } from "./words.ts";
 
@@ -300,6 +300,9 @@ function laidGives(s: FallState, card: number): string {
   return ` and gives 1 ${x.colours.length > 2 ? "mana of any colour" : `${x.colours.map((c) => COLOUR_WORD[c]).join(" or ")} mana`}`;
 }
 
+/** Whether it is out of their reach, and not out of their sight. */
+const tall = (es: EncSim): boolean => foeOf(es.game, hunterOf(es)!.enemy)?.own?.word === "tall";
+
 /** What an event says, without its cause; "" for one that is only a sound. */
 function sentenceOf(es: EncSim, s: FallState, t: Told): string {
   const who = whoSaid(es, s, t);
@@ -335,7 +338,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.hurt:
       return `${who} takes ${n}`;
     case FALL_EV.stuns:
-      return `its tail stuns ${who}, which stays tapped next turn`;
+      return `${t.cause.by === "rule" ? "its hooks hold" : "its tail stuns"} ${who}, which stays tapped next turn`;
     case FALL_EV.sting:
       return `${who} is Stung ${n}`;
     case FALL_EV.stung:
@@ -431,16 +434,20 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${foeOfTold(es, t, "")} lets ${who} go${n === 0 ? "" : `, and still holds ${numberWord(n)}`}`;
     case FALL_EV.smells:
       return `the hunter smells ${n} food, and strikes ${n} harder this turn`;
-    case FALL_EV.finds:
-      return ownFinds(es, n);
     case FALL_EV.arms:
       return `${n === 1 ? "one of yours" : `${numberWord(n)} of yours`} struck, and the hunter strikes ${n === 1 ? "once" : `${numberWord(n)} times`} more`;
     case FALL_EV.unfound:
-      return `${who} strikes, and does not find ${t.foe === undefined ? "the hunter" : foeFrom(es, t, t.foe)}`;
+      return `${who} strikes, and does not ${tall(es) ? "reach" : "find"} ${t.foe === undefined ? "the hunter" : foeFrom(es, t, t.foe)}`;
     case FALL_EV.air:
       return "the hunter is out of breath, and goes up for air";
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
+    case FALL_EV.feeds:
+      return `the hunter eats ${who}`;
+    case FALL_EV.slimes:
+      return `${who} is slimed, and has ${n} power until it eats`;
+    case FALL_EV.curls:
+      return "the hunter curls up, and nothing hurts it in your next turn";
     case FALL_EV.wakes:
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
     case FALL_EV.sword:

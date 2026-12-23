@@ -23,8 +23,8 @@
 // T6's referee's finding 5).
 //
 // Delve's tool (games/delve/art/screens.ts) made this game's (T7 r1 unit screens, 2026-12-15; the 3D stage and the
-// manifest's style, T7 r5 unit frames, 2026-12-20). The game's manifest names it (`art.screens`), so a gate runs it
-// with no arguments when the screens are not of the build it gates (harness/run/records.ts). It serves the build
+// manifest's style, T7 r5 unit frames, 2026-12-20). The game's manifest names it (`art.screens`), and it is run
+// with no arguments when the screens are not of today's build. It serves the build
 // (`pnpm client:build --game only-skating` writes it), opens each frame frozen, as the frames runner does
 // (packages/shell/gfx/run.ts), in one browser (`slots.browsers`), and closes every browser and server it starts. Run
 // from yard/:
