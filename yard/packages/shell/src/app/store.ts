@@ -90,6 +90,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly planned?: boolean;
   /** The build's commit (app/build.ts), for the page's title and a variant's mark; null when unknown. */
   readonly commit?: string | null;
+  /** The page's first script, by which a save says what build wrote it (game.ts `Envelope.by`). */
+  readonly by?: string;
   /** The runs played on this page are nobody's (a page under test hooks): they count in no row and among no last runs. */
   readonly uncounted?: boolean;
   /** Where the pointer let a card go (ui/drag.ts `DragStore.letGo`); a store with no page has none. */
@@ -858,7 +860,7 @@ export class Store<G extends GameShape> {
     const engine = this.game.engine;
     const { storage } = this.deps;
     if (storage === null) return { view: { kind: "none" }, profile: null, env: null };
-    const expect = expectOf(this.game);
+    const expect = expectOf(this.game, this.deps.by);
     const o = readSlot<G>(storage, expect);
     const over = (env: Envelope<G>): boolean => this.isOver(env.state) && env.won !== true;
     // No run here to go on with: one that was set aside may be this build's to open.
@@ -939,7 +941,7 @@ export class Store<G extends GameShape> {
     const session = Session.newRun(
       this.game,
       { seed: (opts.seed ?? this.deps.randomSeed()) >>> 0, difficulty, variant },
-      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow() },
+      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), by: this.deps.by },
     );
     if (run) {
       this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
@@ -992,7 +994,7 @@ export class Store<G extends GameShape> {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow() }), kept ?? this.game.slice.init());
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), by: this.deps.by }), kept ?? this.game.slice.init());
     return true;
   }
 

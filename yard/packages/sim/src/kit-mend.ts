@@ -51,22 +51,34 @@ const CLOCKED = [
   ["? v : v + lastingValue(es);", "? v : v + lastingValue(es) - timeCost(ctx.clock, es);"],
 ] as const;
 
+/** What a won fight's modules are worth, as an open leaf is held under it: before, read of the open fight where a module states none; now lasting.ts's. */
+const OPEN_WORTH = "(mechWonValue(es) ?? mechValue(es))";
+const WON_WORTH = "wonWorth(es)";
+
 /** And where a won leaf pays for being hounded: an open one pays it too, and is held under the win as it is. */
 const HOUNDED_AT_THE_WIN = "(hounded(es) ? HOUNDED : 0)";
-const HOUNDED = [
-  "  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid);\n",
-  "  const dogged = hounded(es) ? HOUNDED : 0;\n  return underTheWin(v - dogged, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid - dogged);\n",
-] as const;
+const hounded = (worth: string) =>
+  [
+    `  return underTheWin(v, w.win + w.hp * hp + ${worth} + owed - paid);\n`,
+    `  const dogged = hounded(es) ? HOUNDED : 0;\n  return underTheWin(v - dogged, w.win + w.hp * hp + ${worth} + owed - paid - dogged);\n`,
+  ] as const;
 
 const once = (text: string, part: string): boolean => text.split(part).length === 2;
 
 /** The text of a build's eval.ts, `withLasting` made, in which a long fight pays for its time (clock.ts) and an open one for being hounded, or why it cannot be. */
 export function withClock(text: string): Mended {
   if (text.includes("timeCost(")) return { text };
-  const lines = text.includes(HOUNDED_AT_THE_WIN) ? [...CLOCKED, HOUNDED] : CLOCKED;
+  const lines = text.includes(HOUNDED_AT_THE_WIN) ? [...CLOCKED, hounded(once(text, OPEN_WORTH) ? OPEN_WORTH : WON_WORTH)] : CLOCKED;
   if (!lines.every(([was]) => once(text, was))) return { why: "its leaf is not written as the mend expects" };
   return { text: `import type { Clock } from "./clock.ts";\nimport { cameAnyway, timeCost } from "./clock.ts";\n${lines.reduce((t, [was, is]) => t.replace(was, () => is), text)}` };
 }
+
+/**
+ * The text of a build's eval.ts, `withLasting` made, in which an open fight is held under what a win now would hold (lasting.ts
+ * `wonWorth`). One from before open fights were held under the win has nothing of it to mend.
+ */
+export const withWonWorth = (text: string): string =>
+  once(text, OPEN_WORTH) ? text.replace(OPEN_WORTH, WON_WORTH).replace('import { lastingValue } from "./lasting.ts";', 'import { lastingValue, wonWorth } from "./lasting.ts";') : text;
 
 const ROOT = "ctx ?? rootContext(game, root, params, counter);";
 
@@ -111,7 +123,7 @@ export function mendBuild(yard: string, from: string = import.meta.dirname): { r
   for (const name of LAID) put(name, readFileSync(join(from, name), "utf8"));
   for (const name of LAID_WHERE_MISSING) if (!existsSync(join(src, name))) put(name, readFileSync(join(from, name), "utf8"));
   put("model.ts", model);
-  put("eval.ts", clock ? timed.text : leaf);
+  put("eval.ts", withWonWorth(clock ? timed.text : leaf));
   if (clock) put("turn-search.ts", root.text);
   return { clock };
 }

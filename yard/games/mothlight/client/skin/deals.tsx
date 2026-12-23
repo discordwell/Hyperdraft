@@ -105,8 +105,9 @@ function DealCard({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
   };
   return (
     <span style={box}>
-      {picture !== null && <span aria-hidden="true" style={{ flex: phone ? "0 0 38%" : "0 0 42%", background: `${picture} center/cover`, borderBottom: `2px solid ${INK}` }} />}
-      <span style={{ flex: 1, minHeight: 0, display: "grid", alignContent: "start", justifyItems: "center", gap: phone ? 3 : 10, padding: phone ? "5px 8px 0" : "18px 18px 0", textAlign: "center" }}>
+      {picture !== null && <span aria-hidden="true" style={{ flex: phone ? "0 1 32%" : "0 1 42%", background: `${picture} center/cover`, borderBottom: `2px solid ${INK}` }} />}
+      {/* The picture gives way to a long deal's words, and none of them is cut (filmed on a phone, 2026-12-23). */}
+      <span style={{ flex: "1 0 auto", display: "grid", alignContent: "start", justifyItems: "center", gap: phone ? 3 : 10, padding: phone ? "5px 8px 0" : "18px 18px 0", textAlign: "center" }}>
         <span className="display" style={{ fontSize: phone ? 17 : 27, lineHeight: 1.05 }}>
           {deal === null ? DEALS_DRESS.words.none.title : deal.name}
         </span>
