@@ -1,0 +1,172 @@
+// The hand as entries of the page: when it is written short, what a short entry says, and that what she can play is painted
+// and what she cannot is not.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import type { CardDef } from "../../../../packages/core/src/index.ts";
+import * as core from "../../../../packages/core/src/index.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { type Form, boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import type { Measure } from "../hand/lay.ts";
+import { phoneNeeds } from "../hand/Entry.tsx";
+import { LINE, NAME_PX, SLIP, WORDS_PX, entrySpots, longName, nameAt, shortName, slipLies, written } from "../hand/lay.ts";
+import { measure } from "../hand/measure.ts";
+import client from "../index.tsx";
+import { CORNER } from "../stage/Corner.tsx";
+import { phoneSpots } from "../stage/phone.tsx";
+import { END_COLUMN, HAND_H, encounterOf, enemyId, enemyPlate, faceOf, layoutOf, withSigns } from "../table.tsx";
+
+// Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
+vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
+
+/** A fight with these cards in her hand, and so much energy. */
+function holding(ids: readonly string[], energy: number) {
+  const state = core.newRun(game, { seed: core.seed(7), difficulty: "regular" }) as any;
+  state.run.deck = Object.fromEntries(ids.map((card, i) => [i + 1, { uid: i + 1, card, tier: 0, lifetime: "run", origin: String(i + 1) }]));
+  state.run.nextCardUid = ids.length + 1;
+  core.startEncounter({ game, state, log: core.createLog(false) } as never, { caseId: "a1_tempers", soured: false, street: null } as never);
+  const enc = state.screen.enc;
+  enc.piles = { ...enc.piles, hand: ids.map((_, i) => ({ uid: i + 1, paired: false })), unseen: [], discard: [] };
+  enc.player.energy = energy;
+  return state;
+}
+const handOf = (ids: readonly string[], energy: number) => (core.observe(game, holding(ids, energy)) as any).screen.hand as (Parameters<typeof faceOf>[0] & { readonly playable: boolean })[];
+
+const fightOf = (caseId: string) => {
+  const state = core.newRun(game, { seed: core.seed(1), difficulty: "regular" });
+  core.startEncounter({ game, state, log: core.createLog(false) }, { caseId: caseId as never, soured: false, street: null });
+  return encounterOf(core.observe(game, state))!;
+};
+
+function pageOf(ids: readonly string[], energy: number, form: Form, size: { readonly w: number; readonly h: number }): string {
+  const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
+  store.loadFixture(holding(ids, energy));
+  const at = boxFor(size, form, client.fillsWindow);
+  if (!at.ok) throw new Error("no box");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: at.box })));
+}
+
+/** How wide the hand is in a window of 1728 px, and in one of 1280. */
+const DESK = 1000, SMALL = 730, FIVE = ["cut", "plate", "crusher", "claw", "legs"];
+const ALL = Object.values(game.content.cards as Readonly<Record<string, CardDef>>).filter((c) => c.type !== "junk" && !c.id.startsWith("jar_")) as readonly Exclude<CardDef, { readonly type: "junk" }>[];
+
+describe("how a hand is written", () => {
+  const says = (words: number) => ({ title: "Cut", text: "shell ".repeat(words).trim() }), short = { form: "short" };
+  it("has all its words while there are few cards, and is short from seven on", () => {
+    expect(written([says(8), says(8), says(8), says(8), says(8)], 5, DESK, measure).form).toBe("long");
+    expect(written(Array.from({ length: 7 }, () => says(1)), 7, DESK, measure)).toEqual(short);
+  });
+  it("is short, all of it, if the words of one card do not fit", () => {
+    expect(written([says(8), says(8), says(8), says(8), says(90)], 5, DESK, measure)).toEqual(short);
+  });
+  it("has all its words with any five of her cards but one", () => {
+    const whole = ALL.filter((c) => written([{ title: c.name, text: handOf([c.id], 3)[0]!.text }], 5, DESK, measure).form !== "long");
+    expect(whole.map((c) => c.id)).toEqual(["already"]);
+  });
+  it("never has a letter smaller than 16 px on a desk", () => {
+    expect(Math.min(...WORDS_PX, ...NAME_PX) * (934 / 900)).toBeGreaterThanOrEqual(16);
+  });
+  it.each([DESK, SMALL].flatMap((room) => [1, 5, 6, 7, 8, 9, 10].map((n) => [n, room] as const)))("stands in its row with %i cards on %i px, none over another, every name whole in its own place", (n, room) => {
+    const { form } = written(ALL.map((c) => ({ title: c.name, text: "" })), n, room, measure), spots = entrySpots(form, n, room, HAND_H), { w, h } = spots[0]!;
+    for (const [i, s] of spots.entries()) {
+      expect(s.x).toBeGreaterThanOrEqual(0);
+      expect(s.x + s.w).toBeLessThanOrEqual(room);
+      expect(s.y + s.h).toBeLessThanOrEqual(HAND_H);
+      for (const o of spots.slice(i + 1)) expect(o.x >= s.x + s.w || o.y >= s.y + s.h).toBe(true);
+    }
+    // Under the initial: two lines of the page, or 38 px where the sum is beside it.
+    for (const c of ALL) {
+      const { px, lines } = form === "long" ? longName(c.name, w, measure) : form === "short" ? shortName(c.name, w, measure) : nameAt(c.name, w, 2, NAME_PX, measure);
+      expect(form === "long" ? lines : lines * (form === "short" ? LINE : px * 1.02), c.name).toBeLessThanOrEqual(form === "long" ? 2 : form === "short" ? h - 3 * LINE : h - 38);
+    }
+  });
+  it.each([1, 5, 6, 7, 8, 10])("on a phone has %i places a thumb hits, and every name stands in them at 14 px or more, whole", (n) => {
+    const spots = phoneSpots(n, { x: 0, y: 0, w: 552, h: 101 });
+    for (const s of spots) expect(Math.min(s.w, s.h)).toBeGreaterThanOrEqual(44);
+    // Under the initial: 22 px of it where there are two rows, 35 where there is one.
+    for (const c of ALL) expect((spots[0]!.h < 70 ? 22 : 35) + nameAt(c.name, spots[0]!.w, 2, [14], measure).lines * 14 * 1.02, c.name).toBeLessThanOrEqual(spots[0]!.h);
+  });
+});
+
+// A name of three lines lay under the initial of the row below it, and "2x33 ..." ran into the next card's (2026-12-23).
+describe.each([["844 by 390", 552, 101], ["740 by 360", 448, 94]] as const)("a phone's hand at %s", (_, w, h) => {
+  /** Letters as wide as the book's pen has them at the most. */
+  const wide: Measure = (text, px) => text.length * px * 0.6;
+  const faces = ALL.map((c) => { const f = faceOf(handOf([c.id], 5)[0]!); return { ...f, title: `${f.title}+` }; });
+  it.each([5, 6, 7, 8, 9, 10])("gives each of %i cards the room its name and its sum need, and none less than a thumb's", (n) => {
+    for (let k = 0; k < faces.length; k++) {
+      const hand = Array.from({ length: n }, (_x, i) => faces[(k * 7 + i * 5) % faces.length]!), needs = (high: number, sign: boolean) => hand.map((f) => phoneNeeds(f, high, sign, wide)), spots = phoneSpots(n, { x: 0, y: 0, w, h }, needs);
+      const least = needs(spots[0]!.h, false), above = spots.filter((s) => s.y === spots[0]!.y).length, columns = Array.from({ length: above }, (_x, i) => Math.max(least[i]!, least[i + above] ?? 0));
+      const fits = columns.reduce((a, b) => a + b, 0) + 10 * (above - 1) <= w;
+      for (const [i, s] of spots.entries()) {
+        expect(s.w).toBeGreaterThanOrEqual(44);
+        expect(s.x + s.w).toBeLessThanOrEqual(w);
+        if (fits) expect(s.w, hand[i]!.title).toBeGreaterThanOrEqual(Math.floor(least[i]!));
+        if (i + 1 < above) expect(s.x + s.w).toBeLessThan(spots[i + 1]!.x);
+      }
+    }
+  });
+});
+
+// The slip of the card pointed at lay over the health it is weighed against (2026-12-23).
+describe.each([[1366, 768], [1440, 810], [1728, 934]])("a slip at %i px", (w, h) => {
+  const at = boxFor({ w, h }, "desk", client.fillsWindow);
+  if (!at.ok) throw new Error("no box");
+  const words = ALL.map((c) => ({ title: `${c.name}+`, text: faceOf(handOf([c.id], 5)[0]!).text }));
+  it.each([["pointed at", SLIP.read, undefined], ["pointed at, and not to be played", SLIP.read, "Needs 2 energy, and you have 1."], ["taken up", SLIP.held, "Press a foe"]] as const)("%s, lies on nobody's plate, whole on the page and its words with it", (_, as, foot) => {
+    for (const caseId of ["a1_tempers", "a2_men", "a3_coursers"]) for (const rows of [1, 2]) {
+      const enc = fightOf(caseId), plain = layoutOf(at.box, enc, enc.enemies), l = withSigns(plain, new Map(enc.enemies.map((e) => [enemyId(e.uid), { ...enemyPlate(e, null, false), statuses: Array.from({ length: rows * 4 }, (_x, i) => ({ glyph: `s${i}`, n: 12, title: "", tip: "" })) }])));
+      const plates = l.figures.map((f) => f.plate);
+      for (const c of words) for (const x of [0.06, 0.3, 0.5, 0.7, 0.94]) {
+        const { laid, rect: r } = slipLies(c, as.w, as, foot, { hand: l.hand, mid: l.hand.x + l.hand.w * x, page: [l.window.x, l.window.x + l.window.w], plates }, measure);
+        for (const p of plates) if (p.x < r.x + r.w && p.x + p.w > r.x) expect(r.y, c.title).toBeGreaterThanOrEqual(l.hand.y);
+        expect(r.x).toBeGreaterThanOrEqual(l.window.x);
+        expect(r.x + r.w).toBeLessThanOrEqual(l.window.x + l.window.w);
+        expect(r.y + laid.h).toBeLessThanOrEqual(l.window.y + l.window.h);
+      }
+    }
+  });
+});
+
+describe("what a short entry says", () => {
+  const BLOWS = new Set(["damage", "mech:pierce", "mech:pierceAll", "mech:topple"]);
+  it.each(ALL.map((c) => [c.name, c] as const))("%s: what it does first, never what that is measured by", (_, c) => {
+    const [first] = c.base.effect as readonly { readonly op: string; readonly ev?: string }[], mark = faceOf(handOf([c.id], 5)[0]!).marks![0]![0];
+    const does = first === undefined ? "" : first.op === "mech" ? `mech:${first.ev}` : first.op;
+    if (c.type === "attack" || BLOWS.has(does)) expect(mark?.glyph).toBe("hit");
+    else if (first !== undefined) expect(mark?.glyph).not.toBe("hit");
+    if (c.type !== "attack" && does === "block") expect(mark).toMatchObject({ glyph: "guard", text: expect.stringMatching(/^\d+$/) });
+  });
+});
+
+describe("the way on", () => {
+  const corner = /<button[^>]*data-control="end-turn"[^>]*>/;
+  it("at a desk is the leaf's corner: low while she has something left to do, open with nothing left", () => {
+    const [low, open] = [3, 0].map((energy) => corner.exec(pageOf(["cut", "plate", "crusher"], energy, "desk", { w: 1728, h: 934 }))![0]);
+    expect(low).toContain("m-corner");
+    expect(low).not.toContain("data-spent");
+    expect(open).toContain("data-spent");
+  });
+  it("on a phone is a button under the thumb", () => expect(corner.exec(pageOf(FIVE, 3, "phone", { w: 844, h: 390 }))![0]).not.toContain("m-corner"));
+  it("leaves Undo its place beside the hand", () => expect(CORNER.w + CORNER.gap + 46).toBeLessThanOrEqual(END_COLUMN));
+});
+
+describe("what she can play", () => {
+  /** Each card in the hand, by its name, and whether it is painted. */
+  const painted = (page: string): Readonly<Record<string, boolean>> => Object.fromEntries([...page.matchAll(/<span([^>]*data-card-zone="hand"[^>]*)>/g)].map(([, a]) => [/data-card="([^"]*)"/.exec(a!)![1]!, /data-paint="on"/.test(a!)]));
+  it.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("is painted, and nothing else is: %s", (form, w, h) => {
+    for (const energy of [0, 1, 3]) {
+      const now = painted(pageOf(FIVE, energy, form, { w, h })), can = Object.fromEntries(handOf(FIVE, energy).map((c) => [c.name.replace("'", "&#x27;"), c.playable]));
+      expect(now).toEqual(can);
+      if (energy < 3) expect(Object.values(now)).toContain(false);
+      if (energy > 0) expect(Object.values(now)).toContain(true);
+    }
+  });
+});

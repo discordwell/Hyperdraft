@@ -104,7 +104,7 @@ export const runParts: readonly OwnPart[] = [
       `He hits ${d.bailiff.times === 2 ? "twice" : `${numberWord(d.bailiff.times)} times`} as hard each turn. For each blessing you already had when you took his, he hits for as much again. Knock him out and he is back in the next fight.`,
     ],
   },
-  { title: "What pays a debt", lines: ["Land what the god asks in one line, while his Bailiff stands.", ...KINDS.map(pays)] },
+  { title: "What pays a debt", lines: ["Land what the god asks in one line. It counts whether his Bailiff is standing there or not.", ...KINDS.map(pays)] },
   { title: "What comes later", lines: later(), act: 2 },
   { title: PAGES.find((p) => p.id === "undercity")!.title, lines: [...page("undercity"), `It is one of ${andList(under!.holds!.map((h) => nameOf(h.relic)))}, and not the same one every run.`] },
   ...ACTS.flatMap((act): OwnPart[] => {

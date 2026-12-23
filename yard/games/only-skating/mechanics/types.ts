@@ -18,6 +18,7 @@
 import type { CardId, Json, Tuning } from "../../../packages/core/src/index.ts";
 import type { Kind, PartyId, SpotShape } from "../bible/story.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
+import type { AskWay } from "./feats.ts";
 
 export type { Kind, PartyId, SpotShape };
 
@@ -745,10 +746,6 @@ export const DEBT_EV = {
   bailiff: "bailiff",
   /** A feat let a debt go; n: its id. The owner's line is said with it (LN264). */
   letGo: "letGo",
-  /** "We've seen that" (LN569): a feat seen let nothing go; n: 1. */
-  seen: "seen",
-  /** A landing held a god's feat with his Bailiff away, so it paid nothing; n: the god's place in `KINDS`. */
-  away: "away",
   /** Walk on at an offer; n: 1. */
   refused: "refused",
 } as const;
@@ -909,7 +906,7 @@ export type LineView = {
 /** The gods as a screen reads them (`observe`'s `mech.debt`, and the board's carried line). Eight places, two an act. */
 export type DebtView = {
   readonly places: readonly { readonly act: number; readonly blessing: { readonly id: BlessingId; readonly name: string; readonly god: Kind } | null; readonly dark: boolean }[];
-  readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; readonly bailiff: "standing" | "out" | null; /** What pays it in this act (feats.ts `askWords`). */ readonly asks: string }[];
+  readonly owed: readonly { readonly id: number; readonly god: Kind; readonly blessing: BlessingId | null; /** The uid of its Bailiff while he stands. */ readonly stands: number | null; /** What pays it in this act (feats.ts `askWords`). */ readonly asks: string; /** The same as pictures: each way, filled by what lies on the bar (feats.ts `asked`). */ readonly ways: readonly AskWay[] }[];
   readonly letGo: number;
   readonly seen: readonly Seen[];
   /** The Bailiffs who wait, by uid: on which turn each hits, and how many of their turns go by before it. */

@@ -239,6 +239,9 @@ export const MAP: MapRules = {
   },
   scenes: SCENES,
   caseRows: OWN_ROWS,
+  // Two runs one after the other do not open with the same fights: none of the last one's first three stands on the first
+  // three rows of the next.
+  unlikeLast: 3,
   follows: FOLLOWS,
   // Every act's page holds a hard fight or three, each reached by more than one road, so a road can choose one (LN325:
   // a part stands behind a hard fight; B5.24-harder-offered). Synthesis 8 asks two or three an act (LN552); Act 3 holds

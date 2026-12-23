@@ -118,6 +118,8 @@ describe("a run's end", () => {
     // A browser's first run opens the lesson over it, a fight of its own that no video is made of; the run waits under it.
     store.endCoached();
     expect(store.sessionMode()).toBe("run");
+    // The run's first fight begins as the lesson ends, and no press is taken until it has.
+    store.settleNow();
     for (let i = 0; i < 60 && store.obs()?.screen.view !== "over"; i++) {
       expect(store.press("endTurn:press")).toBeNull();
       store.settleNow();

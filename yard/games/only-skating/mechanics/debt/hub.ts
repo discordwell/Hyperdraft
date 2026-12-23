@@ -177,7 +177,7 @@ export function answerPassed(game: Game, run: RunState, r: DebtRun): DebtRun {
 // ---- the menu --------------------------------------------------------------------------------------------------------------
 
 /** What a blessing costs as the offer says it: a debt to its god, with the feat that pays it and who comes until then (price.ts). */
-const priceOf = (game: Game, run: RunState, r: DebtRun, id: BlessingId): string => priceWords(debtPrice(game, blessingDef(id).god, Number(run.act), r.blessings.length, r.seen), r.owed.length);
+const priceOf = (game: Game, run: RunState, r: DebtRun, id: BlessingId): string => priceWords(debtPrice(game, blessingDef(id).god, Number(run.act), r.blessings.length, r.seen));
 
 /** One listed act with what the run policy reads of it (`leave.worth`), in health a fight. */
 type Listed = { readonly offer: HubOffer; readonly worth: number };

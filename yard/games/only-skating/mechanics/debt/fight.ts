@@ -6,11 +6,11 @@
 // act's number, the oldest debts' first (`atTheDoor`), and one more walks in at the end of each of her turns (`waiting`): a
 // short fight in Act 1 meets one, a long one meets them all. At the Last Park the rails' Bailiffs sit down too.
 // They take turns, one hit of theirs a turn (`bailiff.ts` `lineUp`). Each one's hit is set again at every turn's start (`sizeHits`). One knocked out is gone for the fight and his
-// debt stands.
+// debt is still owed.
 //
 // **Paid, they go.** At her turn's end the debt hears the line's `landed`, reads the bar it carries, and settles it by
-// `feats.ts` `settle` on the debts whose Bailiff stood as she landed (7.1: "the bar is read before the damage, while both
-// Bailiffs stand"). With each debt let go its Bailiff leaves the fight and the run, and the gods say the owner's line.
+// `feats.ts` `settle` on every debt she owes: what he asks, landed, pays it, whether he stands, has not walked in yet or is
+// knocked out. With each debt let go its Bailiff leaves the fight and the run, and the gods say the owner's line.
 // 2026-12-23, the owner: "The 'Baliffs' do not need to fight on your side; having the blessings is sufficient."
 //
 // Chassis blessings, from the moment she holds them: Frenzy's energy after the draw (LN344: core's afterDraw), Callus's
@@ -26,7 +26,6 @@ import { featName, settle } from "../feats.ts";
 import { blessingWorks, debtRunOf, featsInput } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, emptyBar, unpackBar } from "../types.ts";
-import { away, awayWords } from "./away.ts";
 import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, lineAtDoor, lineUp, markOut, seatRails, sendOff, sizeHits, waitsFirst, walkIn } from "./bailiff.ts";
 import { hurtable } from "../line/effects.ts";
 import { blessingNumbers } from "./blessings.ts";
@@ -120,7 +119,7 @@ export function debtAfterDraw(es: EncSim, s: DebtState): void {
   es.log.emit({ e: "energy", delta: n, after: es.enc.player.energy });
 }
 
-/** The turn's end: hears `landed`, settles by `feats.ts` `settle` on `state.ts` `featsInput`, lets each debt go (his Bailiff leaves, the owner's line once; promises 19 to 23, 44), says "we've seen that"; then the next who is after her walks in. */
+/** The turn's end: hears `landed`, settles by `feats.ts` `settle` on `state.ts` `featsInput`, lets each debt go (his Bailiff leaves, the owner's line once; promises 19 to 23, 44); then the next who is after her walks in. */
 export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
   debtHears(es, s, end.heard);
   markOut(es, s);
@@ -139,13 +138,9 @@ export function debtHears(es: EncSim, s: DebtState, heard: readonly MechEvent[])
   const landed = heard.find((e) => e.by === LINE && e.ev === LINE_EV.landed);
   if (landed === undefined || s.owed.length === 0) return;
   const bar = unpackBar(landed.n);
-  const unpaid = away(es, bar)[0];
-  // `featsInput` reads the debt's own list of who stood, so a Bailiff the landing felled still takes his feat (7.1).
   const settlement = settle(featsInput(es, bar));
   for (const seen of settlement.seen) if (!s.seen.includes(seen)) s.seen.push(seen);
   for (const { debt: id, feat } of settlement.letGo) letGo(es, s, id, featName(feat));
-  if (settlement.refused.length > 0) emitMech(es, DEBT, DEBT_EV.seen, 1, () => "“We've seen that.”");
-  else if (unpaid !== undefined) emitMech(es, DEBT, DEBT_EV.away, KINDS.indexOf(unpaid.god), () => awayWords(unpaid.god));
 }
 
 /** A debt let go by a feat, or by a place (line/spots2.ts, the Bought): owed no more, the owner's line said once with the feat that paid it named, and its Bailiff gone. */
