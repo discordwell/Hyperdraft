@@ -1,5 +1,4 @@
 /** What the server's table says (`src/server/routes/table.py`). One shape, `Page`, answers every request. */
-import type { Sound } from './sound';
 
 export type Who = 'you' | 'foe';
 
@@ -63,8 +62,8 @@ export type Beat = {
    * Default: made of the names and numbers above. Null: the step's own line has said it. */
   says?: string | null;
   by?: Who;
-  /** Which of the nine sounds it makes; null for none. Default: what its numbers say (`heard.ts`). */
-  sound?: Sound | null;
+  /** The voice it is heard with (`audio/types.ts`); null for none. Default: what its numbers say (`heard.ts`). */
+  sound?: string | null;
 } & Record<string, unknown>;
 
 export interface Step<B extends Board = Board> {

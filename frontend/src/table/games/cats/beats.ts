@@ -26,7 +26,7 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
       const t = board.trick, won = b.winner === t?.by, [lead, answer] = b.numbers as [number, number];
       const [best, other] = won ? [b.lead, b.answer] : [b.answer, b.lead], [n, m] = won ? [lead, answer] : [answer, lead];
       const home = (step.beats as unknown as CatBeat[]).some((l) => l.cat === other && walked(l, b.winner)) ? other as string : null;
-      return { ...b, kind: 'bout', home, down: true, lasts: 2.3, says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}` };
+      return { ...b, kind: 'bout', home, down: true, lasts: 2.6, says: `${name(best)} (${n}) beats ${name(other)} (${m}). ${t ? whyWon(t, board) : ''}` };
     }
     case 'lies': return { ...b, lasts: 0.95, says: `${cat} ${walked(b, (step.beats.find((f) => f.kind === 'fight') ?? board.trick)?.winner) ? 'goes home' : 'lies down'}: ${house} ${b.place}` };
     case 'moves': return { ...b, lasts: 1.1, says: `${cat} goes to ${HOUSE[b.to_side ?? 'you']} ${b.to_place}` };
