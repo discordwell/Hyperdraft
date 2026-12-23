@@ -229,7 +229,11 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
     her plasters, the marks on her over the iron. The closing-in hit is always there, of the kinds those above nought and those a debt asks for.
   - By the last boss the place's words hang beside him: over him they hid what he is about to do.
-- **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight.jpg` a fight of Act 1 and one of Act 3.
+  - The multiplier grows and shines with its worth, from the size of the points after it at ×1 to the height of the iron from ×8 on (`timesLook` in
+    `client/line.tsx`), so that a line worth landing is seen without reading it.
+  - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
+- **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight.jpg` a fight of Act 1, `frame/built-fight-act-3.jpg` one of Act 3 with
+  seven tricks in the line and seven parts.
 
 ### Where the stickers stand (steps 3 to 5)
 
