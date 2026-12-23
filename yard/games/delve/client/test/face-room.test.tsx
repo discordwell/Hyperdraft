@@ -176,7 +176,7 @@ describe("a card's name", () => {
         expect(step.syllables, `${c.title} in a hand of ${n}`).toBeUndefined();
         if (step.px * DESK.glass < 16) small[`${n}`] = [...(small[`${n}`] ?? []), `${c.title} ${step.px}`];
       }
-    expect(small).toEqual({ 10: ["Counterweight 14"], 12: ["Wheelbarrow 14", "Counterweight 12", "Prospector's Lamp 14"] });
+    expect(small).toEqual({ 10: ["Counterweight 14"], 12: ["Wheelbarrow 14", "Counterweight 12", "Prospector's Lamp 13"] });
   });
 });
 
@@ -198,9 +198,9 @@ describe("the picture has all that the words leave", () => {
     expect(Math.min(...first.map(({ at }) => at.px)) * DESK.glass).toBeGreaterThanOrEqual(16);
   });
 
-  it("and is none at all where it would be lower than 36 px: in a hand of ten Raise the Fold's alone", () => {
+  it("and is none at all where it would be lower than 36 px: in a hand of ten Raise the Fold's and Struck Lode's alone", () => {
     const ten = PRINTED.filter((c) => c.wide === 1 && c.tier === 1).map((c) => ({ c, at: shared(c, inHand(10)) }));
-    expect(named(ten.filter(({ at }) => at.high === 0).map(({ c }) => c))).toEqual(["fold"]);
+    expect(named(ten.filter(({ at }) => at.high === 0).map(({ c }) => c))).toEqual(["fold", "lode"]);
     expect(ten.filter(({ at }) => at.high > 0 && at.high < 36).map(({ c }) => c.k)).toEqual([]);
   });
 

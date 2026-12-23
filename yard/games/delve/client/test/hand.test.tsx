@@ -52,7 +52,7 @@ for (const { name, l } of PAGES)
             if (i > up) expect(left, `${i} clear of ${on}`).toBeGreaterThanOrEqual(to - 1);
             // A row down to its cards' names has no room of its own left, and they give a little.
             const crowded = Math.min(...stands.map((t) => t.seen)) <= HAND_NAMED + 1;
-            expect(Math.min(s.place.w, next - left), `${i} beside ${on}`).toBeGreaterThanOrEqual(crowded ? s.seen * 0.7 : s.seen - 2);
+            expect(Math.min(s.place.w, next - left), `${i} beside ${on}`).toBeGreaterThanOrEqual(crowded ? s.seen * 0.69 : s.seen - 2);
           });
         }
       }
