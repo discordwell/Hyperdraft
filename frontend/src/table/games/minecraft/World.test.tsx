@@ -119,3 +119,15 @@ it('all who stand in the light when the day comes burn at once', () => {
   expect((falls.board as McBoard).lanes[1].foe.mobs).toEqual(['b']);
   expect(rest).toEqual([]);
 });
+
+it('who does something as it comes stands there before it does it, your own too', () => {
+  const mob = (side: 'you' | 'foe', health: number) => ({ name: side, kind: 'monster' as const, side, attack: 6, health, max_health: 6, lane: 'hills', keywords: [], says: '', text: '' });
+  const before: McBoard = { ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, foe: { ...l.foe, mobs: ['z'] } } : l)), you: { ...world.you, hand: ['d', 'e'] }, cards: { ...world.cards, z: mob('foe', 3) } };
+  const then: McBoard = { ...before, cards: { ...before.cards, d: mob('you', 6) } };
+  const told = (...beats: Record<string, unknown>[]) => played({ ...page.steps[0], n: 1, by: 'you', kind: 'play', source: 'd', board: then, beats } as unknown as Step<McBoard>, before, minecraft.beat as never);
+  const comes = { is: 'come', id: 'd', side: 'you', place: 'lane1' };
+  const [come, hurt] = told(comes, { is: 'hurt', id: 'z', n: 2, left: 1 });
+  expect([(come.board as McBoard).lanes[1].you.mobs, (come.board as McBoard).you.hand, come.board.cards.z.health]).toEqual([['d'], ['e'], 3]);
+  expect(hurt.board.cards.z.health).toBe(1);
+  expect(told(comes)).toEqual([]); // and who only comes is there at once
+});
