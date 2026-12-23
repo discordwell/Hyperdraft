@@ -25,11 +25,12 @@ const nameOf = new Map<AudioSound, string>(Object.entries(audio.sounds).map(([id
 /** What a press makes heard is heard within two frames of it, this many ms. */
 const AT_ONCE = 34;
 
+let opened = 0;
 /** The page on a frame of the game's facts, its sound on: `touch` tells it a touch, `hears` lets a moment pass and gives what began in it. */
 async function pageOn(id: string, set: { readonly effects?: number; readonly speed?: "normal" | "fast"; readonly motion?: "lively" | "reduced" } = {}) {
   const [world, clock] = [new RecordingWorld(), new ManualClock()];
-  // Presses stand seconds apart, as a player's do.
-  world.now += 10;
+  // One page after another, on one clock, as the browser's is.
+  world.now = opened += 100;
   vi.spyOn(performance, "now").mockImplementation(() => world.now * 1000);
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: false, randomSeed: () => 1, replayer: createReplayer });
   store.setSettings({ speed: set.speed ?? "normal", motion: set.motion ?? "lively", effects: set.effects ?? 1 });
@@ -45,6 +46,7 @@ async function pageOn(id: string, set: { readonly effects?: number; readonly spe
   };
   await settled();
   const hears = async (does: () => void, within = AT_ONCE): Promise<readonly string[]> => {
+    // Presses stand seconds apart, as a player's do.
     world.now += 3;
     const [from, at] = [world.started.length, world.now];
     does();
@@ -87,7 +89,8 @@ describe("the player's hand", () => {
     for (const c of all) {
       const page = await pageOn(c.frame);
       const heard = await page.hears(() => {
-        page.touch("press", c.on);
+        // A card of the hand is lifted and let go, and not pressed.
+        if (c.on.zone !== ZONE.hand) page.touch("press", c.on);
         page.store.press(c.key as ActionKey);
       });
       if (heard.length !== 1) wrong.push(`${c.frame} ${c.key} (${c.on.kind} ${c.on.zone ?? ""}): ${heard.join(", ") || "nothing"}`);

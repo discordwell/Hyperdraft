@@ -53,11 +53,12 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(back|to-title|leaveRelic|leaveFence|finishStudy)$/, GOES_BACK],
   [/^(new-run|choose-run|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
 ];
-/** An offered card is pressed as a card: what is done with it goes by where it lies. */
+/** An offered card is pressed as a card: what is done with it goes by where it lies. One laid on a carriage is taken off it, and heard as it goes. */
 const OFFERED: Readonly<Record<string, Ask>> = { [ZONE.reward]: ask("hand.card"), [ZONE.shop]: ask("hand.pay"), [ZONE.shed]: ask("hand.better") };
+const LAID = /^lay:/;
 
 function pressed(on: Touched): Ask | null {
-  if (on.kind === "card") return OFFERED[on.zone ?? ""] ?? PRESS;
+  if (on.kind === "card") return LAID.test(on.zone ?? "") ? null : (OFFERED[on.zone ?? ""] ?? PRESS);
   const its = PRESSES.find(([id]) => id.test(on.id));
   return its === undefined ? PRESS : its[1];
 }

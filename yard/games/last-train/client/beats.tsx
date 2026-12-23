@@ -410,6 +410,9 @@ function afterSoak(e: LtEvent, parent: Block<LtEvent> | undefined): boolean {
   return told[told.indexOf(e) - 1]?.e === "soak";
 }
 
+/** How long after the press that heals her between two fights her health is heard: as the water runs off. */
+const DRUNK_MS = 380;
+
 /** When her steam beats as she runs to a stop, ms from the press: quicker and quicker, then she brakes. */
 const STEAM_MS = [90, 270, 410, 530] as const;
 /**
@@ -452,7 +455,9 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "status":
       return [{ beat: "status", who: whoOf(g.unit), glyph: g.status, delta: g.delta }];
     case "hp":
-      return g.cause === "heal" && g.delta > 0 ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [];
+      if (g.cause !== "heal" || g.delta <= 0) return [];
+      // Between fights the press that heals her has a sound of its own (touch.ts), and her health is heard after it.
+      return [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }, ...(at.before?.inner.screen.view === "encounter" ? [] : [heard("status.bleed", { after: DRUNK_MS, gain: -4 })])];
     case "arrived":
       // One on the line ahead is come up on, from the left; any other comes up from behind. Regression (played, 2026-12-21): the
       // Yard Bull slid in from the right, through the whole train, to his gate in front of it.
