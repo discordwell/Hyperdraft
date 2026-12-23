@@ -19,8 +19,7 @@ import { ThingTile } from "./offers.tsx";
 import type { Ware } from "./wares.tsx";
 import { Wares } from "./wares.tsx";
 import { Out } from "./out.tsx";
-import { moreOf } from "./more.ts";
-import type { Model } from "../engine.tsx";
+import { moreOf, takesOut } from "./more.ts";
 import type { Props } from "./page.tsx";
 import { Beside, Heading, Page, Way, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
 
@@ -32,12 +31,6 @@ export function removalEnds(f: FenceView, gold: number): boolean {
   if (f.removalUsed || !(onMap(game) || game.content.oneWay === "on")) return false;
   const left = gold - f.removalPrice;
   return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
-}
-
-/** The deck is open to take a card out of, and there is one to be had for the gold she has. */
-export function takesOut(m: Model): boolean {
-  const o = pageObs(m), f = o?.screen;
-  return m.taking && f?.view === "fence" && !f.removalUsed && o!.run.gold >= f.removalPrice;
 }
 
 /** Why a card stays in the deck while others can come out, or null for the shell's own word (core run/fence.ts `removableAt`). */
