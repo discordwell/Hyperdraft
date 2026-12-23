@@ -205,7 +205,18 @@ function reachedBy(a, f) {
 }
 
 const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) if (set[i]) out.push([i % W, Math.floor(i / W)]); return out }
-const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && s.rubble.length ? NOTES[s.drift ? 'drift' : 'rubble'] : undefined)
+const noteOf = (s) => (s.leave ? NOTES[s.leave > 1 ? 'leaveLast' : 'leave'] : s.turn === 1 && s.rubble.length ? NOTES[s.drift ? 'drift' : 'rubble'] : undefined)
+/** Flights whose way home closes: with two turns of fuel or one. Reckoned with where she lies after this turn, her swing in it, and with the flight where it stands if nobody sends it.
+ *  [{ id, card, fuel, bays, nearer }]. bays: those it can come home to now, and next turn there will be none; empty: it is too late, or, with `nearer`, it can still get home next turn if it is sent to one of these places now.
+ *  (A fresh player, 2026-12-23: "Send it to an open bay now, or it is lost" came when no bay was in its reach any more.) */
+export function homeward(s) {
+  const low = s.waits || over(s) ? [] : s.ships.filter((p) => p.bay === null && p.fuel !== null && p.fuel <= 2 && !CARDS[p.card].stays); if (!low.length) return []
+  const later = (from, id) => { const r = step(unsealed(from), 'end').state, q = over(r) ? null : r.ships.find((p) => p.id === id); return !!q && (q.bay !== null || homes(r, q, ways(r, q)).length > 0) }
+  return low.filter((p) => !later(s, p.id)).map((p) => {
+    const to = p.sent ? new Map() : ways(s, p), bays = p.sent ? [] : homes(s, p, to), near = bays.length || p.fuel < 2 ? [] : [...to.keys()].map((n) => [n % W, Math.floor(n / W)]).sort((a, b) => Math.hypot(a[0] - s.x, a[1] - s.y) - Math.hypot(b[0] - s.x, b[1] - s.y)).slice(0, 12)
+    const cells = near.filter(([x, y]) => { const r = step(s, `send:${sid(p)}:c${x + s.ox},${y + s.oy}`).state; return later(r, p.id) }); return { id: sid(p), card: p.card, fuel: p.fuel, bays, nearer: cells.map(([x, y]) => [x + s.ox, y + s.oy]) }
+  })
+}
 const holds = (s, a, c, b, his) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b && !!e.his === !!his)?.piece
   return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(his ?? s, at.id).map((r) => ({ ...r })) }) }
@@ -252,7 +263,7 @@ export function see(s) {
     turn: s.turn, crew: [s.orders, s.crew], hand: s.hand.map((c) => ({ ...c, cost: costs(s, c) })), note: noteOf(s), piles: { draw: s.deck.length, spent: s.pile.length, of: { draw: s.deck.toSorted(), spent: s.pile.slice() } /* to draw: sorted, for their order is nobody's to know */, note: s.fresh && s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: s.shut.includes('steam'),
     out: [out(s), mayOut(s)], ships: [...shipsOf(s, a, g), ...(s.him ? shipsOf(s, a, g, false) : [])], gone: s.gone.slice(), lost: s.dead.slice(),
     me: greatOf(s, a), him: s.him ? himOf(s, a) : null, ...(s.him && { waits: !!s.waits, ram: ramOf(a), left: s.captain.stays ? null : RULES.lasts - s.turn + 1 }),
-    foes: s.foes.map((f) => ({ ...bodyOf(f), size: bodyOf(f).hull, ...reachedBy(a, f), aims: !!f.aims, held: f.held, again: s.healed === s.turn ? f.had : 0, wake: inWake(s, f), line: lineOf(f, g, s).map((l) => l.cells), fires: FOES[f.kind].every === 1 || FOES[f.kind].lays ? 1 : ((1 - f.count + FOES[f.kind].every) % FOES[f.kind].every) + 1 })),
+    foes: s.foes.map((f) => ({ ...bodyOf(f), size: bodyOf(f).hull, ...reachedBy(a, f), aims: !!f.aims, held: f.held, again: f.had, wake: inWake(s, f), line: lineOf(f, g, s).map((l) => l.cells), fires: FOES[f.kind].every === 1 || FOES[f.kind].lays ? 1 : ((1 - f.count + FOES[f.kind].every) % FOES[f.kind].every) + 1 })),
     small: [...s.ships.map((p) => ({ ...shipOf(p), on: onOf(s, p, true), bay: p.bay })), ...(s.him?.ships ?? []).map((p) => ({ ...shipOf(p), mine: false, on: onOf(s, p, false), bay: p.bay })), ...s.torps.map((p) => ({ ...smallOf(p), ...(p.kind === 'torpedo' && !over(s) && { run: runOf(s, sid(p)) }) }))],
     rubble: s.rubble.map((i) => [i % W, Math.floor(i / W)]), drift: s.drift,
     falls: fallsOf(s).map((c) => ({ id: `c${c.by}.${s.turn + c.in}` /* the same from turn to turn */, by: `f${c.by}`, kind: c.kind, in: c.in, n: c.n, cells: c.cells, at: c.mid })),
