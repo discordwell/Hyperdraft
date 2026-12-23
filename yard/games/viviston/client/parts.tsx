@@ -145,11 +145,11 @@ export const Head = ({ children, under: line }: { readonly children: ReactNode; 
 export function Undo() {
   const store = useStore();
   const depth = useSnap().shell.undoDepth;
-  const why = UNDO[store.nothingToUndo()];
-  const tip = useTip({ ...UNDO.can, line: depth > 0 ? UNDO.can.line : `${why}.`, key: "Ctrl+Z" });
+  // That there is nothing to undo, and why, is said when one points at it; the button itself is dull then (asked for so, 2026-12-23).
+  const tip = useTip({ ...UNDO.can, line: depth > 0 ? UNDO.can.line : `${UNDO[store.nothingToUndo()]}.`, key: "Ctrl+Z" });
   return (
     <button type="button" className="hf-undo" {...tip} data-control="undo" disabled={depth === 0} onClick={() => { point.leave(); store.send({ kind: "undo" }); }}>
-      <Mark name="undo" size={18} /><b>{UNDO.word}</b>{depth === 0 && <small>{why}</small>}
+      <Mark name="undo" size={18} /><b>{UNDO.word}</b>
     </button>
   );
 }
