@@ -148,7 +148,7 @@ describe("the Thresher", () => {
 });
 
 describe("the Hooded Seal", () => {
-  const [waking, after] = HUNTER_SPECS["a2-seal"].awake!.map(written) as [readonly number[], readonly number[]];
+  const [waking, after] = HUNTER_SPECS["a2-seal"]!.awake!.map(written) as [readonly number[], readonly number[]];
   // With no kin beside it, so that nothing blocks a strike at it and all that lands is its own.
   const asleep = (): Water => alone(new Water({ hunt: "a2-seal", floor: ["grouper^1", "rockfish"] }));
 
@@ -206,7 +206,7 @@ describe("the Oarfish", () => {
     const w = alone(new Water({ hunt: "a2-oarfish", floor: ["sperm-whale", "krill"], stung: 7 }));
     const said = comes(w);
     w.end([["sperm-whale", "s"], ["krill", "s"]]);
-    expect([said, w.dealt]).toEqual([written(HUNTER_SPECS["a2-oarfish"].turns[1]!).map((n) => n + 1), 4 + 2 + 4]);
+    expect([said, w.dealt]).toEqual([written(HUNTER_SPECS["a2-oarfish"]!.turns[1]!).map((n) => n + 1), 4 + 2 + 4]);
   });
 });
 
@@ -288,7 +288,7 @@ describe("the Cold Squid", () => {
     const each = comes(w).at(-1)!;
     expect([w.kin.length, w.food, own(w).count, comes(w)]).toEqual([all - 1, 3, { n: 1, of: null, what: "eaten" }, [...before, each]]);
     expect(own(w).now).toBe(`Each of those is a light strike of ${each}.`);
-    const next = written(HUNTER_SPECS["a2-first-cold"].turns[2]!).length;
+    const next = written(HUNTER_SPECS["a2-first-cold"]!.turns[2]!).length;
     w.end();
     expect(comes(w).length).toBe(next + 1);
   });
@@ -298,7 +298,7 @@ describe("the Cold Squid", () => {
     const kin = w.foe("kin-squid-2");
     expect(endAhead(w.es, `${w.follower("wreckfish").id}:g>${kin}`)!.own!.count!.n).toBe(1);
     w.end(plan);
-    expect([own(w).count!.n, comes(w).length]).toEqual([1, written(HUNTER_SPECS["a2-first-cold"].turns[2]!).length + 1]);
+    expect([own(w).count!.n, comes(w).length]).toEqual([1, written(HUNTER_SPECS["a2-first-cold"]!.turns[2]!).length + 1]);
   });
 });
 
@@ -841,7 +841,7 @@ describe("Auntie Glim", () => {
   });
 
   it("lets them all out as her light goes out, as big as they were, and frenzies in the dark", () => {
-    const dark = (turn: number, grown: number): readonly number[] => written(HUNTER_SPECS["boss-2"].turned!.turns[turn]!).map((n) => n + grown);
+    const dark = (turn: number, grown: number): readonly number[] => written(HUNTER_SPECS["boss-2"]!.turned!.turns[turn]!).map((n) => n + grown);
     const w = alone(toGo(new Water({ hunt: "boss-2", floor: ["grouper^2", "krill", "rockfish^3"] }), 5));
     (w.state.run as { hp: number }).hp = 400;
     w.end([["grouper", "s"]]);
@@ -982,7 +982,7 @@ describe("Carmine", () => {
   it("eats the smallest creature, his own or hers, and strikes with its power that turn alone; the turn shows it as it will be", () => {
     const w = alone(carmine(["krill", "grouper^2"]));
     const small = w.follower("krill").id;
-    const fed = written(HUNTER_SPECS["boss-3"].turns[1]!).map((n) => n + 2);
+    const fed = written(HUNTER_SPECS["boss-3"]!.turns[1]!).map((n) => n + 2);
     expect([comes(w), endAhead(w.es, "")!.meals]).toEqual([fed, [{ who: { f: small }, n: 1 }]]);
     const food = w.food;
     const heard = saidAs(w, () => w.end());
