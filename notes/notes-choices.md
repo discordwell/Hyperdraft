@@ -24,3 +24,7 @@ Closed 11:08. Played by a hurried mouse and by touch: 36 runs, about 840 steps, 
 | one is sent | (nothing seen, a line of words) | it turns round and swims off, 760 ms; the others go back into her cards, 240 ms; the note with PUT BACK stands from 300 ms | landed 418ea63d5c |
 - Rule: mechanics/fall/home.ts (mayStay, advised, setHome, byHand, goneOn); FallRun.asks is there only in a run played by hand (client/engine.tsx packStep sets it). Page: client/stays.tsx, place in client/frame.ts byHerCards.
 - Ten rewards by hand (4 in Act 1, 3 in Act 2, 3 in Act 3): before 10 presses, deck of 16. Now 10 presses and a deck of 20 if she sends nobody (asked 8 times); 16 presses and the same 16 if she sends whom the old rule sent.
+
+## The sand under "Who stays home?" (13:00, landed ca12d7c3d4 and after)
+Bank up 160 to 520 ms after the press, the fish on it from 260, all in place at 850. A press: the one sent swims off for 760, the sand sinks from 440, the note's own sand from 250 at a card's way end. Off: there at once.
+Desk: 112 high at the foot, the map's lowest stop ends over it at 1728x934, 1440x900, 1280x720, 1024x768 in every act (map-lie.test). Phone: the map ends above it (72), at a stop it lies round LEAVE.

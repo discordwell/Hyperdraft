@@ -31,3 +31,8 @@ Tool: ~/play/smooth/cost.ts (a copy of the pages' scenes in it). Page: see below
 - Card memo in the shell: DROPPED (shell3.log: carry 43/36 without, 47/ similar with). shell.patch is main.tsx only.
 - New: useHerReady (client/ready.ts, views.tsx Stop, slope.ts keeps four of her): herAlive costs 46 to 137 ms cold for each new `lost` and was made in the frame the slope came in. her.log: f4 against f5, scenes den2 and reward2 (a slope seen before the stop, as in a run).
 - pair2.log (h2, f3) and pair3.log (h2, f4) are the after table.
+## 12:58 END
+- her.log second round: den2 f4 207 204, f5 232 188 (first round 142 125, 98 95): load decides; the gain of useHerReady (landed d1f961dae3) is not shown in the frame. Next: profile the turn den -> slope on a quiet machine: node ~/play/smooth/prof.ts f4-names den2 34.
+- still6.log (check on the landed d1f961dae3, build f6: slope1, hunt, den): look whether it ended; still4.log (fe6ba2f1e5, all 13 pages) is green.
+- Table: h2.json (before), a4.json, pair-*.json (h2 against f3 / f4 under the same load).
+- My own to throw away: ~/wt/smooth-shell, ~/play/smooth/built, server 5871 and gz.mjs on 5872 (stopped at the end).
