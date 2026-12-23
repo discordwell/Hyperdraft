@@ -110,9 +110,11 @@ export const catfish: Build = (kit) => {
   const long = sides.map((s) => {
     const root = joint(head, s * 32, -6, 17);
     root.quaternion.setFromEuler(new three.Euler(0.03, -0.12, 0)).multiply(new three.Quaternion().setFromEuler(new three.Euler(PITCH, YAW, 0))).invert();
+    // Each grows out of a knob at the corner of its mouth.
+    if (s === -1) root.oval(lip, -4.4, -2.2, 34, 6, 5, 7); else root.oval(lip, 2.4, -2.6, 15, 6, 5, 7);
     return whisker(root, [0, 0, 0], s === -1
-      ? [[4, 2, -14], [-6, -4, 26], [-19, -7, 56], [-31, 3, 62], [-37, 20, 62], [-33, 37, 62], [-23, 43, 62], [-17, 36, 62]]
-      : [[-7, 3, -26], [7, -5, 12], [22, -8, 34], [35, 2, 38], [42, 19, 38], [39, 36, 38], [29, 42, 38], [23, 35, 38]], 3.2, 4);
+      ? [[6, 2, -8], [-5, -4, 24], [-19, -7, 56], [-31, 3, 62], [-37, 20, 62], [-33, 37, 62], [-23, 43, 62], [-17, 36, 62]]
+      : [[-8, -1, 0], [2, -4, 10], [17, -9, 27], [34, 0, 38], [42, 19, 38], [39, 36, 38], [29, 42, 38], [23, 35, 38]], 3.2, 4);
   });
   const chin = sides.map((s) => whisker(jaw, [s * 19, -1.5, 25], [[0, 0, 0], [s * 2, -4.4, 6], [s * 8, -5.4, 9], [s * 14, -1.4, 10], [s * 16, 5, 10]], 1.9, 2));
   const nose = sides.map((s) => whisker(head, [s * 7.6, 8.6, 28], [[0, 0, 0], [s * 0.6, 2.6, 5], [s * 2, 2.4, 9], [s * 3.6, -2, 11], [s * 3.4, -8, 11.4]], 1.3, 1));
