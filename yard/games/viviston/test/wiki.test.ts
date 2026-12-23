@@ -17,7 +17,7 @@ import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
 import { anySignal, buried, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
 import { BESIDE, LATE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
-import { BEGIN_RULES, ENTRIES, PART_IDS, RULE_LIST, STOPS, carriersOf, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
+import { BEGIN_RULES, entries, PART_IDS, RULE_LIST, STOPS, carriersOf, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import type { Door } from "../fight/door.ts";
 import { RULES as LAW } from "../fight/engine.ts";
 import { EXAMPLE, RIBS } from "../wiki/fight.ts";
@@ -35,7 +35,7 @@ import { ARMS_SHOWN, CITY, FOLLOWS_SAY, PARTS_SAY, PEOPLE_SAY, QUESTIONS, SHIPS_
 import { begin, press as play, quick } from "./quick.ts";
 import { K, ask, board, end, night, press, allowed } from "./board.ts";
 
-const at = (id: string) => entryAt.get(id)!;
+const at = (id: string) => entryAt(id)!;
 const START = run.newRun({ seed: 1, difficulty: "hard" });
 
 describe("the wiki", () => {
@@ -45,10 +45,10 @@ describe("the wiki", () => {
     for (const id of Object.keys(book.arms)) if (id !== "plain") expect(at(`a:${id}`).text, id).toContain(tongue.personWords(id));
     for (const id of Object.keys(book.foes)) expect(at(`e:${id}`).title, id).not.toBe(id);
     for (const k of STOPS) expect(linesOf[k].length, k).toBeGreaterThan(0);
-    expect(new Set(ENTRIES.map((e) => e.id)).size).toBe(ENTRIES.length);
-    for (const e of ENTRIES) {
+    expect(new Set(entries().map((e) => e.id)).size).toBe(entries().length);
+    for (const e of entries()) {
       expect(`${e.title} ${e.text}`, e.id).not.toMatch(/undefined|NaN|\[object|[{}]/);
-      for (const to of leadsTo(e.text, e.id)) expect(entryAt.has(to), `${e.id} leads to ${to}`).toBe(true);
+      for (const to of leadsTo(e.text, e.id)) expect(entryAt(to), `${e.id} leads to ${to}`).toBeDefined();
     }
   });
 
@@ -79,7 +79,7 @@ describe("the wiki", () => {
       const s = sheetOf(id), { title, short, text } = at(`e:${id}`), open = `${title} ${short} ${text}`;
       for (const line of [s.rule, ...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]) expect(open, id).not.toContain(line);
       if (!last.includes(id)) continue;
-      for (const line of [nameOf(id), String(s.hull)]) for (const e of ENTRIES) expect(`${e.title} ${e.short} ${e.text}`, `${e.id}: ${line}`).not.toContain(line);
+      for (const line of [nameOf(id), String(s.hull)]) for (const e of entries()) expect(`${e.title} ${e.short} ${e.text}`, `${e.id}: ${line}`).not.toContain(line);
       expect(lookUp(nameOf(id))[0]?.id).toBe(`e:${id}`);
       expect(lookUp("guns").map((e) => e.id)).not.toContain(`e:${id}`);
     }
@@ -258,10 +258,10 @@ describe("the wiki", () => {
   });
 
   it("names nothing that only comes after a choice elsewhere, unless it is looked up by its name", () => {
-    const later = ENTRIES.filter((e) => e.later);
+    const later = entries().filter((e) => e.later);
     expect(later.length).toBeGreaterThan(0);
     for (const l of later) {
-      for (const e of ENTRIES) if (!e.later) expect(e.text.replaceAll("Shutter Trap", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
+      for (const e of entries()) if (!e.later) expect(e.text.replaceAll("Shutter Trap", "").includes(l.title), `${e.title} names ${l.title}`).toBe(false);
       expect(lookUp(l.title).filter((e) => e.title === l.title).map((e) => e.id)).toContain(l.id);
       const short = l.title.split(" ").slice(0, -1).join(" ");
       if (l.kind === "person") expect(lookUp(l.title).find((e) => e.id === l.id)?.short).toBe(FOLLOWS_SAY.aboard);
@@ -299,7 +299,7 @@ describe("the wiki", () => {
     expect(to("A container breaks.")).not.toContain("t:thing");
   });
   it("finds a thing by its name first", () => {
-    for (const e of ENTRIES.filter((x) => !x.later)) expect(lookUp(e.title.toUpperCase()).map((x) => x.title)[0], e.title).toBe(e.title);
+    for (const e of entries().filter((x) => !x.later)) expect(lookUp(e.title.toUpperCase()).map((x) => x.title)[0], e.title).toBe(e.title);
     expect(lookUp("catch")[0]?.title).toBe("Caught");
     expect(lookUp("  ")).toEqual([]);
   });
