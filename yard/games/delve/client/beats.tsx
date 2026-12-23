@@ -37,6 +37,7 @@ import { giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import { atBunk } from "./bunk.tsx";
+import { brokenAt } from "./skin/tor.ts";
 import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
@@ -495,6 +496,16 @@ function turnsRing(cue: EventCue, foe: number, at: At): readonly Beat[] {
   return turns ? [{ beat: "own", move: ROUNDS, who: foeFigure(foe), ms: 0 }] : [];
 }
 
+/** A blow of hers breaks the Great Tor open, at two thirds and at one third of its health (skin/tor.ts): heard with the blow. */
+function breaksOpen(e: Of<"hit">, at: At): readonly Beat[] {
+  if (e.target.unit !== "enemy" || ("level" in at && at.level === "off")) return [];
+  const uid = e.target.uid as unknown as number, now = at.view.inner.encounter?.enemies.find((x) => (x.uid as unknown as number) === uid), d = standing(uid, at);
+  if (d?.id !== TOR || now === undefined) return [];
+  // What the blow takes is folded in after it.
+  const most = asShown(uid, at)?.maxHp ?? d.hp, left = now.hp - Math.max(0, e.amount - e.absorbed - (e.taken ?? 0));
+  return left > 0 && brokenAt(left / most) > brokenAt(now.hp / most) ? [{ beat: "sound", sound: "course.broke", rate: 1.1 }] : [];
+}
+
 /** A blow of `amount` lands, `through` of it to health: a knock and a number, what reached health, or the whole of it `blocked` when Guard and walls took it all. */
 const lands = (who: FigureId, amount: number, through: number): Extract<Beat, { readonly beat: "hit" }> => ({ beat: "hit", who, amount: through > 0 ? through : amount, blocked: amount > 0 && through <= 0, by: null });
 
@@ -767,7 +778,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return mechBeats(e, cue, at);
     case "hit":
       if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...goesOn(cue, at)];
-      return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e, 0)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...goesDown(cue, e.target.uid as unknown as number, at)];
+      return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e, 0)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...breaksOpen(e, at), ...goesDown(cue, e.target.uid as unknown as number, at)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
