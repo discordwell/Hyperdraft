@@ -18,7 +18,7 @@ export const HELD_CSS = `
 .hf-hold-told::before { content: ""; position: absolute; z-index: -1; inset: -26px -34px -30px; border-radius: 50%; background: radial-gradient(closest-side, ${T("abyss", 58)}, ${T("abyss", 40)} 55%, transparent); }
 .hf-hold-told > b { font: 700 1.36em/1.08 var(--font-display); }
 .hf-hold-told > span { font-family: var(--font-body); font-weight: 400; }
-.hf-hold-grip { position: absolute; z-index: 1; } .hf-hold-grip .hf-grip-of { position: static; color: #f6f1e8; } .hf-hold-grip b { text-shadow: 0 0 .1em #0a0e10, 0 0 .2em #0a0e10, 0 0 .34em #0a0e10; } .hf-hold-grip .hf-grip-of > span { filter: drop-shadow(0 0 2px #0a0e10); } .hf-hold-grip [data-changed="true"] { color: #a9e3d3; } .hf-hold[data-lifted] .hf-hold-grip { opacity: 0; }
+.hf-hold-grip { position: absolute; z-index: 1; translate: -50% -50%; } .hf-hold-grip .hf-grip-of { position: static; color: #f6f1e8; } .hf-hold-grip b { text-shadow: 0 0 .1em #0a0e10, 0 0 .2em #0a0e10, 0 0 .34em #0a0e10; } .hf-hold-grip .hf-grip-of > span { filter: drop-shadow(0 0 2px #0a0e10); } .hf-hold-grip [data-changed="true"] { color: #a9e3d3; } .hf-hold[data-lifted] .hf-hold-grip { opacity: 0; }
 /* What is up in her hand and pulled is lit, as on a wreck field (found-css.ts). */
 .hf-hold-seen[data-lit] { filter: drop-shadow(0 0 2px var(--game-lamp)) drop-shadow(0 0 16px rgb(255 214 140 / .75)); }
 .hf-hold-told > i { font: italic 400 1em/1.1 var(--font-display); }

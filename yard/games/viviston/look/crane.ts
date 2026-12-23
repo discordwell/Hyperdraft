@@ -19,10 +19,11 @@ export function pointsTo(up: number, at: number, grows: number, side: 1 | -1, ov
   return mix(up, side * (Math.PI - Math.min(1, Math.abs(at - grows) / (430 * k)) * 0.42), over);
 }
 
-/** Of an arm that stands on an upright: it goes up first, the more the flatter its way is, and never sinks before it rises (asked for so, 2026-12-23). */
-export function risesTo(root: Spot, wrist: Spot): Spot {
-  const x = wrist.x - root.x, y = wrist.y - root.y, flat = Math.abs(x) / Math.max(1, Math.abs(x) + Math.abs(y));
-  return { x: root.x + (0.5 - 0.35 * flat) * x, y: root.y + (0.5 + 0.35 * flat) * y };
+/** Where along her back the arms leave her for hands whose wrists are there: each comes the way its hand leans, and a little from her middle; they stand apart from one another, none beyond `from` or `to`, and none goes across another (asked for so, 2026-12-23). `back`: how high her back is under it. */
+export function feetOf(hands: readonly { readonly wrist: Spot; readonly turn: number; readonly back: number }[], { from, to, apart }: { readonly from: number; readonly to: number; readonly apart: number }): readonly number[] {
+  const mid = (from + to) / 2, least = Math.min(apart, (to - from) / Math.max(1, hands.length - 1)), order = hands.map(({ wrist: { x, y }, turn, back }, i) => ({ i, x, wants: mix(x, mid, 0.14) - 0.55 * Math.sin(turn) * Math.max(0, back - y) })).toSorted((a, b) => a.x - b.x), feet: number[] = [];
+  order.reduce((last, q) => (feet[q.i] = Math.max(last + least, Math.min(to, Math.max(from, q.wants)))), -Infinity);
+  order.reduceRight((next, q) => (feet[q.i] = Math.min(next - least, feet[q.i]!)), to + least); return feet;
 }
 /** Its elbow. `wrist`: where the arm begins to turn into the hand, that goes on along `x`, `y`. Standing up it is nearly straight; hanging its forearm comes down over her back. */
 export function elbowOf({ root, wrist, x, y, back, over, k }: { readonly root: Spot; readonly wrist: Spot; readonly x: number; readonly y: number; readonly back: number; readonly over: number; readonly k: number }): Spot {

@@ -19,6 +19,10 @@ export type Painted = {
   readonly like?: number;
   /** Down to here it is her hand, and below it only forearm. */
   readonly heel?: number;
+  /** So wide it is over its four knuckles, in dots; without it, as `like` says. */
+  readonly knuckles?: number;
+  /** Its forearm is cut there, and nothing is painted below (`look/slim.ts`). */
+  readonly ends?: number;
 };
 /** How high a picture is by which the size of its hand is reckoned. */
 export const highOf = (hand: Painted): number => hand.like ?? hand.h;

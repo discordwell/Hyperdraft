@@ -14,10 +14,10 @@ export const STRIP = 48;
 const had = new Map<string, Wrist>();
 
 /** Null until the picture is there. Its wrist is looked for where the table of the parts has it. */
-export function wristIn(im: HTMLImageElement, { wrist, half }: Pick<Painted, "wrist" | "half">): Wrist | null {
+export function wristIn(im: HTMLImageElement, { wrist, half, ends }: Pick<Painted, "wrist" | "half" | "ends">): Wrist | null {
   const old = had.get(im.src);
   if (old !== undefined) return old;
-  const { naturalWidth: w, naturalHeight: h } = im;
+  const { naturalWidth: w, naturalHeight } = im, h = Math.ceil(ends ?? naturalHeight);
   if (!im.complete || w === 0) return null;
   const n = Math.round(h * FOOT), g = canvas(w, n).getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D;
   g.drawImage(im, 0, n - h);
