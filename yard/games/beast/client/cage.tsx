@@ -395,8 +395,8 @@ export function pushOfLine(x: CageThing): string {
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
-/** What a thing already says by its own numbers: its push and its next hit, as the card held leaves them, and what it winds up for. */
-const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds", "windsLong"];
+/** What a thing already says by its own numbers: its push and its next hit, as the card held leaves them, and what it winds up for; and by the slip in its hand (slip.tsx). */
+const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds", "windsLong", "ticks", "blots", "fills"];
 
 /**
  * What the things' own rules will do to one thing, as the marks its line wears before it happens (2026-12-22): with the
@@ -417,7 +417,10 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
     seen.set(key, (seen.get(key) ?? 0) + 1);
     return seen.get(key) === 1 ? key : `${key}-${seen.get(key)}`;
   };
-  return signs.flatMap((s, i) => (here(s) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: keyOf(s), glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+  // A door the held card brings down on it in the middle of the turn.
+  const shut: readonly SignMark[] = pv?.shutsIn.includes(uid) === true ? [{ key: "shut-in", glyph: "shut", n: null, tip: { title: "With this card", line: SHUT_IN } }] : [];
+  const ruled = signs.flatMap((s, i) => (here(s) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: keyOf(s), glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+  return [...ruled, ...shut];
 }
 
 /** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
@@ -428,6 +431,10 @@ const signLines = (turn: CageTurn | null, signs: readonly FoeSign[], card: (uid:
 /** What a card in his hand says the things' rules will do as it is played, of the signs all its plays make; "" for nothing. */
 export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: (uid: number) => string): string => signLines(turn, sure.filter((s) => ON_CARD.includes(s.kind)), card);
 
+const SHUT_IN = "The door shuts on it as soon as this card is done.";
+/** What a card held on a thing says of it where the door then shuts on it, in the middle of the turn. */
+export const shutInSays = (x: Pick<CageThing, "inCage">): TipWords => ({ title: "Shut in at once", line: x.inCage ? SHUT_IN : `It runs in. ${SHUT_IN}` });
+
 /**
  * What the things' rules do as the card held is played on this thing, for the hover the pointer is on then. Regression
  * (2026-12-22, looked at on the page): an Office Chair said "Exact break" with 14 of the card's Fright rolling on, and
@@ -435,7 +442,9 @@ export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: 
  */
 export function aimSays(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string): { readonly misses: boolean; readonly line: string } {
   const here = (s: FoeSign): boolean => (s.to !== undefined ? s.to.includes(uid) : s.foe === uid || ("thing" in s.on && s.on.thing === uid));
-  const signs = (pv?.does ?? []).filter((s) => here(s) || ON_CARD.includes(s.kind));
+  // That it walks straight out is its outcome (`breakPreview`).
+  const said = (s: FoeSign): boolean => s.kind === "walksOut" && "thing" in s.on && s.on.thing === uid;
+  const signs = (pv?.does ?? []).filter((s) => (here(s) && !said(s)) || ON_CARD.includes(s.kind));
   return { misses: signs.some((s) => s.kind === "misses" && here(s)), line: signLines(turn, signs, card) };
 }
 
@@ -505,6 +514,10 @@ export function picksOn(cage: CageView, by: CardPick | null): readonly number[] 
  */
 export function playNow(cage: CageView | null, pick: CardPick | null, preview: PlayPreview | null): string | null {
   if (cage !== null && (pick === "brawl" || pick === "brawlOn") && picksOn(cage, pick).length === 0) return cageLine("build:noBrawl", cage.things.filter((x) => x.inCage).length);
+  // The Night Guard shuts the door on them as the card is done, or they walk straight out of it (2026-12-23).
+  const out = preview?.does.filter((s) => s.kind === "walksOut") ?? [];
+  if (out.length > 0) return `The door is ${out[0]!.n} ${out[0]!.n === 1 ? "bar" : "bars"} short, so ${numberWord(out.length)} of them ${out.length === 1 ? "walks" : "walk"} straight out.`;
+  if (preview?.does.some((s) => s.kind === "shutsDoor") === true) return `It gets ${numberWord(preview.shutsIn.length)} of them shut in at once.`;
   const n = preview?.runsIn.length ?? 0;
   return n === 0 ? null : `It runs ${numberWord(n)} of them into your cage.`;
 }
@@ -574,6 +587,7 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
 
 function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean) {
   if (pv === null) return null;
+  if (pv.walks !== undefined) return { mark: "fright", title: "Walks straight out", line: `It runs in and the door shuts ${pv.walks} ${pv.walks === 1 ? "bar" : "bars"} short, so it walks straight out, loose at ${pv.fright} Fright.` };
   const runsIn = !x.inCage && pv.inCage;
   const added = pv.panic - x.panic;
   if (pv.atLeast === true) return { mark: "fright", title: `${pv.fright} Fright or more`, line: "Its move is hidden. This card also gives it, as Fright, all that move would have hit you for." };
@@ -1006,19 +1020,33 @@ export const stoppedBy = (o: EndOffer): "bars" | "block" | null => (o.clears || 
 /** Whether an end says a price in health: it takes some, or a hidden move may. */
 export const pricedEnd = (o: EndOffer): boolean => o.costs > 0 || mayBeMore(o);
 
-/** The words behind an end's price: the number, then what it is made of. */
+/** What an end's door does, in one short sentence: the sign beside its price, whose own hover says the rest. */
+function doorSaid(o: EndOffer): string {
+  if (o.does === "burst") return `The bars are short, so the cage bursts and ${numberWord(o.out.length)} ${o.out.length === 1 ? "gets" : "get"} out.`;
+  if (o.does !== "shut") return "";
+  return o.caught.length === 0 ? "The door shuts on nobody." : `The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.`;
+}
+
+/**
+ * The words behind an end's price: the number, then what it is made of, and what the sign beside it stands for.
+ * Regression (a fresh player on Hard, 2026-12-23): under END TURN stood a burst door with a 1 beside the health lost, and
+ * the words told only of the health.
+ */
 export function costTip(o: EndOffer): TipWords {
   const what = o.payload === "hold" ? "Holding the door" : "Ending the turn";
   const stop = stoppedBy(o);
   const title = stop !== null ? (stop === "bars" ? "The bars stop every hit" : "Your Block stops every hit") : o.costs === 0 ? `${what} may take health` : `${what} takes ${o.costs} health${mayBeMore(o) ? " or more" : ""}`;
-  const door = o.payload === "hold" ? [`The door takes ${o.takes}, which Block does not stop.`] : [];
-  const shut = o.payload === "hold" ? [`The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.`] : [];
-  const hits = o.clears || (o.hits.total === 0 && !o.hits.unknown) ? [] : [hitsLine(o.hits, o.payload === "hold" ? "Then they" : "When the turn ends, they", o.endsRun, o.doors)];
-  return { title, line: [...door, ...hits, ...dareSaid({ won: [], lost: o.dare.lost, owed: [] }), ...shut].join(" ") };
+  const door = [...(o.payload === "hold" ? [`The door takes ${o.takes}, which Block does not stop.`] : []), doorSaid(o)].filter((x) => x !== "");
+  const hits = o.clears || (o.hits.total === 0 && !o.hits.unknown) ? [] : [hitsLine(o.hits, door.length > 0 ? "Then they" : "When the turn ends, they", o.endsRun, o.doors)];
+  return { title, line: [...door, ...hits, ...dareSaid({ won: [], lost: o.dare.lost, owed: [] })].join("\n") };
 }
 
-/** What an end's price claims of his health, on the end's own key (page.ts `Says`): the sweep holds it to the step. None where part of it is hidden, or the run ends on it. */
-export const costClaims = (o: EndOffer): readonly Says[] => (o.costs === 0 || mayBeMore(o) || o.endsRun ? [] : [{ what: "costs", of: valueField.hp(HERO), n: o.costs, on: [o.key] }]);
+/**
+ * What an end's price claims of his health, on the end's own key (page.ts `Says`): the sweep holds it to the step. None
+ * where part of it is hidden, where the run ends on it, or where it wins the room, whose bonus may heal him in the same
+ * step (The Padded Room's 7, off a door held for 20; 2026-12-23).
+ */
+export const costClaims = (o: EndOffer): readonly Says[] => (o.costs === 0 || mayBeMore(o) || o.endsRun || o.clears ? [] : [{ what: "costs", of: valueField.hp(HERO), n: o.costs, on: [o.key] }]);
 
 /**
  * What an end costs him in health, under its control: one number, the same chip for END TURN and HOLD DOOR, so the two

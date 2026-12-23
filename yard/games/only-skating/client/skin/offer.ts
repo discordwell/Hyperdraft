@@ -55,7 +55,6 @@ export function offer(s:Stage,mask:boolean) {
   poolOfLight(s.actors,P.violet,.17*w*k,.37,-3.7,6.64,5.98,.098);
   let ui=bar(w,runs.rest)+choices(w);
   ui+=inscription(w);
-  ui+=mark('gods-line',text(w*.671,112,deal.line,27,violet,'Source Serif 4',.32));
   deal.blessings.forEach((blessing,i)=>{
     const cx=w*(.515+.31*i), cy=337;
     const px=(cx-w/2)*k;

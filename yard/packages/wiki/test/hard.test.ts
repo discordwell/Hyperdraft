@@ -34,8 +34,12 @@ describe("the page a run is planned from", () => {
   it("says what a fight and a boss heal on Hard beside what they heal on Regular", () => {
     const { healAfterCase: after, bossHealMissing: boss } = delve.content.economy;
     expect([after, boss]).toEqual([{ regular: 18, hard: 12 }, { regular: 10000, hard: 9000 }]);
-    for (const stop of ["hollow", "vein"]) expect(linesOf(plan, stop)).toContain("Heals 18 health (12 on Hard).");
-    expect(linesOf(plan, "boss")).toContain("Heals all the health you have lost. On Hard it heals 12, then nine tenths of the rest.");
+    // 2026-12-23: an act may state its own (core `ActDef.healAfterCase`), as Delve!'s later two do.
+    for (const stop of ["hollow", "vein"]) expect(linesOf(plan, stop)).toContain("Heals 18 health (on Hard 12 in Act 1, 8 in Act 2 and 6 in Act 3).");
+    expect(linesOf(plan, "boss")).toContain("Heals all the health you have lost. On Hard it heals 12 in Act 1 and 8 in Act 2, then nine tenths of the rest.");
+    // Where every act heals the same it is one number.
+    const same = { ...delve, content: { ...delve.content, acts: delve.content.acts.map(({ healAfterCase: _, ...a }) => a) } } as unknown as Game;
+    expect(linesOf(planOf(same, "Delve!", delvePlan), "hollow")).toContain("Heals 18 health (12 on Hard).");
     // A fight that heals nothing on either has no such line, and its boss gives back a share alone.
     const quiet = planOf(beast, "Everybody Back In", beastPlan);
     expect(linesOf(quiet, "boss")).toContain("Heals all the health you have lost (nine tenths of it on Hard).");
@@ -47,7 +51,7 @@ describe("the page a run is planned from", () => {
     const at = html.indexOf('id="on-hard"');
     expect(at).toBeGreaterThan(0);
     const said = words(html.slice(at, html.indexOf("</article>", at)));
-    for (const line of ["The map and every chance on this page are the same as on Regular.", "Your deck also holds Rubble.", "After a fight you heal 12, not 18.", "After a boss you heal nine tenths of the health you have lost, not all of it."]) expect(said).toContain(line);
+    for (const line of ["The map and every chance on this page are the same as on Regular.", "Your deck also holds Rubble.", "After a fight you heal 12 in Act 1, 8 in Act 2 and 6 in Act 3, not 18.", "After a boss you heal nine tenths of the health you have lost, not all of it."]) expect(said).toContain(line);
     const taken = html.indexOf('class="pl-taken"');
     expect(html.slice(taken, html.indexOf("</p>", taken))).toContain('<a href="#on-hard">');
     expect(taken).toBeLessThan(html.indexOf('class="pl-view"'));

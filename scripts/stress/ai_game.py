@@ -13,7 +13,8 @@ from src.engine import (
     CardType, AttackDeclaration, BlockDeclaration, ZoneType
 )
 from src.cards import ALL_CARDS
-from src.decks import load_deck, STANDARD_DECKS, NETDECKS
+from src.decks import load_deck
+from src.decks.served import ALL_DECKS
 
 from src.ai import AIEngine, AggroStrategy, ControlStrategy, MidrangeStrategy
 
@@ -86,16 +87,6 @@ class GameLogger:
                 print(f"  ---")
                 print(f"  P1: {state['p1_life']} life | Board: {', '.join(state['p1_board']) or 'empty'}")
                 print(f"  P2: {state['p2_life']} life | Board: {', '.join(state['p2_board']) or 'empty'}")
-
-
-def get_deck(deck_id: str):
-    """Get a deck from either STANDARD_DECKS or NETDECKS."""
-    if deck_id in STANDARD_DECKS:
-        return STANDARD_DECKS[deck_id]
-    elif deck_id in NETDECKS:
-        return NETDECKS[deck_id]
-    else:
-        raise ValueError(f"Unknown deck: {deck_id}")
 
 
 def get_permanent_summary(obj) -> str:
@@ -266,8 +257,8 @@ async def run_logged_game(
 
     # Load decks. Custom-card domains are resolved via set_registry when deck
     # entries include a domain (e.g. "TMH", "TLAC").
-    deck1 = load_deck(ALL_CARDS, get_deck(deck1_id))
-    deck2 = load_deck(ALL_CARDS, get_deck(deck2_id))
+    deck1 = load_deck(ALL_CARDS, ALL_DECKS[deck1_id])
+    deck2 = load_deck(ALL_CARDS, ALL_DECKS[deck2_id])
 
     for card in deck1:
         game.add_card_to_library(p1.id, card)
@@ -354,8 +345,8 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Run AI vs AI game with detailed logging")
-    parser.add_argument("--deck1", "-d1", default="mono_red_aggro", help="First deck")
-    parser.add_argument("--deck2", "-d2", default="dimir_control", help="Second deck")
+    parser.add_argument("--deck1", "-d1", default="mono_red_netdeck", help="First deck")
+    parser.add_argument("--deck2", "-d2", default="sc64_2026_02_02_7th_ub_netdeck", help="Second deck")
     parser.add_argument("--strategy1", "-s1", default="aggro", choices=['aggro', 'control', 'midrange'])
     parser.add_argument("--strategy2", "-s2", default="control", choices=['aggro', 'control', 'midrange'])
     parser.add_argument("--turns", "-t", type=int, default=15, help="Max turns")

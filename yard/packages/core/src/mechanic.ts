@@ -537,6 +537,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      */
     readonly settle?: (sim: Sim, r: R, after: RunStep) => R;
     /**
+     * She has set out for the stop `to` (the last in `map.taken`), and nothing there has begun: moult's climb where no
+     * road leads costs health. It may change the run, not the map. Its run state is stored back.
+     */
+    readonly setsOut?: (sim: Sim, r: R, to: MapStop) => R;
+    /**
      * A stop between fights made `made`, a double of `card`, in the deck: what the module keeps of a card by its uid (a
      * trick's own points, a card that costs nothing) the double has too. Its run state is stored back.
      */
@@ -2355,6 +2360,17 @@ export function applyHub(sim: Sim, id: MechanicId, payload: string): void {
 export function doubledCard(sim: Sim, card: CardUid, made: CardUid): void {
   const run = sim.state.run;
   for (const m of modulesOf(sim.game)) if (m.run?.doubled !== undefined) run.mech = { ...(run.mech ?? {}), [m.id]: m.run.doubled(mechRunState(run, m), card, made) };
+}
+
+/** Tells each module that she has set out for `to` (`run.setsOut`), its run state stored back. */
+export function setOut(sim: Sim, to: MapStop): void {
+  const run = sim.state.run;
+  for (const m of modulesOf(sim.game)) {
+    const setsOut = m.run?.setsOut;
+    if (setsOut === undefined) continue;
+    const next = guardedAt(sim.game, run, null, m, "run.setsOut", () => setsOut(sim, mechRunState(run, m), to));
+    run.mech = { ...(run.mech ?? {}), [m.id]: next };
+  }
 }
 
 /** Asks each module to set right what follows the deck by itself (`run.settle`), its run state stored back. */

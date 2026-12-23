@@ -251,11 +251,13 @@ function paintMaterial(u: Uniforms): THREE.MeshStandardMaterial {
 /** How much a body's paint takes of the light that falls on it, and how soon more light stops making it brighter. */
 const LIT = { self: "0.85", much: "1.9", soft: "0.9" } as const;
 
-/** The paint in a box that runs (`Run`), going down him: two of itself a half turn apart, each let go where it starts again. */
+/**
+ * The paint in a box that runs (`Run`), going down him: two of itself a half turn apart, each let go where it starts again.
+ * `ahead`: how far ahead of the rest a thread of it is as all of it runs off him, 0 to 1.
+ */
 const RUNNING = `
 uniform vec4 uRuns[${STIRS * 2}];
 uniform float uNow, uWet;
-/** How far ahead of the rest this thread of wet paint runs off, 0 to 1. */
 float ahead(float x) {
   return clamp(0.5 + 0.3 * sin(x * 0.17) + 0.2 * sin(x * 0.43 + 1.0), 0.0, 1.0);
 }
@@ -311,7 +313,6 @@ function bodyMaterial(u: Uniforms): THREE.MeshStandardMaterial {
       .replace(
         "#include <map_fragment>",
         `if (!seen()) discard;
-        // Wet paint leaves in threads, some long gone while others still hang.
         if (uWet > 0.0 && vUp + min(1.6 * (uFigure - uKeep), 0.6 * uFigure) * ahead(vPaint.x) > uKeep) discard;
         vec3 shown = running(texture2D(map, vMapUv).rgb);
         if (uHue >= 0.0) shown = tieTurned(shown, uHue);
@@ -320,11 +321,11 @@ function bodyMaterial(u: Uniforms): THREE.MeshStandardMaterial {
       )
       .replace("#include <normal_fragment_maps>", `vec3 carved = texture2D(uRelief, vFoldUv).xyz * 2.0 - 1.0;
         normal = normalize(mix(normalize(vNormal), normalize(normalMatrix * (vCarried * carved)), uCarved * (1.0 - vSide.x) * (1.0 - smoothstep(0.2, 0.7, vSide.y))));`)
+      // The painter's colour holds: the scene's light makes him darker or brighter by how it falls, and lends little of its
+      // own hue and less of its shine, which would turn wool to plastic.
       .replace(
         "#include <opaque_fragment>",
-        `// The painter's colour holds: the scene's light makes him darker or brighter by how it falls, and lends little of its
-        // own hue and less of its shine, which would turn wool to plastic.
-        vec3 fall = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(diffuseColor.rgb, vec3(0.0005));
+        `vec3 fall = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(diffuseColor.rgb, vec3(0.0005));
         float bright = dot(fall, vec3(0.2126, 0.7152, 0.0722));
         vec3 hue = fall / max(bright, 0.001);
         outgoingLight = diffuseColor.rgb * mix(vec3(1.0), hue, 0.4) * (uSelf * ${LIT.self} + ${LIT.much} * bright / (1.0 + ${LIT.soft} * bright)) + reflectedLight.directSpecular * 0.12;
@@ -362,7 +363,7 @@ function thrownMaterial(u: Uniforms): THREE.ShaderMaterial {
   });
 }
 
-/** The shadow a figure throws: his painting's outline laid over the floor away from the key light, softer the further it falls. */
+/** The shadow a figure throws: his painting's outline laid over the floor away from the key light, softer the further it falls: every height goes over and back along it. */
 function shadowMaterial(u: Uniforms): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
@@ -375,7 +376,6 @@ function shadowMaterial(u: Uniforms): THREE.ShaderMaterial {
       void main() {
         vUv = uv; vUp = position.y / uFigure;
         vec3 p = bent(position);
-        // Laid down: every height goes over and back along the floor.
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x + p.y * uFalls.x, p.y * uFalls.y, 0.0, 1.0);
       }`,
     fragmentShader: `

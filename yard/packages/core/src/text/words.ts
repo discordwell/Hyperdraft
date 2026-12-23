@@ -325,6 +325,7 @@ export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">,
 export function pluralOf(noun: string): string {
   const w = noun.toLowerCase();
   const before = w.at(-2) ?? "";
+  if (w.endsWith("thief")) return `${noun.slice(0, -1)}ves`;
   if (w.endsWith("y") && before !== "" && !"aeiou".includes(before)) return `${noun.slice(0, -1)}ies`;
   if (["s", "x", "z", "ch", "sh"].some((end) => w.endsWith(end))) return `${noun}es`;
   return `${noun}s`;

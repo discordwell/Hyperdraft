@@ -438,16 +438,6 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
 const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.id === id)?.behaviour === "hitBonus";
 
 /**
- * A foe whose next move is `next`, its opening no longer than what is left of it. Regression (a player's look,
- * 2026-12-22): "It opens with Snap, then Catch Up" on the Heeler whose first move was Catch Up (the front one of two
- * starts a move on: content/foes.ts `startOf`), and it still opened with them turns after it had.
- */
-export function orderFrom(def: EnemyDef, next: ActionId): Pick<EnemyDef, "id" | "pattern"> {
-  const at = def.pattern.opener.indexOf(next);
-  return { id: def.id, pattern: { ...def.pattern, opener: at < 0 ? [] : def.pattern.opener.slice(at) } };
-}
-
-/**
  * A foe's plate: its numbers, and its tooltip's line: its health, its next move in its page's words (a plain hit's
  * intent is its name and a figure, "Stamp 5": `moveDoes`) and the order its moves come in, as its page says it
  * (`foeOrder`). The Hangman's engine's Strength says how much of it the cards on his hook give (`hook`: their names, the
@@ -465,7 +455,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const def = game.content.enemies[e.enemy]!;
   const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid));
   const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;
-  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, hidden || e.intent === null ? def : orderFrom(def, e.intent.action))}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
 }
 
 /**

@@ -18,7 +18,7 @@ import { coreRoles, makerLines, rolesOf } from "../../../packages/wiki/src/roles
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { lanterns } from "../content/relics.ts";
-import { BED, road, wreck } from "../content/road.ts";
+import { BED, SALE, road, wreck } from "../content/road.ts";
 import type { CardData, CountOf, Does, Happened, Rule } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
 import { reachOf } from "../mechanics/road.ts";
@@ -749,7 +749,7 @@ export const terms: GameTerms = {
       name: "next turn",
       kind: "term",
       forms: ["[Nn]ext turn(?=,)", "set for next turn", "[Ee]ach of your next \\d+ turns"],
-      short: "It happens as your next turn starts, after you have drawn.",
+      short: "It happens as your next turn starts, after you have drawn. Its damage takes the Flame you have then.",
       page: [
         "Until then it is a line in the Next turn list. A card adds one line, even if the line does two things, and each line is one thing set for next turn.",
         "The lines happen in the order you set them.",
@@ -949,12 +949,13 @@ export const terms: GameTerms = {
       name: "shop",
       kind: "term",
       forms: ["[Ss]hops?"],
-      short: "Spend gold on cards and relics, or burn a card out of your deck.",
+      short: "Spend gold on cards and relics, or burn a card out of your deck. It buys your lantern's light.",
       page: [
         `It has ${word(eco.fence.cards)} cards and ${word(eco.fence.relics)} relics. Buy as many as you can pay for.`,
         `A card costs ${prices("card")} gold, by how rare it is. A relic costs ${prices("relic")}.`,
         `Burning a card here takes it out of your deck for good. It costs ${eco.removal.base} the first time and ${eco.removal.step} more each time after, once a visit.`,
         `It won't burn ${HARD_JUNK}, or your last attack.`,
+        `It buys the light in your lantern, for ${SALE.each} gold a light. Your lantern goes out.`,
       ],
       rules: [],
       glyph: "gold",

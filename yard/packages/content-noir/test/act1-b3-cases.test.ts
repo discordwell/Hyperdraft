@@ -45,9 +45,8 @@ const LATE = ["word_out", "ragman_paying"];
 describe("Twelve Dollars and a Watch (encounter v2 6.6, the late elite)", () => {
   const viaduct = (deck: string[]) => start(noir, { case: "twelve_dollars_and_a_watch", flags: LATE, deck, coins: [{ wave: 1, later: false }] });
 
-  it("the Peacoat laughs the opening line from the viaduct steps, a waiting figure and no target; the payday crowd's two dips are on the floor", () => {
+  it("the Peacoat is on the viaduct steps, a waiting figure and no target; the payday crowd's two dips are on the floor", () => {
     const s = viaduct(["jab", ...ducks(9)]);
-    expect(screen(s).stage.line).toMatchObject({ name: "The Peacoat", says: "Twelve bucks and a watch, flatfoot. Want the time?" });
     // At the top of the lower flight, right of the dips' row (screen M3).
     expect(screen(s).stage.waiting.map((w) => [w.name, w.at])).toEqual([["The Peacoat", { x: 0.9, lift: 0.15 }]]);
     expect(onBoard(s)).toEqual(["pickpocket", "pickpocket"]);
@@ -94,10 +93,8 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
   const STANLEY = "Stanley Kowalczyk";
   const cable = (deck: string[]) => start(noir, { case: "the_school_on_cable_street", flags: LATE, deck, coins: [{ wave: 1, later: false }] });
 
-  // The words build (BUILD-WORDS W2, 2026-12-09): Stanley says it at the cellar door, never Augie.
-  it("Stanley's opening line; three of the pack keep watch on Cable Street, one of them Stanley", () => {
+  it("three of the pack keep watch on Cable Street, one of them Stanley", () => {
     const s = cable(ducks(10));
-    expect(screen(s).stage.line).toMatchObject({ who: { by: "enemy", enemy: "pickpocket", cast: "Stanley Kowalczyk" }, says: "Ma sent you, didn't she?" });
     // Mirrored (screen M3): the area steps and the cellar door are at the right, behind the lookouts.
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/district/flats", mirror: true });
     expect(onBoard(s)).toEqual([STANLEY, "pickpocket", "pickpocket"]);
@@ -114,12 +111,11 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
     expect(intents(s)).toEqual(["Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Rap the Knuckles: 10 damage and 2 Shaken on you"]);
   });
 
-  it("past the lookouts the picture changes to the school, and the Professor greets his visitor; the boy and the teacher are open together", () => {
+  it("past the lookouts the picture changes to the school; the boy and the teacher are open together", () => {
     // Sweet Talk [lips], Shot of Rye [lips], Gumshoe [lens, key]: three of lips or key.
     const s = spendAll(start(noir, { case: "the_school_on_cable_street", flags: LATE, deck: ["sweet_talk", "shot_of_rye", "gumshoe", ...ducks(12)], coins: [{ wave: 1, later: false }] }), [1, 2, 3]);
     expect(open(s)).toEqual(["Talk Stanley out", "Defeat the Professor"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/the_school_on_cable_street", mirror: false });
-    expect(screen(s).stage.line).toMatchObject({ name: "The Professor", says: "Class, we have a visitor. Pockets, please." });
     expect(augie(s)).toMatchObject({ at: 0.3, pose: "lips" });
   });
 
@@ -156,11 +152,8 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
 
   const vault = (deck: string[], upgraded = false) => start(noir, { case: "sorkins_vault", deck: deck.map((card) => ({ card, upgraded })) });
 
-  // The words table cuts Augie's line (2026-12-09): the plan's arrival opens every form (BUILD-WORDS C1; owner-lines.md,
-  // day 12), the Ragman up the ladder in the dark where he waits, Dot behind her bars (the words build's lookers).
-  it("a heist: the Ragman's line from where he waits, Dot behind her bars, three Debtors and a rat at the vault", () => {
+  it("a heist: the Ragman waits up the ladder, Dot behind her bars, three Debtors and a rat at the vault", () => {
     const s = vault(ducks(10));
-    expect(screen(s).stage.line).toMatchObject({ who: { by: "enemy", enemy: "ragman" }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." });
     expect(screen(s).stage.waiting.map((w) => w.enemy)).toEqual(["ragman"]);
     expect(screen(s).stage.people).toMatchObject([{ who: "dot", figure: "person.dot_vault" }]);
     expect(onBoard(s).filter((e) => e !== "sewer_rat")).toHaveLength(3);
@@ -174,7 +167,7 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
     ]);
   });
 
-  it("reading the tickets brings him down the ladder to his three shields, and he says so; just in, he shows his Call a Debtor for the turn after", () => {
+  it("reading the tickets brings him down the ladder to his three shields; just in, he shows his Call a Debtor for the turn after", () => {
     // Gumshoe [lens, key] twice: the door's 2 of key, and 2 lens held for the tickets; then two Case Files [lens, book].
     let s = vault(["gumshoe", "gumshoe", ...ducks(3), "case_file", "case_file", ...ducks(13)]);
     s = end(noir, s, [1, 2]);
@@ -187,7 +180,6 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
     expect(open(s)).toEqual(["Read out their debts", "Defeat the Ragman"]);
     // Rule 138: with him in the room, the read says what it does to him.
     expect(screen(s).beats[2]!.steps[0]!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
-    expect(screen(s).stage.line).toMatchObject({ name: "The Ragman", says: "Reading my tickets, Mr. Sloane? Every one's a debt." });
     // Rule 54 (2026-12-06, BRIEF 5.8): he came in during the end of the turn, so he sat that enemy turn out, and the
     // Open the Ledger he showed as he came in is his move in the next one.
     expect(ev.some((e) => e.e === "intent" && e["action"] === "open_the_ledger")).toBe(true);
@@ -216,11 +208,9 @@ describe("The Ragman's Vault (encounter v2 6.6, the boss with sorkin_tickets)", 
 
 describe("The Roofs (encounter v2 6.6, the boss with ragman_warned)", () => {
   // tune-fights (2026-12-06): both Debtors on the roof with him, and the steps resized (the maintainer's ruling 29).
-  // The words table cuts the Roofs' own opening (2026-12-09): the plan's arrival opens all three forms (BUILD-WORDS C1),
-  // Dot in the last pigeon loft.
+  // Dot is in the last pigeon loft.
   it("the warned Ragman on the roofs in the rain, his two Debtors in front of him; the chase comes first, at the pigeon loft", () => {
     const s = start(noir, { case: "the_roofs", deck: ducks(10) });
-    expect(screen(s).stage.line).toMatchObject({ who: { by: "enemy", enemy: "ragman" }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." });
     expect(screen(s).stage.people).toMatchObject([{ who: "dot", figure: "person.dot_loft" }]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/the_roofs", mirror: false });
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["debtor", "debtor", "ragman"]);
@@ -241,9 +231,8 @@ describe("The Roofs (encounter v2 6.6, the boss with ragman_warned)", () => {
 });
 
 describe("the street cases (encounter v2 6.6, batch B4)", () => {
-  it("Rats in the Coal Cellar: the super's voice opens it; a rat up the chute each turn, until the chute is blocked", () => {
+  it("Rats in the Coal Cellar: a rat up the chute each turn, until the chute is blocked", () => {
     let s = start(noir, { case: "rats_in_the_coal_cellar_act1", deck: ducks(20) });
-    expect(screen(s).stage.line).toMatchObject({ name: "The super", says: "Dollar's yours if you light it. I ain't going down." });
     expect(screen(s).stage.place).toMatchObject({ mirror: true });
     expect(augie(s)).toMatchObject({ at: 0.15, pose: "force", faces: "left" });
     expect(screen(s).scene.intent?.text).toBe("1 Sewer Rat arrives");
@@ -258,9 +247,8 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(enc(s).enemies.length).toBe(rats);
   });
 
-  it("Two Drunks Swinging: the big one's line; the little one jostles on turn 1; the betting crowd stands Augie a drink every other turn", () => {
+  it("Two Drunks Swinging: the little one jostles on turn 1; the betting crowd stands Augie a drink every other turn", () => {
     let s = start(noir, { case: "two_drunks_swinging_act1", deck: ducks(20) });
-    expect(screen(s).stage.line).toMatchObject({ name: "the big one", says: "Nobody talks about Rosie like that. Nobody!" });
     expect(onBoard(s)).toEqual(["the big one", "the little one"]);
     expect(intents(s)).toEqual(["Swing: 4 damage and gains 2 Grit", "Jostle 6"]);
     expect(screen(s).scene.intent?.text).toBe("A drink for you: adds a temporary Sneaky Pete to your hand");
@@ -272,7 +260,6 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
 
   it("The Ragman's Cart: the yard bull leans on the warehouse wall; put the picker down early and the coat is done when its beat opens, the Debtor holding the bull off", () => {
     let s = start(noir, { case: "the_ragmans_cart_act1", deck: ["jab", "snoop", "case_file", "case_file", ...ducks(11)] });
-    expect(screen(s).stage.line).toMatchObject({ name: "Ragpicker", says: "Finders keepers. Dead man don't need a coat." });
     expect(screen(s).stage.waiting.map((w) => [w.cast ?? w.name, w.at])).toEqual([["the yard bull", 0.9], ["Pickpocket", 0.9]]);
     s = fell(s, 0);
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["debtor"]);
@@ -282,10 +269,9 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(r.state.screen.screen).not.toBe("encounter");
   });
 
-  it("Coffee in the Jungle: Old Tuesday's line from his fire; after asking him, the camera turns round to the lean-tos and he is out of the picture", () => {
+  it("Coffee in the Jungle: after asking Old Tuesday at his fire, the camera turns round to the lean-tos and he is out of the picture", () => {
     // Sweet Talk [lips], Case File [book], Shot of Rye [lips] and Case File [book]: the last 4 of the 5 of lips or book.
     let s = start(noir, { case: "coffee_in_the_jungle_act1", deck: ["sweet_talk", "case_file", "shot_of_rye", "case_file", ...ducks(12)] });
-    expect(screen(s).stage.line).toMatchObject({ name: "Old Tuesday", says: "That's him, Sloane. He won't listen to me, but he might listen to you." });
     expect(people(s)).toEqual([["Old Tuesday", 0.07]]);
     expect(onBoard(s)).toEqual(["the_new_man", "the_road_kid", "the_new_mans_partner", "the_bindle_stiff"]);
     expect(augie(s)).toMatchObject({ at: 0.16, pose: "lips" });

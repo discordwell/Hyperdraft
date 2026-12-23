@@ -430,10 +430,10 @@ function Marks(props: { readonly content: Content; readonly obs: Observation; re
 }
 
 /** A lead card's words from the session: the newest close that told the lead, else its arrival at the office. */
-export function useCardWords(lead: LeadId, act: number): CardWords {
+export function useCardWords(lead: LeadId): CardWords {
   const snap = useSnap();
   const scenes = [...snap.journal.map((j) => j.told?.scene ?? null), snap.told?.scene ?? null];
-  return cardWords(noirStory, lead, act as ActNo, sceneThatTold(scenes, lead));
+  return cardWords(lead, sceneThatTold(scenes, lead));
 }
 
 /**
@@ -479,7 +479,7 @@ export function LeadCard(props: LeadCardProps) {
   const act = obs.run.act;
   const def = props.content.leads[l.lead];
   const cases = def === undefined ? [] : leadCases(def);
-  const words = useCardWords(l.lead, act);
+  const words = useCardWords(l.lead);
   const split = l.routes.length > 0;
   const phone = useForm() === "phone";
   const says = words.says.join(" ");

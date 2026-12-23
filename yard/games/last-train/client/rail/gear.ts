@@ -1,5 +1,6 @@
 // Running gear in the painting's own pixels. The tyre keeps its highlight while the web turns.
 import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
+import { again } from "../../../../packages/shell/src/art/again.ts";
 import { drawnPose, figureSheet, paintedId } from "../art.tsx";
 import { gallops, horse } from "./horse.ts";
 import { BOUND, TROLLEY_DECK } from "./ride.ts";
@@ -288,18 +289,30 @@ function rider(id: string, sheet: Texture, group: Container): Run {
   };
 }
 
-/** A sheet's picture, once it is in. A missing or undecodable one leaves the painted figures alone. */
+/** A sheet's picture, once it is in: one the line refused is asked for again, and until it comes the painted figures stand alone. */
 function sheetOf(name: string, then: (source: ImageSource) => void): () => void {
   const url = fileOf(name);
-  const image = new Image();
+  if (url === undefined) return () => {};
   let source: ImageSource | null = null;
-  image.onload = () => {
-    source = new ImageSource({ resource: image, autoGenerateMipmaps: true });
-    then(source);
+  let stop = (): void => {};
+  const get = (): void => {
+    const image = new Image();
+    stop = () => {
+      image.onload = null;
+      image.onerror = null;
+    };
+    image.onload = () => {
+      source = new ImageSource({ resource: image, autoGenerateMipmaps: true });
+      then(source);
+    };
+    image.onerror = () => {
+      stop = again(url, get);
+    };
+    image.src = url;
   };
-  if (url !== undefined) image.src = url;
+  get();
   return () => {
-    image.onload = null;
+    stop();
     source?.destroy();
   };
 }

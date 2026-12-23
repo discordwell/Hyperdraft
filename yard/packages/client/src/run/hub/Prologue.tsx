@@ -8,7 +8,7 @@
 // The owner, 2026-12-20: the hook is told every run in one line, and 1931 is the only year spoken. Black carries it,
 // Augie's line beside his face (`noirStory.opening`).
 
-import { noirStory, witnessOf } from "@yard/content-noir";
+import { noirStory } from "@yard/content-noir";
 import type { Passage } from "@yard/content-noir";
 import { ACT_CARD_MS } from "../../shared/timeline/durations.ts";
 import { ActCard } from "../ActCard.tsx";
@@ -25,8 +25,6 @@ export function Prologue(props: { readonly p: PrologueState }) {
   const store = useStore();
   const snap = useSnap();
   const p = props.p;
-  // Whoever tells this run comes in under Augie's line with their own.
-  const teller = p.replay === true ? null : witnessOf(snap.obs?.run.tuning?.name);
   // Black and the panels wait for him (the owner: a page never goes on under his hand).
   useHold(p.phase === "freeze" || p.phase === "act" ? PROLOGUE_MS[p.phase] : null, () => store.advancePrologue(), p.phase);
   const enc = snap.encounter;
@@ -49,7 +47,6 @@ export function Prologue(props: { readonly p: PrologueState }) {
       {p.phase === "black" && (
         <div className="panel-lines" data-region="hook">
           <PanelSaid by={noirStory.opening.by} line={noirStory.opening.line} />
-          {teller !== null && <PanelSaid by={teller.face} line={teller.says} late />}
         </div>
       )}
       {act1 !== undefined && <ActCard card={{ act: act1.act }} />}
@@ -76,9 +73,9 @@ export function Prologue(props: { readonly p: PrologueState }) {
 }
 
 /** A line beside its speaker's face (VOICE.md rule 1): Augie's on black; Ida's on panels 2 to 4, Augie's in 1931 under hers on 4. */
-function PanelSaid(props: { readonly by: Passage["speaker"]; readonly line: string; readonly late?: true }) {
+function PanelSaid(props: { readonly by: Passage["speaker"]; readonly line: string }) {
   return (
-    <div className="panel-said" data-speech={props.by} data-late={props.late}>
+    <div className="panel-said" data-speech={props.by}>
       <Face art={speakerArt(props.by)} act={1} className="panel-face" />
       <p className="panel-line" data-words="story">
         {props.line}

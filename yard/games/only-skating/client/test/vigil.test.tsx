@@ -775,15 +775,8 @@ describe("the look as the story of T2 r5 has it: four gods, a blessing on her bo
 
   it("holds each blessing out in a long hand from the dark, wrapped in a torn page, under its own god's name and sign (LN577; story 3.3, 6.5)", async () => {
     const { offer } = (await import("../skin/offer.ts")) as { offer: (s: Stage, mask: boolean) => string };
-    const told = await bible();
     for (const x of [offers.home, offers.last]) {
       expect(x.god, `act ${x.act}`).toBe(actGods[x.act - 1]);
-      // The gods speak in lower case, and never name a price (story 8.6).
-      expect(x.line).toBe(x.line.toLowerCase());
-      expect(x.line).not.toMatch(/\b(pay|price|owe|debt|cost)/);
-      // Each act's offer is its god's line since T2 r4, the round that named the gods.
-      const said = told.story?.strings?.find((y) => y.path === `gods/offer/act-${x.act}`)?.text;
-      if (told.gods !== undefined) expect(x.line, `act ${x.act}`).toBe(said);
     }
     expect(offers.home.act).toBe(1);
     expect(offers.home.blessings.length, "the stash holds one wrapped thing").toBe(1);
@@ -799,9 +792,6 @@ describe("the look as the story of T2 r5 has it: four gods, a blessing on her bo
         expect(b.inner, `${where}: its god's sign`).toContain(ui.godMark(kind));
         expect(b.inner, `${where}: its god's name`).toContain(`>${godNames[kind]}<`);
       });
-      const line = marks(svg, "gods-line");
-      expect(line.length, where).toBe(1);
-      expect(words(line[0]!.inner), where).toContain(x.line);
       const scene = inScene(s);
       expect(scene, `${where}: the act's god past the light's reach`).toContain(`god:${x.god}`);
       expect(scene.filter((n) => n === "offering").length, `${where}: one long hand a blessing`).toBe(x.blessings.length);
