@@ -48,7 +48,7 @@ function boxOf(w: number, h: number, form: "desk" | "phone" = "desk"): DesignBox
   return b.box;
 }
 
-function storeOf(state: GameState, speed: "normal" | "instant" = "instant"): { readonly store: Store<Shape>; readonly clock: ManualClock } {
+function storeOf(state: GameState, speed: "normal" | "fast" | "instant" = "instant"): { readonly store: Store<Shape>; readonly clock: ManualClock } {
   const clock = new ManualClock();
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
   store.setSettings({ speed });
@@ -127,6 +127,23 @@ describe("the page of what a won fight pays", () => {
       expect(page.rect.y + page.rect.h + page.below!).toBe(window.y + window.h);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  // Regression (filmed frame by frame, 2026-12-23): his act for having won ended a frame before the page came, so the browser's picture of the
+  // fight had his arm down, and it rose again as that picture went.
+  it("has him still at what he does for having won in the fight's last frame, the very same as on the page", () => {
+    for (const speed of ["normal", "fast"] as const) {
+      const { store, clock } = storeOf(nearlyWon("encounter-beast_moths"), speed);
+      expect(store.send({ kind: "act", key: "endTurn:press" as never })).toBeNull();
+      const does: (string | undefined)[] = [];
+      for (let t = 0; t < 2000 && modelOf(store).shown?.screen.view === "encounter"; t++) {
+        does.push(stageScene(modelOf(store), DESK)!.won);
+        clock.advance(10);
+      }
+      expect([does[0], last(does)], speed).toEqual([undefined, stageScene(modelOf(store), DESK, "reward")!.won]);
+      // Once begun he does nothing else.
+      expect(new Set(does.slice(does.findIndex((x) => x !== undefined))).size, speed).toBe(1);
     }
   });
 
