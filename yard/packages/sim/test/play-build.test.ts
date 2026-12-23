@@ -176,6 +176,15 @@ describe.skipIf(!COMMITTED)("play-build", () => {
     expect(play("none.jsonl", ...random, "--turned", "rather skipCard").said).toContain("--turned takes never");
   }, 60_000);
 
+  it("goes through runs again by their own actions, whoever is named as the player", () => {
+    const again = play("again.jsonl", "--player", "--bot greedy", "--acts", "--again", join(dir, "acts.jsonl"));
+    expect(again.code).toBe(0);
+    const [first, second] = [same(rowsOf("acts.jsonl")), same(rowsOf("again.jsonl"))];
+    const ran = (rs: typeof first) => rs.map(({ plays: _, player: __, ...r }) => r);
+    expect(ran(second)).toEqual(ran(first));
+    expect(play("no.jsonl", "--player", "--bot greedy", "--again", join(dir, "quiet.jsonl")).said).toContain("holds no run with its actions");
+  }, 60_000);
+
   it("plays a fight set up by hand, by the player and by the line that goes with it", () => {
     const deck = Object.keys(stubMap.content.cards).filter((c) => stubMap.content.cards[c as CardId]!.rarity === "starter");
     const at = { id: "one", case: Object.keys(stubMap.content.cases)[0], deck: [...deck, ...deck, ...deck], hand: [deck[0], deck[1]], turns: 1, foes: [500] };
