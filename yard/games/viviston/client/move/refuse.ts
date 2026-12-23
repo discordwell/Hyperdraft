@@ -16,7 +16,7 @@ const SWELL = [{ scale: 1 }, { scale: 1.16, offset: 0.35 }, { scale: 1 }];
 /** What of hers is full when this is the reason. */
 const FULL: Readonly<Partial<Record<No, "racks" | "hands" | "blood">>> = { racks: "racks", hands: "hands", whole: "blood" };
 
-/** `no`: the thing on the page that was pressed. */
+/** `no`: the thing on the page that was pressed. A hand shuts by its fingers, which go down into the palm. */
 export function refuse(no: HTMLElement, says: Answers): void {
   const ms = TAKES * pace(), price = no.querySelector<HTMLElement>('.hf-price[data-poor="true"]'), all = (css: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(css)];
   if (price !== null) {
@@ -31,9 +31,9 @@ export function refuse(no: HTMLElement, says: Answers): void {
   says.no();
   if (ms === 0) return;
   const full = no.dataset["short"] === "racks" ? "racks" : FULL[(no.dataset["why"] ?? "done") as No];
-  const racks = full === "racks" ? all(".hf-bar .hf-rack") : [], hands = full === "hands" ? all(".hf-lifting .hf-hand > path") : [];
+  const racks = full === "racks" ? all(".hf-bar .hf-rack") : [], hands = full === "hands" ? all(".hf-lifting .hf-hand > path:first-child") : [];
   for (const el of racks) for (const pseudoElement of ["::before", "::after"]) el.animate(shuts(0, 1), { duration: ms, pseudoElement });
-  for (const el of hands) el.animate(shuts(1, 0.42), ms);
+  for (const el of hands) el.animate(shuts(1, 0.3), ms);
   if (full === "blood") all('.hf-bar [data-value-of="blood"] > .hf-mark')[0]?.animate(SWELL, ms);
   // Nothing of hers is the reason: the words are.
   if (racks.length + hands.length === 0) no.querySelector("[data-why], .hf-why")?.animate(SWELL, ms);

@@ -1,4 +1,4 @@
-// How her body takes a blow (asked for so, 2026-12-23): under 10 only her back gives; from 10 all of her goes down and rolls a little; from 15
+// How her body takes a blow (asked for so, 2026-12-23): under 10 her back gives and she goes down and rolls a little, hardly for 2, for 8 so that nobody misses it; from 10 there is more of all that; from 15
 // everything stands still for a moment, she is driven down, rolls, and her containers come after her. Nothing here draws: her skin and her places
 // (index.ts) and the turn that is played out (client/fight/play.ts) go by the same numbers.
 
@@ -10,10 +10,10 @@ type Weight = {
   /** How far her back gives where she is struck. */ readonly gives: number;
   /** Degrees she rolls about her own length, and degrees she tips over that end which is struck. */ readonly roll: number; readonly tilt: number;
 };
-const LIGHT: Weight = { stop: 0, level: 0.25, down: 0, gives: 12, roll: 0, tilt: 0 };
-const HARD: Weight = { stop: 0, level: 0.42, down: 18, gives: 13, roll: 2, tilt: 0.7 };
-const HEAVY: Weight = { stop: 0.08, level: 0.68, down: 35, gives: 14, roll: 5, tilt: 3 };
-export const weighs = (harm: number): Weight => (harm >= 15 ? HEAVY : harm >= 10 ? HARD : LIGHT);
+const LIGHT = Array.from({ length: 10 }, (_, harm): Weight => { const k = harm / 9; return { stop: 0, level: 0.25 + 0.15 * k, down: 26 * k ** 1.6, gives: 5 + 14 * k, roll: 2.4 * k, tilt: 1 * k }; });
+const HARD: Weight = { stop: 0, level: 0.42, down: 29, gives: 20, roll: 3, tilt: 1.3 };
+const HEAVY: Weight = { stop: 0.08, level: 0.68, down: 42, gives: 20, roll: 5, tilt: 3 };
+export const weighs = (harm: number): Weight => (harm >= 15 ? HEAVY : harm >= 10 ? HARD : LIGHT[Math.max(0, Math.min(9, Math.floor(harm)))] as Weight);
 
 /** A blow: at which second, how hard, where along her (-1 her stern, 1 her bow), and in how many seconds she has to lie level. */
 type Blow = { readonly at: number; readonly harm: number; readonly x: number; readonly where: number; readonly room: number };
@@ -54,7 +54,7 @@ export class Struck {
     for (const b of this.blows) {
       const w = weighs(b.harm), k = Math.min(1, b.room / w.level), t = (now - b.at) / k - w.stop, ends = w.level - w.stop;
       // A blow of 17 goes a little deeper than one of 15, and the weapon is in her before she goes.
-      const more = left * (w === LIGHT ? Math.max(0.5, b.harm / 8) : Math.min(1.3, 0.8 + 0.2 * (b.harm / (w === HEAVY ? 16 : 12)))), stands = w.stop === 0 ? 0 : 0.4 * soft((t + w.stop) / 0.016) * (t < 0 ? 1 : 1 - soft(t / 0.05));
+      const more = left * (b.harm < 10 ? 1 : Math.min(1.3, 0.8 + 0.2 * (b.harm / (w === HEAVY ? 16 : 12)))), stands = w.stop === 0 ? 0 : 0.4 * soft((t + w.stop) / 0.016) * (t < 0 ? 1 : 1 - soft(t / 0.05));
       const far = thrown(t, 0.09, ends, 0.62), side = b.where + (b.where < 0 ? -0.25 : 0.25);
       down += w.down * more * far; tilt += w.tilt * RAD * more * Math.max(-1, Math.min(1, side)) * thrown(t - 0.015, 0.1, ends - 0.015, 0.55); roll += w.roll * RAD * more * thrown(t - 0.03, 0.12, ends - 0.03, 0.5);
       const goes = 0.045, runs = Math.max(0, t - goes); dents.push({ x: b.x, deep: w.gives * more * Math.max(stands, t < goes ? Math.sin((Math.PI / 2) * clamp(t / goes)) : 1 - soft(runs / (Math.min(ends, 0.36) - goes))), wide: 1.1 + 2.4 * runs, runs: RUNS * runs });
