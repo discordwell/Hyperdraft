@@ -531,7 +531,7 @@ The company store, payday · a room of its own, `case/on_the_book`
 
 - **Says:** "Company Credit: 2 energy, and you owe 1. Owe 3 and he collects, 8 for each."
 - **Who:** Mr. Pope, storekeeper, 60. As each of your turns starts he puts one **Company Credit** in your hand (0: gain 2 energy, owe 1; pitched unsigned, it is a book; left in your hand, it is gone). What you owe is three boxes beside the steps. With three full, as his turn comes he hits you for 24 and starts a new page. Otherwise he smiles. A Clerk with an axe handle, 34: 12 a turn from T2. A Torpedo. Another Clerk on T3.
-- **Asks:** *Mrs. Sabo's flour*, key, boot or lips 4, and here **money is a symbol**: 15 gold puts 1 on it, as often as you like. *The big book*, book or lens 5: the page is torn out, and he never collects again, though he goes on handing you credit.
+- **Asks:** *Mrs. Sabo's flour*, key, boot or lips 4, and here **money is a symbol**: 15 gold puts 1 on it, once a turn. *The big book*, book or lens 5: the page is torn out, and he never collects again, though he goes on handing you credit.
 - **Pays:** 14 to 24 gold and a card. (It was to be 6 gold less for each you still owe: one more thing to keep in mind for a sum nobody would play around.) Nell, after: "They still had Tom Pruitt's card. An act of God, 1921, and they've billed his widow ever since." The Ashworth Trust's stamp on every card waits for Act 3, where the Trust is first named.
 - **Rewards:** a hand full of dear cards. It asks how much you dare to owe.
 - **Best:** take two, stop, and take the rest on the turn the book is read. **Wrong:** take it because it is free.
