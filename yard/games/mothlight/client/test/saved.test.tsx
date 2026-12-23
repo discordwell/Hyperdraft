@@ -61,11 +61,11 @@ describe("a run an earlier build saved", () => {
   it("has the same money after a won fight, however often it is opened", () => {
     let { state: s } = left((x) => { for (const e of (x.screen as { enc: { enemies: { hp: number }[] } }).enc.enemies) e.hp = 1; });
     for (let k = 0; k < 40 && s.screen.screen === "encounter"; k++) {
-      const legal = engine.legal(engine.observe(s)), r = engine.step(s, (legal.find((l) => /^play:.*>/.test(l.key)) ?? legal.find((l) => /^endTurn/.test(l.key)) ?? legal[0]!).key);
+      const legal = engine.legal(engine.observe(s)), r = engine.step(s, (legal.find((l) => /^play:.*:e/.test(l.key)) ?? legal.find((l) => /^endTurn/.test(l.key)) ?? legal[0]!).key);
       if (!r.ok) throw new Error(r.reason);
       s = r.state;
     }
-    expect(s.screen.screen).not.toBe("encounter");
+    expect([s.screen.screen, s.run.hp > 0]).toEqual(["reward", true]);
     const slot = { v: 2, game: client.ns, schema: engine.schema, contentHash: "an-earlier-build", variant: null, profile: null, kept: null, rec: null, undo: null };
     const opened = (state: GameState): GameState => {
       const o = openEnvelope<Shape>(JSON.stringify({ ...slot, state: { ...structuredClone(state), contentHash: "an-earlier-build" } }), now);
