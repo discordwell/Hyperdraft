@@ -553,7 +553,7 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
         </div>
       ) : (
         <div className="row" style={{ position: "absolute", left: x + 4, top: y + h - BELOW_NAME_H - 4, width: w - 8, height: BELOW_NAME_H, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: `0 1px 2px ${POCKET.shade}` }}>
-          <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>The Undercity</span>
+          <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>Undercity</span>
         </div>
       )}
     </div>
