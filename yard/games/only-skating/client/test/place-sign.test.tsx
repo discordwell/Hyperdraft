@@ -13,6 +13,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { FIGHTS } from "../../content/keys.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
 import { endTurn } from "../../test/helpers/fight.ts";
 import { spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
@@ -23,7 +24,9 @@ import { PhoneFight } from "../phone/fight.tsx";
 import type { Shape } from "../shape.tsx";
 import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { mechOf } from "../shape.tsx";
+import { chalkedAt } from "../spot-board.tsx";
 import { linesOf, sentenceIn } from "../spot-sign.tsx";
+import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
 const boxOf = (w: number, h: number) => {
   const b = boxFor({ w, h }, w < 1000 ? "phone" : "desk");
@@ -65,6 +68,40 @@ const said = (markup: string) => pieces(markup).flatMap((x) => (x.text === undef
 /** What may speak on a fight's page: a card, what somebody says, and the place's own sentence. */
 const SPEAKS = /data-zone="hand"|data-card|data-card-uid|data-spoken|data-said|data-sentence="stands"|data-region="crowd"|^<style/;
 const sentences = (markup: string): readonly string[] => said(markup).filter((x) => x.text.split(/\s+/).length >= 4 && !x.inside.some((t) => SPEAKS.test(t) || /visibility:hidden/.test(t))).map((x) => x.text);
+
+// Regression (2026-12-23, seen on the page at 844 by 390): the Bell Tower's 1, 2 and 3 lay over what each man was about to do.
+describe("the numbers a place has written on it", () => {
+  it("stand clear of every foe's signs, on a desk and on a phone", () => {
+    let looked = 0;
+    for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768], [844, 390], [712, 300]] as const) {
+      const phone = w < 1000, box = boxOf(w, h), row = phone ? 21 : 27, high = phone ? 17 : 40;
+      for (const key of spotKeys()) {
+        const { stage, foes } = layoutFor(box, encounterOf(client.engine.observe(spotFight(key) as Shape["state"]))!);
+        for (let i = 0, foot = chalkedAt(key, 0, stage, phone); foot !== null; foot = chalkedAt(key, ++i, stage, phone)) {
+          looked++;
+          for (const { intent } of foes) if (Math.abs(intent.x - foot.x) < 50) expect(foot.y <= intent.y - row || foot.y - high >= intent.y, `${key} at ${w}: number ${i + 1}`).toBe(true);
+        }
+      }
+    }
+    expect(looked).toBeGreaterThan(40);
+  });
+});
+
+// Regression (2026-12-23, seen on the page of Three Bailiffs): one who had lost his turn as he came in wore the struck sword twice.
+describe("a man who won't hit her", () => {
+  it("wears one sign that says so", () => {
+    let wears = 0;
+    for (const key of Object.keys(FIGHTS)) {
+      const enc = encounterOf(client.engine.observe(spotFight(key) as Shape["state"]))!;
+      for (const e of enc.enemies) {
+        const n = intentOf(e, enc)?.chips.filter((c) => c.glyph === "spares").length ?? 0;
+        expect(n, `${key}: ${e.name}`).toBeLessThanOrEqual(1);
+        wears += n;
+      }
+    }
+    expect(wears).toBeGreaterThan(5);
+  });
+});
 
 describe("the pictures of a place's sign", () => {
   it("are drawn, every one, and each has its words", () => {

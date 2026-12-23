@@ -1083,9 +1083,15 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   const chips = [...standsChips(e), ...(i.hesitate ? [LOST_CHIP] : []), ...i.parts.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, traits, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
-  if (!e.justIn) return { chips, unread: false };
+  if (!e.justIn) return { chips: sparesOnce(chips), unread: false };
   const his = waitOf(e, enc);
-  return { chips: [his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n, tip: his.says }, ...chips.map((c) => ({ ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))], unread: false };
+  return { chips: sparesOnce([his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n, tip: his.says }, ...chips.map((c) => (c.glyph === "spares" ? c : { ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))]), unread: false };
+}
+
+/** One sign says that he doesn't hit her, for however many reasons: the one that names no turn he will hit on, or else the first. */
+function sparesOnce(chips: readonly IntentChip[]): IntentChip[] {
+  const says = chips.filter((c) => c.glyph === "spares"), kept = says.find((c) => c.n === null) ?? says[0];
+  return chips.filter((c) => c.glyph !== "spares" || c === kept);
 }
 
 /** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. */

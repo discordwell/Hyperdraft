@@ -79,6 +79,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-first-boots": {
     says: "Ride on, and the back two fall down the stairs: neither hits you that turn.",
     rule: "Once, while two or more of them stand: ride on, and everybody behind the front one falls down the stairs and loses the move he shows. The front one still hits you, and they still close in.",
+    more: "It works once, while two or more of them stand. The front one still hits you, and they still close in.",
     name: "Down the stairs",
     thing: "helmets",
     sign: (_, at) => figure(at === null ? 2 : Math.max(0, theirs(at.es).length - 1), [SPARES]),
@@ -96,6 +97,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-first-shrine": {
     says: "End a turn with an energy left: a Wright chases the pram instead of you.",
     rule: "Every turn: end it with an energy left, and she kicks the pram with it. The front Wright runs after it and loses the move he shows. He brings it back up.",
+    more: "Every turn you do it, the front Wright runs after it and loses the move he shows. He brings it back up.",
     name: "Kick the pram",
     thing: "pram",
     sign: (_, at) => figure(at === null || kicked(at.es, kindOf(at.es, "wright")[0]) !== null ? 1 : 0, [SPARES]),
@@ -109,6 +111,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-first-bell": {
     says: "Every second turn the bell rings: the Sisters kneel and don't hit you.",
     rule: "On turns 2, 4, 6 and so on the bell rings, and no Sister does anything that turn. If you ride they still close in.",
+    more: "It rings on turns 2, 4, 6 and so on. If you ride they still close in.",
     name: "They kneel",
     thing: "bell",
     sign: (_, at) => (at !== null && second(at) ? figure(null, [SPARES], { awake: true }) : figure(1, [SPARES])),
@@ -124,6 +127,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-sacks": {
     says: "Fell the Sergeant with his men still up: they go home, and it's over.",
     rule: "All fight: when the Sergeant falls, every Trooper still up goes home and the fight is over. For each who does, one of the men the Pay Wagon calls later pulls a plate off it at once and goes home.",
+    more: "For each man who goes home, one of the men the Pay Wagon calls later pulls a plate off it and goes home too.",
     name: "They go home",
     thing: "doors",
     sign: (h, at) => {
@@ -149,6 +153,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-pilgrims": {
     says: "Land a line with exactly one trick in it. Plain cards don't count.",
     rule: "Once, while both of them stand: land a line with exactly one trick in it, and as many plain cards as you like.",
+    more: "Do it once, while both of them stand, with as many plain cards as you like.",
     name: "The whole stair",
     thing: "steps",
     sign: () => figure("=1"),
@@ -158,6 +163,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-knees": {
     says: "Land three times, each landing bigger than the one before it.",
     rule: "While one of them stands: land three times, and each time for more than the last. One that isn't more is the first again. You can ride in between.",
+    more: "Do it while one of them stands, and ride in between if you like. A landing that isn't bigger is the first again.",
     name: "The top step",
     thing: "flight",
     sign: (_, at) => figure(at === null || at.now.n === 0 ? `0/${FLIGHTS}` : `>${at.now.on[0]!}`),
@@ -183,6 +189,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-hung": {
     says: "Land three tricks or more that start and end with the same kind.",
     rule: "Once, while both of them stand: land a line of three tricks or more, the first and the last of the same kind. Plain cards don't count.",
+    more: "Do it once, while both of them stand. Plain cards don't count.",
     name: "Same on, same off",
     thing: "wheels",
     sign: (_, at) => figure(`${at === null ? 0 : Math.min(tricksOf(at.s).length, 3)}/3`),
@@ -197,6 +204,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-rite": {
     says: "The front Wright takes your last trick. Leave him up two turns: it's Fixed.",
     rule: "At the end of a turn the front Wright takes the last trick you played. If he is still up at the end of the next, he does nothing else that turn, and the card is Fixed for good (or 4 points better, if it was already). You have it back when he falls. The other Wright takes nothing.",
+    more: "Fixed already, it gets 4 points better instead. Fell him sooner and you just have it back.",
     name: "Let him bless it",
     thing: "wheel",
     sign: (_, at) => (at !== null && at.now.on.length > 1 ? figure(1, [], { card: at.now.on[0]!, awake: true }) : figure(2, [{ does: "takes" }])),
@@ -238,11 +246,12 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-poster": {
     says: "The Provost's Man does nothing until you play the kind you play most.",
     rule: "All fight: he isn't sure it's you until he sees a trick of the kind you've done most this run, and until then he does nothing. Win without one, and for the rest of this act every Provost loses his first move.",
+    more: "He isn't sure it's you. Win without that kind, and for the rest of this act every Provost loses his first move.",
     now: ({ now }) => {
       const k = KIND_WORD[KINDS[now.on[0] ?? 0]!];
       return {
         says: `The Provost's Man does nothing until he sees you do a ${k.one}.`,
-        rule: `All fight: he isn't sure it's you until he sees a ${k.one}, the kind you've done most this run, and until then he does nothing. Win without one, and for the rest of this act every Provost loses his first move.`,
+        rule: `It's the kind you've done most this run. Win without a ${k.one}, and for the rest of this act every Provost loses his first move.`,
       };
     },
     name: "Nobody saw you",
@@ -266,6 +275,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-bells": {
     says: (h) => `Land 1, 2 or 3 tricks: that bell falls on whoever's under it, for ${bell(h)}.`,
     rule: (h) => `All fight: land exactly one trick and the first bell comes down, two the second, three the third. Each falls once, for ${bell(h)} on whoever stands under it, or on the floor. Plain cards don't count. The tip is for all three.`,
+    more: "Count tricks only, not plain cards, and each bell falls once. The tip is for all three.",
     name: "Down it comes",
     thing: "great-bell",
     sign: (h, at) => figure(BELLS - (at?.now.on.length ?? 0), [strikes(bell(h))]),
@@ -291,6 +301,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-curfew": {
     says: "It's dark: until you land nobody can hit you. They only close in.",
     rule: "Until your first landing nobody does what he shows. If you ride they close in, as ever. When you land the windows light up, and they do what they show from that turn on.",
+    more: "If you ride they still come closer. When you land the windows light up, and from that turn on they do what they show.",
     name: "In the dark",
     thing: "windows",
     sign: (_, at) => figure(null, [SPARES], { awake: at !== null }),
@@ -308,6 +319,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-shares": {
     says: "Fell just one, and the rest share out his things instead of hitting you.",
     rule: "Every time: a landing that fells exactly one of them, with others still up, costs all the others the move they show.",
+    more: "It works every time, as long as others are still up. They lose the move they show.",
     name: "Fair shares",
     thing: "scales",
     sign: () => figure("=1", [SPARES]),
@@ -325,6 +337,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-again": {
     says: (h) => `Every second turn a tram: ${tram(h)} to each of them, and to you if you landed.`,
     rule: (h) => `At the end of turns 2, 4, 6 and so on the tram goes through, before they act: ${tram(h)} to each of them. If you landed that turn it hits you for ${tram(h)} too, which Block stops. If you ride you go along its side.`,
+    more: "It comes at the end of turns 2, 4, 6 and so on, before they act. Block stops it, and if you ride it misses you.",
     name: "Here it comes",
     thing: "tram",
     sign: (h, at) => (at !== null && second(at) ? figure(null, [strikes(tram(h)), costs(tram(h))], { awake: true }) : figure(1, [strikes(tram(h)), costs(tram(h))])),
@@ -347,6 +360,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-marble": {
     says: "Ride on and keep your first trick through their turn: you get it twice.",
     rule: "Once, while both of them stand: ride on with more tricks up than they polish off the end of the line, so that your first is still there when they've finished. You can Double that card after the fight.",
+    more: "Have more tricks up than they polish off the end of your line. After the fight you can Double that card.",
     name: "Keep its reflection",
     thing: "reflection",
     sign: () => figure(null),
@@ -362,6 +376,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-label": {
     says: (h) => `Your first grind scores nothing: it knocks a stopper into them for ${stopper(h)}.`,
     rule: (h) => `Each turn one kind of trick is stoppered: the first you play of it scores no points, and knocks the stopper into the front one for ${stopper(h)}. It's grinds on turn 1, and after that whatever kind you played most the turn before.`,
+    more: "It's grinds on turn 1, and after that whatever kind you played most the turn before. The stopper hits the front one.",
     now: ({ es, now }) => ({ says: now.n > 0 ? "That's the stopper gone for this turn." : `Your first ${KIND_WORD[KINDS[now.on[0] ?? 0]!].one} scores nothing: it knocks a stopper into them for ${stopper(isHard(es))}.` }),
     name: "Mind the stopper",
     thing: "stopper",
@@ -386,9 +401,10 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-statue": {
     says: `Land on the knight for ${TAP} or less: the statue falls on the other one.`,
     rule: `Once, while both of them stand: land on the knight for ${TAP} or less, before his Block. He trips backwards into the statue and loses the move he shows, and it falls on the Attendant, who is out of the fight.`,
+    more: "Do it while both of them stand. The knight loses the move he shows, and the other one is out of the fight.",
     name: "Just a tap",
     thing: "statue",
-    sign: () => figure(`\u2264${TAP}`, [{ does: "out", n: "1" }]),
+    sign: () => figure(`0\u2013${TAP}`, [{ does: "out", n: "1" }]),
     pays: [],
     does: ({ es }, end) => {
       const him = end.t === "land" && kindOf(es, "knight").includes(end.foe) && end.landing.deals <= TAP ? leftOf(es, "attendant", end)[0] : undefined;
@@ -402,6 +418,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-bridge": {
     says: "Ride on when he shows his Hammer: it misses, and you pick any road next.",
     rule: "Once: ride on the turn he shows his Hammer, and it misses. After the fight every stop of the next row is open to you, this one time.",
+    more: "It works once. After the fight every stop of the next row is open to you, this one time.",
     name: "Over him",
     thing: "parapet",
     sign: (_, at) => figure(null, [SPARES], { awake: at !== null && kindOf(at.es, "knight").some((uid) => isDoing(at.es, uid, HAMMER)) }),
@@ -435,9 +452,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     rule: "Bedtime's hits are 3 more for each turn you ride on, until you land on it. A landing under 12 does nothing to the Inspector.",
     name: "Lights out",
     thing: "rules",
-    sign: (_, at) => {
-      return figure(at === null || kindOf(at.es, "inspector").length > 0 ? "\u226512" : null, [{ does: "harder", n: `+${3 * (at === null ? 1 : at.now.n)}` }]);
-    },
+    sign: (_, at) => figure(at === null || kindOf(at.es, "inspector").length > 0 ? "12+" : null, [{ does: "harder", n: "+3" }]),
     pays: [],
     place: true,
     foes: true,
@@ -450,6 +465,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-under-hush": {
     says: "Each turn your third trick scores nothing, and a card you keep is eaten.",
     rule: "The third trick you play in a turn scores no points. Each turn Lost Property eats the last card left in your hand, up to four, and coughs them up when it falls.",
+    more: "Its symbols still count. Lost Property eats the last card left in your hand, four at most, and coughs them up when it falls.",
     name: "Shh",
     thing: "lamp",
     sign: (_, at) => {

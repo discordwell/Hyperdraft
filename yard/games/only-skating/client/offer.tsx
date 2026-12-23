@@ -134,6 +134,7 @@ export function Offer(props: OfferProps & { readonly walkApart?: boolean; readon
 
 /** Who gives, with the deal on its explanation, and where one is all she may take of them, that number by a debt's sign. */
 function GodsSay(props: { readonly gods: Gods; readonly act: number; readonly gifts: number }) {
+  const phone = useForm() === "phone";
   const oneOf = props.gifts > 1 && props.gods.places.filter((x) => x.act === props.act && x.blessing === null).length === 1;
   const tip = useTip({ title: GODS_NAME, line: [...dealLines(props.gods), ...(oneOf ? [ONE_OF_THEM] : [])].join(" ") });
   return (
@@ -143,7 +144,7 @@ function GodsSay(props: { readonly gods: Gods; readonly act: number; readonly gi
       </span>
       {oneOf && (
         <span data-one-of="" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-          <Glyph name="debt" size={18} /> ×1
+          <Glyph name="debt" size={phone ? 18 : 24} /> ×1
         </span>
       )}
     </>
@@ -169,7 +170,7 @@ function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps
       </span>
       <Him says={THEN_GONE} gone h={h} />
       <span style={{ gridColumn: 1 }}>
-        <Plate bailiff={p.bailiff} />
+        <Plate bailiff={p.bailiff} px={as === "close" ? 22 : 16} />
       </span>
     </span>
   );
@@ -207,7 +208,7 @@ function PriceLines(props: { readonly price: DebtPrice; readonly deck: OfferProp
       <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", color: GODS_SAY_INK }}>
         <Him gone={false} h={h} />
         {IN_EVERY}
-        <Plate bailiff={p.bailiff} />
+        <Plate bailiff={p.bailiff} px={16} />
         <span aria-hidden="true" style={{ flex: "none", width: 26, display: "flex" }}>
           <RoadOn />
         </span>
@@ -372,12 +373,12 @@ function Ways(props: { readonly ways: readonly Way[]; readonly god: Kind; readon
 }
 
 /** The Bailiff who comes until it is paid, as a foe's plate has it: his health and his first hit. */
-function Plate(props: { readonly bailiff: DebtPrice["bailiff"] }) {
+function Plate(props: { readonly bailiff: DebtPrice["bailiff"]; readonly px: number }) {
   return (
     <span className="row" data-price-bailiff="" style={{ gap: 3, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", whiteSpace: "nowrap", color: GODS_SAY_INK }}>
-      <Glyph name="health" size={13} />
+      <Glyph name="health" size={props.px} />
       <span>{props.bailiff.hp}</span>
-      <Glyph name="hit" size={13} style={{ marginLeft: 3 }} />
+      <Glyph name="hit" size={props.px} style={{ marginLeft: 3 }} />
       <span>{props.bailiff.hit}</span>
     </span>
   );
