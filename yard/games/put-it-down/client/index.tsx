@@ -4,7 +4,6 @@
 
 import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
-import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { OPENING } from "../content/index.ts";
@@ -21,6 +20,7 @@ import { lesson } from "./lesson.ts";
 import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapOf, pileOf } from "./pages.tsx";
 import { faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
+import { audio, cueOf } from "./sound.ts";
 import { TitlePage } from "./title.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -61,7 +61,7 @@ export default defineGame<Shape>({
   glyphs,
   art,
   stage,
-  audio: sharedAudio<Shape>({}),
+  audio,
   lesson,
   hooks: null,
   upgradesOf: ({ id: card, tier }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1)] : []),
@@ -74,8 +74,8 @@ export default defineGame<Shape>({
     onStep: () => ({ up: null }),
     cancel: (local) => (local.up === null ? null : { up: null }),
   },
-  // The fight's moments stand as long as they say; everything else is there at once.
-  cues: { panels: () => [], beats: (cue) => (cue.t === "event" && cue.event.e === "moment" ? [{ beat: "hold", ms: cue.event.shown.ms }] : []) },
+  // The fight's moments stand as long as they say, and each asks for its sounds; everything else is there at once.
+  cues: { panels: () => [], beats: (cue, at) => (cue.t === "event" ? cueOf(cue.event, at.before ?? null, at.level) : []) },
   gestures: (l) => gesture(l.key),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },
