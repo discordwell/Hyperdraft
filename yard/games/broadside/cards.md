@@ -62,7 +62,7 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Bow Thrusters | Once a fight she swings this turn | All three orders | 1 |
 | Throttle | She goes one more or one less, 1 to 4 | An order | 1 |
 | Repair Crew | A bay that was hit can be used the same turn | A foundry costs more | 1 |
-| Gun Deck | Every turn a gun lies loaded in both middle bays, for no order; no steam there | Nothing else goes into those two bays. One that was hit is empty for a turn | 1 |
+| Gun Deck | Every loaded gun of hers goes off by itself, every turn, at the first foe within three spaces, and stays loaded. Fire is for whoever is further off, and empties a gun as always | Nothing | 1 |
 | Side Plates | Both her sides have 1 more armor, in short fights as well | Nothing | 1 |
 | Mine Rack | At the end of every third turn a mine is left right behind her | Nothing | 1 |
 | Standing Patrol | Fighters are out when a fight begins, every flight has 1 more fuel | Nothing | 1 |
