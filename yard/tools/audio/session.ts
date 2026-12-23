@@ -6,6 +6,10 @@
 // One loudness for all games (2026-12-23, as asked: "a whole session at -20 LUFS, give or take 1.5, its peak under -1 dB"):
 // a game holds its own session to `LOUD` by a test.
 //
+// How another game that sounds through the shell records its session: write games/<id>/audio/session.json with a `plan` alone
+// (`Step`; Delve's and the Beast's show one), build its beds (build.ts), start its dev server, and run from yard/
+// `node tools/audio/record.ts --game <id> --url <that server>`. Then take over client/test/loudness.test.tsx of either.
+//
 // A bed's file is built and not committed (build.ts). `beds` says where it is; without it a stand-in is played, noise as
 // loud as every bed is built to be, so that a checkout with no beds reads the same loudness.
 
@@ -13,15 +17,34 @@ import { spawnSync } from "node:child_process";
 import { OfflineAudioContext } from "../../packages/client/tools/audio/render-sfx.ts";
 import { RATE, kWeight } from "../../packages/client/tools/audio/loudness.ts";
 import { skin } from "../../packages/client/src/shared/theme/skin.ts";
-import type { GameAudio, GameShape, Settings } from "../../packages/shell/src/game.ts";
+import type { GameAudio, GameShape, Settings, SoundAsk } from "../../packages/shell/src/game.ts";
 import { AudioPlayer, foldTail, type AudioWorld } from "../../packages/shell/src/audio/player.ts";
 
 /** How loud a whole session is (LUFS, integrated), how far it may be off, and what its true peak stays under (dB). */
 export const LOUD = { session: -20, within: 1.5, peak: -1 } as const;
 
 /** What a page asked of its player, in ms after the press that unlocked its sound: the method, and what it was given. */
-export type Call = readonly [ms: number, method: "setBeds" | "endBeds" | "beginAgain" | "setHush" | "giveWay" | "skip" | "ask", ...given: unknown[]];
+export const CALLS = ["setBeds", "endBeds", "beginAgain", "setHush", "setMuffled", "giveWay", "skip", "ask"] as const;
+export type Call = readonly [ms: number, method: (typeof CALLS)[number], ...given: unknown[]];
 export type Session = { readonly ms: number; readonly calls: readonly Call[] };
+
+/**
+ * A step of a session's plan, played for `seconds`: it presses the page at a point, clicks the control of a name, or opens a
+ * scripted frame with some values of its save set (by path: "run.hp"). Then it acts, `pause` ms apart: the first pattern
+ * that fits a legal action's key takes one of those, the first of all at most so many times in a row.
+ */
+export type Step = {
+  readonly name: string;
+  readonly seconds: number;
+  readonly press?: readonly [x: number, y: number];
+  readonly click?: string;
+  readonly frame?: string;
+  readonly set?: Readonly<Record<string, number>>;
+  readonly pause?: number;
+  readonly acts?: readonly (readonly [pattern: string, most?: number])[];
+};
+/** A session as record.ts writes it: its plan, when each step of it began, and the player's settings beside its calls. */
+export type Played = Session & { readonly plan: readonly Step[]; readonly marks: readonly (readonly [ms: number, name: string])[]; readonly settings: Settings };
 
 /** Two channels of a session. */
 export type Mixed = readonly [Float32Array, Float32Array];
@@ -97,6 +120,22 @@ function decoded(path: string): Mixed {
   return [both.filter((_, i) => i % 2 === 0), both.filter((_, i) => i % 2 === 1)];
 }
 
+/**
+ * A gain that keeps its level until a curve to another (`setTargetAtTime`) begins, as a browser's does. The offline context
+ * works such a curve out backwards too, from its beginning to now, where none has run for the 16 time constants before: so
+ * the beds were up to 14 dB louder for the 25 ms before a blow they sink under (2026-12-23).
+ */
+function steady(gain: GainNode, now: () => number): GainNode {
+  const level = gain.gain, to = level.setTargetAtTime.bind(level);
+  let settled = 0;
+  level.setTargetAtTime = (value, at, constant) => {
+    if (at > now() && now() >= settled) level.setValueAtTime(level.value, now()).linearRampToValueAtTime(level.value, at);
+    settled = Math.max(settled, at + 12 * constant);
+    return to(value, at, constant);
+  };
+  return gain;
+}
+
 /** Mixes a session of a game's sound at the settings given. `beds`: a bed file's path on this machine, by its name in the table. */
 export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Session, settings: Settings, beds?: (file: string) => string): Promise<Mixed> {
   const ctx = offline(2, session.ms / 1000, RATE), files = new Map<string, AudioBuffer>(), drawing = new Set<Promise<unknown>>();
@@ -132,6 +171,7 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
     get: (of, what) => {
       if (what === "state") return "running";
       if (what === "resume" || what === "suspend") return () => Promise.resolve();
+      if (what === "createGain") return () => steady(of.createGain(), () => of.currentTime);
       if (what === "createMediaElementSource") return (el: ReturnType<typeof element>) => el.out;
       const v = Reflect.get(of, what, of) as unknown;
       return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(of) : v;
@@ -182,5 +222,29 @@ export async function mix<G extends GameShape>(audio: GameAudio<G>, session: Ses
   await new Promise((r) => setTimeout(r, 500));
   const out = await ctx.startRendering();
   if (missed.length > 0) throw new Error(`${missed.length} calls of the session were not given: ${String(missed[0])}`);
-  return [out.getChannelData(0), out.getChannelData(1)];
+  // Copied: what the context hands out lies in its own memory, which the next mix is drawn over.
+  return [new Float32Array(out.getChannelData(0)), new Float32Array(out.getChannelData(1))];
+}
+
+/** How loud a wave is at its loudest eighth of a second, LUFS: about as long as an ear adds up a short sound, where 400 ms make every blow small. */
+export function loudest(channels: readonly Float32Array[]): number {
+  const weighed = channels.map((x) => kWeight(x)), win = RATE / 8;
+  let run = 0, best = 0;
+  for (let i = 0; i < channels[0]!.length; i++) {
+    for (const x of weighed) run += x[i]! ** 2 - (i < win ? 0 : x[i - win]! ** 2);
+    best = Math.max(best, run);
+  }
+  return lufs(best / win);
+}
+
+/**
+ * How loud each moment of a game is (`loudest`), by its name: the sounds asked for in it, as the page's player plays them
+ * together, with no bed under them. By this a game keeps its ladder, what an act means deciding how loud it is.
+ */
+export async function moments<G extends GameShape, M extends string>(audio: GameAudio<G>, asked: Readonly<Record<M, readonly SoundAsk[]>>, settings: Settings): Promise<Readonly<Record<M, number>>> {
+  const APART = 2500, names = Object.keys(asked) as M[], cue = { snap: false, replay: -1, seq: -1 };
+  const calls = names.flatMap((name, i) => asked[name].map((a): Call => [100 + i * APART, "ask", a, cue, 0, 1, 0]));
+  const [left, right] = await mix(audio, { ms: 100 + names.length * APART, calls }, settings);
+  const at = (i: number) => Math.round(((100 + i * APART) / 1000) * RATE);
+  return Object.fromEntries(names.map((name, i) => [name, loudest([left.subarray(at(i), at(i + 1)), right.subarray(at(i), at(i + 1))])])) as Record<M, number>;
 }

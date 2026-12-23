@@ -13,7 +13,8 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { ART_STEPS, TEXT_SIZES, windowGap, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { NAME_INK, NAME_LINE, nameSteps } from "../../../../packages/shell/src/ui/card/name.ts";
+import type { NameStep } from "../../../../packages/shell/src/ui/card/name.ts";
+import { NAME_INK, NAME_LINE, SOFT_HYPHEN, keptNameSteps, nameSteps, syllables } from "../../../../packages/shell/src/ui/card/name.ts";
 import { rarityCornerRoom } from "../../../../packages/shell/src/ui/card/rarity.tsx";
 import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
@@ -23,7 +24,9 @@ import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { LAID_TEXT, laidBox, rowFace } from "../course.tsx";
 import type { DelveObs } from "../shape.tsx";
-import { HAND_WIDEST, HAND_WORDS, cellAt, faceLine, fightLayout, handFull, handSlots, signSize } from "../table.tsx";
+import { HAND_WIDEST, HAND_WORDS, READ, cellAt, faceLine, fightLayout, handFull, handSlots, signSize, withoutWidth } from "../table.tsx";
+import { loosened } from "../line-room.ts";
+import { pinnedOf, readsAt } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 import { SMALL_LAYOUT } from "../views.tsx";
 
@@ -49,24 +52,35 @@ function linesOf(widths: readonly number[], space: number, room: number): number
   return n;
 }
 
+/** How many lines a title takes at a step of its sizes, `across` px of room to a line; null where it does not stand in the lines the step has. */
+function nameLines(title: string, step: NameStep, across: number): number | null {
+  const track = step.track === undefined ? 0.03 : Number.parseFloat(step.track);
+  const wide = (w: string): number => (ems(w.toUpperCase(), NAME_EMS) + track * w.length) * step.px;
+  // A line may break after a hyphen, as a browser breaks it ("Through-Stone").
+  const parts = title.split(step.wrap ? /(?<=-)| / : / /).flatMap((word) => {
+    if (step.syllables !== true || wide(word) <= across) return [word];
+    return syllables(word).split(SOFT_HYPHEN).reduce<string[]>((lines, s) => (lines.length > 0 && wide(`${lines.at(-1)!}${s}-`) <= across ? [...lines.slice(0, -1), lines.at(-1)! + s] : [...lines, s]), []);
+  });
+  const at = parts.map(wide);
+  const n = linesOf(at, (0.28 + track) * step.px, across);
+  return Math.max(...at) <= across && n <= (step.three === true ? 3 : step.wrap ? 2 : 1) ? n : null;
+}
+
 /** The largest size a face's words stand at whole with its picture window uncut, or lower by so many of the shell's steps; null where none of the sizes from `least` up holds them. */
-function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }, size: Size, least: number, step: 0 | 1 | 2): number | null {
+function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }, size: Size, asked: number, step: 3 | 5): number | null {
   const narrow = size.w < 136;
   const signs = face.signs ?? signSize(face.text);
+  const kept = readsAt({ text: face.text, pinned: pinnedOf(1, signs) }, size.w, size.h);
+  const least = Math.max(asked, kept?.words ?? 0);
   const pad = narrow ? 5 : 7;
   const room = size.w - 2 * pad;
   const across = room - 4 - rarityCornerRoom(face.rarity, size.w);
-  const words = face.title.toUpperCase().split(" ").map((w) => ems(w, NAME_EMS));
-  const title = nameSteps(narrow, words.length > 1).find((s) => {
-    const at = words.map((w, i) => (w + 0.03 * face.title.split(" ")[i]!.length) * s.px);
-    const n = linesOf(at, 0.31 * s.px, across);
-    return Math.max(...at) <= across && n <= (s.syllables === true ? 3 : s.wrap ? 2 : 1);
-  })!;
-  const nameLines = title.wrap ? linesOf(words.map((w, i) => (w + 0.03 * face.title.split(" ")[i]!.length) * title.px), 0.31 * title.px, across) : 1;
-  const bar = Math.max(narrow ? 22 : 26, (nameLines * NAME_LINE + 2 * NAME_INK) * title.px);
+  const title = (kept === null ? nameSteps(narrow, face.title.includes(" ")) : keptNameSteps(narrow, face.title.includes(" "), kept.name)).find((step) => nameLines(face.title, step, across) !== null);
+  if (title === undefined) return null;
+  const bar = Math.max(narrow ? 22 : 26, (nameLines(face.title, title, across)! * NAME_LINE + 2 * NAME_INK) * title.px);
   const picture = Math.round(windowWhole(size.w, size.h) * ART_STEPS[step]);
   const left = size.h - 2 * pad - bar - picture - windowGap(picture) - 2 * (narrow ? 2 : 3);
-  const groups = face.text.split(" ").map((g) => {
+  const groups = (kept?.text ?? face.text).split(" ").map((g) => {
     const glyphs = [...g.matchAll(/\{glyph:[^}]+\}/g)].length;
     return glyphs * GLYPH_EM + ems(g.replaceAll(/\{glyph:[^}]+\}/g, ""), LINE_EMS);
   });
@@ -85,7 +99,8 @@ const PRINTED = KEYS.flatMap((k) =>
   TIERS.map((tier) => {
     const def = game.content.cards[kindId(k)]!;
     const data = cardData(game, def.id)!;
-    return { k, tier, title: def.name, rarity: def.rarity, text: faceLine(data, tier, cardWidth(def, data, t), t) };
+    const wide = cardWidth(def, data, t);
+    return { k, tier, wide, title: def.name, rarity: def.rarity, text: faceLine(data, tier, wide, t) };
   }),
 );
 
@@ -96,8 +111,11 @@ const WINDOWS = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
   return { name: `${w} by ${h}`, l: fightLayout(b.box, [1], 0, 4) };
 });
 
-const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }[], size: Size, least: number, step: 0 | 1 | 2 = 0): string[] => faces.filter((f) => wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
+const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }[], size: Size, least: number, step: 3 | 5 = 3): string[] => faces.filter((f) => !(f.k === "bar" && size.w < 136) && wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
 
+// A card's name and its signs keep the size they are read at, and the picture gives them a little over half its height at
+// most (2026-12-23: letters first). The Quarryman's Bar alone has no room on one block: its name takes three lines and its
+// signs four, so its picture goes and its signs stand a little smaller.
 describe("no card gives its picture away to its signs", () => {
   // 2026-12-23, off a film: the signs stand half as large again, and a long line's less, so that this still holds.
   it("which stand half as large again on most cards, and on every card of the first hand", () => {
@@ -111,10 +129,39 @@ describe("no card gives its picture away to its signs", () => {
     expect(lost(PRINTED, SMALL_LAYOUT, 11)).toEqual([]);
   });
 
-  it("in a hand of one to ten at every window", () => {
-    const sizes = new Map<string, Size>();
-    for (const { l } of WINDOWS) for (let n = 1; n <= 10; n++) for (const slot of handSlots(l, n)) ((s) => sizes.set(`${s.w} by ${s.h}`, s))(handFull(l, slot, false));
-    for (const [name, size] of sizes) expect(lost(PRINTED, size, size.w > HAND_WIDEST ? HAND_WORDS : 11), name).toEqual([]);
+  it("in a hand of one block to fourteen at every window, each card as wide as the blocks it takes", () => {
+    for (const wide of [1, 2, 3]) {
+      const sizes = new Map<string, Size>();
+      for (const { l } of WINDOWS) for (let n = wide; n <= 14; n++) ((s) => sizes.set(`${s.w} by ${s.h}`, s))(handFull(handSlots(l, [wide, ...Array<number>(n - wide).fill(1)])[0]!, false));
+      const faces = PRINTED.filter((f) => f.wide === wide).map((f) => ({ ...f, text: withoutWidth(f.text) }));
+      expect(faces.length).toBeGreaterThan(0);
+      for (const [name, size] of sizes) expect(lost(faces, size, size.w > HAND_WIDEST ? HAND_WORDS : 11), `${wide} wide, ${name}`).toEqual([]);
+    }
+  });
+
+  // 2026-12-23, as asked: "nothing one has to read stands under 16 px at 1728 wide, in the hand too".
+  it("reads every card's name and signs at 16 px or more at 1728 by 934: in the hand, on one block and in the lists", () => {
+    const b = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!b.ok) throw new Error("no box");
+    const { l } = WINDOWS.at(-1)!, scale = 934 / b.box.size.h;
+    const sizes = [...[5, 7, 14].map((n) => handFull(handSlots(l, Array<number>(n).fill(1))[0]!, false)), laidBox(cellAt(l.course, 1, 1)), SMALL_LAYOUT];
+    // At the tiers a forge gives them; on one block, the cards one block wide.
+    const oneBlock = (k: KindKey) => cardWidth(game.content.cards[kindId(k)]!, cardData(game, kindId(k))!, t) === 1;
+    for (const [i, size] of sizes.entries()) {
+      const small = PRINTED.filter((f) => f.tier < 5 && (i !== 3 || (oneBlock(f.k) && f.k !== "bar"))).filter((f) => (wholeAt(f, size, 11, 5) ?? 0) * scale < 16).map((f) => `${f.k} at tier ${f.tier}`);
+      expect(small, `the signs of a face ${size.w} by ${size.h}`).toEqual([]);
+      const narrow = size.w < 136, across = size.w - (narrow ? 14 : 18);
+      const names = PRINTED.filter((f) => keptNameSteps(narrow, f.title.includes(" "), READ).find((step) => nameLines(f.title, step, across - rarityCornerRoom(f.rarity, size.w)) !== null)!.px * scale < 16).map((f) => f.title);
+      expect([...new Set(names)], `the names of a face ${size.w} by ${size.h}`).toEqual([]);
+    }
+  });
+
+  it("breaks a group too wide for a narrow face at its middle, and loses no sign or number of it", () => {
+    const signs = (line: string) => line.replaceAll(/[ \u00a0]/g, "");
+    for (const f of PRINTED) expect(signs(loosened(f.text, 6)), f.k).toBe(signs(f.text));
+    expect(loosened("→→{glyph:edge}{glyph:hit}+2×{glyph:cracks}", 6)).toBe("→→{glyph:edge} {glyph:hit}+2×{glyph:cracks}");
+    expect(loosened("{glyph:hit}5\u00a0far", 6)).toBe("{glyph:hit}5\u00a0far");
+    expect(loosened("{glyph:wall}15\u00a0+5\u00a0{glyph:wall}{glyph:guard}+", 6)).toBe("{glyph:wall}15\u00a0+5 {glyph:wall}{glyph:guard}+");
   });
 
   it("laid alone, after a Cairn and between a wall and a card beside it, at every window", () => {
@@ -126,10 +173,8 @@ describe("no card gives its picture away to its signs", () => {
         return rows.map((row) => ({ k, tier, title: def.name, rarity: def.rarity, ...onCourse(row, k, tier) }));
       }),
     );
-    // At 1024 the course's blocks are 80 px since the den stands past them, and the two cards whose names take two lines
-    // on two blocks lower their picture there, to half since their signs are larger (2026-12-23).
     for (const { name, l } of WINDOWS)
-      for (const width of new Set(laid.map((x) => x.width))) expect(lost(laid.filter((x) => x.width === width), laidBox(cellAt(l.course, 1, width)), LAID_TEXT, name.startsWith("1024 ") ? 2 : 0), `${name}, ${width} wide`).toEqual([]);
+      for (const width of new Set(laid.map((x) => x.width))) expect(lost(laid.filter((x) => x.width === width), laidBox(cellAt(l.course, 1, width)), LAID_TEXT), `${name}, ${width} wide`).toEqual([]);
   });
 });
 

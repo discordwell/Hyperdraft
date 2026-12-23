@@ -18,6 +18,7 @@ import { fight } from "../content/keys.ts";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { LINE } from "../mechanics/types.ts";
 import { edit, fightOf, play } from "../test/helpers/fight.ts";
+import { script as framed } from "../client/facts.tsx";
 import type { Shape } from "../client/shape.tsx";
 import type { AirName } from "./beds.ts";
 
@@ -91,17 +92,34 @@ function pageContext(ctx: OfflineAudioContext, now: () => number, track: AudioBu
  * legal one is taken; one that is not legal is left out). `worth`: what each trick already on her line (`line` of them,
  * played before anybody listens) counts for, so that a landing late in a run can be heard in a fight that begins here.
  */
-export type Script = { readonly name: string; readonly fight: string; readonly act: 1 | 2 | 3 | 4; readonly deck: readonly string[]; readonly hp?: number; readonly line?: number; readonly worth?: number; readonly press: readonly string[] };
+export type Script = { readonly name: string; readonly press: readonly string[]; readonly seconds?: number } & (
+  | { readonly fight: string; readonly act: 1 | 2 | 3 | 4; readonly deck: readonly string[]; readonly hp?: number; readonly line?: number; readonly worth?: number }
+  /** A moment the scripted frames keep (client/facts.tsx), for a page that is no fight. */
+  | { readonly frame: string }
+);
+
+/** What stands at the head of the names that together are a session: a fight and the pages after it, a Rest, a boss. */
+export const SESSION = "session-";
+const ROUND = ["play:", "play:", "endTurn:ride", "play:", "play:", "play:", "endTurn:land"] as const;
+const AFTER_IT = ["takeThing:", "takeThing:", "takeRelic:", "leaveRelic", "takeCard:", "skipCard", "walkBeat", "travel:"] as const;
 
 export const SCRIPTS: readonly Script[] = [
   { name: "a-long-line", fight: "a2-boss", act: 2, deck: ["kickflip", "three_sixty", "fifty_fifty", "nose_grab", "kickflip", "ollie", "three_sixty", "fifty_fifty"], press: ["play:", "play:", "endTurn:ride", "play:", "play:", "play:", "endTurn:ride", "play:", "play:", "endTurn:land"] },
   { name: "a-hard-blow", fight: "a3-boss", act: 3, hp: 60, deck: ["kickflip", "three_sixty", "fifty_fifty", "nose_grab", "brace"], press: ["play:", "endTurn:ride", "play:", "endTurn:ride", "play:", "endTurn:land"] },
   { name: "a-big-landing", fight: "a2-boss", act: 2, deck: ["kickflip", "three_sixty", "fifty_fifty", "nose_grab", "ollie"], line: 3, worth: 40, press: ["endTurn:land"] },
   { name: "a-turn", fight: "a1-first-boots", act: 1, deck: ["ollie", "kickflip", "three_sixty", "fifty_fifty", "nose_grab"], press: ["play:", "play:", "endTurn:ride", "play:", "play:", "play:", "endTurn:land"] },
+  { name: `${SESSION}1-fight`, fight: "a1-first-boots", act: 1, deck: ["ollie", "kickflip", "three_sixty", "fifty_fifty", "nose_grab", "kickflip"], press: [...ROUND, ...ROUND, ...ROUND, ...AFTER_IT], seconds: 75 },
+  { name: `${SESSION}2-rest`, frame: "rest", press: ["offDuty:", "walkBeat", "doneChoosing", "travel:"], seconds: 40 },
+  { name: `${SESSION}3-boss`, frame: "boss-act-1", press: [...ROUND, ...ROUND], seconds: 75 },
 ];
 
 /** The fight as it is when somebody starts to listen. */
 function opened(script: Script): GameState {
+  if ("frame" in script) {
+    const save = framed().frames.find((f) => f.id === script.frame)?.save;
+    if (save === undefined || save === null) throw new Error(`no frame ${script.frame}`);
+    return save as GameState;
+  }
   let s = fightOf(game, fight(script.fight as Parameters<typeof fight>[0]), script.deck as readonly CardKey[], { act: script.act, ...(script.hp === undefined ? {} : { hp: script.hp }) });
   for (let i = 0; i < (script.line ?? 0); i++) {
     const { screen } = s, card = screen.screen === "encounter" ? screen.enc.piles.hand[0] : undefined;
@@ -117,7 +135,7 @@ function opened(script: Script): GameState {
 }
 
 /** Plays one script and gives what the page sounded like, `seconds` of it at most. */
-async function played(client: GameClient<Shape>, Ctx: Offline, track: readonly Float32Array[] | null, script: Script, set: Played, seconds = 40): Promise<Turn> {
+async function played(client: GameClient<Shape>, Ctx: Offline, track: readonly Float32Array[] | null, script: Script, set: Played, seconds = script.seconds ?? 40): Promise<Turn> {
   const clock = new ManualClock();
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: false, randomSeed: () => 1, replayer: createReplayer });
   store.setSettings({ sound: true, ...set });

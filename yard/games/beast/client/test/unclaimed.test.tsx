@@ -6,9 +6,10 @@
 import { describe, expect, it } from "vitest";
 import { renderFrame, unclaimedOn } from "../../../../packages/shell/node/sweep.tsx";
 import client from "../index.tsx";
+import { script } from "./scripted.ts";
 
 const choiceFrame = () => {
-  const f = client.frames.scripted().find((x) => x.id === "fight-choice");
+  const f = script().frames.find((x) => x.id === "fight-choice");
   if (f === undefined) throw new Error("the template scripts no frame of a choice from the hand");
   return f;
 };

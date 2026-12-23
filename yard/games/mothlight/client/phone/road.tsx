@@ -1,8 +1,8 @@
-// The road's pages on a phone: the night market, a cove, what stands in the dark water, and the last page. Each stands
+// The road's pages on a phone: the trading boat, a cove, what stands in the dark water, and the last page. Each stands
 // over its own picture, out to the window's edges, and what is offered is read before it is taken (sheet.tsx).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -12,12 +12,14 @@ import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
-import { buttons } from "../../content/economy.ts";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { game } from "../../content/index.ts";
-import type { Shape } from "../engine.tsx";
+import type { MothObs, Shape } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
 import type { Dealt, PageProps } from "../pages/offers.tsx";
-import { Deal, OnButton, Thing, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
+import { Deal, DealCard, FACE, OnButton, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
 import { pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
 import { bedShown, restSaid } from "../road/cove.tsx";
@@ -28,22 +30,25 @@ import { DeckPack, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
 import { FerryIn, footOf } from "../road/ferry.tsx";
-import { deedNow, moves, obsOf } from "../road/index.tsx";
+import { deedNow, moves, obsOf, stopOf } from "../road/index.tsx";
+import { CLOTHS } from "../road/lighter.ts";
 import { DealMarks } from "../road/offered.tsx";
 import type { Picture } from "../road/place.tsx";
 import { Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from "../road/place.tsx";
 import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { wayStyle } from "../road/skin/way-line.ts";
+import { Hung, Laid, Rail, Shade, litOf } from "../road/trader.tsx";
 import type { AnswerView, ChoiceView } from "../road/view.ts";
 import { WayLine } from "../road/way-line.tsx";
 import { Shore, unitOf } from "../shore.tsx";
 import { faceOf } from "../table.tsx";
+import { Aboard, Stern, aboard } from "./aboard.tsx";
 import { PhoneChart } from "./chart.tsx";
 import { overWindow, windowIn } from "./edges.ts";
 import { ReadCard } from "./face.tsx";
 import { Down, Scrolls, useBelow } from "./more.tsx";
-import { Relics } from "./strip.tsx";
+import { listed } from "./words.tsx";
 
 type Props = ViewProps<Shape> & { readonly bar: ReactNode };
 
@@ -60,20 +65,14 @@ export function PhoneRoad(props: Props) {
   const off = (what: string) => keyOf(legal, (a) => a.t === "offDuty" && a.what === what);
   if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (map === undefined) return bar;
-  return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? moves(props) ? null : model.got : `+${model.rest.heal} health`} />{bar}</>;
+  return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? moves(props) && map.at !== null ? null : model.got : `+${model.rest.heal} health`} />{bar}</>;
 }
 
-/** The chart held open over a fight or another page, the strip over it as it was. */
+/** The chart held open over a fight or another page. */
 export function PhoneChartOver(props: Props) {
   const o = obsOf(props);
   if (o?.run.map === undefined) return null;
   return <><PhoneChart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} close={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} />{props.bar}</>;
-}
-
-/** The fire beside the stall, where its picture (1728 by 898) covers the window: from the left, and cut above and below alike. */
-function fireOn(box: DesignBox): { readonly left: number; readonly top: number } {
-  const { w, h } = windowIn(box), k = Math.max(w / 1728, h / 898);
-  return { left: 1572 * k - 130, top: h / 2 + (560 - 449) * k - 130 };
 }
 
 function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children?: ReactNode }) {
@@ -91,10 +90,10 @@ function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly
 const Gold = ({ n }: { readonly n: number }) => <><Glyph name="gold" size={18} />{n}</>;
 
 /** One card of the deck to burn, over the page that asked; copies of one card in a pile. */
-function BurnPage(props: PageProps & { readonly region: string; readonly ground: ReactNode; readonly title: string; readonly cards: readonly CardView[]; readonly deed: ReactNode; readonly keyFor: (uid: number) => ActionKey | null; readonly back: () => void }) {
+function BurnPage(props: PageProps & { readonly region: string; readonly ground: ReactNode; /** Its picture is dark enough to read on as it is. */ readonly dark?: true; readonly title: ReactNode; readonly cards: readonly CardView[]; readonly deed: ReactNode; readonly keyFor: (uid: number) => ActionKey | null; readonly back: () => void }) {
   const cards = pilesOf(props.cards).map(({ card: c, uids }): Dealt => ({ copies: uids.slice(1).map(props.keyFor), face: faceOf(c), k: props.keyFor(c.uid), deed: props.deed }));
   return (
-    <Shore box={props.box} model={props.model} bar={props.bar} region={props.region} ground={props.ground} quiet wide head={props.title} foot={<button type="button" className="quiet" data-control="back" onClick={props.back}>Back</button>}>
+    <Shore box={props.box} model={props.model} bar={props.bar} region={props.region} ground={props.ground} quiet={props.dark !== true} strip wide head={props.title === undefined ? undefined : <h2>{props.title}</h2>} foot={<button type="button" className="quiet" data-control="back" onClick={props.back}>Back</button>}>
       <Deal zone="burn" cards={cards} fit={fitCards(Math.max(1, cards.length), roomOf(props.box, false), unitOf(props.box), true)} />
     </Shore>
   );
@@ -102,69 +101,86 @@ function BurnPage(props: PageProps & { readonly region: string; readonly ground:
 
 export function PhoneShop(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "fence" ? <Market {...props} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} lights={o.lantern.lit} /> : null;
+  return o?.screen.view === "fence" ? <Market {...props} act={o.run.act} stop={stopOf(o)} stock={o.screen} gold={o.run.gold} deck={o.run.deck} lights={o.lantern.lit} sold={o.road.sold} /> : null;
 }
 
-function Market(props: PageProps & { readonly act: number; readonly lights: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[] }) {
-  const { box, model, bar, stock, gold } = props;
-  const { legal } = model;
+/** How long a card flies into the fire and flares up there (taken.ts), at the plain speed. */
+const BURNS_MS = 950;
+/** The trading boat: her line, and under it her hold. Her words are laid out in her own px, so each is as large on the glass as it says here. */
+function Market(props: PageProps & { readonly act: number; readonly stop: string; readonly lights: number; readonly sold: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[] }) {
+  const { box, model, bar, stock, gold, act, stop } = props;
+  const { legal } = model, { scale, along, low } = aboard(box), { card } = CLOTHS.phone;
   const [picked, setPicked] = useState<string | null>(null);
   const [burning, setBurning] = useState(false);
   // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
   const [asked, setAsked] = useState(0);
+  /** What the fire asks stands on its button once it has been asked for more than there is. */
+  const [told, setTold] = useState(false);
   const light = lightSale(legal, { lit: props.lights }), selling = light !== null && asked === light.lights;
-  const shelves = useBelow(40);
-  const ground = <Ground box={box} of={pictureOf("shop", props.act)}><i className="road-flare" style={fireOn(box)} /></Ground>;
+  const hold = useBelow(40);
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
-  const short = gold < stock.removalPrice;
-  if (burning && !stock.removalUsed && !short)
-    return <BurnPage {...props} region="fence" ground={ground} title={`Remove a card for ${buttons(stock.removalPrice)}`} deed={<>Remove it <Gold n={stock.removalPrice} /></>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
+  const short = gold < stock.removalPrice, pace = paceOf(model);
+  // Her stern stays until the card is seen to burn there; Back does not wait for it.
+  useEffect(() => {
+    if (!burning || !stock.removalUsed) return;
+    const burned = setTimeout(() => setBurning(false), BURNS_MS * pace);
+    return () => clearTimeout(burned);
+  }, [burning, stock.removalUsed]);
+  if (burning && (stock.removalUsed ? pace > 0 : !short))
+    return <BurnPage {...props} region="fence" ground={<Stern box={box} act={act} stop={stop} />} dark title={stock.removalUsed ? undefined : <span className="ph-deed">Remove a card <Gold n={stock.removalPrice} /></span>} deed={<>Remove it <Gold n={stock.removalPrice} /></>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
   const finds = stock.relics.filter((r) => !r.sold);
   const relic = (id: string | null) => keyOf(legal, (a) => a.t === "buyRelic" && a.relic === id);
   const buying = stock.relics.find((r) => r.relic === picked && !r.sold);
   const leave = keyOf(legal, (a) => a.t === "leaveFence");
-  const room = roomOf(box, false);
-  const price = (n: number) => <span className="tag" data-short={n > gold ? "" : undefined}><Gold n={n} /></span>;
+  const px = (n: number) => n / scale;
   return (
     <Shore
       box={box}
       model={model}
       bar={bar}
       region="fence"
-      ground={ground}
-      quiet
       wide
+      strip
+      ground={
+        <Aboard box={box} act={act} stop={stop} lit={litOf(stock.cards, gold)} seen={hold.ref} past={hold.past}>
+          {stock.cards.map((c, i) => (
+            <Hung key={i} i={i} form="phone" tag={low} act={act} out={c.price > gold} sold={c.sold} price={<><Glyph name="gold" size={px(17)} />{c.price}</>}>
+              <DealCard at={FACE.phone} size={card.w / FACE.phone.w} zone="shop" face={faceOf(c.card, 2000 + i)} k={c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card)} deed={<>Buy <Gold n={c.price} /></>} />
+              <Shade lamp={i} />
+            </Hung>
+          ))}
+          {stock.relics.map((r, i) => (
+            <Laid key={r.relic} i={i} out={r.price > gold} sold={r.sold}>
+              <button type="button" className="trader-pick" aria-pressed={picked === r.relic} data-picked={picked === r.relic ? "" : undefined} data-opens={relic(r.relic) ?? undefined} data-offer={`relic/${r.relic}`} aria-label={r.name} {...whyNot(r.sold ? null : shortOf(r.price, gold))} onClick={() => { if (relic(r.relic) === null) return; setAsked(0); setPicked(picked === r.relic ? null : r.relic); }} style={{ left: -152, top: -132, width: 304, height: 156 + px(108) }}>
+                <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /></span>
+                <span className="trader-said" style={{ left: 0, right: 0, top: 156 }}>
+                  <b style={{ fontSize: px(18), columnGap: px(9) }}>{r.name}<span><Glyph name="gold" size={px(16)} />{r.price}</span></b>
+                  <span className="rule" data-words="rules" style={{ marginTop: px(3), fontSize: px(14), lineHeight: 1.26 }}><RulesText text={r.text} size={px(14)} tips /></span>
+                </span>
+              </button>
+            </Laid>
+          ))}
+          <Rail form="phone" sold={props.sold} hook={light !== null} />
+        </Aboard>
+      }
       foot={
         <>
           {finds.length > 0 && (
-            <button type="button" className="quiet ph-finds" data-control="see-relics" aria-label="See the relics" data-seen={shelves.below ? undefined : ""} onClick={() => shelves.on("end")}>
+            <button type="button" className="quiet ph-finds" data-control="see-relics" aria-label={hold.below ? "See the relics" : "Back to the cards"} data-seen={hold.below ? undefined : ""} onClick={() => hold.below ? hold.on("end", along) : hold.on("top", 0)}>
               {finds.map((r) => <RelicPicture key={r.relic} relic={r.relic} size={30} />)}
               <Down />
             </button>
           )}
           {!stock.removalUsed && (
-            <button type="button" className="quiet" data-control="burn" onClick={() => { setAsked(0); setBurning(!burning); }}>Remove a card</button>
+            <button type="button" className="quiet" {...whyNot(told ? shortOf(stock.removalPrice, gold) : null)} data-control="burn" disabled={told && short} onClick={() => { setAsked(0); setTold(true); setBurning(!short); }}><span className="ph-deed">Remove a card{told && short && <> <Gold n={stock.removalPrice} /></>}</span></button>
           )}
-          {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => { setBurning(false); setAsked(light.lights); }}>{SELL.name}</button>}
+          {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => setAsked(light.lights)}>{SELL.name}</button>}
           {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
-          {burning && !stock.removalUsed ? <span className="ph-dear">It costs {buttons(stock.removalPrice)}. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
+          {buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>
       }
-    >
-      <div ref={shelves.ref} className="market" data-scrolls="">
-        <Deal
-          zone="shop"
-          fit={{ ...fitCards(Math.max(1, stock.cards.length), { w: room.w, h: 0 }, unitOf(box), true, 24), scrolls: false }}
-          cards={stock.cards.map((c, i) => ({ face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), deed: <>Buy <Gold n={c.price} /></>, sold: c.sold, under: price(c.price) }))}
-        />
-        <div className="things" data-of="relic">
-          {finds.map((r) => (
-            <Thing key={r.relic} relic={r} k={relic(r.relic)} picked={picked === r.relic} pick={() => { setBurning(false); setAsked(0); setPicked(picked === r.relic ? null : r.relic); }} under={price(r.price)} />
-          ))}
-        </div>
-      </div>
-    </Shore>
+    />
   );
 }
 
@@ -181,7 +197,7 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     </div>
   );
   return (
-    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide head="A quiet cove" ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`} />}
+    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`} />}
       foot={
         <div className="ph-three">
           {stay("bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}
@@ -253,6 +269,18 @@ function AnswerRow({ answer, given, picked, pick }: { readonly answer: AnswerVie
   );
 }
 
+/** What was carried, in one press that names all of it. */
+function Carried({ relics }: { readonly relics: MothObs["run"]["relics"] }) {
+  const tip = useTip(listed(relics.length === 1 ? "Your relic" : `Your ${relics.length} relics`, "", relics.map((r) => ({ art: `relic/${r.relic}`, name: r.name, line: r.text })))), more = relics.length - 12;
+  if (relics.length === 0) return null;
+  return (
+    <span {...tip} data-region="relics" role="img" aria-label={relics.map((r) => r.name).join(", ")} className="ph-relics">
+      {relics.slice(0, more === 1 ? 13 : 12).map((r) => <RelicPicture key={r.relic} relic={r.relic} size={36} />)}
+      {more > 1 && <b>+{more}</b>}
+    </span>
+  );
+}
+
 /** How far down the window what a last page scrolls begins, less the room between the ferry and the words. */
 const PAGE_TOP = 17;
 /** And after a run lost: the water in front of whoever ended it, in shares of the window. */
@@ -307,7 +335,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
         </header>
         <div className="ph-last-row">
           <DeckPack cards={run.deck.length} send={send} className="quiet" />
-          <Relics o={o} most={12} size={36} />
+          <Carried relics={run.relics} />
           <LastRuns />
         </div>
       </div>

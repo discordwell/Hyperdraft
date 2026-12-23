@@ -35,7 +35,7 @@ export const relics: readonly RelicDef[] = [
 
   // ---- common ----------------------------------------------------------------------------------------------------------
   relic("stone", "Stomach Stone", "common", "When you shed 15 Shell or more, gain 8 straight after.", [on("moulted", [shell(8)], atLeast(own("shedLast"), 15))], { emptiedBy: ["grease", "bed"] }),
-  relic("token", "Rag-and-Shell Token", "common", "When you win a fight, gain gold equal to the biggest shell you shed in it.", [thing("token")], { emptiedBy: ["grease"] }),
+  relic("token", "Rag-and-Shell Token", "common", "When you win a fight, gain a pearl for every 5 Shell in the biggest shell you shed in it.", [thing("token", 5)], { emptiedBy: ["grease"] }),
   relic("bud", "Spare Bud", "common", "You have a fifth limb, and draw a card more each turn for it. You walk into each fight in 5 less Shell.", [thing("bud"), thing("lighter", 5)]),
   relic("peg", "Claw Peg", "common", "The first hit each fight that would take health takes a limb instead. When you lose a limb, gain 6 Shell.", [thing("peg"), on("limb", [shell(6)])]),
   relic("jack", "Boot-jack", "common", "Moulting costs no energy while you wear 10 Shell or less.", [thing("jack", 10)], { emptiedBy: ["horn", "key", "grease"] }),
@@ -56,13 +56,13 @@ export const relics: readonly RelicDef[] = [
   relic("cover", "Oilcloth Cover", "uncommon", `You walk into each fight with the Shell you had left from the last, on top of the usual ${TUNING.wears}.`, [thing("cover")], { emptiedBy: ["grease", "cuirass"] }),
   relic("sinkers", "Lead Sinkers", "uncommon", `While you wear ${HEAVY} Shell or more, your hits deal 4 more damage.`, [thing("sinkers", 4)], { emptiedBy: ["grease"] }),
   relic("grindstone", "Knife-grinder's Wheel", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })], { emptiedBy: ["bolt"] }),
-  relic("cord", "Trophy Cord", "uncommon", "Your first moult in a fight gives 2 more Might for each hard fight you win from now on, if Shell still on from last turn is in it.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease"] }),
+  relic("cord", "Trophy Cord", "uncommon", "Your first moult in a fight gives 2 more Might for each hard fight won with this. It needs Shell from last turn in it.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease"] }),
   relic("gaff", "Gaff", "uncommon", "Your first attack each fight costs nothing. Attacks that cost nothing deal 4 more damage.", [thing("gaff", 4)]),
   // The lead's words (2026-12-23).
   relic("irons", "Climbing Irons", "uncommon", "On the road you can go to any stop in the next row. Where no road leads you there, the climb costs 5 health.", [change("anyStop", { delta: 1 }), thing("climb", 5)]),
 
   // ---- the shop's own --------------------------------------------------------------------------------------------------
-  relic("ticket", "Weighbridge Ticket", "fence", "When you take none of the cards after a fight, gain 15 gold.", [thing("ticket", 15)], { emptiedBy: ["contract"] }),
+  relic("ticket", "Weighbridge Ticket", "fence", "When you take none of the cards after a fight, gain 3 pearls.", [thing("ticket", 3)], { emptiedBy: ["contract"] }),
   relic("creel", "Creel", "fence", "Every fight you win leaves a jar.", [thing("creel")], { emptiedBy: ["contract"] }),
   relic("funnel", "Tin Funnel", "fence", "Whatever is in a jar works twice.", [thing("funnel")]),
 
@@ -70,9 +70,9 @@ export const relics: readonly RelicDef[] = [
   relic("oil", "Tilting Oil", "rare", "The first card you play after a moult costs nothing.", [rule("oil")], { emptiedBy: ["grease", "fare"] }),
   // The words of Silk and Grease are the lead's (2026-12-23).
   relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the first hit on you this turn misses.", [on("dusk", [when(isSoft, thingDoes("duck", 1))], atLeast(left, 1))]),
-  relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. What that adds gives no Might on turn 1. When a foe breaks the last of your Shell, pay the owner 10 gold.", [thing("full"), on("broken", [thingDoes("owner", 10)])], { emptiedBy: ["grease"] }),
+  relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. What that adds gives no Might on turn 1. When a foe breaks the last of your Shell, pay the owner 2 pearls.", [thing("full"), on("broken", [thingDoes("owner", 2)])], { emptiedBy: ["grease"] }),
   relic("kettle", "Fish Kettle", "rare", "When your turn ends, a cast still lying there is boiled. Next turn, for every 10 Shell in it, gain 1 energy and draw a card.", [on("dusk", [thingDoes("kettle", 10)])], { emptiedBy: ["grease", "lodger"] }),
-  relic("broom", "Broom Handle", "rare", "When you shed 20 Shell or more, the cast stands up in front of you with all of it. You cannot attack past it this turn.", [on("moulted", [thingDoes("broom", 20)])], { emptiedBy: ["grease"] }),
+  relic("broom", "Broom Handle", "rare", "When you shed 20 Shell or more, the cast stands up in front of you with all of it. You cannot attack past it or topple it this turn.", [on("moulted", [thingDoes("broom", 20)])], { emptiedBy: ["grease"] }),
   relic("sledge", "Long Sledge", "rare", "Attacks that cost 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
 
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
@@ -93,6 +93,6 @@ export const relics: readonly RelicDef[] = [
   // The lead asked for a door she shuts on a turn she chooses, for a price (2026-12-23): it paid for turns in which she did
   // nothing, and a player stood still on 3 of 8 against the King.
   relic("hinge", "Number Nine's Hinge", "boss", "Once a fight, end your turn with 2 energy left, and nothing can hit you until your next turn.", [thing("hinge", 2)], { boss: "a2_nine" }),
-  relic("thumb", "The Robber's Thumb", "boss", "The last card you play each turn is back in your hand next turn, and costs nothing. Fights pay you no gold.", [thing("thumb"), change("noFightGold", { set: 1 })], { boss: "a2_robber" }),
+  relic("thumb", "The Robber's Thumb", "boss", "The last card you play each turn is back in your hand next turn, and costs nothing. Fights pay you no pearls.", [thing("thumb"), change("noFightGold", { set: 1 })], { boss: "a2_robber" }),
   relic("fare", "Bill of Fare", "boss", "Your cards cost nothing. Each is gone for the fight once played.", [], { boss: "a2_victualler" }),
 ];

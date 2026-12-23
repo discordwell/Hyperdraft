@@ -28,7 +28,7 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, handFull, handSlots, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
+import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
@@ -1281,19 +1281,14 @@ describe("a crowded hand", () => {
   // T7 r2 fixer, 2026-12-09: a fan of ten at 1024 by 768 keeps every card's numbers clear of the next card by drawing the
   // cards smaller (fight.test.tsx "a full hand"); laid out at that smaller width, "Swing Through" and "Read the Grain"
   // lost their last word and "Lampstone" broke inside the word. Each card is laid out at its full size and scaled.
-  it("lays each card out at its full size, scaled to its place", () => {
+  it("lays each card out no narrower than its words need, scaled to its place", () => {
     const s = frame("hall-8");
     const page = render(s, 1024, 768);
-    const b = boxFor({ w: 1024, h: 768 });
-    if (!b.ok) throw new Error("no box");
-    const l = fightLayout(b.box, [], 0, 8);
     const cards = tagsWith(page, { "data-card-zone": ZONE.hand });
-    const full = handFull(l, handSlots(l, cards.length)[0]!, false);
-    // No narrower than its widest at 1440, where every card's picture is whole (face-room.test.tsx).
-    expect(full.w).toBe(HAND_WIDEST);
+    const slots = cards.map((c) => Number(/[;"]width:(\d+)px/.exec(c)![1]));
     // A3 r1 caps 2 and B12 (P-rules): the hand has no top, and found cards draw more; at the widest course it holds ten or more.
     expect(cards.length).toBeGreaterThanOrEqual(10);
-    for (const c of cards) expect(c, c.slice(0, 80)).toContain(`width:${full.w}px`);
+    for (const w of slots) expect(w).toBeGreaterThanOrEqual(HAND_LAID[1].w);
     expect(page).toMatch(/transform:scale\(0\.[6-9]\d*\)/);
   });
 });
@@ -1656,43 +1651,42 @@ describe("a chip's name on the stage, with Names on", () => {
 describe("the page after a fight won", () => {
   // Looker-first-timer F5: no page said the fight was won, and the forge's row was there when the ore covered a raise and
   // gone when it did not, with nothing to say a raise takes 3 ore.
-  it("says the fight is won, and says why the forge offers nothing", () => {
+  it("is the fight's own room with what is offered in its rock, and shows her tiles only while there is ore for one", () => {
     const page = render(frame("reward"));
-    expect(tagsWith(page, { "data-won": "" })).toHaveLength(1);
-    expect(page).toContain("You won the fight.");
+    // 2026-12-23, asked for: the end of a won fight is a place, with "No headline, no "TAKE A CARD.", no sheet"; its tiles
+    // lie there "only when there is ore enough for one; no panel, no sentence".
+    expect(tagsWith(page, { "data-won-room": "" })).toHaveLength(1);
+    expect(tagsWith(page, { "data-slab": "" })).toHaveLength(3);
+    expect(tagsWith(page, { "data-way-on": "" })).toHaveLength(1);
+    expect(page).not.toMatch(/<h[1-6]|Take a card\.|You won the fight|Raise a card with/);
     expect(page).not.toContain("data-forge-short");
     const s = frame("reward");
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: {} } } } } };
     expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
     const p = render(poor);
-    expect(p).toContain('data-region="forge"');
-    expect(textOf(p)).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(p).not.toContain('data-region="forge"');
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
     expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
     // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
-    for (const page of [p, p2]) expect(page).not.toContain("You have");
+    expect(p2).not.toContain("You have");
   });
 
   // T7 r11 fixer, 2026-12-11 (looker-rules 7): on Hard after Wolves at the Door, the Mattock raised left 1 ore of 4, and
   // the forge still read "Raise a card with ore." over the raised tile alone: the price line showed only while no tile
   // stood. With nothing on offer the forge says why, in place of its invitation.
-  it("says why the forge offers nothing after a raise that leaves too little ore, in place of its invitation", () => {
+  it("keeps the raised tile where it lies after a raise that leaves too little ore, with no invitation to another", () => {
     const s = frame("reward");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: { 2: 4 } } } } } });
     const before = renderStore(store);
-    expect(textOf(before)).toContain(html(FORGE_LINE));
-    expect(before).not.toContain("data-forge-short");
     const offer = forgeOffers(store.obs(), store.obs()!.legal)[0]!;
     expect(store.press(offer.key)).toBeNull();
     store.settleNow();
     expect(forgeOffers(store.obs(), store.obs()!.legal), "1 ore of 3 raises nothing").toHaveLength(0);
     const page = renderStore(store);
     expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
-    expect(tagsWith(page, { "data-forge-short": "" })).toHaveLength(1);
-    expect(textOf(page)).toContain(html("A raise here takes 3 bluesilver ore."));
     expect(textOf(page)).not.toContain(html(FORGE_LINE));
   });
 });

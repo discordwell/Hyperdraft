@@ -2,8 +2,9 @@
 // the world and its cast, start here. One step is the same change on any material.
 
 import type { CSSProperties } from "react";
-import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
+import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
+import { loosened } from "./line-room.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
 
 // LN9 (retained by LN48). The large fills come from stone, water and
@@ -152,7 +153,7 @@ export const voxel: Skin = {
     // A plate is a flat slab one step off the page's ground, its frame its fill and its trough within the art check's
     // edge step of it, so it draws no box in the figures' band (T7 r7 fixer, 2026-12-10, looker-screen 1). Every health
     // bar uses the same spring green against the stone trough.
-    plate: { fill: INK.panel, text: INK.paper, frame: INK.panel, trough: INK.trough, back: INK.panel, health: { hero: INK.health, enemy: INK.health, boss: INK.health, villain: INK.health } },
+    plate: { fill: INK.panel, text: INK.paper, frame: INK.panel, trough: INK.trough, back: INK.panel, least: 15.5, health: { hero: INK.health, enemy: INK.health, boss: INK.health, villain: INK.health } },
     // Rarity reads by shape as well as ink (the shell's printed corner): uncommon azure, rare amethyst.
     card: { fill: INK.paper, text: INK.text, frame: INK.key, back: { fill: INK.unread, text: INK.bluesilver }, rarity: { starter: INK.key, common: INK.key, uncommon: INK.uncommon, rare: INK.rare, special: INK.stone } },
     // Darkness is a lower step of the actor's own skin. No enclosing line.
@@ -193,8 +194,17 @@ export const voxel: Skin = {
   // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
   // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
-  card: { frame: "game", pinned: (what, h) => <Notches n={tierPinned(what)} signs={what.split(" ")[1]} h={h} /> },
+  card: { frame: "game", reads: readsAt, pinned: (what, h) => <Notches n={tierPinned(what)} signs={what.split(" ")[1]} h={h} /> },
 };
+
+/** What a face `w` by `h` is read at on a desk (table.tsx `READ`), a group of its line too wide for it broken: its words are fitted before their signs are drawn larger (`SIGNS_CSS`). */
+export function readsAt(face: Pick<CardFace, "text" | "pinned">, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string } | null {
+  // A card of the hand is as wide as its blocks: a little under 112 in a full one (table.tsx `HAND_LAID`).
+  if (w < 96 || h < 140) return null;
+  const signs = Number(face.pinned?.split(" ")[1] ?? 100);
+  const words = Math.ceil(1550 / signs);
+  return { name: 15.5, words, text: loosened(face.text, ((w - 2 * (w < 136 ? 5 : 7)) * 100) / (words * signs)) };
+}
 
 /** What a face has pinned on it (`CardFace.pinned`): the tier it fires at, for its notches, and how large its signs stand, in hundredths of its words' size (`SIGNS_CSS`). */
 export const pinnedOf = (tier: number, signs: number): string => `${tier} ${signs}`;

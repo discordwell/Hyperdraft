@@ -58,14 +58,15 @@ function lastRoom(s: GameState): GameState | null {
   return null;
 }
 
-/** Four of the kind she owes for, and two of each other: no more tricks than a new deck has cards. */
-const FOUR: readonly (readonly [number, Kind])[] = (["flip", "spin", "grind", "hands"] as const).flatMap((k) => Array.from({ length: k === "flip" ? 4 : 2 }, () => [9000, k] as const));
+/** Four of every kind, each a card of her own (`DECK`): a landing that pays any debt and reaches everybody. */
+const FOUR: readonly (readonly [number, Kind])[] = (["spin", "grind", "hands", "flip"] as const).flatMap((k) => Array.from({ length: 4 }, () => [9000, k] as const));
+const DECK = [...STARTER, ...STARTER];
 const OWES = { debt: <R extends object>(r: R): R => ({ ...r, owed: [{ id: 1, god: "flip", blessing: "edge", act: 1, from: "stash" }] }) };
 
 describe("a landing's button", () => {
   it.each(Object.keys(FIGHTS))("says what the last one of %s takes, and the place takes nothing for a fight that is won", (key) => {
     for (const owes of [{}, OWES]) {
-      const at = lastRoom(unhurt(fightOf(game, fight(key), STARTER, { difficulty: "hard", act: FIGHTS[key]!.act, hp: 60, ...owes } as never)));
+      const at = lastRoom(unhurt(fightOf(game, fight(key), DECK, { difficulty: "hard", act: FIGHTS[key]!.act, hp: 60, ...owes } as never)));
       if (at === null) continue;
       const s = bailiffIn(at);
       for (const line of [lineFor(s, 5), lineFor(s, 900_000), tricksFor(s, FOUR)])
@@ -80,12 +81,25 @@ describe("a landing's button", () => {
   });
 
   it("says ALL DOWN and takes nothing in The Play, Again where the last to go is a Bailiff paid by it", () => {
-    const at = lastRoom(unhurt(fightOf(game, fight("a3-rewrite"), STARTER, { difficulty: "hard", act: 3, hp: 60, ...OWES } as never)))!;
+    const at = lastRoom(unhurt(fightOf(game, fight("a3-rewrite"), DECK, { difficulty: "hard", act: 3, hp: 60, ...OWES } as never)))!;
     const s = tricksFor(edit(game, bailiffIn(at), (es) => void (es.run.hp = 7)), FOUR);
     expect(debtIn(game, s).standing).toHaveLength(1);
     const e = lands(s).find((x) => x.wins)!;
     expect(e.after?.takes).toBe(0);
     expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(7);
+  });
+
+  // Regression (2026-12-23, a fresh player on Hard): ALL DOWN with no heart on it, and 39 health became 33.
+  it("says what the way down costs on the landing that clears The Flyover and the gap in one", () => {
+    const S = fightOf(game, fight("a2-gap"), DECK, { difficulty: "hard", act: 2, hp: 39 } as never);
+    const one = edit(game, S, (es) => void es.enc.enemies.splice(1));
+    const s = lineFor(one, 118);
+    const e = lands(s)[0]!;
+    expect([e.wins, drawn(e, 39), e.after?.takes]).toEqual([true, 6, 6]);
+    expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(33);
+    // Whoever was coming doesn't, so nothing is said of what he'd do.
+    expect(e.words).toContain("nobody else comes");
+    expect(e.words).not.toContain("steps in");
   });
 
   it("says it on every landing of the kept fights", () => {

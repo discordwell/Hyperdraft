@@ -508,7 +508,7 @@ function Stop(props: {
   // Marked beside the stop, on its left where there is room, so the paths going on from it are not covered.
   const leftOf = props.x - size / 2 - 84 >= 0;
   const marker = !props.here ? null : props.hereOver ? (
-    <span className="display" aria-hidden="true" style={{ position: "absolute", left: props.x, top: props.y - size / 2 - 8, transform: "translateX(-50%)", padding: "0 6px", borderRadius: 999, background: "var(--ink)", color: "var(--paper)", border: `1px solid ${props.ink.here}`, fontSize: 11, lineHeight: "14px", whiteSpace: "nowrap", pointerEvents: "none" }}>
+    <span className="display" aria-hidden="true" style={{ position: "absolute", left: props.x, top: props.y - size / 2 - 8, transform: "translateX(-50%)", padding: "0 6px", borderRadius: 999, background: "var(--ink)", color: "var(--paper)", border: `1px solid ${props.ink.here}`, fontSize: "var(--fs-2xs)", lineHeight: 1.25, whiteSpace: "nowrap", pointerEvents: "none" }}>
       {props.hereWord}
     </span>
   ) : (

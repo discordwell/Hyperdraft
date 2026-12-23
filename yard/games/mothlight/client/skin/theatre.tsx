@@ -272,7 +272,8 @@ export function Crossing(props: StageProps) {
     const gaveUp = () => { fail(true); stageGaveUp(); };
     /** The night it was made for. */
     let night = { act: moodNow().act, beacons: moodNow().beacons }, page: number = moodNow().page, fought = latest.current.scene.backdrop;
-    try { show = makeShow(surface, night.act, night.beacons); }
+    // Until its first picture is compiled the page has its own in its place; a fight has none, and a still page is drawn once.
+    try { show = makeShow(surface, night.act, night.beacons, page !== PAGE.fight && latest.current.frozen !== true); }
     catch (error) { console.warn("Using illustrated stage", error); gaveUp(); return; }
     const pace = makePace(), calm = makeCalm(() => latest.current.form === "phone");
     /** Foes felled: when each begins to go down, when it is gone, and when it was struck down. */
@@ -283,7 +284,7 @@ export function Crossing(props: StageProps) {
     /** Who can still come into this fight, or stand in the next, as the show knows them; and whether their bodies are all built. */
     let coming: readonly string[] = [], met = false, stepped = 0;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
-    let facts: StageProbe, coveredAt = NEVER;
+    let facts: StageProbe, coveredAt = NEVER, slept = true;
 
     /** The act's own night: another's is made ready while a page lies over it, where nobody waits for it. */
     function dress({ act, beacons }: Mood) {
@@ -336,7 +337,7 @@ export function Crossing(props: StageProps) {
         };
         return { rig, pose, rise, size, act, stand };
       });
-      const ground = (h / 2 - feet) * unit - 0.09;
+      const ground = (h / 2 - feet) * unit - 0.09, real = show.awake();
       const lights = weather.lights(stamp, time), jolt = reduced ? null : quake.jolt(stamp), held = silk.at(stamp);
       // The whole picture at once: the sky, the tower and the water are one glass.
       if (jolt !== null || shaken) surface!.style.transform = jolt === null ? "" : `translate(${jolt.x * h}px, ${jolt.y * h}px) scale(${1 + 2 * jolt.grown})`;
@@ -353,7 +354,12 @@ export function Crossing(props: StageProps) {
           box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
         };
       });
-      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp) || rises.moving(stamp), renders: ++renders };
+      facts = { t: stamp, acting: director.lit(), figures, moving: slept || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp) || rises.moving(stamp), renders: ++renders };
+      if (slept && real) {
+        slept = false;
+        // What it drew is on the page a frame after: until then the page's own picture of it stands.
+        requestAnimationFrame(() => requestAnimationFrame(drewSea));
+      }
       const ids = director.present(stamp).filter((id) => rises.there(stamp, id));
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
       now.onAway?.(director.away(stamp));
@@ -361,6 +367,7 @@ export function Crossing(props: StageProps) {
 
     update.current = () => {
       const now = latest.current, still = levelOf(now.motion()) === "off";
+      if (now.frozen === true || moodNow().page === PAGE.fight) show.wake();
       const playing = replay.progress() !== null;
       const mood = moodNow(), before = page, held = now.frozen === true && now.holding?.() !== true;
       page = mood.page;
@@ -472,8 +479,6 @@ export function Crossing(props: StageProps) {
       end.ask();
     });
     update.current();
-    // What it drew is on the page a frame after: until then the title's own picture of it stands.
-    requestAnimationFrame(() => requestAnimationFrame(drewSea));
     latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     clock.loop(() => {
       if (!active) return false;
@@ -482,6 +487,10 @@ export function Crossing(props: StageProps) {
       if (!latest.current.frozen) pace.seen(now - seen, drew);
       seen = now;
       drew = false;
+      if (slept) {
+        if (show.awake()) end.ask();
+        return active;
+      }
       if (rests()) {
         if (facts.moving) facts = { ...facts, moving: false };
         if (now - coveredAt > COVERS_MS + 400) { dress(moodNow()); meet(now); }

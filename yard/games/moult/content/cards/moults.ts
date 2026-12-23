@@ -6,7 +6,7 @@ import { atLeast, card, cracked, does, draw, hit, just, lasts, numb, on, own, ru
 /** Health each moult after the first in a turn costs, where a card lets her moult as often as she likes. */
 const STRAIN = [3, 2] as const;
 const strain = (up: number): number => STRAIN[up > 0 ? 1 : 0];
-const oftens = (start: string): [string, string] => [`${start} for no energy, as often as you like. After the first in a turn, each costs ${STRAIN[0]} health.`, `${start} for no energy, as often as you like. After the first in a turn, each costs ${STRAIN[1]} health.`];
+const oftens = (start: string): [string, string] => [`${start} all you like, for no energy. After the first in a turn, each costs ${STRAIN[0]} health.`, `${start} all you like, for no energy. After the first in a turn, each costs ${STRAIN[1]} health.`];
 
 export const moultCards: CardDef[] = [
   card("eyes", "Crab's Eyes", "starter", 1, (up) => [does(up ? "eyesHalf" : "eyes", 12)], ["The next time you moult, gain #0 Shell straight after.", "The next time you moult, straight after it gain half of what you shed, #0 at least."]),

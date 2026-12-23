@@ -32,7 +32,7 @@ import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Sh
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { pinnedOf } from "../skin.tsx";
-import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
+import { COURSE_SPAN, HAND_LEAST, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, openingSky, refuser, waitingWords, watchAway } from "../fight.tsx";
@@ -56,7 +56,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
+import { PEEK_LINE, READ, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
 import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
@@ -81,7 +81,7 @@ describe("the fight's layout", () => {
       const { w, h } = box.size;
       const l = fightLayout(box, [1, 2, 3], 2, 8);
       const cells = Array.from({ length: 8 }, (_, at) => cellAt(l.course, at));
-      const hand = handSlots(l, 10).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
+      const hand = handSlots(l, Array<number>(10).fill(1)).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
       const parts: [string, Rect][] = [
         ...cells.map((r, at): [string, Rect] => [`block ${at + 1}`, r]),
         ["work", l.work],
@@ -121,7 +121,7 @@ describe("the fight's layout", () => {
       const { w, h } = box.size;
       const l = fightLayout(box, [1, 2, 3], 2, 8, 8, {}, 0, 3, true);
       expect(l.card).toEqual({ w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) });
-      const hand = handSlots(l, 10).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
+      const hand = handSlots(l, Array<number>(10).fill(1)).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
       const parts: [string, Rect][] = [...Array.from({ length: 8 }, (_, at): [string, Rect] => [`block ${at + 1}`, cellAt(l.course, at)]), ["work", l.work], ...l.figures.map((f): [string, Rect] => [`plate of ${f.id}`, f.plate]), ["hand", l.hand], ["undo", l.undo]];
       for (const [what, r] of [...parts, ...hand.map((r, i): [string, Rect] => [`card ${i + 1}`, r])]) expect(inside(r, w, h), `${what} inside ${w}x${h}`).toBe(true);
       for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(meet(parts[i]![1], parts[j]![1]), `${parts[i]![0]} and ${parts[j]![0]} overlap`).toBe(false);
@@ -131,8 +131,8 @@ describe("the fight's layout", () => {
       // gfx:input's names spec on hall-8 at 1024 by 768: ten cards of 80 px laid out at 112 drew names at 7.85 px).
       const floor = LIMITS["screen.text-floor"].value[SIZE_GRID.findIndex(([gw, gh]) => `${gw}x${gh}` === name)]!;
       for (let n = 1; n <= 10; n++)
-        for (const slot of handSlots(l, n)) {
-          const full = handFull(l, slot, true);
+        for (const slot of handSlots(l, Array<number>(n).fill(1))) {
+          const full = handFull(slot, true);
           expect(NAME_PX * (slot.w / full.w) * box.scale, `${n} cards`).toBeGreaterThanOrEqual(floor - 0.01);
         }
     });
@@ -1036,7 +1036,7 @@ describe("the hand's fan", () => {
   // under its right neighbour, its name and numbers hidden.
   it("brings the card under the pointer over every other card of the fan", () => {
     const l = fightLayout(boxes[0]!.box, [1, 2], 0, 4);
-    const slots = handSlots(l, 10);
+    const slots = handSlots(l, Array<number>(10).fill(1));
     expect(slots[1]!.x + slots[1]!.w).toBeLessThanOrEqual(slots[2]!.x);
     const z = (i: number, over: boolean) => Number(handCardBox(slots[i]!, i + 1, false, over).zIndex);
     for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) if (i !== j) expect(z(i, true)).toBeGreaterThan(z(j, false));
@@ -1056,12 +1056,12 @@ describe("a full hand", () => {
       // overlap, each still showing a strip, all inside the hand's band.
       const drawn = COURSE_SPAN + courseTuning(game).drawOver;
       for (let n = 1; n <= drawn + 14; n++) {
-        const slots = handSlots(l, n);
+        const slots = handSlots(l, Array<number>(n).fill(1));
         if (n <= drawn) for (let i = 1; i < n; i++) expect(slots[i - 1]!.x + slots[i - 1]!.w - slots[i]!.x, `${n} cards, card ${i + 1}`).toBeLessThanOrEqual(0);
         else for (let i = 1; i < n; i++) expect(slots[i]!.x - slots[i - 1]!.x, `${n} cards, card ${i + 1}'s strip`).toBeGreaterThanOrEqual(HAND_STRIP);
         for (const r of slots) {
           expect(r.x >= 0 && r.x + r.w <= l.hand.w && r.y >= 0 && r.y + r.h <= l.hand.h, `${n} cards: ${JSON.stringify(r)}`).toBe(true);
-          expect(r.w, `${n} cards`).toBeGreaterThanOrEqual(80);
+          expect(r.w, `${n} cards`).toBeGreaterThanOrEqual(HAND_LEAST);
         }
       }
     });
@@ -1463,7 +1463,7 @@ describe("a foe's crowded line", () => {
 
   it("draws every sign while they are read at their size, and leaves those with no number to the hover when they are not", () => {
     expect(foeLineHeld([], signs, null, { w: 208, h: 32 }, false)).toEqual({ shown: signs, folded: [], u: 0.8 });
-    const all = lineScale(foeLineItems([{ glyph: "cracks", n: 2, tip: "" }, { glyph: "rise", n: 4, tip: "" }], signs, { hp: 36, block: 0, down: false, lost: false, hit: [{ n: 6, times: 1, glyph: "hit" } as never], back: [] }, false), { w: 208, h: 32 });
+    const all = lineScale(foeLineItems([{ glyph: "cracks", n: 2, tip: "" }, { glyph: "rise", n: 4, tip: "" }], signs, { hp: 36, block: 0, down: false, lost: false, hit: [{ n: 6, times: 1, glyph: "hit" } as never], back: [] }, false), { w: 208, h: 32 }, false, READ);
     const now = held(signs, { hit: [{ n: 6, times: 1, glyph: "hit" }] }, 208);
     expect(all).toBeLessThan(READ_SCALE);
     expect(now.u).toBeGreaterThan(all);
@@ -1484,13 +1484,16 @@ describe("a foe's crowded line", () => {
     expect(line.shown.map((k) => k.glyph)).toContain("stuck");
   });
 
-  it("keeps its numbers and what the row laid makes of it, and lists the rest in its hover and in the figure's", () => {
+  it("keeps its numbers and what the row laid makes of it, says how many signs it leaves out, and lists them in its hover and in the figure's", () => {
     const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never);
     for (const kept of ['data-mark="stuck"', "→"]) expect(laid.line).toContain(kept);
     const folded = /data-lists="([^"]*)"[^>]*data-folded/.exec(laid.line)?.[1]?.split(" | ") ?? [];
     for (const [glyph, mark] of [["front", "The front foe"], ["lit", "Lit"]] as const) expect(laid.line.includes(`data-mark="${glyph}"`) !== folded.includes(mark), mark).toBe(true);
+    // 2026-12-23, as asked: "nothing hides behind dots: a small number says how many more there are".
+    expect(laid.html).not.toContain("…");
+    if (folded.length > 0) expect(laid.line).toContain(`+${folded.length}<`);
     const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-mark="stuck"')))![1];
-    expect(Number(size)).toBeGreaterThanOrEqual(18 * READ_SCALE);
+    expect(Number(size)).toBeGreaterThanOrEqual(READ);
   });
 });
 

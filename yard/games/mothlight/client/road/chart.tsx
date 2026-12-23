@@ -16,6 +16,7 @@ import { darkShort } from "../../mechanics/wick.ts";
 import { PipMark } from "./mark.tsx";
 import { art } from "../art.tsx";
 import { HER_LAYERS } from "./ferry.tsx";
+import { traderLayers } from "./trader.tsx";
 import { HIGH, Mark, Painted, Place, paint, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import type { Point } from "./skin/chart.ts";
 import { PLACES, chartArt } from "./skin/chart.ts";
@@ -25,6 +26,11 @@ import { lighthouse } from "./skin/pictures/stands.ts";
 import type { RoadView } from "./view.ts";
 
 const FIRST_X = 214, LAST_X = 1392, BEACON = { x: 1588, y: 356 };
+/** The coast's name in the corner, and the highest a stop near it may stand, with Pip over it. */
+export const NAME = { left: 44, top: 46, right: 480, foot: 128 } as const;
+/** How high Pip's wings reach over the stop Pip is on. */
+export const OVER_STOP = 122;
+const UNDER_NAME = NAME.foot + OVER_STOP;
 /** The lighthouse at the end: how high it is drawn, and its lamp from the headland. */
 const TALL = 280, LAMP = 34 - TALL * 0.82;
 /** How long Pip takes to the next stop, and a beacon to light and sweep its chart. */
@@ -38,12 +44,18 @@ export function spotsOf(map: Pick<MapView, "stops" | "rows">, seed: number, wide
   const last = map.stops.find(s => s.kind === LAST_STOP);
   const counts = new Map<number, number>();
   for (const s of map.stops) counts.set(s.row, (counts.get(s.row) ?? 0) + 1);
-  return Object.fromEntries(map.stops.map(s => {
+  const spots = Object.fromEntries(map.stops.map(s => {
     if (s.id === last?.id) return [s.id, { x: BEACON.x * k - 46, y: BEACON.y + 66 }];
     const n = counts.get(s.row)!, gap = n === 2 ? 236 : n === 3 ? 206 : 166;
     const h = hashId(`${seed}:${s.id}`), swing = Math.sin(s.row * 0.9 + (seed % 7)) * 34;
     return [s.id, { x: (FIRST_X + (s.row * (LAST_X - FIRST_X)) / Math.max(1, map.rows - 1)) * k + (h % 41) - 20, y: HIGH / 2 + 4 + swing + (s.col - (n - 1) / 2) * gap + ((h >> 8) % 37) - 18 }];
-  }));
+  })) as Record<string, Point>;
+  // A row under the coast's name begins below it, its stops spread evenly from there to its lowest.
+  for (const row of counts.keys()) {
+    const ids = map.stops.filter(s => s.row === row && s.id !== last?.id).sort((a, b) => a.col - b.col).map(s => s.id), at = ids.map(id => spots[id]!), foot = Math.max(UNDER_NAME, ...at.map(p => p.y));
+    if (at.some(p => p.x < NAME.right + 52) && at.some(p => p.y < UNDER_NAME)) ids.forEach((id, i) => { spots[id] = { x: spots[id]!.x, y: ids.length === 1 ? foot : UNDER_NAME + (i * (foot - UNDER_NAME)) / (ids.length - 1) }; });
+  }
+  return spots;
 }
 
 const beacons = new Map<string, string>();
@@ -52,7 +64,7 @@ export const beaconOf = (act: number, lit: boolean): string => { const key = `${
 const START = (k: number): Point => ({ x: 84 * k, y: HIGH / 2 + 20 });
 
 /** A beacon lit in an act before this one, far off to the west. */
-const farBeacon = (i: number): Point => ({ x: 58 + i * 44, y: 318 - i * 78 });
+const farBeacon = (i: number): Point => ({ x: 58 + i * 44, y: 300 - i * 78 });
 
 /** The course from one stop to the next, bent as a boat takes it and stopping short of both marks. */
 export function course(a: Point, b: Point, from: number, to: number): string {
@@ -142,7 +154,7 @@ export function useSweep(onLit: (() => void) | undefined, moving: boolean): void
 export function usePaintedAhead(map: MapView, road: RoadView, act: number): void {
   const near = ["lost", ...map.next.flatMap(id => { const s = map.stops.find(stop => stop.id === id)!; return s.kind === LAST_STOP ? (act === 3 ? ["won"] : []) : ["cove", "shop", "wreck"].includes(s.kind) ? [s.kind] : s.kind === "dark" ? [road.dark[id]] : []; }).filter(id => id !== undefined)].join();
   useEffect(() => {
-    const t = setTimeout(() => near.split(",").flatMap(id => [pictureOf(id, act), ...(id === "won" ? HER_LAYERS : [])]).forEach(of => void paint(of)), 500);
+    const t = setTimeout(() => near.split(",").flatMap(id => [pictureOf(id, act), ...(id === "won" ? HER_LAYERS : id === "shop" ? traderLayers(act) : [])]).forEach(of => void paint(of)), 500);
     return () => clearTimeout(t);
   }, [near, act]);
 }
@@ -199,10 +211,10 @@ export function Chart(props: ChartProps): ReactNode {
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onGo={sail} />
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }}>
-          <div className="road-bob"><PipMark high={82} top={-10} /></div>
-          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: -146, transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
+          <div className="road-bob"><PipMark high={82} top={-10} lit={props.lantern.lit > 0} /></div>
+          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: Math.max(-146, 80 - pip.y), transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
         </div>
-        <header style={{ position: "absolute", left: 54, top: 46, textShadow: shadowText }}>
+        <header style={{ position: "absolute", left: NAME.left, top: NAME.top, textShadow: shadowText }}>
           <h2 className="display" style={{ fontSize: 44, lineHeight: 1, margin: 0, color: "var(--pale)" }}>{place}</h2>
           <p style={{ margin: "8px 0 0", fontSize: 18, color: "var(--soft)" }}>{["The first of three beacons", "The second of three beacons", "The last beacon"][act - 1]}</p>
         </header>
@@ -277,7 +289,7 @@ function Names(props: { readonly act: number; readonly k: number }) {
 function Key({ map }: { readonly map: MapView }) {
   const kinds = ["fight", "hard", "cove", "shop", "wreck", UNKNOWN_STOP, "dark", "ambush"].filter(kind => map.stops.some(s => s.kind === kind) && (kind !== "dark" || !map.stops.some(s => s.kind === UNKNOWN_STOP)));
   return (
-    <div data-region="key" style={{ position: "absolute", left: 54, bottom: 42, display: "flex", gap: 24, fontSize: 16, color: "var(--pale)", textShadow: shadowText }}>
+    <div data-region="key" style={{ position: "absolute", left: 196, bottom: 42, display: "flex", gap: 24, fontSize: 16, color: "var(--pale)", textShadow: shadowText }}>
       {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><Mark svg={markOf(kind)} size={26} /><span style={{ color: "var(--pale)" }}>{map.kinds[kind]}</span></span>)}
     </div>
   );

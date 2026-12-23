@@ -1,10 +1,10 @@
-# Only Skating: the build of 23 December 2026 with a trick at every fight of all three acts (3c643b6c5), read by 08:15 UTC
+# Only Skating: Hard as it is out since 15:01 UTC on 23 December 2026 (e956fed73, played as 9dfc4b2e5f, which has the same numbers), read by 15:26 UTC
 
-- **A strong human should win a little over half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30 runs, so 36 to 70 in 100. The player with a person's habits won 20 of 30, so 49 to 81. On the starts they share with the build before (ada1e05f1) the two won 33 of 56 now and 35 of 56 then: no change that chance would not make.
-- **The new tricks of Act 3 are not felt yet.** Of its 170 ordinary fights 152 took 4 health or less. In the build before it was 157 of 172.
-- **Act 2 is as it was: nothing or everything.** Of 233 ordinary fights 166 took 4 health or less, 15 took 40 or more, and 9 ended the run.
-- **Gravy is the dearest room of the game.** It takes 24.5 health on average and ended 4 of 23 meetings. The Larder, The Crater, Bad News and The Ditch take little in most meetings and then 60 to 85 health in one.
-- **Half the lost runs were lost from good health.** Of 24 lost runs 12 ended in a fight that began with 60 health or more and was over by its third turn.
-- **The bosses are light, all but Lord Alabaster.** The Pay Wagon takes 3 health and Suet the Cook 4. Lord Alabaster takes 7 on average, 33 or more in some meetings, and ended 5 of 43. The Last Park ended 2 of 38.
-- **What to change first:** let the tricks of Act 3's ordinary rooms cost something a strong deck feels each time, 5 to 10 health, and take the same off the great blows of Gravy, The Larder and The Crater, shown a turn earlier with a way to meet them.
-- How: 60 runs on Hard from the same 30 starts, by players that see only what a player sees. The builds that went live after it change looks, sound and a few rules of Act 3; those have not been played yet.
+- **A strong human should win about half the runs on Hard.** Our strongest test player won 14 of 29, so 31 to 66 in 100. On the same starts it won 8 on the build before (87ad65b9b).
+- **Somebody who plays by habit wins about one in five:** 6 of 28 runs, so 10 to 40 in 100.
+- **Lord Alabaster is a boss now and no longer a wall.** He takes 21 of the strong player's health and ended 1 of 23 meetings, where it was 36 and 11 of 23. Suet the Cook is his equal: 20 health, 2 of 27.
+- **The Last Park decides the run, for both players.** It ended 8 of 22 for the strong one and 8 of 14 for the one with habits. The bleeding takes about 26 health there. What ends it is one more blow, The Receiver's of 22 to 42 on a hand with little Block, or a Bailiff's on turn 3 or 4.
+- **One blow seldom ends a healthy run any more:** 5 of 37 lost runs, where it was 18 of 46. Four of the five were Bailiffs.
+- **Act 1 is safe and Act 2 is the long middle:** of the player with habits 2 of 28 ended in Act 1, 7 in Act 2 and 5 in Act 3.
+- **What to change first:** nothing in how hard it is.
+- How: 57 runs on Hard from the same 30 starts, by two players that see only what a player sees. Three more took over an hour or were still playing and are not counted.
