@@ -196,7 +196,7 @@ export const NONE: Cards = {
 
   "nine-brains": trick({
     name: "Nine Brains", rarity: "uncommon", step: 3, builds: ["ink"],
-    cost: cost(2),
+    cost: cost(1),
     plain: {
       text: "For the rest of the fight, when you draw a card, the hunter takes 1.",
       rule: ["keep: draws: hit(hunter,1)"],
