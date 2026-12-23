@@ -178,8 +178,8 @@ export const SIGNALS = {
   },
   wages: {
     acts: [3],
-    picture: "A man at a table behind stacks of pay packets.",
-    says: ["A Court paymaster has five containers of pay for the nine hundred men of Absolute.", "Nobody has come for it."],
+    picture: "A paymaster of the Court, and behind him nine hundred cells of pay that nobody has fetched.",
+    says: ["A Court paymaster has five containers of pay for the nine hundred who crew Absolute.", "Nobody has come for it."],
     choices: [
       { id: "all", label: "Sign nine hundred times and take it all", price: [{ v: "days", n: 2 }], gain: [{ v: "containers", n: 5 }] },
       { id: "table", label: "Take a weapon from him; he reports us", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }] },

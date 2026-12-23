@@ -12,7 +12,7 @@ Rewritten 2026-12-23, asked for so: the story is what is true, and it is seen in
 - *The Cordon*: the Bitaxi, whom the Court promised the city's light for their gardens. The Winter Garden is where they live.
 - *The Shadow*: the Lishanist Court, which began the siege, because in Viviston people can become anything and at the Court nobody may. Absolute is its fortress, the largest ship there is.
 
-**The siege runs out of people.** They go over to the city they besiege, a few at a time, because they can see its lights. That is why the mirrors are to be put out. One finds it out from what one meets: a sentry nobody has relieved, a ship whose crew has left, ten deserters, the pay for nine hundred that nobody has fetched. Absolute was built for nine hundred and has one man left in it, the Provost. He runs from shutter to shutter, so two are ever open, and three once half the ship is gone. When it breaks one can see that it was empty.
+**The siege runs out of people.** They go over to the city they besiege, a few at a time, because they can see its lights. That is why the mirrors are to be put out. One finds it out from what one meets: a sentry nobody has relieved, a ship whose crew has left, ten deserters, the pay for nine hundred that nobody has fetched. Absolute was built for nine hundred and has one left in it, the Provost. He runs from shutter to shutter, so two are ever open, and three once half the ship is gone. When it breaks one can see that it was empty.
 
 **Whom one meets again.** What is done at one signal comes back an act later, and the later one says in a sentence who they are and what we did.
 

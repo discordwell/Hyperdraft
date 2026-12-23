@@ -167,7 +167,7 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | Ten Deserters (`directions`) | Ten young Bitaxi who closed the city's mirrors for the siege, and can open them again. |
 | The School Ship (`school`) | A school ship of the Court with a dead engine; the children have never seen a body that was chosen. |
 | The Pilot (`pilot`) | A pilot of Viviston's who has never been near anything with arms that size. |
-| Nine Hundred Men's Pay (`wages`) | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. |
+| Pay for Nine Hundred (`wages`) | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. |
 | A Captured Weapon (`eastSide`) | Viviston has a captured weapon for us, and to haul it out it needs the crews of five mirrors, which then close. |
 | The Owner of the Arm (`maudBack`) | Maud, whose arm we paid for, has seen our idle arms and wants to put them to work. |
 | A Letter from Home (`wilfWrites`) | The first of ours to go home has a body to himself again, and is lonely in it; his blood is still ours. |
@@ -262,5 +262,5 @@ Why it fights the way it does. What it does exactly stands in `content/foes/`.
 | The Winter Garden | A garden behind glass must not be reached, so it keeps us out at the end of a tether. |
 | Lapwing | It is sent out to keep us off the glass. |
 | Tether | The line it is moored by: hauled in, it comes to us. |
-| Absolute | Built for nine hundred, and one man is left, who runs from shutter to shutter; so two are ever open, and he goes round one that is held shut. Half broken, he manages three. |
+| Absolute | Built for nine hundred, and one is left, the Provost, who runs from shutter to shutter; so two are ever open, and he goes round one that is held shut. Half broken, he manages three. |
 | Shutter | One of its ninety, with a square ram behind it. |

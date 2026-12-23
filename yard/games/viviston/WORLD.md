@@ -107,6 +107,9 @@ exactly, straight down, and then the same again. **Rank is number**: one blade, 
 first: no needles, no chrome, no elegance. Its form waits for the one he picks.) What forbids, judges, counts and measures is theirs. Some of the hard fights in every act are its officers:
 the one who rides with the Melk, the one who counts the Bitaxi. The last ship is theirs.
 
+**Its people** (the lead's, 2026-12-23) are no humans: tall upright ribbons of silver-grey translucent tissue, exactly pleated, without a face or limbs, and all alike. Whoever wants another body has to leave. Low Fever
+had a human one made for himself. A **Melk** is only ever seen in closed armour, very broad, with a blank faceplate. A **Bitaxi** looks like The Sixtieth (`story/people.ts`).
+
 **The last word of it: Absolute.** A wall over Viviston, forty kilometres long, by far the largest ship there is: its own warships are specks before it. Ninety shutters, a square ram behind each, built for nine hundred.
 All but one of them have gone down to the city, a few at a time, because they could see the lights. The one who stayed is the Provost. He runs from shutter to shutter:
 where he is, one opens and the ram comes out. He can be in two places at once. When half of her is gone he makes it three, and it is tearing him.
