@@ -281,6 +281,8 @@ export type Now = {
   readonly foes: Readonly<Record<number, FoeNow>>;
   /** Cards that come to her hand or leave it, those it draws left out: a follower that rises, a card out of the spent pile; the card played itself is not named. */
   readonly hand: { readonly in: readonly number[]; readonly out: readonly number[] };
+  /** The cards in her hand then that she could play: what is left to pay with, and to play. */
+  readonly plays: readonly number[];
   /** Cards it draws or looks at, and the first of `told` that may come out otherwise for it. */
   readonly unknown: { readonly draws: number; readonly from: number | null };
   readonly won: boolean;
