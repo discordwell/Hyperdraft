@@ -194,7 +194,7 @@ const playOn = (card: number, thing: number): ActionKey => `play:${card}:e${thin
 function boxOf(markup: string, selector: string): Rect {
   const tag = pathTo(markup, selector)?.at(-1);
   if (tag === undefined) throw new Error(`nothing on the page is ${selector}`);
-  const n = (k: string) => Number(new RegExp(`(?:^|;|")${k}:([\\d.-]+)px`).exec(tag)?.[1] ?? Number.NaN);
+  const n = (k: string) => Number(new RegExp(`(?:^|;|")${k}:([\\d.-]+)(?:px)?(?=[;"]|$)`).exec(tag)?.[1] ?? Number.NaN);
   return { x: n("left"), y: n("top"), w: n("width"), h: n("height") };
 }
 

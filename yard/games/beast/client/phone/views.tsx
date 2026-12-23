@@ -48,7 +48,7 @@ import type { Gone, Offered, TakeOutState } from "../views.tsx";
 import { ASPECT, usePurseWaits, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, betterOf, machineDoes, useShopParts, useStood, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts, restOf, route } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
-import type { BarNeeds } from "./bar.tsx";
+import type { BarNeeds, Fold } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
@@ -102,7 +102,7 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
         size={props.box.size}
         bar={bar}
         live={false}
-        channel={props.dress === null ? null : channelOf(props.dress, o)}
+        channel={props.dress === null ? [] : channelOf(props.dress, o, bar.folds)}
         variant={o.run.tuning?.name ?? null}
         plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null, tip: "At 0 the run is over." }}
         money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
@@ -122,13 +122,15 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
   );
 }
 
-/** Who watches, as the one count of his channel a phone has room for: its words say the likes and the subscribed too. */
-export function channelOf(dress: Dress, o: Observation): DressItem | null {
-  const { items } = dress.bar(o);
+/** His channel's counts a phone has room for (phone/bar.tsx `FOLDS`): with one of them folded the first one's words say all three. */
+export function channelOf(dress: Dress, o: Observation, folds: readonly Fold[]): readonly DressItem[] {
+  const items = dress.bar(o).items.map((x) => ({ ...x, word: "" }));
+  if (folds.includes("watching")) return [];
+  if (!folds.includes("subscribed")) return items;
   // Each count by its name, its number and what it means, so the three stay a tap away (the phone unit's second player,
   // 2026-12-19: at 750 by 340 their lines could not be reached, and it read "1 likes").
   const line = items.map((x) => (x.tip === undefined ? `${x.word} ${x.n}.` : `${x.tip.title} ${x.n}: ${x.tip.line}`)).join(" ");
-  return items[0] === undefined ? null : { ...items[0], tip: { title: "Your channel", line } };
+  return items.slice(0, folds.includes("likes") ? 1 : 2).map((x, i) => (i > 0 ? x : { ...x, tip: { title: "Your channel", line } }));
 }
 
 /**

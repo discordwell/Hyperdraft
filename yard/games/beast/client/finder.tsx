@@ -264,8 +264,8 @@ export function PhoneFinder(props: {
   readonly size: { readonly w: number; readonly h: number };
   readonly bar: ReturnType<typeof phoneBar>;
   readonly live: boolean;
-  /** Who watches, whose words say the likes and the subscribed too. */
-  readonly channel: DressItem | null;
+  /** Who watches, and the likes and the subscribed where they have room. */
+  readonly channel: readonly DressItem[];
   readonly plate: PlateModel;
   readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean };
   readonly deck: { readonly count: string; readonly label: string; readonly tip: TipWords; readonly open: () => void };
@@ -302,7 +302,9 @@ export function PhoneFinder(props: {
         </span>
         <div style={{ position: "absolute", left: deck.x + deck.w + BAR_GAP, top: 0, height: PHONE.bar, display: "flex", alignItems: "center", gap: BAR_GAP, pointerEvents: "auto", ...ON_PICTURE }}>
           {props.held}
-          {props.channel !== null && !folds.has("watching") && <DressMark item={props.channel} />}
+          {props.channel.map((x, i) => (
+            <DressMark key={i} item={x} />
+          ))}
           {!folds.has("variant") && <VariantMark name={props.variant} named={false} />}
           {unsaved && <span style={{ width: BAR_ITEM.unsaved, fontSize: 11, lineHeight: "13px", letterSpacing: 0, textTransform: "none" }}>{NOT_SAVING}</span>}
         </div>

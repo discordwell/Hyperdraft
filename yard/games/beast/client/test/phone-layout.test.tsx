@@ -154,8 +154,10 @@ describe("the run bar on a phone", () => {
     }
   });
 
-  it("folds nothing on the phone most hold with an ordinary run's things in it", () => {
-    expect(phoneBar({ w: 844, h: 390 }, { ...FIGHT_BAR, behind: false, variant: false, unsaved: false }).folds).toEqual([]);
+  it("says all three counts of his channel in a first fight on the phone most hold, and folds no more than the last of them once he has trophies", () => {
+    const plain = { ...FIGHT_BAR, behind: false, variant: false, unsaved: false };
+    expect(phoneBar({ w: 844, h: 390 }, { ...plain, trophies: 0 }).folds).toEqual([]);
+    expect(phoneBar({ w: 844, h: 390 }, plain).folds).toEqual(["subscribed"]);
   });
 });
 

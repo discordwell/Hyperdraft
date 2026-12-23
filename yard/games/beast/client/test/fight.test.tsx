@@ -51,7 +51,8 @@ import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { foeRules } from "../../../../packages/wiki/src/behaviour.ts";
-import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
+import { corners } from "../corners.ts";
+import { ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
@@ -230,15 +231,16 @@ describe("the fight's layout", () => {
 
   // Regression (T7 r10 p1, looker-screen 10, 2026-12-15): the top card out's tag covered the "A" of DISCARD under NAMES,
   // and its Loud number was cut by 3 px in a spine 44 px wide.
-  it("stands the cards out a tag's height under the discard pile, each wide enough for its Loud chip", () => {
+  it("stands the cards out and their tag clear of every pile, each wide enough for its Loud chip, and all of them over the tape's counter", () => {
     expect(OUT_CARD.w - 2 * SPINE_PAD).toBeGreaterThanOrEqual(LOUD_CHIP_W);
     for (const [w, h] of SIZE_GRID) {
       const l = render(example(), w, h).layout;
       const at = `${w}x${h}`;
-      expect(l.piles.played.y - TAG_ABOVE, at).toBeGreaterThanOrEqual(l.piles.discard.y + l.piles.discard.h);
-      expect(l.exhausted.y, at).toBeGreaterThanOrEqual(l.piles.played.y + OUT_CARD.h);
-      // Its name under NAMES (11 px) stands in the band.
-      expect(l.exhausted.y + l.exhausted.h + 11, at).toBeLessThanOrEqual(l.bandTop + BAND_H);
+      const { draw, discard, played } = l.piles, tag = played.y - TAG_ABOVE, piles = [draw, discard, l.exhausted], money = corners(l.size).money;
+      expect(tag, at).toBeGreaterThan(l.bandTop);
+      for (const p of piles) expect(p.x + p.w, at).toBeLessThanOrEqual(played.x);
+      expect([discard.y, l.exhausted.y], at).toEqual([draw.y + draw.h, discard.y + discard.h]);
+      for (const p of [l.exhausted, played]) expect(p.y + p.h, at).toBeLessThanOrEqual(money.y);
     }
   });
 
@@ -712,14 +714,14 @@ describe("his dare", () => {
 });
 
 describe("his plate", () => {
-  // Regression (the coordinator, 2026-12-23): its lower half stood empty from every fight's first second.
-  it("is one row high with nothing to say, and has its second for a status or for the one dare that stands there", () => {
+  // Regression (the coordinator, 2026-12-23): half his plate stood empty from every fight's first second.
+  it("stands as the battery alone with nothing at his feet, where a status or his dares stand when he has one", () => {
     const row = (state: BeastState): boolean => onPage(render(state).markup, `[data-status-row="${HERO}"]`);
     const bare = foeFight(["bear"], []).s as BeastState;
     expect(row(bare)).toBe(false);
     const marked = foeFight(["bear"], [], { before: (es) => { es.enc.player.statuses = { ...es.enc.player.statuses, grit: 2 }; } }).s as BeastState;
     expect(row(marked)).toBe(true);
-    expect(row(script().frames.find((x) => x.id === "dare")!.save as BeastState)).toBe(true);
+    expect(onPage(render(script().frames.find((x) => x.id === "dare")!.save as BeastState).markup, '[data-region="dares"]')).toBe(true);
   });
 });
 

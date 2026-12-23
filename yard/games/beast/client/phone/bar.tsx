@@ -31,6 +31,8 @@ export const BAR_ITEM = {
   owed: 56,
   ahead: 56,
   watching: 62,
+  likes: 50,
+  subscribed: 50,
   variant: TAP,
   unsaved: 104,
   undo: 56,
@@ -64,11 +66,12 @@ export type BarNeeds = {
 };
 
 /**
- * What gives way, in order, while the row is wider than the picture: REC's word (its light stays); who is watching, which
- * changes nothing in a run; the deal's mark; the hard rooms walked past (the map marks each); bars ahead and a forfeit
- * owed, which the next fight says as it opens; last, on the narrowest, that the browser keeps no save.
+ * What gives way, in order, while the row is wider than the picture: who subscribed and the likes, which the watchers' own
+ * words say then; REC's word (its light stays); who is watching, which changes nothing in a run; the deal's mark; the hard
+ * rooms walked past (the map marks each); bars ahead and a forfeit owed, which the next fight says as it opens; last, on
+ * the narrowest, that the browser keeps no save.
  */
-export const FOLDS = ["rec", "watching", "variant", "behind", "ahead", "owed", "unsaved"] as const;
+export const FOLDS = ["subscribed", "likes", "rec", "watching", "variant", "behind", "ahead", "owed", "unsaved"] as const;
 export type Fold = (typeof FOLDS)[number];
 
 type Name = keyof typeof BAR_ITEM;
@@ -102,6 +105,8 @@ function leftOf(need: BarNeeds, folds: ReadonlySet<Fold>): readonly Item[] {
     ...stands(!need.fight && need.owed, "owed"),
     ...stands(!need.fight && need.ahead === true, "ahead"),
     ...stands(true, "watching"),
+    ...stands(true, "likes"),
+    ...stands(true, "subscribed"),
     ...stands(need.variant, "variant"),
     ...stands(need.unsaved === true, "unsaved", "words"),
   ];

@@ -483,7 +483,7 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
         size={l.size}
         bar={bar}
         live={heroModel.hp > 0}
-        channel={dress === null ? null : channelOf(dress, props.bits.barObs)}
+        channel={dress === null ? [] : channelOf(dress, props.bits.barObs, bar.folds)}
         plate={{ ...heroModel, statuses: [] }}
         variant={o.run.tuning?.name ?? null}
         money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}

@@ -66,7 +66,8 @@ import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
 import { UNDER_RAIL } from "./hang.ts";
-import { HAND, HEAD, corners } from "./corners.ts";
+import { HAND, HEAD, corners, handSides } from "./corners.ts";
+import { TAG_ABOVE } from "./skin.tsx";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -383,6 +384,8 @@ export function endDisc(b: Rect): Rect {
   const d = Math.max(32, Math.min(88, w - 8, b.h - ENDS.labelH - ENDS_UNDER - 2 * ENDS.gap));
   return { x: Math.round(b.x + b.w - (w + d) / 2), y: Math.round(b.y + b.h - ENDS_UNDER - ENDS.labelH - 2 * ENDS.gap - d), w: d, h: d };
 }
+/** What the turn's end keeps free under it: the tape's running line goes along there. */
+const UNDER_ENDS = 14;
 /** UNDO, across, design px. */
 const UNDO = 56;
 
@@ -440,6 +443,8 @@ export const INTENT_REACH = 70;
 export const INTENT_ROOM = 40;
 /** The Beast's height at most, in design px, and a thing's beside his where the style gives none. */
 const HERO_TALLEST = 440;
+/** How far left of his feet the hand he waves with goes, as a share of his height: it stays in the picture. */
+const WAVES = 0.44;
 const THING_SCALE = 0.9;
 /**
  * Where the stage's parts stand across the window, as shares of its width: his feet; the open cage, between him and the
@@ -628,8 +633,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const slot = slotOf(i.box.size);
   // What stands in the picture's four corners has its own room (corners.ts).
   const head = HEAD;
-  const handX = HAND.left;
-  const endColumn = END_COLUMN - HAND.right;
+  const sides = handSides(i.box.size);
+  const endColumn = END_COLUMN - sides.right;
   const corner = corners(i.box.size);
   // The band grows with its cards: they hang from its rail, and what is under them stays under them. Regression
   // (2026-12-23, seen by wide.test.tsx): the taller cards hung over the window's foot.
@@ -643,7 +648,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const ground = stage.y + stage.h - UNDER_FEET;
   // A figure's head and its intent stay under the line said over the stage.
   const tallest = Math.max(80, ground - (stage.y + head + INTENT_H + 12));
-  const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest);
+  const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest, (w * ACROSS.hero) / WAVES);
   // The next move of one that hops stands over its head in the air (`FigureSize.air`), on the floor too, so it stays put.
   const stand = (id: FigureId, x: number, height: number, air = 0, y = ground): Stand => ({ id, feet: { x, y }, height, intent: { x, y: y - height * (1 + air) - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
@@ -792,11 +797,11 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const cageMost = Math.round(heroH * CAGE_MOST);
   const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(hero, 0.32), camera, ...homes], cage: { x: Math.round(cageFrom), y: ground + 2 - cageMost, w: Math.round(cageTo - cageFrom), h: cageMost } };
   const fallen = fallenLaid(i.fallen, floor, { right: to + GAP / 2, w: column });
-  const handW = w - handX - endColumn;
+  const handW = w - sides.left - endColumn;
   const endsX = win.x + w - endColumn;
   const countsX = Math.max(heroPlate.x, camera.w > 24 ? camera.x + camera.w + 6 : heroPlate.x);
   const counts: Rect = { x: countsX, y: heroPlate.y - 34, w: Math.max(PLATE_LEAST, heroPlate.x + heroPlate.w - countsX), h: 30 };
-  const ends: Rect = { x: endsX, y: bandTop + 34, w: endColumn - 8 - UNDO_W, h: bandH - 42 };
+  const ends: Rect = { x: endsX, y: bandTop + 34, w: endColumn - 8 - UNDO_W, h: bandH - 34 - UNDER_ENDS };
   const disc = endDisc(ends);
   const layout: FightLayout = {
     size: { w: W, h: H },
@@ -819,19 +824,15 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     counts,
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
-    hand: { x: win.x + handX, y: bandTop + UNDER_RAIL, w: handW, h: slot.h + 8 },
+    hand: { x: win.x + sides.left, y: bandTop + UNDER_RAIL, w: handW, h: slot.h + 8 },
     ends,
     undo: { x: ends.x + ends.w + 1, y: disc.y + (disc.h - UNDO) / 2, w: UNDO, h: UNDO },
     choice: { x: endsX + 8, y: bandTop + 30, w: endColumn - 16 - UNDO_W, h: 40 },
     // Under where END TURN and HOLD DOOR stand, never over either. Regression (a fresh player, 2026-12-22): DONE stood on
     // END TURN's own place, the last pick closed the choice by itself, and the click he meant for DONE ended his turn.
-    done: { x: endsX + 24, y: bandTop + 34 + (bandH - 42) - ENDS_UNDER, w: END_COLUMN - 48 - UNDO_W, h: ENDS_UNDER },
-    // The piles' column: the draw pile and the discard pile; the cards out this turn, face up (2.2); the cards used up.
-    // The cards out stand a tag's height under the discard pile, so a card's tag never covers its name under NAMES
-    // (T7 r10 p1, looker-screen 10, 2026-12-15: the top card's tag covered the "A" of DISCARD at 1280).
+    done: { x: endsX + 24, y: ends.y + ends.h - ENDS_UNDER, w: endColumn - 48 - UNDO_W, h: ENDS_UNDER },
     battery: corner.battery,
-    piles: pilesOver(corner.money, bandTop),
-    exhausted: { x: corner.money.x + 58, y: corner.money.y - 50, w: corner.money.w - 58, h: 34 },
+    ...pilesOver(corner.money, bandTop),
     camera,
     // On the rail every card hangs from its upper edge, however tall it is.
     slots: (count) => handSlots(count, handW, count >= HAND.many ? { ...slot, gap: HAND.tight } : slot).map((r) => ({ ...r, y: 0 })),
@@ -839,13 +840,18 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   return { layout, floor };
 }
 
-/** The piles: one under the other between the rail and the tape's counter. */
-function pilesOver(money: Rect, bandTop: number): FightLayout["piles"] {
-  const { x, w } = money;
+/**
+ * The piles between the rail and the tape's counter: the draw pile, the discard pile and the cards used up one under the
+ * other, and beside them the cards out this turn, face up (2.2). Those stand a tag's height lower, so a card's tag never
+ * covers a pile's name under NAMES (T7 r10 p1, looker-screen 10, 2026-12-15: the top card's tag covered the "A" of
+ * DISCARD at 1280).
+ */
+function pilesOver(money: Rect, bandTop: number): Pick<FightLayout, "piles" | "exhausted"> {
+  const top = bandTop + 12, h = Math.min(38, Math.floor((money.y - 4 - top) / 3));
+  const row = (k: number): Rect => ({ x: money.x, y: top + k * h, w: 62, h });
   return {
-    draw: { x, y: bandTop + 13, w, h: 32 },
-    discard: { x, y: bandTop + 46, w, h: 32 },
-    played: { x, y: money.y - 4 - OUT_CARD.h - 2, w: 54, h: OUT_CARD.h + 2 },
+    piles: { draw: row(0), discard: row(1), played: { x: money.x + 64, y: top + TAG_ABOVE, w: OUT_CARD.w + 4, h: OUT_CARD.h + 2 } },
+    exhausted: row(2),
   };
 }
 

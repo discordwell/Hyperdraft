@@ -21,29 +21,31 @@ export const underCorners = (size: Size): Rect => ({ x: 10, y: 66, w: size.w - 2
  */
 export const SHADE = { most: 0.68, melts: 1.9, middle: 0.35, down: [[0, 1], [1, 0.92], [1.25, 0.6], [1.55, 0.22], [1.9, 0]] } as const;
 
-const SIDE = 20;
+/** How far the corners' things stand from the picture's edge, in a wide picture and in one that is short of room for the hand. */
+const SIDE = { wide: 20, narrow: 12 } as const;
+const sideOf = (size: Size): number => (size.w < 1200 ? SIDE.narrow : SIDE.wide);
 /** The battery's body; its nub stands out to its right. */
 const BATTERY = { w: 244, h: 40, nub: 9 } as const;
-/** The tape's counter, and the stack of tapes under it. */
-const TAPE = { w: 102, h: 36, gap: 9 } as const;
+/** The tape's counter, and the stack of tapes under it; as wide as his piles over them. */
+const TAPE = { w: 118, h: 36, gap: 8 } as const;
 
 /** Where the things of the four corners stand on a desk: the same on every page. */
 export function corners(size: Size): { readonly battery: Rect; readonly money: Rect; readonly deck: Rect; readonly route: Rect } {
   const foot = size.h - ANGLE.inset - ANGLE.w - 9;
-  const deck: Rect = { x: SIDE, y: foot - TAPE.h, w: TAPE.w, h: TAPE.h };
+  const side = sideOf(size);
+  const deck: Rect = { x: side, y: foot - TAPE.h, w: TAPE.w, h: TAPE.h };
   return {
-    battery: { x: size.w - SIDE - BATTERY.nub - BATTERY.w, y: 15, w: BATTERY.w, h: BATTERY.h },
+    battery: { x: size.w - side - BATTERY.nub - BATTERY.w, y: 15, w: BATTERY.w, h: BATTERY.h },
     money: { ...deck, y: deck.y - TAPE.gap - TAPE.h },
     deck,
     route: { x: ANGLE.inset + ANGLE.arm + 10, y: size.h - ANGLE.inset - ANGLE.w - 1, w: size.w - 2 * (ANGLE.inset + ANGLE.arm + 10), h: 5 },
   };
 }
 
-/**
- * What the hand's band gives the corner at its left, and takes back at its right, so that a hand of eleven hangs as wide
- * as it did; and the gap between many.
- */
-export const HAND = { left: SIDE + TAPE.w + 6, right: 8, tight: 2, many: 7 } as const;
+/** The gap between the cards of a hand of `many` or more: what the corner at its left took of the row, they give of their gaps. */
+export const HAND = { tight: 2, many: 7 } as const;
+/** What the hand's band gives the corner at its left, and takes back of the turn's end at its right, so that a hand hangs as wide as it did. */
+export const handSides = (size: Size): { readonly left: number; readonly right: number } => ({ left: sideOf(size) + TAPE.w + 6, right: size.w < 1200 ? 36 : 8 });
 
 // ---- the words at the top ---------------------------------------------------------------------------------------------
 
