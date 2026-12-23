@@ -71,6 +71,18 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
     // One of each: On a Roll's three cards are behind every lap but the first.
     ["on_a_roll+", "night_owl", "cheap_shot+"], ["on_a_roll+", "night_owl", "cheap_shot+", "relic two_headed_coin"], ["on_a_roll+", "on_a_roll+", "cheap_shot+"],
   ];
+  // And decks of five to eight cards: a card that draws one for one goes round in those, and pays with whatever pays for a draw.
+  const pairOf = (card: string, ...beside: string[]): string[] => [card, card, ...beside, "duck"];
+  const THIN = [
+    ...["three_card_monte+", "loose_thread+", "night_owl", "clean_slate+"].flatMap((card) => ["relic two_headed_coin", "relic matchbook", "connections"].map((pays) => pairOf(card, pays))),
+    pairOf("snoop+", "dead_to_rights"), pairOf("snoop+", "relic field_glasses"), pairOf("palm_a_card+", "double_shift+"),
+    ["three_card_monte+", "palm_a_card+", "connections", "relic two_headed_coin", "jab", "duck"],
+  ];
+  const thinGoesRound = (game: Game): readonly string[] => {
+    const finder = new LoopFinder(game);
+    finder.measure(1);
+    return THIN.filter((deck) => finder.endless(deck) !== null).map((deck) => deck.join(" & "));
+  };
   // Jimmy brings back what was spent last turn, which a turn dealt fresh does not have: these two were.
   const SPENT = ["inside_man", "bad_alibi+"];
   const jimmyGoes = (game: Game): boolean => {
@@ -95,8 +107,8 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
     return FOUND.filter((own) => [7, 8, 9].filter((seed) => finder.endless([...DECK, ...own], 6, seed, 80) !== null).length >= 2).map((own) => own.join(" & "));
   };
 
-  it("lets no set the search found go round and add something, now that a card which draws more than itself for nothing is played once a turn", { timeout: 120_000 }, () => {
-    expect([goesRound(harrow), jimmyGoes(harrow)]).toEqual([[], false]);
+  it("lets no set the search found go round and add something, now that a card which draws itself again for nothing is played once a turn", { timeout: 120_000 }, () => {
+    expect([goesRound(harrow), thinGoesRound(harrow), jimmyGoes(harrow)]).toEqual([[], [], false]);
   });
 
   it("would see one: most of them do where those cards come back in their turn", { timeout: 120_000 }, () => {
@@ -105,6 +117,7 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
     expect(again.length).toBeGreaterThan(0);
     const before = applyOverrides(harrow, { tuning: [], content: again });
     expect(goesRound(before).length).toBeGreaterThan(FOUND.length / 2);
+    expect(thinGoesRound(before)).toEqual(THIN.map((deck) => deck.join(" & ")));
     expect(jimmyGoes(before)).toBe(true);
   });
 });

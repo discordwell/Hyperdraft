@@ -17,7 +17,7 @@ The number in brackets is the cost.
 | Jab | (1) Deal 6 damage. | (1) Deal 11 damage. | (1) Deal 8 damage. This goes back to your hand. | Any deck with energy over, and Combination's: it is a card played as often as you can pay. |
 | Duck | (1) Gain 5 Block. | (1) Gain 9 Block. | (1) Gain 7 Block. Next turn, gain 1 energy. | A deck short of energy: Block today, energy tomorrow. |
 | Rough Up | (2) Deal 9 damage. Apply 1 Exposed. | (2) Deal 14 damage. Apply 2 Exposed. | (2) Deal 9 damage to all enemies. Apply 1 Exposed to all enemies. | Whoever meets three men at once. |
-| Snoop | (1) Scry 3. Draw 1 card. | (1) Scry 5. Draw 1 card. | (1) Scry 3. Draw 1 card that costs nothing and stays in your hand until you use it. | A deck with one dear card in it: the look finds it, and it is free whenever you want it. |
+| Snoop | (1) Scry 3. Draw 1 card. | (1) Scry 5. Draw 1 card. | (1) Scry 3. Draw 1 card that costs nothing and stays in your hand until you use it. Once a turn. | A deck with one dear card in it: the look finds it, and it is free whenever you want it. |
 | Sweet Talk | (1) Apply 2 Shaken. | (1) Apply 3 Shaken. | (1) Apply 2 Shaken. At the foot: lips, wild. | Hunch decks: a wild goes to the case with every softening. |
 | Gumshoe | (1) Deal 4 damage. Gain 4 Block. | (1) Deal 7 damage. Gain 7 Block. | (1) Deal 7 damage. Gain Block equal to the damage dealt. | Grit and Exposed: what makes it hit harder now guards you too. |
 | Flurry | (1) Deal 3 damage 4 times. | (1) Deal 4 damage 4 times. | (1) Deal 3 damage 4 times, and again for each 3 Grit you have. | Grit: it grows twice, by the hit and by the number of hits. |

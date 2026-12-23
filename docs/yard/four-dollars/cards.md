@@ -67,7 +67,7 @@ The number in brackets is the cost, where it moved. The upgrade raises what the 
 | Stool Pigeon | Scry 2. If your window holds 3 or more cards, apply 4 Bleeding. | Fill 2. Apply 2 Grit to all enemies. | A look with Bleeding on top. | works the case and makes them meaner |
 | Spotter | Scry 1. Paired: scry 4 instead. | Scry 2. Paired: gain 1 Grit. | A look, or a longer look. | free look, Grit if Paired |
 | Cast a Wide Net | Scry 1, plus 1 for each different symbol among the other cards in your hand. | Scry 3. Apply Shaken to all enemies equal to the number of different symbols in your window. | A look counted by your hand. | symbols seen scare the room |
-| Three-Card Monte | Apply 3 Bleeding. Paired: apply 3 Bleeding to all enemies. | Draw 1 card. Every card in your hand is Paired. | "Apply 3 Bleeding", again. | makes the hand Paired |
+| Three-Card Monte | Apply 3 Bleeding. Paired: apply 3 Bleeding to all enemies. | Draw 1 card. Every card in your hand is Paired. (Upgraded, it costs 0 and is played once a turn.) | "Apply 3 Bleeding", again. | makes the hand Paired |
 | Burned Bridges | Deal 4 damage, plus 4 for each card Exhausted this encounter. | Deal 20 damage. Your spend limit is 1 lower this turn. | It paid for a pile that was never there. | big hit for a pitch less |
 | Crowd Control | Gain 3 Block for each enemy on the board. | Gain 3 Block for each enemy on the board. Spent: deal 2 damage to all enemies for each enemy on the board. | Good words and a dead foot. | Block for a crowd, or pitch it at one |
 | The Hard Way | Deal 8 damage. If this defeats the target, Exhaust up to 2 cards from your hand. | Deal 18 damage. Gain 2 Exposed. | A weak hit with two rare clauses. | big hit that leaves you open |

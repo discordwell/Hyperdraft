@@ -126,7 +126,7 @@ export const bridgeCards: readonly CardDef[] = [
   {
     id: cardId("three_card_monte"), name: "Three-Card Monte", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "key"],
     base: face(1, [draw(1), { op: "setPaired", all: true }]),
-    upgraded: face(0, [draw(1), { op: "setPaired", all: true }]),
+    upgraded: face(0, [draw(1), { op: "setPaired", all: true }], ["onceATurn"]),
   },
   {
     id: cardId("get_it_in_writing"), name: "Get It in Writing", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "book"],

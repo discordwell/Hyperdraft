@@ -434,7 +434,7 @@ Costs are energy, symbols are in brackets, and upgrades are printed in full. Num
 | Jab ×2 | Attack, 1 | Deal 6 damage. | [boot] | Deal 11 damage. |
 | Duck ×2 | Skill, 1 | Gain 5 Block. | [key] | Gain 9 Block. |
 | Rough Up | Attack, 2 | Deal 9 damage. Apply 1 Exposed. | [boot] | Deal 14 damage. Apply 2 Exposed. |
-| Snoop | Skill, 1 | Scry 3. Draw 1 card. | [lens] | Scry 5. Draw 1 card. |
+| Snoop | Skill, 1 | Scry 3. Draw 1 card. | [lens] | Scry 3. Draw 1 card that costs nothing and stays in your hand until you use it. Once a turn. |
 | Sweet Talk | Skill, 1 | Apply 2 Shaken. | [lips] | Apply 3 Shaken. |
 | Shot of Rye | Skill, 0 | Gain 1 energy. Drink. | [lips] | Gain 1 energy. Draw 1 card. Drink. |
 | Case File | Skill, 1 | Draw 2 cards. | [lens, book] | Costs 0. Draw 3 cards. Once a turn. |
