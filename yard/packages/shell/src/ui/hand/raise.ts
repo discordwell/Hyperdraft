@@ -26,7 +26,8 @@ export function raise(spots: readonly HandSpot[], at: number, size: Size, room: 
   // A size narrower than its place would leave the pointer that raised it beside it.
   const wide = Math.max(inSight(row, line.indexOf(at)), (size.w * tall) / size.h);
   const { x, w, by } = goAside(row, line.indexOf(at), wide, room, pointer);
-  const h = Math.max(own.h, Math.min(tall, (size.h * w) / size.w));
+  // Made narrower for want of room it has at least the shape it has in the row, so it is larger both ways.
+  const h = Math.max(own.h, Math.min(tall, w * Math.max(size.h / size.w, own.h / own.w)));
   const out = spots.map(() => 0);
   line.forEach((i, n) => (out[i] = by[n]!));
   return { rect: { x, y: foot - h, w, h }, by: out };
@@ -39,17 +40,14 @@ export function raise(spots: readonly HandSpot[], at: number, size: Size, room: 
  * (`over`: it is up, or was raised by a key), it is each card where it is seen beside it.
  */
 export function answering(spots: readonly HandSpot[], off: { readonly y: number | null; readonly by: number }, over: { readonly at: number; readonly raised: Raised } | null): readonly Strip[] {
-  const out: Strip[] = spots.map((s) => ({ x: s.x, w: s.w }));
-  for (const y of new Set(spots.map((s) => s.y))) {
-    const line = lineOf(spots, y);
+  const kept = off.y === null ? [] : lineOf(spots, off.y);
+  return spots.map((s, i) => {
+    const line = lineOf(spots, s.y);
     const aside = over !== null && line.includes(over.at) ? over.raised : null;
-    const row = line.map((i): Strip => (aside === null ? spots[i]! : i === over!.at ? aside.rect : { x: spots[i]!.x + aside.by[i]!, w: spots[i]!.w }));
-    line.forEach((i, n) => {
-      const { from, to } = answers(row, n);
-      out[i] = { x: from - (aside === null && y === off.y ? off.by : 0), w: Math.max(0, to - from) };
-    });
-  }
-  return out;
+    const row = line.map((k): Strip => (aside === null ? spots[k]! : k === over!.at ? aside.rect : { x: spots[k]!.x + aside.by[k]!, w: spots[k]!.w }));
+    const { from, to } = answers(row, line.indexOf(i));
+    return { x: from - (aside === null && kept.includes(i) ? off.by : 0), w: Math.max(0, to - from) };
+  });
 }
 
 /** What stands over the row, for a raised card to stay under: the lowest foot of what is over the hand (`over`), and the page's top, in px of the row. What reaches into the row itself no card can stay clear of. */
