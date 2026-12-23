@@ -9,12 +9,13 @@ import { LIGHT } from "./light.ts";
 import { MUSIC } from "./music.ts";
 import { SEA } from "./sea.ts";
 import { THINGS } from "./things.ts";
+import { CHORDS, TUNES } from "./tune.ts";
 import { VOICES } from "./voices.ts";
 
-const all = { ...THINGS, ...LIGHT, ...BLOWS, ...VOICES, ...COMING, ...DEEDS };
+const all = { ...THINGS, ...LIGHT, ...BLOWS, ...CHORDS, ...VOICES, ...COMING, ...DEEDS };
 export type SoundName = keyof typeof all;
 export const SOUNDS: Readonly<Record<SoundName, AudioSound>> = all;
 
-const loops = { ...SEA, ...MUSIC, heart: HEART };
+const loops = { ...SEA, ...TUNES, ...MUSIC, heart: HEART };
 export type BedName = keyof typeof loops;
 export const BEDS: Readonly<Record<string, Extract<AudioBed, { readonly seconds: number }>>> = loops;
