@@ -190,7 +190,7 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
       continue;
     }
     // Regression (2026-12-23): those who may stay home come out of her cards, and a quick press on her cards sent one home.
-    if (rewards === 2) {
+    if (rewards === 1) {
       const cards = await middle('[data-control="gang"]');
       for (let i = 0; i < 12 && (await page.locator('[data-control="drawer-close"]').count()) === 0; i++) await page.mouse.click(cards.x, cards.y);
       await press('[data-control="drawer-close"]');
