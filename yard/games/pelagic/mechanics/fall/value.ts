@@ -21,6 +21,7 @@ import { BARE, EATEN, HELD, LOOSE, PACK, WOKE, ringPlaces, strikesLeft } from ".
 import { TURNED, onHealth, secondOf } from "./foes.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
+import { SAILS } from "./verbs/index.ts";
 import { willSwimOut } from "./verbs/join.ts";
 
 /** Ten catch are about one health (sim EVAL_WEIGHTS.optionalGold). */
@@ -85,6 +86,8 @@ type Body = {
   stunned?: boolean;
   /** What it costs to cast again after its next rise; null for one with no Rise. */
   up: number | null;
+  /** The toughness its card joins with; null for one with no card. */
+  readonly card: number | null;
 };
 type Kin = { power: number; health: number; readonly pattern: Pattern; taken: number; tapped: boolean; readonly shell: number };
 /** A card of her hand, as the rough fight casts it. */
@@ -125,6 +128,9 @@ type Ahead = {
   readonly draws: number;
   /** What a keepsake adds to her first striker in each of the turns to come, which nothing then blocks. */
   readonly leads: readonly number[];
+  /** Whether the first of hers to sink in a round is cast again for nothing in the next, and the one that waits for that now. */
+  readonly sails: boolean;
+  readonly back: Body | null;
   /** What a keepsake Dazzles as each turn of hers starts: so many kin, the biggest first; the hunter where there is none, or in every empty place; and what it takes off each kin. */
   readonly dazzles: { readonly kin: number; readonly fills: boolean; readonly hits: number };
 };
@@ -135,6 +141,7 @@ function bodyOf(es: EncSim, s: FallState, f: Follower, kin: With): Body {
     power: Math.max(0, powerOf(es, s, f) - f.pump.power - s.floorPump.power), toughness: Math.max(1, toughnessOf(es, s, f) - f.pump.toughness - s.floorPump.toughness),
     young: f.young ?? 0, whole, printed: f.power, deeds: deedsOf(es.game, f.key, f.tier, kin), stung: f.stung, fresh: false, busy: false, stunned: f.stunned === true,
     up: f.card !== null && f.young === null && has(es, s, f, "rise") ? Math.max(0, wholeCost(costNow(es, s, f.card)) - eachRise(es, s)) : null,
+    card: f.card === null ? null : f.toughness,
   };
 }
 
@@ -147,7 +154,7 @@ function heldOf(es: EncSim, s: FallState, uid: number, kin: With): Held | null {
   const asks = less(face.cost, offNow(es, s, uid));
   const cost = wholeCost(asks);
   const body: Body | null = face.body === undefined ? null
-    : { power: face.body.power + grown, toughness: face.body.toughness + grown, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - eachRise(es, s)) : null };
+    : { power: face.body.power + grown, toughness: face.body.toughness + grown, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - eachRise(es, s)) : null, card: face.body.toughness };
   return { cost, pips: asks.pips, body, deeds, worth: worthOf(face.body === undefined ? null : body, deeds) };
 }
 /** What a card does for her over a few rounds, in health. */
@@ -253,8 +260,15 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     mine: allMine(s).map((f) => bodyOf(es, s, f, kin)),
     food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, draws: tuning.draw.perTurn,
     leads: leadsOf(es, s),
+    sails: keepsakeStatic(es, s, "sails") > 0, back: backOf(es, s, kin),
     dazzles: { kin: keepsakeStatic(es, s, "dazzles_kin"), fills: keepsakeStatic(es, s, "dazzles_fill") > 0, hits: keepsakeStatic(es, s, "dazzles_hit") },
   };
+}
+
+/** The body that comes back to her hand as her next turn starts, and costs nothing then. */
+function backOf(es: EncSim, s: FallState, kin: With): Body | null {
+  const flag = Object.keys(s.flags).find((k) => k.startsWith(SAILS));
+  return flag === undefined ? null : (heldOf(es, s, Number(flag.slice(SAILS.length)), kin)?.body ?? null);
 }
 
 /** What a keepsake adds to her first striker, for each turn after this one. */
@@ -324,10 +338,12 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   let inks = a.inks;
   let stops = 0;
 
+  let back = a.back;
   const sinks = (b: Body): void => {
     const at = mine.indexOf(b);
     if (at < 0) return;
     mine.splice(at, 1);
+    if (a.sails && back === null && b.card !== null) back = { ...b, power: b.printed, toughness: b.card, stung: 0, fresh: true, busy: false, stunned: false };
     food += Math.min(3, b.toughness);
     gives(b.deeds.sinks, 1, null);
   };
@@ -435,6 +451,12 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
     hits = kept = stops = 0;
     if (a.arms !== null) gives(a.arms, 1, null);
+    if (back !== null) {
+      const again: Body = back;
+      back = null;
+      joins(again);
+      gives(again.deeds.played, 1, null);
+    }
     // Mana, the draw, and what she casts: her hand first, the dearest she can, then the middling card.
     heldSources += a.draws * a.mean.sources;
     cards += a.draws * (1 - a.mean.sources);
@@ -476,7 +498,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       coming += n * a.mean.bodies;
       while (coming >= 1) {
         coming -= 1;
-        joins({ power: a.mean.power, toughness: a.mean.toughness, young: 0, whole: null, printed: a.mean.power, deeds: a.mean.stands, stung: 0, fresh: true, busy: false, up: null });
+        joins({ power: a.mean.power, toughness: a.mean.toughness, young: 0, whole: null, printed: a.mean.power, deeds: a.mean.stands, stung: 0, fresh: true, busy: false, up: null, card: a.mean.toughness });
       }
     }
 
@@ -728,7 +750,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   if (alive > 0) lost += alive * (5 + 0.3 * (Math.max(0, hunter) + (rises === null ? 0 : rises.health + rises.each * kin.length)));
   return { health: a.health - lost, turns };
 }
-const small = (power: number, toughness: number): Body => ({ power, toughness, young: 0, whole: null, printed: power, deeds: NOTHING_DONE, stung: 0, fresh: true, busy: false, up: null });
+const small = (power: number, toughness: number): Body => ({ power, toughness, young: 0, whole: null, printed: power, deeds: NOTHING_DONE, stung: 0, fresh: true, busy: false, up: null, card: null });
 /** What one of hers does to the hunter with a strike of its own; what its words add beside that is in its deeds, for the body it was printed with. */
 const strikeOf = (b: Body): number => b.power + (b.printed > 0 && b.deeds.strikes.hunter >= b.printed ? b.deeds.strikes.hunter * (b.power / b.printed - 1) : 0);
 const prices = new WeakMap<Deeds, number>();
