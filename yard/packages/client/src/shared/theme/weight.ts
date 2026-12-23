@@ -5,6 +5,7 @@
 // own way. Shared, because the timeline times a heavy enemy's act and a boss's fall from the same table the stage
 // moves them by.
 
+import type { Fells } from "../timeline/blows.ts";
 import { hitStop, skin } from "./skin.ts";
 
 export type Weight = "small" | "medium" | "heavy" | "boss";
@@ -38,8 +39,25 @@ export function weightOf(id: string, role = ""): Weight {
   return BY_ID[id] ?? (role === "boss" ? "boss" : role === "swarm" ? "small" : "medium");
 }
 
-/** An enemy act's lead, its wind-up (ms at Normal): today's 100, a heavy enemy's 180 and a boss's 220 (named, 4.10). */
-export const ACT_LEAD: Readonly<Record<Weight, number>> = { small: 100, medium: 100, heavy: 180, boss: 220 };
+/** How long each class winds up a blow, ms at Normal: the lead of an enemy's act that strikes. */
+export const ACT_LEAD: Readonly<Record<Weight, number>> = { small: 160, medium: 160, heavy: 240, boss: 300 };
+
+/** From this many points a blow is a hard one, whoever strikes it. */
+export const HARD = 15;
+
+/** The wind-up of a hard blow by anyone, and of a shot: the arm comes level and is still before it. */
+export const HARD_LEAD = 240;
+
+/** The lead of an act that strikes nobody: a step into the light and a brace. */
+export const BRACE_LEAD = 120;
+
+/** Augie winds up while his card flies into his hand (durations.ts `CARD_TO_HAND`); a hard blow of his takes this much longer. */
+export const AUGIE_HARD = 90;
+
+/** An act's lead by its actor's class and the points of its first blow; null for an act that strikes nobody. */
+export function actLead(w: Weight, points: number | null): number {
+  return points === null ? BRACE_LEAD : Math.max(ACT_LEAD[w], points >= HARD ? HARD_LEAD : 0);
+}
 
 /**
  * An enemy whose blow cannot reach Augie from where it stands steps out of the row to striking distance as its act
@@ -62,32 +80,34 @@ export function stepOutMs(w: Weight, px: number): number {
   return px <= 0 ? 0 : Math.round(STEP_OUT[w].base + px / STEP_OUT[w].pace);
 }
 
-/** The hit pause a blow's attacker gives, against today's `hitStop` (4.2). */
-const PAUSE_K: Readonly<Record<Weight, number>> = { small: 0.8, medium: 1, heavy: 1.2, boss: 1.25 };
-
-/** A heavy blow's pause may run this long (named, 4.10: today's longest is 100). */
-export const HEAVY_PAUSE_MAX = 140;
-
-/** A heavy blow: 15 or more, or any blow by a heavy or boss attacker. It gets the longer pause, the stage punch and dust. */
+/** A heavy blow: a hard one, or any blow by a heavy or boss attacker. It gets the longer stop, the stage punch and dust. */
 export function heavyBlow(amount: number, attacker: Weight | null): boolean {
-  return amount >= 15 || attacker === "heavy" || attacker === "boss";
+  return amount >= HARD || attacker === "heavy" || attacker === "boss";
 }
 
-/** How long attacker and victim hold at contact (4.7): today's `hitStop`, a small attacker's shorter, a heavy blow's up to 140. */
-export function hitPause(amount: number, attacker: Weight | null): number {
-  const m = skin.motion;
-  if (heavyBlow(amount, attacker)) return Math.min(HEAVY_PAUSE_MAX, (m.hitStopBase + m.hitStopPerPoint * Math.max(0, amount)) * PAUSE_K[attacker ?? "medium"]);
-  return hitStop(amount) * PAUSE_K[attacker ?? "medium"];
+/** What else a blow is, beside its points and its striker's class. */
+export type Struck = { readonly whole?: boolean; readonly shot?: boolean; readonly fells?: Fells | null };
+
+/** The stop at contact, ms: never under `least`; a heavy blow's from `heavy` to `most`; `kill` more for one that fells a foe. */
+export const STOP = { least: 80, heavy: 120, most: 140, kill: 40, last: 200, augie: 220 } as const;
+
+/**
+ * How long striker and struck hold still at contact: 40 ms and 6 a point (skin.ts `hitStop`), longer for a heavy
+ * blow or a shot, longest for the one that ends the fight or fells Augie. One wholly stopped by Block is shorter.
+ */
+export function stopOf(amount: number, attacker: Weight | null, of: Struck = {}): number {
+  if (of.fells === "augie") return STOP.augie;
+  if (of.fells === "last") return STOP.last;
+  const { hitStopBase, hitStopPerPoint } = skin.motion;
+  const stop = attacker === "boss" ? STOP.most : heavyBlow(amount, attacker) || of.shot === true ? Math.min(STOP.most, Math.max(STOP.heavy, hitStopBase + hitStopPerPoint * amount)) : hitStop(amount);
+  return Math.max(STOP.least, of.whole === true ? 0.7 * stop : stop) + (of.fells === "foe" ? STOP.kill : 0);
 }
 
-/** The pause a hit's window holds (durations.ts `hit`: 220 plus it): today's, or a heavy blow's longer one. Never shorter than today. */
-export function windowPause(amount: number, attacker: Weight | null): number {
-  return Math.max(hitStop(amount), hitPause(amount, attacker));
-}
-
-/** A killed enemy's fall (§8.5 `defeated` 400); a boss holds its defeat painting before it goes, 800 (named, 4.10). */
-export function defeatMs(how: "killed" | "fled", w: Weight | null): number {
-  return how === "fled" ? 350 : w === "boss" ? 800 : 400;
+/** How far the picture jolts at a blow, px at 1440 wide: nothing for a small one, most for a boss's and the one that fells Augie. */
+export function joltOf(amount: number, attacker: Weight | null, of: Struck = {}): number {
+  if (attacker === "boss" || of.fells === "augie") return 10;
+  if (heavyBlow(amount, attacker) || of.shot === true || of.fells === "last") return 8;
+  return amount >= 10 ? 4 : 0;
 }
 
 /**

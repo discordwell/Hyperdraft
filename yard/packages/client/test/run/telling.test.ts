@@ -97,6 +97,34 @@ describe("the close scene", () => {
     expect(tagsWith(markup, { "data-paid-gold": String(snap.receipt!.gold) })).toHaveLength(1);
   });
 
+  // Regression (a cold player, 2026-12-23): she put Dot's torn letter together, was paid a card made better, "and the game
+  // went straight to card upgrades and then to day 10. What the letter said was never shown or told." The upgrade stands on
+  // Study's page, and the end of the case was told as a day off spent studying.
+  it("tells a case that pays work on the deck, and not a day off, after the work is done or left", async () => {
+    await assets();
+    for (const last of ["upgrade", "finishStudy"] as const) {
+      const { store, clock } = testStore();
+      store.load(new Session(noir, firstTurnState(noir, "four_pieces_of_a_letter", { oneBlow: true }), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+      const next = () => {
+        store.timeline.finish();
+        clock.advance(400);
+      };
+      for (let i = 0; i < 6 && store.getSnapshot().obs!.screen.view === "encounter"; i++) {
+        store.press(legalOf(store.getSnapshot().obs!, "play").find((l) => l.action.target !== null)!.key);
+        next();
+      }
+      expect(store.getSnapshot().obs!.screen.view).toBe("study");
+      store.press(legalOf(store.getSnapshot().obs!, last)[0]!.key);
+      next();
+      const snap = store.getSnapshot();
+      expect(snap.hub.at).toBe("close");
+      expect(toldDayOff(snap.journal)).toBe(false);
+      const how = noirStory.cases.find((c) => c.case === "four_pieces_of_a_letter")!;
+      expect(how.cracked[0]).toBeTruthy();
+      expect([how.cracked[0], how.passed?.[0]]).toContain(snap.told!.scene!.lines[0]);
+    }
+  });
+
   // BUILD-WORDS W4 (seams.pictures.md): walking the beat closes on a dotted loop out from the office's sign and home; a
   // followed lead's walk is a line from its case home.
   it("walks home from a followed lead on a line, and from walking the beat on a loop", async () => {

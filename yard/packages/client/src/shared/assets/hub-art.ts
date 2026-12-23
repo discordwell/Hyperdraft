@@ -1,5 +1,30 @@
 // What stands between cases, as the catalog lists it (draw/hub.ts draws each until it is painted).
 
+/**
+ * Whoever comes to the detective of a morning, painted at their work for that page (content `Callers` `at`;
+ * asks/2026-12-23-morning.json): the lower third of each is dark, for the answers.
+ */
+export const CALLER_ART: readonly string[] = [
+  "dayoff/doorstep",
+  "dayoff/barber",
+  "dayoff/precinct",
+  "dayoff/tattoos",
+  "dayoff/cobbler",
+  "dayoff/sals_table",
+  "dayoff/dot_doorway",
+  "dayoff/coat_check",
+  "dayoff/strike_hat",
+  "dayoff/toole_table",
+  "dayoff/darkroom",
+  "dayoff/tonic",
+  "dayoff/newsroom",
+  "dayoff/mirrors",
+  "dayoff/rent_call",
+  "dayoff/sal_landing",
+  "dayoff/lit_window",
+  "dayoff/dot_stairs",
+];
+
 /** Every picture between cases (§10.1) the catalog lists, by key. */
 export const HUB_ART: readonly string[] = [
   "map/harrow",
@@ -53,4 +78,5 @@ export const HUB_ART: readonly string[] = [
   "dayoff/study.a3",
   "dayoff/rest.a3",
   "dayoff/shop.a3",
+  ...CALLER_ART,
 ];

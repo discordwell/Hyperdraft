@@ -125,7 +125,8 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
               <Words text="Nothing yet. When you learn something that changes a later case, it goes here." />
             </p>
           ) : (
-            <ol className="type" style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
+            // Room for a number of two figures: a long run's casebook goes past nine.
+            <ol className="type" style={{ margin: 0, paddingLeft: "2.4em", display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
               {[...obs.run.flags].reverse().map((f) => (
                 <li key={f} data-flag={f}>
                   {obs.run.flagMeanings[f] ?? f}

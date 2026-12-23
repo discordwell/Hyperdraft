@@ -3,7 +3,7 @@
 //   WORKSHOP=<folder> node games/four-dollars/art/arrivals.ts <folder of raw paintings> [--again <key>]... [--look <folder>]
 //
 // The folder holds raw paintings by their key in an ask list (art-runs/yard-noir/asks/*.json): <key>.webp or <key>.png, a
-// figure or a relic cut out with real alpha, a room or a card whole. What is new there (or painted again) since the last time is finished as `pnpm art:finals`
+// figure or a relic cut out with real alpha, a room, a page between fights (dayoff.*) or a card whole. What is new there (or painted again) since the last time is finished as `pnpm art:finals`
 // finishes it, at the size the ask list gives, and put into the frozen folder the build reads (packages/client/art/
 // paintings.json `folder`), with its entry in that folder's manifest and its line in that folder's .gitattributes: these
 // go into git as plain files, because not every machine can write to the art server. Of every figure a face is cut from the
@@ -28,7 +28,7 @@ import { PLATE_SCENES } from "./scenes.ts";
 import { ENEMY_NAMES } from "./skins.ts";
 
 type Kind = "char" | "person" | "bust" | "bgCase" | "card" | "relic";
-type Ask = { readonly key: string; readonly kind: Kind; readonly size: readonly [number, number]; readonly drawn_height?: number };
+type Ask = { readonly key: string; /** Absent in a list that leaves it to the key. */ readonly kind?: Kind; readonly style?: string; readonly size: readonly [number, number]; readonly drawn_height?: number };
 /** What arrivals.py says of a raw painting. Shares are of the raw picture's own sides. */
 type Seen = {
   readonly key: string;
@@ -135,7 +135,9 @@ const SAME = 0.06;
 const RAINS: Readonly<Record<string, { readonly raining: boolean }>> = { "bg/case/the_man_in_the_rain": { raining: true } };
 
 /** Painted to its frame's edge, with nothing to cut out; and who has a body: a face, a light to read, a way he looks. */
-const WHOLE = /^(?:bg|card)\./;
+const WHOLE = /^(?:bg|card|dayoff)\./;
+/** Of those, what fills the screen: a fight's room, and a page between fights. */
+const SCENE = /^(?:bg|dayoff)\./;
 const SOMEBODY = /^(?:char|person)\./;
 
 /** An enemy who was asked for as a bystander, looking right: he is taken in as the fighter he is, turned round. */
@@ -175,7 +177,7 @@ const ledger: Record<string, string> = existsSync(ledgerFile) ? (JSON.parse(read
 /** The raw paintings on hand by key, each with the start of its hash. */
 const raw = new Map<string, { readonly file: string; readonly sha: string; readonly turned: boolean }>();
 for (const f of readdirSync(from).sort()) {
-  const m = /^((?:char|person|bust|bg|card|relic)\..+)\.(webp|png)$/.exec(f);
+  const m = /^((?:char|person|bust|bg|card|relic|dayoff)\..+)\.(webp|png)$/.exec(f);
   const key = m === null ? undefined : (FIGHTERS[m[1]!] ?? m[1]!);
   if (key !== undefined && !raw.has(key)) raw.set(key, { file: join(from, f), sha: createHash("sha256").update(readFileSync(join(from, f))).digest("hex").slice(0, 16), turned: m![1] !== key || TURNED.has(key) });
 }
@@ -221,7 +223,7 @@ try {
 
   const rows = todo.map((key): FinalsRow => {
     const [kind, id, pose] = key.split(".") as [string, string, string?];
-    const k = asks.get(key)!.kind;
+    const k = asks.get(key)!.kind ?? (key.startsWith("bg.case.") ? "bgCase" : kind);
     return { key: key.replaceAll(".", "/"), kind: k, contentId: k === "bgCase" ? key.slice("bg.case.".length) : id, pose: kind === "char" ? (ALONE[key] === undefined ? pose! : "idle") : null, file: key, parent: null, facing: kind === "char" ? "left" : "right" };
   });
   const shareOf = (key: string): number => (TALL[personOf(key)] ?? asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY;
@@ -283,8 +285,8 @@ try {
   save(join(work, "cuts.json"), JSON.stringify(cuts));
   run("python3", [join(here, "arrivals.py"), "faces", join(work, "cuts.json")]);
 
-  // A room weighs what the folder's other rooms do.
-  const rooms = todo.filter((k) => k.startsWith("bg."));
+  // A scene weighs what the folder's other rooms do.
+  const rooms = todo.filter((k) => SCENE.test(k));
   save(join(work, "rooms.json"), JSON.stringify(rooms.map((k) => ({ from: join(rawDir, `${k}.png`), size: ROOM, to: join(out, `${k}.webp`) }))));
   run("python3", [join(here, "arrivals.py"), "rooms", join(work, "rooms.json")]);
 
@@ -322,7 +324,7 @@ try {
       if (poses.includes(key)) said.push(`x${sizeOf(key) ?? "1 (not sized)"} of his size as painted`);
       if (l !== undefined) said.push(/^above|left/.test(l) ? `light from ${l}` : `!! light from ${l}`);
     }
-    console.log(`  ${key}: ${said.join(", ") || "in"}`);
+    console.log(`  ${key}${a.style === undefined ? "" : ` (${a.style})`}: ${said.join(", ") || "in"}`);
   }
   for (const key of todo) ledger[key] = raw.get(key)!.sha;
   save(ledgerFile, `${JSON.stringify(sorted(ledger), null, 1)}\n`);

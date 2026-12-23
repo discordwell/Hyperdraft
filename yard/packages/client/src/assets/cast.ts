@@ -98,7 +98,7 @@ export const PAINTED_IN: readonly string[] = [];
 export const ALT_FIGURES = ["landlady_word", "dot_vault", "dot_cage", "dot_loft", "chairman_seated", "dot_clerk", "old_miner", "ashworth_lectern", "dot_ledgers"] as const;
 
 /** Whose pose each alternate figure is (content's person id): one person, one look and the poses of it (story v2 C12). */
-export const POSE_OF: { readonly [F in (typeof ALT_FIGURES)[number]]: string } = {
+export const POSE_OF: { readonly [F in (typeof ALT_FIGURES)[number] | "tuesday_afoot"]: string } = {
   landlady_word: "landlady",
   dot_vault: "dot",
   dot_cage: "dot",
@@ -108,6 +108,8 @@ export const POSE_OF: { readonly [F in (typeof ALT_FIGURES)[number]]: string } =
   old_miner: "old_sandhog",
   ashworth_lectern: "ashworth",
   dot_ledgers: "dot",
+  // Himself on foot, with his stick and his bundle (the painting he fights in).
+  tuesday_afoot: "tuesday",
 };
 
 /**

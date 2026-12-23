@@ -1,8 +1,8 @@
 // The sounds as they are drawn, in the page or by a tool: a take of a patch at a time, by an offline context, levelled and
-// kept. The page draws them once the first press has started its sound, whenever it has nothing else to do: every take of
-// what is heard all the time, one of all the rest, whose other takes are each drawn as the one before is heard, so that
-// a page holds what it uses. Nothing waits for one: one asked for before it is there is drawn there and then, and is late
-// by a few milliseconds or, too late for its moment, not heard.
+// kept. The page draws them once the first press has started its sound, whenever it has nothing else to do: one of each,
+// then every other take of what is heard all the time. Another take of the rest is drawn as the one before it is heard,
+// so that a page holds what it uses. Nothing waits for one: one asked for before it is there is drawn there and then, and
+// is late by a few milliseconds or, too late for its moment, not heard.
 
 import { RATE, levelTake } from "../../../shell/src/audio/level.ts";
 import { Synth, takeSeed } from "../../../shell/src/audio/synth.ts";
@@ -79,12 +79,13 @@ export class Takes {
     return { take, now: d.got, later: d.p };
   }
 
-  /** Draws every take of the sounds that are `often` heard, a first take of each before the others, then one of every other sound. */
+  /** Draws a take of every sound, those that are `often` heard first, and then the other takes of those. */
   async all(often: (id: SoundId) => boolean): Promise<void> {
     if (this.busy || this.table === null) return;
     this.busy = true;
-    const { table } = this, ids = Object.keys(table) as SoundId[], near = ids.filter(often), most = Math.max(...near.map((id) => table[id].variants));
-    const due = [...Array.from({ length: most }, (_, take) => near.filter((id) => take < table[id].variants).map((id) => ({ id, take }))).flat(), ...ids.filter((id) => !often(id)).map((id) => ({ id, take: 0 }))];
+    const { table } = this, ids = Object.keys(table) as SoundId[], near = ids.filter(often), rest = ids.filter((id) => !often(id)), most = Math.max(...near.map((id) => table[id].variants));
+    const one = (list: readonly SoundId[], take: number) => list.filter((id) => take < table[id].variants).map((id) => ({ id, take }));
+    const due = [...one(near, 0), ...one(rest, 0), ...Array.from({ length: most }, (_, take) => one(near, take)).flat()];
     // Two at once: the samples are drawn off the page's own thread, which only says what is to be drawn.
     const some = async () => {
       for (let next = due.shift(); next !== undefined; next = due.shift()) {

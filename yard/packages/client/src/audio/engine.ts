@@ -71,8 +71,9 @@ const isAir = (id: BedId | AirId): id is AirId => id.startsWith("air.");
 const idle = (): Promise<void> => new Promise((go) => (typeof requestIdleCallback === "function" ? requestIdleCallback(() => go(), { timeout: 200 }) : setTimeout(go, 12)));
 /** SPEC §8.7: a skip ramps playing sounds out over 20 ms. */
 const FADE = 0.02;
-/** A take drawn within this much of its moment still plays, s. */
-const LATE = 0.08;
+/** A take drawn within this much of its moment still plays, s; one of a page or a thing in it, which is there to be looked at, within longer. */
+const LATE = 0.08, LATE_PAGE = 0.4;
+const ofPage = (id: SoundId): boolean => /^(?:page|paint|map|door|book|shop|phone|relic|act|run)\.|^case\.(?:open|closed)/.test(id);
 const LOG_MAX = 20_000;
 
 type Loaded = { readonly ok: true; readonly buf: AudioBuffer } | { readonly ok: false; readonly error: string };
@@ -472,7 +473,7 @@ export class AudioEngine {
    * already run past the cue when the frame delivered it; `factor` its speed; the drunk level is read from the presented
    * View. `ahead`: what the cue lets be heard before the cues to come, a blow's swing (swings.ts).
    */
-  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "within" | "actor">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
+  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "within" | "actor" | "blow">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
     if (d.view.encounter !== null) this.setDrunk(d.view.encounter.drunk);
     if (d.snap && d.replay !== this.lastSnapReplay) {
       this.lastSnapReplay = d.replay;
@@ -488,11 +489,11 @@ export class AudioEngine {
       return;
     }
     if (d.cue.t !== "event") return;
-    const { event, within, actor } = d.cue;
+    const { event, within, actor, blow } = d.cue;
     if (d.at !== this.moment.at) this.moment = { at: d.at, seen: new Map() };
     const kind = event.e === "cardMoved" ? `${event.from}>${event.to}` : event.e, nth = this.moment.seen.get(kind) ?? 0;
     this.moment.seen.set(kind, nth + 1);
-    told(event.e, soundsFor(event, { ...c, within, actor, nth }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
+    told(event.e, soundsFor(event, { ...c, within, actor, nth, ...(blow === undefined ? {} : { blow }) }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
   }
 
   /** A sound of the page or of a picture, not of an event: `what` names it in the log. */
@@ -508,11 +509,11 @@ export class AudioEngine {
     const at = ctx.currentTime + LEAD - Math.min(LEAD, Math.max(0, lateMs) / 1000) + (a.inMs ?? 0) / 1000;
     const { take, now, later } = this.takes.next(a.id), file = `${a.id}.${take}`;
     if (now !== undefined) return log(now === null ? "missing" : this.start(a, now, at), file);
-    void later.then((b) => log(b === null ? "missing" : ctx.currentTime > at + LATE ? "late" : this.start(a, b, Math.max(at, ctx.currentTime)), file));
+    void later.then((b) => log(b === null ? "missing" : ctx.currentTime > at + (ofPage(a.id) ? LATE_PAGE : LATE) ? "late" : this.start(a, b, Math.max(at, ctx.currentTime)), file));
   }
 
-  private start(a: Ask, buf: AudioBuffer, at: number): Outcome {
-    const ctx = this.ctx!;
+  private start(a: Ask, buf: AudioBuffer, asked: number): Outcome {
+    const ctx = this.ctx!, at = this.policy.turn(a.id, asked);
     const cents = (a.detune ?? 0) + (a.note === undefined ? 0 : inTune(this.tune(), a.note)), into = (a.into ?? 0) / 1000;
     const dur = Math.max(0.01, (buf.duration - into) / 2 ** (cents / 1200));
     const admit = this.policy.admit(a.id, at, dur);

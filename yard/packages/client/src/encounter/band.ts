@@ -317,13 +317,19 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
 }
 
 /**
- * The steps a coming move rewrites, each with how many more symbols it will take (null: the same count): the Scene's
- * move, and what the told wave does as it first comes in (rule 176, ruling 27: the car barn as the motorman's friend
- * boards).
+ * The steps a coming move rewrites, each with how many more symbols it will take, or how many come off it (null: the same
+ * count): the moves of the Scene and of everybody in the room, and what the told wave does as it first comes in (rule
+ * 176, ruling 27: the car barn as the motorman's friend boards). Two at one step add up.
  */
-export function comingRewrites(m: { readonly enc: EncounterView }, intent: IntentView | null, tell: TellView | null): ReadonlyMap<string, number | null> {
+export function comingRewrites(m: { readonly enc: EncounterView }, intents: readonly (IntentView | null)[], tell: TellView | null): ReadonlyMap<string, number | null> {
   const out = new Map<string, number | null>();
   const steps = m.enc.beats.flatMap((b) => b.steps);
-  for (const p of [...(intent?.parts ?? []), ...(tell?.onIn ?? [])]) if (p.part === "rewrite") out.set(p.step, rewriteDelta(p, steps));
+  const parts = intents.flatMap((i) => (i === null || i.hesitate || i.nothing !== null ? [] : i.parts));
+  for (const p of [...parts, ...(tell?.onIn ?? [])]) {
+    if (p.part !== "rewrite") continue;
+    const by = p.back !== undefined ? -p.back : p.grows ?? rewriteDelta(p, steps);
+    const n = by === 0 ? null : by;
+    out.set(p.step, n === null && !out.has(p.step) ? null : (out.get(p.step) ?? 0) + (n ?? 0));
+  }
   return out;
 }

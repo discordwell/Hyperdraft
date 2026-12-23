@@ -205,14 +205,22 @@ export const HUB_CSS = `
 
 /* The opening (§1.2). */
 .prologue { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; }
-.prologue[data-phase="freeze"] { backdrop-filter: grayscale(1) brightness(0.85); -webkit-backdrop-filter: grayscale(1) brightness(0.85); }
-/* The black beat is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
-.prologue[data-phase="black"], .prologue[data-phase="panel"] { isolation: isolate; }
-.prologue[data-phase="black"]::before, .prologue[data-phase="panel"]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
-.prologue[data-phase="black"], .prologue[data-phase="panel"] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+/* The first case with nothing on it but who is there: his hand, the plates, the chips and END TURN come with the fight. */
+[data-opening] [data-region="encounter"] > :not(style, [data-region="backdrop"], .enc-say) { opacity: 0 !important; }
+/* The place stands dim in the dark until who is in it has come. */
+[data-region="prologue"][data-phase="coming"] { opacity: 0.9; }
+.prologue .lamp-up { --from: 0.9; }
+.freeze-photo { position: absolute; inset: 0; backdrop-filter: grayscale(1) brightness(0.85); -webkit-backdrop-filter: grayscale(1) brightness(0.85); animation: freeze-taken 1ms linear calc(360ms * var(--pace)) backwards; }
+@keyframes freeze-taken { from { opacity: 0; } }
+.freeze-flash { position: absolute; inset: 0; background: var(--paper); opacity: 0; animation: freeze-flash 50ms linear calc(360ms * var(--pace)); }
+@keyframes freeze-flash { from, to { opacity: 1; } }
+.prologue[data-phase="black"], .panel-sheet { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 .prologue .freeze-line { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; text-align: center; }
 .prologue { container-type: size; }
-.prologue[data-phase="black"], .prologue[data-phase="panel"] { padding: 12px 16px; }
+.prologue[data-phase="black"], .panel-sheet { padding: 12px 16px; }
+.panel-sheet { position: absolute; inset: 0; box-sizing: border-box; }
+.panel-sheet[data-comes] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+@keyframes sheet-comes { from { translate: 100% 0; } }
 /* A picture as large as the window leaves room for over its lines, the opening's and those between acts alike. */
 .pic-room { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
 .pic-room > * { position: relative; box-sizing: border-box; width: min(100cqw, calc(100cqh * 16 / 9)); aspect-ratio: 16 / 9; border: var(--stroke) solid var(--paper); overflow: hidden; }
@@ -228,6 +236,9 @@ export const HUB_CSS = `
 [data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
+[data-form="desk"] .prologue[data-phase="black"] .panel-line { font-size: 30px; line-height: 1.35; }
+[data-form="desk"] .prologue[data-phase="black"] .panel-face { width: 96px; height: 96px; }
+[data-form="desk"] .prologue[data-phase="black"] .panel-said { gap: 24px; }
 .prologue .panel-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); text-align: left; }
 
 /* The cutscenes between acts (rule 186, K1): built from the opening's player, on the same near-black. */
@@ -266,6 +277,11 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller[data-there] .caller-who, .caller[data-there] .caller-ways { flex: 0 0 auto; }
 .caller[data-there] .caller-ways { flex-direction: row; }
 .caller[data-there] .caller-way { flex: 1 1 0; }
+.caller-room[data-there="dark"] img { filter: none; }
+.caller-room[data-there="dark"]::after { inset: 60% 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 55%, transparent) 45%, var(--ink) 96%); }
+.caller[data-there="dark"] { padding-bottom: 24px; }
+.caller[data-there="dark"] .caller-who { text-shadow: 0 0 3px var(--ink), 0 0 10px var(--ink), 0 0 18px var(--ink); }
+.caller[data-words-at="right"] .caller-who { align-items: flex-end; }
 .caller-who { flex: 0 1 320px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .caller-face { display: block; width: 260px; height: 260px; border: var(--stroke) solid var(--paper); background: var(--paper); overflow: hidden; }
 .caller-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
@@ -317,6 +333,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .caller-room[data-there] { top: 44px; }
 [data-form="phone"] .caller[data-there] { padding: 8px 12px 10px; gap: 6px; align-items: stretch; }
 [data-form="phone"] .caller[data-there] .caller-who, [data-form="phone"] .caller[data-there] .caller-ways { flex: 0 0 auto; }
+[data-form="phone"] .caller-room[data-there="dark"]::after { inset: 38% 0 0; }
+[data-form="phone"] .caller[data-words-at="right"] .caller-who { align-items: flex-start; }
 
 /* The shop and the days off as rooms (§5). */
 [data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }

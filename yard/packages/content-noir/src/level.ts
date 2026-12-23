@@ -52,6 +52,8 @@ const held = (ids: readonly string[], own: Own): Record<string, Own> => Object.f
 export const MEN: Readonly<Record<string, Own>> = {
   // The line that is read before the first card says what he hits for, 8 for each you owe.
   mr_pope: { hit: 1 },
+  // He never swings, and pulling a plug is no blow.
+  cyril_voss: { meanwhile: 0 },
   // To be kept alive, or not to be hit at all.
   agnes_bloor: { hp: 1, hit: 1 }, ore_car_man: { hp: 1, hit: 1 }, jimmy_zelenko: { hp: 1, hit: 1 }, miss_vera_toole: { hp: 1, hit: 1 }, old_tuesday: { hp: 1, hit: 1 },
   // His health is traded for yours.
@@ -96,15 +98,17 @@ function harder(effect: Effect, hit: number, hp: number): Effect {
   });
 }
 
-/** A move that hits nobody: it makes somebody on his side stronger, or your deck worse. */
+/** A move that hits nobody: it makes somebody on his side stronger, or your deck or your case worse. */
 const onlyGetsReady = (effect: Effect): boolean =>
-  effect.length > 0 && effect.every((o) => o.op === "advance" || o.op === "gainBlock" || o.op === "addJunk" || (o.op === "applyStatus" && o.status === "grit"));
+  effect.length > 0 && effect.every((o) => o.op === "advance" || o.op === "rewriteStep" || o.op === "gainBlock" || o.op === "addJunk" || (o.op === "applyStatus" && o.status === "grit"));
 
 function harderMoves(pattern: PatternDef, hit: number, hp: number, meanwhile = 0): PatternDef {
+  // What he is at as you walk in is on turn 1, and nobody swings on it.
+  const walkedInOn = pattern.atIt !== true ? null : pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : null);
   const actions = pattern.actions.map((a): ActionDef => {
     // A move with numbers of its own for Hard keeps them (dsl.ts `onHard`): its fight's line gives them.
     const raisedMove = harder(a.effect, hit, hp);
-    const effect = a.hardEffect ?? (meanwhile > 0 && onlyGetsReady(a.effect) ? [attack(meanwhile), ...raisedMove] : raisedMove);
+    const effect = a.hardEffect ?? (meanwhile > 0 && a.id !== walkedInOn && onlyGetsReady(a.effect) ? [attack(meanwhile), ...raisedMove] : raisedMove);
     return same(effect, a.effect) ? a : { ...a, hardEffect: effect };
   }) as unknown as NonEmpty<ActionDef>;
   return { ...pattern, actions };

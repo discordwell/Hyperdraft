@@ -32,6 +32,8 @@ import { onLook } from "./looks.ts";
 import { weightOf } from "../theme/weight.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
+import { firstDeal } from "./opening.ts";
+import { paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, seamPlanOf } from "./seam.ts";
 
@@ -158,9 +160,8 @@ export type Snapshot = {
   /** The newest narration lines, for the polite live region. */
   readonly announce: readonly string[];
   readonly mode: Session["mode"] | null;
+  /** The key a lesson marks as the next to press (session.ts `Guide`), or null. */
   readonly suggested: string | null;
-  /** Guided: the script's actions taken so far, "off" once the player left it (SPEC §11.1). */
-  readonly guideAt: number | "off" | null;
   readonly undoDepth: number;
   readonly settings: Settings;
   readonly save: SaveLoad;
@@ -471,7 +472,6 @@ export class Store {
       announce: this.announce,
       mode: this.session?.mode ?? null,
       suggested: this.session?.suggested() ?? null,
-      guideAt: this.session?.guidePosition() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       settings: this.settings,
       save: this.saveLoad,
@@ -617,7 +617,7 @@ export class Store {
     if (beats && straight) this.prologue = { phase: "black", straight: true };
     else if (beats && session.obs().screen.view === "encounter") {
       // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
-      // the fight with the case's name over it; a fixture or the guided cellar goes straight to the fight.
+      // the fight with the case's name over it; a fixture or a lesson goes straight to the fight.
       if (session.mode === "run") this.prologue = { phase: "freeze" };
       else this.nameTheCase();
     }
@@ -676,8 +676,21 @@ export class Store {
     else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : bare ? null : { phase: "act" };
     if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
-    if (next === null && !replay) this.nameTheCase();
+    if (next === null && !replay) {
+      this.nameTheCase();
+      this.dealFirst();
+    }
     this.emit();
+  }
+
+  /** The run's first hand is dealt as its opening lifts (opening.ts), where anything moves. */
+  private dealFirst(): void {
+    const expected = this.timeline.view();
+    const deal = this.timeline.busy() || paced(1) === 0 ? null : firstDeal(expected);
+    if (deal === null) return;
+    this.lastKind = "own";
+    this.timeline.reset(deal.from);
+    this.timeline.play({ events: deal.events, expected, kind: "own" });
   }
 
   /**
@@ -700,6 +713,7 @@ export class Store {
   /** Settings' SHOW TIPS AGAIN (§8): every pencil note shows once more. */
   clearTaught(): void {
     this.session?.clearTaught();
+    if (this.settings.lessons === "learnt") return this.setSettings({ lessons: "met" });
     this.emit();
   }
 
@@ -966,9 +980,9 @@ export class Store {
     this.askFor({ difficulty: "hard", variant: tuning ?? own, again: true });
   }
 
-  /** The witnesses laid out on a page have been called by name. */
-  markCalled(ids: readonly DealId[]): void {
-    this.session?.markCalled(ids);
+  /** The witnesses laid out on a page have been called by name, `first` with a word from Strand. */
+  markCalled(ids: readonly DealId[], first: DealId | null): void {
+    this.session?.markCalled(ids, first);
     this.emit();
   }
 
@@ -1019,7 +1033,7 @@ export class Store {
     return true;
   }
 
-  /** Starts any prepared session: the guided cellar, a fixture. */
+  /** Starts any prepared session: a lesson, a fixture. */
   load(session: Session, beats = false): void {
     this.begin(session, beats);
   }
