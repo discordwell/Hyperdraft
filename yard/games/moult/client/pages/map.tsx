@@ -14,6 +14,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { PLACES } from "../../content/tracks.ts";
+import { promised } from "../../mechanics/things.ts";
 import type { Props } from "./page.tsx";
 import { Ground, Page, Said, figureOf, inAct, onPhone, pageObs, pictureOf, roomOf, unitOf } from "./page.tsx";
 import type { Span } from "./routes.ts";
@@ -82,6 +83,7 @@ const marked = new Map<string, readonly string[]>();
 export type ChartProps = {
   readonly map: MapView;
   readonly act: number;
+  readonly relics: Parameters<typeof promised>[1]["relics"];
   /** The legal key that goes to each stop; none on a map that is only looked at. */
   readonly open: Readonly<Record<string, ActionKey>>;
   readonly room: Room;
@@ -89,7 +91,7 @@ export type ChartProps = {
   readonly note?: string | undefined;
 };
 
-export function Chart({ map, act, open, room, note }: ChartProps) {
+export function Chart({ map, act, relics, open, room, note }: ChartProps) {
   const store = useStore();
   const sign = `${act} ${map.stops.map((s) => s.id + s.kind).join()}`;
   const spots = useMemo(() => spotsOf(map, room), [sign, room.w, room.h]);
@@ -137,7 +139,7 @@ export function Chart({ map, act, open, room, note }: ChartProps) {
       </svg>
       <Boss stop={last} at={spots.get(last.id)!} act={act} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
       {map.stops.filter((s) => s !== last).map((s) => (
-        <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), roads, (ways.on.get(s.id) ?? []).map(wordOf))} onGo={go} />
+        <Stop key={s.id} stop={s} relics={relics} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), roads, (ways.on.get(s.id) ?? []).map(wordOf))} onGo={go} />
       ))}
       {note !== undefined && map.at !== null && <b className="m-note" role="status" style={{ left: spots.get(map.at)!.x, top: spots.get(map.at)!.y }}>{note}</b>}
       <aside className="m-ahead">
@@ -190,21 +192,22 @@ const NUMBER = ["", "one", "two", "three", "four", "five", "six", "seven", "eigh
 const said = (s: string): string => (s === "" ? "" : `${s[0]!.toUpperCase()}${s.slice(1)}.`);
 
 /** What pointing at a stop says. */
-function wordsOf(s: MapStopView, word: string): { readonly title: string; readonly line: string } {
-  if (s.kind === "hard") return { title: s.name ?? word, line: `Worse than a fight. Pays ${s.says}.` };
-  if (s.kind === "fight") return { title: s.name ?? word, line: `Pays ${s.says}.` };
+function wordsOf(s: MapStopView, word: string, relics: ChartProps["relics"]): { readonly title: string; readonly line: string } {
+  const hers = promised(game, { relics }, s.kind, s.says);
+  if (s.kind === "hard") return { title: s.name ?? word, line: `Worse than a fight. ${hers ?? `Pays ${s.says}.`}` };
+  if (s.kind === "fight") return { title: s.name ?? word, line: hers ?? `Pays ${s.says}.` };
   if (s.kind === "event") return { title: s.name ?? word, line: s.name === undefined ? "Somebody there, and a choice." : said(s.says) };
   if (s.kind === "shop") return { title: word, line: "Cards, relics and jars for gold, or have a card taken out of your deck." };
-  if (s.kind === "rest") return { title: word, line: `${said(s.says)} One or the other.` };
+  if (s.kind === "rest") return { title: word, line: hers ?? `${said(s.says)} One or the other.` };
   if (s.kind === "chest") return { title: word, line: "Three relics. Take one." };
   return { title: word, line: said(s.says) };
 }
 
-type StopProps = { readonly stop: MapStopView; readonly word: string; readonly at: Point; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly marked: boolean; readonly off: boolean; readonly plan: boolean; readonly says: string; readonly onGo: (id: string) => void };
+type StopProps = { readonly stop: MapStopView; readonly relics: ChartProps["relics"]; readonly word: string; readonly at: Point; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly marked: boolean; readonly off: boolean; readonly plan: boolean; readonly says: string; readonly onGo: (id: string) => void };
 
-function Stop({ stop: s, word, at, actionKey, here, marked: mark, off, plan, says, onGo }: StopProps) {
+function Stop({ stop: s, relics, word, at, actionKey, here, marked: mark, off, plan, says, onGo }: StopProps) {
   const store = useStore();
-  const { title, line } = wordsOf(s, word);
+  const { title, line } = wordsOf(s, word, relics);
   const tip = useTip({ title, line });
   const open = actionKey !== undefined;
   const attrs = {
@@ -255,7 +258,7 @@ export function RunMapPage(props: Props & { readonly open: Readonly<Record<strin
   const map = o?.run.map;
   return (
     <Page {...props} region="run" picture={map === undefined ? undefined : inAct("map", props.model)} quiet>
-      {map !== undefined && <Chart map={map} act={o!.run.act} open={props.open} room={roomFor(props.box)} note={props.model.rest === null ? undefined : `+${props.model.rest.heal} health`} />}
+      {map !== undefined && <Chart map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} note={props.model.rest === null ? undefined : `+${props.model.rest.heal} health`} />}
     </Page>
   );
 }
@@ -268,5 +271,5 @@ export function MapSheet(props: Props) {
   // What the sheet's own head leaves it.
   const h = onPhone(props.box) ? props.box.size.h - 46 : room.h - 60;
   const picture = inAct("map", props.model).find((k) => pictureOf(k) !== undefined);
-  return <div style={{ position: "relative", height: h }}>{picture !== undefined && <Ground of={picture} quiet />}<Chart map={o.run.map} act={o.run.act} open={{}} room={{ ...room, h }} /></div>;
+  return <div style={{ position: "relative", height: h }}>{picture !== undefined && <Ground of={picture} quiet />}<Chart map={o.run.map} act={o.run.act} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, h }} /></div>;
 }

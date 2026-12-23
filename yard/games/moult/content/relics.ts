@@ -8,7 +8,7 @@ import { relicId } from "../../../packages/core/src/index.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import type { Asks } from "../mechanics/things.ts";
 import { HEAVY, thing, thingDoes } from "../mechanics/things.ts";
-import { atLeast, cracked, does, energy, heal, isSoft, just, left, next, on, own, rule, shell, strike, turnEnd, when, worn } from "./cards/kit.ts";
+import { atLeast, cracked, does, energy, heal, isSoft, just, left, might, next, on, own, rule, shell, strike, turnEnd, when, worn } from "./cards/kit.ts";
 
 type Part = Trigger | StaticMod;
 /** When each is handed out, by its id, as it says itself below. */
@@ -72,15 +72,15 @@ export const relics: readonly RelicDef[] = [
   relic("sledge", "Long Sledge", "rare", "Attacks that cost 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
 
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
-  relic("bolt", "Broken Bolt", "boss", "Every card you have is upgraded, and every card you get. A rest does nothing for you any more.", [thing("awake"), change("noRest", { set: 1 })]),
+  relic("bolt", "Broken Bolt", "boss", "Every card you have is upgraded, and every card you get. You have 25 less health, for good.", [thing("awake"), thing("frail", 25)]),
   relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, and it costs nothing. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
-  relic("trap", "Gin Trap", "boss", "Your attacks happen twice. Two of your limbs are in the trap, and no moult grows them back.", [thing("trap", 2)], { ways: ["short", "long"] }),
-  relic("belt", "Long Belt", "boss", "Your hand stays from turn to turn. Your Shell does not.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, thing("sheds")], { ways: ["quick", "butter"] }),
-  relic("contract", "Dealer's Contract", "boss", "Fights pay you three times the gold, and leave you no cards.", [thing("contract"), change("goldTimes", { set: 3 })]),
-  relic("bed", "Camp Bed", "boss", "A moult gives twice the Might. After it you play no more cards that turn.", [rule("rate", 2), thing("bed")], { emptiedBy: ["grease", "lodger"], ways: ["long"] }),
-  relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you this turn misses.", [thing("grease")], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
-  relic("nippers", "Crabber's Nippers", "boss", "1 less energy each turn. A card you have not the energy for costs you a limb instead.", [more(-1), thing("nippers")], { ways: ["short"] }),
-  relic("lodger", "Lodger", "boss", "As your turn ends, the foe in front takes as much damage as there is Shell in your cast. Moulting gives you no Might.", [on("dusk", [thingDoes("lodger")]), rule("broken", 999)], { emptiedBy: ["grease", "bed"], ways: ["suits"] }),
+  relic("trap", "Gin Trap", "boss", "Your attacks happen twice. One of your limbs is in the trap, and no moult grows it back.", [thing("trap", 1)], { ways: ["short", "long"] }),
+  relic("belt", "Long Belt", "boss", "Your hand and your energy stay from turn to turn. Your Shell does not.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("sheds")], { ways: ["quick", "butter"] }),
+  relic("contract", "Dealer's Contract", "boss", "Fights leave you no cards. Hard ones leave you three relics.", [thing("contract", 2)]),
+  relic("bed", "Camp Bed", "boss", "A moult gives three times the Might. After it you play no more cards that turn.", [rule("rate", 3), thing("bed")], { emptiedBy: ["grease", "lodger"], ways: ["long"] }),
+  relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you this turn misses. Every miss gives you 1 Might.", [thing("grease"), on("missed", [might(1)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
+  relic("nippers", "Crabber's Nippers", "boss", "1 less energy each turn. A card you lack the energy for costs you a limb instead.", [more(-1), thing("nippers")], { ways: ["short"] }),
+  relic("lodger", "Lodger", "boss", "As your turn ends, every foe takes as much damage as there is Shell in your cast. Moulting gives you no Might.", [on("dusk", [thingDoes("lodger")]), rule("broken", 999)], { emptiedBy: ["grease", "bed"], ways: ["suits"] }),
   relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 10 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -10)], { boss: "a1_stag" }),
   relic("rasp", "Wallfish Rasp", "boss", "Gain 1 Shell for every 2 damage you do to a foe's health. Cards give you no Shell.", [thing("rasp", 2)], { boss: "a1_wallfish" }),
   relic("jaws", "The Hornet's Jaws", "boss", "1 more energy each turn. You walk into every fight a limb short.", [more(1), thing("jaws", 1)], { boss: "a1_hornet" }),

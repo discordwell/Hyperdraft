@@ -3,18 +3,27 @@
 //
 //   node games/moult/players/prizes.ts play --act 1 --seeds 1-8 --things none,key,trap --minutes 8 > prizes.jsonl
 //   node games/moult/players/prizes.ts read prizes.jsonl more.jsonl
+//   node games/moult/players/prizes.ts save --act 1 --seeds 1-40 > at.jsonl      the runs as they stand at that choice,
+//   node games/moult/players/prizes.ts play --from at.jsonl --things ...         and on from there without playing them again
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
-import { actionKey, legalAction, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
-import type { GameState } from "../../../packages/core/src/index.ts";
+import { actionKey, indexById, legalAction, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
+import type { Game, GameState, RelicDef } from "../../../packages/core/src/index.ts";
 import { leans } from "../content/cards/index.ts";
 import type { Way } from "../content/cards/index.ts";
-import { game } from "../content/index.ts";
+import { game as real } from "../content/index.ts";
+import { relic } from "../content/relics.ts";
+import { thing } from "../mechanics/things.ts";
 import type { Pilot } from "./run.ts";
 import { PILOTS } from "./run.ts";
+
+/** Relics that are only thought of, to be weighed before they are put in: `--things try_a,try_b`. */
+const TRIES: RelicDef[] = [
+  relic("try_nip", "Nippers, no energy less", "boss", "", [thing("nippers")]),
+];
+const game: Game = { ...real, content: { ...real.content, relics: { ...real.content.relics, ...indexById(TRIES) } } };
 
 const [mode, ...argv] = process.argv.slice(2);
 const flag = (name: string, or: string): string => { const i = argv.indexOf(`--${name}`); return i < 0 ? or : argv[i + 1]!; };
@@ -48,11 +57,14 @@ const wayOf = (state: GameState): Way | "none" => {
 };
 
 type Line = { readonly seed: number; readonly thing: string; readonly won: boolean; readonly act: number; readonly row: number; readonly hp: number; readonly way: string; readonly offered: readonly string[]; readonly broke?: string };
-function* prizes(n: number, things: readonly string[]): Generator<Line> {
-  const make = PILOTS["knows"]!;
+const make = PILOTS["knows"]!;
+type Kept = { readonly seed: number; readonly at: GameState };
+function toChoice(n: number): Kept | null {
   const at = on(newRun(game, { seed: seed(n), difficulty: "hard" }), make(), rand(n * 7919), (s) => s.run.act === act && choosing(s.screen) !== null);
-  const choice = choosing(at.screen);
-  if (choice === null) return;
+  return choosing(at.screen) === null ? null : { seed: n, at };
+}
+function* prizes({ seed: n, at }: Kept, things: readonly string[]): Generator<Line> {
+  const choice = choosing(at.screen)!;
   const offered = (choice.queue[0] as unknown as { options: readonly string[] }).options, way = wayOf(at);
   for (const thing of things) {
     const mine = structuredClone(at);
@@ -70,17 +82,26 @@ function* prizes(n: number, things: readonly string[]): Generator<Line> {
   }
 }
 
-if (mode === "play") {
+if (mode === "play" || mode === "save") {
   const part = flag("part", "");
-  const [from, to] = flag("seeds", "1-8").split("-").map(Number) as [number, number];
+  const [from, to] = flag("seeds", "1-40").split("-").map(Number) as [number, number];
   const things = flag("things", ["none", ...ALL].join(",")).split(",");
   if (part === "") {
-    const n = Math.min(availableParallelism(), to - from + 1);
-    await Promise.all(Array.from({ length: n }, (_, k) => new Promise<void>((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), "play", ...argv, "--part", `${k}/${n}`], { stdio: ["ignore", "inherit", "inherit"] }).on("close", () => ok()))));
+    const n = Number(flag("procs", "3"));
+    await Promise.all(Array.from({ length: n }, (_, k) => new Promise<void>((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), mode, ...argv, "--part", `${k}/${n}`], { stdio: ["ignore", "inherit", "inherit"] }).on("close", () => ok()))));
   } else {
     const [k, n] = part.split("/").map(Number) as [number, number];
     const until = performance.now() + Number(flag("minutes", "8")) * 60_000;
-    for (let s = from + k; s <= to && performance.now() < until; s += n) for (const line of prizes(s, things)) process.stdout.write(`${JSON.stringify(line)}\n`);
+    const file = flag("from", "");
+    const kept = file === "" ? [] : readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Kept).filter((x) => x.seed >= from && x.seed <= to);
+    const seeds = file === "" ? Array.from({ length: to - from + 1 }, (_, i) => from + i) : kept.map((x) => x.seed);
+    for (const s of seeds.filter((_, i) => i % n === k)) {
+      if (performance.now() > until) break;
+      const at = kept.find((x) => x.seed === s) ?? toChoice(s);
+      if (at === null) continue;
+      if (mode === "save") process.stdout.write(`${JSON.stringify(at)}\n`);
+      else for (const line of prizes(at, things)) process.stdout.write(`${JSON.stringify(line)}\n`);
+    }
   }
 } else {
   const lines = argv.filter((a) => a.endsWith(".jsonl")).flatMap((f) => readFileSync(f, "utf8").split("\n").flatMap((l) => { try { return [JSON.parse(l) as Line]; } catch { return []; } }));

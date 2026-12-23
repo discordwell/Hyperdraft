@@ -5,7 +5,7 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, FavorId, Game, HubActs, HubOffer, Json, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  RACK, addBlock, applyStatus, cardDef, caseDef, deckCards, defOf, drawFrom, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, modulesOf, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
+  RACK, addBlock, applyStatus, cardDef, caseDef, deckCards, defOf, drawFrom, economyValue, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
@@ -49,6 +49,8 @@ export type ThingRule =
   | "sheds"
   /** Every card she has or gets is upgraded (Broken Bolt). */
   | "awake"
+  /** The most health she can have is n less from the day after she takes it (Broken Bolt). */
+  | "frail"
   /** A turn in which she plays no card, nothing can hit her (Number Nine's Hinge). */
   | "hinge"
   /** 1 Shell for every n damage she does to a foe's health; her cards give none (Wallfish Rasp). */
@@ -57,7 +59,7 @@ export type ThingRule =
   | "jaws"
   /** The last card she played is back in her hand next turn, and costs nothing (The Robber's Thumb). */
   | "thumb"
-  /** Fights leave no cards (Dealer's Contract). */
+  /** Fights leave no cards, and a hard one n relics more (Dealer's Contract). */
   | "contract"
   /** A jar works twice (Tin Funnel). Every fight has one in it (Creel). */
   | "funnel" | "creel"
@@ -73,7 +75,7 @@ export type ThingDoes =
   | "broom"
   /** A cast left lying is 1 energy and 1 card next turn for every n Shell in it. */
   | "kettle"
-  /** What lives in the cast hurts the foe in front by the Shell in it. */
+  /** What lives in the cast hurts every foe by the Shell in it. */
   | "lodger"
   /** n gold goes to whoever lent it, or what she has. */
   | "owner"
@@ -109,7 +111,7 @@ type Kept = {
 };
 type Fought = Fight & { things: Kept };
 /** What is kept through a run: the shell she walked out in, hard fights won with the cord on, jars sold at the shop she stands in. */
-type Carried = { readonly wore?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn };
+type Carried = { readonly wore?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn; readonly frail?: number };
 /** The relics she has had in sight in this act and gone on without. */
 type Left = { readonly act: number; readonly relics: readonly RelicId[] };
 /** As this day began: the stop she had come from, and how many relics she had. What a chest or a shop showed her in it is dealt again from this. */
@@ -144,7 +146,7 @@ export const jarShelf = (game: Game, run: RunState): readonly JarOnShelf[] => (m
 const sum = (es: EncSim, of: ThingRule | Rule): number => staticsOf(es, "mech").reduce((n, s) => n + (s.id === MOULT && s.of === of ? s.n : 0), 0);
 const has = (es: EncSim, of: ThingRule): boolean => staticsOf(es, "mech").some((s) => s.id === MOULT && s.of === of);
 /** The same between fights, where only relics count. */
-const held = (game: Game, run: RunState, of: ThingRule): number => run.relics.reduce((n, r) => n + (game.content.relics[r]?.passives.statics ?? []).reduce((m, s) => m + (s.mod === "mech" && s.id === MOULT && s.of === of ? s.n : 0), 0), 0);
+const held = (game: Game, run: Pick<RunState, "relics">, of: ThingRule): number => run.relics.reduce((n, r) => n + (game.content.relics[r]?.passives.statics ?? []).reduce((m, s) => m + (s.mod === "mech" && s.id === MOULT && s.of === of ? s.n : 0), 0), 0);
 const holds = (game: Game, r: RelicId, of: ThingRule): boolean => game.content.relics[r]?.passives.statics.some((s) => s.mod === "mech" && s.id === MOULT && s.of === of) === true;
 
 /** The Might that health lost since the last moult will be worth in the next one, on top of its Shell. */
@@ -167,6 +169,17 @@ function shown(game: Game, now: RunState, { had }: Dawn): readonly RelicId[] {
 }
 /** What is kept of the act so far, with what was in sight and is not hers. */
 const passedBy = (run: RunState, { left }: Carried, sight: readonly RelicId[]): Left => ({ act: run.act, relics: [...new Set([...(left?.act === run.act ? left.relics : []), ...sight.filter((r) => !run.relics.includes(r))])] });
+
+/** What a relic of hers makes of what a stop ahead promises (`says`, the core's own words), as the map's sentence; null where those are true. A later relic that changes what a fight, a rest, a shop or a chest gives says it here. */
+export function promised(game: Game, run: Pick<RunState, "relics">, kind: string, says: string): string | null {
+  if (kind === "rest") return held(game, run, "awake") > 0 ? `H${says.split(", or")[0]!.slice(1)}. Every card you have is upgraded.` : null;
+  if (held(game, run, "contract") === 0 || (kind !== "fight" && kind !== "hard")) return null;
+  const pays = [...(/^[\d to]+ gold/.exec(says) ?? []), ...(kind === "hard" ? ["three relics"] : [])];
+  return pays.length === 0 ? "Pays nothing." : `Pays ${pays.join(" and ")}, but no card.`;
+}
+
+/** How many cards a rest upgrades for her with these relics on. */
+export const upgradesAtRest = (game: Game, run: Pick<RunState, "relics">): number => (held(game, run, "awake") > 0 ? 0 : economyValue(game, run as RunState, "studyUpgrades"));
 
 export function withThings(inner: Mechanic, wears: { readonly start: RelicId; readonly jars: readonly Jar[]; readonly asks: Readonly<Record<RelicId, Asks>>; readonly leans: Readonly<Record<string, readonly Way[]>> }): Mechanic {
   const does = (es: EncSim, s: Fought, ev: Does, n: number, ctx: EffectCtx = SELF): void => void inner.ownOp!.apply(es, s as unknown as Json, ev, n, ctx);
@@ -218,8 +231,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     lodger(es, s, _n, ctx) {
       const amount = inner.counter!(es, s as unknown as Json, "cast" satisfies CountOf, ctx);
-      const foe = es.enc.enemies.find((e) => e.hp > 0 && inner.foes?.reach?.(es, s as unknown as Json, e.uid) !== false);
-      if (amount > 0 && foe !== undefined) pushEffect(es, [{ op: "damage", amount, times: 1, target: { sel: "subject" } }], { ...SELF, subject: { subj: "enemy", uid: foe.uid } }, null);
+      if (amount > 0) pushEffect(es, [{ op: "damage", amount, times: 1, target: { sel: "allEnemies" } }], SELF, null);
     },
     owner: (es, _s, n) => void gainGold(es, -Math.min(n, es.run.gold)),
     hush(es, s, _n, ctx) {
@@ -346,7 +358,9 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const { run } = sim.state, at = run.map?.at ?? null, kept = carried(now), { dawn } = kept;
         if (after !== "day" || (dawn?.act === run.act && dawn.at === at)) return now;
         const left = passedBy(run, kept, dawn?.act === run.act ? shown(sim.game, run, dawn) : []);
-        return { ...(now as object), left, dawn: { act: run.act, at, had: run.relics.length } satisfies Dawn };
+        const frail = held(sim.game, run, "frail");
+        if (frail > (kept.frail ?? 0)) lowerMostHealth(sim, frail - (kept.frail ?? 0));
+        return { ...(now as object), frail, left, dawn: { act: run.act, at, had: run.relics.length } satisfies Dawn };
       },
       close: (es, s, r) => {
         const c = carried(r);
@@ -413,8 +427,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const face = faceOf(fight.game, fight.run, uid);
       return face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? `${words} Costs a limb.` : words;
     },
-    face: (run, card, face) => {
-      const as = inner.face?.(run, card, face) ?? face;
+    face: (run, card, face, uid) => {
+      const as = inner.face?.(run, card, face, uid) ?? face;
       return !run.relics.includes(ONCE) || String(card).startsWith("jar_") || as.keywords.includes("unplayable") ? as : { ...as, cost: 0, keywords: "passives" in as || as.keywords.includes("exhaust") ? as.keywords : [...as.keywords, "exhaust"] };
     },
     playedTo: (es, s, card) => (es.run.relics.includes(ONCE) && defOf(es.game, es.run, card).type !== "habit" ? "exhausted" : (inner.playedTo?.(es, s, card) ?? null)),
@@ -477,6 +491,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         at.things.looked = true;
         const paid = sum(es, "token") * at.shedMost;
         if (paid > 0) gainGold(es, paid);
+        if (es.enc.tier === "elite") for (let k = 0; k < sum(es, "contract"); k++) es.enc.bonusRewards.push({ grant: "relic", tier: "normal" });
         if (favorsOf(es.run).length >= RACK || wears.jars.length === 0) return;
         const found = jarIn(es, wears.jars);
         // At once, and not as a reward to come: the page of what the fight paid shows it beside the gold.

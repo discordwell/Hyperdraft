@@ -3,6 +3,8 @@
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { game } from "../../content/index.ts";
+import { upgradesAtRest } from "../../mechanics/things.ts";
 import { cardFace } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import { Pick, laidFor } from "./face.tsx";
@@ -20,6 +22,7 @@ export function Rest(props: Props) {
   if (o === null || o.screen.view !== "board") return null;
   const { hp, maxHp } = o.run;
   const heals = Math.min(maxHp - hp, o.screen.restHeals);
+  const upgrades = upgradesAtRest(game, { relics: o.run.relics.map((r) => r.relic) });
   const does = (what: string): ActionKey | null => keyOf(props.model.legal, (a) => a.t === "offDuty" && a.what === what);
   return (
     <Page {...props} region="rest" picture={inAct("rest", props.model)} className="m-rest">
@@ -27,7 +30,7 @@ export function Rest(props: Props) {
       <Heading>Rest</Heading>
       <div className="m-doings">
         <Doing k={does("rest")} on="rest" glyph="health" name="Sleep" big={heals === 0 ? "Not hurt" : `+${heals}`} says={heals === 0 ? "You have all your health." : `${hp} to ${hp + heals} of ${maxHp} health.`} />
-        <Doing k={does("study")} on="study" glyph="upgrade" name="Upgrade" big="1 card" says="For the rest of the run." />
+        <Doing k={upgrades === 0 ? null : does("study")} on="study" glyph="upgrade" name="Upgrade" big={upgrades === 1 ? "1 card" : `${upgrades} cards`} says={upgrades === 0 ? "Every card you have is upgraded." : "For the rest of the run."} />
       </div>
     </Page>
   );

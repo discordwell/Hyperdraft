@@ -1,0 +1,85 @@
+// What the map says a stop gives is what it gives, whatever relics she wears. Under the Dealer's Contract the map went on
+// promising "and a card" for every fight, and no fight left one (2026-12-23).
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
+import { legalActions, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { promised } from "../mechanics/things.ts";
+
+const press = (state: GameState, is: (key: string) => boolean): GameState => {
+  const found = legalActions(game, state).find((l) => is(l.key));
+  if (found === undefined) throw new Error(`none of ${legalActions(game, state).map((l) => l.key).join(" ")}`);
+  const done = step(game, state, found.action);
+  if (!done.ok) throw new Error(`refused: ${found.key}`);
+  return done.state;
+};
+/** A run in Act 2 with these relics, a step before the first stop of this kind, and the map's words for it there. */
+function before(kind: string, relics: readonly string[]): { readonly state: GameState; readonly stop: string; readonly says: string } {
+  for (let over = 1; over < 20; over++) {
+    let state = newRun(game, { seed: seed(over), difficulty: "hard" });
+    state.run.relics.push(...relics.map((r) => relicId(r)));
+    const map = state.run.map!, stop = map.stops.find((s) => s.kind === kind && s.row > 0 && map.stops.filter((x) => x.to.includes(s.id)).length > 0);
+    if (stop === undefined) continue;
+    map.at = map.stops.find((x) => x.to.includes(stop.id))!.id;
+    if (!legalActions(game, state).some((l) => l.key === `travel:${stop.id}`)) continue;
+    state.run.hp = 40;
+    state.run.day = stop.row + 1;
+    const view = observe(game, state).run.map!.stops.find((s) => s.id === stop.id)!;
+    return { state, stop: stop.id, says: promised(game, state.run, kind, view.says) ?? view.says };
+  }
+  throw new Error(`no ${kind} on these maps`);
+}
+/** Wins the fight she is sent into and takes what it leaves until no choice is open: whether a card was among it, its gold and its relics. */
+function paid({ state: from, stop }: ReturnType<typeof before>): { readonly gold: number; readonly card: boolean; readonly relics: number } {
+  let state = press(from, (k) => k === `travel:${stop}`);
+  if (state.screen.screen !== "encounter") throw new Error("no fight there");
+  for (const e of state.screen.enc.enemies) Object.assign(e, { hp: 1, block: 0 });
+  const had = { gold: from.run.gold, relics: from.run.relics.length };
+  for (let guard = 0; state.screen.screen === "encounter" && guard < 200; guard++) {
+    state.run.hp = 40;
+    for (const e of state.screen.enc.enemies) if (e.hp > 1) Object.assign(e, { hp: 1, block: 0 });
+    const hits = legalActions(game, state).find((l) => l.action.t === "play" && ["cut", "crusher"].includes(state.run.deck[l.action.card]!.card));
+    state = press(state, (k) => (hits === undefined ? k.startsWith("endTurn") || k.startsWith("choose") : k === hits.key));
+  }
+  let card = false;
+  while (state.screen.screen === "reward") {
+    card ||= state.screen.queue[0]?.choice === "card";
+    state = press(state, (k) => k.startsWith("takeRelic") || k === "skipCard");
+  }
+  return { gold: state.run.gold - had.gold, card, relics: state.run.relics.length - had.relics };
+}
+
+/** Every relic whose words are about what a fight pays, and none; and the two that meet in Act 3. */
+const SETS = [[], ["contract"], ["thumb"], ["creel"], ["cuirass"], ["contract", "thumb"]];
+const NUMBER: Readonly<Record<string, number>> = { a: 1, two: 2, three: 3 };
+
+describe("what the map promises", () => {
+  for (const relics of SETS) {
+    for (const kind of ["fight", "hard"]) {
+      it(`a ${kind} with ${relics.join(" and ") || "nothing"} on her pays what the map says`, () => {
+        const at = before(kind, relics), got = paid(at), says = at.says.toLowerCase();
+        expect(got.card, says).toBe(/a card/.test(says));
+        const some = /(a|two|three) relics?\b/.exec(says);
+        expect(got.relics, says).toBe(some === null ? 0 : NUMBER[some[1]!]);
+        const range = /(\d+) to (\d+) gold/.exec(says);
+        if (range !== null) expect(got.gold >= Number(range[1]) && got.gold <= Number(range[2]), `${got.gold}: ${says}`).toBe(true);
+        else expect(got.gold > 0, `${got.gold}: ${says}`).toBe(false);
+      });
+    }
+  }
+
+  for (const relics of [[], ["bolt"], ["grindstone"]]) {
+    it(`a rest with ${relics.join() || "nothing"} on her gives what the map says`, () => {
+      const at = before("rest", relics), says = at.says.toLowerCase();
+      // The Bolt upgrades what she has as the next day begins.
+      if (relics.includes("bolt")) for (const c of Object.values(at.state.run.deck)) if (game.content.cards[c.card]!.type !== "junk") Object.assign(c, { tier: 1 });
+      const state = press(at.state, (k) => k === `travel:${at.stop}`);
+      const keys = legalActions(game, state).map((l) => l.key);
+      expect(keys.some((k) => k === "offDuty:rest"), `${says}: ${keys.join(" ")}`).toBe(/heal/.test(says));
+      const { screen } = press(state, (k) => k === "offDuty:study");
+      const works = screen.screen === "study" && legalActions(game, { ...state, screen }).some((l) => l.key.startsWith("upgrade")) ? screen.left : 0;
+      expect(works, says).toBe(Number(/make (\d+) card/.exec(says)?.[1] ?? 0));
+    });
+  }
+});
