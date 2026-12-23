@@ -1,7 +1,7 @@
-// The pages between two hunts, and what they are drawn with: one part of the script, fetched behind the title first
-// of all (later.tsx). The run page, the act's map in its drawer, and the stops' pages
-// as they come and go. The fight is fight.tsx's; the ending is ended.tsx's; the reward, the Rest, an Unknown, the Treasure and
-// the cleaners are the stops' (stops.tsx, rest.tsx, reward.tsx, shop.tsx); the Gang page's drawer is gang.tsx's; the bar is bar.tsx's.
+// The pages between two hunts: the first part of the script to come behind the title (later.tsx). The run page, the act's
+// map in its drawer, and the stops' pages as they come and go. The fight is fight.tsx's; the ending is ended.tsx's; the
+// reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, reward.tsx, shop.tsx); the
+// Gang page's drawer is gang.tsx's; the bar is bar.tsx's.
 //
 // The run page is the slope drawn as a thing of the sea (B5.27): the act's map going down toward the whale, over the
 // picture of the slope (`map/act<n>`), with the way taken, the ways open now and the ways shut, every stop ahead as what
