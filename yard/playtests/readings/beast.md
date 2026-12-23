@@ -1,10 +1,10 @@
-# Everybody Back In: the build that was live from 02:20 to 02:52 on 23 December 2026 (64ad8fdb6), read by 02:55
+# Everybody Back In: the harder Hard of 23 December 2026 (30a82b6ff), read by 09:40 UTC
 
-- **A strong human should win about three runs in four on Hard.** Our strongest test player won 22 of 30 runs, so 56 to 86 in 100. On the same starts of the build before (4d3f6e743) it won 23.
-- **A player with a person's habits wins about one run in three:** 10 of 30, so 19 to 51 in 100, and 9 on the build before.
-- **Through the Walls, where SCP-106 now waits behind a card of your hand, is fair.** It costs 12 health in four turns, where it cost 14 or 15 in six, and ended one run of the 21 that met it.
-- **The last fight is what is left to lose to.** The Front Gate ended 7 of the strongest player's 8 lost runs. It takes 39 health in eight turns from a player who comes to it with 66 of 70. On the build before it ended 3 of 26 and took 29. Its own moves are the same, so part of that may be chance.
-- **The way there asks little of a strong player.** Of the ordinary fights of Acts 2 and 3, more than four in ten cost it nothing at all, and more than half are over by the second turn.
-- **What ends the runs of a player with habits is spread out:** O-5 four, The Front Gate three, The Plague Doctor three, and two or fewer anywhere else.
-- **What to change first:** the ordinary rooms of Acts 2 and 3, so that each asks something of a strong deck. By a rough count, three more health lost in each would take the strongest player from 22 wins to about 16. More at The Front Gate would only make the last fight decide more.
-- How: 60 runs on Hard, the same 30 starts for two test players that see only what a player sees. The six kinds of deck were not played. The build that went live at 02:52 changes one card, Nightmare Fuel, and when some trophies are offered; it has not been played yet.
+- **A strong human should now win about one run in two on Hard.** Our strongest test player won 14 of 30 runs, so 30 to 64 in 100. On the same 30 starts it won 22 on the build before (64ad8fdb6). One of its lost runs is the player's own mistake, mended since.
+- **A player with a person's habits wins about one run in seven:** 4 of 29, so 5 to 31 in 100, where it won 9 of the same 29 before. Half of its runs end in Act 2.
+- **The guarded rooms did it.** For the strongest player an ordinary room of Act 2 takes 11 health where it took 6, and one of Act 3 takes 12 where it took 7. About half of them still cost 4 or less.
+- **No room is a wall for the strong player.** Its lost runs ended in 13 different rooms, none of them more than twice. The dearest are The Loading Dock (24 health), Burned Open (22), The Control Room (21) and Lab Rats, Over the Fence and The Meeting (19 each).
+- **For the player with habits, One to One is the nearest to one.** It takes 24 health and ended 4 of 17 meetings; before it ended none of 14. O-5, The Grey Man, Through the Walls and The Front Gate ended three each.
+- **The Front Gate is no longer where runs end.** It took 23 health from the 16 runs that reached it and ended 2; before it took 39 and ended 7 of 29. That is partly because only the stronger runs get there now.
+- **What to change first:** take the guard from two of the rooms that open Act 2, Lab Rats first, so that a middling player reaches Act 3. For a strong player Hard is where it was meant to be.
+- How: 59 runs on Hard from the same 30 starts, by two test players that see only what a player sees; one run of the player with habits is left out: it thinks so long over a full hand that the run was not through after 20 minutes, with 70 of 70 health at the last stop. The six kinds of deck were not played. The builds that went live after it change looks and sound, and add three decks to set out with at the last fight; the runs count for them too.

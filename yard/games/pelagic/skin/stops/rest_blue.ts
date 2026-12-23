@@ -1,6 +1,6 @@
 import { at, coat, cos, fine, food, glow, gradient, line, oval, p, path, PI, ring, round, sequence, shape, sin, stroke, water } from '../unknowns/kit.ts'
 import { coral, mound, pipes, star, weed } from '../story/growth.ts'
-import { barbell, bottle, fan, stones } from './things.ts'
+import { barbell, bottle, bound, fan, stones } from './things.ts'
 import type { Den, Place } from './rest.ts'
 import { covered, practice, sleeper, turned } from './places.ts'
 
@@ -40,6 +40,6 @@ export const blue: Place = {
   behind: () => water('blue',{ pool: [1450,560,640,420], far: ['fight',.42], foot: .7, top: .1, shine: .72 }) + reef() + floor() + oval(520,838,350,22,p.ink,.34) + oval(1390,834,290,24,p.ink,.32) + stroke(string,line(),14) + stroke(string,'#d9cda4',7),
   lamp: (d: Den) => stroke(`M${lampAt[0]} 216V${lampAt[1]-50}`,line(),10) + stroke(`M${lampAt[0]} 216V${lampAt[1]-50}`,'#d9cda4',5) + (d.asleep ? '' : glow(lampAt[0],lampAt[1]+20,330,300,p.core,.7)) + at(lampAt[0],lampAt[1],bottle,6,1.2),
   sleep: d => sleeper('blue',{ shell: ['#e9a99a','#fdeed8'], shut: '#c98a80', rib: '#a45f62', soft: ['#7b5aa8','#a98ad0'], cover: leaf },d),
-  practise: d => practice('blue',{ hoops: ['#fff3d8','#e8743a'], cord: '#d9cda4', lift: barbell(136,54,['#8b9790','#e6e7d6'],'#c79a5e') },d),
+  practise: d => practice('blue',{ hoops: bound.blue, cord: '#d9cda4', lift: barbell(136,54,['#8b9790','#e6e7d6'],'#c79a5e') },d),
   before: () => rim() + doorstep() + weed(1880,1010,420,-70,['#2f6b46','#4f8f4c']) + weed(1960,1000,520,-40,['#2f6b46','#5c9a4e']) + coral(1790,860,.8,'#d9607c','#ffc3cb',5) + mound(1700,846,.55,'#a77fb5','#e3cbe6'),
 }

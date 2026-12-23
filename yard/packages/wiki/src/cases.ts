@@ -243,7 +243,10 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     // A game whose fights have no steps wins one only by clearing the room, in its own word for it (W1 r1, looker-rules
     // F13: "the fight is passed" on the third game's pages, which say "won").
     const passed = hasSteps(game) ? "passed" : wordsOf(game).passed;
-    const last = i !== all.length - 1 && i !== c.waves.length - 1 ? "" : i !== all.length - 1 ? " It is the last wave on Regular." : c.tier === "normal" ? ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).` : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
+    // It comes by its turn while a wave before it still waits for the cleared room (Delve!'s one more foe on Hard).
+    const waits = w.turn !== null && all.slice(0, i).some((x) => x.turn === null);
+    // Only a game with a second way to finish a fight brings an elite's or boss's last wave again (engine/waves.ts checkCleared).
+    const last = i !== all.length - 1 && i !== c.waves.length - 1 ? "" : i !== all.length - 1 ? " It is the last wave on Regular." : c.tier === "normal" || !game.rules.mechanics.defining.secondWay ? (waits ? ` The ${wordsOf(game).fight} is ${passed} once the room is clear and nobody is left to come (rule 181).` : ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).`) : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
@@ -268,7 +271,8 @@ function slotOnly(game: Game, slot: EnemySlot): string | null {
 export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
   const { enemies } = game.content;
   const said = (id: EnemyId, difficulty: "regular" | "hard"): string => [...new Set(healthIn(game, enemies[id]!, difficulty, c))].sort((a, b) => a - b).join(" to ");
-  const group = (slots: readonly EnemySlot[]): readonly Foe[] => {
+  // `onHard`: foes no other setting has, whose one health is Hard's.
+  const group = (slots: readonly EnemySlot[], onHard = false): readonly Foe[] => {
     const by = new Map<string, Foe>();
     for (const slot of slots) {
       const only = slotOnly(game, slot);
@@ -276,18 +280,21 @@ export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
       const had = by.get(key);
       // A creature with a body of its own is said by it (core mechanic.ts `foeBody`), and no setting changes it here.
       const body = mechFoeBody(game, slot.enemy);
-      const [health, hard] = body === null ? [said(slot.enemy, "regular"), said(slot.enemy, "hard")] : [body, body];
+      const [health, hard] = body === null ? [said(slot.enemy, onHard ? "hard" : "regular"), said(slot.enemy, "hard")] : [body, body];
       by.set(key, had === undefined ? { name: enemies[slot.enemy]!.name, page: `e:${slot.enemy}`, health, ...(hard === health ? {} : { hard }), ...(only === null ? {} : { only }) } : { ...had, n: (had.n ?? 1) + 1 });
     }
     return [...by.values()];
   };
-  const when = ({ turn }: CaseDef["waves"][number]): string => (turn === null ? "Once the room is clear" : `On turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`);
+  const when = ({ turn }: CaseDef["waves"][number], onHard = false): string => {
+    const at = turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`;
+    return onHard ? `On Hard, ${at}` : capitalize(at);
+  };
   const slots = caseSlots(c);
   const called = [...enemiesOfCase(game.content, c)].filter((id) => enemies[id] !== undefined && !slots.some((s) => s.enemy === id));
   return [
     ...(c.enemies.length === 0 ? [] : [{ foes: group(c.enemies) }]),
     ...c.waves.map((w) => ({ when: when(w), foes: group(w.enemies) })),
-    ...(c.hardWaves ?? []).map((w) => ({ when: `On Hard, ${when(w)[0]!.toLowerCase()}${when(w).slice(1)}`, foes: group(w.enemies) })),
+    ...(c.hardWaves ?? []).map((w) => ({ when: when(w, true), foes: group(w.enemies, true) })),
     ...(called.length === 0 ? [] : [{ when: "May be called in", foes: group(called.map((enemy) => ({ enemy, cast: null, ownStep: null }))) }]),
   ];
 }

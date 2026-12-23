@@ -8,12 +8,15 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | --- | --- | --- |
 | Point at a thing for its words, press it for its page, right click or hold to keep the words open | `terms`, and `useTip` on what it draws itself | [pointing.md](pointing.md) |
 | A rule book inside the game, a box to ask it, a short guide in the first fight | the folder `games/<id>/wiki/`, `wiki` and `tutorial` | [wiki.md](wiki.md) |
+| A first lesson, before a first run | one of `lesson`, `boards` and `coached` | [wiki.md](wiki.md) |
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
 | A picture for a phone held upright | `cover` | `src/app/Upright.tsx` |
 | A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |
 | A new-run page on the game's own ground | `views.newRun`, with the shell's parts on it | [pages.md](pages.md) |
 | A hand of cards: a look at one, the places it can go, played by a drag, two clicks or a number key | `<Hand>`, its cards and every way each can go now | [pages.md](pages.md) |
+| A hand whose cards glide, grow under the pointer, make way and fly whole, and a played card that goes to whom it acts on | nothing, or `handMoves`; `data-flies` round a card whose face is drawn beside it | [pages.md](pages.md) |
+| Numbers that count to what a step made of them | nothing, or `counts`; `data-value-waits` round one that is to wait for its moment | [pages.md](pages.md) |
 | A hand that is read from a chair, its pictures kept | `roomyRow` and `textLeast` | [pages.md](pages.md) |
 | Wins in a row, his best, his last runs and what beat him | `runSaid`, and three small components on pages the game draws itself | [pages.md](pages.md) |
 | The title and the new-run page before the script has come | nothing, while the page can be drawn in Node | [pages.md](pages.md) |

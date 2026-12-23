@@ -6,6 +6,7 @@ import { actionId, enemyId, enemyMaxHp, goldText, observe, stepKey } from "@yard
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
+import { game as delve } from "../../../games/delve/content/index.ts";
 import { plainSentence } from "../src/behaviour.ts";
 import { caseFacts, describeScene, describeWaves, flagFacts, foesOf, openingFlags, paysText } from "../src/cases.ts";
 import { foesSaid } from "../src/plan/words.ts";
@@ -105,11 +106,20 @@ describe("a fight's foes in a line", () => {
   });
 
   // 2026-12-23: core's `hardWaves`.
-  it("says of those who come in on Hard alone that it is so, in the line and among the waves", () => {
-    const rat = hp("sewer_rat", "regular");
-    const c: CaseDef = { ...plain, enemies: [slot("sewer_rat")], hardWaves: [{ ...base.waves[0]!, turn: 2, enemies: [slot("sewer_rat")] }] };
-    expect(line(c)).toBe(`Sewer Rat (${rat}). On Hard, on turn 2, or once the room is clear: Sewer Rat (${rat}).`);
-    expect(describeWaves(noir, c)).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, or sooner if the room is cleared \(rule 180\): 1 Sewer Rat comes in\. It is the last wave/)]);
+  it("says of those who come in on Hard alone that it is so, with Hard's health, in the line and among the waves", () => {
+    const c: CaseDef = { ...plain, enemies: [slot("sewer_rat")], hardWaves: [{ ...base.waves[0]!, turn: 2, enemies: [slot("victor")] }] };
+    expect(line(c)).toBe(`Sewer Rat (${hp("sewer_rat", "regular")}). On Hard, on turn 2, or once the room is clear: Victor (${hp("victor", "hard")}).`);
+    expect(describeWaves(noir, c)).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, or sooner if the room is cleared \(rule 180\): Victor comes in\. It is the last wave/)]);
+  });
+
+  // 2026-12-23: the one more foe of Delve!'s ordinary rooms may stand there before the room's own second wave has come.
+  it("calls no wave the last while one before it still waits for the cleared room", () => {
+    const said = (id: string) => describeWaves(delve, delve.content.cases[id as never]!);
+    const both = said("delve_fight_8"), alone = said("delve_fight_13");
+    expect([both.length, alone.length]).toEqual([2, 1]);
+    expect(both[0]).toMatch(/ It is the last wave on Regular\.$/);
+    expect(both[1]).toMatch(/^On Hard, as turn 2 starts, .* The fight is won once the room is clear and nobody is left to come \(rule 181\)\.$/);
+    expect(alone[0]).toContain("It is the last wave: clear the room after it and the fight is won (rule 181).");
   });
 
   it("names those a move of the fight calls in, where none of them is there already", () => {

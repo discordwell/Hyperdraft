@@ -1,5 +1,6 @@
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { LayoutInput, Stand } from "./table.tsx";
+import { roomDoorAt } from "./room-door.ts";
 import { thingFigure } from "./shape.tsx";
 
 // How a row's room is shared among its figures: pure, read by the desk's layout (table.tsx) and the phone's
@@ -39,16 +40,17 @@ export function sharesOf(span: number, wants: readonly number[], least: number, 
 }
 
 /** Where a thing of SCP-3125's room stands (table.tsx `sizeOf`): the portal behind the row, the terminal before it, the boss's part and the open door alone. */
-const placed = (i: LayoutInput, place: "front" | "back"): number | undefined => i.roster.find((uid) => i.sizes.get(uid)?.place === place);
+const placed = (i: LayoutInput, place: "front" | "back" | "door"): number | undefined => i.roster.find((uid) => i.sizes.get(uid)?.place === place);
 
 /**
  * How much of the room's side the row of the things he fights has, and how many stand in it at the most, so the floor
  * under them never moves while the fight goes on: five spiders come in SCP-3125's room (BRIEF 5.72, 2026-12-21), beside
- * its terminal; its part and the open door stand alone; every other room's row is its whole roster.
+ * its terminal; its part, the open door and the Doorman Unlocked have the row to themselves and whom he lets in, all fight
+ * long (2026-12-23: with one let in, his first cell went from the side to the middle); every other room's row is its whole roster.
  */
 export function rowRoom(i: LayoutInput): { readonly share: number; readonly most: number; readonly last: "script" | "alone" | null } {
   if (placed(i, "front") !== undefined || placed(i, "back") !== undefined) return { share: 0.8, most: 5, last: "script" };
-  const alone = i.roster.some((uid) => i.sizes.get(uid)?.place === "alone" && i.roster.every((u) => u === uid || i.stands.get(u) === "shut"));
+  const alone = placed(i, "door") !== undefined || i.roster.some((uid) => i.sizes.get(uid)?.place === "alone");
   return alone ? { share: 1, most: 1, last: "alone" } : { share: 1, most: i.roster.length, last: null };
 }
 
@@ -102,11 +104,14 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
     spots.set(uid, { id: thingFigure(uid), feet: { x, y }, height, intent: { x, y: y - height } });
   };
   const { last } = rowRoom(i);
-  if (last === null) return { row: i.roster, from: left, to: right, spots, ceiling: top };
+  const door = i.roomDoor === undefined ? null : roomDoorAt({ right, top, ground, heroH, reach: i.roomDoor });
+  if (last === null) return { row: i.roster, from: left, to: right, spots, ceiling: top, door };
   const portal = placed(i, "back"), terminal = placed(i, "front"), script = last === "script";
   const w = right - left, h = ground - top;
   const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
-  const row = i.roster.filter(uid => uid !== terminal && uid !== portal && i.stands.get(uid) !== "shut");
+  const opened = placed(i, "door");
+  if (opened !== undefined && door !== null) place(opened, door.feet.x, door.feet.y, door.height);
+  const row = i.roster.filter(uid => uid !== terminal && uid !== portal && uid !== opened && i.stands.get(uid) !== "shut");
   // The line's room is kept from its first spider on (a tap for each on a phone), so the desk and the star stand still.
   const stood = script ? Math.max(places(i), row.length) : row.length;
   const tear = portal === undefined ? 0 : tap;
@@ -130,16 +135,17 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   const past = [...new Set([...(i.cells ?? []).flat().filter(uid => shut.includes(uid)), ...shut])];
   // On the shortest phones put the cells just behind the desk, clear of the attack chips.
   const short = h < 145;
-  const bank = !script ? w * .34 : short && terminal !== undefined ? right - edge : w * .54;
+  const celled = (uid: number) => Math.max(.9, width(uid) + .15);
+  const bank = !script ? Math.max(past.length * tap, Math.min(w * .34, past.reduce((sum, uid) => sum + celled(uid), 0) * h * .23)) : short && terminal !== undefined ? right - edge : w * .54;
   const slot = bank / Math.max(1, past.length);
   const back = !script ? ground : short ? ground - desk - .035 * h : top + Math.min(h * .35, (h - 110) * .65);
   past.forEach((uid, k) => {
-    const height = Math.min(h * .23, (back - top) * .84, slot / Math.max(.9, width(uid) + .15));
+    const height = Math.min(h * .23, (back - top) * .84, slot / celled(uid));
     place(uid, right - bank + (k + .5) * slot, back, height);
   });
   const from = left;
   const to = script || !past.length ? edge - (tap ? margin : 0) : right - bank - w * .02;
-  return { row, from, to, spots, ceiling: script && past.length && !short ? back + h * .02 : top };
+  return { row, from, to, spots, ceiling: script && past.length && !short ? back + h * .02 : top, door };
 }
 
 /**
