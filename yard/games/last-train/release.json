@@ -1,14 +1,14 @@
 {
- "commit": "15a980d6eea7ccc1b7b1e5b5ff31dea53b489f58",
+ "commit": "d57f1c68cf855933c782f44d9d4248f8d0f818d5",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-23T01:06:42Z",
+ "moved": "2026-12-23T02:16:42Z",
  "news": {
-  "said": "The full game: 122 cards",
-  "at": "2026-12-23T01:06:42Z"
+  "said": "Act 1 is shorter, Acts 2-3 bite",
+  "at": "2026-12-23T02:16:42Z"
  }
 }
