@@ -15,9 +15,9 @@ export function suckers(j: Joint, path: Knot[], spacing: number, side: 1 | -1) {
       const size = Math.min(r*.37, spacing*.35)*T.MathUtils.smoothstep(d/length, .06, .34)
       d += Math.max(1.4, size*2.75)
       if (size < .8) continue
-      const turn = Math.atan2(CUPS.front, CUPS.side)+row*.55
+      const turn = Math.atan2(CUPS.front, CUPS.side)+(row < 0 ? -.22 : .6)
       const out = new T.Vector3(way.y, -way.x, 0).normalize().multiplyScalar(side*Math.cos(turn)).setZ(Math.sin(turn))
-      const at = curve.getPoint(u).addScaledVector(out, r*.93)
+      const at = curve.getPoint(u).addScaledVector(out, r*(row < 0 ? .91 : .93))
       cups.push({ x: at.x, y: at.y, z: at.z, r: size, face: out, way })
     }
   }
