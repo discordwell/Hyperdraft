@@ -148,11 +148,19 @@ export const BLOWS = {
   "hurt.hush": blow(210, -13, 1, (s) => {
     s.burst({ at: 0, dur: 0.2, type: "bandpass", freq: 260, to: 900, q: 0.5, attack: 0.19, peak: 1.2 });
   }),
-  // Your Block takes all of it: something hard on shell, stopped at once, and a crumb or two falling.
-  "hurt.held": blow(340, -2, 3, (s) => {
-    knock(s, 0, 330, 0.09, 0.9);
-    s.burst({ at: 0, dur: 0.035, type: "bandpass", freq: 2600, to: 1500, q: 0.8, attack: 0.0006, peak: 1.3 });
-    s.grains({ at: 0.05, span: 0.18, count: 5, dur: [0.003, 0.008], freq: [1400, 3000], q: 1.6, db: [-14, -5] });
+  // Your Block takes all of it: the blow sinks into silk drawn tight, and the silk hums.
+  "hurt.held": blow(620, -2, 3, (s) => {
+    thud(s, 0, 150, 0.12, 0.8);
+    s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: 1500, to: 500, q: 0.7, attack: 0.004, peak: 1.1 });
+    for (const [f, peak] of [[196, 0.62], [294, 0.4], [441, 0.2]] as const) warmth(s, 0.02, s.vary(f, 0.01), 0.02, 0.52, peak, 23);
+    glass(s, 0.02, s.vary(1175, 0.02), 0.3, 0.12);
+  }),
+  // It takes a part of it and gives way: a long rip, high to low, its threads going one after another.
+  "hurt.torn": blow(420, -1, 3, (s) => {
+    knock(s, 0, 260, 0.05, 0.6);
+    s.burst({ at: 0, dur: 0.26, type: "bandpass", freq: 3400, to: 900, q: 0.8, attack: 0.006, peak: 1.5 });
+    s.grains({ at: 0, span: 0.3, count: 34, dur: [0.002, 0.007], freq: [1500, 5200], q: 1.4, db: [-9, 1] });
+    for (const [at, f] of [[0.03, 880], [0.09, 740], [0.16, 587]] as const) glass(s, at, s.vary(f, 0.03), 0.12, 0.22);
   }),
   // Little health left: the heart, under the blow that took it there.
   "hurt.low": fx("effects", 1400, -1, 1, (s) => {
