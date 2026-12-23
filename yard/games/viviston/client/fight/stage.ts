@@ -575,7 +575,7 @@ export class Stage {
       const lies = this.o.her.rests === true && !this.phone ? this.o.her.under(slot.x) : null;
       if (a.on === null && lies !== null) return void at.set(a.id, { x: slot.x, y: lies.y - 0.1 * this.palm(a.id) + (this.o.calm ? 0 : 1.5 * this.k * Math.sin((this.now - this.lag) * 1.1 + slot.x)) });
       if (a.on === null) return void at.set(a.id, { x: slot.x, y: hangs + (this.o.calm ? 0 : 4 * this.k * Math.sin((this.now - this.lag) * 1.5 + slot.x)) + (benched(a) ? 16 * this.k : 0) });
-      const all = this.abreast(v, a.on), i = all.indexOf(a), other = handOf(v, a.on);
+      /* on a hull each has the place it took, and its number goes with it: reckoned from left to right two of them changed places for ever (2026-12-23) */ const all = this.grasped(a.on) === undefined ? this.abreast(v, a.on) : handsOn(v, a.on), i = all.indexOf(a), other = handOf(v, a.on);
       if (other !== undefined) { tip(other, deep + 1); const p = at.get(other.id) as Spot; const open = v.wounds.flatMap((w, rib) => (w.n > 0 ? [this.rib(rib)] : [])); return void at.set(a.id, clearest([[58, 44], [-58, 44], [76, 6], [-76, 6]].map(([x = 0, y = 0]) => ({ x: p.x + x * this.z, y: p.y + (y + 40 * i) * this.z })), open, 46 * this.z)); }
       const p = at.get(a.on);
       if (p === undefined) return void at.set(a.id, slot);
