@@ -9,11 +9,14 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Observation } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import { aheadOf } from "../../../../harness/checks/screen/map-shows-ahead.check.ts";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
-import { layerOf, mapGlyphs, marksOf, spotKindsOf, zineGeometry } from "../grid.tsx";
+import { rowOf, spotSays } from "../../mechanics/line/spots.ts";
+import { layerOf, mapGlyphs, marksOf, spotKindsOf, stopWords, trickOf, zineGeometry } from "../grid.tsx";
+import { spotsAhead } from "../sets-ahead.ts";
+import { spotOfFight } from "../spots.ts";
 import type { Model } from "../shape.tsx";
 import { partyGlyph } from "../shape.tsx";
 
@@ -129,6 +132,17 @@ describe("the run page's view of the act ahead", () => {
   });
 
   // The verifier's finding 12: a Shop not reached yet was drawn in her pen's rose, the ink of a way on.
+  // A fight waits for its place's set when it is not here, so the page fetches the set of every fight the map offers.
+  it("knows the place of every fight open now, before she goes there", () => {
+    for (const s of [ways, hard]) {
+      const map = mapOf(s), next = map.next ?? [], dealt = new Map((s.run.map?.stops ?? []).map((x) => [x.id, x.case]));
+      const ahead = spotsAhead(map.stops, Object.fromEntries(next.map((id) => [id, true])), s.run.act);
+      const fights = next.flatMap((id) => dealt.get(id) ?? []);
+      expect(fights.length).toBeGreaterThan(0);
+      for (const f of fights) expect(ahead, String(f)).toContain(spotOfFight(String(f).replaceAll("_", "-")));
+    }
+  });
+
   it("draws a Shop's wheel in her rose only while it is open now", () => {
     const html = renderState(client, ways, [1440, 900]);
     const map = mapOf(ways);
@@ -157,9 +171,15 @@ describe("the run page's view of the act ahead", () => {
       const at = html.indexOf(tagsWith(html, { "data-stop": s.id }).find((t) => t.includes("style="))!);
       const inner = html.slice(at, html.indexOf("</", at + 1) + 200);
       if (spot !== null) expect(inner, s.id).not.toContain(`data-glyph="${spot}"`);
-      const kinds = spotKindsOf(s);
       const c = Object.values(game.content.cases).find((x) => x.name === s.name);
       if (c === undefined) continue;
+      const trick = trickOf(s);
+      if (trick !== null) {
+        expect(attr(tagsWith(html, { "data-stop": s.id })[0]!, "data-tip-line") ?? "", s.id).toContain(spotSays(trick, false)!.says);
+        tagged++;
+        continue;
+      }
+      const kinds = spotKindsOf(s);
       expect(kinds, s.id).toEqual((c.mech as { readonly line: { readonly kinds: readonly string[] } }).line.kinds);
       const tag = tagsWith(html, { "data-kinds-of": s.id });
       expect(tag, s.id).toHaveLength(1);
@@ -169,6 +189,20 @@ describe("the run page's view of the act ahead", () => {
     }
     expect(faces).toBeGreaterThan(0);
     expect(tagged).toBeGreaterThan(0);
+  });
+
+  // A fork between two fights is a choice by what each spot's trick asks and pays: the stop says both, at the run's
+  // difficulty, and nothing of a kind the spot doesn't help any more.
+  it("says a fight's own trick and what it pays in the place of the kinds its spot helps", () => {
+    const stop = { id: "x", kind: "fight", x: 0, y: 0, name: "The Flyover" } as unknown as Parameters<typeof stopWords>[0];
+    expect(rowOf(trickOf(stop) ?? "")).not.toBeNull();
+    const hard = stopWords(stop, "Fight", 2, { hard: true, kinds: false }).line;
+    expect(hard).toContain("Land for 90 to 120");
+    expect(hard).toContain("It pays 30 coin.");
+    expect(hard).not.toContain("The spot helps");
+    expect(stopWords(stop, "Fight", 2).line).toContain("Land for 60 to 80");
+    expect(spotKindsOf(stop)).toEqual([]);
+    expect(spotKindsOf(stop, game, { hard: true, kinds: true }).length).toBeGreaterThan(0);
   });
 
   it("names the four kinds of trick in the key, each by its symbol", () => {

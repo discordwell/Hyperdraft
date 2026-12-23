@@ -1,16 +1,17 @@
 // What happens on the road with nobody to fight (the map's "Event" stops). Each choice is a trade: what it takes, then
 // what it gives, both on its button before it is pressed. `pays` can be health, gold, a card of the deck or a curse (a
 // junk card the deck then holds); `gets` can be health, gold, a card or a relic. A choice the player cannot pay for is
-// drawn and cannot be pressed. The game draws one it has not shown yet; walking past costs nothing.
+// drawn and cannot be pressed. The game draws one it has not shown yet; walking past costs nothing. `says` is what lies
+// there and cannot be seen or read on the buttons; an event whose name and picture say it all leaves it out.
 
 import type { EventDef } from "../../../packages/mechanics/src/index.ts";
 
 export const EVENTS: readonly EventDef[] = [
   {
-    id: "cart", name: "The Cart in the Drift", says: "A supply cart lies on its side in the snow. The driver left on foot, and in a hurry.", leave: "Leave it be",
+    id: "cart", name: "The Cart in the Drift", says: "A supply cart lies on its side in the snow. Its driver is gone.", leave: "Leave it be",
     choices: [
       { label: "Dig out the cash box", pays: [{ health: 8 }], gets: [{ gold: 45 }] },
-      { label: "Take the driver's boots", pays: [{ curse: "blister" }], gets: [{ relic: "boots" }] },
+      { label: "Take the spare boots", pays: [{ curse: "blister" }], gets: [{ relic: "boots" }] },
     ],
   },
   {

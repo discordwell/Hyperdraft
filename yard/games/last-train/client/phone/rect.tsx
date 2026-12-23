@@ -44,8 +44,7 @@ export const GAP = 6;
 export const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 export const lerp = (a: number, b: number, f: number): number => a + (b - a) * f;
 
-/** How far a box stands between the phone's narrow and wide sizes, 0 to 1, by width and by height. */
-export const phoneFx = (s: Size): number => clamp01((s.w - PHONE_NARROW.w) / (PHONE_WIDE.w - PHONE_NARROW.w));
+/** How far a box stands between the phone's narrow and wide sizes, 0 to 1, by height. */
 export const phoneFy = (s: Size): number => clamp01((s.h - PHONE_NARROW.h) / (PHONE_WIDE.h - PHONE_NARROW.h));
 
 /** A box wholly inside a `w` by `h` box. */
@@ -74,8 +73,8 @@ export type Face = keyof typeof EM;
 export const textW = (chars: number, px: number, face: Face = "body"): number => chars * px * EM[face];
 
 /**
- * The lines `text` takes in `w` at `px`, broken at spaces as a browser breaks them, and whether every word fits a line
- * (a word wider than the line would be cut: never allowed).
+ * The lines `text` takes in `w` at `px`, broken at spaces and after a hyphen in a word as a browser breaks them, and
+ * whether every word fits a line (a word wider than the line would be cut: never allowed).
  */
 export function wrap(text: string, px: number, w: number, face: Face = "body"): { readonly lines: number; readonly fits: boolean } {
   const per = Math.floor(w / (px * EM[face]));
@@ -83,12 +82,13 @@ export function wrap(text: string, px: number, w: number, face: Face = "body"): 
   let lines = 0;
   let used = -1;
   let fits = true;
-  for (const word of text.split(/\s+/).filter((x) => x !== "")) {
-    if (word.length > per) fits = false;
-    if (used >= 0 && used + 1 + word.length <= per) used += 1 + word.length;
+  for (const [, gap, word] of text.matchAll(/(\s*)((?:\S*?\p{L}-(?=\p{L}))|\S+)/gu)) {
+    if (word!.length > per) fits = false;
+    const more = (gap === "" ? 0 : 1) + word!.length;
+    if (used >= 0 && used + more <= per) used += more;
     else {
       lines++;
-      used = word.length;
+      used = word!.length;
     }
   }
   return { lines: Math.max(1, lines), fits };

@@ -107,7 +107,7 @@ export type EndOffer = {
   readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
   /** What this end does to the Doorman by his own doors (mechanics/cage/gate.ts `doorsAhead`; 2026-12-22); null with nothing. */
   readonly doors: DoorsDo | null;
-  /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
+  /** This end takes the last of his health, so the run ends, never told from a hidden move. */
   readonly endsRun: boolean;
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
@@ -125,7 +125,7 @@ export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => 
 export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : x.foe?.ask === "white" && !x.inCage ? "lost" : null);
 
 /** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (mechanics/cage/words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cut to Black), that the Doorman who let it in hits this turn, or that it waits behind another (SCP-3125's spiders, with what each would hit for now). Null for none of them. */
-export type LostBy = "prize" | "stopped" | "turn" | "watched" | "fell" | { readonly behind: number } | null;
+export type LostBy = "prize" | "stopped" | "turn" | "watched" | "fell" | "writes" | { readonly behind: number } | null;
 export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
   const behind = x?.marks.find((m) => m.id === "behind")?.n;
   return x?.foe?.lostBy ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (behind === undefined ? null : { behind });
@@ -145,7 +145,7 @@ export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, 
 export const isPairing = (m: ThingMark): boolean => m.id === "paired" || m.id === "leftOver";
 
 /** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `pair`: how it then pairs off in the cage. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
-export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
 
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
@@ -176,6 +176,8 @@ export type PlayPreview = {
   readonly chalk: number;
   /** The things this play sends running into the cage (2.4: at their nerve, after the card's act). */
   readonly runsIn: readonly number[];
+  /** The things a door shuts on in the middle of the turn, as this play is done. */
+  readonly shutsIn: readonly number[];
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
   readonly does: readonly FoeSign[];
   readonly signs: readonly FoeSign[];
@@ -276,6 +278,11 @@ export type BeastObs = Observation & {
   readonly hype?: number;
   /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
   readonly paid?: Paid;
+  /**
+   * The fight's bonus once it is taken in place of its prize money, by its name, and what he gave back for it: on every
+   * reward page that offered it, Nan's opening too, which has no `paid`. Absent before, and elsewhere.
+   */
+  readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
 
 /**
@@ -654,7 +661,8 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   slips: "burst",
   stepsOver: "burst",
   follows: "runs",
-  cutsBars: "cut",
+  shutsDoor: "shut",
+  walksOut: "burst",
   noBars: "block",
   stepsOut: "burst",
   walksIn: "push",
@@ -682,6 +690,9 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   overflows: "scare",
   comesUp: "hiding",
   caught: "scare",
+  ticks: "exact",
+  blots: "cut",
+  fills: "exact",
   refines: "raised",
   doubles: "deck",
   wrecks: "exhausted",

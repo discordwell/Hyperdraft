@@ -35,7 +35,7 @@ export function endTurnGuard(store: Store, snap: Snapshot): EndGuard | null {
   const key = store.endTurnKey();
   if (session === null || key === null) return null;
   const p = session.plan(snap.staging.spend, snap.staging.optionalFirst);
-  if (p !== null && kills(p, obs.run.hp)) return "kills";
+  if (p !== null && kills(p)) return "kills";
   if (p !== null && snap.staging.spend.length === 0 && firstEncounter(snap) && oneCardWouldPlace(store, obs.screen)) return "ask";
   return null;
 }

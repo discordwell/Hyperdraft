@@ -20,9 +20,9 @@ import type { GameState } from "../state.ts";
 import { cardUid, enemyUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
-import { defOf, encSim, faceOf } from "./lookup.ts";
+import { defOf, encSim } from "./lookup.ts";
 import { answersTo, giveAnswer } from "./answer.ts";
-import { actInTurn, cannotPlay, canPlayCard, finishEncounter, needsTarget, playCard, targetsOf } from "./encounter.ts";
+import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, settle, targetsOf } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
 import { applySetting, hubAtOf, mechActName, mechActProblem, mechActs, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
@@ -66,7 +66,11 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
       return;
     }
     case "answer":
-      inBlock(es, "play", "answer", () => giveAnswer(es, action.enemy, action.card));
+      inBlock(es, "play", "answer", () => {
+        giveAnswer(es, action.enemy, action.card);
+        // A room's rule may send him off for it: with nobody left the room is cleared (rule 180).
+        settle(es);
+      });
       return;
     case "mech":
       inBlock(es, "play", mechActName(es, action.id, action.payload), () => actInTurn(es, action.id, action.payload));
@@ -162,7 +166,7 @@ export function playActionsOf(es: EncSim): Action[] {
       for (const w of ways) out.push({ t: "play", card: uid, target: w.target, ...(w.how === "" ? {} : { how: w.how }) });
       continue;
     }
-    const face = faceOf(es.game, es.run, uid);
+    const face = faceNow(es, uid);
     if (face !== null && needsTarget(face)) {
       for (const target of targetsOf(es, uid, face)) out.push({ t: "play", card: uid, target });
     } else {

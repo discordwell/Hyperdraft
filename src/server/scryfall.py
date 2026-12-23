@@ -1,7 +1,9 @@
 """Magic's pictures: a card's painting or its whole face, from Scryfall the first time it is asked for and ours after.
 
 ``find("art", "Shock")`` is the painting, ``find("face", "Shock")`` the printed card; ``token-art`` and ``token-face``
-look among the tokens. Each is kept as Scryfall gave it beside the made sizes on the storage volume, and never committed.
+look among the tokens. A card of the eight decks, and each token they make, has its printing in ``printings.json``: the
+picture is asked for where it lies, which has no limit, and the figure drawn round for that printing fits it. Each is
+kept as Scryfall gave it beside the made sizes on the storage volume, and never committed.
 """
 from __future__ import annotations
 
@@ -60,7 +62,7 @@ def printing(kind: str, ident: str, folder: Path, fetch: bool = True) -> Optiona
     """The same for one printing of a card, by its Scryfall id."""
     if kind not in VERSIONS or not _ID.fullmatch(ident):
         return None
-    return _kept(kind, ident, folder, lambda: f"{PRINTINGS}/{VERSIONS[kind]}/front/{ident[0]}/{ident[1]}/{ident}.jpg", fetch)
+    return _kept(kind, ident, folder, lambda: _at(ident, VERSIONS[kind]), fetch)
 
 
 def _kept(kind: str, name: str, folder: Path, address: Callable[[], str], fetch: bool) -> Optional[Path]:
@@ -122,9 +124,19 @@ def make_room(folder: Path, most: int) -> None:
             Path(old).unlink(missing_ok=True)
 
 
+PINNED = json.loads((Path(__file__).parent / "printings.json").read_text(encoding="utf-8"))
+
+
+def _at(ident: str, version: str) -> str:
+    return f"{PRINTINGS}/{version}/front/{ident[0]}/{ident[1]}/{ident}.jpg"
+
+
 @lru_cache(maxsize=2048)
 def _addresses(name: str, token: bool) -> dict[str, str]:
     """Where each version of a card's picture lies."""
+    pinned = PINNED["tokens" if token else "cards"].get(name)
+    if pinned:
+        return {version: _at(pinned, version) for version in VERSIONS.values()}
     if token:
         card = _ask("/cards/search", q=f'!"{name}" t:token', unique="art")["data"][0]
     else:

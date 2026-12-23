@@ -3,8 +3,9 @@
 //   node grid/shadow/count.mjs values [seeds=3000]     what every card and every part is worth to her in a match, in hull: decks by lot, all of them weighed at once
 //   node grid/shadow/count.mjs weigh of=<out of values> [by=acts]     the same from what a count has written so far; by=acts: how much more she gets done a turn
 //   node grid/shadow/count.mjs hulls decks=<out of runs> [fight=] [hull=-2,0,2] [seeds=]    every captain a little lighter and heavier (tuning.mjs), against decks that runs had when they met one: the same decks and seeds for each hull
-//   node grid/shadow/count.mjs wear   '[{"strips":0},{"strips":1},{"strips":1,"how":{"temper":{"plate":0.8}},"his":{"plate":0.8}}]' decks=<out of runs> [fight=] [seeds=]    how the plates of both bows go in a match, by the rule for it or by what a player holds a plate to be worth: the same decks and seeds for each {}; act 1 with the first deck. Also {"strike":2} and {"add":2}: the same deck without its two poorest cards, or with two more
+//   node grid/shadow/count.mjs wear   '[{"strips":0},{"strips":1},{"strips":1,"how":{"temper":{"plate":0.8}},"his":{"plate":0.8}}]' decks=<out of runs> [fight=] [seeds=]    how the plates of both bows go in a match, by the rule for it or by what a player holds a plate to be worth: the same decks and seeds for each {}; act 1 with the first deck. Also {"strike":2} and {"add":2}: the same deck without its two poorest cards, or with two more; {"more":4} hull for him; {"crew":4} orders a turn for him; {"give":{"parts":1,"refit":2,"swap":2}}: he has more in his hands (given)
 //   node grid/shadow/count.mjs runs   [who=looks] [plan=any,swarm,knows] [acts=3] [seeds=8] [on=regular]     whole runs, or their first acts: how many are won, what each kind of stop costs, where the others end
+//     table='{"QUIET":{"mend":{"hull":2}},"CAPTAIN":{"crew":2}}': the same with these numbers of ../../run/table.mjs. mends: what mended her, by stop
 //   node grid/shadow/count.mjs cards  [who=looks] [cards=tug,mine] [fight=...] [seeds=6] [copies=2]     each card: the same fights with it and without it, how often it is laid and how often it does something
 //   node grid/shadow/count.mjs pairs  [act=1] [plain=charge] [fight=...] [seeds=1] [more=4] [top=12] [refits=1: every card in its upgrade]     every two cards or parts together, in the middle deck of an act: ../players/pairs.mjs
 //   node grid/shadow/count.mjs match  [fight=...] [he=ram,hangar] [she=plain] [far=1|2|3] [parts=] [deck=his: she has what he has] [seeds=8]     matches against a captain, both chairs played by ../players/captain.mjs: who wins, what it costs both
@@ -18,6 +19,7 @@ import * as R from './rules.mjs'
 import { RULES, platesOf } from './core.mjs'
 import { road } from '../../run/road.mjs'
 import { dice } from '../../run/dice.mjs'
+import * as TABLE from '../../run/table.mjs'
 import { sailor } from '../../run/sailor.mjs'
 import { G } from '../players/game.mjs'
 import { player } from '../players/who.mjs'
@@ -83,6 +85,13 @@ export function fight(s, who, how, tell = null) {
   return { won: stands, away: s.over === 'away', beaten, white: s.him && s.him.lights - Math.floor(s.him.lightsMax / 2), empty, econ, wear: s.him && wear, his: s.him && Math.max(0, s.him.lights), stalled: !s.over, before, left: stands ? s.lights : 0, turns, went, laid, did, lost, acts, still, ms, longest, most, first, state: s }
 }
 const slim = ({ state, ...r }) => r
+/** A captain with more in his hands: `parts` more, the best he lacks; his `refit` poorest cards refitted; his `swap` poorest taken out for the ships of `for`, in turn. */
+const worthOf = (id) => VALUES[id] ?? VALUES[base(id)] ?? 0
+function given(him, { parts = 0, refit = 0, swap = 0, for: ships = ['destroyer2', 'corvette2', 'frigate2', 'bombers2'] }) {
+  const poor = [...him.deck].sort((a, b) => worthOf(a) - worthOf(b)), out = poor.slice(0, swap), rest = poor.slice(swap); let n = refit
+  const lacks = Object.keys(R.ROAD.parts).filter((p) => !him.parts.includes(p)).sort((a, b) => worthOf(b) - worthOf(a)).slice(0, parts)
+  return { ...him, parts: [...him.parts, ...lacks], deck: [...rest.map((id) => (n > 0 && CARDS[`${id}2`] ? (n--, `${id}2`) : id)), ...out.map((_, i) => ships[i % ships.length])] }
+}
 
 const JOBS = {
   fight: ({ who, how, lineup, deck, parts = [], lights, of, at, act, seed }) => slim(fight(R.start(seed, lineup, 'hard', { deck, parts, lights, of, at, act }), who, how)),
@@ -97,11 +106,13 @@ const JOBS = {
     const v = R.see(s); return { end: R.over(s) ?? 'stalled', turns: s.turn - 1, cost: had - Math.max(0, v.me.hull), his: v.him.hullMax - Math.max(0, v.him.hull), acts, fool, ms: mean(ms), longest: Math.max(...ms) }
   },
   /** One captain with this much hull against a deck a run had there, her hull whole. */
-  hull({ lineup, seed, deck, parts, at, act, hull, who = 'looks', how, strips = RULES.strips, his }) { RULES.strips = strips; const s = R.start(seed, lineup, 'hard', { deck, parts, of: 12, lights: 12, at, act }); s.him.lights = s.him.lightsMax = hull; if (his) s.captain = { ...s.captain, temper: { ...(TEMPERS[s.captain.temper] ?? s.captain.temper), ...his } }; return slim(fight(s, who, how)) },
-  run({ who, how, plan, seed, acts = 3, lighter = 0, on = 'hard' }) {
+  hull({ lineup, seed, deck, parts, at, act, hull, who = 'looks', how, strips = RULES.strips, his, crew, more = 0, give }) { RULES.strips = strips; const was = R.CAPTAIN_OF[lineup]; if (give) R.CAPTAIN_OF[lineup] = given(was, give); const s = R.start(seed, lineup, 'hard', { deck, parts, of: 12, lights: 12, at, act }); R.CAPTAIN_OF[lineup] = was; s.him.lights = s.him.lightsMax = hull + more; if (crew) s.him.orders = s.him.crew = crew; if (his) s.captain = { ...s.captain, temper: { ...(TEMPERS[s.captain.temper] ?? s.captain.temper), ...his } }; return slim(fight(s, who, how)) },
+  run({ who, how, plan, seed, acts = 3, lighter = 0, on = 'hard', table }) {
+    if (table) for (const [k, v] of Object.entries(table)) for (const [q, n] of Object.entries(v)) if (typeof n === 'object') Object.assign(TABLE[k][q], n); else TABLE[k][q] = n // every job of a count has the same
+    const mends = {}
     const W = road(R), sails = sailor(W, R, plan), stops = []; let s = W.start(seed, on)
-    while (!s.end && s.act < acts) { if (s.place !== 'fight') { s = sails(s); continue } const { at, fighting, hull } = s, act = s.act + 1, { kind } = W.stopAt(s); if (lighter && s.fight.him) s.fight.him.lights = s.fight.him.lightsMax = Math.max(1, s.fight.him.lights - lighter); const f = fight(s.fight, who, how); stops.push({ act, at, kind, id: fighting, had: hull, deck: [...s.deck], parts: [...s.parts], ...slim(f) }); if (f.stalled) { return { seed, plan, end: 'stalled', stops } } s = W.stands(s, f.state, true) }
-    return { seed, plan, end: s.end ?? 'won', act: s.act + 1, left: s.hull, deck: s.deck, parts: s.parts, stops }
+    while (!s.end && s.act < acts) { if (s.place !== 'fight') { const { kind } = W.stopAt(s), had = s.hull, keys = sails.keys(s), to = keys.reduce((q, key) => W.step(q, key).state, s), n = to.hull - had, by = kind === 'quiet' && keys.some((k) => k.startsWith('strip:')) ? 'broken up' : { quiet: 'cover', yard: 'foundry', captain: 'crew' }[kind] ?? kind; if (n > 0) mends[by] = (mends[by] ?? 0) + n; s = to; continue } const { at, fighting, hull } = s, act = s.act + 1, { kind } = W.stopAt(s); if (lighter && s.fight.him) s.fight.him.lights = s.fight.him.lightsMax = Math.max(1, s.fight.him.lights - lighter); const f = fight(s.fight, who, how); stops.push({ act, at, kind, id: fighting, had: hull, deck: [...s.deck], parts: [...s.parts], ...slim(f) }); if (f.stalled) { return { seed, plan, end: 'stalled', stops } } s = W.stands(s, f.state, true) }
+    return { seed, plan, mends, end: s.end ?? 'won', act: s.act + 1, left: s.hull, deck: s.deck, parts: s.parts, stops }
   },
 }
 export const pair = JOBS.pair
@@ -152,7 +163,7 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     const jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => hows.map((h, w) => ({ job: 'fight', who: o.who, how: h, lineup, deck: first, seed, w })))), out = await go(jobs, hows.length), of = (w) => out.filter((_, i) => jobs[i].w === w), base = of(0)
     for (const [w, h] of hows.entries()) { const l = of(w), d = l.map((r, i) => cost(base[i]) - cost(r)), m = mean(d); console.log(`${JSON.stringify(h).padEnd(30)} ${w ? `saves ${f1(m).padStart(4)} (${f1(Math.sqrt(mean(d.map((x) => (x - m) ** 2)) / d.length))} either way)` : `${l.length} fights`.padEnd(28)}, ${row(l)}, ${Math.round(mean(l.map((r) => r.ms / r.turns)))} ms a turn`) }
   } else if (what === 'runs') {
-    const plans = list(o.plan).map((p) => (/^\d$/.test(p) ? +p : p)), jobs = seeds.flatMap((seed) => list(o.who).flatMap((who) => plans.map((plan) => ({ job: 'run', who, how, plan, seed, acts: +(o.acts ?? 3), lighter: +(o.lighter ?? 0), on: o.on })))), out = await go(jobs, list(o.who).length * plans.length)
+    const plans = list(o.plan).map((p) => (/^\d$/.test(p) ? +p : p)), jobs = seeds.flatMap((seed) => list(o.who).flatMap((who) => plans.map((plan) => ({ job: 'run', who, how, plan, seed, acts: +(o.acts ?? 3), lighter: +(o.lighter ?? 0), on: o.on, table: o.table && JSON.parse(o.table) })))), out = await go(jobs, list(o.who).length * plans.length)
     for (const who of list(o.who)) {
       const mine = out.filter((_, i) => jobs[i].who === who), stops = mine.flatMap((r) => r.stops), kinds = [...new Set(stops.map((q) => q.kind))]
       console.log(`${who}: ${pc(mine.filter((r) => r.end === 'won').length, mine.length)} of 100 won, ${mine.length} runs; by plan ${plans.map((p) => { const l = mine.filter((r) => r.plan === p); return `${p} ${pc(l.filter((r) => r.end === 'won').length, l.length)}` }).join(', ')}`)

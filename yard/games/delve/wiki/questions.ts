@@ -181,7 +181,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-folds",
       q: "Do two Raise the Folds add up?",
-      a: "Yes. A card laid beside a wall gives it what both Folds give, and both ring. Neither counts the other: each counts only your walls that are no Fold.",
+      a: "Yes. Each card you lay just left of a wall mends it by what both Folds give; just right, that wall hits for as much. Both ring. Neither counts the other: each counts only your walls that are no Fold.",
       also: [
         "Does Raise the Fold stack?",
         "Do Folds stack?",

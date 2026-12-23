@@ -3,10 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
+import { plainPay } from "../mechanics/course/forge.ts";
 import { orePaid } from "../mechanics/course/value.ts";
 import { oreBeyondOf } from "../mechanics/course/ops/dig.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
-import { courseIn, flat, work } from "./helpers/course-fixture.ts";
+import { courseIn, flat, read, work } from "./helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, nextTurn, press, stateOfFoe } from "./helpers/foe-fight.ts";
 
@@ -54,6 +55,7 @@ describe("Digger", () => {
     expect(told).toEqual([expect.stringMatching(/^The 3 ore .+ carried are yours\.$/)]);
     const last = meadow([{ ...DIGGER, hp: 1 }], ["pick"], (es, k) => void (k.foes = { [es.enc.enemies[0]!.uid]: { ask: "noonman", n: 2 } }));
     const ore = (s: typeof last.s): number => Object.values((s.run.mech?.["course"] as { ore?: Record<string, number> } | undefined)?.ore ?? {}).reduce((a, b) => a + b, 0);
-    expect(ore(work(last.s, last.payload, game).state) - ore(last.s)).toBe(2);
+    // Won, a Fight pays its own ore on top (course/forge.ts `plainPay`).
+    expect(ore(work(last.s, last.payload, game).state) - ore(last.s)).toBe(2 + plainPay(game, read(last.s, game).enc.caseId)!.n);
   });
 });

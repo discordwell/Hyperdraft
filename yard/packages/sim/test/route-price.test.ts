@@ -11,6 +11,8 @@ import { LAST_STOP, caseDef, leadDef, legalAction, newRun, observe, seed, step }
 import type { ActNumbers, Bot, FightsRow, RouteName, RouteNumbers } from "../src/index.ts";
 import { ENOUGH, HabitBot, PricedRoute, RESERVE, RUN_DEFAULTS, describeSpec, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, readRouteNumbers, routeNumbers, runTaskWith, splitFlags, steerAt } from "../src/index.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
+import type { Drawn } from "./small-map.ts";
+import { onMap } from "./small-map.ts";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -45,26 +47,6 @@ function open(game: Game, state: GameState, numbers = HAND, route?: RouteName): 
 
 // ---------------------------------------------------------------------------
 // Maps
-
-type Drawn = Readonly<Record<string, readonly [kind: string, ...to: string[]]>>;
-
-/** A run on a small map, drawn as stop: [kind, where it leads]. A stop's id is its row from 1 and a letter; "end" is the boss. */
-function onMap(game: Game, drawn: Drawn, hp: number, taken: readonly string[] = []): GameState {
-  const base = newRun(game, { seed: seed(1), difficulty: "regular" });
-  const does = (kind: string) => game.content.map!.kinds[kind]?.does;
-  const caseOf = (kind: string) => {
-    const d = does(kind);
-    return d?.does === "fight" ? Object.values(game.content.cases).find((c) => c.tier === d.tier)!.id : null;
-  };
-  const last = Math.max(...Object.keys(drawn).map((id) => parseInt(id, 10))) + 1;
-  const end = `${last}a`;
-  const stops: MapStop[] = Object.entries(drawn).map(([id, [kind, ...to]]) => ({ id, row: parseInt(id, 10) - 1, col: id.charCodeAt(id.length - 1) - 97, kind, case: caseOf(kind), to: to.map((t) => (t === "end" ? end : t)) }));
-  stops.push({ id: end, row: last - 1, col: 0, kind: LAST_STOP, case: null, to: [] });
-  stops.sort((a, b) => a.row - b.row || a.col - b.col);
-  const at = taken.at(-1) ?? null;
-  const map: MapState = { act: 1, stops, at, taken: [...taken], passed: [] };
-  return { ...base, screen: { screen: "board" }, run: { ...base.run, maxHp: 80, hp, day: taken.length + 1, map } };
-}
 
 describe("at a hard fight's door on a map", () => {
   // Hard, then one plain fight, then a rest: 30 + 10 + 20 in hand.

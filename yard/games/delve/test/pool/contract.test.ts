@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
-import { authoredText } from "../../../../harness/checks/engine/text-from-data.check.ts";
+import { authoredText } from "../../../../packages/lint/src/text-from-data.ts";
 import { plan } from "../../bible/plan.ts";
 import { game } from "../../content/index.ts";
 import { PARTS, POOL, KEEPSAKE_POOL, ROAD_POOL, RUN_POOL, STARTER_DECK, STATUS_POOL } from "../../content/pool/skeleton.ts";

@@ -33,9 +33,11 @@ The twenty-one of them are data, `play/grid/shadow/captains.mjs`; `asks` says in
 - **nerve**: how far he counts on her going on as she goes. Without it he saw that he could ram her and did not, because she might swing. Headlong has half. That is what makes him worth reading: he commits, and she can answer.
 - a **place** to begin from which the wish shows on the first turn: Mine Belt goes before her, Blind Side begins behind her, Boarder comes in from the side, Dead Stop lies across.
 
-**No two of act 1 begin alike to somebody who only looks** (the lead, 23 December). Side by side on the page, four of the seven came from the same corner with the bow toward her. Now, from the first turn: Headlong far off to one side, bow on; Long Fuse before her, going her way; Full Side beside her; Interceptor far off on the other side with a patrol out; Held Fire across her way; Sealed bow to bow; Ambush behind three rocks. Whoever adds one gives him a place none of these has.
+**No two of act 1 begin alike to somebody who only looks** (the lead, 23 December). Side by side on the page, four of the seven came from the same corner with the bow toward her. Now, from the first turn: Headlong far off to one side, bow on; Long Fuse before her to one side, going her way, two rocks near him; Full Side beside her; Interceptor far off on the other side with a patrol out; Held Fire across her way; Sealed bow to bow; Ambush behind three rocks. Whoever adds one gives him a place none of these has.
 
 **Whoever wants to be beside her has to close** (23 December). Full Side and Sealed lay beside her eight to ten spaces off for up to eight turns, out of reach of each other, and were gone after turn twelve: 5 and 6 of 16. With more `pull` in their tempers it is 1 and 3 or 4. A last manner for a captain who has lost half his hull was tried and left out: he lives about one turn longer, and nothing changed.
+
+**From turn five on he comes for her** (the lead, 23 December: "a match has to end with somebody broken"). A third of all matches of act 1 were ended by the clock, 25 to 54 of 100 with every captain but Headlong. A second temper alone did little: he goes as fast as she does, and of two that are as fast the one who runs is never met. So a captain has `chase`, a turn from which on he makes one space more than she does, and `then`, what he wants from that turn on: Held Fire brings the side he has saved, Sealed opens his bays, Interceptor follows his small ships in, Full Side lies alongside, Long Fuse and Ambush turn in. His box says it from the first turn, and the outlines of where he can lie reckon with it the turn before. He comes within her reach too. Mine Belt does it from turn seven. More hull does not make such a match dearer but longer: Long Fuse at 16 hull is ended by the clock in a third, at 13 in 6 to 17 of 100. Counted on seeds nobody chose by, 16 matches each with the first deck (23 December, 08:20 UTC): ended by the clock in 0 to 6 of 100, Interceptor 12, Long Fuse 6 at 13 hull. 15 turns instead of 12 would do it as well and was left alone.
 
 **A worn bow** (the owner's rule of 23 December; all 21 counted with it and without, 10 to 12 matches each, give or take 1.3). Nobody becomes harmless: all but Interceptor cost within two hulls of what they did, up or down, and all of act 3 a little less. The two that send ships at her bow became dearest, for hers wears too: Interceptor 8.4 for 5.7, Spearhead 6.7 for 4.8, and about twice as much came through her bow. Sealed has an idea of his own from it (`fresh` in wishes.mjs, 16 matches): with four plates on it he shows her his bow in 58 of 58 turns, and once it is worn a long side in 72 of 118, for those do not wear. He is sealed in 79 of 176 turns, and what Seal the Bays stops leaves the plates whole.
 
@@ -71,18 +73,18 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
 
-**What each costs her** (23 December, 07:34 UTC, the strong player, 14 matches each, 12 hull, give or take 1; then in how many she was lost and in how many he got away). With the first deck, and with a deck of 21 (act 2, two parts) or 27 (act 3, three parts).
+**What each costs her** (23 December, 07:34 UTC, the strong player, 14 matches each, 12 hull, give or take 1; then in how many she was lost and in how many he got away). With the first deck, and with a deck of 21 (act 2, two parts) or 27 (act 3, three parts). Act 1 is from 08:20 UTC, 16 or 17 matches each, after they come from turn five on.
 
 | Captain | His hull | First deck | Deck of his act |
 |---|---|---|---|
-| Headlong | 5 | 4.3, 0, 1 |  |
-| Long Fuse | 16 | 3.6, 1, 3 |  |
-| Full Side | 9 | 2.3, 0, 1 |  |
-| Interceptor | 8 | 8.1, 5, 2 |  |
-| Held Fire | 10 | 2.5, 0, 3 |  |
-| Sealed | 8 | 4.9, 1, 4 (of 16) |  |
-| Ambush | 8 | 3.4, 1, 0 |  |
-| The Carrier | 9 | 9.5, 10, 0 |  |
+| Headlong | 6 | 3.4, 1, 0 |  |
+| Long Fuse | 13 | 3.6, 1, 0 |  |
+| Full Side | 11 | 4.1, 2, 0 |  |
+| Interceptor | 6 | 6.2, 0, 3 |  |
+| Held Fire | 9 | 1.5, 0, 0 |  |
+| Sealed | 7 | 5.2, 0, 0 |  |
+| Ambush | 10 | 4.9, 2, 0 |  |
+| The Carrier | 10 | 9.8, 11, 0 |  |
 | Mine Belt | 12 | 8.8, 7, 5 | 2.7, 0, 1 |
 | Close Escort | 16 | 6.1, 2, 3 | 2.1, 0, 0 |
 | Long Range | 11 | 7.8, 6, 1 | 7.9, 6, 0 |
@@ -170,13 +172,28 @@ What it says:
 - **As her deck grew her guns fell silent**, while a Gun brought 2. With the first deck she fired 1.2 times a match, 2.6 guns each, and a full side came in every third match. With the deck of act 3 it was 0.6 times and every twelfth. Longer reach (six and eight for four) changed nothing. Three ships out and not five did, but it takes from the swarm, and the ships are the game: the lead left five.
 - **A Gun brings 3, and three guns on a side 1 more each** (the lead, 23 December). Over the same 90 matches: her side fires 0.7 to 1.1 times a match with the first deck, 1.6 to 2.1 with five guns, 0.2 to 0.5 with the deck of act 3. Of the guns laid 35 of 100 go off, 45 with five guns: he keeps away from her side, and a match ends with guns that wait. A Fire for no order was tried as well (1.3, 2.7, 0.5) and left out, for orders are not scarce as it is.
 - **A gun that has fired stays in its bay, empty, and one order loads it** (the lead, 23 December). Over 36 matches an act it loads 1.0 times a match in act 1, 0.6 in act 2 and 0.1 in act 3; her side fires 1.4 times and not 1.4 (0.9 for 1.1, 0.6 for 0.6); act 1 costs a section more (7.2 hull left for 8.2).
+- **One order: a ship that is out works twice this turn and rests the next** (the lead asked for the first half, 23 December). It is there whenever a ship is out, on every ship, and asks which one and when: over two turns it does no more, but it does it together, and armor and size are only passed together.
+  - It is this and not an order that draws a card: **that one finds no card.** From turn 4 on in act 1 and from turn 7 on in act 2 both piles are empty.
+  - Without the rest it was too much for one order (matches 1 to 1.5 turns shorter) and at two orders too little (late turns with two good orders 42, 48, 53 of 100).
+
+| 36 matches an act, acts 1 / 2 / 3 | before | with it |
+|---|---|---|
+| Of 100 turns from turn 7 on, those with two orders worth giving | 35 / 36 / 51 | 38 / 57 / 55 |
+| The same in turns 4 to 6 | 61 / 72 / 75 | 76 / 77 / 82 |
+| Orders left over a turn | 1.23 / 0.99 / 0.68 | 1.05 / 0.72 / 0.63 |
+| Turns a match | 10.4 / 8.8 / 7.0 | 10.0 / 8.3 / 7.2 |
+| Hull left of 12 | 6.8 / 7.2 / 9.9 | 7.9 / 8.4 / 8.2 |
+| Her side fires, times a match | 1.9 / 0.9 / 0.7 | 1.3 / 0.8 / 0.4 |
+| Taken, of 100 turns in which something else was open too | - | 43 / 49 / 26 |
+
+- **Torpedoes that wait for Fire, as guns do, were tried and left out.** Orders were used up, but on torpedoes that meet nothing: of 100 laid in act 1, 11 hit and not 27.
 
 Orders given by turn, the strongest player, 36 matches an act, after that:
 
 | Turn | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Act 1, first deck | 3.0 | 2.9 | 2.3 | 1.9 | 1.4 | 1.4 | 1.2 | 1.0 | 1.1 | 1.0 | 0.7 | 0.3 |
-| Act 2 | 2.9 | 2.8 | 2.8 | 2.0 | 2.1 | 1.9 | 1.6 | 0.9 | 0.9 | 0.9 | 0.9 | 0.3 |
-| Act 3 | 2.9 | 2.4 | 2.3 | 2.3 | 2.6 | 2.2 | 1.9 | 1.5 | 1.4 | 0.8 | - | - |
+| Act 1, first deck | 2.9 | 2.9 | 2.5 | 2.5 | 1.8 | 2.0 | 1.6 | 1.5 | 1.2 | 1.4 | 0.9 | 0.6 |
+| Act 2 | 2.9 | 2.8 | 2.8 | 2.2 | 2.5 | 2.1 | 2.3 | 1.9 | 1.0 | 1.5 | 2.0 | 0.9 |
+| Act 3 | 2.9 | 2.5 | 2.2 | 2.4 | 2.5 | 2.4 | 2.2 | 1.6 | 1.5 | 2.0 | 2.0 | - |
 
-Why one is left over: **a Torpedo is in the hand and he is not where it would go**, in 100 of 100 such turns in act 1, 98 in act 2, 80 in act 3. Five ships are out in 12, 31 and 59 of 100. Nothing at all can be laid in 0, 1 and 6. A deck of twelve has run dry by then: the ships are out or lost, the guns lie in their bays, and what is left to draw are three Torpedoes.
+Why one is left over (counted before the order to a ship): **a Torpedo is in the hand and he is not where it would go**, in 100 of 100 such turns in act 1, 98 in act 2, 80 in act 3. Five ships are out in 12, 31 and 59 of 100. Nothing at all can be laid in 0, 1 and 6. A deck of twelve has run dry by then: the ships are out or lost, the guns lie in their bays, and what is left to draw are three Torpedoes.

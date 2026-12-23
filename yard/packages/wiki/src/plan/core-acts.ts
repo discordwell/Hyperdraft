@@ -5,7 +5,7 @@
 import type { ActNo, CaseId, Game, MapState, MapStop, RunState } from "@yard/core";
 import { LAST_STOP, actRulesOf, bossCase, caseAt, dealOnEntry, initialRun, makeMap, mapFaults, nextStops, seed, spacingOf } from "@yard/core";
 import { BOSS, HIDDEN, eachKind, stopGroups, stopOfKind } from "./core-stops.ts";
-import type { StopGroup } from "./core-stops.ts";
+import type { Apart, StopGroup } from "./core-stops.ts";
 import { rolls } from "./held.ts";
 import type { Act, Count, StopId } from "./plan.ts";
 
@@ -145,20 +145,20 @@ export const layings = (game: Game): readonly RunState[] => Array.from({ length:
  * read as a run's first, so of Everybody Back In's Unknowns 25 and 21 in 100 were fights in Acts 2 and 3, where whole
  * runs give 36 and 35.
  */
-export function layActs(game: Game, runs: readonly RunState[] = layings(game)): ReadonlyMap<ActNo, Laid> {
+export function layActs(game: Game, runs: readonly RunState[] = layings(game), apart?: Apart): ReadonlyMap<ActNo, Laid> {
   let going = runs;
   return new Map(
     game.content.acts.map(({ act }) => {
       going = mapsOf(game, going, act).map((run) => ({ ...run, act, closed: [...run.closed] }));
-      return [act, layAct(game, going, act)] as const;
+      return [act, layAct(game, going, act, apart)] as const;
     }),
   );
 }
 
 /** An act read from its maps, one a run; each run has closed what it met on its way when this is done. */
-function layAct(game: Game, runs: readonly RunState[], act: ActNo): Laid {
+function layAct(game: Game, runs: readonly RunState[], act: ActNo, apart?: Apart): Laid {
   const rules = actRulesOf(game, act)!;
-  const groups = stopGroups(rules);
+  const groups = stopGroups(rules, apart);
   const idOf = stopOfKind(groups);
   const id = (s: MapStop): StopId => idOf.get(s.kind)!;
   /** What a stop is once he stands at it, where the map hides that until then. */
