@@ -14,7 +14,7 @@ export function presses(root, sc) {
   let lit = null; const LIGHT = { boxShadow: '0 0 0 1.5px #ffffff, 0 0 16px #a9c8ff80' }, alike = (a, b) => a === b || !!a && !!b && same(a) === b /* written anew under the pointer */
   root.addEventListener('pointerover', (e) => {
     if (e.pointerType === 'touch') return; const b = e.target.closest?.('button:enabled, .card[data-uid]') ?? null, was = lit; if (was?.b === b) return; lit = b && { b, a: null }; if (b?.matches('button')) lit.a = b.animate([{}, LIGHT], { duration: 70, easing: 'ease-out', fill: 'forwards' })
-    if (was?.a) { was.a.cancel(); if (was.b.isConnected) was.b.animate([LIGHT, {}], { duration: 160, easing: 'ease-out' }) } if (b && !alike(was?.b, b) && !e.buttons) sc.voice?.tick?.()
+    if (was?.a) { was.a.cancel(); if (was.b.isConnected) was.b.animate([LIGHT, {}], { duration: 160, easing: 'ease-out' }) } if (b && !alike(was?.b, b) && !e.buttons) sc.voice.tick()
   }); root.addEventListener('pointerleave', () => { lit?.a?.cancel(); lit = null })
   // A button that is written anew between the press and the letting go gets no click from the browser: whatever stands in its place then has it. (23 December: Menu, while she broke up.) A press that only showed the end of a turn (table.js, skip) gives nothing
   let down = null, given = null; root.addEventListener('pointerdown', (e) => { down = e; given = null }, true)

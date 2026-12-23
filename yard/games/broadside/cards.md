@@ -9,7 +9,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Card | Costs | Kind, how rare | Goes | Hull | What it does, each turn it is out |
 |---|---|---|---|---|---|
 | Fighters | 1 | 0 plain | 6 | 1 | Leave at once. 1 to the foe they are with. They also take out one torpedo or one flight they are sent to. Fuel 3. (+) Fuel 5 |
-| Bombers | 1 | 0 plain | 4 | 1 | 4 to the foe they are with, once. Then they are empty until they have been aboard. Fuel 4. (+) Two loads |
+| Bombers | 1 | 0 plain | 4 | 1 | 4 to the foe they are with, once. Then they are empty until they have been aboard. Fuel 4. (+) One space beside her they are loaded and fueled again when the turn ends: no bay, no order |
 | Drones | 1 | 0 plain | 5 | 1 | Two flights of 1. No fuel to watch, and no way back aboard. (+) A lost one takes the shot meant for the next ship |
 | Lead Flight | 1 | 0 seldom | 6 | 1 | 1, and every other ship with the same foe brings 1 more. Fuel 3. (+) Also torpedoes that hit it this turn |
 | Guard Flight | 1 | 0 seldom | 4 | 1 | Takes out the first torpedo or flight that comes within three of it, every turn, by itself. Fuel 4. (+) Two |
