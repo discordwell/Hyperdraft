@@ -1002,7 +1002,8 @@ export const AGAIN_WORDS = "Defend the house again";
 const COUNT_LOOK: { readonly [K in (typeof COUNTS)[number]]: { readonly glyph: GlyphName; readonly title: string; readonly line: (n: number) => string } } = {
   fights: { glyph: "fight", title: "Fights won", line: (n) => `You won ${n} ${n === 1 ? "fight" : "fights"}.` },
   harder: { glyph: "elite", title: "Harder fights won", line: (n) => `${n} of them ${n === 1 ? "was a harder fight" : "were harder fights"}.` },
-  keepers: { glyph: "kit", title: "Keepers beaten", line: (n) => `You beat ${n} of the King's keepers.` },
+  // Not "Keepers beaten": a player who had beaten all three bosses read "1" as wrong (a fresh player, 2026-12-23).
+  keepers: { glyph: "kit", title: "Taken from the King", line: (n) => `You took ${n === 1 ? "one thing" : `${n} things`} from the King's own people, and each took away some of his help.` },
   act: { glyph: "depth", title: "The act you reached", line: (n) => `You reached act ${actWord(n)}.` },
   row: { glyph: "on", title: "How far down", line: (n) => `You got ${n} ${n === 1 ? "row" : "rows"} down its map.` },
   dug: { glyph: "ore", title: "Ore dug", line: (n) => `You dug ${n} ore.` },
