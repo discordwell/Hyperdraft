@@ -72,3 +72,11 @@ What is let go goes where it is seen to be let go (letter 41)
 - A torpedo in hand leaves from where she lies then: that place is dashed. Whom it hits is ringed; one that hits nobody has a thin way that goes out, without a point.
 - A number at her hull is hull. What a thing in a bay takes for her is said by its name: "Gun lost".
 - Two of hers whose pictures touch: whoever is in front is taken first, the next grab at the same spot takes the other one (`behind`).
+
+## Letter 42, 23 December (two strangers: small ships that would not go)
+- A flight is drawn over the middle of its space: its craft fly on a level of their own, and askew that was a sixth of a space too high (scene.js, depth). Measured on a full board: 0.16 over it before, 0.05 under it now.
+- A ship of hers is taken up where its picture is, with a rim of 15 pixels (16 for a finger). The pointer takes the one it is on, every time; only a finger, which lies on both, takes the other one at a second tap.
+- Dragged, it is where the pointer is. Let go it goes on from there, or it flies back and the No stands where it was let go.
+- Let go ON a small thing it does its work to that thing (table.js, onThing): the space from which it stops a torpedo is asked of `stops`, and "no room" is said only where there is none.
+- While one of hers is in the hand ONE sign stands: what it does, there where it will go. Beside it only what would then burn on her.
+- A card keeps its place until the turn is over; what comes home takes the first empty lift, or stands at the right end.
