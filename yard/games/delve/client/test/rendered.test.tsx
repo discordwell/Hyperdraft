@@ -47,6 +47,7 @@ import { glyphs } from "../glyphs.tsx";
 import { openingOf } from "../slice.tsx";
 import type { DelveState, Local, Model, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, GUARD_LINE, HERO, KEY, VALUE, ZONE, composeTag, foeFigure, toldFigure } from "../shape.tsx";
+import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { firstFight as startFight } from "./first-fight.tsx";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
@@ -1184,6 +1185,21 @@ describe("a tooltip on every control and figure", () => {
     expect(at[0]).toContain(`or as soon as he is down to ${who!.low!.hp} health`);
     const alone = render(frame("tor"));
     expect([alone.includes("data-hp-cut="), alone.includes("data-at-notch=")]).toEqual([false, false]);
+  });
+  // Regression (a run filmed, 2026-12-23): his figure stood over the empty hill for a second while the boss rose, and the bar came after it.
+  it("keeps his figure from the page until the boss stands there, as the boss's plate", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }), s = frame(FRAME.fightWaits), kind = engine.observe(s).turn!.noise!.told[0]!.kind;
+    store.loadFixture(s);
+    const b = boxFor({ w: 1440, h: 900 });
+    if (!b.ok) throw new Error("no box");
+    const shown = (there: readonly string[]) => {
+      const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PresenceContext.Provider, { value: new Set(there) as never }, createElement(Page, { box: b.box }))));
+      const [notch] = tagsWith(page, { "data-at-notch": kind }), of = /data-goes-with="([^"]+)"/.exec(notch!)![1]!, [plate] = tagsWith(page, { "data-plate-of": of });
+      return { of, unseen: [notch!, plate!].map((t) => /opacity:0/.test(t)) };
+    };
+    const { of, unseen } = shown([HERO]);
+    expect(unseen).toEqual([true, true]);
+    expect(shown([HERO, of]).unseen).toEqual([false, false]);
   });
 });
 
