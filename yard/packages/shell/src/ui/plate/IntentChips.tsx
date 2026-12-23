@@ -37,11 +37,11 @@ const chipSaid = (c: IntentChip, title: string): string =>
 /** A chip's number, "2×" small before it for several hits. */
 function ChipNumber(props: { readonly chip: IntentChip }) {
   const c = props.chip;
-  const phone = useForm() === "phone";
+  const phone = useForm() === "phone", least = useStore().skin.tokens.plate.least;
   if (c.n === null) return null;
   return (
     <span>
-      {c.times > 1 && <span style={{ fontSize: phone ? "max(0.7em, 11px)" : "0.7em" }}>{c.times}×</span>}
+      {c.times > 1 && <span style={{ fontSize: phone ? "max(0.7em, 11px)" : least === undefined ? "0.7em" : `max(0.7em, ${least}px)` }}>{c.times}×</span>}
       {c.n}
     </span>
   );
