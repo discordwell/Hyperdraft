@@ -20,9 +20,9 @@ import { BREAKS, DIES, ends, lies, LONG, mends, ready, RUNS } from './wreck.js'
 export { hear } from './voice.js'
 
 /** the great ships by what the table calls them: how each is built, and where the shaders have it (look.js) */
-const GREATS = { her: { build: slabs, there: ['uHers', 'x'] }, his: { build: his, there: ['uHis', 'y'] }, ...Object.fromEntries(Object.entries(CAPTAINS).map(([id, build]) => [id, { build, there: ['uHis', 'y'] }])) }
+const GREATS = { her: { build: slabs, there: ['uHers', 'x'] }, his: { build: his, there: ['uHis', 'y'] }, ...Object.fromEntries(Object.entries(CAPTAINS).map(([id, build]) => [`his.${id}`, { build, there: ['uHis', 'y'] }])) } // his.: a small foe may have a captain's name. (23 December: every Boarder of a short fight was drawn as the great ship of the captain Boarder)
 /** which great ship a captain has, by his id in ../shadow/captains.mjs. One of his own, or the plain one */
-export const shipOf = (id) => (id in CAPTAINS ? id : 'his')
+export const shipOf = (id) => (Object.hasOwn(CAPTAINS, id ?? '') ? `his.${id}` : 'his')
 export const has = (kind) => Object.hasOwn(GREATS, kind)
 /** the great ships that are there, hers first */
 export const there = () => [...ships].sort((a, b) => (a.kind === 'her' ? -1 : b.kind === 'her' ? 1 : 0))
