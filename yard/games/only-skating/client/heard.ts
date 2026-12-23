@@ -8,7 +8,7 @@
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable, SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
 import { ACT_LEAD } from "../../../packages/shell/src/stage/weight.ts";
-import { NOTE_HZ } from "../audio/patches.ts";
+import { NOTE_HZ, SWINGS } from "../audio/patches.ts";
 import type { SkateSound } from "../audio/patches.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
@@ -151,10 +151,13 @@ const SIZE: Readonly<Record<Weight, 1 | 2 | 3 | 4>> = { small: 1, medium: 2, hea
 /** How much of a blow on her it is, 1 to 3, against the health she has in all. */
 export const hurtOf = (amount: number, most: number): 1 | 2 | 3 => (amount >= Math.max(16, most * 0.24) ? 3 : amount >= Math.max(7, most * 0.1) ? 2 : 1);
 
-/** One comes for her: his boots and what he swings; a rifle's bolt, and the shot as it leaves. */
+/** One comes for her: his boots, and what he swings, at its loudest as it lands; a rifle's bolt, and the shot as it leaves. */
 function comesAsks(b: BeatOf<"attack">): readonly Ask[] {
   if (b.swing === "shot" && b.hits > 0) return [{ sound: "foe.bolt" }, { sound: "foe.shot", after: Math.max(0, ACT_LEAD[b.weight] - 24), dip: 5 }];
-  return [{ sound: `foe.comes.${SIZE[b.weight]}`, ...(b.hits === 0 ? { gain: -3 } : {}) }];
+  const size = SIZE[b.weight];
+  // One who does not strike only moves.
+  if (b.hits === 0) return [{ sound: `foe.comes.${size}`, gain: -3 }];
+  return [{ sound: `foe.comes.${size}` }, { sound: `foe.swing.${size}`, after: Math.max(0, ACT_LEAD[b.weight] - SWINGS[size]) }];
 }
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;

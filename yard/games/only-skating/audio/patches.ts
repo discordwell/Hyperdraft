@@ -10,7 +10,7 @@
 import type { Patch } from "../../../packages/shell/src/audio/patches.ts";
 import { fx } from "../../../packages/shell/src/audio/patches.ts";
 import type { Synth } from "../../../packages/shell/src/audio/synth.ts";
-import { BAR, DECK, at, band, boot, breath, chips, cloth, flesh, into, iron, knock, level, ply, pressed, push, room, stone, struck, swung, truck, wheels } from "./strokes.ts";
+import { BAR, DECK, at, band, boot, breath, chips, cloth, flesh, into, iron, knock, level, ply, pressed, push, room, stone, struck, truck, wheels } from "./strokes.ts";
 
 /** With nothing left of it over `hz`: what lasts is never bright. */
 function dark(s: Synth, hz: number): Synth {
@@ -142,12 +142,20 @@ const again = (draw: (s: Synth) => void): Patch => fx(150, -17, draw);
 
 // ---- them ----------------------------------------------------------------------------------------------------------------
 
-/** A foe comes for her, `w` of him: his boots, his kit, and what he swings. */
-function comes(s: Synth, w: number, dur: number): void {
+/** A foe comes for her, `w` of him: his boots, the second foot sooner the more he means it, and his kit. */
+function comes(s: Synth, w: number): void {
   boot(s, 0, 0.35 + 0.5 * w);
-  if (w > 0.5) boot(s, 0.12 + 0.05 * w, 0.4 + 0.5 * w);
+  if (w > 0.5) boot(s, 0.1, 0.4 + 0.5 * w);
   iron(s, 0.02, [820 - 260 * w, 1310 - 380 * w, 2140 - 500 * w], 0.07 + 0.07 * w, 0.09 + 0.08 * w);
-  swung(dark(s, 2600), 0.03, dur, 170 - 60 * w, 640 - 270 * w, 1.1 + 0.7 * w, 0.72, 1.3);
+}
+
+/** How long before it lands each size of swing begins, ms: heard.ts asks for it so much before the blow. */
+export const SWINGS = { 1: 100, 2: 100, 3: 180, 4: 220 } as const;
+
+/** What he swings, `w` of him: it comes up to her, and the blow is its end. */
+function swings(s0: Synth, w: number, ms: number): void {
+  const s = dark(s0, 2600), lands = ms / 1000, low = 170 - 60 * w, high = 640 - 270 * w;
+  band(s, { at: 0, dur: lands + 0.05, freq: [[0, low], [lands, high], [lands + 0.05, low * 1.4]], q: 1.3, loud: [[0, 0], [lands * 0.5, 0.35], [lands - 0.012, 1.1 + 0.7 * w], [lands + 0.05, 0]] });
 }
 
 /** It gets through to her, `w` of it: iron, then her, and the wind goes out of her. */
@@ -320,10 +328,15 @@ export const PATCHES = {
   "foe.block": fx(260, -9, (s) => stopped(s, 0.15)),
 
   // ---- Them. One comes for her, by the size of him.
-  "foe.comes.1": fx(330, -12, (s) => comes(s, 0.15, 0.17)),
-  "foe.comes.2": fx(380, -10, (s) => comes(s, 0.45, 0.22)),
-  "foe.comes.3": fx(480, -8, (s) => comes(s, 0.8, 0.3)),
-  "foe.comes.4": fx(560, -6, (s) => comes(s, 1, 0.36), 2),
+  "foe.comes.1": fx(250, -12, (s) => comes(s, 0.15)),
+  "foe.comes.2": fx(280, -10, (s) => comes(s, 0.45)),
+  "foe.comes.3": fx(340, -8, (s) => comes(s, 0.8)),
+  "foe.comes.4": fx(400, -6, (s) => comes(s, 1), 2),
+  // And swings.
+  "foe.swing.1": fx(170, -14, (s) => swings(s, 0.15, SWINGS[1])),
+  "foe.swing.2": fx(170, -12, (s) => swings(s, 0.45, SWINGS[2])),
+  "foe.swing.3": fx(250, -10, (s) => swings(s, 0.8, SWINGS[3])),
+  "foe.swing.4": fx(290, -8, (s) => swings(s, 1, SWINGS[4]), 2),
   // A rifle: the bolt, and the shot, which the street gives back.
   "foe.bolt": fx(120, -15, (s) => {
     struck(s, { at: 0, f: 930, peak: 0.5, ring: 0.035, modes: BAR });
@@ -365,8 +378,15 @@ export const PATCHES = {
   }, 2),
   // Their turn: a rank of them takes one step, nearer.
   "foes.boots": fx(900, -13, (s0) => {
-    const s = room(s0, { long: 0.6, wet: 0.35, bright: 1200, near: 0.02 });
-    for (const [t, k] of [[0, 0.8], [0.24, 1]] as const) for (let i = 0; i < 4; i++) boot(s, t + (i === 0 ? 0 : s.between(0.004, 0.035)), k * s.between(0.35, 0.7));
+    const s = room(s0, { long: 0.6, wet: 0.24, bright: 2100, near: 0.02 });
+    for (const [t, k] of [[0, 0.8], [0.26, 1]] as const)
+      for (let i = 0; i < 4; i++) {
+        const late = t + (i === 0 ? 0 : s.between(0.004, 0.026)), heel = k * s.between(0.35, 0.7);
+        boot(s, late, heel);
+        // Nails on the stone, and the kit on his back.
+        knock(s, late, 1150, heel * 1.6, 0.014);
+        iron(s, late + 0.012, [930, 1480], 0.05, heel * 0.12);
+      }
   }),
   // A boss sets his foot down, and then the other.
   "boss.step": fx(2100, -1, (s0) => {
@@ -472,6 +492,15 @@ export const PATCHES = {
   "cards.shuffle": fx(420, -17, (s) => {
     s.grains({ at: 0, span: 0.3, count: 17, dur: [0.006, 0.014], freq: [1100, 2100], q: 1.3, db: [-9, -2], accel: 0.8 });
     paper(s, 0.29, 0.1, 1300, 700, 0.8);
+  }, 2),
+  // A control pressed: a thumb on wood; and one that will not go down.
+  "ui.press": fx(70, -22, (s) => {
+    s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: s.vary(980, 0.05), q: 1.1, attack: 0.0008, peak: 1 });
+    struck(s, { at: 0, f: s.vary(420, 0.03), peak: 0.4, ring: 0.022, modes: DECK, dull: 1.3 });
+  }),
+  "ui.no": fx(120, -20, (s) => {
+    for (const t of [0, 0.055]) s.burst({ at: t, dur: 0.026, type: "lowpass", freq: s.vary(620, 0.05), q: 0.9, attack: 0.001, peak: 1 });
+    push(s, 0, 150, 110, 0.05, 0.4);
   }, 2),
   // A page of the zine goes over.
   "page.turn": fx(330, -18, (s) => {

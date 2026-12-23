@@ -182,10 +182,6 @@ export function breath(s: Synth, t: number, dur: number, from: number, to: numbe
     band(s, { at: t, dur, freq: [[t, from * r], [t + dur, to * r]], q, loud: [[t, 0], [t + dur * (to > from ? 0.7 : 0.18), peak * k], [t + dur, 0]] });
 }
 
-/** Something swung through the air, at its nearest `near` of the way through. */
-export const swung = (s: Synth, t: number, dur: number, low: number, high: number, peak: number, near = 0.68, q = 1.5): void =>
-  band(s, { at: t, dur, freq: [[t, low], [t + dur * near, high], [t + dur, low * 1.3]], q, loud: [[t, 0], [t + dur * near, peak], [t + dur, 0]] });
-
 /** A soldier's boot on flagstone, `weight` of him: the heel, its nails, and the sole coming down after it. */
 export function boot(s: Synth, t: number, weight: number): void {
   s.burst({ at: t, dur: 0.05, type: "bandpass", freq: s.vary(470, 0.1), q: 0.7, attack: 0.001, peak: weight * 2.2 });

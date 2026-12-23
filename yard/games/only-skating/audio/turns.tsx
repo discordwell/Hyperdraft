@@ -88,6 +88,7 @@ export type Script = { readonly name: string; readonly fight: string; readonly a
 
 export const SCRIPTS: readonly Script[] = [
   { name: "a-long-line", fight: "a2-boss", act: 2, deck: ["kickflip", "three_sixty", "fifty_fifty", "nose_grab", "kickflip", "ollie", "three_sixty", "fifty_fifty"], press: ["play:", "play:", "endTurn:ride", "play:", "play:", "play:", "endTurn:ride", "play:", "play:", "endTurn:land"] },
+  { name: "a-hard-blow", fight: "a3-boss", act: 3, hp: 60, deck: ["kickflip", "three_sixty", "fifty_fifty", "nose_grab", "brace"], press: ["play:", "endTurn:ride", "play:", "endTurn:ride", "play:", "endTurn:land"] },
   { name: "a-turn", fight: "a1-first-boots", act: 1, deck: ["ollie", "kickflip", "three_sixty", "fifty_fifty", "nose_grab"], press: ["play:", "play:", "endTurn:ride", "play:", "play:", "play:", "endTurn:land"] },
 ];
 
