@@ -2,6 +2,11 @@
 // (the look of the first chart, asked for so, 2026-12-23). It has its colours here, so that it stands on its own paper
 // whatever the other pages wear.
 
+/** What the card of a stop has left for the parts its ships may carry, by the rules below: `w` is the page, `who` what the ships take. */
+export const partsRoom = (w: number, tight: boolean, full: boolean, who: number): number => w - (tight ? 494 : 566) - (full ? (tight ? 300 : 340) : tight ? 214 : 256) - who;
+/** How wide each part is where `n` stand side by side in it. */
+export const partWide = (room: number, n: number): number => Math.floor(Math.min(122, room / Math.max(1, n) - 8));
+
 export const CHART_CSS = `
 .pl-ground, .pl-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .pl-ground > canvas + canvas { animation: pl-clears .4s; } @keyframes pl-clears { from { opacity: 0; } }
 body[data-page-kind="title"] .pl-ground { display: none; }

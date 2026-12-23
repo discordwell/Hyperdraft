@@ -13,6 +13,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { painted } from "./art.ts";
 import { PartStamp, PartTile } from "./card.tsx";
+import { partWide, partsRoom } from "./chart-css.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
@@ -369,9 +370,10 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
   const starts = stop.group === null ? [] : obs.begins.filter((b) => b !== "weak" || stop.kind === "boss").flatMap((b) => beginWords[b] ?? []);
   const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard" || cost !== null) + starts.length > 1;
   // What is left for a card of its own beside who stands there and what each wreck gives.
-  const tile = Math.floor(Math.min(122, (box.size.w - (tight ? 494 : 566) - (full ? (tight ? 300 : 340) : tight ? 214 : 256) - who) / Math.max(1, parts.length) - 8));
+  const room = partsRoom(box.size.w, tight, full, who);
+  const tile = partWide(room, parts.length);
   const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
-  const stamp = few ? tile : phone ? Math.floor(442 / cols) - 8 : Math.floor(Math.min(122, (box.size.w - (tight ? 706 : 810) - (full ? 90 : 0) - who) / cols - 8));
+  const stamp = few ? tile : phone ? Math.floor(442 / cols) - 8 : partWide(room, cols);
   return (
     <aside className="pl-told" data-solid="" data-left={left} data-tight={tight} data-fight={stop.group !== null}>
       <section className="pl-there" data-full={full}>
