@@ -4,7 +4,6 @@
 // it can fall behind them.
 
 import type { CaseDef, EnemyDef, EnemyId } from "../../../packages/core/src/index.ts";
-import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { game } from "../content/index.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
 import { caseData, isNight } from "../mechanics/course/data.ts";
@@ -30,7 +29,7 @@ const given = (fight: CaseDef): string[] =>
 export const KEEPERS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(Object.values(game.content.cases).flatMap((c) => (given(c).length === 0 ? [] : [[c.id, given(c)]])));
 
 /** What a kind of foe asks in one fight in place of its own question (`mech.course.asks`), by the fight's name, for its page. */
-export const roomsOf = (enemy: EnemyId): OwnPart[] =>
+export const roomsOf = (enemy: EnemyId): { readonly title: string; readonly lines: readonly string[] }[] =>
   Object.values(game.content.cases).flatMap((c) => {
     const as = caseData(game, c.id)?.asks?.[enemy.replace(/^delve_/, "")];
     return as === undefined ? [] : [{ title: `In ${c.name}`, lines: ruleOf(as) }];
