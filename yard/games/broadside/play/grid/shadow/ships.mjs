@@ -50,7 +50,7 @@ function leaves(s, b) {
   if (K.ship) for (let i = 0; i < pieces(c.card); i++) {
     const at = near(grid(s), x, y); if (!at) return
     const p = { id: s.next++, kind: plain(c.card), card: c.card, x: at[0], y: at[1], face: s.face, hull: c.hull, of: hullOf(s, c.card), go: K.go + (has(s, 'bunkers') ? PARTS.bunkers.go : 0), fuel: K.fuel ? K.fuel + (has(s, 'bunkers') ? PARTS.bunkers.fuel : 0) : null, load: K.loads ?? 0, guard: K.guards ?? 0, sent: 0, on: null, keep: rel(s, ...at), bay: null, prey: null, boarded: 0, age: 0, struck: 0 }
-    s.ships.push(p); stands(s, p); say({ t: 'new', piece: shipOf(p), bay: b })
+    s.ships.push(p); say({ t: 'new', piece: shipOf(p), bay: b })
   } else {
     const [ax, ay] = cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -1 : 1), more = K.torp && has(s, 'magazine')
     const p = { id: s.next++, kind: K.mine ? 'mine' : 'torpedo', x: ax, y: ay, face, mine: 1, card: c.card, n: K.hits + (more ? PARTS.magazine.hits : 0), run: K.run ? Math.max(1, K.run + (more ? PARTS.magazine.run : 0)) : 0, turns: K.turns ?? 0, hull: K.hull ?? 1 }
@@ -63,7 +63,7 @@ export const shipOf = (p) => ({ id: sid(p), kind: p.kind, n: p.id, at: [p.x, p.y
 // ---------------------------------------------------------------- where it can be sent
 /** Every place it can be sent to: cell number to how far. Flights go over everything, boats only where a way is free, through each other. */
 export function ways(s, p, g = grid(s)) {
-  const K = CARDS[p.card], to = new Map(), { go } = p
+  const K = CARDS[p.card], to = new Map(p.on === null ? [] : [[p.y * W + p.x, 0]]), { go } = p // whoever is with a foe can be told to stay where it is
   if (K.fly) { for (let i = -go; i <= go; i++) for (let j = Math.abs(i) - go; j <= go - Math.abs(i); j++) { const x = p.x + i, y = p.y + j; if ((i || j) && IN(x, y) && !g[y * W + x]) to.set(y * W + x, Math.abs(i) + Math.abs(j)) } return to }
   const from = p.y * W + p.x, seen = new Map([[from, 0]]), line = [from]
   for (const c of line) { const k = seen.get(c); if (k === go) continue; const x = c % W, y = (c - x) / W; for (const [dx, dy] of D) { const a = x + dx, b = y + dy, n = b * W + a; if (!IN(a, b) || seen.has(n) || (g[n] && !(g[n] >= 40 && g[n] < 70))) continue; seen.set(n, k + 1); line.push(n); if (!g[n]) to.set(n, k + 1) } }
@@ -82,8 +82,8 @@ export function homes(s, p, to) {
   const K = CARDS[p.card]; if (K.stays) return []
   return [0, 1, 2, 3, 4, 5].filter((b) => open(s, b) && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return (x === p.x && y === p.y) || (K.fly ? Math.abs(x - p.x) + Math.abs(y - p.y) <= p.go : to.has(y * W + x)) }))
 }
-/** It lies beside a foe: it stays with that one. Anywhere else it keeps its place beside her. */
-function stands(s, p, f = s.foes.filter((q) => touches(q, p.x, p.y)).sort(biggest)[0]) { p.on = f ? f.id : null; p.keep = f ? null : rel(s, p.x, p.y) }
+/** Sent to a foe it stays with that one and goes where it goes. Sent to a place it keeps that place beside her, next to a foe too: there it works on the foe and stands in its way. */
+function stands(s, p, f) { p.on = f ? f.id : null; p.keep = f ? null : rel(s, p.x, p.y) }
 /** Foe f is gone: whoever was with it keeps the place where it is now, beside her. */
 export function left(s, f) { for (const p of s.ships) if (p.on === f.id) stands(s, p, null) }
 /** to: 'c<x>,<y>' in places on the board itself, a foe 'f7', a torpedo 's9', or a bay 'b3'. Once a turn, for nothing. */

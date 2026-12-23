@@ -16,14 +16,14 @@
 | `card:<uid>:<foe id>` | an order card for a foe (Grapple) | at once |
 | `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn) | at once |
 | `card:<uid>:w-1`, `w1` | Swing Now, to port or to starboard | at once |
-| `send:<ship id>:c<x>,<y>` | the ship goes there now. **Beside a foe it stays with that foe; anywhere else it keeps that place beside her** | once a turn, for nothing |
-| `send:<ship id>:<foe id>` | the same as the nearest free place beside that foe | |
+| `send:<ship id>:c<x>,<y>` | the ship goes there now. **It keeps that place beside her, next to a foe too: there it works on the foe and stands in its way.** (Until 03:55 a ship beside a foe was always with that foe, and so never in its way.) | once a turn, for nothing |
+| `send:<ship id>:<foe id>` | the nearest free place beside that foe, and **from now on it stays with that foe** and goes where it goes | |
 | `send:<ship id>:s<id>` | a flight goes for one torpedo of theirs and takes it out when the turn ends | |
 | `send:<ship id>:<foe id>:pull` | an upgraded Pusher: it pulls that foe along instead of shoving it | |
 | `send:<ship id>:b<bay>` | it goes into that bay now, takes what is shot at the bay, and is aboard when the turn ends: whole, fuel full, in the hand next turn | the bay is open and empty |
 | `wheel:-1`, `wheel:1`, `fire`, `end`, `tugs:-1`, `tugs:1`, `ring:1`, `ring:-1` | as before | |
 
-`legal(state)` gives `{ key, kind, text, to, undo }`. `kind`: `end`, `helm`, `fire`, `card` (with `card: <uid>`), `send` (with `ship: <id>`). `to` says where the finger presses: `{ own: [cells of her deck], beside: [cells] }` for a bay, `{ id }` for a foe or a torpedo, `{ cell }` for a place, `{ wheel }`. A place that lies beside a foe has `with: <foe id>` as well.
+`legal(state)` gives `{ key, kind, text, to, undo }`. `kind`: `end`, `helm`, `fire`, `card` (with `card: <uid>`), `send` (with `ship: <id>`). `to` says where the finger presses: `{ own: [cells of her deck], beside: [cells] }` for a bay, `{ id }` for a foe or a torpedo, `{ cell }` for a place, `{ wheel }`. A place that lies beside a foe has `with: <foe id>` as well: a ship there works on that foe.
 `refuses(state, uid or ship id)` gives `[{ to, why }]`: where it cannot go, and why, in a few words.
 
 ### What `see(state)` gives

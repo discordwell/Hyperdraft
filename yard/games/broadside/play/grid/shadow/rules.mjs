@@ -100,7 +100,7 @@ export function legal(s) {
     for (const f of s.foes) if (besideFoe(p, f, to)) { add(fid(f), { id: fid(f) }, `to the ${nameOf(s, fid(f))}`); if (K.pulls) add(`${fid(f)}:pull`, { id: fid(f), pull: true }, `to pull the ${nameOf(s, fid(f))}`) }
     if (K.clears) for (const q of s.torps) if (!q.mine && q.kind === 'torpedo' && [...to.keys()].some((c) => Math.abs((c % W) - q.x) + Math.abs(Math.floor(c / W) - q.y) <= 1)) add(sid(q), { id: sid(q) }, 'to their torpedo')
     for (const b of homes(s, p, to)) add(`b${b}`, { own: outer(s, b) }, `aboard at ${BAYS[b]}`)
-    for (const c of to.keys()) { const x = c % W, y = Math.floor(c / W), f = with1(s, x, y); add(`c${x + s.ox},${y + s.oy}`, { cell: [x, y], ...(f && { with: fid(f) }) }, f ? `to the ${nameOf(s, fid(f))}` : 'sent') }
+    for (const c of to.keys()) { const x = c % W, y = Math.floor(c / W), f = with1(s, x, y); add(`c${x + s.ox},${y + s.oy}`, { cell: [x, y], ...(f && { with: fid(f) }) }, f ? `beside the ${nameOf(s, fid(f))}` : 'sent') }
   }
   return told(s, keys)
 }
