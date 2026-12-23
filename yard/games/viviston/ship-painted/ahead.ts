@@ -59,7 +59,7 @@ export const armsOpen = async (): Promise<void> => {
   try { await inSlices(gritting()); await cardFree(); arms.open(); await cardFree(); arms.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
 };
 /** As large as the page already: a canvas that grows makes the page wait for all that the card has still to do. */
-const fitted = (it: { size(w: number, h: number, dpr: number): void; draw(all: readonly never[], now: number, calm: boolean): void }): void => { it.size(innerWidth, innerHeight, Math.min(2, Math.max(1, devicePixelRatio))); it.draw([], 0, false); };
+const fitted = (it: { size(w: number, h: number, dpr: number): void; draw(all: readonly never[], now: number, calm: boolean): void }): void => { it.size(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)); it.draw([], 0, false); };
 /** Those that the new look still takes from here, the ships and the shields, one after the other: the card takes hold of a canvas in one piece, and as a fight opened the page stood still for that (measured 2026-12-23: a second and a half). So it is done while the chart is read, and what is left of it waits while a page opens: `stands` settles when it is there. */
 export const drawingsOpen = async (stands: () => Promise<void>): Promise<void> => {
   /* a worker that asks whether the card is free takes it longer than the shields do */
