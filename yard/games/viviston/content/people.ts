@@ -361,7 +361,7 @@ export const PEOPLE = {
     }),
   },
 
-  // The great ones: in the bosses, or by a signal.
+  // The great ones, in the bosses or by a signal, and Maud.
   bernadette: {
     tier: "ship", looks: "mast", great: true,
     fight: rule({
@@ -412,7 +412,8 @@ export const PEOPLE = {
     }),
   },
   maud: {
-    tier: "signal", looks: "mast", great: true,
+    // By her signal, and from the second act on wherever somebody is met: asked for so by the lead, 2026-12-23. The signal alone brought her to hardly any run.
+    tier: "plain", looks: "mast", acts: [2, 3],
     fight: rule({ n: { share: 2 }, text: "As a turn ends, each empty hand hits the ship with the least hull for half its grip.", on: { empty: (c, a, n) => { const f = c.weakest(), x = Math.ceil(c.power(a) / n.share); if (f && x > 0) c.hurt(f, x, a); } } }),
   },
   ifeoma: {

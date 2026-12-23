@@ -65,7 +65,7 @@ export type Card = Face & {
   readonly both: Face | null;
 };
 
-/** `plain`: in lifeboats and ports. `ship`: locked up in the one ship that `frees` them. `signal`: only by the signal that names them. */
+/** `plain`: in lifeboats and ports, and by a signal that names them. `ship`: locked up in the one ship that `frees` them. `signal`: only by the signal that names them. */
 export type Tier = "plain" | "ship" | "signal";
 
 /** What somebody aboard can wait for between fights. `gained`: they come aboard themselves. */

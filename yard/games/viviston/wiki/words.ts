@@ -91,7 +91,7 @@ export const PEOPLE_SAY = {
   chances: "The chance to meet this one, if you have met nobody yet:",
   meetArm: "Where it comes from", armOnce: "A kind you passed over does not come back.", armShown: "Shown at the way out",
   at: { lifeboat: (n: number): string => `${n} are there, and one of them comes aboard.`, port: (lo: number, hi: number): string => `One stands at each dock, for ${cost(lo, hi)}.` },
-  signal: "Only a signal brings them.",
+  signal: "Only a signal brings them.", signalToo: "A signal can bring them, too:",
   arms: "Arms", armsOf: (act: string, kinds: readonly string[], shown: number): string => `The way out of ${inside(act)} ${kinds.length <= shown ? "always shows" : `shows ${count(shown)} of these:`} ${list(kinds)}.`, armChoice: "You choose one each time.", armOne: "You choose one.",
   start: "She sets out with these.",
 } as const;

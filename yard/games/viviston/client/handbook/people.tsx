@@ -78,6 +78,7 @@ export function PersonPage({ id }: { readonly id: string }) {
         {plain ? <>
           <p>{PEOPLE_SAY.plain(n, free)} {acts !== undefined && `${PEOPLE_SAY.acts(acts.map((a) => ACT_NAMES[a - 1] ?? ""))} `}{PEOPLE_SAY.chances}</p>
           <ul>{rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><StopSign kind={r.to.slice(2)} size={34} /><b>{entryAt.get(r.to)?.title}</b></To><b className="hb-odd">{oneIn(r.p)}</b><span>{r.line}</span></li>)}</ul>
+          {from.length + after.length > 0 && <><p>{PEOPLE_SAY.signalToo}</p>{signalRows(from)}{after.length > 0 && <Shut what={STOPS_SAY.shut.after}>{signalRows(after)}</Shut>}</>}
         </> : cell !== undefined ? <>
           <p><Say text={rankOf(cell) === "boss" ? PEOPLE_SAY.lockedBoss(ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "") : PEOPLE_SAY.locked(hardIn(actsOf(cell)[0] ?? 1), ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "")} /></p>
           <Shut what={PEOPLE_SAY.which}><To to={`e:${cell}`} className="hb-from-foe"><Craft id={cell} w={150} /><b>{nameOf(cell)}</b></To></Shut>
