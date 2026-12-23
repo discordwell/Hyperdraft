@@ -14,7 +14,7 @@ export class Aura {
   constructor(canvas: () => HTMLCanvasElement | null) { this.canvas = canvas; }
   /** Looks whether she is still what was taken: `key` says what she has on her. Two seconds after she last changed her outline is taken again. */
   look(key: string, bow: Spot, stern: Spot, now: number): void {
-    if (key !== this.key) { this.key = key; this.asked = this.taken === null ? now - 1.6 : now; } if (this.asked < 0 && this.taken !== null) return; if (now - this.asked < 2) return; this.asked = now;
+    if (key !== this.key) { this.key = key; this.asked = this.taken === null ? now - 1.6 : now; } if (this.asked < 0 && this.taken !== null) return; if (now - this.asked < 2 || this.canvas() === null) return; this.asked = now;
     // What she has drawn is there to be read only until the page shows it: after her own drawing, in the same frame.
     setTimeout(() => requestAnimationFrame(() => {
       const c = this.canvas(); if (c === null || c.width < 2) return; const box = c.getBoundingClientRect(), field = fieldOfPicture(c, UNIT); if (field.box[0] >= field.box[2]) return;
@@ -31,6 +31,6 @@ export class Aura {
   struck(what: Blow["what"], from: Spot, to: Spot, by: People, hard: number, t: number): void { const hit = this.skin(from, to); if (hit !== null) this.blows = [...this.blows.slice(-7), { ...hit, what, by, hard, t }]; }
   drawn(bow: Spot, stern: Spot, touches: readonly Touch[], now: number): Shield | null {
     const seat = this.seat(bow, stern); this.blows = this.blows.filter((b) => now - b.t < 1.2);
-    return (this.now = seat === null ? null : { ...seat, id: "her", whose: "ours", touches, blows: this.blows.map(({ t, ...b }) => ({ ...b, age: now - t })), pressed: 0, out: null, alpha: 1, seed: 0.3 });
+    return (this.now = seat === null ? null : { ...seat, id: "her", whose: "ours", touches, blows: this.blows.map(({ t, ...b }) => ({ ...b, age: now - t })), pressed: 0, pressing: 0, out: null, alpha: 1, seed: 0.3 });
   }
 }

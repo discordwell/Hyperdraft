@@ -37,7 +37,7 @@ function reaches(now: number): Reach[] {
 /** Her side is an ellipse here, and so is what is held round it. */
 const side = document.createElement("canvas"); side.width = W; side.height = H; { const g = side.getContext("2d") as CanvasRenderingContext2D; g.beginPath(); g.ellipse(W * 0.51, H * 0.615, W * 0.39, H * 0.095, 0, 0, 7); g.fill(); }
 const seat = { field: fieldOfPicture(side, 0.28), at: { x: W / 2, y: H / 2 }, R: W / 2, turn: 0 }, blows: (Omit<Blow, "age"> & { readonly t: number })[] = [], below = (i: number): { x: number; y: number } => ({ x: W * (0.24 + (0.52 * i) / Math.max(1, count - 1)), y: H * 0.6 });
-const hers = (now: number): Shield => ({ ...seat, id: "her", whose: "ours", touches: hulls.slugs?.() ?? [], pressed: 0, out: null, alpha: 1, seed: 0.3, blows: blows.slice(-8).map(({ t, ...b }) => ({ ...b, age: now - t })) });
+const hers = (now: number): Shield => ({ ...seat, id: "her", whose: "ours", touches: hulls.slugs?.() ?? [], pressed: 0, pressing: 0, out: null, alpha: 1, seed: 0.3, blows: blows.slice(-8).map(({ t, ...b }) => ({ ...b, age: now - t })) });
 /** Something fast at each of them and at her; a turn's end; a slug from each. */
 const stops = (now: number): void => { for (const i of KINDS.keys()) { hulls.struck?.(`f${i}`, { x: place(i).x + radius * 0.5, y: H * 0.7 }, "stops", "ours", 1, 0); const hit = meets(seat, place(i), below(i)); if (hit !== null) blows.push({ ...hit, what: "stops", by: "melk", t: now, hard: 1 }); } };
 const rubs = (now: number): void => { for (const [i, kind] of KINDS.entries()) { hulls.struck?.(`f${i}`, below(i), "rubs", "ours", 0.8, 0); const hit = meets(seat, place(i), below(i)); if (hit !== null) blows.push({ ...hit, what: "rubs", by: peopleOf(kind) ?? "melk", t: now, hard: 1 }); } };

@@ -22,7 +22,7 @@ const HEAD = `${COMMON}
 in vec2 uv,flat1;in vec3 dent;out vec4 o;uniform sampler2D skin;uniform vec2 span;/* from shares of its half to shares of the picture */
 uniform float lit1,alpha,caught,hot;/* it was struck or broke just now, 1 falling */uniform vec3 calmAt;/* the number: x, y, how wide */
 uniform vec4 gun;/* x, y, how near it is to firing, seconds since it has */uniform vec2 way;/* the way it fires */
-uniform float how;/* how far on it is with what it does: less than 0, that shows in nothing */uniform vec4 mark[12];/* x, y, radius, how far lit */uniform int marks;uniform vec3 fire;/* its people's light */
+uniform float how;/* how far on it is with what it does: less than 0, that shows in nothing */uniform vec4 mark[12];/* x, y, radius, how far lit */uniform int marks;uniform float glows;uniform vec3 fire;/* its people's light */
 const vec3 SUN=normalize(vec3(-.58,.60,.55)),COLD=vec3(.36,.50,.66);
 vec4 g4(vec2 p){return texture(grit,p);}
 /* the number of the cell a place is in: whole, with nothing between two cells */float cell(vec2 p){return texelFetch(grit,ivec2(fract(p)*256.),0).y;}
@@ -51,9 +51,9 @@ export const HULL_F = `${HEAD}
 vec3 glow(float x){x=clamp(x,0.,2.1);return fire*x+vec3(1.,.90,.76)*pow(max(x-.8,0.),1.5)*.6;}
 void main(){vec2 p=flat1;vec4 k=g4(p*.31+seed),k2=g4(p*1.3+seed*3.);vec4 c4=seen(skin,uv),r=seen(relief,uv);vec3 c=c4.rgb;float a=c4.a;
  vec2 e2=r.xy*2.-1.;vec3 n0=normalize(vec3(e2,sqrt(max(.03,1.-dot(e2,e2)))));vec2 f=k2.zw-.5,crease=vec2(abs(fract(dot(p,vec2(7.3,3.1))+f.x)-.5),abs(fract(dot(p,vec2(-2.7,8.1))+f.y)-.5))-.25;
- vec2 turnBy=dent.xy*1.5+crease*dent.z*2.2;c*=1.-dent.z*.35;float own=0.,heat=.7,halo=0.;vec3 add=vec3(0);
+ vec2 turnBy=dent.xy*1.5+crease*dent.z*2.2;c*=1.-dent.z*.35;float own=r.a*glows*(1.-.8*caught)*(1.-.7*hurt),heat=.7+.25*gun.z,halo=textureLod(relief,uv,4.6).a*glows*.6;vec3 add=vec3(0);
  /* what blows took off its edge, in bites */
- float bite=k.z*.6+k2.w*.4+r.b*.55,gone=smoothstep(.30,1.,hurt)*.52,lip=smoothstep(gone+.09,gone+.012,bite)*step(.001,gone);a*=smoothstep(gone-.015,gone+.015,bite);c*=1.-lip*.6;own=lip*hot*k2.w;heat=mix(heat,1.5*hot,lip);
+ float bite=k.z*.6+k2.w*.4+r.b*.55,gone=smoothstep(.30,1.,hurt)*.52,lip=smoothstep(gone+.09,gone+.012,bite)*step(.001,gone);a*=smoothstep(gone-.015,gone+.015,bite);c*=1.-lip*.6;own=max(own,lip*hot*k2.w);heat=mix(heat,1.5*hot,lip);
  if(tear.w!=0.){float b=dot(p,vec2(-tear.y,tear.x)),t=(dot(p,tear.xy)-tear.z+.075*(abs(fract(b*4.7+tear.z*9.)*2.-1.)-.5)+.05*(k2.z-.5)+.012*sin(b*61.+k2.w*9.))*tear.w;a*=smoothstep(-.004,.006,t);
   float rip=exp(-max(t,0.)*30.);c*=1.-rip*.7;own=max(own,rip*hot*(.4+.9*k2.w));heat=mix(heat,1.8*hot,rip);}
  if(rag!=0.){float b=(dot(p,vec2(-tear.y,tear.x))+.07*sin(p.x*5.+seed*9.)+.05*(k2.w-.5))*rag;a*=smoothstep(-.003,.004,b);own=max(own,(1.-smoothstep(0.,.05,b))*hot);}

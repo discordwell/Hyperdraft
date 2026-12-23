@@ -66,7 +66,7 @@ export type Blow = { readonly what: "stops" | "closes" | "rubs"; readonly at: Sp
 export type Shield = {
   readonly id: string; readonly whose: Whose; readonly field: Field; readonly at: Spot; /** Half of what it is held round, in pixels. */ readonly R: number; /** How it is turned, clockwise. */ readonly turn: number;
   readonly touches: readonly Touch[]; readonly blows: readonly Blow[];
-  /** How far it is pressed flat, 0 not at all to 1: it lies on the hull, and is dead. */ readonly pressed: number;
+  /** How far it is pressed onto the hull, 0 not at all to 1: a ship that is caught cannot hold it off any more. */ readonly pressed: number; /** It is being pressed now, 1 falling to 0. */ readonly pressing: number;
   /** Seconds since it went out, all of it at once; null: it stands. */ readonly out: number | null;
   readonly alpha: number; readonly seed: number;
 };
@@ -89,7 +89,7 @@ const LOOKS: Readonly<Record<Whose, { readonly tint: readonly [number, number, n
 const WHAT: Readonly<Record<Blow["what"], number>> = { stops: 0, closes: 1, rubs: 2 }, TOUCHES = 6, BLOWS = 8;
 const SKIN_V = `in vec2 at;uniform vec2 field;uniform vec4 box;uniform vec4 seat;/* x, y, half in pixels, turned */out vec2 q;
 void main(){q=mix(box.xy,box.zw,at);float c=cos(seat.w),s=sin(seat.w);vec2 l=q*seat.z,p=seat.xy+vec2(c*l.x-s*l.y,s*l.x+c*l.y);gl_Position=vec4(p.x/field.x*2.-1.,1.-p.y/field.y*2.,0.,1.);}`;
-const SKIN_F = `in vec2 q;out vec4 o;uniform vec4 seat;uniform sampler2D deep,grit;uniform vec3 tint;uniform float now,seed,alpha,pressed,per,quiet,rough,thin,out1;/* seconds since it went out; less than 0: it stands */
+const SKIN_F = `in vec2 q;out vec4 o;uniform vec4 seat;uniform sampler2D deep,grit;uniform vec3 tint;uniform float now,seed,alpha,pressed,pressing,per,quiet,rough,thin,out1;/* seconds since it went out; less than 0: it stands */
 uniform vec4 touch[${TOUCHES}];/* x, y, the way in x, y */uniform vec4 touched[${TOUCHES}];/* how wide: 0 none; 1 a hand; how far let in; how hard */
 uniform vec4 blow[${BLOWS}];/* x, y, seconds since, how hard: 0 none */uniform vec4 went[${BLOWS}];/* along the skin x, y; what */uniform vec3 by[${BLOWS}];
 float at1(vec2 p){return texture(deep,p/${(2 * SPAN).toFixed(1)}+.5).r;}
@@ -99,8 +99,8 @@ void main(){vec2 u=q*per;float d=at1(q);if(d<-.05)discard;if(quiet>.5&&d>.05)dis
  vec4 k=texture(grit,u*.23+vec2(now*.013,seed)),k2=texture(grit,u*.9+vec2(seed,-now*.05));
  /* before a hand that comes slowly it gives way and lies close round every finger; then it lets it in */
  float held=0.,gives=0.;
- for(int i=0;i<${TOUCHES};i++){float z=touched[i].x;if(z<=0.)continue;vec2 w=u-touch[i].xy,y=touch[i].zw,h=vec2(dot(w,vec2(-y.y,y.x)),dot(w,y))/z;if(dot(h,h)>40.)continue;float f=9.;
-  if(touched[i].y>.5){for(int j=0;j<4;j++){float a=float(j)*.56-.84;f=min(f,seg(h,vec2(a*.8,.3),vec2(a*1.9,2.45-.55*a*a))-.19);}f=min(f,seg(h,vec2(0.,-6.),vec2(0.,.1))-.60);}
+ for(int i=0;i<${TOUCHES};i++){float z=touched[i].x;if(z<=0.)continue;vec2 w=u-touch[i].xy,y=touch[i].zw,h=vec2(dot(w,vec2(-y.y,y.x)),dot(w,y))/z;if(dot(h,h)>60.)continue;float f=9.;
+  if(touched[i].y>.5){for(int j=0;j<4;j++){float a=float(j)*.56-.84;f=min(f,seg(h,vec2(a*1.1,.7),vec2(a*2.7,3.25-1.1*a*a))-.27);}f=min(f,seg(h,vec2(0.,-6.),vec2(0.,.3))-.80);}
   else{/* behind a thing it stands open, wider and wider to the outside */float b=clamp(-.4-h.y,0.,5.);f=length(vec2(h.x,h.y+.4+b))-.46-.34*b;}
   float in1=touched[i].z,g=exp(-max(f,0.)*max(f,0.)*1.6);d=less(d,(f-mix(.30,-.80,in1))*z,.035);gives=max(gives,g*smoothstep(.80,.25,in1));held=max(held,g*in1*touched[i].w);}
  for(int i=0;i<${BLOWS};i++){if(blow[i].w<=0.||blow[i].z<0.||went[i].z>1.5)continue;vec2 p=u-blow[i].xy;d-=blow[i].w*.035*exp(-dot(p,p)*60.)*exp(-blow[i].z*9.);}
@@ -120,8 +120,8 @@ void main(){vec2 u=q*per;float d=at1(q);if(d<-.05)discard;if(quiet>.5&&d>.05)dis
    float win=smoothstep(.62,.10,abs(along)),hot=smoothstep(0.,.09,t)*exp(-max(0.,t-.22)*4.2),run=t*1.5;vec4 r=texture(grit,vec2(along*.42-run*.42+seed,d*1.1+float(i)*.17)),r2=texture(grit,vec2(along*1.3-run*2.1,d*3.+seed));
    float band=exp(-pow((d-.008-.016*(r2.w-.5))/.012,2.)),teeth=smoothstep(.40,.78,r.w*.5+r2.z*.55);vec3 z=mix(by[i],tint,.22);
    x+=f*win*hot*here*(z*(band*(.16+2.3*teeth)+exp(-max(d,0.)/.05)*step(0.,d)*.10*(.4+r.z))+vec3(1.,.90,.74)*band*pow(teeth,3.)*.9);}}
- /* caught: it is pressed onto the hull, and is dead */
- x+=tint*(line*.8+inner*.15)*4.*pressed*(1.-pressed)*.5*dirt;x*=1.-smoothstep(.80,1.,pressed);
+ /* caught: it lights up once as it is pressed onto the hull */
+ x+=tint*(line*.8+inner*.15)*pressing*.55*dirt;
  if(out1>=0.){/* the ship breaks: this goes first, all of it, from one side to the other in a tenth of a second */
   float a=seed*6.3,f=dot(u,vec2(cos(a),sin(a)))*.42+.5+(k.z-.5)*.5-out1/.13;x=(tint*line*.30*step(0.,f)+mix(tint,vec3(1.),.25)*(line*1.1+inner*.10)*exp(-f*f*60.))*dirt*exp(-out1*5.);}
  x*=edge*alpha;float most=max(x.r,max(x.g,x.b));if(most<.0015)discard;x=x/(1.+.30*most);x=mix(12.92*x,1.055*pow(max(x,vec3(1e-5)),vec3(1./2.4))-.055,step(vec3(.0031308),x));o=vec4(x,min(.6,most*.5)*alpha);}`;
@@ -158,13 +158,13 @@ export class Shields {
   draw(all: readonly Shield[], now: number, w: number, h: number): void {
     const { gl, skin: p } = this; if (this.deep.size > 24) this.forget(all);
     for (const s of all) {
-      if (s.alpha < 0.01 || (s.out !== null && s.out > 0.4) || (s.pressed > 0.99 && s.out === null)) continue; const field = this.textured(s.field), c = Math.cos(s.turn), n = Math.sin(s.turn), one = s.R * s.field.unit, look = LOOKS[s.whose];
+      if (s.alpha < 0.01 || (s.out !== null && s.out > 0.4) ) continue; const field = this.textured(s.field), c = Math.cos(s.turn), n = Math.sin(s.turn), one = s.R * s.field.unit, look = LOOKS[s.whose];
       const along = (x: number, y: number): readonly [number, number] => [c * x + n * y, -n * x + c * y], on = (q: Spot): readonly [number, number] => along((q.x - s.at.x) / one, (q.y - s.at.y) / one);
       const touch = new Float32Array(TOUCHES * 4), touched = new Float32Array(TOUCHES * 4), blow = new Float32Array(BLOWS * 4), went = new Float32Array(BLOWS * 4), by = new Float32Array(BLOWS * 3);
       s.touches.slice(0, TOUCHES).forEach((q, i) => { touch.set([...on(q.at), ...along(Math.cos(q.way), Math.sin(q.way))], i * 4); touched.set([q.size / one, Number(q.hand), q.in, q.hard], i * 4); });
       s.blows.slice(-BLOWS).forEach((b, i) => { blow.set([...on(b.at), b.age, b.hard], i * 4); went.set([...along(b.way.x, b.way.y), WHAT[b.what], 0], i * 4); by.set(LOOKS[b.by].tint, i * 3); });
       gl.useProgram(p.it); gl.uniform2f(p.at("field"), w, h); gl.uniform4f(p.at("seat"), s.at.x, s.at.y, s.R, s.turn); gl.uniform3f(p.at("tint"), ...look.tint); gl.uniform4f(p.at("box"), ...s.field.box);
-      for (const [name, v] of [["now", now], ["seed", s.seed], ["alpha", s.alpha], ["pressed", s.pressed], ["per", 1 / s.field.unit], ["rough", look.rough], ["thin", look.thin], ["quiet", Number(s.touches.length === 0 && s.blows.length === 0 && s.out === null)], ["out1", s.out ?? -1]] as const) gl.uniform1f(p.at(name), v);
+      for (const [name, v] of [["now", now], ["seed", s.seed], ["alpha", s.alpha], ["pressed", s.pressed], ["pressing", s.pressing], ["per", 1 / s.field.unit], ["rough", look.rough], ["thin", look.thin], ["quiet", Number(s.touches.length === 0 && s.blows.length === 0 && s.out === null && s.pressing < 0.02)], ["out1", s.out ?? -1]] as const) gl.uniform1f(p.at(name), v);
       gl.uniform4fv(p.at("touch[0]"), touch); gl.uniform4fv(p.at("touched[0]"), touched); gl.uniform4fv(p.at("blow[0]"), blow); gl.uniform4fv(p.at("went[0]"), went); gl.uniform3fv(p.at("by[0]"), by); this.bind(p, "deep", 0, field); this.bind(p, "grit", 1, this.grit);
       gl.bindVertexArray(this.leaf.vao); gl.drawElements(gl.TRIANGLES, this.leaf.count, gl.UNSIGNED_INT, 0);
     }

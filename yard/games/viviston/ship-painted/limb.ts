@@ -233,14 +233,14 @@ export class Limbs {
   /** From the root to the fingertips: where it leaves her own shield, and where it comes into the one its palm is in. One that it only passes before has nothing round it. */
   private rings(round: readonly Shield[], palm: Spot, up: Spot, a: Reach, seed: number, into: Map<string, number>, dt: number, lies: Map<string, Touch[]>): Ring[] {
     const { bone } = this, line: { x: number; y: number; r: number }[] = Array.from({ length: POINTS }, (_, i) => ({ x: bone[i * 4] as number, y: bone[i * 4 + 1] as number, r: bone[i * 4 + 2] as number })), beyond = (s: number): Spot => ({ x: palm.x + up.x * s * a.size, y: palm.y + up.y * s * a.size });
-    for (const s of [-0.3, 0, 0.5, 1]) line.push({ ...beyond(s), r: a.size * (s < 0 ? 0.8 : 1.05) });
+    for (const s of [-0.3, 0, 0.6, 1.2, 1.8, 2.4, 3]) line.push({ ...beyond(s), r: a.size * (s < 0 ? 0.8 : s > 1.2 ? 1.5 : 1.05) });
     return round.flatMap((s) => {
-      const hers = s.whose === "ours", tip = beyond(2.4 - 0.9 * a.shut); if (s.out !== null || (!hers && (deepIn(s, tip) < 0 && deepIn(s, palm) < 0))) { into.delete(s.id); return []; }
+      const hers = s.whose === "ours", tip = beyond(3.3 - 0.4 * a.shut); if (s.out !== null || (!hers && (deepIn(s, tip) < 0 && deepIn(s, palm) < 0))) { into.delete(s.id); return []; }
       const since = Math.min(9, (into.get(s.id) ?? 0) + dt), let1 = clamp((since - 0.10) / 0.34), let2 = let1 * let1 * (3 - 2 * let1); if (!hers) { into.set(s.id, since); lies.set(s.id, [...(lies.get(s.id) ?? []), { at: palm, way: Math.atan2(up.y, up.x), size: a.size, hand: true, in: let2, hard: 0.35 + 0.65 * a.shut }]); }
       const deep = line.map((p) => deepIn(s, p) * (hers ? -1 : 1)), end = hers ? deep.findIndex((d) => d >= 0) : deep.findLastIndex((d) => d < 0) + 1, p = line[end], o = line[end - 1];
       if (p === undefined || o === undefined) return [];
       const t = -(deep[end - 1] as number) / ((deep[end] as number) - (deep[end - 1] as number) || 1), l = Math.hypot(p.x - o.x, p.y - o.y); if (l < 0.01) return [];
-      return [{ x: o.x + (p.x - o.x) * t, y: o.y + (p.y - o.y) * t, wide: o.r + (p.r - o.r) * t, turn: Math.atan2(p.y - o.y, p.x - o.x), hard: hers ? 0 : a.shut, seed, whose: s.whose, alpha: s.alpha * (hers ? 0.35 : let2 * (1 - s.pressed)) }];
+      return [{ x: o.x + (p.x - o.x) * t, y: o.y + (p.y - o.y) * t, wide: o.r + (p.r - o.r) * t, turn: Math.atan2(p.y - o.y, p.x - o.x), hard: hers ? 0 : a.shut, seed, whose: s.whose, alpha: s.alpha * (hers ? 0.35 : let2 * (1 - 0.4 * s.pressed)) }];
     });
   }
   private bind(p: Program, name: string, unit: number, t: Pic["skin"]): void { const { gl } = this; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.at(name), unit); }

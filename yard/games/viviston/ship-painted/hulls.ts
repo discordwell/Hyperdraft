@@ -68,10 +68,10 @@ class Yard {
   shields: readonly Shield[] = []; private gone: { readonly shield: Shield; readonly t: number }[] = [];
   /** Something comes to its shield from there in `after` seconds, or rubs along it now. */
   struck(id: string, from: Spot, what: Blow["what"], by: Whose, hard: number, after: number): boolean { const m = this.had.get(id), hit = m?.shield == null ? null : meets(m.shield, from, m.hull.at); if (m === undefined || hit === null) return false; m.blows = [...m.blows.slice(-7), { ...hit, what, by, hard, t: this.now + after }]; return true; }
-  /** What is caught has no shield left. */
+  /** What is caught cannot hold its shield off any more: it lies on the hull. */
   private shieldOf(h: Hull, m: Memory, s: NonNullable<ReturnType<Yard["stance"]>>, dt: number, calm: boolean): Shield | null {
-    if (h.wreck || BARE.has(h.kind) || s.pic.field === null) return null; const to = h.gripped >= 1 ? 1 : 0; m.pressed += (to - m.pressed) * (calm ? 1 : 1 - Math.exp(-dt * 7)); m.blows = m.blows.filter((b) => this.now - b.t < 1.2);
-    return { id: h.id, whose: peopleOf(h.kind), field: s.pic.field, at: { x: s.x, y: s.y }, R: s.R, turn: -s.roll, touches: [], pressed: m.pressed, blows: m.blows.map(({ t, ...b }) => ({ ...b, age: this.now - t })), out: null, alpha: h.alpha, seed: s.seed };
+    if (h.wreck || BARE.has(h.kind) || s.pic.field === null) return null; const to = h.gripped >= 1 ? 0.8 : 0; m.pressed += (to - m.pressed) * (calm ? 1 : 1 - Math.exp(-dt * 7)); m.blows = m.blows.filter((b) => this.now - b.t < 1.2);
+    return { id: h.id, whose: peopleOf(h.kind), field: s.pic.field, at: { x: s.x, y: s.y }, R: s.R, turn: -s.roll, touches: [], pressed: m.pressed, pressing: Math.max(0, to - m.pressed) / 0.8, blows: m.blows.map(({ t, ...b }) => ({ ...b, age: this.now - t })), out: null, alpha: h.alpha, seed: s.seed };
   }
   forget(): void { this.shields = []; this.gone = []; this.had.clear(); this.from.clear(); this.parts = []; this.slack = null; this.pics.trim(24); }
   /** Something of its own still goes on: a shot, a part that drifts off, a break that cools. */
@@ -93,7 +93,7 @@ class Yard {
   slugs(): readonly (Touch & { readonly by: Whose })[] { return [...this.had.values()].flatMap((m) => m.flying.flatMap((shot) => { const p = this.under(m.hull, shot); return p === null || p.in < 0 ? [] : [{ at: { x: p.x + Math.cos(p.way) * p.long * 0.8, y: p.y + Math.sin(p.way) * p.long * 0.8 }, way: p.way, size: p.size * 1.5, hand: false, in: p.in, hard: 0.6, by: peopleOf(m.hull.kind) }]; })); }
   breaks(id: string, wreck: string | null): void {
     const m = this.had.get(id); if (m === undefined) return; const cut = wreck ?? id; const t = this.now + LATE;
-    if (m.shield !== null) this.gone.push({ shield: { ...m.shield, touches: [], blows: [], pressed: 0 }, t: this.now });
+    if (m.shield !== null) this.gone.push({ shield: { ...m.shield, touches: [], blows: [], pressing: 0 }, t: this.now });
     if (m.hull.rope !== undefined) this.slack = { hull: m.hull, from: this.tied(m.hull), ends: m.ends, t };
     const goes = (side: 1 | -1): void => { for (const rag of [-1, 1] as const) this.parts.push({ hull: m.hull, cut, t, side, rag }); };
     goes(-1); if (wreck === null) goes(1); else this.from.set(wreck, m); this.had.delete(id);
@@ -176,7 +176,7 @@ class Yard {
     const joined = h.wreck ? this.parts.find((q) => q.cut === h.id) : undefined, whole = joined === undefined || calm ? 1 : smooth(0, 0.9, now - joined.t), heart: readonly [number, number] = h.wreck ? [tear[0] * 0.40 * whole * (hw / R), tear[1] * 0.40 * whole * (hh / R)] : [0, 0];
     const there = (place: readonly number[]): Spot => { const [a, b] = share(place), u = a * R, v = b * R; return { x: x + cr * u + sr * v, y: y + sr * u - cr * v }; }, facts = sizeOf(name), way = aim ?? Math.PI / 2, gun = facts?.gun ?? [0.5 + 0.36 * Math.cos(way + roll), 0.5 + 0.36 * Math.sin(way + roll)];
     if (m !== null) { m.gun = there(gun); m.tie = there(TIE[h.kind] ?? [0.5, 0.5]); if (h.rope !== undefined) m.ends = { on: there(BOUND.on), off: there(BOUND.off) }; }
-    return { pic, people, manner, seed, hw, hh, R, tear, still, aim, caught, shot, age, roll, yaw, pitch, x, y, on, share, heart, gun: share(gun), marks: facts?.marks ?? [] };
+    return { pic, people, manner, seed, hw, hh, R, tear, still, aim, caught, shot, age, roll, yaw, pitch, x, y, on, share, heart, gun: share(gun), marks: facts?.marks ?? [], glows: Number(facts?.glows === true) };
   }
   private one(h: Hull, s: ReturnType<Yard["stance"]>, calm: boolean, as: As): void {
     if (s === null) return; const { gl, now } = this, { m } = as, p = this.hull, { R } = s, palms = new Float32Array(16), [gx, gy] = s.gun;
@@ -184,7 +184,7 @@ class Yard {
     const num = s.on(h.number), quiet = Math.abs(num[0]) > 3 ? 0 : (0.42 * Math.min(h.r, 130)) / R, f = (name: string, v: number): void => gl.uniform1f(p.at(name), v), v4 = (name: string, a: number, b: number, c: number, d: number): void => gl.uniform4f(p.at(name), a, b, c, d);
     gl.useProgram(p.it); gl.uniform2f(p.at("field"), this.w, this.h); v4("seat", s.x, s.y, s.hw, s.hh); v4("pose", s.roll, s.yaw, s.pitch, h.r * 0.30); gl.uniform2f(p.at("heart"), ...s.heart); gl.uniform2f(p.at("span"), (0.5 * R) / s.hw, (0.5 * R) / s.hh);
     gl.uniform4fv(p.at("palm[0]"), palms); f("soft", s.people === "court" ? 0.15 : 0.7); f("hurt", h.wreck ? Math.max(0.55, h.hurt * 0.8) : h.hurt); f("seed", s.seed); f("shake", h.shake * s.still); f("now", calm ? 3 : now); v4("tear", s.tear[0], s.tear[1], s.tear[2], as.side); f("rag", as.rag ?? 0);
-    f("lit1", h.lit); f("alpha", h.alpha); f("hot", as.hot); f("caught", s.caught); gl.uniform3f(p.at("calmAt"), num[0], num[1], quiet); gl.uniform3f(p.at("fire"), ...s.manner.fire);
+    f("glows", s.glows); f("lit1", h.lit); f("alpha", h.alpha); f("hot", as.hot); f("caught", s.caught); gl.uniform3f(p.at("calmAt"), num[0], num[1], quiet); gl.uniform3f(p.at("fire"), ...s.manner.fire);
     v4("gun", gx, gy, h.wreck ? 0 : m?.ready ?? 0, s.shot === null ? -1 : s.age); f("how", m?.how ?? h.how ?? -1);
     s.marks.forEach((q, i) => { const [a, b] = s.share(q); v4(`mark[${i}]`, a, b, ((q[2] ?? 0) * 2 * s.hw) / R, h.marks?.[i] ?? 0); }); gl.uniform1i(p.at("marks"), s.marks.length);
     this.bind(p, "skin", 0, s.pic.skin); this.bind(p, "relief", 1, s.pic.relief); this.bind(p, "grit", 2, this.grit);
