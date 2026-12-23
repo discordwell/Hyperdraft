@@ -28,8 +28,8 @@ export const PEOPLE = {
   },
   ulla: {
     name: "Ulla Brandt", was: "moored ships with her own arms", from: "hard",
-    look: "A terrato: dozens of tentacles, and ships were tied up to them.",
-    pic: "Ulla Brandt, who moored ships with her own arms for eleven years, in the middle of a card game and winning: a terrato, a great living knot of dozens of tentacles five metres across, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the sly, grinning face of a woman of fifty with one eyebrow raised. Three fine tips hold a fan of playing cards close to the knot, a coil lies round a heap of betting chips, another holds a thin cigar well away from us. Ivory and slate hide, a dark red silk scarf tied round one of the great tentacles.",
+    look: "A terrato: four tentacles, and ships were tied up to them.",
+    pic: "Ulla Brandt, who moored ships with her own arms for eleven years, at a card game with three friends, and winning: a terrato, rebuilt for heavy work in free fall: one heavy, solid body five metres across without an up or a down and without a head, eyes and mouths on every side of it because a load can come from anywhere, and four enormous tentacles; ivory and slate hide. One tentacle holds one hand of cards, spread, with one of her eyes on it and the others on everybody else; a second lies round the leg of the table, so that she stays where she is; the mug and the chips are clipped down. The others at the table are quite used to her and look at their cards.",
   },
   keepDry: {
     name: "Keep Dry", was: "carried containers, two at a time", from: "hard",
@@ -63,12 +63,12 @@ export const PEOPLE = {
   },
 
   // The great ones.
-  // Terratos, and the word, and what one is: "like a humanoid ball of tentacles", deeply inhuman, still a person, and visibly
-  // having a good time. Asked for so by the owner, 2026-12-23. The other three are Ulla, Fourth Gate and Little Norm.
+  // Terratos: no human head; a body for heavy work in free fall, eyes and mouths on every side, seen doing ordinary things, and nobody
+  // finds them strange. Asked for so by the owner, 2026-12-23 (WORLD.md has the words). The other three are Ulla, Fourth Gate and Little Norm.
   bernadette: {
     name: "Bernadette Sloan", was: "rigger, lifted whole ships by herself", from: "hard", great: true,
-    look: "A terrato: some sixty tentacles, five metres across, and four of them can stop a ship.",
-    pic: "Bernadette Sloan, a rigger who lifts whole ships by herself, after her shift: a terrato, a great living knot of dozens of tentacles five metres across, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the broad, broken-nosed face of a woman of forty-five, thrown back and laughing out loud. Four thin tentacles hold four different full glasses, and one of them is held out to us. Grey-violet hide with old white scars, a few steel tether rings and work tags on wires.",
+    look: "A terrato: eyes on every side for the load, and four tentacles that can stop a ship.",
+    pic: "Bernadette Sloan, a rigger who lifts whole ships by herself, at lunch on a beam high above a dock with four of her crew, all in a row: a terrato, rebuilt for heavy work in free fall: one heavy, solid body five metres across without an up or a down and without a head, eyes and mouths on every side of it because a load can come from anywhere, and four enormous tentacles; grey-violet hide with old white scars. One tentacle holds on to the beam, one holds a lunch tin, one passes somebody the salt. She is telling a story with one mouth and chewing with another, and the crew laugh.",
   },
   // The name and the fingers: asked for so by the owner, 2026-12-23.
   obuya: {
@@ -153,7 +153,7 @@ export const PEOPLE = {
   warden: {
     name: "Fourth Gate", was: "a living gate at the Court", from: "anywhere",
     look: "A terrato, who lay across a gate of the Court for sixty years and kept it shut.",
-    pic: "Fourth Gate, who served the Court for sixty years as a living gate, dancing by himself: a terrato, a great living knot of dozens of tentacles five metres across, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils an old, creased, blissful face with shut eyes, singing. Every tentacle, from the thickest to the thinnest, is in the middle of a movement and spread out wide. Rust-red hide, pale on the inner sides, brass bracelets and coloured rings on dozens of the tips.",
+    pic: "Fourth Gate, who served the Court for sixty years as a living gate, reading a bedtime story with all his mouths at once, one voice for each animal in it: a terrato, rebuilt for heavy work in free fall: one heavy, solid body five metres across without an up or a down and without a head, eyes and mouths on every side of it because a load can come from anywhere, and four enormous tentacles; rust-red hide, pale on the inner sides, with the wear of the gate still on it. A child lies in the crook of one tentacle, nearly asleep; the second holds a small picture book before the nearest eyes, the third has the blanket, the fourth holds on to the wall.",
   },
   sunny: {
     name: "Sunny Ramaswamy", was: "bookmaker, bets that we are slow", from: "anywhere",
@@ -174,7 +174,7 @@ export const PEOPLE = {
   norm: {
     name: "Little Norm", was: "shoved ships about in dry dock", from: "anywhere",
     look: "A terrato, and the largest there is.",
-    pic: "Little Norm, who shoves ships about in dry dock, at work and showing off: a terrato, a great living knot of dozens of tentacles five metres across, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the dark, bearded, delighted face of a man of about thirty, whooping. On the tip of one immense tentacle he spins a battered orange steel container, and the others are flung out wide for balance. Olive-black hide, a band of worn orange safety webbing round the knot.",
+    pic: "Little Norm, who shoves ships about in dry dock, on a Sunday morning in the yard, washing and waxing himself as others wash a truck: a terrato, rebuilt for heavy work in free fall: one heavy, solid body five metres across without an up or a down and without a head, eyes and mouths on every side of it because a load can come from anywhere, and four enormous tentacles; olive-black hide that already shines on one half and is dusty on the other. One tentacle has the hose, one a sponge as large as a door, one a tin of wax, and the fourth is held out into the light so that several eyes can look along it for streaks.",
   },
 } as const satisfies Record<string, Person>
 

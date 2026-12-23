@@ -263,7 +263,7 @@ export const BOSSES = {
     name: "The Harrow", act: 1, frees: "esperanza",
     looks: "Two kilometres long, with a ram forged out of the bows of forty others.",
     does: "Can't be caught before the third turn. Until it is, our first two acts each turn happen next turn, unless they're hits. Every second turn a Runner comes.",
-    half: "Our first three acts happen next turn.",
+    half: "It tears loose, and rams us the turn after.",
     asks: "What do you ask for first, when the first thing comes late?",
     parts: ["frontDoor", "letterbox", "captainsChair"],
   },

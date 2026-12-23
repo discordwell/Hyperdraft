@@ -180,7 +180,8 @@ describe("a Tagalong", () => {
 
 // The ordinary fights by the Roads asked a strong crew nothing: whatever was announced was held before it came (2026-12-23).
 // It took 2 blood and ended no run: one act came late, and one could always wait (2026-12-23).
-describe("until The Harrow is caught, our first two acts of a turn come with the next, and three once it is half gone", () => {
+// Held from the third turn on it was a shield, and it broke without a moment of its own (a player's report, 2026-12-23).
+describe("until The Harrow is caught, our first two acts of a turn come with the next; half gone, it tears loose and rams", () => {
   const at = (more: Partial<Parameters<typeof board>[0]> = {}): State => board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4", "palm:4"], deck: ["palm", "palm"], foes: ["usualChannels"], wounds: { 1: 6 }, crates: 3, turn: 2, ...more });
   const on = (s: State): readonly (string | null)[] => ["a0", "a1", "a2", "a3", "a4"].map((id) => s.arms.find((a) => a.id === id)?.on ?? null);
   const waits = (s: State): readonly boolean[] => ["a0", "a1", "a2", "a3", "a4"].map((id) => s.arms.find((a) => a.id === id)?.waits != null);
@@ -192,9 +193,17 @@ describe("until The Harrow is caught, our first two acts of a turn come with the
     // Done as this turn begins, they are none of its two.
     expect(waits(press(next, "move:a0:c2", "move:a1:f1", "move:a2:w1")).slice(0, 3)).toEqual([true, true, false]);
   });
-  it("half gone, it puts off one more", () => {
-    const s = at(), worn = { ...s, foes: s.foes.map((f) => ({ ...f, hull: f.max / 2 })) };
-    expect(waits(press(worn, "grab:a0:f1", "grab:a1:w1", "grab:a2:c0", "grab:a3:c1"))).toEqual([true, true, true, false, false]);
+  it("half gone in our hands, it is out of all of them, once, and rams the turn after unless it is caught again", () => {
+    const n = (name: string): number => K.foes.get("usualChannels")!.n[name] as number, hurt = (s: State): number => s.wounds.reduce((x, w) => x + w.n, 0), blows = (s: State): readonly (number | undefined)[] => s.foes[0]!.acts.filter((a) => a.t === "shot").map((a) => a.n);
+    const held = at({ hand: ["palm:6", "palm:6", "palm:9", "palm:9"], foes: [{ kind: "usualChannels", acts: [{ t: "shot", rib: 0, n: n("big") }] }], on: { a0: "f1", a1: "f1" }, wounds: {}, turn: 3 });
+    const whole = end(held), torn = end({ ...held, foes: held.foes.map((f) => ({ ...f, hull: 30 })) });
+    expect([on(whole).slice(0, 2), hurt(whole)]).toEqual([["f1", "f1"], 0]);
+    expect([on(torn).slice(0, 2), hurt(torn), blows(torn), hurt(end(torn)) > 0]).toEqual([[null, null], 0, [n("ram")], true]);
+    // Two hands come late, so it takes the third to hold it before it comes.
+    const strong = { ...torn, arms: torn.arms.map((a) => ({ ...a, grip: 12 })) }, [x, y, z] = strong.arms.filter((a) => a.on === null).map((a) => a.id), again = press(strong, `grab:${x}:c0`, `grab:${y}:c1`, `grab:${z}:f1`);
+    expect(ask(again).caught(again.foes[0]!)).toBe(true);
+    const after = end(again);
+    expect([after.arms.some((a) => a.on === "f1"), blows(after)]).toEqual([true, expect.not.arrayContaining([n("ram")])]);
   });
   it("letting go and hits count for none, and are done at once", () => {
     const s = at({ hand: ["palm:4", "bootScraper", "palm:4", "palm:4", "palm:4"], on: { a0: "c0" } }), after = press(s, "drop:a0", "strike:a1:f1", "grab:a2:f1", "grab:a3:f1", "grab:a4:f1");
