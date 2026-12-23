@@ -33,7 +33,7 @@ import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
 import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
-import { movesLine, movesOfKind, waitingOf } from "../table.tsx";
+import { encounterOf, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
 import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
