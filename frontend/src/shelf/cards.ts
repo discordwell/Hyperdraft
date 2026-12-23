@@ -1,5 +1,5 @@
 /**
- * The card games, in the shelf's order. Each line says who you are and then the main rule, as a person would say it. It
+ * The card games. Each line says who you are and then the main rule, as a person would say it. It
  * is written here and not asked of the server, so the shelf stands before the server has answered.
  */
 import { hasModule } from '../table/module';
@@ -16,10 +16,14 @@ export interface CardGame {
   news?: News;
 }
 
+/** The shelf's order: first what a stranger understands from its picture, last what is best for those who know Magic already.
+ * The Mac session for the owner, 2026-12-23: "Pokemon stands on the front page beside Kindling, with a picture of its new board
+ * as it is played. [...] If a third one becomes as good, it takes its place there without a question." */
+const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 'depths', 'finance', 'yugioh', 'minecraft', 'mtg', 'draft'];
+
 const GAMES: readonly CardGame[] = [
-  // The Mac session for the owner, 2026-12-23: "Pokemon stands on the front page beside Kindling, with a picture of its new board as it is played."
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'A full hand still shows every paw and heart', at: '2026-12-23T15:53:48Z' } },
+    news: { said: 'Shadows no longer jump when someone comes forward', at: '2026-12-23T19:16:38Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'In their turn, what hits you stands out', at: '2026-12-23T17:50:45Z' } },
@@ -51,7 +55,9 @@ const GAMES: readonly CardGame[] = [
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
 const SHARED: News = { said: 'Their card keeps moving while you read it', at: '2026-12-23T18:55:41Z' };
-export const CARD_GAMES: readonly CardGame[] = GAMES.map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
+const place = (g: CardGame) => (ORDER.indexOf(g.id) + 1 || Infinity); // one that is not in the list yet comes last
+export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a) - place(b) || 0)
+  .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
 
 /** The games whose board stands (`table/games/<id>/`): each has its box by that alone. */
 export const boxes = (drawn: (id: string) => boolean = hasModule): CardGame[] => CARD_GAMES.filter((g) => drawn(g.id));

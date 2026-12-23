@@ -30,13 +30,16 @@ function Life({ id, ghost, health, left, most, falls, style }: { id: string; gho
   );
 }
 
+/** Somebody is pointed at, there; or nobody any more. */
+export type Points = (id: string | null, at: { clientX: number; clientY: number }) => void;
+
 export function Kin({ id, who, spot, ghost = false, onPoint }: {
   id: string;
   who: Who;
   /** In front, or which on the bench. */
   spot: 'front' | number;
   ghost?: boolean;
-  onPoint?: (id: string | null) => void;
+  onPoint?: Points;
 }) {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
@@ -101,7 +104,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
     <Thing
       id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who}
       data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint?.(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint?.(null)}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint?.(id, e)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint?.(null, e)}
       style={{ width: u(h * m.r), height: vast ? `calc(${gap} + ${u(h - cut)})` : u(h) }}
     >
       <i className="kin-foot" />
