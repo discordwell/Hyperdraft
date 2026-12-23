@@ -5,8 +5,8 @@
 //
 // Lengths are shares of his height, from his own place on the floor; `ahead` is towards whom he strikes. Angles are degrees.
 
-/** Where a hand is, from its shoulder: the angle of its arm over level ahead (90 up, 180 behind him), how much of the arm's length it is out, and how far to the outside of the shoulder. */
-export type Hand = { readonly at: number; readonly out: number; readonly aside: number };
+/** Where a hand is, from its shoulder: the angle of its arm over level ahead (90 up, 180 behind him), how much of the arm's length it is out, how far to the outside of the shoulder, and how much higher than all that. */
+export type Hand = { readonly at: number; readonly out: number; readonly aside: number; readonly up: number };
 /** A foot: how far ahead, how high its sole, and how far its heel is up over its toes. */
 export type Foot = { readonly ahead: number; readonly up: number; readonly heel: number };
 export type Pose = {
@@ -41,7 +41,7 @@ export type Blow = {
 };
 
 const foot = (ahead: number, heel = 0, up = 0): Foot => ({ ahead, up, heel });
-const hand = (at: number, out: number, aside = 0): Hand => ({ at, out, aside });
+const hand = (at: number, out: number, aside = 0): Hand => ({ at, out, aside, up: 0 });
 
 export const BLOWS = {
   /** Two hands to a long point, from the hip: the back leg straight behind it, all of him one line. */

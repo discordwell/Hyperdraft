@@ -225,10 +225,11 @@ export type Told = {
    * one blow of several to the next, back to .5 and up to 1 again); how much of it is still on it afterwards, 1 to 0; how it
    * strikes, and what with, where the game has said (game.ts Beat "attack" `with`). For one that strikes with its own body
    * (`Cast.strikes`) also how far through the time it is held there it is, 0 to 1; how far the stage has carried it since it
-   * set out for the blow, and since that landed, in its heights, forward; and how far a Block has thrown it off, 0 to 1. An
-   * act of its own that strikes nobody is one too, where it has a word: `at` 1 is the middle of it.
+   * set out for the blow, and since that landed, in its heights, forward; how far a Block has thrown it off, 0 to 1; and how
+   * much higher than it the one it strikes stands, in its heights. An act of its own that strikes nobody is one too, where it
+   * has a word: `at` 1 is the middle of it.
    */
-  readonly swing?: { readonly at: number; readonly left: number; readonly by?: Swing; readonly with?: string; readonly held?: number; readonly went?: number; readonly gone?: number; readonly off?: number };
+  readonly swing?: { readonly at: number; readonly left: number; readonly by?: Swing; readonly with?: string; readonly held?: number; readonly went?: number; readonly gone?: number; readonly off?: number; readonly rises?: number };
   /** It shoots or throws from where it stands: how far it is into that is the stage's own `attack`. */
   readonly shoots?: true;
   /** Its fall: how long it has been falling, and how much of that is left on one that gets up, 1 to 0. */
@@ -2000,14 +2001,15 @@ export class Director {
   }
 
   /** What one that strikes with its own body is told of its blow beside how far through it it is (`Told.swing`). */
-  private carriedIn(r: Rig, t: number): Pick<NonNullable<Told["swing"]>, "by" | "held" | "went" | "gone" | "off"> {
+  private carriedIn(r: Rig, t: number): Pick<NonNullable<Told["swing"]>, "by" | "held" | "went" | "gone" | "off" | "rises"> {
     const w = r.swung!, landed = r.landed !== null && r.landed.t >= w.blow - 1 ? r.landed : null, by = r.throws ?? "raise";
     if (t < w.goes) return { by };
+    const v = this.victim(r), rises = v === undefined ? 0 : (r.feetY - v.feetY) / r.height;
     const at = (when: number): number => r.lunge.at(when) / r.height, blow = landed?.t ?? w.blow, went = at(Math.min(t, blow)) - at(w.goes);
-    if (t < blow) return { by, went };
+    if (t < blow) return { by, went, rises };
     const until = landed === null ? (w.shown ?? blow) : landed.t + landed.hs;
     const thrown = r.thrown === null || t < r.thrown ? 0 : ease.out(Math.min(1, (t - r.thrown) / THROWN_OFF.ms));
-    return { by, went, gone: at(t) - at(blow), held: until <= blow ? 1 : Math.min(1, (t - blow) / (until - blow)), ...(thrown === 0 ? {} : { off: thrown }) };
+    return { by, went, rises, gone: at(t) - at(blow), held: until <= blow ? 1 : Math.min(1, (t - blow) / (until - blow)), ...(thrown === 0 ? {} : { off: thrown }) };
   }
 
   /**

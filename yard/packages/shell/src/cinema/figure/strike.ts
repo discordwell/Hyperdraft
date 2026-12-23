@@ -47,6 +47,8 @@ const GATHERS: Readonly<Record<Part, readonly [number, number]>> = { hand: [0, 0
 const ONE = { out: 0.13, step: 1.3, tips: { flat: 0.3, heel: 0.7, up: 0.95 }, long: [0.72, 1.3], sinks: 0.07 } as const;
 /** What a Block does to one who has struck at it: his trunk and what he struck with are thrown up and back off it. */
 const THROWN: Sinks = { hips: { ahead: -0.07 }, trunk: { bent: -34, turned: -14 }, head: { down: 12 }, hand: { at: 34, out: -0.1 }, holds: 40, other: { at: 24, out: -0.1 } };
+/** How much of the way up to one who stands higher than he his hands go with a blow, and how far at the most, in his heights: his arms and not what he carries, which stays level. */
+const AIMS = 0.6, MOST_UP = 0.18;
 /** How long the arm is of one whose file has it all in one with what it carries, and where its shoulder is over the chest, in his heights. */
 const ARM = 0.36, SHOULDER = [0.1, 0.17] as const;
 /** From his ankle to the ball of his foot, and to the end of his heel, in his heights: what he stands on with the other end up. */
@@ -201,9 +203,9 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   const headRest = crown === null ? null : standsOf(crown, root).turn;
 
   const handOf = (arm: Arm | null): Hand => {
-    if (arm === null) return { at: 0, out: 1, aside: 0 };
+    if (arm === null) return { at: 0, out: 1, aside: 0, up: 0 };
     const from = shoulderOf(arm), to = arm.as === "bends" ? arm.limb.rest[2].at : arm.as === "hangs" ? from.clone().add(arm.way) : arm.rest.at, reach = to.clone().sub(from);
-    return { at: angleOf(reach), out: Math.hypot(reach.x, reach.y) / longOf(arm), aside: 0 };
+    return { at: angleOf(reach), out: Math.hypot(reach.x, reach.y) / longOf(arm), aside: 0, up: 0 };
   };
   const standing = (leg: Leg | undefined): Foot => (leg === undefined ? { ahead: 0, up: 0, heel: 0 } : { ahead: (footAt(leg).x * toward) / tall, up: 0, heel: 0 });
   /** How he stands, in the words of a pose. */
@@ -215,9 +217,9 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   const restsBy = (pose: Pose): Pose => ({ ...rests, hand: { ...rests.hand, at: nearest(rests.hand.at, pose.hand.at) }, holds: nearest(rests.holds, pose.holds), other: { ...rests.other, at: nearest(rests.other.at, pose.other.at) } });
 
   /** Where an arm's hand is to be. */
-  const handAt = (arm: Arm, { at, out, aside }: Hand): THREE.Vector3 => {
+  const handAt = (arm: Arm, { at, out, aside, up }: Hand): THREE.Vector3 => {
     const from = shoulderOf(arm);
-    return from.clone().addScaledVector(way(at), out * longOf(arm)).addScaledVector(outward(from), aside * tall);
+    return from.clone().addScaledVector(way(at), out * longOf(arm)).addScaledVector(outward(from), aside * tall).addScaledVector(Y, up * tall);
   };
   /** Bends an arm's elbow or turns it whole, so that its hand is at `to`. */
   function reaches(arm: Arm, to: THREE.Vector3, at: number): void {
@@ -307,8 +309,9 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       // Two hands in one piece with what they hold do together what a free one would have done.
       const one = striking.as === "holds" && frees, to = handAt(striking, one ? p.other : p.hand);
       if (striking.as === "holds") {
-        const at = standsOf(striking.bone, root).at, by = to.sub(at);
-        move(striking.bone, at.add(by.clampLength(0, 1.5 * ONE.out * tall)), root);
+        // How much higher they go is beside how far they can be pushed out.
+        const at = standsOf(striking.bone, root).at, high = (one ? p.other : p.hand).up * tall, by = to.sub(at).setY(to.y - high);
+        move(striking.bone, at.add(by.clampLength(0, 1.5 * ONE.out * tall)).setY(at.y + high), root);
       } else reaches(striking, to, p.hand.at);
       lays(one ? p.other.at : p.holds);
     }
@@ -341,7 +344,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   }
 
   /** His pose at a moment of a blow, and how much of it is not how he stands. */
-  function poseAt(blow: Blow, { at, left, held = 0, went = 0, gone = 0, off = 0 }: Swing): { readonly pose: Pose; readonly on: number } {
+  function poseAt(blow: Blow, { at, left, held = 0, went = 0, gone = 0, off = 0, rises = 0 }: Swing): { readonly pose: Pose; readonly on: number } {
     const rest = restsBy(blow.drawn);
     if (at <= 0.5) {
       const k = 1 - (1 - at * 2) ** 2;
@@ -349,7 +352,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     }
     // The foot he pushed off with stays where it stood as he set out, and both where they stand from the blow on, however the stage carries him.
     const behind = blow.drawn.back.ahead - went, stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
-    const u = at * 2 - 1, lands = sunk(sunk(blow.lands, blow.hangs, (1 - (1 - held) ** 2) * (1 - off)), THROWN, off), to = stays(lands);
+    const u = at * 2 - 1, lands = sunk(sunk(blow.lands, blow.hangs, (1 - (1 - held) ** 2) * (1 - off)), THROWN, off), up = THREE.MathUtils.clamp(rises * AIMS, -MOST_UP, MOST_UP);
+    const to = stays({ ...lands, hand: { ...lands.hand, up }, other: { ...lands.other, up }, front: { ...lands.front, up: lands.front.up + (blow.ends === "foot" ? up / 2 : 0) } });
     if (left >= 1) return { pose: between(blow.drawn, to, (name) => (name === "hand" || name === "holds" ? part(u, ...STRIKES[name]) ** 1.6 : soft(part(u, ...STRIKES[name])))), on: 1 };
     const g = 1 - left, home = between(to, rest, (name) => soft(part(g, ...GATHERS[name])));
     // He takes the foot up to set it back under him.

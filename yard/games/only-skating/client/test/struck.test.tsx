@@ -18,7 +18,7 @@ function joints(stance: Stance | null) {
   rig.pose("roll", 0, 0, 0, stance);
   rig.root.updateMatrixWorld(true);
   const at = (name: string) => rig.root.getObjectByName(name)!.getWorldPosition(new T.Vector3());
-  return { head: at("crown"), hips: at("body"), board: at("board"), hands: Math.max(at("fist1").y, at("fist-1").y) };
+  return { head: at("crown"), hips: at("leg1").add(at("leg-1")).multiplyScalar(0.5), board: at("board"), hands: Math.max(at("fist1").y, at("fist-1").y) };
 }
 const LIGHT = 0.2, HEAVY = 1, NOW = 100;
 
