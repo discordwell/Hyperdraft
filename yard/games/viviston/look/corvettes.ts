@@ -83,7 +83,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     g.globalAlpha = 1;
   }
   function feeds(now: number, calm: boolean, dt: number): void {
-    for (const q of seen.values()) { const s = ship(q); if (q.wreck || s.feeds === undefined) continue; const f = fed.get(q.id) ?? { q, at: q.at, out: 0, seen: 1 }, to = s.feeds === 'drinks' ? 1 - clamp((q.blow?.p.near ?? 0) * 4) : 1; fed.set(q.id, { q, at: q.blow == null ? q.at : f.at, out: calm ? to : f.out + (to - f.out) * (1 - Math.exp(-dt * (to > f.out ? 3.2 : 14))), seen: 1 }); }
+    for (const q of seen.values()) { const s = ship(q); if (q.wreck || q.late !== undefined || s.feeds === undefined) continue; const f = fed.get(q.id) ?? { q, at: q.at, out: 0, seen: 1 }, to = s.feeds === 'drinks' ? 1 - clamp((q.blow?.p.near ?? 0) * 4) : 1; fed.set(q.id, { q, at: q.blow == null ? q.at : f.at, out: calm ? to : f.out + (to - f.out) * (1 - Math.exp(-dt * (to > f.out ? 3.2 : 14))), seen: 1 }); }
     for (const [id, f] of fed) {
       if (f.q !== seen.get(id)) { f.seen -= dt * 2.4; f.out *= 1 - dt * 1.5; if (f.seen <= 0 || calm) { fed.delete(id); continue; } }
       const s = ship(f.q), z = Math.min(1.3, f.q.r / 90 / 0.9); g.setTransform(d, 0, 0, d, 0, 0); g.filter = 'none'; g.globalAlpha = f.q.alpha * f.seen; if (s.feeds === 'drinks') drinks(g, put(f.q, s.bow), turned(f.q) + Math.PI, f.out, z, now, calm); else rubs(g, art('eider-blade'), f.at, f.out, z, now, calm);
@@ -128,13 +128,8 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     if (far < 0.98 && (dark < 0.02 || s.great !== undefined)) s.fires.forEach(([x, y, high], i) => { const f = (1 - far) * (calm ? 1 : 0.9 + 0.16 * Math.sin(now * 23 + i * 2 + s.w) + 0.10 * Math.sin(now * 41 + i)) * (hold < 0.5 || s.pulls === true ? 1 + (s.pulls === true ? 0.35 * hold : 0) : /* in her hand it only coughs now and then */ calm ? 0 : clamp(Math.sin(now * 3.1 + i * 2.3) * Math.sin(now * 17 + i) * 2 - 0.9) * 0.6); if (f > 0.03) g.drawImage(fire, x - high / 6, y - high / 2, (fire.width * 0.95 * f * high) / 60, high); });
     g.filter = far > 0.02 ? `drop-shadow(0 0 ${(1.5 * d).toFixed(1)}px rgba(216,182,232,${(0.95 * far).toFixed(2)}))` : bright(q);
     if (s.great !== undefined && q.knocks != null) tine(g, s.great, own(q, q.knocks.to), q.knocks.t);
-<<<<<<< HEAD
     if (s.glass !== undefined) { const how = Math.max(q.blow?.p.near ?? 0, hold); if (how > 0.05) glow.shine(q.id, put(q, s.glass), 0.42 * k * s.w, q.alpha * clamp(how * 1.4) * (s.feeds === 'rubs' ? /* what shines there is only between its blades */ 0.4 : 1)); }
-    const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, late: q.blow?.p.late ?? 0, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), forks: forks(q), noose: noosed(q), spear: spears(q), rubs: s.made.t === 'rasp' && q.blow != null ? own(q, q.blow.to)[0] : null, into: into(q), gone: roosts.get(q.id)?.flown.length ?? 0, grown: s.made.t === 'drinks' ? (drunk.get(q.id) ?? 0) : (q.how ?? 0), dark, dusk: s.great === undefined ? 0 : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
-=======
-    if (s.glass !== undefined) { const how = Math.max(q.blow?.p.near ?? 0, hold); if (how > 0.05) glow.shine(q.id, put(q, s.glass), 0.42 * k * s.w, q.alpha * clamp(how * 1.4)); }
-    const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, late: q.blow?.p.late ?? 0, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), forks: forks(q), noose: noosed(q), into: into(q), gone: roosts.get(q.id)?.flown.length ?? 0, grown: s.made.t === 'drinks' ? (drunk.get(q.id) ?? 0) : (q.how ?? 0), dark: s.great === undefined && far > 0.02 ? Math.max(0.03, dark) : dark, dusk: s.great === undefined ? 0.8 * far : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
->>>>>>> origin/living/look
+    const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, late: q.blow?.p.late ?? 0, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), forks: forks(q), noose: noosed(q), spear: spears(q), rubs: s.made.t === 'rasp' && q.blow != null ? own(q, q.blow.to)[0] : null, into: into(q), gone: roosts.get(q.id)?.flown.length ?? 0, grown: s.made.t === 'drinks' ? (drunk.get(q.id) ?? 0) : (q.how ?? 0), dark: s.great === undefined && far > 0.02 ? Math.max(0.03, dark) : dark, dusk: s.great === undefined ? 0.8 * far : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
     if (s.great !== undefined && !calm) for (const { t, from } of since.values()) if (from !== null) gate(s.great.gate, (now - t) / OUT);
     g.filter = 'none';
     // Far off its engine is a point of light, and no more (asked for so, 2026-12-23).
@@ -142,13 +137,8 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     if (bite > 0.02 && q.blow != null && !calm) flecks(q.blow.to, bite, s.made.t === 'row' ? 0.25 : -Math.PI / 2, now, q.r / 80);
   }
   /** One toothed line from the drum of the one to that of the other, drawn tight; whoever is alone lets its end hang. As one of them strikes it is drawn down over her rib, and runs; does the other strike before it is up again, it goes over from the one rib to the other (asked for so, 2026-12-23). */
-<<<<<<< HEAD
   function lines(now: number, calm: boolean, heat: number): void {
-    const on = [...seen.values()].filter((q) => !q.wreck && ship(q).line !== undefined).toSorted((a, b) => a.at.x - b.at.x), first = on[0]; if (first === undefined) return;
-=======
-  function lines(now: number, calm: boolean): void {
     const on = [...seen.values()].filter((q) => !q.wreck && q.late === undefined && ship(q).line !== undefined).toSorted((a, b) => a.at.x - b.at.x), first = on[0]; if (first === undefined) return;
->>>>>>> origin/living/look
     const z = first.r / 80, ends = on.map((q) => put(q, ship(q).line!)), a = ends[0]!, b = ends[1] ?? null, pulls = on.flatMap((q) => (q.blow != null && (q.blow.p.out ?? 0) > 0 ? [{ at: q.blow.to, out: q.blow.p.out as number }] : [])), sways = calm ? 0 : 5 * Math.sin(now * 1.1), rest = b === null ? { x: a.x + sways * z, y: a.y + 92 * z } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, far = Math.max(1, pulls.reduce((n, p) => n + p.out, 0)), to = pulls.reduce((at, p) => ({ x: at.x + ((p.at.x - rest.x) * p.out) / far, y: at.y + ((p.at.y - rest.y) * p.out) / far }), rest), STEP = 9 * z;
     let along = calm || pulls.length === 0 ? 0 : now * 520 * z; g.globalAlpha = first.alpha;
     for (const [p, q] of b === null ? [[a, to]] as const : [[a, to], [to, b]] as const) {
@@ -190,11 +180,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     draw(hulls, now, calm) {
       clock = now;
       // What cannot be seen at all is not reckoned with there: it stays as good as gone.
-<<<<<<< HEAD
-      all.draw(hulls.flatMap((q) => (mine(q) || held(q) ? [{ ...q, alpha: 0.005 }] : /* nor is it said beforehand where one of these will stand */ isPainted(q.kind) ? [] : [q])), now, calm); const already = seen.size > 0; seen.clear(); const dt = clamp(now - last, 0, 0.1); last = now;
-=======
-      all.draw(hulls.flatMap((q) => (mine(q) ? (q.late?.dark === 1 ? [] : [{ ...q, alpha: 0.005 }]) : /* nor is it said beforehand where one of these will stand */ isPainted(q.kind) ? [] : [q])), now, calm); const already = seen.size > 0; seen.clear(); const dt = clamp(now - last, 0, 0.1); last = now;
->>>>>>> origin/living/look
+      all.draw(hulls.flatMap((q) => (mine(q) ? (q.late?.dark === 1 ? [] : [{ ...q, alpha: 0.005 }]) : held(q) ? [{ ...q, alpha: 0.005 }] : /* nor is it said beforehand where one of these will stand */ isPainted(q.kind) ? [] : [q])), now, calm); const already = seen.size > 0; seen.clear(); const dt = clamp(now - last, 0, 0.1); last = now;
       for (const q of hulls) if (mine(q) && !q.wreck) { const { made } = ship(q); if (made.t === 'perches') { const at = made.at.slice(1).map((x, i) => put(q, [(x + made.at[i]!) / 2, made.sits])), had = roosts.get(q.id); if (had === undefined) roosts.set(q.id, { lets: made.lets, flown: [], at }); else had.at = at; } }
       const heat = Math.max(0, ...hulls.flatMap((q) => (mine(q) && !q.wreck && ship(q).made.t === 'reel' ? [q.blow?.p.open ?? 0] : [])));
       for (const q of hulls) if (mine(q)) {
