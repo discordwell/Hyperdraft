@@ -372,7 +372,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   0; refused when the price would end the run, or on an empty cage).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
  *   `barsByUsed`, `hypeByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
- *   n more) and `loudByGiven` (Loud n for each), Jumble Sale's of 2026-12-22; `giveAll` (use up the hand); `giveaway` (power: each card used up
+ *   n more) and `loudByGiven` (Loud n for each), Down the Chute's of 2026-12-22; `giveAll` (use up the hand); `giveaway` (power: each card used up
  *   frightens every loose thing n).
  * - clean (2026-12-22): the clean break, a thing brought exactly to its nerve. What holds for the whole of its card, from
  *   Megaphone's Fright to its run-in (`CardInfo.words`): `stopAtNerve` (no Fright takes a loose thing past its nerve),
@@ -568,7 +568,7 @@ export type CageState = {
    * (`CalmPay`), paid as the card is done (rules.ts `payCalm`). Absent between cards.
    */
   calming?: { taken: number; pays: { ev: CalmPay; n: number }[] };
-  /** The Loud the card being played has by its own count (Encore, Jumble Sale), where it is over its printed one. Absent between cards. */
+  /** The Loud the card being played has by its own count (Encore, Down the Chute), where it is over its printed one. Absent between cards. */
   loudAs?: number;
   /** The highest Loud number printed on a card played this turn (Encore reads it). Absent: none yet. */
   loudest?: number;

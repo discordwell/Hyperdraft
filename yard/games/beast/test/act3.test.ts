@@ -126,13 +126,9 @@ describe("act three on the plan", () => {
     expect(faults).toEqual([]);
   });
 
-  it("plays the gate's page on the Rest row after the queue's fight, and One at a Time on the boss's row", () => {
-    const at = (id: string) => ACT_THREE.scenes.find((x) => x.id === id);
-    expect(at("a3-late.after")?.row).toBe(10);
-    const said = (at("a3-late.after")?.panels ?? []).flatMap((slot) => slot.flatMap((c) => (Array.isArray(c.says) ? c.says : [])));
-    expect(said.some((l) => /SCP-3125/.test(l.says))).toBe(true);
-    expect(at("a3-room")?.row).toBe(11);
-    expect(at("a3-home")?.row).toBe(0);
+  // 2026-12-23, the coordinator: the pages that briefed him are gone (the gate's page, the lead-lined room).
+  it("plays one scene, his block shut, before the first row", () => {
+    expect(ACT_THREE.scenes.map((x) => [x.id, x.row])).toEqual([["a3-home", 0]]);
   });
 
   it("opens on the bible's opening and ends on its ending, its pictures holding every line of Day One", () => {

@@ -959,11 +959,11 @@ describe("the gesture table", () => {
   });
 
   // Regression (the fight unit, T7 r10, 2026-12-15): the table read every action but a play and an end as a click on its
-  // key, and Nan's hatch draws no control with a removal's key until a card is picked (round 1's rule, kept by the pages):
+  // key, and the Shop draws no control with a removal's key until a card is picked (round 1's rule, kept by the pages):
   // a removal had no gesture the page could take.
-  // Since LN539 (2026-12-19) his deck is drawn only once Nan's take-out offer is pressed: the gesture opens it, picks the
+  // Since LN539 (2026-12-19) his deck is drawn only once the take-out offer is pressed: the gesture opens it, picks the
   // card, then presses the take-out control, which carries the key once the card is picked; never one click on a card.
-  it("makes a removal through Nan's offer, the card's pick and the take-out control, never a single click", () => {
+  it("makes a removal through the Shop's offer, the card's pick and the take-out control, never a single click", () => {
     const removal = { key: "removeCard:7" as ActionKey, action: { t: "removeCard", card: 7 } } as unknown as Parameters<typeof gestures>[0];
     expect(gestures(removal, o)).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${TAKE_OUT.open}"]`, '[data-control="pick-out:7"]'] });
   });

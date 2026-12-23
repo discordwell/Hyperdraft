@@ -56,7 +56,6 @@ export const FIGURE_KEPT: Readonly<Record<string, Figure | undefined>> = {
   "player.camidle": { across: [24, 789], kept: { "his raised hand": [24, 17, 265, 222], "his head": [228, 108, 565, 350], "his hand with the camera": [570, 135, 789, 412] } },
   "player.camhit": { across: [57, 710], kept: {} },
   "player.camattack": { across: [4, 828], kept: {} },
-  "trader.idle": { across: [4, 318], kept: { "Nan's head": [88, 4, 226, 142] } },
   "keeper.idle": { across: [4, 160], kept: { "Ruth's head": [8, 4, 138, 118] } },
   "beast_guard.idle": { across: [117, 563], kept: { "the guard's head": [168, 50, 338, 208], "his net": [398, 4, 563, 228] } },
 };

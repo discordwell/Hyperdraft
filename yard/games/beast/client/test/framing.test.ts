@@ -65,7 +65,7 @@ function keptOn(key: string, size: Size): readonly Seen[] {
   return out;
 }
 /** The width of each painted figure's canvas, as the art run keeps it. */
-const CANVAS: Readonly<Record<string, number>> = { player: 986, trader: 322, keeper: 164, beast_guard: 567 };
+const CANVAS: Readonly<Record<string, number>> = { player: 986, keeper: 164, beast_guard: 567 };
 
 function holds(key: string, size: Size): void {
   const kept = keptOn(key, size);

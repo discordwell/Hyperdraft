@@ -980,7 +980,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "loud": {
       // A3 r1: the families' `beforeLoud` (Creeped Out's tick with his first card), then the cage's own, then `played`.
       const card = port.card();
-      // The card's own count may make it louder than it is printed (Encore, Jumble Sale: `loudAs`).
+      // The card's own count may make it louder than it is printed (Encore, Down the Chute: `loudAs`).
       const own = Math.max(n, s.loudAs ?? 0);
       delete s.loudAs;
       if (acts("beforeLoud")) at.beforeLoud({ ...pointCtx(s, port, ctx), card });

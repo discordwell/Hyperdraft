@@ -48,7 +48,7 @@ function shutDoor(x: number, y: number, w: number, foot: number, window: string,
   let out = inked(box(x - 18, y - 18, w + 36, h + 18), DOOR, 6) + flat(box(x - 13, y - 13, w + 26, 6), DOOR_LIT) + flat(box(x + w + 4, y - 6, 9, h), DOOR_SHADE);
   out += inked(box(x, y, w, h), DOOR, 5) + flat(box(x + 5, y + 5, 7, h - 8), DOOR_LIT) + flat(box(x + w - 14, y + 5, 10, h - 8), DOOR_SHADE);
   for (const at of [y + h * 0.16, y + h * 0.78]) out += inked(box(x + w - 6, at, 24, 58), BAR_SHADE, 4.4) + line(`M${x + w - 6} ${n(at + 29)}h24`, 3);
-  out += inked(box(x + 16, y + h * 0.52, 34, 52), BAR_SHADE, 4.4) + inked(ellipse(x + 33, y + h * 0.52 + 20, 8, 8), BAR_LIT, 3.4);
+  out += inked(box(x + 16, y + h * 0.57, 34, 52), BAR_SHADE, 4.4) + inked(ellipse(x + 33, y + h * 0.57 + 20, 8, 8), BAR_LIT, 3.4);
   return out + window + mark;
 }
 
@@ -133,7 +133,7 @@ export const letOut: Drawn = (_, _size, him, others) => {
   out += inked(box(692, 150, 336, 552), DOOR, 6) + flat(box(698, 156, 324, 7), DOOR_LIT) + inked(box(716, 176, 288, 526), DARK, 5) + bunkIn(850, 520, 154) + flat(poly([[716, 702], [1004, 702], [1070, 776], [690, 776]]), FLOOR_BACK);
   // Its leaf, swung out toward us.
   out += inked(poly([[704, 170], [560, 96], [560, 838], [704, 716]]), DOOR, 6) + flat(poly([[698, 178], [568, 112], [568, 122], [698, 188]]), DOOR_LIT) + inked(poly([[560, 96], [540, 102], [540, 830], [560, 838]]), DOOR_SHADE, 5);
-  out += flat(poly([[596, 222], [668, 246], [668, 366], [596, 360]]), DARK) + [614, 632, 650].map((x) => inked(box(x - 4, 224 + (x - 596) * 0.33, 8, 134), DOOR, 3.4)).join("") + line(poly([[596, 222], [668, 246], [668, 366], [596, 360]]), 5);
+  out += flat(poly([[596, 222], [668, 246], [668, 366], [596, 360]]), DARK) + [614, 632, 650].map((x) => { const top = 222 + (x - 596) * 0.33; return inked(box(x - 4, top, 8, 360 + (x - 596) * 0.08 - top), DOOR, 3.4); }).join("") + line(poly([[596, 222], [668, 246], [668, 366], [596, 360]]), 5);
   for (const [x, y] of [[580, 140], [688, 196], [580, 800], [688, 700]] as const) out += inked(ellipse(x, y, 5, 6), BAR_LIT, 3);
   out += under(330, 872, 250, "#3f6680") + him("camattack", 310, 868, 640);
   out += under(890, 836, 130, "#3f6680") + ruthWalking(others, 892, 832, 1.04);
@@ -206,7 +206,7 @@ export const everyDoorShut: Drawn = (_, _size, _him, others) => {
   const hands = `<g transform="translate(476 424) scale(.94)">${gripping(0, 0, true, "#d5dcd8", "#aab6b8")}</g><g transform="translate(592 424) scale(.94)">${gripping(0, 0, false, "#d5dcd8", "#aab6b8")}</g>`;
   out += shutDoor(378, 160, 312, 744, barred(at.x, at.y, at.w, at.h, 3, see) + hands, chalk("M544 512L528 650", 16));
   // The bench he sits on, and him.
-  out += under(1090, 868, 380, "#3f6680") + inked(box(800, 716, 22, 104), DOOR_SHADE) + inked(box(1408, 716, 22, 104), DOOR_SHADE) + inked(box(770, 690, 690, 30), "#f0e9d6", 6) + inked(box(770, 718, 690, 30), DOOR, 6) + flat(box(776, 722, 678, 6), DOOR_LIT);
+  out += under(1040, 866, 350, "#3f6680") + inked(box(800, 716, 22, 104), DOOR_SHADE) + inked(box(1408, 716, 22, 104), DOOR_SHADE) + inked(box(770, 690, 690, 30), "#f0e9d6", 6) + inked(box(770, 718, 690, 30), DOOR, 6) + flat(box(776, 722, 678, 6), DOOR_LIT);
   return out + `<g data-who="player">${cutOut(HIM_SITTING, others.painting(HIM_SITTING.painting), "him-sitting", 1984, 98, 0.86, true)}</g>`;
 };
 
