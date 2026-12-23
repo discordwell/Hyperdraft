@@ -15,9 +15,10 @@ the stage already. What a rule does is one of a dozen marks, most of them pictur
 
 ![The signs of Act 1](signs/act1.jpg)
 
-The other acts: [Act 2](signs/act2.jpg), [Act 3 and the Last Park](signs/act3.jpg). The drawings are code:
-`signs/things.ts` (55 things, two new marks and the red ring that strikes one out, each an SVG body in a 24-unit box) and
-`signs/signs.ts` (which sign each place has, what its number counts, what wakes it).
+The other acts: [Act 2](signs/act2.jpg), [Act 3 and the Last Park](signs/act3.jpg). In the code
+(`yard/games/only-skating`): `client/skin/spot-things.ts` draws the things, each an SVG body in a 24-unit box; each row of
+`mechanics/line/spots*.ts` says under `sign` what its number counts and which marks it has; `client/place-marks.ts` has the
+marks with their words; `client/spot-sign.tsx` lays it all on the page.
 
 ## At the start: the sentence
 
@@ -29,8 +30,7 @@ The other acts: [Act 2](signs/act2.jpg), [Act 3 and the Last Park](signs/act3.jp
   same length (`text-wrap: balance`, the box as wide as they ask): never a last line of three words.
 - **Large.** 32 px on a wide desk, 26 at 1024, 15 on a phone (today 20 and 13, in the serif), as the display face draws
   them. No name of the place, no note, no pay in words: the sentence is the only thing said.
-- **All 57 have it.** Three rooms under the city (Brother Many, Health and Safety, The Reading Room) show no board today,
-  so their rule is said on the map and nowhere in the fight. From now on they are like the rest.
+- **All 57 have it.** The three rooms under the city (Brother Many, Health and Safety, The Reading Room) are like the rest.
 - The five fights without a rule of their place (New Boots, The Provost, The Walking Cathedral, The Unbending, The
   Huntsman) have no sentence.
 
@@ -306,19 +306,3 @@ the owner's side decides:
 | The Play | which three kinds, in which order | any three kinds, each once |
 | One for the Wall | what he frames counts double, but only landed on him | it counts double, wherever it lands |
 | The Bailiffs | which kinds are theirs has to be remembered | their kinds stand on the sign, and nothing else counts |
-
-## For whoever builds it
-
-- `signs/things.ts` goes to `client/skin/spot-things.ts` as it is; only its import changes. `signs/signs.ts` is not to be
-  copied: `n` in it is an example. What it says of the number (`shows`) and of waking (`wakes`) becomes one more field of
-  each row in `mechanics/line/spots*.ts`, beside `note`: the figure the sign shows. `note` keeps its words for the pointer.
-  Most rows count it already: `note`, `at`, `chalked` and `things` read the same state.
-- `SpotBoard` in `client/spot-board.tsx` becomes two: the sign, which is always there, and the sentence, which is there
-  until the first press and while the sign is pointed at. `boardAt` and `besideBoard` go. `PayFlight` leaves from the sign's
-  stamp. `Spot` in `client/line.tsx` and `SpotCell` in `client/phone/line.tsx` go into the sign. `spots.md` says under "On
-  the page" where the board hangs: that goes with it.
-- First Act 1, all 22, since they are drawn: then Act 2, then Act 3 and the park.
-- Where a room's rule is about to change (The Ditch, More Attendants, Next in Line, Scouts, Private View), the thing stays
-  and the number and marks follow the new rule. A ditch that fills up to a number is `water` 168/500, `out`, `costs` −20.
-- A test worth having: every row has a sign, every sign a thing that is drawn, and its number is what then happens (the
-  same reckoning as the engine's own step, as `would` does it).
