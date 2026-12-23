@@ -12,7 +12,20 @@ At each card reward the player fights the same fights with its deck as it stands
 - **How many:** two rounds at the least, then more while the trials' work stays under its share of the run's own fights. A card plainly behind drops out. Between cards the trials cannot tell apart, the player's own order decides.
 - **Left out:** cards in a shop, cards given elsewhere than at a reward, and what to remove or upgrade. The player does those as before.
 
-`players/strongest.json` holds the trials below, and the command goes by them (`src/strongest.ts`): on Hard, that player drafts by trials on every build of Delve! and of Last Train without being asked, and says so; a run then takes about four times the seconds. `--draft own` turns it off. It is laid on just that player: one with another flag, with habits, told what cards are worth or going by a route chooses for itself, because nobody has played the two together.
+`players/strongest.json` holds the trials below, and the command goes by them (`src/strongest.ts`): on Hard, that player drafts by trials on every build of Delve! and of Last Train without being asked, and says so; a run then takes about four times the seconds. `--draft own` turns it off. It is laid on just the players it was measured on: one with another flag, with habits, told what cards are worth or going by a route chooses for itself, because nobody has played the two together. On Delve! plain `strongest`, which looks one turn ahead (`next-turn.ts`), is one of them since 2026-12-23.
+
+## With the look one turn ahead (2026-12-23)
+
+Both together are the strongest player there is of Delve!. Hard, the same sixty seeds for the two rows of a build, seeds no setting was chosen on (confirm 460 on and 520 on). In brackets the 95% interval, in 100.
+
+| Won | the look and trials | one of them alone | only both, only the one |
+| --- | --- | --- | --- |
+| 1fd26270f, the look laid on it (d2778e9ff) | 45 of 60 (63 to 84) | trials alone 28 of 60 (35 to 59) | 19 and 2 (p 0.0002) |
+| 8f1029360, live that night | 46 of 60 (65 to 86) | the look alone 33 of 60 (42 to 67) | 18 and 5 (p 0.011) |
+
+A run takes 140 to 170 processor seconds, where trials alone took 39 and the look alone 73.
+
+A batch with a `--limit` by the clock beside a heavier one on the same machine loses its runs to it: eight of these were given up after 45 minutes that needed four of their own.
 
 ## What it was worth (2026-12-22)
 
