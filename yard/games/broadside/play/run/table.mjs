@@ -15,7 +15,7 @@ export const ACTS = [
   { id: 'dense', name: 'The Dense Ring', abreast: 4, rows: 9, crossings: 0.85, captains: { least: 3, most: 4, from: 1 }, fights: 2,
     first: null, last: ['quiet', 'yard', 'quiet', 'quiet'], holds: { fight: 5, captain: 14, signal: 6, wreck: 2, quiet: 3, yard: 2 } },
   { id: 'inner', name: 'The Inner Edge', abreast: 3, rows: 6, crossings: 0.85, captains: { least: 2, most: 3, from: 1 }, fights: 1,
-    first: null, last: ['quiet', 'yard', 'quiet'], holds: { fight: 2, captain: 7, signal: 3, wreck: 1, quiet: 1, yard: 1 } },
+    first: null, last: ['quiet', 'yard', 'quiet'], holds: { fight: 2, captain: 7, signal: 2, wreck: 1, quiet: 1, yard: 2 } }, // two foundries and two signals (one and three until 2026-12-23: on every second map a stop had no foundry within the next four. The lead: "money that cannot be spent is no choice")
 ]
 /** No way through a chart passes two of these running, nor more captains than this one after another. */
 export const RUNNING = { captains: 2, never: ['yard', 'quiet', 'wreck'] }
