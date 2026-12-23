@@ -133,7 +133,7 @@ export type PhoneFightParts = {
   readonly lever: LeverPlace;
   readonly prompt: Rect;
   readonly done: Rect;
-  /** The draw pile's, the discard pile's and the Cinders' counts: the piles over the gauge and the Cinders at the right under the rail; on a low box all three after the gauge. */
+  /** The draw pile's, the discard pile's and the ash pan's places: the two piles over the gauge and the pan over the draw pile, which it is emptied into; on a low box in a row after the gauge, the pan's lip at the draw pile's side. */
   readonly piles: readonly [Rect, Rect, Rect];
   /**
    * The room a raised card's sheet stands in: over the bar and the chips' row, the train and the foes live under it;
@@ -317,9 +317,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const half = (GAUGE_W - PILE.gap) / 2;
   const over = gauge.y - PILE.gap - PILE.h;
   const piles: [Rect, Rect, Rect] = column
-    ? [{ x: SIDE, y: over, w: half, h: PILE.h }, { x: SIDE + half + PILE.gap, y: over, w: half, h: PILE.h }, { x: rowEnd - PILE.w, y: rowY, w: PILE.w, h: PILE.h }]
-    : ([0, 1, 2].map((i) => ({ x: pilesFrom + i * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h })) as [Rect, Rect, Rect]);
-  const pilesEnd = column ? gauge.x + gauge.w : piles[2].x + piles[2].w;
+    ? [{ x: SIDE, y: over, w: half, h: PILE.h }, { x: SIDE + half + PILE.gap, y: over, w: half, h: PILE.h }, { x: SIDE, y: over - PILE.gap - PILE.h, w: PILE.w, h: PILE.h }]
+    : ([0, 2, 1].map((i) => ({ x: pilesFrom + i * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h })) as [Rect, Rect, Rect]);
+  const pilesEnd = column ? gauge.x + gauge.w : piles[1].x + piles[1].w;
+  /** Where the row under the rail begins: past the ash pan where that stands in it. */
+  const rowFrom = column && piles[2].y < rowY + PLATE_H + PLATE_GAP ? piles[2].x + piles[2].w + PLATE_GAP : SIDE;
 
   // ---- the foes ahead on the rail past the cowcatcher, on a low phone: the room they take
   const units = 1 + (flatcars + 1) * (CAR + COUPLING);
@@ -381,10 +383,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const groundEnd = countsFrom - PLATE_GAP;
   /** The room of what a foe on the ground means to do. */
   const meantW = way.column === "joined" ? JOINED_W : INTENT.w;
-  // Over the column her plate begins where the engine does, beside a crowd at the window's edge, and gives up what the
+  // Over the column her plate begins where the engine does, beside a crowd at the row's left end, and gives up what the
   // foes' intents beside it need.
-  const heroX = ground.length > 2 ? SIDE : x0;
-  const heroW = plateWish(0, column ? Math.min(El * 0.9, to - heroX - ground.length * (meantW + PLATE_GAP)) : El * 0.9, HERO_PLATE).w;
+  const heroX = ground.length > 2 ? rowFrom : Math.max(rowFrom, x0);
+  const heroTo = heroX + El * 0.9 - (ground.length > 2 ? 0 : heroX - x0);
+  const heroW = plateWish(0, column ? Math.min(heroTo - heroX, to - heroX - ground.length * (meantW + PLATE_GAP)) : El * 0.9, HERO_PLATE).w;
   const heroWish = { centre: column ? heroX + heroW / 2 : engine.feet.x, w: heroW };
   const boarderW = plateWish(0, Cl - chipW - PLATE_GAP, FOE_PLATE).w;
   const row = spread(
@@ -398,8 +401,8 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
       }),
       ...boardedCars.map((n) => ({ centre: carCentre(n) - (boarderW + PLATE_GAP) / 2, w: chipW })),
     ],
-    SIDE,
-    column ? piles[2].x - PLATE_GAP : countsUp ? groundEnd : rowEnd,
+    rowFrom,
+    countsUp ? groundEnd : rowEnd,
     PLATE_GAP,
   );
   const heroPlate: Rect = { x: row[0]!.x, y: rowY, w: row[0]!.w, h: PLATE_H };
@@ -576,7 +579,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     heat,
     drag: dragCount,
     hand: tabs,
-    counters: { x: gauge.x, y: piles[0].y, w: pilesEnd - gauge.x, h: groundFoot + GAP + tabH - piles[0].y },
+    counters: { x: gauge.x, y: piles[2].y, w: pilesEnd - gauge.x, h: groundFoot + GAP + tabH - piles[2].y },
     endColumn: { x: leverAt.x, y: bandY, w: W - leverAt.x, h: tabH },
     form: "phone",
     phone: { band, gauge, tabs, lever, prompt, done, piles, sheet, tabH, foeH: rows.foeH },
