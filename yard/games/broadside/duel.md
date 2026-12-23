@@ -80,7 +80,9 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 
 **The Other One carries what she left** (the lead, 23 December). `play/grid/shadow/left.mjs`: the run keeps all she was offered and refused (`left`), and he has it, on the map from the first stop of act 3 under "What she left", and more of it with every stop. All her refused parts work. Of the cards the newest fourteen, but not blindly: most of what a good player refuses does nothing alone (Decoy, Guard Flight, Hold Fire, Swing Now), and with the plain newest fourteen he cost her 0.9 of 12. So nine of them take hull by themselves, the newest nine of those, and what lives off other cards comes only when he has three of those; what is missing comes from the deck she began with. Counted against the decks runs had when they met him: 4.6 of 12 and lost to in 2 of 16 for whoever chooses best, 6.0 and 6 of 24 for whoever takes every part.
 
-**Whoever is met an act later has grown** (letter 24, 23 December). Where an act has too few captains for its map, those come whom she has not met in the act before. With the deck and hull of act 1 they cost her 0.5 to 1.3 of 12 in act 2. Now each has a later form, `again` in `captains.mjs`: one part more that belongs to his trick, four cards bettered, and a sentence that says what is new. `ROAD.again` names it, `run/road.mjs` asks once, when an act's map is dealt; a map that was dealt before keeps whom it has. Each on decks of act 2, 96 to 160 matches:
+**What a captain does with his ships** (letter 24, 23 December). Close Escort went past her against her way, eight spaces off, and kept four ships at home to guard him: 1.8 of 12. A Repair Ship or a Corvette+ more beside him gave nothing (2.1, 2.2). Beside her from the start, with a temper that sends them, he costs 2.7 with two hull less. Before a captain gets more, watch whether what he has comes to her.
+
+**Whoever is met an act later has grown** (letter 24, 23 December). Where an act has too few captains for its map, those come whom she has not met in the act before. With the deck and hull of act 1 they cost her 0.5 to 1.3 of 12 in act 2. Now each has a later form, `again` in `captains.mjs`: one part more that belongs to his trick, four cards bettered, and a sentence that says what is new. `ROAD.again` names it, `run/road.mjs` asks once, when an act's map is dealt; a map that was dealt before keeps whom it has. Each on decks of act 2, 160 matches (Before: 48 others; Headlong with 10 hull, now 11):
 
 | Captain | New | Costs her | Before |
 |---|---|---|---|
@@ -180,14 +182,14 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 |---|---|---|
 | Second Hangar | saves: two more ships work | 0.8 with 1 more hull on every ship, which went on 23 December; not counted since |
 | Gun Deck | every loaded gun works every turn without an order, within three spaces (since 23 December; before that it gave two guns every turn) | +2.0 (24 pairs, 1.0 either way) |
-| Ram | denies nothing, hits harder | +1.3 (36 pairs, 0.6 either way) |
+| Ram | denies nothing, hits harder | +1.5 in the ram deck (80 pairs, 0.6 either way); −1.9 with 2 armor less at her bow, as it was until 23 December |
 | Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
 | Magazine | 2 more on every torpedo, and each turns once toward the other great ship | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
 | Repair Crew | returns a bay, and gives the order that sends a ship out again | 0.3 for the bay alone |
 | Mine Rack | gives a mine every third turn | 0.3 |
 | Side Plates, Deck Guard | deny: small hits, a boarded bay | 0.3, -0.1 |
-| Bulkheads | denies: whatever a turn brings past 3 hull | 0 with 5 hull (88 pairs, 0.5 either way); 3 since 23 December |
+| Bulkheads | denies: whatever a turn brings past 4 hull | 0 at 5 hull (88 pairs, 0.5 either way); at 3, 1.5 in a mixed deck and 2.5 with guns (the players hand, 23 December); 4 since |
 | Long Tanks | saves the way there and the way home: two spaces a turn | 0.2 with one space |
 | Bow Thrusters, Throttle | give a move, once a fight for an order and once a turn for none | not counted |
 

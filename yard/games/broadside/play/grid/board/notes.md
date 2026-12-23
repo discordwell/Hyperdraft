@@ -58,3 +58,17 @@ What is told
 When a turn is over (letter 37)
 - Her turn begins as his orders do: `gives` in table.js is the film in which he gives them. Her lifts rise and all can be pressed, only the marks wait until his ships are out and the picture stands. What she lays meanwhile plays after them.
 - What he orders goes out all at once, each its own way (`run` in scene.js, `own`).
+
+The order of a turn on the glass (letter 39)
+- `rows` in acts.js: whatever is small and sails before a blow sails at once; then the blows, by whom they strike, last the great ship that loses the most. Two acts change places only where they have nobody in common, do not hit the same great ship, and the one does not clear the way of the other (`first`). A test over all matches holds that (shadow/test.mjs, "in the order in which it is seen").
+- `ways`: who comes out of a bay, who is out of fuel and the rubble go side by side, a way for each, 0.1 s apart where something is heard and 0.05 s where it only sails. They begin 0.25 s before a great ship lies still.
+- Contacts of small ones are 0.15 s apart, 0.3 s around the blow that costs the most hull and around whatever breaks something. Contact is 0.32 s after a work begins, 0.40 s after a strike, 0.46 s after a clear.
+- The great ships are as slow as they were: they are what the game is called after.
+
+What is let go goes where it is seen to be let go (letter 41)
+- A point of a great ship is the point of its hull that is drawn there (`bodyUnder` gives the space under it), and beside it the height of its deck. `onHim`: first third bow, last third with the engines stern, between them the nearer side; an end that cannot be reached leaves its outer rows to the bay there, and all else says why.
+- Her nose is the tube's, as wide as it is drawn, and so is all that lies before her bow.
+- Who is no place for what is carried says why (`refuses` of the rules), and the lit space behind them does not take it, unless its middle is nearer.
+- A torpedo in hand leaves from where she lies then: that place is dashed. Whom it hits is ringed; one that hits nobody has a thin way that goes out, without a point.
+- A number at her hull is hull. What a thing in a bay takes for her is said by its name: "Gun lost".
+- Two of hers whose pictures touch: whoever is in front is taken first, the next grab at the same spot takes the other one (`behind`).

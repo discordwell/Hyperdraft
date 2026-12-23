@@ -196,7 +196,7 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     const captains = R.ROAD.acts.flatMap((a, act) => [...a.captains, ...a.end].map((id) => ({ id, act }))), jobs = seeds.map((seed) => {
       const die = dice(seed, 'values'), { id, act } = die.of(captains), part = (n) => { const at = ids[Math.floor(die() * ids.length)]; return die() < n ? (R.ROAD.refitted ?? R.ROAD.drilled)[at] ?? at : at }
       const plans = Object.keys(PLANS), plan = o.lean && die() < 0.85 ? die.of(plans) : null, near = plan && Object.keys(PLANS[plan].cards).filter((c) => ids.includes(c)), much = 0.3 + 0.7 * die(), one = () => { const c = part(0.5); if (!plan || die() >= much) return c; const q = near[Math.floor(die() * near.length)]; return die() < 0.5 ? (R.ROAD.refitted ?? R.ROAD.drilled)[q] ?? q : q } // lean=1: most decks go some way toward one plan, so that it is seen what goes together
-      return { job: 'hull', lineup: id, act, at: 5, seed, hull: HULL[id.split('.').at(-1)], deck: [...start.filter(() => die() < 0.6), ...Array.from({ length: o.lean ? 6 + Math.floor(die() * 9) : 10 }, o.lean ? one : () => part(0.5))], parts: parts.filter(() => die() < 0.5) }
+      return { job: 'hull', lineup: id, act, at: 5, seed, hull: HULL[id.split('.').at(-1)], deck: [...start.filter(() => die() < 0.6), ...Array.from({ length: o.lean ? 6 + Math.floor(die() * 9) : 10 }, o.lean ? one : () => part(0.5))], parts: parts.filter(() => die() < (o.lean ? 0.3 /* four or five, as a run gives */ : 0.5)) }
     }), out = await go(jobs, 1)
     weigh(jobs.map((j, i) => ({ ...j, ...out[i] })), parts)
   } else if (what === 'weigh') { weigh(readFileSync(o.of, 'utf8').trim().split('\n').map((l) => JSON.parse(l)), PARTIDS, o.by)
