@@ -12,7 +12,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { copyOf, still, within } from '../../kit/motion';
 import { bake, baked } from './bake';
-import { BLOW, BORN, CAST, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, lookOf, type Doing } from './doing';
+import { BLOW, BORN, CAST, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, type Doing } from './doing';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
@@ -64,7 +64,7 @@ function came(e: HTMLElement | null): { x: number; y: number; grown: number } | 
   return from;
 }
 function go(e: Element | null | undefined, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | undefined {
-  const a = (e as HTMLElement | null)?.animate?.(frames, options);
+  const a = (e as HTMLElement | null)?.animate?.(inTime(frames), options);
   if (a) a.id = 'hs';
   return a;
 }
@@ -314,6 +314,26 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       }
       sheet.add(acts.cools(bed, [w, h], t0 + lies, 900, cool), acts.embers(bed, 9, u * 0.7, t0 + lies, { up: 260, wide: 1.4, ms: 480, cool }));
       go(e, [{ transform: `translateY(${-3 * u}px) scale(1.16)` }, { transform: 'scale(.96)', offset: 0.5 }, { transform: 'none' }], { duration: 260, delay: lies, composite: 'add' });
+    }
+  }
+
+  // ---- stones that leave their beds: back into the hand, or melted for something
+  if (!throws && !d.threw) for (const who of ['you', 'foe'] as const) for (const [i, id] of before[who].hearth.entries()) {
+    if (board[who].hearth.includes(id) || (d.kind === 'trap' && id === d.source)) continue;
+    const from = bedOf(who, i), cold = who === 'foe', hand = board[who].hand.includes(id) ? middle(el(`thing:${id}`)) : undefined, small = l.phone ? 0.6 : 1;
+    sheet.add(acts.glow(from, 74 * u * small, cold ? '#9fc8ff' : '#ffb04a', t0, 420), acts.embers(from, 12, u * small, t0, { up: 260, wide: 1.2, ms: 640, cool: cold }));
+    if (hand) {
+      sheet.add(acts.motes([from, from, from], hand, u, t0, cold, 260), acts.glow(hand, 120 * u * small, '#ffe2a0', t0 + 230, 420, 0.7));
+      go(el(`thing:${id}`)?.querySelector('.hs-glass'), [{ filter: 'brightness(2)' }, { filter: 'brightness(1)' }], { duration: 460, delay: 200, fill: 'backwards' });
+    }
+  }
+
+  // ---- a trap springs: its grille flies open
+  if (d.kind === 'trap' && d.source) {
+    const who = before.you.hearth.includes(d.source) ? 'you' as const : 'foe' as const, i = before[who].hearth.indexOf(d.source);
+    if (i >= 0) {
+      const at = bedOf(who, i), small = l.phone ? 0.6 : 1;
+      sheet.add(acts.glow(at, 130 * u * small, '#ffb04a', t0, 460), acts.splinters(at, { n: 16, colours: ['#2b2830', '#5b5762', '#8d8896', '#ffce7a'], u: u * small, speed: 460, size: 7 }, t0, 620), acts.embers(at, 14, u * small, t0, { up: 220, wide: 1.6, ms: 620 }));
     }
   }
 

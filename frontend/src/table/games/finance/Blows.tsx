@@ -173,9 +173,6 @@ export function Blows() {
       say(side ? (['graze', 'hit', 'slam', 'slam'] as const)[weight] : (['bump', 'thump', 'thump', 'thump'] as const)[weight], { after, pan, gain: weight === 3 ? 2 : side ? 0 : weight - 1 });
       if (side) say('coins', { after: after + 0.09, gain: Math.min(6, dealt) - 6, pan });
     };
-    // The numbers it changes float up when it is there, not as it sets out.
-    const late = [`${struck}.${side ? 'capital' : 'health'}`, ...(back ? [`${String(beat.striker)}.health`] : [])].flatMap((of) => el(`stat:${of}`) ?? []);
-    for (const it of late) it.dataset.late = String(still() ? 0 : lands);
     const box = own.current, street = box?.closest<HTMLElement>('.fi');
     if (still() || !by || !at || !box || !street || typeof by.animate !== 'function') return sounds();
     const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect();
