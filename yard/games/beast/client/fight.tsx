@@ -61,7 +61,7 @@ import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensSmudgeSvg, look, onLens } from "./art.tsx";
-import { CageCounts, CagePairs, CagePlate, Count, DareChips, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
+import { CageCounts, CagePairs, CagePlate, Count, DareChips, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, shutInSays, signMarks, WARN } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door } from "./door.tsx";
 import { CageBars, CellGoes, Slammed, useCounted } from "./door.tsx";
@@ -2326,7 +2326,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // A card another takes for this one says so first: what little it does here is his noise.
         const steps = landsOn(playsAs) === null ? undefined : signMarks(shownTurn, playsAs, uid, (c) => cardNamed(o, c)).find((s) => s.glyph === SIGN_GLYPH.stepsIn);
         const also = aimSays(shownTurn, playsAs, uid, (c) => cardNamed(o, c));
-        const outcome = also.misses ? { title: "It misses", line: "" } : thing === null ? null : breakPreview(thing, playsAs?.things[String(uid)] ?? null);
+        const outcome = also.misses ? { title: "It misses", line: "" } : thing === null ? null : playsAs?.shutsIn.includes(uid) === true ? shutInSays(thing) : breakPreview(thing, playsAs?.things[String(uid)] ?? null);
         const play = plateKey === null || aimName === null || thing === null ? undefined : (
           <PlatePlay figure={t.figure} actionKey={plateKey} card={aimName} thing={e.name} outcome={steps === undefined ? outcome : { title: "Lands on another", line: steps.tip.line }} also={steps === undefined ? also.line : ""} onOver={over(uid)} />
         );

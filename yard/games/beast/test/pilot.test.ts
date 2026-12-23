@@ -458,12 +458,11 @@ describe("a draw first (the chance line's polish, A2 r1)", () => {
 both(
   "the turn's order (the search's polish, A2 r1)",
   {
-    // On turn one the guards wind up (2026-12-22), and Duck saves nothing: this is a turn they hit on.
-    what: "two Night Guards about to hit, Hello, Everybody!, two Surprise! and two Put Up Bars: both the bars before the last loud card, for the guard still loose shuts the door on the other as soon as he runs in, and short of bars he walks out (2026-12-23)",
-    at: { fight: "guards", hand: ["put_up_bars", "hello", "surprise", "put_up_bars", "surprise"], pile: ["surprise", "surprise", "duck", "put_up_bars", "duck"], things: [{ does: "Baton" }, { does: "Baton" }] },
+    what: "a Night Guard one Surprise! from his nerve and a second one loose, Surprise! and Put Up Bars: the bars first, for the loose guard shuts the door as soon as the other runs in, and with none up he walks straight out (2026-12-23)",
+    at: { fight: "guards", hand: ["surprise", "put_up_bars"], pile: ["surprise", "surprise", "duck", "put_up_bars", "duck"], things: [{ fright: 9, does: "Baton" }, { does: "Baton" }] },
     holds: (t) => {
-      expect(t.end).toBe("press");
-      expect(kinds(t).lastIndexOf("put_up_bars")).toBeLessThan(Math.max(kinds(t).lastIndexOf("surprise"), kinds(t).lastIndexOf("hello")));
+      expect(kinds(t)).toEqual(["put_up_bars", "surprise"]);
+      expect(cellsAfter(t)).toBe(1);
     },
   },
   {

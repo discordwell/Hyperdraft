@@ -373,7 +373,7 @@ describe("Shush Storage", () => {
   });
 
   it("a whisper leaves them asleep, Loud 2 wakes them for the turn, and next turn they sleep again", () => {
-    const s = edit(holding(after(4, "guards"), ["surprise", "hello"], 1), (_es, c) => void (c.bars = 60), dealt);
+    const s = edit(holding(after(4, "wheels"), ["surprise", "hello"], 1), (_es, c) => void (c.bars = 60), dealt);
     const whisper = playOne(dealt, s, "surprise", 1).state;
     expect(cage(whisper).stored).toMatchObject({ heads: 5, push: 0 });
     const loud = playOne(dealt, whisper, "hello");

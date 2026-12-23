@@ -51,6 +51,9 @@ function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[]
   p.unseen = unseen;
   // SCP-173's room is these tests' big thing and two small ones: its third moth (2026-12-22) stays out.
   if (key === "room_173") encOf(s).enemies.splice(3);
+  // The two chairs' room is their plain END TURN over a full cage. Its Night Guard shuts the door himself at once
+  // (2026-12-23), so Grabby Hands stand in his place.
+  if (key === "chairs") Object.assign(encOf(s).enemies.find((e) => e.enemy === thingId("guard"))!, { enemy: thingId("hands") });
   return s;
 }
 
@@ -166,7 +169,7 @@ describe("the ends of the turn", () => {
 // ---- each end's offer is what its press does -------------------------------------------------------------------------------
 
 describe("each end's offer is what its press does", () => {
-  it("on a shut: the door shuts on both chairs, and the guard is left", () => {
+  it("on a shut: the door shuts on both chairs, and the third thing is left", () => {
     const s = twoChairs();
     const chairs = [thing(s, "chair", 0), thing(s, "chair", 1)];
     const [press] = expectEndsKept(s);
@@ -218,7 +221,7 @@ describe("each end's offer is what its press does", () => {
       const turn = engine.observe(s).turn!;
       const press = turn.ends.find((e) => e.payload === "press")!;
       const a = act(s, press.key);
-      // What stood once the door shut: the bars after the step, and any a guard cut in the things' turn after it.
+      // What stood once the door shut: the bars after the step, and any cut in the things' turn after it.
       const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
       return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, half: Math.floor((turn.cage.bars - turn.cage.push) / 2), line: endLine(press, turn.cage) };
     };

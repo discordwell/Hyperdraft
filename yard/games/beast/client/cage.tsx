@@ -418,7 +418,7 @@ export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: nu
     return seen.get(key) === 1 ? key : `${key}-${seen.get(key)}`;
   };
   // A door the held card brings down on it in the middle of the turn.
-  const shut: readonly SignMark[] = pv?.shutsIn.includes(uid) === true ? [{ key: "shut-in", glyph: "shut", n: null, tip: { title: "With this card", line: "The door shuts on it as soon as this card is done." } }] : [];
+  const shut: readonly SignMark[] = pv?.shutsIn.includes(uid) === true ? [{ key: "shut-in", glyph: "shut", n: null, tip: { title: "With this card", line: SHUT_IN } }] : [];
   const ruled = signs.flatMap((s, i) => (here(s) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: keyOf(s), glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
   return [...ruled, ...shut];
 }
@@ -430,6 +430,10 @@ const signLines = (turn: CageTurn | null, signs: readonly FoeSign[], card: (uid:
 
 /** What a card in his hand says the things' rules will do as it is played, of the signs all its plays make; "" for nothing. */
 export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: (uid: number) => string): string => signLines(turn, sure.filter((s) => ON_CARD.includes(s.kind)), card);
+
+const SHUT_IN = "The door shuts on it as soon as this card is done.";
+/** What a card held on a thing says of it where the door then shuts on it, in the middle of the turn. */
+export const shutInSays = (x: Pick<CageThing, "inCage">): TipWords => ({ title: "Shut in at once", line: x.inCage ? SHUT_IN : `It runs in. ${SHUT_IN}` });
 
 /**
  * What the things' rules do as the card held is played on this thing, for the hover the pointer is on then. Regression

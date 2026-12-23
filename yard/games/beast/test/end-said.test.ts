@@ -31,15 +31,15 @@ const setup: ExampleSetup = {
   flags: [],
   picks: [],
   enemies: { G1: 1, G2: 2 },
-  deck: [card("LtL", "double_dare"), card("JumpA", "jump_scare"), card("Hundred", "hundred_days"), card("JumpB", "jump_scare"), card("Bars", "put_up_bars")],
-  shuffles: [["LtL", "JumpA", "Hundred", "JumpB", "Bars"]],
+  deck: [card("LtL", "double_dare"), card("BarsA", "put_up_bars"), card("JumpA", "jump_scare"), card("JumpB", "jump_scare"), card("BarsB", "put_up_bars")],
+  shuffles: [["LtL", "BarsA", "JumpA", "JumpB", "BarsB"]],
 };
 
-/** The fight after Double Dare, Jump Scare on G1, A Hundred Days (a door of one: the dare is lost), Jump Scare on G2 and Put Up Bars, short of its push. */
+/** The fight after Double Dare, Put Up Bars, Jump Scare on G1, whom G2 shuts in alone (a door of one: the dare is lost), Jump Scare on G2 and Put Up Bars, short of its push. */
 function shortWithHold(): GameState {
   const labels = labelsOf(setup);
   let s = buildExampleState(game, setup);
-  for (const [label, target] of [["LtL", null], ["JumpA", "G1"], ["Hundred", null], ["JumpB", "G2"], ["Bars", null]] as const) {
+  for (const [label, target] of [["LtL", null], ["BarsA", null], ["JumpA", "G1"], ["JumpB", "G2"], ["BarsB", null]] as const) {
     const r = step(game, s, { t: "play", card: labels.cards.get(label)!, target: target === null ? null : labels.enemies.get(target)! });
     if (!r.ok) throw new Error(`${label} was refused`);
     s = r.state;
