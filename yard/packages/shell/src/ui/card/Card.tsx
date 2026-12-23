@@ -793,9 +793,9 @@ export function Card(props: CardProps) {
   const sizeAt = (step: number): number => sizes[step] ?? under[step - sizes.length] ?? sizes[sizes.length - 1]!;
   const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
   const labels = useSnap().shell.settings.labels;
-  // With Names on a face writes its signs' names too, and keeps the shell's sizes. On a phone it keeps those too, and
-  // says what the game's words leave to a mark no more than on the desk.
-  const read = labels ? null : (slots?.reads?.(f, w, h) ?? null);
+  // With Names on a face writes its signs' names too, and keeps the shell's sizes. On a phone it keeps those too, but what
+  // the game's words leave to the mark over its picture they leave to it there as well.
+  const read = labels || (phone && slots?.over === undefined) ? null : (slots?.reads?.(f, w, h) ?? null);
   const kept = phone ? null : read;
   // The size its words are kept at is one of them, whatever it is.
   const sizes: readonly number[] = phone ? PHONE_TEXT_SIZES : kept === null ? TEXT_SIZES : [...TEXT_SIZES.filter((n) => n > kept.words), kept.words, ...TEXT_SIZES.filter((n) => n < kept.words)];
