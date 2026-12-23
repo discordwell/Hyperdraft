@@ -48,6 +48,7 @@ import { bodyState, isMade, loadBody, loadFolds } from "./body.ts";
 import { keepsShape } from "./noir-cast.ts";
 import { SHADE } from "./figure-shade.ts";
 import { listening, mannerOf } from "./manner.ts";
+import type { Chest } from "./reach.ts";
 import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
@@ -662,7 +663,9 @@ export class StageApp {
       // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter. The
       // one acting passes in front of anyone on its line.
       v.root.zIndex = depth;
-      spots.set(r.who, v.spot(s, r));
+      const spot = v.spot(s, r);
+      const hat = r.who === "augie" && d.fx.some((f) => f.kind === "iris") ? v.crown(s, r) : null;
+      spots.set(r.who, hat === null ? spot : { ...spot, x: hat.x, headY: hat.y + r.height * 0.09 });
     }
     if (city) {
       // Drawn back to front, each a step nearer than the one behind, the room's foreground between those upstage and the
@@ -824,6 +827,11 @@ export class StageApp {
     const s = sample(r, this.driver.time.now(), { now: this.idleNow, reduced: this.scene?.reducedMotion === true, drunk: 0, idles: false, level: this.deps.level?.() ?? "light", scale: (this.scene?.width ?? 1440) / 1440 });
     const at = this.views.get("augie")?.tip(s, r) ?? null;
     return at === null ? null : { x: at.x, y: Math.min(r.feetY - r.height * 0.5, Math.max(r.feetY - r.height * 0.78, at.y)) };
+  }
+
+  /** Where somebody's chest is as he stands, on the canvas: his place, not where the blow has thrown him. */
+  chest(who: "augie" | number): Chest | null {
+    return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
   }
 
   destroy(): void {

@@ -4,11 +4,15 @@
 // paintings reach. One pair per store; none while no stage draws (motion off, the DOM fallback, a test without a
 // stage), and then no act or play grows.
 
+export type Chest = { readonly x: number; readonly y: number; readonly w: number; readonly side: 1 | -1 };
+
 export type StageReach = {
   readonly step: (uid: number) => number;
   readonly dash: (uid: number) => number;
   /** Augie's leading hand as he is drawn now, in the screen's px, or null while he is not. */
   readonly hand: () => { readonly x: number; readonly y: number } | null;
+  /** The chest of Augie or of a foe where he stands now, how wide he is, and the way he looks, in the screen's px; null for one who is not there. */
+  readonly chest: (who: "augie" | number) => Chest | null;
 };
 
 /** Whether the stage of a store has drawn its people: whoever lies over it on the way in waits for it. */

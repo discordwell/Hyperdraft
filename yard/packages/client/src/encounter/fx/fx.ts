@@ -28,6 +28,7 @@ import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
 import { BREATH, CLOSED_AT, COIN, FILE, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
 import { StageClock } from "../../stage/clock.ts";
+import { lossSize } from "../../shared/theme/weight.ts";
 import { stageReach } from "../../stage/reach.ts";
 import { dragOf } from "../drag.ts";
 
@@ -49,8 +50,13 @@ export type Item =
   | { readonly kind: "stamp"; readonly id: string; readonly text: string; readonly at: Rect; readonly from: number; readonly until: number; readonly size: "sm" | "lg" }
   | { readonly kind: "pop"; readonly id: string; readonly text: string; readonly at: Point; readonly from: number; readonly until: number; readonly dir: "up" | "down"; /** A slip of paper out of his notebook. */ readonly slip?: true }
   | { readonly kind: "light"; readonly id: string; readonly at: Rect; readonly from: number; readonly until: number }
+  /** What a blow took, at the chest it struck, `size` px high; `his`: Augie's own. */
+  | { readonly kind: "loss"; readonly id: string; readonly n: number; readonly size: number; readonly blocked: boolean; readonly his: boolean; readonly at: Point; readonly from: number; readonly until: number }
   /** One of the coins a closed case pays, on its way to the purse. */
   | { readonly kind: "coin"; readonly id: string; readonly from: Point; readonly to: Point; readonly t0: number; until: number; readonly lands: () => void };
+
+/** How the number of a loss moves: up from the chest over `up`, there for `stays`, and gone in `goes`, ms at Normal. */
+export const LOSS = { rise: 40, up: 160, stays: 420, goes: 120 } as const;
 
 /** How a fight ends: the case is closed, or he goes down in it. */
 export type Ending = "won" | "lost";
@@ -216,6 +222,7 @@ export class EncounterFx {
   /** Augie's hand as he stands, for a page whose stage does not draw him, and the size of a card in yours. */
   private hand: Point | null = null;
   private size: Size = { w: 0, h: 0 };
+  private page: Size = { w: 1440, h: 810 };
   /** Nothing flies: cards are where they go at once, and a symbol waits over the clip until it is in its ring. */
   private still = false;
 
@@ -231,7 +238,8 @@ export class EncounterFx {
   }
 
   /** The screen tells the effects what it draws now. */
-  setScene(enc: EncounterView, faceOf: (uid: number) => CardFaceView | null, hand: Point, size: Size, still = false): void {
+  setScene(enc: EncounterView, faceOf: (uid: number) => CardFaceView | null, hand: Point, size: Size, page: Size = this.page, still = false): void {
+    this.page = page;
     this.enc = enc;
     this.still = still;
     this.faceOf = faceOf;
@@ -287,6 +295,11 @@ export class EncounterFx {
       if (cue.event.e === "stepFilled" && cue.event.optional) fills = true;
     }
     return { symbols, fills };
+  }
+
+  /** Whether nothing moves (motion off). */
+  stands(): boolean {
+    return this.still;
   }
 
   /** The fight's last blow or stamp has fallen: its interface leaves the table. Null while it goes on. */
@@ -619,6 +632,20 @@ export class EncounterFx {
         const at = card?.type === "junk" ? this.locate("[data-region=player-plate]") : null;
         if (card === undefined || at === null) return;
         this.items.push({ kind: "pop", id: this.id("pop"), text: `+ ${card.name.toUpperCase()}`, at: { x: at.x + at.w / 2, y: at.y + at.h * 0.3 }, from: t0, until: t0 + 1200, dir: "up" });
+        return;
+      }
+      case "loss": {
+        const his = req.unit.unit === "player";
+        const who = req.unit.unit === "player" ? "augie" : req.unit.uid;
+        const plate = this.locate(his ? "[data-region=player-plate]" : `[data-enemy-uid="${who}"]`);
+        const chest = stageReach(this.store).get()?.chest(who) ?? (plate === null ? null : { x: plate.x + plate.w / 2, y: plate.y - 160, w: 60, side: his ? (1 as const) : (-1 as const) });
+        if (chest === null) return;
+        const size = (req.blocked ? 40 : lossSize(req.n)) * Math.max(0.6, this.page.w / 1440);
+        // On the side away from who struck him, or before him where his guard stopped it; those of a row stand beside each other.
+        const out = (req.blocked ? 1 : -1) * chest.side * (chest.w * 0.35 + size * 0.45);
+        const row = req.nth === 0 ? { x: 0, y: 0 } : { x: -chest.side * 0.75 * size * (req.nth % 3), y: -0.8 * size * Math.floor(req.nth / 3) };
+        const at = { x: Math.min(this.page.w - size, Math.max(size, chest.x + out + row.x)), y: Math.max(size, chest.y + row.y) };
+        this.items.push({ kind: "loss", id: this.id("loss"), n: req.n, size, blocked: req.blocked, his, at, from: t0, until: t0 + LOSS.up + LOSS.stays + LOSS.goes });
         return;
       }
       case "closed": {

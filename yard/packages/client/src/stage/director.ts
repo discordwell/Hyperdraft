@@ -17,7 +17,7 @@ import { ON_THE_FLOOR } from "../shared/layout/figures.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
-import { ACT_LEAD, FALL_LANDS_MS, HARD_LEAD, actLead, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
+import { ACT_LEAD, FALL_LANDS_MS, HARD_LEAD, HUGE, actLead, beyondHard, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
 import type { Fells } from "../shared/timeline/blows.ts";
 import { CLOSED_AT } from "../shared/timeline/durations.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
@@ -26,6 +26,7 @@ import type { Ease } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
 import { hash01, idleSeed, shakeAt } from "./rig.ts";
 import { mannerOf } from "./manner.ts";
+import type { Chest } from "./reach.ts";
 import type { StagePerson, StageScene } from "./scene.ts";
 
 /** A figure on the stage: "augie", an enemy by its uid, or one in the picture but not in the fight, by its scene key ("p:landlady", "w:1:0"). */
@@ -61,9 +62,8 @@ export const beat = {
   heal: 300,
   /** Reduced motion: every move is a cut with this hold (§8.1). */
   reducedHold: 80,
-  /** The ink iris that closes the stage on a loss (§8.5 1,600 ms for the whole beat). */
-  irisAt: 300,
-  irisMs: 1100,
+  /** On a loss the dark begins to close (`IRIS`) as he goes down on his knee. */
+  irisAt: 60,
   /** A slot sliding to its new place when the row changes. */
   slide: 350,
   /**
@@ -412,6 +412,9 @@ export type Rig = {
   fall: { readonly t0: number; readonly ms: number } | null;
 };
 
+/** The dark at a lost fight's end: how long it takes to close to `hat` px round his hat (at 1440 wide), how long it holds there, and how long it takes to shut. */
+export const IRIS = { closes: 900, holds: 500, shuts: 240, hat: 90 } as const;
+
 /** Transient marks the stage draws over the figures, as data. */
 export type Fx =
   | { readonly kind: "smear"; readonly who: Who; readonly t0: number; readonly t1: number }
@@ -428,6 +431,8 @@ export type Fx =
    * painting's weapon ends (art top-up 4), not at the victim's front.
    */
   | { readonly kind: "guard"; readonly who: Who; readonly t0: number; readonly t1: number; readonly high: number; readonly toward: 1 | -1; readonly by?: Who }
+  /** The lamp dips: the whole picture is `dark` for as long as it `holds`, and comes back by `t1`. */
+  | { readonly kind: "veil"; readonly who: Who; readonly t0: number; readonly t1: number; readonly holds: number; readonly dark: number }
   /** A shot: a star at the gun's mouth, at the shooter's front 62% up. */
   | { readonly kind: "muzzle"; readonly who: Who; readonly t0: number; readonly t1: number }
   /** A thrown bottle in flight from `who` to `to`; at lively a shot's ink tracer the same way. */
@@ -1983,9 +1988,11 @@ export class Director {
     if (part < 1) this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + 160, high: high + 0.12, toward: h.toward });
     // Radius 26 px at light, 34 at lively, held full for two frames at 30 a second: the look found the 18 px star a speck
     // under the paper flash.
-    const size = (this.level === "lively" ? 34 : 26) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (h.kill ? 1.4 : 1);
+    // From a hard blow on it grows to twice that.
+    const size = (this.level === "lively" ? 34 : 26) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (1 + beyondHard(h.amount)) * (h.kill ? 1.4 : 1);
     this.fx.push({ kind: "impact", who: v.who, t0: t, t1: t + (h.kill ? 260 : 200), high, size, kill: h.kill, toward: h.toward, ...by });
     if (h.heavy) this.dust(v, t, 1);
+    if (h.amount >= HUGE && !this.fx.some((f) => f.kind === "veil" && f.t0 === t)) this.fx.push({ kind: "veil", who: v.who, t0: t, t1: t + h.hs + 260, holds: h.hs, dark: 0.34 });
   }
 
   /** An `hp` event: a fall to 0 makes its hit a kill's and holds the hurt pose; Bleeding winces; a heal straightens. */
@@ -2338,7 +2345,15 @@ export class Director {
       if (!down) this.fallInto(a, t);
     } else a.pose.cut(t, "hurt");
     a.knock.to(t, 200, 10 * this.scale(), ease.out);
-    this.fx.push({ kind: "iris", who: "augie", t0: t + beat.irisAt, t1: t + beat.irisAt + (this.reduced ? 0 : beat.irisMs) });
+    this.fx.push({ kind: "iris", who: "augie", t0: t + beat.irisAt, t1: t + beat.irisAt + (this.reduced ? 0 : IRIS.closes + IRIS.holds + IRIS.shuts) });
+  }
+
+  /** Somebody's chest where he stands at `t`, not where a blow has just thrown him: what he loses is read there (encounter/fx/fx.ts). */
+  chest(who: Who, t: number): Chest | null {
+    const r = this.rigs.get(who);
+    if (r === undefined) return null;
+    const high = r.height * r.grow.at(t);
+    return { x: r.slot.at(t) + r.side * r.lunge.at(t), y: r.feetY + r.dy.at(t) - high * 0.64, w: 2 * (this.env.front?.(who, r.rest) ?? high * 0.22), side: r.side };
   }
 
   /** A foe takes a card of yours. One in his seat strikes nobody, and his painted blow is him reaching for it. */
