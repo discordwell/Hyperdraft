@@ -37,10 +37,10 @@ export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } 
 export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
 
 /** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
-export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', form = 1, stays = 0, far = 3, last = null, then = null, chase = null, orders = RULES.orders }) {
+export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', form = 1, stays = 0, far = 3, last = null, then = null, chase = null, later = null, orders = RULES.orders }) {
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0, grip: 0 }
-  s.mates = []; s.chair = 0; s.captain = { name, great, form, temper, stays, far, last, then, chase, deck: deck.slice() }; s.waits = 1
+  s.mates = []; s.chair = 0; s.captain = { name, great, form, temper, stays, far, last, then, chase, later, deck: deck.slice() }; s.waits = 1
   them(s, () => fill(s))
 }
 
@@ -60,6 +60,8 @@ function springs(s) { const { from, near, temper } = s.captain.then; if (s.turn 
 function comes(s) {
   const { last } = s.captain, n = s.turn - RULES.lasts; s.captain = { ...s.captain, temper: { ...last, pull: last.pull + n / 2, care: Math.max(last.bite / 2, last.care - n / 2) } }
 }
+/** What closes, opens or comes aboard in the middle of a match and is told from the start (captains.mjs, `later`): from that turn on he has these parts as well. (The Other One; letter 36 of the lead, 23 December 2026: "what grows, grows from turn five on".) */
+function grows(s) { const { parts } = s.captain.later; s.captain = { ...s.captain, later: null }; them(s, () => { for (const id of parts) { s.parts = [...s.parts, id]; say({ t: 'order', is: 'done', what: 'part', id, in: 0 }) } }) }
 /** He makes the speed he hunts at. */
 function chases(s) { const to = hunts(s, s.him.speed, s.speed, s.turn), by = to - s.him.speed; if (by) them(s, () => { s.speed = to; say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }) }) }
 /** The speed of a captain in that turn, his own and hers given: what is told of the turn after this one reckons with it (cone, also). */
@@ -73,6 +75,7 @@ export function match(s, weigh) {
   come(s)
   s.turn++; both(s, () => { s.aimed = s.aim; s.aim = 0; s.seal = 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.worn = (s.worn ?? 0) + (s.took.plates ?? 0); s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = s.crew; if (s.still) s.still--; if (s.grip && !--s.grip) them(s, () => { const p = s.ships.find((q) => q.card === 'claw'); if (p) lose(s, p, 'spent') }) })
   if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { const beaten = s.turn > RULES.lasts && s.him.lights * 2 <= s.him.lightsMax; s.over = beaten ? 'won' : 'away'; say({ t: 'away', beaten }) } // he breaks off, and with half his hull gone he is beaten
+  if (s.captain.later && s.turn >= s.captain.later.from) grows(s) // whoever looks ahead sees it too
   if (s.over || weigh) return s
   if (s.captain.then) springs(s)
   if (s.captain.last && s.turn >= RULES.lasts) comes(s)

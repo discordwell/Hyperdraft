@@ -441,12 +441,14 @@ let begun = null; const refilled = (t) => { const now = performance.now(), key =
 const asks = new Map([...CAPTAINS.flat(), ...AGAIN].map((c) => [c.id, c.asks])), askOf = (q) => asks.get(`${q.great}${q.form > 1 ? q.form : ''}`)
 function him(t) {
   const q = t.seen.him, n = q.armor, esc = t.esc
-  return `<h3>${esc(q.name || 'The captain')}<span>${q.hull} of ${q.hullMax}</span></h3>${askOf(q) ? `<p class="does">${esc(askOf(q))}</p>` : ''}${n ? `<p>Armor: bow ${n.bow.plates < n.bow.of ? `${n.bow.armor} of ${n.bow.of}` : n.bow.armor}, sides ${n.port.armor === n.starboard.armor ? n.port.armor : `${n.port.armor} and ${n.starboard.armor}`}, stern ${n.stern.armor || 'none'}. It takes that much off what hits a side in one turn.</p>` : ''}${(q.parts ?? []).map((p) => { const w = WORDS.parts?.[p.id ?? p]; return w ? `<p><b>${esc(w.name)}.</b> ${esc(w.his ?? w.brief ?? w.text)}</p>` : '' }).join('')}`
+  const own = (q.parts ?? []).map((p) => WORDS.parts?.[p.id ?? p]).filter(Boolean), says = (w) => esc(w.his ?? w.brief ?? w.text)
+  return `<h3>${esc(q.name || 'The captain')}<span>${q.hull} of ${q.hullMax}</span></h3>${askOf(q) ? `<p class="does">${esc(askOf(q))}</p>` : ''}${(q.later?.parts ?? []).map((id) => WORDS.parts[id]).map((w) => `<p><b>From turn ${q.later.from} on: ${esc(w.name)}.</b> ${says(w)}</p>`).join('')}${n ? `<p>Armor: bow ${n.bow.plates < n.bow.of ? `${n.bow.armor} of ${n.bow.of}` : n.bow.armor}, sides ${n.port.armor === n.starboard.armor ? n.port.armor : `${n.port.armor} and ${n.starboard.armor}`}, stern ${n.stern.armor || 'none'}. It takes that much off what hits a side in one turn.</p>` : ''}${own.length > 3 ? `<p><b>${own.map((w) => esc(w.name)).join(', ')}.</b> Press his name to read them.</p>` /* with eight parts the box ran on behind the hand of cards (23 December) */ : own.map((w) => `<p><b>${esc(w.name)}.</b> ${says(w)}</p>`).join('')}`
 }
 /** Who comes, and where. In the picture the dashed place is enough, and the words stand there while one points at it; is it outside the picture, who comes and when stands at the rim, with an arrow. (The captains' hand, 2026-12-23, letter 43c: "Railgun in 2" was a small red triangle and nothing else.) */
 function due(t, v, future) {
   const sc = t.scene, now = (future.turns[0].events ?? []).filter((e) => e.t === 'new' && e.due).map(({ piece: p }) => ({ kind: p.kind, in: 1, size: p.size ?? p.hull, cells: p.cells })), later = (v.comes ?? []).filter((q) => q.in > 1 || !now.length)
   for (const q of now) if (!v.comes.some((c) => c.in === 1 && c.kind === q.kind)) { const i = later.findIndex((c) => c.kind === q.kind); if (i >= 0) later.splice(i, 1) }
+  const L = v.him?.later; if (L?.told) for (const id of L.parts) t.tag(sc.flat(v.him.at), sc.UP, `<b>${WORDS.parts[id].name}</b> in ${L.in}`, 'later') // what he has from then on, told as long before as whoever comes (letter 36 of the lead, 23 December)
   for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, THEIRS, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${name(q)}<em>in ${q.in}</em></span><u>${name(q)} in ${q.in}</u>`, `needs comes over${t.focus === q.id ? '' : ' quiet'}`, true) }
 }
 /** Does it hit her, as things stand? on: she lies there when it comes. off: whoever sent it is gone by then. */
@@ -534,6 +536,7 @@ function land(what, d, t) {
   const clear = () => t.root.querySelectorAll('.tag.chip').forEach((e) => e.remove()), redraw = () => { clear(); t.scene.high.clear(); for (const c of was.bays) bay(t, was.me, c); t.scene.high.done() }
   if (what === 'act' && d.falls && was) { was.falls = was.falls.filter((c) => c.id !== d.falls); t.draw() } // it is there itself now, and not the word of it
   if (what === 'act') { if ((d.do === 'side' || ['move', 'turn'].includes(d.do) && d.id === 'me') && was?.bays.length) { was.bays = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
+  if (what === 'order' && d.what === 'part') t.fly(t.seen.him.at, `${WORDS.parts[d.id].name} from now on`, 'has')
   if (what === 'hit' && d.plate !== undefined) sheds(t, d)
   if (what === 'hit' && d.to === 'me' && d.last && was) { was.bays = []; clear(); t.scene.low.clear(); t.scene.low.done(); t.scene.high.clear(); t.scene.high.done() } // what lay ready is nothing any more
   if (what === 'hit' && d.to === 'me' && d.card) { holed(t, d, d.dmg || d.stopped || 0, `<i>${short(d.card)}</i>`, d.lost || d.dmg ? 'harm' : 'held'); if (was && d.lost) { was.bays = was.bays.map((c) => (c.bay === d.bay ? { ...c, id: null, card: null, holds: null } : c)); redraw() } return true }
