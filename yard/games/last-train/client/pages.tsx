@@ -39,7 +39,7 @@ import { ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, inPictures, keptD
 import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import type { OfferLay } from "./land.tsx";
-import { OFFER_FACE, landLay, offerLay, offerAsks, phoneOfferUnder } from "./land.tsx";
+import { OFFER_FACE, landLay, lostDim, offerLay, offerAsks, phoneOfferUnder } from "./land.tsx";
 import { SLOT } from "./layout.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName, closingOf } from "./said.ts";
@@ -1078,8 +1078,8 @@ export function Ending(props: Props) {
         figure on a flat ground). */}
     {!won && o !== undefined && (
       <div data-region="ending-place" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-        <Art artKey={backdropOf(o.run.act)} w={W} h={H} fit="cover" />
-        <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: 0.55 }} />
+        {props.model.land === undefined && <Art artKey={backdropOf(o.run.act)} w={W} h={H} fit="cover" />}
+        <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: lostDim(props.model) }} />
       </div>
     )}
     <Page {...props} region="ending">

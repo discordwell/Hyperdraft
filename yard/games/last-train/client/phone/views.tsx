@@ -44,7 +44,7 @@ import { PhoneRunBody } from "./chart.tsx";
 import { BUTTON_PAD, ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phonePrizeWay, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
 import { FindPlace, findLayout, findUnder } from "../find.tsx";
 import { offerOf, useComes } from "../going.ts";
-import { landLay } from "../land.tsx";
+import { landLay, lostDim } from "../land.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -560,8 +560,8 @@ export function PhoneEnding(props: Props) {
     <>
       {!won && o !== undefined && (
         <div data-region="ending-place" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-          <Art artKey={backdropOf(o.run.act)} w={Wd} h={Hd} fit="cover" />
-          <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: 0.55 }} />
+          {props.model.land === undefined && <Art artKey={backdropOf(o.run.act)} w={Wd} h={Hd} fit="cover" />}
+          <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: lostDim(props.model) }} />
         </div>
       )}
       <div data-region="ending" style={{ position: "absolute", inset: 0 }}>

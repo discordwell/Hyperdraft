@@ -231,6 +231,15 @@ export function offerOf(o: Observation | undefined): string {
   return choice.choice === "card" ? choice.options.map((c) => c.card).join() : choice.choice;
 }
 
+/** The colour a page stands on, whoever of those round it has it: a page that closes over the chart is not seen through. */
+function groundOf(page: Element): string {
+  for (let e: Element | null = page; e !== null; e = e.parentElement) {
+    const colour = getComputedStyle(e).backgroundColor;
+    if (colour !== "transparent" && !(colour.startsWith("rgba") && colour.endsWith(" 0)"))) return colour;
+  }
+  return "";
+}
+
 /** Before the page that comes is drawn: copies of what goes, as it stands on the page that is there. */
 function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
   const app = appOf();
@@ -269,7 +278,7 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
     const copy = document.createElement("div");
     copy.setAttribute("aria-hidden", "true");
     copy.setAttribute("data-going", "");
-    Object.assign(copy.style, { position: "absolute", inset: "0", pointerEvents: "none" });
+    Object.assign(copy.style, { position: "absolute", inset: "0", pointerEvents: "none", ...(how === "closes" ? { background: groundOf(root) } : {}) });
     for (const el of root.children) {
       if (el === bar || !(el instanceof HTMLElement) || el.dataset["going"] !== undefined) continue;
       // Each of an offer that is left lying falls by itself.

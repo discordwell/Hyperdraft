@@ -230,9 +230,9 @@ export type Local = {
   readonly before?: LtObs;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
-  /** The foe whose fall wins the fight in the step playing out, by its uid (absent for any other step). */
-  readonly falls?: number;
-  /** The land the last fight won was fought on (`Land`), from its last foe's fall until her pay is taken. */
+  /** What ends a run's fight in the step playing out: the fall of the foe of this uid, or hers (absent for any other step). */
+  readonly falls?: number | "she";
+  /** The land the last fight was fought on (`Land`): from its last foe's fall until her pay is taken, and on the last page of a run lost. */
   readonly land?: Land;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
   readonly lost?: readonly Lost[];
@@ -323,10 +323,10 @@ export const isTakes = (ev: string | undefined): ev is Takes => (TAKES as readon
 export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[] };
 
 /**
- * A won fight as it stood when its last foe fell: its train with what rode on it, and where its foes stood. What it paid is
- * offered on the same land (scene.tsx `landScene`), so nothing of it moves or is drawn twice.
+ * A fight as it stood when it ended: its train with what rode on it, and where its foes stood. What it paid is offered on
+ * the same land (scene.tsx `landScene`), so nothing of it moves or is drawn twice; and a run lost ends there.
  */
-export type Land = { readonly obs: LtObs; readonly view: LtView; readonly fallen: readonly Fallen[]; /** Who fell last, by uid. */ readonly fell: number };
+export type Land = { readonly obs: LtObs; readonly view: LtView; readonly fallen: readonly Fallen[]; /** Who fell last, by uid; null in a fight that beat her. */ readonly fell: number | null };
 
 export type Msg =
   | { readonly t: "aim"; readonly card: number }

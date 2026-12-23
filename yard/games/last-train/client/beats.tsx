@@ -420,11 +420,15 @@ function leavesBeats(at: At): readonly Beat[] {
 }
 
 /** Whether the fight this step ends pays on the page that comes: a run's, and not a start's one fight. */
-const paysHere = (at: At): boolean => at.obs?.inner.screen.view === "reward" && at.obs.start === undefined;
+const paysHere = (at: At): boolean => at.before?.inner.screen.view === "encounter" && at.obs?.inner.screen.view === "reward" && at.obs.start === undefined;
 /** Whether the foe that falls is the last one standing of such a fight: the page turns to what it paid on this very fall. */
-const winsIt = (uid: number, at: At): boolean => paysHere(at) && (at.view.inner.encounter?.enemies ?? []).every((e) => (e.uid as number) === uid || e.hp <= 0);
-/** What is heard then: the fight won, and its money as it gets to the bar. The page has turned long before the events that say so. */
-const paidBeats = (at: At): readonly Beat[] => [heard("case.closed", { after: 60 }), ...((at.obs?.inner.run.gold ?? 0) > (at.before?.inner.run.gold ?? 0) ? [there("scrip.in", GOES.comes, at)] : [])];
+const winsIt = (uid: number | null, at: At): boolean => paysHere(at) && (at.view.inner.encounter?.enemies ?? []).every((e) => (e.uid as number) === uid || e.hp <= 0);
+/** What is heard then: the fight won, and its money and the health it healed as each gets to the bar (going.ts). The page has turned long before the events that say so. */
+const paidBeats = (at: At): readonly Beat[] => [
+  heard("case.closed", { after: 60 }),
+  ...((at.obs?.inner.run.gold ?? 0) > (at.before?.inner.run.gold ?? 0) ? [there("scrip.in", GOES.comes, at)] : []),
+  ...((at.obs?.inner.run.hp ?? 0) > at.view.inner.hp ? [there("status.bleed", GOES.comes + GOES.behind, at)] : []),
+];
 
 /** Whether a step ends on a page between fights, where what it gave is seen to go into the bar. */
 const between = (at: At): boolean => at.obs !== null && at.obs.inner.screen.view !== "encounter" && at.before?.inner.screen.view !== "encounter";
@@ -461,7 +465,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "status":
       return [{ beat: "status", who: whoOf(g.unit), glyph: g.status, delta: g.delta }];
     case "hp":
-      return g.cause === "heal" && g.delta > 0 ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [];
+      // What a won fight heals is seen and heard with the rest of its pay.
+      return g.cause === "heal" && g.delta > 0 && !winsIt(null, at) ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [];
     case "arrived":
       // One on the line ahead is come up on, from the left; any other comes up from behind. Regression (played, 2026-12-21): the
       // Yard Bull slid in from the right, through the whole train, to his gate in front of it.

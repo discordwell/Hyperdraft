@@ -176,10 +176,10 @@ export function stripScene(o: LtObs, box: DesignBox, high: number): StageScene {
  * The land what a fight paid is taken on (land.tsx): the fight's own, with its train and what rode on it where its last blow left
  * them, and nobody else. Where no fight was seen to end here the run's own train stands on it as a fight would have it.
  */
-export function landScene(m: Model, box: DesignBox): StageScene | null {
+export function landScene(m: Model, box: DesignBox, under: number): StageScene | null {
   const o = pageObs(m);
   if (o === null) return null;
-  const { l, input, up, rail } = landLay(m, box, offerUnder(m, box));
+  const { l, input, up, rail } = landLay(m, box, under);
   const fought = landModel(m);
   const stood = fought === null ? null : sceneOf(fought, box, aspectOf);
   const { aboard, bills } = onBoard(trainWon(o, m.won), l);
@@ -212,6 +212,11 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   if (page === "fight") return sceneOf(m, box, aspectOf);
   const o = pageObs(m);
   if (o !== null && startPage(m) !== null) return startScene(o, m, box);
-  if (page === "reward") return landScene(m, box);
+  if (page === "reward") return landScene(m, box, offerUnder(m, box));
+  // A run lost ends where it was lost: her train still on its line, and those who beat it gone on.
+  if (page === "ending" && m.land !== undefined) {
+    const land = landScene(m, box, 0);
+    return land === null ? null : { ...land, figures: land.figures.filter((f) => !m.land!.view.inner.encounter?.enemies.some((e) => FIG.foe(e.uid as number) === f.id)) };
+  }
   return o === null ? null : stripScene(o, box, box.form !== "phone" && (page === "run" || page === "rest") ? stripOf(m, box) : 0);
 }

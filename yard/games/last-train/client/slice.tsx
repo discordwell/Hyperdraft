@@ -174,12 +174,16 @@ export function lastFall(after: Shape["obs"], shown: Log<LtEvent>): number | nul
   return fell === undefined ? null : (fell.enemy as unknown as number);
 }
 
-/** The land a fight is won on, as its last foe falls (shape.tsx `Land`). */
-function wonOn(local: Local, e: LtEvent, view: LtView | undefined): Local {
+/** The land a fight ends on (shape.tsx `Land`): as its last foe falls, or, where it beat her, as it is over. */
+function endsOn(local: Local, e: LtEvent, view: LtView | undefined): Local {
   const { before, falls, fallen } = local;
-  if (e.e !== "defeated" || ((e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number) !== falls || falls === undefined || before === undefined || view === undefined) return local;
-  return { ...local, land: { obs: before, view, fallen: fallen ?? [], fell: falls } };
+  if (falls === undefined || before === undefined || view === undefined) return local;
+  const ends = falls === "she" ? e.e === "encounterEnded" : e.e === "defeated" && ((e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number) === falls;
+  return ends ? { ...local, land: { obs: before, view, fallen: fallen ?? [], fell: falls === "she" ? null : falls } } : local;
 }
+
+/** Whether a step loses a run's fight. */
+const beatsHer = (before: Shape["obs"], after: Shape["obs"]): boolean => before.inner.screen.view === "encounter" && after.inner.screen.view === "over" && after.inner.screen.result === "lost" && after.start === undefined;
 
 /**
  * The page's own observation (`Model.shown`) while a step plays out: the one it was taken on. But from the fall that wins a
@@ -243,7 +247,7 @@ export const slice: Slice<Shape> = {
     const brief = briefBy(step.before, step.after, step.shown);
     const fallen = fallenBy(step.before, step.after, step.shown, local.fallen ?? [], brief);
     const made = madeBy(step.before, step.shown, local.made ?? {});
-    const falls = lastFall(step.after, step.shown);
+    const falls = beatsHer(step.before, step.after) ? "she" : lastFall(step.after, step.shown);
     // The land stands under every page of what the fight paid, and under the step that leaves the last of them.
     const land = before.screen.view === "reward" ? local.land : undefined;
     return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(falls === null ? {} : { falls }), ...(land === undefined ? {} : { land }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
@@ -251,7 +255,7 @@ export const slice: Slice<Shape> = {
   onCue: (d, local, view) => {
     if (d.cue.t !== "event") return local;
     const e = d.cue.event;
-    return e.e === "words" ? { ...local, saying: { by: e.by, text: e.text } } : wonOn(local, e, view);
+    return e.e === "words" ? { ...local, saying: { by: e.by, text: e.text } } : endsOn(local, e, view);
   },
   onSettle: (obs, local) => {
     const { ending, saying, crew: was, ...played } = local;

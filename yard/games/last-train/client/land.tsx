@@ -16,7 +16,7 @@ import { layoutInputOf } from "./table.tsx";
 
 type Won = Pick<Model, "obs" | "shown" | "won" | "land">;
 
-/** The fight's own model as its last foe fell (shape.tsx `Land`), for what reads a fight's; null where no fight was seen to end here (a run opened again on its reward, a stop that gives cards away). */
+/** The fight's own model as it ended (shape.tsx `Land`), for what reads a fight's; null where no fight was seen to end here (a run opened again on its reward, a stop that gives cards away). */
 export const landModel = (m: Pick<Model, "land">): (Pick<Model, "obs" | "shown" | "view"> & Pick<Model, "fallen">) | null => (m.land === undefined ? null : { obs: m.land.obs, shown: null, view: m.land.view, fallen: m.land.fallen });
 
 /** What the land's layout is made from: the fight's own, or the train that won, or the run's, with no foe near it. */
@@ -49,6 +49,9 @@ export function fellAt(m: Won, box: DesignBox, up: number): { readonly x: number
   const f = foes.find((x) => x.uid === m.land?.fell);
   return f === undefined ? { x: box.size.w / 2, y: rail - up } : { x: f.feet.x, y: f.feet.y - up - f.height / 2 };
 }
+
+/** What dims the place a run was lost at under what is said there: more where her train still stands on it. */
+export const lostDim = (m: Pick<Model, "land">): number => (m.land === undefined ? 0.55 : 0.68);
 
 // ---- what is offered on it -------------------------------------------------------------------------------------------
 

@@ -52,7 +52,7 @@ const opensAt = (x: string, y: string): string => {
 
 const CSS = `
 @property --hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@keyframes lt-out { 35%, to { opacity: 0 } }
+@keyframes lt-out { 20%, to { opacity: 0 } }
 @keyframes lt-gone { from, to { opacity: 0 } }
 @keyframes lt-ground { 60%, to { translate: 0 105% } }
 @keyframes lt-hand { 50%, to { translate: 0 110% } }
