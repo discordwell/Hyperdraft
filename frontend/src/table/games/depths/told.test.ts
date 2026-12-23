@@ -81,7 +81,7 @@ it('tells somebody who is fired at what to do, at whatever step the first lesson
   const told = (...kinds: string[]) => follow(game.lesson!, [steps[0] as unknown as Step], kinds.map(move)).say;
   expect(told('look', 'end')).toMatch(/look at it/);
   expect(told('guard', 'let')).toMatch(/let a loaded boat take it/);
-  expect(told('let')).toMatch(/brace/);
+  expect(told('let')).toMatch(/let it hit/);
 });
 
 // On 2026-12-23 the torpedo hung in the water while they thought, and then again before it ran on.
