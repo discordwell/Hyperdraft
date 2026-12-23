@@ -137,11 +137,12 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       Object.assign(pressedAt, { x, y });
       press = setTimeout(() => {
         press = undefined;
-        const sign = signUnder(x, y, true);
-        if (!sign && !card) return;
+        const sign = signUnder(x, y, true), asks = !!sign || !!card;
+        if (!asks && (!live.current.hold || target.closest(OWN))) return;
+        target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId, pointerType })); // whatever it went down on: letting go does nothing more, and plays nothing of what is taken up
+        if (!asks) return;
         pressed = true;
         pointer.current = { x, y, touch: true };
-        target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId, pointerType })); // whatever it went down on: letting go does nothing more
         setLooking(sign ? { id: '', at: sign, pinned: true } : { ...card!, pinned: true });
       }, PRESS_MS);
     };
