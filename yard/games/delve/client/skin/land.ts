@@ -3,6 +3,7 @@
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
 import { DUSK, type Ground, type Hour, bedrockOf, groundOf } from "../plan.ts";
 import type { Place } from "../shape.tsx";
+import { CAVES } from "./places/caves.ts";
 import { placeOf, type Paving } from "./places/index.ts";
 import { cavern, mouthOf, ray, under, underOn } from "./under.ts";
 import { Raster, noise } from "./voxels.ts";
@@ -433,14 +434,20 @@ export function room(place: Place, w: number, h: number, yard = false, lamps?: L
   else hall(r);
   const outside = [...r.pixels], open = (x: number, y: number) => r.pixels[y*w+x]===outside[y*w+x];
   if (ground==="ice") iceCave(r);
-  if (deep!==null) cavern(r,deep,postsAt(r,depth,lamps ?? {}).slice(0,lamps?.burning ?? 3));
+  if (deep!==null) {
+    cavern(r,deep,postsAt(r,depth,lamps ?? {}).slice(0,lamps?.burning ?? 3));
+    CAVES[deep]?.behind(r);
+  }
   r.contact().layer();
   court(r,ground,depth,own?.burns===undefined ? lamps : { burning: 3, ...lamps, also: [...(lamps?.also ?? []), ...own.burns(r)] },grassAt(hour),own?.paving);
   own?.stands?.(r);
   if (round!==null) underOn(r,round);
   if (yard && own===null) cutStone(r);
   own?.light?.(r);
-  if (deep!==null) ray(r,deep,open);
+  if (deep!==null) {
+    ray(r,deep,open);
+    CAVES[deep]?.light?.(r);
+  }
   // What lives outside is seen through the mouth alone.
   if (ground==="ice" || deep!==null) r.living.forEach((o,i) => {
     if (o.what==="smoke") r.living[i] = { ...o, open };
