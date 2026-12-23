@@ -415,7 +415,7 @@ function afterSoak(e: LtEvent, parent: Block<LtEvent> | undefined): boolean {
 const STEAM_MS = [90, 270, 410, 530] as const;
 /** She runs to the stop pressed (sheet/Sheet.tsx `RUN`): the switch is thrown, one short whistle, her steam, and Buck's card as it gets to the deck on her way to the first fight. With less motion asked for she is there at once. */
 function leavesBeats(at: At): readonly Beat[] {
-  const gift = at.before !== undefined && at.obs !== null && gaveBy(at.before.inner, at.obs.inner).cards.length > 0 ? [there("card.slide", GOES.flies, at)] : [];
+  const gift = at.before != null && at.obs !== null && gaveBy(at.before.inner, at.obs.inner).cards.length > 0 ? [there("card.slide", GOES.flies, at)] : [];
   if (at.level === "off") return [heard("lever.notch"), ...gift];
   return [...gift, { beat: "hold", ms: RUN.all, press: "ends" }, heard("lever.notch"), heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
 }
