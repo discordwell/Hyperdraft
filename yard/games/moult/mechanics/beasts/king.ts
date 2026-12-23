@@ -92,6 +92,8 @@ function broken(a: At): void {
 /** This turn's order is broken, or will be if she ends the turn as she stands: with Shell on where nobody may. */
 const guardsCome = (a: At): boolean => a.mine.flat || (a.mine.in && !soft(a.es));
 
+const alone = (a: At): boolean => a.es.enc.enemies.every((e) => e.uid === a.e.uid || e.hp <= 0);
+
 /** The Petitioner has her: at once, on the screen, and she has the rest of the turn to be rid of it. */
 function fastens(a: At): void {
   if (a.mine.in || a.e.hp <= 0) return;
@@ -185,12 +187,13 @@ export const KING: Table<KingRule> = {
   },
   // in: it is on her.
   begs: {
-    words: { name: "Waits to be hit", says: (r) => `Hit it and leave it alive, or moult, and it fastens on you: ${r.n} a turn, past Shell, and ${r.more} more each time. A moult does not take it off.` },
+    words: { name: "Waits to be hit", says: (r) => `Hit it and leave it alive, moult, or end a turn alone with it, and it fastens on you: ${r.n} a turn, past Shell, and ${r.more} more each time. A moult does not take it off.` },
     live: true,
     put: (a) => (a.mine.in ? "sucks" : null),
     struck: (a) => fastens(a),
     moulted: (a) => fastens(a),
-    marks: ({ mine }) => (mine.in ? [{ id: "fast", name: "On you", says: "Kill it to be rid of it." }] : []),
+    acted: (a) => { if (alone(a)) fastens(a); },
+    marks: (a) => (a.mine.in ? [{ id: "fast", name: "On you", says: "Kill it to be rid of it." }] : alone(a) ? [{ id: "fast", name: "Nobody else left", says: "It fastens on you as this turn ends." }] : []),
     worth: (a, r) => (a.mine.in ? -2.5 * (r.n + r.more * (a.mine.made["sucks"] ?? 0)) : 0),
   },
 
