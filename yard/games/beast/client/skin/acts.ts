@@ -209,13 +209,17 @@ const FAMILY: Readonly<Record<string, CardAct>> = {
   variety: { motion: "wave", stand: "home" },
 };
 
-/** Acts that are no card's: he chases what ran in, home behind it, and he throws the cage's door shut. */
+/** Acts that are no card's: he chases what ran in, home behind it, he throws the cage's door shut, and the run's last blow lays him out. */
 const OWN: Readonly<Record<string, CardAct>> = {
   "act:chase": { motion: "chase", stand: "home", fly: "none" },
   "act:door": { motion: "slam", hand: "door", stand: "door", fly: "bang" },
+  "act:falls": { motion: "falls" },
 };
 export const CHASE = "act:chase";
 export const DOOR = "act:door";
+export const FALLS = "act:falls";
+/** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`) and lies through the rest, past the page's turn. */
+export const FALLS_MS = 2400;
 
 /** After a card's name in a pose beat: what he did makes a thing run in, so he stays by it until it does, and chases it. */
 const STAYS = "+stays";

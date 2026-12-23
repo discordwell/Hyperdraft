@@ -148,7 +148,7 @@ export function makeStage(style:Cinema) {
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
-      const moving = facts.moving || director.moving(driver.time.now()) || (nearing() && !latest.current.frozen);
+      const moving = facts.moving || director.moving(driver.time.now()) || nearing();
       const {quiet} = latest.current.scene;
       const lives = quiet === undefined || quiet.alive.length > 0;
       if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (quiet ? QUIET.every : 32))) {

@@ -920,6 +920,8 @@ export type CourseView = {
    * the hand's face says the tier it will fire at. A card they do not lift is absent.
    */
   readonly lifts: Readonly<Record<number, number>>;
+  /** 2026-12-23: what the keepsakes held add to each of her hits now (keepsakes.ts `hitsMore`), for the hand's faces. Absent: nothing. */
+  readonly hitsMore?: number;
   /** The tiers a card came back higher for the rest of the fight, by uid (Rebuild): its own metal is that much higher. */
   readonly raised: Readonly<Record<number, number>>;
   /** 2026-12-22: the tiers each honed card gains at each fire, by uid (Hone), which its face says while it lasts. */

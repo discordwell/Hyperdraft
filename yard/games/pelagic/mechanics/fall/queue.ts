@@ -24,6 +24,7 @@ import { Ctx } from "./lines.ts";
 import { namedNow, playAside } from "./play.ts";
 import { fedOnce } from "./run.ts";
 import { saidOf } from "./say.ts";
+import { seen } from "./stand.ts";
 import { comeIn, opens } from "./state.ts";
 import { lies, spentOf, takeLooks } from "./verbs/card.ts";
 import { lift, sink, sinkKin, sinkRaised, whoMakesRoom } from "./verbs/join.ts";
@@ -87,7 +88,9 @@ export function tell(es: EncSim, s: FallState, ev: FallEv, n: number, own: ToldO
   const f = own.who !== undefined && "f" in own.who ? own.who.f : undefined;
   const foe = own.foe !== undefined && "e" in own.foe ? own.foe.e : own.who !== undefined && "e" in own.who ? own.who.e : undefined;
   const card = own.who !== undefined && "c" in own.who ? own.who.c : undefined;
-  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(card === undefined ? {} : { card: card as CardUid }), ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), own, retells: true });
+  const about = { ...(card === undefined ? {} : { card: card as CardUid }), ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), own, retells: true } as const;
+  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, about);
+  seen(es, s, about);
 }
 
 /** Events that are about a creature: a line's WHOM says whose. The rest are about her turn, and everyone who waits hears them. */

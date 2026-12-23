@@ -49,7 +49,7 @@ export function nightBeats(cue: Cue<DelveEvent>, level: MotionLevel | undefined)
     case "hp":
       return on === "sleep" && e.delta > 0 ? [{ beat: "heal", who: "hero", amount: e.delta }, hold(NIGHT.sleep.ends - NIGHT.sleep.mends)] : null;
     case "cardUpgraded":
-      return [hold(NIGHT.sit.ends - NIGHT.sit.blows[2])];
+      return [heard("forge.raise", 0), hold(NIGHT.sit.ends - NIGHT.sit.blows[2])];
     case "cardRemoved": {
       const burned = told.filter((x) => x.e === "cardRemoved");
       return [heard("night.burn", 0, e === burned[0] ? 0 : -5), hold(e === burned.at(-1) ? NIGHT.burn.after : NIGHT.burn.next)];

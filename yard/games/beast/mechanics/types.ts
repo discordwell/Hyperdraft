@@ -125,7 +125,7 @@ export type GateData = {
  * has turned (cage/ring.ts), kept as he comes back unlocked; absent with none.
  */
 export type GateStage = "one" | "two" | "door" | "part" | "script" | "left" | "done";
-export type GateState = { stage: GateStage; since: number; hits?: true; behind?: number[]; ring?: { readonly hung: number; readonly turned: number } };
+export type GateState = { stage: GateStage; since: number; hits?: true; behind?: number[]; /** The cards its part's field has taken from his hand, by uid (field.ts). */ taken?: number[]; ring?: { readonly hung: number; readonly turned: number } };
 
 /**
  * A case's cage data (10, 12.4): `hides`, the enemy ids in its room that hide there (a thing hides where its own data
@@ -723,7 +723,7 @@ export type CageRun = {
   /** Under Shush Storage: the things shut in in the last fight, by enemy id (cage/deals.ts). */
   last?: readonly string[];
 };
-export type PaidExtra = { readonly from: "trophy" | "step" | "rung"; readonly n: number };
+export type PaidExtra = { readonly from: "trophy" | "step" | "rung"; readonly n: number; /** The one trophy that paid it, where one did. */ readonly by?: TrophyKey };
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
