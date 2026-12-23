@@ -111,7 +111,7 @@ export function whistleProblem(ctx: TrainCtx, payload: string, name: Namer): str
     if (place !== null) return place;
     laying += layCost(ctx, l.card, nth);
   }
-  if (w.lever === "wide" && lays.length + ctx.s.laid.length === 0 && coupledCards(ctx).length === 0) return "Wide open sets your carriages alight: none holds a card";
+  if (w.lever === "wide" && lays.length + ctx.s.laid.length === 0 && coupledCards(ctx).length === 0) return "No carriage holds a card yet";
   if (w.lever === "wide" && holdsNow(ctx, "noWideOpen")) return "the lever has no Wide open on this train";
   const lever = leverCost(ctx, w.lever);
   const energy = ctx.port.energy();

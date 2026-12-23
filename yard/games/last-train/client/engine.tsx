@@ -115,7 +115,7 @@ function pullRefused(g: Game, s: GameState, lever: Pull): string | null {
   if (!onTurn(s) || pulls(g, s, lever)) return null;
   const why = payloadsOf(g).problem(quiet(g, s), payloadOf({ lays: [], lever }));
   if (why !== null) return sentence(why);
-  return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet, so there is no pass to make.";
+  return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet.";
 }
 
 /** A pull's price as the module reckons it (payload.ts `whistlePrice`), and why it can't be made. */

@@ -264,7 +264,7 @@ describe("what the train takes, in its words", () => {
   it("refuses Wide open with no carriage to set alight, and takes it for the carriage laid that turn", () => {
     const x = section9(1);
     x.f.energy = 6;
-    expect(whistleProblem(x.ctx, ":wo", named(x.f))).toBe("Wide open sets your carriages alight: none holds a card");
+    expect(whistleProblem(x.ctx, ":wo", named(x.f))).toBe("No carriage holds a card yet");
     expect(whistleProblem(x.ctx, `${CS}@1:wo`, named(x.f))).toBeNull();
   });
 
