@@ -137,10 +137,12 @@ interface Was { board: Hearthstone; n: number; beat: Beat | null }
 
 /** What is shown now that was not on the board before this one; null where nothing follows from what was on the screen. */
 export function useDoing(): Doing | null {
-  const { board, table: { step, coming, beat, lookingBack } } = usePlay<Hearthstone>(), was = useRef<Was | null>(null);
+  const { board, table: { step, coming, beat, lookingBack } } = usePlay<Hearthstone>(), was = useRef<Was | null>(null), kept = useRef<Doing | null>(null);
   const doing = useMemo(() => {
     const before = was.current;
-    if (!before || !step || lookingBack || still() || (before.board === board && before.beat === beat)) return null;
+    if (!before || !step || lookingBack || still()) return null;
+    // The same moment told anew (the match ends with it, the server answers again): what is under way goes on.
+    if (before.n === step.n && before.beat === beat) return kept.current;
     const threw = before.beat?.kind === 'stone', slow = slowness((coming ?? step).by === 'foe');
     // A step whose inside is shown in beats has its blow in one of them; what is left for its end is thrown as any other.
     if (beat) return beat === before.beat ? null : doingOf(before.board, board, { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: coming?.by ?? null }, beat, false, threw, slow);
@@ -148,6 +150,7 @@ export function useDoing(): Doing | null {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board, step, beat]);
   useLayoutEffect(() => {
+    kept.current = doing;
     if (step) was.current = { board, n: step.n, beat };
   }, [board, step, beat]);
   return doing;

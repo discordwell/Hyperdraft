@@ -1,5 +1,5 @@
 {
-  "seed": 8,
+  "seed": 97,
   "before": [{ "kind": "keep" }],
   "later": "What comes next has to wait for your next turn.",
   "steps": [
@@ -10,6 +10,10 @@
     { "say": "End your turn, and each Debt costs you the day’s Rate.", "do": { "kind": "end" } },
     { "say": "Attack with it, because its Debt strikes too.", "do": { "kind": "fight" },
       "else": [{ "say": "Line it up in the street to attack.", "do": { "kind": "send" } }] },
-    { "say": "Pay a Debt back before a day with a high Rate.", "do": { "kind": "repay" } }
+    { "say": "Pay a Debt back before a day with a high Rate.", "do": { "kind": "repay" },
+      "else": [
+        { "say": "You cannot pay any back today, so end your turn.", "do": { "kind": "end" }, "if": { "you.debt": 1 } },
+        { "say": "You owe nothing now, so borrow on one of yours again.", "do": { "kind": "borrow" } }
+      ] }
   ]
 }

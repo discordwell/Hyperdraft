@@ -3,6 +3,7 @@ import type { Beat, Move, Step } from '../types';
 import type { GameModule } from '../module';
 import { withSigns } from './mana';
 import { TERMS } from './signs';
+import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
 import { has, type MagicBoard } from './shape';
 import { clockOf } from './clock';
@@ -46,7 +47,7 @@ const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw
 /** What ended it, as either core says it. */
 const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of life': 'life ran out', 'empty library': 'library ran out', 'Out of cards': 'library ran out' };
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'heavy'> = {
   terms: TERMS,
   signs: withSigns,
   about: (card) => {
@@ -55,6 +56,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
+  heavy: (card, id, board) => (board.stack.some((i) => i.id === id) ? 0.1 : heavyOf(card)), // a spell is put down lightly, a creature when it stands
   ends: () => (still() ? 1300 : 2300), // what the loser had falls first
   tell,
   turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'The first hand'),

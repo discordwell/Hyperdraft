@@ -1,14 +1,14 @@
 {
- "commit": "3e338e7b0e74500c59d2d96cde079136238bddd1",
+ "commit": "57a8d428b209b1ae287ce8ad99dd7eae26ca8ace",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T07:34:25Z",
+ "moved": "2026-12-23T08:23:06Z",
  "news": {
-  "said": "Every relic is good by itself",
-  "at": "2026-12-23T07:34:25Z"
+  "said": "Whoever owes you one pays once",
+  "at": "2026-12-23T08:23:06Z"
  }
 }

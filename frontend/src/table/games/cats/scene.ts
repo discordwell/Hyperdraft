@@ -25,7 +25,7 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
   const loser: Who = winner === 'you' ? 'foe' : 'you', layer = layerOf(room), px = at.k * at.s, breed: Breed = best.breed;
   const from = at.stand[winner], to = at.stand[loser], way = Math.sign(to.x - from.x), mid = breed === 'scrappy' ? (from.x + to.x) / 2 : to.x, chest = to.y - 62 * at.standU * at.s;
   const pan = panOf(mid, at), theirs = winner === 'foe';
-  const on = still() ? 0 : 0.001; // where nothing moves nothing is waited for
+  const on = still() ? 0.0004 : 0.001; // where nothing moves it is decided sooner, and is heard in the same order
   const heard: Parameters<typeof say>[] = [];
   heard.push(['crouch', { pan: panOf(from.x, at), theirs }]);
   heard.push([breed === 'sneaky' ? 'slink' : 'swipe', { after: Math.max(0, bout.hits[0] * on - (breed === 'sneaky' ? 0.48 : 0.11)), pan, theirs, gain: -4 + 4 * hard }]);

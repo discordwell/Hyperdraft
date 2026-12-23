@@ -9,8 +9,9 @@
         { "say": "Break in once more, and this time stay at the door.", "do": { "kind": "run" } },
         { "say": "You cannot pay for this one, so turn back.", "do": { "kind": "back" } }
       ] },
-    { "say": "Open it, and steal a monster or burn cards for a lie.", "do": { "kind": "open" },
+    { "say": "Open it, and steal a monster or burn cards for a lie.", "do": { "kind": "open" }, "if": { "run.office": false },
       "else": [
+        { "say": "This is their hand, so take a card out of it.", "do": { "kind": "open" } },
         { "say": "Pay for this door too.", "do": { "kind": "break" } },
         { "say": "Break in once more, and this time go to the end.", "do": { "kind": "run" } },
         { "say": "You cannot pay for this one, so turn back.", "do": { "kind": "back" } }
