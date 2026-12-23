@@ -128,8 +128,10 @@ to 3 with what on the sheet says so, and names the moments no sheet shows. What 
 **A point is done when somebody who did not build it has filmed it again** and that film lies beside the first. Each time so far it showed
 the point mended, and three to six small faults beside it that nobody had seen.
 
-What no film shows: he starts it again on another day, unprompted. A stranger works the first fight with the words covered. Each boss is
-feared for a trick of its own. A given rare shows in under half of runs. Its `own.md` is answered, and the rules are inside.
+What no film shows: he starts it again on another day, unprompted. A stranger works the first fight with the words covered. An act comes
+to have three bosses, one drawn for each run and named on its map from the first step. Each is feared for a trick of its own and is hard for
+another way of playing; no picture, sound, lesson or reward needs it to be a certain one. A given rare shows in under half of runs. Its
+`own.md` is answered, and the rules are inside.
 
 ## 7. What is shared
 

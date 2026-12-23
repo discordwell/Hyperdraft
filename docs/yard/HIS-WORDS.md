@@ -40,7 +40,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "It's like the game is choosing for me instead of doing things to me." (12-21, of a forced ability)
 - "Taking unavoidable T1 damage feels bad." (12-21) New foes "should not attack right away". (12-06)
 - Against stalling, one plain clause: "Maybe after N turns fish start scaling?" (12-21) Never punish attacking.
-- A boss "has to do things to threaten you, the player". (12-11) "Bosses are supposed to be hard." (12-12, to Codex)
+- A boss "has to do things to threaten you, the player". (12-11) "Bosses are supposed to be hard." (12-12, to Codex) They
+  "are often just kinda there": an act gets several, "to give players some variety". (12-23)
 - "Ordinary hallway fights should cost health and often can cost a lot of health." (12-04)
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
 
