@@ -34,7 +34,7 @@ import { hash } from './art.ts';
 import { NEXT, UPON } from './crate.ts';
 import { SITS } from './flank.ts';
 import { floating } from './floats.ts';
-import { whale } from './index.ts';
+import { armsFor } from './index.ts';
 import { type Float, HAND, type Limbs, keptBy, limbsNow } from './limbs.ts';
 import { shine } from './shine.ts';
 import { imageOf, useThere } from './there.ts';
@@ -153,9 +153,9 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
     const host = Object.assign(document.createElement('div'), { className: 'lk-adrift' }); under().front.append(host);
     // Each is heard as it is set down.
     const leaves = (n: number): void => { setOut(n); if (won && n > 0 && pace() > 0 && !calm()) sound.rack({ after: LANDED * pace(), gain: -2 - (n % 3), rate: 1 + 0.05 * (n % 3) }); };
-    const it = (told.current = adrift(host, { calm: calm(), pace: pace(), out: leaves })), own = (limbs.current = limbsNow(whale.arms, won)); go.current?.focus({ preventScroll: true });
+    const it = (told.current = adrift(host, { calm: calm(), pace: pace(), out: leaves })), own = (limbs.current = limbsNow(armsFor(phone), won)); go.current?.focus({ preventScroll: true });
     return () => { it.dispose(); own.dispose(); host.remove(); told.current = limbs.current = null; };
-  }, [won]);
+  }, [won, phone]);
   useEffect(() => told.current?.tell({ boxes: many, racks: obs.racks.all, ends: won ? piled(many, box) : berths(many, box), lands: won }), [many, obs.racks.all, box, won]);
   useEffect(() => limbs.current?.tell(arms.map((a) => a.float)), [arms]);
   const hidden = useMemo(() => inTurn(many).slice(0, out).map(boxPart), [many, out]);

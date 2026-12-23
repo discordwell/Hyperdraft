@@ -33,7 +33,7 @@ export const whale: HerBody = {
     const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
   },
   loosens(of, phone, won) {
-    let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ leaving }, { floating }]) => (it = leaving(whale.arms, won, (keeps) => floating(of, phone, won, keeps).map((a) => a.float))));
+    let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ leaving }, { floating }]) => (it = leaving(armsFor(phone), won, (keeps) => floating(of, phone, won, keeps).map((a) => a.float))));
     return { goes: (from) => void made.then((l) => l.goes(from)), at: (n) => it?.at(n) ?? null, stands: () => it?.stands() ?? false };
   },
   arms: (host) => armsIn(host, () => import('./arms.ts')),
@@ -52,6 +52,8 @@ function armsIn(host: HTMLElement, drawn: () => Promise<{ armsOn(behind: HTMLCan
     dispose() { gone = true; behind.remove(); front.remove(); shields.dispose(); },
   };
 }
+/** Her arms on the last page are those of the fight before it: on a desk they stand as cranes (asked for so, 2026-12-23). */
+export const armsFor = (phone: boolean): HerBody['arms'] => (phone ? whale.arms : whale.cranes ?? whale.arms);
 /** Where each piece lies in the sheet of them: four torn plates, the two halves of a bow, an engine, a strip. */
 const SPLINTERS = [[9, 41, 134, 78], [140, 28, 116, 95], [269, 30, 125, 94], [399, 39, 123, 82], [23, 152, 192, 45], [23, 199, 193, 44], [261, 163, 100, 71], [381, 154, 140, 87]] as const;
 /** The sheets that pieces are cut from, by name; null: on its way. */
