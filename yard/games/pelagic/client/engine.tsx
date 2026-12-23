@@ -446,7 +446,7 @@ export const engine: Engine<Shape> = {
     const o = observe(played(s.inner), s.inner);
     const turn = turnOf(s.inner, s);
     const { run } = s.inner;
-    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner) });
+    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner), hunts: run.closed.length });
   },
   legal: legalOf,
   step: stepOf,

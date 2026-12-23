@@ -11,14 +11,13 @@ import type { ActionKey, MotionLevel, Rect } from "../../../packages/shell/src/g
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { FoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { RunMap, mapGeometry } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { DARK_WATER } from "./ends.ts";
 import { mapGlyphs, mapRows } from "./grid.tsx";
+import { type Beater, Fell, type Own } from "./hers.tsx";
 import { DEEP } from "./later.tsx";
 import { usePlacesReady } from "./place.tsx";
-import { ART, DEPTH_OF_ACT, THING } from "./shape.tsx";
+import { ART, DEPTH_OF_ACT } from "./shape.tsx";
 import { comes, fixOn } from "./turns.ts";
 
 /** The room between a stop and the next row's, at the least: a finger's stop and a gap. */
@@ -42,8 +41,8 @@ const PLACES: readonly string[] = ["shop", "rest", "treasure"];
 /** Where a run ended there: when the way she took begins to light, after the hunt has faded, and how long it takes to where she fell. */
 const ROAD_AT = 620;
 const ROAD_MS = 900;
-/** How large who beat her is drawn there. */
-const BEATER = { desk: 250, phone: 132 } as const;
+/** How far round her the dark is thinner there. */
+const SEEN = { desk: 600, phone: 320 } as const;
 /** The ways she did not take there; the one she did is drawn by itself, as it lights. */
 const DARK = { taken: "transparent", ahead: "color-mix(in srgb, var(--paper) 16%, transparent)", open: "color-mix(in srgb, var(--paper) 16%, transparent)", shut: "color-mix(in srgb, var(--paper) 16%, transparent)" } as const;
 /** How wide Maren is on the slope. */
@@ -86,10 +85,6 @@ const DRESS = `
 [data-ended="alive"] [data-stop-been="taken"] { animation: slope-stop ${STOP_MS}ms var(--lit) cubic-bezier(.3,1.5,.5,1) backwards; }
 [data-ended="alive"] [data-road] { stroke-dasharray: 1; animation: slope-road ${ROAD_MS}ms ${ROAD_AT}ms cubic-bezier(.3,0,.6,1) backwards; }
 @keyframes slope-road { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-[data-ended="alive"] [data-region="beat-by"] { animation: slope-looms 700ms ${ROAD_AT + ROAD_MS - 60}ms cubic-bezier(.16,.8,.3,1) backwards; }
-@keyframes slope-looms { from { opacity: 0; scale: .7; translate: 60px 0; } }
-[data-ended="alive"] [data-region="beat-by"] > :first-child { animation: slope-hangs 4200ms ease-in-out infinite alternate; }
-@keyframes slope-hangs { from { translate: 5px 3px; rotate: -1.4deg; } to { translate: -7px -4px; rotate: 1.4deg; } }
 [data-ended-by="boss"] [data-part="foot"] { display: none; }
 `;
 
@@ -110,18 +105,8 @@ const Maren = memo(function Maren(props: { readonly act: number; readonly w: num
   return <div style={{ position: "absolute", left: 0, top: 0, width: it.HER.w, height: it.HER.h, transformOrigin: "0 0", transform: `scale(${k})` }} dangerouslySetInnerHTML={{ __html: it.herAlive(DEPTH_OF_ACT[props.act]!) }} />;
 });
 
-/** Who a run was lost to (`PgObs.beatBy`), and its name. */
-export type Beater = { readonly foe: string; readonly name: string };
-/** It hangs there, `size` high, its middle at `x` and its top at `y`. The shell's own (ui/Past.tsx `BeatBy`) is gone as soon as the next run is there, with the page still on the glass. */
-function Waits(props: Beater & { readonly size: number; readonly x: number; readonly y: number }) {
-  const tip = useTip({ title: props.name, line: "It beat you." }, { page: THING.foe(props.foe) });
-  return (
-    <div {...tip} role="img" aria-label={`${props.name} beat you`} data-region="beat-by" className="display" style={{ position: "absolute", left: props.x, top: props.y, translate: "-50% 0", zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", fontSize: "var(--fs-xl)", textShadow: "0 0 6px var(--ink), 0 0 6px var(--ink)" }}>
-      <FoePicture foe={props.foe} px={props.size} />
-      <span>{props.name}</span>
-    </div>
-  );
-}
+/** A run that ended there: who beat her, her gang, and the places on the page that are something else's. */
+type Ended = { readonly by: Beater | null; readonly gang: readonly Own[]; readonly keep: readonly Rect[] };
 
 /** The paths on some way from one of `from` to `to`, by their two stops. */
 export function waysTo(map: MapFacts, from: readonly string[], to: string): readonly (readonly [string, string])[] {
@@ -137,10 +122,10 @@ export function waysTo(map: MapFacts, from: readonly string[], to: string): read
 /**
  * The slope in `rect`, which is the page under its bar: the map in `inside` where every row is a finger apart, else in a
  * box that scrolls down with the key to its marks at its foot, opened on the stops open now (or where she stands), so the
- * choice is the first thing seen. `ended`: she was beaten where she stands, by that one: all is dark but the way
- * she took and who waits at the end of it, and nothing on it is open.
+ * choice is the first thing seen. `ended`: she was beaten where she stands: all is dark but the way she took and who is at
+ * the end of it (hers.tsx `Fell`), and nothing on it is open.
  */
-export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; readonly ended?: { readonly by: Beater | null } }) {
+export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; readonly ended?: Ended }) {
   const { map, open, act, rect, inside, ended } = props;
   const box = useRef<HTMLDivElement>(null);
   const { it } = useLater(DEEP);
@@ -160,7 +145,8 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const scrolls = inside.h < mapHeight(map);
   const w = scrolls ? inside.w - SCROLL_BAR : inside.w;
   const h = scrolls ? mapHeight(map) + (ended === undefined ? keyUnder(w) : 0) : inside.h;
-  const high = scrolls ? h + 2 * (inside.y - rect.y) : rect.h;
+  // Where she fell at the foot of it there is room under her for those who come.
+  const high = scrolls ? h + 2 * (inside.y - rect.y) + (ended === undefined ? 0 : 0.36 * rect.h) : rect.h;
   const left = inside.x - rect.x, top = inside.y - rect.y;
   // What is open is shut again as soon as one is pressed, while this page is still seen; where she may go from is the map's to say.
   const next = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === 0).map((s) => s.id) : Object.keys(open);
@@ -205,7 +191,6 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   // The way she took, stop by stop.
   const road = ended === undefined ? [] : map.stops.filter((s) => s.been === "taken" || s.id === map.at).sort((p, q) => (p.row ?? 0) - (q.row ?? 0)).map((s) => s.id);
   const boss = ended?.by?.foe.startsWith("hunter_boss") === true;
-  const big = scrolls ? BEATER.phone : BEATER.desk;
   const lit = (id: string): number => ended === undefined ? Math.max(0, Math.round(DOWN_MS * (geo.at(id).y / h - LIT) / (1 - LIT)) + 20) : ROAD_AT + Math.round((ROAD_MS * Math.max(0, road.indexOf(id))) / Math.max(1, road.length - 1));
   const wakes = pointed !== null && map.stops.find((s) => s.id === pointed)?.row === mapRows(map) - 1;
 
@@ -215,7 +200,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: high, overflow: "hidden" }}>
         <Water act={act} foot={props.foot} w={rect.w} h={high} still={!alive} />
         {/* A veil of the skin's ink, so the paths and the stops read over any of it. */}
-        <div style={{ position: "absolute", inset: 0, background: ended === undefined ? "var(--ink)" : DARK_WATER, opacity: ended === undefined ? 0.26 : 0.84, ...(ended === undefined || her === null ? {} : { maskImage: `radial-gradient(circle ${2.4 * big}px at ${left + her.x}px ${top + her.y}px, rgb(0 0 0 / .2), #000)` }) }} />
+        <div style={{ position: "absolute", inset: 0, background: ended === undefined ? "var(--ink)" : DARK_WATER, opacity: ended === undefined ? 0.26 : 0.84, ...(ended === undefined || her === null ? {} : { maskImage: `radial-gradient(circle ${scrolls ? SEEN.phone : SEEN.desk}px at ${left + her.x}px ${top + her.y}px, rgb(0 0 0 / .2), #000)` }) }} />
         {coming && how.how === "whole" && <div data-edge="" style={{ position: "absolute", left: 0, right: 0, top: high * LIT - 170, height: 240, background: "linear-gradient(transparent, color-mix(in srgb, var(--hot) 46%, transparent) 70%, transparent)", ["--foot" as string]: `${high}px` }} />}
       </div>
       <div style={{ position: "absolute", left, top, width: w, height: h }}>
@@ -239,7 +224,9 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
             <RunMap map={map} open={open} w={w} h={h} glyphs={mapGlyphs()} direction="down" legend={scrolls && ended === undefined} {...(ended === undefined ? {} : { inks: DARK })} {...(it !== null || ended !== undefined ? { here: "" } : {})} />
           </div>
         </div>
-        {ended?.by != null && her !== null && <Waits {...ended.by} size={big} x={her.x} y={Math.max(8 - top, Math.min(h - big * 1.05, her.y - big * 0.62))} />}
+        {ended !== undefined && her !== null && (
+          <Fell {...ended} road={road.map(geo.at)} act={act} view={{ x: -left, y: (scrolls ? Math.max(0, Math.min(high - rect.h, her.y + top - rect.h / 2)) : 0) - top, w: rect.w, h: rect.h }} form={scrolls ? "phone" : "desk"} from={ROAD_AT} lights={ROAD_MS} still={!alive} />
+        )}
         {ended === undefined && it !== null && her !== null && (
           <>
             {alive && to !== null && open[pointed!] !== undefined && <div data-mote="" key={pointed} aria-hidden="true" style={{ position: "absolute", left: her.x - 7, top: her.y - 7, width: 14, height: 14, borderRadius: "50%", background: "radial-gradient(var(--paper), var(--hot) 60%, transparent)", pointerEvents: "none", ["--dx" as string]: `${to.x - her.x}px`, ["--dy" as string]: `${to.y - her.y}px` }} />}
