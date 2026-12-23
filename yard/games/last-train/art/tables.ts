@@ -1,5 +1,5 @@
 // Last-train's art tables: what `pnpm art:catalog --game last-train` paints, `pnpm art:finals --game last-train`
-// finishes and `pnpm art:handoff --game last-train` hands to the painter (tools/art/catalog.ts, finals.ts and handoff.ts
+// finishes and `pnpm yard picture --game last-train --set <table>` hands to the painter (tools/art/catalog.ts, finals.ts and handoff.ts
 // read this module through the game's manifest). The style stage (T6) wrote it for the kept style's sample; the slice
 // (T7) gave words to every picture the game draws: each card's car at rest and at work, the three logos, the bosses, the
 // fights' places and the act seams' pictures (LN375, LN374). The colours of each person and beast are the style packet's
@@ -33,7 +33,8 @@ import { readGrown } from "./grown.ts";
 /** The words of every picture the painter's rows ask for, those of the picture that is in the game (take-in.ts). A thing that is here has none below. */
 const GROWN = readGrown();
 
-const WORLD = "a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train";
+// 2026-12-23, the owner: Hell is a joke of the opening alone, and the rest of the game is a western. A new picture is asked for so.
+const WORLD = "a comic Western game set at night in the Devil's cattle country, open range and railway, which a cow is crossing on a stolen steam train";
 const LEFT = "three-quarter view facing screen-left";
 
 const DAISY =
@@ -301,11 +302,11 @@ const CAST = {
 
 export const art: GameArt = {
   world: WORLD,
-  game: "a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train",
+  game: "a comic Western card game set at night in the Devil's cattle country, open range and railway, which a cow is crossing on a stolen steam train",
   cast: {
     player: {
       name: "Daisy",
-      kind: "Daisy, a dairy cow who died, went to Cow Hell and stole the Devil's own train",
+      kind: "Daisy, a dairy cow who stole the Devil's own train",
       noun: "cow",
       look: DAISY,
       hero: true,
@@ -319,7 +320,7 @@ export const art: GameArt = {
     },
     villain: {
       name: "The Devil",
-      kind: "the Devil, a courteous old cattleman who bought every cow in Cow Hell",
+      kind: "the Devil, a courteous old cattleman who owns every cow in the country",
       noun: "gentleman",
       look: `${DEVIL}. He holds a small thick tally book closed against his chest in one hand, and his other thumb is hooked in his waistcoat pocket`,
       from: "idle",
@@ -473,7 +474,7 @@ export const art: GameArt = {
     "bg/low_country/line": {
       act: 1,
       scene:
-        "The Low Country, the bottom of Cow Hell. Along the horizon, long rows of empty cattle pens and stockyard fences in plum-violet silhouette, a few dead trees, and small clean pale blue branding fires burning like gas flames on posts. In the sky, enormous dark riders on horseback, as tall as hills, half lost in violet smoke, and a small lime-green full moon high up near the top of the picture. The moon is a third of the way down the sky, well clear of the top edge. The lower third of the sky, down to the horizon, pales to a clear cold blue, the light of the branding fires; nothing in the sky is pink or rose. The ground below the horizon is a soft sage green, the colour of dead grass, plainly green and not grey, with a few bone-pale patches of dust.",
+        "The Low Country, the bottom of the Devil's cattle country. Along the horizon, long rows of empty cattle pens and stockyard fences in plum-violet silhouette, a few dead trees, and small clean pale blue branding fires burning like gas flames on posts. In the sky, enormous dark riders on horseback, as tall as hills, half lost in violet smoke, and a small lime-green full moon high up near the top of the picture. The moon is a third of the way down the sky, well clear of the top edge. The lower third of the sky, down to the horizon, pales to a clear cold blue, the light of the branding fires; nothing in the sky is pink or rose. The ground below the horizon is a soft sage green, the colour of dead grass, plainly green and not grey, with a few bone-pale patches of dust.",
       // The first painting's ground was bone grey and its sky violet to the horizon: a fight on it held 2.5 hues, two
       // of them the sky's (the art check's screens line asks 3.83). The second painting put the moon at the picture's
       // top edge, behind the run bar. The third's rose band at the horizon is the Devil's raspberry (L58; LN279, T6
@@ -491,7 +492,7 @@ export const art: GameArt = {
     "bg/over_the_moon/trestles": {
       act: 3,
       scene:
-        "Over the Moon, the high range at the rim of Cow Hell, so high that the moon is below it. Along the horizon, far canyon rims of violet rock, with pale rose and lemon first light along the farthest rim, and one far wooden trestle bridge burning with tall lemon-white flames. In the sky, enormous dark riders on horseback, as tall as hills, half lost in green smoke. There is no moon in the sky. The ground below the horizon is a level shelf of pale ash-grey grass and violet rock, and from a wide crack in it just under the horizon a strong lime-green glow shines upward, as if a huge moon were below the ground.",
+        "Over the Moon, the high range at the rim of the Devil's cattle country, so high that the moon is below it. Along the horizon, far canyon rims of violet rock, with pale rose and lemon first light along the farthest rim, and one far wooden trestle bridge burning with tall lemon-white flames. In the sky, enormous dark riders on horseback, as tall as hills, half lost in green smoke. There is no moon in the sky. The ground below the horizon is a level shelf of pale ash-grey grass and violet rock, and from a wide crack in it just under the horizon a strong lime-green glow shines upward, as if a huge moon were below the ground.",
     },
     // Each fight's own place (the content's `bg/case/<id>`): its act's place, the same sky, moon and ground, with one
     // thing of its own on the horizon (the story's scene of that fight). No picture yet; the client draws the act's.
@@ -515,27 +516,10 @@ export const art: GameArt = {
           "the raspberry-pink lining stripes on the walls and round the windows are pale steel grey; the windows show a violet night sky paling to a cold blue low down, with no pink or rose anywhere; the frock coat on its hook is a deep charcoal slate, not violet, and hangs wholly inside the picture, clear of the right edge; nothing else changes",
       },
     },
-    // The intro's first picture (story 8.1), draft-1's picture, carried: the owner's first clause is its caption. Its
-    // last light was rose, Act 1's sky's (LN279, finding 4, 2026-12-15): to be painted again from it, set aside as r1.
-    intro_road: {
-      act: 1,
-      scene:
-        "The first picture of the story, the road down. Night. A long dusty road winds down a canyon toward a violet glow far below. A long line of cattle walks down it nose to tail, driven by enormous dark riders on horseback, as tall as the canyon walls, whose hats are lost in violet smoke. Near the front of the line, a brown-and-white dairy cow with a lemon-yellow ear tag is turned half round, looking back up the road at the last cold blue light on the rim above. Nothing in the sky is pink or rose. The cattle are all real cattle, on four legs.",
-      cast: [{ file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" }],
-      repaint: { from: "intro_road.r1.png", change: "the last light on the rim and the glow in the smoke are a cold blue and violet, with no pink, rose or magenta anywhere; nothing else changes" },
-    },
-    // The intro's second picture (story 8.1, a1-intro: "the Devil's desk at the foot of the road"), where he takes her
-    // name (T7 r1 p1, looker-rules 2, 2026-12-15).
-    devil_desk: {
-      act: 1,
-      scene:
-        "The second picture of the story, the foot of the road down. Night, under a violet sky paling to a cold blue low down. At the bottom of the canyon road a tall plain wooden clerk's desk stands in the open dust under one hanging lantern, a huge open ledger on it. Behind the desk, a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, writes in the ledger with a long pen, looking up politely. In front of the desk stands a brown-and-white dairy cow with a lemon-yellow ear tag, side-on, looking at him. Behind her, the line of cattle waits on the road, nose to tail. Nothing in the sky is pink or rose. The cattle are all real cattle, on four legs.",
-      cast: [
-        { file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" },
-        { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman in shirtsleeves and a wide hat" },
-      ],
-    },
-    // Act 1's midpoint (story 7.1): he rides up beside the cab, in his shirtsleeves. The train heads screen-left, as in
+    // The intro's first two pictures (`panel.bbq`, `panel.losertown`) are built in 3D (art/scenes) and have no words here. The
+    // painted ones they took the place of (`panel.intro_road`, `panel.devil_desk`, `panel.a1_call`) are asked for no more;
+    // art/props.py still reads the first.
+    // The intro's third picture, and Act 1's midpoint (story 7.1): he rides up beside the cab, in his shirtsleeves. The train heads screen-left, as in
     // every fight. Its rose horizon is Act 1's sky's (LN279, finding 4, 2026-12-15): to be painted again, set aside as r1.
     devil_rides_up: {
       act: 1,
@@ -571,13 +555,7 @@ export const art: GameArt = {
     // cab was one picture four times, still in the Low Country's dusk among the works, and trains stood on the grass with
     // the only track behind them). Each keeps its people and its train to the picture's middle band, since a wide window
     // cuts the sky and the ground.
-    // The talk each act begins on (bible a1-call, a2-call, a3-call, 2026-12-22). The first is the introduction's last
-    // screen, where Clinker says the owner's line to a new driver.
-    a1_call: {
-      act: 1,
-      scene: `Side-on and close at night, the open footplate of ${STORY.engine} running toward screen-left on its rails: only the back half of the engine and the front half of its coal tender are in the picture, large. At the left of the footplate ${STORY.daisyShort} has one front hoof at the open firebox and has turned her head right round to look at who is behind her, one ear up. At the right a small round-bellied soot-black imp with a jade-green neckerchief is climbing down over the front of the coal heap toward her, half awake, with a dent in the coal behind him where he was asleep, his long shovel over one shoulder; a few lumps of coal roll down ahead of him. The two of them look straight at each other across the middle of the picture. The firebox lights them from below, lemon-white. Behind them pale dust and grey-green dead grass, a far fence, and a deep violet sky paling to a cold blue along the horizon. ${STORY.band}`,
-      cast: [CAST.daisy, CAST.stoker, CAST.engine],
-    },
+    // The talk Acts 2 and 3 began on (2026-12-22): no page plays it now.
     a2_call: {
       act: 2,
       scene: `Side-on and close at night in the Devil's steelworks, the open footplate of ${STORY.engine} running toward screen-left on its rails: only the back half of the engine, its coal tender and the front of one flat car behind it are in the picture, large. Beside the line a tall iron pole leans in over the cab with two great pale steel loudspeaker horns on it, pointed down at the train. A small round-bellied soot-black imp with a jade-green neckerchief stands in the middle of the footplate with his shovel upright in both hands and his mouth a little open, gazing up at the horns like somebody who has been offered the moon. ${STORY.daisyShort} beside him at the throttle looks at him sideways, one eyebrow up. On the flat car ${STORY.buckShort} looks away from them both, toward the works. Far behind, small, a row of imps in overalls on an iron gantry have all put down their hammers and turned to look at the train. An iron-blue sky full of white steam, chimneys and cranes in iron-blue silhouette, furnace mouths burning blue-white. ${STORY.band}`,
@@ -805,9 +783,9 @@ export const art: GameArt = {
  */
 function casePlaces(): Readonly<Record<string, { readonly act: number; readonly scene: string }>> {
   const act: Readonly<Record<number, string>> = {
-    1: "the Low Country, the bottom of Cow Hell: a violet dusk sky paling to a clear cold blue along the horizon, nothing in it pink or rose, a small lime-green full moon a third of the way down the sky, stockyard fences and small pale blue branding fires in plum-violet silhouette along the horizon, and below the horizon soft sage-green dead grass with a few bone-pale patches of dust.",
+    1: "the Low Country, the bottom of the Devil's cattle country: a violet dusk sky paling to a clear cold blue along the horizon, nothing in it pink or rose, a small lime-green full moon a third of the way down the sky, stockyard fences and small pale blue branding fires in plum-violet silhouette along the horizon, and below the horizon soft sage-green dead grass with a few bone-pale patches of dust.",
     2: "the Steerworks, the Devil's works on the slag flats: an iron-blue sky with white steam, foundries, cranes and chimneys in iron-blue silhouette along the horizon with their furnace mouths burning blue-white, a huge lime-green full moon half risen on the horizon, and below the horizon pale blue-grey slag with a few dark cinder ruts.",
-    3: "Over the Moon, the high range at the rim of Cow Hell: a deep bottle-green sky with green smoke, no moon in the sky, far canyon rims of violet rock along the horizon, and below the horizon a level shelf of pale ash-grey grass and violet rock with a lime-green glow shining up from a crack just under the horizon.",
+    3: "Over the Moon, the high range at the rim of the Devil's cattle country: a deep bottle-green sky with green smoke, no moon in the sky, far canyon rims of violet rock along the horizon, and below the horizon a level shelf of pale ash-grey grass and violet rock with a lime-green glow shining up from a crack just under the horizon.",
   };
   const own: Readonly<Record<string, readonly [number, string]>> = {
     a1_gate: [1, "At the left of the picture, ahead of the line, the tall timber arch of the stockyard gate stands on the horizon, its two great gates swung half shut."],
@@ -998,8 +976,8 @@ export function artTables(ctx: TableCtx): ArtTables {
     pictures,
     notes: [
       ...t.notes,
-      `carried from draft-1, not painted from this packet: sheet.player, char.stoker.idle, panel.intro_road, and the cars car_empty, car_caboose, car_coal_shovel, car_steam_hammer, car_salvage_crew, car_dining_car at rest`,
-      `to paint again from these words (LN279): ${REPAINT_CARDS.map((c) => `card.${c}`).join(", ")}, char.devil.*, char.devil_rider.*, bg.low_country.line, panel.home_cab, panel.intro_road, panel.devil_rides_up`,
+      `carried from draft-1, not painted from this packet: sheet.player, char.stoker.idle, and the cars car_empty, car_caboose, car_coal_shovel, car_steam_hammer, car_salvage_crew, car_dining_car at rest`,
+      `to paint again from these words (LN279): ${REPAINT_CARDS.map((c) => `card.${c}`).join(", ")}, char.devil.*, char.devil_rider.*, bg.low_country.line, panel.home_cab, panel.devil_rides_up`,
       ...(unasked.length === 0 ? [] : [`cards whose car fires with no car at work in style/poses.json pieces: ${unasked.join(", ")}`]),
     ],
   };
