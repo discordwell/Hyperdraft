@@ -1,5 +1,5 @@
 {
-  "how": "One finished picture a figure, in this order: who a run meets most often comes first. The first twenty are the list; 21 to 30 wait until those stand. `what` is the thing and goes to the hand as it is; `hand` is the picture to send with it, for the way it is painted, the light and the grey ground: trooper-hero.jpg. `shape_at_120px` is what must be told in black and white at 120 pixels high; if the picture does not show it, the picture is wrong. `keep_out` is for whoever judges the picture and is never sent: a hand often paints what it is told to leave out. `loose` names the pieces to be made apart. `beside_trooper` is the height in troopers, and is for the model: every figure fills its own picture. `movements` are the stage's own names with their lengths today at Normal, in milliseconds; Fast halves them. `met` is how many of them stand before a player in one run, `met_in_fights` in how many of its fights. Two are painted already and are no job: see `painted`.",
+  "how": "One finished picture a figure, in this order: who a run meets most often comes first. The first twenty are the list; 21 to 29 wait until those stand. `what` is the thing and goes to the hand as it is; `hand` is the picture to send with it, for the way it is painted, the light and the grey ground: trooper-hero.jpg. `shape_at_120px` is what must be told in black and white at 120 pixels high; if the picture does not show it, the picture is wrong. `keep_out` is for whoever judges the picture and is never sent: a hand often paints what it is told to leave out. `loose` names the pieces to be made apart. `beside_trooper` is the height in troopers, and is for the model: every figure fills its own picture. `movements` are the stage's own names with their lengths today at Normal, in milliseconds; Fast halves them. `met` is how many of them stand before a player in one run, `met_in_fights` in how many of its fights. Two are painted already and are no job: see `painted`.",
   "cut_out_says": "Not cut out: the whole figure on the plain grey ground of trooper-hero.jpg, with its soft shadow on the floor, as each job says.",
   "met_says": "Counted on Hard from the fights of 84 whole runs by our careful test player (about 18 fights a run), each fight with the people who stand in it, the second room included, and with the new rooms of the Pay Wagon, Private View, The Oathless and Lord Alabaster, which are landing today. The Bailiff's number is an estimate: 2.4 a run stand in rooms of their own, and about 10 more come for debts, by what these players still owed at 169 saved fight openings; two whole runs followed body by body met 22 and 32 of them. Left out for the others: whoever is called in during a fight, which makes Attendant, Crawler and Trooper commoner than written.",
   "never": "For whoever judges a picture, never for the hand. Nobody's emblem and nobody's known character. No skull, eagle, wing, cogwheel sign or wax seal on anybody; no round armoured shoulders, no grille helmet, no powered blade, no big-barrelled hand cannon, no long black leather coat with a peaked cap, no hooded priest of machines, no walking gothic church. No writing, numbers, badge or emblem. The green brutes stay as they are painted. What is funny about the game is what they say; in the picture each of them is somebody to be afraid of or sorry for.",
@@ -68,6 +68,11 @@
       "goes": "Handful (1.3 a run)",
       "takes_over": "Brother Many",
       "how": "His own hand, cut from his model at 0.5 troopers, walking on its fingers."
+    },
+    {
+      "goes": "Nibs (`tagalong`)",
+      "takes_over": "Greedygut",
+      "how": "Stands in no fight, but in at least six of the story's pictures and beside Wheels at the end. The Greedygut's model, half grown, at 1.4 troopers: no armour, no crate, soft shoulders, and a young head of its own, too large for him, with two small tusks only just through. A child's small striped bib on a string, a cracked skateboard in both hands, later a house door on four wheels to ride."
     }
   ],
   "subjects": [
@@ -1332,8 +1337,8 @@
       "id": "receiver",
       "also_ids": [],
       "who": "What stood behind Velvet all along: her shadow, got up, come to collect.",
-      "what": "What was in Velvet's shadow, standing up. It is almost twice as tall as a man and has her outline, the same long coat with the same high collar, but stretched. The two points of the collar have grown up past where a head would be, like the prongs of a fork, and between them there is only dark, that leans down to look. The coat hangs open from top to bottom, with nobody in it. Inside, on the wine-red lining, are iron hooks, few and far apart, for what people have signed away: a child's glove, a wedding ring, a pair of tied skate shoes; the rest are empty. The left sleeve reaches out low towards us, much too long, and ends in one big blunt hook held as gently as a hand for a dance; the right one hangs straight down, empty. What a hand would remember: one hook at the front, in the middle, has been polished and is waiting. Materials: velvet gone to rags at the hem, where it still runs into a flat shadow on the floor, iron, dust. Its colour is Velvet's wine red, now the whole inside. The whole figure. The hem on the floor in place of feet. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
-      "shape_at_120px": "Velvet's stroke, twice as high, its collar forked at the top, and open down the front",
+      "what": "What was in Velvet's shadow, standing up. It is almost twice as tall as a man and has her outline, the same long coat with the same high collar, but stretched. The two points of the collar have grown up past where a head would be, like the prongs of a fork, and between them there is only dark, that leans down to look. The coat hangs open from top to bottom, with nobody in it. Inside, on the wine-red lining, are small brass coat hooks, few and far apart, for what people have signed away: a child's glove, a wedding ring, a pair of tied skate shoes; the rest are empty. The left sleeve reaches out low towards us, much too long, its wide cuff empty and held open as gently as a hand for a dance; the right one hangs straight down to the floor, empty. What a hand would remember: one hook at the front, in the middle, has been polished bright and is waiting. Materials: velvet gone to rags at the hem, where it still runs into a flat shadow on the floor, brass, dust. Its colour is the wine red of Velvet's lining, now the whole inside. The whole figure. The hem on the floor in place of feet. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "Velvet's stroke, twice as high, its collar forked at the top, open down the front, one long empty sleeve reaching out low",
       "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
       "cut_out": false,
       "hand": "trooper-hero",
@@ -1398,7 +1403,7 @@
       ],
       "swap": null,
       "for": "The finished picture of one figure; its four sheets and its model are made after it.",
-      "note": "Being rebuilt while this was written: it stands up several times and hits with the cards that put it down. Those can hang on its empty hooks one after another: model the hooks so that a card can hang there.",
+      "note": "Being rebuilt while this was written: it stands up several times and hits with the cards that put it down. Those can hang on its empty hooks one after another: model the hooks so that a card can hang there. Its blows come out of the empty cuff and the small hooks on their cords; the one big iron hook of the game is the Bailiff's.",
       "keep_out": "No fire, no wings, no claws, no skull, no glowing eyes. No horns and no face."
     },
     {
@@ -2164,7 +2169,7 @@
       "fights": [
         "no fight: on every Shop page and at home between the acts"
       ],
-      "swap": "Not in a fight, so she stands near the end, though every run meets her. If the Shop and home pages are to be in the new hand with the fights, take her fifth, and Nibs (30) with her.",
+      "swap": "Not in a fight, so she stands near the end, though every run meets her. If the Shop and home pages are to be in the new hand with the fights, take her fifth.",
       "for": "The finished picture of one figure; its four sheets and its model are made after it.",
       "keep_out": "No weapon."
     },
@@ -2237,42 +2242,6 @@
       "swap": "Waits for a yes: it has no fight until the Huntsman's new version is built, and that version waits for a body.",
       "for": "The finished picture of one figure; its four sheets and its model are made after it.",
       "keep_out": "No spikes on the collar, no foam, no red eyes, an ordinary living dog."
-    },
-    {
-      "key": "nibs-hero",
-      "no": 30,
-      "name": "Nibs",
-      "id": "tagalong",
-      "also_ids": [],
-      "who": "A young Greedygut, half grown, who does not want to eat her: he wants a go on a board.",
-      "what": "A boy of the green brutes (the same people as brute-hero.jpg: the same green hide, the same small eyes), half grown. He is already bigger than any man and does not know yet what to do with it: round soft shoulders, a head too large for him, big bare hands and feet, two small tusks only just through. He wants to stand on a skateboard, and he is afraid of the cook's pot, because he may well end in it. He stands with his toes turned in, bent over a skateboard that he holds in both hands the way one holds a bird; it has a crack across the middle, because he has stood on it. He looks up from it at her, to see whether she is angry. What a hand would remember: a small striped bib, a child's, tied on with string and caught up at one corner. Materials: smooth young hide with few scars, washed-out linen, patched trousers held up by one strap, raw broken wood. His colour is a fresher green than the grown ones, with the faded red stripe of the bib. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
-      "keep_out": "No armour, no crate, no weapon, no blood, no grin.",
-      "shape_at_120px": "a big soft-shouldered boy with too large a head, bent over a small board in both hands",
-      "loose": "The board. Later in the story he rides a real house door on four wheels, its brass handle still on: a thing of its own.",
-      "where": "No fight. On the story's pages, beside Scuff and Wheels, in at least six of its pictures.",
-      "cut_out": false,
-      "hand": "trooper-hero",
-      "also_send": "brute-hero.jpg",
-      "same_person_as": null,
-      "size": [
-        1193,
-        1319
-      ],
-      "beside_trooper": 1.4,
-      "met": 0,
-      "met_in_fights": 0,
-      "movements": [
-        {
-          "name": "idle",
-          "ms": 3200,
-          "what": "breathes, a loop"
-        }
-      ],
-      "fights": [
-        "no fight: the story's pages from Act 2 on"
-      ],
-      "swap": "Today he is the Greedygut's model with a bib and a larger head. The painted Greedygut is too old and too angry for that, so he gets a picture of his own; his body can start from the Greedygut's.",
-      "for": "The finished picture of one figure; its four sheets and its model are made after it."
     }
   ],
   "not_bodies": "Things of their places, no job: the cook's pots, the bells, the statue, the prams, Old No's planted signs, the wood chipper, the golden hand, the floating man over the crater, the crowd of the Last Park, and the Lord's guests, the masked people in hats who sit about in Act 3's places."

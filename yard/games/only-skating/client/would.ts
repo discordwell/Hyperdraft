@@ -36,6 +36,8 @@ export type EndNumbers = {
   readonly wins: Maybe<boolean>;
   readonly goesOn: Maybe<boolean>;
   readonly letsGo: N;
+  /** The tricks in it, where it is the longest line of the run; 0 where it is not. */
+  readonly longest: N;
   /** It does the spot's trick. */
   readonly trick: Maybe<boolean>;
   readonly after: Maybe<End["after"]>;
@@ -67,7 +69,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.falls === true && (on.up === undefined || on.twice === true), also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0 }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.falls === true && (on.up === undefined || on.twice === true), also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0 }];
   });
   return {
     energy: o.screen.energy,
@@ -290,4 +292,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, also: 0, wins: false, goesOn: false, letsGo: 0, trick: false, after: UNSURE, own: 0 };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, after: UNSURE };

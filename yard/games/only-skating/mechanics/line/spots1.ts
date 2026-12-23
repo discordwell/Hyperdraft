@@ -119,10 +119,10 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   },
   "a1-sacks": {
     says: "Fell the Sergeant with his men still up: they go home, and it's over.",
-    rule: "All fight: when the Sergeant falls, every Trooper still up goes home and the fight is over. For each who does, one of the Troopers the Pay Wagon calls later goes home too, with his pay.",
+    rule: "All fight: when the Sergeant falls, every Trooper still up goes home and the fight is over. For each who does, one of the men the Pay Wagon calls later pulls a plate off it at once and goes home.",
     name: "They go home",
     thing: "doors",
-    pays: [{ pays: "here", says: "as many men fewer at the Pay Wagon" }],
+    pays: [{ pays: "here", says: "as many plates off the Pay Wagon" }],
     allFight: true,
     does: ({ es }, end) => {
       const him = kindOf(es, "sergeant")[0];

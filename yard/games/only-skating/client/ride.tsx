@@ -1,0 +1,30 @@
+// On the map she rides to the stop pressed: a push, then the dotted way at one speed with her line drawn solid behind her,
+// and a dead stop in the ring, out of which the next page opens (turns.ts). The step stands still for just so long (ways.ts,
+// turns.ts `HOLDS`), a press ends it, and its sound is laid on it (heard.ts `map.ride`). The movements are the sheet's (turns.ts).
+
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { FIG } from "./shape.tsx";
+
+type At = { readonly x: number; readonly y: number };
+
+/** She stands so high to a stop's size, her board this share down her picture (final/vigil/char.player.grind: 3 by 4). */
+const TALL = 2.9, BOARD = 0.93;
+
+/** Her on her way over the map's own page. `size`: a stop's. `ink`: her line's. */
+export function Ride(props: { readonly from: At; readonly to: At; readonly size: number; readonly line: number; readonly ink: string }) {
+  const { from, to } = props;
+  const store = useStore();
+  const h = Math.round(props.size * TALL), w = Math.round(h * 0.75);
+  const url = store.game.art.figure(FIG.hero, "grind") ?? store.game.art.figure(FIG.hero, "idle");
+  const slope = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }}>
+        <line data-rides-line="" x1={from.x} y1={from.y} x2={to.x} y2={to.y} pathLength={1} strokeDasharray={1} stroke={props.ink} strokeWidth={props.line} strokeLinecap="round" />
+      </svg>
+      <div data-rides="" style={{ position: "absolute", left: from.x, top: from.y, width: 0, height: 0, ["--dx" as string]: `${to.x - from.x}px`, ["--dy" as string]: `${to.y - from.y}px` }}>
+        {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", left: -w / 2, top: -h * BOARD, width: w, height: h, maxWidth: "none", transformOrigin: `50% ${BOARD * 100}%`, rotate: `${slope}deg` }} />}
+      </div>
+    </div>
+  );
+}

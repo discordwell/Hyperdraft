@@ -20,7 +20,7 @@ import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { GOES_WITH_IT, HOLD } from "./beats.tsx";
-import { Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
+import { BestLine, Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
 import { Num, WOULD_GO, WOULD_ON_PAPER, wouldCome } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, Share } from "./shape.tsx";
@@ -225,21 +225,31 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
 /** Where the thing the trick is done to stands on the page: its set's own point, else the floor between her and them. */
 export function thingAt(l: Pick<FightLayout, "stage" | "hero" | "foes">, key: string): { readonly at: Point; readonly own: boolean } {
   const id = spotOfFight(key);
-  if (id !== null) {
-    const s = signOf(id, l.stage.w / l.stage.h);
+  const s = id === null ? null : signOf(id, l.stage.w / l.stage.h);
+  if (s !== null) {
     return { at: { x: Math.round(l.stage.x + s.x * l.stage.w), y: Math.round(l.stage.y + s.y * l.stage.h) }, own: true };
   }
   const first = l.foes.reduce((x, f) => Math.min(x, f.plate.x), l.stage.x + l.stage.w);
   return { at: { x: Math.round((l.hero.plate.x + l.hero.plate.w + first) / 2), y: Math.round(l.hero.feet.y) }, own: false };
 }
 
+/** The Block the boss of this place has as the page shows it, or null where the place has none (spots-bosses.ts `boss`). */
+export function guardOf(key: string, foes: readonly { readonly uid: unknown; readonly enemy: unknown; readonly block: number }[], shown: readonly { readonly uid: unknown; readonly block: number }[] | undefined): number | null {
+  const boss = rowOf(key)?.boss;
+  const e = boss === undefined ? undefined : foes.find((x) => x.enemy === boss);
+  return e === undefined ? null : (shown?.find((x) => x.uid === e.uid)?.block ?? e.block);
+}
+
 /**
  * Keeps the things of the place where the fight has them, and plays one's move as it moves, at the feet of whoever it is
  * done to. What came down on somebody stays on him; what comes again (the tram, the pram) is back in its place as her next
  * turn begins (`turn`). The chalk on the thing is awake while the line would do the trick (`lit`), and struck as it is done.
+ * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
-export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
-  const { trick, turn, paid } = props;
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
+  const { turn, paid, guard } = props;
+  const now = props.trick.things;
+  const trick = guard === null || props.trick.n === 0 || now["plates"] === undefined ? props.trick : { ...props.trick, things: { ...now, plates: Math.min(1, guard / props.trick.n) } };
   const { stage, foes } = props.l;
   const own = rowOf(trick.key)?.thing ?? null;
   /** Where each of them stands, as shares of the stage: who has left it is still found where he stood. */
@@ -295,17 +305,22 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect }) {
   );
 }
 
-/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, and at either lip of the Flyover's gap. */
+/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, at either lip of the Flyover's gap, over the eyes in the pit, on the palm of the stone hand, on the thing under the cloth and on the floor of the Deep End. */
 const CHALKED: Readonly<Record<string, readonly Share[]>> = {
   "a1-bells": [
     { x: 0.56, y: 0.21 },
     { x: 0.724, y: 0.21 },
     { x: 0.922, y: 0.21 },
   ],
+  "a2-boss": [{ x: 0.4, y: 0.535 }],
   "a2-gap": [
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
   ],
+  "a2-road": [{ x: 0.398, y: 0.4 }],
+  "a3-oath": [{ x: 0.424, y: 0.62 }],
+  "a3-private": [{ x: 0.428, y: 0.36 }],
+  "a3-boss": [{ x: 0.445, y: 0.72 }],
 };
 
 /** The rule's own numbers, in chalk on the place, once its set is drawn. */
@@ -377,6 +392,7 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
         </span>
         <LandHarm end={e} hp={props.hp} phone={p} wide={rect.w} then={props.then} />
         {e.trick !== undefined && <EdgeWord word={e.trick.name} trick {...(p ? { phone: true } : {})} />}
+        <BestLine end={e} then={props.then ?? null} over={e.trick === undefined ? 0 : 1} phone={p} />
         {claimsOf(e).map((s, i) => (
           <Claim key={i} says={s} />
         ))}
