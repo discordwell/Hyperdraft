@@ -4,7 +4,7 @@ export const CSS = `
 #hff { position: fixed; inset: 0; pointer-events: none; }
 #hff canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* She is dead: what could still be pressed and what was said go with the numbers. */
-.hf[data-page="fight"] :is(.hf-foot, .hf-undo, .hf-says) { transition: opacity .4s; } body:has(#hff[data-over="lost"]) .hf[data-page="fight"] :is(.hf-foot, .hf-undo, .hf-says) { opacity: 0; }
+.hf[data-page="fight"] :is(.hf-foot, .hf-undo, .hf-says) { transition: opacity .4s; } body:has(#hff[data-over]) .hf[data-page="fight"] :is(.hf-foot, .hf-undo, .hf-says) { opacity: 0; }
 .hf[data-page="fight"]:not([data-form="phone"]) .hf-undo small { max-width: none; white-space: nowrap; }
 /* While the ships act there is nothing to take back. */
 .hf-undo { transition: opacity .2s; } body:has(#hff[data-ships="act"]:not([data-over])) .hf[data-page="fight"] .hf-undo { opacity: .35; pointer-events: none; }

@@ -1560,7 +1560,7 @@ export class Stage {
   /** The fight a playing turn is on its way to. */
   get next(): Fight { const s = this.shown as Shown; return s.next ?? s.see; }
   /** The fight is won. */
-  homeward(): void { const v = this.view as Fight; /* The last ship of the run is broken: her hands rise, and go on rising as the page changes (asked for so, 2026-12-23). */ if (this.o.rules.over(v) === "in") { this.floating = this.o.her.loosens?.(true) ?? null; this.letsLoose(); } const ids = this.o.rules.keeps(v); const own = ids.filter((id) => (thingOf(v, id)?.home ?? null) !== null).sort((a, b) => this.p(a).x - this.p(b).x); this.going = { from: this.now, ids: new Set(ids), out: new Set(ids), gold: new Map(own.map((id, i) => [id, golden(i, own.length)])) }; takes(ids.flatMap((id) => { const q = thingOf(v, id); return q?.kind === "wreck" ? [{ id, kind: q.of ?? "picket" }] : []; })); }
+  homeward(): void { const v = this.view as Fight; /* The last ship of the run is broken: her hands rise, and go on rising as the page changes (asked for so, 2026-12-23). */ if (this.o.rules.over(v) === "in" && this.o.her.loosens !== undefined) { this.hushed = true; this.host.dataset["over"] = "won"; this.floating = this.o.her.loosens(true); this.letsLoose(); this.doubled = true; } const ids = this.o.rules.keeps(v); const own = ids.filter((id) => (thingOf(v, id)?.home ?? null) !== null).sort((a, b) => this.p(a).x - this.p(b).x); this.going = { from: this.now, ids: new Set(ids), out: new Set(ids), gold: new Map(own.map((id, i) => [id, golden(i, own.length)])) }; takes(ids.flatMap((id) => { const q = thingOf(v, id); return q?.kind === "wreck" ? [{ id, kind: q.of ?? "picket" }] : []; })); }
   /** The paint of a container, the same in her hand as on her back. */
   private paint(id: string): string | null {
     const at = this.berths.get(id), now = at === undefined ? null : this.o.her.paint(at);
@@ -2032,7 +2032,10 @@ export class Stage {
   /** All that her hands are drawn on: in the new look there are two, for some lie behind what is held. */
   private sheets(): readonly HTMLCanvasElement[] { return [...this.host.querySelectorAll<HTMLCanvasElement>(".hff-arms, .hff-look")]; }
   private hangs = false; private dying: number | null = null; /** How far her hands have come after her, and where to. */ private trailed = { how: 0, to: { x: 0, y: 0 } };
+  /** Her hands rise, and are not drawn by the last page's own yet (`limbs.ts`): from then on those here would be there twice. */
+  private doubled = false;
   private lets(v: Fight): void {
+    if (this.doubled && this.floating?.stands() === true) { this.doubled = false; for (const arms of this.sheets()) { arms.style.transition = "opacity .16s ease-in .06s"; arms.style.opacity = "0"; } }
     if (this.dying === null) return;
     const t = this.now - this.dying;
     // The arms she fought with go into the dark, and there her own hang under her again: nobody sees one for the other.

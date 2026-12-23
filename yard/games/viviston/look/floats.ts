@@ -33,7 +33,8 @@ export type Floating = { readonly float: Float; readonly pile: Pile | null };
 /** Her arms, and what is in up to six of their hands. A hand that `keeps` a part, told from her stern to her bow, has it still; what else she got goes into the others, the last of it first. */
 export function floating(obs: Observation, phone: boolean, won: boolean, keeps: readonly (string | null)[] | null = null): readonly Floating[] {
   const over = phone ? 0.93 : 1, many = Math.min(7, Math.max(5, obs.arms.length)), all = won ? RAISED[many]! : [...OVER[many - 2]!, ...TRAIL], astern = all.toSorted((a, b) => a.at.x - b.at.x), own = piles(obs.deck.filter((c) => partIn(c.id) !== null));
-  const kept = new Map(astern.flatMap((s, n) => { const pile = own.find((p) => p.card.id === keeps?.[n]); return pile === undefined ? [] : [[s, pile] as const]; })), left = grown(obs).filter((p) => ![...kept.values()].some((q) => q.card.id === p.card.id)); let room = 6 - kept.size;
+  // What several hands have kept is in each of them once, and what there is more of it in the first.
+  const held = astern.flatMap((s, n) => { const pile = own.find((p) => p.card.id === keeps?.[n]); return pile === undefined ? [] : [{ s, pile }]; }), kept = new Map(held.map(({ s, pile }) => { const same = held.filter((q) => q.pile === pile); return [s, { ...pile, n: same[0]!.s === s ? pile.n - same.length + 1 : 1 }]; })), left = grown(obs).filter((p) => ![...kept.values()].some((q) => q.card.id === p.card.id)); let room = 6 - kept.size;
   return all.map((s) => {
     const pile = kept.get(s) ?? (room-- > 0 ? (left.shift() ?? null) : null), its = (pile === null ? null : partIn(pile.card.id)) ?? EMPTY;
     // One that stands high over its middle is held lower: its name still has to go over it.

@@ -74,7 +74,7 @@ export type Her = Answers & {
 };
 
 /** `goes`: now they do, and there they are in the window, from her stern on, each with the part it keeps. `at`: where the nth of them is since then; null before that, and where nothing moves. */
-export type Loosens = { goes(from: readonly (Spot & { readonly part: string | null })[]): void; at(n: number): Spot | null };
+export type Loosens = { goes(from: readonly (Spot & { readonly part: string | null })[]): void; at(n: number): Spot | null; /** They are drawn. */ stands(): boolean };
 
 /** A body that can stand behind the seam. */
 export type HerBody = {

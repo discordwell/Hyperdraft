@@ -44,6 +44,7 @@ export type Limbs = {
   tell(floats: readonly Float[]): void;
   /** Now they leave her, the hands from her stern to her bow being here in the window, each with the part it keeps. */ goes(from: readonly (Spot & { readonly part: string | null })[]): void;
   /** Where the middle of the nth of those hands is now. */ at(n: number): Spot | null;
+  /** They are drawn, all of them. */ stands(): boolean;
   /** Where the thing in the hand of this one of `tell` is now. */ thing(i: number): Spot | null;
   dispose(): void;
 };
@@ -61,7 +62,7 @@ export function limbsNow(makeArms: (host: HTMLElement) => Arms, won: boolean): L
 function made(makeArms: (host: HTMLElement) => Arms, won: boolean, ends: Parameters<typeof leaving>[2] | null): Made {
   const still = calm(), host = Object.assign(document.createElement('div'), { className: 'lk-limbs' }); if (won) host.dataset['won'] = 'true'; if (ends !== null) host.dataset['ends'] = 'true'; under().hold.append(host);
   const arms = makeArms(host), [palms, q] = layer(host), hands = new Map<string, HTMLImageElement>(), things = new Map<number, Spot>(), all = (won ? RISES : LOOSENS) * pace(), slack = won ? 0.3 : SLACK;
-  let floats: readonly Float[] = [], keeps: Made['keeps'] = null, from: readonly Spot[] = [], since: number | null = null, dark: HTMLCanvasElement | 'none' | null = won ? 'none' : null, frame = 0, size = '', drawn = '', over = false;
+  let floats: readonly Float[] = [], keeps: Made['keeps'] = null, from: readonly Spot[] = [], since: number | null = null, dark: HTMLCanvasElement | 'none' | null = won ? 'none' : null, frame = 0, size = '', drawn = '', over = false, whole = false;
   if (!won) void picture(F.picture).then((own) => { if (!over) dark = darkOf(own); });
   const handOf = (src: string): HTMLImageElement => { let im = hands.get(src); if (im === undefined) { im = new Image(); im.src = src; hands.set(src, im); } return im; };
   /** Which of the hands that leave her this one is: the nearest to her stern comes to be the nearest to her stern. */
@@ -100,7 +101,7 @@ function made(makeArms: (host: HTMLElement) => Arms, won: boolean, ends: Paramet
     frame = requestAnimationFrame(draw); if (floats.length === 0 || (ends !== null && since === null)) return; const on = laid(); if (on === null || her()?.coming() === true) return;
     const as = `${innerWidth}x${innerHeight}`; if (as !== size) { size = as; const d = Math.min(2, Math.max(1, devicePixelRatio)); arms.size(innerWidth, innerHeight, d); palms.width = Math.round(innerWidth * d); palms.height = Math.round(innerHeight * d); drawn = ''; }
     // Where nothing moves one picture is enough.
-    const key = still ? JSON.stringify([size, on.k, on.at(0, 0), floats]) : ''; if (still && key === drawn) return; const there = draws(now, on); drawn = there ? key : ''; if (there) host.dataset['stands'] = 'true';
+    const key = still ? JSON.stringify([size, on.k, on.at(0, 0), floats]) : ''; if (still && key === drawn) return; const there = draws(now, on); drawn = there ? key : ''; if (there) { whole = true; host.dataset['stands'] = 'true'; }
   };
   frame = requestAnimationFrame(draw);
   return {
@@ -108,7 +109,7 @@ function made(makeArms: (host: HTMLElement) => Arms, won: boolean, ends: Paramet
     tell(what) { floats = what; for (const f of what) handOf(f.src); },
     goes(at) { const on = laid(); keeps = at.map((a) => a.part); if (ends !== null) this.tell(ends(keeps)); if (on === null || still) return; from = at.map(on.on); since = performance.now(); host.dataset['goes'] = 'true'; },
     at(n) { if (since === null || from[n] === undefined) return null; const f = floats.find((_, j) => rank(j) === n), on = laid(); return f === undefined || on === null ? null : seen(on, palmOf(f, n, come(n, performance.now()))); },
-    thing: (i) => things.get(i) ?? null,
+    thing: (i) => things.get(i) ?? null, stands: () => whole,
     lies() { host.dataset['lies'] = 'true'; },
     dispose() { over = true; cancelAnimationFrame(frame); arms.dispose(); host.remove(); },
   };

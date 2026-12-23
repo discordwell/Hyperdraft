@@ -158,7 +158,7 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
         <p className="lk-lights" style={{ left: lights[0] * w, top: lights[1] * h }}><b>{obs.lights}</b> {END.lights(obs.lights).replace(/^\d+ /, '')}</p>
         {many > 0 && <p className="lk-cargo" style={{ left: cargo[0] * w, top: cargo[1] * h }}><b>{many}</b> {(won ? END.arrived : END.carried)(many).replace(/^\d+ /, '')}</p>}
         <Road obs={obs} box={box} won={won} />
-        {arms.map(({ float, pile }, i) => pile !== null && there([float.src]) && <Held key={pile.card.uid} float={float} pile={pile} stand={stand} lies={won || calm() ? 0 : 1} props={props} now={things[i]!} />)}
+        {arms.map(({ float, pile }, i) => pile !== null && there([float.src]) && <Held key={i} float={float} pile={pile} stand={stand} lies={won || calm() ? 0 : 1} props={props} now={things[i]!} />)}
       </div>
     </Page>
   );

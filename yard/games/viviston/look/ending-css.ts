@@ -2,6 +2,8 @@
 const phone = '.hf[data-form="phone"]', DARK = '0 0 3px #0d0310, 0 0 9px #0d0310';
 export const LOOK_ENDING_CSS = `
 .lk-adrift { position: absolute; inset: 0; } .lk-limbs { position: absolute; inset: 0; filter: brightness(.66) saturate(.8); opacity: 0; transition: opacity calc(1.6s * var(--pace, 1)) ease-out; } .lk-limbs[data-stands] { opacity: 1; }
+/* Where she has arrived nothing goes dark, and they are seen as soon as they are there. */
+.lk-limbs[data-won][data-ends] { transition: opacity calc(.14s * var(--pace, 1)) ease-out !important; }
 /* As she dies they lose their light with her (dims in ship/dead.ts), and are seen by the time those of the fight are not. */
 .lk-limbs[data-won], .lk-limbs[data-ends]:not([data-lies]) { filter: none; } .lk-limbs[data-ends][data-goes] { transition: opacity calc(.4s * var(--pace, 1)) calc(.5s * var(--pace, 1)) ease-out, filter 1.2s cubic-bezier(.4, 0, .7, 1); } .lk-limbs[data-ends][data-goes]:not([data-lies], [data-won]) { filter: brightness(.4) saturate(.6); }
 .lk-end { position: absolute; inset: calc(-1 * var(--bar)) 0 0; pointer-events: none; color: #fbefe3; text-shadow: ${DARK}; --pale: #cdb3b4; } .lk-end :is(.lk-passed, .lk-loose, .lk-guest) { pointer-events: auto; }

@@ -34,7 +34,7 @@ export const whale: HerBody = {
   },
   loosens(of, phone, won) {
     let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ leaving }, { floating }]) => (it = leaving(whale.arms, won, (keeps) => floating(of, phone, won, keeps).map((a) => a.float))));
-    return { goes: (from) => void made.then((l) => l.goes(from)), at: (n) => it?.at(n) ?? null };
+    return { goes: (from) => void made.then((l) => l.goes(from)), at: (n) => it?.at(n) ?? null, stands: () => it?.stands() ?? false };
   },
   arms(host) {
     const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);

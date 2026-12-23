@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { StopKind } from "../rules/types.ts";
 import { wanted } from "../look/wanted.ts";
+import { Node } from "./node.tsx";
 import { paintedFace } from "../look/people.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
@@ -86,6 +87,8 @@ export const STOP_MARK: Readonly<Record<StopKind, MarkName>> = { gate: "gate", f
 const FOUGHT: ReadonlySet<StopKind> = new Set(["fight", "hard", "boss"]);
 /** That mark on its round badge, wine where they fight and sea-green elsewhere: on the chart, and wherever the wiki shows a stop. A page may set another `--rim` and `--ring` round it. */
 export function StopBadge({ kind, size, className, whose }: { readonly kind: StopKind; readonly size: number; readonly className?: string; readonly whose?: string | undefined }) {
+  // Painted, as they lie on the way in this look (asked for so, 2026-12-23).
+  if (wanted) return <Node kind={kind} size={size} className={className} whose={whose} />;
   const [ink, rim] = FOUGHT.has(kind) ? ["#6f1d3b", "rgb(111 29 59 / .75)"] : ["#1c6863", "rgb(28 104 99 / .7)"];
   const style: CSSProperties = { display: "inline-grid", placeItems: "center", flex: "none", width: size, height: size, borderRadius: "52% 48% 50% 50%", color: ink, background: "radial-gradient(circle at 36% 28%, #fff, #ebe4d8 70%)", boxShadow: `0 0 0 var(--ring, 1.6px) var(--rim, ${rim}), 0 4px 9px rgb(20 33 31 / .36)` };
   return <span className={className} data-whose={whose} style={style}><Mark name={STOP_MARK[kind]} size={size * 0.62} /></span>;
