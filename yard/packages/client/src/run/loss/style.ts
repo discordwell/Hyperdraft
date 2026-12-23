@@ -23,8 +23,7 @@ export const LOSS_CSS = `
 .loss-by { position: absolute; right: 10px; top: 4px; }
 .loss-stamp { position: absolute; left: 7px; top: 156px; rotate: -7deg; padding: 1px 10px 4px; font-size: 62px; line-height: 58px; text-transform: uppercase; white-space: nowrap; color: var(--red); background: rgba(243, 236, 218, 0.94); border: 5px solid var(--red); outline: 2.5px solid var(--red); outline-offset: 3px; }
 .loss-his { position: absolute; left: 852px; bottom: 24px; width: 366px; display: flex; align-items: flex-end; gap: 10px; }
-.loss-his > .loss-block { position: relative; flex: none; width: 205px; height: 137px; padding: 0; border: 0; background: none center / 100% 100% no-repeat; }
-.loss-block > span { position: absolute; left: 24px; bottom: 9px; min-width: 62px; height: 48px; font-size: 46px; line-height: 50px; text-align: center; color: #1D1A19; background: var(--cream); box-shadow: 2px 3px 0 rgba(20, 14, 12, 0.5); }
+.loss-block { flex: none; width: 205px; height: 137px; }
 .loss-relics { flex: 1; display: flex; flex-wrap: wrap-reverse; align-content: flex-start; gap: 4px; padding-bottom: 2px; }
 .loss-way { position: absolute; right: 26px; bottom: 28px; width: 462px; display: flex; flex-direction: column; gap: 14px; color: var(--cream); }
 .loss-way .loss-again { height: max(90px, var(--tap)); padding: 0; border: 0; border-radius: 0; font-size: 56px; line-height: 92px; color: var(--navy); background: var(--yellow); box-shadow: 6px 8px 0 rgba(20, 10, 6, 0.6); }

@@ -933,7 +933,7 @@ Doyle and Sons, Cable Street · a room of its own, `case/the_wake_for_augie_sloa
 
 The Ledger had your obituary this morning. The League has paid for the flowers and hired the mourners, and Ashworth has come to pay his respects. You sit up and hand him the papers. He takes the cloth off the mirror and goes.
 
-- **Says:** "Give a mourner his symbol, and your card comes back, free. Beat him, and the next one takes it." Beside End Turn: "The next one stands up every turn".
+- **Says:** "Give a mourner his symbol. He gives your card back." (that the next one takes it from a man beaten is seen, not told) Beside End Turn: "The next one stands up every turn".
 - **Who:** five Hired Mourners, 90 each, *get up*, each with one of your five dearest cards face up under his hat, the best with the last of the row, and one symbol over his head (*answer*, a different one each). They weep. From T2 the next in the row stands up every turn and hits for 13. One who has lost his card stands at once. Beat one who still has a card, and the next along the row picks it up; the last man down gives you everything he holds.
 - **Asks:** *Sign your own book*, book or lens 6 (7 on Hard), then *Serve the papers*, boot or lips 6 (7); each exhibit you carry fills 1, up to 3, as at the Ball.
 - **Pays:** 22 to 30 gold and a card.
