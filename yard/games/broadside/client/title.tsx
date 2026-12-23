@@ -4,13 +4,13 @@
 // while it renders. No orange on black, here or anywhere in the game: what is pressed first is as pale as what is hers (the
 // owner, by the lead, 2026-12-23). The colours are the look's: play/grid/pieces/palette.js, by theme.ts.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import type { Shape } from "./engine.ts";
-import { MENU, whole } from "./play.tsx";
+import { MENU, fetched, whole } from "./play.tsx";
 import picture from "./title.webp";
 
 const CSS = `
@@ -38,6 +38,7 @@ export function Title({ box, model, send }: ViewProps<Shape>) {
   const saved = save.kind === "ok";
   /** How hard the run would be that takes the place of the saved one: asked for once more before it is given up. */
   const [sure, setSure] = useState<Difficulty | null>(null);
+  useEffect(fetched, []);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
   return (
     <div className="sa-title" data-region="title" style={whole(box)}>

@@ -19,7 +19,8 @@ export function road(toy) {
   /** The fights of an act: { first: [id], kinds: [[id], [id], [id]], captains: [id], end: [id] }. */
   const act = (n) => T.acts[Math.min(n, T.acts.length - 1)]
   /** Who waits in a match: { name, about, hull, deck, parts, temper, ... }. */
-  const captain = (id) => { const { name, about = '', captain } = lineup(id); return { ...captain, name, about } }
+  /** left: what she left lying in the run, for the last captain carries it. */
+  const captain = (id, left) => { const { name, about = '', captain } = lineup(id); return { ...(toy.captainOf?.(id, left) ?? captain), name, about } }
 
   // ------------------------------------------------ what is dealt
   /** One card of these kinds, by these odds. `luck`: an old one comes likelier with each that was not. What was left lying lately comes only where there is nothing else, and another rarity than the odds name only where there is none of those at all. */
@@ -192,7 +193,7 @@ export function road(toy) {
     if (stop.kind === 'yard') { const more = s.parts.some((p) => T.dearer?.includes(p)) ? YARD.dearer : 0; s.here = { stock: parts(s, die).slice(0, YARD.parts).map((id) => ({ id, price: YARD.price[PARTS[id]] + more })), rebuild: YARD.rebuild + more, plates: YARD.plates.price + more, strike: YARD.strike + YARD.more * s.struck + more } }
   }
   function fights(s, id) {
-    const seed = seedOf(s), has = { deck: s.deck, parts: s.parts, lights: s.hull, of: s.of, act: s.act, at: s.at, taken: s.taken, next: s.next }, f = toy.start(seed, id, s.hard, has); s.match = { seed, id, hard: s.hard, has, keys: [] }
+    const seed = seedOf(s), has = { deck: s.deck, parts: s.parts, lights: s.hull, of: s.of, act: s.act, at: s.at, taken: s.taken, next: s.next, left: s.left }, f = toy.start(seed, id, s.hard, has); s.match = { seed, id, hard: s.hard, has, keys: [] }
     s.taken = []; s.next = []; s.place = 'fight'; s.fighting = id; s.fight = f; if (toy.over(f)) fought(s) // a harder start can be the end of her
   }
   /** The fight is over: what is left of her, what is cut out of the wrecks, and what lies there to choose from. Where he or she has got away (`away`) there is steel and nothing to choose. his: what is left of him: more than none after a match that was won, and he has given up. */
