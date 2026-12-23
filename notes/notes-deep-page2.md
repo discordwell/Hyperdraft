@@ -1,0 +1,2 @@
+- 05:21 UTC started from pelagic/screen f33bde62ca (merged, fast forward). Tools ~/play/hunts/deep2/tools (copy of deep3's).
+- teeth: jaw with n teeth over each striker (sparks.ts, skin-sparks.ts), rig n daggers, strikes.ts clash.cut (bug: every striker lunged twice; needs its test)

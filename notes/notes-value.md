@@ -328,3 +328,10 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - So far (cost, lost): Glim hands 5.3/10.6/9.7, bold 8.1/16.8/19.8 for G0/G1/G2, none lost. Carmine hands 12.0 (1)/19.6 (1), bold 26.3 (5 of 24)/31.8 (6), common 38.2 (6 of 25)/42.0 (9) for C0/C1: the rule alone brings the common deck to the aim; C2 not needed.
 - Losses at Carmine: he eats the engine once the small ones are gone, and its power goes on each of three strikes (Ventworm 18/21: 54 more in a turn).
 - Running num4.sh: C3 = second health 95, 20 more for each kin eaten (instead of 115 and 10), all groups; then Glim's three sets on the common decks.
+
+## 05:25 The bosses closed; keepsakes begun
+- Lead: Carmine C0 stays, Glim stays as she is (G0), no rule for either. Unused local branches: pelagic/value-carmine (C5: each he eats on one strike), pelagic/value-glim (nothing hurts her for the rest of the turn her light goes out; merged with c167835cb9, 1672 of 1672). Never landed, never to be landed without his word.
+- Results in value-tables/33; C4 bold 7.7 common 23.8; C5 bold 5.0 common 29.4; G4 15.9/37.0; G5 8.5/16.2; G7 13.7/15.2.
+- The bot and the keepsakes' new words: pelagic/value 797928e2dd (not pushed): middling.ts keepsakeRound (what a keepsake adds to a round, learned) goes into `arms`; value.ts plays out guard_tough, third_grown, big_strikes and the Pulley's 1 itself (PLAYED_OUT lists what is not learned).
+- Proof: /tmp/a1/kbot.sh on w2 (/tmp/num/kbot.out), ks0 = c167835cb9 (tree value-ks0), ks1 = ~/wt/value; rows /tmp/kbot-ks0-2.jsonl, /tmp/num/Kks0-hand.jsonl and so on.
+- Then: land, ks.sh one by one, tell the lead what nobody would take and which pair locks a run.

@@ -9,3 +9,4 @@ Tree ~/wt/rivals, branch pelagic/rivals. Scratch: ~/wt/try-choose-1b, -2b; patch
 - 04:30: LANDED on pelagic/screen 58d612781d + board line. Left: ~/play/rivals/f.sh (w1) final cells f1 f2 f1l f2l at commit 6756ba0f35 (same bosses' numbers); then k4 (keepsakes, strong); then StructuredOutput with the numbers.
 - 05:0x: cell.ts's ways gave light strikes no Through (now fixed): ways' numbers before 05:00 are too low. Landed Holdfast is 36.4 strong Hard (aim 26-32): r1 on w3 measures softer rows h1 h15 h2; then set, land.
 - 05:05: LANDED h15 rows for Holdfast (54e0907961), tests 1576/1576. f3 f3l run on w3 (g.sh), k4 on w1. Then board correction + StructuredOutput.
+- 05:4x: landed White Glove (3 health forgiven); k7 on w3 measures it (none, silkys-tooth, white-glove at boss-2, strong, 32). Then board + StructuredOutput.

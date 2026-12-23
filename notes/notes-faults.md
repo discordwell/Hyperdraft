@@ -11,7 +11,7 @@ One line for each fault of small-faults.md: what it was, what I did, or why not.
 27. NOT OURS: see the lines for yardkit and harness at the end.
 28. MENDED: "When he falls he eats his pack, rises, and still strikes that turn. After that he strikes three times a turn and eats two, and one more for each of the pack he ate." That light and heavy take turns is said a turn ahead once he has risen, so it is not in here. Since 04:22 the lead's own words stand there instead, with his new rule (nothing hurts Carmine until her next turn).
 29. MENDED: "Each time the hunter is Dazzled, one more of its strikes this round is halved."
-33. MENDED: "Your first Vent each turn burns as if there were 1 more food in the fall."
+33. MENDED: "Your first Vent each turn burns as if there were 1 more food in the fall." Since then the keepsakes lane gave Kettle another rule: "As your turn ends, Vent 1."
 34. MENDED, said: "Its printed cost counts, also when you cast it young."
 35. MENDED: "Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins."
 39. MENDED (text game): the pile is called "Gone until the fight ends". Such a card is in her deck again after the fight.
@@ -35,10 +35,9 @@ One line for each fault of small-faults.md: what it was, what I did, or why not.
 38. Silt MENDED: it stands first among the inks (it was weighed as a card she would miss; test in `turn.test.ts`). A bare `endTurn:` was mended with 23. LEFT: "goatfish" and "grouper" come from the private hand tool, not from the game. "Isopod 3" twice, one hers and one a foe's: followers and foes are numbered each on their own side, the text game lists them under whose they are, and it takes a stolen kin of the same name and number; not worth new numbers in six places.
 16. NOT OURS: see the end.
 10. NOT OURS, looked at: the last line's dotted underline touches the card's foot where the picture is at its least height. See the end.
-12. NOT OURS: see the end.
+12. NOT OURS, and done meanwhile by harness (plural names are said, in 9c1b5af329).
 
 ## For yardkit and harness (the lead tells them)
 - harness, 27: `packages/protocol/src/narrate.ts:527` "You take Nip." reads like damage. Wanted: "Nip comes to your hand."
-- harness, 12: `packages/protocol/src/narrate.ts:350` and `:352` "Rattails hits for 3": a hunter with a plural name wants "hit for". Let the game say that a name is plural.
 - harness, 16: `packages/protocol/src/text.ts:499` prints "typed as each reads: Put Wreckfish in the deck (cast 0 times)", and `names.ts:197` knows it only without the bracket. Wanted: the line taken as it is printed, and an answer when it is taken.
 - yardkit, 10: `packages/shell/src/ui/card/Card.tsx` (`fitText`, `WORDS_AIR`): a few pixels of blank always under the last line, as a card with a taller picture has them (Hatching, Everything She Knows in a hand of ten, Nip).
