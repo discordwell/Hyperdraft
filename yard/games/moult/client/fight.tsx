@@ -184,7 +184,7 @@ function PlaySays(props: { readonly answer: number | undefined; readonly hp: num
     <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {props.instead ?? (props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>)}
       {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: 9 }}>{b.n}, {b.times === 2 ? "twice" : `${b.times} times`}</span>}
-      {props.answer !== undefined && <span data-region="answers" style={{ ...VELLUM, position: "absolute", left: "50%", bottom: "calc(100% + 5px)", translate: "-50% 0", padding: "2px 10px", borderRadius: 0 }}>Hits you at once: <span style={{ color: "var(--hot)" }}>{props.answer}</span></span>}
+      {props.answer !== undefined && <span data-region="answers" style={{ ...VELLUM, position: "absolute", left: "50%", bottom: "calc(100% + 5px)", translate: "-50% 0", padding: "2px 10px", borderRadius: 0 }}>Hits you at once: <b>{props.answer}</b></span>}
     </span>
   );
 }

@@ -332,7 +332,7 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
     return { ...i, chips: i.chips.map((c) => (c === hit ? now : c)) };
   }
   const even = total % hit.times === 0;
-  const now = { ...hit, n: even ? total / hit.times : total, times: even ? hit.times : 1, tip: `${hit.tip} ${total} of it would land now, before Shell.` };
+  const now = { ...hit, n: even ? total / hit.times : total, times: even ? hit.times : 1, tip: `${hit.tip} ${she.halved ? "Halved by the Wattle Hurdle, as long as you stay Soft." : `${total} of it would land now, before Shell.`}` };
   return { ...i, chips: i.chips.map((c) => (c === hit ? now : c)) };
 }
 

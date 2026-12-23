@@ -139,6 +139,7 @@ ${kinds}
 [data-intent-of] [data-chip-glyph] > .display { background: ${INK.flake} ${at(b.vellum)} !important; border-color: transparent !important; border-radius: 0 !important; border-image: ${line} !important; padding: 3px 8px !important; font-size: 25px !important; }
 [data-intent-of] [data-chip-glyph="hit"] > .display { color: ${b.initial.attack} !important; font-weight: 700 !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [b.initial.attack, 1.6]])} !important; }
 [data-intent-of] [data-chip-glyph] svg { width: 26px; height: 26px; }
+[data-region="answers"] > b { color: ${b.initial.attack}; font-weight: 700; }
 /* A foe with two blows: which way she ends the turn, and the other blow, small. */
 [data-region="other-blow"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="Soft"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="In Shell"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; border-radius: 0 !important; border-image: ${line} !important; opacity: 1 !important; }
 [data-region="other-blow"] { font-size: 18px !important; padding: 3px 7px 4px !important; }
