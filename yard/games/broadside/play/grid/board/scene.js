@@ -23,7 +23,7 @@ const S = 50, UP = 21, PITCH = 0.9, TAU = Math.PI * 2
 const LATE = 1.0, AFTER = 0.8 // how many seconds after her the picture begins to come round, and how long after her it is there
 const HULL = [[-3.6, 1.6, 0], [3.7, 1.2, 0], [-3.6, -1.2, 1], [-2.4, -1, 2.1], [2.6, -1.2, 1], [3.6, -0.6, 1.6]] // how far she reaches, in cells: ahead, to starboard and up; both ships
 /** How each of hers goes when it is sent: seconds before it is under way and seconds for a space. What is small flashes, what is heavy crawls. */
-const WEIGHT = { fighters: [0.12, 0.05], lead: [0.12, 0.05], drones: [0.14, 0.06], guard: [0.16, 0.07], bombers: [0.24, 0.1], boarding: [0.26, 0.13], corvette: [0.4, 0.2], decoy: [0.4, 0.2], minelayer: [0.42, 0.22], tender: [0.5, 0.28], destroyer: [0.5, 0.3], frigate: [0.65, 0.4], tug: [0.6, 0.42] }
+const WEIGHT = { fighters: [0.12, 0.05], lead: [0.12, 0.05], drones: [0.14, 0.06], guard: [0.16, 0.07], bombers: [0.24, 0.1], boat: [0.26, 0.13], corvette: [0.4, 0.2], decoy: [0.4, 0.2], layer: [0.42, 0.22], tender: [0.5, 0.28], destroyer: [0.5, 0.3], frigate: [0.65, 0.4], tug: [0.6, 0.42] }
 const slowly = (q) => { q = Math.min(1, Math.max(0, q)); return q * q * q * (q * (6 * q - 15) + 10) }
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quickly = (q) => { q = Math.min(1, Math.max(0, q)); return 1 - (1 - q) ** 3 }
 

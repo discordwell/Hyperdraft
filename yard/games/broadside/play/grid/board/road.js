@@ -177,7 +177,9 @@ export function makeRoad(table, toy, words) {
   }
 
   // ------------------------------------------------ going on
-  function enter() { over = null; view = null; const film = phone && draws && !calm; if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { side = film ? 'chart' : 'stop'; draw() } }
+  function enter() { over = null; view = null; ended(); const film = phone && draws && !calm; if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { side = film ? 'chart' : 'stop'; draw() } }
+  /** A fight that is over has its page before anything else, wherever he comes from. */
+  function ended() { if (s.place === 'fight' && toy.over(s.fight)) { s = R.stands(s, s.fight, true); keep() } }
   /** She goes along her lane to the next stop. Any press shows the end. */
   function sails(then) { if (phone && side !== 'chart') { side = 'chart'; draw() } s = then; keep(); goes(() => W.sails([then.at, laneOf(then.at)], SAILS / 1000, 0), SAILS, 'sailing') }
   /** Something is seen for so many milliseconds; then, or at any press, she is there. */
@@ -210,13 +212,13 @@ export function makeRoad(table, toy, words) {
     if (key === 'new') return start(table.choice.hard); if (key === 'same') return start(s.hard, s.seed); if (key === 'on') { on = true; keep(); root.querySelector('.tb-panel').hidden = true; return enter() }
     if (key) act(key)
   })
-  addEventListener('resize', () => { if (!sheet.hidden && W && !W.gone) { sailing?.done(); W.fit(room()); draw() } })
+  addEventListener('resize', () => { if (!sheet.hidden && W && !W.gone) { sailing?.done(); if (sheet.hidden || W.gone) return /* she has come to a fight, and the eye is the table's */; W.fit(room()); draw() } })
   sheet.addEventListener('pointerdown', () => { if (sailing) { const { done } = sailing; setTimeout(done) } }, true)
   sheet.addEventListener('scroll', more, true)
   sheet.addEventListener('pointerover', (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; if (k !== over && e.pointerType !== 'touch') { over = k; tip() } })
   addEventListener('keydown', (e) => {
     if (sheet.hidden || !root.querySelector('.tb-panel').hidden || e.metaKey || e.ctrlKey || e.altKey) return
-    e.stopImmediatePropagation()
+    e.stopImmediatePropagation(); if (e.repeat) return
     if (sailing) return sailing.done()
     if (e.key === 'Escape') { if (view) { view = null; return draw() } return table.menu() }
     if (e.key === 'Enter') { e.preventDefault(); const b = sheet.querySelector('.sail'); if (!b.disabled) act(b.dataset.road); return }
@@ -240,9 +242,10 @@ export function makeRoad(table, toy, words) {
     pics: () => (sheet.hidden ? null : [...[...sheet.querySelectorAll('.has [data-pic]')], ...[...sheet.querySelectorAll('.stop:not(.past) [data-pic]')]].map((e) => e.dataset.pic)),
     title: () => (on && s.place === 'fight' ? `${s.at > rows() ? ACTS[s.act].end : `Act ${s.act + 1}, stop ${s.at} of ${rows()}`}, turn` : null),
     /** The end of a fight has been seen. */
-    landed: () => { if (!on || s.place !== 'fight') return false; s = host ? host.run() : R.stands(s, table.state, true); draws = s.at === 0; keep(); enter(); return true },
+    landed: () => { if (!on) return false; if (s.place !== 'fight') { if (s.end) ends(); return true } // the menu was closed at a stop, or after the last page
+      s = host ? host.run() : R.stands(s, table.state, true); draws = s.at === 0; keep(); enter(); return true },
     /** Where he left off, when the page is opened again. */
-    open: () => { if (!on) return; if (s.place === 'fight' && toy.over(s.fight)) { s = R.stands(s, s.fight, true); keep() } enter() },
+    open: () => { if (on) enter() },
     get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, act, rules: R,
   }
 }
