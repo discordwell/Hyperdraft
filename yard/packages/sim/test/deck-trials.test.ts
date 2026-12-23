@@ -2,6 +2,8 @@
 // ordinary one, and one chosen from a collection (shelf-game.ts). It plays each run from its start, so it knows what its
 // trials told it on the way, and is given rounds enough to answer.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ActionKey, CardId, Game, GameState } from "@yard/core";
 import { cardId, legalAction, newRun, observe, seed, step } from "@yard/core";
@@ -9,6 +11,8 @@ import type { Bot } from "../src/index.ts";
 import { BOT_DEFAULTS, makeBot, publicModel } from "../src/index.ts";
 import type { DeckTried, DeckTrialsNumbers } from "../src/deck-trials.ts";
 import { DECK_TRIALS, DeckTrialsBot } from "../src/deck-trials.ts";
+import type { Ask } from "../src/kit-play.ts";
+import { playerOf } from "../src/kit-play.ts";
 import { AXE, CLUB, GUARD, KEY, LOCK, STONE, STRIKE, inDeck, offering, oftenPlayed, shelfGame } from "./shelf-game.ts";
 
 const greedy = (g: Game): Bot => makeBot(g, { bot: "greedy" });
@@ -107,5 +111,37 @@ describe("a stop between fights", () => {
     expect(poor.settings).toHaveLength(2);
     expect(inDeck(poor.end.run)).toEqual([...strikes(SIZE - 1), AXE].sort());
     expect(run(withHome(STONE, ...plain), 1, [[STONE]]).settings).toEqual([]);
+  });
+});
+
+describe("the trials of a run", () => {
+  it("are asked of what the player can see: another seed under the same screen changes neither them nor the answer", { timeout: 60_000 }, () => {
+    const game = withHome(LOCK, ...plain);
+    /** The first reward of a run, `seen` on another seed, and what the player that came there makes of it. */
+    const answered = (seen: (s: GameState) => GameState) => {
+      const bot = new DeckTrialsBot(game, greedy(game), BOT_DEFAULTS, MANY);
+      const tried: DeckTried[] = [];
+      bot.onTried = (t) => void tried.push(t);
+      bot.reset();
+      let s = newRun(game, { seed: seed(3), difficulty: "regular" });
+      while (!isReward(s)) {
+        const r = step(game, s, legalAction(game, s, bot.decide(observe(game, s), publicModel(game, s)).key)!.action, { events: false });
+        if (!r.ok) throw new Error("refused");
+        s = r.state;
+      }
+      const at = seen(offering(s, [KEY, STONE]));
+      return { sees: observe(game, at), key: bot.decide(observe(game, at), publicModel(game, at)).key, tried };
+    };
+    const said = answered((s) => s);
+    expect(said.tried.map((t) => t.about)).toContain("pairs");
+    expect(answered((s) => ({ ...s, run: { ...s.run, seed: seed(987_654) } }))).toEqual(said);
+  });
+
+  it("are laid on the build's own player by --draft deck, and the same start gives the same run", { timeout: 60_000 }, async () => {
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/stub-map/game.json"), "utf8")) as { pack: Ask["pack"] };
+    const player = await playerOf({ game: "stub-map", pack, player: "--bot greedy", laid: { draft: "deck" } });
+    expect(player.plays).toBe("--bot greedy --draft deck");
+    const row = async () => ({ ...(await player.play({ seed: 11, difficulty: "regular", salt: 0 })), seconds: 0 });
+    expect(await row()).toEqual(await row());
   });
 });
