@@ -175,8 +175,10 @@ export const FLESH = {
   rush: {
     bus: "effects", takes: 2, ms: 1500, level: -10,
     draw: (b, take, out) => {
-      gust(b, [[0.02, 0], [0.14, 0.7], [0.5, 0.42], [1.42, 0]], "bandpass", [[0.02, 330], [0.16, 560 - take * 50], [1.42, 260]], 0.7, out);
-      gust(b, [[0.04, 0], [0.16, 0.3], [0.7, 0.1], [1.2, 0]], "bandpass", [[0.04, 900], [0.16, 1500], [1.2, 800]], 0.9, out);
+      // It is heard for as long as nobody holds the wound shut: no hiss on it.
+      const g = b.filter("lowpass", 1800, 0.6, out);
+      gust(b, [[0.02, 0], [0.14, 0.7], [0.5, 0.42], [1.42, 0]], "bandpass", [[0.02, 330], [0.16, 560 - take * 50], [1.42, 260]], 0.7, g);
+      gust(b, [[0.04, 0], [0.16, 0.3], [0.7, 0.1], [1.2, 0]], "bandpass", [[0.04, 900], [0.16, 1500], [1.2, 800]], 0.9, g);
     },
   },
   /** All of her stretches: a tendon the length of a street, the weight that hangs from it, and a joint that goes home. */
