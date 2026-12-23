@@ -118,6 +118,8 @@ const choir = {
   precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(9)], ["Beat time", hit(20)]),
 };
 const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", into: choir.pane }], ["Lead lines", block(10), hit(20)], ["Glare", hit(28)]);
+const verger = foe(2, "verger", "The Verger", "elite", 190, [{ is: "locks", n: 2 }],
+  ["Rattle", hit(7, 3)], ["Slam the door", hit(28)], ["Shoot the bolts", block(16), flame(2), hit(14)], ["Put out the candles", on("shaken"), hit(16)]);
 const bell = foe(2, "bell", "The Great Bell", "boss", 190, [{ is: "swells", n: 2 }], ["Toll", hit(18)], ["Boom", hit(9, 2)], ["Hum", block(12), hit(10)]);
 // A keeper who comes back grows while you wait, or fills your deck: felling the first shape is your choice, and Flame comes
 // to you every quiet turn, so without it the safe way was to sit still for good (a reading, 2026-12-22: a hundred turns).
@@ -161,6 +163,6 @@ const lighthouse = foe(3, "light", "The Dead Light", "boss", 195, [
 
 export const cast = {
   1: harbour,
-  2: { ...choir, window, mother, organ },
+  2: { ...choir, window, verger, mother, organ },
   3: { ...sound, moon, eclipse, lighthouse },
 } as const;

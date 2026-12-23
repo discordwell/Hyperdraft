@@ -327,6 +327,78 @@ describe("what your cards do to its blow", () => {
   });
 });
 
+describe("the Verger's locks", () => {
+  /** The cards that are locked, and what the page says of one that you try. */
+  const locked = (state: GameState): number[] => (page(state).mech as { foes: FoesView }).foes.locked.map((c) => c.uid);
+  const why = (state: GameState, uid: number): string | null => page(state).hand.find((c) => c.uid === uid)!.why;
+  const can = (state: GameState): number[] => page(state).hand.filter((c) => c.playable).map((c) => c.uid);
+  const DOORS = { lit: 1, hp: 200 };
+
+  it("keep the first and the last card of each hand until two others are played, and say so", () => {
+    const s = fight("2_doors", ["flash", "fold", "flash", "fold", "flash", ...FILL], DOORS);
+    expect([locked(s), can(s), marks(s)]).toEqual([[1, 5], [2, 3, 4], { locks: 2 }]);
+    expect(why(s, 5)).toBe("It is locked until you play 2 more cards.");
+    expect(plateOf(s)["locks"]).toMatch(/2 more to go\.$/);
+    const one = play(s, "play:3:e1");
+    expect([locked(one), marks(one), why(one, 1)]).toEqual([[1, 5], { locks: 1 }, "It is locked until you play 1 more card."]);
+    const two = play(one, "play:2");
+    expect([locked(two), can(two), marks(two)]).toEqual([[], [1, 4, 5], { locks: 0 }]);
+    const next = end(two), hand = page(next).hand.map((c) => c.uid);
+    expect([locked(next), marks(next)]).toEqual([[hand[0], hand.at(-1)], { locks: 2 }]);
+  });
+
+  it("take the hand as it stands once all its cards are drawn, and none that comes later", () => {
+    // Moonrise draws two more as the next turn starts: the last of the seven is the one that is locked.
+    const s = play(fight("2_doors", ["fold", "tonight", "fold", "fold", "fold", "fold", "fold", "fold", "fold", "dust", "fold", "fold", "fold", "fold"], DOORS), "play:2", "endTurn:");
+    const hand = page(s).hand.map((c) => c.uid);
+    expect([hand.length, locked(s)]).toEqual([7, [hand[0], hand[6]]]);
+    const drew = play(s, "play:10");
+    expect(can(drew)).toContain(page(drew).hand.at(-1)!.uid);
+    expect(locked(drew)).toEqual(locked(s));
+  });
+
+  it("count a card that happens twice once", () => {
+    // The Black Candle has the card that brings you to 1 energy happen twice.
+    const s = laid.fight([...FILL, ...FILL], { room: "2_doors", relics: ["candle"], lit: 1 }), one = fight("2_doors", FILL, DOORS);
+    (s.screen as { enc: { player: { energy: number } } }).enc.player.energy = 2;
+    const twice = laid.play(s, "play:2");
+    expect([page(twice).block, marks(twice)]).toEqual([2 * page(play(one, "play:2")).block, { locks: 1 }]);
+  });
+
+  it("ask for no more than the hand between them can give", () => {
+    // Junk opens nothing: with one card that can be played one is enough, and with none the hand is left open.
+    expect(marks(fight("2_doors", ["fold", "soot", "fold", "soot", "fold", ...FILL], DOORS))).toEqual({ locks: 1 });
+    const open = fight("2_doors", ["fold", "soot", "soot", "soot", "fold", ...FILL], DOORS);
+    expect([locked(open), can(open), marks(open)]).toEqual([[], [1, 5], { locks: 0 }]);
+  });
+
+  it("open for what is left in the hand, where a locked card has burned", () => {
+    const s = play(fight("2_doors", ["fold", "ashmoths", "fold", "fold", "fold", ...FILL], DOORS), "play:2", "chooseCard:5", "doneChoosing");
+    expect([locked(s), marks(s)]).toEqual([[1], { locks: 1 }]);
+    expect(marks(play(s, "play:3"))).toEqual({ locks: 0 });
+  });
+
+  // Regression (the bench, 2026-12-23): a locked Firefly is gone for good as the turn ends, and the fight broke where the Verger then bled out.
+  it("do not outlive the turn, where the last hand's cards are gone as it falls", () => {
+    const s = laid.fight(["fold", "fold", "fold", "fold", "fold", ...FILL], { room: "2_doors", relics: ["fireflyjar"], lit: 1, foes: [3] });
+    expect(page(s).hand.at(-1)).toMatchObject({ uid: locked(s)[1], name: "Firefly" });
+    foesOf(s)[0]!.statuses.bleeding = 5;
+    expect(play(s, "endTurn:").screen.screen).not.toBe("encounter");
+  });
+
+  it("leave the number on a card what it does, for one hit, for several, and for a card that happens twice", () => {
+    const says = (state: GameState, uid: number): number => [...page(state).hand.find((c) => c.uid === uid)!.text.matchAll(/Deal (\d+)(?: damage (?:(\d+) times|(twice)))?/g)].reduce((n, [, d, t, two]) => n + Number(d) * (two ? 2 : Number(t ?? 1)), 0);
+    const lost = (state: GameState, key: string): number => hps(state)[0]! - hps(play(state, key))[0]!;
+    const s = plain(fight("2_doors", ["flash", "spark", "twins", "fold", "spark", ...FILL], DOORS));
+    expect([says(s, 2), lost(s, "play:2:e1")]).toEqual([9, 9]);
+    const twice = play(s, "play:3");
+    expect(lost(twice, "play:2:e1")).toBe(18);
+    // The second card opens the locks, and what was behind them does what it said there.
+    const open = play(twice, "play:2:e1");
+    expect([says(s, 1), says(open, 1), lost(open, "play:1:e1")]).toEqual([5, 5, 5]);
+  });
+});
+
 describe("what it takes from you", () => {
   it("a thief has the last card left in your hand until it falls", () => {
     const deck = [...FILL, "beam", "beam", "beam", "beam", "wake", "beam", "beam", "beam", "beam", "beam"];
@@ -507,7 +579,7 @@ describe("a boss in its shapes", () => {
   });
 
   // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.
-  it.each(["1_quay", "2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out: %s", (room) => {
+  it.each(["1_quay", "2_doors", "2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out: %s", (room) => {
     let state = fight(room, FILL, { hp: 9999 });
     const shadows = () => page(state).hand.filter((c) => c.card === cardKey("shadow")).length;
     const turns = Array.from({ length: 24 }, () => {

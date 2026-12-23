@@ -3,7 +3,7 @@
 
 import type { ActionId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, forecastTurn, healEnemy, mechState, settle, toHandOrDiscard,
+  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, healEnemy, mechState, settle, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CountOf } from "./kinds.ts";
 import { AMBUSH, MARKS, WICK } from "./kinds.ts";
@@ -43,6 +43,7 @@ export type Trait =
   | { readonly is: "leads" }
   | { readonly is: "answers"; readonly attack: Readonly<Record<ActionId, ActionId>> }
   | { readonly is: "dial" }
+  | { readonly is: "locks"; readonly n: number }
   | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string };
 
 /**
@@ -74,6 +75,9 @@ type Fight = {
   righted: EnemyId[];
   /** Your health before the hit now landing. */
   hp: number;
+  /** The cards of this turn's hand that were locked, and how many plays into the turn they open. */
+  locked: CardUid[];
+  opens: number;
 };
 
 const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly says: (t: Of<K>, foe: string) => string } } = {
@@ -106,6 +110,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   leads: { title: "Leads", says: () => "When it falls, the others leave." },
   answers: { title: "Answers", says: () => "Does one thing if your last card was an attack, another if it was not." },
   dial: { title: "Turns", says: () => "Each card you play turns it to its next move." },
+  locks: { title: "Locks", says: (t) => `Locks the first and last card of your hand as your turn starts. Play ${t.n} others to open them.` },
   returns: { title: "Comes back", says: (t) => `${t.says} Nothing hurts what comes until your next hand.` },
 };
 
@@ -117,7 +122,8 @@ export function traitDef(t: Trait, foe: string): TraitDef {
 
 /** One mark on a foe's plate: its name, its number where it counts something, and its rule. */
 export type Mark = { readonly id: string; readonly title: string; readonly n: number | null; readonly says: string };
-export type FoesView = { readonly foes: Readonly<Record<string, readonly Mark[]>> };
+/** `locked`: the cards of the hand that are locked now; `opens`: how many more cards open them. */
+export type FoesView = { readonly foes: Readonly<Record<string, readonly Mark[]>>; readonly locked: readonly { readonly uid: CardUid; readonly name: string }[]; readonly opens: number };
 
 const traitsOf = (es: EncSim, enemy: EnemyId): readonly Trait[] => (enemyDef(es.game.content, enemy).mech?.["foes"] as unknown as readonly Trait[] | undefined) ?? [];
 const traitOf = <K extends TraitName>(es: EncSim, e: Pick<EnemyState, "enemy">, is: K): Of<K> | undefined => traitsOf(es, e.enemy).find((t): t is Of<K> => t.is === is);
@@ -141,6 +147,27 @@ const lastInHand = (es: EncSim): CardUid | null => es.enc.piles.hand.at(-1)?.uid
 const cardName = (es: EncSim, uid: CardUid): string => cardDef(es.game.content, es.run.deck[uid]!.card).name;
 const nameOf = (es: EncSim, id: EnemyId): string => enemyDef(es.game.content, id).name;
 const rises = (r: Rise, held: boolean): readonly EnemyId[] => ("held" in r ? (held ? r.held : r.spent) : r);
+
+/** The cards of your hand that are locked. One that has left it, and comes back, comes back open. */
+const lockedNow = (es: EncSim, s: Fight): readonly CardUid[] => s.locked.filter((uid) => es.enc.piles.hand.some((h) => h.uid === uid));
+/**
+ * Locks both ends of the hand, for one who does. What opens them is there in the hand: with one card between them that can
+ * be played, one is enough, and with none nothing is locked, or the turn would be over before it began.
+ */
+function lock(es: EncSim, s: Fight): void {
+  const by = es.enc.enemies.find((e) => traitOf(es, e, "locks") !== undefined), hand = es.enc.piles.hand.map((h) => h.uid);
+  const between = hand.slice(1, -1).filter((uid) => faceOf(es.game, es.run, uid)?.keywords.includes("unplayable") === false).length;
+  if (by === undefined || between === 0) return;
+  s.locked = [hand[0]!, hand.at(-1)!];
+  s.opens = Math.min(traitOf(es, by, "locks")!.n, between);
+  emitMech(es, "foes", "locks", s.opens, () => `${nameOf(es, by.enemy)} locks ${s.locked.map((uid) => cardName(es, uid)).join(" and ")}.`, { foe: by.uid });
+}
+/** Opens what is locked: enough cards have been played, or the one with the keys has fallen. */
+function open(es: EncSim, s: Fight): void {
+  const cards = lockedNow(es, s);
+  if (cards.length > 0) emitMech(es, "foes", "opens", cards.length, () => `Unlocked: ${cards.map((uid) => cardName(es, uid)).join(" and ")}.`);
+  Object.assign(s, { locked: [], opens: 0 });
+}
 
 /** The move its pattern chose for this turn, before anything you did. */
 function chosen(p: PatternDef, taken: number): ActionId {
@@ -397,6 +424,10 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "dial":
         // Every move ahead, in order: the round is what a turn is counted by.
         return mark(t, null, `Each card you play turns it to its next move. Next: ${Array.from({ length: pattern.then.kind === "cycle" ? pattern.then.order.length - 1 : 1 }, (_, i) => move(chosen(pattern, e.cursor.taken + s.plays + i))).join(". Then: ")}.`);
+      case "locks": {
+        const shut = lockedNow(es, s).length > 0 ? s.opens - s.plays : 0;
+        return mark(t, shut, `${says(t)} ${shut === 0 ? "Nothing is locked now." : `${shut} more to go.`}`);
+      }
       case "thief": {
         const has = s.took[e.uid] ?? [];
         if (has.length > 0) return mark(t, has.length, `Has your ${has.map((c) => cardName(es, c)).join(", ")}. It drops it when it falls.`);
@@ -437,9 +468,17 @@ export function firstBlows(es: EncSim): { readonly least: number; readonly most:
   return { least: Math.min(...blows), most: Math.max(...blows) };
 }
 
+/** A locked card that has gone from the hand is out of the lock's reach. */
+const unlocked = (_es: EncSim, s: Fight, card: CardUid): void => { s.locked = s.locked.filter((uid) => uid !== card); };
+
 const mechanic: Mechanic<Fight & Json> = {
   id: "foes", role: "risk", secondWay: false, writes: ["enemies", "statuses", "hand"], tuning: {}, rules: [], check: () => [],
-  init: (es) => ({ plays: 0, last: null, aimed: false, light: 0, left: 0, over: null, foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0 }) as Fight & Json,
+  init: (es) => ({ plays: 0, last: null, aimed: false, light: 0, left: 0, over: null, foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0, locked: [], opens: 0 }) as Fight & Json,
+
+  canPlay: (es, s, card) => {
+    const more = s.opens - s.plays;
+    return lockedNow(es, s).includes(card) ? `It is locked until you play ${more} more ${more === 1 ? "card" : "cards"}.` : null;
+  },
 
   aimed(es, s, _card, target) {
     if (s.aimed) return target;
@@ -519,6 +558,7 @@ const mechanic: Mechanic<Fight & Json> = {
     delete s.took[foe.uid];
     s.rising = s.rising.filter((uid) => uid !== foe.uid);
     for (const t of traitsOf(es, foe.enemy)) {
+      if (t.is === "locks") open(es, s);
       if (t.is === "splits") for (let i = 0, half = read(es, s, foe).n; half > 0 && i < 2; i++) comeIn(es, t.into, half);
       if (t.is === "falls") for (let i = 0; i < t.count; i++) comeIn(es, t.into);
       if (t.is === "returns") {
@@ -605,7 +645,7 @@ const mechanic: Mechanic<Fight & Json> = {
       if (es.enc.turn === 1) for (const e of es.enc.enemies) darken(es, e);
       const gone = es.enc.turn > 1 && es.enc.enemies.some((e) => traitOf(es, e, "dims") !== undefined) ? Math.floor(es.enc.player.statuses.grit / 2) : 0;
       if (gone > 0) changeStacks(es, { unit: "player" }, "grit", -gone);
-      Object.assign(s, { plays: 0, last: null, aimed: false, over: null });
+      Object.assign(s, { plays: 0, last: null, aimed: false, over: null, locked: [], opens: 0 });
       // Two that slept on side by side gave every turn after for nothing.
       const still = es.enc.enemies.every((e) => traitOf(es, e, "asleep") !== undefined && own(es, s, e).n === 0);
       for (const e of es.enc.enemies) {
@@ -626,9 +666,14 @@ const mechanic: Mechanic<Fight & Json> = {
     turnBegun(es, s) {
       s.rising = [];
       for (const e of es.enc.enemies) e.justIn = false;
+      // Once the hand is whole, with what a Power or a relic drew into it as the turn began.
+      lock(es, s);
     },
+    cardExhausted: unlocked,
+    cardDrawn: unlocked,
     cardDone(es, s, card, target) {
       s.plays += 1;
+      if (s.locked.length > 0 && s.plays >= s.opens) open(es, s);
       s.last = defOf(es.game, es.run, card).type === "attack" ? "attack" : "other";
       if (target !== null) s.aimed = true;
       for (const e of [...es.enc.enemies]) {
@@ -665,7 +710,13 @@ const mechanic: Mechanic<Fight & Json> = {
     const halves = es.enc.enemies.filter((e) => traitOf(es, e, "splits") !== undefined).length;
     return toCome(es, s).length - s.down.length - halves;
   },
-  observe: (es, s): Json => ({ foes: Object.fromEntries(es.enc.enemies.map((e) => [e.uid, marksOf(es, s, e)])) }) as unknown as Json,
-  narrate: (view) => Object.entries((view as unknown as FoesView).foes).flatMap(([uid, marks]) => (marks.length === 0 ? [] : [`#${uid}: ${marks.map((m) => `${m.title}${m.n === null ? "" : ` ${m.n}`}`).join(", ")}`])),
+  observe: (es, s): Json => ({ foes: Object.fromEntries(es.enc.enemies.map((e) => [e.uid, marksOf(es, s, e)])), locked: lockedNow(es, s).map((uid) => ({ uid, name: cardName(es, uid) })), opens: Math.max(0, s.opens - s.plays) }) as unknown as Json,
+  narrate: (view) => {
+    const { foes, locked, opens } = view as unknown as FoesView, shut = locked.map((c) => c.name);
+    return [
+      ...Object.entries(foes).flatMap(([uid, marks]) => (marks.length === 0 ? [] : [`#${uid}: ${marks.map((m) => `${m.title}${m.n === null ? "" : ` ${m.n}`}`).join(", ")}`])),
+      ...(shut.length === 0 ? [] : [`Locked: ${shut.join(" and ")}. Play ${opens} more ${opens === 1 ? "card" : "cards"} to open ${shut.length === 1 ? "it" : "them"}.`]),
+    ];
+  },
 };
 export const foes = mechanic as unknown as Mechanic;

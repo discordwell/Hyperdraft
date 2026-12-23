@@ -113,6 +113,7 @@ export const acts = [
     hard("stalls", "First Rehearsal", [b.precentor, b.chorister, b.chorister], 0, b.chorister, b.chorister, b.chorister),
     hard("candles", "Candlemas", [b.acolyte, b.leech, b.acolyte]),
     hard("under", "The Undercroft", [b.effigy, b.beadle, b.effigy]),
+    hard("doors", "Locked Doors", [b.verger]),
     boss("beacon", "Wake the Choir", [b.mother]),
     boss("organ", "All the Stops", [b.organ])),
   coast(3, "Midnight Sound",
