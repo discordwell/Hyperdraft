@@ -208,7 +208,7 @@ const goneOn = (): Promise<void> =>
   new Promise((on) => {
     const look = () => {
       const { screen, intro } = store.getSnapshot().shell;
-      if (screen === "title" || intro) return;
+      if (screen === "title" || intro || store.passing) return;
       stop();
       on();
     };
