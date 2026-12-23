@@ -27,3 +27,29 @@ export function* murmurs(kind: PlaceKind, chance: () => number): Generator<Heard
     yield { sound: last, rate: 0.93 + 0.14 * chance(), after: from + (to - from) * chance() };
   }
 }
+
+/** The page as far as this asks of it: whether it is seen, and word of when that changes. */
+type Page = Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener">;
+/** Says what is heard at a place as each is due, till the function it gives is called: none while the page is out of sight, and anew when it is seen again. */
+export function utter(kind: PlaceKind, page: Page, say: (it: Heard) => void, chance: () => number = Math.random): () => void {
+  let due: ReturnType<typeof setTimeout> | undefined;
+  const begin = (): void => {
+    clearTimeout(due);
+    if (page.visibilityState === "hidden") return;
+    const all = murmurs(kind, chance);
+    const wait = (): void => {
+      const next = all.next().value;
+      due = setTimeout(() => {
+        say(next);
+        wait();
+      }, next.after);
+    };
+    wait();
+  };
+  begin();
+  page.addEventListener("visibilitychange", begin);
+  return () => {
+    clearTimeout(due);
+    page.removeEventListener("visibilitychange", begin);
+  };
+}
