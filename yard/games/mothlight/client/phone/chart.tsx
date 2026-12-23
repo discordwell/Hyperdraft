@@ -67,7 +67,7 @@ export function noteFrom(pip: Point, note: string, stops: readonly { readonly at
     if (x < 4 || y < barOf(box) || y + h > box.size.h - FOOT) return Infinity;
     return taken.reduce((n, r) => n + Math.max(0, Math.min(x + w, r.x + r.w) - Math.max(x, r.x)) * Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)), 0);
   };
-  return [{ left: 0, top: -70 }, { left: 0, top: 22 }, { left: -w / 2 - 26, top: -34 }, { left: w / 2 + 26, top: -34 }].reduce((best, next) => (covers(next) < covers(best) ? next : best));
+  return [{ left: 0, top: -80 }, { left: 0, top: 22 }, { left: -w / 2 - 36, top: -34 }, { left: w / 2 + 36, top: -34 }].reduce((best, next) => (covers(next) < covers(best) ? next : best));
 }
 
 export function PhoneChart(props: ChartProps & { /** The way back from a chart held open over a page. */ readonly close?: () => void }): ReactNode {
@@ -105,7 +105,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const pool = 70 + Math.min(4, road.reach) * 14;
   const glide = `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`;
   /** At a stop in the top row he has no room over it, and stands beside it. */
-  const high = pip.y - 54 < barOf(box);
+  const high = pip.y - 62 < barOf(box);
   const beacon = spots[map.stops.at(-1)!.id]!;
   const key = picked === null || lit ? undefined : props.open[picked];
   const shown = map.stops.find((s) => s.id === picked);
@@ -135,7 +135,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: glide, pointerEvents: "none" }}>
-          <div className="road-bob"><PipMark high={44} {...(high ? { left: -33, top: 16 } : { top: -5 })} /></div>
+          <div className="road-bob"><PipMark high={44} {...(high ? { left: -33, top: 16 } : { left: Math.max(0, 36 - pip.x), top: -5 })} /></div>
           {props.note != null && <span role="status" className="ph-note" style={noteFrom(pip, props.note, map.stops.filter((s) => s.id !== map.at).map((s) => ({ at: spots[s.id]!, word: props.open[s.id] === undefined ? "" : (map.kinds[s.kind] ?? s.kind) })), box)}>{props.note}</span>}
         </div>
       </div>

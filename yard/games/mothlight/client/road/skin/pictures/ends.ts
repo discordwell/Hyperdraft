@@ -62,11 +62,11 @@ export function lost(act: number, by?: string): string {
   p.glitter(640, 330, 74, p.night.moon, 0.62);
   lamps.forEach(([x, y], i) => { p.add(p.glow(x, y, [210, 120][i]!, 0.9)); p.glitter(x, [260, 170][i]!, TOWERS[i]![2] * 0.22, FLAME.glow, 0.5, TOWERS[i]![1] + 14); });
   const beater = by === undefined ? undefined : enemies.find(({ id }) => id === wholeOf(by));
-  if (beater !== undefined) p.add(p.figure({ who: beater.id, stance: "stands", look: [0, 0], x: 1576, y: 454, h: TALL[beater.role as keyof typeof TALL] ?? TALL.regular, as: overPip(beater.id) }));
+  if (beater !== undefined) p.add(p.figure({ who: beater.id, stance: "stands", look: [0, 0], x: 1558, y: 454, h: TALL[beater.role as keyof typeof TALL] ?? TALL.regular, as: overPip(beater.id) }));
   p.add(p.rock(1120, 545, 620, 150, {}));
   // One thread of smoke off the lantern.
-  p.add(`<path d="M1446 410q-26 -34 -4 -70t2 -70q-18 -34 6 -70" stroke="${p.night.haze}" stroke-width="7" stroke-opacity=".4" fill="none" stroke-linecap="round" filter="${p.soft(4)}"/><path d="M1446 410q-26 -34 -4 -70t2 -70" stroke="${p.night.rim}" stroke-width="2.500" stroke-opacity=".6" fill="none"/>`);
-  p.add(p.pip(1332, 436, 140, { stance: "fallen", look: [10, 0], as: "lost" }));
+  p.add(`<path d="M1432 412q-26 -34 -4 -70t2 -70q-18 -34 6 -70" stroke="${p.night.haze}" stroke-width="7" stroke-opacity=".4" fill="none" stroke-linecap="round" filter="${p.soft(4)}"/><path d="M1432 412q-26 -34 -4 -70t2 -70" stroke="${p.night.rim}" stroke-width="2.500" stroke-opacity=".6" fill="none"/>`);
+  p.add(p.pip(1318, 438, 140, { stance: "fallen", look: [10, 0], as: "lost" }));
   p.add(`<rect y="580" width="${W}" height="${H - 580}" fill="${p.lin([[0, p.night.deep, 0], [1, p.night.deep, 0.85]])}"/>`);
   return p.svg();
 }

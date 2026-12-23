@@ -198,7 +198,7 @@ export function Chart(props: ChartProps): ReactNode {
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }}>
           <div className="road-bob"><PipMark high={82} top={-10} /></div>
-          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: -124, transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
+          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: -146, transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
         </div>
         <header style={{ position: "absolute", left: 54, top: 46, textShadow: shadowText }}>
           <h2 className="display" style={{ fontSize: 44, lineHeight: 1, margin: 0, color: "var(--pale)" }}>{place}</h2>

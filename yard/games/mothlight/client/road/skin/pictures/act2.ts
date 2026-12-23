@@ -40,7 +40,7 @@ export function loft(): string {
   p.add(`<path d="${shafts}" fill="${p.lin([[0, N.moon, 0.2], [1, N.moon, 0]], [0, 1], [0, 470, 0, 880])}" filter="${p.soft(9)}"/>`);
   p.add(`<rect y="770" width="${W}" height="130" fill="${p.lin([[0, N.water, 0.4], [0.3, N.water, 0.95], [1, N.deep]])}"/>`);
   p.glitter(530, 120, 420, N.moon, 0.5, 776); p.glitter(640, 100, 120, FLAME.glow, 0.7, 780);
-  p.add(p.pip(250, 842, 152, { stance: "turns", look: [128, 10], mirror: 846 }), p.foam(150, 320, 842, 0.5), `<rect x="${W * 0.5}" width="${W * 0.5}" height="${H}" fill="${p.lin([[0, N.near, 0], [0.24, N.near, 0.9], [1, N.deep]], [1, 0])}"/>`, p.sparks(560, 760, 900, 640, 60, N.rim));
+  p.add(p.pip(232, 814, 152, { stance: "turns", look: [128, 10], mirror: 817 }), p.foam(142, 312, 816, 0.5), `<rect x="${W * 0.5}" width="${W * 0.5}" height="${H}" fill="${p.lin([[0, N.near, 0], [0.24, N.near, 0.9], [1, N.deep]], [1, 0])}"/>`, p.sparks(560, 760, 900, 640, 60, N.rim));
   return p.svg();
 }
 

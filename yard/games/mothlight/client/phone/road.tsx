@@ -1,7 +1,7 @@
 // The road's pages on a phone: the night market, a cove, what stands in the dark water, and the last page. Each stands
 // over its own picture, out to the window's edges, and what is offered is read before it is taken (sheet.tsx).
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
@@ -254,6 +254,8 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const comes = useArrival('[data-region="way"] > i', ".deck-pile");
   if (o?.screen.view !== "over") return null;
   const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe);
+  // The name stands in the sky left of whoever bears it.
+  const beside: CSSProperties | undefined = stands ? { position: "absolute", right: "19%", top: 2, margin: 0 } : undefined;
   return (
     <Shore
       box={box}
@@ -270,15 +272,15 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       }
     >
       <div ref={comes} className="ph-last" data-scrolls="">
-        <header>
+        <header style={{ position: "relative", ...(stands ? { minHeight: windowIn(box).h / 2 - 14 } : {}) }}>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
             <p>{endedWords(won, run, road)} {burnedWords(road)}</p>
             <RunDeal />
             <EndLine />
           </div>
-          {beaten !== null ? <BeatBy size={stands ? 0 : 84} /> : !won && road.lostTo !== null && (
-            <span className="ph-lost-to display">
+          {beaten !== null ? <BeatBy size={stands ? 0 : 84} style={beside} /> : !won && road.lostTo !== null && (
+            <span className="ph-lost-to display" style={beside}>
               {!stands && <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>}
               {road.lostTo.names.join(", ")}
             </span>

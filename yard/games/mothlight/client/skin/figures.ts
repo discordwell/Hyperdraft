@@ -31,10 +31,11 @@ type Pose = {
 const POSES: Readonly<Record<Stance, Pose>> = {
   stands: { arm: [0.86, -0.12, 0.5], hand: [-0.5, -0.8, 0.35], wings: [0.62, 0.5, 0.04], legs: [[0.06, 0.1], [-0.1, 0.1]] },
   lifts: { arm: [0.95, 0.6, 0.12], hand: [-0.66, -0.66, 0.3], wings: [0.5, 0.36, 0.16], legs: [[0.16, 0.08], [-0.26, 0.12]], lean: [0.02, 0.07], tilt: -0.05, scarf: -0.3 },
+  sails: { arm: [0.95, 0.5, 0.2], hand: [-0.5, -0.8, 0.35], wings: [0.9, 0.42, 0.36], legs: [[0.2, 0.08], [-0.3, 0.12]], lean: [0.08, 0.02], scarf: -0.3 },
   reaches: { arm: [0.96, 0.2, 0.16], hand: [-0.12, -0.3, 0.9], swaps: true, wings: [0.7, 0.5, 0.14], legs: [[0.3, 0.06], [-0.42, 0.1]], lean: [0.2, 0], nod: 0.04, scarf: -0.36 },
   sits: { arm: [0.8, -0.3, 0.6], hand: [-0.3, -0.75, 0.6], wings: [0.8, 0.7, -0.1], legs: [[-1.3, 0.16], [-1.18, 0.2]], tilt: 0.05 },
   turns: { arm: [0.96, 0.42, -0.1], hand: [-0.2, -0.95, 0.2], wings: [1.12, 0.8, 0.1], legs: [[0.12, 0.06], [-0.2, 0.08]], scarf: -0.2 },
-  sleeps: { arm: [0.8, -0.3, 0.5], hand: [0.2, 0.3, 0.9], wings: [1.36, 1.2, -0.1], legs: [[-0.7, 0.05], [-0.4, 0.05]], lean: [0, 1.35], tilt: 0.12, eyes: 0, down: { at: [-0.76, 0.27, 0.1], roll: 0 } },
+  sleeps: { arm: [0.8, -0.3, 0.5], hand: [0.2, 0.3, 0.9], wings: [1.36, 1.2, -0.1], legs: [[-0.7, 0.05], [-0.4, 0.05]], lean: [0, 1.35], tilt: 0.12, eyes: 0, down: { at: [-0.76, 0.37, 0.1], roll: 0 } },
   fallen: { arm: [0.95, -0.1, 0.3], hand: [-0.7, -0.4, 0.6], wings: [1.2, 0.86, -0.5], legs: [[-0.5, 0.1], [0.24, 0.16]], lean: [0.1, 1.6], tilt: -0.1, eyes: 0, scarf: 0.5, down: { at: [0.72, 0.085, 0.16], roll: -1.36 } },
 };
 
@@ -190,7 +191,7 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   scene.add(moon, sky);
   // With his lantern out he has the moon alone.
   if (isPip && !lit) {
-    const pale = new THREE.DirectionalLight(tone(n.moon, n.rim, 0.4), 1.5);
+    const pale = new THREE.DirectionalLight(tone(n.moon, n.rim, 0.4), 2);
     pale.position.set(mx * 4, 3.4, 4);
     scene.add(pale);
   }

@@ -90,7 +90,7 @@ function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanva
   // Turned from us he stands between us and his lantern.
   const away = Math.abs(figure.look[0]) > 97;
   // What he throws on the ground goes with him where he can be gone from it.
-  if (figure.when !== undefined) halo("pool", 1.6);
+  if (figure.when === "awake") halo("pool", 1.6);
   if (away) halo("near", 0.6);
   cell("shade", el)?.classList.add("fig-shade");
   const rig = group("breath", sprite.foot, el);
@@ -103,8 +103,9 @@ function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanva
     part(name, g);
     if (name === "head" && sprite.cells.includes("eyes")) cell("eyes", group("eyes", sprite.face, g));
   }
-  if (!away) halo("near", 0.6);
   front(el);
+  // Over what stands before him too: its light has no edge there.
+  if (!away) halo("near", 0.6);
   halo("far", 1.5);
   return el;
 }
