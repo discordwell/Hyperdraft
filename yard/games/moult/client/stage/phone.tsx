@@ -209,7 +209,7 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
       </span>
     );
   return (
-    <span data-peek="" data-tip-clear="" aria-hidden="true" style={{ ...own, ...at(r), filter: "drop-shadow(0 3px 6px var(--ink))" }}>
+    <span data-peek="" data-peek-of={card.uid} data-tip-clear="" aria-hidden="true" style={{ ...own, ...at(r), filter: "drop-shadow(0 3px 6px var(--ink))" }}>
       <span style={{ position: "absolute", left: 0, top: 0, transform: `scale(${r.w / LOOK_W})`, transformOrigin: "0 0" }}>
         <Card face={{ ...card.face, uid: -1 }} w={LOOK_W} h={Math.round((r.h * LOOK_W) / r.w)} zone="peek" playable={state.playable} selected={false} kindWord={false} textLeast={15} />
       </span>

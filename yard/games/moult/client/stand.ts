@@ -1,5 +1,5 @@
 // The places in the hand stay where they are as a card leaves it, for as long as the mouse is over the hand, and a short
-// while at most; then the row closes up. Closed at once, the next card came under the mouse, and the next press played a
+// while at most; then the row closes up, and the shell glides the cards there. Closed at once, the next card came under the mouse, and the next press played a
 // card nobody had meant (a player, 2026-12-23: Cut in place of Plate).
 
 import { useEffect, useRef, useState } from "react";
@@ -26,9 +26,9 @@ function overHand(): boolean {
   return at !== null && row !== undefined && at.x >= row.left && at.x <= row.right && at.y >= row.top - 12;
 }
 
-/** The hand's places for the cards in it. `held`: a card is picked up, and the row waits for it. `closes`: it has just closed up, to be drawn as a move. */
-export function useStanding(cards: readonly number[], held: boolean): { readonly places: Places; readonly closes: boolean } {
-  const was = useRef<Places>(cards), since = useRef(0), [closed, setClosed] = useState<string | null>(null);
+/** The hand's places for the cards in it. `held`: a card is picked up, and the row waits for it. */
+export function useStanding(cards: readonly number[], held: boolean): Places {
+  const was = useRef<Places>(cards), since = useRef(0), [, setClosed] = useState<string | null>(null);
   const key = cards.join();
   const before = was.current.filter((u) => u !== null).join();
   if (before !== key) {
@@ -46,5 +46,5 @@ export function useStanding(cards: readonly number[], held: boolean): { readonly
     }, LOOKS_MS);
     return () => clearInterval(looks);
   }, [gaps, held]);
-  return { places: was.current, closes: closed === key };
+  return was.current;
 }
