@@ -96,6 +96,14 @@
 .dp .dp-shot::after { border-radius: 50%; }
 .dp-blow { position: absolute; left: 0; top: 0; translate: -50% -50%; display: flex; align-items: center; gap: 7px; --s: calc(var(--card) * .4); }
 .dp-blow { pointer-events: none; }
+/* What a shot under a finger comes to stands over the finger, and nothing of it under the thumb. */
+.dp-comes { --s: var(--answer); --big: calc(var(--answer) * 1.2); gap: 5px; }
+.dp-comes > svg:not(.dp-to), .dp-comes .dp-plate svg { filter: drop-shadow(0 2px 5px #04202a); } .dp-comes > svg:not(.dp-to) { height: var(--answer); width: auto; }
+.dp-cost { display: inline-flex; align-items: center; gap: 3px; margin-left: calc(var(--answer) * .3); }
+.dp-cost .dp-guard { height: calc(var(--answer) * .74); }
+.dp-boat[data-told] :is(.dp-tags, .t-fate) { opacity: 0; }
+/* It would be found, and that costs nothing. */
+.dp-boat[data-dark][data-spot] .dp-eye { height: calc(var(--s) * 1.05); }
 /* What a blow took, over the tower of who it struck (losses.ts). */
 .dp-took { z-index: 24; }
 .dp-took b { position: absolute; translate: -50% -62%; font: 400 52px/1 var(--dp-face); scale: calc(.86 + .5 * var(--much)); white-space: nowrap; color: #fff; -webkit-text-stroke: 9px #7d2413; paint-order: stroke fill; animation: dp-took .5s cubic-bezier(.2, .8, .3, 1) both; }

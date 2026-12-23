@@ -10,7 +10,7 @@ import { forecast } from './Board';
 import type { DepthsBeat } from './beats';
 import type { Card, DepthsBoard } from './board';
 
-vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } tipAt() { return null; } } }));
+vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } no() {} tipAt() { return null; } } }));
 beforeAll(async () => { await loadGame('depths'); }, 30_000);
 afterEach(() => vi.unstubAllGlobals());
 
@@ -122,4 +122,18 @@ it('what a torpedo of yours will do stands beside the hull until it hits, and go
   // On 2026-12-23 a boat saved like that wore "25 to 23", or a skull, again as soon as the guard was hit.
   expect(left({ kind: 'hurt', to: 'f9' })).toBeUndefined();
   expect(left({ kind: 'sunk', to: 'f9' })).toBeUndefined();
+});
+
+// On 2026-12-23 five numbers and a cross stood under the thumb that aimed, and what stood free above said only what the distance took.
+it('says over the finger what a shot comes to and what it may cost, and leaves the boat under it bare', async () => {
+  const aim = { damage: 2, loss: 1, hull_left: { f1: 23 }, guards: { f1: { takes: 2, back: 3, hull_left: { f0: (dealt.cards.f0.left ?? 25) - 3 } } } };
+  const seen = { ...dealt, cards: { ...dealt.cards, f0: { ...dealt.cards.f0, aims: { f1: aim } }, f1: { ...dealt.cards.f1, seen: true, known: true, left: 25, hull: 25 } } };
+  const sent = open(seen, [{ ...move('fire', 'f0', 'Flagship fires'), targets: ['f1'] as never[] }]);
+  tap(await flagship(), 100, height(2));
+  const target = document.querySelector<HTMLElement>('[data-thing=f1]')!;
+  document.elementFromPoint = () => target;
+  await act(async () => tap(target, 300, height(2)));
+  expect(document.querySelector('.dp-comes')?.getAttribute('aria-label')).toMatch(/hull 25, would be 23\. .* may lose 3/);
+  expect(target.dataset.told).toBeDefined();
+  expect(sent).toEqual([]);
 });
