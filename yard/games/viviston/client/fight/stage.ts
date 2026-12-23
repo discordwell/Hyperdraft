@@ -4,7 +4,6 @@
 import type { Arms, Reach, Spot } from "./arms-types.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf as knownOf } from "../peoples.ts";
-import type { Touch } from "../../ship-painted/shield.ts";
 import { makeArms } from "./arms.ts";
 import { Aura } from "./aura.ts";
 import { pace } from "../../ship/watch.ts";
@@ -1292,9 +1291,9 @@ export class Stage {
   blow(id: string, to: Spot, lead: number, how: "strikes" | "stops" | "self" = "strikes"): boolean {
     const f = this.view === null ? undefined : foeOf(this.view, id); if (f === undefined) return false;
     const from = this.p(id), at = how === "stops" ? (this.aura.skin(from, to)?.at ?? to) : to; this.strikes.add(this.strikesAt(f, at, how === "self"), this.now, lead, this.o.calm); if (this.o.calm) return true;
-    this.aura.struck(how === "stops" ? "stops" : "closes", from, to, peopleOf(f.kind), 1, this.now + lead * (how === "stops" ? 1 : 0.85)); return true;
+    this.aura.struck(how === "stops" ? "stops" : "rubs", from, to, peopleOf(f.kind), how === "stops" ? 1 : 0.6, this.now + lead * (how === "stops" ? 1 : 0.85)); return true;
   }
-  /** The same for a hand of hers. That one is out there, before her shield. */
+  /** The same for a hand of hers. */
   cuts(id: string, hand: string, lead: number): boolean { const f = this.view === null ? undefined : foeOf(this.view, id); if (f === undefined) return false; this.strikes.add(this.cutsAt(f, hand), this.now, lead, this.o.calm); return true; }
   /** Whether what it strikes with goes off where it lands. */
   bursts(id: string): boolean { const f = this.view === null ? undefined : foeOf(this.view, id); return f !== undefined && BLOWS[this.weapon(f)].by === "flies"; }
@@ -1554,7 +1553,7 @@ export class Stage {
     // One more of hers: it leaves her as the others do, under the place of whoever it is.
     const sits = (who: string): (Spot & Pick<Reach, "out" | "tone">) | null => { const at = this.o.her.place(`person:${who}`); if (at === null || at.r <= 0) return null; const side = this.o.her.under(at.x); return side === null ? { x: at.x, y: at.y } : { x: side.x, y: side.y, out: { x: side.nx, y: side.ny }, tone: side.tone }; };
     const away = this.stood && this.o.her.under(this.rib(2).x) === null, bow = this.rib(0), stern = this.rib(4); if (!away) this.aura.look(`${Math.round(this.w)} ${Math.round(this.h)} ${this.away}`, bow, stern, this.now);
-    const mine = away ? null : this.aura.drawn(bow, stern, [...this.strikes.touches(this.now, this.place, z), ...v.things.flatMap((q): Touch[] => { if (q.kind !== "shell" || typeof q.land !== "number" || handsOn(v, q.id).length > 0) return []; const p = this.p(q.id), way = this.points(q); return [{ at: { x: p.x + Math.cos(way) * 26 * z, y: p.y + Math.sin(way) * 26 * z }, way, size: 25 * z, hand: false, in: 0.30, hard: 0.6 }]; })], this.now);
+    const mine = away ? null : this.aura.drawn(bow, stern, this.now);
     this.arms.draw(away ? [] : [...list.map(reach), ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
     // What it was told to do waits for the next turn: where it will go, and that it is not there yet. Where this turn's end is the fight's, there is none.
     for (const a of this.o.rules.over(v) === null ? v.arms : []) {
@@ -1751,7 +1750,7 @@ export class Stage {
     const { move, from } = this.lesson, q = (this.now - from) / 2.6, a = this.p(move.who), b = this.spot(move), z = this.z;
     if (q >= 2 || b === null) { learnt("move"); this.lesson = null; return; }
     const at = ease(((q % 1) - 0.15) / 0.6), x = a.x + (b.x - a.x) * at, y = a.y + (b.y + 26 * z - a.y) * at - 60 * z * Math.sin(at * Math.PI), fade = Math.min(1, (q % 1) * 8, (1 - (q % 1)) * 6);
-    t.save(); t.globalAlpha = fade; t.strokeStyle = "#fff9ee"; t.lineWidth = 3 * z; t.lineCap = "round"; t.setLineDash([1 * z, 9 * z]);
+    t.save(); t.globalAlpha = fade; t.strokeStyle = C.lamp; t.lineWidth = 5 * z; t.lineCap = "round"; t.setLineDash([3 * z, 12 * z]);
     t.beginPath(); for (let i = 0; i <= 20; i++) { const u = (at * i) / 20; t.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y + 26 * z - a.y) * u - 60 * z * Math.sin(u * Math.PI)); } t.stroke(); t.setLineDash([]);
     // Where one would press: a bright point in a ring. No hand is drawn there: the only ones there are, are hers.
     t.translate(x, y); t.fillStyle = "#fff9ee"; t.strokeStyle = "#fff9ee"; t.lineWidth = 2.4 * z;

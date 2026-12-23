@@ -69,8 +69,6 @@ export function voice(): Voice {
       case "throw": return sound.tumble();
       // A container that is no more bursts, whatever it was thrown at; the hull it struck says so by itself.
       case "gone": return id[0] === "c" ? sound.burst(10) : undefined;
-      // What sets out toward her is through her shield before it is in the rib: `now`, the time it still needs.
-      case "sets": return sound.dints({ after: Math.max(0, (e.now ?? 0) * 0.7 - 400), gain: (e.now ?? 0) < 250 ? -9 : -5 });
       case "blast": return sound.blow("missile", n + 8, { ...whose(id), gain: 2 });
       case "gun": return strikes(id, n, { gain: -5 });
       case "lob": return sound.tumble();

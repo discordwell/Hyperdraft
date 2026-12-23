@@ -1,6 +1,6 @@
 // The shield round her in the fight. Its outline is taken off her own canvas, once she stands there and again when she has changed; after that it goes where her ribs go.
 import type { People } from "../peoples.ts";
-import type { Blow, Field, Shield, Touch } from "../../ship-painted/shield.ts";
+import type { Blow, Field, Shield } from "../../ship-painted/shield.ts";
 import { fieldOfPicture, meets } from "../../ship-painted/shield.ts";
 import type { Spot } from "./arms-types.ts";
 
@@ -29,8 +29,8 @@ export class Aura {
   /** Where something from there to there comes to it; null: it does not, or she is not known yet. */
   skin(from: Spot, to: Spot): Pick<Blow, "at" | "way"> | null { return this.now === null ? null : meets(this.now, from, to); }
   struck(what: Blow["what"], from: Spot, to: Spot, by: People, hard: number, t: number): void { const hit = this.skin(from, to); if (hit !== null) this.blows = [...this.blows.slice(-7), { ...hit, what, by, hard, t }]; }
-  drawn(bow: Spot, stern: Spot, touches: readonly Touch[], now: number): Shield | null {
+  drawn(bow: Spot, stern: Spot, now: number): Shield | null {
     const seat = this.seat(bow, stern); this.blows = this.blows.filter((b) => now - b.t < 1.2);
-    return (this.now = seat === null ? null : { ...seat, id: "her", whose: "ours", touches, blows: this.blows.map(({ t, ...b }) => ({ ...b, age: now - t })), pressed: 0, pressing: 0, out: null, alpha: 1, seed: 0.3 });
+    return (this.now = seat === null ? null : { ...seat, id: "her", whose: "ours", touches: [], blows: this.blows.map(({ t, ...b }) => ({ ...b, age: now - t })), pressed: 0, pressing: 0, out: null, alpha: 1, seed: 0.3 });
   }
 }

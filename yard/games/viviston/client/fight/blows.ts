@@ -1,4 +1,4 @@
-// How each weapon of theirs strikes: a small piece of theatre of its own, 0.4 to 0.9 seconds. Nothing quick gets through a shield, so nothing is shot: the ship comes in, does its thing to that rib, and backs
+// How each weapon of theirs strikes: a small piece of theatre of its own, 0.4 to 0.9 seconds. Nothing is shot: the ship comes in, does its thing to that rib, and backs
 // off to its place (asked for by the lead, 2026-12-23). A weapon is one entry here; who has which is in client/weapons.ts. Their outlines are those of the nine
 // that were modelled, and their metal is that of the hull they belong to (metal.ts).
 import type { Weapon } from "../weapons.ts";
@@ -25,7 +25,6 @@ export type Blow = {
   /** It lies along the ship from bow to stern, and this far behind its point it is made fast: `stand` is not asked. */ readonly along?: number;
   /** Too large to be held ready as it is: until it comes it lies folded under the hull, turned so far from where the bow points, in radians. */ readonly folds?: number;
   /** How far the ship turns its bow to where it goes, in radians at most. */ readonly turns: number;
-  /** Half how wide it is, for the hole it makes in her shield. */ readonly wide: number;
   /** Before it comes and after it has gone home this is how it is held: drawn back, for all to see, from the turn before. */
   pose(t: number): Pose;
   draw(g: G, p: Pose, now: number, m: Metal): void;
@@ -93,79 +92,79 @@ const MISSILE = { body: round(5.4, -10.6, [[-10.6, 1.9], [-10, 3], [-8.6, 4.1], 
 export const link = (g: G, y: number, flat: boolean): void => { for (const [w, c] of [[5.6, "#0f1317"], [1.3, "#a9b8c4"]] as const) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(flat ? -0.8 : 0, y, flat ? 6.5 : 1.2, 10, 0, 0, 7); g.stroke(); } };
 
 export const BLOWS: Readonly<Record<Weapon, Blow>> = {
-  // It draws back, hangs a moment, and comes with the whole ship: her shield holds it for a blink, gives, and it is in.
+  // It draws back, hangs a moment, and comes with the whole ship.
   ram: {
-    sets: 0.75, stays: 0.55, home: 0.65, stand: [0, 0], turns: 0.5, wide: 34, by: "ship",
+    sets: 0.75, stays: 0.55, home: 0.65, stand: [0, 0], turns: 0.5, by: "ship",
     pose: (t) => { const near = t < 0 ? -0.15 * up(-0.75, -0.5, t) + 0.55 * fall(-0.48, -0.27, t, 1.8) + 0.07 * clamp((t + 0.27) / 0.12) + 0.53 * fall(-0.15, 0, t, 1.3) : 1 - up(0.55, 1.2, t) + 0.02 * Math.sin(t * 46) * Math.exp(-t * 7); return { near }; },
     draw: (g, p, now, m) => { const long = Math.max(4, (p.long ?? 160) / BEAK - 13.2); for (const side of [-1, 1]) form(g, m, RAM.rail(long, side)); form(g, m, RAM.neck(long)); form(g, m, RAM.beak, 0.12); edge(g, RAM.edge); },
     mark: [[[-9, -11], [-2.5, -11], [-2.5, 6], [-9, -1]], [[9, -11], [2.5, -11], [2.5, 6], [9, -1]], [[-9, 2], [0, 12], [9, 2], [0, 8]]],
   },
   // It is raised, hangs, and falls.
   hammer: {
-    sets: 0.7, stays: 0.25, home: 0.55, stand: [96, -50], turns: 0.1, wide: 34,
+    sets: 0.7, stays: 0.25, home: 0.55, stand: [96, -50], turns: 0.1,
     pose: (t) => ({ near: comes(t, 0.7, 0.25, 0.55), turn: t < 0 ? (1.15 + 0.6 * up(-0.6, -0.32, t) + 0.12 * up(-0.32, -0.14, t)) * (1 - fall(-0.14, 0, t, 2)) : 0.07 * Math.sin(clamp(t / 0.25) * Math.PI) + 1.15 * up(0.25, 0.75, t) }),
     draw: (g, p, now, m) => { g.save(); g.translate(96, -50); form(g, m, HAMMER.foot); hole(g, HAMMER.gap); g.rotate(p.turn ?? 0); form(g, m, HAMMER.beam); form(g, m, HAMMER.heavy); form(g, m, HAMMER.head); form(g, m, box(-111, -14, 28, 28)); edge(g, HAMMER.face); form(g, m, wheel(16)); form(g, m, wheel(7)); g.restore(); },
     mark: [box(-11, 1, 22, 10), box(-2.5, -12, 5, 12)],
   },
   // It comes along her side running, and stays for a moment.
   saw: {
-    sets: 0.6, stays: 0.55, home: 0.5, stand: [58, -76], turns: 0.1, wide: 40,
+    sets: 0.6, stays: 0.55, home: 0.5, stand: [58, -76], turns: 0.1,
     pose: (t) => ({ near: comes(t, 0.6, 0.55, 0.5), aside: t < 0 ? -34 - 120 * (1 - up(-0.5, 0, t)) : -34 + 84 * clamp(t / 0.6), bite: up(-0.03, 0.05, t) * (1 - up(0.5, 0.6, t)) }),
     draw: (g, p, now, m) => { form(g, m, SAW.foot); g.save(); g.translate(0, SAW.y); g.rotate(-now * 17); form(g, m, TEETH, 0.12); for (const s of SLOTS) { trace(g, s); g.fillStyle = "#040506"; g.fill(); } edge(g, [...TEETH, TEETH[0] as P], 1); g.restore(); form(g, m, SAW.arm); form(g, m, wheel(11, 22, 0, SAW.y)); form(g, m, wheel(5, 14, 0, SAW.y)); g.save(); g.translate(0, 12); sparks(g, p.bite ?? 0, 0.35, now); g.restore(); },
     mark: [Array.from({ length: 40 }, (_, i): P => { const u = [0, 0.4, 0.8, 0.97][i % 4] as number, a = ((Math.floor(i / 4) + u) / 10) * Math.PI * 2, r = 8 + 4.2 * u; return [Math.cos(a) * r, Math.sin(a) * r]; }), wheel(3.4, 14)],
   },
   // It closes on the rib from two sides, one a little after the other.
   press: {
-    sets: 0.7, stays: 0.55, home: 0.5, stand: [0, -108], folds: 0, turns: 0.6, wide: 44,
+    sets: 0.7, stays: 0.55, home: 0.5, stand: [0, -108], folds: 0, turns: 0.6,
     pose: (t) => ({ near: comes(t, 0.7, 0.55, 0.5), open: 1 - fall(-0.24, 0, t, 1.8) + up(0.5, 0.75, t), late: 1 - fall(-0.12, 0.1, t, 1.8) + up(0.5, 0.75, t) }),
     draw: (g, p, now, m) => { for (const [side, how] of [[-1, p.open ?? 1], [1, p.late ?? p.open ?? 1]] as const) { const off = 3.4 * how, turn = (s: Shape): Shape => (side > 0 ? s : flip(s)), block = turn(PRESS.block(off)); for (const x of [-4.2, -0.6]) form(g, m, turn(PRESS.rod(x, off))); form(g, m, block); edge(g, block.slice(0, 2)); } form(g, m, PRESS.frame); },
     mark: [box(-12, -9, 7, 18), box(5, -9, 7, 18), box(-2, -6, 4, 12)],
   },
   // Between its posts a slab drops, exactly straight.
   guillotine: {
-    sets: 0.7, stays: 0.45, home: 0.5, stand: [0, -202], folds: 0, turns: 0.05, wide: 44,
+    sets: 0.7, stays: 0.45, home: 0.5, stand: [0, -202], folds: 0, turns: 0.05,
     pose: (t) => ({ near: comes(t, 0.7, 0.55, 0.5), open: t < 0 ? 1 + 0.08 * up(-0.4, -0.18, t) - 1.08 * fall(-0.15, 0, t, 2.2) : up(0.45, 0.8, t) }),
     draw: (g, p, now, m) => { const y = 14 - 90 * (p.open ?? 1), at = (s: Shape): Shape => s.map(([a, b]) => [a, b + y] as const); form(g, m, at(FALLS.slab), 0.12); form(g, m, at(FALLS.band)); edge(g, at(FALLS.low), 3); form(g, m, FALLS.post); form(g, m, flip(FALLS.post)); form(g, m, FALLS.beam); },
     mark: [box(-12, -12, 3.5, 24), box(8.5, -12, 3.5, 24), [[-6.5, -10], [6.5, -10], [6.5, 7], [-6.5, 0]]],
   },
   // It swings past once on its chain.
   weight: {
-    sets: 0.75, stays: 0.35, home: 0.6, stand: [18, -186], turns: 0.05, wide: 36,
+    sets: 0.75, stays: 0.35, home: 0.6, stand: [18, -186], turns: 0.05,
     pose: (t) => ({ near: comes(t, 0.75, 0.35, 0.6), turn: t < 0 ? 0.35 + (1.35 * Math.cos((clamp((t + 0.42) / 0.42) * Math.PI) / 2) - 0.35) * up(-0.75, -0.42, t) : -0.75 * Math.sin((Math.min(1, t / 0.4) * Math.PI) / 2) * (1 - up(0.4, 0.9, t)) + 0.35 * up(0.5, 0.95, t) }),
     draw: (g, p, now, m) => { g.save(); g.translate(18, -186); g.rotate((p.turn ?? 0) + 0.12); for (let y = 6, i = 0; y < 118; y += 15, i++) link(g, y, i % 2 === 0); g.translate(0, 154); g.rotate((p.turn ?? 0) * 0.3); form(g, m, BALL, 0.25); form(g, m, turned(box(-42, -7, 84, 11), 0.25)); g.restore(); },
     mark: [box(-1.6, -12, 3.2, 9), wheel(8, 20, 0, 4)],
   },
   // It goes in, and is drawn out.
   lance: {
-    sets: 0.65, stays: 0.55, home: 0.5, stand: [0, 0], along: 150, turns: 0.6, wide: 16,
+    sets: 0.65, stays: 0.55, home: 0.5, stand: [0, 0], along: 150, turns: 0.6,
     pose: (t) => ({ near: comes(t, 0.65, 0.55, 0.5), out: t < 0 ? 0.35 - 0.25 * up(-0.5, -0.24, t) + 0.9 * fall(-0.2, 0, t, 2) : 1 + 0.2 * up(0, 0.2, t) - 0.85 * up(0.2, 0.6, t) }),
     draw: (g, p, now, m) => { g.save(); if (p.long !== undefined) form(g, m, box(-8, -p.long, 16, Math.max(1, p.long - 180))); else g.translate(0, -92 * (1 - (p.out ?? 0.35))); form(g, m, LANCE); edge(g, LANCE.slice(0, 3), 1.6); g.restore(); },
     mark: [[[0, 12], [-4.5, 1], [-1.8, -1], [-1.8, -12], [1.8, -12], [1.8, -1], [4.5, 1]], box(-7, -8, 14, 2.6)],
   },
   // It leans in, and goes on leaning.
   drill: {
-    sets: 0.6, stays: 0.7, home: 0.5, stand: [0, 0], along: 120, turns: 0.6, wide: 26,
+    sets: 0.6, stays: 0.7, home: 0.5, stand: [0, 0], along: 120, turns: 0.6,
     pose: (t) => ({ near: comes(t, 0.6, 0.7, 0.5), out: (t < 0 ? 0.5 + 0.5 * up(-0.3, 0, t) : 1 + 0.3 * up(0, 0.6, t)) - 0.5 * up(0.7, 0.95, t), bite: up(-0.02, 0.05, t) * (1 - up(0.62, 0.72, t)) }),
     draw: (g, p, now, m) => { g.save(); g.translate(0, -64 * (1 - (p.out ?? 0.5))); const b = bit(now); form(g, m, b, 0.12); edge(g, b.slice(0, 45), 1); form(g, m, DRILL.body); form(g, m, DRILL.ring); g.restore(); sparks(g, p.bite ?? 0, 0.2, now); },
     mark: [box(-9, -12, 18, 5), [[-9, -5], [9, -5], [6.2, 0], [-6.2, 0]], [[-5, 2], [5, 2], [0, 12]]],
   },
   // One long edge goes over her.
   blade: {
-    sets: 0.55, stays: 0.45, home: 0.5, stand: [30, -86], folds: -Math.PI / 2, turns: 0.1, wide: 50,
+    sets: 0.55, stays: 0.45, home: 0.5, stand: [30, -86], folds: -Math.PI / 2, turns: 0.1,
     pose: (t) => ({ near: comes(t, 0.55, 0.45, 0.5), aside: t < 0 ? -50 - 90 * (1 - up(-0.5, 0, t)) : -50 + 130 * clamp(t / 0.5), bite: 0.5 * up(-0.02, 0.05, t) * (1 - up(0.36, 0.46, t)) }),
     draw: (g, p, now, m) => { form(g, m, [[6, -44], [34, -44], [44, -92], [18, -92]]); const b: Shape = [[-132, -52], [-60, -60], [60, -56], [118, -44], [118, -22], [70, -4], [20, 5], [-34, 1], [-88, -18]]; form(g, m, b); form(g, m, [[-40, -48], [70, -44], [84, -32], [-30, -34]]); edge(g, [...b.slice(4), b[0] as P], 2.4); sparks(g, p.bite ?? 0, 0.3, now); },
     mark: [[[-12, -5], [0, -1], [12, -5], [7.5, 4], [0, 7], [-7.5, 4]]],
   },
   // Two long blades, open, that close.
   shears: {
-    sets: 0.65, stays: 0.35, home: 0.5, stand: [0, -172], folds: 0, turns: 0.05, wide: 30,
+    sets: 0.65, stays: 0.35, home: 0.5, stand: [0, -172], folds: 0, turns: 0.05,
     pose: (t) => ({ near: comes(t, 0.65, 0.35, 0.5), open: t < 0 ? (0.45 + 0.55 * up(-0.55, -0.22, t)) * (1 - fall(-0.16, 0, t, 2)) : 0.45 * up(0.12, 0.35, t) }),
     draw: (g, p, now, m) => { form(g, m, box(-13, -178, 26, 74)); for (const side of [-1, 1]) { g.save(); g.translate(0, -108); g.rotate(side * -0.72 * (p.open ?? 0.45)); g.scale(side, 1); form(g, m, [[-8, -26], [14, -32], [26, 4], [25, 70], [9, 116], [-2, 122], [-3, 40]]); edge(g, [[-3, 24], [-2, 122], [9, 116]]); g.restore(); } form(g, m, wheel(11, 18, 0, -108)); },
     mark: [[[-10, -12], [-5, -12], [1.4, 3], [0.4, 12], [-2.4, 5]], [[10, -12], [5, -12], [2.4, -5.4], [4.6, -0.6]]],
   },
-  // It is let go, and creeps in: `out` is how far on its way it is. In her shield it is slower still.
+  // It is let go, and creeps in: `out` is how far on its way it is. At the end it is slower still.
   missile: {
-    sets: 0.95, stays: 0.06, home: 0.1, stand: [16, -58], turns: 0.1, wide: 26, by: "flies",
+    sets: 0.95, stays: 0.06, home: 0.1, stand: [16, -58], turns: 0.1, by: "flies",
     pose: (t) => ({ near: 0, out: t < -0.95 ? 0 : t < 0 ? 0.62 * up(-0.95, -0.42, t) + 0.38 * clamp((t + 0.42) / 0.42) : 1 }),
     draw: (g, p, now, m) => { const c = g.createRadialGradient(0, -112, 0, 0, -112, 30), on = (p.out ?? 0) > 0 ? 0.75 + 0.2 * Math.sin(now * 31) : 0.25; c.addColorStop(0, `rgba(170,214,255,${on})`); c.addColorStop(0.4, `rgba(96,150,220,${on * 0.4})`); c.addColorStop(1, "rgba(80,130,210,0)"); g.fillStyle = c; trace(g, box(-30, -142, 60, 60)); g.fill();
       if ((p.out ?? 0) > 0) { const long = 62 + 9 * Math.sin(now * 43), f = g.createLinearGradient(0, -108, 0, -108 - long); f.addColorStop(0, "rgba(232,246,255,.95)"); f.addColorStop(0.25, "rgba(150,204,255,.7)"); f.addColorStop(1, "rgba(80,130,210,0)"); g.fillStyle = f; trace(g, [[-11, -108], [11, -108], [6, -108 - long * 0.5], [0, -108 - long], [-6, -108 - long * 0.5]]); g.fill(); }
@@ -174,9 +173,9 @@ export const BLOWS: Readonly<Record<Weapon, Blow>> = {
   },
 };
 /** A ship that is a missile itself comes nearer and nearer, and is there. */
-export const GOES: Blow = { ...BLOWS.missile, sets: 1, stays: 0, home: 0.05, stand: [0, 0], turns: 0.2, wide: 40, by: "ship", pose: (t) => ({ near: fall(-1, 0, t, 1.7) }) };
+export const GOES: Blow = { ...BLOWS.missile, sets: 1, stays: 0, home: 0.05, stand: [0, 0], turns: 0.2, by: "ship", pose: (t) => ({ near: fall(-1, 0, t, 1.7) }) };
 
-/** A missile that hangs in her shield or lies in a hand of hers, its middle here, its nose down. */
+/** A missile that hangs before her or lies in a hand of hers, its middle here, its nose down. */
 export function missile(g: G, long: number, burns: boolean, now: number, m: Metal): void { g.save(); g.scale(long / 109, long / 109); g.translate(0, 54); BLOWS.missile.draw(g, { near: 0, out: burns ? 0.5 : 0 }, now, m); g.restore(); }
 /** Its mark, `size` high, in the colour of the number it stands by. */
 export function mark(g: G, weapon: Weapon, x: number, y: number, size: number, color: string): void {
