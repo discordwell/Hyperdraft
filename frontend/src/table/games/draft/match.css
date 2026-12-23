@@ -39,7 +39,8 @@
 /* what can be meant: a ring of two colours, seen on every frame; while a question stands, the rest steps back */
 .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]::after { box-shadow: 0 0 0 3px #fffaf0, 0 0 0 6px var(--t-aim); opacity: 1; } .t-table[data-game=draft] .mx-land[data-can=spot]::after { border-radius: 16px 16px 9px 9px; }
 .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 3px #fffaf0, 0 0 0 9px var(--t-aim), 0 0 26px 8px var(--t-aim); }
-[data-dress=car]:is([data-asked=target], [data-asked=choice], [data-asked=divide]):has([data-can=spot]) :is(.mx-unit, .mx-other, .mx-land):not([data-can=spot], [data-chosen]) { opacity: .62; }
+[data-dress=car]:is([data-asked=target], [data-asked=choice], [data-asked=divide]) :is(.mx-unit, .mx-other, .mx-land) { transition: opacity 0s .22s; } /* and stay so while an answer is on its way */
+[data-dress=car]:is([data-asked=target], [data-asked=choice], [data-asked=divide]):has([data-can=spot]) :is(.mx-unit, .mx-other, .mx-land):not([data-can=spot], [data-chosen]) { opacity: .62; transition: opacity 0s; }
 
 /* the piles and the hand across the table */
 [data-dress=car] .t-face.mx-back .t-face-in { border: 0; background: radial-gradient(circle at 50% 50%, #f6dcb4 0 13%, transparent 14%), repeating-radial-gradient(circle at 50% 50%, transparent 0 9%, rgb(241 201 160 / .55) 9.5% 11%, transparent 11.5% 19%), #8f1d38; box-shadow: inset 0 0 0 3cqw #8f1d38, inset 0 0 0 4.5cqw rgb(241 201 160 / .6); }

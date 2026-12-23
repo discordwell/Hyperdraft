@@ -48,6 +48,8 @@ export interface Held {
   long: number;
   /** It hangs on the pointer; otherwise it only shows what would be. */
   pulled: boolean;
+  /** It has been let go where it may go, and the answer is on its way: it goes there and does not come home first. */
+  sent: boolean;
 }
 
 export interface View {
@@ -361,8 +363,8 @@ export class Stage {
     else if (b.goal && b.goal.depth !== berth.depth && b.born === 1) b.vents = 0.55 * (berth.depth > b.goal.depth ? 1 : -1);
     if (b.away && !this.torpedoes.some((o) => o.from === id)) b.away = false;
     Object.assign(b, { who: berth.who, hull, card: berth.card, ghost: false });
-    if (berth.seen !== 'dark') b.known = true;
-    else if (b.veil > 0.98) b.known = false;
+    if (berth.seen === 'shade') b.known = true; // one that is found comes out of the shape it was taken for
+    else if (berth.seen === 'dark' && b.veil > 0.98) b.known = false;
     return b;
   }
 
@@ -791,7 +793,7 @@ export class Stage {
           at.x = clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20);
           at.y = held.depth === null ? pointer.y : (held.depth === 0 ? m.water + 3 : m.band[held.depth]) - (m.phone ? 9 : 20); // it hangs over its place until it is let go
           k = 190;
-        } else if (pulls || (held.can.guard && held.pulled)) {
+        } else if (pulls || (held.can.guard && (held.pulled || held.sent))) {
           const a = Math.atan2(pointer.y - at.y, pointer.x - at.x);
           const far = held.can.guard ? clamp(Math.hypot(pointer.x - at.x, pointer.y - at.y) * 0.5, 0, 160) : 14;
           at.x += Math.cos(a) * far;
@@ -801,7 +803,7 @@ export class Stage {
           at.y = clamp(pointer.y, lo === 0 ? m.water : m.band[lo], m.band[hi]);
           at.x += clamp((pointer.x - at.x) * 0.12, -30, 30);
           k = 260;
-        } else if (held.depth !== null) at.y = mix(at.y, held.depth ? m.band[held.depth] : m.water, 0.4);
+        } else if (held.depth !== null) at.y = mix(at.y, held.depth ? m.band[held.depth] : m.water, held.sent ? 1 : 0.4);
       } else if (pose?.ahead) at.x += this.ahead(b);
       if (b.sinking !== null) { // down by the stern or by the bow, slowly and then faster
         b.sinking += dt;
@@ -831,10 +833,11 @@ export class Stage {
       b.born = Math.min(1, b.born + dt * 2.6);
       b.shake = Math.max(0, b.shake - dt * 1.8);
       b.tube = Math.min(pose?.tube ?? 0, b.tube + dt * 1.9);
-      b.hush = clamp(b.hush + (pose?.hidden ? 1 : -1) * dt * 1.6, 0, 1);
       const ring = this.rings.find((r) => r.id === b.id);
+      const yet = !!ring && ring.t < ring.dur; // the sound is still on its way: it stays as it was
+      if (!yet) b.hush = clamp(b.hush + (pose?.hidden ? 1 : -1) * dt * (ring ? 5 : 1.6), 0, 1);
       const veiled = pose && !b.ghost ? pose.berth.seen !== 'hull' : false;
-      if (ring && ring.t < ring.dur) b.veil = 1;
+      if (yet && b.who === 'foe') b.veil = 1;
       else b.veil = clamp(b.veil + (veiled ? 1 : -1) * dt * (ring ? 5 : 2.2), 0, 1);
       if (b.sinking !== null) {
         if (Math.random() < dt * 70) this.bubble(b);
