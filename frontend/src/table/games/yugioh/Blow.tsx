@@ -4,7 +4,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { flat } from './layout';
-import { lifeAt, reach, useBlock, useFight } from './Field';
+import { lifeAt, reach, useBack, useBlock, useFight } from './Field';
 import { Sign } from './signs';
 import { panOf, toneOf, useCourt } from './Slab';
 import { chips, dust, glare, jolt, whirl } from './grit';
@@ -66,7 +66,7 @@ interface Struck { key: string; kind: BlowKind; light: string; x: number; y: num
 
 /** The blow itself: what is drawn of it, and at the same time what it does to the two that meet and to the court (strike.ts). */
 export function Blow() {
-  const court = useCourt(), { board, table, el, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), [now, setNow] = useState<Struck | null>(null);
+  const court = useCourt(), { board, table, el, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), back = useBack(), [now, setNow] = useState<Struck | null>(null);
   const beat = table.beat as unknown as { what?: string; card?: string; attack?: number; to_attacker?: number; to_target?: number; lasts?: number; last?: boolean; rams?: boolean } | null;
   const key = beat?.what === 'clash' ? `${table.coming?.n}.${table.beats.length}` : null, ends = useRef<() => void>();
   // It has been sent to strike and has not struck: it waits before its target for whoever may still answer.
@@ -74,7 +74,7 @@ export function Blow() {
   if (!fight) struck.current = false;
   if (key) struck.current = true;
   const waits = attacks && !struck.current ? attacks : null;
-  useLayoutEffect(() => (waits ? poise(el(`thing:${waits}`)?.querySelector<HTMLElement>('.yg-body') ?? null, blowOf(board.cards[waits]), board.you.monsters.includes(waits) ? -1 : 1) : undefined), [waits]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => (waits ? poise(el(`thing:${waits}`)?.querySelector<HTMLElement>('.yg-body') ?? null, blowOf(board.cards[waits]), board.you.monsters.includes(waits) ? -1 : 1, back) : undefined), [waits, back]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const from = fight && blockOf(fight.a);
     if (!key || !fight || !from) return;

@@ -130,7 +130,7 @@ export function Price({ of: [torpedoes, sonar], className = '' }: { of: readonly
 
 /** Seen by the other side, or out of its sight. */
 export const Eye = ({ shut = false, then = false }: { shut?: boolean; then?: boolean }) => (
-  <svg className="dp-eye" data-then={then ? '' : undefined} viewBox="0 0 44 28" aria-hidden>
+  <svg key={shut ? 'shut' : 'open'} className="dp-eye" data-open={shut ? undefined : ''} data-then={then ? '' : undefined} viewBox="0 0 44 28" aria-hidden>
     <path d="M2 14C10 3 34 3 42 14C34 25 10 25 2 14Z" fill={shut ? 'none' : '#f1ead3'} stroke={shut ? '#f1ead3' : '#17262c'} strokeWidth="2.6" />
     {shut ? <path d="M7 25L37 3" stroke="#f1ead3" strokeWidth="3" /> : <><circle cx="22" cy="14" r="7" fill="#17262c" /><circle cx="24.5" cy="11.5" r="2" fill="#f1ead3" /></>}
   </svg>

@@ -34,14 +34,15 @@ const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', '
 const LASTS: Record<string, number> = { blow: 0.8, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
 /** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
 const GROWS = { vast: 1.7, other: 1.3 };
-/** Who spits at what it is fed has swallowed first. */
-const SPITS = 1.35;
+/** Who hurts somebody by what happens to it has done that first: it has swallowed, or it stands in front and is seen. */
+const SENDS: Record<string, number> = { feed: 1.35, front: 1.75, lay: 1.3 };
 
 /** What hurts somebody next and is no blow is seen to come from whoever does it, and a blow goes over from whom it struck to the next. (The server
  * tells whose doing it is. A charm's and a power's light is on its way by itself, and a fire burns where it is: they are nobody's.) */
 function sendsAfter(b: Told, all: Told[]): { from: string; to: string } | null {
   const seen = (x: Told) => !/^(light|heal)$/.test(x.kind) && !(x.kind === 'lay' && all.some((y) => y.kind === 'front' && y.id === x.id)); // who comes to the front is laid there, too
   const at = all.indexOf(b), next = all.findIndex((x, i) => i > at && seen(x)), hurt = all[next];
+  if (hurt?.kind === 'relight' && /^(gone|grow)$/.test(b.kind) && b.id) return { from: b.id, to: `kin:candle:${hurt.who}:${(hurt.left ?? 1) - 1}` }; // a ghost that is spent becomes the flame
   if (hurt?.kind !== 'hurt' || !hurt.id || !hurt.by || !seen(b)) return null;
   const blow = attackBefore(all, next);
   if (blow?.id !== hurt.by) return { from: hurt.by, to: hurt.id };
@@ -59,7 +60,7 @@ export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<K
   const b = changed(raw, board, step);
   const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
-  return b && { ...b, lasts: sends && b.kind === 'feed' ? SPITS : lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
+  return b && { ...b, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
 
 function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {

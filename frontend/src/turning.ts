@@ -70,6 +70,7 @@ export async function stands(frozen = false, most = PICTURES_MS): Promise<void> 
 }
 
 const FADE_MS = 170;
+const OPENS_MS = 160; // a box of the shelf is most of a door by then, and the shelf may go
 const frames = (n: number): Promise<void> => new Promise((then) => {
   const next = (k: number) => (k ? requestAnimationFrame(() => next(k - 1)) : then());
   next(n);
@@ -128,9 +129,10 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
     await turn.ready;
     // The old page lies over the new one (index.css) until that has drawn itself, and is gone then.
     await frames(2);
-    await stands(false, PICTURES_MS / 2);
+    const opening = document.getAnimations?.().filter((a) => /page-(picture|words)/.test((a.effect as KeyframeEffect | null)?.pseudoElement ?? '')) ?? [];
+    await Promise.all([stands(false, PICTURES_MS / 2), opening.length ? sleep(OPENS_MS) : null]);
     fades = document.documentElement.animate({ opacity: [1, 0] }, { duration: FADE_MS, easing: 'ease-out', fill: 'forwards', pseudoElement: '::view-transition-old(root)' });
-    await fades.finished;
+    await Promise.allSettled([fades, ...opening].map((a) => a.finished)); // the picture is let go when it has opened, not on the way
   } catch { /* the browser gave the transition up, and the new page is there */ }
   turn.skipTransition();
   fades?.cancel(); // or it would lie on the next one's old page as well

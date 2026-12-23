@@ -186,34 +186,30 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
-        {lost && <Lost key={lost.nth} n={lost.n} first={lost.nth === 1} />}
+        {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
         {open && next !== undefined && <span className="clk-if"><small>{open}</small></span>}
       </span>
     </Thing>
   );
 }
 
-/** What a workshop has lost under the blows of the last moment, all of them together: it comes off beside the number. */
-const Lost = ({ n, first, small }: { n: number; first: boolean; /** Dark on the bright wall, with a thin edge: outlined in the dark, a small -3 is read as =8. */ small?: boolean }) => (
-  <svg className="clk-lost" data-first={first ? '' : undefined} viewBox="-1.6 -.9 3.2 1.8" aria-hidden>
+/** What a blow took of a workshop: it comes off beside the number. `up`: the next one is there, and pushes it away. */
+const Lost = ({ n, up, small }: { n: number; up: boolean; /** Dark on the bright wall, with a thin edge: outlined in the dark, a small -3 is read as =8. */ small?: boolean }) => (
+  <svg className="clk-lost" data-up={up ? '' : undefined} viewBox="-1.6 -.9 3.2 1.8" aria-hidden>
     {(small ? [['#fff3d8', 3.2], ['#20292c', 1.6]] as const : [['#1c1a22', 3.9], ['#fff3d8', 1.75]] as const).map(([ink, thick]) => <Digits key={ink} n={`-${n}`} high={1.36} ink={ink} thick={thick} />)}
   </svg>
 );
 const STANDS = 1000;
-function useLoss(left: number): { n: number; nth: number } | null {
-  const was = useRef(left), from = useRef(left), [lost, setLost] = useState<{ n: number; nth: number } | null>(null);
+function useLoss(left: number): { n: number; nth: number }[] {
+  const was = useRef(left), [lost, setLost] = useState<{ n: number; nth: number }[]>([]);
   useLayoutEffect(() => {
-    if (left === was.current) return;
-    const less = left < was.current;
-    if (!lost) from.current = was.current;
+    const n = was.current - left;
     was.current = left;
-    setLost(less && !still() ? { n: from.current - left, nth: (lost?.nth ?? 0) + 1 } : null);
-    // Only its going down.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (n) setLost((all) => (n > 0 && !still() ? [...all.slice(-1), { n, nth: (all[all.length - 1]?.nth ?? 0) + 1 }] : []));
   }, [left]);
   useEffect(() => {
-    if (!lost) return;
-    const timer = setTimeout(() => setLost(null), STANDS);
+    if (!lost.length) return;
+    const timer = setTimeout(() => setLost([]), STANDS);
     return () => clearTimeout(timer);
   }, [lost]);
   return lost;
@@ -275,9 +271,9 @@ function TheirDial({ n }: { n: number }) {
     return () => clearTimeout(timer);
   }, [shown, n]);
   return (
-    <span className="clk-their-dial" title={`${n} compute left`} data-spends={spent ? '' : undefined}>
+    <span className="clk-their-dial" title={`${n} compute left`} data-spends={spent.length ? '' : undefined}>
       <Sign kind="dial" n={shown} />
-      {spent && <Lost key={spent.nth} n={spent.n} first={spent.nth === 1} small />}
+      {spent.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < spent.length - 1} small />)}
     </span>
   );
 }
