@@ -19,4 +19,7 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>>> = {
   deep_attendant: ATTENDANT,
   mummer: { x: 146, y: 0, side: 190 },
   oathless: { x: 134, y: 0, side: 140 },
+  // All mouth, at the end of it that goes first.
+  crawler: { x: 0, y: 60, side: 165 },
+  swarm_mother: { x: 0, y: 100, side: 190 },
 };
