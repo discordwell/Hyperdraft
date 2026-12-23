@@ -74,7 +74,7 @@ export const TOOLS: Readonly<Record<Takes, Tool>> = {
 };
 
 /** A ship with its tool, and what it is for: a thing, or a hand of hers. */
-export type Taker = { readonly id: string; readonly tool: Takes; readonly what: string | null; /** Its middle and its bow, from there, as it hangs in its place. */ readonly bow: Spot; /** 1 an ordinary ship's. */ readonly size: number; /** Its bow holds what it strikes with: this hangs under its belly. */ readonly belly: boolean; /** Draws what hangs in it, 0 as it lay there to 1 in the hold. */ readonly load: ((g: G, stowed: number) => void) | null };
+export type Taker = { readonly id: string; readonly tool: Takes; readonly what: string | null; /** Its middle and its bow, from there, as it hangs in its place. */ readonly bow: Spot; /** 1 an ordinary ship's. */ readonly size: number; /** Its bow holds what it strikes with: this hangs under its belly. */ readonly belly: boolean; /** Draws what hangs in it, 0 as it lay there to 1 in the hold. */ readonly load: ((g: G, stowed: number) => void) | null; /** What it took stays in its tool for all to see. */ readonly keeps: boolean; /** Her hands lie on its ship: what it has hangs over them, or nobody sees it. */ readonly gripped: boolean };
 type Haul = Taker & { readonly at: number; readonly lead: number; to: Spot; /** A hand is taken by the wrist: that far from its palm. */ readonly off: Spot; readonly still: boolean };
 type Place = (id: string) => Spot;
 const turn = (p: Spot, a: number): Spot => { const [[x, y]] = turned([[p.x, p.y]], a) as [P]; return { x, y }; };
@@ -113,9 +113,9 @@ export class Hauls {
   /** `over`: what lies over her hands. `at`: where a ship is now. */
   draw(g: G, over: G, now: number, runs: number, at: Place, away: ReadonlyMap<string, Away>, z: number, seen: (id: string) => number, metal: (id: string) => Metal): void {
     const one = (by: Taker, p: Pose, to: Spot | null, alpha: number, has: boolean): void => {
-      const { from, tip } = this.line(by, to, p.out, at(by.id), away.get(by.id)?.lean ?? 0, z), k = z * by.size * (SMALL + (1 - SMALL) * up(0, 0.5, p.out)), long = Math.hypot(tip.x - from.x, tip.y - from.y) / k, way = Math.atan2(tip.y - from.y, tip.x - from.x) - Math.PI / 2, tool = TOOLS[by.tool];
-      if (has && by.load !== null) { g.save(); g.globalAlpha *= alpha * (tool.keeps === true ? 1 : up(0, 0.18, p.out)); g.translate(tip.x, tip.y); by.load(g, 1 - up(0, 0.5, p.out)); g.restore(); }
-      for (const [c, draw] of [[g, () => tool.draw(g, p, long, runs, metal(by.id))], [over, () => tool.front?.(over, p)]] as const) { c.save(); c.globalAlpha *= alpha; c.translate(tip.x, tip.y); c.rotate(way); c.scale(k, k); draw(); c.restore(); }
+      const { from, tip } = this.line(by, to, p.out, at(by.id), away.get(by.id)?.lean ?? 0, z), k = z * by.size * (SMALL + (1 - SMALL) * up(0, 0.5, p.out)), long = Math.hypot(tip.x - from.x, tip.y - from.y) / k, way = Math.atan2(tip.y - from.y, tip.x - from.x) - Math.PI / 2, tool = TOOLS[by.tool], on = to === null && by.gripped && by.load !== null ? over : g;
+      if (has && by.load !== null) { on.save(); on.globalAlpha *= alpha * (by.keeps ? 1 : up(0, 0.18, p.out)); on.translate(tip.x, tip.y); by.load(on, 1 - up(0, 0.5, p.out)); on.restore(); }
+      for (const [c, draw] of [[on, () => tool.draw(on, p, long, runs, metal(by.id))], [over, () => tool.front?.(over, p)]] as const) { c.save(); c.globalAlpha *= alpha; c.translate(tip.x, tip.y); c.rotate(way); c.scale(k, k); draw(); c.restore(); }
     };
     for (const [id, h] of this.held) if (h.how > 0.02 && !this.all.some((s) => s.id === id)) one(h.by, TOOLS[h.by.tool].pose(-99), null, h.how * seen(id), true);
     for (const s of this.all) if (!s.still || now >= s.at) one(s, this.pose(s, now), s.to, seen(s.id) * (this.held.has(s.id) ? 1 : up(0, 0.12, this.pose(s, now).out)), now >= s.at);
