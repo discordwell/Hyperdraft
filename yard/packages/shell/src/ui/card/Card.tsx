@@ -51,7 +51,7 @@ export type CardProps = {
   readonly playable?: boolean | undefined;
   /** Keyword tooltips on pointing; off where the card is too small to point at words. */
   readonly tips?: boolean | undefined;
-  /** Drawn to be read, its words whole on it (the card pointed at beside a list): resting the mouse on it opens nothing that says them again. Its words' own explanations open, and a right click holds it. */
+  /** Drawn to be read, its words whole on it (the card pointed at beside a list; a card of a hand that comes up whole under the pointer), and marked `data-read`: resting the mouse on it opens nothing that says them again. Its words' own explanations open, and a right click holds it. */
   readonly read?: boolean | undefined;
   /** The kind's word on the face (default on); a hand may leave it to the tooltip to keep the words at rest few. */
   readonly kindWord?: boolean | undefined;
@@ -910,6 +910,7 @@ export function Card(props: CardProps) {
       data-card={f.title}
       data-card-uid={f.uid}
       data-card-zone={props.zone}
+      data-read={props.read === true ? "" : undefined}
       data-card-kind={f.kind}
       data-names={labels && now.names === "after" ? "after" : undefined}
       data-rarity={f.rarity}
