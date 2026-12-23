@@ -34,6 +34,8 @@ describe("a position's worth", () => {
     ["a kin beside the hunter costs her", {}, { kin: ["kin-squid-1"] }],
     ["a laid source is worth more than none", { sources: ["source-glow", "source-drift", "source-heat", "source-glow"] }, { sources: ["source-glow", "source-drift"] }],
     ["a card in the hand is worth something", { hand: ["rockfish"] }, { hand: [] }],
+    // Regression (2026-12-23): the turns to come were played out without it, so the bot woke the Hooded Seal early for the strike of that turn.
+    ["Bill Chip is worth something for the strikes it will add to", { keepsakes: ["bill-chip"] }, {}],
     ["food is worth more to one who eats well than none", { floor: ["sea-cucumber", "rockfish"], food: 6 }, { floor: ["sea-cucumber", "rockfish"], food: 0 }],
   ];
   it.each(better)("%s", (_, more, less) => {
