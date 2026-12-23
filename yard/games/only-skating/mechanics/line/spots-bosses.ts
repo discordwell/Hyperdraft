@@ -10,11 +10,11 @@ import type { Landing } from "../types.ts";
 import { LINE_EV } from "../types.ts";
 import { numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
-import { goes, heHitsHer, holdsMark, isHard, kindOf, mark, moved, placeCostsHer, placeHits, showing, stepsIn } from "./spot-verbs.ts";
+import { costs, figure, goes, heHitsHer, holdsMark, isHard, kindOf, mark, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
 
 /** What a man she stops tears off the Pay Wagon. A new player has little Block, so on Regular a man is worth more. */
 export const PLATE = { hard: 40, regular: 70 } as const;
-const plateOf = (hard: boolean): number => (hard ? PLATE.hard : PLATE.regular);
+export const plateOf = (hard: boolean): number => (hard ? PLATE.hard : PLATE.regular);
 /** What stands on each man for it (content/act1.ts). */
 export const backPay = (hard: boolean): string => `He hits once and goes home. If your Block stops him, he tears a plate off the Pay Wagon instead: ${plateOf(hard)}.`;
 
@@ -110,6 +110,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     rule: (hard) => `Each man hits you once and goes home. If your Block stops him, he tears a plate off the Wagon instead: ${plateOf(hard)}. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
     name: "Plates off",
     thing: "doors",
+    sign: (h, at) => figure(at === null ? 2 : kindOf(at.es, "unpaid").length, [{ does: "plate", n: `${plateOf(h)}` }]),
     pays: [],
     place: true,
     allFight: true,
@@ -142,7 +143,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const box = enemyByUid(at.es, wagonOf(at)! as EnemyUid)!;
       const down = n >= box.hp + box.block - (landing?.hurts[box.uid] ?? 0);
       const says = `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}${down ? ", and down it goes" : ""}.`;
-      return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says };
+      return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says, mark: { does: "plate", n: `${n}` } };
     },
     hearsLandings: true,
     signs: (_, heard) => plates(heard).flatMap((h) => (h.foe === undefined ? [] : [{ foe: h.foe, does: "plate" as const, n: h.n, says: `Your Block stops him, so he tears a plate off the Pay Wagon: ${h.n}.` }])),
@@ -158,6 +159,10 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : cooks(isHard(es)) }),
     name: "Over it goes",
     thing: "pot",
+    sign: (h, at) => {
+      const heat = at === null ? heatOf(0, h) : at.now.n;
+      return heat === 0 ? figure(null, [], { rests: true }) : figure(`\u2265${heat}`, [strikes(heat), ...(splash(heat) === 0 ? [] : [costs(splash(heat))])]);
+    },
     pays: [],
     allFight: true,
     again: true,
@@ -212,6 +217,11 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing rubs out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} and you ${lords<readonly number[]>(LORD.her, hard)[0]} health, which Block doesn't stop. They stay for the next turn. When he falls he has the floor filled in, marks and all, and he gets up beside a clean one at your next turn, with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
     name: "The floor",
     thing: "marks",
+    sign: (h, at) => {
+      const [wants, on] = [lords(LORD.wants, h), at?.now.n ?? 0];
+      const n = at === null ? 1 : marksLeft(at);
+      return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? [] : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
+    },
     pays: [],
     place: true,
     allFight: true,

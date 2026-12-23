@@ -16,7 +16,7 @@ import { landingOf } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { bad, goes, holdsMark, isHard, justIn, kindOf, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, justIn, kindOf, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
@@ -52,13 +52,8 @@ function oneKind(s: LineState): Kind | null {
   const tricks = tricksOf(s);
   return tricks.length < 2 ? null : (KINDS.find((k) => tricks.every((c) => c.put[k] > 0 && KINDS.every((o) => o === k || c.put[o] === 0))) ?? null);
 }
-/** What is on each of the Larder's shelves. */
-const SHELVES: readonly (SpotPay & { readonly for: Kind })[] = [
-  { pays: "coin", n: 30, for: "spin" },
-  { pays: "most", n: 4, for: "grind" },
-  { pays: "card", for: "hands" },
-  { pays: "fix", for: "flip" },
-];
+/** The Larder's shelves, in the order they come down (client/skin/spots/larder.ts): her own last. */
+const SHELVES = [3, 2, 0, 1] as const;
 
 /** The Teeming's three holes, and a Crawler's two moves: a bite, and one that calls another up. */
 const HOLES = 3;
@@ -74,8 +69,8 @@ const STEPS = 6;
 /** The Crawlers still up after an end of the turn. */
 const upAfter = (at: SpotAt, end: SpotEnd): number[] => kindOf(at.es, "crawler").filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid));
 
-/** How many turns whoever reads now needs: two for the first of them, one for the next, and one more with her own licence to read. */
-const pages = ({ es, s }: SpotAt): number => (es.enc.waves.some((w) => w.came === 0) ? 2 : 1) + (holdsMark(s, "licence") > 0 ? 1 : 0);
+/** The pages of a Privateer's licence: the next one reads his first as he comes in. */
+const PAGES = 2;
 const reader = ({ es }: SpotAt): number | null => kindOf(es, "privateer")[0] ?? null;
 
 /** What a card prints. */
@@ -139,6 +134,8 @@ const letter = (hard: boolean): number => (hard ? 4 : 3);
  * on (`players`, 2026-12-23: 230 health at 63, 439 at 60).
  */
 const onHer = (each: number): number => Math.min(10, Math.floor(each / 10));
+/** The pots in the row: each of them gets half of what she lands on them. */
+const POTS = { name: "the pots", share: 1 / 2 } as const;
 /** A Greedygut at his dinner. */
 const BIB_UP = actionId("brute_2");
 
@@ -155,6 +152,11 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${held(h)} health, unless it wins the fight. Or ride on without tearing loose: no Grip, no fall. He takes half of what your line would have landed on him for, and you keep the line. He still hits you. The next one has hold of you as he steps in.`,
     name: "Drag him",
     thing: "furrow",
+    sign: (h, at) => {
+      const by = at === null ? null : grabber(at.es, at.s);
+      const half = at === null || by === null || at.s.cards.length === 0 ? 0 : Math.floor(landingOf(at.es, at.s, by).deals / 2);
+      return figure(null, [{ does: "strikes", n: half === 0 ? "\u00bd" : `${half}` }, costs(held(h))], { rests: at !== null && by === null });
+    },
     pays: [],
     allFight: true,
     again: true,
@@ -176,6 +178,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `There are three holes. The one your landing stops in caves in, and the Crawler in it is gone, whatever it had left: nothing comes up there again. An empty hole stops a landing as well. One big enough to run past all of them shuts none, but the last hole left stops anything. Once those in front are gone, one more comes up out of each hole still open, and bites you for ${nip(h)} as it does. When all three are shut, the fight is over.`,
     name: "A hole caves in",
     thing: "holes",
+    sign: (_, at) => figure(HOLES - (at?.now.n ?? 0), [OVER]),
     pays: [],
     place: true,
     does: (at, end) => {
@@ -199,10 +202,11 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-seal": {
     says: (h) => `Each landing costs ${fine(h)} health, till you land on a Privateer and leave him up.`,
-    rule: (h) => `Without a licence each landing here costs you ${fine(h)} health, unless it wins the fight. Land on a Privateer and don't fell him, and you have his: that landing costs nothing, nor does any after it. For the rest of this act no Privateer charges you for riding, and each new one you meet gives you 15 coin.`,
+    rule: (h) => `Without a licence each landing here costs you ${fine(h)} health, unless it wins the fight. Land on a Privateer and don't fell him, and you have his, and 15 coin: that landing costs nothing, nor does any after it. For the rest of this act no Privateer charges you for riding.`,
     name: "Take his licence",
     thing: "stamp",
-    pays: [{ pays: "here", says: "15 coin from each new Privateer, and no more charges", later: true }],
+    sign: (h) => figure(null, [costs(fine(h))]),
+    pays: [{ pays: "coin", n: 15 }],
     allFight: true,
     does: ({ es }, end) => (end.t === "land" && kindOf(es, "privateer").includes(end.foe) && !end.landing.fells.includes(end.foe) ? { n: 1, foe: end.foe, says: "You have his licence." } : null),
     did: ({ s }) => mark(s, "licence"),
@@ -210,19 +214,23 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-bigger": {
     says: (h) => `A page costs ${page(h)} health, and after two he hits twice. Land on him: page one.`,
-    rule: (h) => `A Privateer has to read his licence out before he may hit you: two pages for the first of them, one for the next, and one more if you have a licence for him to read. He reads a page a turn, and each costs you ${page(h)} health; the next one reads you one more as he comes in. Then he hits twice every turn. Land on him and leave him standing, and he loses his place: no page that turn, and he starts again.`,
+    rule: (h) => `A Privateer has to read his licence out before he may hit you: two pages, one a turn, and each costs you ${page(h)} health. The next one reads you his first as he comes in. Then he hits twice every turn. Land on him and leave him standing, and he loses his place: no page that turn, and he starts again.`,
     name: "He starts again",
     thing: "forms",
+    sign: (h, at) => {
+      const left = at === null ? PAGES : at.now.n;
+      return left > 0 ? figure(left, [costs(page(h))]) : figure(null, [{ does: "harder", n: "\u00d72" }], { bad: true });
+    },
     pays: [],
     place: true,
-    opens: (at) => reads(at, pages(at)),
+    opens: (at) => reads(at, PAGES),
     came: (at, uid) => {
-      if (kindOf(at.es, "privateer").includes(uid)) at.now.n = pages(at) + 1;
+      if (kindOf(at.es, "privateer").includes(uid)) at.now.n = PAGES;
     },
     turnStarts: (at) => {
       if (at.es.enc.turn > 1 && reader(at) !== null) reads(at, Math.max(0, at.now.n - 1));
     },
-    does: (at, end) => (end.t === "land" && end.foe === reader(at) && !end.landing.fells.includes(end.foe) ? { n: pages(at), step: true, foe: end.foe, says: "He loses his place and starts again." } : null),
+    does: (at, end) => (end.t === "land" && end.foe === reader(at) && !end.landing.fells.includes(end.foe) ? { n: PAGES, step: true, foe: end.foe, says: "He loses his place and starts again." } : null),
     did: ({ es, now }, _, did) => {
       waits(es, did.foe!);
       // The page he is on now is this turn's: the count starts from the next.
@@ -237,13 +245,14 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     swings: ({ es }) => ({ n: page(isHard(es)), noHit: true, says: `The next one reads you a page as he comes in: you lose ${page(isHard(es))} health.` }),
     attack: (at, uid, as) => (uid === reader(at) && at.now.n === 0 ? { ...as, times: as.times * 2 } : null),
     stands: (at, uid) => (uid !== reader(at) ? [] : at.now.n > 0 ? [{ id: "reading", name: "Reading it out", says: `He hits nobody for ${at.now.n === 1 ? "this turn" : `${numberWord(at.now.n)} turns`}, and each page costs you ${page(isHard(at.es))} health. Land on him and he starts again.`, n: at.now.n }] : [{ id: "read_out", name: "All read out", says: "He hits twice. Land on him and he starts again." }]),
-    at: (at) => (reader(at) === null ? 0 : 1 - Math.min(1, at.now.n / pages(at))),
+    at: (at) => (reader(at) === null ? 0 : 1 - Math.min(1, at.now.n / PAGES)),
   },
   "a2-bowl": {
     says: "Each ride before you land: hits reach you a third less, and more prize.",
     rule: "Each ride with a line up, before your first landing here, lifts you a link: while you are up there each hit on you is a third less, two links two thirds, and at three nothing reaches you. Your first landing pays for the links. One: a card you are offered after the fight is already Fixed. Two: a part. Three: both. None: nothing.",
     name: "Down from the top",
     thing: "chains",
+    sign: (_, at) => figure(`${Math.min(at?.s.ridden ?? 0, LINKS)}/${LINKS}`, [SPARES]),
     pays: [{ pays: "fixed" }, { pays: "part" }],
     does: ({ s }, end) => {
       if (end.t === "ride") return s.cards.length === 0 || s.ridden >= 3 ? null : { n: s.ridden + 1, step: true, name: "Further up", says: ["Land next, and a card comes Fixed.", "Land next, and there is a part.", "Land next for a part and a card that comes Fixed."][s.ridden]! };
@@ -268,6 +277,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. 25 coin, and the next one stays up there with him.",
     name: "Four up",
     thing: "floater",
+    sign: (_, at) => figure(`${at === null ? 0 : Math.min(rising(at.s), FLOATER)}/${FLOATER}`, [NOBODY]),
     alone: true,
     pays: [{ pays: "coin", n: 25 }],
     does: ({ s }, end) => (end.t === "land" && rising(s) >= FLOATER ? { n: rising(s), says: "Four up, and you reach him: nobody else comes." } : null),
@@ -281,6 +291,10 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The first of them does a trick each turn, of a kind you have in your hand. Play one like it last, and he does nothing that turn. End your turn on anything else and it costs you ${letter(h)} health, unless it wins the fight. The third time you match him he is out of the fight, and your oldest debt goes with him. If you owe nothing, he leaves ${HE_LEAVES} coin. The one who comes last goes down to nothing else: no landing reaches him but one that ends on his trick.`,
     name: "Same as his",
     thing: "letters",
+    sign: (h, at) => {
+      const k = at?.now.on[0];
+      return figure(`${at?.now.n ?? 0}/${LETTERS}`, [SPARES, ...(at !== null && likeHis(at) ? [] : [costs(letter(h))])], k === undefined ? {} : { kind: KINDS[k]! });
+    },
     pays: [{ pays: "here", says: `your oldest debt goes with him, or ${HE_LEAVES} coin` }],
     paysNow: ({ es }) => paysDebts(es, 1, HE_LEAVES).pays,
     allFight: true,
@@ -332,6 +346,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `Each eighth card you play here, counted over the turns, boils the pot over at once: ${gravy(h)} to each of them, and ${GRAVY.her} to you, which Block stops.`,
     name: "Over it boils",
     thing: "lid",
+    sign: (h, at) => figure(`${at?.now.n ?? 0}/${LID}`, [strikes(gravy(h)), costs(GRAVY.her)], { awake: at?.now.n === LID - 1 }),
     pays: [],
     place: true,
     played: ({ es, now }) => {
@@ -350,6 +365,10 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: "All fight: when your turn ends with your two longest kinds the same length, two or more of each, neither Privateer hits you or charges you that turn. The first time, 25 coin.",
     name: "Down the middle",
     thing: "poles",
+    sign: (_, at) => {
+      const [a, b] = at === null ? [0, 0] : (KINDS.map((k) => at.s.bar[k]).sort((x, y) => y - x) as [number, number]);
+      return figure(a < LEVEL ? `=${LEVEL}` : a === b ? null : a - b, [SPARES]);
+    },
     pays: [{ pays: "coin", n: 25 }],
     allFight: true,
     again: true,
@@ -365,16 +384,17 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-larder": {
     says: "Land tricks all of one kind: a shelf falls on him, and he stops to eat.",
-    rule: "While both of them stand, once a shelf: land two tricks or more, all of one kind. Plain cards don't count. The shelf comes down on the one you land on, and he does nothing that turn but eat.",
+    rule: "While both of them stand and there are shelves up, four of them: land two tricks or more, all of one kind. Plain cards don't count. A shelf comes down on the one you land on, with 20 coin on it for you, and he does nothing that turn but eat.",
     name: "Down it comes",
     thing: "shelves",
-    pays: SHELVES,
+    sign: (_, at) => figure(SHELVES.length - (at?.now.on.length ?? 0), [SPARES]),
+    pays: [{ pays: "coin", n: 20 }],
     again: true,
     does: ({ s, now }, end) => {
-      const k = end.t === "land" ? oneKind(s) : null;
-      if (k === null || now.on.includes(KINDS.indexOf(k))) return null;
+      const k = end.t === "land" ? oneKind(s) : null, shelf = SHELVES[now.on.length];
+      if (k === null || shelf === undefined) return null;
       const eats = end.t === "land" && !end.landing.fells.includes(end.foe);
-      return { n: KINDS.indexOf(k), says: `All ${KIND_WORD[k].many}: that shelf comes down${eats ? ", and he stops to eat" : ""}.`, pays: SHELVES.filter((x) => x.for === k) };
+      return { n: shelf, says: `All ${KIND_WORD[k].many}: a shelf comes down${eats ? ", and he stops to eat" : ""}.` };
     },
     did: ({ es, now }, end, did) => {
       if (end.t === "land") waits(es, end.foe);
@@ -388,6 +408,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: "All fight, while the Attendant stands: no landing reaches him past a Crawler, nor runs on to him from one. Each Crawler still up when your turn ends eats a step and doesn't bite. When all six are gone the fight is over, and his rope is yours.",
     name: "Let them eat",
     thing: "steps",
+    sign: (_, at) => figure(STEPS - (at?.now.n ?? 0), [OVER]),
     pays: [{ pays: "part", part: "velvet_rope" }],
     allFight: true,
     does: (at, end) => {
@@ -416,6 +437,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: "Ride on two turns running with a line up, and the fight is over before they act. Nobody else comes.",
     name: "Out of the far end",
     thing: "daylight",
+    sign: (_, at) => figure((at?.s.ridden ?? 0) > 0 ? 1 : 2, [OVER]),
     pays: [{ pays: "card" }],
     allFight: true,
     does: ({ s }, end) => (end.t === "ride" && s.cards.length > 0 && s.ridden > 0 ? { n: 2, says: "You're away: the fight is over." } : null),
@@ -429,9 +451,13 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: "While the pots stand a Greedygut eats and does nothing else, and no landing reaches him, nor runs on to him from a Crawler. Land on them, once: whoever stands in front of them takes half the landing, a tenth of that comes off your health, ten at most, and there is nothing left for him to hide behind.",
     name: "Over go the pots",
     thing: "pots",
+    sign: (_, at) => {
+      const each = at === null || at.s.cards.length === 0 ? 0 : landingOf(at.es, at.s, null, POTS).deals;
+      return figure(null, each === 0 ? [{ does: "strikes", n: "\u00bd" }, { does: "costs" }] : [strikes(each), ...(onHer(each) === 0 ? [] : [costs(onHer(each))])]);
+    },
     allFight: true,
     pays: [{ pays: "tip" }],
-    target: { name: "the pots", share: 1 / 2 },
+    target: POTS,
     does: (_, end) => (end.t === "thing" ? { n: end.landing.deals, says: `Over go the pots: you lose ${onHer(end.landing.deals)} health, and he's in the open.` } : null),
     // Before they come down on the rest: a landing that ends it there is under them too.
     before: ({ es, s }, did) => placeCostsHer({ es, s }, onHer(did.n)),
@@ -444,6 +470,10 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `The last of the three stands on the far side: no landing reaches him while another of them is up. Land a line worth ${gap(h)[0]} to ${gap(h)[1]}, its points times its multiplier, before the next two come, and you are over: it's a long way down and costs you ${drop(h)} health, but there are 30 coin there, he can be reached, and those two stay on their side. More is too far. What your parts and blessings add to the landing after that isn't counted.`,
     name: "Over the gap",
     thing: "gap",
+    sign: (h, at) => {
+      const [from, to] = gap(h);
+      return figure(`${from}\u2013${to}`, [NOBODY, costs(drop(h))], { bad: at !== null && farNow(at) > to });
+    },
     alone: true,
     pays: [{ pays: "coin", n: 30 }],
     allFight: true,

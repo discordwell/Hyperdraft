@@ -14,7 +14,8 @@ import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { cutOut } from "../art.tsx";
 import client from "../index.tsx";
-import { rowOf, spotSays } from "../../mechanics/line/spots.ts";
+import { rowOf, spotSays, spotSign } from "../../mechanics/line/spots.ts";
+import { signRows } from "../place-marks.ts";
 import { bossFoe, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
 import { spotsAhead } from "../sets-ahead.ts";
 import { spotOfFight } from "../spots.ts";
@@ -220,9 +221,12 @@ describe("the run page's view of the act ahead", () => {
   it("says a fight's own trick and what it pays in the place of the kinds its spot helps", () => {
     const stop = { id: "x", kind: "fight", x: 0, y: 0, name: "The Flyover" } as unknown as Parameters<typeof stopWords>[0];
     expect(rowOf(trickOf(stop) ?? "")).not.toBeNull();
-    const hard = stopWords(stop, "Fight", 2, { hard: true, kinds: false }).line;
+    const reads = { hard: true, kinds: false }, hard = stopWords(stop, "Fight", 2, reads).line;
     expect(hard).toContain("Land for 90 to 120");
-    expect(hard).toContain("It pays 30 coin.");
+    // What it pays is on its sign, the one the fight will have, and in the words of that sign's picture.
+    const coin = spotSign(trickOf(stop)!, true)!.pays.map((p) => p.n);
+    expect(coin).toEqual([30]);
+    expect(signRows(spotSign(trickOf(stop)!, true)!.figure, spotSign(trickOf(stop)!, true)!.pays).at(-1)!.says).toMatch(/coin/i);
     expect(hard).not.toContain("The spot helps");
     expect(stopWords(stop, "Fight", 2).line).toContain("Land for 60 to 80");
     expect(spotKindsOf(stop)).toEqual([]);

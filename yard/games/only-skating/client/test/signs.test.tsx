@@ -13,14 +13,15 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { PRINTED } from "../../mechanics/line/data.ts";
 import { glanceOf } from "../../mechanics/line/glance.ts";
-import { HandFace, cardTop, stampTop } from "../hand-face.tsx";
+import { HandFace, cardTop, pictureOf, stampTop } from "../hand-face.tsx";
 import { SlimFace } from "../hand-slim.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { KINDS, TERM } from "../shape.tsx";
-import { cutName } from "../stickers.ts";
-import { HAND_WORDS, faceOf, pictureLeast } from "../table.tsx";
+import { STICKERS, cutName } from "../stickers.ts";
+import { HAND_ROW, SLOT_MOST, cardMarks, faceOf } from "../table.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
 const draw = (c: CardFaceView, spine: boolean): string =>
@@ -43,10 +44,10 @@ const WORD = { spin: /\bspins?\b/gi, grind: /\bgrinds?\b/gi, hands: /\bhand tric
 describe("a stamp on a card in hand", () => {
   // Regression (2026-12-23): the worm's sign lay on the wheel of four cards of five, and nobody could read what they cost.
   it("lies on the picture whatever the card costs and however many words it has, clear of the wheel under it", () => {
-    const STAMP = 24;
-    for (const h of [170, 190, 200])
+    const STAMP = 24, h = SLOT_MOST.h;
+    for (const w of [HAND_ROW.whole, 136, SLOT_MOST.w])
       for (const cost of [0, 1, 2, 3, 4, null]) {
-        expect(stampTop(h, cost) - cardTop(h, cost) + STAMP, `cost ${cost} in ${h}`).toBeLessThanOrEqual(Math.min(...HAND_WORDS.map((w) => pictureLeast(w, h))));
+        expect(stampTop(h, cost) - cardTop(h, cost) + STAMP, `cost ${cost} at ${w}`).toBeLessThanOrEqual(pictureOf(w, h, cost));
       }
   });
 });
@@ -64,6 +65,50 @@ describe("a card in its place in the hand", () => {
         expect(style, `cost ${cost}`).toMatch(/(?:^|;)flex:none/);
         if (up) expect(px("height"), `cost ${cost}`).toBeLessThanOrEqual(h);
       }
+  });
+});
+
+describe("the names of a hand", () => {
+  // The owner, 2026-12-23: "Names jump in the hand". A card without words was all picture, its name at its foot, and every
+  // other's stood where its own words left it.
+  it("stand at one height over its foot on every card, whatever it costs or says, whole or drawn small", () => {
+    const line = (html: string): string => /data-one-line[^>]*style="([^"]*)"/.exec(html)?.[1]?.match(/--(words|strip):[\d.]+px/g)?.join(" ") ?? "none";
+    const whole = new Set(cards.flatMap(({ view }) => [0, 3].map((cost) => line(draw({ ...view, cost } as CardFaceView, false))))), slim = new Set(cards.map(({ view }) => line(small(view)[0]!)));
+    expect([...whole]).toHaveLength(1);
+    expect([...slim]).toHaveLength(1);
+    expect(`${[...whole]} ${[...slim]}`).not.toContain("none");
+    // What each says is held to that room by the sheet, and one that says nothing has its strip there all the same.
+    for (const part of [".card-text, [data-card-marks]) { flex: none", ".card-bar:has(~ .card-text > div:empty) { position: absolute"]) expect(STICKERS).toContain(part);
+  });
+});
+
+describe("a card's own number", () => {
+  // The owner, 2026-12-23, on "+4 is white, +2 yellow": they mean two things, so the pointer says which on both.
+  it("says under the pointer whether the line multiplies it", () => {
+    const said = new Set(cards.flatMap(({ k, view }) => {
+      const html = draw(view, false), sort = /data-card-points="(\w+)"/.exec(html)?.[1];
+      if (sort === undefined) return [];
+      const tag = html.slice(html.lastIndexOf("<span", html.indexOf("data-card-points")), html.indexOf(">", html.indexOf("data-card-points")));
+      expect(tag, k).toContain(sort === "plain" ? "The multiplier doesn" : "It is multiplied when you land.");
+      return [sort];
+    }));
+    expect([...said].sort()).toEqual(["line", "plain"]);
+  });
+});
+
+describe("a card where its words have no room", () => {
+  // The lead, 2026-12-23: 47 cards did what no sign said, so their small face had an empty strip, five of them beside a price.
+  it("says something of what it does, on every card there is, each by a picture the page has", () => {
+    for (const [k, def] of Object.entries(game.content.cards))
+      for (const tier of [0, 1]) {
+        const marks = cardMarks({ card: k, tier, type: def.type, text: cardTextAt({ game, combat: null }, def, tier) } as unknown as Parameters<typeof cardMarks>[0]).flat();
+        expect(marks.length, `${k} at ${tier}`).toBeGreaterThan(0);
+        for (const m of marks) if (m.glyph !== undefined) expect(client.glyphs[m.glyph], `${k}: ${m.glyph}`).toBeDefined();
+      }
+  });
+  it("asks nothing for each of something there is none of yet", () => {
+    const def = game.content.cards["primo" as keyof typeof game.content.cards], health = (flips: number) => glanceOf(game, def, 0, { ...PRINTED, flipsThisTurn: flips }).takes.map((t) => t.n);
+    expect([health(0), health(2)]).toEqual([[], [2]]);
   });
 });
 
