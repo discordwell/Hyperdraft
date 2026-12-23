@@ -114,7 +114,7 @@ function AtTheGate() {
     const el = canvas.current!, ctx = el.getContext("2d");
     if (ctx === null) return;
     const now = performance.now(), began = now-stood.seen < 100 ? stood.began : now;
-    let life: TitleLife | null = null, heard = knocksBy(now-began), last = 0, frame = 0;
+    let life: TitleLife | null = null, heard = knocksBy(now-began+KNOCK.ahead), last = 0, frame = 0;
     const stamp: Stamp = (image, x, y, w, h, opacity = 1) => {
       ctx.globalAlpha = opacity;
       ctx.drawImage(image, x, y, w, h);
@@ -137,8 +137,9 @@ function AtTheGate() {
       if (now-last < TITLE_FRAME) return;
       last = now;
       draw();
-      const n = knocksBy(performance.now()-began);
-      if (n > heard) knocks(KNOCK.blows);
+      // Asked for a little ahead, so that the music has stepped back as it falls, and it falls as the bars are seen to jump.
+      const t = performance.now()-began, n = knocksBy(t+KNOCK.ahead);
+      if (n > heard) knocks(KNOCK.blows.map((ms) => ms+Math.max(0, KNOCK.first+(n-1)*KNOCK.every-t)));
       heard = n;
     };
     if (lively) frame = requestAnimationFrame(loop);
