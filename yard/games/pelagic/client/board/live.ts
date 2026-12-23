@@ -299,7 +299,24 @@ class Live {
     const { give } = s.blows;
     for (const [key, el] of this.pinned) {
       const p = at.get(key);
-      if (p !== undefined) put(el, { ...p, x: p.x + give.x / s.m.k, y: p.y + give.y / s.m.k }, s.m.k);
+      if (p === undefined) continue;
+      put(el, { ...p, x: p.x + give.x / s.m.k, y: p.y + give.y / s.m.k }, s.m.k);
+      this.layers(el, el.style.transform, s.clock);
+    }
+  }
+  /**
+   * What rides has a layer of its own while it moves: without one the page's own, every card of the hand with it, is painted
+   * anew at each of its steps, and a fish that never lies still (a Rockfish) moves at every frame. Once it rests its words are the page's again.
+   */
+  private readonly rode = new WeakMap<HTMLElement, { readonly at: string; readonly since: number | null }>();
+  private layers(el: HTMLElement, at: string, clock: number): void {
+    const was = this.rode.get(el);
+    if (was !== undefined && was.at !== at) {
+      if (was.since === null) el.style.willChange = "transform";
+      this.rode.set(el, { at, since: clock });
+    } else if (was === undefined || (was.since !== null && clock - was.since > 0.3)) {
+      el.style.willChange = "";
+      this.rode.set(el, { at, since: null });
     }
   }
 
