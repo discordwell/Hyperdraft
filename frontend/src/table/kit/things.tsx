@@ -138,10 +138,12 @@ export interface StatProps {
   /** Draw it only when it is not 0. */
   quiet?: boolean;
   label?: string;
+  /** ms until what changes it is seen to get there: the difference floats up then. */
+  late?: number;
 }
 
 /** One number of the board. A previewed move shows what it becomes beside it; when it changes, the difference floats up. */
-export function Stat({ of, className = '', style, children, good = 'up', floats = true, quiet, label }: StatProps) {
+export function Stat({ of, className = '', style, children, good = 'up', floats = true, quiet, label, late }: StatProps) {
   const { board, preview, bind } = usePlay();
   const now = valueAt(board, of);
   const change = preview?.change(of) ?? null;
@@ -150,7 +152,7 @@ export function Stat({ of, className = '', style, children, good = 'up', floats 
   return (
     <span
       ref={floats ? bind(`stat:${of}`) : undefined}
-      className={`t-stat ${className}`} style={style} data-change={way} data-good={good}
+      className={`t-stat ${className}`} style={style} data-change={way} data-good={good} data-late={late}
       aria-label={label ? `${label} ${shown(now)}${change ? `, would be ${shown(change.to)}` : ''}` : undefined}
     >
       {children}

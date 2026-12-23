@@ -7,7 +7,9 @@ import { usePlay, type Play } from '../here';
 import type { Beat, Board, Step } from '../types';
 import { changeAt, diesByDefault, fatesOf, zonesOf } from './compare';
 import { thing } from './acting';
+import { ARMOUR, GREAT, LIFE, wholeLife } from '../heard';
 import { drawn, goesDown, heavyOf } from './carry';
+import { landsAt, LUNGES, reach, RECOILS_MS, recoils, strikes, swingOf, SWINGS, type Swing } from './strike';
 
 interface Stood {
   rect: DOMRect;
@@ -93,8 +95,41 @@ export interface Lands {
   x: number;
   y: number;
 }
+/** What the one who is struck tells at the moment the blow lands: who struck it, where the two touch, the way the blow goes (one long) and how hard it is, 0 to 1. */
+export interface Blow {
+  by: string;
+  at: string;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  heavy: number;
+}
 declare global {
-  interface HTMLElementEventMap { 't-lands': CustomEvent<Lands> }
+  interface HTMLElementEventMap { 't-lands': CustomEvent<Lands>; 't-blow': CustomEvent<Blow> }
+}
+
+/** One thing goes at another: it draws back, drives, stays a moment where the two touch, and goes home; the other is knocked
+ * away along the blow. Both have the way of it as `--blow-x` and `--blow-y`, its weight as `--blow-heavy`, and
+ * `data-striking` and, from the contact on, `data-struck`. `t-blow` is sent at the contact. For a game to call, too. `has`: how long the beat lasts. */
+export function strike(source: HTMLElement, target: HTMLElement, { by, at, heavy = 0.5, has }: { by: string; at: string; heavy?: number; has?: number }): Swing {
+  const swing = swingOf(has), from = source.getBoundingClientRect(), to = target.getBoundingClientRect();
+  if (still() || !from.width || !to.width || typeof source.animate !== 'function') return swing;
+  const a = centre(from), b = centre(to), far = Math.hypot(b.x - a.x, b.y - a.y) || 1, dx = (b.x - a.x) / far, dy = (b.y - a.y) / far, goes = reach(from, to);
+  for (const el of [source, target]) for (const [name, v] of [['x', dx], ['y', dy], ['heavy', heavy]] as const) el.style.setProperty(`--blow-${name}`, v.toFixed(3));
+  source.dataset.striking = '';
+  source.animate(strikes(goes.x, goes.y, heavy, swing).map((frame) => ({ ...frame, zIndex: 45 })), { duration: swing.ms, composite: 'add' });
+  target.animate(recoils(dx, dy, heavy), { duration: RECOILS_MS, delay: swing.lands, composite: 'add' });
+  setTimeout(() => {
+    target.dataset.struck = '';
+    const half = { x: (a.x + goes.x + b.x) / 2, y: (a.y + goes.y + b.y) / 2 };
+    target.dispatchEvent(new CustomEvent<Blow>('t-blow', { bubbles: true, detail: { by, at, ...half, dx, dy, heavy } }));
+  }, swing.lands);
+  setTimeout(() => {
+    delete source.dataset.striking;
+    delete target.dataset.struck;
+  }, Math.max(swing.ms, swing.lands + RECOILS_MS));
+  return swing;
 }
 
 /** The way of a thing that jumps to where it stands now, `high` pixels over the straight line. */
@@ -111,10 +146,7 @@ interface Drawn {
 
 /** A thing whose game brings it in by itself (`data-own-way` on it), and a board that draws its blows by itself (`data-own-blow` on it or around it). */
 const ownWay = (el: HTMLElement): boolean => el.dataset.ownWay !== undefined;
-const ownBlow = (el: HTMLElement): boolean => el.closest('[data-own-blow]') !== null;
-
-/** The kinds of a beat or a step in which its source goes at its target. */
-export const LUNGES = /attack|strike|fight/i;
+const ownBlow = (play: Play): boolean => play.el('zone:board')?.closest('.t-play')?.querySelector('[data-own-blow]') != null;
 
 class Mover extends Component<Drawn & { play: Play }> {
   private over: HTMLDivElement | null = null;
@@ -141,7 +173,8 @@ class Mover extends Component<Drawn & { play: Play }> {
 
   componentDidUpdate(prev: Drawn, _state: unknown, stood: Snapshot) {
     const { step, board: now, beat, play } = this.props;
-    if (beat && beat !== prev.beat && LUNGES.test(beat.kind) && !still()) this.lunge(beat.source, beat.targets?.[0]);
+    const begins = beat !== null && beat !== prev.beat;
+    if (begins && prev.board === now) this.lunge(beat, null);
     if (prev.board === now) return;
     const landed = play.landed.current;
     play.landed.current = null;
@@ -150,6 +183,9 @@ class Mover extends Component<Drawn & { play: Play }> {
     const next = step === prev.step || (step.n === prev.step.n + 1 && step.kind !== 'undo');
     const board = play.el('zone:board')?.getBoundingClientRect();
     const fates = fatesOf(prev.board, now, play.game.dies ?? diesByDefault);
+    // The one that strikes goes at what it strikes; if the step had beats, they have shown it. All that comes of a blow waits until it lands.
+    const blow = begins ? beat : next && step !== prev.step && !prev.beat && !beat ? step : null, pace = play.table.pace ?? 0;
+    const lands = (blow && (play.game.lands || !ownBlow(play)) && landsAt(play.game, blow, begins ? play.table.beatMs : pace ? pace * SWINGS : undefined)) || 0;
 
     // Where everything stands now, before any of it is set moving.
     const stands = new Map<string, DOMRect>();
@@ -162,7 +198,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       const el = play.el(key)!;
       if (!key.startsWith('thing:') || typeof el.animate !== 'function' || !to.width || ownWay(el)) continue;
       const id = key.slice(6), fate = fates.get(id), dealt = next && !!fate?.to && HAND.test(fate.to) && !stood.has(key);
-      const shown = landed?.id === id ? landed.rect : next && fate ? stood.get(`held:${id}`)?.rect : undefined; // held up for this very change, and not laid down by a beat before it
+      const shown = landed?.id === id ? landed.rect : next && fate ? stood.get(`held:${id}`)?.rect : undefined; // out of the card held up, unless a beat has laid it down already
       const from = shown ?? stood.get(key)?.rect ?? (dealt ? this.deck(fate!.to!) : undefined);
       if (from?.width) {
         const b = centre(to);
@@ -178,7 +214,7 @@ class Mover extends Component<Drawn & { play: Play }> {
           if (leap) el.animate(arc(x, y, grown, leap), { duration: Math.min(720, 380 + Math.hypot(x, y) * 0.4), easing: 'cubic-bezier(.4,.1,.5,1)' });
           else el.animate(
             [{ translate: `${x}px ${y}px`, scale: String(grown), zIndex: 40 }, { translate: '0 0', scale: '1', zIndex: 40 }],
-            { duration: next ? 300 : 180, easing: closes ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.25,1)', delay: closes ? LIES_MS : 0, fill: 'backwards' },
+            { duration: next ? 300 : 180, easing: closes ? 'cubic-bezier(.4,0,.2,1)' : 'cubic-bezier(.2,.8,.25,1)', delay: closes ? lands + LIES_MS : 0, fill: 'backwards' },
           );
         }
       } else if (next) {
@@ -190,10 +226,8 @@ class Mover extends Component<Drawn & { play: Play }> {
     }
     if (!next || !this.over) return;
 
-    // The one that strikes goes at what it strikes; if the step had beats, they have shown it.
-    if (step !== prev.step && !prev.beat && LUNGES.test(step.kind)) this.lunge(step.source, step.targets[0], stood);
-
     // What is gone fades where it stood.
+    const gone = new Map<string, HTMLElement>();
     for (const [key, was] of stood) {
       const fate = fates.get(key.slice(6));
       if (!was.gone || was.gone.isConnected || !fate || play.el(key) || !was.rect.width || typeof was.gone.animate !== 'function') continue;
@@ -205,6 +239,7 @@ class Mover extends Component<Drawn & { play: Play }> {
         height: `${at.height}px`, margin: '0', transform: 'none', zIndex: '1',
       });
       this.over.append(rest);
+      gone.set(key, rest);
       const dies = fate.kind === 'dies';
       const pile = !dies && fate.to ? play.el(`zone:${fate.to}`)?.getBoundingClientRect() : undefined;
       const away = pile ? { x: centre(pile).x - centre(at).x, y: centre(pile).y - centre(at).y } : null;
@@ -214,13 +249,16 @@ class Mover extends Component<Drawn & { play: Play }> {
           : away
             ? [{ translate: '0 0', scale: '1' }, { translate: `${away.x}px ${away.y}px`, scale: String(pile!.width / at.width), opacity: 0.6 }]
             : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.8' }],
-        { duration: dies ? 620 : away ? 380 : 240, easing: 'ease-in', fill: 'forwards' },
+        { duration: dies ? 620 : away ? 380 : 240, delay: dies ? lands : 0, easing: 'ease-in', fill: 'forwards' },
       );
       goes.onfinish = () => rest.remove();
       goes.oncancel = () => rest.remove();
     }
 
-    // Numbers that changed say by how much.
+    if (blow) this.lunge(blow, prev.board, gone);
+
+    // Numbers that changed say by how much, and a great one says it larger.
+    const whole = wholeLife(play.table.steps?.[0]?.board ?? prev.board, prev.board);
     let late = 0;
     for (const [key, r] of stands) {
       if (!key.startsWith('stat:')) continue;
@@ -239,7 +277,9 @@ class Mover extends Component<Drawn & { play: Play }> {
       float.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
       float.style.left = `${r.left + r.width / 2}px`;
       float.style.top = `${r.top + r.height / 2}px`;
-      float.style.animationDelay = `${Math.min(late++, 6) * 50 + Number(el.dataset.late ?? 0)}ms`; // `late`: when what changes it gets there
+      const [, of] = /([^.]+)$/.exec(key) ?? [];
+      if (of && (LIFE.test(of) || ARMOUR.test(of) || of === 'damage')) float.style.setProperty('--much', Math.min(1, Math.abs(by) / whole / GREAT).toFixed(2));
+      float.style.animationDelay = `${Math.min(late++, 6) * 50 + (Number(el.dataset.late ?? 0) || lands)}ms`; // `late`: when what changes it gets there
       float.onanimationend = () => float.remove();
       this.over.append(float);
       within(float);
@@ -305,19 +345,18 @@ class Mover extends Component<Drawn & { play: Play }> {
     return (this.props.play.el(`zone:${side}.library`) ?? this.props.play.el(`zone:${side}.deck`))?.getBoundingClientRect();
   }
 
-  private lunge(by: string | null | undefined, at: string | undefined, stood?: Snapshot) {
-    const { play } = this.props;
-    if (!by || !at) return;
-    const source = play.el(thing(by));
-    const from = source?.getBoundingClientRect();
-    const hit = play.el(thing(at))?.getBoundingClientRect() ?? stood?.get(thing(at))?.rect;
-    if (!source || !from || !hit || typeof source.animate !== 'function' || ownBlow(source)) return;
-    const a = centre(from);
-    const b = centre(hit);
-    source.animate(
-      [{ translate: '0 0' }, { translate: `${(b.x - a.x) * 0.55}px ${(b.y - a.y) * 0.55}px`, offset: 0.4 }, { translate: '0 0' }],
-      { duration: 340, easing: 'ease-in-out', composite: 'add' },
-    );
+  /** The blow of a beat or a step, if it is one the frame strikes. `gone`: what died in it, and is struck and strikes where it lies. */
+  private lunge(blow: Beat | Step, before: Board | null, gone?: Map<string, HTMLElement>) {
+    const { play, board } = this.props, by = blow.source, at = blow.targets?.[0];
+    if (!by || !at || !LUNGES.test(blow.kind) || ownBlow(play) || still()) return;
+    const find = (id: string) => gone?.get(thing(id)) ?? play.el(thing(id)), source = find(by), target = find(at);
+    if (!source || !target) return;
+    // As hard as what it takes; where that is not told yet, as who strikes is heavy.
+    const was = before?.cards[at], is = board.cards[at], card = board.cards[by] ?? before?.cards[by];
+    const lost = was ? Math.max(0, ...Object.keys(was).filter((key) => LIFE.test(key)).map((key) => Number(was[key]) - Number(is?.[key] ?? 0))) : 0;
+    const heavy = lost > 0 ? Math.min(1, 0.15 + (0.85 * lost) / wholeLife(play.table.steps?.[0]?.board ?? before!, before!) / GREAT) : play.game.heavy?.(card, by, board) ?? heavyOf(card);
+    const { beatMs, pace } = play.table;
+    strike(source, target, { by, at, heavy, has: 'n' in blow ? pace && pace * SWINGS : beatMs });
   }
 
   render() {

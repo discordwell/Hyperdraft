@@ -14,7 +14,8 @@ const own = import.meta.glob<{ default: unknown }>('../games/*/sound.ts');
 const KEPT = 'hyperdraft:table:sound';
 const KEPT_PLACE = 'hyperdraft:table:place';
 export type PlaceLoud = 'off' | 'quiet' | 'made';
-export const PLACE_LOUD: Record<PlaceLoud, number> = { off: 0, quiet: 0.4, made: 1 };
+/** As made it stands 3 dB over what the rooms' levels say: about 15 dB under a plain blow, where one hears where one is. */
+export const PLACE_LOUD: Record<PlaceLoud, number> = { off: 0, quiet: 0.5, made: 1.4 };
 
 let context: AudioContext | null = null;
 let player: Player | null = null;
@@ -40,17 +41,25 @@ export function setPlaceLoud(loud: PlaceLoud): void {
 type Made = [typeof import('./player'), typeof import('./common')];
 let made: Made | null = null;
 let coming: Promise<void> | null = null;
-/** What draws and plays, fetched when the page stands, so that it is there for the first press. */
+function contextOf(): AudioContext {
+  if (context) return context;
+  const { audioSession } = navigator as { audioSession?: { type: string } };
+  if (audioSession) audioSession.type = 'playback'; // an iPhone whose ringer is off plays a game's sound all the same, as it does the roguelikes'
+  return (context = new AudioContext({ latencyHint: 'interactive' }));
+}
+/** What draws and plays, fetched when the page stands, and a context that is not running yet: making one takes a moment, which
+ * the first press would have to wait for. Nothing is drawn. */
 const bring = (): Promise<void> => (coming ??= Promise.all([import('./player'), import('./common')]).then((all) => {
   made = all;
+  if (soundOn() && typeof AudioContext !== 'undefined') contextOf();
 }, () => {
   coming = null; // the next press asks again
 }));
 
-/** In a press: only there may a context begin. */
+/** In a press: only there may a context run. */
 function wake(): void {
   if (!soundOn() || typeof AudioContext === 'undefined' || document.hidden) return;
-  context ??= new AudioContext({ latencyHint: 'interactive' });
+  const context = contextOf();
   if (context.state !== 'running') context.resume().then(() => player?.settleOwed(), () => {});
   if (player) return;
   if (made) begin();

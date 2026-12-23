@@ -4,21 +4,23 @@
  * In a fight the attackers come to the middle and blockers stand before them, each pair tied together, and every one that
  * will fall, what gets through and both lives after it are shown before anybody agrees to it.
  */
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Here, type Play } from '../here';
-import type { Move, Who } from '../types';
+import type { Beat, Move, Who } from '../types';
 import type { BoardProps } from '../module';
 import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, usePlay, type Preview } from '../kit';
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { Blows } from './Blows';
+import { InAir, clockOf, useFlying } from './clock';
 import { Face } from './face';
 import { fit } from './fit';
 import { plain, type Dress } from './dress';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { ranks } from './ranks';
 import { Signs } from './signs';
+import type { Hit } from './strikes';
 import { athome, COLOURS, drawn, fightOf, has, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
 
 const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
@@ -173,7 +175,7 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
       <span className="mx-who">{name}</span>
       <span className="mx-life">
         <Life
-          who={who} now={<Stat of={`${who}.life`} label="Life" />}
+          who={who} now={<Stat of={`${who}.life`} label="Life" late={table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs).felt) : undefined} />}
           after={showAfter && (
             <em data-way={least < side.life ? 'bad' : 'good'} data-dead={most <= 0 ? '' : undefined} title={least < most ? 'It depends on what is still to be chosen' : undefined}>
               {least <= 0 ? <Skull /> : least}{most > Math.max(0, least) && <><i>–</i>{most}</>}
@@ -492,14 +494,33 @@ function Half({ who, fight, held }: { who: Who; fight: Combat | null; held: stri
 }
 
 /** The board of a match, in `dress`. */
-export const magicTable = (dress: Dress) => (props: BoardProps<MagicBoard>) => <Worn.Provider value={dress}><Table {...props} /></Worn.Provider>;
+export const magicTable = (dress: Dress) => (props: BoardProps<MagicBoard>) => <Worn.Provider value={dress}><InAir><Felt {...props} /></InAir></Worn.Provider>;
+
+/** Until a blow is felt the table stands as it did before it. */
+function Felt({ board, table }: BoardProps<MagicBoard>) {
+  const play = usePlay<MagicBoard>(), flying = useFlying(), before = useRef(board), now = flying.length ? before.current : board;
+  useEffect(() => {
+    if (!flying.length) before.current = board;
+  }, [flying, board]);
+  const held = useMemo(() => (now === board ? play : { ...play, board: now, card: (id: string) => now.cards[id] ?? play.card(id) }), [play, now, board]);
+  return <Here.Provider value={held as unknown as Play}><Table board={now} table={table} /></Here.Provider>;
+}
+
+/** Once the blows fall nothing is foretold: who is struck down falls then, and a life goes down blow by blow. */
+function fallen(fight: Combat | null, beats: readonly Beat[], flying: readonly Hit[]): Combat | null {
+  const blows = beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : []));
+  if (!fight || !blows.length) return fight;
+  const landed = blows.filter((h) => !flying.some(([by, to]) => by === h[0] && to === h[1]));
+  const down = new Set(landed.map(([, to]) => to)), spent = new Set(landed.map(([by]) => by));
+  return { ...fight, result: null, lanes: fight.lanes.map((l) => ({ ...l, dies: l.dies && down.has(l.attacker), kills: l.kills.filter((id) => down.has(id)), maybe: undefined, ...(spent.has(l.attacker) ? { through: 0, most: 0 } : {}) })) };
+}
 
 function Table({ board, table }: BoardProps<MagicBoard>) {
   const { name: dress, Ground } = useContext(Worn);
   const { preview, hold, card } = usePlay<MagicBoard>(), soon = useSoon() as unknown as Play;
   const page = table.page!;
   const now = fightOf(board);
-  const fight = weighed(now, (preview?.board as MagicBoard | undefined)?.combat ?? null);
+  const fight = fallen(weighed(now, (preview?.board as MagicBoard | undefined)?.combat ?? null), table.beats, useFlying());
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;
   const known = board.foe.hand.length;
   /** A deck named by its colours says them from the start; another shows them as its lands come. */
@@ -534,6 +555,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
         <Mana who="you" />
         <Heaps who="you" side={board.you} />
       </div>
+      <i className="mx-passes" />
       <Stack />
       <Blows />
       <Hand className="mx-hand" fan={9}>{(c) => <Face id={c.id} card={card(c.id)} size="hand" />}</Hand>
