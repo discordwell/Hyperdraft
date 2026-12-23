@@ -32,7 +32,6 @@ type Props = ViewProps<Shape>;
 export const SHOP_WORDS = {
   title: game.words?.dayOffName?.fence ?? "The cleaners",
   catch: (n: number) => `${n} catch`,
-  sold: "Sold",
   buyCard: (name: string, n: number) => ({ title: `Buy ${name}: ${n} catch`, line: "It joins the gang's deck." }),
   buyKeepsake: (name: string, n: number, text: string) => ({ title: `Buy ${name}: ${n} catch`, line: text }),
   cleanOut: "CLEAN OUT",
@@ -60,11 +59,10 @@ export const CLEAN_OUT = {
 
 /**
  * What a thing costs: the catch's mark and the number. Where it can be bought now, the claim the engine's step is held
- * to (page.ts `Says`: it costs that much of the run's catch); a thing sold says so.
+ * to (page.ts `Says`: it costs that much of the run's catch).
  */
-export function Price(props: { readonly n: number; readonly on: readonly ActionKey[]; readonly sold?: boolean }) {
+export function Price(props: { readonly n: number; readonly on: readonly ActionKey[] }) {
   const claim = props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: props.on.map((k) => k as string) });
-  if (props.sold === true) return <span style={{ fontSize: "var(--fs-sm)", opacity: 0.7 }}>{SHOP_WORDS.sold}</span>;
   return (
     <span {...claim} role="img" aria-label={SHOP_WORDS.catch(props.n)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on.length === 0 ? 0.6 : 1 }}>
       <Glyph name="catch" size={18} />
@@ -127,7 +125,7 @@ function Stock(props: Page) {
   );
   return (
     <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : title}>
-      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} sold={c.sold} /> }))} />
+      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), gone: c.sold, under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
           {f.relics.map((r, i) => (
@@ -156,7 +154,7 @@ const TILE = { desk: 280, phone: 232, wide: 380 } as const;
 
 /**
  * A keepsake for sale: its picture, its name and price, and what it does in its own words, seen without a pointer
- * (LN2009); the whole of it the button that buys it.
+ * (LN2009); the whole of it the button that buys it. Once it is sold its place stands empty, and the others where they stood.
  */
 function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; readonly box: DesignBox }) {
   // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
@@ -166,10 +164,10 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   const pic = phone ? 40 : wide ? 72 : 48;
   return (
     // Its own ground, so that one she cannot pay for, half seen through, has nothing of the picture under its words.
-    <span style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8, background: "#1b1420" }}>
+    <span {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : {})} style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
       <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
         <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
-          <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none" }}>
+          <span aria-hidden="true" data-home={ART.relic(props.relic)} style={{ width: pic, height: pic, flex: "none" }}>
             <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />
           </span>
           <span className="col" style={{ gap: 2, alignItems: "flex-start", minWidth: 0 }}>
@@ -177,7 +175,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
               {props.name}
             </span>
             {/* A space between the parts, drawn as nothing in a flex box, so the tile's words read apart ("Pumice300When you"). */}{" "}
-            <Price n={props.price} on={props.k === null ? [] : [props.k]} sold={props.sold} />
+            <Price n={props.price} on={props.k === null ? [] : [props.k]} />
           </span>
         </span>{" "}
         <span data-words="rules" style={{ fontSize: wide ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.3 }}>

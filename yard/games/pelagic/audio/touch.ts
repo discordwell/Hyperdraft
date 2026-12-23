@@ -6,10 +6,10 @@
 // is told by its own cue or by what changes on the page, so the press that makes it is not heard beside it.
 
 import type { PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
-import type { Hand } from "./cues.ts";
+import type { Hand, One } from "./cues.ts";
 
-type Ask = SoundAsk & { readonly sound: Hand };
-const ask = (sound: Hand, more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
+type Ask = SoundAsk & { readonly sound: Hand | One };
+const ask = (sound: Hand | One, more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
 
 /** What a page holds beside its kind: what is open over it and what of the turn is set. client/audio.ts reads it off the model. */
 export type Held = {
@@ -44,6 +44,9 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(stone|spend|scryPlace):/, ask("ui.put")],
 ];
 const SMALL = ask("ui.press");
+
+/** What goes home between two hunts says its own sounds as it gets there (client/homing.tsx), as a touch of this name and the sound's. */
+export const HOMING = "homing:";
 
 /** A fish is a bigger thing in the hand than a card, and a pearl a smaller one. */
 const heldRate = (on: Touched): Omit<SoundAsk, "sound"> => (on.id.startsWith("follower:") ? FISH : /^(stone|hole):/.test(on.id) ? { rate: 1.18 } : {});
@@ -114,6 +117,7 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
         carried = true;
         return ask("ui.lift", heldRate(on));
       case "back":
+        if (on.id.startsWith(HOMING)) return ask(on.id.slice(HOMING.length) as One);
         carried = false;
         // A pearl that falls into its stone is laid there.
         return ask(on.id.startsWith("hole:") ? "ui.put" : "ui.back", heldRate(on));

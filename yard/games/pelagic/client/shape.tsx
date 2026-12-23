@@ -20,6 +20,7 @@
 // adds them beside this stage (LN381): a test that names a card, a foe or a number reads it from the pack.
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
+import type { Brought } from "./homing.tsx";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
 import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers } from "../mechanics/fall/observe.ts";
@@ -363,6 +364,8 @@ export type Local = {
   readonly went: Went | null;
   /** Whether the newest step was a night's sleep at a Rest, whose den stands over the slope a moment (rest.tsx `Slept`). */
   readonly slept?: boolean;
+  /** What the newest step brought her between two hunts, seen home once (homing.tsx). */
+  readonly brought?: Brought | null;
 };
 
 /** The cards a step sent home, those it brought back into the deck, and those with a bigger body in the fights to come, by uid. */
