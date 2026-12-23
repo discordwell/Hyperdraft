@@ -254,6 +254,43 @@ function vented(g: G, s: Scene, w: Work): void {
     g.restore();
   }
 }
+/** Food that will be Vented as the turn ends: the ember is in it already, and it simmers. `clock`: null where nothing moves. */
+export function simmering(g: G, p: Pt & { readonly r: number; readonly i: number }, heat: number, clock: number | null): void {
+  const beat = clock === null ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 3.4 + p.i * 1.9);
+  const r = Math.max(0.5, p.r);
+  const wide = r * (2 + 0.35 * beat);
+  g.save();
+  const glow = g.createRadialGradient(p.x, p.y, r * 0.6, p.x, p.y, wide);
+  glow.addColorStop(0, "rgba(255,176,84,.85)");
+  glow.addColorStop(1, "rgba(255,150,70,0)");
+  g.globalAlpha = heat * (0.6 + 0.4 * beat);
+  g.fillStyle = glow;
+  g.fillRect(p.x - wide, p.y - wide, wide * 2, wide * 2);
+  g.globalAlpha = 1;
+  g.beginPath();
+  g.ellipse(p.x, p.y, r, r * 0.92, 0, 0, TAU);
+  const core = g.createRadialGradient(p.x, p.y + r * 0.25, 0, p.x, p.y, r);
+  core.addColorStop(0, `rgba(255,${Math.round(150 + 40 * beat)},84,${(0.95 * heat).toFixed(2)})`);
+  core.addColorStop(1, `rgba(255,226,160,${heat.toFixed(2)})`);
+  g.fillStyle = C.pearl;
+  g.fill();
+  g.fillStyle = core;
+  g.fill();
+  g.strokeStyle = C.ink;
+  g.lineWidth = 2.2;
+  g.stroke();
+  // Small bubbles come off it, one after another.
+  if (clock !== null) for (let i = 0; i < 2; i++) {
+    const t = (clock * 0.75 + p.i * 0.37 + i / 2) % 1;
+    g.globalAlpha = heat * Math.sin(Math.PI * t) * 0.9;
+    g.beginPath();
+    g.arc(p.x + 4 * Math.sin(p.i * 2.3 + i * 2 + t * 5), p.y - r - 30 * t, 1.6 + 1.8 * t, 0, TAU);
+    g.strokeStyle = C.foam;
+    g.lineWidth = 1.8;
+    g.stroke();
+  }
+  g.restore();
+}
 /** From food to food that burns. */
 const lerpHot = (k: number): string => `rgb(255 ${Math.round(lerp(244, 214, k))} ${Math.round(lerp(214, 132, k))})`;
 
