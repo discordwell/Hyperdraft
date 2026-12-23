@@ -186,7 +186,7 @@ export const FIGHT = { end: { title: "End the turn", line: "Then the ships do wh
   dims: { mark: "A light goes out", line: (last: boolean): string => `Then the ships do what they show, and a light goes out in Viviston. That's one mirror fewer to burn them with${last ? "" : " in the last fight"}.` },
   // These titles were asked for so by the lead, 2026-12-22.
   take: { title: "Take what we hold", line: "What our hands hold comes along. The rest is lost." },
-  in: { title: "Go in", line: "The last ship is broken." }, lost: { title: "This ends us", line: "Too little blood is left for the end of this turn. Hold a wound, or move out of the way of a blow." } as const;
+  in: { title: "Go in", line: "The last ship is broken." }, lost: { title: "This ends us", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." } } as const;
 export const SAID = {
   blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
   behind: (n: number): string => `${boxes(n)} found no rack and ${n === 1 ? "was" : "were"} left behind.`,
