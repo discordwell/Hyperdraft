@@ -2,22 +2,22 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe, type SeenThing } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { dropsWhenCaught, takesOrFires } from "./common.ts";
+import { dropsWhenCaught, rain, takesOrFires } from "./common.ts";
 
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
-  act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 15, every: 2 },
-  text: "Strikes every other turn.",
+  act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 12, small: 4, every: 2 },
+  text: "Strikes every turn, and hard every other turn.",
   plan: (f, turn, roll, n) => {
     const past = (turn + f.slot) % n.every;
     const wait = past > 0 ? n.every - past : turn === 1 ? n.every : 0;
-    return [wait === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: wait }];
+    return wait === 0 ? [{ t: "shot", rib: roll(5), n: n.hit }] : [{ t: "shot", rib: roll(5), n: n.small }, { t: "load", n: n.hit, in: wait }];
   },
 });
 
 /** What can't be held? */
 export const greaser = foe({
-  act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 5, hit: 8, share: 2 },
+  act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 5, hit: 7, share: 2 },
   text: "Slides out of every hand. Squeezing does half, a throw or a hit does all.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
   on: {
@@ -53,9 +53,9 @@ const hidden = (c: C, f: SeenFoe): boolean => {
 
 /** What hides behind another? */
 export const tagalong = foe({
-  act: 1, blunt: true, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 5, hit: 7 },
-  text: "Out of reach until the other ship with the most hull is caught. While a hand holds it, it stays in reach.",
-  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
+  act: 1, blunt: true, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 2, hit: 3, bays: 3 },
+  text: "Strikes {bays:word} bays. Out of reach until the other ship with the most hull is caught. While a hand holds it, it stays in reach.",
+  plan: (_f, turn, roll, n) => rain(roll, n.bays, turn === 1 ? n.first : n.hit),
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && hidden(c, f) ? false : undefined),
     canHit: (c, f, _n, g) => (g.id === f.id && hidden(c, f) ? false : undefined),
@@ -75,9 +75,9 @@ export const bumboat = foe({
 
 /** Which wreck do you want enough to hold now? */
 export const wrecker = foe({
-  act: 1, blunt: true, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 5, hit: 6, more: 3 },
-  text: "Takes a loose wreck instead of striking. Each one makes its blow {more:hits} larger.",
-  plan: (f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: (turn === 1 ? n.first : n.hit) + n.more * f.has.length }],
+  act: 1, blunt: true, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 2, hit: 3, bays: 3, more: 1 },
+  text: "Strikes {bays:word} bays, and {more:word} more for each wreck it has taken. Takes a loose wreck instead of striking.",
+  plan: (f, turn, roll, n) => rain(roll, n.bays + n.more * f.has.length, turn === 1 ? n.first : n.hit),
   on: {
     look: (c, f) => {
       let prey: SeenThing | undefined;
@@ -89,9 +89,9 @@ export const wrecker = foe({
 
 /** Is one hand worth another? */
 export const limpet = foe({
-  act: 1, hull: 16, pull: 4, wreck: 4, parts: CARRIES.limpet, n: {},
-  text: "Sticks to our strongest hand until other hands catch it.",
-  plan: (f, _turn, _roll, _n, c) => [c.s.arms.some((a) => a.stuck === f.id) ? { t: "none" } : { t: "stick" }],
+  act: 1, hull: 16, pull: 4, wreck: 4, parts: CARRIES.limpet, n: { hit: 4 },
+  text: "Sticks to our strongest hand until other hands catch it, and strikes from there.",
+  plan: (f, _turn, roll, n, c) => [c.s.arms.some((a) => a.stuck === f.id) ? { t: "shot", rib: roll(5), n: n.hit } : { t: "stick" }],
   on: {
     look: (c, f) => {
       if (c.caught(f)) for (const a of c.s.arms) if (a.stuck === f.id) c.stick(a, null);
