@@ -284,19 +284,19 @@ ${prices}`}</style>
   );
 }
 
-/** The narrowest card of a phone's hand whose name stands on one line, and the narrowest that has room for a price of three rows. */
-const [ONE_LINE, THREE_ROWS] = [100, 80];
+/** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, and for a second price beside its numbers. */
+const [ONE_LINE, THREE_ROWS, TWO_PRICES] = [100, 80, 70];
 /**
  * A phone's prices where more than five cards make each narrower: a name of two lines came up under them, and two colours'
- * marks ran into a follower's numbers (test/faces.browser.ts --phone, 2026-12-23). The marks are smaller there, and from
- * seven cards on a price of three rows (Giant Squid's) leaves its second one to the card read whole.
+ * marks ran into a follower's numbers (test/faces.browser.ts --phone, 2026-12-23). The marks are smaller there, and a second
+ * price is left to the card read whole: from seven cards on Giant Squid's, whose first has two rows, from eight on any.
  */
 export function PhonePrices(props: { readonly w: number }) {
   if (props.w >= ONE_LINE) return null;
   return (
     <style>{`[data-hand-card] [data-cost], [data-hand-card] [data-cost] > span:first-child { gap: 0 !important; }
 [data-hand-card] [data-cost] svg:not([data-glyph="generic"]) { width: 14px; height: 14px; }
-${props.w < THREE_ROWS ? "[data-hand-card] [data-rows='3'] [data-cost-young] { display: none !important; }" : ""}`}</style>
+${props.w < THREE_ROWS ? `[data-hand-card] ${props.w < TWO_PRICES ? "" : "[data-rows='3'] "}[data-cost-young] { display: none !important; }` : ""}`}</style>
   );
 }
 
