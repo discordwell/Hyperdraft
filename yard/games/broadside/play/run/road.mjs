@@ -189,13 +189,13 @@ export function road(toy) {
     const seed = seedOf(s), has = { deck: s.deck, parts: s.parts, lights: s.hull, of: s.of, act: s.act, at: s.at, taken: s.taken, next: s.next }, f = toy.start(seed, id, s.hard, has); s.match = { seed, id, hard: s.hard, has, keys: [] }
     s.taken = []; s.next = []; s.place = 'fight'; s.fighting = id; s.fight = f; if (toy.over(f)) fought(s) // a harder start can be the end of her
   }
-  /** The fight is over: what is left of her, what is cut out of the wrecks, and what lies there to choose from. A captain who has got away (`away`) leaves nothing, and she keeps what she has lost to him. */
+  /** The fight is over: what is left of her, what is cut out of the wrecks, and what lies there to choose from. A captain who has got away (`away`) leaves nothing, and she keeps what she has lost to him. his: what is left of him: more than none after a match that was won, and he has given up. */
   function fought(s) {
     const v = toy.see(s.fight), left = v.me.hull, how = toy.over(s.fight), won = how === 'won', id = s.fighting, { kind, trade } = stopAt(s), pays = { fight: FIGHT, captain: CAPTAIN, end: END }[kind], before = s.hull
     s.log = [...s.log, { act: s.act, at: s.at, id, kind, before, left: how === 'lost' ? 0 : left, match: s.match, ...(how === 'away' ? { away: 1 } : {}) }]; s.want = {}; s.here = null; s.fight = null; s.match = null
     for (const ship of v.lost ?? []) { s.deck = without(s.deck, ship); s.wrecked = [...s.wrecked, ship] }
     if (how === 'lost') { s.hull = 0; s.place = 'end'; s.end = 'lost'; return }
-    const jammed = left <= s.of * JAM.at && before > s.of * JAM.at ? JAM.brings : 0, steel = won ? pays.steel : 0, brings = { left, steel, jammed, lost: v.lost ?? [], ...(won ? {} : { away: 1 }) }, die = lots(s, 'won'), lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : { offer: his(s, die, id, pays.offer), parts: spoils(s, id) }
+    const jammed = left <= s.of * JAM.at && before > s.of * JAM.at ? JAM.brings : 0, steel = won ? pays.steel : 0, brings = { left, steel, jammed, lost: v.lost ?? [], ...(won ? {} : { away: 1 }), ...(v.him ? { his: [v.him.hull, v.him.hullMax] } : {}) }, die = lots(s, 'won'), lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : { offer: his(s, die, id, pays.offer), parts: spoils(s, id) }
     s.hull = left; s.steel += steel; jams(s, jammed)
     if (kind === 'end') {
       if (s.act === ACTS.length - 1) { s.place = 'end'; s.end = 'won'; return }

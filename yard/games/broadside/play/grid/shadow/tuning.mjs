@@ -2,7 +2,7 @@
 // 23 December 2026, 40 runs of the strong player: two ships alike cost each other half their hull whatever either thinks, and no run was won. So he is light and stays clever, and grows heavier from act to act.
 // Table three, the same day: each set by itself so that a match costs her about 2 and an end about 4 (count.mjs hulls, 10 to 24 matches each on decks runs had there); 40 runs: 5 won, act 1 passed by 27.
 export const HULL = {
-  headlong: 3, fuse: 10, fullside: 6, interceptor: 5, heldfire: 6, sealed: 6, ambush: 5, carrier: 7,
-  belt: 10, escort: 4, range: 8, boarder: 5, inout: 6, spearhead: 6, salvo: 13,
-  twice: 5, deadstop: 7, blindside: 7, onepass: 7, closing: 7, other: 8,
+  headlong: 4, fuse: 10, fullside: 6, interceptor: 5, heldfire: 6, sealed: 5, ambush: 5, carrier: 7,
+  belt: 9, escort: 5, range: 8, boarder: 5, inout: 5, spearhead: 5, salvo: 13,
+  twice: 5, deadstop: 6, blindside: 8, onepass: 8, closing: 6, other: 8,
 }

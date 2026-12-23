@@ -1,4 +1,4 @@
-// The words of the game: ../names/shadow.json, with the color of each card and the short name its chip carries on her deck.
+// The words of the game: ../names/shadow.json, with the color of each card. brief: one sentence, true by itself, for the face of the card; text: the whole rule. short: the name where there is little room.
 import given from '../names/shadow.json' with { type: 'json' }
 import { CARDS, plain } from './cards.mjs'
 import { INK } from '../pieces/palette.js'
@@ -10,9 +10,9 @@ export const NOTES = given.notes
 /** { id: its upgrade } */
 export const DRILLED = Object.fromEntries(Object.keys(CARDS).filter((id) => CARDS[id].of).map((id) => [CARDS[id].of, id]))
 const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
-  if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Cover clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
-  const { name, text, drilled, goes, short } = given.cards[plain(id)]
-  return [id, { name, text: K.of ? drilled : text, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { drilled: true }) }]
+  if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Cover clears it.', brief: 'Does nothing. Cover clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
+  const { name, text, drilled, brief, drilledBrief, goes, short } = given.cards[plain(id)]
+  return [id, { name, text: K.of ? drilled : text, brief: K.of ? drilledBrief : brief, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { drilled: true }) }]
 }))
 export const WORDS = {
   title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match, // match: what is new against a captain

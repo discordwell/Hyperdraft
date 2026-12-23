@@ -9,7 +9,7 @@ export function faces({ draw, first, all, may, size: [w, h] }) {
     if (!left.size) return
     if (!may()) return void setTimeout(next, 200)
     const t = performance.now(), id = first().find((q) => left.has(q)) ?? [...left][0], c = draw(id, w, h); left.delete(id)
-    if (c) rules.insertRule(`[data-pic="${id}"]{--pic:url(${c.toDataURL('image/jpeg', 0.9)})}`)
+    if (c) rules.insertRule(`[data-pic="${id}"]{--pic:url(${c.toDataURL('image/jpeg', 0.9)});--there:1}`)
     setTimeout(next, Math.min(MOST, Math.max(EVERY, REST * (performance.now() - t))))
   }
   setTimeout(next, EVERY); return { get left() { return left.size } }
