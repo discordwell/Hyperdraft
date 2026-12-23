@@ -12,10 +12,12 @@ export type Pose = {
   /** How far the ship has come in: 0 its own place, 1 where it strikes from; less than 0: it draws back. */ readonly near: number;
   /** How far it has turned its bow to where it goes, 0 to 1, if not as far as it has come. */ readonly leans?: number;
   /** How far the ship is along her from where it strikes, in points. */ readonly aside?: number;
+  /** How far above all that it still is, in points: a long one needs the room to turn its point down. */ readonly up?: number;
   /** How far the weapon is raised or has swung, in radians. */ readonly turn?: number;
   /** How far it stands open, or is lifted, 1 to 0; `late`: its other half. */ readonly open?: number; readonly late?: number;
   /** How far it is out, 0 drawn back to 1, and a little more where it goes in. */ readonly out?: number;
   /** It is at work, 0 to 1. */ readonly bite?: number;
+  /** It strikes twice, with what is on its left (-1) and with what is on its right. */ readonly side?: -1 | 1;
   /** What it sent out is lost, 0 to 1. */ readonly gone?: number;
   /** How far the dark has it, 0 to 1: from its stern to its bow. And how many times as large as in its place it is, its bow where it was. */ readonly dark?: number; readonly large?: number;
   /** Sent out by a ship that stays where it is: how far back that is, in points. */ readonly long?: number;
@@ -34,6 +36,7 @@ export type Blow = {
   /** `ship`: the ship itself is the weapon, and only one that cannot move sends something out. `flies`: it leaves the ship and creeps in by itself. */ readonly by?: "ship" | "flies";
   /** It lies so as it strikes, in radians from how it hangs, whatever its way is. */ readonly lies?: number;
   /** So many seconds longer than any other it comes, the first time in a turn; and how it strikes again in the same turn. */ readonly longer?: number; readonly again?: Way;
+  /** How it goes for a hand of hers, if not as for all else. */ readonly cuts?: Way;
   /** Half gone it tears itself out of every hand: so many seconds of a turn are that alone. And how it strikes the turn after. */ readonly tears?: number; readonly rams?: Way;
   /** So many seconds more its end has, before anything that was won goes home. */ readonly ends?: number;
   /** It strikes from afar: so much of its way down to her it goes itself. */ readonly dips?: number;

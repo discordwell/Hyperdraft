@@ -545,7 +545,7 @@ describe("what an offer says before the press is what comes of it", () => {
     return { state, behind, got: { containers: state.containers - from.containers, blood: state.blood - from.blood, lights: state.lights - from.lights, over: state.asks.filter((a) => a.ask === "room").length } };
   }
   /** Where less comes than is on offer, the words say why. */
-  const SHORT = /No rack is free|racks? (?:is|are) free/;
+  const SHORT = /No cubicle is free|cubicles? (?:is|are) free/;
 
   test("every choice of every signal, and who goes home for it", () => {
     const at = find(isAt("signal"));
@@ -561,7 +561,7 @@ describe("what an offer says before the press is what comes of it", () => {
           pressed++;
           const [ask] = state.asks;
           if (state.place.at === "fight") {
-            expect(c.gain, what).toMatch(/as far as racks are free by then/);
+            expect(c.gain, what).toMatch(/as far as cubicles are free by then/);
             continue;
           }
           if (ask?.ask !== "home") {
