@@ -11,6 +11,7 @@ import { countRefs, movesOf, withCount } from "../../../../packages/sim/src/inde
 import { GIVEAWAY_TROPHIES } from "../../mechanics/cage/ops/giveaway.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
+import { PLAIN } from "../../content/relics.ts";
 import type { CardInfo, CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { game } from "../../content/index.ts";
@@ -231,11 +232,11 @@ describe("P-giveaway in a fixture fight", () => {
     const [gift] = inHand(s, "surprise");
     s = play(s, give!).state;
     s = finish(act(s, `chooseCard:${gift}`).state);
-    expect(block(s)).toBe(GIVEAWAY_TROPHIES.gift_bag.block);
+    expect(block(s)).toBe(PLAIN.gift_bag.block + GIVEAWAY_TROPHIES.gift_bag.block);
     const [card2] = inHand(s, "gift_card");
     s = play(s, card2!).state;
     // Gift Card's own 6 Block, and Gift Bag's for it.
-    expect(block(s)).toBe(2 * GIVEAWAY_TROPHIES.gift_bag.block + 6);
+    expect(block(s)).toBe(PLAIN.gift_bag.block + 2 * GIVEAWAY_TROPHIES.gift_bag.block + 6);
     expect(usedPile(s)).toBe(2);
   });
 
@@ -384,7 +385,7 @@ describe("P-giveaway in a fixture fight", () => {
     s = edit(s, (es, c) => used.set(es, c as never, 3));
     expect([used.read(read(s), cageIn(s) as never), usedPile(s)]).toEqual([3, 3]);
     s = play(s, inHand(s, "surprise")[0]!, thingAt(s, 0)).state;
-    expect(read(s).enc.player.block).toBe(0);
+    expect(read(s).enc.player.block).toBe(PLAIN.gift_bag.block);
   });
 });
 
@@ -427,12 +428,12 @@ describe("P-giveaway: words and worth", () => {
     };
     const t = GIVEAWAY_TROPHIES;
     const want: Readonly<Record<string, string>> = {
-      gift_bag: `Each time a card is used up, gain ${t.gift_bag.block} Block.`,
-      gaffer: "Each card used up puts up 1 bar more than the last.",
+      gift_bag: `Each fight starts with ${PLAIN.gift_bag.block} Block. Each time a card is used up, gain ${t.gift_bag.block} more.`,
+      gaffer: "Cards that put up bars put up 1 more. Each card used up puts up 1 more than the last.",
       donation_box: `Each fight you win pays ${t.donation_box.money} prize money for each card used up.`,
-      prize_wheel: "Each time a card is used up, draw a card.",
-      clearance: `Your cards count each card used up twice. Price: using one up unplayed costs ${t.clearance.price} health, never your last.`,
-      must_go: "Each card you use up uses up the next you would draw, never Put Up Bars, Duck or Hello, Everybody!",
+      prize_wheel: "The first thing to run in each fight draws you a card, and so does each card used up.",
+      clearance: `Each fight you win pays 5 prize money more. Your cards count each card used up twice. Price: using one up unplayed costs ${t.clearance.price} health, never your last.`,
+      must_go: "Each fight you win pays 3 prize money more. Each card you use up uses up the next you would draw, never Put Up Bars, Duck or Hello, Everybody!",
     };
     // A trophy with no relic yet is P-trophies' to write; its words are its family's either way.
     for (const [k, w] of Object.entries(want)) {

@@ -14,8 +14,7 @@ describe("the first offer", () => {
     expect(idle(LOCKER_TEN)).toEqual([]);
   });
 
-  it("would not hold those that wait for a card he has none of", () => {
-    const wait: readonly TrophyKey[] = ["night_vision", "gift_bag", "biscuit", "poker_chip"];
-    expect(idle(wait)).toEqual(wait);
+  it("would not hold one that acts at a stop alone", () => {
+    expect(idle(["reading_glasses"])).toEqual(["reading_glasses"]);
   });
 });
