@@ -442,6 +442,9 @@ export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOT
 export const FEET_DROP = 0.07;
 export const DRAWN_SHARE = 0.92;
 
+/** The still of her on the title, which is the first frame of its live picture with her alone in it: how wide and high it is, in her heights there, and where her middle and her wheels are in it, as shares of that. */
+export const TITLE_STILL = { pose: "title", wide: 1.68, high: 1.24, x: 0.44, wheels: 0.94 } as const;
+
 /**
  * Scuff's art key with the gods whose blessings she holds (packet section 5: each god changes her body once, however
  * many of its blessings she holds): `player` alone, or `player~spin~hands`, the gods by their kinds in `KINDS` order.

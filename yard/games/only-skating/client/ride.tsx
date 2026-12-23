@@ -8,7 +8,7 @@ import { FIG } from "./shape.tsx";
 type At = { readonly x: number; readonly y: number };
 
 /** She stands so high to a stop's size, her board this share down her picture (final/vigil/char.player.grind: 3 by 4). */
-const TALL = 2.9, BOARD = 0.93;
+const TALL = 2.9, BOARD = 0.945;
 
 /** Her on her way over the map's own page. `size`: a stop's. `ink`: her line's. */
 export function Ride(props: { readonly from: At; readonly to: At; readonly size: number; readonly line: number; readonly ink: string }) {
