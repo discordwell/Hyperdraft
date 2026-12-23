@@ -7,7 +7,8 @@
 //
 // How they are told (asked for so, 2026-12-23): `says` is one sentence, two at the most: who or what is there and what they want. A choice says
 // what we do, in eight words at the most, and one sees from it why it costs and gives what stands beside it. One that comes back says again
-// who it is and what we did. `picture` is what the painting shows (client/art/log), or what is alongside while there is none. Whoever
+// who it is and what we did. `picture` is who or what is alongside, in a few words: it is read out for the painting, and stands on the page
+// while there is none. The paintings show harbours; no sentence does. Whoever
 // comes aboard by `person` is drawn from all who are still to be met, so nothing here may describe them. The reasons: story/REASONS.md.
 
 import type { TakenId } from "./names.ts"
@@ -40,7 +41,7 @@ export const SIGNALS = {
   // The Approach.
   sister: {
     acts: [1],
-    picture: "A woman standing in an open boat, calling up to us. One of ours is leaning over the rail.",
+    picture: "A woman calling up to us, and one of ours answering her.",
     says: ["One of us came aboard in an arm hired from Maud, and never gave it back.", "Maud's surgeon has come for it."],
     choices: [
       { id: "own", label: "Pay Maud what the arm costs", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
@@ -50,8 +51,8 @@ export const SIGNALS = {
   },
   usher: {
     acts: [1],
-    picture: "An old officer in a small boat, his great hat in front of him, looking up at us.",
-    says: ["Low Fever, an officer of the Court, was put off his ship because he runs one degree too warm.", "In his boat lies the hammer of a Melk ship."],
+    picture: "An old officer, alone, looking up at us.",
+    says: ["Low Fever, an officer of the Court, was put off his ship because he runs one degree too warm.", "He has the hammer of a Melk ship in tow."],
     choices: [
       { id: "tow", label: "Tow him back to his ship", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "usherAgain" }] },
       { id: "tea", label: "Warm him a day; ask about The Harrow", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
@@ -69,7 +70,7 @@ export const SIGNALS = {
   },
   asleep: {
     acts: [1],
-    picture: "A young Melk asleep over a long lance on its mount, and beside him a slate with sixteen marks.",
+    picture: "A young Melk asleep over a long lance on its mount.",
     says: ["A Melk sentry has fallen asleep at his lance.", "Nobody has relieved him for sixteen watches."],
     choices: [
       { id: "blanket", label: "Leave him a container of food and blankets", price: [{ v: "pay", n: 1 }], gain: [{ v: "promise", id: "blanketBack" }] },
@@ -80,7 +81,7 @@ export const SIGNALS = {
   // Anywhere.
   rentedArm: {
     acts: [1, 2],
-    picture: "A dock master with a clipboard, looking at our hand, which lies on his dock.",
+    picture: "A dock master with a clipboard, looking at our hand.",
     says: ["The crane of this dock is broken.", "The dock master wants to hire one of our arms."],
     choices: [
       { id: "hire", label: "Lend him an arm for some days", price: [{ v: "next", how: "tired" }], gain: [{ v: "containers", n: 2 }, { v: "promise", id: "armBack" }] },
@@ -97,7 +98,7 @@ export const SIGNALS = {
     ],
   },
   vote: {
-    picture: "The long passage down the middle of us, every second lamp out, and the crew sitting along the wall.",
+    picture: "Some of our crew in the long passage down the middle of us. Every second lamp is out.",
     says: ["Our crew is worn out.", "Half of them want to stop, and half want to press on."],
     choices: [
       { id: "talk", label: "Stop for a day and sleep", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "rested" }] },
@@ -107,7 +108,7 @@ export const SIGNALS = {
   },
   afloat: {
     acts: [2, 3],
-    picture: "A pilot in a space suit, holding on to one of our fingers. There are two holes in our head.",
+    picture: "A pilot in a space suit, holding on to one of our fingers.",
     says: ["The pilot who put two holes in us has lost his ship, and is holding on to our finger.", "He says that others are still in the wreck."],
     choices: [
       { id: "keep", label: "Search the wreck all night for the others", price: [{ v: "next", how: "tired" }], gain: [{ v: "person" }] },
@@ -118,8 +119,8 @@ export const SIGNALS = {
   // The Cordon.
   tableLaid: {
     acts: [2],
-    picture: "A black ship with one long lit window. Behind it a table is laid, and nobody is there.",
-    says: ["A ship of the Court, with the lights on and the table laid.", "The crew has deserted to Viviston."],
+    picture: "A ship with one long lit window, and nobody behind it.",
+    says: ["The crew of this Court ship has deserted to Viviston.", "Everything is still aboard."],
     choices: [
       { id: "eat", label: "Stay a day and eat their stores", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 20 }] },
       { id: "chair", label: "Tear out its command block; it cuts us", price: [{ v: "hurt", n: 8 }], gain: [{ v: "card", id: "captainsChair" }] },
@@ -127,8 +128,8 @@ export const SIGNALS = {
   },
   dinner: {
     acts: [2],
-    picture: "A black ship with one small window open and a candle in it. Our hand is holding a sealed letter.",
-    says: ["A Bitaxi captain has sent us a sealed letter.", "She would rather talk to us than fight."],
+    picture: "Our hand with a letter, and a ship with one small window lit.",
+    says: ["A Bitaxi captain writes that she would rather talk to us than fight."],
     choices: [
       { id: "pudding", label: "Talk a day about The Winter Garden", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
       { id: "silver", label: "Steal her blade; she warns the others", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "goodSilver" }] },
@@ -137,7 +138,7 @@ export const SIGNALS = {
   },
   fairExchange: {
     acts: [2],
-    picture: "Another ship like us in a cloud of dust, holding out her hands.",
+    picture: "Another ship like us, holding out her hands.",
     says: ["The Fair Exchange was grown like us.", "Sixty of her three hundred people are left, too few to work her heart."],
     choices: [
       { id: "sixty", label: "Take in all sixty, and their blood", price: [{ v: "racks", n: -2 }], gain: [{ v: "bloodMax", n: 16 }, { v: "heal", n: 16 }] },
@@ -147,7 +148,7 @@ export const SIGNALS = {
   },
   directions: {
     acts: [2],
-    picture: "Ten young people in a boat built for four. One has a map, and another is looking out ahead.",
+    picture: "Ten young people, close together, one of them with a map.",
     says: ["Ten young deserters ask us the way to Viviston.", "In the siege they closed the city's mirrors, and they can open them again."],
     choices: [
       { id: "tow", label: "Cover them with our body to Viviston", price: [{ v: "hurt", n: 10 }], gain: [{ v: "lights", n: 5 }] },
@@ -157,8 +158,8 @@ export const SIGNALS = {
   },
   school: {
     acts: [2],
-    picture: "Children along the rail of a ship, one of them pointing up at us, and two warships behind.",
-    says: ["A school ship of the Court lies here with a dead engine.", "The children have never seen a body like ours."],
+    picture: "Children looking up at us, one of them pointing.",
+    says: ["A school ship of the Court is adrift with a dead engine.", "The children have never seen a body like ours."],
     choices: [
       { id: "wave", label: "Wave to them, in sight of their escort", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "register" }] },
       { id: "all", label: "Push them home all night, for food", price: [{ v: "next", how: "tired" }], gain: [{ v: "heal", n: 16 }] },
@@ -168,7 +169,7 @@ export const SIGNALS = {
   // The Shadow.
   pilot: {
     acts: [3],
-    picture: "One of ours at the rail, shouting to a small boat a long way off.",
+    picture: "One of ours shouting to a small ship a long way off.",
     says: ["A pilot from Viviston has come to guide us in.", "He is afraid of our arms, and keeps his distance."],
     choices: [
       { id: "fold", label: "Fold every arm until he comes aboard", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "weak" }] },
@@ -177,7 +178,7 @@ export const SIGNALS = {
   },
   wages: {
     acts: [3],
-    picture: "A man at a folding table on an empty deck, behind stacks of pay packets.",
+    picture: "A man at a table behind stacks of pay packets.",
     says: ["A Court paymaster has five containers of pay for the nine hundred men of Absolute.", "Nobody has come for it."],
     choices: [
       { id: "all", label: "Sign nine hundred times and take it all", price: [{ v: "days", n: 2 }], gain: [{ v: "containers", n: 5 }] },
@@ -186,7 +187,7 @@ export const SIGNALS = {
   },
   eastSide: {
     acts: [3],
-    picture: "A woman at a desk in the port office, talking. Behind her we are setting a container down on the pier.",
+    picture: "A woman at a desk, talking. Behind her we are setting a container down.",
     says: ["Mrs. Adeyemi, who runs the docks of Viviston, has a captured weapon for us.", "To haul it out she needs the crews of five of the city's mirrors."],
     choices: [
       { id: "take", label: "Take it; five mirrors close without their crews", price: [{ v: "lights", n: -5 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
@@ -197,7 +198,7 @@ export const SIGNALS = {
   // The ones that come back.
   maudBack: {
     after: "sister",
-    picture: "An old woman in a boat with her bag packed. Her left arm is a young man's.",
+    picture: "An old woman with her bag packed. Her left arm is a young man's.",
     says: ["Maud hires out arms, and we paid her for the one we had kept.", "She has seen ours idle, and wants to put them to work."],
     choices: [
       { id: "room", label: "Turn a rack into a cabin for her", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "maud" }] },
@@ -216,7 +217,7 @@ export const SIGNALS = {
   },
   wilfBack: {
     after: "wilfWrites",
-    picture: "A man alone in a very small pod, close behind us.",
+    picture: "A man alone in a very small pod.",
     says: ["Wilf, who went home and wrote to us, has come after us in a pod.", "He wants to work with us again."],
     choices: [
       { id: "place", label: "Turn a rack into a cabin for him", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "wilf" }] },
@@ -225,7 +226,7 @@ export const SIGNALS = {
   },
   usherAgain: {
     after: "usher",
-    picture: "A square ship of the Court across our way, and Low Fever at its one open shutter.",
+    picture: "A square ship of the Court, and Low Fever at its one open shutter.",
     says: ["Low Fever, the Court officer we towed home, has orders to stop us.", "He would rather let us go, but he has to report something."],
     choices: [
       { id: "stop", label: "Let him hold us for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "usherLast" }] },
@@ -234,7 +235,7 @@ export const SIGNALS = {
   },
   usherLast: {
     after: "usherAgain",
-    picture: "Low Fever in a small boat, wrapped in a blanket, with steam rising off him.",
+    picture: "Low Fever in a small pod, wrapped in a blanket, with steam rising off him.",
     says: ["Low Fever, the Court officer we let stop us, has grown too warm for the Court and deserted.", "He is on his way to Viviston."],
     choices: [
       { id: "door", label: "Turn a rack into a warm cabin", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "usher" }] },
@@ -243,7 +244,7 @@ export const SIGNALS = {
   },
   supperPaid: {
     after: "knocking",
-    picture: "The container somebody lived in, open and empty, with one floor plate loose.",
+    picture: "A container, open and empty, with one floor plate loose.",
     says: ["The stowaway we fed through the wall of a container has left.", "Under its floor lie pieces of warships they had stolen."],
     choices: [
       { id: "under", label: "Take one; its owners are looking for it", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
@@ -252,7 +253,7 @@ export const SIGNALS = {
   },
   blanketBack: {
     after: "asleep",
-    picture: "A Raider across our way with its engines turned low, and a young Melk at the hatch.",
+    picture: "A Raider with its engines turned low, and a young Melk at the hatch.",
     says: ["The Melk sentry we left food and blankets now guards the way ahead.", "He does not want to fight us."],
     choices: [
       { id: "dark", label: "Rest a day until he looks away", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "heal", n: 10 }] },
@@ -270,7 +271,7 @@ export const SIGNALS = {
   },
   register: {
     after: "school",
-    picture: "A grey-haired woman in a small boat, holding up one hand to us. A book lies on the table beside her.",
+    picture: "A grey-haired woman holding up one hand to us, a book beside her.",
     says: ["The children of the Court we waved to have run away to Viviston, and work its mirrors.", "Their teacher wants to go to them."],
     choices: [
       { id: "ashore", label: "Take her there, with food for them", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 6 }] },
