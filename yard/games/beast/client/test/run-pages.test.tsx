@@ -42,6 +42,7 @@ import {
   SitePlan,
   TALLY_MOST,
   blockFit,
+  LOCKED_UP,
   cellTip,
   corridorWidths,
   corridorsOf,
@@ -942,7 +943,9 @@ describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
   it("says what a cell's days are and what raises them, and never that they do nothing", () => {
     const [plain, hundred] = [cellTip(BLOCK[0]!), cellTip(BLOCK[1]!)];
     expect(plain.title).toBe("Hall Moth and Office Chair");
-    expect(plain.line).toBe("Locked up 4 days. You chalk a day on its door for each row of the plan you climb.");
+    expect(plain.line).toBe("Locked up 4 days. You chalk one on its door for each row of the plan you climb: they are your record of how long it has been in.");
+    // Regression (a fresh player on Hard, 2026-12-22, shot 0050): a new cell's 0 said how days are chalked, and not what for.
+    for (const t of [plain, hundred, cellTip({ ...BLOCK[0]!, days: 0 }), LOCKED_UP]) expect(t.line).toMatch(/your record/);
     for (const t of [plain, hundred]) expect(t.line).not.toMatch(/changes? nothing|no purpose|does nothing|for the video/i);
     expect(hundred.line).toMatch(/^Locked up 103 days\. A Hundred Days chalked a hundred on its door/);
     // No word of the workshop: a day is said as a day, never as a count, a tally or a row number.

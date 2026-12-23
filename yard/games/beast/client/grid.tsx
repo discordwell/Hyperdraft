@@ -161,7 +161,8 @@ export function unknownSays(g: Game = game): string {
 
 /**
  * What a stop ahead holds and pays, in the game's words, for its tooltip after its kind's word ("Hard fight: win a
- * trophy, a card and what the cells you shut there pay"). A stop taken or walked past says only its kind; its name, where the map gives one, says the rest.
+ * trophy, a card and what the cells you shut there pay"). A stop taken or walked past says only its kind; its name,
+ * where the map gives one, says the rest.
  */
 export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): string {
   if (s.been !== undefined) return "";
@@ -1464,16 +1465,22 @@ export function blockFit(n: number, h: number): { readonly perRow: number; reado
 const thingName = (id: string, g: Game): string => (g.content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[id]?.name ?? id;
 
 /**
+ * What the days on a door are for: his record, and nothing else reads them (mechanics/types.ts). Regression (a fresh
+ * player on Hard, 2026-12-22, shot 0050): the tip said that days are chalked and how, and not what for.
+ */
+const DAYS_ARE = "they are your record of how long it has been in";
+
+/**
  * What a cell of his block says when pointed at (synthesis 5; LN171, LN181): who is in it, how many days, and what puts
  * a day on its door. The owner could not say what the days on the pen's door did ("I still don't understand what the
- * tallies do."): a day is a record now. No word says it does nothing (LN207's rule for the fallen, held for the days
- * too: T7 r10 p1, 2026-12-15); what the days are for is the mechanic's (ask T7-days-job).
+ * tallies do."): a day is a record now, and said as one (`DAYS_ARE`). No word says it does nothing (LN207's rule for the
+ * fallen, held for the days too: T7 r10 p1, 2026-12-15).
  */
 export function cellTip(c: BlockCell, g: Game = game): { readonly title: string; readonly line: string } {
   const names = list(c.kinds.map((k) => thingName(k, g)));
   const days = `${c.days} ${c.days === 1 ? "day" : "days"}`;
-  const how = c.hundred ? "A Hundred Days chalked a hundred on its door, and you chalk a day more for each row of the plan you climb." : "You chalk a day on its door for each row of the plan you climb.";
-  return { title: names === "" ? `${c.heads} locked up` : names, line: `Locked up ${days}. ${how}` };
+  const how = c.hundred ? "A Hundred Days chalked a hundred on its door, and you chalk one more for each row of the plan you climb" : "You chalk one on its door for each row of the plan you climb";
+  return { title: names === "" ? `${c.heads} locked up` : names, line: `Locked up ${days}. ${how}: ${DAYS_ARE}.` };
 }
 
 /** One cell of his block: its door with the heads behind it, and under it the days as his chalk tally. */
@@ -1499,7 +1506,7 @@ function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonl
 }
 
 /** The block card's heading's words, and its last chip's for the cells past what it holds. */
-export const LOCKED_UP = { title: "Locked up", line: "Every door you've shut this run, with how many are behind it and how long they've been in." } as const;
+export const LOCKED_UP = { title: "Locked up", line: "Every door you've shut this run: how many are behind it, and the days they've been in. The days are your record, one for each row of the plan you climb." } as const;
 export const moreCells = (more: number): { readonly title: string; readonly line: string } => ({ title: `${more} more cells`, line: "Every one of them is locked up for good." });
 
 /**
