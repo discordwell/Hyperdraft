@@ -102,7 +102,7 @@ describe("a drag by touch", () => {
   // Regression (played by finger, 2026-12-23): a card opened and then dragged stood on the page twice, with two PLAYs.
   it("puts an opened card down once it is lifted", () => {
     const { store } = s1();
-    const model = () => encounterModel(store.getSnapshot(), frameAt(844, 390), store.game.content);
+    const model = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content);
     const m = model()!;
     const uid = uidOf(store, "Duck");
     const card = m.layout.handCards[enc(store).hand.findIndex((h) => h.uid === uid)]!;

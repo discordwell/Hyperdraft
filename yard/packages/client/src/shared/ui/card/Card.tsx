@@ -66,7 +66,7 @@ export type CardProps = {
    * PHONE.text to PHONE.rules: a face drawn at k on a phone passes PHONE.rules / k, and its tag draws at PHONE.text.
    */
   readonly textFloor?: number | undefined;
-  /** Its rules are left to the card that stands up: it is too narrow for them to stand on it whole (`WORDS_LEAST`). Its name and its picture have their room. */
+  /** Its rules are left to the card that stands up: it is too narrow for them to stand on it whole (`wordsStand`). Its name and its picture have their room. */
   readonly wordless?: boolean | undefined;
   /** How many times larger than `w` by `h` it is seen, where its holder scales it. */
   readonly scale?: number | undefined;
@@ -234,10 +234,11 @@ function nameSteps(narrow: boolean, words: boolean, tall: boolean, scale: number
 /** How many lines a name may take: one more where it has the room of the words. */
 const nameLines = (wordless: boolean): number => (wordless ? 3 : 2);
 /**
- * The narrowest a card of the hand is drawn with its rules on it: every one of the pool's texts, as printed and upgraded,
- * stands whole on a card this wide. Narrower, a text would be cut, and it is left out instead.
+ * Whether a card of the hand, `w` by `h`, is drawn with its rules on it: where every one of the pool's texts, as printed
+ * and upgraded, stands on it whole (gfx/drawn/faces.spec.ts measures them). On a smaller one they are left out, on every
+ * card of the hand alike, and its cost, its name and its picture have the room; the card that stands up says them.
  */
-export const WORDS_LEAST = 90;
+export const wordsStand = (w: number, h: number): boolean => w >= (h < 200 ? 114 : 108);
 /** Whether a card `w` wide takes the smaller type and marks. */
 const narrowAt = (w: number): boolean => w < 136;
 /** How tall the band of symbols at a card's foot is, and how far over its edge it stands (style.ts `.enc-band`). */
