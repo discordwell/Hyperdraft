@@ -104,7 +104,8 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 
 /** A glyph and its number; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */
 function Counter(props: { /** What it would be after a moult, while the moult is pointed at. */ readonly then?: number | undefined; readonly glyph: string; readonly n: number | null; readonly of?: number; readonly onOpen?: () => void; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string; readonly big?: boolean }) {
-  const tip = useTip({ title: props.title, line: props.line });
+  // A pile opens at a tap, and is explained to a finger that is held on it (2026-12-23: a tap on a phone only explained it, test/lists.browser.ts).
+  const tip = useTip({ title: props.title, line: props.line }, { acts: props.onOpen !== undefined });
   return (
     <span {...tip} data-zone={props.zone} role={props.onOpen === undefined ? "img" : "group"} aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.big === true ? BIG : "var(--fs-xl)", lineHeight: 1 }}>
       <Glyph name={props.glyph} size={props.big === true ? 24 : 22} />
