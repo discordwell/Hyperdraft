@@ -201,8 +201,8 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
  * them, so she knows it before she spends a huge one on what stands now. `short`, on a phone: how many, and who they are a
  * tap away; three names lay across what each foe is about to do.
  */
-export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays">; readonly style: CSSProperties; readonly short?: true }) {
-  const { next, nextHits, nextSwing, nextSays } = props.line;
+export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit">; readonly style: CSSProperties; readonly short?: true }) {
+  const { next, nextHits, nextSwing, nextSays, nextNoHit } = props.line;
   const who = next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
   const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
   const now = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : ", and they do nothing the turn they come.";
@@ -215,7 +215,7 @@ export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits
       Next in: {props.short === true ? next.reduce((n, x) => n + x.n, 0) : who}
       {first > 0 && (
         <span data-next-hits={first} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
-          <Glyph name="hit" size={props.short === true ? 14 : 18} /> {first}
+          <Glyph name={nextNoHit ? "health" : "hit"} size={props.short === true ? 14 : 18} /> {nextNoHit ? `−${first}` : first}
         </span>
       )}
     </span>
