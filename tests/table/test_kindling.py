@@ -207,8 +207,16 @@ def turn_of(bot: Bot, st: C.State) -> C.State:
     return after
 
 
+#: The two lists as they were on that day: the deal hangs on them.
+MISSED_LISTS = ("""mossling:4 eightlet:3 munch:3 alleyreaper:2 greenwolf:2 callback:2 wake:3 bargain:2 spring:2 secondhelping:3 harvest:2
+snuff:1 lullaby:1 homesick:1 lure:2 rotstone:4 tangle:3""",
+                """rattle:4 cackle:4 sip:4 alleyreaper:2 firecracker:3 temper:3 pack:3 bargain:2 lure:2 snuff:1 homesick:1 wake:2 callback:3
+showstone:4 redtent:2""")
+
+
 def test_hard_plays_the_win_it_holds():
-    st = new_game(("fen", "tent"), 248889810).st
+    lists = [[card for x in said.split() for card in [x.split(":")[0]] * int(x.split(":")[1])] for said in MISSED_LISTS]
+    st = C.new_state(BOOK, (lists[0], lists[1]), 248889810)
     for id in MISSED:
         C.do(st, next(m for m in C.moves(st) if move_id(m) == id))
     assert all(turn_of(Bot("p2", HARD, random.Random(seed)), st).winner == 1 for seed in range(60))
