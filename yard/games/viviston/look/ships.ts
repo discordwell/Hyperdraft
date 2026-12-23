@@ -1,7 +1,7 @@
 // Which ship looks how: from the kind in the rules to its pictures and its numbers. The fight, the chart and "Hers now" all ask here; how it is drawn is in corvettes.ts.
 
 import type { Way } from '../client/fight/blows.ts';
-import { BITES, CHOPS, CUTS, DARTS, DRILLS, FLAYS, FORKS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, NOOSES, RAKES, RAMS, RUBS, SAWS, SLIDES, SPEARS, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
+import { BITES, CHOPS, CUTS, DRILLS, DROPS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, RAKES, RAMS, RUBS, SAWS, SKIPS, SLAPS, SLIDES, SPEARS, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
 import { CRUSHED, SHEET } from './splinter.ts';
 
 export type P = readonly [number, number];
@@ -17,8 +17,8 @@ type Made =
   | { readonly t: 'row'; readonly rest: string; readonly from: number; readonly to: number; readonly y: number; readonly high: number; readonly one: number; readonly again: { readonly x: number; readonly teeth: number } }
   /** One picture whose point goes into her, so long; and one of it as it dives, its ribs laid on: that begins so far before the first, and its point is hot. */
   | { readonly t: 'lance'; readonly rest: string; readonly strikes: string; readonly before: number; readonly point: number }
-  /** One picture with a fan of blades before it, which spread from `root` on, about the height `y`; and one with all of them side by side in one comb, its points at `tip`. From there to `neck` they can stand apart again, evenly, each cut from the next at one of `cuts`; `halves`: how high the middle of the upper half of them is and of the lower. */
-  | { readonly t: 'fan'; readonly rest: string; readonly strikes: string; readonly root: number; readonly y: number; readonly tip: number; readonly neck: number; readonly cuts: readonly number[]; readonly halves: P }
+  /** One picture with a fan of blades before it, which spread from `root` on, about the height `y`; and one with all of them side by side in one comb, its points at `tip`. From there to `neck` it bends. */
+  | { readonly t: 'fan'; readonly rest: string; readonly strikes: string; readonly root: number; readonly y: number; readonly tip: number; readonly neck: number }
   /** One picture with an open loop of cable at its bow, round `at` and all that lies before `to`; and one with that drawn shut to an eye at `eye`. Whatever it takes hangs in there: `hand`, by its wrist. */
   | { readonly t: 'noose'; readonly rest: string; readonly strikes: string; readonly at: P; readonly to: number; readonly eye: P; readonly hand: string; readonly wrist: P }
   /** One picture with round tanks in it, from the bow on, and one where they are full: what it has drunk fills them one after the other. */
@@ -27,8 +27,8 @@ type Made =
   | { readonly t: 'rasp'; readonly rest: string; readonly strikes: string; readonly wide: number }
   /** One picture, and what glows on its drum as that runs, with its place. */
   | { readonly t: 'reel'; readonly rest: string; readonly strikes: string; readonly at: P }
-  /** One picture, one of it as it shoots a spar out of its bow, and that spar by itself, its point to the left and so high in its picture; and where a spar can come out: the first one, and the second of the same turn. */
-  | { readonly t: 'spears'; readonly rest: string; readonly strikes: string; readonly spar: string; readonly high: number; readonly roots: readonly [P, P] }
+  /** One picture, one of it as it shoots a spar out of its bow, and that spar by itself, its point to the left and so high in its picture; and where the spars can come out: the first one, the lowest, and one between them. */
+  | { readonly t: 'spears'; readonly rest: string; readonly strikes: string; readonly spar: string; readonly high: number; readonly roots: readonly [P, P, P] }
   /** One picture of two blades that stand open about a round joint, and one where they are one point; they shut by so much, in radians. */
   | { readonly t: 'shears'; readonly rest: string; readonly strikes: string; readonly hinge: P; readonly round: number; readonly shuts: number }
   /** One picture with small ships under its keel, from the bow on; under `y` it is taken from the other one, where the perches are empty, for all that have flown. Each has its place from one of `at` to the next, and its own middle is so high as `sits`. */
@@ -102,22 +102,22 @@ const OWN: Readonly<Record<string, Ship>> = {
   kettle: { made: { t: 'lance', rest: 'peregrine', strikes: 'peregrine-strikes', before: 92, point: 148 }, pulls: true, way: STOOPS, w: 1240, mid: [622, 100], bow: [2, 100], fires: [[1236, 96, 54]], ...BITAXI, glass: [880, 96], spar: [150, 640], thick: 100, left: { x: 640, hulls: [[100, 74]] }, long: { far: 6.2, held: 6.4 } },
   // Shrike: two blades about a joint. For a hand of hers they stand open and shut; for a bay they are one point (asked for so, 2026-12-23).
   cutter: { made: { t: 'shears', rest: 'shrike', strikes: 'shrike-strikes', hinge: [816, 83], round: 46, shuts: 0.093 }, way: STABS, w: 1100, mid: [552, 84], bow: [330, 84], fires: [[1096, 59, 50], [1096, 104, 50]], ...BITAXI, glass: [760, 84], thick: 150, left: { x: 740, hulls: [[84, 90]] }, long: { far: 5.2, held: 5.6 } },
-  // Lyrebird: blades spread like a fan, and hardly any ship behind them; as it strikes they are one comb as wide as two bays, and it goes into the one with half of its points and then into the other (asked for so, 2026-12-23).
-  bouncer: { made: { t: 'fan', rest: 'lyrebird', strikes: 'lyrebird-strikes', root: 850, y: 292, tip: 64, neck: 660, cuts: [190, 210, 229, 248, 268, 288, 306, 324, 342], halves: [219, 315] }, way: FORKS, w: 1240, mid: [620, 150], bow: [64, 267], fires: [[1236, 305, 54]], ...BITAXI, glass: [980, 298], thick: 200, bare: 247, left: { x: 700, hulls: [[290, 150]] }, long: { far: 5.1, held: 5.3 } },
+  // Lyrebird: blades spread like a fan, and hardly any ship behind them; as it strikes they are one flat comb, as long as the three bays it slaps (asked for so, 2026-12-23).
+  bouncer: { made: { t: 'fan', rest: 'lyrebird', strikes: 'lyrebird-strikes', root: 850, y: 292, tip: 64, neck: 700 }, way: SLAPS, w: 1240, mid: [620, 150], bow: [64, 267], fires: [[1236, 305, 54]], ...BITAXI, glass: [980, 298], thick: 200, bare: 247, left: { x: 700, hulls: [[290, 150]] }, long: { far: 5.1, held: 5.3 } },
   // Albatross: a frame and a drum, and a toothed line from the one of them to the other: that and both drums are hot as it saws (asked for so, 2026-12-23).
   boom: { made: { t: 'reel', rest: 'albatross', strikes: 'albatross-hot', at: [50, 125] }, way: SAWS, w: 1200, mid: [602, 190], bow: [145, 316], line: [145, 314], fires: [[1196, 193, 56]], ...BITAXI, glass: [636, 192], thick: 250, left: { x: 640, hulls: [[22, 31, 0], [193, 250], [361, 28, 0]] }, long: { far: 4.25, held: 4.7 } },
   // Oxpecker: a hollow drill, and behind it four tanks for what it drinks: they are a little fuller every turn, and its line stands in her until it breaks (asked for so, 2026-12-23).
   tick: { made: { t: 'drinks', rest: 'oxpecker', strikes: 'oxpecker-strikes', round: [[432, 129], [577, 129], [722, 129], [868, 129]], r: 65 }, feeds: 'drinks', way: DRILLS, w: 1240, mid: [622, 122], bow: [6, 138], fires: [[1236, 137, 58]], ...BITAXI, glass: [1022, 138], thick: 150, left: { x: 649, hulls: [[138, 150]] }, long: { far: 5.3, held: 5.6 } },
   // Magpie: a boom with a winch, and one open loop of cable, the size of a wrist: it goes out on its cable, shuts round what it takes, and what it has hangs in it (asked for so, 2026-12-23).
-  pressBoat: { made: { t: 'noose', rest: 'magpie', strikes: 'magpie-strikes', at: [61, 100], to: 119, eye: [97, 91], hand: 'hand-hang', wrist: [84, 62] }, way: NOOSES, w: 1240, mid: [622, 91], bow: [60, 99], fires: [[1236, 93, 54]], ...BITAXI, glass: [899, 106], spar: [160, 620], thick: 110, left: { x: 700, hulls: [[109, 62]] }, long: { far: 5.8, held: 6 } },
+  pressBoat: { made: { t: 'noose', rest: 'magpie', strikes: 'magpie-strikes', at: [61, 100], to: 119, eye: [97, 91], hand: 'hand-hang', wrist: [84, 62] }, way: DROPS, w: 1240, mid: [622, 91], bow: [60, 99], fires: [[1236, 93, 54]], ...BITAXI, glass: [899, 106], spar: [160, 620], thick: 110, left: { x: 700, hulls: [[109, 62]] }, long: { far: 5.8, held: 6 } },
   // Eider: loose blades, layer on layer, and no hull to be seen. They stand up where it rubs along her, and some of them lie against her until it breaks (asked for so, 2026-12-23).
   leastSaid: { made: { t: 'rasp', rest: 'eider', strikes: 'eider-strikes', wide: 620 }, way: RUBS, feeds: 'rubs', w: 1240, mid: [623, 153], bow: [421, 229], fires: [[1238, 163, 50]], ...BITAXI, glass: [745, 163], thick: 160, left: { x: 701, hulls: [[156, 170]] }, long: { far: 5.6, held: 5.8 } },
   // Winter Garden: four windows on a wood, and a bow of long spars. It stays where it is; one spar shoots out as far as she is, and for a great blow a thick one. A tether of four strands holds it (asked for so, 2026-12-23).
-  properDistance: { made: { t: 'spears', rest: 'winter-garden', strikes: 'winter-garden-strikes', spar: 'garden-spar', high: 24, roots: [[423, 140], [352, 242]] }, tied: [1398, 296], way: SPEARS, w: 1500, mid: [752, 185], bow: [4, 262], fires: [[1502, 265, 66]], ...BITAXI, turn: -0.1, glass: [636, 180], thick: 215, left: { x: 742, hulls: [[180, 190], [306, 34, 0]] }, long: { far: 5.6, held: 5.8 } },
+  properDistance: { made: { t: 'spears', rest: 'winter-garden', strikes: 'winter-garden-strikes', spar: 'garden-spar', high: 24, roots: [[423, 140], [352, 242], [390, 194]] }, tied: [1398, 296], way: SPEARS, w: 1500, mid: [752, 185], bow: [4, 262], fires: [[1502, 265, 66]], ...BITAXI, turn: -0.1, glass: [636, 180], thick: 215, left: { x: 742, hulls: [[180, 190], [306, 34, 0]] }, long: { far: 5.6, held: 5.8 } },
   // Rookery: one long gallery, and eight small ships on perches under its keel.
   loft: { made: { t: 'perches', rest: 'rookery', empty: 'rookery-perches', y: 160, at: [0, 192, 326, 459, 592, 726, 860, 995, 1245], sits: 203, lets: 'pigeon' }, way: STAYS, w: 1245, mid: [622, 104], bow: [3, 144], fires: [[1238, 79, 40], [1238, 102, 40]], ...BITAXI, glass: [560, 105], thick: 112, left: { x: 566, hulls: [[100, 112]] }, long: { far: 6.2, held: 6.4 } },
   // Rook: a point, a pane of glass and an engine, and nothing smaller flies.
-  pigeon: whole('rook', null, DARTS, { w: 482, mid: [241, 78], bow: [2, 126], fires: [[480, 93, 48]], ...BITAXI, glass: [300, 86], spar: [0, 145], thick: 84, left: { x: 236, hulls: [[96, 70]] }, long: { far: 3.2, held: 3.5 } }),
+  pigeon: whole('rook', null, SKIPS, { w: 482, mid: [241, 78], bow: [2, 126], fires: [[480, 93, 48]], ...BITAXI, glass: [300, 86], spar: [0, 145], thick: 84, left: { x: 236, hulls: [[96, 70]] }, long: { far: 3.2, held: 3.5 } }),
   // Lapwing: one straight edge, as wide as all of it is long, and two spars swept back from it.
   porter: whole('lapwing', null, CHOPS, { w: 565, mid: [205, 390], bow: [3, 415], fires: [[374, 409, 60]], ...BITAXI, glass: [105, 409], thick: 120, forks: true, left: { x: 170, hulls: [[107, 58, -0.6], [411, 104], [727, 58, 0.58]] }, long: { far: 1.7, held: 1.84 } }),
   // Ambush: every plate shut, five blades in their slots.

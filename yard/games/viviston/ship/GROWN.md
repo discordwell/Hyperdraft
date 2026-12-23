@@ -58,7 +58,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Is:** a thin hand on a tendon that is tied into every other arm at the shoulder.
 - **Moves:** another hand closes on something, its strand of the tendon goes tight, and the thin hand closes harder. When that hand lets go, the strand hangs slack.
 - **Outline:** a thin arm, many straight lines running out from its shoulder.
-- **Own, Paired Tendon:** the strands to hands on the same thing are three times as thick.
+- **Own, Paired Tendon:** the strands to hands on the same thing are twice as thick.
 - **Metal, Full Harness:** slate strands go to the clamps of the cubicles instead, and what stands there pulls with it, wrecks most.
 
 ### Pain Reflex (`raw`)
@@ -213,10 +213,10 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 - **Metal, Born Cramped:** the deep bundle is wound round a slate rod, and the arm comes thin and locked.
 
 ### Budding Palm (`milkTeeth`)
-- **Is:** a hand with three closed buds in a row along the wrist.
-- **Moves:** the hand slips off and folds. The three buds open where it stood, and each is a finger.
-- **Outline:** a hand, three round buds along its wrist.
-- **Own, Bundle:** the three stand on one root and close together.
+- **Is:** a hand with four closed buds in a row along the wrist.
+- **Moves:** the hand slips off and folds. The four buds open where it stood, and each is a finger.
+- **Outline:** a hand, four round buds along its wrist.
+- **Own, Bundle:** the four stand on one root and close together.
 - **Metal, Second Grip:** the fingers have slate pads, and stay on the thing from which the hand has slipped.
 
 ### Linked Shoulder (`heaveHo`)
@@ -228,7 +228,7 @@ in `content/parts/grown-common.ts`, `grown.ts` and, for four of them, `taken-rar
 
 ### Callus (`fatLip`)
 - **Is:** a hand that lays a thick, pale cushion round whatever it holds, and the cushion sets where it is struck.
-- **Moves:** a blow sinks into the cushion. It swells by as much and sets, and the thing is larger than before. The arm sinks by one step.
+- **Moves:** a blow sinks into the cushion. It swells by half as much and sets, and the thing is larger than before. The arm sinks by one step.
 - **Outline:** a box with one thick, rounded, layered side.
 - **Own, Worked Callus:** the other hands on the thing work the cushion, and it gets thicker each turn without a blow.
 - **Metal, Rebound:** slate springs lie under the cushion, and the ship that struck is thrown back and dented.

@@ -1456,7 +1456,7 @@ test("the arrow keys come to every goal of a hand, also where two lie at one pla
 test("a ship out of reach has a broken ring without a number, and says so and until when", async () => {
   // A player (2026-12-22) planned a turn on throwing at a Tagalong, which looked as if it could be had like all others.
   for (const phone of [false, true]) for (const [foes, on, far, why] of [
-    [["bailiff", { kind: "tagalong", /* no blow of theirs is as large */ pull: 37 }], {}, "f2", "Out of reach until the Snatcher is caught."],
+    [["bailiff", { kind: "tagalong", pull: 11 }], {}, "f2", "Out of reach until the Snatcher is caught."],
     [[{ kind: "bailiff", pull: 3 }, "tagalong"], { a0: "f1" }, null, null],
     [["properDistance", "cable"], {}, "f1", "Out of reach until the Tether is hauled in."],
     [["blockship", "monitor"], {}, "f2", "No hand gets past the Barrier, but a throw does."],
@@ -1805,10 +1805,10 @@ test("a hand taken up by its key says the same over what the arrow keys come to,
   stage.pick(1);
   for (let i = 0; i < 12 && seen.aimed !== "grab:a0:f1"; i++) { stage.step(1); frame?.(1000 + i * 32); frame?.(1016 + i * 32); }
   expect(seen.aimed).toBe("grab:a0:f1");
-  expect(inAir(stage)).toEqual(["7", "→"]);
-  // The other one that pulls with everybody is worth 1 more for it: 2 to 3, and with the Palm's 2 the ring comes to 12.
+  expect(inAir(stage)).toEqual(["5", "→"]);
+  // The other one that pulls with everybody is worth 1 more for it: 2 to 3, and with the Palm's 2 the ring comes to 10.
   expect(written.filter((q) => q.s === "→").length).toBe(2);
-  expect(written.map((q) => q.s)).toEqual(expect.arrayContaining(["2", "3", "4→12 of 30"]));
+  expect(written.map((q) => q.s)).toEqual(expect.arrayContaining(["2", "3", "4→10 of 30"]));
   stage.dispose();
 });
 

@@ -17,7 +17,7 @@ export type Pose = {
   /** How far it stands open, or is lifted, 1 to 0; `late`: its other half. */ readonly open?: number; readonly late?: number;
   /** How far it is out, 0 drawn back to 1, and a little more where it goes in. */ readonly out?: number;
   /** It is at work, 0 to 1. */ readonly bite?: number;
-  /** It strikes twice, with what is on its left (-1) and with what is on its right. */ readonly side?: -1 | 1;
+  /** How far its bow is raised over how it lies as it strikes, in radians. */ readonly tilt?: number;
   /** What it sent out is lost, 0 to 1. */ readonly gone?: number;
   /** How far the dark has it, 0 to 1: from its stern to its bow. And how many times as large as in its place it is, its bow where it was. */ readonly dark?: number; readonly large?: number;
   /** Sent out by a ship that stays where it is: how far back that is, in points. */ readonly long?: number;
@@ -31,7 +31,8 @@ export type Blow = {
   /** Too large to be held ready as it is: until it comes it lies folded under the hull, turned so far from where the bow points, in radians. */ readonly folds?: number;
   /** How far the ship turns its bow to where it goes, in radians at most. */ readonly turns: number;
   /** Before it comes and after it has gone home this is how it is held: drawn back, for all to see, from the turn before. */
-  pose(t: number): Pose;
+  /** `on`: of all the bays it strikes with this one blow, how far through them it is: 0 as it touches the first, 1 at the last. */
+  pose(t: number, on?: number): Pose;
   draw(g: G, p: Pose, now: number, m: Metal): void;
   /** `ship`: the ship itself is the weapon, and only one that cannot move sends something out. `flies`: it leaves the ship and creeps in by itself. */ readonly by?: "ship" | "flies";
   /** It lies so as it strikes, in radians from how it hangs, whatever its way is. */ readonly lies?: number;
@@ -39,6 +40,7 @@ export type Blow = {
   /** How it goes for a hand of hers, if not as for all else. */ readonly cuts?: Way;
   /** Half gone it tears itself out of every hand: so many seconds of a turn are that alone. And how it strikes the turn after. */ readonly tears?: number; readonly rams?: Way;
   /** So many seconds more its end has, before anything that was won goes home. */ readonly ends?: number;
+  /** It is as wide as all that it strikes: it comes down over the middle of that and stays there, and what of it lands where is told by its picture (asked for so, 2026-12-23). */ readonly wide?: true;
   /** It strikes from afar: so much of its way down to her it goes itself. */ readonly dips?: number;
   /** It is blunt: it keeps its bow shut. */ readonly blunt?: true;
   /** Until it strikes it hangs a little higher than the others and does not drift. */ readonly still?: true;
