@@ -1,14 +1,16 @@
 // Last Train's glyphs (packages/shell/src/game.ts `GlyphSet`; shape.tsx `GLYPHS` names every one): each an SVG body in
-// a 24-unit box in the current colour, with its name for a tooltip and label mode. Intents, statuses, the run bar, the
-// train's counts and the chart's stops draw from it (the early slice's art unit, 2026-12-14). Drawn as the railway's
-// own signs where the thing is the railway's (a water tower, an engine shed, a semaphore for the way on), and plain
-// where it is the fight's (a hit, Block). Each title is the game's own word, short enough to read in label mode; a foe's
-// signs take theirs from foe-signs.ts.
+// a 24-unit box in the current colour, with its name for a tooltip and label mode; her card alone has its own paint.
+// Intents, statuses, the run bar, the train's counts and the chart's stops draw from it (the early slice's art unit,
+// 2026-12-14). Drawn as the railway's own signs where the thing is the railway's (a water tower, an engine shed, a
+// semaphore for the way on), and plain where it is the fight's (a hit, Block). Each title is the game's own word, short
+// enough to read in label mode; a foe's signs take theirs from foe-signs.ts.
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { UNREAD_GLYPH } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { SIGN_SAYS } from "./foe-signs.ts";
 import type { GlyphName } from "./shape.tsx";
+import { INK } from "./skin.tsx";
+import { CLOPPER_SIGN } from "./station-cuts.ts";
 
 const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
 const line = (d: string, w = 2.2): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -27,8 +29,9 @@ export const SHELL_GLYPHS: readonly string[] = [UNREAD_GLYPH];
 export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: string; readonly title: string } } = {
   // ---- the run bar and the piles ----
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
-  // The run's money is the Cash Cow's scrip: a punched ticket of the company store.
-  gold: { svg: `${line("M3 7h18v10H3zM7 7v10")}${dot(14.5, 12, 2.2)}`, title: "Money" },
+  // Money has one sign wherever it is said, her blue Clopper card (the owner, 2026-12-23): before what she has
+  // (clopper.tsx `Purse`), what a thing costs and what one pays. It alone is in its own paint, in a plum edge on any ground.
+  gold: { svg: `<g transform="translate(0 4.5) scale(.5)">${CLOPPER_SIGN.of}<rect x="1.2" y="1.2" width="45.6" height="27.6" rx="3.6" fill="none" stroke="${INK.plumDeep}" stroke-width="2.4"/></g>`, title: "Money" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
   // A fitting: a hex nut on its bolt.
   relic: { svg: `${line("M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5Z")}${ring(12, 12, 3.4)}`, title: "Fitting" },
