@@ -43,7 +43,7 @@ export function Over({ run }: { run: Settled }) {
   const list = open === 0 ? [...run.deck.spells, ...run.won] : // what was won shines among them
     run.decks!.find((d) => d.seat === open)!.cards.filter((n) => run.cards[n]?.cost);
   return (
-    <Cards className="dr-over" cards={run.cards} onTap={() => 'read'} onDrop={() => undefined}>
+    <Cards className="dr-over" cards={run.cards}>
       <div ref={root} className="dr-car dr-over-in">
         <PeopleDefs />
         <Cloth at="" />
