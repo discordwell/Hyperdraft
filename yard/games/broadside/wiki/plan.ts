@@ -135,11 +135,11 @@ const endsOf = (act: number): readonly Who[] => matches(run.act(act).end, act, a
 
 type Signal = (typeof SIGNALS)[string];
 /** What a signal says, a line for each thing one can do there, and what it lays there for a price. */
-export const signalLines = (s: Signal): readonly string[] => Object.values(s.choices).map((c) => { const t = told(c, ROAD.trades); return `${c[0]}. ${Object.keys(c[1]).length === 0 ? "" : `Costs ${t.costs}. `}Gives ${t.gives}.`; });
+export const signalLines = (s: Signal): readonly string[] => Object.values(s.choices).map((c) => { const t = told(c, ROAD.trades); return `${c[0]}. ${Object.keys(c[1]).length === 0 ? "" : `${t.costs}. `}${t.gives}.`; });
 function signalOffers(s: Signal, act: number): readonly Offer[] {
   return Object.values(s.choices).flatMap((c): Offer[] => {
     const [, , { card, part }] = c;
-    const { costs } = told(c, ROAD.trades);
+    const costs = told(c, ROAD.trades).costs.replace(/^Costs /, ""); // a price stands alone there
     if (card !== undefined) { const o = odds([card[0]], { [card[1]]: 1 }, act); return [{ how: "buy", draws: [{ pool: kindPool(card[0]), odds: o }], price: Object.fromEntries(Object.keys(o).map((r) => [r, costs])) }]; }
     return part === undefined ? [] : [{ how: "buy", draws: [{ pool: "parts" }], price: Object.fromEntries(Object.keys(YARD.price).map((r) => [r, costs])) }];
   });

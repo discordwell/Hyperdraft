@@ -1,7 +1,10 @@
 // What a ship says when it cannot go where it is dragged. (A stranger, 2026-12-23: dragged to a foe four times, refused four times, and told nothing.) node --test says.test.mjs
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { cell } from './core.mjs'
+import { them } from './duel.mjs'
 import { board } from './lessons.mjs'
+import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
 const { refuses, see, start, step } = rules
 import { WORDS } from './words.mjs'
@@ -13,6 +16,15 @@ test('one that can go there is refused nowhere near it', () => { assert.equal(sa
 
 // "too far" was said where a ship of hers lay on the one space from which it could be done. (A player who won five stops, 2026-12-23.)
 test('the one space beside it is taken by a ship of hers: whose place it is, and not that it is far', () => { for (const [there, why] of [['corvette', 'A Corvette lies there'], ['fighters', 'Fighters lie there']]) assert.equal(says(board([['chaser', 9, 9, 0]], { ships: [['corvette', 5, 9], [there, 8, 9]] })), why) })
+
+// Fighters sent at his Guard Flight said "Takes out the torpedo", and his Corvette "2 to the bow". (A player who won act 1, 2026-12-23.)
+test('what a ship does names whom it does it to, and whose that is', () => {
+  const s = step(start(3, 'match.headlong', 'hard'), 'his:').state; Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 9); Object.assign(s.him, { ships: [], hand: [], still: 1 })
+  shipIn(s, 'fighters', cell(s, 0, 3)); shipIn(s, 'corvette', cell(s, 4, 0)); for (const p of s.ships) p.on = 'here'
+  them(s, () => { shipIn(s, 'guard', cell(s.him, 0, 5)); shipIn(s, 'corvette', cell(s.him, 5, 0)); for (const p of s.ships) p.on = 'here' })
+  const [mine, , his, beside] = see(s).ships, sent = step(s, `send:${mine.id}:${his.id}`).state, does = (id, q = s) => see(q).ships.find((p) => p.id === id).does
+  assert.equal(does(mine.id, sent), 'Takes out his Guard Flight'); assert.equal(does(beside.id), '2 to your Corvette')
+})
 
 // How a match ends was told nowhere on the page. (A player on the phone, 2026-12-23: one captain gave up at 3 of 6, the next fought on at 2 of 6, "so I do not know the giving-up rule at all".)
 const match = (turn, left) => { const s = start(5, 'match.headlong', 'hard'), h = s.him; Object.assign(s, { turn, waits: 0, helm: null, rubble: [], ships: [], hand: [], bays: Array(6).fill(null) }); Object.assign(h, { helm: null, ships: [], hand: [], bays: Array(6).fill(null), lights: left(h.lightsMax) }); return s }

@@ -71,7 +71,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** What she sings here (../her/sings.js): on the first page, in a fight, or against him, nearer as he comes. How it ends is said by ending(). */
   let against = 0 // how many stood against her a turn ago
   function sings() { if (fronts) return sc.voice.plays('title'); if (rules.over(S)) return sc.voice.plays(null); const { him, me } = V, cost = F?.cost ?? 0, n = V.foes.length, fewer = n < against; against = n; const tight = cost * 3 >= me.hullMax || (V.left ?? 99) <= 4 ? 1 : fewer && !cost ? 0 : 0.5 /* a third of her goes, or it ends soon; the last turn has made room; neither */
-    if (!him) return sc.voice.plays('fight', 0, '', 0, tight); sc.voice.plays(him.great === 'carrier' ? 'carrier' : 'captain', Math.min(1, Math.max(0, 1 - (Math.hypot(him.at[0] - me.at[0], him.at[1] - me.at[1]) - 2) / 9)), him.name, 0, tight) }
+    if (!him) return sc.voice.plays('fight', 0, '', 0, tight); sc.voice.plays(him.great === 'carrier' ? 'carrier' : 'captain', Math.min(1, Math.max(0, 1 - (Math.hypot(him.at[0] - me.at[0], him.at[1] - me.at[1]) - 2) / 9)), him.name || 'The captain' /* with no name he had no strokes, and "Look back" stopped there */, 0, tight) }
   /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
   function recall(all) {
     tape = all.map(({ key, state }) => ({ key, state })); const now = S
@@ -213,12 +213,13 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (what === 'act' && d.do === 'dies') frame(V, null, 0.9, true) // nobody goes on from here: the panes go with the ship
     if (what === 'act') { const was = swings; swings = d.do === 'turn' && d.id === 'me'; if (swings !== was) draw() }
     if (what === 'gone' && d.lights) { hull += d.lights; gauge(); sc.voice.mends(d.lights) } // what comes back with it
+    if (what === 'hit' && d.to === 'me') { hull -= d.dmg || 0; gauge() } // her bar loses it in the moment of the blow, whatever the page says about it
     if (options.land?.(what, d, api)) return // a toy that shows it in its own way
     if (what === 'act') return
     if (what === 'side' && loads) { const q = loads.find((l) => l.side === d.side); if (q) q.on = q.on.filter((c) => c.fresh || c.mute); deck() }
     if (what === 'hit' && loads && d.to === 'me') { const q = loads.find((l) => l.side === d.side); if (q && !d.guard) q.on.splice(Math.max(0, q.on.length - (d.out ?? d.stopped))); deck() }
-    if (what === 'hit' && words.hit) { if (d.to === 'me') { hull -= d.dmg; gauge() } if (d.by !== 'hull') fly(d.cell, words.hit(d), d.to === 'me' ? 'harm' : 'good') }
-    else if (what === 'hit') { if (d.to === 'me') { hull -= d.dmg; gauge() } fly(d.cell, `${d.dmg ? `−${d.dmg}` : ''}${d.stopped ? `<i>${d.stopped} held</i>` : ''}`, d.to === 'me' ? 'harm' : 'good') }
+    if (what === 'hit' && words.hit) { if (d.by !== 'hull') fly(d.cell, words.hit(d), d.to === 'me' ? 'harm' : 'good') }
+    else if (what === 'hit') { fly(d.cell, `${d.dmg ? `−${d.dmg}` : ''}${d.stopped ? `<i>${d.stopped} held</i>` : ''}`, d.to === 'me' ? 'harm' : 'good') }
   }
   // ------------------------------------------------ what is painted on the cells
   const mid = (cells) => { let x = 0, z = 0; for (const c of cells) { const [a, b] = sc.flat(c); x += a; z += b } return [x / cells.length, z / cells.length] }
@@ -631,7 +632,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const bayAt = (x, y) => { const at = sc.cellUnder(x, y, sc.UP); return [...V.me.bays ?? [], ...(V.me.tube ? [V.me.tube] : [])].find((c) => c.cells.some((q) => Math.abs(q[0] - at[0]) <= 0.5 && Math.abs(q[1] - at[1]) <= 0.5)) }
   /** Why a ship of hers will not do what one wants of it, or what lies in a bay will not leave it: in one or two words. (Letter 29, 2026-12-23: a Corvette was pressed and dragged six times, "nothing lit, no word".) */
   const bars = (q) => (q.sent ? 'sent already' : q.held ? 'it is held' : q.rests ? 'rests this turn' : q.load === 0 ? 'must load' : !q.foes?.length && !q.him?.length ? 'nobody in reach' : '')
-  const stands = (c) => (c.shut === 'boarded' ? 'held shut' : c.waits ? (c.bay === 'bow' ? 'way blocked' : V.out && V.out[0] >= V.out[1] ? `waits: ${V.out[0]} are out` : 'waits') : c.holds === 'gun' ? 'waits for Fire' : 'leaves at End turn')
+  const stands = (c) => (c.shut === 'boarded' ? 'held shut' : c.waits ? (c.bay === 'bow' ? 'way blocked' : V.out && V.out[0] >= V.out[1] ? `waits: ${V.out[0]} are out` : 'waits') : c.holds === 'gun' ? options.quiet?.(api, c.bay) ?? 'waits for Fire' : 'leaves at End turn')
   const whoAt = (x, y) => { const drawn = sc.bodyUnder(x, y)?.id; if (drawn && drawn !== 'me' && !['part', 'over'].includes(drawn)) return drawn /* what is drawn there is what is meant */; const [first] = ready(x, y); if (first) return first.id
     const on = words.parts ? (V.me.parts ?? []).findIndex((q) => { const [u, v] = sc.px(partAt(q), sc.UP); return Math.hypot(u - x, v - y) < (phone ? 22 : 26) }) : -1; if (on >= 0) return `part:${on}`
     let best = null, d = phone ? 40 : 34; for (const b of [...bodies(V), ...(V.comes ?? []).filter((q) => q.id)]) for (const c of b.cells) { const [u, v] = sc.px(sc.flat(c), b.id === 'me' ? sc.UP : 0), k = Math.hypot(u - x, v - y) - (b.id === 'me' ? 0 : 6); if (k < d) { d = k; best = b.id } }
