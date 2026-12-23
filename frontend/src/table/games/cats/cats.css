@@ -82,6 +82,7 @@
 .cats-score[data-who=foe] > :is(.cats-ticket, .cats-torn) { bottom: calc(var(--h) * .38); }
 .cats[data-phone] .cats-ticket small { font-size: 11px; }
 .cats[data-phone] .cats-ticket > small { margin-bottom: 2px; }
+.cats[data-phone] .cats-torn > .cats-ticket[data-kind=better]:has(> small) { padding-inline: .4em; }
 .cats[data-phone] .cats-score[data-who=foe] > :is(.cats-ticket, .cats-torn) { bottom: auto; right: auto; left: calc(var(--h) * -.62); top: calc(var(--h) * .56); }
 .cats[data-phone] .cats-score[data-who=you] > :is(.cats-ticket, .cats-torn) { right: auto; left: calc(var(--h) * .52); bottom: calc(var(--h) * -.36); }
 .cats-mouths { position: absolute; top: calc(var(--h) * .62); display: flex; gap: calc(var(--h) * .09); padding: calc(var(--h) * .09) calc(var(--h) * .14); border-radius: 99px; background: rgb(28 18 52 / .72); }
