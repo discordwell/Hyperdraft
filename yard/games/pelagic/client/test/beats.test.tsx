@@ -18,6 +18,7 @@ import { isHunter } from "../foes.ts";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { COMES, readDoing } from "../works.ts";
+import { busyTurn, holding } from "./held.ts";
 
 type Step = { readonly key: string; readonly before: PgObs; readonly after: PgObs; readonly laid: readonly Laid<Shape>[]; readonly state: PgState };
 
@@ -264,5 +265,33 @@ describe("a long chain", () => {
     expect(beats.map((b) => b.move)).toEqual([...Array<string>(FULL_LINKS).fill("bolt"), ...Array<string>(links - FULL_LINKS).fill("tick")]);
     expect(beats.slice(FULL_LINKS).map((b) => b.ms)).toEqual(Array<number>(links - FULL_LINKS).fill(90));
     expect(beats.reduce((n, b) => n + (b.n ?? 0), 0)).toBe((links * (links + 1)) / 2);
+  });
+});
+
+// Filmed, 2026-12-23: the cards of a look nobody is asked about were laid on the spent pile, and the one taken flew to the hand and was not seen there until her next turn.
+describe("a look nobody is asked about (a practised Whisk eats as the turn ends)", () => {
+  it("holds while its cards stand in the water, and none of them is laid on the spent pile or flies by itself", () => {
+    const { s: held, uid } = holding(busyTurn(engine), "goatfish", 1);
+    // He looks as he joins, too, and that one she is asked about.
+    const joined = stepLaid(held, `play:${uid}`);
+    const played = stepLaid(joined.state, engine.legal(joined.after).find((l) => l.key.startsWith("scryPlace:"))!.key).state;
+    const inner = structuredClone(played.inner) as unknown as { screen: { enc: { mech: { fall: { fall: number; followers: { id: number; card: number; isNew: boolean }[] } } } } };
+    const { fall } = inner.screen.enc.mech;
+    fall.fall = 9;
+    // He has been out there since the turn before, so he may eat.
+    const whisk = fall.followers.find((f) => f.card === uid)!;
+    whisk.isNew = false;
+    const told = stepLaid({ ...played, inner: inner as unknown as PgState["inner"] }, `order:${whisk.id}:e`);
+    const st = stepLaid(told.state, told.after.turn!.end.key);
+    const is = (c: Laid<Shape>, from: string, to: string): boolean => c.cue.t === "event" && c.cue.event.e === "cardMoved" && c.cue.event.from === from && c.cue.event.to === to;
+    const shown = st.laid.filter((c) => is(c, "unseen", "discard"));
+    expect(shown).toHaveLength(2);
+    const took = st.laid.find((c) => is(c, "discard", "hand"))!;
+    const uids = shown.map((c) => (c.cue as { event: { card: number } }).event.card);
+    expect(st.laid.flatMap((c) => c.beats).filter((b) => b.beat === "card" && uids.includes(b.uid as number))).toEqual([]);
+    // They come in 250 ms, and the taken one goes only after that.
+    expect(took.at - shown[1]!.at).toBeGreaterThan(500);
+    const up = st.laid.map((c) => c.view.turned).filter((t) => t?.up === true && t.took === undefined);
+    expect(up[0]?.uids).toEqual(uids);
   });
 });
