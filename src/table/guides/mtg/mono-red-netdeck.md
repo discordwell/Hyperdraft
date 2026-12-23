@@ -30,7 +30,7 @@ Kill the first two creatures, whatever they are. Sazh's Chocobo is a 0/1 before 
 
 ## Against Azorius Control
 
-No More Lies wants you to be short of three mana: from turn six on, pay for it. Seam Rip takes what costs two or less, so lead with the one you mind least.
+No More Lies wants you to be short of three mana: from turn six on, pay for it. Seam Rip takes what costs two or less, so lead with the one you mind least. From their turn three on Pinnacle Starcage takes all of those at once: two in play are enough, and Sunspine Lynx is safe from both.
 
 ## Against Jeskai Control
 

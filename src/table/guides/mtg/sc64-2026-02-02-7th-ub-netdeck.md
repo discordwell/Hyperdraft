@@ -27,7 +27,7 @@ Three lands or more, a kill spell for one or two mana, and a way to draw. Two la
 
 ## Against the control decks
 
-They answer one big thing a turn. The Revenant first, then the demon with mana to spare.
+They answer one big thing a turn. The Revenant first, then the demon with mana to spare. Azorius and Jeskai carry Elixir, which puts the spells of their graveyard back into the library: count those cards too, and let Restless Reef attack each turn.
 
 ## What the matches showed
 
