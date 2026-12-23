@@ -517,11 +517,11 @@ def _two(*names: str) -> list[str]:
 # How many of each a deck holds was settled by matches of Hard, and of Regular, against itself: no pairing worse than 60 to 40 on either.
 DECKS: dict[str, list[str]] = {
     "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace",
-                      "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"),
-                "Snow Golem", *["Iron Golem"] * 3],
-    "miner": [*_two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Strip Mine",
+                      "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Snow Golem", "Alex's Scout"),
+                "Beacon", *["Iron Golem"] * 3],
+    "miner": [*_two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
                     "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table"),
-              "Furnace", *["Explore Map"] * 3],
+              "Furnace", *["Strip Mine"] * 3],
     "raider": _two("Hollowed Villager", "Zombie", "Skeleton Archer", "Creeper", "Spider", "Phantom", "Pillager Patrol", "Ravager", "Enderman",
                    "Blaze", "Wither", "Creeper Ambush", "TNT Blast", "Monster Spawner", "Blood Moon"),
     "compleated": [*_two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Glissa, the Traitor",
