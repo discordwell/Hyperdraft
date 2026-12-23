@@ -10,7 +10,8 @@ import { countsAt, grownBy, sharesOf, uncounted, type Share } from './count';
 import { Num, bodyOf, catJob } from './Drawn';
 import type { Layout } from './layout';
 import { countScene, sumScene } from './scene';
-import type { CatCard, CatsBoard, Who } from './types';
+import type { Spot } from './Stage';
+import type { CatsBoard, Who } from './types';
 
 const SIDES = ['you', 'foe'] as const;
 const NOBODY: ReadonlySet<string> = new Set();
@@ -27,15 +28,16 @@ export interface Counting {
   sits: ReadonlySet<string>;
   /** How large the plate of a house is. */
   grown: Record<Who, number>;
-  chips: readonly Share[];
-  going: boolean;
+  chips: readonly Chip[];
 }
+/** `sits`: over a cat that sits up, else over one as it lies. */
+interface Chip { share: Share; sits: boolean; going: boolean }
 
 /** `late`: when the cat that goes somewhere in this beat is down there, ms. Hurried on, all of it is there at once. */
 export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['table'], beat: CatBeat | null, late: number, fx: RefObject<HTMLElement>): Counting {
   const shares = useMemo(() => sharesOf(beat?.gains), [beat]), counts = beat?.kind === 'counts';
-  const [told, tell] = useState<Told>({ beat: null, done: [], sit: false }), [chips, show] = useState<{ all: readonly Share[]; going: boolean }>({ all: [], going: false }), [sums, grow] = useState({ you: 0, foe: 0 });
-  const down = useRef(0), alone = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [told, tell] = useState<Told>({ beat: null, done: [], sit: false }), [chips, show] = useState<readonly Chip[]>([]), [sums, grow] = useState({ you: 0, foe: 0 });
+  const down = useRef(0), later = useRef(new Set<ReturnType<typeof setTimeout>>());
   usePaintAhead(at, table);
 
   useLayoutEffect(() => {
@@ -48,28 +50,30 @@ export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<Cats
     };
     const rows = SIDES.map((who) => shares.filter((s) => s.who === who).sort((a, b) => middle(a) - middle(b))), n = Math.max(...rows.map((r) => r.length));
     const sumOf = (many: number) => Object.fromEntries(SIDES.map((who, i) => [who, rows[i].slice(0, many).reduce((sum, s) => sum + s.by, 0)])) as Record<Who, number>;
-    const ends = (going: boolean) => {
-      show((was) => ({ all: going ? was.all : [], going }));
-      if (going) grow({ you: 0, foe: 0 });
+    const brings = (next: readonly Share[], many: number) => {
+      show((was) => [...was, ...next.map((share) => ({ share, sits: counts && !still(), going: false }))]);
+      grow((was) => ({ you: sumOf(many).you || was.you, foe: sumOf(many).foe || was.foe }));
     };
-    if (!counts) { // one cat brings all of it as it comes down
-      alone.current.forEach(clearTimeout);
-      alone.current = [setTimeout(() => {
-        show({ all: shares, going: false });
-        grow(sumOf(1));
+    const gone = () => show((was) => was.filter((c) => !shares.includes(c.share)));
+    const ends = () => {
+      show((was) => was.map((c) => (shares.includes(c.share) ? { ...c, going: true } : c)));
+      grow((was) => ({ you: rows[0].length ? 0 : was.you, foe: rows[1].length ? 0 : was.foe }));
+      later.current.add(setTimeout(gone, GOES_MS));
+    };
+    if (!counts) { // one cat brings all of it as it comes down, whatever has begun by then
+      const comes = late || 120;
+      later.current.add(setTimeout(() => {
+        brings(shares, 1);
         for (const share of shares) countScene(room, share, null, at);
-      }, late || 120), setTimeout(() => ends(true), (late || 120) + ALONE_MS), setTimeout(() => ends(false), (late || 120) + ALONE_MS + GOES_MS)];
+      }, comes)).add(setTimeout(ends, comes + ALONE_MS));
       return;
     }
-    alone.current.forEach(clearTimeout);
-    show({ all: [], going: false });
     const whens = countsAt(n, table.beatMs, Math.max(60, down.current - now + 80)), over = Math.min(table.beatMs - 100, whens[n - 1] + 330);
     const timers = whens.map((ms, i) => setTimeout(() => {
       const next = rows.flatMap((row) => row[i] ?? []);
       flushSync(() => {
         tell({ beat, done: rows.flatMap((row) => row.slice(0, i + 1)), sit: true });
-        show((was) => ({ all: [...was.all, ...next], going: false }));
-        grow(sumOf(i + 1));
+        brings(next, i + 1);
       });
       for (const share of next) countScene(room, share, i, at);
     }, ms));
@@ -81,26 +85,25 @@ export function useCounting(at: Layout, board: CatsBoard, table: BoardProps<Cats
       whole = true;
       flushSync(() => {
         tell({ beat, done: shares, sit: false });
-        ends(true);
+        ends();
       });
-      alone.current = [setTimeout(() => ends(false), GOES_MS)];
     }, over));
     return () => {
       timers.forEach(clearTimeout);
       if (whole) return;
-      show({ all: [], going: false });
+      gone();
       grow({ you: 0, foe: 0 });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
-  useEffect(() => () => alone.current.forEach(clearTimeout), []);
+  useEffect(() => () => later.current.forEach(clearTimeout), []);
 
   const done = told.beat === beat ? told.done : null, left = useMemo(() => (counts ? shares.filter((s) => !done?.includes(s)) : []), [counts, shares, done]);
   const you = useMemo(() => uncounted(board.you, left.filter((s) => s.who === 'you')), [board.you, left]), foe = useMemo(() => uncounted(board.foe, left.filter((s) => s.who === 'foe')), [board.foe, left]);
   const sits = useMemo(() => (counts && done && told.sit && !still() ? new Set(done.map((s) => s.cat)) : NOBODY), [counts, done, told.sit]);
   const quiet = still() || table.lookingBack;
   return {
-    of: { you, foe }, sits, chips: chips.all, going: chips.going,
+    of: { you, foe }, sits, chips: table.lookingBack ? [] : chips,
     tells: { you: shares.some((s) => s.who === 'you'), foe: shares.some((s) => s.who === 'foe') },
     grown: { you: quiet ? 1 : grownBy(sums.you), foe: quiet ? 1 : grownBy(sums.foe) },
   };
@@ -121,14 +124,14 @@ function usePaintAhead(at: Layout, { coming }: BoardProps<CatsBoard>['table']) {
 }
 
 /** What each of them brings, over it, in the enamel of the points. */
-export function Chips({ counting: { chips, going }, at, spots }: { counting: Counting; at: Layout; spots: readonly { id: string; ghost: boolean; x: number; y: number; u: number; card: CatCard | undefined }[] }) {
+export function Chips({ chips, at, spots }: { chips: readonly Chip[]; at: Layout; spots: readonly Spot[] }) {
   return (
     <>
-      {chips.map(({ who, cat, by }) => {
+      {chips.map(({ share: { who, cat, by }, sits, going }) => {
         const spot = spots.find((s) => s.id === cat && !s.ghost), h = Math.max(at[who].sign * 0.84, 17 * at.s);
         if (!spot) return null;
-        const top = bodyOf(spot.card?.key ?? 'tabitha', 'sit', spot.u * at.s)[1];
-        return <span key={cat} className="cats-plate cats-brings" data-going={going ? '' : undefined} style={{ '--h': `${h}px`, left: spot.x, top: spot.y + top - h * 0.16 } as CSSProperties}><Num size="calc(var(--h) * .62)">{`+${by}`}</Num></span>;
+        const top = bodyOf(spot.card?.key ?? 'tabitha', sits ? 'sit' : spot.pose, spot.u * at.s)[1];
+        return <span key={`${who} ${cat}`} className="cats-plate cats-brings" data-going={going ? '' : undefined} style={{ '--h': `${h}px`, left: spot.x, top: spot.y + top - h * 0.16 } as CSSProperties}><Num size="calc(var(--h) * .62)">{`+${by}`}</Num></span>;
       })}
     </>
   );
