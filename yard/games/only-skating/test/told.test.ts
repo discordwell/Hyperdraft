@@ -59,7 +59,7 @@ describe("a hit that grows by itself", () => {
     const untold = new Set<string>();
     const wrong: string[] = [];
     for (const k of FIGHT_KEYS) {
-      for (const difficulty of ["regular", "hard"] as const) for (const room of [...roomsOf(k, difficulty), ...(k === "a1-first-boots" ? KINDS.map((god) => rested(owing(god, false))) : [])]) {
+      for (const difficulty of ["regular", "hard"] as const) for (const room of [...roomsOf(k, difficulty), ...(k === "a1-first-boots" ? KINDS.map((god) => rested(owing(god))) : [])]) {
         let s = room;
         /** By foe and move: the hit it was last shown with, and what it was told to be next. */
         const said = new Map<string, { readonly was: number; readonly to: number | null }>();
@@ -92,9 +92,10 @@ describe("a hit that grows by itself", () => {
 
 /** Four of every kind on the bar and a trick to land, on one who stands through it. */
 const four = (s: GameState): GameState => marked(plantHand(game, s, ["ollie"], 3), { bar: { spin: 4, grind: 4, hands: 4, flip: 4 } });
-/** Owing two gods in Act 1: the first's Bailiff stands there as the fight opens, the second's walks in a turn later. */
-const owing = (first: Kind, second: Kind): GameState => {
-  const debt = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "regrowth", god: first, act: 1, debt: 1 }, { id: "afterglow", god: second, act: 1, debt: 2 }], owed: [{ id: 1, god: first, blessing: "regrowth", act: 1, from: "stash" }, { id: 2, god: second, blessing: "afterglow", act: 1, from: "stash" }], nextId: 3 });
+/** Owing a god in Act 1, or two: the first's Bailiff stands there as the fight opens, the second's walks in a turn later. */
+const owing = (...gods: readonly [Kind, Kind?]): GameState => {
+  const held = gods.flatMap((god, i) => (god === undefined ? [] : [{ god, blessing: (["regrowth", "afterglow"] as const)[i]!, id: i + 1 }]));
+  const debt = (r: DebtRun): DebtRun => ({ ...r, blessings: held.map((x) => ({ id: x.blessing, god: x.god, act: 1, debt: x.id })), owed: held.map((x) => ({ ...x, act: 1, from: "stash" as const })), nextId: held.length + 1 });
   return edit(game, fightOf(game, fight("a1-first-boots"), Array.from({ length: 12 }, () => "ollie"), { debt }), (es) => {
     for (const e of es.enc.enemies) e.hp = e.maxHp = 9999;
     es.enc.player.block = 99;

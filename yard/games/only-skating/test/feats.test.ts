@@ -388,7 +388,7 @@ describe("what each debt asks over the line as it lies", () => {
     // Three kinds and a spin over: the first is paid with them, and the second's three kinds are spent as they are landed.
     expect(drawn(input(bar(1, 1, 1, 1), 1, two))).toEqual([["ultimate spin spin spin spin", "hatTrick pays spin+ grind+ hands+"], ["ultimate flip+ flip flip flip", "hatTrick spent flip+ other other"]]);
     // Four spins pay the Carver, who leaves three kinds to the Kick.
-    expect(drawn(input(bar(5, 1, 0, 1), 1, two))).toEqual([["ultimate pays spin+ spin+ spin+ spin+", "hatTrick spent spin+ other other"], ["ultimate flip+ flip flip flip", "hatTrick pays flip+ spin+ grind+"]]);
+    expect(drawn(input(bar(5, 1, 0, 1), 1, two))).toEqual([["ultimate pays spin+ spin+ spin+ spin+", "hatTrick spent spin other other"], ["ultimate flip flip flip flip", "hatTrick pays flip+ spin+ grind+"]]);
   });
 
   it("strikes a feat spent in this fight, and shows none spent before it", () => {

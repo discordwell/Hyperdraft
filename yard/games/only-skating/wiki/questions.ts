@@ -621,7 +621,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "pay-a-debt",
       q: "How do I pay a debt?",
-      a: "Land the feat the gods ask in this act, with that god's kind in it, while his Bailiff is standing. In Act 1 that's four of one kind, or one each of three.",
+      a: "Land the feat the gods ask in this act, with that god's kind in it. In Act 1 that's four of one kind, or one each of three.",
       also: ["How do I pay my debt?", "How do I pay off a debt?", "How do I pay the debt?", "How do I clear a debt?", "How do I clear my debt?", "How do I get rid of a debt?", "How do I get rid of debt?", "How do I get out of debt?", "How do I get rid of a Bailiff?", "How do I get rid of the Bailiff?", "How do I get rid of Bailiffs?", "How do I stop the Bailiff?", "How do I stop the Bailiffs?", "How do I pay a Bailiff?", "How do I pay the Bailiff?", "How do I beat the Bailiff?", "Can I pay with coin?", "Can I pay a debt with coin?"],
     },
     {
