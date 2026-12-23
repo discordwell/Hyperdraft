@@ -24,3 +24,6 @@ A stranger's look at three stills (12:10): health, what to pay, how to go on rea
 
 Times
 11:58 landed a4c9b84f76 the line. 12:09 landed f0f55bd0d5 her plate. 12:19 landed c9c7994072 the settings.
+
+12:28 `1fe68415f8`: what is said of a thing on the line stands beside it; long catch numbers fit.
+The checks deck.browser and homing.browser (phone) of 12:20 to 12:35 ran in an older copy than the page, which by then had "nobody stays home but whom she sends": run them in the page's own commit.

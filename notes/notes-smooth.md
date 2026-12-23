@@ -26,3 +26,8 @@ Tool: ~/play/smooth/cost.ts (a copy of the pages' scenes in it). Page: see below
 - LANDED fe6ba2f1e5: live.ts layers() (plates ride on their own layer; UNDROPPED: at rest a fish that never lies still had the window's layer painted anew each frame, lay2.log 10 of 10 frames -> 0), still.browser.ts mended (its first form counted nothing at rest: the browser tells its layers only when one changes; now a 1 px dot is made to change). still3.log: f1 and `before` fail, f3 passes all 13.
 - Running: pair2.log here (h2 against f3, same load), pair.log on w3 (all pages, slow), still4.log (f4 = merged screen with the new line and map), shell2.log (the shell patch itself).
 - Shell patch for the lead: ~/play/smooth/shell.patch (main.tsx only; textParts cache is already in the shell since 79d591fc21; Card memo was measured at 79 -> 48 ms for a carry's dearest task, text of it in this lane's transcript and below).
+## 12:50
+- suite4 (b74c37c480 on w2 at load 35 to 57): 4 red, all "timed out in 300000ms" (frame-claims, promised, sweep-sample, water's numbers); 629 green. No assertion failed.
+- Card memo in the shell: DROPPED (shell3.log: carry 43/36 without, 47/ similar with). shell.patch is main.tsx only.
+- New: useHerReady (client/ready.ts, views.tsx Stop, slope.ts keeps four of her): herAlive costs 46 to 137 ms cold for each new `lost` and was made in the frame the slope came in. her.log: f4 against f5, scenes den2 and reward2 (a slope seen before the stop, as in a run).
+- pair2.log (h2, f3) and pair3.log (h2, f4) are the after table.
