@@ -49,8 +49,8 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
 
 /**
  * Regular's share of a foe's health on Hard, and of each of its hits, in ten thousandths: by act, and a boss's after Act 1.
- * A hit is always at least 1 less than Hard's, and in Act 1 it is that. At their acts' shares the two bosses cost Regular as
- * much as Hard, and a run in four was lost to them (players, 42 runs, 2026-12-23).
+ * A hit is always at least 1 less than Hard's, and in Act 1 it is that. At their acts' shares, and again with only their
+ * hits less, the two bosses took from Regular more than one in four of the runs it had won (players, 24 and 18 runs, 2026-12-23).
  */
 const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 }, boss: { hpBps: 7500, hitBps: 7000 } } as const;
 
