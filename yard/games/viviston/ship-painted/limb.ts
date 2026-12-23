@@ -257,7 +257,9 @@ export class Limbs {
       const deep = line.map((p) => deepIn(s, p) * (hers ? -1 : 1)), end = hers ? deep.findIndex((d) => d >= 0) : deep.findLastIndex((d) => d < 0) + 1, p = line[end], o = line[end - 1];
       if (p === undefined || o === undefined) return [];
       const t = -(deep[end - 1] as number) / ((deep[end] as number) - (deep[end - 1] as number) || 1), l = Math.hypot(p.x - o.x, p.y - o.y); if (l < 0.01) return [];
-      return [{ x: o.x + (p.x - o.x) * t, y: o.y + (p.y - o.y) * t, wide: o.r + (p.r - o.r) * t, turn: Math.atan2(p.y - o.y, p.x - o.x), hard: hers ? 0 : a.shut, seed, whose: s.whose, alpha: s.alpha * (hers ? 0.35 : let2 * (1 - 0.4 * s.pressed)) }];
+      // Where an arm is still her skin there is no line round it.
+      const out = hers ? clamp((line.slice(1, end + 1).reduce((n, q, i) => n + Math.hypot(q.x - (line[i] as Spot).x, q.y - (line[i] as Spot).y), 0) / a.size - 2.9) / 0.7) : 1; if (out === 0) return [];
+      return [{ x: o.x + (p.x - o.x) * t, y: o.y + (p.y - o.y) * t, wide: o.r + (p.r - o.r) * t, turn: Math.atan2(p.y - o.y, p.x - o.x), hard: hers ? 0 : a.shut, seed, whose: s.whose, alpha: s.alpha * (hers ? 0.35 * out : let2 * (1 - 0.4 * s.pressed)) }];
     });
   }
   private bind(p: Program, name: string, unit: number, t: Pic["skin"]): void { const { gl } = this; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.at(name), unit); }
