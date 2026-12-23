@@ -37,6 +37,14 @@ const hisBay = (g) => {
 }
 /** a bomb as one sees it from under it: a fat pale drop, nose to +x, with a blue band and four fins */
 const bomb = (g) => { hue(g, L).spun(0, 0, 0, [[0, -7], [1.9, -6.6], [3.6, -2], [4, 1], [3.4, 4], [1.8, 6.4], [0, 7]], 10); hue(g, INK.hersMark, KIND.bare).spun(0, 0, 0, [[4.15, 0], [4.15, 2]], 10); for (let i = 0; i < 4; i++) g.at(0, 0, 0, [PI / 4 + i * PI / 2, 0, 0], () => hue(g, INK.hersToo).box(-6, 0, 0, 5, 5, 0.8, { bev: 0.2 })) }
+/** a hole that was shot in her side, for whoever lies in it and looks out, toward +z: four plates of torn skin */
+const wound = (g) => {
+  g.at(0, 0, 0, [-PI / 2, 0, 0], () => { for (const [c, o] of [
+    [W, [[90, 5], [17, 4], [20, 9], [11, 10], [5, 16], [-4, 11], [-6, 90], [90, 90]]], [B, [[-4.6, 11], [-12, 15], [-15, 7], [-24, 5], [-19, 0], [-90, -1], [-90, 90], [-6, 90]]],
+    [W, [[-90, -1.6], [-19, -0.6], [-23, -7], [-13, -9], [-9, -16], [1, -11], [2, -90], [-90, -90]]], [B, [[1.6, -11], [9, -15], [14, -8], [23, -5], [17, 3.4], [90, 4.4], [90, -90], [2.6, -90]]]]) hue(g, c).prism(o, 0, 3, { bev: 0.5 }) })
+}
+/** a length of his side, from above: he fills all that lies below it */
+const hisSide = (g) => hue(g, INK.him).prism([[-110, 4], [110, 4], [110, 56], [-110, 56]], -24, -14, { bev: 1.4 })
 /** a bay from inside: one stands at its back wall, and its mouth is open toward +z */
 const within = (g) => {
   const X = 27, H = 26, Z = 40; hue(g, INK.bay).box(0, -1, 0, 2 * X, 1, 2 * Z, { bev: 0 }); hue(g, D).box(0, H, 0, 2 * X, 1, 2 * Z, { bev: 0 }); for (const s of [-1, 1]) { hue(g, W).box(s * X, 0, 0, 1, H, 2 * Z, { bev: 0 }); hue(g, P).box(s * (X - 1.4), 0, Z, 5, H, 4, { bev: 0.6 }); hue(g, INK.lamp, KIND.lamp).box(s * (X - 3), 0.1, -2, 1, 0.6, 2 * Z - 8, { bev: 0 }); for (const z of [-20, 0, 20]) hue(g, B).box(s * (X - 1), 0, z, 2, H, 4, { bev: 0.4 }) }
@@ -93,6 +101,11 @@ export const PICTURES = {
   long: [-70, 30, (a) => { a.steel(turret(1, 3.6, 92, 20)); a.ship('gunboat', { at: [250, -22, -12], turn: [0.7, 0.9, 0], k: 3 }); a.line([112, 7, 0], [232, -19, -10], 2.4, INK.hersShot, 0.6) }, { perspective: true, fov: 38, eye: [-40, 38, 40], target: [46, 5, 0], span: 160 }],
   ahead: [-90, 10, (a) => { a.her({ run: 1 }); a.dusk([-150, -100, -40, 30, 100]); for (const [x, y, z, r] of slabs.engines) a.flame([x + 8, y, z], [x - 170, y, z], r * 1.15) }, { perspective: true, fov: 44, eye: [-282, 44, 13], target: [-186, 0, 0], at: [0.5, 0.42], sun: [0.1, -0.6, -0.8] }],
   aboard: [180, 10, (a) => { a.steel(within); a.world([60, -100, 420], 190); for (const [x, y, z, k, q] of [[-8, 11, 26, 2.2, 0.5], [13, 17, 60, 2.4, 0.2]]) a.ship('fighter', { at: [x, y, z], turn: [-0.95, PI / 2 + q, 0], k, dark: 1.35 }); for (const [x, y] of [[-90, 90], [-40, 130], [20, 116], [104, 96], [90, 130], [118, 40], [64, 122]]) a.burst([x, y, 400], 15, INK.hers) }, { perspective: true, fov: 44, eye: [-5, 12, -30], target: [0, 12.5, 40], sky: INK.dusk, span: 100 }],
+  tender: [180, 10, (a) => { a.steel(wound, { k: 1.7 }); a.ship('tender', { at: [-10, 1, 58], turn: [-1, 0.8, 0], k: 3.3, run: 0.6 }); a.burst([28, 1, -5.7], 19) }, { perspective: true, fov: 46, eye: [5, -3, -75], target: [-1, 0, 34], sun: [-0.5, 0.8, 0.2], span: 200 }],
+  destroyer: [120, 14, (a) => { a.ship('destroyer', { at: [-4, -3, 2], turn: -0.25, k: 3.2 }); a.ship('torpedoOurs', { at: [54, 1, 10], turn: 0.1, k: 1.1 }); a.flame([40, 1.5, 8.6], [20, 1.5, 6.6], 5) }, { perspective: true, fov: 50, eye: [84, 20, -36], target: [32, 0, 3], at: [0.55, 0.47], top: [0.3, 0.9, 0.3], sun: [0.5, 0.72, 0.48] }],
+  layer: [-60, 14, (a) => { a.ship('mineOurs', { k: 2 }); a.ship('minelayerOurs', { at: [76, -11, 3], turn: 0.4, k: 2.4 }); a.flame([64, -10, -2], [44, -10, -10.6], 5) }, { perspective: true, fov: 41, eye: [-28, 13, 18], target: [15, -4, 0.6], at: [0.49, 0.51] }],
+  again: [0, 60, (a) => { a.steel(hisSide); for (const x of [-30, 30]) { a.ship('frigate', { at: [x, 0, -16], turn: 1.05, k: 1.7 }); a.burst([x + 21, 27, 28], 26) } }, { perspective: true, fov: 17.4, eye: [13, 300, 160], target: [13, 0, 1] }], // 60 apart, two bursts have the same points (light.js)
+  rerun: [140, 30, (a) => { for (const [x, dark] of [[40, 0], [-15, 0.5]]) { a.ship('torpedoOurs', { at: [x, 0, 0], dark }); a.flame([x - 13, 0.4, 0], [x - 43, 0.4, 0], 4.6) } }, { perspective: true, fov: 42, eye: [60, 27, -54], target: [16, -1, 0], at: [0.53, 0.51] }],
 }
 
 // ---------------------------------------------------------------- the things as they stand on her lifts, in the hand (../board/lift.js)
