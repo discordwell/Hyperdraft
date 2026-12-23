@@ -221,16 +221,17 @@ function hit(s, p, n, by, cell_ = at(s, p)) {
 function hitGun(s, S, g, n, by, who) {
   if (g < 0 || g > 4 || s.over) return
   const c = S && s.guns[S][g], into = !c || s.parts[g] === 'magazine' || CARDS[c.card].open, where = S ? gunCell(s, S, g) : cell(s, 2 - g, 0)
-  let through = into ? n : s.hard ? n - 1 : 0; if (through && S && (DEAR.includes(s.parts[g]) || (!c && has(s, 'doors')))) through++; s.hull -= through; s.dark += through
+  const shut = c && has(s, 'doors') && !!(s.guns[S][g - 1] || s.guns[S][g + 1]) // Blast Doors: beside another loaded gun. (Counted 2026-12-23, README.md, "What the others are worth": at every loaded gun they halved what a fight costs, and hitting back alone gave nothing.)
+  let through = into ? n : s.hard && !shut ? n - 1 : 0; if (through && S && (DEAR.includes(s.parts[g]) || (!c && has(s, 'doors')))) through++; s.hull -= through; s.dark += through
   let lost = null
   if (c) for (const q of s.guns[S]) if (q === c || (q && CARDS[q.card].kin)) q.took = (q.took ?? 0) + 1
-  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; if (has(s, 'bench')) s.back.push(lost); else { s.out.push(lost); s.fallen.push(lost) } s.gaps[S + g] = 1; s.lost++; if (CARDS[c.card].bites) s.sprung++ }
+  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; s.out.push(lost); s.fallen.push(lost); s.gaps[S + g] = 1; s.lost++; if (CARDS[c.card].bites) s.sprung++ }
   say({ t: 'hit', by, to: 'me', dmg: through, stopped: n - through, cell: where, card: c?.card ?? null, lost: !!lost })
   if (s.hull <= 0) { s.over = 'lost'; return }
   if (lost && CARDS[lost].bites && who && s.pieces.includes(who)) {
     for (const p of [who, ...nearest(s, who).slice(0, CARDS[lost].pair ?? 0)]) hit(s, p, CARDS[lost].bites, 'trap')
   }
-  else if (c && has(s, 'doors') && who && s.pieces.includes(who)) hit(s, who, DOORS, 'trap')
+  else if (shut && who && s.pieces.includes(who)) hit(s, who, DOORS, 'trap')
   if (lost && CARDS[lost].word) { const n = count(s, S) + 1; salvo(s, S, [[S, g, c], ...(CARDS[lost].word > 1 ? firing(s, S) : [])], n) }
 }
 /** Everybody Pays: whoever hits her this turn is hit for 5; with the drilled one before its shot. Says whether it is still there. */
@@ -389,12 +390,14 @@ export function wheel(s, by, how) {
 export const last = (s) => { const left = foes(s).filter((p) => p.kind !== 'torpedo'); return !s.over && !s.late.length && left.length === 1 ? left[0] : null }
 const soon = (p) => (!rams(p) ? p.wait : beside(zone(p)) ? ring(p) - NEAR : 9) // at which END it strikes, 0 the next one; her bow turns a Freighter off
 const stays = (s, p) => zone(p) === 'back' || p.kind === 'chain' || (s.hull <= FOES[p.kind].most && soon(p) < 2) // (The lead, 2026-12-22, when somebody with one light left loaded for two turns against a Freighter far out: "Can the last one alone turn away sooner?")
+/** The end of a fight that is won. A Workshop has a district at work again for every two cards that were knocked out. (Counted 2026-12-23: such a card back in the hand was worth less than nothing, and back in its gun next to nothing: README.md, "What the others are worth".) */
+const wins = (s) => { s.over = 'won'; const back = has(s, 'bench') ? Math.min(s.lost >> 1, s.hullMax - s.hull) : 0; if (back > 0) { s.hull += back; say({ t: 'mend', n: back }) } }
 function won(s) {
-  if (s.through) { s.over = 'won'; return }
+  if (s.through) { wins(s); return }
   if (s.over || s.late.length) return
   const p = last(s); if (p ? stays(s, p) : foes(s).some((q) => q.kind !== 'torpedo')) return
   if (p) { const side = flank(p.f, p.l); say({ t: 'turn', id: name(p), at: at(s, p), face: (faceOf(s, p) + 2) % 4, by: 2, pivot: 0 }); say({ t: 'go', id: name(p), at: cell(s, side ? p.f : p.f + 2 * Math.sign(p.f), side ? p.l + 2 * Math.sign(p.l) : p.l) }); gone(s, p, 'left') }
-  s.over = 'won'
+  wins(s)
 }
 
 // ---------------------------------------------------------------- END: they shoot, bombs fall, they go, torpedoes run, she swings
