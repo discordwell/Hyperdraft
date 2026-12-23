@@ -83,6 +83,8 @@ function wall(pen: Pen): void {
 }
 
 export const brass_lift: Room = {
+  // On the lintel.
+  name: [LIFT.x, 190],
   wall,
   tints: { black: "#3a3848", pale: "#b8a488", brass: "#d8a850", lamp: signal },
   // Black marble and pale, in rays from the lift's door, polished; a brass line between.
