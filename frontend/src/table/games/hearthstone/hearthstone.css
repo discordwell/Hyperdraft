@@ -287,6 +287,9 @@
 .hs-power { width: calc(100 * var(--u)); height: calc(100 * var(--u)); border-radius: 50%; --day: .1; }
 .hs-weapon { width: calc(74 * var(--u)); height: calc(94 * var(--u)); border-radius: 4px; --day: .25; }
 .hs-power[data-lit], .hs-weapon[data-lit] { --day: 1; }
+.hs-power { transition: scale .14s cubic-bezier(.3, 1.4, .5, 1); }
+.hs-power[data-again] { scale: 1.16; } /* touched: it comes up, and the light round it says that it waits to be touched again */
+.hs-power[data-again]::before { content: ''; position: absolute; inset: -3%; border-radius: 50%; box-shadow: 0 0 0 calc(3 * var(--u)) #fff6cf, 0 0 calc(14 * var(--u)) calc(7 * var(--u)) rgb(255 150 24 / .95); animation: hs-goes .7s infinite alternate ease-in-out; }
 .hs-power[data-used] { filter: brightness(.8); }
 .hs-power[data-out] > * { visibility: hidden; } /* it is the one held up */
 .hs-arms .hs-gem { --g: calc(38 * var(--u)); }
