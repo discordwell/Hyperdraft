@@ -69,8 +69,9 @@ export function secondPart(game: Game, act: number, enemy: EnemyId, maxHp: numbe
 export const partsYet = (es: EncSim, s: LineState, e: EnemyState): readonly number[] => spotRises(es, s, e.enemy)?.yet ?? partsLeft(es, s, e);
 /** What a foe on the board gets back up with, in this fight: 0 once it has got up, or is kept down. */
 export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => partsYet(es, s, e)[0] ?? (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
-/** All the health it has still to get back up with, each time together. */
-export const risesYet = (es: EncSim, s: LineState, e: EnemyState): number => Math.max(getsUpWith(es, s, e), partsYet(es, s, e).reduce((n, hp) => n + hp, 0));
+/** All the health a foe on the board has still to get back up with, each time together, past what it stands at. */
+export const risesYet = (es: EncSim, s: LineState, e: EnemyState): number =>
+  partsYet(es, s, e).length === 0 ? getsUpWith(es, s, e) : partsYet(es, s, e).slice(spotRises(es, s, e.enemy)?.up === true ? 1 : 0).reduce((n, hp) => n + hp, 0);
 
 /** The foes the case set out with, one by one: the health each came with, all it gets back up with in the fight, and itself while it is on the board. */
 export function ownFoes(es: EncSim): { readonly uid: number; readonly max: number; readonly back: number; readonly on: EnemyState | undefined }[] {
