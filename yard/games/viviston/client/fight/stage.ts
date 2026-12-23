@@ -907,6 +907,8 @@ export class Stage {
       if (keyed && !this.phone) for (const a of v.arms) if (a.on === null) { const p = this.p(a.id), s = this.palm(a.id); numbers.push({ x: p.x + s * 1.25, y: p.y - s * 0.9, r: 9 * z }); }
       for (const f of v.foes) { const p = this.p(f.id), r = this.radius(f.id); read.push({ ...p, r: r + 18 * z }); }
       numbers.push(...this.titles(v.foes), ...this.corners(v));
+      // The names under her other hands are read as well, and the words under them.
+      if (!this.phone) for (const a of v.arms) { const slot = this.home.get(`slot${a.id}`); if (a.on !== null || slot === undefined) continue; const { y, room } = this.label(a, slot); for (const dx of [-0.32, 0, 0.32]) { numbers.push({ x: slot.x + dx * room.name, y, r: 11 * z }); read.push({ x: slot.x + dx * room.name, y: y + 40 * z, r: 30 * z }); } }
       for (const at of this.signs.values()) read.push(...this.boards(at));
       for (const q of v.things) if (q.home === null) read.push({ ...this.p(q.id), r: 46 * z });
       if (v.deck !== undefined) for (const deck of [true, false]) numbers.push({ ...this.pile(deck), r: 30 * z });
