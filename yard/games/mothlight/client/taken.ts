@@ -65,35 +65,38 @@ function flare(at: Element | null, pace: number): void {
   if (at instanceof HTMLElement && typeof at.animate === "function") at.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.15, offset: 0.25 }, { opacity: 0, scale: 1.4 }], { duration: 520 * pace, easing: "ease-out" });
 }
 
-/** How many of a thing pour, one after another, in ms at the plain speed, and how long each is on its way. */
+/** How many pour of what has no number to see, one after another, in ms at the plain speed, and how long each is on its way. */
 const POURS = 6, NEXT_MS = 70, POUR_MS = 520;
 
 /**
- * What a fight paid goes to its number in the boat, `value`: a few small ones leave `from`, and the number counts them
- * as they come, from what it `was` up by `n`, and answers the first and the last.
+ * What a fight paid goes to its number in the boat, `value`: a few small ones leave `from`, or, where it shows each
+ * (`data-one`), every one of them from where it lies. The number counts them as they come, from what it `was` up by `n`,
+ * and answers the first and the last.
  */
 export function pour(from: HTMLElement, value: string, paid: { readonly of: Sum; readonly was: number; readonly n: number }, pace: number, after: number): void {
   const page = from.closest<HTMLElement>(".shore"), home = page?.parentElement, at = document.querySelector(`[data-value-of="${value}"]`);
   if (pace === 0 || home == null || at === null || typeof from.animate !== "function") return;
-  const to = middle(at, home), lands = holds(paid.of, paid.was), upTo = (i: number): number => Math.round((paid.n * i) / POURS);
+  const each = [...from.querySelectorAll<HTMLElement>("[data-one]")], many = each.length || POURS;
+  const to = middle(at, home), lands = holds(paid.of, paid.was), upTo = (i: number): number => Math.round((paid.n * i) / many);
   // The row slides in: what leaves it leaves the place it comes to.
   const row = from.closest(".paid-row"), slid = row === null ? 0 : Number.parseFloat(getComputedStyle(row).translate) || 0, a = middle(from, home), size = from.offsetWidth * 0.5;
-  for (let i = 0; i < POURS; i++) {
-    const one = copyOf(from), x = a.x - slid + (((i * 37) % 11) - 5) * size * 0.06, y = a.y + (((i * 53) % 9) - 4) * size * 0.06;
+  for (let i = 0; i < many; i++) {
+    const own = each[i], src = own ?? from, m = own === undefined ? { x: a.x + (((i * 37) % 11) - 5) * size * 0.06, y: a.y + (((i * 53) % 9) - 4) * size * 0.06 } : middle(own, home);
+    const one = copyOf(src), x = m.x - slid, y = m.y, big = own === undefined ? 1 : 1.7;
     one.setAttribute("aria-hidden", "true");
-    Object.assign(one.style, { position: "absolute", left: `${x - from.offsetWidth / 2}px`, top: `${y - from.offsetHeight / 2}px`, width: `${from.offsetWidth}px`, height: `${from.offsetHeight}px`, zIndex: "4", pointerEvents: "none", margin: "0" });
+    Object.assign(one.style, { position: "absolute", left: `${x - src.offsetWidth / 2}px`, top: `${y - src.offsetHeight / 2}px`, width: `${src.offsetWidth}px`, height: `${src.offsetHeight}px`, zIndex: "4", pointerEvents: "none", margin: "0" });
     home.append(one);
     const bend = 40 + ((i * 29) % 7) * 12;
     const way = one.animate(
       [
-        { translate: "0 0", scale: 0.4, opacity: 0, easing: "ease-out" },
-        { translate: `${((i % 3) - 1) * bend * 0.4}px ${-bend}px`, scale: 0.52, opacity: 1, offset: 0.3, easing: "cubic-bezier(0.5, 0, 0.8, 0.5)" },
-        { translate: `${to.x - x}px ${to.y - y}px`, scale: 0.26, opacity: 1, offset: 0.96 },
+        { translate: "0 0", scale: 0.4 * big, opacity: 0, easing: "ease-out" },
+        { translate: `${((i % 3) - 1) * bend * 0.4}px ${-bend}px`, scale: 0.52 * big, opacity: 1, offset: 0.3, easing: "cubic-bezier(0.5, 0, 0.8, 0.5)" },
+        { translate: `${to.x - x}px ${to.y - y}px`, scale: 0.26 * big, opacity: 1, offset: 0.96 },
         { translate: `${to.x - x}px ${to.y - y}px`, scale: 0.1, opacity: 0 },
       ],
       { duration: POUR_MS * pace, delay: (after + NEXT_MS * i) * pace, fill: "both" },
     );
-    const come = (): void => { one.remove(); if (i === POURS - 1) lands(); else lands(upTo(i + 1) - upTo(i)); };
-    void way.finished.then(() => { come(); if (i === 0 || i === POURS - 1) bump(at, pace); }, come);
+    const come = (): void => { one.remove(); if (i === many - 1) lands(); else lands(upTo(i + 1) - upTo(i)); };
+    void way.finished.then(() => { come(); if (i === 0 || i === many - 1) bump(at, pace); }, come);
   }
 }

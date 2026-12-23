@@ -1,5 +1,6 @@
 import type { Committed, Delivered, Slice } from "../../../packages/shell/src/game.ts";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
+import { buttons } from "../content/economy.ts";
 import type { Comes, Local, Shape } from "./engine.tsx";
 import { burntBy } from "./burnt.tsx";
 import { playedBy } from "./flight.tsx";
@@ -34,8 +35,9 @@ function paidBy(step: Committed<Shape>, local: Local): Local["paid"] {
 /** What an answer to the dark water did to health and gold, to stand by Pip on the chart where nothing moves and the answer was not seen (road/deeds.tsx); null for nothing of either. */
 export function gotBy({ before, after }: Pick<Committed<Shape>, "before" | "after">): string | null {
   if (before.road.choice === null || after.road.choice !== null || after.screen.view !== "board") return null;
-  const said = (n: number, of: string): string[] => (n === 0 ? [] : [`${n > 0 ? "+" : "−"}${Math.abs(n)} ${of}`]);
-  return [...said(after.run.hp - before.run.hp, "health"), ...said(after.run.gold - before.run.gold, "gold")].join(", ") || null;
+  const hp = after.run.hp - before.run.hp, paid = after.run.gold - before.run.gold;
+  const said = (n: number, of: string): string[] => (n === 0 ? [] : [`${n > 0 ? "+" : "−"}${of}`]);
+  return [...said(hp, `${Math.abs(hp)} health`), ...said(paid, buttons(Math.abs(paid)))].join(", ") || null;
 }
 
 /** A keeper on its way in, as the replay's own beats tell of it (beats.tsx). */

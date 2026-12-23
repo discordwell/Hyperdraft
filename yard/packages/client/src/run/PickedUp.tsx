@@ -69,7 +69,9 @@ export function PickedUp(props: { readonly actionKey: string; readonly label: st
   return (
     <InHand actionKey={props.actionKey} label={props.label} press={props.press} note={props.note}>
       <div className="row" style={{ ["--face-k" as string]: k, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", gap: 16 }}>
-        <ScaledCard face={props.now} act={props.act} textFloor={floor} />
+        <div data-in-hand="" data-flies={`card:${props.now.card}`}>
+          <ScaledCard face={props.now} act={props.act} textFloor={floor} />
+        </div>
         {props.up !== undefined && (
           <>
             <Sym name="chevron" size={40} />

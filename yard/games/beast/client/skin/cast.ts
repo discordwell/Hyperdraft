@@ -21,17 +21,13 @@ import type { Stance } from './foe-acts.ts';
 import { BURSTS, FLEES, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
 import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
+import { FIRST_NAMES } from './names.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
 // no figure for is built as a plain stand-in that is nobody's look, never another figure's (`castKind` says which).
 
 const { sin, cos, min, PI } = Math;
-
-const aliases: Readonly<Record<string, string>> = {
-  moth: 'hall_moth', hands: 'drain_hands', rats: 'rat_swarm', chair: 'office_chair',
-  monitor: 'hall_monitor', guard: 'office_guard', eyes: 'thousand_eyes', counting: 'boss_1', player: 'hero',
-};
 
 /** Codex's eight of beast-v0.5 and the Beast, built in `makeCast` below. */
 const FIRST: ReadonlySet<string> = new Set(['hero', 'hall_moth', 'office_chair', 'rat_swarm', 'drain_hands', 'office_guard', 'hall_monitor', 'thousand_eyes', 'boss_1']);
@@ -52,7 +48,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
  */
 export function castKind(key: string): string | null {
   const id = unstanced(key)[0].replace(/^enemy\//, '').replace(/^beast_/, '');
-  const kind = aliases[id] ?? id;
+  const kind = FIRST_NAMES[id] ?? id;
   return FIGURES[kind] !== undefined || FIRST.has(kind) ? kind : null;
 }
 

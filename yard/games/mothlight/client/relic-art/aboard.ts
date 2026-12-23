@@ -1,12 +1,12 @@
-// What lies in Pip's boat and at the quay's end of the string of lights, drawn with the relics' pen: the purse, the deck
-// tied with cord, the chart, the piles of a fight, the book of rules and the burner whose wick is turned; and Pip's own
-// lantern, with a flame in it for each light carried.
+// What lies in Pip's boat and at the quay's end of the string of lights, drawn with the relics' pen: the purse with its
+// button, the deck tied with cord, the chart, the piles of a fight, the book of rules and the burner whose wick is
+// turned; and Pip's own lantern, with a flame in it for each light carried.
 
 import { fires, stuff } from "../skin-sprites.ts";
 import type { Pen, Tone } from "./kit.ts";
 import { drawn, oval, slab } from "./kit.ts";
 
-const { brass, iron, wood, rope, paper: sheet, night, sea, plum, coral, slate, hole } = stuff;
+const { brass, iron, wood, rope, paper: sheet, night, sea, plum, coral, slate, shell, hole } = stuff;
 
 const purse = (p: Pen): string => {
   const bag = "M60 82C26 106 12 136 22 162C30 183 60 187 100 187S170 183 178 162C188 136 174 106 140 82Z", neck = "M62 80C50 62 40 48 32 30C50 38 62 22 76 32C88 18 112 18 124 32C138 22 150 38 168 30C160 48 150 62 138 80Z";
@@ -14,7 +14,7 @@ const purse = (p: Pen): string => {
     p.solid(neck, plum, { shade: 6 }) + p.line("M82 42L88 78M118 42L112 78", plum.dark, 5, 0.7) +
     p.solid(bag, plum, { lit: 4, shade: 12 }) + p.line("M70 94C56 108 48 122 46 136M130 94C142 106 150 118 152 130", plum.dark, 5, 0.5) +
     p.bar("M56 82Q100 92 144 82", rope, 11) + p.bar("M128 88C140 100 138 112 146 124", rope, 7) +
-    p.solid(oval(98, 138, 29), brass, { lit: 3, shade: 7 }) + p.line(oval(98, 138, 20), brass.dark, 3, 0.6) + p.fill(oval(91, 132, 4) + oval(106, 132, 4) + oval(91, 146, 4) + oval(106, 146, 4), brass.dark)
+    p.solid(oval(98, 138, 30), shell, { lit: 3, shade: 7 }) + p.line(oval(98, 138, 21), shell.dark, 4, 0.6) + p.fill(oval(90, 130, 5) + oval(107, 130, 5) + oval(90, 147, 5) + oval(107, 147, 5), hole)
   );
 };
 

@@ -13,11 +13,13 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { CloseUp } from "./closer.tsx";
 import { LookAt, PartPicture, WithCloser } from "./closer.tsx";
+import { ThingPicture } from "./placed.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import type { Model } from "./shape.tsx";
@@ -39,7 +41,7 @@ export type ShopRead = {
   /** Whether this run's shops take a card out at all (deals/the-same-ten.ts takes none). */
   readonly takesOut: boolean;
   /** The card taken out: its price, and each card of the deck with the key that takes it; null once one is gone. */
-  readonly takeOut: { readonly price: number; readonly keys: readonly ActionKey[]; readonly deck: readonly { readonly face: CardView; readonly key: ActionKey | null }[] } | null;
+  readonly takeOut: { readonly price: number; /** What her coin lacks for it, in a word or two. */ readonly short: string | null; readonly keys: readonly ActionKey[]; readonly deck: readonly { readonly face: CardView; readonly key: ActionKey | null }[] } | null;
 };
 
 /** What the cart holds now and what can be bought of it; null on a page that is no shop. */
@@ -61,9 +63,9 @@ export function shopOf(m: Model): ShopRead | null {
     offered: cards.filter((_, i) => part(i) === "offered"),
     fixed: cards.filter((_, i) => part(i) === "fixed"),
     only: cards.filter((_, i) => part(i) === "shopOnly"),
-    parts: f.relics.map((r) => ({ ...r, key: r.sold ? null : (buys.get(r.relic) ?? null), fit: fit(r.relic) })),
+    parts: f.relics.map((r) => ({ ...r, key: r.sold ? null : (buys.get(r.relic) ?? null), fit: fit(r.relic, r.price) })),
     takesOut: f.noRemoval !== true,
-    takeOut: f.removalUsed ? null : { price: f.removalPrice, keys: [...takes.values()], deck: o.run.deck.map((c) => ({ face: c, key: takes.get(c.uid) ?? null })) },
+    takeOut: f.removalUsed ? null : { price: f.removalPrice, short: shortOf(f.removalPrice, o.run.gold), keys: [...takes.values()], deck: o.run.deck.map((c) => ({ face: c, key: takes.get(c.uid) ?? null })) },
   };
 }
 
@@ -114,7 +116,7 @@ export function Price(props: { readonly n: number; readonly on: ActionKey | null
   const half = props.full === undefined ? "" : ` Half price: it was ${props.full}.`;
   const tip = useTip({ title: `${props.n} coin`, line: `${priceLine(props.on !== null)}${half}` }, { focusable: false, page: `t:${TERM.coin}` });
   return (
-    <span {...tip} {...claim} role="img" aria-label={`${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on === null ? 0.5 : 1 }}>
+    <span {...tip} {...claim} role="img" aria-disabled={props.on === null} aria-label={`${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: props.on === null ? 0.5 : 1 }}>
       <Coin n={props.n} full={props.full} {...(props.px === undefined ? {} : { px: props.px })} />
     </span>
   );
@@ -177,8 +179,8 @@ export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; read
   if (t === null) return <span data-sold="" aria-hidden="true" style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
   const claim = can ? saysAttrs({ what: "costs", of: VALUE.gold, n: t.price, on: t.keys.map((k) => k as string) }) : {};
   return (
-    <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} onClick={props.onOpen} style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.size.w < 100 ? 6 : 12, padding: 6, textTransform: "none", whiteSpace: "normal", textAlign: "center" }}>
-      <Glyph name="junk" size={props.size.w < 100 ? 26 : 40} />
+    <UiButton control={TAKE_OUT.open} tip={tip} disabled={!can} attrs={whyNot(can ? null : t.short)} onClick={props.onOpen} style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: props.size.w < 100 ? 3 : 8, padding: 6, textTransform: "none", whiteSpace: "normal", textAlign: "center" }}>
+      <ThingPicture art="thing/hide_remove" px={Math.round(Math.min(props.size.w - 14, props.size.h * 0.56))} />
       <span className="display" style={{ fontSize: props.size.w < 100 ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.15 }}>
         Take a card out
       </span>{" "}

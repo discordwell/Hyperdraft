@@ -14,6 +14,7 @@ import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { buttons } from "../../content/economy.ts";
 import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
@@ -118,7 +119,7 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
   const short = gold < stock.removalPrice;
   if (burning && !stock.removalUsed && !short)
-    return <BurnPage {...props} region="fence" ground={ground} title={`Remove a card for ${stock.removalPrice} gold`} deed={<>Remove it <Gold n={stock.removalPrice} /></>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
+    return <BurnPage {...props} region="fence" ground={ground} title={`Remove a card for ${buttons(stock.removalPrice)}`} deed={<>Remove it <Gold n={stock.removalPrice} /></>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
   const finds = stock.relics.filter((r) => !r.sold);
   const relic = (id: string | null) => keyOf(legal, (a) => a.t === "buyRelic" && a.relic === id);
   const buying = stock.relics.find((r) => r.relic === picked && !r.sold);
@@ -147,7 +148,7 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
           )}
           {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => { setBurning(false); setAsked(light.lights); }}>{SELL.name}</button>}
           {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
-          {burning && !stock.removalUsed ? <span className="ph-dear">It costs {stock.removalPrice} gold. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
+          {burning && !stock.removalUsed ? <span className="ph-dear">It costs {buttons(stock.removalPrice)}. You have {gold}.</span> : buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>
       }

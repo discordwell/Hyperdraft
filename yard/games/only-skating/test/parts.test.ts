@@ -171,24 +171,46 @@ describe("the parts at work", () => {
     });
   });
 
-  it("The Provost's Whistle: the foes lose their turn on a fight's first turn and as a line rides on a second time, and only then", () => {
-    const s = edit(game, at(["provosts_whistle"], ["ollie"], { hp: 900 }), (es) => es.enc.enemies.forEach((e) => (e.hp = 500)));
-    let on = play(game, s, one(s, "ollie")).state;
-    const heard: string[][] = [];
-    const lost: number[] = [];
-    for (let i = 0; i < 3; i++) {
-      on = edit(game, on, (es) => void ((es.enc.player.block = 0), ((es.enc.mech!["line"] as unknown as LineState).grip = 9)));
-      const closing = lineView(on).closing.next;
-      const r = endTurn(game, on, "ride");
-      heard.push(seen(r.events).map(([k]) => k));
-      lost.push(on.run.hp - r.state.run.hp - closing);
-      on = r.state;
-    }
-    expect(read(game, s).enc.enemies.every((e) => e.intent!.hesitate)).toBe(true);
-    expect(heard).toEqual([[], ["provosts_whistle"], []]);
-    expect(lost.slice(0, 2)).toEqual([0, 0]);
-    // An empty line is no line to ride on a second time.
-    expect(seen(endTurn(game, endTurn(game, s, "ride").state, "ride").events)).toEqual([]);
+  describe("The Provost's Whistle", () => {
+    const big = (hand: readonly CardKey[] = ["ollie"]) => edit(game, at(["provosts_whistle"], hand, { hp: 900 }), (es) => es.enc.enemies.forEach((e) => ((e.hp = 500), (e.maxHp = 500))));
+    const bare = (s: GameState) => edit(game, s, (es) => void ((es.enc.player.block = 0), ((es.enc.mech!["line"] as unknown as LineState).grip = 0)));
+    const blown = (r: { readonly events: readonly unknown[] }) => seen(r.events as never).filter(([k]) => k === "provosts_whistle").length;
+    const ollied = (s: GameState) => play(game, s, one(s, "ollie")).state;
+
+    it("on her first ride of a fight and as a line rides on a second time every foe loses its turn, and nobody closes in", () => {
+      let on = ollied(big());
+      const heard: number[] = [];
+      const lost: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        on = bare(on);
+        const price = lineView(on).ride;
+        const r = endTurn(game, on, "ride");
+        heard.push(blown(r));
+        lost.push(on.run.hp - r.state.run.hp);
+        // The button says what the ride does, and why.
+        expect(price.takes).toBe(lost[i]);
+        expect(price.words.includes("Every foe loses its turn.")).toBe(heard[i] === 1);
+        on = r.state;
+      }
+      expect(heard).toEqual([1, 1, 0]);
+      expect(lost.slice(0, 2)).toEqual([0, 0]);
+      expect(lost[2]).toBeGreaterThan(0);
+    });
+
+    it("asks for the turn: who lands on the first turn meets them all, and has it still for her first ride", () => {
+      const s = bare(ollied(big(["ollie", "ollie"])));
+      expect(read(game, s).enc.enemies.some((e) => e.intent!.hesitate)).toBe(false);
+      const landed = endTurn(game, s, `land:${firstFoe(s)}`);
+      expect(blown(landed)).toBe(0);
+      expect(landed.state.run.hp).toBeLessThan(s.run.hp);
+      const rode = endTurn(game, bare(landed.state), "ride");
+      expect([blown(rode), rode.state.run.hp]).toEqual([1, landed.state.run.hp]);
+    });
+
+    it("an empty line's ride is a first ride, and never a line's second", () => {
+      const once = endTurn(game, bare(big()), "ride");
+      expect([blown(once), blown(endTurn(game, once.state, "ride"))]).toEqual([1, 0]);
+    });
   });
 
   it("Bail Money: at 0 health it takes all her coin and she has a health for every three; with none to pay she is out", () => {
@@ -620,11 +642,11 @@ describe("the parts at work", () => {
     expect(dust).toEqual([none[0], none[1] + 8 * none[0], none[0]]);
   });
 
-  it("Sawdust: a landing leaves 3 points on the next line for each symbol that was on the bar", () => {
+  it("Sawdust: a landing leaves 2 points on the next line for each symbol that was on the bar", () => {
     let s = edit(game, at(["sawdust"], ["five_forty", "kickflip"]), (es) => (es.enc.enemies.forEach((e) => (e.hp = 900)), void (es.enc.player.energy = 9)));
     for (const k of ["five_forty", "kickflip"]) s = play(game, s, one(s, k)).state;
     const r = endTurn(game, s, `land:${firstFoe(s)}`);
-    expect(lineIn(game, r.state).trickPoints).toBe(3 * barSize(lineIn(game, s).bar));
+    expect(lineIn(game, r.state).trickPoints).toBe(2 * barSize(lineIn(game, s).bar));
   });
 
   it("Loose Trucks: she falls before the first turn, which has its usual energy, and has one more every turn after", () => {
@@ -657,34 +679,32 @@ describe("the parts at work", () => {
     expect(piles.hand).toHaveLength(read(game, fightOf(game, fight(RAIL), DECK)).enc.piles.hand.length);
   });
 
-  it("Crossed Ledger: a Bailiff's hit lands on the other foe with the most health, not on her, and the page says on whom before", () => {
-    // A Bailiff who opened the fight takes aim on its first turn, so this is one who swings.
-    const s = edit(game, at(["crossed_ledger"], [], { debt: owing }), (es) => es.enc.enemies.forEach((e) => ((e.hp = 200), (e.block = 0), (e.justIn = false))));
-    const { enemies } = read(game, s).enc;
-    const bailiff = enemies.find((e) => godOf(game.content.enemies[e.enemy]) !== null)!;
-    const { sent } = lineView(s);
-    expect(sent).toHaveLength(1);
-    expect(sent[0]!.from).toBe(bailiff.uid);
-    const r = endTurn(game, s, "ride");
-    const hit = seen(r.events).find(([k]) => k === "crossed_ledger")![1];
-    expect(read(game, r.state).enc.enemies.find((e) => (e.uid as number) === sent[0]!.to)!.hp).toBe(200 - hit);
-    const alone = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.uid === bailiff.uid ? undefined : (e.hp = 0))));
-    expect(lineView(alone).sent).toEqual([]);
+  it("Crossed Ledger: what a foe hits her for, Block or none, goes on her next landing on it and on no other's, and is crossed out by it", () => {
+    let s = edit(game, at(["crossed_ledger"], ["five_o"], {}, RAIL, [...DECK, "five_o"]), (es) => {
+      es.enc.player.block = 5;
+      es.enc.enemies.forEach((e) => ((e.hp = e.maxHp = 500), (e.block = 0), (e.justIn = false)));
+    });
+    expect(lineView(s).owes).toEqual([]);
+    s = play(game, s, one(s, "five_o")).state;
+    const rode = endTurn(game, s, "ride");
+    /** All they hit her for in a step, what her Block stopped of it with it. */
+    const hits = (r: { readonly events: Parameters<typeof flat>[0] }): number => flat(r.events).reduce((n, e) => n + (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount : 0), 0);
+    const owed = (x: GameState): number => lineView(x).owes.reduce((n, o) => n + o.n, 0);
+    expect(owed(rode.state)).toBeGreaterThan(0);
+    expect(owed(rode.state)).toBe(hits(rode));
+    const by = new Map(lineView(rode.state).owes.map((x) => [x.foe, x.n]));
+    const deals = (x: GameState): Map<number, number> => new Map(lineView(x).lands.map((l) => [l.foe, l.landing.deals]));
+    const without = deals(edit(game, rode.state, (es) => void (es.run.relics = [])));
+    for (const [foe, n] of deals(rode.state)) expect(n - without.get(foe)!, `foe ${foe}`).toBe(by.get(foe) ?? 0);
+    const [foe, n] = [...by][0]!;
+    const landed = endTurn(game, rode.state, `land:${foe}`);
+    expect(seen(landed.events)).toContainEqual(["crossed_ledger", n]);
+    // Crossed out, and what they hit her for since is written down anew.
+    expect(owed(landed.state)).toBe(owed(rode.state) - n + hits(landed));
   });
 
-  it("Crossed Ledger: a Bailiff on her side hits twice as hard, and is offered for", () => {
-    const paid = (r: DebtRun): DebtRun => ({ ...owing(r), owed: [], letGo: [1] });
-    const hits = (parts: readonly PartKey[]): readonly [number, number] => {
-      let s = edit(game, at(parts, ["five_o"], { debt: paid }, RAIL, [...DECK, "five_o"]), (es) => es.enc.enemies.forEach((e) => ((e.hp = 500), (e.block = 0))));
-      s = play(game, s, one(s, "five_o")).state;
-      const deals = landing(s).deals;
-      const r = endTurn(game, s, `land:${firstFoe(s)}`);
-      return [500 - read(game, r.state).enc.enemies.find((e) => (e.uid as number) === firstFoe(s))!.hp - deals, seen(r.events).find(([k]) => k === "crossed_ledger")?.[1] ?? 0];
-    };
-    const [one_, two] = [hits([]), hits(["crossed_ledger"])];
-    expect(one_[0]).toBeGreaterThan(0);
-    expect(two).toEqual([P.ledgerTimes * one_[0], P.ledgerTimes * one_[0]]);
-    expect(lineOffersRelic(game, fightOf(game, fight(RAIL), DECK, { debt: paid }).run, part("crossed_ledger"))).toBe(true);
+  it("Crossed Ledger is offered to anybody", () => {
+    expect(lineOffersRelic(game, fightOf(game, fight(RAIL), DECK).run, part("crossed_ledger"))).toBe(true);
   });
 
   it("Night Wheels: three more cards on a fight's first turn, and after a ride", () => {
@@ -882,7 +902,7 @@ describe("where the parts come from", () => {
   it("a part that only does something beside something else is not offered without it", () => {
     const run = (deck: readonly string[], debt?: FightOpts["debt"]): RunState => fightOf(game, fight(RAIL), deck, debt === undefined ? {} : { debt }).run;
     const [bare, all] = [run(DECK), run([...DECK, "hangtime", "backspin"], owing)];
-    for (const k of ["pro_model", "crossed_ledger", "cracked_deck", "gods_wheels"] as const) {
+    for (const k of ["pro_model", "cracked_deck", "gods_wheels"] as const) {
       expect(lineOffersRelic(game, bare, part(k)), k).toBe(false);
       expect(lineOffersRelic(game, all, part(k)), k).toBe(true);
     }

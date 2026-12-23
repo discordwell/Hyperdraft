@@ -7,6 +7,7 @@ import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { SPENT, buttons } from "../content/economy.ts";
 import type { Shape } from "./engine.tsx";
 import type { Berth } from "./berth.ts";
 import { berthOf } from "./berth.ts";
@@ -103,7 +104,7 @@ export function Boat({ box, send, gold, cards, health, piles, chart, top }: Boat
       {health !== undefined && <Thing berth={berth} at={{ col: 0, row: 0 }} picture="heart" label={`Health ${health.hp} of ${health.most}`} tip={{ title: `Health ${health.hp} of ${health.most}`, line: "At 0 the run is over." }}><Number berth={berth} of={valueField.hp(HERO)}>{`${come.hp}/${health.most}`}</Number></Thing>}
       {piles !== undefined && phone && <SmallPiles berth={berth} at={{ col: 0, row: 0 }} piles={piles} />}
       {piles !== undefined && !phone && PILES.map((of, i) => <Pile key={of.key} berth={berth} at={{ col: i + 1, row: 1, cols: 4 }} piles={piles} of={of} />)}
-      <Thing berth={berth} at={{ col: low ? 0 : 1, row: 0 }} picture="purse" label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent between fights." }}><Number berth={berth} of="gold">{come.gold}</Number></Thing>
+      <Thing berth={berth} at={{ col: low ? 0 : 1, row: 0 }} picture="purse" label={buttons(gold)} tip={{ title: buttons(gold), line: SPENT }}><Number berth={berth} of="gold">{come.gold}</Number></Thing>
       <Thing berth={berth} at={{ col: 0, row: 1, cols: low ? 4 : 2 }} picture="deck" label={`Deck ${cards}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }}><Number berth={berth} of="deck">{come.cards}</Number></Thing>
       {chart !== null && <Thing berth={berth} at={{ col: 1, row: low ? 0 : 1 }} picture="chart" label="Map" control="map" onClick={map} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />}
     </div>

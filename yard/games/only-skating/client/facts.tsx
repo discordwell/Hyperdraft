@@ -147,6 +147,7 @@ export const facts: FactsTable<Shape> = {
       if (m.whistled) marks["whistled"] = 1;
       if (m.marked) marks["marked"] = 1;
       if (m.heckled) marks["heckled"] = 1;
+      if (m.lifted.length > 0) marks["shorthanded"] = m.lifted.length;
       for (const c of managementChips(mech.line.management)) marks[c.glyph] = c.n;
     }
     if (o.gods.owed.length > 0) marks["debt"] = o.gods.owed.length;
@@ -154,6 +155,8 @@ export const facts: FactsTable<Shape> = {
       const out: Record<string, number> = {};
       const seized = o.seized.filter((x) => x.by === uid).length;
       if (seized > 0) out["seized"] = seized;
+      const lifted = mech?.line.marks.lifted.filter((by) => by === uid).length ?? 0;
+      if (lifted > 0) out["shorthanded"] = lifted;
       const framed = (mech?.line.cards ?? []).filter((c) => c.framed === uid).length;
       if (framed > 0) out["framed"] = framed;
       const god = bailiffGod(enemy);
@@ -638,7 +641,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     for (const level of ["off", "light", "lively"] as const) blow(`fight-land-${level}`, lined, land, level);
   });
 
-  // A player's very first run: the fight that teaches (guide.ts).
+  // A player's very first fight, which comes after the lessons (lesson.ts).
   moment("a player's first fight", () => push("fight-first-run", run("regular", true)));
 
   // Hard: a new run's first hand with the Pebble in it, where the player first meets it.
@@ -877,7 +880,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("grabbed", s);
   });
 
-  // A trick a Wright seized from her discard pile, held until he falls; and Lord Alabaster's sand on her next landing.
+  // A trick a Wright seized from her discard pile, held until he falls.
   moment("Seized", () => {
     // A Wright seizes a trick, so the deck holds two small ones for her discard pile, and a landing that fells no Wright.
     const small = tricksOf("grind")[0] ?? tricksOf("flip")[0]!;
@@ -885,16 +888,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if (skateObs(s).seized.length === 0) throw new Missed("no trick seized after the first turn");
     push("seized", s);
   });
-  moment("Sand", () => {
-    // He comes down once his people are off the floor.
-    let s = withHealth(at("a3_boss"), TOUGH);
-    const his = (x: S): boolean => encOf(x)?.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss") === true;
-    for (let i = 0; i < 8 && inFight(s) && !his(s); i++) s = turn(worn(s));
-    for (let i = 0; i < 4 && inFight(s) && mechIn(s).line.marks.sand === 0; i++) s = turn(s);
-    if (!inFight(s) || mechIn(s).line.marks.sand === 0) throw new Missed("no sand thrown in his first four turns");
-    push("sand", asDrawn(build(s, 2)));
-  });
-
   // A card that takes a foe (LN503: Pressure Flip did in the build of 2026-12-16), picked up by a click and waiting for
   // its foe; then played on one. The T4 r4 pool has none (its Pressure Flip takes no foe): then there is no such moment,
   // and the line dragged onto a foe is the gesture that takes one.
