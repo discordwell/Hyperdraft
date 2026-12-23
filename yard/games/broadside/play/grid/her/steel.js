@@ -3,7 +3,7 @@ import * as T from 'three'
 import { FLAT, INK, rgb, vec } from '../pieces/palette.js'
 import { GREAT, LIT_F, LIT_V, ONCE, U } from './look.js'
 
-/** own: what a ship has of its own, ownU() of look.js; edge: the color of the edge of a slab; kind: '' the hull; 'PART' what moves, drawn as copies: each has its own place and `now`: [1 when its bay is taken, the seconds since it fired (-1: long ago), which bay it is of, 0]; side: whose it is, for what is taken has the color of the others */
+/** own: what a ship has of its own, ownU() of look.js; edge: the color of the edge of a slab; kind: '' the hull; 'PART' what moves, drawn as copies: each has its own place and `now`: [1 when its bay is taken, the seconds since it fired (-1: long ago), which bay it is of, 1 for a plate of the bow, which is whole or gone]; side: whose it is, for what is taken has the color of the others */
 export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMaterial({ lights: true, toneMapped: false, vertexColors: true, shadowSide: T.DoubleSide, defines: kind ? { [kind]: 1 } : {}, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...U, ...own, uLine: { value: new T.Vector3(...rgb(edge)) } },
   vertexShader: /* glsl */`attribute vec4 aMat; varying vec3 vL, vN, vC; varying vec4 vNow; flat varying float vKind; ${LIT_V}
     #ifdef PART
@@ -27,12 +27,12 @@ export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMat
       else if(k > 5.5 && k < 6.5) { float in1 = min(22.0 - abs(vL.x + 14.0 - 98.0*floor((vL.x + 63.0)/98.0)), abs(vL.z) - 24.0); c = well < 0.5 || black ? ${vec(INK.space)} : mix(c, ${vec(INK.lamp)}, in1 < 8.0 + 9.0*bay.w ? 0.40 + 0.24*bay.w : 0.20*bay.w); } // its floor, and as far as their light goes on it
       else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, line, 0.55*sun) : c; // a gun: dark, and one line of light along it
       else if(k > 4.5 && k < 5.5) c = vNow.y >= 0.0 && vNow.y < 0.5 ? ${vec(INK.fire)} : c;
-      else if(k > 7.5) c = line*(well < 0.5 ? 0.62 : 1.0); // the edge of a bow is seen even when it is burnt out: it says which way she lies
+      else if(k > 7.5) c = line*(well < 0.5 && vNow.w < 0.5 ? 0.62 : 1.0); // the edge of a bow is seen even when it is burnt out: it says which way she lies
       else if(k > 6.5) c = uRun > 0.02 ? ${vec(INK.fire)} : c; // the throat of an engine
       else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, line, N, uSun, sun);
       if(bay.z > 0.0 && k < 2.5 && out1 > 0.0 && along < 47.0 && abs(vL.z) > 53.0) c = mix(c, line, 0.7); // armor that holds: for a moment the whole edge of her side there is bright
       if(k < 2.5) c *= full(vL, 26.0) > 0.22 ? 1.35 : 1.0; // when a gun fires, what lies about it is one tone lighter
-      if(well < 0.5 && vNow.x < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.90 ? ${vec(INK.space)} : piece(vL.xz*0.42 + vL.y*0.2) > 0.985 && over < 0.5 ? uLine*0.8 : c*0.42; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
+      if(well < 0.5 && vNow.x < 0.5 && vNow.w < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.90 ? ${vec(INK.space)} : piece(vL.xz*0.42 + vL.y*0.2) > 0.985 && over < 0.5 ? uLine*0.8 : c*0.42; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
       if(bay.x > 0.02 && k < 5.0 && out1 < 18.0*bay.x){ float h = piece(vL.xz*0.085 + vL.y*0.05); if(out1 < (2.0 + 16.0*h)*bay.x) c = h > 0.80 && out1 > 0.0 ? ${vec(INK.space)} : c*0.30; } // a bay that is shot out is black, and so are the plates round it, as far as it reached
       if(bay.y > 0.0 && out1 < 5.0 && piece(vL.xz*0.33 + vL.y*0.2) > 1.0 - 0.13*bay.y) c = uLine*0.72; // and somewhere in there it still burns
       float torn = min(abs(vL.x - uBreak.x), abs(vL.x - uBreak.y)) - uBreak.z*(8.0 + 44.0*hash(vec2(floor(vL.z/18.0 + vL.y*0.031), 3.0))*abs(fract(vL.z/18.0 + vL.y*0.031) - 0.5)); c *= (1.0 - 0.22*uHush)*(1.0 - 0.25*over); // where it broke it is hot, and that goes back to the edge and out
