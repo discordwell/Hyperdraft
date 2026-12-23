@@ -245,15 +245,15 @@ describe("Flaying Edge", () => {
   /** Three hands on one ship; what they squeeze is one hurt. */
   const cut = (way: string): State => press(board({ hand: [`goodSilver${way}:2`, "palm", "palm"], foes: [{ pull: 30 }], crates: 1 }), "grab:a0:f1", "grab:a1:f1", "grab:a2:f1", "end");
   it("each hurt takes more for each hand on that ship, and all hands together are one hurt", () => {
-    expect(hull(press(board({ hand: ["goodSilver:2"], foes: [{}] }), "grab:a0:f1", "end"), "f1")).toBe(100 - 2 - 2 * x);
-    expect(hull(cut(""), "f1")).toBe(100 - (2 + 3 + 3) - 4 * x);
+    expect(hull(press(board({ hand: ["goodSilver:2"], foes: [{}] }), "grab:a0:f1", "end"), "f1")).toBe(100 - 2 - x);
+    expect(hull(cut(""), "f1")).toBe(100 - (2 + 3 + 3) - 3 * x);
   });
   it("so does a throw at it, for the hands that are on it", () => {
-    expect(hull(press(board({ hand: ["goodSilver:2", "sling"], foes: [{}], crates: 1 }), "grab:a0:f1", "grab:a1:c0", "throw:c0:f1"), "f1")).toBe(100 - 7 - 2 * x);
+    expect(hull(press(board({ hand: ["goodSilver:2", "sling"], foes: [{}], crates: 1 }), "grab:a0:f1", "grab:a1:c0", "throw:c0:f1"), "f1")).toBe(100 - 7 - x);
   });
   it("Opens Further: and more for each before it in the same turn", () => {
     const s = press(board({ hand: ["goodSilver+own:2", "palm", "palm"], foes: [{ pull: 30 }], crates: 2, on: { a0: "f1", a1: "c0", a2: "c1" } }), "throw:c0:f1", "throw:c1:f1");
-    expect(hull(s, "f1")).toBe(100 - (7 + 2 * x) - (7 + 2 * x + more));
+    expect(hull(s, "f1")).toBe(100 - (7 + x) - (7 + x + more));
   });
   it("Engine Cut: each hurt takes pull off it", () => {
     expect(cut("+metal").foes[0]?.pull).toBe(30 - pull);

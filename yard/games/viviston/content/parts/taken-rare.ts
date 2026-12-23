@@ -258,18 +258,16 @@ export const sundayBest = part({
 
 /** Hurts this turn of the foe it holds, counted since it held it. */
 const cuts = (c: C, a: Hand): number => (a.memo["cut"] === c.s.turn ? Number(a.memo["cuts"]) : 0);
-/** What the Edge adds to a hurt: some by itself, and as much again for each hand on that ship. */
-const edge = (c: C, n: { readonly x: number }, f: SeenFoe): number => n.x * (1 + c.holders(f.id).length);
 export const goodSilver = part({
   id: "goodSilver", name: "Flaying Edge", family: "taken", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 1, more: 2, pull: 1 },
-  text: "Each hurt to the ship it holds takes {x} more hull, and {x} more again for each hand on it.",
+  text: "Each hurt to the ship it holds takes {x} more hull for each hand on it.",
   job: "pays for how often, not how hard",
-  on: { hurts: (c, _a, n, x, f) => (x > 0 ? x + edge(c, n, f) : x) },
+  on: { hurts: (c, _a, n, x, f) => (x > 0 ? x + n.x * c.holders(f.id).length : x) },
   own: {
     name: "Opens Further", grip: 3, text: "Each further hurt in the same turn takes {more} more than the one before.",
-    now: { text: "The next is {next} more.", n: (c, a, n) => { const f = c.foe(a.on); return f ? { next: edge(c, n, f) + cuts(c, a) * n.more } : null; } },
+    now: { text: "The next is {next} more.", n: (c, a, n) => { const f = c.foe(a.on); return f ? { next: n.x * c.holders(f.id).length + cuts(c, a) * n.more } : null; } },
     on: {
-      hurts: (c, a, n, x, f) => (x > 0 ? x + edge(c, n, f) + cuts(c, a) * n.more : x),
+      hurts: (c, a, n, x, f) => (x > 0 ? x + n.x * c.holders(f.id).length + cuts(c, a) * n.more : x),
       hurtHeld: (c, a) => {
         c.memo(a, "cuts", cuts(c, a) + 1);
         c.memo(a, "cut", c.s.turn);
