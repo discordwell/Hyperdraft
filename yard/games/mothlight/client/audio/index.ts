@@ -40,6 +40,7 @@ export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
   beds: BEDS,
   mix: { gain: GAIN, crossfadeMs: 2200, groundUnder: 5, ringOn: true },
+  blow: { sound: "blow.first" },
   early: true,
   at: (obs) => {
     const part = keeperPart(obs);
