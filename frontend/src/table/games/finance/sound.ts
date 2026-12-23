@@ -146,7 +146,7 @@ const storm: Room = { seconds: 32, level: -17, draw(s) {
   s.strew(2, (at) => { s.burst({ at, dur: 3.2, type: 'lowpass', freq: 420, to: 120, attack: 0.3, peak: 0.9 }); s.burst({ at: at + 0.5, dur: 2.2, type: 'lowpass', freq: 260, attack: 0.5, peak: 0.8 }); });
 } };
 
-/** A Trader is heard as it comes down (`Trader.tsx`). */
+/** A Trader is heard as it comes down (`Trader.tsx`); before that, the card they hold up. */
 const PLAYED: Record<Card['kind'], Cue[] | null> = { trader: null, gear: [{ voice: 'order' }], order: [{ voice: 'order' }], hidden: [{ voice: 'envelope' }], fixture: [{ voice: 'plank', after: 0.2 }] };
 
 const rateOf = (board: FinanceBoard) => { const day = board.tape?.[0]; return day?.your_rate ?? day?.their_rate ?? day?.rate ?? 1; };
@@ -160,7 +160,7 @@ export default {
     const card = step.source ? (after.cards[step.source] ?? before.cards[step.source]) as Card | undefined : undefined;
     if (is === 'move') {
       if (step.kind === 'end') return step.by === 'you' ? null : undefined; // it rang as it was pressed
-      if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind];
+      if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind] ?? (step.by === 'you' ? null : [{ voice: 'play' }]);
       if (!step.source && usual.some((cue) => cue.voice === 'play')) return [{ voice: 'envelope' }];
       if (step.kind === 'block') return [{ voice: 'block' }];
       if (step.kind === 'send') return [{ voice: 'block' }]; // its rope is let out, and is taut again

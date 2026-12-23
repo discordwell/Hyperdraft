@@ -14,7 +14,7 @@ import { layoutOf, spots } from './layout';
 import { Bell, Coins, Crowd, Ending, Light, strokeCoin, useStruck } from './Life';
 import { Fitted, Crate, Scraps, Slip, minus } from './signs';
 import { Sky, type Stood } from './Sky';
-import { Capital, KeptRow, Tape, TheirHand } from './Street';
+import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
 import { Trader } from './Trader';
 import { ahead, drawn, list, rateOn, telling, type Card, type FinanceBoard } from './types';
 import TERMS from './terms.json';
@@ -191,7 +191,6 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
     if (!burst) for (const id of stood.current.keys()) if (!rows.some(({ zone }) => zone.some((c) => c.id === id && !c.ghost))) stood.current.delete(id); // it may come again
   });
   useEffect(() => fetchAll([...board.you.floor, ...board.foe.floor, ...board.you.hand].map((id) => board.cards[id]?.draw ?? '')), [board]);
-  useEffect(() => { for (let r = 0; r < 4; r++) new Image().src = picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`); }, [lay.phone]);
   // How many cards they swap says nothing: your own hand is asked for at once.
   const dealt = table.watching && !table.thinking && !table.lookingBack && table.steps[table.steps.length - 1]?.board.phase === 'deal';
   useEffect(() => { if (dealt) table.skip(); }, [dealt, table]);
@@ -230,7 +229,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   return (
     <Here.Provider value={play as unknown as Play}>
     <div ref={own} className="fi" data-turn={theirs ? 'foe' : 'you'} data-closing={burst ? '' : undefined} data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
-      {[0, 1, 2, 3].map((r) => <i key={r} className="fi-street" data-on={r === rate ? '' : undefined} style={{ backgroundImage: r === rate || size.w ? `url(${picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)})` : undefined }} />)}
+      {[0, 1, 2, 3].map((r) => <Weathered key={r} on={r === rate} src={picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)} />)}
       <Crowd key={rate} lay={lay} rate={rate} />
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />
       <Sky rate={rate} burst={burst} stood={stood} calm={!!play.hold || deal} party={won === true} />

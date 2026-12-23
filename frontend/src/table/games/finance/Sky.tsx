@@ -80,7 +80,7 @@ export function Sky({ rate, burst, stood, calm, party }: { calm: boolean; party:
       }
       scraps.current = scraps.current.filter((s) => now - s.t0 < LIFE);
       for (const s of scraps.current) {
-        const early = Math.max(0, s.t0 - now) / SWELLS, t = Math.max(0, now - s.t0), k = t / LIFE, { x, y, w: sw, h: sh } = s.at;
+        const early = Math.min(1, Math.max(0, s.t0 - now) / SWELLS), t = Math.max(0, now - s.t0), k = t / LIFE, { x, y, w: sw, h: sh } = s.at;
         if (!s.img.complete || !s.img.naturalWidth) continue;
         const far = 1 - (1 - k) ** 3, swell = t ? 1 : 1.16 - 0.16 * early, shiver = t ? 0 : Math.sin(now / 9) * 2.5;
         g.save();
