@@ -197,7 +197,7 @@ function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Point
 
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[] };
+  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[] };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -220,6 +220,12 @@ function show(beat: Beat, s: Stage) {
       if (to) s.add(<Comet from={from} to={to} size={54 * unit} colour={COLOURS[card?.gives?.[0] ?? 'sun']} ms={ms} delay={s.ms - ms} />, s.ms + 80);
     }
   };
+
+  const spits = b.sends && (s.thing(b.sends.from) ?? s.was(b.sends.from)), at = b.sends && s.thing(b.sends.to);
+  if (b.sends && spits && at) {
+    const ms = between(150, s.ms * 0.4, 260);
+    s.add(<Comet from={spits} to={at} size={46 * unit} colour={COLOURS[cardOf(b.sends.from)?.gives?.[0] ?? 'sun']} ms={ms} delay={s.ms - ms} />, s.ms + 80);
+  }
 
   switch (b.kind) {
     case 'lay':

@@ -62,7 +62,7 @@ function heldOf(play: P, m: Metrics): Held | null {
 
 /** What the boats would be if you let go now: by the numbers the board came with, and past them by the server's preview. It holds
  * until the hit. A torpedo does only what the move that answers it leaves of it: the one under the pointer, or the guard that has set out. */
-function forecast(play: P, held: Held | null, beat: DepthsBeat | null): Map<string, number> {
+export function forecast(play: Pick<P, 'board' | 'aim' | 'preview'>, held: Held | null, beat: DepthsBeat | null): Map<string, number> {
   const { board, aim, preview } = play, answered = !!preview && preview.move.kind !== 'fire' && !(preview.board as DepthsBoard).shot;
   const shot = answered ? null : board.shot, guard = shot && beat?.kind === 'guard' && beat.from !== shot.to ? shot.guards[beat.from!] ?? { hull_left: {} } : null;
   const comes = guard ?? (shot ? (held && aim === 'place:shot' && shot.guards[held.id]) || shot : held?.target ? held.card.aims?.[held.target] : undefined);
@@ -305,7 +305,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px` } as CSSProperties}
     >
       <canvas ref={sea} className="dp-sea" aria-hidden />
-      <canvas ref={live} className="dp-sea" data-arriving="" aria-hidden />{/* the stage takes that away with its first whole picture */}
+      <canvas ref={live} className="dp-sea" data-arriving="" data-empty="" aria-hidden />{/* the stage takes that away with its first whole picture */}
 
       {DEPTHS.map((d) => {
         const top = d === 0 ? 40 : m.band[d] - m.pitch / 2;

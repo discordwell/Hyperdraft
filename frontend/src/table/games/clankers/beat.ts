@@ -37,6 +37,8 @@ export interface Blow {
   thrown?: string;
   /** One of several blows in a row on the same workshop: the how manieth, and of how many. */
   volley?: { nth: number; of: number };
+  /** Overtime: the press over the workshops does it. */
+  press?: boolean;
 }
 
 /** When the parts of a blow fall, in ms from its start. One clock for the figures, the pieces, the numbers and the sounds. */
@@ -74,7 +76,7 @@ export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b
 export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
   const clock = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms);
   if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };
-  return b.thrown || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
+  return b.thrown || b.press || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
 }
 
 const name = (board: Clankers, id: string | undefined): string => {
@@ -83,6 +85,11 @@ const name = (board: Clankers, id: string | undefined): string => {
 };
 const comeOff = (board: Clankers, parts: readonly string[]) => `${parts.map((p) => name(board, p)).join(', ')} ${parts.length > 1 ? 'come' : 'comes'} off`;
 const SHOP: Record<Who, string> = { you: 'your workshop', foe: 'their workshop' };
+/** The program a move runs: the one that is played, or an old one that a robot runs once more. */
+export const programOf = (step: Pick<Step, 'kind' | 'source' | 'targets'>, board: Clankers, after: Clankers = board): string | null => {
+  const id = step.kind === 'run' ? step.source : step.kind === 'act' ? step.targets[0] : null;
+  return id && (board.cards[id] ?? after.cards[id])?.kind === 'program' ? id : null;
+};
 export const sideOf = (board: Clankers, id: string): Who | null => (board.you.robots.includes(id) ? 'you' : board.foe.robots.includes(id) ? 'foe' : null);
 
 export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<Clankers>): (Beat & Blow) | null {
@@ -147,7 +154,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       let run = 0; // so many of these came right before it
       while (volley && (step.beats[nth - run - 1] as unknown as Told | undefined)?.what === 'workshop') run++;
       return {
-        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley.nth, volley.of) / PACED(run) : 1.25, volley, side: e.side, through: e.amount, thrown: wears,
+        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley.nth, volley.of) / PACED(run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side: e.side, through: e.amount, thrown: wears,
         says: e.goes_on ? `${e.amount} goes on into ${SHOP[e.side]}` : by ? `${name(board, by)} hits ${SHOP[e.side]} for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off ${SHOP[e.side]}`,
       };
     }
@@ -155,7 +162,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       if (!e.robot || !sideOf(board, e.robot)) return null;
       const sets = (step.beats as unknown as Told[] | undefined)?.slice(0, Math.max(0, nth)).filter((x) => !/^(off|hit|breaks)$/.test(x.what)).pop()?.what === 'attack';
       const wets = sets && !e.by ? board[other(sideOf(board, e.robot)!)].machines.find((id) => /sprinkler/.test(board.cards[id]?.art)) : undefined;
-      const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? (step.source !== e.robot ? step.source : null);
+      const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
       return {
         kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
         says: `${name(board, e.robot)} takes ${e.amount}${broken.length ? ' and breaks' : ''}${off.length ? `; ${comeOff(board, off)}` : ''}`,
