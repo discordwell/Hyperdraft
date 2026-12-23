@@ -5,7 +5,7 @@ import type { Observation } from "../rules/observe.ts";
 import type { CardOffer } from "../rules/types.ts";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import { PartCard, PartFits, PartTile } from "./card.tsx";
+import { OpenPart, PartCard, PartFits, PartTile } from "./card.tsx";
 import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, piles, waysOf } from "./face.ts";
 import { below, fit, laid, lettersAt } from "./fit.ts";
@@ -89,7 +89,7 @@ function Arm({ kind, i, size }: { readonly kind: string; readonly i: number; rea
 export function Pair({ box, card, send }: { readonly box: Props["box"]; readonly card: CardOffer; readonly send: Props["send"] }) {
   const phone = isPhone(box);
   const ways = waysOf(card.id).length > 0;
-  const w = phone ? 206 : 270;
+  const [w, h] = phone ? [206, 202] : [Math.min(470, box.size.w * 0.27), box.size.h * 0.62];
   const shown: readonly { readonly tag: string; readonly card: CardOffer; readonly now: boolean }[] = [
     ...(ways ? [{ tag: PAIR.own, card: { id: card.id, level: 1 as const, way: "own" as const }, now: card.way === "own" }] : []),
     { tag: card.level === 0 ? PAIR.now : "", card: { id: card.id, level: 0, way: null }, now: card.level === 0 },
@@ -98,7 +98,7 @@ export function Pair({ box, card, send }: { readonly box: Props["box"]; readonly
   const close = (): void => send({ kind: "local", msg: { m: "pair", pair: null } });
   return (
     <div className="hf-pair" role="dialog" aria-label={nameOf(card.id)} onClick={close} onContextMenu={(e) => { e.preventDefault(); close(); }}>
-      {shown.map((x) => <figure key={x.card.way ?? "now"} data-now={x.now}><figcaption>{x.tag}</figcaption>{phone ? <PartCard card={x.card} w={w} tall={0.98} wide /> : <PartCard card={x.card} w={x.card.way === null ? w * 0.86 : w} />}</figure>)}
+      {shown.map((x) => <figure key={x.card.way ?? "now"} data-now={x.now}><figcaption>{x.tag}</figcaption>{phone ? <PartCard card={x.card} w={w} tall={h / w} wide /> : <OpenPart card={x.card} w={x.card.way === null ? w * 0.86 : w} h={h} />}</figure>)}
       {!ways && <p>{PAIR.none}</p>}
     </div>
   );
@@ -110,7 +110,7 @@ function ScenePage(props: Props & { readonly id: SceneId }) {
   if (obs === null) return null;
   const told = sceneOf(id, obs);
   return (
-    <StoryPage {...props} at="seam" slots={[told.slot]} picture={told.picture} last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "told" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
+    <StoryPage {...props} at="seam" slot={told.slot} picture={told.picture} last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "told" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
       <h1>{SEAM[id]}</h1>
       {told.says.map((line) => <p key={line}>{line}</p>)}
     </StoryPage>

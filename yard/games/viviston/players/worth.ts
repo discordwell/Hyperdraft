@@ -4,7 +4,7 @@
 //                         [--who TWO] [--acts 3] [--keep /tmp/worth.jsonl]
 //
 // Whoever chooses by what it believes a part is worth can only be shown to be right. So here, whenever parts are shown to
-// her, she takes one of them or none, each as likely, and lets a stranger aboard by the toss of a coin. All else she plays
+// her, she takes one of them or none, each as likely, and does the same with whoever asks to come aboard. All else she plays
 // as she always does. Two things come of it:
 //
 // - `took` and `left`: how far runs came that took it, and those that were shown it and did not. The plain question, and a
@@ -44,10 +44,11 @@ export function careless(choice: (s: RunState) => string, d: Die, shown: Shown[]
       // None of them: what she does with a wreck she would not graft.
       return ask.ask === "wrecks" ? choice({ ...s, asks: [{ ...ask, wrecks: ask.wrecks.map((w, j) => (j === i ? { ...w, parts: [] } : w)) }, ...s.asks.slice(1)] }) : "none";
     }
-    if (!ask && s.place.at === "lifeboat") {
-      const yes = d() < 0.5;
-      shown.push({ what: "person", from: [s.place.who], took: yes ? s.place.who : null });
-      return yes ? "yes" : "next";
+    // Whoever has a price was weighed against it before they were asked.
+    if (ask?.ask === "aboard" && ask.from !== "port") {
+      const who = pick(d, [...ask.who, null]);
+      shown.push({ what: "person", from: ask.who, took: who });
+      return who === null ? "nobody" : `yes:${who}`;
     }
     return choice(s);
   };

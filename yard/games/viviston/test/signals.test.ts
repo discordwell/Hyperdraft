@@ -48,7 +48,7 @@ function toSignal(s: RunState): RunState {
     else if (now.place.at === "chart") {
       const next = quick.observe(now).chart.stops.filter((x) => x.kind === "signal" && !x.been).sort((a, b) => a.days - b.days)[0];
       now = press(now, `go:${next?.halts ?? next?.id}`);
-    } else now = press(now, quick.legal(now).some((a) => a.key === "leave") ? "leave" : now.place.at === "graveyard" ? "done" : "next");
+    } else now = press(now, quick.legal(now).some((a) => a.key === "leave") ? "leave" : "done");
   }
   throw new Error("no signal in this act");
 }

@@ -1,7 +1,7 @@
 // Every word the pages say of themselves. Names and sentences of the game's things are in `content/`.
 
 import type { No } from "../rules/observe.ts";
-import type { DealKind, StopKind } from "../rules/types.ts";
+import type { Asker, DealKind, StopKind } from "../rules/types.ts";
 
 export const TITLE = "HOLD FAST";
 const s = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -57,13 +57,13 @@ export const WHY: Readonly<Record<No, string>> = {
 };
 
 export const STOPS: Readonly<Record<StopKind, { readonly name: string; readonly line: string }>> = {
-  gate: { name: "The way in", line: "Open water." },
+  gate: { name: "The way in", line: "Nobody is here now." },
   fight: { name: "A fight", line: "What you hold when it ends is yours." },
   hard: { name: "A prison ship", line: "A hard fight. Somebody is locked up in it." },
-  port: { name: "A port", line: "People who want containers. One part may go home." },
-  quiet: { name: "Quiet water", line: "Heal, grow, or grow further. It takes days." },
-  lifeboat: { name: "A lifeboat", line: "Three people ask to come aboard, one at a time." },
-  graveyard: { name: "A graveyard", line: "Old wrecks. Take what you can hold." },
+  port: { name: "A dock", line: "People who want containers. One part may go home." },
+  quiet: { name: "The drift", line: "Heal, grow, or grow further. It takes days." },
+  lifeboat: { name: "Escape pods", line: "Three people ask to come aboard. One can, or nobody." },
+  graveyard: { name: "A wreck field", line: "Old wrecks. Take what you can hold." },
   signal: { name: "A signal", line: "Somebody is calling." },
   // The lead, 2026-12-22: one name for the end of an act, here and in the wiki, with the ship's own name under it.
   boss: { name: "The way out", line: "One ship lies across it." },
@@ -72,12 +72,10 @@ export const STOPS: Readonly<Record<StopKind, { readonly name: string; readonly 
 export const BERTH = "The berth";
 
 export const CHART = {
-  act: ["The Lanes", "The Ring", "The Roads"],
-  // The lead, 2026-12-22: under the photograph the count, and the one line that says whose lights they are.
+  act: ["The Approach", "The Cordon", "The Shadow"],
+  // The lead, 2026-12-22: by the city the count, and the one line that says whose lights they are.
   city: (n: number): string => `Viviston, ${lights(n)}`,
   fires: (n: number): string => (n <= 0 ? "None is left to fire for us." : n === 1 ? "It fires for us in the last fight." : "Each fires for us in the last fight."),
-  spent: "Open water now.",
-  here: "She is here.",
   first: (name: string): string => `The way there passes ${name}. She stops there first.`,
   arrive: (n: number): string => (n === 0 ? "no days" : days(n)),
   left: (n: number): string => `${lights(n)} left`,
@@ -88,12 +86,17 @@ export const CHART = {
   harder: (n: number): string => `and their shots hit ${n} harder`,
   /** Of a prison ship. Of the runs that fought one, the worst tenth lost 23 to 60 of 70 blood, by which one it was (players/run.ts). */
   hits: "It hits hard, and can take half our blood.",
+  // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
+  /** `lacks`: what she could still take when she gets there. */
+  heals: (n: number, lacks: number): string => (lacks <= 0 ? `A day there gives ${n} blood. We lack none.` : lacks < n ? `A day there gives ${n} blood. We lack ${lacks}.` : `A day there gives ${n} blood.`),
+  hull: (n: number): string => `It has ${n} hull.`,
+  with: (n: number): string => (n <= 0 ? "If we go now, no light is left to fire with us." : `If we go now, the city fires ${n} a turn with us.`),
   carries: "May carry",
   each: "Each wreck you hold",
   shows: (n: number): string => `graft one of ${n} parts`,
   eat: (n: number): string => `or eat it: ${n} blood`,
   strip: (n: number, also: boolean): string => `${also ? "and" : "or"} strip it: ${boxes(n)}`,
-  person: "Somebody comes aboard.",
+  person: "Somebody asks to come aboard.",
   arm: "She grows another arm.",
   go: "Go",
   sheet: (hard: boolean, act: number): string => `${hard ? "Hard" : "Regular"}, act ${act}`,
@@ -115,7 +118,18 @@ export const ROOM = {
   title: "What goes?", waits: (name: string): string => `${name} needs a rack, and none is free.`, lost: "We hold more than she has racks for.", goes: "Cut loose", container: "A container",
 } as const;
 
-export const ABOARD = { hard: "was locked up in there", boss: "was locked up in there", signal: "comes aboard", port: "comes aboard", on: "Welcome aboard", onHer: "On her:" } as const;
+/**
+ * Somebody asks to come aboard, or some of whom one may: `n` of them. Nobody is a choice like any of them, and says what it
+ * does and costs in the same places. (Asked for by the lead, 2026-12-22.)
+ */
+export const ABOARD = {
+  title: { lifeboat: "Escape pods", hard: "Somebody was locked up in there", boss: "Somebody was locked up in there", signal: "Somebody asks to come aboard", port: "Somebody wants a passage" } satisfies Readonly<Record<Asker, string>>,
+  under: (from: Asker, n: number, price: number): string => `Take ${n === 1 ? "them" : "one"}, or nobody. ${from === "port" ? `A passage is ${boxes(price)}, and we pay when we take them.` : `Whoever we leave, we don't meet again.${from === "signal" ? " What we paid stays paid." : ""}`}`,
+  does: "Does", costs: "Costs", nothing: "Nothing.",
+  now: (price: number): string => `${boxes(price)} now.`,
+  yes: (name: string): string => `${name} comes aboard`,
+  nobody: { act: "Nobody comes aboard", name: "Nobody", was: "we go on as we are", says: { lifeboat: "We leave them their pod, and what's in it.", hard: "We leave the door open, and go.", boss: "We leave the door open, and go.", signal: "We say no, and go.", port: "We keep our containers." } satisfies Readonly<Record<Asker, string>> },
+} as const;
 export const ARM = {
   title: "She grows another arm",
   /** `more`: each of them brings a hand more every turn; those of the second boss have their own rules for that, on their cards. */
@@ -127,7 +141,6 @@ export const FURTHER = {
   pays: (d: number, price: number): string => [d > 0 ? days(d) : "", price > 0 ? boxes(price) : ""].filter((x) => x !== "").join(" and "),
 } as const;
 export const HOME = { title: "Who goes home?", frees: "One that joined us on the way leaves its rack free. The ones from the start never had a rack.", bye: "Goodbye" } as const;
-export const LIFEBOAT = { title: "An escape pod", yes: "Come aboard", next: "No, the next one", last: "Leave them the pod", behind: (n: number): string => (n === 0 ? "Nobody is behind this one" : `${n} still behind. We can't call anybody back.`) } as const;
 export const PORT = {
   title: "A dock", leave: "Undock",
   // It stands under the trader's name and has no verb: some of them are one ("The Nerve Surgeon") and some are many ("The Volunteers").

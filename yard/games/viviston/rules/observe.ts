@@ -1,5 +1,5 @@
-// What the player may see of a run, as data for the page. What is hidden (who is still behind in the lifeboat, which
-// parts a wreck will show, what a port will want) is not in the state either, until it is shown.
+// What the player may see of a run, as data for the page. What is hidden (who sits in a lifeboat ahead, which parts a
+// wreck will show, what a port will want) is not in the state either, until it is shown.
 
 import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
@@ -102,7 +102,8 @@ export type Page =
       /** Containers it would give now, exactly. */
       readonly strip: Can & { readonly n: number };
     }
-  | Extract<Ask, { ask: "aboard" }>
+  /** `price`: containers that a yes costs now, for a passage in a port; 0 everywhere else. */
+  | (Extract<Ask, { ask: "aboard" }> & { readonly price: number })
   | Extract<Ask, { ask: "arm" }>
   | (Extract<Ask, { ask: "parts" }> & { readonly take: Room })
   /** What goes overboard for `card`: `over:container`, where `container` says she has one, or `over:<uid>` for each of `cards`. */
@@ -125,8 +126,6 @@ export type Page =
       /** `n`: how many to choose from. */
       readonly grow: Room & { readonly n: number };
     }
-  /** `known`: who is behind, if she was told. */
-  | { readonly at: "lifeboat"; readonly who: string; readonly behind: number; readonly known: readonly string[] }
   | { readonly at: "graveyard"; readonly hands: number; readonly held: number; readonly things: readonly SeenThing[]; /** What `done` does with what is lifted now, all of it together, racks first. `overboard`: so many times she is asked what goes. `behind`: containers that find no rack and stay here. */ readonly overboard: number; readonly behind: number }
   | { readonly at: "signal"; readonly id: string; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** What she has right after the press, exactly; null when it cannot be made. A gain that waits for a fight or for who goes home is not in it yet. */ readonly after: After | null } & Can)[] }
   /** Blood that comes back on the way to the next act. */
@@ -268,6 +267,7 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
       case "wrecks":
         return { ...ask, graft: roomFor(s), eat: Math.min(missing, eatOf(book, s)), feasts: rules.feasts > 0, strip: { open: free > 0 && rules.feasts === 0, why: free <= 0 ? "racks" : null, n: Math.min(Math.max(0, free), rules.strip) } };
       case "aboard":
+        return { ...ask, price: priceOf(s, rules, ask.deal) };
       case "arm":
         return ask;
       case "parts":
@@ -308,8 +308,6 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
         grow: { ...can(grow), overboard: room.overboard, n: rules.grown },
       };
     }
-    case "lifeboat":
-      return place;
     case "graveyard": {
       const { hands, held } = liftOf(s, place.things);
       const done = press("done");

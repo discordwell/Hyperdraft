@@ -1,5 +1,6 @@
 // Who may come aboard, by the story's ids (story/people.ts). A person is a rule in two halves: `text` and `on` are what they
-// give, `asks` is what they want for it. The words and the exact rules: D of the pool.
+// give, `asks` is what they want for it, in a sentence that can be read without the other: the page where they ask to come
+// aboard sets the two apart. The words and the exact rules: D of the pool.
 
 import { rule } from "../fight/types.ts";
 import type { C, Hand, SeenThing } from "../fight/types.ts";
@@ -52,7 +53,7 @@ export const PEOPLE = {
       n: { turn: 3, x: 9 }, text: "When the {turn:nth} turn of a fight ends, every ship is hurt by {x}.",
       on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const f of [...c.s.foes]) if (c.hurt(f, n.x, "qtam") > 0) c.memo(f, "tam", 1); } },
       asks: {
-        text: "Hands on those ships let go.",
+        text: "Then hands on ships let go.",
         on: { foesDone: (c, _a, n) => { if (c.s.turn === n.turn) for (const a of [...c.s.arms]) for (const id of c.held(a)) if (c.foe(id)?.memo["tam"] === 1) c.letGo(a, "made", id); } },
       },
     }),
@@ -81,7 +82,7 @@ export const PEOPLE = {
         tire: (_c, a, _n, t) => (kept(a) ? Math.min(0, t) : t),
         letGo: (c, a) => { if (kept(a) && a.on === null) c.memo(a, "ulla", 0); },
       },
-      asks: { text: "Nor does it let go.", on: { canDrop: (_c, a) => !kept(a), throws: (_c, a) => !kept(a) } },
+      asks: { text: "That hand can't let go or throw.", on: { canDrop: (_c, a) => !kept(a), throws: (_c, a) => !kept(a) } },
     }),
   },
   keepDry: {
@@ -99,7 +100,7 @@ export const PEOPLE = {
           if (both && !c.held(a).includes(both.id)) c.give(a, both.id);
         },
       },
-      asks: { text: "If that one breaks, both are lost.", on: {} },
+      asks: { text: "If it breaks, both containers are lost.", on: {} },
     }),
   },
   sixtieth: {
@@ -137,7 +138,7 @@ export const PEOPLE = {
       n: {}, text: "As each turn ends, the largest wound closes by the number of the turn.",
       // Under a Cork it stays as it is, and he does nothing for the others.
       on: { after: (c) => { const most = Math.max(...c.s.wounds.map((w) => w.n)); if (most > 0) c.close(c.s.wounds.findIndex((w) => w.n === most), c.s.turn); } },
-      asks: { text: "Even while a hand holds it.", on: {} },
+      asks: { text: "The largest may be one a hand holds already.", on: {} },
     }),
   },
   esperanza: {
@@ -188,7 +189,7 @@ export const PEOPLE = {
         ends: (c) => c.note("agnieszka", "at", `${c.s.turn}:${nursed(c) ?? ""}`),
         bleeds: (c, _a, _n, b, rib) => { const at = nursed(c); return at === null || at === rib ? b : 0; },
       },
-      asks: { text: "While none is on it, each wound bleeds {x} more.", on: { bleeds: (c, _a, n, b) => (b > 0 && nursed(c) === null ? b + n.x : b) } },
+      asks: { text: "No hand on it: every wound bleeds {x} more.", on: { bleeds: (c, _a, n, b) => (b > 0 && nursed(c) === null ? b + n.x : b) } },
     }),
   },
   abernathys: {
@@ -271,7 +272,7 @@ export const PEOPLE = {
           return asked < often * often;
         },
       },
-      asks: { text: "Nothing can stand in front of that rib.", on: { canStand: (_c, _a, n, _id, rib) => rib !== n.rib } },
+      asks: { text: "Nothing can stand at the middle rib.", on: { canStand: (_c, _a, n, _id, rib) => rib !== n.rib } },
     }),
   },
   sunny: {
@@ -282,13 +283,13 @@ export const PEOPLE = {
         fightStart: (c) => c.note("sunny", "blood", c.s.blood),
         fightEnd: (c, _a, n) => { if (Number(c.noted("sunny", "blood")) - c.s.blood >= n.x) c.earn({ v: "containers", n: n.pay }); },
       },
-      asks: { text: "A fight that costs her no blood takes one.", on: { fightEnd: (c, _a, n) => { if (Number(c.noted("sunny", "blood")) <= c.s.blood) c.earn({ v: "pay", n: n.take }); } } },
+      asks: { text: "A fight that costs her no blood takes {take:word} container.", on: { fightEnd: (c, _a, n) => { if (Number(c.noted("sunny", "blood")) <= c.s.blood) c.earn({ v: "pay", n: n.take }); } } },
     }),
   },
   junho: {
     tier: "plain", looks: "hook",
     fight: rule({
-      n: {}, text: "The first container, wreck or slug each turn that would drift goes to an empty hand.",
+      n: {}, text: "The first container, wreck or slug each turn that would drift lands in an empty hand, which can throw it at once.",
       on: {
         drifts: (c, _a, _n, x) => {
           // One that has let go this turn only if there is no other; one that has slipped has no grip to hold it with.
@@ -296,7 +297,7 @@ export const PEOPLE = {
           if (hand && x.card === null && isFirst(c, "junho", c.s.turn, x.id)) c.give(hand, x.id);
         },
       },
-      asks: { text: "Wanted or not.", on: {} },
+      asks: { text: "He does not ask first: that hand is full then, wanted or not.", on: {} },
     }),
   },
   wiebke: {
@@ -318,7 +319,7 @@ export const PEOPLE = {
         },
       },
       asks: {
-        text: "Each is half as large.",
+        text: "Each of them is half as large.",
         on: {
           broke: (c, _a, n, what) => {
             for (const x of c.s.things) {
@@ -358,7 +359,7 @@ export const PEOPLE = {
         catches: (c, _a, _n, f) => f.memo["lifted"] === c.s.turn,
       },
       asks: {
-        text: "Next turn she has a place fewer.",
+        text: "The turn after, she has {less:word} place fewer.",
         on: {
           grab: (c, _a, n, id) => {
             const f = c.foe(id);
@@ -372,7 +373,7 @@ export const PEOPLE = {
   },
   obuya: {
     tier: "ship", looks: "gland", great: true,
-    run: { n: { days: 2 }, text: "A part that has grown further can grow the other way too.", asks: { text: "It takes {days:word} days." }, always: [{ v: "bothWays", n: 2 }] },
+    run: { n: { days: 2 }, text: "A part that has grown further can grow the other way too.", asks: { text: "The other way takes {days:word} days more." }, always: [{ v: "bothWays", n: 2 }] },
   },
   usher: {
     tier: "signal", looks: "bell", great: true,

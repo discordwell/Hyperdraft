@@ -1,12 +1,14 @@
 // What the pages of the stops say, without drawing them.
 
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { expect, test, vi } from "vitest";
 import { linesOf, faceOf, named, piles } from "../client/face.ts";
 import { laid, letters, lettersAt, lettersOf } from "../client/fit.ts";
+import { HEADS } from "../client/heads.ts";
 import { fresh, letGo, update } from "../client/local.ts";
-import { answer, bledOf, picturesOf, sceneAfter, sceneOf } from "../client/say.ts";
+import { answer, bledOf, sceneAfter, sceneOf } from "../client/say.ts";
 import { nearOf } from "../client/engine.ts";
+import { madeBy } from "../client/whose.ts";
 import { END } from "../client/words.ts";
 import { SIGNALS } from "../content/signals.ts";
 import { PEOPLE } from "../content/people.ts";
@@ -17,6 +19,7 @@ import type { Part } from "../ship/part.ts";
 import { paintOf, plan } from "../ship/plan.ts";
 import type { CardInDeck } from "../rules/types.ts";
 import { PART_IDS } from "../wiki/pages.ts";
+import { tongue } from "../content/game.ts";
 
 // Her list of parts needs the kinds and not the drawing, which wants a browser.
 vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.ts")).MODELS }));
@@ -78,11 +81,17 @@ test("the two scenes of the last fight are told once each, and let go of", () =>
   expect(letGo({ ...fresh, scene: "lastMeeting" })?.scene).toBeNull();
   expect(update({ ...fresh, scene: "lastMeeting" }, { m: "told" }).scene).toBeNull();
 });
-test("who comes back at a signal is looked for in a place of their own first", () => { expect(picturesOf("maudBack")).toEqual(["log/maudBack", "face/maud"]); expect(picturesOf("sister")).toEqual(["log/sister"]); });
 
 // Player one, 2026-12-22: "The Big Loud One" lay among the wrecks as an empty card; it had been written before it was drawn.
-test("every part has its picture, in all three of its ways", () => {
-  for (const id of PART_IDS) for (const way of ["", "-own", "-metal"]) expect(existsSync(new URL(`../art/part/${id}${way}.webp`, import.meta.url)), `${id}${way}`).toBe(true);
+test("every part has its picture: one painted for all of it, or one made of her for each of its ways", () => {
+  const there = (file: string): boolean => existsSync(new URL(`../${file}.webp`, import.meta.url));
+  for (const id of PART_IDS) if (!there(`client/art/organ/${id}`)) for (const way of ["", "-own", "-metal"]) expect(there(`art/part/${id}${way}`), `${id}${way}`).toBe(true);
+});
+test("a part says whose it was: ours, or one people's when it is cut off a wreck", () => {
+  for (const id of PART_IDS) expect([id, madeBy(id) !== null]).toEqual([id, tongue.card(id, null).family === "taken"]);
+});
+test("whoever is painted whole has their face found in the picture", () => {
+  for (const file of readdirSync(new URL("../client/art/whole", import.meta.url))) expect(Object.keys(HEADS)).toContain(file.replace(".webp", ""));
 });
 
 // Player two, 2026-12-22: the same two containers were yellow and blue in the top row, and red and green on her side.

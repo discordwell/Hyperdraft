@@ -216,12 +216,18 @@ export type Deal = { readonly who: string; readonly price: number; readonly good
 /** Something lying in a graveyard: a part, or what else it does once she has it (`salvage` is its id). */
 export type Thing = { readonly hands: number; lifted: boolean } & ({ readonly card: CardOffer; readonly salvage: null } | { readonly card: null; readonly salvage: string });
 
+/** What brings somebody who would come aboard. */
+export type Asker = "hard" | "boss" | "lifeboat" | "signal" | "port";
+
 /** Something the player must answer before the run goes on. The first one is the page. */
 export type Ask =
   /** After a fight, each wreck she holds: `graft:<i>:<card>`, `eat:<i>`, `strip:<i>`. */
   | { readonly ask: "wrecks"; readonly rank: Rank; readonly group: string; readonly wrecks: Wreck[] }
-  /** Somebody comes aboard: no choice, the page shows them. `on`, and they are hers. */
-  | { readonly ask: "aboard"; readonly who: string; readonly from: "hard" | "boss" | "signal" }
+  /**
+   * All of them stand there, and one may come aboard: `yes:<id>`, or `nobody`. There is no other way aboard, whatever brought
+   * them. `deal`: in a port, what it costs; nothing is paid before the yes. (Asked for by the lead, 2026-12-22.)
+   */
+  | { readonly ask: "aboard"; readonly who: readonly string[]; readonly from: Asker; readonly deal: number | null }
   /** Another hand: `arm:<kind>`. */
   | { readonly ask: "arm"; readonly kinds: readonly string[] }
   /** Parts to choose one of, or none: `take:<card>`, `none`. `grow`: from quiet water. */
@@ -252,8 +258,6 @@ export type Place =
   | { readonly at: "port"; readonly deals: Deal[]; home: boolean }
   /** Keys: `heal`, `further`, `grow`, `leave`. `done`: things done here so far; the next costs one day more than that. */
   | { readonly at: "quiet"; done: number }
-  /** Keys: `yes`, `next`. `behind`: how many are still to ask after this one; `known`: who they are, if she was told, and else nobody has decided. */
-  | { readonly at: "lifeboat"; who: string; behind: number; known: string[] }
   /** Keys: `lift:<i>`, `down:<i>`, `done`. */
   | { readonly at: "graveyard"; readonly things: Thing[] }
   /** Keys: `choose:<id>`, `leave`. */
@@ -269,8 +273,8 @@ export type Line = { readonly act: number; readonly day: number } & (
   | { readonly what: "home"; readonly id: string }
   /** It made room for another part. */
   | { readonly what: "overboard"; readonly id: string }
-  | { readonly what: "aboard"; readonly id: string; readonly from: "hard" | "boss" | "lifeboat" | "signal" | "port" }
-  /** In the lifeboat, and heard the next one instead. */
+  | { readonly what: "aboard"; readonly id: string; readonly from: Asker }
+  /** Asked to come aboard, and somebody else came, or nobody. */
   | { readonly what: "refused"; readonly id: string }
   | { readonly what: "arm"; readonly id: string }
   | { readonly what: "won"; readonly id: string; readonly rank: Rank }
@@ -375,8 +379,8 @@ export type Act = { readonly key: string } & (
   | { readonly do: "heal" }
   | { readonly do: "further" }
   | { readonly do: "grow" }
-  | { readonly do: "yes" }
-  | { readonly do: "next" }
+  | { readonly do: "yes"; readonly who: string }
+  | { readonly do: "nobody" }
   | { readonly do: "lift"; readonly thing: number }
   | { readonly do: "down"; readonly thing: number }
   | { readonly do: "done" }
@@ -423,7 +427,7 @@ export type Came = {
   readonly free: number;
   /** How many things go overboard for it: she is asked which. */
   readonly over: number;
-  /** Somebody comes aboard. */
+  /** Somebody asks to come aboard. */
   readonly people: number;
   /** The next fight begins otherwise than it would have. The same thing twice counts once. */
   readonly begins: number;
