@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { audio } from "../audio.ts";
 import { SOUNDS } from "../../audio/cues.ts";
 import type { Gained, Model } from "../shape.tsx";
+import { gainedOf, healedOf } from "../slice.tsx";
 import { DEALT, WON, dugOnSounds, nextDealtSounds, piecesOf, wonSounds } from "../won.tsx";
 
 type Choice = { readonly choice: "card" | "relic"; readonly options: readonly unknown[] };
@@ -89,5 +90,14 @@ describe("a dig on", () => {
     }
     expect(dugOnSounds(before, before)).toBeNull();
     expect(dugOnSounds(before, page(null, { made: 1, speed: "instant" }))).toEqual([{ sound: "course.dug" }]);
+  });
+
+  // Regression (seen in a film, 2026-12-23): the marks went as a card was pressed or Skip, while the page still stood for
+  // the card to fly, and "You won the fight." jumped to the middle.
+  it("keeps its marks through the step that leaves the page, and no longer", () => {
+    const step = (before: string, after: string) => ({ before: { inner: { screen: { view: before } } }, after: { inner: { screen: { view: after } }, event: null }, shown: [] }) as unknown as Parameters<typeof healedOf>[0];
+    const gained: Gained = { gold: 11, ore: [{ metal: 1, n: 4 }] };
+    for (const to of ["reward", "map", "encounter"]) expect([healedOf(step("reward", to), { healed: 12 }), gainedOf(step("reward", to), { gained })], to).toEqual([12, gained]);
+    expect([healedOf(step("map", "map"), { healed: 12 }), gainedOf(step("map", "map"), { gained })]).toEqual([0, null]);
   });
 });
