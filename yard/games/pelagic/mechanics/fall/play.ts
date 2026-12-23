@@ -25,7 +25,7 @@ import { actWords, playWords } from "./say.ts";
 import { LOOKED, askLooks, costOf, dearest, handOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
 import { PLAYED } from "./verbs/index.ts";
 import { lay } from "./verbs/ground.ts";
-import { FREE, NEXT_FREE, SAILS } from "./verbs/index.ts";
+import { FREE, INKED, NEXT_FREE, SAILS } from "./verbs/index.ts";
 import { ROSE_NOW, cheaper, copy, join, rise } from "./verbs/join.ts";
 import { dazzle } from "./verbs/mark.ts";
 import { hit } from "./verbs/strike.ts";
@@ -486,7 +486,10 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
   const by: Cause = { by: "rule", key: "ink" };
   const clouds = a.cards.map(({ card, colour }) => ({ card, colours: colour === undefined ? cloudsOf(es, card) : [colour] }));
   tell(es, s, FALL_EV.ink, fight.inks, { cause: by });
-  for (const { card } of a.cards) toDiscard(es, card as CardUid);
+  for (const { card } of a.cards) {
+    s.flags[`${INKED}${card}`] = 1;
+    toDiscard(es, card as CardUid);
+  }
   const times = floorStatic(es, s, "ink_twice") > 0 ? 2 : 1;
   oneThing(es, s, () => {
     for (let i = 0; i < times; i++)

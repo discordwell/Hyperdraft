@@ -1059,8 +1059,10 @@ const CARDS: Readonly<Record<string, Rows>> = {
       // Another is struck, and it has nothing to say.
       [{ floor: ["alarm-jelly", "wreckfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { dealt: 0 }],
     ],
-    // When a foe strikes any follower, your biggest other follower strikes that foe back.
+    // The first time each turn a foe strikes a follower, your biggest other follower strikes that foe back.
     practised: [
+      // Two are struck, and it calls once.
+      [{ floor: ["alarm-jelly+", "wreckfish", "krill"], kin: ["kin-squid-1"] }, (w) => w.end([["krill", "g>h"], ["alarm-jelly", "g>kin-squid-1"]]), { dealt: 4, kin: ["kin-squid-1 2/2"] }],
       [{ floor: ["alarm-jelly+", "wreckfish", "krill"] }, (w) => w.end([["krill", "g>h"]]), { dealt: 4 }],
       [{ floor: ["alarm-jelly+", "wreckfish"] }, (w) => w.end([["alarm-jelly", "g>h"]]), { dealt: 4 }],
     ],

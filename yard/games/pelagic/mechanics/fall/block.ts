@@ -34,9 +34,10 @@ export const throughLoss = (t: FallTuning, i: number): number => t.through[Math.
 /** A part of a strike and where it comes from. */
 export type StrikePart = { readonly by: "power" | "shoal" | "first"; readonly n: number };
 
-/** The flag that keeps her first striker of the turn, by its id. */
+/** The flag that keeps who makes her first strike of the turn, by its id, until that strike has landed; `LANDED` from then on. */
 export const FIRST = "turn.first";
-/** What the Bill Chip adds to her first striker of the turn, which it also gives Through; 0 for any other. */
+export const LANDED = -1;
+/** What the Bill Chip adds to her first strike of the turn, which it also gives Through; 0 for any other. */
 const firstAdds = (es: EncSim, s: FallState, f: Follower): number => (s.flags[FIRST] === f.id ? keepsakeStatic(es, s, "firststriker") : 0);
 /** Whether its strikes go on past what blocks it. */
 export const goesThrough = (es: EncSim, s: FallState, f: Follower): boolean => has(es, s, f, "through") || firstAdds(es, s, f) > 0;
