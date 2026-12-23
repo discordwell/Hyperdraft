@@ -18,9 +18,10 @@ import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, d
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
+import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
 import { paintBottomOver, paintBottomUnder } from "./skin-bottom.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
-import { buttonAt, homes, isUnder, postOf, struckAt, width } from "./stand.ts";
+import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
@@ -44,12 +45,15 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     roll: clamp(a.roll, 0, 1.12),
     motion: motionOf(a, s.calm),
     // Under the foot of the water it is only its shadow.
-    light: 1 - 0.42 * clamp(a.sleep) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0),
-    pale: 0.86 * clamp(a.dead),
+    light: 1 - 0.42 * clamp(a.sleep) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0),
+    pale: Math.max(0.86 * clamp(a.dead), 0.72 * clamp(a.wan)),
     glass: clamp(a.glass),
     dark: clamp(a.haunt),
   };
 }
+
+/** Everyone the cast draws now, the furthest first, with whoever sits in a boss's mouth and whom his arms are after. */
+export const figuresNow = (s: Scene): readonly Figure[] => withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) })));
 
 /** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
 export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
@@ -107,6 +111,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     }
     g.restore();
   }
+  paintBossWater(g, s);
 
   // The places. At rest each is a shade in the water with the faint picture of what it is for (the owner's remark on the
   // toys, 2026-12-21: found before anything is touched).
@@ -160,6 +165,8 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
       if (l.past > 0.03) current(g, way, Math.min(way.len - 40, stop + 90), way.len, width(lane.reaches, l.way.rows) * 0.6, width(lane.reaches, l.way.rows), L, clock, { alpha: open * clamp(l.past), quiet: 34, swells });
     }
   }
+  paintBossUnder(g, s, act);
+
   // Where a held fish would stand in each of them: a gap in the current; at rest its own small shade and picture, as every place has.
   for (const p of s.places.values()) if (p.order === "g") {
     if (p.lit > 0.02) pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * 40), { x: p.cx, y: p.cy }, p.rx, p.lit, p.on, 0, true);
@@ -339,6 +346,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   }
   whips(g, s);
   paintOwnOver(g, s, act);
+  paintBossOver(g, s);
   paintBottomOver(g, s);
   ghosts(g, s, act, true);
   paintBoarding(g, s, act);
@@ -480,7 +488,9 @@ function ink(g: G, s: Scene): void {
 /** What each blow takes, as it lands: over everything. */
 function losses(g: G, s: Scene): void {
   const px = Math.max(34, 22 / s.m.k);
-  for (const d of s.drops) loss(g, d.x, d.y, d.s, px, d.good ? WATER.foeLoss : LOSS, d.age / 1.1);
+  // On a phone that writes a rule along the top of the water, none goes up behind that.
+  const top = folds(s.board, s.m) ? 58 + px * 0.5 + 24 / s.m.k : 0;
+  for (const d of s.drops) loss(g, d.x, Math.max(top, d.y), d.s, px, d.good ? WATER.foeLoss : LOSS, d.age / 1.1);
 }
 
 /** What an Act does, for its button's picture. */

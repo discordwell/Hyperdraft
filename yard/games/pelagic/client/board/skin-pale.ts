@@ -13,7 +13,7 @@ import { placeOn, small } from "./saddle.ts";
 import { eyeAt, sizeOf } from "./size.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER, bubble, dots, shut } from "./skin-paint.ts";
-import { atTheTop, bites, fishSize, ghostsAt, guardSpot } from "./stand.ts";
+import { atTheTop, bites, fishSize, ghostsAt, guardSpot, ruleFoot } from "./stand.ts";
 
 /** An animal that is not there yet: its own drawing, the water showing through it. */
 export function pale(g: G, x: { readonly art: string; readonly at: Pt; readonly h: number; readonly f: 1 | -1; readonly rot?: number }, act: Act, alpha: number): void {
@@ -60,7 +60,7 @@ export function edgeOf(b: Pick<Board, "comes" | "hunter" | "turn">, m: Measure):
   const x = m.W - 38;
   const n = comes.reduce((a, c) => a + c.kin.length, 0);
   // Clear of what is said under his life, a rule of his own among it.
-  const top = m.y(!m.phone && b.hunter?.own != null ? 440 : 336) + (m.phone ? 34 : 0) + (b.hunter?.view?.second != null ? 34 : 0);
+  const top = m.phone ? m.y(336) + 34 + (b.hunter?.view?.second != null ? 34 : 0) : Math.max(m.y(336), b.hunter?.own != null ? ruleFoot(b, m) + 8 : 0);
   const foot = m.H - 12;
   // As many as there are stand in what height there is.
   const each = Math.min(50, (foot - top - comes.length * (size + 6)) / Math.max(1, n));
