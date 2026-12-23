@@ -1098,14 +1098,6 @@ export class Store {
     return this.session?.readBack() ?? null;
   }
 
-  dismissRoom9(): void {
-    if (!this.room9) return;
-    this.takeBack?.();
-    this.room9 = false;
-    this.presentedScreen = "over";
-    this.emit();
-  }
-
   // -------------------------------------------------------------------------
   // The one path every press takes
 

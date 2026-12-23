@@ -119,7 +119,7 @@ export function Over() {
           </div>
         </section>
         <section className="col over-right" style={{ gap: 18, minHeight: 0, ...(wide ? { padding: "32px 0" } : {}) }}>
-          <StatementDays run={run} journal={snap.journal} won />
+          <StatementDays run={run} journal={snap.journal} />
           <StatementDeck run={run} />
           <StatementRelics run={run} />
         </section>

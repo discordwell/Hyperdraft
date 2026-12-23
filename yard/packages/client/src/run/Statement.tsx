@@ -1,5 +1,5 @@
-// A finished run as its statement reads: a row of days, each case its picture with what it cost in HP and what its close
-// healed, a lost one struck, each day off its symbol, every word of it in the tooltips; the deck as its cards' names and
+// A run won as its statement reads: a row of days, each case its picture with what it cost in HP and what its close
+// healed, each day off its symbol, every word of it in the tooltips; the deck as its cards' names and
 // symbols; the relics as emblems. The end pages (Over.tsx, Bench.tsx) lay these out.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -58,7 +58,7 @@ const ROW = { first: 120, apart: 60, days: 720 } as const;
 const rowAt = (ms: number): CSSProperties => ({ ["--at" as string]: `${ms}ms` });
 
 /** One day of the account: a case's picture with its HP cost and heal, or a day off's symbol. */
-export function DayTile(props: { readonly l: AccountLine; readonly fatal: boolean; readonly act: number; /** When its line of the statement comes, in ms at Normal. */ readonly at: number }) {
+export function DayTile(props: { readonly l: AccountLine; readonly act: number; /** When its line of the statement comes, in ms at Normal. */ readonly at: number }) {
   const store = useStore();
   const l = props.l;
   const w = dayWords(l);
@@ -73,7 +73,7 @@ export function DayTile(props: { readonly l: AccountLine; readonly fatal: boolea
   const id = caseOfDay(store.game.content, l.name);
   const cost = caseCost(l);
   return (
-    <span {...tip} className="day-tile day-case typed-row" style={rowAt(props.at)} data-day-tile={l.day} data-fatal={props.fatal ? "true" : undefined} data-cost={cost ?? undefined} role="img" aria-label={`${w.title}. ${w.line}`}>
+    <span {...tip} className="day-tile day-case typed-row" style={rowAt(props.at)} data-day-tile={l.day} data-cost={cost ?? undefined} role="img" aria-label={`${w.title}. ${w.line}`}>
       <span className="day-pic">{id !== null && <CasePicture content={store.game.content} caseId={id} act={props.act} />}</span>
       <span className="day-hp">
         <Fact sym="heart" n={cost === null ? "" : cost === 0 ? "0" : `−${cost}`} tone={cost !== null && cost > 0 ? "hot" : "paper"} size={16} focusable={false} tip={w} />
@@ -110,18 +110,17 @@ function DeckPill(props: { readonly card: CardView; readonly n: number }) {
   );
 }
 
-/** The run's days in order; the last case of a lost one struck. */
-export function StatementDays(props: { readonly run: RunView; readonly journal: readonly JournalEntry[]; readonly won: boolean }) {
+/** The days of a run won, in order. */
+export function StatementDays(props: { readonly run: RunView; readonly journal: readonly JournalEntry[] }) {
   const store = useStore();
-  const account = runAccount(props.journal, { startHp: store.game.content.economy.maxHp, lost: !props.won });
-  const fatal = props.won ? null : ([...account].reverse().find((l) => l.kind === "case") ?? null);
+  const account = runAccount(props.journal, { startHp: store.game.content.economy.maxHp, lost: false });
   const apart = Math.min(ROW.apart, ROW.days / account.length);
   useRow(account.length, ROW.first, apart, () => sound("key"));
   const cases = account.filter((l) => l.kind === "case" && l.result === "closed").length;
   return (
     <div data-region="account" className="over-days" data-acts={account.length > 12 ? "true" : undefined} aria-label={`${cases} ${cases === 1 ? "case" : "cases"} closed`}>
       {account.map((l, i) => (
-        <DayTile key={i} l={l} fatal={l === fatal} act={props.run.act} at={ROW.first + apart * i} />
+        <DayTile key={i} l={l} act={props.run.act} at={ROW.first + apart * i} />
       ))}
     </div>
   );
