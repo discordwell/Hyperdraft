@@ -20,7 +20,8 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { game } from "../content/index.ts";
-import { KEEPSAKE_DRAWER, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight } from "./bar.tsx";
+import { KEEPSAKE_DRAWER, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight, held } from "./bar.tsx";
+import { HerPlate } from "./plate.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Ended } from "./ended.tsx";
@@ -126,11 +127,12 @@ function Run(props: Dressed) {
   if (o === null) return null;
   const body = bodyOf(props.dress, props.box, o);
   const l = runLayout(props.box, { x: 0, y: 0, w: body.w, h: body.h });
+  const { now, hp } = held(props.model, o);
   return (
     <>
-      <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} />
+      <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} {...(layer.map === undefined ? {} : { her: null })} />
       <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
-        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w: body.w, h: body.h }} inside={l.map} level={levelOf(props.model.shell.settings.motion)} />}
+        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w: body.w, h: body.h }} inside={l.map} level={levelOf(props.model.shell.settings.motion)} {...(props.box.form === "phone" ? {} : { plate: (at) => <HerPlate hp={hp} max={now.run.maxHp} at={{ x: at.x, y: at.y + 34 }} small /> })} />}
         {layer.map !== undefined && l.key !== null && (
           <div style={{ ...at(l.key), pointerEvents: "none", display: "flex", alignItems: "flex-start", justifyContent: "flex-end" }}>
             <MapKey map={layer.map} />

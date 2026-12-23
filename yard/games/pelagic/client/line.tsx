@@ -8,7 +8,7 @@
 // inside its place, by the compositor alone, and never the place: it is pressed where it stands.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
@@ -23,7 +23,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
 import { cardsArt, knotArt, leadArt, lineArt, netArt, seahorseArt, snailArt } from "../skin/line.ts";
-import { Deeds, Health, KIT_MARK, Kit, MAP_DRAWER, SAY, depthName, kitLine, spentOf } from "./bar.tsx";
+import { Deeds, KIT_MARK, Kit, MAP_DRAWER, SAY, depthName, kitLine, spentOf } from "./bar.tsx";
 import { LINE_W } from "./frame.ts";
 import { GANG_DRAWER } from "./gang.tsx";
 import type { Shape } from "./shape.tsx";
@@ -181,10 +181,11 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   const { relics } = now.run;
   const { metres, share } = depthNow(o.run);
   // Her cards stand under the lead at its deepest.
-  const at = hung(relics.length + things.length, props.foot ?? box.size.h - 86, share, deeds.length > 0);
+  const at = hung(relics.length + things.length, props.foot ?? box.size.h - 62, share, deeds.length > 0);
   const { end, line } = useLetDown(at.lead, share, level === "off" || frozen);
   // Each page has a line of its own, and it sways on from where the last one was.
-  const [since] = useState(() => (typeof performance === "undefined" ? 0 : Math.round(performance.now()) % 7800));
+  const whole = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => whole.current?.style.setProperty("--since", `${Math.round(performance.now()) % 7800}ms`), []);
   /** The `i`th on the line: beside each other, one to each side, where they hang close. */
   const aside = (i: number): number => (at.every < 42 ? 9 : 2) * (i % 2 ? 1 : -1);
   const tied = (i: number): CSSProperties => ({ position: "absolute", left: LINE_W / 2 + aside(i) - AT.picture / 2, top: at.first + i * at.every, width: AT.picture, pointerEvents: "auto" });
@@ -192,7 +193,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   const name = depthName(o.run.act);
   const lead = <Sways html={leadArt} i={0} far={2} style={{ width: 34, marginInline: "auto" }} />;
   return (
-    <div data-region="run-bar" data-line={level === "off" || frozen ? "" : "alive"} className="display" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: box.size.h, zIndex: 5, pointerEvents: "none", textTransform: "none", color: "var(--paper)", ["--since" as string]: `${since}ms` }}>
+    <div ref={whole} data-region="run-bar" data-line={level === "off" || frozen ? "" : "alive"} className="display" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: box.size.h, zIndex: 5, pointerEvents: "none", textTransform: "none", color: "var(--paper)" }}>
       <style>{CSS}</style>
       <div ref={line} aria-hidden="true" style={{ position: "absolute", left: LINE_W / 2 - 6, top: 0, width: 12, height: at.lead + 3, overflow: "hidden" }}>
         <div dangerouslySetInnerHTML={picture(lineArt(box.size.h))} />
@@ -223,7 +224,6 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
         {o.run.map === undefined ? <Depth name={name}>{lead}</Depth> : <Pressed control="map" label={SAY.map.label} tip={{ title: name, line: SAY.map.tip.line }} at={{ left: 0, top: 0, width: LINE_W, height: AT.lead }} onClick={() => send({ kind: "drawer", open: MAP_DRAWER })}>{lead}</Pressed>}
         <span role="img" aria-label={`${name}, ${metres} metres`} style={{ position: "absolute", left: 0, right: 0, top: 44, textAlign: "center" }}><span className="line-number" style={{ fontSize: 15 }}>{metres} m</span></span>
       </div>
-      {!hunt && <span data-tied="" style={{ position: "absolute", left: 0, bottom: 62, width: LINE_W, display: "flex", justifyContent: "center", pointerEvents: "auto" }}><span style={{ background: "var(--ink)", borderRadius: 8, padding: "1px 5px" }}><Health hp={now.run.hp} max={now.run.maxHp} /></span></span>}
       {!hunt && (
         <span data-zone="deck" style={{ position: "absolute", left: 0, bottom: 4, width: LINE_W, height: 56 }}>
           <Pressed control="gang" label={SAY.gang.label} tip={SAY.gang.tip} at={{ left: 0, top: 0, width: LINE_W, height: 56 }} onClick={() => send({ kind: "drawer", open: GANG_DRAWER })}>
