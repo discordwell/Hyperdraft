@@ -5,6 +5,8 @@ import { book, run, tongue } from "../content/game.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { FightAct } from "../rules/fight-door.ts";
+import { KINDS } from "../content/foes.ts";
+import { broughtUpFight } from "../fight/older.ts";
 import type { State as Fighting } from "../fight/types.ts";
 import type { Fight } from "./fight/seam.ts";
 import type { Observation } from "../rules/observe.ts";
@@ -86,7 +88,9 @@ function print(x: unknown): string {
   return h.toString(16).padStart(8, "0");
 }
 const { tongue: _t, door: _d, ...pages } = book;
-const CONTENT = print([SHAPE, pages]);
+// The ships by their whole rule: as they stand in the book only their wrecks and prisoners are said, and a fight saved under other rules was gone on with unasked.
+export const contentOf = (kinds: object): string => print([SHAPE, pages, kinds]);
+const CONTENT = contentOf(KINDS);
 
 /** Whether a run that another build saved can go on in this one: everything it names is still there, and every act it offers can be done. */
 function goesOn(s: RunState): boolean {
@@ -176,6 +180,7 @@ export const engine: Engine<Shape> = {
   migrateSave(state) {
     try {
       const s = broughtUp(book, state as RunState);
+      if (s.place.at === "fight" && s.place.fight !== null) s.place = { ...s.place, fight: broughtUpFight(KINDS, s.place.fight as Fighting) };
       return goesOn(s) ? s : null;
     } catch { return null; }
   },

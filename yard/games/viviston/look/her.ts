@@ -12,7 +12,7 @@ import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
 import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, seatAt, standsAt } from './bays.ts';
 import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
 import { AFTER, doors, lasts, type Now, nowAt, settles, shades } from './doors.ts';
-import { footAt, palmOf, restOf } from './stand.ts';
+import { craneAt, footAt, palmOf, restOf } from './stand.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { FOOT, machineIn, machineOf, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
@@ -59,7 +59,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const postless = F.postless === undefined ? null : document.createElement('canvas'); if (postless !== null) { postless.width = F.w; postless.height = F.h; light(postless.getContext('2d')!, (await over[0])!); }
   const rims = edges(whale), eye = await eyeOn(host, still);
   const leaves = await over[1]!, plate = await over[2]!;
-  /** Her doors stand open: in a fight they are shut, and open everywhere else (asked for so, 2026-12-23). Since when they move; and how many racks she has, where she was told. */ let open = true, wants = true, /* it is won, and the page of the fight still stands */ early = false, moves: number | null = null, hold: number | null = null;
+  /** Her doors stand open: in a fight they are shut, and open everywhere else (asked for so, 2026-12-23). Since when they move; and how many racks she has, where she was told. */ let open = true, wants = true, /* it is won, and the page of the fight still stands */ early = false, moves: number | null = null, hold: number | null = null; /** Which of her containers stand in another cubicle than their own. */ let elsewhere: Readonly<Record<string, number>> = {};
   const doorsNow = (): Now => nowAt(!open, moves === null ? 99 : performance.now() / 1000 - moves, F.doors ?? { still: [] });
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let empties = true, view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
@@ -84,6 +84,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
 
   if (F.bays !== undefined) herBack.stands = true;
   const roots = F.bays === undefined ? [] : [...F.bays.roots.above.map((q, i) => ({ ...q, id: `above:${i}`, out: { x: 0, y: -1 } })), ...F.bays.roots.below.map((q, i) => ({ ...q, id: `below:${i}`, out: { x: 0, y: 1 } }))];
+  herBack.post = (x) => { if (!seen() || !open) return false; const X = (x - ox - shift().x) / k; return (F.bays?.roots.above ?? []).some((q) => Math.abs(q.x - X) < 6); };
   herBack.root = (x, y) => { if (!seen() || roots.length === 0) return null; const o = shift(), X = (x - ox - o.x) / k, Y = (y - oy - o.y) / k, q = roots.reduce((a, b) => (Math.hypot(b.x - X, b.y - Y) < Math.hypot(a.x - X, a.y - Y) ? b : a)); return { x: ox + q.x * k + o.x, y: oy + q.y * k + o.y, wide: q.wide * k, out: q.out, id: q.id }; };
   herBack.belly = (x) => { if (!seen()) return null; const o = shift(), Y = low[Math.round((x - ox - o.x) / k)]; return Y == null ? null : oy + Y * k + o.y; };
 
@@ -111,7 +112,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her containers, by their racks: all of them, or only those that are in their places now. */
   const stowed = (all = false): readonly number[] => parts.flatMap((q) => (q.kind === 'container' && q.id.startsWith('box:') && (all || !away(q)) ? [Number(q.id.slice(4))] : []));
   /** Her containers as they stand now, each in the cubicle that is its own by its number, also those that are away. */
-  const standing = (bays: Bays, all = stowed(true)): ReadonlyMap<number, Stands> => { const own = cargoIn(racks, seated().length, Math.max(0, ...all.map((n) => n + 1))), out = BAYS * IN_BAY + cradlesOf(racks); return new Map(all.map((n) => [n, standsAt(bays, own[n] ?? /* more than she has racks for */ out + Math.max(0, n - own.length))])); };
+  const standing = (bays: Bays, all = stowed(true)): ReadonlyMap<number, Stands> => { const own = cargoIn(racks, seated().length, Math.max(0, ...all.map((n) => n + 1))), out = BAYS * IN_BAY + cradlesOf(racks); return new Map(all.map((n) => [n, standsAt(bays, elsewhere[`box:${n}`] ?? own[n] ?? /* more than she has racks for */ out + Math.max(0, n - own.length))])); };
   /** The halves of her bays that have become machines, from her tail on: the parts in each, and whose make it is. */
   type Half = { readonly bay: number; readonly low: boolean; readonly parts: readonly Part[]; readonly whose: ReturnType<typeof machineOf> };
   const halves = (): readonly Half[] => { const all = cells(), those = seated(); return Array.from({ length: BAYS }, (_, i) => BAYS - 1 - i).flatMap((bay) => [false, true].flatMap((low) => { if (!isMachine(all, bay, low)) return []; const its = [0, 1].flatMap((i) => { const c = all[bay * IN_BAY + (low ? 2 : 0) + i]!; return c.is === 'part' ? (those[c.part] ?? []) : []; }); return [{ bay, low, parts: its, whose: machineOf(its.map((q) => q.what ?? '')) }]; })); };
@@ -206,7 +207,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Somebody who sees her sees them move, and hears it; nothing waits for them, and a page that shows no movement has them at once and hears the lock alone. Else they are as they should be. */
   function goes(to: boolean, swings: Told['swings'] = true): void {
     wants = to; early = swings === 'early'; if (to === open || /* dead she has nobody who opens them */ (to && dead != null)) return; open = to; moves = null; if (swings === false || lids === null || !seen() || document.hidden || host.style.visibility === 'hidden') return;
-    if (still) return void (swings === true && sound.doors(!open));
+    if (still) return void (swings === true && sound.doors(!open, { all: true }));
     // Nothing of hers is carried through a door that falls.
     if (!open) void cargo?.then((it) => it.ends());
     const from = moves = performance.now() / 1000; if (swings !== 'unheard') sound.doors(!open);
@@ -299,12 +300,12 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her cargo on its way, on sheets of its own before her: they go with her as she heaves. */
   let cargo: Promise<Cargo> | null = null;
   const hauls = (bays: Bays): Promise<Cargo> => (cargo ??= cargoOn(host, glow, {
-    has: (id) => (id.startsWith('box:') ? shows.has(Number(id.slice(4))) : stands.has(id)),
+    has: (id) => (id.startsWith('box:') ? shows.has(Number(id.slice(4))) : id.startsWith('cubicle:') ? [...shows].some((n) => elsewhere[`box:${n}`] === Number(id.slice(8))) : stands.has(id)),
     place: (id) => {
-      const q = parts.find((o) => o.id === id), p = !seen() ? undefined : id.startsWith('box:') ? standing(bays).get(Number(id.slice(4))) : q?.seat === undefined ? undefined : { ...seatAt(bays, q.seat), deck: true }; if (p === undefined) return null;
-      return { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck, deep: id.startsWith('box:') ? 0 : FOOT * p.high * k };
+      const q = parts.find((o) => o.id === id), p = !seen() ? undefined : id.startsWith('box:') ? standing(bays).get(Number(id.slice(4))) : id.startsWith('cubicle:') ? standsAt(bays, Number(id.slice(8))) : q?.seat === undefined ? undefined : { ...seatAt(bays, q.seat), deck: true }; if (p === undefined) return null;
+      return { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck, deep: q?.seat === undefined ? 0 : FOOT * p.high * k };
     },
-    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = restOf('back', among); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
+    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = open ? craneAt(i, among) : restOf('back', among); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
     look: (id) => { if (!id.startsWith('box:')) { const q = parts.find((o) => o.id === id); return q?.what === undefined ? null : { piece: pieceOf(q.what), twin: twinOf(q) }; } const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
     back: (x) => oy + back((x - ox) / k / F.w)[1] * k,
     sinks: (id, how) => { const { [id]: was, ...others } = sinks; if (how === null && was === undefined) return; if (how !== null) fresh.add(id); if (how === 0) unheard.add(id); sinks = how === null ? others : { ...others, [id]: how }; void anew(); },
@@ -317,6 +318,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
     async tell(what: Told) {
       if (what.lights !== undefined) { want = what.lights; if (still) kindle(1); if (Object.keys(what).length === 1) return; }
+      if (what.stands !== undefined) elsewhere = what.stands; if (what.open === false) elsewhere = {};
       if (what.open !== undefined) goes(what.open, what.swings); if (what.hold !== undefined) hold = what.hold;
       if (what.pulled !== undefined) { pulled = what.pulled; if (Object.keys(what).length === 1) return; }
       if (what.sees !== undefined) { eye?.sees(what.sees?.all ?? what.sees?.near ?? what.sees?.ships?.[0]?.at ?? null); eyes?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }
