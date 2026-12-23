@@ -241,14 +241,14 @@ describe("the finals", () => {
       const b = look.backdrop(c);
       const hall = def.act > 1 ? ACT_PLATE[def.act]! : ART.hall;
       expect(b, c).toBe(ROOMS[c] === undefined ? hall : `bg/cells/${ROOMS[c]}`);
-      // The Old Wing and the later acts' rooms have no flat plate: where the 3D cannot be, their fights stand in their act's hall.
-      expect(stage.backdrop(b), c).toEqual({ picture: ROOMS[c] !== undefined && (def.act > 1 || c === "beast_years") ? hall : b });
+      // A room drawn in code alone has no flat plate: where the 3D cannot be, its fight stands in its act's hall.
+      expect(stage.backdrop(b), c).toEqual({ picture: ROOMS[c] === undefined || FINAL_NAMES.includes(b.replaceAll("/", ".")) ? b : hall });
       expect(art.picture(b), c).not.toBeNull();
     }
     for (const c of Object.keys(ROOMS)) expect(Object.keys(game.content.cases), c).toContain(c);
     expect(look.backdrop("beast_laundry")).toBe("bg/cells/laundry");
     expect(look.backdrop("beast_cell_nine")).toBe("bg/cells/nine");
-    expect(look.backdrop("beast_moths")).toBe(ART.hall);
+    expect(look.backdrop("beast_monitor")).toBe(ART.hall);
   });
 });
 
@@ -634,7 +634,7 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(look.figureArt("beast_nobody_known")).toBe("enemy/beast_nobody_known");
     expect(look.backdrop(BOSSES_LATER.cases.director)).toBe(ACT_PLATE[2]);
     expect(look.backdrop(BOSSES_LATER.cases.gate)).toBe(ACT_PLATE[3]);
-    expect(look.backdrop("beast_moths")).toBe(ART.hall);
+    expect(look.backdrop("beast_monitor")).toBe(ART.hall);
   });
 
   // Every thing and case of the pack draws: a thing with no picture of its own is listed among the stand-ins (G3 and the
