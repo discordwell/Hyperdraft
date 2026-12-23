@@ -101,7 +101,7 @@ export class Lost {
   /** A carriage is torn off by the blow that lands at `t`; `paint`: its card's own. `ground`: where it comes down. */
   torn(at: Standing, t: number, paint: string, ground: number, k: number): void {
     const breaks = t + HELD_MS + OVER_MS;
-    const far = 0.62 * at.w;
+    const far = 0.95 * at.w;
     if (!bare(at.art))
       this.copy(at.art, at, this.front, t, breaks, (s, now) => {
         const u = over(now, t + HELD_MS, OVER_MS);

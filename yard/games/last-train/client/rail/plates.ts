@@ -22,6 +22,8 @@ const AT: readonly Point[] = Array.from({ length: PLATES }, (_, i) => ({ x: 1070
 const HANGS = [0.014, -0.02, 0.01, -0.012, 0.022, -0.008] as const;
 /** How far over its place a plate comes from, how long it falls, and how long after the one before it. */
 const FALLS = { from: 260, ms: 130, apart: 45 } as const;
+/** It hangs still once it has fallen this many times as long as its fall. */
+const RESTS = 2.4;
 /** How long a plate takes to come to rest after a blow. */
 const SHAKES_MS = 380;
 /** A blow just landed on Daisy, for so long: what Block goes then, it took. */
@@ -98,17 +100,17 @@ export class Plates {
       this.drawn.set(layer, on);
     }
     const shaken = this.blow !== null && moving && t >= this.blow.at && t < this.blow.at + SHAKES_MS ? this.blow : null;
-    const falling = moving && this.up.some((p) => t < p.since + FALLS.ms + 160);
+    const falling = moving && this.up.some((p) => t < p.since + RESTS * FALLS.ms);
     const key = shaken === null && !falling ? String(this.up.length) : `${t}`;
     if (key === on.key) return;
     on.key = key;
     on.g.clear();
     // The cab's lies over the next, and that over the one before it.
     for (let i = this.up.length - 1; i >= 0; i--) {
-      const u = moving ? (t - this.up[i]!.since) / FALLS.ms : 2;
+      const u = moving ? Math.min(RESTS, (t - this.up[i]!.since) / FALLS.ms) : RESTS;
       if (u < 0) continue;
       const settles = u - 1;
-      const dy = u < 1 ? -FALLS.from * (1 - u * u) : 12 * Math.exp(-settles * 5) * Math.cos(settles * 9);
+      const dy = u < 1 ? -FALLS.from * (1 - u * u) : u === RESTS ? 0 : 12 * Math.exp(-settles * 5) * Math.cos(settles * 9);
       let [dx, turn] = [0, HANGS[i]! + (u < 1 ? 0.12 * (1 - u) : 0)];
       if (shaken !== null) {
         const s = (t - shaken.at) / 1000 - i * 0.012;
