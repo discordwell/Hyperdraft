@@ -1,0 +1,172 @@
+pair sq7/you Bed fig 160..230 y 607..644 plate 184..206 (22) y 634..649
+lane0/foe Enderman fig 22..75 y 216..314 plate 19..77 (58) y 306..324
+lane0/foe Zombie fig 82..134 y 248..314 plate 79..137 (58) y 306..324
+lane0/you Spider fig 17..71 y 345..388 plate 15..73 (58) y 380..398
+lane0/you Ravager fig 72..139 y 317..388 plate 77..134 (58) y 380..398
+lane1/foe Bed fig 166..224 y 116..151 plate 184..206 (22) y 141..156
+lane1/foe Wolf Pack fig 140..192 y 277..338 plate 137..195 (58) y 330..348
+lane1/foe Iron Golem fig 199..251 y 254..338 plate 196..254 (58) y 330..348
+lane1/you Phantom fig 138..192 y 344..393 plate 136..194 (58) y 385..403
+lane1/you Village Guard fig 199..253 y 345..412 plate 197..255 (58) y 404..422
+lane2/foe Enderman fig 254..305 y 281..373 plate 263..297 (34) y 365..383
+lane2/foe Zombie fig 315..366 y 311..373 plate 324..357 (34) y 365..383
+lane2/foe The other play fig 272..342 y 241..322 plate 293..321 (28) y 314..332
+lane2/you Snow Golem fig 255..308 y 357..431 plate 265..298 (34) y 423..441
+lane2/you Skeleton Arche fig 317..370 y 368..431 plate 327..360 (34) y 423..441
+lane2/you You fig 277..352 y 408..486 plate 300..328 (28) y 478..496
+pairmined sq7/you Bed fig 160..230 y 607..644 plate 184..206 (22) y 634..649
+lane0/foe Enderman fig 22..75 y 216..314 plate 19..77 (58) y 306..324
+lane0/foe Zombie fig 82..134 y 248..314 plate 79..137 (58) y 306..324
+lane0/you Spider fig 17..71 y 345..388 plate 15..73 (58) y 380..398
+lane0/you Ravager fig 72..139 y 317..388 plate 77..134 (58) y 380..398
+lane1/foe Bed fig 166..224 y 116..151 plate 184..206 (22) y 141..156
+lane1/foe Wolf Pack fig 140..192 y 277..338 plate 137..195 (58) y 330..348
+lane1/foe Iron Golem fig 199..251 y 254..338 plate 196..254 (58) y 330..348
+lane1/you Phantom fig 138..192 y 344..393 plate 136..194 (58) y 385..403
+lane1/you Village Guard fig 199..253 y 345..412 plate 197..255 (58) y 404..422
+lane2/foe Enderman fig 255..306 y 273..365 plate 252..309 (58) y 357..375
+lane2/foe Zombie fig 313..365 y 303..365 plate 310..368 (58) y 357..375
+lane2/foe The other play fig 285..355 y 225..307 plate 306..334 (28) y 299..317
+lane2/you Snow Golem fig 257..309 y 365..439 plate 254..312 (58) y 431..449
+lane2/you Skeleton Arche fig 317..369 y 376..439 plate 314..372 (58) y 431..449
+lane2/you You fig 292..367 y 426..503 plate 316..344 (28) y 495..513
+pairforest sq7/you Bed fig 160..230 y 607..644 plate 184..206 (22) y 634..649
+lane0/foe Enderman fig 22..75 y 216..314 plate 19..77 (58) y 306..324
+lane0/foe Zombie fig 82..134 y 248..314 plate 79..137 (58) y 306..324
+lane0/foe The other play fig 58..130 y 169..255 plate 80..108 (28) y 247..265
+lane0/you Spider fig 17..71 y 345..388 plate 15..73 (58) y 380..398
+lane0/you Ravager fig 72..139 y 317..388 plate 77..134 (58) y 380..398
+lane0/you You fig 47..125 y 371..453 plate 72..100 (28) y 445..463
+lane1/foe Bed fig 166..224 y 116..151 plate 184..206 (22) y 141..156
+lane1/foe Wolf Pack fig 140..192 y 277..338 plate 137..195 (58) y 330..348
+lane1/foe Iron Golem fig 199..251 y 254..338 plate 196..254 (58) y 330..348
+lane1/you Phantom fig 138..192 y 344..393 plate 136..194 (58) y 385..403
+lane1/you Village Guard fig 199..253 y 345..412 plate 197..255 (58) y 404..422
+lane2/foe Enderman fig 255..306 y 273..365 plate 252..309 (58) y 357..375
+lane2/foe Zombie fig 313..365 y 303..365 plate 310..368 (58) y 357..375
+lane2/you Snow Golem fig 257..309 y 365..439 plate 254..312 (58) y 431..449
+lane2/you Skeleton Arche fig 317..369 y 376..439 plate 314..372 (58) y 431..449
+pairhills sq7/you Bed fig 160..230 y 607..644 plate 184..206 (22) y 634..649
+lane0/foe Enderman fig 22..75 y 216..314 plate 19..77 (58) y 306..324
+lane0/foe Zombie fig 82..134 y 248..314 plate 79..137 (58) y 306..324
+lane0/you Spider fig 17..71 y 345..388 plate 15..73 (58) y 380..398
+lane0/you Ravager fig 72..139 y 317..388 plate 77..134 (58) y 380..398
+lane1/foe Bed fig 166..224 y 116..151 plate 184..206 (22) y 141..156
+lane1/foe Wolf Pack fig 140..192 y 277..338 plate 137..195 (58) y 330..348
+lane1/foe Iron Golem fig 199..251 y 254..338 plate 196..254 (58) y 330..348
+lane1/foe The other play fig 173..244 y 196..280 plate 195..223 (28) y 272..290
+lane1/you Phantom fig 138..192 y 344..393 plate 136..194 (58) y 385..403
+lane1/you Village Guard fig 199..253 y 345..412 plate 197..255 (58) y 404..422
+lane1/you You fig 172..248 y 397..477 plate 196..224 (28) y 469..487
+lane2/foe Enderman fig 255..306 y 273..365 plate 252..309 (58) y 357..375
+lane2/foe Zombie fig 313..365 y 303..365 plate 310..368 (58) y 357..375
+lane2/you Snow Golem fig 257..309 y 365..439 plate 254..312 (58) y 431..449
+lane2/you Skeleton Arche fig 317..369 y 376..439 plate 314..372 (58) y 431..449
+pairhills2 sq7/you Bed fig 160..230 y 607..644 plate 184..206 (22) y 634..649
+lane0/foe Enderman fig 22..75 y 216..314 plate 19..77 (58) y 306..324
+lane0/foe Zombie fig 82..134 y 248..314 plate 79..137 (58) y 306..324
+lane0/you Spider fig 17..71 y 345..388 plate 15..73 (58) y 380..398
+lane0/you Ravager fig 72..139 y 317..388 plate 77..134 (58) y 380..398
+lane1/foe Bed fig 166..224 y 116..151 plate 184..206 (22) y 141..156
+lane1/foe Wolf Pack fig 139..191 y 285..346 plate 148..182 (34) y 338..356
+lane1/foe Iron Golem fig 200..252 y 262..346 plate 210..243 (34) y 338..356
+lane1/foe The other play fig 159..231 y 211..295 plate 181..209 (28) y 287..305
+lane1/you Phantom fig 137..191 y 336..385 plate 147..181 (34) y 377..395
+lane1/you Village Guard fig 200..254 y 337..404 plate 210..244 (34) y 396..414
+lane1/you You fig 157..233 y 379..459 plate 181..209 (28) y 451..469
+lane2/foe Enderman fig 255..306 y 273..365 plate 252..309 (58) y 357..375
+lane2/foe Zombie fig 313..365 y 303..365 plate 310..368 (58) y 357..375
+lane2/you Snow Golem fig 257..309 y 365..439 plate 254..312 (58) y 431..449
+lane2/you Skeleton Arche fig 317..369 y 376..439 plate 314..372 (58) y 431..449
+one sq7/you Bed fig 160..230 y 607..644 plate 184..206 (22) y 634..649
+lane0/foe Enderman fig 51..104 y 220..318 plate 49..106 (58) y 310..328
+lane0/you Ravager fig 41..108 y 312..384 plate 46..103 (58) y 376..394
+lane1/foe Bed fig 166..224 y 116..151 plate 184..206 (22) y 141..156
+lane1/foe Iron Golem fig 169..221 y 258..342 plate 166..224 (58) y 334..352
+lane1/you Wolf Pack fig 168..222 y 346..408 plate 166..224 (58) y 400..418
+lane2/foe Zombie fig 313..365 y 303..365 plate 310..368 (58) y 357..375
+lane2/foe The other play fig 245..316 y 284..365 plate 267..295 (28) y 357..375
+lane2/you Snow Golem fig 317..369 y 365..439 plate 314..372 (58) y 431..449
+lane2/you You fig 246..320 y 361..439 plate 269..297 (28) y 431..449
+onemined sq7/you Bed fig 160..230 y 607..644 plate 184..206 (22) y 634..649
+lane0/foe Enderman fig 51..104 y 220..318 plate 49..106 (58) y 310..328
+lane0/you Ravager fig 41..108 y 312..384 plate 46..103 (58) y 376..394
+lane1/foe Bed fig 166..224 y 116..151 plate 184..206 (22) y 141..156
+lane1/foe Iron Golem fig 169..221 y 258..342 plate 166..224 (58) y 334..352
+lane1/you Wolf Pack fig 168..222 y 346..408 plate 166..224 (58) y 400..418
+lane2/foe Zombie fig 284..335 y 307..369 plate 281..338 (58) y 361..379
+lane2/foe The other play fig 285..355 y 225..307 plate 306..334 (28) y 299..317
+lane2/you Snow Golem fig 286..338 y 361..435 plate 283..341 (58) y 427..445
+lane2/you You fig 292..367 y 426..503 plate 316..344 (28) y 495..513
+threes sq7/you Bed fig 160..230 y 607..644 plate 184..206 (22) y 634..649
+lane0/foe Enderman fig 54..105 y 173..271 plate 63..96 (34) y 263..281
+lane0/foe Zombie fig 20..73 y 256..322 plate 30..63 (34) y 314..332
+lane0/foe Creeper fig 83..135 y 248..322 plate 92..126 (34) y 314..332
+lane0/you Spider fig 45..100 y 392..436 plate 55..89 (34) y 428..446
+lane0/you Ravager fig 10..76 y 308..380 plate 27..60 (34) y 372..390
+lane0/you Creeper fig 80..134 y 305..380 plate 90..124 (34) y 372..390
+lane1/foe Bed fig 166..224 y 116..151 plate 184..206 (22) y 141..156
+lane1/foe Wolf Pack fig 169..221 y 233..295 plate 178..212 (34) y 287..305
+lane1/foe Iron Golem fig 139..191 y 262..346 plate 148..182 (34) y 338..356
+lane1/foe Creeper fig 200..252 y 274..346 plate 210..243 (34) y 338..356
+lane1/you Phantom fig 167..223 y 392..440 plate 178..212 (34) y 432..450
+lane1/you Village Guard fig 137..191 y 337..404 plate 147..181 (34) y 396..414
+lane1/you Creeper fig 200..254 y 331..404 plate 210..244 (34) y 396..414
+lane2/foe Enderman fig 310..361 y 229..322 plate 319..352 (34) y 314..332
+lane2/foe Zombie fig 255..307 y 311..373 plate 264..298 (34) y 365..383
+lane2/foe Creeper fig 313..364 y 303..373 plate 321..355 (34) y 365..383
+lane2/foe The other play fig 245..316 y 241..322 plate 266..294 (28) y 314..332
+lane2/you Snow Golem fig 318..371 y 412..486 plate 328..361 (34) y 478..496
+lane2/you Skeleton Arche fig 257..309 y 368..431 plate 266..300 (34) y 423..441
+lane2/you Creeper fig 315..368 y 360..431 plate 325..358 (34) y 423..441
+lane2/you You fig 248..323 y 408..486 plate 272..300 (28) y 478..496
+threesmined sq7/you Bed fig 160..230 y 607..644 plate 184..206 (22) y 634..649
+lane0/foe Enderman fig 54..105 y 173..271 plate 63..96 (34) y 263..281
+lane0/foe Zombie fig 20..73 y 256..322 plate 30..63 (34) y 314..332
+lane0/foe Creeper fig 83..135 y 248..322 plate 92..126 (34) y 314..332
+lane0/you Spider fig 45..100 y 392..436 plate 55..89 (34) y 428..446
+lane0/you Ravager fig 10..76 y 308..380 plate 27..60 (34) y 372..390
+lane0/you Creeper fig 80..134 y 305..380 plate 90..124 (34) y 372..390
+lane1/foe Bed fig 166..224 y 116..151 plate 184..206 (22) y 141..156
+lane1/foe Wolf Pack fig 169..221 y 233..295 plate 178..212 (34) y 287..305
+lane1/foe Iron Golem fig 139..191 y 262..346 plate 148..182 (34) y 338..356
+lane1/foe Creeper fig 200..252 y 274..346 plate 210..243 (34) y 338..356
+lane1/you Phantom fig 167..223 y 392..440 plate 178..212 (34) y 432..450
+lane1/you Village Guard fig 137..191 y 337..404 plate 147..181 (34) y 396..414
+lane1/you Creeper fig 200..254 y 331..404 plate 210..244 (34) y 396..414
+lane2/foe Enderman fig 256..306 y 249..342 plate 264..298 (34) y 334..352
+lane2/foe Zombie fig 311..362 y 279..342 plate 320..353 (34) y 334..352
+lane2/foe Creeper fig 255..307 y 311..381 plate 264..298 (34) y 373..391
+lane2/foe The other play fig 283..353 y 225..307 plate 304..332 (28) y 299..317
+lane2/you Snow Golem fig 258..312 y 391..464 plate 268..302 (34) y 456..474
+lane2/you Skeleton Arche fig 317..370 y 402..464 plate 326..360 (34) y 456..474
+lane2/you Creeper fig 256..309 y 352..422 plate 266..299 (34) y 414..432
+lane2/you You fig 290..365 y 426..503 plate 313..341 (28) y 495..513
+fours sq7/you Bed fig 160..230 y 607..644 plate 184..206 (22) y 634..649
+lane0/foe Enderman fig 26..78 y 173..271 plate 35..69 (34) y 263..281
+lane0/foe Zombie fig 83..134 y 205..271 plate 92..125 (34) y 263..281
+lane0/foe Creeper fig 21..74 y 248..322 plate 31..65 (34) y 314..332
+lane0/foe Zombie fig 80..133 y 256..322 plate 90..123 (34) y 314..332
+lane0/you Spider fig 15..70 y 392..436 plate 26..59 (34) y 428..446
+lane0/you Ravager fig 69..137 y 364..436 plate 86..120 (34) y 428..446
+lane0/you Creeper fig 18..71 y 305..380 plate 28..61 (34) y 372..390
+lane0/you Zombie fig 78..132 y 314..380 plate 88..121 (34) y 372..390
+lane1/foe Bed fig 166..224 y 116..151 plate 184..206 (22) y 141..156
+lane1/foe Wolf Pack fig 142..193 y 233..295 plate 151..184 (34) y 287..305
+lane1/foe Iron Golem fig 198..249 y 211..295 plate 207..240 (34) y 287..305
+lane1/foe Creeper fig 140..192 y 274..346 plate 149..183 (34) y 338..356
+lane1/foe Zombie fig 198..250 y 282..346 plate 207..241 (34) y 338..356
+lane1/you Phantom fig 138..193 y 392..440 plate 149..182 (34) y 432..450
+lane1/you Village Guard fig 198..253 y 393..459 plate 209..242 (34) y 451..469
+lane1/you Creeper fig 139..192 y 331..404 plate 149..182 (34) y 396..414
+lane1/you Zombie fig 198..251 y 339..404 plate 208..241 (34) y 396..414
+lane2/foe Enderman fig 256..306 y 249..342 plate 264..298 (34) y 334..352
+lane2/foe Zombie fig 311..362 y 279..342 plate 320..353 (34) y 334..352
+lane2/foe Creeper fig 255..307 y 311..381 plate 264..298 (34) y 373..391
+lane2/foe Zombie fig 313..364 y 319..381 plate 322..355 (34) y 373..391
+lane2/foe The other play fig 283..353 y 225..307 plate 304..332 (28) y 299..317
+lane2/you Snow Golem fig 258..312 y 391..464 plate 268..302 (34) y 456..474
+lane2/you Skeleton Arche fig 317..370 y 402..464 plate 326..360 (34) y 456..474
+lane2/you Creeper fig 256..309 y 352..422 plate 266..299 (34) y 414..432
+lane2/you Zombie fig 315..367 y 360..422 plate 324..358 (34) y 414..432
+lane2/you You fig 290..365 y 426..503 plate 313..341 (28) y 495..513

@@ -1,0 +1,1 @@
+await fresh(390,844); await start(B,'hearthstone','regular',9041); await wait(7000); await shot('o-41'); return await mvs() + '\n' + (await things()).split('\n').filter(l=>/^T:|End|Undo/.test(l)).join('\n') + problems().join('|')
