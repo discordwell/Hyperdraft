@@ -52,7 +52,7 @@ export const BLOCK_HP = 0.5;
 const BLOCK_ENOUGH = 80;
 /** The share of turn ends the searching player rides on (synthesis 2.4): how often a Grip held meets a ride. */
 export const RIDE_SHARE = 0.37;
-/** The rides on one line that cost its worth nothing, and the share of it each ride after them takes. */
+/** The rides on one line that cost its worth nothing, and the share of it each ride after them takes; on a line that takes all it can reach already, every ride does. */
 const RIDES_FREE = 3;
 const TIRES = 0.2;
 /** A card drawn, in health. */
@@ -224,8 +224,11 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
   const energyHp = (FOE_HP * plain) / Math.max(1, energy);
   const grip = RIDE_SHARE * (t.wipeOut.hp + t.wipeOut.energy * energyHp);
-  // What an open line is worth over an empty one wears off as she rides on it: without this a player whom nothing hurts rides for ever.
-  const keeps = Math.max(0, 1 - TIRES * Math.max(0, s.ridden - RIDES_FREE));
+  // What an open line is worth over an empty one wears off as she rides on it: without this a player whom nothing hurts rides for
+  // ever. One that is enough as it lies gains nothing by another turn, and the fight's clock runs on: without this a line of ten
+  // times the Receiver's health was ridden for three turns at each of its parts, until they closed in on her on turn 23.
+  const enough = landsFor(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), 0) >= open;
+  const keeps = Math.max(0, 1 - TIRES * Math.max(0, s.ridden - (enough ? 0 : RIDES_FREE)));
   let v = FOE_HP * (open - plain) * (open > plain ? keeps : 1);
   v -= Math.max(0, closingHit(es, s) - closingHit(es, { ...s, closing: 0 }));
   // What Dead Hang holds is owed at any landing but the one that ends the fight, and none does while a room is still to come.
