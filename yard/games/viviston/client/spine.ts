@@ -64,13 +64,14 @@ export const SPINE_CSS = `${CHART_CSS}
 #hf-under > .hf-her { opacity: 0 !important; }
 .pl-she { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 .pl-hint { position: absolute; left: 0; right: 0; bottom: 30px; margin: 0; text-align: center; font-size: 17px; color: #c3a5ab; pointer-events: none; }
+.hf .pl-new { position: absolute; z-index: 3; left: 40px; bottom: 24px; min-height: 40px; font-size: 18px; }
 .pl-head > span { text-shadow: none; color: #d9bcb8; }
 .hf[data-page="chart"] .hf-undo.hf-undo:disabled { visibility: hidden; }
 .pl-city { background: var(--game-tide); color: var(--game-chalk); }
 `;
 
-/** The bar over the fight in the same dark plum as over the chart, and the dark she comes out of (the trial, asked for so, 2026-12-23). */
+/** The bar on every page in the same dark plum as over the chart, and the dark she comes out of (the trial, asked for so, 2026-12-23). */
 export const BAR_CSS = `
-.hf[data-page="fight"] .hf-bar { --game-chalk: ${INK.chalk}; --game-city: ${INK.city}; --game-lamp: ${INK.lamp}; background: linear-gradient(180deg, rgb(23 10 23 / .92), rgb(23 10 23 / .7) 74%, transparent); }
+.hf .hf-bar { --game-chalk: ${INK.chalk}; --game-city: ${INK.city}; --game-lamp: ${INK.lamp}; background: linear-gradient(180deg, rgb(23 10 23 / .92), rgb(23 10 23 / .7) 74%, transparent); }
 .hf-dark { position: absolute; z-index: 4; inset: -2px; background: #0d0310; pointer-events: none; transition: opacity .6s cubic-bezier(.4, 0, .5, 1); } .hf-dark[data-up="true"] { opacity: 0; }
 `;
