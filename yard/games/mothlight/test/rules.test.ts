@@ -906,3 +906,51 @@ describe("When every card that can hurt a foe has burned", () => {
     expect(turns).toBeLessThan(15);
   });
 });
+
+describe("What a beacon gives, for something given up", () => {
+  it("the Ballast Stone makes a dear card cheaper and a free one cost 1, wherever its cost is shown", () => {
+    const all = ["mirror", "stream", "fold", "firefly", "match", ...FILL], s = fight(all, { relics: ["ballast"] }), plain = fight(all);
+    const shift = page(plain).hand.map((c, i) => [c.cost, page(s).hand[i]!.cost]);
+    for (const [was, now] of shift) expect(now).toBe(was === 0 ? 1 : was! > 1 ? was! - 1 : was);
+    expect(new Set(shift.map(([was]) => was)).size).toBeGreaterThan(2);
+  });
+  it("the Ember Grate burns what the turn's end throws away, and what stays does not burn", () => {
+    const after = (...relics: string[]) => {
+      const s = play(quiet(withEnergy(fight([...FILL, ...FILL], { relics }), 2)), "play:1", "play:2", "endTurn:");
+      return enc(s).piles.exhausted.length;
+    };
+    expect(after()).toBe(0);
+    expect(after("grate")).toBe(3);
+    expect(after("grate", "coat")).toBe(0);
+    expect(page(fight(FILL, { relics: ["grate"] })).energy).toBe(page(fight(FILL)).energy + 1);
+  });
+  it("under the Ember Grate no card is left for a foe that hits harder for each", () => {
+    const [plain, s] = [[], ["grate"]].map((relics) => play(withEnergy(fight([...FILL, ...FILL], { relics, room: "2_deep" }), 0)));
+    const total = (state: typeof s) => endTurnPlan(game, state!, "")!.total;
+    expect(s!.run.hp - play(s!, "endTurn:").run.hp).toBe(total(s));
+    expect(total(s)).toBeLessThan(total(plain));
+  });
+  it("the Burning Glass adds your Flame to the Block of a card, and takes half of it as a turn starts", () => {
+    const s = withEnergy(fight([...FILL, ...FILL], { relics: ["glass"] }), 2);
+    enc(s).player.statuses.grit = 7;
+    const once = play(s, "play:1");
+    expect(page(once).block).toBe(cocoon() + 7);
+    expect(flame(play(quiet(play(once, "play:2")), "endTurn:"))).toBe(4);
+  });
+  it("the Wrecker's Lamp takes a fifth of the health of every foe, those who come later too, and the pay of the fights", () => {
+    const foe = (state: ReturnType<typeof fight>) => page(state).enemies[0]!;
+    const s = begin(fight(FILL, { relics: ["wreck"] }), "2_shore"), plain = begin(fight(FILL), "2_shore");
+    expect([foe(plain).hp, foe(s).maxHp]).toEqual([foe(plain).maxHp, foe(plain).maxHp]);
+    expect(foe(s).hp).toBe(foe(plain).hp - Math.floor(foe(plain).hp / 5));
+    const next = (state: typeof s) => { enc(state).enemies[0]!.hp = 1; enc(state).enemies[0]!.statuses.bleeding = 5; return foe(play(state, "endTurn:")); };
+    const [late, whole] = [next(s), next(plain)];
+    expect([late.name, late.hp]).toEqual([whole.name, whole.hp - Math.floor(whole.hp / 5)]);
+    const pay = (relics: string[]) => { const at = fight(["beam", ...FILL], { relics, room: "1_shore", foes: [1] }); return play(at, "play:1:e1").run.gold - at.run.gold; };
+    expect(pay([])).toBeGreaterThan(0);
+    expect(pay(["wreck"])).toBe(0);
+  });
+  it("the Anchor Chain keeps half your Block for your next turn", () => {
+    const kept = (relics: string[]) => { const s = fight([...FILL, ...FILL], { relics }); enc(s).player.block = 21; return page(play(quiet(s), "endTurn:")).block; };
+    expect([kept([]), kept(["chain"])]).toEqual([0, 10]);
+  });
+});

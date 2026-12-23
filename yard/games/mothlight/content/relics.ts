@@ -3,7 +3,7 @@
 import type { Op, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { relicId } from "../../../packages/core/src/index.ts";
 import { WICK } from "../mechanics/kinds.ts";
-import { sweep, block, draw, oil, feeds, grit, status, does, atLeast, exactly, plays, burned, sparked, own, just, on, rule, turnEnd, turnStart } from "./cards/kit.ts";
+import { sweep, block, draw, oil, feeds, grit, status, does, atLeast, exactly, heat, plays, burned, sparked, own, just, on, rule, turnEnd, turnStart } from "./cards/kit.ts";
 
 /** `light`: no use to a lantern that is never lit. */
 function relic(key: string, name: string, rarity: RelicDef["rarity"], says: string, parts: readonly (Trigger | StaticMod)[], light = false): RelicDef {
@@ -67,4 +67,10 @@ export const relics = [
   relic("crown", "Coral Crown", "boss", "1 more energy each turn. On turn 1, every foe gains 2 Flame.", [more(1), first(feeds(2))]),
   relic("bell", "Drowned Bell", "boss", "On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade.", [first(status("bleeding", 3, "allEnemies")), { mod: "statusesStay", side: "enemies" }]),
   relic("coat", "Storm Glass", "boss", "Your hand stays when your turn ends.", [keep("all")]),
+  // With seven of these a run was shown six, and every run chose among the same (three guests, 2026-12-23). Each gives up something the others keep.
+  relic("ballast", "Ballast Stone", "boss", "Cards that cost 2 or more cost 1 less. Cards that cost nothing cost 1.", [rule("ballast")]),
+  relic("grate", "Ember Grate", "boss", "1 more energy each turn. Cards left in your hand when your turn ends burn.", [more(1), rule("grate")]),
+  relic("glass", "Burning Glass", "boss", "Whenever a card gives you Block, gain 1 more for each Flame you have. When your turn starts, lose half your Flame.", [on("cardBlock", [block(just(heat))]), rule("glass")]),
+  relic("wreck", "Wrecker's Lamp", "boss", "Foes come with a fifth of their health gone. Fights pay no gold.", [rule("wreck", 5), { mod: "economy", field: "noFightGold", set: 1 }]),
+  relic("chain", "Anchor Chain", "boss", "Half your Block stays when your turn starts. You cannot rest.", [rule("chain", 2), { mod: "economy", field: "noRest", set: 1 }]),
 ];

@@ -246,7 +246,7 @@ About a third of the relics give something in every fight and ask for nothing. T
 
 ## Relics from bosses
 
-Three of the seven give energy, so an offer of three nearly always holds one: with no fourth energy a run on Hard was nearly lost (7 of 12 won with the North Star as Act 3 began, 1 of 12 without, 2026-12-22). Each takes something else for it.
+Four of the twelve give energy, and the Ballast Stone as good as gives it, so five offers in six hold one: with no fourth energy a run on Hard was nearly lost (7 of 12 won with the North Star as Act 3 began, 1 of 12 without, 2026-12-22). Each takes something else for it.
 
 | Name | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- |
@@ -257,6 +257,11 @@ Three of the seven give energy, so an offer of three nearly always holds one: wi
 | **Coral Crown** `crown` | 1 more energy each turn. On turn 1, every foe gains 2 Flame. | Block, or short fights | all six |  |
 | **Drowned Bell** `bell` | On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade. | Every mark stays | the Brine | 13 |
 | **Storm Glass** `coat` | Your hand stays when your turn ends. | Build the turn you want | the Tide, the Wick |  |
+| **Ballast Stone** `ballast` | Cards that cost 2 or more cost 1 less. Cards that cost nothing cost 1. | Turns the price of every card you own | dear cards, against Fireflies |  |
+| **Ember Grate** `grate` | 1 more energy each turn. Cards left in your hand when your turn ends burn. | Energy, for a deck that a long fight eats | the Ash |  |
+| **Burning Glass** `glass` | Whenever a card gives you Block, gain 1 more for each Flame you have. When your turn starts, lose half your Flame. | Makes Flame a shield that does not last | the Guard, the Wick |  |
+| **Wrecker's Lamp** `wreck` | Foes come with a fifth of their health gone. Fights pay no gold. | Trades every shop to come for shorter fights | any deck that has what it needs |  |
+| **Anchor Chain** `chain` | Half your Block stays when your turn starts. You cannot rest. | Lets a wall grow, and makes every wound count | the Guard |  |
 
 ## The rules
 

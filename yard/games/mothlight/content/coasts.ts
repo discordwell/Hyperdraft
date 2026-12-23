@@ -116,7 +116,7 @@ export const acts = [
     plain("evensong", "Evensong", [b.acolyte, b.chorister, b.chorister], 20),
     plain("bones", "The Reliquary", [b.effigy, b.leech]),
     hard("deep", "Organ Pit", [b.ray], 15, b.gull),
-    hard("window", "West Window", [b.window]),
+    hard("window", "West Window", [b.window], -10),
     hard("stalls", "First Rehearsal", [b.precentor, b.chorister, b.chorister], -8, b.chorister, b.chorister, b.chorister),
     hard("candles", "Candlemas", [b.acolyte, b.leech, b.acolyte], -28),
     hard("under", "The Undercroft", [b.effigy, b.beadle, b.effigy], -33),

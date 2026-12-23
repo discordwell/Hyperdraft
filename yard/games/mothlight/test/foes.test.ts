@@ -561,7 +561,7 @@ describe("what comes of felling it", () => {
 
   it("the Rose Window breaks by the Bleeding a card brings on, in your own turn", () => {
     const s = fight("2_window", ["barb", ...FILL], { foes: [102] });
-    foesOf(s)[0]!.maxHp = 200;
+    Object.assign(foesOf(s)[0]!, { maxHp: 200 });
     const next = play(s, "play:1:e1");
     expect(names(next)).toEqual(["Pane", "Pane"]);
     expect(hps(next)).toEqual([97, 97]);

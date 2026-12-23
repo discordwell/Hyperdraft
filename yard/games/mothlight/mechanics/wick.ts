@@ -5,7 +5,7 @@ import type {
   CardDef, CardFace, CardId, CardUid, DelayedEffect, Effect, EffectCtx, EnemyUid, EncSim, Game, Json, Mechanic, Op, RunState, StatusId, Subject, UnitRef,
 } from "../../../packages/core/src/index.ts";
 import {
-  addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, evalAmount, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, healRun, mechState,
+  addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, evalAmount, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, handAtEndOfTurn, healRun, mechState,
   loseBlock, loseHp, pushEffect, raiseMostHealth, relicDef, relicId, runLines, standingOr, staticsOf, statusesOf, toDrawTop, toExhausted, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
@@ -481,6 +481,18 @@ const LENS = relicId("moth_lens");
 const wide = new WeakMap<CardFace, CardFace>();
 /** First Light and Afterglow under the Ground Lens, which hit every foe. */
 function lensed(run: Pick<RunState, "relics">, card: CardId, face: CardFace): CardFace {
+  return ballasted(run, sweeping(run, card, face));
+}
+const BALLAST = relicId("moth_ballast");
+const evened = new WeakMap<CardFace, CardFace>();
+/** Every card under the Ballast Stone, with the cost it has from then on wherever it is shown. */
+function ballasted(run: Pick<RunState, "relics">, face: CardFace): CardFace {
+  if (face.cost === null || face.cost === 1 || !run.relics.includes(BALLAST)) return face;
+  let out = evened.get(face);
+  if (out === undefined) evened.set(face, (out = { ...face, cost: face.cost === 0 ? 1 : face.cost - 1 }));
+  return out;
+}
+function sweeping(run: Pick<RunState, "relics">, card: CardId, face: CardFace): CardFace {
   if (!GROUND.includes(card) || !run.relics.includes(LENS)) return face;
   let out = wide.get(face);
   if (out === undefined) wide.set(face, (out = { ...face, effect: face.effect.map((op) => (op.op === "damage" ? { ...op, target: { sel: "allEnemies" } } : op)) }));
@@ -620,7 +632,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     if (times === undefined || to === null || foe.hp > 0) return;
     for (const id of MARKS) if (foe.statuses[id] > 0) applyStatus(es, { unit: "enemy", uid: to }, id, times * foe.statuses[id], { ...SELF, source: { src: "relic", relic: relicId("moth_gaff") } });
   },
-  keepsBlock: (es, s) => (s.raft > 0 ? es.enc.player.block : 0),
+  keepsBlock: (es, s) => (s.raft > 0 ? es.enc.player.block : holds(es, "chain") ? Math.floor(es.enc.player.block / 2) : 0),
   keepsHand: (es, s) => (s.hold || handStays(es.game) ? es.enc.piles.hand.map((h) => h.uid) : []),
   handChoice: {
     take(es, s, _ev, card) {
@@ -638,6 +650,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       s.stayed = Object.fromEntries(piles.hand.map((h) => [h.uid, (s.stayed[h.uid] ?? 0) + 1]));
       if (!rules(es, "third").includes(1)) s.plays = 0;
       Object.assign(s, { ashes: 0, caught: 0, free: 0, wave: 0, twice: 0, hold: false, candled: false, set: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
+      if (turn > 1 && holds(es, "glass")) changeStacks(es, PLAYER, "grit", -Math.floor(es.enc.player.statuses.grit / 2));
       if (turn !== 1) return;
       openFight(es, s.waiting);
       if (everyCardBurns(es.game)) es.enc.bonusRewards.push({ grant: "more", of: "picks", n: PICKS - 1 });
@@ -716,6 +729,11 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       drive(es);
       fireHook(es, { on: "turnEnd" });
       drive(es);
+      if (holds(es, "grate")) {
+        for (const uid of handAtEndOfTurn(es).thrown) toExhausted(es, uid);
+        burnedWords(es, s);
+        drive(es);
+      }
       s.kept = es.enc.player.block;
     },
   },

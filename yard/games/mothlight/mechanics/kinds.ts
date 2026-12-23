@@ -66,7 +66,11 @@ export type Rule =
   /** Hits do n more for each Bleeding on the foe. What is set for next turn happens n times. */
   | "red" | "waves"
   /** The rest are relics, by name. */
-  | "lens" | "neverLit" | "fee" | "stone" | "ashpan" | "gaff" | "porch" | "whale" | "reading" | "dial" | "star" | "chart" | "candle";
+  | "lens" | "neverLit" | "fee" | "stone" | "ashpan" | "gaff" | "porch" | "whale" | "reading" | "dial" | "star" | "chart" | "candle"
+  /** Costs of 2 and more come down by 1, and of 0 up to it. What the turn's end throws away burns. Half your Flame goes as a turn starts. */
+  | "ballast" | "grate" | "glass"
+  /** Foes come with a fifth of their health gone. Half your Block stays. */
+  | "wreck" | "chain";
 
 /** What a card's cost comes down by: an amount, or all of it while something holds. */
 export type Less = { readonly by: Amount } | { readonly free: Condition };

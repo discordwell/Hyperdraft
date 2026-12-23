@@ -20,7 +20,7 @@ import type { Dealt, PageProps } from "../pages/offers.tsx";
 import { Deal, OnButton, Thing, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
 import { Deck, pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
-import { bedShown } from "../road/cove.tsx";
+import { bedShown, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { burnedWords, endedWords } from "../road/ending.tsx";
@@ -165,7 +165,7 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
       foot={
         <div className="ph-three">
           {stay("bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}
-          {stay("rest", props.rest, "Rest", props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt", "Rest here")}
+          {stay("rest", props.rest, "Rest", restSaid(props), "Rest here")}
           <div>
             <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer">
               <b className="display">Mend your wings</b>

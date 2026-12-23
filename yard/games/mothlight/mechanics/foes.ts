@@ -3,9 +3,9 @@
 
 import type { ActionId, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, healEnemy, mechState, settle, toHandOrDiscard,
+  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, mechState, settle, staticsOf, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
-import type { CountOf } from "./kinds.ts";
+import type { CountOf, Rule } from "./kinds.ts";
 import { AMBUSH, MARKS, WICK } from "./kinds.ts";
 import { THEIRS, lightIsTaken } from "./deals.ts";
 import type { Waiting } from "./road.ts";
@@ -155,9 +155,12 @@ function breaks(es: EncSim, s: Fight, e: EnemyState): boolean {
   return true;
 }
 
+/** What a relic or a Power lays down for the whole fight, by the wick's own name for it. */
+const relicRules = (es: EncSim, of: Rule): number[] => staticsOf(es, "mech").flatMap((x) => (x.id === WICK && x.of === of ? [x.n] : []));
 const yourTurn = (es: EncSim): boolean => es.enc.phase === "player";
 const light = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.player.energy : s.light);
-const left = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.piles.hand.length : s.left);
+/** The cards left in your hand: under the Ember Grate those the turn's end throws away have burned by then. */
+const left = (es: EncSim, s: Fight): number => (!yourTurn(es) ? s.left : es.enc.piles.hand.length - (relicRules(es, "grate").length === 0 ? 0 : handAtEndOfTurn(es).thrown.length));
 /** A hit word (ops.ts AttackOp `flags`): this blow comes down with everything its foe has nailed on. */
 export const PLANKS = "planks";
 const lastInHand = (es: EncSim): CardUid | null => es.enc.piles.hand.at(-1)?.uid ?? null;
@@ -224,7 +227,7 @@ function show(es: EncSim, s: Fight): void {
 }
 
 function comeIn(es: EncSim, enemy: EnemyId, hp?: number): EnemyState | null {
-  const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, ...(hp === undefined ? {} : { hp }) });
+  const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, ...(hp === undefined ? { left: healthOf(es, enemy) } : { hp }) });
   return enemyByUid(es, uid);
 }
 
@@ -248,8 +251,11 @@ function join(es: EncSim): void {
   }
 }
 
-/** The health a foe comes into this fight with. */
-const healthOf = (es: EncSim, id: EnemyId): number => enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id), es.game.content.cases[es.enc.caseId]);
+/** The health a foe comes into this fight with: a part of it is gone before the Wrecker's Lamp. */
+const healthOf = (es: EncSim, id: EnemyId): number => {
+  const whole = enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id), es.game.content.cases[es.enc.caseId]);
+  return relicRules(es, "wreck").reduce((hp, n) => hp - Math.floor(hp / n), whole);
+};
 
 /** Who has still to come in, and with what health where not its own: a boss's next shapes, a twin that gets up, what a foe falls into. */
 function toCome(es: EncSim, s: Fight): (readonly [EnemyId, number?])[] {
@@ -524,7 +530,11 @@ const unlocked = (_es: EncSim, s: Fight, card: CardUid): void => { s.locked = s.
 
 const mechanic: Mechanic<Fight & Json> = {
   id: "foes", role: "risk", secondWay: false, writes: ["enemies", "statuses", "hand"], tuning: {}, rules: [], check: () => [],
-  init: (es) => ({ plays: 0, last: null, aimed: false, light: 0, left: 0, over: null, foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0, locked: [], opens: 0 }) as Fight & Json,
+  init(es) {
+    // Whoever stands here as the fight opens; the rest have it as they come in (`comeIn`).
+    for (const e of es.enc.enemies) e.hp = Math.min(e.hp, healthOf(es, e.enemy));
+    return { plays: 0, last: null, aimed: false, light: 0, left: 0, over: null, foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0, locked: [], opens: 0 } as Fight & Json;
+  },
 
   canPlay: (es, s, card) => {
     const more = s.opens - s.plays;
