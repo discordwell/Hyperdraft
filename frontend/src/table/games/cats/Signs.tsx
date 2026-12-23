@@ -74,7 +74,7 @@ const Sure = ({ by, who, kind }: { by: number | null | undefined; who: Who; kind
 
 /** What a preview would change at a path, until it has, `late` ms after the board: a number, null when nobody can say yet, undefined when nothing changes. */
 export function useChange(path: string, late = 0): number | null | undefined {
-  const { then, went } = useSeen(path, late), change = then ?? went;
+  const { then: change } = useSeen(path, late); // what it came to rises off the number by itself (`data-good`)
   return !change ? undefined : change.unsure || change.by === null ? null : change.by;
 }
 

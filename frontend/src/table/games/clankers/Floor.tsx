@@ -258,7 +258,8 @@ export const Crate = ({ n }: { n: number }) => <b className="clk-crate"><Count n
 const Count = ({ n, ink }: { n: number; ink: string }) => <svg viewBox="-1 -1 2 2"><Digits n={n} high={String(n).length > 1 ? 1 : 1.15} ink={ink} /></svg>;
 
 /** Programs that have been run: a few photographs pinned to the wall; all of them on a line when one is to be chosen. */
-export function Programs({ who, board, hall }: { who: Who; board: Clankers; hall: Hall }) {
+/** `taken`: one the crane has, to be run once more. */
+export function Programs({ who, board, hall, taken }: { who: Who; board: Clankers; hall: Hall; taken?: string }) {
   const { asked, bind, table } = usePlay();
   const run = board[who].programs_run;
   const chosen = run.filter((id) => asked.spots.has(`thing:${id}`));
@@ -278,7 +279,7 @@ export function Programs({ who, board, hall }: { who: Who; board: Clankers; hall
   const x = phone ? across(hall, who, 78) : across(hall, who, 566 * hall.k), y = phone ? (who === 'you' ? 60 : 84) : who === 'you' ? 150 : 232;
   return (
     <div ref={bind(`zone:${who}.programs_run`)} className="clk-run" style={{ left: x * s, top: y * s, fontSize: (phone ? 0.36 : 1) * s }}>
-      {last.map((id, i) => <span key={id} ref={bind(`thing:${id}`)} data-look={id} style={{ transform: `rotate(${(i % 3 - 1) * 7 + 2}deg) translate(${(i - (last.length - 1) / 2) * (last.length > 4 ? 6 : 12)}em, 0)` }}><Photo card={board.cards[id]} small /></span>)}
+      {last.map((id, i) => <span key={id} ref={bind(`thing:${id}`)} data-look={id} style={{ opacity: id === taken ? 0 : undefined, transform: `rotate(${(i % 3 - 1) * 7 + 2}deg) translate(${(i - (last.length - 1) / 2) * (last.length > 4 ? 6 : 12)}em, 0)` }}><Photo card={board.cards[id]} small /></span>)}
     </div>
   );
 }
