@@ -32,13 +32,15 @@ export const GOES_OFF = way(0.25, (t) => ({ near: t < 0 ? fall(-0.95, 0, t, 1.7)
 const GREAT = 1.42;
 /** Its blades: all at once out of their slots as it touches, and back in by 0.7. */
 const blades = (t: number): number => up(-0.03, 0.05, t) * (1 - up(WORKS, 0.7, t));
+/** It is off her before the dark has it again: as a black shape it lay hard over her hands. */
+const leaves = (t: number): number => (1 - up(WORKS, 0.92, t)) + 0.02 * Math.sin(t * 46) * Math.exp(-t * 7), gone = (t: number): number => 0.9 * up(0.74, 0.96, t) * (1 - up(1, WORKS + HOME, t));
 /** The Ambush goes back into the dark until nothing is seen of it, and comes out of there: first only its edge, its shape fills on the way, and it is larger than any other ship ever is; without a sound until it touches (asked for so, 2026-12-23). */
 export const LOOMS = way(0.3, (t) => ({
-  near: t < 0 ? -0.42 * up(-1.25, -0.9, t) + 1.42 * fall(-0.9, 0, t, 2.1) : comes(t), large: t < 0 ? 1 + (GREAT - 1) * up(-0.8, -0.05, t) : 1 + (GREAT - 1) * (1 - up(WORKS, WORKS + HOME, t)),
-  dark: t < 0 ? up(-1.25, -0.95, t) * (1 - up(-0.72, -0.1, t)) : 0.9 * up(0.6, 0.9, t) * (1 - up(0.95, WORKS + HOME, t)), open: blades(t),
+  near: t < 0 ? -0.42 * up(-1.25, -0.9, t) + 1.42 * fall(-0.9, 0, t, /* it stays high over her hands until it strikes (asked for so, 2026-12-23) */ 2.9) : leaves(t), large: t < 0 ? 1 + (GREAT - 1) * up(-0.8, -0.05, t) : 1 + (GREAT - 1) * (1 - up(WORKS, 0.9, t)),
+  dark: t < 0 ? up(-1.25, -0.95, t) * (1 - up(-0.72, -0.1, t)) : gone(t), open: blades(t),
 }), {
   sets: 1.25, longer: 0.5,
-  again: way(0.3, (t) => ({ near: comes(t), large: 1 + (GREAT - 1) * (t < 0 ? 1 : 1 - up(WORKS, WORKS + HOME, t)), dark: t < 0 ? 0 : 0.9 * up(0.6, 0.9, t) * (1 - up(0.95, WORKS + HOME, t)), open: blades(t) })),
+  again: way(0.3, (t) => ({ near: t < 0 ? comes(t) : leaves(t), large: 1 + (GREAT - 1) * (t < 0 ? 1 : 1 - up(WORKS, 0.9, t)), dark: t < 0 ? 0 : gone(t), open: blades(t) })),
 });
 /** The Harrow opens its rake along its whole length on the way, comes down with it on all the ribs it reaches, and it shuts there as far as they let it; then it tears free, wide open once more. A second blow of the same turn goes on from the first. */
 const rakes = (from: number) => (t: number): Pose => ({
