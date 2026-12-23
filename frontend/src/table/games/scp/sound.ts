@@ -4,7 +4,7 @@
  * roguelikes' yard. Nothing here is funny: the jokes are the people's, never the monsters'.
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
-import { MODES, bubble, chain, creak, embers, flame, glass, knock, scrape, slap, splash, struck, thud } from '../../audio/stuff';
+import { MODES, bubble, chain, creak, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { known, sideOf, type Scp } from './types';
 
@@ -123,11 +123,17 @@ const voices: Record<string, Voice> = {
     }
     slap(s, 0.02, 180, 0.4);
   }),
+  // a card goes out of the hand, and touches concrete; what it is, is heard then too (`useLandings`)
+  play: v(150, -13, (s) => paper(s, 0, 0.12, 1500, 2900)),
+  down: v(190, -9, (s) => {
+    slap(s, 0, 170, 0.8);
+    knock(s, 0, 900, 0.7, 0.02);
+  }),
   curtain: v(520, -9, (s) => curtain(s, 0, 0.44)),
   'door-set': v(430, -7, (s) => {
-    scrape(s, 0, 0.12, 900, 1300, 0.3);
-    thud(s, 0.13, 118, 0.16);
-    iron(s, 0.13, 270, 0.34, 0.8);
+    thud(s, 0, 118, 0.16);
+    iron(s, 0, 270, 0.34, 0.8);
+    bolt(s, 0.11, 480, 0.35);
   }, 2),
   splash: v(560, -9, (s) => {
     splash(s, 0, 0.34, 1500, 420);
@@ -303,11 +309,9 @@ function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
     case 'heat': return [{ voice: 'heat', after: theirs ? 0 : 0.08 }];
     case 'run': return theirs ? [{ voice: 'strike' }] : [];
     case 'back': return [{ voice: 'away', pan: -0.3 }];
-    case 'play': {
-      if (known(card) && card.kind === 'crew') return [{ voice: 'splash', after: 0.12 }];
-      if (known(card) && card.kind !== 'door' && !step.placement) return usual;
-      return [{ voice: known(card) && card.kind !== 'door' ? 'curtain' : theirs && !known(card) ? (step.placement?.startsWith('door') ? 'door-set' : 'curtain') : 'door-set', after: 0.12 }];
-    }
+    case 'play': case 'lay': case 'door': // your own is heard when it lands
+      if (!theirs) return usual;
+      return [{ voice: step.kind === 'door' ? 'door-set' : step.kind === 'lay' ? 'curtain' : known(card) && card.kind === 'crew' ? 'splash' : 'play', after: 0.12 }];
     default: return SELF.has(step.kind) ? [] : usual;
   }
 }

@@ -3,7 +3,7 @@
  * another game: a match that arrives after that is let go. Every press ends in the match or in a word.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { ahead, useTurning } from '../turning';
 import { ANSWER_MS } from './api';
 
 export interface Dealt {
@@ -23,7 +23,7 @@ export interface Opening {
 }
 
 export function useOpening(): Opening {
-  const go = useNavigate();
+  const go = useTurning();
   const [at, setAt] = useState<Pick<Opening, 'busy' | 'failed'>>({ busy: null, failed: null });
   const press = useRef(0); // the last press; an answer to an earlier one is let go
   useEffect(() => () => {
@@ -51,7 +51,10 @@ export function useOpening(): Opening {
     const fail = () => end(() => setAt({ busy: null, failed: what }));
     const late = setTimeout(fail, ANSWER_MS);
     setAt({ busy: what, failed: null });
-    deal().then(({ to, enter }) => end(() => {
+    deal().then(async (dealt) => { // still pressed until the page can stand
+      await ahead(dealt.to);
+      return dealt;
+    }).then(({ to, enter }) => end(() => {
       setAt({ busy: null, failed: null });
       enter?.();
       go(to);

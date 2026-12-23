@@ -1,5 +1,6 @@
 /** What happens in a trick, as the table shows it: how long each part stays, and its line in the log. */
 import type { Beat, Step } from '../../types';
+import type { Layout } from './layout';
 import type { CatsBoard, PlaceName, Trick, Who } from './types';
 
 const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
@@ -7,9 +8,14 @@ const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 /** A beat with the names of the cats and places in it, for the board to draw. */
 export type CatBeat = Beat & { cat?: string | null; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: string | null };
 
-/** A cat goes somewhere in this beat: what it changes there, it changes when it comes down, so many ms later. */
-export const LANDS_MS = 470;
-export const goes = (beat: Beat | null | undefined): boolean => !!beat && /^(lies|moves|visits)$/.test(beat.kind);
+/** So many ms after this beat begins the cat that goes somewhere in it comes down there (as the frame lets it fly): what it changes, it changes then. 0 where nobody goes anywhere. */
+export function landsMs(beat: CatBeat | null | undefined, trick: Trick | null, at: Layout): number {
+  if (!beat?.side || !beat.place || !/^(lies|moves|visits)$/.test(beat.kind)) return 0;
+  const middle = (who: Who, place: PlaceName) => { const { x, y, w, h } = at[who].touch[place]; return { x: x + w / 2, y: y + h * 0.7 }; };
+  const { you, foe } = at.stand, stood = trick && beat.cat ? at.stand[(beat.cat === trick.lead) === (trick.by === 'you') ? 'you' : 'foe'] : { x: (you.x + foe.x) / 2, y: you.y };
+  const from = beat.kind === 'moves' ? middle(beat.side, beat.place) : stood, to = middle(beat.to_side ?? beat.side, beat.to_place ?? beat.place);
+  return Math.round(Math.min(720, 380 + Math.hypot(to.x - from.x, to.y - from.y) * 0.4));
+}
 
 /** Why the winner won, in the words the sill says too. */
 export function whyWon(trick: Pick<Trick, 'why' | 'winner' | 'by' | 'lead' | 'answer'>, board: CatsBoard): string {
