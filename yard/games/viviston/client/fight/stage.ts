@@ -1134,11 +1134,14 @@ export class Stage {
     return { x: right ? p.x + out : p.x - out, y: Math.max(this.bar + 46 * z, p.y - r * 0.72) };
   }
   get window(): Spot { return { x: this.w - 118 * this.z, y: this.bar + 74 * this.z }; }
-  /** What she loses rises from the drop itself, left of all that is written beside it: it stood on top of "4 ships burn us for 5 a turn", and neither could be read (the lead, 2026-12-23). */
+  /** What she loses rises from the drop itself, left of all that is written beside it: it stood on top of "4 ships burn us for 5 a turn", and neither could be read (the lead, 2026-12-23). One number for what several ships take one after the other: it grows. */
   loses(n: number): void {
-    const z = this.z, x = this.phone ? 30 : 66 * z, y = this.h - (this.phone ? 78 : 130 * z) - 44 * z, now = this.fx.filter((e) => e.k === "say" && this.now - e.from < e.life && Math.abs(e.x - x) < 9 * z);
-    this.fx.push({ k: "say", x, y: [0, -38, -76, -114, -152].map((q) => y + q * z).find((q) => now.every((e) => e.k !== "say" || Math.abs(e.y - q) > 30 * z)) ?? y, text: `−${n}`, color: "#ff7a68", from: this.now, life: 1 });
+    const z = this.z, x = this.phone ? 30 : 66 * z, y = this.h - (this.phone ? 78 : 130 * z) - 44 * z, { toll } = this, all = n + (toll !== null && this.now - toll.fx.from < 0.7 ? toll.n : 0);
+    const fx = { k: "say" as const, x, y, text: `−${all}`, color: "#ff7a68", from: this.now, life: 1 }; this.fx = this.fx.filter((e) => all === n || e !== toll?.fx); this.fx.push(fx); this.toll = { n: all, fx };
   }
+  private toll: { readonly n: number; readonly fx: Fx } | null = null;
+  /** Her blood in the picture before, and when it last grew less: the drop beats then, once. */
+  private pulse = { blood: 0, at: -9 };
   /** Where something stands that has no place of its own. */
   get middle(): Spot { return { x: this.w * 0.5, y: this.bar + 250 * this.k }; }
   front(rib: number): Spot { return this.frontOf(rib); }
@@ -1795,7 +1798,8 @@ export class Stage {
     // The end of her must not look like any other number (asked for so by the lead, 2026-12-22).
     const lost = end?.over === "lost";
     if (lost) { const cx = x + 78 * z, cy = y - 60 * z, c = t.createRadialGradient(cx, cy, 0, cx, cy, 92 * z); c.addColorStop(0, "rgba(255,52,34,.75)"); c.addColorStop(1, "rgba(255,40,30,0)"); t.fillStyle = c; t.beginPath(); t.arc(cx, cy, 92 * z, 0, 7); t.fill(); }
-    drop(t, x, y, 21 * z, C.wound); write(t, v.blood, x + 34 * z, y, 62 * z, C.chalk, "left");
+    if (v.blood < this.pulse.blood) this.pulse.at = this.now; this.pulse.blood = v.blood; const beat = this.o.calm ? 0 : Math.exp(-6 * (this.now - this.pulse.at));
+    drop(t, x, y, 21 * z * (1 + 0.45 * beat), C.wound); write(t, v.blood, x + 34 * z, y, 62 * z, beat > 0.3 ? "#ffb3a5" : C.chalk, "left");
     if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); return; }
     const was = this.rest?.state.blood ?? after, told = after !== v.blood || was !== after;
     if (told) this.then(t, `→${after}`, was, after, true, x + 34 * z, y - 52 * z, 38 * z, after < v.blood ? "#ff9384" : C.good, "left");
