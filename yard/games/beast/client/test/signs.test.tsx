@@ -5,16 +5,17 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, Log } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import type { EnemyView } from "../../../../packages/core/src/index.ts";
-import { observe } from "../../../../packages/core/src/index.ts";
+import type { EnemyView, EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
+import { foldEvents, observe, playerEvents, playerView, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { act, cageIn, edit, putIn, read } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
@@ -24,6 +25,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
 import { keyOf } from "../../mechanics/cage/foes/index.ts";
 import { BOSSES_LATER } from "../acts.ts";
+import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { OVER_IT, landsOn } from "../signs.tsx";
@@ -31,8 +33,8 @@ import { frightLine, signMarks } from "../cage.tsx";
 import { faceOf, forThisFight, intentOf, signAfter } from "../table.tsx";
 import { boothNumbers, shutOn } from "../fight.tsx";
 import { viewsOf } from "../views.tsx";
-import type { Shape } from "../shape.tsx";
-import { SIGN_GLYPH, barsDrawn, lostBy, thingFigure } from "../shape.tsx";
+import type { BeastEvent, Shape } from "../shape.tsx";
+import { SIGN_GLYPH, ZONE, barsDrawn, lostBy, thingFigure } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { unstanced } from "../skin/foe-acts.ts";
 import { CAST_AIR } from "../skin/reach.ts";
@@ -55,6 +57,18 @@ function page(f: FoeFight, held: number | null = null, w = 1728, h = 934): strin
   const store = storeOf(f);
   if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: f.hand[held]! as unknown as number } });
   return drawnOf(store, w, h);
+}
+
+/** The cards that fly as an act is replayed. */
+function cardFlights(f: FoeFight, key: string) {
+  const store = storeOf(f);
+  const before = store.getSnapshot().model!.obs!;
+  const r = act(f.s, key, f.game);
+  const [o, after] = [observe(f.game, f.s), observe(f.game, r.state)];
+  const fold = (v: ReturnType<typeof playerView>, e: BeastEvent) => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], statusTableOf(f.game));
+  const shown = playerEvents(r.events, o, after) as readonly EventBlock[] as Log<BeastEvent>;
+  const laid = layoutReplay<Shape>(playerView(f.s), { shown, panels: [] }, { engine: { fold }, cues, obs: storeOf({ ...f, s: r.state }).getSnapshot().model!.obs!, before, timing: { level: "light", reach: () => 0 } }, "normal").cues;
+  return laid.flatMap((c) => c.beats).filter((b) => b.beat === "card");
 }
 
 /** The page a store draws now. */
@@ -268,6 +282,14 @@ describe("SCP-3125's room on the page", () => {
       const markup = page(room(null), null, w, h);
       expect(markup.match(/data-control="go-in"/g), `${w} by ${h}`).toHaveLength(1);
       expect(markup).toContain("GO IN");
+      // 2026-12-23, as asked: two choices of one size, each saying what it does, and the open door itself goes in when pressed.
+      expect(markup).toContain("WALK AWAY");
+      expect(markup).not.toContain("END TURN");
+      const [enter, leave, door] = ["go-in", "end-turn", "open-door"].map((c) => new RegExp(`<button[^>]*data-control="${c}"[^>]*>`).exec(markup)?.[0] ?? "");
+      const size = (b: string | undefined): readonly string[] => [...(b ?? "").matchAll(/[;"](width|height):([\d.]+px)/g)].map((x) => `${x[1]} ${x[2]}`);
+      expect(size(enter)).toHaveLength(2);
+      expect(size(leave)).toEqual(size(enter));
+      expect(door).toContain('data-action-key="endTurn:enter"');
     }
   });
 
@@ -434,6 +456,42 @@ describe("SCP-106 behind a card", () => {
     // Caught, he is behind none of them until the next turn.
     expect(on(playIn(moved, 1, 0))).toEqual({});
   });
+
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("END TURN names the card he takes, and he has it in his chest until he runs in, on %s", (_, w, h) => {
+    const under = (g: FoeFight) => tagged(page(g, null, w, h), "data-sinks-under").map((x) => x.v);
+    const chest = (g: FoeFight) => tagged(page(g, null, w, h), "data-sunk-card").map((x) => Number(x.v));
+    expect([under(f), chest(f)]).toEqual([["Duck"], []]);
+    expect(under(playIn(f, 0))).toEqual([]);
+    const moved = playIn(f, 4);
+    expect(under(moved)).toEqual(["Surprise!"]);
+    const { after } = press(moved);
+    expect(chest(after)).toEqual(at(1));
+    // The net a guard hangs his cards in is not his, nor its mark on his plate.
+    expect(page(after, null, w, h)).not.toMatch(/data-net=|data-mark="net"/);
+  });
+
+  it("the card sinks into him as the turn ends, and is seen there before the step is over", () => {
+    const clock = new ManualClock();
+    const store = storeOf(f, clock);
+    store.setSettings({ speed: "normal" });
+    expect(store.send({ kind: "act", key: store.getSnapshot().model!.legal.find((l) => (l.key as string).startsWith("endTurn"))!.key })).toBeNull();
+    const seen: string[] = [];
+    for (let i = 0; i < 40 && store.getSnapshot().model!.view !== null; i++) {
+      clock.advance(50);
+      seen.push(tagged(drawnOf(store), "data-sunk-card").map((x) => x.v).join());
+    }
+    expect([...new Set(seen)]).toEqual(["", String(f.hand[0])]);
+    const o = turnOf(pack, f.s)!;
+    expect(o.ends[0]!.sinks).toEqual({ card: f.hand[0], name: "Duck" });
+    expect(cardFlights(f, "endTurn:press").filter((b) => b.to === ZONE.wall || b.from === ZONE.wall)).toEqual([{ beat: "card", uid: f.hand[0], from: ZONE.hand, to: ZONE.wall }]);
+  });
+
+  it("his cards fly back out of him as he runs in", () => {
+    const taken = press(f).after;
+    const near = { ...taken, s: edit(taken.s, (es) => void (es.enc.enemies[0]!.hp = 1), pack) };
+    const [hello] = read(near.s, pack).enc.piles.hand.filter((h) => read(near.s, pack).run.deck[h.uid]!.card === kindId("surprise"));
+    expect(cardFlights(near, `play:${hello!.uid}:e${near.things[0]}`).filter((b) => b.to === ZONE.wall || b.from === ZONE.wall)).toEqual([{ beat: "card", uid: f.hand[0], from: ZONE.wall, to: ZONE.hand }]);
+  });
 });
 
 describe("the card Sticky Note keeps", () => {
@@ -580,8 +638,11 @@ describe("END TURN, the slips and the turn's end say one number for a Clerk", ()
             const said = /data-costs="press"[^]*?−<\/span>(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
             const end = press(f);
             const cuts = end.signs.reduce((sum, x) => sum + (x.kind === "cuts" ? (x.n ?? 0) * ((x.on as { readonly cards?: readonly unknown[] }).cards?.length ?? 0) : 0), 0);
-            // In the dark rooms END TURN says the part he can know, "+?" after it, or "?" alone where he can know none: the cuts.
-            expect(said?.[2] === undefined ? end.lost : cuts, `${at}: END TURN`).toBe(Number(said?.[1] ?? 0));
+            // In the dark rooms END TURN says the part he can know, "+?" after it, or "?" alone where he can know none: the cuts,
+            // and on Hard what the one who came in by the door hits for, whose sign is lit.
+            const { screen } = observe(f.game, f.s);
+            const lit = screen.view === "encounter" ? screen.incoming.total : 0;
+            expect(said?.[2] === undefined ? end.lost : cuts + lit, `${at}: END TURN`).toBe(Number(said?.[1] ?? 0));
             const slips = tagged(drawn, "data-cut").reduce((sum, x) => sum + Number(x.v), 0);
             expect(cuts, `${at}: the slips`).toBe(slips);
           }

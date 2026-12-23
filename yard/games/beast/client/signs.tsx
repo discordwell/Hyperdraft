@@ -4,6 +4,7 @@
 // would make is drawn fainter, with his dashed chalk round it. The words stay in the hovers.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -14,10 +15,11 @@ import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
-import { dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
+import { ZONE, dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
 import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
+import { Sunk } from "./behind.tsx";
 import { HeldSlip, filledBy } from "./slip.tsx";
 import { tipOf } from "./who.ts";
 
@@ -47,6 +49,8 @@ export type SignsProps = {
   readonly small: (card: number, booth?: { readonly w: number; readonly out?: true }) => Small | null;
   /** What came out of a machine as the turn ends (`CageTold.made`), and the discard pile it goes to; `still` with motion off. */
   readonly made?: CageTold["made"];
+  /** What the step has told of the cage so far. */
+  readonly told: CageTold | null;
   readonly pile: Rect;
   readonly still: boolean;
   /** Where his voice comes from, and the hand he plays a card with. */
@@ -442,7 +446,7 @@ export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof w
 /** The signs by which a thing takes all the Fright of a card more than once: how many times over, and why (mechanics/cage/foes/scp_079.ts, scp_106.ts). */
 const OVER_AGAIN = {
   overflows: { times: TOO_MANY_TIMES, title: `It frightens SCP-079 ${numberWord(TOO_MANY_TIMES)} times over`, on: "data-too-many", why: (card: string) => `Its memory is full, and ${card} is one card too many for it.`, whyOn: "Its memory is full, and this card is one too many for it." },
-  caught: { times: CAUGHT_TIMES, title: "It frightens SCP-106 twice over", on: "data-caught", why: (card: string) => `He is behind ${card}, and it catches him there.`, whyOn: "He is behind this card, and it catches him there." },
+  caught: { times: CAUGHT_TIMES, title: `It frightens SCP-106 ${numberWord(CAUGHT_TIMES)} times over`, on: "data-caught", why: (card: string) => `He is behind ${card}, and it catches him there.`, whyOn: "He is behind this card, and it catches him there." },
 } as const satisfies Partial<Record<FoeSign["kind"], unknown>>;
 export type OverAgain = keyof typeof OVER_AGAIN;
 const isOverAgain = (kind: FoeSign["kind"]): kind is OverAgain => Object.hasOwn(OVER_AGAIN, kind);
@@ -579,6 +583,48 @@ function ComesOut(props: { readonly made: NonNullable<CageTold["made"]>; readonl
   );
 }
 
+/** From the slam, when the cards come out, how long each is on its way, and how much later than the one before, in ms at Normal. */
+export const COMES_BACK = { at: 170, ms: 1050, next: 30 } as const;
+const COMES_BACK_CSS = `@keyframes beast-comes-back { 0% { transform: scale(.2); opacity: 0; } 8% { opacity: 1; } 42%, 52% { transform: translate(var(--out-x), var(--out-y)) rotate(var(--turn)) scale(1.1); opacity: 1; } 94% { opacity: 1; } 100% { transform: translate(var(--to-x), var(--to-y)) scale(.34); opacity: 0; } }
+@keyframes beast-pile-takes { 0% { transform: scale(1); opacity: 0; } 30% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }`;
+/**
+ * All that SCP-3125's field took from his hand comes back out of it at once as the door shuts on it (as asked, 2026-12-23):
+ * thrown out in a ring round it, then home to the discard pile, where the cards lie, which is seen to take them. `rate`:
+ * how much of its length each takes at the replay's speed. Nothing with motion off.
+ */
+export function ComesBack(props: { readonly cards: readonly number[]; readonly from: Point; readonly pile: Rect; readonly small: SignsProps["small"]; readonly stage: Rect; readonly rate: number; readonly u?: number }) {
+  const { from, stage, rate, u = 1 } = props;
+  const n = props.cards.length;
+  // The pile is read where the page has drawn it: a phone's stands in its bar, of no place in the layout.
+  const here = useRef<HTMLSpanElement>(null);
+  const [pile, setPile] = useState(props.pile);
+  useLayoutEffect(() => {
+    const own = here.current?.getBoundingClientRect(), to = document.querySelector(`[data-zone="${ZONE.discard}"]`)?.getBoundingClientRect();
+    if (own === undefined || to === undefined || own.width === 0) return;
+    const k = 100 / own.width;
+    setPile({ x: (to.x - own.x) * k, y: (to.y - own.y) * k, w: to.width * k, h: to.height * k });
+  }, [n === 0]);
+  if (n === 0 || rate === 0) return null;
+  const drawn = props.cards.flatMap((uid) => { const card = props.small(uid); return card === null ? [] : [{ uid, card }]; });
+  const time = (ms: number): string => `${Math.round(ms * rate)}ms`;
+  return (
+    <div data-comes-back={String(n)} aria-hidden="true">
+      <style>{COMES_BACK_CSS}</style>
+      <span ref={here} style={place({ x: 0, y: 0, w: 100, h: 1 }, { visibility: "hidden", pointerEvents: "none" })} />
+      {drawn.map(({ uid, card }, i) => {
+        // Over the floor and never off the stage: a wide half ring, the first of them on its left.
+        const turn = n === 1 ? 0 : i / (n - 1) - 0.5, a = turn * Math.PI * 1.15;
+        const x = Math.sin(a) * 250 * u, y = Math.max(stage.y + card.h / 2 + 8 - from.y, -Math.cos(a) * 170 * u);
+        const vars = { "--out-x": `${x}px`, "--out-y": `${y}px`, "--turn": `${turn * 50}deg`, "--to-x": `${pile.x + pile.w / 2 - from.x}px`, "--to-y": `${pile.y + pile.h / 2 - from.y}px` } as CSSProperties;
+        return (
+          <span key={uid} style={place({ x: from.x - card.w / 2, y: from.y - card.h / 2, w: card.w, h: card.h }, { ...vars, zIndex: "var(--z-live)", pointerEvents: "none", animation: `beast-comes-back ${time(COMES_BACK.ms)} cubic-bezier(.3,.1,.3,1) ${time(COMES_BACK.at + i * COMES_BACK.next)} both` })}>{card.drawn}</span>
+        );
+      })}
+      <span style={place(pile, { zIndex: "var(--z-live)", pointerEvents: "none", boxSizing: "border-box", border: "3px solid var(--on-plate)", borderRadius: 10, animation: `beast-pile-takes ${time(420)} ease-out ${time(COMES_BACK.at + COMES_BACK.ms - 60)} both` })} />
+    </div>
+  );
+}
+
 /** The things the card held misses whole, of the signs of its play. */
 export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
 
@@ -623,8 +669,9 @@ export function Signs(props: SignsProps) {
       {hushes.map((x) => <Hush key={String(x.inCage)} who={x.name} inside={x.inCage} eats={ate(x.uid)} cage={props.cage} stage={props.stage} mouth={props.mouth} u={u} />)}
       {bend !== null && <Bends hand={props.hand} aimed={bend[0].box} big={bend[1].box} stage={props.stage} u={u} />}
       {leanN > 0 && <Leans n={leanN} who={(leaning.length > 0 ? leaning : wouldLean).map((t) => t.x.name)} faint={leaning.length === 0} cage={props.cage} u={u} />}
+      {props.things.map((t) => (t.x.foe?.ask === "scp_106" ? <Sunk key={`sunk-${t.x.uid}`} who={t.x.name} uid={t.x.uid} holds={t.x.foe.holds ?? []} told={props.told} small={props.small} figure={t.box} u={u} /> : null))}
       {loose.map((t) => {
-        const cards = (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);
+        const cards = t.x.foe?.ask === "scp_106" ? [] : (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);
         return cards.length === 0 ? null : <Net key={`net-${t.x.uid}`} who={t.x.name} cards={cards} by={t.box} stage={props.stage} u={u} />;
       })}
       {loose.map((t) => {

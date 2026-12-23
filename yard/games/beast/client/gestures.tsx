@@ -6,7 +6,7 @@
 //                   with no target; a thing in the cage is no target (2.4)
 //   endTurn:press   a click on the next-video disc (`data-control="end-turn"`); E too (fight.tsx `fightKeys`)
 //   endTurn:hold    a click on the held door (`data-control="hold-door"`), drawn only while the pack offers it; H too
-//   removeCard      a click on Nan's take-out offer, which opens his deck over her hatch (A5, LN539), on the card to
+//   removeCard      a click on the Shop's take-out offer, which opens his deck over it (A5, LN539), on the card to
 //                   pick it, then on the button under it, which carries the key (the shell's `TAKE_OUT`): no single
 //                   click takes a card out (round 1's regression, kept by the pages)
 //   anything else   a click on the control that carries its key (a choice from the hand, the run on the Site's plan, a

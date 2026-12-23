@@ -83,12 +83,12 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       work(`${braces(5, 3)},{PickB}@3`),
       // 2 ore dug, 2 heard.
       expect(shown("dug", 4), heard("heard", 2), noiseSaid()),
-      work("{Swing}@0,{Room}@1,{Brace10}@2,{Brace11}@3"),
+      work("{Swing}@0,{Room}@1,{Brace10}@3"),
       // Light the Room fires twice and rings twice; the seam is dug out, so only the rings are heard: 2 and 2 is 4, a
       // mark at 3 and 1 toward the next. The course's own count stands as it was. It goes beside the course after its
       // Work (the integrator, 2026-12-12: LN167 R2, P-lamplight's measure).
       expect(
-        { check: "events", id: COURSE, are: ["fired:1@0/Swing", "fired:1@1/Room", "built:1@1/Room", "rang:1@1/Room", "fired:1@1/Room", "rang:1@1/Room", "fired:1@2/Brace10", "fired:1@3/Brace11", "beside:1@1/Room"] },
+        { check: "events", id: COURSE, are: ["fired:1@0/Swing", "fired:1@1/Room", "built:1@1/Room", "rang:1@1/Room", "fired:1@1/Room", "rang:1@1/Room", "fired:1@3/Brace10", "beside:1@1/Room"] },
         noiseSaid("marked:1", "arrived:1"),
         heard("heard", 1),
         heard("level", 1),
@@ -178,7 +178,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     script: [
       // He is shown as heavy as the third mark wakes him.
       expect(heard("marks", 0), heard("wakesAt", 3), heard("next.level", 3)),
-      work(`{Room}@0,${braces(1, 3, 1)},{PickA}@4`),
+      work(`{Room}@0,${braces(1, 2, 2)},{PickA}@4`),
       expect(noiseSaid("marked:1"), heard("marks", 1), { check: "enemies", are: ["Watch"] }, heard("next.level", 3)),
       work(`${braces(6, 4)},{PickB}@4`),
       expect(noiseSaid("marked:2"), heard("marks", 2), { check: "enemies", are: ["Watch"] }, heard("next.level", 3)),
@@ -188,20 +188,20 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     ],
   },
   {
-    // noise.one-a-work; promise 9. On the meadow a stone Mattock digs the seam's 4 ore, and Swing Through fires Light the
-    // Room twice, which rings twice: 6 noise in one Work. The spike rings once with each Work after.
+    // noise.one-a-work; promise 9. On the meadow a stone Mattock digs the seam's 4 ore, and Swing Through fires Raise
+    // the Fold twice, which rings twice: 6 noise in one Work. The spike rings once with each Work after.
     id: "one-a-work",
     title: "One Work that passes two marks wakes one thing, at the level both marks reach, and after it a mark wakes nothing",
     teaches: [],
-    setup: fight(3, [card("Swing", "swing"), card("Room", "lightroom"), card("Mattock", "mattock"), ...cards("Brace", "brace", 27)], { enemies: { DiggerA: 1, DiggerB: 2, Wolf: 3 } }),
+    setup: fight(3, [card("Swing", "swing"), card("Fold", "fold"), card("Mattock", "mattock"), ...cards("Brace", "brace", 27)], { enemies: { DiggerA: 1, DiggerB: 2, Wolf: 3 } }),
     script: [
       // Before any Work the hollow shows who sleeps there, as heavy as the act's first mark would wake him.
       expect(heard("next.name", "Starving Wolf"), heard("next.level", 1)),
-      work("{Swing}@0,{Room}@1,{Mattock}@2"),
+      work("{Swing}@0,{Fold}@1,{Mattock}@2"),
       expect(noiseSaid("marked:2", "arrived:2"), heard("level", 2), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }, heard("next", null)),
-      work(braces(4, 4)),
-      work(braces(10, 4)),
-      work(braces(16, 4)),
+      work(`{Brace4}@0,${braces(5, 2, 2)}`),
+      work(`{Brace10}@0,${braces(11, 2, 2)}`),
+      work(`{Brace16}@0,${braces(17, 2, 2)}`),
       // The spike's third ring since is a mark, and no second one comes.
       expect(noiseSaid("marked:3"), { check: "enemies", are: ["Wolf", "DiggerA", "DiggerB"] }, heard("next", null)),
     ],
@@ -246,7 +246,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     }),
     script: [
       expect(heard("carried", 1), heard("level", 1), heard("told", []), heard("next.level", 4), heard("next.hp", 63)),
-      work("{Swing}@0,{Room}@1,{Brace1}@2,{Mattock}@3"),
+      work("{Swing}@0,{Room}@1,{Mattock}@3"),
       expect(noiseSaid("marked:3"), heard("level", 3), { check: "enemies", are: ["Watch"] }),
       work(braces(5, 4)),
       // Three levels above the first: 90% more health, and each of its hits 6 harder. A crawler at the first level bites 10: the Stair Watch's lamp
@@ -272,18 +272,18 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   {
     // Promise 10. Out of the Lake holds a third eel the cleared room brings in (rule 180). Roots-metal Mattocks fell an
     // eel each; Swing Through fires a third twice on the face, which digs the seam's 6 lake-iron and then fells the last.
-    // Two spikes ring three times, so the winning Work reaches 9 noise, the mark that wakes in the second act.
+    // A Long Shift is heard for 1 and two Struck Lodes for 1 each, so the winning Work reaches 9 noise, the mark that wakes in the second act.
     id: "written-wave",
     title: "A third eel still comes in when the first two fall; what the winning Work wakes waits with the act's boss",
     teaches: [],
-    setup: fight(8, [card("MattockA", "mattock", 4), card("MattockB", "mattock", 4), card("RoomA", "lightroom"), ...cards("Brace", "brace", 4, 1, 4), card("Swing", "swing"), card("MattockC", "mattock", 4), card("RoomB", "lightroom"), ...cards("Brace", "brace", 4, 5, 4)], {
+    setup: fight(8, [card("MattockA", "mattock", 4), card("MattockB", "mattock", 4), card("Shift", "longshift", 2), ...cards("Brace", "brace", 4, 1, 4), card("Swing", "swing"), card("MattockC", "mattock", 4), card("LodeA", "lode"), card("LodeB", "lode"), ...cards("Brace", "brace", 3, 5, 4)], {
       act: 2,
       enemies: { EelA: 1, EelB: 2, EelC: 3 },
     }),
     script: [
-      work("{MattockA}@0,{MattockB}@2,{RoomA}@4"),
+      work("{MattockA}@0,{MattockB}@2,{Shift}@4"),
       expect({ check: "enemies", are: ["EelC"] }, noiseSaid()),
-      work("{RoomB}@1,{Swing}@2,{MattockC}@3"),
+      work("{LodeA}@0,{LodeB}@1,{Swing}@2,{MattockC}@3"),
       expect({ check: "ended", result: "victory" }, noiseSaid("marked:3", "waits:1")),
     ],
   },
@@ -301,6 +301,22 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       expect(heard("told.0.level", 2), heard("told.0.turns", 1), { check: "enemies", are: ["Tor"] }),
       work(braces(1, 4)),
       expect(noiseSaid("arrived:2"), { check: "enemies", are: ["Wolf", "Tor"] }, { check: "enemyHp", enemy: "Wolf", is: 21 }),
+    ],
+  },
+  {
+    // noise.waits (2026-12-23). Each Pick hits for 36: two take the Great Tor from 123 past his half, and the third fells the
+    // wolf of 21 who steps in front of him.
+    id: "noise-waits-half",
+    title: "Who waits with the boss steps in as soon as he has lost half his health, and takes the rest of that Work",
+    teaches: [],
+    setup: fight(7, [card("PickA", "pick", 5), card("PickB", "pick", 5), card("PickC", "pick", 5), ...cards("Brace", "brace", 15)], {
+      mech: { [NOISE]: { act: 1, count: 0, waits: { kind: "delve_wolf", level: 2 } } },
+      enemies: { Tor: 1, Wolf: 2 },
+    }),
+    script: [
+      expect(heard("told.0.level", 2), { check: "enemies", are: ["Tor"] }),
+      work("{PickA}@0,{PickB}@1,{PickC}@2"),
+      expect(noiseSaid("forward:2"), { check: "enemies", are: ["Tor"] }, { check: "enemyHp", enemy: "Tor", is: 51 }),
     ],
   },
   {
@@ -323,7 +339,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     script: [
       // The first act's noise does not carry into the second.
       expect(heard("carried", 0), heard("level", 0), heard("told", [])),
-      work(`{Room}@0,${braces(1, 3, 1)},{Pick}@4`),
+      work(`{Room}@0,${braces(1, 2, 2)},{Pick}@4`),
       // 1 ring and 3 ore.
       expect(heard("heard", 1), heard("level", 1)),
       work(`{Sledge}@1,${braces(6, 1, 4)}`),

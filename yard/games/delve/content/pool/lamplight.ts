@@ -42,9 +42,12 @@ export const LAMPLIGHT_KINDS = {
   // 2026-12-22: from the third. The starter's Lampstone is the second, so on the first morning it lifted every card with
   // nothing done for it: a fresh player on Hard hit for 48 with Lamp in the Eyes in his second fight and lost 11 health in
   // all of Act 1. Each light from the third on adds the tiers it did, and no other card that reads lights is changed.
+  // 2026-12-23, by what an act costs: it gave its block back, so it cost nothing and lifted every card after it, and most
+  // decks held it whatever else they did. It takes two blocks in the Work it is laid, which a deck of lights has back by the
+  // next, and one with no other light never does.
   lightroom: {
     name: "Light the Room",
-    width: 1,
+    width: 2,
     type: "skill",
     rarity: "rare",
     course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 3 }, LIFT_NEXT], spike: { grows: 0, ring: "ring" } },

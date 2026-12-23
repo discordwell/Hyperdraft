@@ -261,7 +261,7 @@ const RUNG: Readonly<Record<Ladder, { readonly ms: number; readonly level: numbe
   drop: { ms: 340, level: -10.5, base: D5, draw: (s, f) => { for (const [i, m] of [1, 0.749, 0.5].entries()) s.drop(i * s.vary(0.042, 0.2), f * m, 0.07, 0.9 - i * 0.15, 0.93); s.burst({ at: 0.09, dur: 0.09, type: "lowpass", freq: 420, attack: 0.02, peak: 0.35 }); } },
   // Something dies and goes down: the note sinks an octave as its last air goes up.
   sink: { ms: 640, level: -10, base: D4, draw: (s, f) => { s.tone({ type: "triangle", freq: f * 1.3, to: f * 0.5, at: 0, dur: 0.42, peak: 0.8, attack: 0.008 }); s.rush(0, 0.36, 900, 240, 0.2, 0.2); s.bubbles(0.12, 0.3, 5, 700, 1900, 0.3); } },
-  hit: { ms: 260, level: 0.5, base: D4, draw: (s, f) => { s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 1700, q: 0.8, attack: 0.0006, peak: 0.9 }); s.tone({ type: "triangle", freq: f * 1.5, to: f * 0.75, at: 0, dur: 0.13, peak: 1, attack: 0.001 }); s.boom(0, 130, 0.1, 0.5); } },
+  hit: { ms: 260, level: -0.5, base: D4, draw: (s, f) => { s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 1700, q: 0.8, attack: 0.0006, peak: 0.9 }); s.tone({ type: "triangle", freq: f * 1.5, to: f * 0.75, at: 0, dur: 0.13, peak: 1, attack: 0.001 }); s.boom(0, 130, 0.1, 0.5); } },
   // Muscle drawn tight.
   pump: { ms: 470, level: -11, base: D3, draw: (s, f) => {
     const trem = s.ctx.createGain();
@@ -422,7 +422,7 @@ const ONE: { readonly [K in One]: Patch } = {
   "vent.small": fx(620, -10, (s) => { s.rush(0, 0.46, 320, 1900, 1, 0.3, 0.7); s.boom(0, 84, 0.3, 0.6); s.bubbles(0.05, 0.36, 9, 260, 900, 0.4); }),
   // The chimney opens: a roar with a boil in it.
   "vent.big": fx(1300, -5.5, (s) => { s.press(0.04, 0.8, 0.6); s.boom(0, 56, 0.7, 1); s.rush(0, 1.05, 210, 1500, 1.1, 0.22, 0.6); s.burst({ at: 0.03, dur: 0.8, type: "highpass", freq: 2400, attack: 0.12, peak: 0.22 }); s.bubbles(0.06, 0.85, 26, 170, 800, 0.6); }, 2, 0.5, 0.7),
-  "hit.heavy": fx(520, 1.5, (s) => { blow(s, 78, 0.34); s.shell(0, 240, 0.12, 0.45); }),
+  "hit.heavy": fx(520, 0.5, (s) => { blow(s, 78, 0.34); s.shell(0, 240, 0.12, 0.45); }),
   // The sting does its work: three throbs, each weaker and lower.
   stung: fx(560, -1.5, (s) => { for (let i = 0; i < 3; i++) { const at = i * 0.115; s.chain(s.osc("sawtooth", 330 * 0.9 ** i, at, 0.1), s.filter("bandpass", 950 * 0.85 ** i, 2.2), s.env(at, 0.004, 0.13, 0.9 - i * 0.22)); s.boom(at, 120, 0.09, 0.4 - i * 0.1); } }),
   // Light in the eyes: glass going round.
@@ -455,19 +455,19 @@ const ONE: { readonly [K in One]: Patch } = {
   block: fx(420, -6, (s) => { s.rush(0, 0.1, 420, 900, 0.6, 0.8); s.shell(0.05, 330, 0.12, 0.8); s.shell(0.085, 262, 0.14, 0.8); s.boom(0.05, 105, 0.13, 0.5); }),
   // One of hers sets out: a fin beats once, and the water it goes through; it is over as it lands, and the blow takes its place.
   "strike.goes": fx(490, -13, (s) => { s.rush(0, 0.12, 900, 380, 0.5, 0.3, 1.2); s.rush(0.1, 0.23, 360, 1700, 0.9, 0.88, 1.2); }, 3),
-  "strike.light": fx(320, -2, (s) => { blow(s, 135, 0.13); }),
-  "strike.mid": fx(480, 0, (s) => { blow(s, 92, 0.26); s.tone({ type: "triangle", freq: D3, to: D2, at: 0, dur: 0.24, peak: 0.4, attack: 0.002 }); }),
-  "strike.heavy": fx(1100, 1, (s) => { s.press(0.01, 0.7, 0.75); blow(s, 60, 0.75); s.tone({ type: "triangle", freq: D3, to: D2 * 0.75, at: 0, dur: 0.6, peak: 0.6, attack: 0.002 }); s.grains({ at: 0.01, span: 0.3, count: 34, dur: [0.005, 0.02], freq: [350, 1600], q: 1.4, db: [-14, -4], accel: 1.5 }); s.bubbles(0.3, 0.55, 12, 220, 900, 0.35); }, 3, 0.6, 0.8),
+  "strike.light": fx(320, -3, (s) => { blow(s, 135, 0.13); }),
+  "strike.mid": fx(480, -1, (s) => { blow(s, 92, 0.26); s.tone({ type: "triangle", freq: D3, to: D2, at: 0, dur: 0.24, peak: 0.4, attack: 0.002 }); }),
+  "strike.heavy": fx(1100, 0, (s) => { s.press(0.01, 0.7, 0.75); blow(s, 60, 0.75); s.tone({ type: "triangle", freq: D3, to: D2 * 0.75, at: 0, dur: 0.6, peak: 0.6, attack: 0.002 }); s.grains({ at: 0.01, span: 0.3, count: 34, dur: [0.005, 0.02], freq: [350, 1600], q: 1.4, db: [-14, -4], accel: 1.5 }); s.bubbles(0.3, 0.55, 12, 220, 900, 0.35); }, 3, 0.6, 0.8),
   // On a kin: closer, and its shell gives.
-  "blow.light": fx(320, -1, (s) => { s.boom(0, 150, 0.12, 0.8); s.shell(0, 410, 0.06, 0.5); s.grains({ at: 0, span: 0.07, count: 12, dur: [0.003, 0.009], freq: [900, 2600], q: 2, db: [-10, -2] }); }),
-  "blow.heavy": fx(640, 0.5, (s) => { s.press(0.01, 0.42, 0.55); s.boom(0, 84, 0.34, 1); s.shell(0, 290, 0.1, 0.6); s.grains({ at: 0, span: 0.2, count: 34, dur: [0.004, 0.016], freq: [500, 2300], q: 1.8, db: [-9, 0], accel: 1.3 }); }),
+  "blow.light": fx(320, -2, (s) => { s.boom(0, 150, 0.12, 0.8); s.shell(0, 410, 0.06, 0.5); s.grains({ at: 0, span: 0.07, count: 12, dur: [0.003, 0.009], freq: [900, 2600], q: 2, db: [-10, -2] }); }),
+  "blow.heavy": fx(640, -0.5, (s) => { s.press(0.01, 0.42, 0.55); s.boom(0, 84, 0.34, 1); s.shell(0, 290, 0.1, 0.6); s.grains({ at: 0, span: 0.2, count: 34, dur: [0.004, 0.016], freq: [500, 2300], q: 1.8, db: [-9, 0], accel: 1.3 }); }),
   // It holds: one hard, whole note that rings.
   "guard.holds": fx(620, -5, (s) => { s.shell(0, D4, 0.42, 1); s.shell(0, up(D4, 7), 0.3, 0.5); s.boom(0, 112, 0.13, 0.6); }),
   // It does not: the same shell breaks, and its note goes down with it.
   "guard.dies": fx(1000, -7, (s) => { s.shell(0, D4 * 0.94, 0.09, 0.9); s.boom(0, 80, 0.3, 0.8); s.grains({ at: 0.01, span: 0.26, count: 48, dur: [0.004, 0.02], freq: [600, 3400], q: 2.2, db: [-10, 0], accel: 1.4 }); s.tone({ type: "triangle", freq: D4 * 0.94, to: D2, at: 0.06, dur: 0.62, peak: 0.7, attack: 0.01 }); s.bubbles(0.3, 0.45, 8, 480, 1400, 0.35); }),
   // Maren herself: soft, close, and wrong in the ear after.
-  "maren.light": fx(460, 2.5, (s) => { s.boom(0, 100, 0.22, 1); s.burst({ at: 0, dur: 0.12, type: "lowpass", freq: 700, attack: 0.002, peak: 0.8 }); for (const f of [466, 494]) s.tone({ type: "sine", freq: f, to: f * 0.9, at: 0.01, dur: 0.24, peak: 0.3, attack: 0.006 }); }),
-  "maren.heavy": fx(1150, 5, (s) => { s.press(0.01, 0.75, 0.7); s.boom(0, 64, 0.55, 1.1); s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 520, attack: 0.002, peak: 1 }); for (const f of [466, 494, 622]) s.tone({ type: "sine", freq: f, to: f * 0.82, at: 0.02, dur: 0.8, peak: 0.26, attack: 0.02 }); heart(s, 0.5, 0.4); }, 2, 0.5, 0.7),
+  "maren.light": fx(460, 1, (s) => { s.boom(0, 100, 0.22, 1); s.burst({ at: 0, dur: 0.12, type: "lowpass", freq: 700, attack: 0.002, peak: 0.8 }); for (const f of [466, 494]) s.tone({ type: "sine", freq: f, to: f * 0.9, at: 0.01, dur: 0.24, peak: 0.3, attack: 0.006 }); }),
+  "maren.heavy": fx(1150, 4, (s) => { s.press(0.01, 0.75, 0.7); s.boom(0, 64, 0.55, 1.1); s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 520, attack: 0.002, peak: 1 }); for (const f of [466, 494, 622]) s.tone({ type: "sine", freq: f, to: f * 0.82, at: 0.02, dur: 0.8, peak: 0.26, attack: 0.02 }); heart(s, 0.5, 0.4); }, 2, 0.5, 0.7),
   heal: fx(900, -12, (s) => { for (const [i, st] of [0, 7, 12].entries()) s.chain(s.osc("triangle", up(D4, st), i * 0.1, 0.6), s.swell(i * 0.1, 0.18, 0.08, 0.32, 0.5)); s.bubbles(0.05, 0.5, 6, 500, 1500, 0.25); }, 2),
   // ---- the hunt
   // It draws back: the water goes toward it.
@@ -649,7 +649,7 @@ const HAND: { readonly [K in Hand]: Patch } = {
   // The smallest bubble there is, under a pointer passing: over the music's own notes, which would hide it lower down.
   "ui.over": fx(46, -12.5, (s) => { s.drop(0, s.vary(1330, 0.08), 0.034, 1, s.between(1.12, 1.32)); s.burst({ at: 0, dur: 0.018, type: "bandpass", freq: 2300, q: 1.1, attack: 0.004, peak: 0.22 }); }, 3, 0),
   // One sucker on a shell.
-  "ui.press": fx(150, -5, (s) => { s.drop(0, s.vary(590, 0.05), 0.055, 1, 1.32); s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: 1700, q: 0.9, attack: 0.0015, peak: 0.45 }); }, 3, 0.35, 0.12),
+  "ui.press": fx(150, -2, (s) => { s.drop(0, s.vary(590, 0.05), 0.055, 1, 1.32); s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: 1700, q: 0.9, attack: 0.0015, peak: 0.45 }); }, 3, 0.35, 0.12),
   // The same with an arm behind it: it goes on from here.
   "ui.go": fx(280, -5, (s) => { s.drop(0, s.vary(440, 0.04), 0.09, 0.9, 1.3); s.boom(0, 142, 0.1, 0.5, 0.35); s.rush(0.01, 0.16, 560, 1350, 0.42, 0.4); }, 3, 0.4, 0.18),
   // A card comes up out of the row, and the water after it: a sucker lets go. Put back, the same the other way.

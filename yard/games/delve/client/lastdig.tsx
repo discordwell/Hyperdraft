@@ -5,7 +5,6 @@
 // The page's words and buttons are there before the picture: it is drawn in the browser's idle moments, a part at a time,
 // over grounds of its own colours.
 
-import { useEffect, useRef, useState } from "react";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Form, Size } from "../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -15,19 +14,18 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { EVENT_BY_ID } from "../content/events.ts";
 import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
+import { Painted, cellOf, paintAhead } from "./painted.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { GROUND, RUN } from "./skin.tsx";
 import type { Dug, Frame, Hollow, Stop } from "./skin/lastdig.ts";
 import { ACTS, ROWS, lastDig, seatOf } from "./skin/lastdig.ts";
-import { surface } from "./skin/paint.ts";
-import type { Raster } from "./skin/voxels.ts";
 import { playedGame } from "./table.tsx";
 
 // ---- the run's way as the picture has it -----------------------------------------------------------------------------
 
 /** What a stop was, by its kind on the map (content/map.ts) and what its night was spent on. */
-function stopOf({ kind, did }: { readonly kind: string; readonly did?: "sit" | "burn" }): Stop {
+export function stopOf({ kind, did }: { readonly kind: string; readonly did?: "sit" | "burn" }): Stop {
   switch (kind) {
     case LAST_STOP: return "boss";
     case "vein": return "hard";
@@ -38,7 +36,7 @@ function stopOf({ kind, did }: { readonly kind: string; readonly did?: "sit" | "
   }
 }
 
-const artOf = (enemy: string): string => `enemy/${enemy}`;
+export const artOf = (enemy: string): string => `enemy/${enemy}`;
 
 /** Who stood over her, the one whose hit took her last health first; an older run knows only that one, or the fight. */
 function stoodOver(o: DelveObs, s: DugStop): readonly string[] {
@@ -105,12 +103,12 @@ export function digRoom({ w, h }: Size, form: Form, reached: number, deals: bool
   return (h - foot - sky) / ACTS < LEAST ? null : { w, h, sky, foot };
 }
 
-/** The picture's rows of cells, about: one cell is a whole number of the screen's own pixels. */
+/** The picture's rows of cells, about. */
 const CELLS = { desk: 440, phone: 346 } as const;
 
 /** The picture's own measure on a page: its frame in cells, and a cell in design px. */
 export function digFrame(room: DigRoom, form: Form, px: number, reached: number): { readonly frame: Frame; readonly cell: number } {
-  const cell = Math.max(1, Math.round((room.h * px) / CELLS[form])) / px, of = (n: number) => Math.round(n / cell);
+  const cell = cellOf(room.h, px, CELLS[form]), of = (n: number) => Math.round(n / cell);
   return { cell, frame: { w: Math.ceil(room.w / cell), h: Math.ceil(room.h / cell), sky: of(room.sky), foot: of(room.foot), reached } };
 }
 
@@ -123,63 +121,20 @@ export const oneLine = (words: string, room: number): number => Math.floor(room 
 
 // ---- the picture -----------------------------------------------------------------------------------------------------
 
-/** On a page that is never idle the next part comes after so long all the same, and the parts drawn take so long, in ms. */
-const LATE = 16, PART = 8;
-
-/** Draws `parts` in idle moments and hands over what they make; the way to stop it. */
-function inParts(parts: Generator<void, Raster>, done: (r: Raster) => void): () => void {
-  let stop = () => {};
-  const next = () => {
-    if (typeof requestIdleCallback === "function") {
-      const id = requestIdleCallback(work, { timeout: LATE });
-      stop = () => cancelIdleCallback(id);
-    } else {
-      const id = setTimeout(work, LATE);
-      stop = () => clearTimeout(id);
-    }
-  };
-  function work(left?: IdleDeadline) {
-    const until = performance.now() + (left === undefined || left.didTimeout ? PART : left.timeRemaining());
-    for (;;) {
-      const step = parts.next();
-      if (step.done) return done(step.value);
-      if (performance.now() >= until) return next();
-    }
-  }
-  next();
-  return () => stop();
-}
-
-/** The last picture made, for the page come back to from the credits. */
-let made: { readonly key: string; readonly raster: Raster } | null = null;
+type DigMeasure = { readonly frame: Frame; readonly cell: number };
+const pictured = (frame: Frame, dug: Dug) => ({ region: "last-dig", of: JSON.stringify([frame, dug]), parts: () => lastDig(frame, dug) }) as const;
+/** Paints the run's dig while the last turn is still played on the stage, so that the page turns to it whole. */
+export const paintDigAhead = ({ frame }: DigMeasure, dug: Dug): void => paintAhead(pictured(frame, dug));
 
 /** The run's dig over the whole page. */
-export function DigPicture(props: { readonly frame: Frame; readonly cell: number; readonly dug: Dug }) {
+export function DigPicture(props: DigMeasure & { readonly dug: Dug }) {
   const { frame, cell, dug } = props;
-  const canvas = useRef<HTMLCanvasElement>(null), key = JSON.stringify([frame, dug]);
-  const [shown, show] = useState("");
-  useEffect(() => {
-    const paint = (raster: Raster) => {
-      const el = canvas.current;
-      made = { key, raster };
-      if (el === null) return;
-      [el.width, el.height] = [raster.w, raster.h];
-      el.getContext("2d")!.drawImage(surface(raster), 0, 0);
-      show(key);
-    };
-    if (made?.key === key) return paint(made.raster);
-    return inParts(lastDig(frame, dug), paint);
-  }, [key]);
   // Until it is there: its sky and its three grounds, bare.
   const { fell, salt, hall } = GROUND, sky = dug.won ? RUN.sky : fell.sky, to = (n: number) => `${Math.round((100 * n) / frame.h)}%`;
   const top = frame.sky, each = (frame.h - frame.sky - frame.foot) / ACTS;
   const bare = `linear-gradient(${sky} ${to(top)}, ${fell.under} ${to(top)} ${to(top + each)}, ${salt.under} ${to(top + each)} ${to(top + 2 * each)}, ${hall.under} ${to(top + 2 * each)})`;
-  return (
-    <div aria-hidden="true" data-region="last-dig" data-drawn={shown === key ? "" : undefined} style={{ position: "absolute", inset: 0, overflow: "hidden", background: bare }}>
-      {/* It comes in from the grass down, the way she went. */}
-      <canvas ref={canvas} style={{ position: "absolute", left: 0, bottom: 0, width: frame.w * cell, height: frame.h * cell, imageRendering: "pixelated", clipPath: `inset(0 0 ${shown === key ? 0 : 100}% 0)`, transition: "clip-path calc(2 * var(--t-slow)) ease-out" }} />
-    </div>
-  );
+  // It comes in from the grass down, the way she went.
+  return <Painted {...pictured(frame, dug)} w={frame.w} h={frame.h} cell={cell} bare={bare} comes="down" />;
 }
 
 /** A hollow, for whoever points at it. */

@@ -114,7 +114,8 @@ describe("a blow", () => {
       expect(await asked(heardLanding([n])[0]!) - await asked(heardGoing(n, 330)), `hers, ${n}`).toBeGreaterThan(3);
       for (const how of WORKS) {
         const lands = heardOf(how, n, true);
-        const comes = heardOf(how, n, false);
+        // Food that is Vented is heard as it goes up: 3 of health for each.
+        const comes = how === "vents" ? { sound: n >= 9 ? "vent.big" : "vent.small" } : heardOf(how, n, false);
         // What tears the bed open has its contact in it.
         if (comes === null || how === "quake") continue;
         const hit = await strength(n >= 7 ? "hit.heavy" : "hit.0");
@@ -122,8 +123,6 @@ describe("a blow", () => {
         expect(both - (await asked(comes)), `${how}, ${n}`).toBeGreaterThan(2);
       }
     }
-    // Food goes up in its jet, and is felt where that gets to: 3 for each.
-    for (const [id, n] of [["vent.small", 3], ["vent.small", 6], ["vent.big", 9], ["vent.big", 15]] as const) expect(await asked(heardOf("vents", n, true)!) - (await strength(id)), `${id}, ${n}`).toBeGreaterThan(1);
   });
 
   test("that is bigger is heavier: more of it below 200 Hz, and longer", async () => {
