@@ -2,7 +2,7 @@
 // shell draws from table.tsx `sceneOf`. The packet's section 4 and the mechanic page's sections 2 to 4:
 //
 // - the run bar (bar.tsx), Scuff's plate under her feet with her marks and the debts' crack, each foe's plate with its
-//   statuses and what it holds of hers, its intent over its head as glyph and number, and its landing mark at its feet
+//   statuses and what it holds of hers, its intent over its head as glyph and number, and its landing under its health
 //   (at the Last Park, Skate with her beside Velvet's while it is listed);
 // - the line under her plate (line.tsx): the bar of four kinds, Grip and the counter; dragged onto a foe to land it, every
 //   foe it can land on ringed while it is held (LN503);
@@ -67,7 +67,7 @@ import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { LiftFlight } from "./lifted.tsx";
 import { ThrownCards } from "./thrown.tsx";
-import { PayFlight, PaysHere, SpotBoard, besideBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
+import { PayFlight, PaysHere, SpotBoard, besideBoard, boardAt, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
@@ -727,6 +727,9 @@ export function Fight(props: Props) {
   const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
   const band = { top: l.bandTop, left: 0, right: 0, bottom: 0 } as const;
   const herPlate = heroPlate(o, enc, v, mech);
+  // The Styles in play end before the place's sentence, and take a second row where they are many (2026-12-23: the fourth lay over its first word).
+  const styles = inPlayRect(l, box);
+  const until = trick === null || trick.here === "foes" ? Number.POSITIVE_INFINITY : boardAt(box.size.w, false, l.foes, trick.says).x - 8;
   return (
     // No text is selected by a drag that misses a card (T7 r2, first-timer 14: the numbers painted blue, and drags after it did not play).
     // A card picked up is put back by a click anywhere off a foe, a card or a control (packet section 6; Escape too).
@@ -787,9 +790,9 @@ export function Fight(props: Props) {
             )}
             <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} rect={f.plate} high={l.kerb.stone} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
-            {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} then={then === undefined ? undefined : then.then} rect={landRect(f, l.kerb.y)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
-            {end === undefined && <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={landRect(f, l.kerb.y)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} />}
-            {mech !== null && mech.line.notYet !== null && m.shell.replayKind !== "other" && <NotYet why={mech.line.notYet} rect={landRect(f, l.kerb.y)} />}
+            {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} aimed={k !== null} then={then === undefined ? undefined : then.then} rect={landRect(f.plate)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
+            {end === undefined && <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={landRect(f.plate)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} />}
+            {mech !== null && mech.line.notYet !== null && m.shell.replayKind !== "other" && <NotYet why={mech.line.notYet} rect={landRect(f.plate)} />}
           </div>
         );
       })}
@@ -811,7 +814,7 @@ export function Fight(props: Props) {
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
-      {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
+      {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at({ ...styles, w: Math.min(styles.w, until - styles.x) })} />}
       {m.said != null && (
         <div data-said={m.said.ev} style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={saidLines(m.said, mech)} />

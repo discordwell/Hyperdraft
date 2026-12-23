@@ -25,7 +25,7 @@ const KINDS = {
 } as const;
 /** Every kind of stop, a Rest at row 5 and the last Rest at row 10, then the boss. */
 const ROAD: readonly StopKind[] = ["first", "fight", "stash", "fight", "fight", "rest", "hard", "fight", "shop", "fight", "rest"];
-const STASH = 0;
+const STASH = 1;
 const REST = 5;
 const LAST_REST = 10;
 

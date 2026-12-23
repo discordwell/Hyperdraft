@@ -72,8 +72,8 @@ export function Standing(props: { readonly figure: Figure; readonly tall: number
   );
 }
 
-/** Past Old No on the map: who wants out, large, and what it would do for her. `faded`: the way to it is behind her. */
-export function WantsOut(props: { readonly relic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly faded: boolean }): ReactNode {
+/** Past Old No on the map: who wants out, large; and, once she may go down to him (`says`), that it does, and what it would do for her. `faded`: the way to it is behind her. */
+export function WantsOut(props: { readonly relic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly faded: boolean; readonly says: boolean }): ReactNode {
   const phone = useForm() === "phone";
   const q = quitterOf(props.relic);
   const tip = useTip({ title: q === null ? "" : `${q.name}: beat Old No and it is yours`, line: q === null ? "" : `${q.who} wants out. ${q.words}` }, { focusable: false, page: `r:${relicId(props.relic)}` });
@@ -83,13 +83,15 @@ export function WantsOut(props: { readonly relic: string; readonly x: number; re
   return (
     <div data-region="wants-out" {...tip} role="img" aria-label={`${q.who} wants out: ${q.name}. ${q.words}`} className="row" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, gap: phone ? 6 : 12, alignItems: "flex-end", flexWrap: "nowrap", opacity: props.faded ? 0.3 : 1 }}>
       <QuitterFigure relic={props.relic} tall={tall} />
-      <span className="col" style={{ gap: phone ? 1 : 3, alignSelf: "center", minWidth: 0, textShadow: `0 1px 2px ${POCKET.shade}` }}>
-        <span style={{ display: "flex", flexDirection: phone ? "column" : "row", alignItems: phone ? "flex-start" : "center", gap: phone ? 1 : 10 }}>
-          <span className="display" style={{ flex: "none", transform: "rotate(-3deg)", color: SIGN_RED, border: `2px solid ${SIGN_RED}`, borderRadius: 3, padding: phone ? "0 5px" : "1px 8px", background: POCKET.shade, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.25, whiteSpace: "nowrap" }}>Wants out</span>
-          <span className="display" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>{q.name}</span>
+      {props.says && (
+        <span className="col" style={{ gap: phone ? 1 : 3, alignSelf: "center", minWidth: 0, textShadow: `0 1px 2px ${POCKET.shade}` }}>
+          <span style={{ display: "flex", flexDirection: phone ? "column" : "row", alignItems: phone ? "flex-start" : "center", gap: phone ? 1 : 10 }}>
+            <span className="display" style={{ flex: "none", transform: "rotate(-3deg)", color: SIGN_RED, border: `2px solid ${SIGN_RED}`, borderRadius: 3, padding: phone ? "0 5px" : "1px 8px", background: POCKET.shade, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.25, whiteSpace: "nowrap" }}>Wants out</span>
+            <span className="display" style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>{q.name}</span>
+          </span>
+          {!phone && <span style={{ fontSize: "var(--fs-sm)", lineHeight: 1.25 }}>{q.words}</span>}
         </span>
-        {!phone && <span style={{ fontSize: "var(--fs-sm)", lineHeight: 1.25 }}>{q.words}</span>}
-      </span>
+      )}
     </div>
   );
 }
