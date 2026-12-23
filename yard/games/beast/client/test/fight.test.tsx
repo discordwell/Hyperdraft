@@ -48,7 +48,6 @@ import { slice, toldAfter } from "../slice.tsx";
 import { CONTROL, DROP, HERO, VALUE, fallenFigure, thingFigure } from "../shape.tsx";
 import { HYPE_UNREAD, PRESS_KEY, endLine, hypeDrawn } from "../cage.tsx";
 import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
-import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { foeRules } from "../../../../packages/wiki/src/behaviour.ts";
@@ -56,6 +55,7 @@ import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, P
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
+import { script } from "./scripted.ts";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
 
