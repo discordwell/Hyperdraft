@@ -88,17 +88,26 @@ function rails(r: Raster) {
   for (let i=0;i<5;i++) r.box(a-1+(i*5)%14,15,c+2+(i*4)%10,5,3+i%3,5,i%2 ? I.stone : I.granite,"rock",-1,i);
 }
 
-/** One of the ring: `tall` cells high, moss on its head, a mark cut in it that a little light comes out of. */
+/** One of the ring: `tall` cells high, moss on its head and a ring cut in its face. Grey and dull, for the foes of that fight are stones too, blue ones with lit eyes. */
 function standing(r: Raster, x: number, z: number, tall: number, wide: number, seed: number) {
+  const ink=seed%3 ? I.stone : I.greyHair, left=x-Math.floor(wide/2);
   for (let y=0;y<tall;y+=8) {
-    const thin=y>tall*.6 ? 1 : 0;
-    r.box(x-wide/2+thin,y,z,wide-2*thin,Math.min(8,tall-y),8-thin,seed%2 ? I.stone : I.slate,"rock",-2-seed%2,seed+y);
+    const thin=y>tall*.55 ? 1 : 0;
+    r.box(left+thin+(y>tall*.8 ? seed%2 : 0),y,z,wide-2*thin,Math.min(8,tall-y),8-thin,ink,"rock",-4-seed%2,seed+y);
   }
-  r.box(x-wide/2+2,tall,z,wide-4,2,7,I.turf,"leaf",-1,seed);
-  if (seed%3===0) r.box(x-wide/2,tall-5,z-1,4,5,3,I.turf,"leaf",-3,seed);
-  const y=Math.round(tall*.62);
-  r.box(x-1,y-5,z-1,2,10,1,I.ice,"glass",-2);
-  r.box(x-3,y-(seed%2 ? 2 : -2),z-1,6,2,1,I.ice,"glass",-2);
+  r.box(left+2,tall,z,wide-4,2,7,I.turf,"leaf",-3,seed);
+  if (seed%2===0) r.box(left,tall-5,z-1,4,5,3,I.turf,"leaf",-4,seed);
+  const a=left+Math.floor(wide/2)-3, b=Math.round(tall*.6)-3;
+  for (const [u,v,w,h] of [[1,0,4,1],[1,5,4,1],[0,1,1,4],[5,1,1,4]] as const) r.box(a+u,b+v,z-.5,w,h,1,I.granite,"bed",-6);
+}
+
+/** The one of the ring that broke; its head lies before it. */
+const BROKE = .7;
+function fallen(r: Raster) {
+  const {x,z}=groundAt(r,r.w*(BROKE-.055),13,1);
+  r.box(x,0,z,17,8,8,I.stone,"rock",-4,3);
+  r.box(x+17,1,z+1,3,6,6,I.stone,"rock",-6,4);
+  r.box(x+2,8,z+1,9,2,6,I.turf,"leaf",-3,3);
 }
 
 /** A round cave, its roof highest over the middle, and the ring in it: the far stones behind the floor, small for being far, the near ones to both sides. */
@@ -106,15 +115,15 @@ function ring(r: Raster) {
   const round=(f: number) => Math.sqrt(Math.max(0,1-((f-.5)/.54)**2)), mid=groundAt(r,r.w*.5,20,1);
   r.lamp(mid.x,34,mid.z,90,4);
   cave(r, f => .5+.46*round(f), f => .8-.56*round(f));
-  for (const [i, f] of [.41,.59,.3,.7,.19,.81,.075,.925].entries()) {
-    const near=1-round(f), {x,z}=groundAt(r,r.w*f,Math.round(24-8*near),1);
-    standing(r,x,z,Math.round(30+34*near),Math.round(11+7*near),i+noise(i,3)%2);
+  for (const [i, f] of [.4,.6,.295,.7,.19,.815,.07,.925].entries()) {
+    const near=1-round(f), {x,z}=groundAt(r,r.w*f,Math.round(24-8*near),1), broken=f===BROKE;
+    standing(r,x,z,Math.round((30+34*near)*(broken ? .5 : 1))+noise(i,9)%5,Math.round(11+7*near),i);
   }
   // The two farthest carry a third across them.
   const {x,z}=groundAt(r,r.w*.5,25,1);
-  for (const a of [-14,8]) r.box(x+a,0,z,8,26,8,I.slate,"rock",-2,a);
-  r.box(x-18,26,z-1,38,7,10,I.stone,"rock",-2,5);
-  r.box(x-15,33,z,31,2,8,I.turf,"leaf",-1,5);
+  for (const a of [-14,8]) r.box(x+a,0,z,8,27,8,I.stone,"rock",-5,a);
+  r.box(x-18,27,z-1,38,7,10,I.greyHair,"rock",-4,5);
+  r.box(x-15,34,z,31,2,8,I.turf,"leaf",-3,5);
 }
 
 export function under(r: Raster, which: Under) {
@@ -122,5 +131,5 @@ export function under(r: Raster, which: Under) {
 }
 /** What stands on the floor itself, once it is laid. */
 export function underOn(r: Raster, which: Under) {
-  if (which==="tunnel") rails(r);
+  if (which==="tunnel") rails(r); else fallen(r);
 }

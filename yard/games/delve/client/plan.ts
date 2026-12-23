@@ -56,10 +56,12 @@ export const IN_HOLE: FigureId = "hole";
  * house lies farther off. The Thaw stands among ice. Behind the Tor the sky turns red"). `gone`: from 0 at the first stop to 1
  * at the Tor's. Her house is never out of sight and never harmed: behind him it is a small light on the ridge.
  */
-export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" };
-/** The ground a fight stands on: its place's, but in the Thaw's cave, where it is ice. */
-export type Ground = Place | "ice";
-export const groundOf = (place: Place, hour: Hour): Ground => (hour.round === "ice" ? "ice" : place);
+export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "tor" | "tunnel" | "ring" };
+/** The ground a fight stands on: its place's, but in the Thaw's cave, where it is ice, and in the rooms under the meadow (skin/under.ts), where it is bare rock. */
+export type Ground = Place | "ice" | "rock";
+export const groundOf = (place: Place, hour: Hour): Ground => (hour.round === "ice" ? "ice" : hour.round === "tunnel" || hour.round === "ring" ? "rock" : place);
+/** The place whose rock a ground lies on: ice in the caves' blue, and under the meadow its own. */
+export const bedrockOf = (ground: Ground): Place => (ground === "ice" ? "salt" : ground === "rock" ? "fell" : ground);
 export const DUSK: Hour = { gone: 0, round: "meadow" };
 
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
