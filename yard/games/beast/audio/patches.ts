@@ -249,10 +249,12 @@ function swish(s: Synth, at: number, dur: number, from: number, to: number, peak
 
 export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   // ---- The hand: a card is a card
-  "card.draw": SHARED["card.draw"],
+  // What comes to the hand and leaves it, 5 dB under where the shared library has it: a hand dealt was as loud as a scare
+  // (2026-12-23, as asked: "what an act means decides how loud it is").
+  "card.draw": { ...SHARED["card.draw"], level: -9 },
   "card.play": SHARED["card.play"],
-  "card.discard": SHARED["card.discard"],
-  "card.shuffle": SHARED["card.shuffle"],
+  "card.discard": { ...SHARED["card.discard"], level: -11 },
+  "card.shuffle": { ...SHARED["card.shuffle"], level: -13 },
   // Handled, all under the plays: picked up off the table, its edge touching what it is held over, and laid back in its place.
   "card.lift": fx(100, -12, (s) => {
     s.burst({ at: 0, dur: 0.014, type: "bandpass", freq: s.vary(2600, 0.06), q: 1.4, attack: 0.0006 });
