@@ -53,7 +53,7 @@ export function bedsHere(built: Readonly<Record<string, string>>): Readonly<Part
   for (const s of SCORES) {
     const files = filesOf(s.file);
     const [layerOf, enters] = OVER[s.id];
-    if (files.length > 0) out[s.id] = { seconds: secondsOf(s), rate: SCORE_RATE, layerOf, enters, draw: fromFile(files) };
+    if (files.length > 0) out[s.id] = { seconds: secondsOf(s), rate: SCORE_RATE, layerOf, enters, ...(s.begins === undefined ? {} : { begins: s.begins.map((j) => j * BEAT) }), draw: fromFile(files) };
   }
   const won = filesOf(WON.id);
   if (won.length > 0) out[WON.id] = { seconds: WON.seconds, rate: SCORE_RATE, draw: fromFile(won) };

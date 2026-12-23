@@ -9,11 +9,15 @@ export const SCORE_RATE = 24_000;
 export const PRE = 0.25;
 
 export type ScoreId = "fight" | "fire" | "boss" | "fire-boss" | "boss-late";
-/** `file`: its built file's name. Fire is one piece and lies on two. `joints`: its length in joints of the rail, in fours. `lufs`: its loudness as built; a layer stands under what it lies on. */
-export type Score = { readonly id: ScoreId; readonly file: string; readonly joints: number; readonly lufs: number };
+/** `file`: its built file's name. Fire is one piece and lies on two. `joints`: its length in joints of the rail, in fours. `lufs`: its loudness as built; a layer stands under what it lies on. `begins`: the joints it may begin on, one fight after another. */
+export type Score = { readonly id: ScoreId; readonly file: string; readonly joints: number; readonly lufs: number; readonly begins?: readonly number[] };
+
+/** How many joints a phrase of a fight's music is (score.ts `FIGHT`): seven of them, each played by others than the one before. */
+const PHRASE = 16;
 
 export const SCORES: readonly Score[] = [
-  { id: "fight", file: "fight", joints: 112, lufs: -20 },
+  // Each fight takes it up three phrases on from the last: a fight is over in a minute, and they all opened with the first two.
+  { id: "fight", file: "fight", joints: 112, lufs: -20, begins: [0, 3, 6, 2, 5, 1, 4].map((n) => n * PHRASE) },
   { id: "fire", file: "fire", joints: 48, lufs: -26 },
   { id: "fire-boss", file: "fire", joints: 48, lufs: -26 },
   { id: "boss", file: "boss", joints: 96, lufs: -19 },

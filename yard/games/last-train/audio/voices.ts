@@ -129,16 +129,17 @@ export const VOICES = {
     bark(s, s.between(0.17, 0.185), s.vary(1.08, 0.06), 1);
   }),
   // A hound of the Devil's: it is a howl, and the blow comes out of the top of it.
-  "voice.hound": fx(1050, -5, (s) => throat(s, { at: 0, pitch: [[0, 210], [0.16, 345], [0.3, 440], [0.62, 425], [1, 260]], loud: [[0, 0], [0.05, 0.7], [0.24, 1], [0.4, 0.45], [1, 0]], hollows: [[430, 3, 1], [900, 4, 0.7], [2200, 5, 0.12]], mouth: [[0, 0.8], [0.3, 1.05], [1, 0.85]], breath: 0.12 })),
+  "voice.hound": fx(1050, -7, (s) => throat(s, { at: 0, pitch: [[0, 210], [0.16, 345], [0.3, 440], [0.62, 425], [1, 260]], loud: [[0, 0], [0.05, 0.7], [0.24, 1], [0.4, 0.45], [1, 0]], hollows: [[430, 3, 1], [900, 4, 0.7], [2200, 5, 0.12]], mouth: [[0, 0.8], [0.3, 1.05], [1, 0.85]], breath: 0.12 })),
   // A coyote: three yips up, and a laugh in them.
-  "voice.coyote": fx(560, -6, (s) => {
+  "voice.coyote": fx(560, -8.5, (s) => {
     [0, 0.115, 0.215].forEach((at, i) => throat(s, { at, pitch: [[0, 620 + 90 * i], [0.03, 980 + 120 * i], [0.095, 700]], loud: [[0, 0], [0.01, 0.8 + 0.1 * i], [0.05, 0.7], [0.095, 0]], hollows: [[1150, 3, 1], [2300, 4, 0.6]], breath: 0.25 }));
     throat(s, { at: 0.32, pitch: [[0, 860], [0.08, 1050], [0.22, 620]], loud: [[0, 0], [0.03, 0.5], [0.22, 0]], hollows: [[1150, 3, 1], [2300, 4, 0.5]], breath: 0.25 });
   }),
-  // A bull on his hind legs: a snort through both holes of his nose, and a bellow behind it.
-  "voice.bull": fx(780, -3, (s) => {
-    s.chain(s.noise(0, 0.14), s.filter("bandpass", 540, 1.1, { to: 1150, at: 0, until: 0.13 }), s.swell(0, 0.03, 0.04, 0.07, 1.3));
-    throat(s, { at: 0.13, pitch: [[0, 92], [0.1, 138], [0.35, 118], [0.6, 82]], loud: [[0, 0], [0.06, 1], [0.13, 0.9], [0.3, 0.4], [0.6, 0]], hollows: BEAST, mouth: [[0, 0.75], [0.12, 1.2], [0.6, 0.8]], breath: 0.3, growl: [27, 0.65] });
+  // A bull on his hind legs: a snort through both holes of his nose, and a bellow behind it. (Regression, measured on film,
+  // 2026-12-23: he bellowed loudest under his own club, and at Fast, where half his snort is gone, only there.)
+  "voice.bull": fx(700, -3, (s) => {
+    s.chain(s.noise(0, 0.11), s.filter("bandpass", 540, 1.1, { to: 1150, at: 0, until: 0.1 }), s.swell(0, 0.02, 0.03, 0.06, 1.3));
+    throat(s, { at: 0.075, pitch: [[0, 92], [0.07, 138], [0.35, 116], [0.6, 82]], loud: [[0, 0], [0.045, 1], [0.12, 0.9], [0.18, 0.42], [0.32, 0.26], [0.6, 0]], hollows: BEAST, mouth: [[0, 0.75], [0.12, 1.2], [0.6, 0.8]], breath: 0.3, growl: [27, 0.65] });
   }),
   // A great ram: his foot, and a blare.
   "voice.ram": fx(620, -4, (s) => {
@@ -187,7 +188,7 @@ export const VOICES = {
     s.burst({ at: 0.22, dur: 0.12, type: "bandpass", freq: 2300, to: 3300, q: 0.8, attack: 0.05, peak: 0.2 });
   }),
   // A clown: his horn, twice.
-  "voice.clown": fx(430, -5, (s) => {
+  "voice.clown": fx(430, -8, (s) => {
     for (const [at, k] of [[0, 1], [0.15, 0.84]] as const) throat(s, { at, pitch: [[0, 300 * k], [0.02, 372 * k], [0.11, 340 * k]], loud: [[0, 0], [0.01, 1], [0.08, 0.8], [0.11, 0]], hollows: [[720, 4, 1], [1480, 5, 0.9], [2600, 5, 0.3]], buzz: "square" });
   }),
   // The Cold Front: a breath with the winter in it.
@@ -202,14 +203,14 @@ export const VOICES = {
   }),
 
   // Engines. A rival's: his whistle, low and off, and a beat of steam.
-  "voice.engine": fx(900, -3, (s) => {
+  "voice.engine": fx(900, -5.5, (s) => {
     chuff(s, 0, 0.16, 0.9);
     hoot(s, 0.02, [196, 233.1, 277.2], [[0, 0.94], [0.08, 1], [0.5, 1], [0.75, 0.93]], [[0, 0], [0.04, 0.8], [0.22, 0.85], [0.42, 0.4], [0.75, 0]], 0.25);
     chuff(s, 0.22, 0.2, 0.6);
     chuff(s, 0.44, 0.2, 0.35);
   }),
   // The milk's: a churn, higher and in a hurry.
-  "voice.milk": fx(760, -4, (s) => {
+  "voice.milk": fx(760, -6.5, (s) => {
     chuff(s, 0, 0.1, 0.7, 1.3);
     hoot(s, 0.02, [392, 494, 587], [[0, 0.95], [0.05, 1], [0.6, 0.97]], [[0, 0], [0.03, 0.8], [0.2, 0.8], [0.34, 0.35], [0.6, 0]], 0.3);
     for (const at of [0.11, 0.2, 0.3]) chuff(s, at, 0.1, 0.5, 1.3);
@@ -381,6 +382,9 @@ function run(s: Synth, o: { readonly ms: number; readonly gather: number; readon
   s.chain(s.noise(0, end), s.filter("bandpass", 420, 0.6, { to: 900, at: 0, until: o.gather }), s.swell(0, o.gather, o.hold, end - o.gather - o.hold, o.wind));
 }
 
+/** How long after the blow a carriage torn off comes down, ms: the picture's own (client/rail/lost.ts). */
+export const CRASHES_MS = 400;
+
 export const TRAIN = {
   // A Highball: she gathers speed on her joints, runs, and lets go of it (rail/travel.ts).
   "train.clatter": fx(3200, -4, (s) => run(s, { ms: 3200, gather: 0.5, hold: 1.1, wind: 0.5 }), 2),
@@ -391,24 +395,23 @@ export const TRAIN = {
     s.noise(0, 4.5).connect(s.filter("lowpass", 520, 0.7)).connect(draught);
     s.chain(draught, s.swell(0, 0.8, 1.6, 2.1, 1));
   }, 1),
-  // A carriage lost: the coupling snaps, she shrieks along the ballast, and wood and iron go under the wheels and away behind.
-  "train.torn": fx(1900, 0, (s) => {
+  // A carriage lost: the coupling snaps, she shrieks as she goes over, and where she comes down (client/rail/lost.ts) she
+  // is wood and iron once, and then only what is left of her, going away behind.
+  "train.torn": fx(1150, 0, (s) => {
     const p = pressed(s, 1.9);
     // The coupling.
-    knock(p, 0, 2000, 1, 0.014);
-    struck(p, { at: 0, f: 390, peak: 0.8, ring: 0.18, dull: 0.7 });
-    iron(s, 0, [1230, 1910, 2740, 3890], 0.7, 0.24);
-    push(p, 0.004, 165, 50, 0.3, 1);
-    // Her flanges on the ballast.
-    for (const f of [1720, 2310]) s.chain(s.osc("sawtooth", s.vary(f, 0.03), 0.05, 0.6, f * 0.62), s.filter("bandpass", f, 9, { to: f * 0.62, at: 0.05, until: 0.65 }), s.swell(0.05, 0.05, 0.18, 0.36, 0.42));
-    // Over once, twice, and gone.
-    for (const [at, k] of [[0.2, 1], [0.52, 0.8], [0.92, 0.5], [1.34, 0.28]] as const) {
-      const on = s.vary(at, 0.05);
-      push(p, on, 150, 52, 0.2, 0.95 * k);
-      s.modal(on, [1, 2.21, 3.74].map((r) => ({ f: s.between(230, 300) * r, decay: 0.11, amp: 0.5 * k })));
-      s.grains({ at: on, span: 0.26, count: Math.round(16 * k) + 3, dur: [0.006, 0.03], freq: [1100, 4200], q: 2.4, db: [-14 - 6 * (1 - k), -3 - 6 * (1 - k)], accel: 1.2 });
-      struck(s, { at: on + s.between(0.05, 0.09), f: s.between(560, 1100), peak: 0.34 * k, ring: 0.12, modes: BAR });
-    }
+    knock(p, 0, 2000, 0.9, 0.014);
+    struck(p, { at: 0, f: 390, peak: 0.6, ring: 0.14, dull: 0.7 });
+    iron(s, 0, [1230, 1910, 2740, 3890], 0.4, 0.2);
+    push(p, 0.004, 165, 50, 0.2, 0.75);
+    for (const f of [1720, 2310]) s.chain(s.osc("sawtooth", s.vary(f, 0.03), 0.04, 0.4, f * 0.66), s.filter("bandpass", f, 9, { to: f * 0.66, at: 0.04, until: 0.42 }), s.swell(0.04, 0.05, 0.12, 0.2, 0.4));
+    const on = CRASHES_MS / 1000;
+    push(p, on, 150, 48, 0.24, 1.1);
+    s.modal(on, [1, 2.21, 3.74].map((r) => ({ f: s.between(230, 300) * r, decay: 0.12, amp: 0.6 })));
+    knock(p, on, 1500, 0.8, 0.02);
+    s.grains({ at: on, span: 0.3, count: 20, dur: [0.006, 0.03], freq: [1100, 4200], q: 2.4, db: [-12, -2], accel: 1.2 });
+    struck(s, { at: on + 0.05, f: s.between(560, 1100), peak: 0.34, ring: 0.12, modes: BAR });
+    s.grains({ at: on + 0.32, span: 0.34, count: 11, dur: [0.006, 0.026], freq: [1300, 4400], q: 3, db: [-2, 5] });
   }, 3),
   // One taken off whole, by a hook: the chain comes taut, the pin is drawn, and she swings.
   "train.hooked": fx(900, -2, (s) => {
