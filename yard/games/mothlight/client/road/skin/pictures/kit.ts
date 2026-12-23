@@ -1,7 +1,8 @@
 // What every picture of the road is painted with: a night for each act, its sky and its water, things with a lit side
 // and a dark side, and the one warm light. A picture is one SVG document 1728 by 898; `Paint` gathers it.
 
-import { sheet } from "../../../sprites.ts";
+import type { Figure, Light } from "./cast.ts";
+import { castSaid, flameOf, placeMark } from "./cast.ts";
 
 export const W = 1728, H = 898;
 export type P = readonly [number, number];
@@ -36,6 +37,10 @@ export class Paint {
   readonly night: Night;
   /** Where the sea begins. */
   readonly hz: number;
+  /** Who stands in it, and what lights them there: its moon and its warm lights (cast.ts). */
+  private readonly figures: Figure[] = [];
+  private readonly lights: Light[] = [];
+  moon: P | null = null;
   constructor(night: Night, hz: number, seed: number) { this.night = night; this.hz = hz; this.s = seed * 7919 + 9176; }
 
   roll(): number { return (this.s = (Math.imul(this.s, 1664525) + 1013904223) >>> 0) / 4294967296; }
@@ -74,6 +79,7 @@ export class Paint {
     }
     this.add(`<g fill="#e9f0ff">${stars}</g>`);
     if (moon !== null) {
+      this.moon = [moon.x, moon.y];
       const { x, y, r, dark = 0.55 } = moon, disc = `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
       this.add(`<circle cx="${x}" cy="${y}" r="${r * 6}" fill="${this.rad([[0, n.moon, 0.34], [0.2, n.moon, 0.17], [0.5, n.haze, 0.06], [1, n.haze, 0]])}"/>`,
         `<path d="${disc}" fill="${n.moon}"/>`, `<g clip-path="${this.clip(disc)}"><g fill="${n.haze}" opacity=".28"><circle cx="${f(x + r * 0.42)}" cy="${f(y - r * 0.25)}" r="${f(r * 0.2)}"/><circle cx="${f(x + r * 0.5)}" cy="${f(y + r * 0.34)}" r="${f(r * 0.26)}"/><circle cx="${f(x + r * 0.12)}" cy="${f(y + r * 0.55)}" r="${f(r * 0.13)}"/></g>
@@ -179,6 +185,10 @@ export class Paint {
   // ---- the warm light -------------------------------------------------------------------------------------------
 
   glow(x: number, y: number, r: number, a = 0.6): string {
+    this.lights.push({ x, y, r, a });
+    return this.shine(x, y, r, a);
+  }
+  private shine(x: number, y: number, r: number, a: number): string {
     return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${this.rad([[0, FLAME.glow, 1], [0.16, FLAME.glow, 0.5], [0.45, FLAME.edge, 0.16], [1, FLAME.edge, 0]])}" opacity="${a}"/>`;
   }
   flame(x: number, y: number, h: number): string {
@@ -198,16 +208,16 @@ export class Paint {
     for (let i = 0; i < n; i++) { const t = this.roll(); out += `<circle cx="${f(x + (this.roll() - 0.5) * wide * (0.3 + t))}" cy="${f(y - t * high)}" r="${f(this.between(0.8, 2.6) * (1 - t * 0.5))}" opacity="${f(0.95 - t * 0.8)}"/>`; }
     return `<g fill="${color}">${out}</g>`;
   }
-  /** Pip, the game's own drawing of him put into the night: `h` high, his feet at (x, y). */
-  pip(x: number, y: number, h: number, o: { flip?: boolean; pose?: string; lit?: boolean } = {}): string {
-    const drawn = sheet("hero", o.pose ?? "idle") ?? "";
-    const night = this.def(id => `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix values=".84 0 0 0 0 0 .8 0 0 .01 0 0 .92 0 .03 0 0 0 1 0"/></filter>`);
-    return (o.lit === false ? "" : this.glow(x + (o.flip === true ? -h * 0.26 : h * 0.26), y - h * 0.34, h * 1.9, 0.6)) +
-      `<g transform="translate(${f(x)} ${f(y)})${o.flip === true ? " scale(-1 1)" : ""}" filter="${night}">${drawn.replace(/^<svg[^>]*?viewBox="([^"]*)"[^>]*>/, `<svg x="${f(-h / 2)}" y="${f(-h * 0.86)}" width="${f(h)}" height="${f(h)}" viewBox="$1">`)}</g>`;
+  /** Someone who stands here, laid over the painting by road/figure.ts; what is drawn after him stands before him. */
+  figure(who: Figure): string { this.figures.push(who); return placeMark(this.figures.length - 1); }
+  /** Pip, `h` high, his feet at (x, y), and the light his lantern throws around him. */
+  pip(x: number, y: number, h: number, o: Partial<Omit<Figure, "who" | "x" | "y" | "h">> = {}): string {
+    const who: Figure = { who: "pip", stance: "stands", look: [38, 6], ...o, x, y, h }, flame = flameOf(who);
+    return (who.stance === "fallen" || who.when === "asleep" ? "" : this.shine(flame.x, flame.y, h * 1.6, 0.55)) + this.figure(who);
   }
 
   /** The whole picture, or the part of it that `view` names (x, y, wide, high). */
   svg(view: readonly [number, number, number, number] = [0, 0, W, H]): string {
-    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${view.join(" ")}" preserveAspectRatio="xMidYMid slice"><defs>${this.defs.join("")}</defs>${this.out.join("")}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${view.join(" ")}" preserveAspectRatio="xMidYMid slice">${castSaid({ act: (nights.indexOf(this.night) + 1) as 1 | 2 | 3, moon: this.moon, lights: this.lights, figures: this.figures })}<defs>${this.defs.join("")}</defs>${this.out.join("")}</svg>`;
   }
 }

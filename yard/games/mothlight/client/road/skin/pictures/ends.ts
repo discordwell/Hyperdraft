@@ -35,7 +35,7 @@ export function won(): string {
   p.add(p.foam(x - 190, x + 180, y + 9, 0.6));
   // Pip on the near rock, his light up to hers.
   const hot = { x: 1420, y: 352, r: 260 };
-  p.add(p.rock(1180, 540, 560, 138, { hot }), p.pip(1420, 412, 132, { flip: true, pose: "play" }), p.sparks(1390, 330, 200, 220, 36, FLAME.glow));
+  p.add(p.rock(1180, 540, 560, 138, { hot }), p.pip(1420, 414, 150, { flip: true, stance: "lifts", look: [44, 8], as: "won" }), p.sparks(1390, 330, 200, 220, 36, FLAME.glow));
   p.add(`<rect y="600" width="${W}" height="${H - 600}" fill="${p.lin([[0, p.night.deep, 0], [1, p.night.deep, 0.85]])}"/>`);
   return p.svg();
 }
@@ -53,10 +53,9 @@ export function lost(act: number): string {
   p.glitter(640, 330, 74, p.night.moon, 0.62);
   lamps.forEach(([x, y], i) => { p.add(p.glow(x, y, [210, 120][i]!, 0.9)); p.glitter(x, [260, 170][i]!, TOWERS[i]![2] * 0.22, FLAME.glow, 0.5, TOWERS[i]![1] + 14); });
   p.add(p.rock(1120, 545, 620, 150, {}));
-  // The lantern on its side, one thread of smoke, and a wing.
-  p.add(`<g transform="translate(1452 412) rotate(74)">${p.lantern(0, 0, 74, false)}<path d="M-14 -52L-18 -10M15 -52L18 -10" stroke="${p.night.rim}" stroke-opacity=".6" stroke-width="2"/></g>`);
-  p.add(`<path d="M1516 384q-26 -34 -4 -66t2 -70q-18 -34 6 -70" stroke="${p.night.haze}" stroke-width="7" stroke-opacity=".4" fill="none" stroke-linecap="round" filter="${p.soft(4)}"/><path d="M1516 384q-26 -34 -4 -66t2 -70" stroke="${p.night.rim}" stroke-width="2.500" stroke-opacity=".6" fill="none"/>`);
-  p.add(p.pip(1368, 432, 112, { lit: false, pose: "hit" }));
+  // One thread of smoke off the lantern.
+  p.add(`<path d="M1482 398q-26 -34 -4 -70t2 -70q-18 -34 6 -70" stroke="${p.night.haze}" stroke-width="7" stroke-opacity=".4" fill="none" stroke-linecap="round" filter="${p.soft(4)}"/><path d="M1482 398q-26 -34 -4 -70t2 -70" stroke="${p.night.rim}" stroke-width="2.500" stroke-opacity=".6" fill="none"/>`);
+  p.add(p.pip(1368, 424, 140, { stance: "fallen", look: [10, 0], as: "lost" }));
   p.add(`<rect y="580" width="${W}" height="${H - 580}" fill="${p.lin([[0, p.night.deep, 0], [1, p.night.deep, 0.85]])}"/>`);
   return p.svg();
 }

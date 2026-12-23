@@ -5,12 +5,15 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
+import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { later } from "../../../../packages/shell/src/app/later.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { paceOf } from "../pace.ts";
 import { BAR_H } from "../table.tsx";
 import { useTurning } from "../turning.ts";
+import type { Standing } from "./figure.ts";
+import { castOver, standingIn } from "./figure.ts";
 import { ROAD } from "./skin/look.ts";
 
 export const HIGH = 898;
@@ -34,6 +37,8 @@ export const pictureOf = (id: string, act: number): Picture => ({
 /** The last few pictures, each painted once into pixels: a page laid over the drawing itself would wait on its clouds and
  * its water, piece by piece, each time it is drawn. */
 const painted = new Map<string, Promise<HTMLCanvasElement>>();
+/** Who stands in each: they come with it (figure.ts). */
+const standing = new Map<string, Promise<readonly Standing[]>>();
 const KEPT = 8;
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
 export function paint({ key, svg }: Picture): Promise<HTMLCanvasElement> {
@@ -45,10 +50,10 @@ export function paint({ key, svg }: Picture): Promise<HTMLCanvasElement> {
       canvas.height = Math.round((canvas.width * image.naturalHeight) / image.naturalWidth);
       // `willReadFrequently` keeps the painting off the graphics card, where Chrome lost whole layers of the larger pictures.
       canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, canvas.width, canvas.height);
-      done(canvas);
+      void standing.get(key)!.then(() => done(canvas), failed);
     };
     image.onerror = () => failed(new Error(`${key} did not draw`));
-    void Promise.resolve(svg()).then(drawn => { image.src = svgUrl(drawn); }, failed);
+    void Promise.resolve(svg()).then(drawn => { standing.set(key, standingIn(key, drawn)); image.src = svgUrl(drawn); }, failed);
   });
   // One that did not come is asked for again by the next page that wants it.
   known.catch(() => { if (painted.get(key) === known) painted.delete(key); });
@@ -59,18 +64,19 @@ export function paint({ key, svg }: Picture): Promise<HTMLCanvasElement> {
 }
 
 export function Painted({ of }: { readonly of: Picture }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null), still = levelOf(useStore().getSnapshot().shell.settings.motion) === "off";
   useLayoutEffect(() => {
     let gone = false;
     const asked = performance.now();
-    void paint(of).then(canvas => {
+    void paint(of).then(async canvas => {
+      const cast = castOver(await standing.get(of.key) ?? [], canvas, still);
       if (gone) return;
-      ref.current?.replaceChildren(canvas);
+      ref.current?.replaceChildren(canvas, ...(cast === null ? [] : [cast]));
       // One that had to be painted first comes up out of the dark.
-      if (performance.now() - asked > 60) canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
+      if (performance.now() - asked > 60) for (const x of [canvas, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});
     return () => { gone = true; };
-  }, [of.key]);
+  }, [of.key, still]);
   return <div ref={ref} className="road-picture" aria-hidden="true" />;
 }
 
