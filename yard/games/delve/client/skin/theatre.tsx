@@ -28,7 +28,7 @@ import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
 import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { NAME, name } from "./name.ts";
-import { keepsTime, knocks } from "./quiet.ts";
+import { keepsTime, knocks, nearing } from "./quiet.ts";
 import { KNOCK, TitleLife, knocksBy } from "./title.ts";
 
 /**
@@ -456,6 +456,8 @@ export function Theatre(props: StageProps) {
     let last = 0;
     clock.loop(() => {
       if (!active) return false;
+      const quiet = nearing(), plays = replay.progress();
+      if (quiet !== null && plays !== null) stage.isQuiet(quiet.act, quiet.gone, 1/plays.factor);
       const idle = !latest.current.frozen && levelOf(latest.current.motion()) !== "off";
       if (facts.moving || stage.moving() || (idle && clock.now()-last >= 50)) {
         end.ask();
@@ -530,6 +532,9 @@ export function newRunStyle(w: number, h: number, phone: boolean, sentence: stri
   ${page}>*{order:2}
   ${back}{order:1;flex-direction:${phone ? "row-reverse" : "column-reverse"};align-items:${phone ? "center" : "stretch"};gap:${phone ? 8 : 10}px!important;${phone ? "" : "min-width:240px;margin-top:12px"}}
   ${phone ? `${page}>:not(.row,h2){margin-top:-6px!important}\n  ${back}>[data-control=start]{min-width:121px!important}` : `${back}>[data-control=back]{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}`}
+  .mine-title [data-region=hard-says]{position:absolute;margin:0;left:${side}px;top:${line+(phone ? 51 : 76)}px;width:${w/2-2*side}px;box-sizing:border-box;${phone ? "font-size:13px;line-height:1.25" : `padding:0 ${Math.round(w/4-210)}px;text-align:center;font-size:18px;line-height:1.35`};text-wrap:balance;text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
+  .mine-title [data-region=hard-says] b{color:${I.flame};letter-spacing:.08em}
+  .mine-title:has([data-region=deals]) [data-region=hard-says]{display:none}
   ${laid}::before{content:"";height:${phone ? 44 : 62}px}
   ${laid}>.row:has(>[data-control=back]){order:3;margin-top:0}
 `;
