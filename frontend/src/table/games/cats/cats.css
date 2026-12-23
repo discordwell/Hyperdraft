@@ -209,7 +209,6 @@
 .cats-tools .t-button { height: 100%; padding: 0 4px calc(4px * var(--k)); align-content: end; align-items: flex-end; background: none; box-shadow: none; color: #fdf3df; font: 800 calc(19px * var(--k))/1.05 var(--t-font); text-align: center; text-shadow: 0 1px 3px rgb(20 14 60 / .8); }
 .cats-tools .t-button[aria-disabled] { opacity: .75; }
 .cats-tools .t-undo > span { display: none; }
-.cats-tools .t-undo small { font-size: calc(12.5px * var(--k)); margin-top: 0; }
 .cats-rings { animation: cats-shake 1s linear 1; }
 
 .cats[data-phone] .cats-label { bottom: 5px; height: 34px; }

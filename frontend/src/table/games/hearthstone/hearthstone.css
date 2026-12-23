@@ -338,7 +338,6 @@
 @keyframes hs-ready { to { opacity: 1; } }
 .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(7 * var(--u)); width: calc(104 * var(--u)); min-height: calc(56 * var(--u)); padding: 4px 6px; font-size: calc(22 * var(--u)); background: radial-gradient(circle at 40% 25%, #cfeecb, #6fb58a 55%, #3c8263); color: #0f2f22; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(4 * var(--u)) calc(9 * var(--u)) rgb(20 10 10 / .4); }
 .hs-controls .t-undo[aria-disabled] { filter: grayscale(.8) brightness(.8); opacity: .75; }
-.hs-controls .t-undo small { font-size: max(11px, calc(12.5 * var(--u))); }
 
 
 /* ---- said on the iron between the rows */

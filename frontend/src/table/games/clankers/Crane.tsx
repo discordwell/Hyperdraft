@@ -120,6 +120,13 @@ function Bill({ card, id, board }: { card: Card; id: string; board: Clankers }) 
   );
 }
 
+interface Box { l: number; r: number; t: number; b: number }
+/** What a finger has only lifted hangs where it lies on as little as can be of what it could go to (`needs`): the first of these places that is free, else the one that hides least. */
+export function hangsAt(tries: readonly number[], y: number, w: number, h: number, needs: readonly Box[]): number {
+  const hides = (x: number) => needs.reduce((sum, b) => sum + Math.max(0, Math.min(b.r, x + w / 2) - Math.max(b.l, x - w / 2)) * Math.max(0, Math.min(b.b, y + h / 2) - Math.max(b.t, y - h / 2)), 0);
+  return tries.reduce((best, x) => (hides(x) < hides(best) - 1 ? x : best));
+}
+
 /** Out of sight, until the clock has put it in its place. */
 const AWAY = 'translateX(-9999px)';
 const ease = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
@@ -128,7 +135,7 @@ const HOOKED = 0.2, HIGH = 0.56;
 
 export function Crane({ board, hall, places, homes, aside, load }: { board: Clankers; hall: Hall; places: Map<string, Spot>; homes: Homes; aside: boolean; load: Load | null }) {
   const play = usePlay<Clankers>();
-  const { pointer, by, table, aim, sent, landed, el } = play;
+  const { pointer, by, table, aim, asked, sent, landed, el } = play;
   const [taken, isAway] = useTaken(board, places);
   const card = load ? table.coming?.board.cards[load.id] ?? board.cards[load.id] : undefined;
   const { s, phone } = hall;
@@ -201,8 +208,14 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
   const high = sheet ? tall * (read ? DONE : 1) : cut ? (wide * cut.h) / cut.w : wide * 0.86;
   const turned = goal ?? (card && isPart(card) ? hung(card, way) : { turn: 0, flip: flipped });
   const paper = !cut; // a card with nothing to build or weld on it
-  const live = useRef({ goal, high, by, load, aside, paper, standsMs, taken, happens: false });
-  live.current = { goal, high, by, load, aside, paper, standsMs, taken, happens: beats.length > 0 };
+  const needs = !card || !load || load.theirs || goal ? [] : [...asked.spots.keys()].flatMap((spot) => {
+    const id = spot.replace(/^thing:/, ''), at = places.get(id), robot = board.cards[id];
+    if (!at || !robot) return [];
+    const { w, h } = sizeOf(robot, at);
+    return [{ l: at.x - w / 2, r: at.x + w / 2, t: at.y - h, b: at.y + at.r }];
+  });
+  const live = useRef({ goal, high, wide, by, load, aside, paper, standsMs, taken, needs, happens: false });
+  live.current = { goal, high, wide, by, load, aside, paper, standsMs, taken, needs, happens: beats.length > 0 };
   const took = useRef(0), there = useRef(0); // when it was taken up, and when it had been swung over its place
 
   // What the clock below has to know of one that is lifted out.
@@ -288,11 +301,12 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
         at.v = 0;
         at.cart += (at.x - at.cart) * near(0.0006);
       } else { // by itself: the trolley runs there, what hangs on it swings after it, and is let down at the end
-        const x = l.goal?.x ?? hall.mid + (l.load ? (phone ? 50 : 150) : (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words
+        const hangs = phone ? hall.wall + 60 : 330;
+        const x = l.goal?.x ?? (l.load ? hangsAt((phone ? [50, 10, -30, -70, -110] : [150, 50, -50, -150, -260]).map((d) => hall.mid + d), hangs, l.wide, l.high, l.needs) : hall.mid + (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words
         // Swung there high over the floor, and let down without a stop for as long as its card is read: it is there when that goes.
         if (l.goal?.over && !there.current && Math.abs(x - at.x) < (phone ? 40 : 110)) there.current = t;
         const p_ = !there.current ? 0 : Math.min(1, (t - there.current) / Math.max(200, took.current + l.standsMs - 90 - there.current)), down = l.happens ? 1 : p_ * (1.4 - 0.4 * p_), over = l.goal?.over ?? 0;
-        const y = l.goal ? l.goal.y - over * (1 - down) : l.load ? (phone ? hall.wall + 60 : 330) : phone ? 74 : 205;
+        const y = l.goal ? l.goal.y - over * (1 - down) : l.load ? hangs : phone ? 74 : 205;
         at.cart += (x - at.cart) * near(l.load?.runs ? 0.00002 : 0.004); // what is to be read is there at once
         at.v += ((at.cart - at.x) * 85 - at.v * 8) * dt;
         at.x = calm ? at.cart : at.x + at.v * dt;

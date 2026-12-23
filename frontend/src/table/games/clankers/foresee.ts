@@ -1,6 +1,7 @@
 /** What the board shows in chalk: what the move under the pointer would do, and how the fight goes as it stands. */
 import type { Preview } from '../../kit';
 import { isUnsure, type Who } from '../../types';
+import { fades } from './fades';
 import { struck } from './layout';
 import type { Attack, Clankers, Robot } from './types';
 
@@ -19,6 +20,9 @@ export interface Foreseen {
 }
 
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
+
+/** Once it is over nothing lies ahead, however the last fight stood when somebody gave up in it. */
+export const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, attack: null, if: {} };
 
 /** A match begun before 23 December 2026 may stand on a board that does not say it. */
 const atTheEnd = (attack: Attack): number => attack.workshop_at_the_end_of_the_turn ?? attack.workshop_after;
@@ -39,7 +43,7 @@ export function foresee(board: Clankers, preview: Preview | null): Foreseen {
         continue;
       }
       if (is.body !== was.body) body.set(id, is.body);
-      if (is.power !== was.power) power.set(id, is.power);
+      if (is.power !== was.power && !(preview!.move.kind === 'end' && fades(board, then, id, 'power'))) power.set(id, is.power); // that a bonus runs out with the turn is no news
       if (Array.isArray(is.parts)) was.parts.forEach((p) => !is.parts.includes(p) && lost.add(p));
     }
     for (const who of ['you', 'foe'] as const) if (then[who].workshop !== board[who].workshop) shop[who] = then[who].workshop;
