@@ -4,10 +4,11 @@
 
 import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EncSim, EnemyDef, EnemyUid, Game, Json, Mechanic, Op, Subject, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, activeTriggers, addBlock, applyStatus, canPlayCard, changeEnergy, changeStacks, cloneState, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fireHook, hesitate, isFavor, loseBlock, loseHp,
-  needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, targetsOf, toHandOrDiscard, touchable, 
+  aboutToAttack, actionDef, activeTriggers, addBlock, applyStatus, attackNow, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fireHook, foeDeals, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp,
+  needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, statusTableOf, targetsOf, toHandOrDiscard, touchable, 
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
+import { ASIDE } from "./beasts/own.ts";
 import { MOULT } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
 
@@ -145,7 +146,7 @@ const inHandSides = (es: EncSim): Side[] => es.enc.piles.hand.map((h) => sideOf(
 
 const attacks = (def: EnemyDef, action: ActionId): boolean => {
   const move = def.pattern.actions.find((a) => a.id === action);
-  return move !== undefined && opsIn(move.effect).some((op) => op.op === "attack");
+  return move !== undefined && opsIn(move.effect).some((op) => op.op === "attack" && op.flags?.includes(ASIDE) !== true);
 };
 export const fightOf = (es: EncSim): Fight | null => (es.enc.mech?.[MOULT] as unknown as Fight | undefined) ?? null;
 /** The foes that would drop what they are about to do and go for her. One that is busy eating comes too. */
@@ -282,6 +283,16 @@ function loseLimb(es: EncSim, s: Fight, foe: EnemyUid | null = null): void {
   later(es, s, "limb", 1, foe === null ? {} : { foe });
   later(es, s, "gone");
 }
+/** Limbs a foe eats before it is full: a boss two. */
+const mouthful = (es: EncSim, foe: EnemyUid): number => (enemyDef(es.game.content, enemyByUid(es, foe)!.enemy).role === "boss" ? 2 : 1);
+/** She has so many to spare for it. */
+const feeds = (es: EncSim, s: Fight, foe: EnemyUid): boolean => limbsOf(s) > mouthful(es, foe);
+/** She has too few for anybody here. */
+const hungry = (es: EncSim, s: Fight): boolean => !foes(es).some((foe) => feeds(es, s, foe));
+function eats(es: EncSim, s: Fight, foe: EnemyUid): void {
+  for (let n = mouthful(es, foe); n > 0; n--) loseLimb(es, s, foe);
+  busy(es, s, foe);
+}
 /** Cards fewer she draws for the limbs she lacks. */
 const missing = (s: Fight): number => Math.max(0, s.lost - s.spared);
 
@@ -292,6 +303,24 @@ function busy(es: EncSim, s: Fight, uid: EnemyUid): void {
   emitMech(es, MOULT, "busy", 1, () => null, { foe: uid });
 }
 const blowOf = (es: EncSim, foe: EnemyUid): number => evalCount(es, { count: "blow", target: { sel: "chosen" } }, { ...SELF, target: foe });
+
+/** The attacks in what a foe is about to do, as things stand. */
+const attacksOf = (es: EncSim, effect: Effect, ctx: EffectCtx): Extract<Op, { readonly op: "attack" }>[] =>
+  effect.flatMap((op) => (op.op === "if" ? attacksOf(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx) : op.op === "attack" ? [attackNow(es, op, ctx)] : []));
+/** What will come at her as this turn ends, hit by hit: what is turned aside does not, a wedge under the door halves it, and the next hits that miss are none. */
+function hitsAtHer(es: EncSim, s: Fight): number[] {
+  const f = hitFactors(es.game.content.tuning);
+  const hits = es.enc.enemies.flatMap((e) => {
+    const elsewhere = shutOf(s, e.uid) !== null || s.turned.some((t) => t.foe === e.uid) || (s.front !== null && (s.front.foe !== e.uid || s.front.both));
+    if (elsewhere || e.intent === null || !aboutToAttack(es, e)) return [];
+    const ctx: EffectCtx = { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false };
+    return attacksOf(es, actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect, ctx).flatMap((op) => {
+      const hit = computeHit(foeDeals(es, ctx.source, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), f, statusTableOf(es.game));
+      return Array.from({ length: Math.max(0, evalAmount(es, op.times, ctx)) }, () => (s.wedge === 1 ? Math.floor(hit / 2) : hit));
+    });
+  });
+  return hits.slice(s.slip);
+}
 
 /** A shell with `hp` Shell in it stands in front of her, with what stands there already. */
 function standUp(es: EncSim, s: Fight, hp: number, says: string): void {
@@ -427,13 +456,9 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     busy(es, s, foe);
     dealHit(es, ctx.source, PLAYER, foeUnit(foe), Math.floor(had / 2), false);
   },
-  feed(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) { loseLimb(es, s, foe); busy(es, s, foe); } },
+  feed(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null && feeds(es, s, foe)) eats(es, s, foe); },
   feedAll(es, s) {
-    for (const foe of foes(es).sort((a, b) => blowOf(es, b) - blowOf(es, a))) {
-      if (limbsOf(s) <= 1) return;
-      loseLimb(es, s, foe);
-      busy(es, s, foe);
-    }
+    for (const foe of foes(es).sort((a, b) => blowOf(es, b) - blowOf(es, a))) if (feeds(es, s, foe)) eats(es, s, foe);
   },
   // The foe has fallen and a hit is left: it goes on to the next, as those of core's `damage` do (`repeatHitsRetarget`).
   pierce: (es, _s, n, ctx) => { const to = ctx.target === null ? null : (aimOf(es, ctx) ?? foes(es)[0] ?? null); if (to !== null) through(es, to, n, ctx); },
@@ -569,7 +594,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   shelled: (es) => (soft(es) ? 0 : 1),
   slips: (_es, s) => s.slip,
   grips: (_es, s) => s.grips.length,
-  coming: (es) => everyFoe(es).reduce((n, uid) => n + blowOf(es, uid), 0),
+  coming: (es, s) => hitsAtHer(es, s).reduce((n, hit) => n + hit, 0),
   hitsComing: (es, _s, ctx) => evalCount(es, { count: "blows" }, ctx),
   aimCracked: (es, _s, ctx) => ((ctx.target === null ? null : enemyByUid(es, ctx.target))?.statuses.exposed ?? 0) > 0 ? 1 : 0,
   numb: (es) => es.enc.player.statuses.shaken,
@@ -774,12 +799,13 @@ const mechanic: Mechanic<Fight & Json> = {
   counter: (es, s, of, ctx) => COUNTS[of as CountOf](es, s, ctx),
   costs: (_es, s, card, face) => face.cost + costMore(s, card),
   costLess: (es, s, card, face) => costLess(es, s, card, face),
-  aimable: (es, _s, foe, card) => foes(es).includes(foe) && (sideOf(es, card).atBlow !== true || blowOf(es, foe) > 0),
+  aimable: (es, s, foe, card) => foes(es).includes(foe) && (sideOf(es, card).atBlow !== true || blowOf(es, foe) > 0) && (sideOf(es, card).fed !== true || feeds(es, s, foe) || hungry(es, s)),
   canPlay: (es, s, card) => {
-    const { needs, limb, moults, holds } = sideOf(es, card);
+    const { needs, limb, fed, moults, holds } = sideOf(es, card);
     if (holds !== undefined && s.holding.includes(es.run.deck[card]!.card)) return holds;
     if (s.tight > 0 && es.run.hp <= s.tight && defOf(es.game, es.run, card).type === "attack") return `An attack costs you ${s.tight} health.`;
     if (limb === true && limbsOf(s) <= 1) return "You have no limb to spare.";
+    if (fed === true && hungry(es, s)) return "A boss wants two limbs.";
     if (onlyShell(faceOf(es.game, es.run, card)!.effect) && !answered(es, "over") && !answered(es, "skill")) {
       if (holdsRule(es, "noShell")) return "You gain no more Shell.";
       if (es.enc.player.block - shellPrice(es, card) >= holdsNow(s)) return "Your shell is full.";

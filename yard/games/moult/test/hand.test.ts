@@ -33,3 +33,18 @@ describe("a hand reads the same whoever stands there", () => {
     expect(reads("a1_stag", hand, { exposed: 2 }), "a Cracked foe").toEqual(one);
   });
 });
+
+// Brace read 29 where the Iron Wedge had halved the blow to 14, and still 29 with the next two hits sure to miss (2026-12-23).
+describe("Brace gives what the page says is coming", () => {
+  it.each([["as it stands", {}], ["halved", { wedge: 1 }], ["the next hit misses", { slip: 1 }]] as const)("%s", (_name, on) => {
+    for (const fight of ["a1_trapjaw", "a1_keds", "a1_sextons"]) {
+      const state = begin(fight, "brace", [], []);
+      if (state.screen.screen !== "encounter") throw new Error("no fight");
+      Object.assign(state.screen.enc.mech!["moult"] as object, on);
+      const { screen } = observe(game, state);
+      if (screen.view !== "encounter") throw new Error("no fight");
+      const { hand, incoming } = screen, said = /\((\d+)\)/.exec(hand[0]!.text)?.[1] ?? "0";
+      expect(Number(said), `${fight}: ${hand[0]!.text}`).toBe(incoming.total);
+    }
+  });
+});

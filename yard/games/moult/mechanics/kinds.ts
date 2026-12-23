@@ -210,6 +210,8 @@ export type Side = {
   readonly needs?: Need;
   /** It takes a limb, so she must have one to spare; it makes her moult, so nothing may stop her. */
   readonly limb?: true;
+  /** A foe eats the limb, and a boss two: aimed only where she has so many to spare. */
+  readonly fed?: true;
   readonly moults?: true;
   /** When she moults it comes back to her hand from the discard pile. */
   readonly returns?: true;

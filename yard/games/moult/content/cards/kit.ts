@@ -67,8 +67,9 @@ type More = {
   readonly stays?: true | ((up: number) => boolean);
   readonly less?: (up: number) => Less | null;
   readonly needs?: (up: number) => Need | null;
-  /** It takes a limb; it makes her moult; it comes back to her hand when she moults (mechanics/kinds.ts `Side`). */
+  /** It takes a limb; a foe eats what it takes, a boss two; it makes her moult; it comes back to her hand when she moults (mechanics/kinds.ts `Side`). */
   readonly limb?: true;
+  readonly fed?: true;
   readonly moults?: true;
   readonly returns?: true;
   /** Aimed only at a foe about to hit her; while it is in her hand she can moult again and again. */
@@ -85,8 +86,8 @@ const costOf = (cost: number | ((up: number) => number), up: number): number => 
 const side = (more: More, up: number): Side => {
   const less = more.less?.(up) ?? null;
   const needs = more.needs?.(up) ?? null;
-  const { limb, moults, returns, atBlow, splits, holds } = more;
-  return { ...(less === null ? {} : { less }), ...(needs === null ? {} : { needs }), ...(limb && { limb }), ...(moults && { moults }), ...(returns && { returns }), ...(holds !== undefined && { holds }), ...(atBlow && { atBlow }), ...(splits && { splits: splits(up) }) };
+  const { limb, fed, moults, returns, atBlow, splits, holds } = more;
+  return { ...(less === null ? {} : { less }), ...(needs === null ? {} : { needs }), ...(limb && { limb }), ...(fed && { fed }), ...(moults && { moults }), ...(returns && { returns }), ...(holds !== undefined && { holds }), ...(atBlow && { atBlow }), ...(splits && { splits: splits(up) }) };
 };
 
 export function card(key: string, name: string, rarity: ActionCardDef["rarity"], cost: number | ((up: number) => number), effects: (up: number) => Op[], says: Says, more: More = {}): ActionCardDef {
