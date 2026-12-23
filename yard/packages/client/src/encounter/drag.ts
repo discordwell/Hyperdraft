@@ -3,7 +3,9 @@
 // the clip with the case band labelled SPEND. Dropping decides through the
 // same store calls as the buttons: a play presses the one legal key it names,
 // a spend stages the card. A press that never moves 6 px is a click and goes
-// to the element under it, so the spend band's one-press SPEND still works.
+// to the element under it, so the spend band's one-press SPEND still works. A
+// card of the hand pressed by a hand still moving is lifted as by a click
+// (`clicked`), and neither played, spent nor sprung back.
 //
 // Positions are in design pixels: the app box is scaled to the window, so a
 // pointer's client position is divided back by the box's scale.
@@ -49,11 +51,19 @@ export type DragState = {
 
 export const SLOP = 24;
 const THRESHOLD = 6;
+/** A press that is over within so many milliseconds, no further than so many design pixels from where it began, is a click, though it moved. */
+const CLICK = { ms: 200, px: 24 };
 /** SPEC §6.8: END TURN ignores input for 250 ms after any drop. */
 export const DROP_QUIET_MS = 250;
 
 function inside(r: Rect, x: number, y: number, slop = 0): boolean {
   return x >= r.x - slop && x <= r.x + r.w + slop && y >= r.y - slop && y <= r.y + r.h + slop;
+}
+
+/** Whether a press that moved past the threshold was a click all the same: the hand was still going as it pressed. */
+function clicked(down: PointerEvent, up: PointerEvent, from: { readonly x: number; readonly y: number }): boolean {
+  const to = designPoint(up.clientX, up.clientY);
+  return up.timeStamp - down.timeStamp < CLICK.ms && Math.hypot(to.x - from.x, to.y - from.y) <= CLICK.px;
 }
 
 /** The pointer's position in design pixels. */
@@ -340,6 +350,8 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
   const k = shown.h / cardRect.h;
   const grab = { x: ((start.x - shown.x) * cardRect.w) / shown.w, y: (start.y - shown.y) / k };
   let dragging = false;
+  /** Whether the card stood up already as it was pressed: a click puts it down again. */
+  const wasUp = store.getSnapshot().selected === uid;
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
   const follow = (p: { readonly x: number; readonly y: number }) => {
@@ -394,11 +406,16 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     if (ev.pointerId !== e.pointerId) return;
     stop();
     const s = dragStore.get();
-    if (dragging) dragStore.throws(uid);
+    const click = dragging && from === "hand" && clicked(e, ev, start);
+    if (dragging && !click) dragStore.throws(uid);
     dragStore.set(null);
     if (!dragging || s === null) return;
     dragStore.swallowClick = true;
     setTimeout(() => (dragStore.swallowClick = false), 0);
+    if (click) {
+      if (!wasUp && !store.interceptsInput()) store.select(uid);
+      return;
+    }
     dragStore.lastDropAt = store.clock.now();
     const m = model();
     if (m === null || store.interceptsInput()) return void dragStore.caught(null);
