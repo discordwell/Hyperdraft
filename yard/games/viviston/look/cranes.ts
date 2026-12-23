@@ -27,8 +27,8 @@ export const JIBS: readonly Jib[] = [
 const HANDS = [74, 78, 54, 84, 57] as const, OPEN = [0, 1, 1, 3, 0] as const, GRIPS = [2, 4, 2, 4, 4] as const, WIDE = 61, EYE = { x: 30.5, y: 10 };
 /** A hand that grips goes over the upper edge of a container that is so far under its wrist (asked for so, 2026-12-23). */
 export const EDGE = 26.6;
-/** A wrist comes no nearer to the bend over it than this. */
-const NEAR = 34;
+/** A wrist comes no nearer to the bend over it than this, and goes no farther from its post than that: over the first cubicle of the next bay. */
+const NEAR = 34, FAR = 245;
 
 const RAD = Math.PI / 180, FINE = 3;
 /** No part of a bow leans out more than this, in degrees. */
@@ -47,7 +47,7 @@ function bowed(i: number, more: number): readonly Along[] {
 export type Stance = { readonly i: number; /** its middle, from under the head of its wall to its wrist */ readonly line: readonly Along[]; /** where it begins to hang */ readonly bend: Spot; readonly wrist: Spot; /** the upper edge of all of it */ readonly top: number };
 /** How crane `i` stands to have its wrist there. What is out of its reach it goes as near to as it can: nothing is nearer to it than its own bend is round, and its wrist is always `NEAR` under that. `sway`: so much more of a lean, in radians, while it rests. */
 export function stance(i: number, hand: Spot, sway = 0): Stance {
-  const j = JIBS[i]!, to = hand.x + sway * (j.hangs - UNDER) * 0.6; let a = 0, b = 2.4;
+  const j = JIBS[i]!, to = Math.min(j.post.x + FAR, hand.x + sway * (j.hangs - UNDER) * 0.6); let a = 0, b = 2.4;
   for (let n = 0; n < 18; n++) { const m = (a + b) / 2; if (bowed(i, m).at(-1)!.x < to) a = m; else b = m; }
   const bow = bowed(i, (a + b) / 2), end = bow.at(-1)!, bend = { x: end.x, y: end.y }, wrist = { x: end.x, y: Math.max(hand.y, end.y + NEAR) }, hangs = { ...end, way: Math.PI };
   return { i, bend, wrist, line: [...bow.slice(0, -1), hangs, { ...hangs, y: wrist.y + 4, s: Math.min(j.long - 1, j.hangs + wrist.y + 4 - end.y) }], top: Math.min(...bow.map((p) => p.y)) - 9 };
