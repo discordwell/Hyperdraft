@@ -130,7 +130,8 @@ ${SPINE} > [data-card-marks] { left: 3cqw !important; top: calc(46% + 28px) !imp
 [data-named] > ${SPINE} > [data-card-marks] { width: auto !important; right: 3cqw !important; }
 [data-form="phone"] ${SPINE} .card-window { height: 34% !important; }
 [data-form="phone"] ${SPINE} > [data-card-marks] { top: calc(34% + 26px) !important; bottom: 1cqw !important; gap: 0 8px !important; }
-/* A kind's sign on cream is its ink, darker, and so is the number of a trick, the first there is. */
+/* A kind's sign on cream is its ink, darker, and so is the number of a trick, the first there is: a plain card's isn't. */
+${CARD}[data-slim][data-card-kind="trick"] [data-adds] { color: ${STICKER.ink.spin}; }
 ${SPINE}:has(> [data-card-points="line"]) > [data-card-marks] > :first-child .display { color: ${STICKER.ink.spin}; }
 ${KINDS.map((k) => `${CARD} [data-card-marks] [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
 /* No card is read at under 16 px (lead, 2026-12-23): one whose words had to go lower grows under the pointer. */
