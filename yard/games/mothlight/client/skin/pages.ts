@@ -145,6 +145,7 @@ ${cornerStyle}
 .thing-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 17)}; line-height: 1.1; }
 .thing-words .rule { font-size: ${u(20, 13)}; color: var(--paper); text-wrap: balance; }
 .thing-words .asks { font-size: ${u(19, 12)}; color: color-mix(in srgb, var(--fire) 82%, rgb(${MOON})); }
+[data-leaving] [data-chosen] .thing-picture::after { opacity: 1; }
 @media (hover: hover) {
   .shore:not([data-unmoved]) .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
   .shore:not([data-unmoved]) .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
@@ -163,6 +164,25 @@ ${cornerStyle}
 @media (hover: hover) {
   .shore button.deal-card:not(:disabled):is(.shore:not([data-unmoved]) *:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
 }
+/* A card to be made better: the card as it is comes out from under it, what will change struck out, and the rest stand back. */
+.shore-study .deal > * { position: relative; transition: filter 180ms; }
+.shore-study .deal > [data-over] { z-index: 2; }
+.shore-study:not([data-unmoved]) .deal:has(> [data-over]) > :not([data-over]) { filter: brightness(0.5) saturate(0.8); }
+.was-card { position: absolute; top: 7%; right: calc(100% + ${u(12, 8)}); pointer-events: none; filter: drop-shadow(0 ${u(8)} ${u(14)} rgba(${NIGHT}, 0.7)) brightness(0.88) saturate(0.7); animation: was-comes calc(240ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.was-card[data-side="right"] { right: auto; left: calc(100% + ${u(12, 8)}); --from: -45%; }
+.shore[data-unmoved] .was-card { visibility: hidden; }
+.was-card > .deal-face { transform-origin: 0 0; }
+.was-card .card-new { background: none; box-shadow: none; color: #8c2f3a; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+@keyframes was-comes { from { opacity: 0; translate: var(--from, 45%) 0; } }
+/* The thread that sews it (sewn.ts). */
+.seam { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 2; }
+.seam path { fill: none; stroke-linecap: round; stroke-dasharray: 1; }
+.seam-under { stroke: #7a4a10; stroke-width: 3.6; }
+.seam-thread { stroke: #ffcf57; stroke-width: 2.2; }
+.seam-steel { stroke: #f4fbff; stroke-width: 1.7; }
+.seam-light { fill: rgba(${LAMP}, 0.75); filter: blur(5px); mix-blend-mode: screen; }
+/* A lantern has come into Pip's hand: its own fire flares there. */
+.hand-flare { position: absolute; width: ${u(300, 130)}; height: ${u(300, 130)}; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--heart, #fff6dc) 90%, transparent), color-mix(in srgb, var(--fire, rgb(${LAMP})) 55%, transparent) 34%, transparent); }
 
 /* Setting out: Pip on the quay, and how hard */
 .setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
@@ -216,6 +236,7 @@ ${cornerStyle}
 .story-picture > * { animation: story-nears 14s ease-out both; }
 .story-picture[data-next] { animation: none; opacity: 0; }
 .story-picture[data-next] > * { animation: none; }
+.story-shade, .story-row { animation: page-dark 420ms ease-in-out both; }
 .story-shade { position: absolute; inset: 52% 0 0; background: linear-gradient(0deg, rgba(${NIGHT}, 0.96) 12%, rgba(${NIGHT}, 0.84) 54%, transparent); }
 /* On a phone the story's rules, which take four lines, stand on the night: the picture goes up a little and its foot into the dark. */
 [data-form="phone"] .story[data-long] .story-picture { translate: 0 -9%; }
@@ -234,7 +255,7 @@ ${cornerStyle}
 @keyframes story-nears { from { scale: 1.05; } }
 @keyframes story-says { from { opacity: 0; translate: 0 ${u(12)}; } }
 body:has(.story) .shore:not([data-leaving]) { visibility: hidden; }
-body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
+body:has(.story) .shore:not([data-leaving])::before, body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
 /* A ring round what has the focus is for the keys: a hand on the mouse sees what it is over. */
 :root:not([data-input="keys"]) :is(.shore, .harbour, .story) button:focus-visible { outline: none; box-shadow: none; }
 :is(.shore, .harbour) button:hover:not(:focus-visible) { outline: none !important; }
@@ -265,9 +286,18 @@ ${PANEL_CSS}
 /* A page comes piece by piece: its line, what it offers one after another, then the ways on. \`--n\` is a thing's place in the row, \`--pace\` the speed asked for (0.5 is fast). */
 .shore-head { animation: page-line calc(300ms * var(--pace, 1)) ease-out both; }
 .deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
+/* The dark it lies on comes as well, but where the last page lay on the same; and the run bar, after a page with none. */
+.shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
+[data-region="run-bar"][data-comes] { animation: page-dark 300ms ease-out both; }
+.held-relic { display: inline-flex; transition: opacity 160ms; }
+.held-relic[data-comes] { opacity: 0; }
+/* The page is left at the press that sets a run out, whatever has still to be asked for. */
+.shore[data-going] > .shore-page, [data-region="ending"][data-going] > .road-page { opacity: 0; pointer-events: none; transition: opacity 260ms ease-out; }
+.shore[data-going][data-sea]::before { opacity: 0; transition: opacity 260ms ease-out; }
 .shore-foot, .setting-how, .shore-side { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(220ms * var(--pace, 1)) both; }
 .paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
 @keyframes page-line { from { opacity: 0; translate: 0 ${u(-12)}; } }
+@keyframes page-dark { from { opacity: 0; } }
 @keyframes page-dealt { from { opacity: 0; translate: 0 ${u(120)}; } }
 @keyframes page-paid { from { opacity: 0; translate: ${u(60)} 0; } }
 

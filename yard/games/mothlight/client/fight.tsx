@@ -34,6 +34,7 @@ import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } fr
 import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
 import { Played, standsOf } from "./flight.tsx";
+import { useLanded } from "./sums.ts";
 import { whyNot } from "./wiki.tsx";
 import type { Outcome } from "./outcome.tsx";
 import { Loss, Mouths, outcomeOf, wonBy } from "./outcome.tsx";
@@ -143,11 +144,14 @@ export function framedOf(dress: Dress | null, box: Props["box"], o: Parameters<D
 }
 
 export function Held(props: { readonly o: Observation }) {
+  const come = useLanded("relics", props.o.run.relics.length);
   if (props.o.run.relics.length === 0) return null;
   return (
     <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
-      {props.o.run.relics.map((r) => (
-        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
+      {props.o.run.relics.map((r, i) => (
+        <span key={r.relic} className="held-relic" data-comes={i < come ? undefined : ""}>
+          <ThingHeld thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
+        </span>
       ))}
     </span>
   );

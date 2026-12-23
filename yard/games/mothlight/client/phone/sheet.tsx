@@ -10,6 +10,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { paceOf } from "../pace.ts";
 import { upgradesOf } from "../table.tsx";
 import { takeAway } from "../taken.ts";
+import { TURNS, fadeAway, under } from "../turning.ts";
 import { ReadCard } from "./face.tsx";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
 
@@ -35,14 +36,23 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
   const h = Math.min(SIZE.h, box.size.h - 2 * SIZE.edge), w = Math.round(h * SIZE.w);
   const [first, second] = offer.now !== undefined ? [offer.now, offer.face] : [offer.face, upgradesOf(offer.face)?.[0] ?? null];
   const card = (face: CardFace) => <ReadCard face={face} w={w} h={h} zone="sheet" />;
-  const pace = paceOf(useStore().getSnapshot()), offered = useRef<HTMLDivElement>(null);
-  /** On a page with a picture of its own the card read goes from here; on the sea the page sends its own (turning.ts). */
+  const pace = paceOf(useStore().getSnapshot()), offered = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null);
+  /** The card read goes from here, sewn first where it is made better; what else lies here thins away, and the page behind sends nothing of its own. */
   const goes = () => {
-    const page = document.querySelector<HTMLElement>(".shore:not([data-leaving], [data-sea])");
-    if (page !== null && offered.current !== null) takeAway(offered.current, page, pace);
+    const page = document.querySelector<HTMLElement>(".shore:not([data-leaving])"), card = offered.current, layer = sheet.current, home = layer?.parentElement;
+    if (page === null || card === null || layer === null || home == null || pace === 0) return;
+    const sews = page.matches(".shore-study"), nth = [...layer.children].indexOf(card);
+    for (const x of page.querySelectorAll("[data-chosen]")) x.removeAttribute("data-chosen");
+    page.dataset["sent"] = "";
+    const rest = fadeAway(layer, home, TURNS.falls * pace, sews ? TURNS.sews * pace : 0, "calc(var(--z-dialog) + 1)");
+    takeAway(card, page, pace, { home, sews });
+    const place = rest?.children[nth], was = rest?.firstElementChild;
+    if (rest == null || !(place instanceof HTMLElement)) return;
+    place.style.opacity = "0";
+    if (sews && was instanceof HTMLElement) under(was, place, rest, pace);
   };
   return createPortal(
-    <div className="ph ph-sheet" data-region="card-sheet" style={scaled(box)} onClick={(e) => e.target instanceof Element && e.target.closest("[data-card], button") === null && close()}>
+    <div ref={sheet} className="ph ph-sheet" data-region="card-sheet" style={scaled(box)} onClick={(e) => e.target instanceof Element && e.target.closest("[data-card], button") === null && close()}>
       <div ref={first === offer.face ? offered : undefined}>{card(first)}</div>
       {second !== null && (
         <>

@@ -32,6 +32,7 @@ import { NewRun, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
 import { pipOn } from "./water.ts";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
+import { useLanded } from "./sums.ts";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -42,10 +43,14 @@ type Dressed = Props & { readonly dress: Dress | null };
 
 function Bar(props: Dressed) {
   const o = pageObs(props.model);
-  if (o === null) return null;
-  const hp = props.model.view?.hp ?? o.run.hp;
+  return o === null ? null : <Sums {...props} o={o} />;
+}
+
+function Sums(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>> }) {
+  const { o } = props;
+  const hp = useLanded("health", props.model.view?.hp ?? o.run.hp), gold = useLanded("gold", o.run.gold), deck = useLanded("deck", o.owned.length);
   const dress = props.dress;
-  if (props.box.form === "phone") return <PhoneBar {...props} o={o} hp={hp} />;
+  if (props.box.form === "phone") return <PhoneBar {...props} hp={hp} />;
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
@@ -53,8 +58,8 @@ function Bar(props: Dressed) {
       left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
       right={
         <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
-          <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
+          <BarItem glyph="gold" n={gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
+          <BarItem glyph="deck" n={deck} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
           <LanternItem o={o} />
           <Held o={o} />
           <BehindItem o={o} />
