@@ -539,8 +539,9 @@ export function App() {
   if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
   const staged = store.game.stage.pages ?? FIGHT_ALONE;
   const on = stagePage(kind, intro !== null, staged);
-  // A stage that stood on the page before stays where it is.
-  const drawn = staged.includes(on) && (first || on !== kind) && (!alone || built.current) && !store.passing ? views.stage(snap.model, f, on) : null;
+  // A stage that stood on the page before stays where it is; one not built yet is not under a story that covers it.
+  const covered = s.screen === "game" && intro?.draw !== undefined;
+  const drawn = staged.includes(on) && (first || on !== kind) && (!covered || built.current) && !store.passing ? views.stage(snap.model, f, on) : null;
   built.current = drawn !== null && !partComing;
   // As the first lesson's things leave, the player's own stands there alone.
   const scene = drawn === null || !store.clears() ? drawn : { ...drawn, figures: drawn.figures.filter((f) => f.kind === "down" || (f.kind === "fighter" && f.faces === "right")) };

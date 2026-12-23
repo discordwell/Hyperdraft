@@ -162,7 +162,7 @@ export async function sentCopy(file: string, table: SentTable, cache: string): P
 const STILL_PIXELS = 100_000;
 const STILL_QUALITY = 45;
 /** How many all a page's stills have together: they are in the page itself, and nothing of it shows before the last of them has come. */
-const STILLS_PIXELS = 600_000;
+const STILLS_PIXELS = 500_000;
 /** How many pixels each of a page's `n` stills has, at most. */
 export const stillPixels = (n: number): number => Math.min(STILL_PIXELS, STILLS_PIXELS / n);
 /** A still's edge in this many steps, from clear to whole: a WebP holds that part of a picture without loss, and it was most of a cut-out's still. */
