@@ -6,6 +6,8 @@ import type { Act, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
+import type { Footing, Lighting } from "./keyed.ts";
+import { isShared, join, leave } from "./shared.ts";
 
 /**
  * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
@@ -35,6 +37,8 @@ export interface Cast {
    * where it answers false, a figure whose key changes is built anew, which can take longer than a frame.
    */
   becomes?(key:string): boolean;
+  /** How it stands, for a stage with a shadow under each foot (keyed.ts); measured where it does not say. */
+  readonly footing?:Footing;
 }
 
 /** One shot this frame, in the units the cast stands in: the stage five high, right and up from its middle. */
@@ -74,11 +78,15 @@ export interface Cinema {
   float?:number;
   /** How bright a blow's light is on the hero, 1 when not given: a hero who is much of the picture is lost in a whole one. */
   blow?:number;
+  /** One strong lamp and what goes with it (keyed.ts `keyed`), in place of the shell's own three lamps; never on the title. */
+  lit?:Lighting;
 }
 
-export function release(group: THREE.Object3D) {
+/** Everything of it that lies on the graphics card. */
+function resourcesOf(group: THREE.Object3D): ReadonlySet<{ dispose(): void }> {
   const resources = new Set<{ dispose(): void }>();
   group.traverse(node => {
+    if (node instanceof THREE.SkinnedMesh) resources.add(node.skeleton);
     if (!(node instanceof THREE.Mesh || node instanceof THREE.Sprite || node instanceof THREE.Points || node instanceof THREE.Line)) return;
     if (!(node instanceof THREE.Sprite)) resources.add(node.geometry);
     for (const material of [node.material].flat()) {
@@ -89,7 +97,12 @@ export function release(group: THREE.Object3D) {
       }
     }
   });
-  resources.forEach(resource => resource.dispose());
+  return resources;
+}
+
+/** Takes a figure away and gives back what the graphics card held for it, but for what others still use (shared.ts). */
+export function release(group: THREE.Object3D) {
+  for (const resource of resourcesOf(group)) if (leave(resource)) resource.dispose();
   group.removeFromParent();
 }
 
@@ -184,7 +197,7 @@ export function dimmer(root: THREE.Object3D): (light:number) => void {
   };
 }
 
-function actor(key: string, style: Cinema) {
+function actor(key: string, style: Cinema, keyed: boolean) {
   const hero = key === "hero";
   const lit = style.over === true ? LIT_OVER : { blending: THREE.AdditiveBlending };
   const model = style.makeCast(key);
@@ -261,7 +274,9 @@ function actor(key: string, style: Cinema) {
     return [across,up] as const;
   }
   const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
-  return { group, root: model.root, muzzle: model.muzzle, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+  // On a stage with one lamp a figure stands on the shadows of its own feet.
+  shade.visible = !keyed;
+  return { group, root: model.root, halo, footing: model.footing, muzzle: model.muzzle, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -286,7 +301,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   camera.position.z = 10;
   const lamp = new THREE.PointLight(style.accent, 3, 7);
   actors.add(lamp);
-  for (const scene of style.lightWorld ? [sky,actors] : [actors]) light(scene,style);
+  const lit = title ? undefined : style.lit;
+  const keyed = lit?.stand({renderer,actors,camera});
+  for (const scene of style.lightWorld ? [sky,actors] : [actors]) if (!keyed || scene !== actors) light(scene,style);
   const dust = new THREE.BufferGeometry();
   const positions = new THREE.BufferAttribute(new Float32Array(128 * 3),3);
   dust.setAttribute("position",positions);
@@ -297,14 +314,17 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const shots = title ? undefined : style.makeShots?.();
   if (shots) actors.add(shots.root);
   const cast = new Map<string,ReturnType<typeof actor>>();
-  let width = 0, height = 0;
+  // The stage is a user of whatever its figures share, so the next of a kind finds it on the graphics card.
+  const shared = new Set<{ dispose(): void }>();
+  let width = 0, height = 0, phone = false;
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
   // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
   // (gfx/input/resize.spec.ts "stretch" at 1920 by 1080).
   // The 3D caps are the function's (1.6 on desk, 1.5 on a phone, the buffer 2048 px across at most).
   function size(scale = 1, form: Form = "desk") {
-    const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth);
+    phone = form === "phone";
+    const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth,lit?.widest);
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
     if (width === nextWidth && height === nextHeight) return;
@@ -326,7 +346,8 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
     if (figure?.key !== key) {
       if (figure) release(figure.group);
-      figure = actor(key,style);
+      figure = actor(key,style,keyed !== undefined);
+      for (const resource of resourcesOf(figure.group)) if (isShared(resource) && !shared.has(resource)) shared.add(join(resource));
       actors.add(figure.group);
       cast.set(id,figure);
     }
@@ -394,10 +415,15 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);
     }
     positions.needsUpdate = true;
+    const figures = [...cast.values()], faint = figures.filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha}));
     renderer.clear();
+    keyed?.lay(figures);
+    keyed?.shadows(faint.length > 0,phone);
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
-    drawFaint(renderer,actors,camera,[...cast.values()].filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha})));
+    keyed?.figures(true);
+    drawFaint(renderer,actors,camera,faint);
+    keyed?.figures(false);
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
@@ -410,6 +436,8 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     actors, destroy() {
     release(actors);
     release(sky);
+    for (const resource of shared) if (leave(resource)) resource.dispose();
+    keyed?.destroy();
     renderer.dispose();
   }};
 }

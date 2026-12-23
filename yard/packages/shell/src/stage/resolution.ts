@@ -38,11 +38,15 @@ export const SHARP: number = ((): number => {
   return asked > 0 && asked < 1 ? asked : 1;
 })();
 
+/** A game that asks for a wider 3D buffer (cinema/keyed.ts `Lit.widest`) has as many pixels as the screen on a desk, and on a phone up to this many a design pixel. */
+const SHARP_PHONE = 2;
+
 /**
  * The stage's resolution for the window's pixel ratio, the design box's scale and form, and the stage that draws; the
- * 3D stage's also no more than `THREE_WIDEST` buffer pixels across its `width` (design px).
+ * 3D stage's also no more than `THREE_WIDEST` buffer pixels across its `width` (design px), or than its game's own `widest`.
  */
-export function stageResolution(dpr: number, scale: number, form: Form = "desk", stage: StageKind = "pixi", width = 0): number {
-  const r = Math.min(STAGE_CAPS[form][stage], (dpr || 1) * scale);
-  return SHARP * (stage === "three" ? Math.min(r, THREE_WIDEST / Math.max(1, width)) : r);
+export function stageResolution(dpr: number, scale: number, form: Form = "desk", stage: StageKind = "pixi", width = 0, widest?: number): number {
+  const cap = widest === undefined || stage === "pixi" ? STAGE_CAPS[form][stage] : form === "phone" ? SHARP_PHONE : Number.POSITIVE_INFINITY;
+  const r = Math.min(cap, (dpr || 1) * scale);
+  return SHARP * (stage === "three" ? Math.min(r, (widest ?? THREE_WIDEST) / Math.max(1, width)) : r);
 }

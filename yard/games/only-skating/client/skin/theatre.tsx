@@ -15,6 +15,8 @@ import { ROLL, TALL, betweenStances, isFive, stanceOf, type Five, type Stance } 
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { makeShots } from './shots.ts';
+import { paintedFor } from './materials.ts';
+import { LAMP } from './lamp.ts';
 
 export { step, type Step };
 
@@ -159,18 +161,24 @@ function cinema(mode: Step): Cinema & { step: Step } {
   // Cinema builds the set, then calls makeCast once per actor in board
   // order, with only the art key. Count repeats within this setting's set.
   const ranks = new Map<string, number>();
+  // The title keeps the light of the still that stands before it.
+  let light: 'picture' | 'lamp' = 'lamp';
   return {
     step: mode,
-    makeCast(key) {
+    makeCast: (key) => paintedFor(light, () => {
       const rank = ranks.get(key) ?? 0;
       if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
       return fightCast(key, mode, rank);
-    },
+    }),
     makeWorld(name, title) {
       ranks.clear();
-      const world = makeWorld(name, title, mode);
-      return title ? world : withMachine(world, name, mode);
+      light = title ? 'picture' : 'lamp';
+      return paintedFor(light, () => {
+        const world = makeWorld(name, title, mode);
+        return title ? world : withMachine(world, name, mode);
+      });
     },
+    lit: LAMP,
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
