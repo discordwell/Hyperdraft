@@ -61,7 +61,7 @@ export function hand(h: Frame, s: number, pose: Pose): HandShape {
       p = q; }); void nail;
     fingers.push({ joints, f: (x, y, z) => { let v = 9; for (const f of parts) v = smin(v, f(x, y, z), 0.032 * s); return v; } });
   };
-  base.forEach((b, i) => { const t = fan[i]! * pose.spread, r = R[i]!; chain(W(...b), D(Math.sin(t), Math.cos(t), 0), h.Z, L[i]!, pose.bend[i]!, [r * 1.04, r, r * 0.9, r * 0.78], 1); });
+  base.forEach((b, i) => { const t = fan[i]! * pose.spread, r = R[i]!; chain(W(b[0]!, b[1]!, b[2]!), D(Math.sin(t), Math.cos(t), 0), h.Z, L[i]!, pose.bend[i]!, [r * 1.04, r, r * 0.9, r * 0.78], 1); });
   // the thumb: its ball in the palm, and three bones that swing before the hand
   const k = pose.thumb, td = unit(D(-0.62 + 0.42 * k, 0.74 - 0.10 * k, -0.22 - 0.62 * k)), tn = unit(cross(td, unit(D(0.30 + 0.5 * k, 0.55, -0.35 + 0.9 * k)))), side = dot(tn, D(-0.5, 0, 0.85 - k)) < 0 ? ([-tn[0], -tn[1], -tn[2]] as V) : tn;
   chain(W(-0.095, 0.105, -0.022), td, side, [0.21, 0.165, 0.125], [0, 8 + 30 * pose.tuck, 6 + 38 * pose.tuck], [0.078, 0.057, 0.053, 0.041], 1);

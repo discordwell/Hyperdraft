@@ -55,3 +55,10 @@ export function bay(p: Pile) {
   arm(p, { foot: [0.06, 1.56, 1.0], elbow: [0.98, 3.02, 1.1], wrist: [2.52, 1.72, 1.62], fingers: [0.84, -0.50, 0.14], back: [0.40, 0.66, 0.55], s: 1.42, pose: POSE.press });
   return { at: [0.55, 0.78, 0.6] as V };
 }
+
+/** A stand-in for the painter's picture: a plain long smooth body, no proposal. It is drawn once, on green, and from then on is only a picture. */
+export function standIn(p: Pile) {
+  const size = (x: number) => 1.2 * Math.max(0.0001, 1 - (x < -1 ? Math.abs((x + 1) / 5.1) ** 3.4 : Math.abs((x + 1) / 7.2) ** 2.5)) ** (x < -1 ? 0.42 : 0.62), axis = (x: number) => 0.10 * clamp((x + 1) / 7) ** 2;
+  p.skin((x, y, z) => { const e = clamp(x, -6.08, 6.18), r = size(e), Y = y - axis(e), a = Math.atan2(Y, Math.abs(z)), low = clamp((-a - 0.30) * 3) * clamp((x + 5.6) * 0.9) * clamp((2.2 - x) * 0.3), back = Math.exp(-(((a - 1.0) / 0.07) ** 2)) * clamp((x + 4.6) * 0.8) * clamp((5.0 - x) * 0.5); return (Math.hypot(Y, z) - r + 0.022 * low * (0.5 + 0.5 * Math.cos(a * 26)) - 0.03 * back) * 0.72 + Math.abs(x - e); }, [-6.4, -1.5, -1.5], [6.5, 1.6, 1.5], 0.034, 'bone', { open: 0.01 });
+  return { at: [0.1, 0, 0] as V };
+}

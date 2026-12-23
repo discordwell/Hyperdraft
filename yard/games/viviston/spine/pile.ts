@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { add, cross, dot, mix, net, sub, unit } from './net.ts';
 import type { Field, V } from './net.ts';
-export const KIND = { bone: 0, disc: 1, muscle: 2, slate: 3, crate: 4, rack: 5, collar: 6, film: 7, skin: 8, sac: 9, tube: 10, heat: 11, creep: 12, blood: 13, pale: 14, fire: 15, shield: 16 } as const;
+export const KIND = { bone: 0, disc: 1, muscle: 2, slate: 3, crate: 4, rack: 5, collar: 6, film: 7, skin: 8, sac: 9, tube: 10, heat: 11, creep: 12, blood: 13, pale: 14, fire: 15, shield: 16, painted: 17, card: 18, fin: 19 } as const;
 export type Kind = keyof typeof KIND;
 export type Four = readonly [number, number, number, number];
 /** Turns and moves what is put down inside `within`. */
@@ -13,11 +13,12 @@ export const place = (f: Frame, p: V): V => add(add(add(f.o, f.X, p[0]), f.Y, p[
 export const way = (f: Frame, p: V): V => add(add([f.X[0] * p[0], f.X[1] * p[0], f.X[2] * p[0]], f.Y, p[1]), f.Z, p[2]);
 
 export class Pile {
-  pos: number[] = []; nor: number[] = []; what: number[] = []; own: number[] = []; idx: number[] = []; f: Frame = PLAIN; next = 1; dim = 1;
+  pos: number[] = []; nor: number[] = []; what: number[] = []; own: number[] = []; more: number[] = []; idx: number[] = []; f: Frame = PLAIN; next = 1; dim = 1;
   private seed = 1;
+  /** Four more numbers that every corner gets as they stand at that moment. */ now: Four = [0, 0, 0, 0];
   r() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   id() { return this.next++; }
-  corner(p: V, n: V, k: Kind, tone: number, ao: number, id: number, own: Four) { this.pos.push(...place(this.f, p)); this.nor.push(...way(this.f, n)); this.what.push(KIND[k], tone, ao * this.dim, id); this.own.push(...own); return this.pos.length / 3 - 1; }
+  corner(p: V, n: V, k: Kind, tone: number, ao: number, id: number, own: Four) { this.pos.push(...place(this.f, p)); this.nor.push(...way(this.f, n)); this.what.push(KIND[k], tone, ao * this.dim, id); this.own.push(...own); this.more.push(...this.now); return this.pos.length / 3 - 1; }
   within(f: Frame, go: () => void) { const was = this.f; this.f = { o: place(was, f.o), X: way(was, f.X), Y: way(was, f.Y), Z: way(was, f.Z) }; go(); this.f = was; }
   /** A skin over a field; `paint` gives the four numbers. */
   skin(f: Field, lo: V, hi: V, cell: number, k: Kind, o: { tone?: number; open?: number; paint?: (p: V, n: V) => Four } = {}) {
@@ -61,6 +62,6 @@ export class Pile {
     for (let i = 0; i < count; i++) { const mid = i === 0 && count > 5, a0 = (i / (mid ? 1 : count - (count > 5 ? 1 : 0))) * Math.PI * 2 + off, line: V[] = []; for (let s = 0; s <= S; s++) { const t = s / S, q = c.getPoint(t), d = c.getTangent(t), T: V = [d.x, d.y, d.z], X = unit(cross([0, 0, 1], T)), Y = cross(T, X), a = a0 + (o.twist ?? 0.9) * t, w = mid ? 0 : rad(t) * 0.66; line.push(add(add([q.x, q.y, q.z], X, Math.cos(a) * w), Y, Math.sin(a) * w * (o.flat ?? 1))); }
       const own = (0.42 + 0.1 * this.r()) * (count > 7 ? 0.82 : 1); this.cord(line, (t) => rad(t) * own * (0.86 + 0.24 * Math.sin(t * Math.PI)), k, { steps: 36, n: 9, tone: (o.tone ?? 0) + (this.r() - 0.5) * 0.16, ...(mid ? {} : { core: (t: number): V => { const q = c.getPoint(t); return [q.x, q.y, q.z]; } }), ...(o.ao ? { ao: o.ao } : {}) }); }
   }
-  made(): THREE.BufferGeometry { const g = new THREE.BufferGeometry(), put = (n: string, a: number[], k: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); put('position', this.pos, 3); put('normal', this.nor, 3); put('what', this.what, 4); put('own', this.own, 4); g.setIndex(this.idx); return g; }
+  made(): THREE.BufferGeometry { const g = new THREE.BufferGeometry(), put = (n: string, a: number[], k: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); put('position', this.pos, 3); put('normal', this.nor, 3); put('what', this.what, 4); put('own', this.own, 4); put('more', this.more, 4); g.setIndex(this.idx); /* the lists are not needed any more */ this.pos = []; this.nor = []; this.what = []; this.own = []; this.more = []; return g; }
 }
 export const between = mix;
