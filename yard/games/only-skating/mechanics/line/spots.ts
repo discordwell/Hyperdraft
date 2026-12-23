@@ -32,7 +32,7 @@ export const spotKeys = (): readonly string[] => [SPOTS1, SPOTS2, SPOTS3].flatMa
 /** A row's words at this difficulty. */
 export const said = (w: Says, hard: boolean): string => (typeof w === "string" ? w : w(hard));
 
-/** What a trick pays, in words: "30 coin, and two fewer come". */
+/** What a trick pays, in words: "30 coin, and a part". */
 export const payWords = (pays: readonly SpotPay[]): string => {
   const words = pays.map((p) => `${payOf(p).words}${p.for === undefined ? "" : ` for ${KIND_WORD[p.for].many}`}`);
   return words.length < 3 ? words.join(", and ") : `${words.slice(0, -1).join(", ")}, and ${words.at(-1)!}`;
@@ -61,9 +61,6 @@ function openAt(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) 
   return row === null ? null : { es, s, now: now!, row };
 }
 
-/** Whether nobody else comes once this row's trick is done. */
-const callsOff = (row: SpotRow): boolean => row.pays.some((p) => p.pays === "fewer");
-
 /** What this end of the turn would do at the spot, or null. Asked with the line still up; it changes nothing. */
 export function would(es: EncSim, s: LineState, end: SpotEnd): SpotDid | null {
   const at = openAt(es, s);
@@ -75,7 +72,7 @@ export function withTrick(es: EncSim, s: LineState, foe: number | null, l: Landi
   const trick = would(es, s, foe === null ? { t: "thing", landing: l } : { t: "land", foe, landing: l });
   if (trick === null) return l;
   if (trick.ends === true) return { ...l, trick, endsFight: true, heldLands: 0 };
-  return clears && callsOff(openAt(es, s)!.row) ? { ...l, trick, endsFight: true, heldLands: 0 } : { ...l, trick };
+  return clears && openAt(es, s)!.row.alone === true ? { ...l, trick, endsFight: true, heldLands: 0 } : { ...l, trick };
 }
 
 /** The thing in the row she can land on now, or null: not while one of them has her, who is all she can land on. */
@@ -89,7 +86,7 @@ export function targetNow(es: EncSim, s: LineState): NonNullable<SpotRow["target
 export function beforeBlow(es: EncSim, s: LineState, l: Landing): void {
   const at = l.trick === undefined ? null : openAt(es, s);
   if (at === null) return;
-  if (callsOff(at.row)) callOff(es);
+  if (at.row.alone === true) callOff(es);
   at.row.before?.(at, l.trick!);
 }
 
@@ -130,7 +127,7 @@ export function spotRides(es: EncSim, s: LineState, did: SpotDid | null): void {
   const at = openAt(es, s);
   if (at === null) return;
   if (did !== null) {
-    if (callsOff(at.row)) callOff(es);
+    if (at.row.alone === true) callOff(es);
     finish(at, { t: "ride" }, did);
   } else at.row.ended?.(at, { t: "ride" });
 }

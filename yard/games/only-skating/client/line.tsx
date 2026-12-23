@@ -446,14 +446,36 @@ export const LINE_LOOK: CSSProperties = { background: "var(--game-iron)", color:
 export const LINE_ROW_H = 40;
 
 /**
- * The counter under the bar (2.6, LN615): the line's own words, their rule words marked, anchoring the term of the feat
- * it counts toward (`feat`, `featTerm`).
+ * What the counter's "more" are, where its words name no kind: each missing kind's own symbol where only those would do,
+ * the sign of any other kind where she may choose, or nothing where neither says it truly.
  */
-function Counter(props: { readonly words: string; readonly feat: string | null }) {
+export function missingKinds(v: Pick<LineView, "bar" | "missing">): readonly GlyphName[] {
+  const wanted = KINDS.filter((k) => v.missing[k] > 0);
+  if (!wanted.every((k) => v.missing[k] === 1 && v.bar[k] === 0)) return [];
+  const free = KINDS.filter((k) => v.bar[k] === 0).length;
+  return wanted.map((k) => (free > wanted.length ? "otherkind" : kindGlyph(k)));
+}
+
+/**
+ * The counter under the bar (2.6, LN615): the line's own words, their rule words marked, the kinds it is short of drawn
+ * after "more" where the words name none, anchoring the term of the feat it counts toward (`feat`, `featTerm`).
+ */
+function Counter(props: { readonly words: string; readonly what: readonly GlyphName[]; readonly feat: string | null }) {
   const { tip, attrs } = useTermTip(props.feat, (t) => ({ title: t?.name ?? "The next debt", line: t?.short ?? props.words }));
+  const [head, tail] = props.words.split(/(?<= more)(?= to clear)/);
   return (
     <span {...tip} {...attrs} data-words="line" data-counter="" style={{ position: "absolute", left: 10, top: LINE_ROW_H + 2, fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>
-      <Words text={props.words} />
+      {tail === undefined || props.what.length === 0 ? (
+        <Words text={props.words} />
+      ) : (
+        <>
+          <Words text={head!} />
+          {props.what.map((g, i) => (
+            <Glyph key={i} name={g} size={15} style={{ margin: "0 1px", verticalAlign: "-2px" }} />
+          ))}
+          <Words text={tail} />
+        </>
+      )}
     </span>
   );
 }
@@ -529,7 +551,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" term={TERM.godTrick.hands} line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
-      {v.counter !== null && <Counter words={v.counter} feat={props.feat ?? null} />}
+      {v.counter !== null && <Counter words={v.counter} what={missingKinds(v)} feat={props.feat ?? null} />}
     </div>
   );
 }

@@ -203,7 +203,8 @@ export function fire(s:Stage) {
 
 // The highway's broken paint leads to the blue inside the ribs. The two
 // hoists at its mouth carry a stair and a torn-out crater at different depths.
-function dome(p:T.Object3D,x:number,y:number,z:number,w:number) {
+// The run's page has it at the end of the road (`thing.dome`).
+export function dome(p:T.Object3D,x:number,y:number,z:number,w:number) {
   const g=group(p,x,y,z);
   g.scale.setScalar(w);
   const sky=new T.MeshBasicMaterial({color:0x456795});

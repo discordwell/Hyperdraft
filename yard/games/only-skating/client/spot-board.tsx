@@ -52,14 +52,12 @@ export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; re
       return { glyphs: ["health"], n: `+${p.n}` };
     case "tip":
       return { glyphs: ["elite"], n: "+1" };
-    case "fewer":
-      return { glyphs: ["arrive"], n: `−${p.n}` };
     case "here":
       return { glyphs: [], n: "" };
   }
 }
 
-/** Where a pay goes on the page: her purse, her deck, her parts, her health, the map, or the sign that says who is next in. */
+/** Where a pay goes on the page: her purse, her deck, her parts, her health or the map. */
 function goesTo(p: SpotPay): string | null {
   const field = (v: string): string => `[data-value-of="${v}"]`;
   switch (p.pays) {
@@ -69,8 +67,6 @@ function goesTo(p: SpotPay): string | null {
       return field(valueField.hp(FIG.hero));
     case "tip":
       return `[data-control="${CONTROL.map}"]`;
-    case "fewer":
-      return "[data-next-in]";
     case "here":
       return null;
     default:

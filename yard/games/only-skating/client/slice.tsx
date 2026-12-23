@@ -35,33 +35,18 @@ const flat = (xs: readonly (GameEvent | Block<GameEvent>)[]): GameEvent[] => xs.
 /** A cutscene's picture as the shell's scene panel draws it: its art key, its lines by who says them, narration by none. */
 export const pictureOf = (p: EndingPanel): SeamPicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) });
 
-/** The act card's words: the story's (`seams`, an `act-card` step), else the act's number and name. */
-function actCardWords(act: number, name: string): string {
-  const seam = story.seams.find((x) => x.to === act);
-  const card = seam?.steps.find((x): x is Extract<typeof x, { readonly kind: "act-card" }> => x.kind === "act-card");
-  return card?.words ?? `Act ${act}: ${name}`;
-}
-
-/** The next act's card: its place, its number and name, and the health the way between acts gave back. */
-function actCard(act: number, name: string, heal: number): SeamPicture {
-  return { picture: ART.plate(act), lines: [{ by: null, text: actCardWords(act, name) }, ...(heal > 0 ? [{ by: null, text: `You heal ${heal} on the way.` }] : [])] };
-}
-
 /**
- * The seam a step played between two acts (core rule 186: the ending act's closing, the heal between acts, the next act's
- * card and its opening; core run/days.ts `endDay`), as pictures over the page, or null for a step that ends no act.
- * T7 r2 (looker-rules 1): since T5 the acts place their seams, and the client drew none of them; the act's heal was
- * said as a rest she never took.
+ * The seam a step played between two acts (core rule 186: the ending act's closing and the next act's opening; core
+ * run/days.ts `endDay`), as pictures over the page, or null for a step that ends no act or plays none. The next act's name
+ * is in the run bar, and so is the health the way there gave back (`healedBefore`).
  */
 export function seamOf(shown: Log<GameEvent>): readonly SeamPicture[] | null {
   const evs = flat(shown);
   const ended = evs.find((e): e is Of<"actEnded"> => e.e === "actEnded");
   const started = evs.find((e): e is Of<"actStarted"> => e.e === "actStarted");
   if (ended === undefined && started === undefined) return null;
-  const from = ended === undefined ? 0 : evs.indexOf(ended);
-  const to = started === undefined ? evs.length : evs.indexOf(started);
-  const heal = evs.slice(from, to).reduce((n, e) => (e.e === "hp" && e.cause === "heal" && e.unit.unit === "player" && e.delta > 0 ? n + e.delta : n), 0);
-  return [...(ended?.panels ?? []).map(pictureOf), ...(started === undefined ? [] : [actCard(started.act, started.name, heal)]), ...(started?.panels ?? []).map(pictureOf)];
+  const pictures = [...(ended?.panels ?? []), ...(started?.panels ?? [])].map(pictureOf);
+  return pictures.length > 0 ? pictures : null;
 }
 
 /** A cutscene's pictures as the pack places them, each slot's first choice, named as core names them (core run/rewards.ts `panelsOf`). */
@@ -82,13 +67,13 @@ function slotPictures(slots: readonly EndingSlot[]): SeamPicture[] {
   });
 }
 
-/** The seam after act `from` as the pack places it, for a frame of it (facts.tsx `seam:<act>`): no heal is said, none being played. */
+/** The seam after act `from` as the pack places it, for a frame of it (facts.tsx `seam:<act>`). */
 export function seamFromContent(from: number): readonly SeamPicture[] | null {
   const acts = game.content.acts;
   const ended = acts.find((a) => a.act === from);
   const next = acts.find((a) => a.act === from + 1);
   if (ended === undefined || next === undefined) return null;
-  return [...slotPictures(ended.closing ?? []), actCard(next.act, next.name, 0), ...slotPictures(next.opening ?? [])];
+  return [...slotPictures(ended.closing ?? []), ...slotPictures(next.opening ?? [])];
 }
 
 const NONE_TURNED: readonly Turned[] = [];
@@ -158,14 +143,12 @@ export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Fired | nul
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
 /**
- * What a step healed the hero before a fight began in it, or null: a rest taken (a day off, a map's rest stop), and on
- * a run that goes straight on from a stop with one way on, the fight it came to in the same step (ask beast
- * T7-rest-seen: the rest happened off screen, the page opening on the next fight).
+ * What a step healed the hero before a fight began in it, or null: a rest taken (a day off, a map's rest stop), the way
+ * from one act to the next, and on a run that goes straight on from a stop with one way on, the fight it came to in the
+ * same step (ask beast T7-rest-seen: the rest happened off screen, the page opening on the next fight).
  */
 export function healedBefore(shown: Log<GameEvent>): number | null {
   let heal = 0;
-  // The heal between acts is the seam's, which its act card says (`seamOf`): no rest was taken (T7 r2, looker-rules 1).
-  let between = false;
   const walk = (xs: readonly (GameEvent | Block<GameEvent>)[]): boolean => {
     for (const x of xs) {
       if ("children" in x) {
@@ -173,9 +156,7 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
         continue;
       }
       if (x.e === "encounterStarted") return true;
-      if (x.e === "actEnded") between = true;
-      if (x.e === "actStarted") between = false;
-      if (!between && x.e === "hp" && x.cause === "heal" && x.unit.unit === "player" && x.delta > 0) heal += x.delta;
+      if (x.e === "hp" && x.cause === "heal" && x.unit.unit === "player" && x.delta > 0) heal += x.delta;
     }
     return false;
   };
@@ -208,7 +189,8 @@ export function beatenOf(step: { readonly before: { readonly screen: { readonly 
   if (step.after.screen.view !== "reward") return null;
   if (step.before.screen.view !== "encounter") return paysFight(step.before.screen) && paysFight(step.after.screen) && local.beaten != null ? local.beaten : null;
   const fight = game.content.cases[step.before.screen.case?.id as keyof typeof game.content.cases];
-  const enemy = fight?.tier === "boss" ? fight.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy : undefined;
+  // Most of them come in last, behind their own people's rooms.
+  const enemy = fight?.tier === "boss" ? [fight, ...fight.waves].flatMap((room) => room.enemies).find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy : undefined;
   return enemy === undefined ? null : { enemy: String(enemy), name: game.content.enemies[enemy]!.name };
 }
 

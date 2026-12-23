@@ -2,7 +2,7 @@
 // looker-rules.md, looker-screen.md, looker-first-timer.md). Each test names the finding it holds, and fails with its fix
 // taken out:
 //
-// - the act seams drawn over the page, and the heal between acts said on the act card, never as a rest (rules 1);
+// - the act seams drawn over the page, and the heal between acts shown in the run bar (rules 1);
 // - a foe's traits said in its plate's tooltip and in its hits' (rules 2, first-timer 2); the Pay Wagon's call by its
 //   own glyph (rules 3); a hit's glyph never its party's move's (rules 17);
 // - the owner's line held long enough to read (rules 5); a card that gives no Block never wears the Block shield
@@ -90,22 +90,19 @@ describe("the seams between acts", () => {
     ev({ e: "encounterStarted" }),
   ] as unknown as Log<GameEvent>;
 
-  // Rules 1: since T5 the acts place their seams; core played them and the client drew none, and said the act's heal
-  // as a rest she never took ("+201 YOU REST. GO ON.").
-  it("are read off the step: the closing, the act card with the heal between acts, the opening; and no rest is said", () => {
+  // Rules 1: since T5 the acts place their seams; core played them and the client drew none.
+  it("are read off the step: the closing and the opening, with the health the way gave back for the run bar", () => {
     expect(seamOf(log)).toEqual([
       { picture: "scene/a1-close", lines: [{ by: "Wheels", text: "Through the gate." }] },
-      { picture: ART.plate(2), lines: [{ by: null, text: "Act Two: No Man's Land" }, { by: null, text: "You heal 21 on the way." }] },
       { picture: "scene/a2-open", lines: [{ by: "Wheels", text: "Dinner." }] },
     ]);
-    expect(healedBefore(log)).toBeNull();
+    expect(healedBefore(log)).toBe(21);
     expect(seamOf([ev({ e: "encounterStarted" })] as unknown as Log<GameEvent>)).toBeNull();
   });
 
   it("are drawn over the page the step came to, one picture at a time, and done once gone through", () => {
     const seam = seamFromContent(1)!;
-    expect(seam.length).toBeGreaterThanOrEqual(3);
-    expect(seam.some((p) => p.lines.some((l) => l.text === "Act Two: No Man's Land"))).toBe(true);
+    expect(seam.length).toBeGreaterThanOrEqual(2);
     expect(script().frames.some((f) => f.id === "seam-1")).toBe(true);
     const store = storeOf(frame("seam-1"));
     store.send({ kind: "local", msg: { t: "seamOf", act: 1 } });
@@ -148,7 +145,7 @@ describe("a foe's intent and plate", () => {
   // Rules 17: a Sister's hit and her penance were two like bells; a hit and its party's move one picture.
   it("draw a party's hit apart from its own move", () => {
     expect(glyphs["bell_hit"]!.svg).not.toBe(glyphs["bell"]!.svg);
-    expect(glyphs["sack_hit"]!.svg).not.toBe(glyphs["sack"]!.svg);
+    expect(glyphs["bayonet_coin"]!.svg).not.toBe(glyphs["bayonet"]!.svg);
     expect(glyphs["broom_hit"]!.svg).not.toBe(glyphs["broom"]!.svg);
   });
 });

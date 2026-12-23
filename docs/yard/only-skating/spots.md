@@ -528,7 +528,7 @@ in the drain says nothing about them:
   ahead. One who rides for it whatever is coming gets it in eleven of twelve, for 25, and falls in five.
 
 ### 7. The Floating Man (`a2-air`, bowl)
-> **Land four tricks running, each worth more than the last: 25 coin.**
+> **Land four tricks running, each worth more than the last: nobody else comes.**
 - **On the stage:** she rides the barrel of a tank gun that has fallen flat, beside one that points straight up. Named
   first: the `floater` over it, a man who never came down. He is one trick nearer with each trick that is bigger than
   the last. At the fourth she puts a can in his long fingers.
@@ -657,7 +657,7 @@ in the drain says nothing about them:
   for 13.
 
 ### 14. The Flyover (`a2-gap`, gap)
-> **Land for 90 to 120 and you're over the gap. More is too far.**
+> **Land for 90 to 120 and nobody follows you over. More is too far.**
 - **On the stage:** she rides the crash barrier to the broken end of a road, a lorry hanging off it. Named first: the
   `gap`, with 90 chalked at one lip and 120 at the other. Her number runs out along it as she plays, and past it. Then
   she is over, and two men stand at the edge with their toes in the air.

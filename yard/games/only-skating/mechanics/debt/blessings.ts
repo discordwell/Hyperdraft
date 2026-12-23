@@ -44,7 +44,7 @@ const SPECS: Readonly<Record<BlessingId, Spec>> = {
   regrowth: { name: "Regrowth", god: "grind", by: "debt", says: (n) => `Raise your most health by ${n["maxHp"]}. Heal ${n["heal"]} after every fight.` },
   more: { name: "More", god: "flip", by: "debt", says: (n) => `Draw ${cards(n["cards"]!)} every turn.` },
   again: { name: "Again", god: "flip", by: "line", says: () => "Your first trick each turn puts its symbols on the bar twice." },
-  afterglow: { name: "Afterglow", god: "flip", by: "line", says: (n) => `Each flip saves ${n["saves"]} more symbol. ${n["energy"]} more energy on turn 1 and after a ride.` },
+  afterglow: { name: "Afterglow", god: "flip", by: "line", says: (n) => `Each flip keeps ${n["saves"]} more symbol on the bar when you ride. ${n["energy"]} more energy on turn 1 and after a ride.` },
   foresight: { name: "Foresight", god: "hands", by: "line", from: 2, says: (n) => `Start every turn with ${n["grip"]} Grip. End it with ${n["block"]} Block for each Grip you have.` },
   loophole: { name: "Loophole", god: "hands", by: "line", says: (n) => `They start closing in ${n["late"]} turns late. Bailiffs start hitting ${n["bailiffs"] === 1 ? "a turn" : `${n["bailiffs"]} turns`} late.` },
   upTheSleeve: { name: "Up the Sleeve", god: "hands", by: "debt", says: (n) => `The first card you play each turn costs ${n["less"]} less.` },

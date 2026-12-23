@@ -28,7 +28,7 @@ import { LINE_LOOK, afterLine, closingWords, tookWords } from "../line.tsx";
 import { vigil } from "../skin.tsx";
 import type { Shape } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
-import { bibleScene, wonOf } from "../slice.tsx";
+import { beatenOf, bibleScene, wonOf } from "../slice.tsx";
 import { heroPlate, nameInSight, phoneLineChips } from "../table.tsx";
 import { lossWhere } from "../views.tsx";
 import { plantHand } from "./pack.tsx";
@@ -297,5 +297,11 @@ describe("a boss beaten", () => {
       expect(html, box.form).toContain("The Pay Wagon is down");
       expect(html, box.form).not.toContain("Fight won");
     }
+  });
+
+  // 2026-12-23: Suet and Lord Alabaster come in behind their own people, and the page looked for a boss in the first room alone.
+  it("is found whichever room it came in with", () => {
+    const beaten = (key: "a1-boss" | "a2-boss" | "a3-boss") => beatenOf({ before: { screen: { view: "encounter", case: { id: fight(key) } } }, after: { screen: { view: "reward" } } }, {});
+    expect((["a1-boss", "a2-boss", "a3-boss"] as const).map((k) => beaten(k)?.enemy)).toEqual(["pay_wagon", "cook", "lord"]);
   });
 });

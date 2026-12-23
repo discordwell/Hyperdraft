@@ -433,7 +433,7 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
 
   it("draws a want's mark only on a move that acts on it, as the pack's move has it", () => {
     // A hit is a blade; the sack only on a hit that takes coin, the jaw only on a bite that eats, Block a shield, and a
-    // move's word to the line by its own symbol (T7's split: `sack` and `sack_hit`, client/table.tsx).
+    // move's word to the line by its own symbol (client/table.tsx).
     const expected = (effect: readonly Op[]): string[] => {
       const s = new Set<string>();
       for (const e of effect) {

@@ -93,12 +93,13 @@ describe("the gods' offer", () => {
     }
   });
 
-  // 2026-12-23, a fresh player who took every gift: three kinds in one line paid both prices they read, and paid one;
+  // 2026-12-23, a fresh player who took every blessing: three kinds in one line paid both prices they read, and paid one;
   // four grinds with two in the deck read as two; and why the second Bailiff hit harder was said nowhere.
-  it("says before she takes one that a way to pay works once, and once she holds one why the next hits harder", () => {
-    const none = { places: [{ act: 1, blessing: null }], seen: [] } as unknown as Parameters<typeof dealLines>[0];
-    const one = { places: [{ act: 1, blessing: BLESSINGS[0] }, { act: 1, blessing: null }], seen: [] } as unknown as Parameters<typeof dealLines>[0];
-    expect(dealLines(none, 1)).toEqual([...DEAL_RULE, ONCE_RULE]);
+  it("says before she owes two that a way to pay works once, and once she holds one why the next hits harder", () => {
+    const none = { places: [{ act: 1, blessing: null }], seen: [], owed: [] } as unknown as Parameters<typeof dealLines>[0];
+    const one = { places: [{ act: 1, blessing: BLESSINGS[0] }, { act: 1, blessing: null }], seen: [], owed: [{}] } as unknown as Parameters<typeof dealLines>[0];
+    expect(dealLines(none, 1)).toEqual([...DEAL_RULE]);
+    expect(dealLines({ ...one, owed: [] }, 1)).toEqual([HELD_RULE]);
     expect(dealLines(one, 1)).toEqual([HELD_RULE, ONCE_RULE]);
     expect(dealLines({ ...one, seen: ["hatTrick"] }, 1)).toEqual([HELD_RULE]);
     expect(dealLines(one, 2)).toEqual([HELD_RULE, TWICE_RULE]);

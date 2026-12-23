@@ -185,11 +185,12 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (s.ridden === 0 ? 0 : s.ridden === 1 ? 0.2 : 0.8),
   },
   "a2-air": {
-    says: "Land four tricks running, each worth more than the last: 25 coin.",
+    says: "Land four tricks running, each worth more than the last: nobody else comes.",
     rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. 25 coin, and the next one stays up there with him.",
     name: "Four up",
     thing: "floater",
-    pays: [{ pays: "coin", n: 25 }, { pays: "fewer", n: 1 }],
+    alone: true,
+    pays: [{ pays: "coin", n: 25 }],
     does: ({ s }, end) => (end.t === "land" && rising(s) >= FLOATER ? { n: rising(s), says: "Four up, and you reach him: nobody else comes." } : null),
     at: ({ s }) => Math.min(1, rising(s) / FLOATER),
     note: ({ s }) => (rising(s) < 2 ? null : `${numberWord(rising(s))} running`),
@@ -335,16 +336,18 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: "Land on the pots until one of them falls: each of them takes half the landing, and nobody else comes.",
     name: "Over go the pots",
     thing: "pots",
-    pays: [{ pays: "fewer", n: 1 }, { pays: "tip" }],
+    alone: true,
+    pays: [{ pays: "tip" }],
     target: { name: "the pots", share: 1 / 2 },
     does: (_, end) => (end.t === "thing" ? { n: end.landing.deals, says: "Over go the pots: nobody else comes." } : null),
   },
   "a2-gap": {
-    says: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]} and you're over the gap. More is too far.`,
+    says: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]} and nobody follows you over. More is too far.`,
     rule: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]} in all, until one of them falls: 30 coin at once, and the two still to come stay on their side.`,
     name: "Over the gap",
     thing: "gap",
-    pays: [{ pays: "coin", n: 30 }, { pays: "fewer", n: 2 }],
+    alone: true,
+    pays: [{ pays: "coin", n: 30 }],
     does: ({ es }, end) => {
       const [from, to] = gap(isHard(es));
       return end.t === "land" && end.landing.deals >= from && end.landing.deals <= to ? { n: end.landing.deals, says: "Over the gap: nobody else comes." } : null;
