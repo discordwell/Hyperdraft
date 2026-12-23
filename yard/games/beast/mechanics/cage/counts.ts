@@ -153,7 +153,7 @@ export function cageCounts(): readonly CountDef[] {
       },
       // TT-0.2 (A3 r1, a built defect): it named noise alone, while a scare bigger than the nerve left panics too (Jump
       // Scare 12 on a Hall Moth of nerve 8).
-      says: "Fright past its nerve: a scare bigger than the nerve it has left, or noise once it is full. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes half of it off, and other cards that calm the cage take it all.",
+      says: "Fright past what it breaks at: a scare bigger than it needed, or noise once it has broken. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes half of it off, and other cards that calm the cage take it all.",
       // Raised by a card's noise or scare; lowered by Duck, Hold Still and Reaction Shot (cards) and by the turn's end,
       // which empties the cage. Taken away, a short cage holds: the door costs nothing and nothing bursts out.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
@@ -168,7 +168,7 @@ export function cageCounts(): readonly CountDef[] {
       on: "fight",
       read: (es, s) => cagePush(stateOf(s), cagePort(es, null), ruleCtx(es)),
       set: (es, s, n) => setPush(es, stateOf(s), n),
-      says: "What is in my cage pushes on the bars: big old things push hard, and panic adds to it, the cage's own too. If it is more than my bars, the door costs me health or the cage bursts.",
+      says: "What is in my cage pushes on the bars: big old things push hard, and extra push adds to it, the cage's own too. If it is more than my bars, the door costs me health or the cage bursts.",
       // Raised as a thing runs in or panics after a card; lowered by a calm or a cell (cards) and by the turn's end.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",
