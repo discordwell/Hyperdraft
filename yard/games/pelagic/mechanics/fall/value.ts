@@ -15,7 +15,7 @@ import { cardByUid, cardOf, caseOf, comesOn, faceAt, foeOf, idOf, keepsakeWords,
 import { allMine, foeRead, has, hunterOf, keepsakeStatic, kinOf, kinPower, powerOf, toughnessOf } from "./floor.ts";
 import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
-import { NOTHING, NOTHING_DONE, deedsOf, keepsakeInks, keepsakeYield, plus, priceOf } from "./middling.ts";
+import { NOTHING, NOTHING_DONE, deedsOf, keepsakeInks, keepsakeRound, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { costNow, eachRise, less, offNow } from "./mana.ts";
 import { BARE, EATEN, HELD, LOOSE, PACK, SHUT, WOKE, heldArms, ringPlaces, strikesLeft } from "./own.ts";
 import { TURNED, onHealth, secondOf } from "./foes.ts";
@@ -124,11 +124,18 @@ type Ahead = {
   readonly allClouds: boolean;
   readonly hand: readonly Held[];
   readonly mean: Mean;
+  /** What the tricks in her arms add to a round, and those of her keepsakes that the rough fight does not play out itself. */
   readonly arms: Yield | null;
   /** What the tricks in her arms do as a follower joins. */
   readonly heard: Yield;
-  /** How much less a card costs each time it rises. */
+  /** How much less a card costs each time it rises, and the first to rise in a round beside that. */
   readonly cheaper: number;
+  readonly pulley: number;
+  /** What a keepsake makes each guard tougher by; what every third to join has grown, and how many have; whether her biggest strikes once more in a round that leaves two mana. */
+  readonly rope: number;
+  readonly thirds: number;
+  readonly joined: number;
+  readonly twice: boolean;
   /** Places on her floor in every other hunt, and how many kin stand at most. */
   readonly floor: number;
   readonly draws: number;
@@ -256,7 +263,10 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
   let arms: Yield | null = null;
   let heard = NOTHING;
   let inked = NOTHING;
-  for (const w of keepsakeWords(es.game, es.run)) if (w.on.ink !== undefined) inked = plus(inked, keepsakeInks(es.game, w.key, kin));
+  for (const w of keepsakeWords(es.game, es.run)) {
+    if (w.on.ink !== undefined) inked = plus(inked, keepsakeInks(es.game, w.key, kin));
+    if (!PLAYED_OUT.some((name) => w.statics?.[name] !== undefined)) arms = plus(arms ?? NOTHING, keepsakeRound(es.game, w, kin));
+  }
   for (const k of s.kept) {
     const d = deedsOf(es.game, k.key, k.tier, kin);
     arms = plus(arms ?? NOTHING, d.strikes);
@@ -274,13 +284,18 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     kin: kinOf(es).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
     coming,
     mine: allMine(s).map((f) => bodyOf(es, s, f, kin)),
-    food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, inked, allClouds: keepsakeStatic(es, s, "ink_source_all") > 0, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, draws: tuning.draw.perTurn,
+    food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, inked, allClouds: keepsakeStatic(es, s, "ink_source_all") > 0, hand, mean, arms, heard, cheaper: eachRise(es, s), pulley: keepsakeStatic(es, s, "first_rise") > 0 ? 1 : 0,
+    rope: keepsakeStatic(es, s, "guard_tough"), thirds: keepsakeStatic(es, s, "third_grown"), joined: s.ledger.fight.joins, twice: keepsakeStatic(es, s, "big_strikes") > 0,
+    floor: tuning.floor, draws: tuning.draw.perTurn,
     leads: leadsOf(es, s),
     sails: keepsakeStatic(es, s, "sails") > 0, back: backOf(es, s, kin),
     dazzles: { kin: keepsakeStatic(es, s, "dazzles_kin"), fills: keepsakeStatic(es, s, "dazzles_fill") > 0, hits: keepsakeStatic(es, s, "dazzles_hit") },
     guardsBite: keepsakeStatic(es, s, "guards_bite"), quickens: keepsakeStatic(es, s, "clean_quick") > 0, clean: s.ledger.turn.bled === 0, coils: keepsakeStatic(es, s, "coils") > 0, rejoins: keepsakeStatic(es, s, "rejoins") > 0,
   };
 }
+
+/** The words of the keepsakes the rough fight plays out itself, and of one that does its thing on one turn alone: none of them is a yield of every round. */
+const PLAYED_OUT = ["firststriker", "sails", "dazzles_kin", "dazzles_fill", "dazzles_hit", "guards_bite", "clean_quick", "coils", "rejoins", "ink_source_all", "first_rise", "guard_tough", "third_grown", "big_strikes", "fromspent"];
 
 /** The body that comes back to her hand as her next turn starts, and costs nothing then. */
 function backOf(es: EncSim, s: FallState, kin: With): Body | null {
@@ -372,7 +387,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   const fallen: Body[] = [];
   let hits = 0;
   let inks = a.inks;
-  let { arms, inked } = a;
+  let { arms, inked, joined } = a;
   let stops = 0;
 
   let back = a.back;
@@ -400,6 +415,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
   };
   const joins = (b: Body): void => {
     if (a.quickens && clean) b.fresh = false;
+    joined += 1;
+    if (joined % 3 === 0) {
+      b.power += a.thirds;
+      b.toughness += a.thirds;
+    }
     mine.push(b);
     crowded();
   };
@@ -529,7 +549,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       heldSources -= 1;
       mana += 1;
     }
-    let left = mana;
+    // Two mana are left where her biggest strikes once more for them, and does more by it than they would.
+    const big = a.twice && mana >= 2 ? biggest() : null;
+    const twice = big !== null && !big.fresh && !big.busy && big.young <= 0 && strikeOf(big) * price > 2 * 0.6 ? big : null;
+    let left = mana + spare - (twice === null ? 0 : 2);
+    let pulley = a.pulley;
     spare = 0;
     for (let i = 0; i < hand.length; i++) {
       const c = hand[i]!;
@@ -550,9 +574,11 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
     // Those with Rise go up and come down again, where that is worth more than their strike and the mana.
     for (const b of [...mine]) {
-      if (b.up === null || b.fresh || b.up > left || !mine.includes(b)) continue;
-      if (risingWorth(b) <= strikeOf(b) * price + 0.6 * (b.up - a.cheaper)) continue;
-      left -= b.up;
+      if (b.up === null || b.fresh || !mine.includes(b)) continue;
+      const cost = Math.max(0, b.up - pulley);
+      if (cost > left || risingWorth(b) <= strikeOf(b) * price + 0.6 * (cost - a.cheaper)) continue;
+      pulley = 0;
+      left -= cost;
       b.up = Math.max(0, b.up - a.cheaper);
       b.fresh = true;
       gives(b.deeds.again, 1, null);
@@ -593,7 +619,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
           still = Math.max(0, still - 1);
         }
       cards -= still;
-      for (let i = 0; i < take * times; i++) if (mine.length < places) mine.push(small(0, 3));
+      for (let i = 0; i < take * times; i++) if (mine.length < places) joins(small(0, 3));
       else hits += 1;
       const bright = a.allClouds ? sourcesIn * times : 0;
       if (bright > 0) {
@@ -710,8 +736,9 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       let past = 0;
       for (const b of mine) {
         if (b.busy || b === prey || meals.includes(b)) continue;
-        const dies = x.n >= b.toughness;
-        const goes = x.through ? Math.max(0, x.n - b.toughness - 1) : 0;
+        const stands = b.toughness + a.rope;
+        const dies = x.n >= stands;
+        const goes = x.through ? Math.max(0, x.n - stands - 1) : 0;
         // One it cannot find strikes for nothing, and bites on guard.
         const cost = (buried ? -b.power * price : b.fresh ? 0 : pays(b)) + (dies ? b.power * price * rounds * 0.8 + 0.5 * b.toughness - 0.3 * Math.min(3, b.toughness) + roundWorth(b.deeds) * rounds * 0.4 : 0) + goes * dear + (hooks && !dies ? pays(b) : 0);
         if (cost < low) {
@@ -737,7 +764,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       if (buried) hits += best.power;
       through += past;
       gives(best.deeds.guards, 1, best);
-      if (x.n >= best.toughness) fallen.push(best);
+      if (x.n >= best.toughness + a.rope) fallen.push(best);
       else if (hooks && x.bites === null) best.stunned = true;
       else if (x.sword && turned === null) {
         turned = turn + 1;
@@ -788,7 +815,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     const hidden = kin.filter((x) => x.health > 0 && !dark.has(x)).length >= lit;
     for (const b of out) {
       const added = (b === first ? lead : 0) + more(b);
-      if (!buried && !hidden) hits += cap === Infinity ? Math.max(0, strikeOf(b) + added - off()) : Math.min(cap, b.power + added) * Math.max(1, Math.round(strikeOf(b) / Math.max(1, b.power)));
+      if (!buried && !hidden) hits += (b === twice ? 2 : 1) * (cap === Infinity ? Math.max(0, strikeOf(b) + added - off()) : Math.min(cap, b.power + added) * Math.max(1, Math.round(strikeOf(b) / Math.max(1, b.power))));
       gives(b.deeds.strikes, 1, b);
       if (own?.word === "slimes" && (b.slime ?? 0) === 0) b.power -= b.slime = Math.floor(b.power / 2);
       if (own?.word !== "mouth" || turned !== null) continue;
