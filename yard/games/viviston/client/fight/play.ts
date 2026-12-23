@@ -10,6 +10,10 @@ import type { Stage } from "./stage.ts";
 /** Milliseconds until the next thing happens. What is not here takes no time. */
 const TAKES: Readonly<Record<string, number>> = { throw: 330, strike: 200, hurt: 190, break: 260, squeeze: 90, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 150, block: 300, wound: 330, lob: 230, claw: 230, slip: 170, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, won: 1250, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
 const MOST = 2900;
+/** After the last thing, until the page goes on. */
+const TAIL = 260;
+/** How much quicker than usual the blows of a turn may follow each other, at most. */
+const BRISK = 0.72;
 /** A scratch is short: there is one for every ship, every turn. */
 const takes = (e: Ev): number => (e.t === "act" && e.act === "graze" ? 80 : e.t === "bleed" && e.rib == null ? 130 : (TAKES[e.t] ?? 0));
 /** What happens where nothing has to be watched: it is there at once. */
@@ -19,10 +23,13 @@ type Beat = { readonly at: number; readonly e: Ev };
 export function beats(events: readonly Ev[]): { readonly list: readonly Beat[]; readonly ms: number } {
   if (events.every((e) => QUIET.has(e.t) || TAKES[e.t] === undefined)) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it.
-  const all = events.reduce((n, e) => n + (e.t === "won" ? 0 : takes(e)), 0), k = Math.min(1, MOST / Math.max(1, all));
-  let at = 0, early = true;
-  const list = events.map((e): Beat => { if (early && (HITS.has(e.t) || e.t === "blast")) { early = false; at = Math.max(at, COMES); } const b = { at, e }; at += takes(e) * (e.t === "won" ? 1 : k); return b; });
-  return { list, ms: Math.round(at + 260) };
+  const own = (e: Ev): number => (e.t === "won" ? 0 : takes(e)), sum = (some: readonly Ev[]): number => some.reduce((n, e) => n + own(e), 0), k = Math.min(1, MOST / Math.max(1, sum(events)));
+  // The first blow needs its time to come in, and what follows makes good most of that: a turn is hardly longer for it.
+  const first = events.findIndex((e) => HITS.has(e.t) || e.t === "blast"), before = first < 0 ? 0 : sum(events.slice(0, first)) * k, after = first < 0 ? 0 : sum(events.slice(first)) * k, waits = first < 0 ? 0 : Math.max(0, COMES - before);
+  const brisk = Math.max(BRISK, Math.min(1, 1 - (waits - 0.1 * (before + after + TAIL)) / Math.max(1, after)));
+  let at = 0;
+  const list = events.map((e, i): Beat => { if (i === first) at += waits; const b = { at, e }; at += own(e) * k * (waits > 0 && i >= first ? brisk : 1) + (e.t === "won" ? takes(e) : 0); return b; });
+  return { list, ms: Math.round(at + TAIL) };
 }
 export const lasts = (events: readonly Ev[]): number => beats(events).ms;
 /** Milliseconds until this event of them comes; past the last one, until all have. */
@@ -126,6 +133,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
     case "block": case "blank": case "wound": {
       if (rib === null || ribAt === null) break;
       const through = e.t === "wound", to = through ? rib : s.front(ribAt); if (!seen.has(e)) s.marks(e.by ?? "", { x: to.x, y: to.y - 34 * z }, "#ffb3a5");
+      if (s.bursts(e.by ?? "")) { bits(to, "#ffb27a", 26); s.add({ k: "ring", x: to.x, y: to.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); }
       if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 16); say(rib, `+${n}`, "#ff7a68", 58); s.jolt(Math.min(1, 0.3 + n / 18)); s.her.hit(rib, Math.min(1.4, 0.3 + n / 12)); }
       else { if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", 44); } s.shake(id, 1); bits(to, "#e8dccb", 9); }
       break;

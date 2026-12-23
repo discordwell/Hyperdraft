@@ -88,10 +88,10 @@ const MISSILE = { body: round(5.4, -10.6, [[-10.6, 1.9], [-10, 3], [-8.6, 4.1], 
 const link = (g: G, y: number, flat: boolean): void => { for (const [w, c] of [[5.6, "#0f1317"], [1.3, "#a9b8c4"]] as const) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(flat ? -0.8 : 0, y, flat ? 6.5 : 1.2, 10, 0, 0, 7); g.stroke(); } };
 
 export const BLOWS: Readonly<Record<Weapon, Blow>> = {
-  // It draws back, hangs a moment, and comes with the whole ship.
+  // It draws back, hangs a moment, and comes with the whole ship: her shield holds it for a blink, gives, and it is in.
   ram: {
     sets: 0.75, stays: 0.55, home: 0.65, stand: [0, 0], turns: 0.5, wide: 34, by: "ship",
-    pose: (t) => { const near = t < 0 ? -0.15 * up(-0.75, -0.42, t) + 1.15 * fall(-0.30, 0, t) : 1 - up(0.55, 1.2, t) + 0.02 * Math.sin(t * 46) * Math.exp(-t * 7); return { near }; },
+    pose: (t) => { const near = t < 0 ? -0.15 * up(-0.75, -0.5, t) + 0.55 * fall(-0.48, -0.27, t, 1.8) + 0.07 * clamp((t + 0.27) / 0.12) + 0.53 * fall(-0.15, 0, t, 1.3) : 1 - up(0.55, 1.2, t) + 0.02 * Math.sin(t * 46) * Math.exp(-t * 7); return { near }; },
     draw: (g, p) => { const long = Math.max(4, (p.long ?? 160) / BEAK - 13.2); for (const side of [-1, 1]) form(g, RAM.rail(long, side)); form(g, RAM.neck(long)); form(g, RAM.beak); edge(g, RAM.edge); },
     mark: [[[-9, -11], [-2.5, -11], [-2.5, 6], [-9, -1]], [[9, -11], [2.5, -11], [2.5, 6], [9, -1]], [[-9, 2], [0, 12], [9, 2], [0, 8]]],
   },
@@ -162,7 +162,9 @@ export const BLOWS: Readonly<Record<Weapon, Blow>> = {
   missile: {
     sets: 0.95, stays: 0.06, home: 0.1, stand: [16, -58], turns: 0.1, wide: 26, by: "flies",
     pose: (t) => ({ near: 0, out: t < -0.95 ? 0 : t < 0 ? 0.62 * up(-0.95, -0.42, t) + 0.38 * clamp((t + 0.42) / 0.42) : 1 }),
-    draw: (g, p, now) => { const c = g.createRadialGradient(0, -112, 0, 0, -112, 30), on = (p.out ?? 0) > 0 ? 0.75 + 0.2 * Math.sin(now * 31) : 0.25; c.addColorStop(0, `rgba(170,214,255,${on})`); c.addColorStop(0.4, `rgba(96,150,220,${on * 0.4})`); c.addColorStop(1, "rgba(80,130,210,0)"); g.fillStyle = c; trace(g, box(-30, -142, 60, 60)); g.fill(); form(g, MISSILE.bell); form(g, MISSILE.body); },
+    draw: (g, p, now) => { const c = g.createRadialGradient(0, -112, 0, 0, -112, 30), on = (p.out ?? 0) > 0 ? 0.75 + 0.2 * Math.sin(now * 31) : 0.25; c.addColorStop(0, `rgba(170,214,255,${on})`); c.addColorStop(0.4, `rgba(96,150,220,${on * 0.4})`); c.addColorStop(1, "rgba(80,130,210,0)"); g.fillStyle = c; trace(g, box(-30, -142, 60, 60)); g.fill();
+      if ((p.out ?? 0) > 0) { const long = 62 + 9 * Math.sin(now * 43), f = g.createLinearGradient(0, -108, 0, -108 - long); f.addColorStop(0, "rgba(232,246,255,.95)"); f.addColorStop(0.25, "rgba(150,204,255,.7)"); f.addColorStop(1, "rgba(80,130,210,0)"); g.fillStyle = f; trace(g, [[-11, -108], [11, -108], [6, -108 - long * 0.5], [0, -108 - long], [-6, -108 - long * 0.5]]); g.fill(); }
+      form(g, MISSILE.bell); form(g, MISSILE.body); },
     mark: [[[0, 12], [-5, 5], [-5, -5], [-10, -12], [-3, -9], [3, -9], [10, -12], [5, -5], [5, 5]]],
   },
 };

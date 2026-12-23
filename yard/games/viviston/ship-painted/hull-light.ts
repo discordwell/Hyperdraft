@@ -58,6 +58,6 @@ void main(){vec2 p=flat1;vec4 k=g4(p*.31+seed),k2=g4(p*1.3+seed*3.);vec4 c4=seen
   float rip=exp(-max(t,0.)*30.);c*=1.-rip*.7;own=max(own,rip*hot*(.4+.9*k2.w));heat=mix(heat,1.8*hot,rip);}
  if(rag!=0.){float b=(dot(p,vec2(-tear.y,tear.x))+.07*sin(p.x*5.+seed*9.)+.05*(k2.w-.5))*rag;a*=smoothstep(-.003,.004,b);own=max(own,(1.-smoothstep(0.,.05,b))*hot);}
  if(a<.01)discard;
- if(ghost>.5){float in1=textureLod(skin,uv,2.6).a,rim=a*smoothstep(1.,.45,in1);rim=(rim*.95+a*.06)*alpha;o=vec4(vec3(1.,.545,.47)*rim,rim);return;}
+ if(ghost>.5){float in1=textureLod(skin,uv,3.4).a,rim=a*smoothstep(1.,.55,in1);rim=(rim*.95+a*.1)*alpha;o=vec4(vec3(1.,.545,.47)*rim,rim);return;}
  for(int i=0;i<marks;i++){vec2 d=(p-mark[i].xy)/mark[i].z;float m=1.-smoothstep(.75,1.,length(d));own=mix(own,mark[i].w*(1.-.5*dot(d,d)),m);heat=mix(heat,.35+mark[i].w,m);c*=1.-m*.5*(1.-mark[i].w);}
 ${TAIL}`;

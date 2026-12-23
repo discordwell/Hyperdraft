@@ -4,7 +4,7 @@ import { PARTS } from "../../../content/cards.ts";
 import { NAMES, NAMES_PHONE, fold, named, pitch, under, whole } from "../ink.ts";
 import type { Ev, Fight, Hand } from "../seam.ts";
 import { mount } from "../mount.ts";
-import { lasts } from "../play.ts";
+import { beats, lasts } from "../play.ts";
 import { rules } from "../rules.ts";
 import { speak } from "../speak.ts";
 import { painted } from "../../art.ts";
@@ -58,4 +58,4 @@ function cut(hands: number): { readonly parts: number; readonly short: readonly 
   }
   return { parts, short, none, wider: [...wider] };
 }
-Object.assign(globalThis, { bench: { get see() { return see; }, get busy() { return began !== null; }, stage: board.stage, get ship() { return ship; }, cut } });
+Object.assign(globalThis, { bench: { get see() { return see; }, get busy() { return began !== null; }, /** What happened last, and when: `[ms, event]`. */ get beats() { return beats(played?.events ?? []).list.map((b) => [Math.round(b.at), b.e]); }, stage: board.stage, get ship() { return ship; }, cut } });

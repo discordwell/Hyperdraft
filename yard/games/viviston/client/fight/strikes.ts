@@ -76,10 +76,14 @@ export class Strikes {
       const aim: Aim = mine?.s ?? h.aim, b = blowOf(aim); if (aim.self === true || (b.by === "ship" && !aim.fixed) || h.how < 0.02) continue;
       const p = mine?.p ?? b.pose(-99), q = at(id), bow = turn(aim.bow, away.get(id)?.lean ?? 0), one = z * aim.size, side = aim.bow.x <= 0 ? 1 : -1, tip = { x: q.x + bow.x, y: q.y + bow.y }, to = mine?.to ?? aim.to, down = to.y >= q.y ? 1 : -1;
       g.save(); g.globalAlpha *= h.how * seen(id);
-      if (aim.fixed || b.by === "flies") {
-        // It lies along its way: the one flies, the other is pushed out as far as it goes.
-        const way = Math.atan2(to.y - tip.y, to.x - tip.x), out = aim.fixed && b.by !== "flies" ? (mine === null ? 0 : Math.max(0, p.near)) : (p.out ?? 0), far = Math.hypot(to.x - tip.x, to.y - tip.y), go = far * out + (aim.fixed ? 22 * one * (1 - out) : 0), rest = b.by === "flies" ? 1 - up(0, 0.3, out) : 0, x = tip.x + Math.cos(way) * go - rest * 14 * one, y = tip.y + Math.sin(way) * go + rest * 46 * one;
-        g.translate(x, y); g.rotate(way - Math.PI / 2); g.scale(one, one); b.draw(g, aim.fixed ? { ...p, long: go / one } : p, now);
+      if (b.by === "flies") {
+        // It hangs under the hull, its nose where the bow points, and turns to its way once it is let go.
+        const lies = Math.atan2(bow.y, bow.x), out = p.out ?? 0, from = { x: q.x + 0.62 * bow.x + side * Math.sin(lies) * 48 * one, y: q.y + 0.62 * bow.y - side * Math.cos(lies) * 48 * one }, off = Math.atan2(to.y - from.y, to.x - from.x) - lies;
+        g.translate(from.x + (to.x - from.x) * out, from.y + (to.y - from.y) * out); g.rotate(lies + Math.atan2(Math.sin(off), Math.cos(off)) * up(0, 0.35, out) - Math.PI / 2); g.scale(one, one); b.draw(g, p, now);
+      } else if (aim.fixed) {
+        // It lies along its way, and is pushed out as far as it goes.
+        const way = Math.atan2(to.y - tip.y, to.x - tip.x), out = mine === null ? 0 : Math.max(0, p.near), go = Math.hypot(to.x - tip.x, to.y - tip.y) * out + 22 * one * (1 - out);
+        g.translate(tip.x + Math.cos(way) * go, tip.y + Math.sin(way) * go); g.rotate(way - Math.PI / 2); g.scale(one, one); b.draw(g, { ...p, long: go / one }, now);
       } else { const [x, y] = b.stand; g.translate(tip.x - side * x * one, tip.y - down * y * one); g.scale(side * one, down * one); b.draw(g, p, now); }
       g.restore();
     }
@@ -87,8 +91,10 @@ export class Strikes {
   /** Where they are in her shield: it gives way before what is slow, and closes round it. */
   touches(now: number, home: Home, z: number): readonly Touch[] {
     return this.all.flatMap((s): Touch[] => {
-      const { b, p, to, has } = this.state(s, now), t = now - s.at, over = now - (s.on?.at ?? s.at) - b.stays; if (t < -0.22 || over > 0.12 || has < 0.3) return [];
-      const { side, down } = stand({ ...s, to }, home(s.id), z); return [{ at: { x: to.x + (p.aside ?? 0) * side * z * s.size, y: to.y - 14 * down * z }, way: (down * Math.PI) / 2, size: b.wide * z * s.size, hand: false, in: Math.min(1, 0.1 + 0.9 * up(-0.16, 0.02, t)), hard: 0.6 }];
+      const { b, p, to, has } = this.state(s, now), come = (b.by === "flies" ? (p.out ?? 0) : p.near) * has; if (come < 0.4) return [];
+      // The hole lies along the way it came in: from the middle of the ship as it strikes, or from the bow of one that stays where it is.
+      const q = home(s.id), d = stand({ ...s, to }, q, z), still = s.fixed || b.by === "flies", x = to.x + (p.aside ?? 0) * d.side * z * s.size, way = Math.atan2(to.y - q.y - (still ? s.bow.y : d.y), x - q.x - (still ? s.bow.x : d.x));
+      return [{ at: { x: x - Math.cos(way) * 14 * z, y: to.y - Math.sin(way) * 14 * z }, way, size: b.wide * z * s.size, hand: false, in: 0.1 + 0.9 * up(0.45, 0.92, come), hard: 0.6 }];
     });
   }
 }
