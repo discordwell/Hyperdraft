@@ -1,6 +1,6 @@
 // The figures a game stands on its stage out of files (.glb; src/cinema/figure/), at the build. Each is held to `BUDGET`,
 // for a fight stands four of them beside its place, and what is over is said. And one asked for as `?url&small`, which a
-// game does on a hand's screen, is sent with its pictures no wider than `SMALL`: a figure there is two inches high, and the
+// game does on a hand's screen, is sent with its pictures half as wide (`smallOf`): a figure there is two inches high, and the
 // pictures of three kinds at their full size are most of what such a device lets a page keep. Its shapes stay as they are.
 //
 // A machine with no ffmpeg sends the whole file for both, and says so. So does the dev server.
@@ -17,11 +17,12 @@ export const BUDGET = { triangles: 42_000, materials: 3, bones: 60, picture: 204
 export const ITS_CLIPS = ["idle", "attack", "hit"] as const;
 /** Parts of which one of its kind wears one and goes without the rest: the dearest of them counts. */
 const ONE_OF = /^sign-/;
-/** How wide its pictures are on a hand's screen, and their quality there. */
-const SMALL = 1024;
+/** How wide a picture so wide is on a hand's screen: half as wide, but no wider than the first of these, and none is made narrower than the last. */
+const SMALL = [1024, 512] as const;
+const smallOf = (wide: number): number => Math.max(Math.min(wide, SMALL[1]), Math.min(SMALL[0], wide / 2));
 const QUALITY = 80;
 /** A change here makes every copy again. */
-const MADE = "1";
+const MADE = "2";
 
 type Lies = { buffer?: number; byteOffset?: number; byteLength: number };
 type View = Lies & { extensions?: { EXT_meshopt_compression?: Lies } };
@@ -90,15 +91,16 @@ export function overBudget(has: FigureCosts): readonly string[] {
   ];
 }
 
-/** The same figure, its pictures no wider than `SMALL`. */
+/** The same figure, its pictures as small as `smallOf` has them. */
 export async function withSmallPictures(glb: Buffer): Promise<Buffer> {
   const { gltf, bin } = open(glb);
   const small = new Map<View, Buffer>();
   for (const image of gltf.images ?? []) {
     if (image.bufferView === undefined) continue;
     const view = gltf.bufferViews[image.bufferView]!, whole = bytesOf(view, bin), size = sizeIn(whole);
-    if (size === null || Math.max(size.w, size.h) <= SMALL) continue;
-    const share = SMALL / Math.max(size.w, size.h);
+    if (size === null) continue;
+    const wide = Math.max(size.w, size.h), share = smallOf(wide) / wide;
+    if (share === 1) continue;
     small.set(view, await run("ffmpeg", ["-v", "error", "-i", "-", "-vf", `scale=${Math.round(size.w * share)}:${Math.round(size.h * share)}:flags=lanczos`, "-frames:v", "1", "-c:v", "libwebp", "-quality", String(QUALITY), "-compression_level", "6", "-f", "image2pipe", "-"], whole));
     image.mimeType = "image/webp";
   }
@@ -128,7 +130,7 @@ export async function withSmallPictures(glb: Buffer): Promise<Buffer> {
 }
 
 async function smallCopy(file: string, cache: string): Promise<string> {
-  const glb = readFileSync(file), dir = join(cache, createHash("sha256").update(glb).update(`${MADE}/${SMALL}/${QUALITY}`).digest("hex").slice(0, 20)), copy = join(dir, basename(file));
+  const glb = readFileSync(file), dir = join(cache, createHash("sha256").update(glb).update(`${MADE}/${SMALL.join()}/${QUALITY}`).digest("hex").slice(0, 20)), copy = join(dir, basename(file));
   if (existsSync(copy)) return copy;
   mkdirSync(dir, { recursive: true });
   const making = `${copy}.${process.pid}`;
