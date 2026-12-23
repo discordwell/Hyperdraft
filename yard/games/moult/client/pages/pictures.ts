@@ -62,6 +62,7 @@ export const PLATES: Readonly<Record<string, string>> = {
   "relic/token": new URL("./pictures/relic/token.webp", import.meta.url).href,
   "relic/wedge": new URL("./pictures/relic/wedge.webp", import.meta.url).href,
   "person/cheale": new URL("./pictures/person/cheale.webp", import.meta.url).href,
+  "person/loy-as-her": new URL("./pictures/person/loy-as-her.webp", import.meta.url).href,
   "person/loy": new URL("./pictures/person/loy.webp", import.meta.url).href,
   "person/lugg": new URL("./pictures/person/lugg.webp", import.meta.url).href,
   "person/pask": new URL("./pictures/person/pask.webp", import.meta.url).href,
@@ -73,19 +74,15 @@ export const PLATES: Readonly<Record<string, string>> = {
   "page/lost": new URL("./pictures/page/lost.webp", import.meta.url).href,
   "page/rest-1": new URL("./pictures/page/rest-1.webp", import.meta.url).href,
   "page/shop-1": new URL("./pictures/page/shop-1.webp", import.meta.url).href,
+  "scene/loy-stag": new URL("./pictures/scene/loy-stag.webp", import.meta.url).href,
   "scene/open-1": new URL("./pictures/scene/open-1.webp", import.meta.url).href,
   "scene/open-2": new URL("./pictures/scene/open-2.webp", import.meta.url).href,
   "scene/open-3": new URL("./pictures/scene/open-3.webp", import.meta.url).href,
   "scene/open-4": new URL("./pictures/scene/open-4.webp", import.meta.url).href,
-  "event/foot": new URL("./pictures/event/foot.webp", import.meta.url).href,
-  "event/heap": new URL("./pictures/event/heap.webp", import.meta.url).href,
-  "event/lick": new URL("./pictures/event/lick.webp", import.meta.url).href,
-  "event/stones": new URL("./pictures/event/stones.webp", import.meta.url).href,
-  "event/weight": new URL("./pictures/event/weight.webp", import.meta.url).href,
 };
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
-export const PAINTED: ReadonlySet<string> = new Set(["card/arm", "card/back", "card/backout", "card/behind", "card/better", "card/brace", "card/buckram", "card/busy", "card/chin", "card/claw", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/drag", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/joint", "card/left", "card/nail", "card/notyet", "card/nut", "card/pad", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivets", "card/same", "card/shoulder", "card/show", "card/sit", "card/slip", "card/stick", "card/stool", "card/straps", "card/stretch", "card/swing", "card/takedoor", "card/tight", "card/wait", "card/worry", "relic/bud", "relic/horn", "relic/jack", "relic/oil", "relic/peg", "relic/stone", "relic/token", "relic/wedge", "person/loy", "person/lugg", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "page/shop-1", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"]);
+export const PAINTED: ReadonlySet<string> = new Set(["card/arm", "card/back", "card/backout", "card/behind", "card/better", "card/brace", "card/buckram", "card/busy", "card/chin", "card/claw", "card/clout", "card/comeon", "card/count", "card/cover", "card/crusher", "card/cut", "card/dead", "card/drag", "card/eatone", "card/elbow", "card/eyes", "card/first", "card/four", "card/front", "card/grip", "card/grit_in", "card/joint", "card/left", "card/nail", "card/notyet", "card/nut", "card/pad", "card/pick", "card/pickin", "card/plate", "card/rap", "card/rivets", "card/same", "card/shoulder", "card/show", "card/sit", "card/slip", "card/stick", "card/stool", "card/straps", "card/stretch", "card/swing", "card/takedoor", "card/tight", "card/wait", "card/worry", "relic/bud", "relic/horn", "relic/jack", "relic/oil", "relic/peg", "relic/stone", "relic/token", "relic/wedge", "person/cheale", "person/loy-as-her", "person/loy", "person/lugg", "person/pask", "person/walkelin", "page/chest-1", "page/chest-shut", "page/her", "page/lost", "page/rest-1", "page/shop-1", "scene/loy-stag", "scene/open-1", "scene/open-2", "scene/open-3", "scene/open-4"]);
 
 /** How wide each is for its height: one shown whole has a frame of its own shape. */
 export const SHAPES: Readonly<Record<string, number>> = {
@@ -148,11 +145,12 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "relic/stone": 1.000,
   "relic/token": 1.000,
   "relic/wedge": 1.000,
-  "person/cheale": 0.504,
+  "person/cheale": 0.501,
+  "person/loy-as-her": 0.647,
   "person/loy": 0.283,
   "person/lugg": 0.636,
-  "person/pask": 0.505,
-  "person/walkelin": 0.417,
+  "person/pask": 0.525,
+  "person/walkelin": 0.436,
   "page/chest-1": 1.000,
   "page/chest-shut": 1.000,
   "page/her-pen": 0.909,
@@ -160,13 +158,9 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "page/lost": 2.459,
   "page/rest-1": 2.804,
   "page/shop-1": 0.666,
+  "scene/loy-stag": 2.706,
   "scene/open-1": 2.999,
   "scene/open-2": 2.999,
   "scene/open-3": 2.999,
   "scene/open-4": 2.999,
-  "event/foot": 1.500,
-  "event/heap": 1.500,
-  "event/lick": 1.500,
-  "event/stones": 1.500,
-  "event/weight": 1.500,
 };
