@@ -149,6 +149,12 @@ export function Ending({ won, was }: { won: boolean | null; was: boolean }) {
       const away = (i % 2 ? 1 : -1) * (30 + (i * 23) % 40) * u;
       it.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `0 ${14 * u}px`, rotate: '0deg', offset: 0.1, easing: 'cubic-bezier(.5,0,.8,.6)' }, { translate: `${away}px ${-1050 * u}px`, rotate: `${away / 3}deg` }], { duration: 2300, delay: 520 + i * 90, fill: 'forwards' });
     });
+    // Who is left tugs at the ropes for joy, one after another, while the paper comes down.
+    street.querySelectorAll<HTMLElement>(`.fi-trader[data-who=${won ? 'you' : 'foe'}]`).forEach((it, i) => {
+      const when = { duration: 640, delay: 1150 + i * 110, iterations: 3 };
+      it.querySelector('.fi-body')?.animate([{ translate: '0 0', easing: 'ease-out' }, { translate: `0 ${7 * u}px`, offset: 0.18, easing: 'cubic-bezier(.2,.7,.4,1)' }, { translate: `0 ${-26 * u}px`, offset: 0.52, easing: 'cubic-bezier(.6,0,.8,.5)' }, { translate: `0 ${4 * u}px`, offset: 0.84, easing: 'ease-out' }, { translate: '0 0' }], when);
+      it.querySelector('.fi-air')?.animate([{ scale: '1' }, { scale: '1.06 .92', offset: 0.18 }, { scale: '.95 1.06', offset: 0.42 }, { scale: '1.04 .95', offset: 0.84 }, { scale: '1' }], when);
+    });
     for (let i = 0; i < 3; i++) cheer(street, 420 + i * 560, won ? 2 : 0);
     const r = banner?.getBoundingClientRect(), base = street.getBoundingClientRect(), box = street.querySelector<HTMLElement>('.fi-coins');
     if (r) spray(box, 'coin', { x: r.left + r.width / 2 - base.left, y: r.top + r.height * 0.4 - base.top, dy: -1, spread: 1.4, n: 14, size: 24 * u, speed: 520 * u, wait: 420, ms: 1300 });

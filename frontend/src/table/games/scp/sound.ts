@@ -319,9 +319,15 @@ function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
   }
 }
 
+/** Somebody has looked behind a curtain, or had it drawn aside for good: what hangs there is known, and was not. */
+const bared = (before: Scp, after: Scp): Cue[] => {
+  const seen = ({ cards }: Scp, id: string | null) => id !== null && known(cards[id]);
+  return after.cells.some(({ card }, i) => card !== null && before.cells[i]?.card === card && seen(after, card) && !seen(before, card)) ? [{ voice: 'curtain' }] : [];
+};
+
 function ofBeat({ step, beat, before, after, usual }: Moment<Scp>): Cue[] {
   const drawn = usual.filter((cue) => cue.voice === 'draw');
-  if (!beat) return step.kind === 'draw' || SELF.has(step.kind) ? [] : drawn;
+  if (!beat) return step.kind === 'draw' || SELF.has(step.kind) ? [] : [...drawn, ...bared(before, after)];
   if (SELF.has(String(beat.kind))) return [];
   switch (beat.kind) {
     case 'back': return [{ voice: 'away', pan: -0.3 }];
@@ -330,7 +336,7 @@ function ofBeat({ step, beat, before, after, usual }: Moment<Scp>): Cue[] {
     case 'money': return [...purse(before, after, 'you'), ...purse(before, after, 'foe')].slice(0, 1);
     case 'wreck': return [{ voice: 'wreck' }];
     case 'lost': return [{ voice: 'lost' }];
-    default: return usual;
+    default: return [...usual, ...bared(before, after)];
   }
 }
 
