@@ -26,12 +26,19 @@ function Unwoven({ art, cut }: { art: string; cut: Cut }) {
   return <svg className="ty-drawn" viewBox={cut.box!.join(' ')} preserveAspectRatio="none" aria-hidden><clipPath id={id}><path d={cut.d} clipRule="evenodd" /></clipPath><image href={`${art}?w=640`} width={SHEET_W} height={SHEET_W * 4} preserveAspectRatio="xMinYMin meet" clipPath={`url(#${id})`} /></svg>;
 }
 
+export const figureOf = (card: Card, grain: number): Job => ({ what: 'figure', art: paintingOf(card), cut: cutOf(card), k: grain, seed: seedOf(paintingOf(card)) });
+/** The grass a creature stands in; none under what flies high or is only a round of its painting. */
+export const tuftOf = (card: Card, dyes: Dye[], grain: number): Job | null => {
+  const cut = cutOf(card);
+  return !cut.d || cut.airy ? null : { what: 'tuft', w: footOf(card), dyes, k: grain, seed: seedOf(card.name) };
+};
+const footOf = (card: Card): number => Math.max(70, Math.round((sizeOf(card).w * 0.74) / 10) * 10);
+
 /** On and off the cloth, one over the other: which of the two is seen is the page's affair (`data-off`). */
 export const Body = memo(function Body({ card, dyes }: { card: Card; dyes: Dye[] }) {
   const grain = useGrain(), cut = cutOf(card), art = paintingOf(card);
-  const job = useMemo<Job>(() => ({ what: 'figure', art, cut, k: grain, seed: seedOf(art) }), [art, cut, grain]);
-  const got = useBaked(job), size = sizeOf(card), round = !cut.d, foot = Math.max(70, Math.round((size.w * 0.74) / 10) * 10);
-  const tuft = useBaked(round || cut.airy ? null : { what: 'tuft', w: foot, dyes, k: grain, seed: seedOf(card.name) });
+  const job = useMemo(() => figureOf(card, grain), [art, cut, grain]); // eslint-disable-line react-hooks/exhaustive-deps
+  const got = useBaked(job), round = !cut.d, foot = footOf(card), tuft = useBaked(tuftOf(card, dyes, grain));
   const pad = round ? 0 : (PAD / grain / cut.tall) * 100, hang = ((HANG / grain + (round ? 0 : PAD * 2 / grain)) / cut.tall) * 100;
   return (
     <>
