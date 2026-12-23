@@ -531,10 +531,8 @@ export function makeRoad(table, toy, words) {
     if (then.hull > s.hull) table.scene.voice.mends(then.hull - s.hull)
     if (what === 'refit' && !calm) welding = arg
     const fewer = what === 'plates' && (then.want.plates ?? 0) < (s.want.plates ?? 0)
-    s = then; keep(); if (over && ![null, undefined, 'course'].includes(R.see(s).asks)) { hush = over; over = null } const hangs = near() && side === 'stop' && ['card', 'part', 'crew', 'none', 'place', 'pick', 'refit', 'strike', 'mend', 'clear', 'strip', 'keep', 'leave', 'buy', 'build', 'plates'].includes(what); if (what === 'look') side = 'stop'; if (forge() && (what === 'strike' || (what === 'build' && !R.legal(s).some((k) => k.key.startsWith('build') && !bought(k.key))))) list = null /* and what is for sale comes back */; if (hangs) swung(what, what === 'none' ? 'none' : fewer ? 'less' : arg); draw(); if (welding) welds(); welding = null
+    s = then; keep(); const hangs = near() && side === 'stop' && ['card', 'part', 'crew', 'none', 'place', 'pick', 'refit', 'strike', 'mend', 'clear', 'strip', 'keep', 'leave', 'buy', 'build', 'plates'].includes(what); if (what === 'look') side = 'stop'; if (forge() && (what === 'strike' || (what === 'build' && !R.legal(s).some((k) => k.key.startsWith('build') && !bought(k.key))))) list = null /* and what is for sale comes back */; if (hangs) swung(what, what === 'none' ? 'none' : fewer ? 'less' : arg); draw(); if (welding) welds(); welding = null
   }
-  /** The stop that was ordered last, with the pointer still on it: it says nothing more while something on the page waits for an answer. (A fresh player, 2026-12-23: what is told of the captain lay over "Which card?", for which Go waits.) */
-  let hush = null
   /** Go is pressed and something is still to be said: Go is heavy and stops (press.js), and what is asked for lights up once. (The lead, 2026-12-23: "let the thing that is asked for stir once when Go is pressed too early", and "Here nothing shakes".) */
   function early() {
     if (pressed?.type === 'keydown') table.balks(sheet.querySelector('.sail'))
@@ -591,7 +589,7 @@ export function makeRoad(table, toy, words) {
   })
   addEventListener('resize', () => { sailing?.done(); if (sheet.hidden || !W || W.gone) return; W.fit(room()); draw() })
   sheet.addEventListener('scroll', more, true)
-  sheet.addEventListener('pointerover', (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; if (k && k === hush) return; hush = null; clearTimeout(settles); settles = 0; const down = toward(e); if (k === over || e.pointerType === 'touch' || (over && e.target.closest('.tip'))) return; const goes = () => { settles = 0; over = k; tip() }; if (over && down) settles = setTimeout(settle = goes, rests = k ? 220 : 600); else goes() })
+  sheet.addEventListener('pointerover', (e) => { if (phone || e.target === sheet) return /* a finger does not hover, and the pages were just drawn anew under a pointer that rests */; const k = e.target.closest('[data-stop]')?.dataset.stop ?? null; clearTimeout(settles); settles = 0; const down = toward(e); if (k === over || e.pointerType === 'touch' || (over && e.target.closest('.tip'))) return; const goes = () => { settles = 0; over = k; tip() }; if (over && down) settles = setTimeout(settle = goes, rests = k ? 220 : 600); else goes() })
   /** On the way down to what is said of a stop the pointer comes past others and past nothing: that is said until it stands still there, for its signs are pointed at too. */
   let settles = 0, settle = null, rests = 0 /* so long the pointer lies still before it means what is under it */, prior = null; const drift = [0, 0]
   /** Whether the way it takes now ends on the page below. */

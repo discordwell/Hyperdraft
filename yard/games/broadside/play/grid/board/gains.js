@@ -18,7 +18,7 @@ export function gains({ card, part, kinds = {}, of, plain, trades }) {
   const api = {
     family, kind: (id) => { const [i, how] = of(plain(id) ?? id) ?? []; return i === undefined ? '' : family(i, how) },
     /** A card or a part by its picture, and how many of it there are. */
-    pic(id, { n = null, is, cls = '', more = '' } = {}) { const w = thing(id, is); return `<span class="ic-card${cls && ` ${cls}`}" style="--tone:${w.tone ?? 'var(--bay)'}" ${told('pic', { name: `${w.name}${plain(id) ? ', refitted' : ''}`, says: says(w), more })}><i data-pic="${esc(w.pic ?? id)}"></i>${n === null ? '' : `<b>\u00d7${n}</b>`}</span>` },
+    pic(id, { n = null, is, cls = '', more = '' } = {}) { const w = thing(id, is); return `<span class="ic-card${cls && ` ${cls}`}" style="--tone:${w.tone ?? 'var(--bay)'}" ${told('pic', { name: `${w.name}${plain(id) ? ', refitted' : ''}`, says: says(w), more })}><i data-pic="${esc(w.pic ?? id)}"><u>${esc(w.name)}</u></i>${n === null ? '' : `<b>\u00d7${n}</b>`}</span>` },
     /** Small foes, and those who come later: [[turn, kind], ...] as the fight has them. */
     foes(all) {
       const at = [...new Set(all.map(([t]) => t))].sort((a, b) => a - b), n = (t, k) => all.filter((q) => q[0] === t && q[1] === k).length
