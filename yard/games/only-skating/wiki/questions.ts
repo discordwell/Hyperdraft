@@ -644,7 +644,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-bailiffs",
       q: "Do all my Bailiffs come at once?",
-      a: "No. One stands there as the fight starts, and one more walks in each turn, the oldest debt first. A quick fight meets few of them.",
+      a: `No. As a fight starts, ${numberWord(d.bailiff.door[0])} stands there in Act 1, ${numberWord(d.bailiff.door[1])} in Act 2, ${numberWord(d.bailiff.door[2])} in Act 3 and ${numberWord(d.bailiff.door[3])} at the Last Park, the oldest debts first. One more walks in each turn.`,
       also: ["Do the Bailiffs all come at once?", "Do all the Bailiffs come at once?", "How many Bailiffs come?", "How many Bailiffs come to a fight?", "Which Bailiff comes first?", "What happens if I owe two debts?", "What happens if I have two debts?", "Why did another Bailiff walk in?"],
     },
   ],
