@@ -37,6 +37,8 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { Den } from "./den.tsx";
+import { OVER_ROW } from "./plan.ts";
+import { unitOf } from "./skin/rooms.ts";
 import { emptyChips, sandWords } from "./left.tsx";
 import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
@@ -1007,6 +1009,12 @@ export function scalesOnBlocks(course: CourseView, row: readonly Laid[], turn: P
   return out;
 }
 
+/** An empty picture over the tops of the blocks: the stage draws the dust off them here as the last of a row lands (skin/theatre.tsx `dust`). */
+function RowDust({ l }: { readonly l: FightLayout }) {
+  const cell = unitOf(l.stage), wide = Math.ceil(l.stage.w / cell);
+  return <canvas data-row-dust="" aria-hidden="true" width={wide} height={OVER_ROW.high} style={{ position: "absolute", left: l.stage.x, top: cellAt(l.course, 0).y - OVER_ROW.up * cell, width: wide * cell, height: OVER_ROW.high * cell, imageRendering: "pixelated", pointerEvents: "none", zIndex: 5 }} />;
+}
+
 /** What a hand is given of the course: how a laid card is picked up, and what the pointer stands over with a card picked. */
 export type Hands = { readonly onDown: ((uid: number, at: number) => (e: PointerEvent<HTMLElement>) => void) | undefined; readonly over: Over };
 
@@ -1260,6 +1268,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
               </div>
             );
           })}
+      <RowDust l={l} />
       {noise !== null && l.den.w > 0 && <Den m={m} o={o} l={l} place={course.place} />}
       </CourseWindow>
       <Beside m={m} o={o} l={l} pl={course.place} firing={besideFiring} />
