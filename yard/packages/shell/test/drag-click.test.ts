@@ -3,7 +3,7 @@
 // The browser's own order is gfx/input/drag-click.touch.spec.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DragStore, startDrag } from "../src/ui/drag.ts";
+import { DragStore, cancelDrags, carry, startDrag } from "../src/ui/drag.ts";
 import { TIP_PRESS_MS, tips } from "../src/ui/Tip.tsx";
 
 let win: EventTarget;
@@ -171,5 +171,32 @@ describe("a card lifted off a board", () => {
     expect(store.get()).toBeNull();
     expect(store.getBack()).toMatchObject({ uid: 7 });
     expect(dropped).toEqual([]);
+  });
+});
+
+describe("a card taken up by a click", () => {
+  const taken = (store: DragStore, onLost: () => void = () => undefined) => carry({ uid: 7, from: "hand", card: { x: 80, y: 560, w: 120, h: 170 }, at: { clientX: 100, clientY: 600 }, onLost, store });
+
+  it("goes with the mouse with no button held, held where it was clicked, until it is laid down", () => {
+    const store = new DragStore();
+    const stop = taken(store);
+    expect(store.get()).toMatchObject({ uid: 7, x: 100, y: 600, grab: { x: 20, y: 40 }, carried: true });
+    win.dispatchEvent(pointer("pointermove", { x: 400, y: 300 }, "mouse"));
+    expect(store.letGo(7), "what it is played from").toEqual({ x: 380, y: 260, w: 120, h: 170 });
+    stop(false);
+    expect([store.get(), store.getBack()]).toEqual([null, null]);
+    win.dispatchEvent(pointer("pointermove", { x: 500, y: 300 }, "mouse"));
+    expect(store.get()).toBeNull();
+  });
+
+  it("goes back to its place when it is put down, or when something opens over the page", () => {
+    const store = new DragStore();
+    taken(store)(true);
+    expect([store.get(), store.getBack()?.uid]).toEqual([null, 7]);
+    const lost = vi.fn();
+    const other = new DragStore();
+    taken(other, lost);
+    cancelDrags();
+    expect([other.get(), other.getBack()?.uid, lost.mock.calls.length]).toEqual([null, 7, 1]);
   });
 });
