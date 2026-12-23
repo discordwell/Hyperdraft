@@ -25,7 +25,7 @@ import { faceOf } from "./table.tsx";
 export const WORK: Readonly<Record<DeckWork, { readonly act: "upgrade" | "removeCard" | "copyCard"; readonly glyph: string; readonly sign: (n: number) => readonly [glyph: string, shown: string]; readonly ask: (n: number) => string; readonly tip: (n: number) => string; readonly take: string }>> = {
   upgrade: { act: "upgrade", glyph: "upgrade", sign: (n) => ["upgrade", `\u00d7${n}`], ask: (n) => `Fix ${numberWord(n)}`, tip: (n) => `Fix ${numberWord(n)} ${cards(n)} of your deck.`, take: "Fix it" },
   remove: { act: "removeCard", glyph: "junk", sign: (n) => ["deck", `\u2212${n}`], ask: (n) => `Take ${numberWord(n)} out`, tip: (n) => `Take ${numberWord(n)} ${cards(n)} out of your deck for good.`, take: "Take it out" },
-  copy: { act: "copyCard", glyph: "deck", sign: (n) => ["deck", `+${n}`], ask: (n) => (n === 1 ? "Double one" : `Double ${numberWord(n)}`), tip: (n) => (n === 1 ? "Pick a card of your deck and get another of it." : `Pick ${numberWord(n)} cards of your deck and get another of each.`), take: "Get another" },
+  copy: { act: "copyCard", glyph: "deck", sign: (n) => ["deck", `\u00d7${n + 1}`], ask: (n) => (n === 1 ? "Double one" : `Double ${numberWord(n)}`), tip: (n) => (n === 1 ? "Pick a card of your deck and get another of it." : `Pick ${numberWord(n)} cards of your deck and get another of each.`), take: "Get another" },
 };
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
 

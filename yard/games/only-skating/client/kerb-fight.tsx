@@ -21,6 +21,7 @@ import { BehindItem } from "./grid.tsx";
 import { Owed, Owns, MapSign, PartsRow, ROW, kerbSizes, owedW, room, type Sizes } from "./kerb-bar.tsx";
 import { KerbStone, Plasters, STENCIL, useShellSigns } from "./kerb.tsx";
 import { written } from "./line.tsx";
+import { marginOf } from "./margins.ts";
 import { type Aside, type N, Num, wayInk } from "./num.tsx";
 import { KERB, LINE_PRESS } from "./phone/table.ts";
 import type { FightLayout, Shape, SkateObs } from "./shape.tsx";
@@ -29,7 +30,7 @@ import { FIG } from "./shape.tsx";
 /** What her one row asks at its full size, in design px: with each blessing's god over none, and with a debt's count. */
 const ROW_ASKS = { row: 795, god: 48, debt: 66 } as const;
 /** The least share of it her row is drawn at; under it her things take two rows, which ask this much. */
-const ROW_LEAST = 0.7, TWO_ROWS = 470;
+const ROW_LEAST = 0.7, TWO_ROWS = 456;
 /** The stone's height those sizes are for. */
 const STONE = 96;
 
@@ -38,16 +39,16 @@ const SHIELD = 28, PHONE_ASKS = 312, TIGHT = { under: 370, asks: 288 } as const;
 
 type Hers = { readonly s: Sizes; readonly form: "row" | "rows" | "phone" };
 /** The sizes of her half in a room `wide` on a stone `high`. */
-function hersIn(wide: number, high: number, gods: SkateObs["gods"], phone: boolean): Hers {
+function hersIn(wide: number, high: number, gods: SkateObs["gods"], phone: boolean, /** The page's margin. */ edge: number): Hers {
   if (phone) {
     const tight = wide < TIGHT.under;
     return { form: "phone", s: { ...kerbSizes(Infinity, true), gap: 4, wide: Math.min(104, wide - (tight ? TIGHT.asks : PHONE_ASKS)), deck: tight ? 34 : 44, ...(tight ? { n: 21, sign: 22 } : {}) } };
   }
   const by = blessingsByGod(gods).length, k = Math.min(high / STONE, wide / (ROW_ASKS.row + by * ROW_ASKS.god + (gods.owed.length > 0 ? ROW_ASKS.debt : 0)));
   const full = kerbSizes(Infinity, false);
-  if (k >= ROW_LEAST) return { form: "row", s: { edge: full.edge, gap: full.gap * k, hp: 84 * Math.max(0.82, k), plaster: 46 * Math.max(0.85, k), wide: full.wide * k, n: full.n * Math.max(0.8, k), sign: full.sign * Math.max(0.8, k), deck: full.deck * k, part: full.part } };
-  const t = Math.min(high / STONE, wide / TWO_ROWS);
-  return { form: "rows", s: { edge: 14, gap: 9 * t, hp: 78 * t, plaster: 38 * t, wide: 138 * t, n: 32 * t, sign: 32 * t, deck: 74 * t, part: 40 } };
+  if (k >= ROW_LEAST) return { form: "row", s: { edge, gap: full.gap * k, hp: 84 * Math.max(0.82, k), plaster: 46 * Math.max(0.85, k), wide: full.wide * k, n: full.n * Math.max(0.8, k), sign: full.sign * Math.max(0.8, k), deck: full.deck * k, part: full.part } };
+  const t = Math.min(high / STONE, (wide - edge) / TWO_ROWS);
+  return { form: "rows", s: { edge, gap: 9 * t, hp: 78 * t, plaster: 38 * t, wide: 138 * t, n: 32 * t, sign: 32 * t, deck: 74 * t, part: 40 } };
 }
 
 /** Her Block's shield, in her numbers' white. One a card would bring stands in its place already, with what is written in it. */
@@ -97,7 +98,7 @@ function HerPlate(props: { readonly plate: PlateModel; readonly then: N | undefi
 export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; readonly l: FightLayout; readonly plate: PlateModel; readonly hpThen: N | undefined; readonly name: string; /** What is said on the iron after the line. */ readonly signs: ReactNode; readonly said: number }) {
   useBarStands();
   const { o, l, plate } = props, W = props.box.size.w, m = props.model, { iron, stone, y } = l.kerb;
-  const signs = useShellSigns(), phone = useForm() === "phone", of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone), { s, form } = of;
+  const signs = useShellSigns(), phone = useForm() === "phone", of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone, marginOf(W, phone)), { s, form } = of;
   const after = l.line.x + l.line.w + (phone ? 4 : 14), wide = W - after - s.edge - props.said;
   const named = l.line.x > 100;
   // Her parts lie closer over each other where what she owes stands on the iron before them.

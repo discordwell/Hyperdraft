@@ -13,6 +13,7 @@ export const SPOTS4: Readonly<Record<string, SpotRow>> = {
   "a4-park": {
     says: "The Receiver gets up and hits you with every card you land or still hold.",
     rule: (hard) => `It stands up ${numberWord(at(hard).parts.length)} times, and no landing reaches it before your next turn. Each time, and when you bring it out of her, it hits you with the cards of that landing, which it keeps for a turn, and with those still in your hand: ${at(hard).card} health for each, and Block doesn't stop it.`,
+    more: (hard) => `It gets up ${numberWord(at(hard).parts.length)} times, and each of those cards costs you ${at(hard).card} health, past your Block. Then no landing reaches it till your next turn.`,
     name: "It keeps them",
     thing: "receiver",
     sign: (h, fight) => {

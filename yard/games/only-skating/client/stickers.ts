@@ -84,8 +84,10 @@ export const askew = (uid: number): number => ((((uid * 2654435761) >>> 0) % 25)
 export const oneLine = (line: OneLine, style: CSSProperties = {}) => ({ "data-one-line": "", style: { ...style, "--words": `${line.words}px`, "--strip": `${line.strip}px` } as CSSProperties });
 /** How much of a card, in px, is for its words, and how high the strip with its name is over them. */
 export type OneLine = { readonly words: number; readonly strip: number };
+/** High enough for a name of two lines at the size of one. */
+const STRIP = 33;
 /** The line of cards `w` wide, whose words are to be read at `px`: room for the longest rule there is, at that or a size under it. */
-export const lineFor = (w: number, px: number, strip = 30): OneLine => ({ strip, words: Math.round((60 * px * px) / w + 1.2 * px) });
+export const lineFor = (w: number, px: number): OneLine => ({ strip: STRIP, words: Math.round((60 * px * px) / w + 1.2 * px) });
 
 const CARD = ".card:has(> div > .card-bar)";
 const FACE = `${CARD} > div:has(> .card-bar)`;
@@ -101,9 +103,10 @@ ${CARD} { --card: var(--game-tape); --on-card: var(--game-tape-ink); --card-fram
 ${CARD}[data-rarity="uncommon"] { --edge: var(--rarity-uncommon); }
 ${CARD}[data-rarity="rare"] { --edge: var(--rarity-rare); }
 ${CARD}[data-selected="true"] { outline: none; --edge: var(--focus); }
-${CARD}[data-selected="true"]:not([data-upgraded]) > div:has(> .card-bar) { inset: 3.4cqw !important; }
 /* The edge is the cut in its ink, and the face the same cut a little smaller on it. A shadow lies under its square part. */
 ${CARD}::before { content: ""; position: absolute; inset: 0; background: var(--edge); clip-path: var(--cut); }
+/* Held, its edge is wider outwards: the face keeps its size, and the words that were fitted to it. */
+${CARD}[data-selected="true"]:not([data-upgraded])::before { inset: -1.4cqw; }
 ${CARD} > svg:first-child { inset: 24cqw auto auto 1cqw !important; width: 98cqw !important; height: calc(100% - 24cqw) !important; border-radius: 6cqw; box-shadow: 0 2cqw 4cqw var(--shadow); z-index: -1; }
 ${CARD} > svg:first-child > path, ${CARD} > [data-rarity-mark] { display: none; }
 ${FACE} { inset: 2cqw !important; gap: 0 !important; background: var(--card); clip-path: var(--cut); }
@@ -136,7 +139,7 @@ ${LINED} .card-bar [data-card-name] { line-height: 1 !important; padding-block: 
 ${LINED} > div > :is(.card-text, [data-card-marks]) { flex: none !important; box-sizing: border-box; height: calc(var(--words) - var(--in)); }
 ${LINED} .card-window${BARE} { position: absolute !important; inset: var(--pad); }
 ${LINED} .card-bar${BARE} { position: absolute; z-index: 1; left: var(--pad); right: var(--pad); bottom: calc(var(--words) - var(--in) + var(--pad)); }
-${LINED} > [data-card-points] { font-size: calc(var(--strip) * 0.84) !important; }
+${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw) !important; }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 ${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
 /* A term is as large as the words round it, on a card and on a strip of tape. */
@@ -163,7 +166,7 @@ ${SPINE} > [data-card-marks] { left: 3cqw !important; top: calc(46% + 28px) !imp
 [data-form="phone"] ${SPINE} .card-window { height: 34% !important; }
 [data-form="phone"] ${SPINE} > [data-card-marks] { top: calc(34% + 26px) !important; bottom: 1cqw !important; gap: 0 8px !important; }
 /* A kind's sign on cream is its ink, darker, and so is the number of a trick, the first there is: a plain card's isn't. */
-${CARD}[data-slim][data-card-kind="trick"] [data-adds] { color: ${STICKER.ink.spin}; }
+${CARD}[data-slim]:not([data-card-kind="plain"]) [data-adds] { color: ${STICKER.ink.spin}; }
 ${SPINE}:has(> [data-card-points="line"]) > [data-card-marks] > :first-child .display { color: ${STICKER.ink.spin}; }
 ${KINDS.map((k) => `${CARD} :is([data-card-marks], [data-card-signs]) [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
 ${CARD} [data-card-marks] [data-glyph="times"] g { color: ${STICKER.ink.spin}; }
