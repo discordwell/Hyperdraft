@@ -16,7 +16,7 @@ import type { DesignBox, Rect, ViewProps } from "../../../packages/shell/src/gam
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { KeepsakesDrawer, RunBar, barHeight, held, lostNow } from "./bar.tsx";
+import { KeepsakesDrawer, RunBar, held, lostNow } from "./bar.tsx";
 import { GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -46,11 +46,8 @@ export type Dressed = Props & { readonly dress: Dress | null };
 /** The frame's window for a page of the run, or null with no dress. */
 const windowOf = (dress: Dress | null, box: DesignBox): Rect | null => (dress === null ? null : dress.frame.window(box));
 
-/** A page's body: the frame's window, else the whole page under the bar. */
-function bodyOf(dress: Dress | null, box: DesignBox, o: Observation | null): Rect {
-  const bar = barHeight(box, o, dress);
-  return windowOf(dress, box) ?? { x: 0, y: bar, w: box.size.w, h: box.size.h - bar };
-}
+/** A page's body: the frame's window, else the whole page. */
+const bodyOf = (dress: Dress | null, box: DesignBox): Rect => windowOf(dress, box) ?? { x: 0, y: 0, ...box.size };
 
 const at = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
 
@@ -63,14 +60,14 @@ function Run(props: Dressed) {
   const Rehearsed = useLater(DEEP).it?.Rehearsed;
   useMurmurs(props.model.shell.replayKind === null ? "slope" : null);
   if (o === null) return null;
-  const body = bodyOf(props.dress, props.box, o);
+  const body = bodyOf(props.dress, props.box);
   const { now, hp } = held(props.model, o);
   // On a phone the map ends above the sand that lies at the page's foot, so that no stop is under it.
   const page = { x: 0, y: 0, w: body.w, h: body.h - (props.box.form === "phone" ? footTaken(props.model, props.box) : 0) };
   return (
     <>
       {Rehearsed !== undefined && laid.length > 0 && <Rehearsed cards={laid} box={props.box} />}
-      <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} {...(layer.map === undefined ? {} : { her: null })} />
+      <RunBar m={props.model} box={props.box} send={props.send} {...(layer.map === undefined ? {} : { her: null })} />
       <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
         {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={page} inside={page} level={levelOf(props.model.shell.settings.motion)} lost={lostNow(props.model)} {...(props.box.form === "phone" ? {} : { plate: (at) => <HerPlate hp={hp} max={now.run.maxHp} at={{ x: at.x, y: at.y + 34 }} small /> })} />}
       </div>
@@ -97,7 +94,7 @@ function MapDrawer(props: Props) {
 export function slopeAhead({ model: m, box }: Pick<Props, "model" | "box">): Ahead | null {
   const o = pageObs(m), map = layerOf(m).map;
   if (o === null || map === undefined) return null;
-  const { w, h } = bodyOf(DRESS, box, o), heals = o.screen.view === "board" ? o.screen.restHeals : 0;
+  const { w, h } = bodyOf(DRESS, box), heals = o.screen.view === "board" ? o.screen.restHeals : 0;
   return { map, act: o.run.act, foot: o.foot, rect: { x: 0, y: 0, w, h }, level: levelOf(m.shell.settings.motion), losts: heals > 0 ? [lostNow(m), lostNow(m, heals)] : [lostNow(m)] };
 }
 

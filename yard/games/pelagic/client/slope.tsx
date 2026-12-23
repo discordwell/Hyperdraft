@@ -311,7 +311,7 @@ export function NarrowSlope(props: { readonly map: MapFacts; readonly act: numbe
   const { map, act, w } = props, h = highOf("drawer"), chart = useMemo(() => chartOf(map, act, { w, h }, "drawer"), [map, act, w, h]);
   const { it } = useLater(DRAWINGS), her = map.at === null ? null : chart.at(map.at), hers = 62;
   return (
-    <div style={{ position: "relative", width: w, height: h, overflow: "hidden", borderRadius: "var(--radius)" }}>
+    <div style={{ position: "relative", marginInline: "auto", width: w, height: h, overflow: "hidden", borderRadius: "var(--radius)" }}>
       <Art artKey={ART.slope(act, props.foot)} w={w} h={h} />
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: 0.26 }} />
       <SeaMap map={map} act={act} chart={chart} open={{}} next={map.next ?? []} alive={props.alive && it !== null} her={her} />

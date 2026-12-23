@@ -18,7 +18,7 @@ import { render, tagsWith, testStore } from "../../../../packages/shell/test/hel
 import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { TERM } from "../../content/term-ids.ts";
-import { RunBar, keepsakesFit } from "../bar.tsx";
+import { RunBar } from "../bar.tsx";
 import { KEEPSAKE_DRAWER } from "../drawers.ts";
 import { layerOf, mapRows } from "../grid.tsx";
 import type { Model, Shape } from "../shape.tsx";
@@ -200,22 +200,20 @@ describe("the keepsakes held", () => {
     expect(faint()).toEqual([ART.relic("music_box" as RelicId)]);
   });
 
-  // Every keepsake the content declares, held at once: more than the smallest phone's bar has room for.
-  it("on a phone, are as many as the bar has room for, every one of them in the keepsakes' drawer", () => {
+  // Every keepsake the content declares, held at once: more than a phone's line has room for.
+  it("on a phone, are as many as the line has room for and the rest one bunch, every one of them in the keepsakes' drawer", () => {
     const at = WON.find((s) => s.screen.screen === "board")!;
     const all = Object.keys(game.content.relics) as RelicId[];
     const m = modelOf({ ...at, run: { ...at.run, relics: all } });
     const held = (html: string): string[] => [...inside(html, 'data-region="relics"').matchAll(/data-held="([^"]+)"/g)].map((x) => x[1]!);
-    const small = box(712, 300);
+    const small = box(932, 430);
     const phone = drawn(small, createElement(RunBar, { m, box: small, send }));
     const shown = held(phone);
-    // A tap's room each, in at most half the bar: the other half is health, the catch, the depth and the controls.
-    expect(shown.length * (PHONE.tap + 4)).toBeLessThanOrEqual(small.size.w / 2);
     expect(shown.length).toBeGreaterThan(0);
     expect(shown).toEqual(all.slice(0, shown.length).map(ART.relic));
-    expect(tagsWith(phone, { "data-control": "keepsakes" })).toHaveLength(shown.length < all.length ? 1 : 0);
-    const fit = keepsakesFit(small, m.obs);
-    expect(shown.length).toBe(all.length > fit ? fit - 1 : all.length);
+    expect(tagsWith(phone, { "data-control": "keepsakes" })).toHaveLength(1);
+    // What any of them does comes out of where it hangs.
+    for (const r of all) expect(tagsWith(phone, { "data-kept": r }), r).toHaveLength(1);
     const drawer = drawn(small, createElement(views.drawers[KEEPSAKE_DRAWER]!, { model: m, box: small, send }));
     expect([...drawer.matchAll(/data-held="([^"]+)"/g)].map((x) => x[1])).toEqual(all.map(ART.relic));
     const desk = drawn(DESK, createElement(RunBar, { m, box: DESK, send }));

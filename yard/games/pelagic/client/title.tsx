@@ -63,11 +63,13 @@ body { background: none; }
 [data-region="runs-told"] dt { grid-column: 1 / -1; text-align: center; font-size: 16px; opacity: .85; }
 [data-region="runs-told"] dd { margin: 0; display: contents; }
 [data-region="runs-told"] b { text-align: right; font-variant-numeric: tabular-nums; }
-[data-title-words="phone"] [data-region="runs-told"] { grid-column: 1 / -1; margin: 0; display: flex; justify-content: center; gap: 8px; font-size: 15px; white-space: nowrap; }
+/* It takes no part in how wide the buttons over it are: a long name pushed them past the page's edge. */
+[data-title-words="phone"] [data-region="runs-told"] { grid-column: 1 / -1; width: 0; min-width: 100%; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; font-size: 15px; line-height: 1.2; white-space: nowrap; }
 [data-title-words="phone"] [data-region="runs-told"] dt { font-size: 15px; }
 [data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) { width: 280px; flex-wrap: nowrap; }
 [data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) > button { flex: 1; }
 [data-title-words="desk"] [aria-label="Difficulty"] { margin-top: 86px; }
+[data-title-words="phone"] [data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) { width: 330px; }
 [data-title-words="phone"] [data-region="new-run"] p { text-align: left !important; }
 [data-title-words] button:where(:not([data-selected])) { background: color-mix(in srgb, var(--ink) 86%, transparent); }
 [data-title-words] [data-control="story"] { position: absolute; left: 0; right: 0; top: calc(100% + 18px); width: fit-content; margin-inline: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: none; background: none; color: var(--paper); text-shadow: 0 1px 6px ${p.ink}; }

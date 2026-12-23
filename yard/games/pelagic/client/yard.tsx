@@ -186,11 +186,11 @@ export function YardPage(props: YardPage) {
     return all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} sand={sand} settings={m.shell.settings} phone={box.form === "phone"} />;
   };
   if (box.form !== "phone") {
-    const l = stopLayout(box, o, foot !== null);
+    const l = stopLayout(box, foot !== null);
     return <StopPage {...page} {...(met === undefined ? {} : { met })} head={title} foot={foot}>{stones(l, l.head + l.gap + under)}</StopPage>;
   }
   // A phone's title stands in the foot, as the cleaners' does, also where the page it is of has none (an Unknown's).
-  const l = stopLayout(box, o, true);
+  const l = stopLayout(box, true);
   return (
     <StopPage {...page} {...(met === undefined ? {} : { met: { ...met, words: l.body } })} head={null} foot={<>{title}{foot}</>}>
       {stones(l, 0)}
