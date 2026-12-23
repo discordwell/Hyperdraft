@@ -106,41 +106,22 @@ and why the light goes past the one we hold: he goes round our hand.)
 
 ## The craft
 
-A part off a ship is a piece of that ship, and she has grown round it. The owner, 2026-12-23; the words stay as they are: "we need actual ship pieces
-and it should look like a ship piece kinda organically integrated." The work is **surgery and shipbuilding at once, as both were done in about 1921**
-(asked for so by the lead, 2026-12-23). That year is in the tools and the joins, never in the clothes. The 34 pieces, one by one: `ship/GRAFTS.md`.
+She is an open spine: a truss of living bone in bays, with muscle in parallel bundles, organs in clear sacs, containers clamped to racks, heat
+membranes on booms, and arms that stand on her like harbour cranes and end in large, calm, human hands. All of it was engineered, centuries from now,
+and then grown (asked for so, 2026-12-23).
 
-**Who does it.** Doctor Weight, the xenosurgeon, first of all: she grew the ship, and her fingers divide down to the width of a nerve. Until she is
-aboard, and she comes late, the four hundred sew for themselves. Whoever else is aboard helps. Wiebke Harms cuts the bed for the piece with her one
-long nail. Ferenc Szabo holds the rivet while it is red. Ngaire Tautari plaits tendon into wire. Esperanza Quiroga gets her small hands in behind the
-plate. A terrato holds the piece still.
+**A part off a ship** is a working machine that stands in one of her bays (asked for so, 2026-12-23). A collar of cartilage holds its base, muscle
+moves its drives, clear filaments run in its cut cables, and skin comes over the torn edge. It stays a machine of its people. **What she grows
+herself** is a hand, or an organ with a purpose. One by one, with what moves when it is used: `ship/GRAFTS.md` and `ship/GROWN.md`.
 
-**With what.** Bone saw, clamps, ratchet drill, riveting hammer, curved needles as long as a forearm, waxed thread, steel staples, brass clips, copper
-rivets. The piece is filed, and warmed until it no longer chills flesh. Tendon goes through the bolt holes, a vein is laid along the cable, and the
-skin is drawn over the edge.
+**Who does it.** Doctor Weight grew her. A surgeon sets the machine in its bay and joins the first filaments, and her body does the rest. On a new
+part the collar is thin and clear and the torn edge lies bare. On an old one the collar is thick and white, and the skin has reached the drives. What
+it costs her stands in `story/REASONS.md`.
 
-**How old it is.** On the first day it is red, wet and stapled, and the metal still has its burnt edge. After some weeks a row of dots is left, and
-pink skin has come over the rim. After a year the skin has her colour up to the rivets, and the vein has sunk in. Iron does not rust out here. It gets
-bright where she uses it.
+**The three peoples.** The Melk weld what they have taken over what was hit last. The Bitaxi grow their spars round living plants. The Court replaces
+a thing before it wears, and nobody sees it done.
 
-**Whose work it is.** Cheap work has its seam in plain sight. The four hundred sew thick and uneven, and it holds. Ngaire ties flat knots at equal
-distances. A surgeon at a dock sets brass clips in a straight row. Doctor Weight's seam is hidden under an edge, as fine as a hair. She says she would
-do it differently now.
-
-**What it costs her.** A rack, until that part goes home or is cut loose. If every rack is full, a container goes for it, or another part. The wreck
-is then neither eaten for blood nor stripped for a container. The graft itself takes no blood and no day. Growing a part further takes days in the
-drift: one for the first thing done there, two for the second, three for the third. Each day is a light gone out in Viviston, or 3 blood once none is
-left. A surgeon at a dock does it for a container and no day. With Doctor Weight aboard, a part can grow its other way in the drift, too, for two days
-more.
-
-**The three peoples do the same work.** *The Melk* breed their plate for ramming, a layer a year, and cut a mark in it for each kill (asked for so by
-the lead, 2026-12-23). They close a hole with somebody else's plate and hot rivets, and show the scar. *The Bitaxi* graft as one grafts a tree: a
-slanting cut, spar laid to spar, bound and waxed, and sap closes it. *The Court* shows ivory, equal halves and no seam. Under the ivory is a body that
-must not fail: every bearing wrapped, oiled and there twice, and a staff that tends it daily.
-
-**Always:** a piece one can name, whose ship it was, the join and its age, and the rule of the card in the piece itself. The flesh is alive and well
-cared for. **Never:** a hand that only holds a thing, a household object, a musical instrument, a face or an animal in the piece, pain, dirt in a
-wound, gore for its own sake, a glow for show, a screen.
+**Never:** thread, staples, rivets, brass, rust, rope, steam. A head, a mouth, a tail, fins or an eye on her. A hand on anything of theirs.
 
 ## The ships
 
@@ -225,6 +206,10 @@ Container, rack, rib, blood, hand, grip, wound, light, day, prison ship, signal 
 
 ## The picture
 
-Photographed, not illustrated. One hard white sun from the upper left, black shadow, a little cold light from Corrigan underneath. In Act 3 there is no sun,
-for Viviston hangs in Corrigan's shadow: there the light is the city's, the Court's cold gold, and the thin bright edge of Corrigan. Real
-scale: beside most of these a shipping container is a speck. In the dark: dirty orange fire is Melk, green behind glass is Bitaxi, a cold gold line is the Court, and warm light is Viviston.
+Opaque gouache with clean planes and sure edges, about three values to a plane, and a thin light line along an edge turned to the sun (asked for so,
+2026-12-23). No photograph, no gloss, no texture. Bone, pale rose, plum in the depths, slate for foreign machines, dull red heat. The containers, red,
+yellow, blue and olive, are the only strong colours. Space is nearly black, with a breath of plum.
+
+One hard white sun, upper left. In Act 3 there is none, for Viviston hangs in Corrigan's shadow: there the light is the city's, the Court's cold gold,
+and the thin bright edge of Corrigan. Real scale: beside most of these a shipping container is a speck. In the dark, dirty orange fire is Melk, green
+behind glass is Bitaxi, a cold gold line is the Court, and warm light is Viviston. A shield is clear film that dints where a hand presses.
