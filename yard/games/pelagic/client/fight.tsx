@@ -9,7 +9,7 @@
 // shell's own).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { deckSaid } from "../mechanics/fall/words.ts";
 import type { ActionKey, Legal, Rect, Send, Views, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -45,7 +45,7 @@ import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Askew, Ground, Heaps, Hollows, Stone, riseOf, stands } from "./ground.tsx";
 import { Backs, Names, PhoneLook, PhoneFaces, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom, useSmall } from "./hand.tsx";
-import { Ink, inkPainter } from "./ink.tsx";
+import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
@@ -54,8 +54,8 @@ import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
-import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
-import type { Colour, FallView, FightLayout, GlyphName, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
+import { armsOut, colourAt, giveInk, inkOf, waysOf } from "./play.ts";
+import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
@@ -232,7 +232,7 @@ function inkWaits(m: Model, send: Send<Shape>): boolean {
   if (arms.length === 0) return false;
   const n = takes - arms.length;
   const maren = live.scene?.actor(FIG.hero);
-  if (maren !== undefined) live.say(`This ink needs ${n} more card${n === 1 ? "" : "s"}`, "water", { x: maren.x, y: maren.y - 120 });
+  if (maren !== undefined) live.say(n === 0 ? "This ink still needs a colour" : `This ink needs ${n} more card${n === 1 ? "" : "s"}`, "water", { x: maren.x, y: maren.y - 120 });
   send({ kind: "local", msg: { t: "arms", arms: [] } });
   return true;
 }
@@ -321,6 +321,14 @@ function Hunt(props: Props) {
   const board = seen === null ? null : withWaiter(seen, waiter);
   const riser = useRiser(m, board);
   const away = useAway();
+  const [inkSeen, setInkSeen] = useState(false);
+  // A finger that looked at her ink looks away with its next press.
+  useEffect(() => {
+    if (!inkSeen) return;
+    const off = (e: PointerEvent): void => void (e.pointerType !== "mouse" && setInkSeen(false));
+    window.addEventListener("pointerdown", off, true);
+    return () => window.removeEventListener("pointerdown", off, true);
+  }, [inkSeen]);
   // A hand too long for its room scrolls to its end while one that may rise is held, and once its card has come: there it lies.
   const rose = useRef<number | null>(null);
   const row = handRow(m);
@@ -358,12 +366,16 @@ function Hunt(props: Props) {
     const view = viewOf(uid);
     const colour = colourAt(drop);
     if (t === null || view === null || colour === undefined) return;
-    const arms = giveInk(view, m.local.arms, colour);
-    if (arms.length < fall.ink.takes) return void send({ kind: "local", msg: { t: "arms", arms } });
+    inked(giveInk(view, m.local.arms, colour));
+  };
+  /** What stands in her arms from now on; the ink itself, once that is all it needs. */
+  const inked = (arms: readonly InkCard[]): void => {
+    const key = inkOf(fall, arms);
+    if (key === null) return void send({ kind: "local", msg: { t: "arms", arms } });
     // An ink that is no play of the newest state's was made already, while its step still plays here.
-    if (ahead(t, { t: "key", key: inkKey(arms) }) === null) return;
+    if (t === null || ahead(t, { t: "key", key }) === null) return;
     inkPainter.go();
-    send({ kind: "act", key: inkKey(arms) });
+    send({ kind: "act", key });
   };
   const pending = enc.pending;
   // A look the engine waits on stands in the water (looking.tsx): the page under it rests.
@@ -440,7 +452,7 @@ function Hunt(props: Props) {
       {looming !== null && <style>{LOOMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} {...(phone ? { middle: piles } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
-      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
+      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(uid, colour) => inked(m.local.arms.map((x) => (x.card === uid ? { card: uid, colour } : x)))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
@@ -451,7 +463,7 @@ function Hunt(props: Props) {
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
       {l.math !== null && <MathToggle rect={l.math} />}
-      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
+      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} asked={pending !== null} onDone={(key) => send({ kind: "act", key })} />
       <AskLook settings={m.shell.settings} />
       <RingsCome settings={m.shell.settings} />
       <Asked card={card} board={board} stage={l.stage} u={u} phone={phone} settings={m.shell.settings} onBack={() => send({ kind: "local", msg: { t: "drop" } })} />
@@ -502,7 +514,7 @@ function Hunt(props: Props) {
         })}
         ring={ringOf(card)}
         {...layerOf(card)}
-        heldOver={heldOver(card, phone, armSlot(fall.ink.takes, u, m.local.arms.length).h * u.k)}
+        heldOver={heldOver(card, phone, armSlot(fall.ink.takes, u, 0).h * u.k)}
         // Her fish have the number keys.
         digits={false}
         askAt={ask}
@@ -513,6 +525,7 @@ function Hunt(props: Props) {
         wordsFirst
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : small ? { draw: () => undefined } : {})}
       />
+      {t !== null && !looking && !spending && choice === null && card === null && row.length > 0 && armsOut(fall, m.local.arms.length) > 0 && (inkSeen || m.local.arms.length > 0) && <InkBeads phone={phone} cards={row.flatMap((h, i) => { const v = viewOf(h.uid); return v === null || stood[i] === undefined ? [] : [{ uid: h.uid, clouds: v.clouds, rect: { ...stood[i], x: l.hand.x + stood[i].x, y: l.hand.y + stood[i].y } }]; })} />}
       <Heaps backdrop={backdrop} cards={phone ? [] : lain} pace={paceOf(m.shell.settings)} />
       {stood[0] !== undefined && (phone ? <PhoneFaces w={stood[0].w} /> : <Names w={stood[0].w} least={wordsAt(stood[0])} />)}
       {askew && <Askew uids={cards.filter((c) => c.picked !== true).map((c) => c.uid)} />}

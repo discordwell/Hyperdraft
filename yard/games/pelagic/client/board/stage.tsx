@@ -28,6 +28,7 @@ import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
 import type { Solid } from "./left.ts";
 import { leaves } from "./left.ts";
 import { live } from "./live.ts";
+import { givenBy } from "./blows.ts";
 import { heardNow } from "./looms.ts";
 import type { Scene } from "./scene.ts";
 import { drawSea, learnSea, readySea, sea3d } from "./sea.ts";
@@ -152,6 +153,7 @@ export function WaterStage(props: StageProps) {
       if (s === null) return;
       told = s;
       s.calm = level === "off" || held;
+      s.lively = level === "lively" ? 1 : 0.65;
       s.telling = telling;
       s.fore = animals.fore;
       s.spot = animals.spot;
@@ -204,7 +206,7 @@ export function WaterStage(props: StageProps) {
         paint(pencil, s, act);
         live.painter?.[more](pencil, s, act);
       }
-      gives(frame.current, s.blows.give);
+      gives(frame.current, givenBy(s.blows));
       darkens(dark.current, s);
       // What lies in the water is as dark as she is.
       const lit = s.gloom === 0 ? "" : (1 - 0.7 * s.gloom).toFixed(3);
