@@ -44,6 +44,7 @@ export default defineGame<KinBoard>({
   banner: (board) => (board.turn_of === 'foe' ? null : 'Your turn'),
   about,
   beat,
+  lands: () => 0, // 'hurt' begins with the contact: what draws back before it is the 'blow' (Fx.tsx)
   ends: () => 500, // whoever lost falls, and the frame waits a little longer before its last page (kindling.css: a match ends)
   tell,
   Story,
