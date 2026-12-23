@@ -79,7 +79,7 @@ const FOES: Readonly<Record<string, Foe>> = {
   doorhead: { on: "on.held", size: 0.9, voice: "door.voice", hit: "door.butts", hits: {}, moves: { shut: "door.shuts" }, falls: "falls.big" },
   master_gunner: { on: "on.plates", size: 0.95, voice: "gun.loads", hit: "gun.fires", hits: {}, moves: { loads: "gun.loads" }, falls: "falls.big" },
   barber_surgeon: { on: "on.thin", size: 1.1, voice: "barber.voice", hit: "barber.razor", hits: {}, says: { trims: "barber.trims" }, falls: "falls.small" },
-  taster: { on: "on.flesh", size: 1, voice: "taster.voice", hit: "taster.fork", hits: {}, says: { ate: "taster.ate", mends: "taster.voice" }, falls: "falls.small" },
+  taster: { on: "on.flesh", size: 1, voice: "taster.voice", hit: "taster.fork", hits: {}, says: { tasted: "taster.ate", mends: "taster.voice" }, falls: "falls.small" },
   headsman: { on: "on.thin", size: 0.95, voice: "headsman.voice", hit: "headsman.strikes", hits: { holds: "bite" }, moves: { sways: "headsman.voice" }, says: { head: "headsman.takes" }, falls: "falls.big" },
   petitioner: { on: "on.flesh", size: 1, voice: "petitioner.voice", hit: "louse.drinks", hits: {}, says: { fastens: "petitioner.fastens", waves: "petitioner.voice" }, falls: "falls.small" },
   sir_aubrey: { on: "on.plates", size: 0.92, voice: "aubrey.voice", hit: "sword", hits: {}, says: { fans: "aubrey.fans", sits: "aubrey.voice" }, falls: "falls.big" },
