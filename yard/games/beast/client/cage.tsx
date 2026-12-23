@@ -685,6 +685,13 @@ export function EndGives(props: { readonly n: number; readonly from: number; rea
   return <span data-end-gives={String(props.n)} data-preview="" style={{ position: "absolute", left: `${100 * from}%`, top: 0, bottom: 0, width: `${100 * w}%`, background: `repeating-linear-gradient(135deg, ${HIS} 0 3px, transparent 3px 7px)`, borderRight: `2px solid ${HIS}`, boxSizing: "border-box" }} />;
 }
 
+/** The notch on a thing's bar where this turn's Fright makes it change its move (mechanics/cage/foes `brink`; 2026-12-23): none where it breaks first. */
+export function Brink({ thing: x }: { readonly thing: Pick<CageThing, "nerve" | "foe"> }) {
+  const at = x.foe?.brink;
+  if (at === undefined || at >= x.nerve) return null;
+  return <span data-brink={String(at)} style={{ position: "absolute", left: `${(100 * at) / Math.max(1, x.nerve)}%`, top: 0, bottom: 0, width: 3, marginLeft: -1.5, background: PALETTE.lemon, boxShadow: `0 0 0 1.5px ${PALETTE.ink}` }} />;
+}
+
 /** The nerve bar (2.1): Fright fills it in his chalk; past its nerve, a run past the end for the panic; a preview dashed. */
 function NerveBar({ thing: x, preview, gives, up }: ThingPreview & { /** How far it has stood up (door.tsx `useRises`). */ readonly up: number; /** The Fright the end of the turn then gives it (`CageTurn.doors`). */ readonly gives: number }) {
   const { fright, nerve, panic } = x;
@@ -704,6 +711,7 @@ function NerveBar({ thing: x, preview, gives, up }: ThingPreview & { /** How far
         <LandsOn thing={x} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${HIS}`, boxSizing: "border-box" }} />}
         <EndGives n={gives} from={preview?.fright ?? fright} nerve={nerve} />
+        <Brink thing={x} />
       </span>
       {overW > 0 && (
         <span

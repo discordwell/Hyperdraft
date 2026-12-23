@@ -111,6 +111,10 @@ export type Foe = {
    * does to the cage, and Fright that is no card's own, is not missed.
    */
   readonly misses?: (x: FoeSelf) => boolean;
+  /** How many more of this turn's cards reach it, where its rule counts them: with none left it is `misses`. */
+  readonly finds?: (x: FoeSelf) => number;
+  /** How much more Fright on it this turn makes its rule change its move; null where none does now. */
+  readonly brink?: (x: FoeSelf, th: ThingView) => number | null;
   /** Whether it keeps `th`, itself or another, out of the cage now, whatever brings it: more Fright on one at its nerve is panic. `row`: the board, front to back. */
   readonly waits?: (x: FoeSelf & { readonly row: readonly ThingView[] }, th: ThingView) => boolean;
   /**
