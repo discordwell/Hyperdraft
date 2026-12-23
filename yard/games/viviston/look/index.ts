@@ -4,6 +4,7 @@ import type { Arms } from '../client/fight/arms-types.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
 import { SITS } from './flank.ts';
+import { shipOf, wreckage } from './ships.ts';
 
 export const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('her') !== 'old';
 if (wanted && typeof document !== 'undefined') { document.documentElement.dataset['look'] = 'new'; const s = document.createElement('style'); s.textContent = '[data-look="new"] #hf-under{background:#0d0310}[data-look="new"] .hf-water:not([data-place="chart"]){background:#0d0310!important}[data-look="new"] .hf-water:not([data-place="chart"])>*{display:none!important}[data-look="new"] .hf-bar{background:linear-gradient(180deg,rgba(38,14,36,.96),rgba(28,9,28,.80) 74%,transparent)}'; document.head.append(s); }
@@ -48,15 +49,15 @@ export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
   void import('./corvettes.ts').then(async (m) => { it = await m.corvettesOn(over, hulls); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('the corvettes did not come', e));
   const now = (): Hulls => it ?? hulls;
   return {
-    draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true,
+    draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: (kind) => shipOf(kind, 0)?.way ?? null, goesOff: (id) => now().goesOff?.(id) ?? false,
     size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); hulls.dispose(); },
   };
 }
 
 /** What is left of a ship of this kind, as a picture of this size; null: it is not painted in this look. */
 export async function broken(kind: string, w: number, h: number): Promise<string | null> {
-  const { isPainted, shipOf, WRECKAGE } = await import('./ships.ts'); if (!isPainted(kind)) return null;
-  const s = shipOf(kind, 0)!, { picture } = await import('./art.ts'), names = WRECKAGE(s), got = new Map(await Promise.all(names.map(async (n) => [n, await picture(n)] as const))), { paintWreck } = await import('./hull.ts');
+  const s = shipOf(kind, 0); if (s === null) return null;
+  const { picture } = await import('./art.ts'), names = wreckage(s), got = new Map(await Promise.all(names.map(async (n) => [n, await picture(n)] as const))), { paintWreck } = await import('./hull.ts');
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) }), g = c.getContext('2d')!;
   g.imageSmoothingQuality = 'high'; g.translate(w / 2, h / 2); g.rotate(-0.22); paintWreck(g, (name) => got.get(name)!, s, Math.min(w, h / 0.35) * 1.02); return c.toDataURL();
 }
