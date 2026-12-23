@@ -107,11 +107,11 @@ describe("signals", () => {
   }
 
   // It said "We will hear of this again", and nobody could tell when or what of. (Asked for so, 2026-12-23.)
-  test("a promise says when, and what each choice there gives", () => {
+  test("a promise says when, that we choose, and what each choice there gives", () => {
     const said = Object.values(book.signals).flatMap((x) => x.choices.flatMap((c) => c.gain)).filter((u) => u.v === "promise").map((u) => [String(u["id"]), book.tongue.words([u])] as const);
     expect(said.length).toBeGreaterThan(5);
     for (const [id, words] of said) {
-      expect(words).toMatch(/^Next act, at the first signal: .+, or .+\.$/);
+      expect(words).toMatch(/^Next act, at the first signal, we choose: .+, or .+\.$/);
       for (const u of book.signals[id]?.choices.flatMap((c) => c.gain) ?? []) {
         if (u.v === "next") expect(u["how"]).toBe("unseen");
         const what = u.v === "gain" || u.v === "card" ? book.tongue.name(String(u["id"])) : u["n"] !== undefined ? String(u["n"]) : { person: "somebody", further: "further", next: "first turn", parts: "rare", promise: "an act later" }[u.v];
