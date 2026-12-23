@@ -40,14 +40,14 @@ const wide = (g: CanvasRenderingContext2D, { icon: which, n, dots = 0, of }: Tok
   return { icon: own, n: text, all: own + text + (dots === 0 ? 0 : (DOT.first + DOT.next * (dots - 1) + DOT.r) * px) };
 };
 /** How wide so many of them are, side by side. */
-export const broad = (g: CanvasRenderingContext2D, all: readonly Token[], px: number): number => all.reduce((n, q) => n + wide(g, q, px).all, APART * px * Math.max(0, all.length - 1));
+export const broad = (g: CanvasRenderingContext2D, all: readonly Token[], px: number, apart = APART): number => all.reduce((n, q) => n + wide(g, q, px).all, apart * px * Math.max(0, all.length - 1));
 /** The dots after a number that ends at `x`: one for each turn. */
 export function turns(g: CanvasRenderingContext2D, dots: number, x: number, y: number, px: number, color: string): void {
   for (let i = 0; i < dots; i++) { g.beginPath(); g.arc(x + (DOT.first + DOT.next * i) * px, y + 0.06 * px, DOT.r * px, 0, 7); g.lineWidth = 0.18 * px; g.strokeStyle = DARK; g.stroke(); g.fillStyle = color; g.fill(); }
 }
 /** Lays them side by side, their numbers `px` high, and says where each of them stands. */
-export function lay(g: CanvasRenderingContext2D, all: readonly Token[], at: Spot, px: number, align: "left" | "center" | "right" = "center", color: string = C.bone): readonly Stands[] {
-  const whole = broad(g, all, px), high = HIGH * px; let x = align === "left" ? at.x : align === "right" ? at.x - whole : at.x - whole / 2;
+export function lay(g: CanvasRenderingContext2D, all: readonly Token[], at: Spot, px: number, align: "left" | "center" | "right" = "center", color: string = C.bone, /** The gap between two, in heights of the number. */ apart = APART): readonly Stands[] {
+  const whole = broad(g, all, px, apart), high = HIGH * px; let x = align === "left" ? at.x : align === "right" ? at.x - whole : at.x - whole / 2;
   return all.map((q) => {
     const w = wide(g, q, px), paint = q.color ?? color, from = x, ship = q.icon === "comes" && q.of !== undefined ? outline(q.of, w.icon, paint) : null;
     if (ship !== null) { const h = (w.icon * ship.height) / ship.width; g.drawImage(ship, from, at.y - h / 2, w.icon, h); const r = 0.27 * high, c = { x: from + w.icon - r - 1, y: at.y + 0.3 * high }; g.lineCap = "round"; for (const [line, tone] of [[0.24 * high, DARK], [0.13 * high, paint]] as const) { g.lineWidth = line; g.strokeStyle = tone; g.beginPath(); g.moveTo(c.x - r, c.y); g.lineTo(c.x + r, c.y); g.moveTo(c.x, c.y - r); g.lineTo(c.x, c.y + r); g.stroke(); } }
@@ -55,6 +55,6 @@ export function lay(g: CanvasRenderingContext2D, all: readonly Token[], at: Spot
     stood(g, { x: from + w.icon / 2, y: at.y, r: high / 2 });
     if (q.n !== undefined) write(g, q.n, from + w.icon + GAP * px, at.y, px, paint, "left");
     turns(g, q.dots ?? 0, from + w.icon + w.n, at.y, px, paint);
-    x += w.all + APART * px; return { x: from, y: at.y - high / 2, w: w.all, h: high };
+    x += w.all + apart * px; return { x: from, y: at.y - high / 2, w: w.all, h: high };
   });
 }
