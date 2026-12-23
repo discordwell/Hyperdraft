@@ -188,7 +188,7 @@ function fallTimes(falls: boolean, boss: boolean, after = 0): { readonly at: num
   const goes = falls && !boss ? FALLEN_DRAIN : beat.gone - beat.drainAt;
   return { at, goes, gone: at + beat.drainAt + goes };
 }
-/** The blow a figure took last, for one whose look answers it with its own body (game.ts `HitLook`). */
+/** The blow a figure took last, for one that answers it with its own body (game.ts `HitLook`, or cinema/scene.tsx `Cast.answers`). */
 export type Struck = {
   /** How long ago, in stage ms. */
   readonly ms: number;
@@ -198,6 +198,8 @@ export type Struck = {
   readonly hard: number;
   /** Whether it may flash: one of a ripple does not, nor a fourth blow in a second. */
   readonly flash: boolean;
+  /** Its Block stopped all of it, and it stands behind that (game.ts `StageLook.blocks`). */
+  readonly held?: true;
 };
 /** The way a figure is on along the stage to a new place, or has just come to the end of, for the same. */
 export type Walked = {
@@ -254,6 +256,7 @@ const HOMEWARD = 1.4;
 const WALKED_MS = 400;
 /** How long the stage tells a figure of a blow, how big a blow is the hardest, and what each class makes of the same one. */
 const STRUCK = { ms: 600, most: 16, takes: { small: 1, medium: 1, heavy: 0.5, boss: 0.3 } } as const;
+const hardOf = (weight: Weight, amount: number): number => Math.min(1, amount / STRUCK.most) * STRUCK.takes[weight];
 /** A move of a figure's own at a moment, as its `pose` beat named it (game.ts Beat "pose"). */
 export type Act = {
   /** The name its beat gave it: a play's is the card's art slug. */
@@ -539,6 +542,8 @@ export type DirectorEnv = {
   gait?(who: FigureId): Gait | null;
   /** Whether `who` strikes with its own body: its lean, its hop and its weight are its own, and the stage carries it and no more. Absent: not. */
   strikes?(who: FigureId): boolean;
+  /** Whether `who` answers a blow with its own body (`Told.struck`), whatever its look. Absent: only as its look has it. */
+  answers?(who: FigureId): boolean;
   /** When `who` knocks on the ground as it goes down by itself, or null for the stage's topple. Absent: null. */
   falls?(who: FigureId): readonly Knock[] | null;
   /** A figure goes on as `who` (StageFigure.was): what is drawn of `was` is its drawing from here. Absent: drawn anew. */
@@ -1498,6 +1503,11 @@ export class Director {
     return (v.slot.final() - a.slot.final()) * a.side > 0;
   }
 
+  /** Whether it answers a blow with its own body. */
+  private answers(r: Rig): boolean {
+    return r.looks.hit === "own" || (this.env.answers?.(r.who) ?? false);
+  }
+
   /** Whether it strikes with its own body (`DirectorEnv.strikes`). */
   private byItself(r: Rig): boolean {
     return this.env.strikes?.(r.who) ?? false;
@@ -1941,9 +1951,9 @@ export class Director {
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
     const body = this.ofItsBody(r, t);
-    if (this.reduced || r.looks.hit !== "own") return body === null ? null : { struck: null, walked: null, ...body };
+    if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;
-    const struck = s === null || t < s.t0 || t > s.t0 + STRUCK.ms ? null : { ms: t - s.t0, toward: s.toward, hard: s.hard, flash: s.flash };
+    const struck = s === null || t < s.t0 || t > s.t0 + STRUCK.ms ? null : { ms: t - s.t0, toward: s.toward, hard: s.hard, flash: s.flash, ...(s.held ? { held: true as const } : {}) };
     const walked = w === null || t < w.t0 || t > w.t0 + w.of + WALKED_MS ? null : { ms: t - w.t0, of: w.of };
     return struck === null && walked === null && body === null ? null : { struck, walked, ...body };
   }
@@ -2331,6 +2341,7 @@ export class Director {
     const high = h.n > 1 ? (h.n % 2 === 0 ? 0.55 : 0.7) : c.high;
     this.pauses.push({ t0: t, t1: t + h.hs });
     if (h.through === 0 && v.looks.blocks === "stands") {
+      if (this.answers(v)) v.struck = { t0: t, toward: h.toward, hard: hardOf(v.weight, h.amount), flash: false, held: true };
       this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + GUARDED_MS, high, toward: h.toward, ...by });
       return;
     }
@@ -2356,8 +2367,8 @@ export class Director {
     const shake = c.shake * (this.level === "lively" ? 1.3 : 1) * s;
     // As far as the stage's edge behind it lets it go: the knock, the lean and a small figure's turn, at their most (a
     // fifth more with another blow to come), keep its drawing inside.
-    const own = v.looks.hit === "own";
-    if (own) v.struck = { t0: t, toward: h.toward, hard: Math.min(1, h.amount / STRUCK.most) * STRUCK.takes[v.weight], flash: h.ripple !== true && this.mayFlash(t) };
+    const own = this.answers(v);
+    if (own) v.struck = { t0: t, toward: h.toward, hard: hardOf(v.weight, h.amount), flash: h.ripple !== true && (v.flash?.t0 === t || this.mayFlash(t)) };
     const spin = v.weight === "small" && !own ? this.lv(0.14) : 0;
     const leans = own ? 0 : this.lv(c.lean * Math.min(k, 2));
     const fit = this.knockFit(v, v.pose.at(t), this.lv(c.knock * k) * s, leans + spin, h.until != null ? 1.2 : 1, shake, t);

@@ -23,7 +23,7 @@ export interface Cast {
    * finds `root` as it was built every frame, so it says where it is and never how far it goes on), or, where it moves
    * parts inside `root`, answer with how far that took it from its place, across and up in its own units. Its light and
    * its shadow go with it either way, and the shell brings it home from wherever the move leaves it. `told` is the
-   * blow it took last and the way it is on, for one whose look answers with its own body (game.ts `HitLook` "own"), or null.
+   * blow it took last and the way it is on, for one that answers with its own body (game.ts `HitLook` "own", or `answers`), or null.
    */
   animate(time:number,attack:number,hit:number,act?:Act|null,told?:Told|null): void | readonly [across:number,up:number];
   /** Where what it shoots leaves it: a point of its own, moved with its gun. Absent: before its middle. */
@@ -41,8 +41,6 @@ export interface Cast {
   becomes?(key:string): boolean;
   /** How it stands, for a stage with a shadow under each foot (keyed.ts); measured where it does not say. */
   readonly footing?:Footing;
-  /** It goes on legs of its own: the shell leaves out its bob and its lean on the way, and tells it of its strides and its blow (`Told`). */
-  readonly gait?:Gait;
   /** It goes down by itself: the shell leaves out its topple and tells it since when it falls (`Told.felled`). */
   readonly falls?:{ readonly knocks:readonly Knock[] };
   /** How far it lies over by that now, 0 to 1, below 0 to the left. */
@@ -60,6 +58,8 @@ export interface Cast {
   reach?(using:string|null, by?:Swing|null):number;
   /** It strikes with its own body: the shell leaves out its lean, its hop and its squash in a blow, and tells it all of that (`Told.swing`). */
   readonly strikes?:true;
+  /** It answers a blow with its own body: the shell shoves it, and leaves its lean, its hop and its turn to it (`Told.struck`). */
+  readonly answers?:true;
 }
 
 /** One shot this frame, in the units the cast stands in: the stage five high, right and up from its middle. */
@@ -342,7 +342,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, gait: model.gait, falls: model.falls, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, strikes: model.strikes, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, gait: model.gait, falls: model.falls, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, strikes: model.strikes, answers: model.answers, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** How far round the blow the arc of a Block goes, and how many sparks fly off it, half to each side. */
@@ -514,6 +514,8 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const reach = (id:string, using:string|null, by:Swing|null) => cast.get(id)?.reach?.(using,by) ?? null;
   /** Whether the figure standing as `id` strikes with its own body. */
   const strikes = (id:string) => cast.get(id)?.strikes ?? false;
+  /** Whether it answers a blow with its own body. */
+  const answers = (id:string) => cast.get(id)?.answers ?? false;
   /** Has the figure standing as `id` look into the lens, or no more (`actor`'s `lens`). */
   function lens(id:string, on:boolean, ms:number) {
     cast.get(id)?.lens(on,ms);
@@ -604,7 +606,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,strikes,reach,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,place,rename,plays,gait,falls,strikes,answers,reach,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

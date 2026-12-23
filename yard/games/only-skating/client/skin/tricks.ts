@@ -166,6 +166,8 @@ const forms = {
   load: [[-13, 29, 0], -.5, .1, [0, ROLLING, 0], 0, 0, [-44, 46, 4], [-9, 33, 17]],
   reach: [[-4, 51, 0], .04, .22, [-3, 18, 0], .42, 0, [-45, 61, -2], [37, 105, 12]],
   punch: [[-1, 48, 0], -.3, .5, [-2, 16, 0], .3, 0, [-42, 47, 10], [47, 76, 14]],
+  // A blow in the chest: back over the back foot, the front one up with the nose of the board.
+  struck: [[-25, 36, 0], .82, -.32, [10, ROLLING, 0], .46, -.1, [-66, 52, -10], [9, 92, 14]],
   // On her back on the stones, one arm flung out.
   down: [[-6, 9, 0], 1.38, -.1, [0, ROLLING, 0], 0, 0, [-62, 6, 14], [-20, 7, 22]],
   cheer: [[-5, 41, 0], -.02, .4, [0, ROLLING, 0], 0, 0, [-31, 104, 4], [27, 107, 9]],
@@ -370,6 +372,35 @@ function offTheBoard(u: number): Stance {
   const down = held(u, .1, .34, .66, .94), ride = copy(between(forms.roll, rides.defeat, down));
   ride[3] = blend(forms.roll[3], [44, ROLLING, 0], down);
   return { ...REST, ride, at: [-12*down, 10*hang(u/.3)], loose: down, feet: 4.5, thud: u < .32 ? 0 : 1-clamp((u-.32)/.2) };
+}
+
+/** A blow on her, in ms: how much of it is on her as it lands, when all of it is, how long that lasts and when she is back up, each for the lightest and what the hardest has more. */
+const REELS = { lands: .7, all: 60, holds: [90, 90], up: [320, 210] } as const;
+/** How far back over the stones it drives her, in her units, and how far a Block lets her be pushed and for how long. */
+const DRIVEN = { least: 5, more: 27 } as const, GIVES = { back: 6, up: 40, ms: 230 } as const;
+
+/**
+ * What a blow does to her, `ms` after it landed, `hard` from 0 to 1. It meets her in the chest: she goes back over her back
+ * foot, the board tips up under the front one, one arm comes up before her and the other goes out behind, and her head goes
+ * last, first down to her chest and then back. Null once she is up.
+ */
+export function reels(ms: number, hard: number): Stance | null {
+  const up = REELS.up[0]+REELS.up[1]*hard, holds = REELS.holds[0]+REELS.holds[1]*hard;
+  if (ms >= up) return null;
+  const on = ms < holds ? mix(REELS.lands, 1, 1-(1-clamp(ms/REELS.all))**2) : 1-smooth((ms-holds)/(up-holds)), k = on*mix(.4, 1, hard);
+  const ride = copy(between(forms.roll, forms.struck, k));
+  // On its back wheels, for as far as it is tipped.
+  ride[3][1] = ROLLING+21*Math.sin(Math.max(0, ride[4]));
+  const back = mix(REELS.lands, 1, 1-(1-clamp(ms/holds))**2)*(ms < holds ? 1 : 1-smooth((ms-holds)/(up-holds)));
+  return { ...REST, ride, at: [-(DRIVEN.least+DRIVEN.more*hard)*back, 0], look: k*(1.5*past(ms, 40, 130)-1.2*(1-past(ms, 20, 90))) };
+}
+
+/** What a blow her Block stopped does to her: it is the board that takes it, and she gives a little behind it. */
+export function jarred(s: Stance, ms: number, hard: number): Stance {
+  const by = clamp(ms/GIVES.up)*(1-smooth((ms-GIVES.up)/(GIVES.ms-GIVES.up)))*mix(.7, 1.2, hard), ride = copy(s.ride);
+  if (by <= 0) return s;
+  ride[0] = [ride[0][0]-3*by, ride[0][1]-4*by, ride[0][2]]; ride[1] -= .1*by; ride[3][0] -= 5*by; ride[4] += .2*by;
+  return { ...s, ride, at: [s.at[0]-GIVES.back*by, s.at[1]], look: s.look-.7*by };
 }
 
 /** Knocked off it for good: over on her back, a little give as the stones take her, and her board goes on without her, off the picture. */

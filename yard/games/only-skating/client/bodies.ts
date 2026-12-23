@@ -2,7 +2,9 @@
 // stands under, and how that body goes and falls. Files come one by one: a foe that stands in no row here is drawn as he
 // always was. The page asks it who is ahead, before any 3D is here, so nothing of the 3D library's is imported.
 
-import type { Falls, GoesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
+import type { HowDone } from "../../../packages/core/src/index.ts";
+import type { BlowBy, Falls, GoesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
+import type { Swing } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import type { SpotId } from "./spots.ts";
 import { spotOf } from "./spots.ts";
@@ -40,7 +42,7 @@ export const STRIKES = {
   blow: "chop", bite: "bite", throw: "throw", shot: "shot", sweep: "sweep",
   club: "chop", hatchet: "chop", knife: "lunge", fist: "punch", hook: "haul", bottle: "throw", water: "throw", gun: "shot", flame: "shot", earth: "sweep", reach: "sweep",
   [BOOT]: "kick", grab: "grab", whistle: "whistle", order: "order", guard: "guard",
-} as const satisfies Strikes;
+} as const satisfies Readonly<Record<HowDone | Exclude<Swing, "raise">, BlowBy>> & Strikes;
 
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.

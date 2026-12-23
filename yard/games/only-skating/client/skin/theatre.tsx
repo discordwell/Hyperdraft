@@ -13,7 +13,7 @@ import { BOSS_GOES, FIVE_OVER, RIDES_ON, plays, trickFor } from './plays.ts';
 import { pushesOffAt, withStreet } from './street.ts';
 import { mix } from './poses.ts';
 import { smallAt } from '../life.ts';
-import { ROLL, TALL, betweenStances, isFive, stanceOf, type Five, type Stance } from './tricks.ts';
+import { ROLL, TALL, betweenStances, isFive, jarred, reels, stanceOf, type Five, type Stance } from './tricks.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { makeShots } from './shots.ts';
@@ -126,13 +126,23 @@ const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
  * Scuff on the stage: rolling, or in the middle of the trick a beat named. A trick begins from however she was drawn
  * last, so one played on top of another goes on from it, and one cut short comes down.
  */
-function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five: Five | null, at: number, time: number) => void): Pick<Cast, 'animate'> {
+function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five: Five | null, at: number, time: number) => void): Pick<Cast, 'animate' | 'answers'> {
   const marks = marksOf(rig.root), size = scale/TALL;
+  let hurt: { readonly from: Stance; readonly ms: number } | null = null;
   let last: { stance: Stance; time: number } | null = null, from: Stance = ROLL, began = Number.NaN, met: { readonly five: Five; at: number; readonly left?: number } | null = null;
   return {
-    animate(time, attack, hit, act) {
+    answers: true,
+    animate(time, attack, hit, act, told) {
       let stance: Stance | null = null;
-      if (act) {
+      const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard) : null;
+      if (struck) hit = 0;
+      if (!down || !struck) hurt = null;
+      // A blow finds her however she was drawn last, and a second one before she is up finds her still down.
+      if (down && struck) {
+        hurt = { from: hurt && struck.ms >= hurt.ms ? hurt.from : last?.stance ?? ROLL, ms: struck.ms };
+        stance = betweenStances(hurt.from, down, clamp(.7+struck.ms/80));
+        last = { stance, time };
+      } else if (act) {
         if (act.began !== began) { began = act.began; from = last?.stance ?? ROLL; if (act.name === RIDES_ON) pushesOffAt(began); }
         const trick = trickFor(act.name), rest = act.name === FIVE_OVER ? met : null;
         // The golden hand's moment run off: from where it stood to its end, however soon it was cut.
@@ -146,6 +156,7 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
         if (hit === 0 && since >= 0 && since < 1 && time > 0) stance = betweenStances(last.stance, ROLL, since*since*(3-2*since));
         else last = null;
       }
+      if (struck?.held) stance = jarred(stance ?? ROLL, struck.ms, struck.hard);
       if (!act) met = null;
       golden(met?.five ?? null, met?.at ?? 0, time);
       rig.pose('roll', time, attack, hit, stance);

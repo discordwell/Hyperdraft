@@ -52,6 +52,7 @@ export function makeStage(style:Cinema) {
       gait:who=>scene.gait(who),
       falls:who=>scene.falls(who),
       strikes:who=>scene.strikes(who),
+      answers:who=>scene.answers(who),
       front:(who,pose,using=null,by=null)=>{ const reach = pose.startsWith("attack") ? scene.reach(who,using,by) : null, rig = director.rigs.get(who); return reach === null || rig === undefined ? null : reach*UNIT*rig.height; },
       drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
       renamed:(was,who)=>scene.rename(was,who)});
