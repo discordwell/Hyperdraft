@@ -13,11 +13,14 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeCalm } from "../phone/calm.ts";
+import { placeOf } from "./foes.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
 import type { Mood } from "./light.ts";
 import { CATCHES, beaconAt, eclipseOf, say } from "./light.ts";
+import type { Place } from "./places.ts";
+import { PASSAGE, wayAt } from "./places.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 
@@ -152,6 +155,23 @@ function makeTold() {
   };
 }
 
+/** Where the fight goes on, and the way there when that changes in the middle of it. */
+export function makePassage() {
+  let place: Place | null = null, from: Place | null = null, since = NEVER;
+  const way = (t: number): number => wayAt(t - since, place !== null);
+  return {
+    go(t: number, to: Place | null) { if (to !== place) [from, place, since] = [place, to, t]; },
+    /** It is there: a way to it already under way is gone to its end, unless `still`. */
+    settle(to: Place | null, still: boolean) { if (still || to !== place) [from, place, since] = [to, to, NEVER]; },
+    at(t: number): NonNullable<Lights["within"]> | null {
+      const of = place ?? from;
+      return of === null || (place === null && way(t) <= 0) ? null : { place: of, way: way(t) };
+    },
+    to: () => place,
+    moving: (t: number) => t - since < PASSAGE.wait + PASSAGE.ms,
+  };
+}
+
 const PLAIN: Mood = { act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0 };
 
 export function Crossing(props: StageProps) {
@@ -173,7 +193,7 @@ export function Crossing(props: StageProps) {
     const director = driver.director;
     director.enters = true;
     const moodNow = (): Mood => ({ ...PLAIN, ...latest.current.scene.mood });
-    const weather = makeWeather(moodNow()), fray = makeFray(), told = makeTold();
+    const weather = makeWeather(moodNow()), fray = makeFray(), told = makeTold(), passage = makePassage();
     let show: ReturnType<typeof makeShow>;
     try { show = makeShow(surface, moodNow().act, moodNow().beacons); }
     catch (error) { console.warn("Using illustrated stage", error); fail(true); return; }
@@ -181,6 +201,8 @@ export function Crossing(props: StageProps) {
     /** Foes felled: when each begins to go down, when it is gone, and when it was struck down. */
     const felled = new Map<string, readonly [from: number, gone: number, at: number]>();
     let opened = false;
+    /** Who has fallen since the fight last stood still. */
+    const out = new Set<string>();
     /** Who can still come into this fight, as the show knows them; and whether their bodies are all built. */
     let coming: readonly string[] = [], met = false, stepped = 0;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
@@ -219,7 +241,7 @@ export function Crossing(props: StageProps) {
         return { rig, pose, rise, size, act, stand };
       });
       const ground = (h / 2 - feet) * unit - 0.09;
-      show.draw(cast.map((c) => c.stand), ground, weather.lights(stamp, time), (pen, spots, sky) => fray.draw(stamp, pen, spots, sky));
+      show.draw(cast.map((c) => c.stand), ground, { ...weather.lights(stamp, time), within: passage.at(stamp) }, (pen, spots, sky) => fray.draw(stamp, pen, spots, sky));
       const figures = cast.map(({ rig, pose, rise, size, act }) => {
         const [across, up] = show.stands(rig.who), x = pose.x + across * size, y = pose.y - up * size;
         return {
@@ -227,7 +249,7 @@ export function Crossing(props: StageProps) {
           box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
         };
       });
-      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp), renders: ++renders };
+      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || passage.moving(stamp), renders: ++renders };
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
     }
@@ -241,6 +263,10 @@ export function Crossing(props: StageProps) {
       const held = now.frozen === true && now.holding?.() !== true;
       weather.set(driver.time.now(), moodNow(), still || held);
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
+      if (!playing || !opened) {
+        out.clear();
+        passage.settle(placeOf(now.scene.figures.map((f) => f.art)), still || held);
+      }
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
       coming = comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
@@ -266,6 +292,15 @@ export function Crossing(props: StageProps) {
         const gone = t + director.goingMs(b.who, "fall", null);
         felled.set(b.who, [Math.max(t + 120, gone - SINK_MS), gone, t]);
       }
+      // As the last of those who belonged there falls, the fight goes where the next of them stand.
+      for (const b of cue.beats) if (b.beat === "defeat") {
+        out.add(b.who);
+        const id = director.rigs.get(b.who)?.art.replace(/^enemy\//, ""), stand = [...director.rigs.values()].flatMap((r) => (r.art.startsWith("enemy/") && !out.has(r.who) ? [r.art] : []));
+        const heirs = id === undefined ? [] : comingAfter([id as EnemyId], moodNow().act, moodNow().tier === 2), to = placeOf(heirs.length > 0 ? heirs : stand);
+        if (still) passage.settle(to, true);
+        else passage.go(t, to);
+      }
+      if (cue.snap) passage.settle(passage.to(), true);
       if (cue.snap) fray.clear();
       else fray.cue(cue.beats, t, dur, still);
       driver.onCue(cue);
@@ -280,7 +315,7 @@ export function Crossing(props: StageProps) {
       if (!latest.current.frozen) pace.seen(now - seen, drew);
       seen = now;
       drew = false;
-      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp);
+      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || passage.moving(stamp);
       calm.at(stamp, moving);
       if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
         end.ask();

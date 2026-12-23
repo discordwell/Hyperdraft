@@ -8,6 +8,8 @@
 import * as THREE from "three";
 import type { beaconAt } from "./light.ts";
 import { bandMap, cloudMap, dice, fogMap, moonMap, rippleMap, starMap } from "./paint.ts";
+import type { Elsewhere, Place } from "./places.ts";
+import { PLACES } from "./places.ts";
 import { farTower, makeShore } from "./shores.ts";
 
 export const HORIZON = 0.3;
@@ -16,7 +18,7 @@ const EYE = 5, SHORE_Z = -11;
 /** The most of each a frame is lit by: a fixed number, so no fight ever stops to build a new shader. */
 const LIGHTS = 6, FOES = 5, RINGS = 4;
 
-type Skies = {
+export type Skies = {
   readonly zenith: string; readonly upper: string; readonly haze: string;
   readonly moon: string; readonly at: readonly [x: number, y: number]; readonly size: number; readonly shine: number;
   readonly deep: string; readonly swell: number; readonly stars: number; /** The band of far stars across the sky. */ readonly band: number; readonly cloud: readonly [thin: number, thick: number]; readonly fog: number;
@@ -54,6 +56,8 @@ export type Frame = {
   cover: number;
   /** 0 to 1 each: the sea held still, the moon turned to blood, morning coming up behind it all, every light but the last put out. */
   calm: number; blood: number; dawn: number; dark: number;
+  /** Where the fight goes on, if not under this sky (places.ts). */
+  place: Place | null;
 };
 
 const HEAVEN = /* glsl */ `
@@ -318,12 +322,13 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
   scene.add(sky, sea);
 
   // The shore, and the lights that fall on it: mirrored whole for the water's picture of them.
-  const land = new THREE.Group();
+  const land = new THREE.Group(), coast = new THREE.Group();
   scene.add(land);
+  land.add(coast);
   const shore = makeShore(act, dice(1031 + act * 77));
   shore.root.position.set((night.shore[0] * (EYE - SHORE_Z)) / EYE, 0, SHORE_Z);
   shore.root.scale.setScalar(night.shore[1]);
-  land.add(shore.root);
+  coast.add(shore.root);
   const moonlight = new THREE.DirectionalLight(hue(night.moon), 2.2);
   moonlight.position.set(night.at[0] * 5, night.at[1] * 4.4, -9);
   const skylight = new THREE.HemisphereLight(hue(night.upper).lerp(new THREE.Color("#a9c8ff"), 0.35), hue(night.deep), 0.9);
@@ -333,7 +338,7 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
   lamplight.position.copy(shore.lamp).multiplyScalar(night.shore[1]).add(shore.root.position);
   lamplight.position.z += 0.9;
   lamplight.position.y -= 0.35;
-  land.add(moonlight, moonlight.target, skylight, warmth, warmth.target, lamplight);
+  coast.add(moonlight, moonlight.target, skylight, warmth, warmth.target, lamplight);
   warmth.target.position.set(0, 1, SHORE_Z);
 
   // Cut into many lengths: a beam widens as it goes, and one long quad would be lit on one side of its diagonal only.
@@ -346,12 +351,12 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
     mesh.frustumCulled = false;
     mesh.position.copy(shore.lamp).multiplyScalar(night.shore[1]).add(shore.root.position);
     mesh.renderOrder = 40;
-    land.add(mesh);
+    coast.add(mesh);
     return { mesh, turn };
   });
   const flare = (color: string) => new THREE.Sprite(new THREE.SpriteMaterial({ map: maps.dot, color, fog: false, opacity: 0, ...LIGHT }));
   const halo = flare("#ffcf7d"), core = flare("#fff3d0");
-  for (const s of [halo, core]) { s.position.copy(beams[0]!.mesh.position); s.position.z += 0.5; s.renderOrder = 41; land.add(s); }
+  for (const s of [halo, core]) { s.position.copy(beams[0]!.mesh.position); s.position.z += 0.5; s.renderOrder = 41; coast.add(s); }
 
   // Beacons behind you, an act away each: low on the horizon, turning, in the gaps of the shore: clear of Pip's wings, the needles and the bell tower.
   const places = act === 1 ? ([[-3.15, -62], [3.5, -78]] as const) : act === 2 ? ([[-0.4, -58], [0.68, -74]] as const) : ([[-0.6, -58], [0.68, -74]] as const);
@@ -362,13 +367,13 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
     tower.scale.setScalar(1.55);
     (tower.material as THREE.MeshStandardMaterial).fog = false;
     const glow = flare("#ffd58c"), star = flare("#fff4d4");
-    for (const s of [glow, star]) { s.position.set(wx, 5.3, z + 1); s.renderOrder = 39; land.add(s); }
+    for (const s of [glow, star]) { s.position.set(wx, 5.3, z + 1); s.renderOrder = 39; coast.add(s); }
     const ray = new THREE.Mesh(reach(), beams[0]!.mesh.material.clone());
     ray.material.uniforms = { ...THREE.UniformsUtils.clone({ way: { value: new THREE.Vector3(1, 0, 0) }, run: { value: 26 }, narrow: { value: 0.5 }, wide: { value: 5 }, color: { value: hue("#ffdf9f") }, power: { value: 0 } }), clock: heaven.clock, clouds: { value: maps.clouds } };
     ray.position.set(wx, 5.3, z);
     ray.frustumCulled = false;
     ray.renderOrder = 38;
-    land.add(tower, ray);
+    coast.add(tower, ray);
     return { burning, glow, star, ray, x: wx, z, phase: i * 2.4 };
   });
 
@@ -386,10 +391,44 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
     water.uniforms["pixels"]!.value.set(width, height);
   }
 
+  // The other places this fight can go on in, each built before it is needed.
+  const elsewhere = new Map<Place, Elsewhere>();
+  let here: Place | null = null, skies = night;
+  function build(place: Place): Elsewhere {
+    let p = elsewhere.get(place);
+    if (p === undefined) {
+      elsewhere.set(place, (p = PLACES[place]()));
+      p.root.visible = p.back.visible = false;
+      land.add(p.root);
+      scene.add(p.back);
+    }
+    return p;
+  }
+  /** Has the scene stand in `place`, or on its own shore again. */
+  function go(place: Place | null) {
+    if (place === here) return;
+    const was = here === null ? null : build(here), next = place === null ? null : build(place);
+    if (was !== null) was.root.visible = was.back.visible = false;
+    if (next !== null) next.root.visible = next.back.visible = true;
+    coast.visible = sky.visible = next === null;
+    [here, skies] = [place, next?.skies ?? night];
+    heaven.zenith.value.set(skies.zenith);
+    heaven.upper.value.set(skies.upper);
+    haze.set(skies.haze);
+    heaven.moonColor.value.set(skies.moon);
+    heaven.thick.value.set(...skies.cloud);
+    heaven.shine.value = next === null ? night.shine : 0;
+    water.uniforms["deep"]!.value.set(skies.deep);
+    water.uniforms["swell"]!.value = skies.swell;
+    [(scene.fog as THREE.Fog).near, (scene.fog as THREE.Fog).far] = next === null ? [9, 74] : [7, 44];
+  }
+
   const way = new THREE.Vector3();
   function set(f: Frame) {
+    go(f.place);
+    const within = here === null ? null : build(here), cover = within === null ? f.cover : 0;
     heaven.clock.value = f.time;
-    heaven.cover.value = f.cover;
+    heaven.cover.value = cover;
     heaven.blood.value = f.blood;
     heaven.dawn.value = f.dawn;
     heaven.dark.value = f.dark;
@@ -407,7 +446,7 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
 
     const { lamp, beam, fog, turn, windows } = f.beacon;
     const live = 1 - f.dark;
-    const seen = (1 - 0.94 * f.cover) * live;
+    const seen = (1 - 0.94 * cover) * live;
     moonlight.intensity = 2.5 * night.shine * seen;
     moonlight.color.set(night.moon).lerp(new THREE.Color("#ff2a20"), f.blood * 0.8);
     skylight.intensity = (0.32 + 0.6 * seen + lamp * 0.5) * (1 - 0.8 * f.dark);
@@ -434,9 +473,9 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
 
     const u = water.uniforms;
     u["calm"]!.value = f.calm;
-    u["lit"]!.value = lamp;
-    u["beam"]!.value = beam;
-    u["fogged"]!.value = night.fog * fog;
+    u["lit"]!.value = within === null ? lamp : 0;
+    u["beam"]!.value = within === null ? beam : 0;
+    u["fogged"]!.value = skies.fog * fog;
     u["beamAt"]!.value.copy(beams[0]!.mesh.position).setY(f.ground + beams[0]!.mesh.position.y);
     u["beamWay"]!.value.set(Math.sin(turn), Math.cos(turn)).normalize();
     for (let i = 0; i < LIGHTS; i++) {
@@ -453,9 +492,9 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
     }
     u["catching"]!.value.set(f.catching.x, f.catching.z, f.catching.r, f.catching.power);
     // Under the whole eclipse the lights behind you are embers: Pip's is the only one.
-    const drowned = 1 - 0.86 * Math.max(0, f.cover - 0.8) * 5;
+    const drowned = 1 - 0.86 * Math.max(0, cover - 0.8) * 5;
     fars.forEach((b, i) => {
-      const a = f.time * 0.42 + b.phase, toYou = Math.max(0, Math.cos(a)) ** 14, on = b.burning ? live * drowned : 0;
+      const a = f.time * 0.42 + b.phase, toYou = Math.max(0, Math.cos(a)) ** 14, on = b.burning && within === null ? live * drowned : 0;
       b.glow.scale.setScalar(6.5 + 9 * toYou);
       b.glow.material.opacity = on * (0.5 + 0.5 * toYou);
       b.star.scale.set(2.2 + 7 * toYou, 2.2 + 1.5 * toYou, 1);
@@ -469,16 +508,18 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
       b.mesh.position.y = f.ground + b.high * 0.24;
       b.mesh.material.opacity = Math.min(1, b.power * night.fog * fog * 1.25) * (0.55 + 0.45 * seen);
       b.mesh.material.color.copy(b.color).multiplyScalar(0.3 + 0.7 * seen);
-      b.mesh.visible = b.mesh.material.opacity > 0.004;
+      b.mesh.visible = within === null && b.mesh.material.opacity > 0.004;
     }
     const mist = (0.42 + lamp * 0.1) * (0.4 + 0.6 * seen);
     veil.copy(haze).multiplyScalar(mist);
     (scene.fog as THREE.Fog).color.copy(veil).multiplyScalar(live);
+    const [first, ...others] = f.glows, second = others.sort((a, b) => b.power * b.reach - a.power * a.reach)[0];
+    within?.set({ time: f.time, half: f.half, ground: f.ground, eye: eye.value, dark: f.dark, lights: [...(first === undefined ? [] : [first]), ...(second === undefined ? [] : [second])] });
   }
 
   /** The shore's picture upside down in the water; `also` draws what stands before it in the same picture. */
   function reflect(renderer: THREE.WebGLRenderer, ground: number, also: () => void) {
-    const shown = [sky, sea, ...banks.map((b) => b.mesh)].map((m) => [m, m.visible] as const);
+    const shown = [sky, sea, ...banks.map((b) => b.mesh), ...[...elsewhere.values()].map((p) => p.back)].map((m) => [m, m.visible] as const);
     for (const [m] of shown) m.visible = false;
     land.scale.y = -1;
     renderer.setRenderTarget(mirror);
@@ -500,7 +541,10 @@ export function makeNight(act: number, beacons: number, unlit = 0) {
   }
 
   return {
-    scene, camera, night, maps, size, set, reflect, lampAt,
+    scene, camera, maps, size, set, reflect, lampAt, build, go,
+    /** The sky over where the fight now is. */
+    skies: () => skies,
+    place: () => here,
     draw: (renderer: THREE.WebGLRenderer) => renderer.render(scene, camera),
     destroy: () => mirror.dispose(),
   };
