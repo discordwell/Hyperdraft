@@ -19,3 +19,5 @@ Goal: Carmine the hardest thing of the run and Glim of Act 2 for a STRONG deck, 
 - 08:54 Glim D6 H14 H12 L4: 20.8 (0) / 25.3 (0) / 40.2 (4). Phone looked at: legible (phone-k1.jpg).
 - 09:03 Glim D7 (L8 H10 L4, her light at 112, so 24 to go): 20.3 (0) / 33.5 (0) / 32.0 (3).
 - 09:20 GLIM LANDED on pelagic/screen 16650b49ac with the lead's numbers L7 H8 L3, her light at 104. Carmine stays as he is (the lead: he ended 10 of 39 meetings in the whole runs). Next: E1 = L7 H8 L3 on the tree of D1 and D7; the rules' suite whole on the landed head.
+- 09:19 Glim D8 (D1 with three Lightfish in place of six): 26.9 (2) / 31.4 (1) / 41.3 (3).
+- 09:30 Glim E1 = AS LANDED, L7 H8 L3, light at 104: 23.1 (0 of 20) / 25.4 (0 of 24) / 36.7 (2 of 26), on the tree of D1 and D7. The rules' suite whole on 16650b49ac: 1714 of 1714. Both hand fights at Glim were played with L8 H10 L4, not with the landed numbers. My page server and browser are stopped. Scratch trees left: ~/wt/bb-num (Carmine's strikes as he rises), ~/wt/bb-num2 (Glim, FOES has `answers`). DONE.

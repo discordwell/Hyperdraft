@@ -260,3 +260,7 @@
 - 08:44 EIGHTEENTH LINK 63818d70b0: deaths by kind of body, the shop's purchase, PRACTISE through a hoop. New lane works: what a card does (filmed Nip: a tube, no number, mana falls half a second late).
 - 08:55 NINETEENTH LINK 8be399e921: the slope, Whisk's look, four hunts of Act 2 from hunts-2 (workflow deep-hunts is done).
 09:01 ADDENDUM-149: fifteen points from a film, given out by number. 13 and 14 are drawing, so Codex builds first and Opus beside it, as he wants; the rest is moving what is there and stays with the lanes that hold that code. 3 (9 dB louder) is mine.
+- 09:16 TWENTIETH LINK 4712e29ba6: points 2, 3 and 10 of the film's list, half of 1 and 9, Glim's answer, the hunts' numbers. Kept Glim at L7 H8 L3 (between two measured settings) since the careful road pays 36 already. The FOES override in hunts.sh gave the same numbers with and without (h0 = h1 for three hunts): it is broken on the new tree, measure on commits.
+- 09:21 TWENTY-FIRST LINK 591a414a57: point 7 (her fish strike), bite marks on her body. No numbers changed, so players' reading of 4712e29ba6 holds.
+- 09:35 TWENTY-THIRD LINK 2944a50f85: point 14. Codex drew the shop beside Opus; Opus's stayed, Codex's wince went in.
+- 09:45 TWENTY-FOURTH LINK 7beed6e34b: point 11, trunk 83901a6755 in and the lane put on yard-trunk. The shell's counting of numbers clashed with our own (the catch would have read 45 on its way from 60 to 75): homing.tsx reads what is so from the run, not off the page. Hunts measured on commits (h2 against h0): see below.
