@@ -13,18 +13,18 @@ export const CARDS = {
   tug: { cost: 1, ship: 1, go: 4, hull: 1, shoves: 2 },
   boat: { cost: 1, ship: 1, go: 4, hull: 1, boards: 2, upto: 6 },
   frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1 }, // `great` on a card: lost, it is out of the run until a yard builds it. No card has it since 23 December: it was the third rule on two of them
-  tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2 },
+  tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2, loads: 1 }, // mends: so near it, whoever lies there is whole again, burns no fuel, and has its bombs back
   decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 },
   destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 2, sends: 2 }, // sends: a torpedo straight ahead every so many turns
   layer: { cost: 1, ship: 1, go: 3, hull: 1, lays: 1 },
   // ordnance
   torpedo: { cost: 1, torp: 1, run: 3, hits: 4 },
-  slow: { cost: 1, torp: 1, run: 2, hits: 8 },
+  slow: { cost: 1, torp: 1, run: 2, hits: 8, hull: 2 }, // hull: the first shot does not stop it
   mine: { cost: 0, mine: 1, hits: 4 },
-  spread: { cost: 2, torp: 1, run: 3, hits: 2, side: 1 },
+  spread: { cost: 1, torp: 1, run: 3, hits: 2, side: 1 },
   gun: { cost: 1, gun: 1, brings: 2 },
   long: { cost: 2, gun: 1, brings: 4, through: 1 },
-  close: { cost: 1, gun: 1, brings: 3, itself: 1 },
+  close: { cost: 1, gun: 1, brings: 3, itself: 1 }, // itself: no Fire is needed, and it stays loaded
   // orders
   grapple: { cost: 1, order: 'foe', within: 3, turns: 2 },
   scramble: { cost: 0, order: 'me', flights: 2 },
@@ -34,7 +34,7 @@ export const CARDS = {
   ahead: { cost: 1, order: 'me', go: 4 },
   over: { cost: 2, order: 'wheel' }, // once a fight
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
-  hold: { cost: 1, order: 'me', reach: 8 }, // no Fire this turn; next turn her guns reach so far
+  hold: { cost: 1, order: 'me' }, // no Fire this turn; what fires next turn stays loaded
   jammed: { cost: 0, order: 'none' }, // a hold that was hit and does not open: it only lies in a hand (../../run/road.mjs)
 }
 /** The upgrade: the same card, and one new thing. `of`: the card it is in everything else. */
@@ -48,12 +48,12 @@ up('corvette', { stops: 1 }) // what it stands beside cannot shoot past it
 up('tug', { pulls: 1 })
 up('boat', { bursts: 4 }) // what it takes blows up: so much to the nearest of theirs
 up('frigate', { heals: 1 })
-up('tender', { loads: 1 })
+up('tender', { mends: 4 })
 up('decoy', { hull: 3 })
 up('destroyer', { sends: 1 })
 up('layer', { lays: 3 })
 up('torpedo', { turns: 1 })
-up('slow', { hull: 2 }) // the first shot does not stop it
+up('slow', { turns: 1 })
 up('mine', { holds: 2 })
 up('spread', { both: 1 }) // from every free bay of both sides
 up('gun', { alone: 2 })
@@ -67,7 +67,7 @@ up('rerun', { cost: 0 })
 up('ahead', { wheel: 1 }) // and the wheel answers next turn as always
 up('over', { cost: 1 })
 up('seal', { opens: 1 }) // what lies in her bays leaves all the same
-up('hold', { fires: 1 }) // and Fire can be ordered this turn as well
+up('hold', { fires: 1 }) // and Fire can be ordered this turn as well, with the same
 /** Which card it is, upgraded or not. */
 export const plain = (id) => CARDS[id]?.of ?? id
 

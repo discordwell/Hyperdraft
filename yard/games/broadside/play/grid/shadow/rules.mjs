@@ -87,7 +87,7 @@ const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'hom
 /** No more of hers may be out. (The lead's words, 2026-12-23.) */
 const crowd = (s) => `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][out(s)]} ships are out${out(s) < mayOut(s) ? `, ${mayOut(s)} may be, and these are two` : ''}. One has to come home first.`
 /** Why Fire cannot be ordered, in a few words, or null. */
-const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'the guns aim' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
+const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'fire is held' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
 export function refuses(s, id) {
   const list = [], p = s.ships.find((q) => sid(q) === id), c = s.hand.find((q) => q.uid === id), no = (b, why, wide) => { if (why) for (const at of [...outer(s, b), ...(wide ? beside(s, b) : [])]) list.push({ to: { own: at }, why }) }
@@ -258,6 +258,8 @@ function armorOf(s, a, id) {
     return [side, { armor, reached: [...by.values()].reduce((x, y) => x + y, 0), by: [...by].map(([id, n]) => ({ id, n })), through, hull, takes }]
   }))
 }
+/** Where a great ship sets out from this turn: Pushers have moved it by then. */
+function heaved(s, a, id) { const e = a.events.filter((q) => q.t === 'shove' && q.id === id && q.by[0] === 's').at(-1); return e ? { ...s, x: e.at[0], y: e.at[1] } : s }
 /** What stops an ordered swing in the turn in which it comes, or null. (The lead's words, 2026-12-23: "The ram stops her swing".) */
 function stopped(s, turn, his) {
   let q = unsealed(s); for (let i = 1; i < turn && !over(q); i++) q = ahead(q).after; if (over(q)) return null
@@ -267,14 +269,14 @@ function stopped(s, turn, his) {
 }
 /** A great ship as the page draws it, seen from its own chair. his: the state in her chair, when it is he. */
 function greatOf(s, a, his) {
-  const ways = !his && s.him && !over(s) ? cone(s, lies(s, a)) : null, me = { shape: 'her', at: [s.x, s.y], face: s.face }, orders = [], go = course(s), to = his ? a.after.him : a.after, then = { shape: 'her', at: [to.x + a.dx, to.y + a.dy], face: to.face }
+  const ways = !his && s.him && !over(s) ? cone(s, lies(s, a)) : null, me = { shape: 'her', at: [s.x, s.y], face: s.face }, orders = [], go = course(heaved(s, a, his ? 'him' : 'me')), to = his ? a.after.him : a.after, then = { shape: 'her', at: [to.x + a.dx, to.y + a.dy], face: to.face }
   if (s.helm && !(his && s.helm.in >= 2)) orders.push({ text: stopped(his ?? s, s.helm.in, his) ?? `${his ? 'swings' : 'she swings'} to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
   if (s.rung || s.dash) orders.push({ text: `${his ? 'goes' : 'she goes'} ${s.dash || s.speed} ahead`, in: 1 })
   if (s.still === 1 && !s.dash) orders.push({ text: `${his ? 'lies' : 'she lies'} still after the ram`, in: 1 })
   if (s.fire) orders.push({ text: 'every loaded gun fires', in: 1 })
   if (s.seal) orders.push({ text: `${CARDS.seal.armor} more armor on every side${s.seal === 1 ? ', nothing leaves the bays' : ''}`, in: 1 })
-  if (s.aim) orders.push({ text: 'the guns aim: next turn they reach eight spaces', in: 1 })
-  if (s.aimed) orders.push({ text: 'the guns have aimed: they reach eight spaces', in: 1 })
+  if (s.aim) orders.push({ text: 'next turn the guns stay loaded when they fire', in: 1 })
+  if (s.aimed) orders.push({ text: 'the guns stay loaded when they fire', in: 1 })
   if (s.again) orders.push({ text: 'every ship that is out works twice', in: 1 })
   if (s.rerun) orders.push({ text: `every torpedo ${his ? 'of theirs' : 'of yours'} runs twice`, in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
