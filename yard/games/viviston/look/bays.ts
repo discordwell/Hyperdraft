@@ -51,8 +51,8 @@ export function rootOf({ roots: { above: all } }: Bays, i: number, many: number)
   if (i < 0 || i >= many) return null; const at = whose(i), before = Array.from({ length: i }, (_, n) => n).filter((n) => whose(n) === at).length; return { x: all[at]!.x + before * BESIDE, y: all[at]!.y };
 }
 const nearest = (all: readonly Root[], x: number): Root => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
-/** The root under her belly that is nearest to this place. */
-export const under = ({ roots }: Bays, x: number): Root => nearest(roots.below, x);
+/** The root under her belly that is nearest to this place. Null: no arm of hers comes from below. */
+export const under = ({ roots }: Bays, x: number): Root | null => (roots.below.length === 0 ? null : nearest(roots.below, x));
 /** The upright an arm at this place grows out of. */
 export const uprightAt = ({ roots }: Bays, x: number): Spot => { const u = nearest(roots.above, x); return { x: u.x + Math.max(-BESIDE, Math.min(BESIDE, 0.2 * (x - u.x))) / 2, y: u.y }; };
 
