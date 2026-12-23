@@ -116,7 +116,7 @@ describe("whole runs of act one, alone", () => {
         for (const c of r.cases) expect(ACT_ONE.cases.some((x) => x.id === c)).toBe(true);
       }
       expect(Math.max(...rows)).toBeGreaterThan(2);
-    }, 120_000);
+    });
 });
 
 // The names the art plan reads for the act's own kinds (ACT_ONE_CAST), one line each, for the report.

@@ -2,6 +2,7 @@
 // every frame) or at rest (the page's first frame, and a page with no stage). All in the stage's units.
 
 import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
+import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { GlyphName } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
@@ -15,7 +16,7 @@ import type { RingAt } from "./holdfast.ts";
 import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
 import type { LaneWay } from "./stand.ts";
-import { atItsSide, byHunter, crowded, fishSize, hunterSize, hunterTag, isUnder, kinSize, lies, roomy, seenOf, struckAt } from "./stand.ts";
+import { atItsSide, byHunter, crowded, fishScale, fishSize, hunterSize, hunterTag, isUnder, kinSize, lies, roomy, seenOf, struckAt } from "./stand.ts";
 import type { LaneNow, Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
@@ -29,6 +30,23 @@ const lampAt = (h: Body): Pt => ({ x: h.x - h.w * 0.36, y: h.y - h.h * 0.36 });
 
 /** The height of a creature's numbers, in the stage's units. */
 export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
+
+/** How wide a creature's numbers are, "2/3" or "2/3 → 4/5", in letters of `px`. */
+export const plateWide = (px: number, p: PlateNumbers, then: PlateNumbers | null): number => px * (`${p.power}/${p.toughness}`.length * 0.56 + 0.9) + (then === null ? 0 : 4 + px * (`${then.power}/${then.toughness}`.length * 0.56 + 1.2));
+
+/**
+ * Whether the numbers of one of hers that guards at `at` would lie over Maren's face, beside it: they stand under it then. So
+ * wide as they are with what this turn makes of them, or they would change places as the turn is played (a stranger's play,
+ * 2026-12-23: "2/5 → 14/6" and the sword lay over her eyes).
+ */
+export function overHer(b: Pick<Board, "hunter">, m: Measure, f: Fish, at: Pt): boolean {
+  const px = letter(m, 20, 13);
+  const gets = b.hunter?.fate?.word === "sword" && b.hunter.fate.gives?.who === f.fig ? 7 + px * 2.6 : 0;
+  const half = (plateWide(px, f.plate, f.then ?? f.plate) + gets) / 2 / m.k;
+  const size = fishSize(f);
+  const p = plateOf({ ...at, w: size.w * fishScale(f), h: size.h * fishScale(f), beside: 1, lie: 0, fade: 1, up: 0 }, true, m);
+  return p.x - half < m.maren.x + 84 && p.x + half > m.maren.x - 20 && Math.abs(p.y - (m.maren.y - 55)) < 34 + plateH(m) / 2;
+}
 
 /** The numbers under a creature, lying or not; beside it where bodies stand close; never out of the water. */
 function plateOf(c: Body, hers: boolean, m: Measure): Pin {
@@ -172,7 +190,7 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
   const strikers = b.fish.filter((f) => f.order.kind === "s").length;
   const beside = (id: FigureId): number => {
     const f = b.fish.find((x) => x.fig === id);
-    if (f !== undefined) return (f.order.kind === "s" && crowded(strikers)) || ((f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1) ? 1 : 0;
+    if (f !== undefined) return (f.order.kind === "s" && crowded(strikers)) || ((f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1 && !overHer(b, m, f, rest.figures.get(id) ?? m.maren)) ? 1 : 0;
     const k = b.kin.find((x) => x.fig === id);
     return k !== undefined && (k.holds !== null ? crowded(strikers) : atItsSide(b, k)) ? 1 : 0;
   };

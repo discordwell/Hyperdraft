@@ -715,6 +715,18 @@ export function threads(g: G, zone: { readonly l: number; readonly t: number; re
   g.restore();
 }
 
+/** A shield round (0, 0), `r` from its middle to its top, so many times as wide as it is alone. */
+function shieldOf(r: number, wider = 1): Path2D {
+  const w = 0.86 * r * wider;
+  const path = new Path2D();
+  path.moveTo(0, -0.95 * r);
+  path.lineTo(w, -0.56 * r);
+  path.quadraticCurveTo(w, 0.5 * r, 0, 0.98 * r);
+  path.quadraticCurveTo(-w, 0.5 * r, -w, -0.56 * r);
+  path.closePath();
+  return path;
+}
+
 /**
  * The faint picture of what a place is for: a claw and the way it goes; a shut eye; a mouth and food; a shield, or one
  * struck through where nothing can be guarded. Cased in ink, so it is seen on water of any colour (Pelagic's screen,
@@ -766,9 +778,9 @@ export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "noguard"
     }
   } else {
     g.beginPath();
-    g.moveTo(0, -0.95); g.lineTo(0.86, -0.56); g.quadraticCurveTo(0.86, 0.5, 0, 0.98); g.quadraticCurveTo(-0.86, 0.5, -0.86, -0.56); g.closePath();
-    g.moveTo(0, -0.6); g.lineTo(-0.5, -0.36); g.quadraticCurveTo(-0.5, 0.26, 0, 0.58); g.closePath();
-    g.fill("evenodd");
+    const shield = shieldOf(1);
+    shield.addPath(shieldOf(0.6));
+    g.fill(shield, "evenodd");
     if (kind === "noguard") for (const [col, w] of [[C.ink, 0.62], [LOSS, 0.32]] as const) {
       g.strokeStyle = col;
       g.lineWidth = w;
@@ -922,7 +934,7 @@ export function breath(g: G, x: number, y: number, t: number, alpha: number): vo
 }
 
 /** A loss as it lands: its number leaves the one who takes it, and is gone. `t`: 0 to 1 of its flight; `px` its size. */
-export function loss(g: G, x: number, y: number, says: string, px: number, col: string, t: number, struck = false): void {
+export function loss(g: G, x: number, y: number, says: string, px: number, col: string | "held", t: number, struck = false): void {
   // What a blow takes is there at once, larger than it stays; anything else comes up out of nothing.
   const k = struck ? 1 + 0.45 * (1 - late(clamp(t * 5))) : 0.7 + 0.5 * late(clamp(t * 5)) - 0.2 * smooth(0.2, 0.45, t);
   g.save();
@@ -934,10 +946,21 @@ export function loss(g: G, x: number, y: number, says: string, px: number, col: 
   g.textBaseline = "middle";
   g.lineJoin = "round";
   g.strokeStyle = C.ink;
-  g.lineWidth = px * 0.3;
-  g.strokeText(says, 0, 0);
-  g.fillStyle = col;
-  g.fillText(says, 0, 0);
+  if (col === "held") {
+    // What a guard stopped stands in a shield, as the place it was sent to had one (`sign`).
+    const shield = shieldOf(px * 0.8, Math.max(1, says.length * 0.62));
+    g.lineWidth = px * 0.24;
+    g.stroke(shield);
+    g.fillStyle = C.leaf;
+    g.fill(shield);
+    g.fillStyle = C.ink;
+    g.fillText(says, 0, px * 0.02);
+  } else {
+    g.lineWidth = px * 0.3;
+    g.strokeText(says, 0, 0);
+    g.fillStyle = col;
+    g.fillText(says, 0, 0);
+  }
   g.restore();
 }
 

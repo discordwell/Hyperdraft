@@ -53,6 +53,9 @@ const CSS = `
 [data-line] :is(button, [data-tied]):is(:hover, :focus-visible) [data-hangs] { scale: 1.16; }
 [data-line] [data-tied]:is(:hover, :focus-within) { z-index: 3; }
 [data-line] button:active [data-hangs] { scale: .94; transition-duration: 60ms; }
+/* What hangs here is round, and moves under the pointer: no square goes round it as well (the judge's film, 2026-12-23). The keys' ring goes round its bubble. */
+[data-line] button:hover:not(:disabled), :root[data-input="keys"] [data-line] button:focus-visible { outline: none; box-shadow: none; }
+:root[data-input="keys"] [data-line] button:focus-visible > [data-hangs]:first-child { outline: 3px solid var(--focus); outline-offset: 1px; border-radius: 50%; }
 [data-line="alive"] [data-sways] { animation: line-sways 3900ms calc(var(--from, 0ms) - var(--since, 0ms)) ease-in-out infinite alternate; transform-origin: 50% 0; }
 [data-line="alive"] [data-spent] [data-sways] { animation: none; }
 @keyframes line-sways { from { transform: rotate(calc(-1 * var(--far, 4deg))); } to { transform: rotate(var(--far, 4deg)); } }
