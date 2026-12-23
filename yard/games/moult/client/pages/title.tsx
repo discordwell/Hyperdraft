@@ -13,6 +13,7 @@ import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBa
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
+import { Falls } from "../book/Falls.tsx";
 import type { Props } from "./page.tsx";
 import { Figures, painted } from "./figures.tsx";
 import { Picture, onPhone, sized, unitOf } from "./page.tsx";
@@ -32,7 +33,7 @@ function Front(props: { readonly box: Props["box"]; readonly region: string; rea
   useEffect(() => { climbed = true; }, []);
   return (
     <div className="m-page m-front" data-form={props.box.form} data-region={props.region} style={sized(props.box)}>
-      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={frontAt(box)} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} stand={(of, room) => <Figures of={of} room={room} breathes />} />
+      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={frontAt(box)} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} stand={(of, room) => <Figures of={of} room={room} breathes />} over={(room) => <Falls ground="ground/hanger-wood" free={[[0, 0.2 * room.w], [0.84 * room.w, room.w]]} />} />
       <h1 className="m-name" aria-label={title}>
         <span className="m-name-cast" aria-hidden="true">{title}</span>
         <span className="m-name-new" data-climbs={climbs ? "" : undefined} aria-hidden="true">{title}</span>

@@ -1220,7 +1220,7 @@ export type PlateModel = {
    */
   readonly after?: { readonly hp: number | null; readonly glyph?: string; readonly mark?: string };
   /**
-   * Block as something the player looks at would make it (Only Skating's card under the pointer), as the game draws it in
+   * Block as something the player looks at would make it (a card under the pointer), as the game draws it in
    * the shield, the Block there is on it as `VALUE`'s own number. Absent: the Block there is, and no shield for none.
    */
   readonly blockThen?: ReactNode;
@@ -1384,12 +1384,6 @@ export type Intro = {
   readonly who: string;
   /** What the player is doing, and why. */
   readonly doing: string;
-  /**
-   * It opens by itself over this browser's first run alone, and again only when a player asks for it, in Settings (as
-   * asked, 2026-12-23: "Story pictures come at the first run, later only when somebody asks for them"). Absent: over
-   * every new run but the ending's AGAIN.
-   */
-  readonly once?: true;
   /**
    * On a phone, the height in design px of a bar the game draws over the introduction (a run bar on screen at every
    * point of a run, as one game's): the shell stands the introduction under it (app/Intro.tsx `PhoneScreen`).
@@ -1637,9 +1631,10 @@ export type HeardAs = { readonly from: number; readonly to: number; readonly gai
 export type Touch = "over" | "down" | "press" | "lift" | "back" | "refused";
 /**
  * The thing it does it to. `id`: a control's action key, or its name where it has none (page.ts `data-control`); a card's
- * uid, with the `zone` it lies in.
+ * uid, with the `zone` it lies in; the name of a thing that is neither and answers the pointer (`data-touched`), which is
+ * only ever come to ("over").
  */
-export type Touched = { readonly kind: "control" | "card"; readonly id: string; readonly zone?: string };
+export type Touched = { readonly kind: "control" | "card" | "thing"; readonly id: string; readonly zone?: string };
 
 /** The page's beds in the game's own hand, for a game that plays some of its sounds itself (`GameAudio.bedHand`). */
 export type BedHand = {
