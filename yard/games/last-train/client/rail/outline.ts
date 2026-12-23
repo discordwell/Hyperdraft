@@ -1,6 +1,7 @@
 // A carriage's outline, read off its own drawing: how high what it carries stands, all along it. Its fire climbs it
 // (fire.ts) and its cows stand on it (cows.ts). Lengths are px of the drawing, from the middle of its foot.
 
+import { again } from "../../../../packages/shell/src/art/again.ts";
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
 import { loadPose } from "../../../../packages/shell/src/stage/actors.ts";
@@ -44,6 +45,8 @@ export class Outlines {
   private readonly art: ArtTable;
   private readonly known = new Map<string, Outline | null>();
   private readonly asked = new Map<string, Promise<void>>();
+  private readonly asks: (() => void)[] = [];
+  private gone = false;
 
   constructor(art: ArtTable) {
     this.art = art;
@@ -61,10 +64,23 @@ export class Outlines {
     let p = this.asked.get(id);
     if (p === undefined) {
       this.known.set(id, null);
-      p = loadPose(this.art, key, pose).then((a) => void (a !== null && this.known.set(id, read(a))));
+      p = this.read(key, pose);
       this.asked.set(id, p);
     }
     return p;
+  }
+
+  /** Reads a drawing, and one the line refused again once it has come. */
+  private async read(key: string, pose: string): Promise<void> {
+    const a = await loadPose(this.art, key, pose);
+    if (a !== null) return void this.known.set(`${key}|${pose}`, read(a));
+    const url = this.art.figure(key, pose);
+    if (url !== null && !this.gone) this.asks.push(again(url, () => void this.read(key, pose)));
+  }
+
+  destroy(): void {
+    this.gone = true;
+    for (const stop of this.asks) stop();
   }
 }
 

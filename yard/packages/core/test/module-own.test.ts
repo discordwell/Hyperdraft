@@ -236,12 +236,13 @@ describe("statics", () => {
 
 describe("a save from before a module kept all it keeps now", () => {
   // Regression (2026-12-23, found by Moult's lead): a missing number throws nothing, so the save went on as it was and a foe dealt "NaN damage".
-  it("is given the number its fight lacks, and keeps the one it had", () => {
+  it.each([["with a card to play", false], ["with nothing left to play this turn", true]])("is given the number its fight lacks, and keeps the one it had, %s", (_, spent) => {
     const { es, game } = open([card("hit", face(1, [hit(4)]))], { init: () => ({ heat: 2, soot: 0 }), hitBonus: (_es, s) => (s as { heat: number }).heat });
     drive(es);
     const old = { ...cloneState(es.state), contentHash: "an-earlier-build" };
     if (old.screen.screen !== "encounter") throw new Error("no fight");
     old.screen.enc.mech!["own"] = { soot: 5 };
+    if (spent) old.screen.enc.piles.hand = [];
     const on = continueRetired({ ...game, anyBuild: true }, old);
     expect(on?.screen.screen === "encounter" && on.screen.enc.mech!["own"]).toEqual({ heat: 2, soot: 5 });
   });

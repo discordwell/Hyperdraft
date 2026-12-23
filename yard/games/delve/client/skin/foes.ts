@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -94,6 +94,11 @@ const BLOWS = {
   /** The Great Blow: up off the floor with the staff behind his head, and all of him comes down with it. It is down before it lands on her: it goes through the floor to get there (king.ts). */
   crash: { keys: [[0,STILL],[.08,{low:5,tilt:-8,nod:-8}],[.19,{arm:168,wrist:-160,tilt:18,up:13,low:0,rise:-5,stride:-20,nod:12},out],[.23,{arm:172,up:14,tilt:20}],[.3,{arm:62,wrist:-138,tilt:-30,up:0,low:6,rise:-3,stride:34,nod:-6},fall],[.5,{arm:60,low:5,tilt:-29}],[.74,{arm:58,low:5,tilt:-28,stride:30}],[1,STILL]], backs: { arm: 158, wrist: -160, tilt: 10, up: 8, low: 0, rise: -5 }, down: .52 },
 
+  /** The staff's foot is driven into the floor with both his hands and all his weight on it, and stays there while the blow runs. */
+  drive: { keys: [[0,STILL],[.2,{arm:86,wrist:-86,rise:6,tilt:9,up:3,low:0,nod:14},out],[.4,{arm:12,wrist:-12,rise:-2,tilt:-11,up:0,low:6,nod:-14},fall],[.46,{low:5,tilt:-9}],[.74,{low:5,tilt:-10,nod:-16}],[1,STILL]] },
+  /** Home first; then it comes down once more where he stands, not so hard. */
+  plant: { keys: [[0,STILL],[.34,STILL],[.52,{arm:74,wrist:-74,rise:4,tilt:7,low:0,nod:10},out],[.66,{arm:12,wrist:-12,rise:-1,tilt:-6,low:3,nod:-10},fall],[.84,{low:2,nod:-12}],[1,STILL]] },
+
   /** The Mason hooks the course with his maul, and heaves it along (his maul stands on its head: its angle is told from there, cast.ts). */
   haul: { keys: [[0,STILL],[.24,{arm:52,wrist:34,hand:-4,tilt:-20,stride:26,low:1},out],[.34,{tilt:-24}],[.74,{arm:-36,wrist:4,hand:3,tilt:24,stride:-30,low:2,nod:8}],[1,STILL]] },
   /** From behind him along the floor, and up into her. */
@@ -152,9 +157,15 @@ export const BOSS_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, el
 /** The King under a Miner that has come down on him (2026-12-22, the coordinator: "it is plain that this hurt HIM"), and for how long (ms). */
 export const REELS = { blow: "reel", ms: 760 } as const satisfies { readonly blow: BlowName; readonly ms: number };
 
-/** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), how far short of its block it stops, of its height, how much of it is over as it turns for home, where that is later than its beat's end, and whether it is there from the start, with no way to go. */
-export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number; readonly stays?: number; readonly there?: true; /** So long (ms) however long its beat is: the replay does not wait for it. */ readonly ms?: number }>> = {
+/** How long (ms) he is about setting his staff, how far through that and through his blow from under the floor its foot is down, and how far through the blow's beat it is up through the block. */
+export const STAFF = { sets: 900, down: .66, drives: .56, up: .8 } as const;
+
+/** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), how far short of its block it stops, of its height, how much of it is over as it turns for home, where that is later than its beat's end, whether it is there from the start, with no way to go, and whether it stays at home and only what it does goes to the block. */
+export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number; readonly stays?: number; readonly there?: true; readonly home?: true; /** So long (ms) however long its beat is: the replay does not wait for it. */ readonly ms?: number }>> = {
   [MASON_HAULS]: { blow: "haul", held: .55 },
+  [KING_HEAVES]: { blow: "drive", held: .7, home: true },
+  [KING_HELD]: { blow: "drive", held: .7, home: true },
+  [KING_SETS]: { blow: "plant", held: 1, home: true, ms: STAFF.sets },
   [MASON_RINGS]: { blow: "knell", held: 1, ms: 1000 },
   [TAKES_TOLL]: { blow: "pocket", held: 1 },
   [STOPPED]: { blow: "jar", held: 1 },

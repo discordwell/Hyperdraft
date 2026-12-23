@@ -158,7 +158,7 @@ describe("promise 3: what the Land button shows a landing would deal, item by it
     const s = stair71();
     expect(landsAsShown(fixture, s)).toBe(3);
     const [first] = viewOf(fixture, s).lands;
-    expect(first!.words).toBe(`17 × 1.5 = 25. Fells Fixture Sister. The Kick lets one go. The Kick's Bailiff hits for ${debtTuning(fixture).yours.per[0]} more.`);
+    expect(first!.words).toBe(`17 × 1.5 = 25. Fells Fixture Sister. The Kick lets one go. His Bailiff is yours. The Kick's Bailiff hits for ${debtTuning(fixture).yours.per[0]} more.`);
     expect(first!.landing.items.map((i) => i.what)).toEqual(["tricks", "spin"]);
   });
 

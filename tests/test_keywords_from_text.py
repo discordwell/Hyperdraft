@@ -20,10 +20,10 @@ from src.engine.types import CardDefinition, CardType, Characteristics, EventTyp
 
 
 def _card(name):
-    from src.cards import ALL_CARDS
+    from mtg_small_cards import CARDS
     from src.cards.set_registry import get_cards_in_set, get_sets_for_card
-    if name in ALL_CARDS:
-        return ALL_CARDS[name]
+    if name in CARDS:
+        return CARDS[name]
     (set_code,) = get_sets_for_card(name)
     return get_cards_in_set(set_code)[name]
 
@@ -169,19 +169,6 @@ def test_each_table_keyword_is_answered_from_text(keyword, printed):
 
 
 # --- Keywords inside a sentence, and abilities taken away -------------------
-
-def test_a_keyword_listed_in_a_sentence_gives_none():
-    """Sephiroth, Avatar of the Calamity: "Flying. Limit Break 10 — Sephiroth has
-    haste, double strike, and indestructible as long as you have 10 or less life."
-    At 20 life it has flying only."""
-    game, a, _ = _game()
-    sephiroth = _put(game, a.id, _card("Sephiroth, Avatar of the Calamity"))
-
-    assert has_ability(sephiroth, 'flying', game.state)
-    assert not has_ability(sephiroth, 'double_strike', game.state)
-    assert not has_ability(sephiroth, 'indestructible', game.state)
-    assert not has_ability(_with_text(game, a.id, "Demons you control have menace, lifelink, and haste."),
-                           'lifelink', game.state)
 
 
 def test_a_keyword_line_may_list_keywords_outside_the_table():

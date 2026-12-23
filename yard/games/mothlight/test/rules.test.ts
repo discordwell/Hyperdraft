@@ -40,7 +40,7 @@ describe("1. Lights", () => {
       expect(page(s).mech, relics.join()).toMatchObject({ wick: { dark: shortHand(game, s.run, []) } });
       return page(s).hand.length;
     };
-    expect([[], ["clock"], ["candle"], ["clock", "candle"], ["owl"], ["clock", "owl"], ["chart"], ["plimsoll"]].map(starts)).toEqual([4, 4, 4, 3, 5, 4, 6, 6]);
+    expect([[], ["clock"], ["candle"], ["clock", "candle"], ["owl"], ["clock", "owl"], ["chart"], ["plimsoll"]].map(starts)).toEqual([4, 4, 4, 4, 4, 4, 6, 6]);
   });
 
   it("leans to a card's kind, and not to one the deck has", () => {
@@ -121,9 +121,14 @@ describe("1. Lights", () => {
     expect(flame(play(s, "play:3"))).toBe(3 + low);
   });
 
-  it("reads the lights as a turn starts, for the Owl, and for the Porch Lamp's first card", () => {
-    expect(hand(fight([...FILL, ...FILL], { relics: ["owl"] }))).toHaveLength(6);
-    expect(hand(fight([...FILL, ...FILL], { relics: ["owl"], lit: 1 }))).toHaveLength(5);
+  it("draws a card more with the Owl Feather after a turn that ended on no energy, lit or dark", () => {
+    for (const lit of [0, 1]) {
+      const s = fight([...FILL, ...FILL, ...FILL], { relics: ["owl"], lit, hp: 200 }), spent = play(s, "play:1", "play:2", "play:3", "endTurn:");
+      expect([hand(s), hand(spent), hand(play(spent, "endTurn:"))].map((h) => h.length)).toEqual([5, 6, 5]);
+    }
+  });
+
+  it("reads the lights as a turn starts, for the Porch Lamp's first card", () => {
     const lit = fight([...FILL], { relics: ["porch"], lit: 1 });
     expect(costs(lit, "Cocoon")).toBe(0);
     expect(costs(play(lit, "play:1"), "Cocoon")).toBe(1);
@@ -657,7 +662,7 @@ describe("10. Happens twice", () => {
     expect(page(play(on, `play:${first}`, `play:${second}`)).block).toBe(3 * cocoon());
   });
 
-  it("doubles the card that lands on 1 with the Black Candle, and draws one card fewer", () => {
+  it("doubles the card that lands on 1 with the Black Candle, and burns it", () => {
     const s = fight(["fold", "fold", "stump", "fold", "fold", ...FILL], { relics: ["candle"] });
     const lit = play(s, "play:1", "play:2");
     expect(page(lit)).toMatchObject({ energy: 1, block: 3 * cocoon() });
@@ -665,7 +670,11 @@ describe("10. Happens twice", () => {
     // Once a turn: with 2 energy counted as 1 as well, two cards a turn happened twice and one long turn won every fight (a first player, 2026-12-22).
     const wick = fight(["fold", "fold", "fold", "fold", "fold", ...FILL], { relics: ["candle", "doublewick"] });
     expect(page(play(wick, "play:1", "play:2"))).toMatchObject({ energy: 1, block: 3 * cocoon() + 6 });
-    expect(hand(fight([...FILL, ...FILL], { relics: ["candle"] }))).toHaveLength(4);
+    expect([page(s), page(play(s, "play:1")), page(lit), page(play(lit, "play:4"))].map((p) => p.exhausted.length)).toEqual([0, 0, 1, 1]);
+    // Every Third Wave doubles its own card for nothing, so the candle is kept for another.
+    const third = play(fight(["third", "fold", "stump", "dust", "fold", ...FILL], { relics: ["candle", "star"] }), "play:1", "play:4", "play:2");
+    expect(page(third).mech).toMatchObject({ wick: { third: 3 } });
+    expect(page(third).exhausted.map((c) => c.name)).toEqual(["Wing Dust"]);
   });
 });
 
@@ -914,10 +923,11 @@ describe("Small things", () => {
     expect(lost(play(s, "play:2"))).toEqual([after, after]);
   });
 
-  it("gives the Glass Float's energy after a turn of three cards, not four", () => {
-    const next = (...keys: string[]) => page(play(fight(["dust", ...FILL, ...FILL], { relics: ["float"] }), ...keys, "endTurn:")).energy;
-    expect(page(fight(FILL, { relics: ["float"] })).energy).toBe(3);
-    expect([next("play:1", "play:2", "play:3"), next("play:1", "play:2", "play:3", "play:4")]).toEqual([4, 3]);
+  it("gives energy for the Glass Float after a turn of three cards, and Block after one of four", () => {
+    const at = (s: ReturnType<typeof fight>) => [page(s).energy, page(s).block];
+    const next = (...keys: string[]) => at(play(fight(["dust", ...FILL, ...FILL], { relics: ["float"] }), ...keys, "endTurn:"));
+    expect(at(fight(FILL, { relics: ["float"] }))).toEqual([3, 0]);
+    expect([next("play:1", "play:2", "play:3"), next("play:1", "play:2", "play:3", "play:4")]).toEqual([[4, 0], [3, 5]]);
   });
 
   it("gives what asks for nothing on turn 1, and not again", () => {

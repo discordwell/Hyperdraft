@@ -2,7 +2,7 @@
 a robot ends up in ETHOS's own hand."""
 from __future__ import annotations
 
-from src.cards.clankers.CLAN.data.kit import every_robot, maker, my_robots, their_robots
+from src.cards.clankers.CLAN.data.kit import in_reach, maker, my_robots, sealed
 from src.engine import clankers_core as C
 
 _ = maker("ethos")
@@ -51,7 +51,8 @@ def _lock(s, i, target):
 
 def _collect(s, i, target):
     j, r = C.find(s, target)
-    C.to_hand(s, i, C.take_off(s, j, r, r.parts[-1]))
+    p = C.take_off(s, j, r, r.parts[-1])
+    C.to_hand(s, j if "keeps_parts" in r.card.on else i, p)
 
 
 def _may_attack(s, i, target):
@@ -68,7 +69,8 @@ def _salvo(s, i, target):
 def _cascade(s, i, target):
     n = s.seats[i].programs
     for r in list(s.seats[1 - i].floor):
-        C.strike(s, 1 - i, r, n)
+        if not sealed(r):
+            C.strike(s, 1 - i, r, n)
 
 
 def _loop(s, i, target):
@@ -89,7 +91,7 @@ CARDS = (
             on={"build": lambda s, i, r, p: C.draw(s, i, 1)}),
     chassis("Bulwark Frame", 2, 2, 6, 3, "The first program you run each turn repairs it completely.",
             on={"program": lambda s, i, r, p, card: C.repair(s, r) if s.seats[i].programs == 1 else None}),
-    chassis("Subroutine Core", 3, 2, 7, 2, "+2 power this turn each time you run a program.",
+    chassis("Subroutine Core", 3, 3, 7, 2, "+2 power this turn each time you run a program.",
             on={"program": _this_turn(2)}),
     chassis("Containment Scribe", 3, 1, 6, 2, "Each time you run a program, their workshop loses 2.",
             on={"program": lambda s, i, r, p, card: C.hurt(s, 1 - i, 2, "Containment Scribe")}),
@@ -101,7 +103,7 @@ CARDS = (
     # weapons
     weapon("Decoder Spike", 1, 2, 2, "The first program you run each turn: draw a card.",
            on={"program": lambda s, i, r, p, card: C.draw(s, i, 1) if s.seats[i].programs == 1 else None}),
-    weapon("Logic Lance", 2, 4, 1, "Its robot hits the chassis, past every part on it.", needle=True),
+    weapon("Logic Lance", 2, 4, 1, "In a fight its robot hits the chassis, past every part on it.", needle=True),
     weapon("Heuristic Lance", 2, 3, 1, "+1 power for good each time you run a program.",
            on={"program": lambda s, i, r, p, card: setattr(p, "plus", p.plus + 1)}),
     weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand.", on={"takes_parts": True}),
@@ -115,10 +117,11 @@ CARDS = (
     program("Heuristic Loop", 1, "Draw a card. If it is your third program this turn, or later, draw 3.", _loop),
     program("Reroute Power", 1, "A robot of yours is ready, has +2 power, and may attack this turn.", _may_attack,
             my_robots),
-    program("Scrap Salvo", 2, "Hit a robot for 5, from the outside in.", _salvo, every_robot),
-    program("Diagnostic Sweep", 1, "Exhaust a robot of theirs. It stays exhausted next turn.", _lock, their_robots),
+    program("Scrap Salvo", 2, "Hit a robot for 5, from the outside in.", _salvo, in_reach),
+    program("Diagnostic Sweep", 1, "Exhaust a robot of theirs. It stays exhausted next turn.", _lock,
+            lambda s, i: [r.id for r in s.seats[1 - i].floor if not sealed(r)]),
     program("Garbage Collector", 2, "Take the outermost part of a robot into your hand.", _collect,
-            lambda s, i: [r.id for _, r in C.robots(s) if r.parts]),
+            lambda s, i: [x for x in in_reach(s, i) if C.find(s, x)[1].parts]),
     program("Subroutine Cascade", 3, "Hit every robot of theirs for 1, and for 1 more for each program you ran before it "
             "this turn.", _cascade),
 )

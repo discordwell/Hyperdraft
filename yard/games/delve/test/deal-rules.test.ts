@@ -316,7 +316,7 @@ describe("Pass It Down", () => {
   it("every card that says one of the two words says the other, and no card else changes a word", () => {
     expect(says("shim", dealt)).toContain("Every card to the right gains 2 tiers.");
     expect(says("cairn", dealt)).toContain("The next card gains a tier.");
-    expect(says("temper", dealt)).toContain("If the next card is an edge, it gains 2 tiers for each edge it counts as.");
+    expect(says("temper", dealt)).toContain("If the next card is an edge, it gains 2 tiers per edge it counts as.");
     expect(says("brace", dealt)).toContain("If a card to the right digs, Guard 6 more.");
     for (const c of Object.values(dealt.content.cards)) {
       if (dealt.content.notOffered?.includes(c.id) === true) continue;
@@ -487,9 +487,9 @@ describe("Stop Hitting Yourself", () => {
   it("no card says a hit, nothing in the row hurts a foe, and a digger still digs", () => {
     for (const c of Object.values(dealt.content.cards)) {
       if (c.type === "junk" || dealt.content.notOffered?.includes(c.id) === true) continue;
-      expect(cardText(dealt, c, 1)!, c.name).not.toMatch(/\bhits? (the|every|it)\b|Cracks\b(?!\))|Blinded/);
+      expect(cardText(dealt, c, 1)!, c.name).not.toMatch(/\bhits? (the|every|it)\b|(?<!edge, )Cracks\b|Blinded/);
     }
-    expect(cardText(dealt, dealt.content.cards[kindId("pick")]!, 1)).toBe("Edge. On the seam's face it digs 2 ore. Width 1.");
+    expect(cardText(dealt, dealt.content.cards[kindId("pick")]!, 1)).toBe("Edge. Digs 2.");
     const f = foeFight([{ key: "bear", stilled: true, full: 900 }], ["pick", "mattock", "chisel", { stands: "fold" }, wall(10), "brace", null, "pick"], { game: dealt, meadow: true, lit: true });
     const t = asShown(f);
     expect(t.hits).toEqual([]);

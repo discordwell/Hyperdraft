@@ -10,8 +10,6 @@ export const DOT: Witness = {
   name: "Dot Pruitt",
   called: "Miss Pruitt",
   face: "bust/dot",
-  says: "Nobody got hurt. They all got right back up.",
-  last: "See? Everybody went home.",
   exactly: `Whoever you beat lies still for your next ${UP.after} turns, then stands with ${UP.healthBps / 100}% of their health. A step that asks for two or more asks for ${STEPS / 100 - 100}% more. You can spend up to ${SPEND} cards a turn. A case with no steps closes as it always did.`,
   deal: {
     name: "Dot Pruitt",

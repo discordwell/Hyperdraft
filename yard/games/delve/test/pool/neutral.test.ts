@@ -264,18 +264,18 @@ describe("P-neutral: the neutral cards", () => {
     const text = (key: keyof typeof NEUTRAL_KINDS) => cardText(game, game.content.cards[kindId(key as KindKey)]!, 1);
     expect([text("longshift"), text("barrow"), text("hail"), text("getbehind"), text("commission")]).toEqual([
       // A3 r2 (bold R11; the true-text C11): Long Shift is not used up and rings twice; what is used up says so first.
-      "After this Work, everything standing fires once more. It makes 2 noise as it fires. Width 1.",
+      "After this Work, everything standing fires once more. Noise 2.",
       // A6 r1 (2026-12-21; LN749): Wheelbarrow also guards for M + 1.
-      `After this Work, the next card comes back to your hand next turn instead of going to your discard pile. Guard ${M() + 1}. Width 1.`,
+      `The next card returns to your hand next turn. Guard ${M() + 1}.`,
       // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.
-      `Hit every foe for ${M()}, twice. Width 1.`,
-      `Guard ${M()}. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe. Width 1.`,
-      "Once it fires, it is gone for the rest of the fight. Guard 5. The first raise at the forge after this fight costs no ore. Width 1.",
+      `Hit every foe for ${M()}, twice.`,
+      `Guard ${M()}. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe.`,
+      "Once a fight. Guard 5. The forge's next raise is free.",
     ]);
   });
 
   it("Lucky Find's words: its hit, and the ore a fell pays", () => {
-    expect(cardText(game, game.content.cards[kindId("luckyfind" as KindKey)]!, 1)).toBe(`Hit the front foe for ${M()}. For each foe it fells, put 1 ore of the seam's metal in your pack. Width 1.`);
+    expect(cardText(game, game.content.cards[kindId("luckyfind" as KindKey)]!, 1)).toBe(`Hit the front foe for ${M()}. Each foe it fells gives 1 ore of the seam's metal.`);
   });
 
   // The regression for Tinker's Kit carrying the starter (2026-12-12): counted from the first kind, the starter's own edge,

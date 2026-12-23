@@ -293,8 +293,10 @@ both(
 both(
   "Raise the Fold set before the walls it mends (promise 28)",
   {
+    // 2026-12-23: a run's deck behind the hand, since a wall under the Fold hits or is mended by where a card is laid, and
+    // the Brace alone was one card a turn to lay.
     what: "two drystone walls standing, the Great Tor at full health, and the Fold in hand",
-    at: { fight: 7, deck: ["wall", "wall", "fold", "brace"], built: [{ kind: "wall", at: 0, health: 6 }, { kind: "wall", at: 1, health: 6 }], foes: [{ does: "Gather" }] },
+    at: { fight: 7, deck: ["wall", "wall", "fold", "brace"], pile: RUN, built: [{ kind: "wall", at: 0, health: 6 }, { kind: "wall", at: 1, health: 6 }], foes: [{ does: "Gather" }] },
     holds: (row) => expect(kinds(row)).toContain("fold"),
   },
   {
