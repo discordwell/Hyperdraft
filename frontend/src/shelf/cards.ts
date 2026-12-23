@@ -22,7 +22,7 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'New: a first lesson. Polish: stones break when struck', at: '2026-12-23T09:38:00Z' } },
+    news: { said: 'New: a first lesson, its hand let down card by card', at: '2026-12-23T10:08:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: a spell strikes where you stick the needle', at: '2026-12-23T09:25:00Z' } },
@@ -45,11 +45,11 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'New: a first lesson; their cards turn into boats', at: '2026-12-23T08:22:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'New: a first lesson. A beaten crew goes under', at: '2026-12-23T09:02:00Z' } },
+    news: { said: 'New: a first lesson. Burned cards burn, doors stay open', at: '2026-12-23T09:58:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Polish: small robots drop from the roof, and dust flies', at: '2026-12-23T09:12:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'New: a first lesson; Traders hang from your hand', at: '2026-12-23T09:42:00Z' } },
+    news: { said: 'Polish: who tramples goes on through into the banner', at: '2026-12-23T09:57:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
