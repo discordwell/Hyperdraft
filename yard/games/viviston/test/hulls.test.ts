@@ -9,18 +9,20 @@ test("the last ship stays behind its windows while a hand is held over it", () =
 });
 
 // A graphics card makes a program ready when it is drawn for the first time: the first "End the turn" of a fight stood still for three quarters of a second when the first gun fired (found on the owner's kind of machine, 2026-12-22).
-test("draws nothing for the first time when a gun fires, a hawser parts or a ship breaks", async () => {
+test("draws nothing for the first time when a gun fires, a line parts or a ship breaks", async () => {
   const met = new Set<unknown>(); let using: unknown = null;
   const does: Record<string, unknown> = { useProgram: (p: unknown) => { using = p; }, drawElements: () => void met.add(using), getParameter: () => [0, 0, 1, 1], getShaderParameter: () => true, getProgramParameter: () => true };
   const card = new Proxy({}, { get: (_, k) => does[String(k)] ?? (/^[A-Z]/.test(String(k)) ? k : String(k).startsWith("create") ? () => ({}) : () => null) });
   vi.stubGlobal("fetch", async () => ({ ok: true, blob: async () => ({}) }));
+  // The outline of a ship, for its shield: all of a small picture is there.
+  vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({ drawImage: () => undefined, getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) }) }) }) });
   vi.stubGlobal("createImageBitmap", async () => ({ width: 8, height: 8, close: () => undefined }));
   try {
     const hulls = createHulls({ width: 1, height: 1, getContext: () => card } as unknown as HTMLCanvasElement), at = { x: 200, y: 100 };
     const ship: Hull = { id: "f1", kind: "picket", wreck: false, at, r: 60, lean: 0, number: at, hurt: 0, gripped: 0, hands: [], aims: null, shake: 0, lit: 0, alpha: 1 };
     hulls.size(400, 300, 1); await hulls.ready(["picket"]);
     hulls.draw([ship], 1, true); const opened = met.size;
-    hulls.fires("f1", { x: 200, y: 280 }, 5); hulls.draw([ship], 1.1, true); hulls.breaks("f1", null); hulls.draw([], 1.2, true);
+    hulls.fires("f1", { x: 200, y: 280 }, 5); hulls.draw([ship], 1.1, true); expect(hulls.shields?.()).toHaveLength(1); hulls.breaks("f1", null); hulls.draw([], 1.2, true);
     expect([opened > 1, met.size]).toEqual([true, opened]);
   } finally { vi.unstubAllGlobals(); }
 });
