@@ -43,9 +43,9 @@ export function spotsOf(map: Pick<MapView, "stops" | "rows">, room: Room): Reado
     }
     const foot = h - 40 * u;
     const step = (foot - 206 * u) / (map.rows - 1);
-    const mid = w / 2 + 70 * u;
+    const mid = w / 2 + 152 * u;
     if (s.kind === LAST_STOP) return [s.id, { x: mid, y: 158 * u }];
-    return [s.id, { x: mid + place * 142 * u + sway * 26 * u + off * 32 * u, y: foot - s.row * step + slip * 5 * u }];
+    return [s.id, { x: mid + place * 114 * u + sway * 18 * u + off * 22 * u, y: foot - s.row * step + slip * 5 * u }];
   }));
   return phone ? spots : apart(map, spots, 60 * u);
 }
@@ -253,7 +253,7 @@ export function RunMapPage(props: Props & { readonly open: Readonly<Record<strin
   const o = pageObs(props.model);
   const map = o?.run.map;
   return (
-    <Page {...props} region="run">
+    <Page {...props} region="run" picture={map === undefined ? undefined : `page/map-${o!.run.act}`} bare>
       {map !== undefined && <Chart map={map} act={o!.run.act} open={props.open} room={roomFor(props.box)} note={props.model.rest === null ? undefined : `+${props.model.rest.heal} health`} />}
     </Page>
   );

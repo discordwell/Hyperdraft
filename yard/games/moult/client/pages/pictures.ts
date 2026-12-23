@@ -1,6 +1,10 @@
 // Made by tools/plates.mjs from the painter's pictures. Do not edit.
 
-/** The pictures the pages draw, by the art table's key: `card/<id>`, `relic/<id>`, `jar/<id>`, `page/<name>`. */
+/** The pictures the pages draw, by the art table's key: `card/<id>`, `relic/<id>`, `jar/<id>`, `page/<name>`, `scene/<id>`, `event/<id>`, `person/<id>`. */
 export const PLATES: Readonly<Record<string, string>> = {
-
+  "page/chest-1": new URL("./pictures/page/chest-1.webp", import.meta.url).href,
+  "page/map-1": new URL("./pictures/page/map-1.webp", import.meta.url).href,
+  "page/rest-1": new URL("./pictures/page/rest-1.webp", import.meta.url).href,
+  "page/shop-1": new URL("./pictures/page/shop-1.webp", import.meta.url).href,
+  "page/title": new URL("./pictures/page/title.webp", import.meta.url).href,
 };

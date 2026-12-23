@@ -47,12 +47,12 @@ export function Her() {
 export const Said = (props: { readonly children: ReactNode }): ReactNode => <span className="m-said">{props.children}</span>;
 
 /** A page under the bar. `picture`: the page's own ground, painted for the whole window; until it is there, the act's. */
-export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly picture?: string | undefined; readonly className?: string; readonly children: ReactNode }) {
+export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly picture?: string | undefined; /** Nothing where the picture is not painted yet, not the wood. */ readonly bare?: boolean; readonly className?: string; readonly children: ReactNode }) {
   const room = roomOf(props.box);
-  const picture = props.picture === undefined ? undefined : (PLATES[props.picture] ?? PICTURES["ground/hanger-wood"]?.url);
+  const picture = props.picture === undefined ? undefined : (PLATES[props.picture] ?? (props.bare === true ? undefined : PICTURES["ground/hanger-wood"]?.url));
   return (
     <div className="m-page" data-form={props.box.form} style={sized(props.box)}>
-      {picture !== undefined && <img className="m-ground" src={picture} alt="" draggable={false} />}
+      {picture !== undefined && <img className="m-ground" data-of={props.picture} src={picture} alt="" draggable={false} />}
       <Bar box={props.box} model={props.model} send={props.send} />
       <main data-region={props.region} className={props.className} style={{ position: "absolute", left: 0, right: 0, top: room.top, bottom: 0 }}>
         {props.children}

@@ -15,12 +15,13 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Props } from "./page.tsx";
 import { Her, sized } from "./page.tsx";
+import { PLATES } from "./pictures.ts";
 
 function Front(props: { readonly box: Props["box"]; readonly region: string; readonly small?: boolean; readonly children: ReactNode }) {
   const { title } = useStore().game.words;
   return (
     <div className="m-page m-front" data-form={props.box.form} data-region={props.region} data-small={props.small === true ? "" : undefined} style={sized(props.box)}>
-      <Her />
+      {PLATES["page/title"] === undefined ? <Her /> : <img className="m-portrait" src={PLATES["page/title"]} alt="" draggable={false} />}
       <h1 className="m-name" aria-label={title}>
         <span className="m-name-cast" aria-hidden="true">{title}</span>
         <span className="m-name-new" aria-hidden="true">{title}</span>

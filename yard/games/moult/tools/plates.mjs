@@ -7,14 +7,17 @@
 // card's white, all of the picture with it, so it lies on the card with no box round it.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "../client/pages/pictures");
 const TABLE = join(HERE, "../client/pages/pictures.ts");
-/** The card's white (client/skin.tsx INK.flake). */
+/** The card's white and the page's chalk (client/skin.tsx INK.flake, INK.chalk). */
 const WHITE = [251, 252, 249];
+const CHALK = [232, 235, 230];
+/** The pages whose picture runs out into the page's own ground. */
+const RUNS_OUT = new Set(["title.webp"]);
 
 const [root] = process.argv.slice(2);
 if (root === undefined) throw new Error("node games/moult/tools/plates.mjs <the painter's folder>");
@@ -30,13 +33,16 @@ function groundOf(file) {
   return edge.map((v) => v.sort((a, b) => a - b)[Math.floor(v.length * 0.6)]);
 }
 
+/** Makes a picture's own ground this colour, and the rest of it as much lighter. */
+function groundTo(file, colour) {
+  const gain = groundOf(file).map((g, c) => (colour[c] / Math.max(150, g)).toFixed(4));
+  return [..."RGB"].flatMap((c, i) => ["-channel", c, "-evaluate", "multiply", gain[i]]).concat("+channel");
+}
+
 const MAKE = {
-  card: (from, to) => {
-    const gain = groundOf(from).map((g, c) => (WHITE[c] / Math.max(150, g)).toFixed(4));
-    convert([from, "-resize", "640x", "-channel", "R", "-evaluate", "multiply", gain[0], "-channel", "G", "-evaluate", "multiply", gain[1], "-channel", "B", "-evaluate", "multiply", gain[2], "+channel", "-quality", "80", to]);
-  },
+  card: (from, to) => convert([from, "-resize", "640x", ...groundTo(from, WHITE), "-quality", "80", to]),
   relic: (from, to) => convert([from, "-trim", "+repage", "-resize", "300x300", "-gravity", "center", "-background", "none", "-extent", "312x312", "-quality", "84", to]),
-  page: (from, to) => convert([from, "-resize", "1920x", "-quality", "80", to]),
+  page: (from, to) => convert([from, "-resize", "1920x", ...(RUNS_OUT.has(basename(to)) ? groundTo(from, CHALK) : []), "-quality", "80", to]),
 };
 MAKE.jar = MAKE.relic;
 MAKE.scene = MAKE.event = MAKE.page;

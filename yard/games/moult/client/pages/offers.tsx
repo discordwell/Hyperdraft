@@ -30,8 +30,9 @@ export function Reward(props: Props) {
   const room = roomOf(box);
   const last = o === null ? undefined : o.run.map?.stops.find((s) => s.id === o.run.map!.at);
   const boss = last?.kind === "last";
+  const chest = last?.kind === "chest";
   return (
-    <Page {...props} region="reward" picture={relics.length > 0 && !boss ? "page/chest-1" : "page/reward-1"} className="m-offer">
+    <Page {...props} region="reward" picture={chest ? "page/chest-1" : "page/reward-1"} className="m-offer">
       <div className="m-top">
         <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? (boss ? "Take one of these off it" : "Take one") : "Take it with you"}</Heading>
         <PaidOut paid={featsOf(model).paid} />
@@ -44,7 +45,7 @@ export function Reward(props: Props) {
         />
       )}
       {relics.length > 0 && (
-        <div data-region="options" className="m-things">
+        <div data-region="options" className="m-things" data-as={chest && !phone ? "rows" : undefined}>
           {relics.map((r) => (
             <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} moveOn="relic" />
           ))}

@@ -12,9 +12,12 @@ import { TAKE_OUT, TakeOut } from "../../../../packages/shell/src/ui/TakeOut.tsx
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
+import type { Person } from "../../content/people.ts";
+import { PEOPLE } from "../../content/people.ts";
 import { faceOf } from "../table.tsx";
 import { Deal } from "./face.tsx";
 import { ThingTile } from "./offers.tsx";
+import { jarsOf } from "./shelf.ts";
 import type { Props } from "./page.tsx";
 import { Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 
@@ -35,6 +38,9 @@ export function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[
   return type(card) === "attack" && deck.filter((c) => type(c.card) === "attack").length === 1 ? "It's your last attack." : null;
 }
 
+/** Who keeps the shop in each act. */
+const DEALERS: Readonly<Partial<Record<number, Person>>> = { 1: PEOPLE.pask };
+
 export function Shop(props: Props) {
   const [taking, setTaking] = useState(false);
   const shut = useCallback(() => setTaking(false), []);
@@ -49,27 +55,26 @@ export function Shop(props: Props) {
   const can = !shop.removalUsed && gold >= shop.removalPrice;
   const ends = can && removalEnds(shop, gold);
   const open = taking && can;
-  const jars = (shop.hub ?? []).filter((h) => h.key.includes(":jar:"));
+  const dealer = DEALERS[o.run.act];
   const leave = legal.find((l) => l.action.t === "leaveFence");
-  const scale = phone ? 0.62 : 1.12 * u;
+  const scale = phone ? 0.62 : 0.99 * u;
   return (
     <>
       <div inert={open} style={{ display: "contents" }}>
         <Page {...props} region="fence" picture="page/shop-1" className="m-shop">
-          <Heading>Shop</Heading>
+          <Heading line={dealer?.trade}>{dealer?.name ?? "Shop"}</Heading>
           <Deal
             zone="shop"
-            fit={{ scale, gap: phone ? 10 : 26 * u, cols: 5 }}
+            fit={{ scale, gap: phone ? 10 : 20 * u, cols: 5 }}
             cards={shop.cards.map((c, i) => ({ face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), gone: c.sold, under: <Price n={c.price} full={c.full} sold={c.sold} can={gold >= c.price} /> }))}
           />
           <div className="m-shelf">
             {shop.relics.map((r) => (
               <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} gone={r.sold} k={r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic)} cost={<Price n={r.price} sold={r.sold} can={gold >= r.price} />} />
             ))}
-            {jars.map((j) => {
-              const id = j.key.slice(j.key.lastIndexOf(":") + 1);
-              return <ThingTile key={j.key} art={`jar/${id}`} name={j.gives ?? id} says={cardFace(`jar_${id}`)?.text ?? ""} k={j.key as string as ActionKey} cost={<Price n={parseInt(j.price, 10)} sold={false} can />} />;
-            })}
+            {jarsOf(o).map((j) => (
+              <ThingTile key={j.id} art={`jar/${j.id}`} name={game.content.favors?.[j.id]?.name ?? j.id} says={cardFace(`jar_${j.id}`)?.text ?? ""} k={j.key as ActionKey | null} why={j.not ?? undefined} cost={<Price n={j.price} sold={false} can={gold >= j.price} note={j.not} />} />
+            ))}
           </div>
           <div className="m-counter">
             <OpenDeck price={shop.removalPrice} can={can} used={shop.removalUsed} ends={ends} onOpen={() => setTaking(true)} />
@@ -91,8 +96,9 @@ export function Shop(props: Props) {
   );
 }
 
-function Price(props: { readonly n: number; readonly full?: number | undefined; readonly sold: boolean; readonly can: boolean }): ReactNode {
+function Price(props: { readonly n: number; readonly full?: number | undefined; readonly sold: boolean; readonly can: boolean; /** Why it cannot be had, where that is not the price. */ readonly note?: string | null }): ReactNode {
   if (props.sold) return <span className="m-price">Sold</span>;
+  if (props.note != null) return <span className="m-price m-no">{props.note}</span>;
   return (
     <span className="m-price" data-short={props.can ? undefined : ""}>
       <Glyph name="gold" size={24} />

@@ -26,6 +26,7 @@ import { installLook } from "./look.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { withFeats } from "./pages/feats.ts";
+import { withShelf } from "./pages/shelf.ts";
 import { tileOf, views } from "./views.tsx";
 import { cardFace, terms, upgradesOf } from "./pack.tsx";
 import { faceOf } from "./table.tsx";
@@ -55,10 +56,11 @@ const client: GameClient<Shape> = {
     // What Hard does, from the pack's economy (hard.ts), on the new-run page.
     hard: hardLine(game.content.economy),
   },
-  engine,
+  engine: withShelf(engine),
   views,
   // The page is as wide as the window (his is 1728 by 934): no plain band at its sides.
   fillsWindow: true,
+  forms: ["desk", "phone"],
   upgradesOf,
   wiki: { cardFace },
   sort: { face: (c) => faceOf(c as never) },
