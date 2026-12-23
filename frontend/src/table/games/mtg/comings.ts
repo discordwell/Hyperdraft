@@ -70,7 +70,8 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
         { transform: 'translateY(-9px)' }, { transform: 'translateY(-9px) scale(1.03)', offset: WEAVES / (WEAVES + SETTLES), easing: 'cubic-bezier(.6,0,1,.6)' },
         { transform: 'scale(1.07, .93)', offset: (WEAVES + 50) / (WEAVES + SETTLES) }, { transform: 'scale(.985, 1.02)', offset: 0.88 }, { transform: 'none' },
       ], { duration: WEAVES + SETTLES, delay: after, fill: 'backwards', composite: 'add' });
-      table.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(id)}"]`)?.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.12, offset: 0.6 }, { opacity: 1, scale: 1 }], { duration: 190, delay: after + WEAVES, fill: 'backwards', easing: 'ease-out' });
+      // The tag and not the plate: that stands where it is by its transform, and a scale would move it.
+      table.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(id)}"] .ty-tag`)?.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.12, offset: 0.6 }, { opacity: 1, scale: 1 }], { duration: 190, delay: after + WEAVES, fill: 'backwards', easing: 'ease-out' });
       const colours = coloursOf(on), foot = y + r.height * 0.97, down = after + WEAVES + 50;
       bits.current?.add([
         shuttle(x, y, r.width, r.height, colours, after), ring(x + r.width / 2, foot, r.width * 0.62, '#f3e8cc', down),

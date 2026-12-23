@@ -7,7 +7,9 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { creak, knock, note, splash, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import { LANDS_MS, goes, type CatBeat } from './beats';
+import { still } from '../../kit/motion';
+import { landsMs, type CatBeat } from './beats';
+import { layoutOf, windowBox } from './layout';
 import type { CatsBoard, Who } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -114,7 +116,8 @@ function ofBeat({ beat, before, after, usual }: Moment<CatsBoard>): Cue[] {
   else if (kind === 'well') cues.push({ voice: 'well', pan });
   else if (kind === 'leaves') cues.push({ voice: 'scurry', pan });
   else if (usual.some((c) => c.voice === 'draw')) cues.push({ voice: 'draw' });
-  if (kind !== 'sick') cues.push(...points(before, after, goes(beat) ? LANDS_MS / 1000 + 0.04 : 0.12));
+  const { w, h } = windowBox();
+  if (kind !== 'sick') cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, layoutOf(w, h)) / 1000) || 0.12));
   if (after.turn > before.turn && after.phase !== 'over') cues.push({ voice: 'round', after: 0.1 });
   return cues; // a fight, and a cat that comes down, are said by the scene that shows them (scene.ts)
 }

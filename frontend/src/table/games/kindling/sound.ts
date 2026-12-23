@@ -347,13 +347,16 @@ const BY_KIND: Record<string, string> = {
   guard: 'block', rage: 'rage', power: 'power', swallow: 'gulp', home: 'back', back: 'hush', gone: 'hush', unlight: 'dim',
 };
 
-type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean };
+type Told = Moment<KinBoard>['beat'] & { id?: string; to?: string; who?: 'you' | 'foe'; n?: number; force?: number; on?: string | null; lights?: Light[]; comes?: boolean; how?: string; struck?: boolean };
 
 /** Yours are heard a little to the left, where they stand, and theirs to the right. */
 const SIDE = 0.35;
 function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard>): Cue[] | undefined {
   if (is === 'move') return step.kind === 'play' ? [{ voice: 'play' }] : /^(open|lay|feed|eat|grow|attack|promote|step_back)$/.test(step.kind) ? [] : usual;
-  if (!beat) return step.beats.length ? [] : undefined;
+  if (!beat) {
+    const passes = before.turn_of === 'you' && after.turn_of === 'foe' && !/^end/.test(step.kind); // an attack ends the turn too, without the bell
+    return passes ? [{ voice: 'theirs', after: 0.15 }] : step.beats.length ? [] : undefined;
+  }
   const b = beat as NonNullable<Told>;
   const where = sideOf(after, b.to ?? b.id) ?? sideOf(before, b.to ?? b.id) ?? b.who ?? (theirs ? 'foe' : 'you');
   const pan = where === 'you' ? -SIDE : SIDE;
@@ -370,7 +373,7 @@ function hears({ is, beat, step, before, after, theirs, usual }: Moment<KinBoard
     case 'eat': return [{ voice: 'eat', pan }, ...notes(0.45)];
     case 'light': case 'dye': return notes(0.1);
     case 'grow': return [{ voice: card?.size === 'vast' ? 'tower' : 'grow', pan: pan / 2 }];
-    case 'blow': return [{ voice: 'leap', pan }];
+    case 'blow': return [{ voice: 'leap', pan }, ...(b.on && !b.force ? [{ voice: 'blocked', after: 0.32, gain: -3, pan: -pan }] : [])]; // it does nothing: paper on paper
     case 'hurt': {
       const n = b.force ?? b.n ?? 1;
       if (!n) return [{ voice: 'blocked', pan }];
@@ -397,7 +400,7 @@ function house(s: Synth, ticks: number, creaks: number): void {
 }
 /** A tooth of the music box now and then, far off, never the same few in a row. */
 const farBox = (s: Synth, names: readonly string[], peak: number): void =>
-  s.hall(2.4, 1300, -7, () => s.strew(names.length, (at, i) => s.from(i % 2 ? 0.35 : -0.35, () => tine(s, at, note(names[i]), 1.8, peak * s.between(0.7, 1)))));
+  s.hall(1.6, 1300, -7, () => s.strew(names.length, (at, i) => s.from(i % 2 ? 0.35 : -0.35, () => tine(s, at, note(names[i]), 1.8, peak * s.between(0.7, 1)))));
 
 export default {
   voices,

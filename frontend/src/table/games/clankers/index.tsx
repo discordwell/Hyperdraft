@@ -48,7 +48,7 @@ export default defineGame<Clankers>({
   line: 'Build robots, gun by gun. What you weld on last is shot off first.',
   theme: {
     '--t-ground': '#e9e4d2', '--t-ink': '#2a2624', '--t-panel': '#f7f1df', '--t-panel-ink': '#2a2624', '--t-accent': '#1f6346',
-    '--t-accent-ink': '#fff6de', '--t-can': '#1f6346', '--t-aim': '#cf3f1f', '--t-good': '#1f6b48', '--t-bad': '#b3300f', '--t-radius': '8px',
+    '--t-accent-ink': '#fff6de', '--t-can': '#1f6346', '--t-turn': '#ffc928', '--t-turn-foe': '#e8431c', '--t-aim': '#cf3f1f', '--t-good': '#1f6b48', '--t-bad': '#b3300f', '--t-radius': '8px',
     '--t-font': "'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
     '--t-display': "'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
   },
@@ -86,6 +86,7 @@ export default defineGame<Clankers>({
     const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
     return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
   },
+  ends: () => 700, // the workshop has come down while its blow was shown; one breath more
   heavy: () => 0.1, // its weight is in Smash.tsx (`feels`): a robot whose whole box is moved would be drawn behind the workshop while it hops
   dies: (from, to) => /robots/.test(from) && to === null,
   saysGone: (step) => step.kind === 'climb', // it is a part now
