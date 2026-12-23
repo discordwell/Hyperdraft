@@ -10,7 +10,7 @@ import { open, ruled } from './build.mjs'
 import { ledger } from './ledger.mjs'
 import { STOPS } from './others.mjs'
 import { begin, fight, his, mind, rebook, run } from './play.mjs'
-import { idle, POSITIONS } from './positions.mjs'
+import { idle, known } from './positions.mjs'
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url)), at = process.env.SHIP ?? (existsSync(`${tree}games/broadside/play`) ? tree : null), skip = at ? false : 'no build: say SHIP=<folder>/yard'
 const B = at && (await open(at)), { R, CARDS, FOES, RULES } = B || {}, was = B && { chaser: FOES.chaser, screen: FOES.screen, ahead: RULES.ahead }
@@ -97,7 +97,7 @@ test('a rule of the players is lifted beside the build and not in it: a whole Co
   let s = R.start(1, 'test.one', 'hard', { deck: ['jammed'], lights: 12, of: 12 }); s = R.step(R.step({ ...s, hand: [{ uid: 'c', id: 'corvette' }] }, 'card:c:2').state, 'end').state; const homes = (f) => f(G, s, s.ships[0], look(G, s)).filter((q) => q.why === 'home').length; assert.equal(homes(plain), 0); assert.ok(homes(free) > 0)
 })
 test('the positions laid by hand: with no order the turn does not end as the line ends it, for either chair', { skip }, () => {
-  for (const p of POSITIONS) for (const chair of [0, 1]) { const [me, other] = idle(B, p, chair); if (p.end === 'won') assert.equal(other, p.hull[1], p.name); else assert.ok(me < p.hull[0], p.name) }
+  for (const p of known(B)) for (const chair of [0, 1]) { const [me, other] = idle(B, p, chair); if (p.end === 'won') assert.equal(other, p.hull[1], p.name); else assert.ok(me < p.hull[0], p.name) }
 })
 
 test('a fight with one choice turned round is the same whether what had been thought before is thought again or not', { skip }, async () => {
