@@ -181,37 +181,45 @@ export function homeyard(place: Place, w: number, h: number, left: number, right
 }
 
 // 2026-12-23, the coordinator: the run's first page "says nothing any more and stands in the ruin of Keld's cottage", laid
-// flat, "and ONE huge footprint pressed across it". The foot is the Great Tor's (cast.ts `crag`: a plain slab, five wide
-// and seven deep), with a little of its slate and of the light in its seam left in the print, so whoever meets it at the
-// end of the act has seen it before. The page lays three pairs of cards over the middle of the floor, where the picture is
-// clear; what tells it stands at both edges and along the foot.
+// flat, "and ONE huge footprint pressed across it". The foot is the Great Tor's: a little of its slate and of the light in
+// its seam is left in the print, so whoever meets it at the end of the act has seen it before. The page's boxes cover the
+// picture down to 71 % of its height, so the whole print lies in the quarter under them, across it, its toes to the right.
 type Ruin = {
   readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number;
   /** The print's near left corner and its size, in cells. */
   readonly foot: { readonly x: number; readonly z: number; readonly w: number; readonly d: number };
 };
-/** How deep the print is, at the heel, which is nearer, and at the toe: it went on up the valley. */
-const HEEL = 21, TOE = 14;
+/** The print is cut in cubes of so many cells, a quarter of a block. */
+const CUT = 3;
+/** The foot from its heel to its toes, as rounds: each one's middle and half its size, along the foot and across it, and how deep it went. */
+const SOLE = [[20,30,20,18,8],[40,33,18,14,7],[55,30,14,29,6],[80,8,9,9,5],[83,30,9,10,5],[78,53,9,9,5]] as const;
 /** How deep the ground is pressed at a place; 0 beside the foot. */
-const pressed = ({ foot: f }: Ruin, x: number, z: number): number => x < f.x || x >= f.x+f.w || z < f.z || z >= f.z+f.d ? 0 : z < f.z+f.d/2 ? HEEL : TOE;
+const pressed = ({ foot: f }: Ruin, x: number, z: number): number =>
+  Math.max(0,...SOLE.map(([a,b,w,d,deep]) => ((x+CUT/2-f.x-a)/w)**2+((z+CUT/2-f.z-b)/d)**2 < 1 ? deep : 0));
 
 export function ruin(w: number, h: number) {
   const r = land(w,h);
   morning(r);
   heights(r,true);
-  const corner = groundAt(r,w*.57,25), from = groundAt(r,w*.02,63), size = w < 280 ? 5 : 6;
-  const at: Ruin = { x0: from.x, x1: corner.x+48, z0: corner.z-12, z1: corner.z+48, foot: { ...corner, w: 12*size, d: 12*Math.round(size*7/5) } };
+  const corner = groundAt(r,w*.57,25), from = groundAt(r,w*.02,63), sole = groundAt(r,w*(w < 280 ? .42 : .47),23);
+  const at: Ruin = { x0: from.x, x1: sole.x+36, z0: corner.z-12, z1: corner.z+48, foot: { ...sole, w: 93, d: 62 } };
   const sun = groundAt(r,w*.2,60,1);
   r.lamp(sun.x,110,sun.z,210);
   // The meadow, and in it the cottage's floor of boards; under the foot the same ground, pressed down and in shade.
   const n = Math.ceil(w/24)+4, [upper, lower] = GROUND.fell.strata.map(([ink]) => ink) as [string, string];
   for (let i=-n;i<=n;i++) for (let k=-5;k<=15;k++) {
-    const j = k+Math.floor(i/2), x = i*12, z = j*12, seed = noise(i,j,7), down = pressed(at,x,z);
-    const floor = x >= at.x0 && x < at.x1 && z >= at.z0 && z < at.z1;
-    const light = down ? -5-(x === at.foot.x ? 3 : 0) : -4-seed%2-(k===15 ? 2 : 0);
-    if (floor) for (const c of [0,6]) r.box(x,-12-down,z+c,12,12,6,I.wood,"grain",light-(noise(Math.floor(i/3),2*j+c,5)%3),noise(i,2*j+c));
-    else r.box(x,-12-down,z,12,12,12,down ? upper : seed%9===0 ? I.hill : I.turf,down ? "bed" : "rock",light,seed);
-    if (!down) for (const [y, ink] of [[-24,upper],[-36,lower]] as const) r.box(x,y,z,12,12,12,ink,"bed",-2,seed);
+    const j = k+Math.floor(i/2), x = i*12, z = j*12, seed = noise(i,j,7), { foot: f } = at;
+    const floor = x >= at.x0 && x < at.x1 && z >= at.z0 && z < at.z1, light = -4-seed%2-(k===15 ? 2 : 0);
+    if (x+12 > f.x && x < f.x+f.w && z+12 > f.z && z < f.z+f.d) {
+      // The sod or the boards, and the earth under them; the print is that earth, in shade.
+      for (let a=0;a<12;a+=CUT) for (let c=0;c<12;c+=CUT) {
+        const down = pressed(at,x+a,z+c), own = noise(x+a,z+c,7);
+        r.box(x+a,-24,z+c,CUT,22-Math.max(0,down-2),CUT,I.bark,"bed",down ? -5-own%2 : -2,own);
+        if (!down) r.box(x+a,-2,z+c,CUT,2,CUT,floor ? I.wood : seed%9===0 ? I.hill : I.turf,floor ? "grain" : "rock",light,seed);
+      }
+    } else if (floor) for (const c of [0,6]) r.box(x,-12,z+c,12,12,6,I.wood,"grain",light-(noise(Math.floor(i/3),2*j+c,5)%3),noise(i,2*j+c));
+    else r.box(x,-12,z,12,12,12,seed%9===0 ? I.hill : I.turf,"rock",light,seed);
+    for (const [y, ink] of [[-24,upper],[-36,lower]] as const) if (!(y === -24 && x+12 > f.x && x < f.x+f.w && z+12 > f.z && z < f.z+f.d)) r.box(x,y,z,12,12,12,ink,"bed",-2,seed);
   }
   walls(r,at);
   const fire = groundAt(r,w*.16,70,1);
@@ -253,38 +261,30 @@ function thrown(r: Raster, c: readonly [number, number, number], size: readonly 
   r.turned(c,[[cp*cy,sp,cp*sy],mix(cr,sr),mix(-sr,cr)],[size[0]/2,size[1]/2,size[2]/2],ink,grain,light,Math.round(Math.abs(c[0]+c[2])));
 }
 
-// The print: the walls' stones flat in it on the lines they stood on, what the Tor left, and the ground broken up round it.
-function print(r: Raster, { foot: f, x1, z1 }: Ruin) {
-  for (let i=0;i<5;i++) {
-    const seed = noise(i,3,9);
-    r.box(f.x+2+i*9,-TOE,z1+1+seed%4,7+seed%2,2,9,I.stone,"rock",-3-seed%2,seed);
-    if (i < 4) r.box(x1-2+seed%4,-HEEL,f.z+2+i*11,9,2,8,I.stone,"rock",-3-seed%2,seed);
-  }
+// The print: the stones of the wall it stood on flat in it, what the Tor left, and the ground broken up round it.
+function print(r: Raster, at: Ruin) {
+  const { foot: f, x1 } = at;
+  for (let i=0;i<4;i++) r.box(x1-12+noise(i,3,9)%4,-pressed(at,x1-6,f.z+20+i*8),f.z+17+i*8,9,2,6,I.stone,"rock",-2-i%2,noise(i,3,9));
   // Its seam's light and its slate, as cast.ts has them.
-  for (const [i, [a, b]] of ([[.66,.7],[.3,.85],[.5,.24]] as const).entries()) {
-    const x = Math.round(f.x+f.w*a), z = Math.round(f.z+f.d*b), y = -(b < .5 ? HEEL : TOE);
+  for (const [i, [a, b]] of ([[.14,.42],[.6,.6]] as const).entries()) {
+    const x = Math.round(f.x+f.w*a), z = Math.round(f.z+f.d*b), y = -pressed(at,x,z);
     r.box(x,y,z,7,4,6,I.slateDeep,"bed",0,i);
     r.box(x+7,y,z+1,4,3,3,I.rootsMetal,"glass",1,i);
     r.box(x+7,y,z,1,2,1,I.gold,"glass",2);
   }
   const [earth] = GROUND.fell.strata[0]!;
   const clod = (x: number, z: number, yaw: number, roll: number, most: number) => {
-    const seed = noise(x,z,5), high = most-seed%4;
-    if (seed%5) thrown(r,[x,high/3-1,z],[8+seed%7,high,6+seed%4],[yaw+seed%29-14,seed%19-9,roll],seed%3 ? earth : I.turf,"rock",-seed%3);
+    const seed = noise(x,z,5), high = most-seed%3;
+    if (seed%5) thrown(r,[x,high/3-1,z],[6+seed%6,high,5+seed%3],[yaw+seed%29-14,seed%19-9,roll],seed%3 ? earth : I.turf,"rock",-seed%3);
   };
-  for (let b=5;b<f.d;b+=11) {
-    clod(f.x-4,f.z+b,90,30,9);
-    clod(f.x+f.w+4,f.z+b,90,-30,8);
-  }
-  for (let a=5;a<f.w;a+=11) {
-    clod(f.x+a,f.z+f.d+4,0,30,10);
-    clod(f.x+a,f.z-4,0,-30,5);
-  }
+  // Thrown up along its far side and behind the heel; before it and at the toes nothing, so that they are seen.
+  for (const [a, b] of [[8,50],[20,53],[34,53],[45,62],[58,64]] as const) clod(f.x+a,f.z+b,0,30,7);
+  for (const b of [18,30,42]) clod(f.x-4,f.z+b,90,30,7);
   // Cracks run out from it, in steps along the ground's own two ways.
-  for (const [i, [x, z, a, b]] of ([[f.x,f.z+20,-1,1],[f.x,f.z+f.d-26,-1,1],[f.x+f.w,f.z+f.d-18,1,1],[f.x+14,f.z,-1,-1],[f.x+f.w-10,f.z,1,-1],[f.x+30,f.z+f.d,1,1]] as const).entries()) {
+  for (const [i, [x, z, a, b]] of ([[f.x+4,f.z+16,-1,-1],[f.x+4,f.z+44,-1,1],[f.x+93,f.z+32,1,1],[f.x+90,f.z+6,1,-1],[f.x+42,f.z+8,-1,-1],[f.x+60,f.z+62,1,1]] as const).entries()) {
     let u = x, v = z;
-    for (let k=0;k<6;k++) {
-      const long = 5+noise(i,k,3)%7, across = k%2 === (i < 3 ? 0 : 1), thick = k < 2 ? 2 : 1;
+    for (let k=0;k<7;k++) {
+      const long = 5+noise(i,k,3)%8, across = k%2 === (i < 4 ? 0 : 1), thick = k < 3 ? 2 : 1;
       if (across) r.box(a < 0 ? u-long : u,0,v,long,.4,thick+1,I.coal,"grain",-2);
       else r.box(u,0,b < 0 ? v-long : v,thick,.4,long,I.coal,"grain",-2);
       if (across) u += a*long;
