@@ -291,6 +291,10 @@ button.enc-block { --tick: 1.05; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
 button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
+/* A card that comes to nothing has slipped in its clip and lost its colour. */
+.enc-clip-card { transition: transform calc(160ms * var(--pace)) var(--ease-out), filter calc(160ms * var(--pace)); }
+.enc-reduced .enc-clip-card { transition: none; }
+button.enc-clip-card[data-waste="true"] { transform: rotate(-11deg) translateY(9%); filter: grayscale(0.9) brightness(0.72); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }
 .enc-badge { padding: 0 5px; border: var(--stroke-hair) solid currentColor; }

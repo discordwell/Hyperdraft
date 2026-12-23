@@ -19,10 +19,10 @@ import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { SortLayer } from "../ui/Sort.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } from "../ui/Tip.tsx";
 import { EXPLANATION } from "../ui/explain.ts";
-import { drags } from "../ui/drag.ts";
+import { drags, putDown } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
-import { inputKind, kindOfPointer } from "./input.ts";
+import { kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
@@ -274,6 +274,7 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
     set(ATTR.busy, String(snap.shell.busy));
     set(ATTR.inert, String(snap.shell.inert));
   }, [kind, over, pending, snap.shell.busy, snap.shell.inert]);
+  useLayoutEffect(putDown, [kind, over]);
   // No tooltip opens while a replay plays (Tip.tsx `quiet`; ask T7-tip-press).
   useEffect(() => tips.quiet(snap.shell.busy), [snap.shell.busy]);
 }
@@ -369,6 +370,17 @@ export function mouseGoesOn(thing: string, step: string | null, came: boolean): 
   return came || thing.startsWith("card:");
 }
 
+/**
+ * A press just after a replay the player did not start: the still moment (`INERT_MS`) is for those that hurried it on, made
+ * where he last pressed. One on a thing he `came` to goes on to it, as while the replay played.
+ *
+ * Regression (a stranger's run, 2026-12-23): the map stood there after a win, and the first press on the next stop did
+ * nothing, three times over.
+ */
+export function pressInStill(store: Pick<Store<GameShape>, "isInert" | "goOn" | "lastStep">, thing: string | null, came: boolean): void {
+  if (thing !== null && store.isInert() && mouseGoesOn(thing, store.lastStep()?.key ?? null, came)) store.goOn();
+}
+
 /** The thing `replayThing` names, where it stands on the page now; null when it is gone, or under a layer that takes the press. */
 function thingNow(thing: string): HTMLElement | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(":")), thing.slice(thing.indexOf(":") + 1)];
@@ -379,12 +391,16 @@ function thingNow(thing: string): HTMLElement | null {
 /**
  * What becomes of the click of a press that ended a replay and goes on to `to`: it goes on where it landed on it, and
  * where the replay's end moved it from under the pointer (a hand laid out again as its last cards came) it is pressed
- * where it stands now.
+ * where it stands now. The control of the step that played is never pressed by it. Regression (a game's lead,
+ * 2026-12-23): END TURN drawn without its key while the foes' turn played went by its control's name, and a tap on it
+ * ended the next turn.
  */
-function landing(click: Event, to: { readonly thing: string }): boolean | (() => void) {
-  if (replayThing(click.target) === to.thing) return true;
-  const el = thingNow(to.thing);
-  if (el === null || !(click instanceof MouseEvent)) return false;
+function landing(click: Event, to: { readonly thing: string; readonly step: string | null }): boolean | (() => void) {
+  const straight = replayThing(click.target) === to.thing;
+  const el = straight ? (click.target as Element) : thingNow(to.thing);
+  if (el === null || (to.step !== null && el.closest("[data-action-key]")?.getAttribute("data-action-key") === to.step)) return false;
+  if (straight) return true;
+  if (!(click instanceof MouseEvent)) return false;
   // `detail` 1: a pointer's click, never a key's, which plays a card with one play at once.
   const { clientX, clientY } = click;
   return () => void el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX, clientY }));
@@ -471,6 +487,9 @@ export function App() {
     if (s.screen !== "title") void part?.want();
   }, [part, s.screen]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
+  // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
+  // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
+  const covered = partComing && s.screen === "game" && kind === "fight" && intro !== null && store.game.needs !== undefined;
   const waiting = useRef(false);
   waiting.current = waits;
   // The pictures of the page he left give the line to it.
@@ -543,22 +562,24 @@ export function App() {
       ) : (
         <>
           {frame !== null && <FramePage at={frame} />}
-          {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
+          {scene !== null && !covered && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
-          <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
-            <PresenceContext.Provider value={present}>
-              <AlongContext.Provider value={store.stageAlong()}>
-                <Page box={f} />
-              </AlongContext.Provider>
-            </PresenceContext.Provider>
-            {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
-          </div>
+          {!covered && (
+            <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
+              <PresenceContext.Provider value={present}>
+                <AlongContext.Provider value={store.stageAlong()}>
+                  <Page box={f} />
+                </AlongContext.Provider>
+              </PresenceContext.Provider>
+              {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
+            </div>
+          )}
         </>
       )}
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
-          <FxLayer fx={store.fx} glyphs={store.game.glyphs} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
+          <FxLayer fx={store.fx} glyphs={store.game.glyphs} travelled={() => store.stageApi?.travelled?.() ?? null} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
         </div>
       )}
       {Over !== undefined && (
@@ -624,7 +645,11 @@ export function App() {
           swallowClick.current = true;
           return;
         }
-        if (!store.interceptsInput()) return;
+        const step = store.lastStep()?.key ?? null, came = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME;
+        if (!store.interceptsInput()) {
+          if (e.button === 0) pressInStill(store, replayThing(e.target), came);
+          return;
+        }
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
         // Nor are the game's wiki, the Rules control that opens it (one press away at any moment), the first fight's guide
@@ -633,8 +658,7 @@ export function App() {
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
           const thing = e.button === 0 ? replayThing(e.target) : null;
-          const step = store.lastStep()?.key ?? null;
-          if (thing !== null && mouseGoesOn(thing, step, from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME)) {
+          if (thing !== null && mouseGoesOn(thing, step, came)) {
             // The replay is at its end under this press, which goes on as any other does: it may lift the card it is on.
             store.skipToEnd();
             store.goOn();
@@ -642,7 +666,7 @@ export function App() {
             swallowReleaseClick(window, (click) => {
               const t = onward.current;
               onward.current = null;
-              return t !== null && t.pointerId === e.pointerId ? landing(click, t) : replayThing(click.target) === thing;
+              return t !== null && t.pointerId === e.pointerId ? landing(click, t) : landing(click, { thing, step }) === true;
             });
             return;
           }
@@ -673,7 +697,7 @@ export function App() {
           if (goes !== false) store.goOn();
           return goes;
         });
-        replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, thing: replayThing(e.target), step: store.lastStep()?.key ?? null };
+        replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, thing: replayThing(e.target), step };
       }}
       onPointerMoveCapture={(e) => {
         // A press that moves is a drag, and its click presses nothing in another place.
@@ -698,17 +722,15 @@ export function App() {
       onClickCapture={(e) => {
         // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
         const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
-        if (!swallowClick.current && !early) return;
+        if (!swallowClick.current && !early && !store.waits) return;
         swallowClick.current = false;
         e.preventDefault();
         e.stopPropagation();
       }}
       onContextMenu={(e) => {
-        // The browser's menu stays shut under a finger (a long press calls it up on some phones) and on a thing, a word or
-        // an explanation, whose right click holds an explanation (the kit's GRAMMAR.md rule 2: "A right click anywhere
-        // else is the browser's").
-        const t = e.target instanceof Element ? e.target : null;
-        if (inputKind() === "touch" || t?.closest(`[data-tip], [data-thing], [data-card], ${EXPLANATION}`) != null) e.preventDefault();
+        // The browser's menu stays shut on a thing, a word or an explanation, whose right click holds an explanation (the
+        // kit's GRAMMAR.md rule 2: "A right click anywhere else is the browser's"). A finger's never opens (theme/touch.ts).
+        if (e.target instanceof Element && e.target.closest(`[data-tip], [data-thing], [data-card], ${EXPLANATION}`) !== null) e.preventDefault();
       }}
     >
       {layers}

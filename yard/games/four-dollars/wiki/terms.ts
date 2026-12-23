@@ -203,8 +203,8 @@ export const terms: GameTerms = {
       page: [
         "A wild goes onto whichever open step it does the most good.",
         "It is no symbol of its own: a Hunch, or a card that counts different symbols, does not count it.",
-        `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is Hunch.`,
-        `Spend ${floor.minSpent} or more cards that put nothing on the case and you get ${wilds(floor.wilds)} anyway. That is the Floor.`,
+        `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is a Hunch.`,
+        `Spend ${floor.minSpent} or more cards that put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
         "A card that says Fill puts wilds on the case at once.",
         "A wild on a card pairs with every card that shows a symbol.",
         "A wild is not a different symbol for Hunch.",
@@ -539,10 +539,10 @@ export const terms: GameTerms = {
     }),
     row({
       id: "floor",
-      name: "Floor",
-      forms: ["Floor", "bad hands?", "none fits", "doesn't fit"],
+      name: "Bad hand",
+      forms: ["[Bb]ad hands?", "none fits", "doesn't fit"],
       short: `Spend ${floor.minSpent} or more cards that can put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
-      page: ["It is there for a bad hand. The End turn button tells you when it will happen.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
+      page: ["The spend slots show it before you end your turn.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
     }),
 
     // ---- the case ---------------------------------------------------------------------------------------------------------
@@ -654,7 +654,7 @@ export const terms: GameTerms = {
       short: "Some enemies show, beside their move, what stops it: a card with a symbol, or money. Give it and they do nothing this turn.",
       page: [
         "Drag a card with that symbol into the dashed slot, or pick the card and press the slot.",
-        "The card takes one of your spend slots, and the case gets nothing from it. It doesn't count for Hunch or the Floor.",
+        "The card takes one of your spend slots, and the case gets nothing from it. It doesn't count for a Hunch or a bad hand.",
         "If the slot shows a coin, press it to pay that much.",
         "A wild counts as the symbol.",
         "It stops one move. The next turn they go on with the move after.",
@@ -798,7 +798,7 @@ export const terms: GameTerms = {
     row({ id: "vanishes", short: "A lead that goes cold and is simply gone.", page: ["Nothing else happens.", "A lead that would go sour too close to the boss vanishes instead."] }),
     row({ id: "sours", name: "Goes sour", forms: ["goes? sour", "sours?", "soured", "souring"], short: `A lead that comes back harder after its last day, for ${SOUR_DAYS} more days. It pays money but no card.`, page: ["Its biggest step asks for 1 more symbol.", "If you leave it again it is gone."] }),
     row({ id: "consequence", name: "If it goes cold", forms: ["consequences?", "if it goes cold"], short: "Some leads, left alone, change a later case. The lead says how.", page: ["You can't follow the lead after that.", "What happened is written in your casebook."] }),
-    row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have learned and done this run that a later case will remember.", page: ["Closing a case, filling an optional step, a full red track or a lead gone cold can add to it.", "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
+    row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have found out this run, the newest first.", page: ["Filling a step, closing a case, a full red track or a lead gone cold can add to it.", "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
     row({ id: "kit", short: "The things you carry to the last boss: the book, and up to three more.", page: ["You keep one only in the last act.", "A lead that gives a piece shows it.", "Each piece helps you with one step of the last case.", "If you come with too few, some last cases make up the number for you."] }),
     row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each goes with a symbol: a bell with boot, a candle with lens, a chant with lips and the chalk with key.", "In the last case it is a step of its own, or it fills 1 circle of a step that asks for its symbol.", "You hold one of each kind.", "When the kit is full and a new kind comes, you choose which one stays behind."] }),
     row({

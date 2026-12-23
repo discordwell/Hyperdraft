@@ -12,6 +12,14 @@ import { STEPS, SHUT, cardOf, isEnd, nowIn } from "./steps.ts";
 export const LOOK = "lesson:look" as ActionKey;
 export const startOf = (n: number): string => `step-${n}`;
 
+/** A step as it will begin, reckoned before it is asked for (`readies`), and what is seen of it. */
+const ready = new Map<string, Taught>(), known = new WeakMap<GameState, Observation>();
+/** Whoever opens a step after these opens it at once: on the press that closes the opening it took a tenth of a second (2026-12-23). Two things to do, for none of them is to hold the page long. */
+export const readies = (engine: Engine<Shape>, name: string): readonly (() => void)[] => [
+  () => void ready.set(name, engine.starts![name]!(0) as Taught),
+  () => { const state = ready.get(name); if (state !== undefined) known.set(state, engine.observe(state)); },
+];
+
 /** Which step a state is of, and whether she has looked. */
 type Mark = { readonly n: number; readonly looked: boolean };
 type Taught = GameState & { readonly lesson?: Mark };
@@ -30,8 +38,16 @@ function deedOf(o: Observation, l: Legal<Shape>): string | null {
   return card === undefined ? null : cardOf(card);
 }
 
+function taken(name: string): Taught | undefined {
+  const had = ready.get(name);
+  ready.delete(name);
+  return had;
+}
+
 export const withLesson = (inner: Engine<Shape>): Engine<Shape> => {
   const observe = (state: Taught): Observation => {
+    const had = known.get(state);
+    if (had !== undefined) return had;
     const o = inner.observe(state);
     if (state.lesson === undefined || o.screen.view !== "encounter") return o;
     const { n, looked } = state.lesson, lesson: Lesson = { n, name: STEPS[n - 1]!.name, now: nowIn(n, o, looked) }, open = openIn(lesson) as readonly string[];
@@ -47,7 +63,7 @@ export const withLesson = (inner: Engine<Shape>): Engine<Shape> => {
   };
   return {
     ...inner,
-    starts: { ...inner.starts, ...Object.fromEntries(STEPS.map((s, i) => [startOf(i + 1), (): Taught => ({ ...s.begins(), lesson: { n: i + 1, looked: false } })])) },
+    starts: { ...inner.starts, ...Object.fromEntries(STEPS.map((s, i) => [startOf(i + 1), (): Taught => taken(startOf(i + 1)) ?? { ...s.begins(), lesson: { n: i + 1, looked: false } }])) },
     observe,
     legal,
     step: (state: Taught, key) => {

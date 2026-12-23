@@ -1,0 +1,94 @@
+// A piece of a page mounted once with react-dom, as a browser keeps it, and what it shows then: for what a player sees
+// change on a page that is not drawn anew. The page it stands on is just enough of one for react-dom: a tree of elements
+// with their attributes, each as large as its own style says and no larger. What needs real sizes is a gfx spec.
+
+import type { ReactNode } from "react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, vi } from "vitest";
+
+class Knot {
+  parentNode: Knot | null = null;
+  readonly childNodes: Knot[] = [];
+  readonly attrs = new Map<string, string>();
+  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string) => this.attrs.set(`style ${name}`, value), removeProperty: (name: string) => this.attrs.delete(`style ${name}`) };
+  readonly namespaceURI = "http://www.w3.org/1999/xhtml";
+  readonly ownerDocument: unknown;
+  readonly nodeType: number;
+  readonly nodeName: string;
+  nodeValue = "";
+  complete = false;
+  clientWidth = 0; clientHeight = 0; scrollWidth = 0; scrollHeight = 0;
+  constructor(doc: unknown, type: number, name: string) {
+    this.ownerDocument = doc;
+    this.nodeType = type;
+    this.nodeName = name.toUpperCase();
+  }
+  get offsetWidth() { return Number.parseFloat(String(this.style["width"])) || 0; }
+  get offsetHeight() { return Number.parseFloat(String(this.style["height"])) || 0; }
+  get tagName() { return this.nodeName; }
+  get firstChild() { return this.childNodes[0] ?? null; }
+  get lastChild() { return this.childNodes.at(-1) ?? null; }
+  get src() { return this.attrs.get("src") ?? ""; }
+  set src(url: string) { this.attrs.set("src", url); }
+  set textContent(words: string) {
+    this.childNodes.splice(0);
+    if (words !== "") this.appendChild(Object.assign(new Knot(this.ownerDocument, 3, "#text"), { nodeValue: words }));
+  }
+  setAttribute(name: string, value: unknown) { this.attrs.set(name, String(value)); }
+  getAttribute(name: string) { return this.attrs.get(name) ?? null; }
+  removeAttribute(name: string) { this.attrs.delete(name); }
+  appendChild(k: Knot) { return this.insertBefore(k, null); }
+  insertBefore(k: Knot, before: Knot | null) {
+    k.parentNode?.removeChild(k);
+    k.parentNode = this;
+    this.childNodes.splice(before === null ? this.childNodes.length : this.childNodes.indexOf(before), 0, k);
+    return k;
+  }
+  removeChild(k: Knot) {
+    this.childNodes.splice(this.childNodes.indexOf(k), 1);
+    k.parentNode = null;
+    return k;
+  }
+  contains(k: Knot | null): boolean { return k !== null && (k === this || this.contains(k.parentNode)); }
+  /** Every element under it, itself among them. */
+  all(): Knot[] { return this.nodeType === 1 ? [this, ...this.childNodes.flatMap((k) => k.all())] : []; }
+  /** Of what a page asks for by a selector, a class alone (`.card-window`). */
+  querySelector(what: string) { return this.all().slice(1).find((k) => (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1))) ?? null; }
+  querySelectorAll() { return []; }
+  getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
+  addEventListener() {}
+  removeEventListener() {}
+}
+
+/** Stands `node` on a page of its own until the test is over. */
+export async function mounted(node: ReactNode) {
+  const doc: Knot = Object.assign(new Knot(null, 9, "#document"), {
+    createElement: (name: string) => new Knot(doc, 1, name), createElementNS: (_: string, name: string) => new Knot(doc, 1, name),
+    createRange: () => ({}),
+    createTextNode: (words: string) => Object.assign(new Knot(doc, 3, "#text"), { nodeValue: words }),
+  });
+  const body = new Knot(doc, 1, "body"), win = { document: doc, HTMLIFrameElement: class {}, addEventListener() {}, removeEventListener() {} };
+  Object.assign(doc, { body, documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
+  vi.stubGlobal("window", win);
+  vi.stubGlobal("document", doc);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
+  vi.stubGlobal("getComputedStyle", () => ({}));
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const root = createRoot(body as unknown as HTMLElement);
+  leave = () => act(async () => root.unmount());
+  await act(async () => root.render(node));
+  return {
+    /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
+    of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
+    /** Runs `does` and lets the page take in what comes of it. */
+    after: (does: () => unknown) => act(async () => void (await does())),
+  };
+}
+
+let leave: (() => Promise<void>) | null = null;
+afterEach(async () => {
+  await leave?.();
+  leave = null;
+  vi.unstubAllGlobals();
+});

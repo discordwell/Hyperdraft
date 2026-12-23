@@ -638,6 +638,8 @@ export type EnemySlot = {
   readonly skip?: number;
   /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
   readonly opensWith?: readonly ActionId[];
+  /** The health he has in this room, where it isn't his kind's (only-skating, 2026-12-23: a Bailiff who comes for nobody's debt). */
+  readonly hp?: number;
   /** On Hard, a move of his kind he is at as you walk in: he makes it once on turn 1, where nobody swings (Tuning.firstInWait), and then begins his order. For a move that is no swing. The first wave's only. */
   readonly hardAtIt?: ActionId;
   /**
@@ -1443,10 +1445,12 @@ export type MapRules = {
   readonly passed?: Readonly<Record<CaseId, FlagId>>;
   /** Scenes each played as the run comes to a row of an act's map, whatever stop it then takes. */
   readonly scenes?: readonly RowScene[];
-  /** The scenes of no row: what is said at an event stop that waits, as its module names them (mechanic.ts `HubActs.scenes`), by id. */
+  /** The scenes of no row, by id: what is said at an event stop that waits, or as a module's acts come to stand on the board, as the module names them (mechanic.ts `HubActs.scenes`, `opens`). */
   readonly stopScenes?: Readonly<Record<string, readonly EndingSlot[]>>;
   /** The lowest row each case may stand on, by case, counted from 0 as the spacing counts (a pool piece's own row). */
   readonly caseRows?: Readonly<Record<CaseId, number>>;
+  /** On this many of the first act's first rows stands no fight the player's last run opened with (deal.ts `Deal.opened`), while another may stand there. */
+  readonly unlikeLast?: number;
   /**
    * A follow-up and the case it follows, by case: it is dealt only once its first piece has been closed this run, so
    * it stands only on a kind dealt as the player enters (`StopKindDef.dealt`).
