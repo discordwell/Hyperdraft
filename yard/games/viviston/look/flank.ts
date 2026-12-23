@@ -1,6 +1,7 @@
 // Her picture and its numbers, and nowhere else: another picture (another flank, folds in place of ribs) gets its own numbers here, and no other line of code changes.
 // All in dots of the picture, whose bow is on the right.
 import { bay, type Bays } from './bays.ts';
+import type { Tones } from './hide.ts';
 
 export type Flank = {
   /** the picture, a file of `art/`: the openings in it are cut clean through */ picture: string; w: number; h: number;
@@ -10,6 +11,7 @@ export type Flank = {
   /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
   /** the middle of her eye. Left out, she has none */ eye?: readonly [number, number];
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
+  /** her hide where an arm leaves her, and her skin from its elbow on: each arm goes from the one to the other (asked for so, 2026-12-23). Left out, an arm is as it is painted */ tones?: Tones;
   /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;
 };
 /** Cut out of the picture of her whole body, her arms taken away. */
@@ -38,7 +40,8 @@ export const OPEN: Flank = {
   back: [[150, 12], [180, 8], [210, 6], [1326, 6], [1366, 1], [1450, 0], [1500, 1], [1600, 9]],
   hold: { x: 210, floor: 292, across: 5, up: 4, w: HOLD.box.wide, h: 67 },
   skin: [0.32, 0.21, 0.36],
-  bays: { at: BAYS.map(([x, wide]) => bay({ x, wide, ...HOLD })), uprights: [[184, 8], [424, 6], [672, 6], [908, 6], [1146, 6], [1368, 1]].map(([x = 0, y = 0]) => ({ x, y })) },
+  bays: { at: BAYS.map(([x, wide]) => bay({ x, wide, ...HOLD })), roots: { above: [[186, 9, 104], [424, 7, 139], [672, 7, 138], [908, 7, 137], [1146, 7, 138], [1388, 2, 139]].map(([x = 0, y = 0, wide = 0]) => ({ x, y, wide })), below: [299, 553, 796, 1028, 1252].map((x) => ({ x, y: 420, wide: 120 })) } },
+  tones: { dark: [0.24, 0.11, 0.22], pale: [0.91, 0.55, 0.56] },
 };
 /** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
 const phone = typeof innerHeight === 'number' && innerHeight < 500;

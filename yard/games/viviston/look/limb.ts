@@ -1,14 +1,17 @@
 // An arm along a line of straights and round bends: every dot of the screen looks up where on the painted arm it lies, so neither its outline nor its shade breaks where it bends. It was drawn in slices, and every slice was seen (asked for so, 2026-12-23).
 import type { Spot } from '../client/fight/arms-types.ts';
+import { type Colour, type Tones, towards, usualOf } from './hide.ts';
 
-/** What the arm is at one place of its length: which column of the painted arm lies there (0 to 1), how large a painted dot is, and how much of it is her skin, is there at all, and has the shade of the hand. */
-export type Here = { readonly u: number; readonly dot: number; readonly hers: number; readonly seen: number; readonly hand: number };
+/** What the arm is at one place of its length: which column of the painted arm lies there (0 to 1), how large a painted dot is, and how much of it is her skin, is there at all, has the shade of the hand, and is still her dark hide (`Rooted`). */
+export type Here = { readonly u: number; readonly dot: number; readonly hers: number; readonly seen: number; readonly hand: number; readonly dark?: number };
 /** Where in the picture of the hand its shade is taken from: the column, its middle, and half of it (below nought: the other way up). */
 export type Shade = { readonly x: number; readonly mid: number; readonly half: number };
 /** A straight from `a` on its way `x`, `y`, or a bend round `a` with this radius from this angle on, to the one side or the other. `long` along it. */
 type Piece = { readonly a: Spot; readonly long: number } & ({ readonly x: number; readonly y: number } | { readonly round: number; readonly from: number; readonly side: 1 | -1 });
 export type Way = { readonly pieces: readonly Piece[]; /** how far along it each piece begins */ readonly begins: readonly number[]; readonly long: number };
-export type Limbs = { draw(g: CanvasRenderingContext2D, way: Way, here: (far: number) => Here, up: number, hand: HTMLImageElement | HTMLCanvasElement, shade: Shade, skin: readonly [number, number, number], d: number, back?: Back, /** How light it is and how much colour it has, 1 as it is painted; her skin at its root stays as it is. */ light?: readonly [number, number]): void };
+/** It stands on her or hangs from her: nothing of it is seen behind `at` the way it came, before it is `until` along. Her hide there, and her skin where it is no longer dark: the painted arm keeps its shade and takes their colour (asked for so, 2026-12-23). */
+export type Rooted = { readonly at: Spot; readonly out: Spot; readonly until: number; readonly tones: Tones | null };
+export type Limbs = { /** Half as broad as the painted arm is there, in dots. */ half(u: number): number; draw(g: CanvasRenderingContext2D, way: Way, here: (far: number) => Here, up: number, hand: HTMLImageElement | HTMLCanvasElement, shade: Shade, skin: readonly [number, number, number], d: number, back?: Back, /** How light it is and how much colour it has, 1 as it is painted; her skin at its root stays as it is. */ light?: readonly [number, number], rooted?: Rooted | null): void };
 /** Where her back is at this `x`, or null where she is not. With it an arm grows out of her: over the black it is whole down to her outline and joins it in a small hollow, `soft` wide, and it is lost only under her skin (asked for so, 2026-12-23). */
 export type Back = { readonly at: (x: number) => number | null; readonly soft: number };
 
@@ -31,7 +34,7 @@ const TOLD = 64, MOST = 7, LINE = 48;
 const VERTEX = `#version 300 es
 in vec2 at; void main() { gl_Position = vec4(at, 0., 1.); }`;
 const COLOUR = `#version 300 es
-precision highp float; uniform sampler2D arm, hand; uniform vec3 skin, shade, box; uniform vec2 ends, size; uniform float ends_at, up, dpr; uniform int n; uniform vec4 one[${MOST}], two[${MOST}], here[${TOLD}]; uniform vec3 more[${TOLD}]; uniform float line[${LINE}]; uniform vec3 back; uniform vec2 light; out vec4 o;
+precision highp float; uniform sampler2D arm, hand; uniform vec3 skin, shade, box; uniform vec2 ends, size; uniform float ends_at, up, dpr; uniform int n; uniform vec4 one[${MOST}], two[${MOST}], here[${TOLD}]; uniform vec4 more[${TOLD}]; uniform vec4 foot; uniform float until; uniform vec3 dark, pale; uniform float line[${LINE}]; uniform vec3 back; uniform vec2 light; out vec4 o;
 vec3 lit(vec3 c, float hers) { return mix(mix(vec3(dot(c, vec3(.213, .715, .072))), c, light.y) * light.x, c, hers); }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, box.z - gl_FragCoord.y) / dpr + box.xy; float least = 1e6, off = 0., far = 0.;
@@ -42,11 +45,13 @@ void main() {
     if (t > -.6 && t < b.x + .6 && abs(s) < least) { least = abs(s); off = s; far = b.y + clamp(t, 0., b.x); }
   }
   if (least > 1e5) discard;
-  float k = clamp(far / ends_at, 0., 1.) * ${TOLD - 1}., f = fract(k); int j = int(k), e = min(j + 1, ${TOLD - 1}); vec4 h = mix(here[j], here[e], f); /* how much of the hand's shade, and the middle and half of the painted arm there, in dots */ vec3 m3 = mix(more[j], more[e], f); float to = m3.x;
+  float k = clamp(far / ends_at, 0., 1.) * ${TOLD - 1}., f = fract(k); int j = int(k), e = min(j + 1, ${TOLD - 1}); vec4 h = mix(here[j], here[e], f); /* how much of the hand's shade, the middle and half of the painted arm there, in dots, and how dark it is */ vec4 m3 = mix(more[j], more[e], f); float to = m3.x;
   /* above her outline, in pixels of the page */ float over = 1e3; if (back.z > 0.) { float m = clamp((p.x - back.x) / back.y, 0., 1.) * ${LINE - 1}.; int l = int(m); over = mix(line[l], line[min(l + 1, ${LINE - 1})], fract(m)) - p.y; }
   float y = ends.x * size.y + up * off / h.y, r = clamp((y - ends.x * size.y) / (ends.y * size.y), -.94, .94), fine = max(0., -log2(h.y * dpr));
   vec4 a = textureLod(arm, vec2(h.x, y / size.y), fine) * step(0., y) * step(y, size.y), s = textureLod(hand, vec2(shade.x, shade.y + r * shade.z), fine);
-  vec3 c = mix(a.rgb, s.rgb / max(s.a, .01) * a.a, to); float hers = h.z, seen = h.w;
+  /* out of the light: a thin cold edge on the dark hide */ float deep = dot(p - foot.xy, foot.zw), rim = smoothstep(.70, .90, (m3.y - y) / m3.z) * m3.w;
+  vec3 c = mix(min(a.rgb * mix(pale, dark, m3.w) + rim * vec3(.15, .12, .27) * a.a, vec3(a.a)), s.rgb / max(s.a, .01) * a.a, to); float hers = h.z, seen = h.w;
+  if (until > 0. && far < until) { seen *= clamp(deep * dpr + .5, 0., 1.); c *= mix(.62, 1., smoothstep(0., 9., deep)); }
   if (back.z > 0.) {
     hers *= 1. - smoothstep(0., back.z * 2.2, over); seen = max(seen, 1. - smoothstep(2., 2. + back.z, -over)); c = mix(c, skin * a.a, hers);
     /* the hollow between the arm and her back */ float side = (abs(y - m3.y) - m3.z) * h.y, soft = back.z * h.z, k = clamp(.5 + .5 * (over - side) / max(soft, .01), 0., 1.), d = mix(over, side, k) - soft * k * (1. - k), fills = clamp(.5 - d * dpr, 0., 1.) * step(-1.5, over) * smoothstep(0., .2, h.z) * smoothstep(0., .08, k);
@@ -60,6 +65,7 @@ export function limbsOn(arm: HTMLImageElement, ends: { readonly mid: number; rea
   const c = document.createElement('canvas'), found = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false }); if (found === null) throw new Error('No arm can be drawn here: this browser has no WebGL 2.'); const gl = found;
   // How broad the painted arm is, column by column: what fills the hollow at her back goes on in its outline.
   const read = document.createElement('canvas'), pen = read.getContext('2d', { willReadFrequently: true })!; read.width = arm.width; read.height = arm.height; pen.drawImage(arm, 0, 0); const dots = pen.getImageData(0, 0, arm.width, arm.height).data;
+  const usual = usualOf(dots);
   const edges = (u: number): readonly [number, number] => { const x = Math.max(0, Math.min(arm.width - 1, Math.round(u * arm.width))), on = (y: number): boolean => dots[(y * arm.width + x) * 4 + 3]! > 128; let a = 0, b = arm.height - 1; while (a < b && !on(a)) a++; while (b > a && !on(b)) b--; return [(a + b + 1) / 2, (b + 1 - a) / 2]; };
   let pictures = new Map<HTMLImageElement | HTMLCanvasElement, WebGLTexture>(), at: (name: string) => WebGLUniformLocation | null = () => null;
   const picture = (im: HTMLImageElement | HTMLCanvasElement): WebGLTexture => {
@@ -74,14 +80,15 @@ export function limbsOn(arm: HTMLImageElement, ends: { readonly mid: number; rea
   }
   begin(); c.addEventListener('webglcontextlost', (e) => e.preventDefault()); c.addEventListener('webglcontextrestored', begin);
   return {
-    draw(g, way, here, up, hand, shade, skin, d, back, light = [1, 1]) {
+    half: (u) => edges(u)[1],
+    draw(g, way, here, up, hand, shade, skin, d, back, light = [1, 1], rooted = null) {
       if (gl.isContextLost() || way.long < 1) return; const told = Array.from({ length: TOLD }, (_, i) => here((way.long * i) / (TOLD - 1))), most = (arm.height / 2) * Math.max(...told.map((q) => q.dot));
       const spots = way.pieces.flatMap((p) => ('round' in p ? [0, 0.25, 0.5, 0.75, 1].map((k) => { const w = p.from + (p.side * p.long * k) / p.round; return { x: p.a.x + Math.cos(w) * p.round, y: p.a.y + Math.sin(w) * p.round }; }) : [p.a, { x: p.a.x + p.x * p.long, y: p.a.y + p.y * p.long }]));
       const xs = spots.map((q) => q.x), ys = spots.map((q) => q.y), x = Math.max(0, Math.floor((Math.min(...xs) - most) * d)), y = Math.max(0, Math.floor((Math.min(...ys) - most) * d)), w = Math.min(g.canvas.width, Math.ceil((Math.max(...xs) + most) * d)) - x, t = Math.min(g.canvas.height, Math.ceil((Math.max(...ys) + most) * d)) - y; if (w <= 0 || t <= 0) return;
       if (c.width < w || c.height < t) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, t); }
       gl.viewport(0, c.height - t, w, t); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, picture(hand)); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, picture(arm));
       const one = new Float32Array(MOST * 4), two = new Float32Array(MOST * 4); way.pieces.forEach((p, i) => { one.set('round' in p ? [p.a.x, p.a.y, p.round, p.from] : [p.a.x, p.a.y, p.x, p.y], i * 4); two.set([p.long, way.begins[i]!, 'round' in p ? p.side : 0, 0], i * 4); });
-      gl.uniform1i(at('n'), way.pieces.length); gl.uniform4fv(at('one'), one); gl.uniform4fv(at('two'), two); gl.uniform4fv(at('here'), told.flatMap((q) => [q.u, q.dot, q.hers, q.seen])); gl.uniform3fv(at('more'), told.flatMap((q) => [q.hand, ...edges(q.u)]));
+      gl.uniform1i(at('n'), way.pieces.length); gl.uniform4fv(at('one'), one); gl.uniform4fv(at('two'), two); gl.uniform4fv(at('here'), told.flatMap((q) => [q.u, q.dot, q.hers, q.seen])); gl.uniform4fv(at('more'), told.flatMap((q) => [q.hand, ...edges(q.u), q.dark ?? 0])); for (const name of ['dark', 'pale'] as const) { const tone: Colour = rooted?.tones == null ? [1, 1, 1] : towards(usual, rooted.tones[name]); gl.uniform3f(at(name), ...tone); } gl.uniform1f(at('until'), rooted?.until ?? 0); gl.uniform4f(at('foot'), rooted?.at.x ?? 0, rooted?.at.y ?? 0, rooted?.out.x ?? 0, rooted?.out.y ?? 0);
       gl.uniform3f(at('box'), x / d, y / d, c.height); gl.uniform1f(at('dpr'), d); gl.uniform1f(at('ends_at'), way.long); gl.uniform1f(at('up'), up); gl.uniform2f(at('light'), light[0], light[1]); const wide = w / d, line = back === undefined ? null : Array.from({ length: LINE }, (_, i) => back.at(x / d + (wide * i) / (LINE - 1))); gl.uniform3f(at('back'), x / d, wide, line === null || line.every((q) => q === null) ? 0 : (back?.soft ?? 0)); if (line !== null) gl.uniform1fv(at('line'), line.map((q) => q ?? 1e4)); gl.uniform3f(at('skin'), ...skin); gl.uniform3f(at('shade'), shade.x / hand.width, shade.mid / hand.height, shade.half / hand.height); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(c, 0, 0, w, t, x, y, w, t);
     },
