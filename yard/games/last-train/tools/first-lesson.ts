@@ -5,9 +5,10 @@
 //   pnpm yard play --game last-train --port 4931
 //   node games/last-train/tools/first-lesson.ts --url http://127.0.0.1:4931/ --seed 3 --buck 1 --out /tmp/lesson-3
 //
-// --buck N takes Buck's Nth card, --buck 0 none. --reload: once a step stands, the page is closed and opened, and CONTINUE
-// must bring the same step back. It says each step as it stood, and exits 1 on an error of the page, on a ticket that lies
-// over a plate, a card or a control, or when the fight ends with the lever's step never asked.
+// --buck N takes Buck's Nth card, --buck 0 none. --other: a first run is left at its fight and a second begun, whose first
+// fight is the other opening. --reload: once a step stands, the page is closed and opened, and CONTINUE must bring the same
+// step back. It says each step as it stood, and exits 1 on an error of the page, on a ticket that lies over a plate, a card
+// or a control, or when the fight ends with the lever's step never asked.
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +20,7 @@ import { finger, mouse } from "./hand.ts";
 const { values: o } = parseArgs({
   options: {
     url: { type: "string", default: "http://127.0.0.1:4840/" }, out: { type: "string", default: "/tmp/first-lesson" }, seed: { type: "string", default: "1" }, buck: { type: "string", default: "1" },
-    phone: { type: "boolean", default: false }, else: { type: "boolean", default: false }, skip: { type: "string" }, reload: { type: "boolean", default: false }, software: { type: "boolean", default: false }, turns: { type: "string", default: "6" },
+    phone: { type: "boolean", default: false }, else: { type: "boolean", default: false }, other: { type: "boolean", default: false }, skip: { type: "string" }, reload: { type: "boolean", default: false }, software: { type: "boolean", default: false }, turns: { type: "string", default: "6" },
   },
 });
 mkdirSync(o.out, { recursive: true });
@@ -97,18 +98,26 @@ await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 180_000 });
 const there = new URL(page.url());
 there.searchParams.set("hooks", "1");
 there.searchParams.set("seed", o.seed);
-await page.goto(there.href, { waitUntil: "domcontentloaded", timeout: 180_000 });
-await page.waitForSelector('[data-control="new-run"]', { timeout: 240_000 });
-await rest(800);
-await press('[data-control="new-run"]');
-await rest(500);
-await press('[data-control="start"]');
-await page.waitForSelector('[data-control="intro-continue"], [data-control="scene-continue"]', { timeout: 60_000 });
-for (const c of ['[data-control="intro-continue"]', '[data-control="scene-continue"]']) for (let n = 0; n < 9 && (await at(c)) !== null; n++) (await press(c), await rest(600));
-const bucks = await page.evaluate(() => [...document.querySelectorAll("[data-action-key]")].map((e) => e.getAttribute("data-action-key")!).filter((k) => k.includes(":buck:")));
-const pick = o.buck === "0" ? bucks.find((k) => k.endsWith(":pass")) : bucks.filter((k) => !k.endsWith(":pass"))[Number(o.buck) - 1];
-say(`seed ${o.seed}, ${pick ?? "no such card of Buck's"}${o.else ? ", doing something else" : ""}${o.phone ? ", by finger" : ""}`);
-if (pick !== undefined) await press(`[data-action-key="${pick}"]`);
+/** A run begun from the title, its opening read and Buck's card taken. */
+async function begin(left: boolean): Promise<void> {
+  await page.goto(there.href, { waitUntil: "domcontentloaded", timeout: 180_000 });
+  await page.waitForSelector('[data-control="new-run"]', { timeout: 240_000 });
+  await rest(800);
+  await press('[data-control="new-run"]');
+  await rest(500);
+  await press('[data-control="start"]');
+  await page.waitForSelector('[data-control="intro-continue"], [data-control="scene-continue"]', { timeout: 60_000 });
+  for (const c of ['[data-control="intro-continue"]', '[data-control="scene-continue"]']) for (let n = 0; n < 9 && (await at(c)) !== null; n++) (await press(c), await rest(600));
+  const bucks = await page.evaluate(() => [...document.querySelectorAll("[data-action-key]")].map((e) => e.getAttribute("data-action-key")!).filter((k) => k.includes(":buck:")));
+  const pick = o.buck === "0" ? bucks.find((k) => k.endsWith(":pass")) : bucks.filter((k) => !k.endsWith(":pass"))[Number(o.buck) - 1];
+  say(`seed ${o.seed}${left ? ", a first run left" : ""}, ${pick ?? "no such card of Buck's"}${o.else ? ", doing something else" : ""}${o.phone ? ", by finger" : ""}`);
+  if (pick !== undefined) await press(`[data-action-key="${pick}"]`);
+}
+await begin(false);
+if (o.other) {
+  await settled();
+  await begin(true);
+}
 
 const told: string[] = [];
 let reloaded = !o.reload;
