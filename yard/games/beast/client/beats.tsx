@@ -33,7 +33,9 @@
 import type { CardDef, CardUid, EnemyDef, GameEvent, HowDone, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing, WayOut, Weight } from "../../../packages/shell/src/game.ts";
 import { readMs } from "../../../packages/shell/src/stage/timing.ts";
-import { CORNERED, BAG, COUNTED } from "../content/keys.ts";
+import { actOneThingId } from "../content/act1/things.ts";
+import { actThreeThingId } from "../content/act3/things.ts";
+import { CORNERED, BAG, COUNTED, thingId } from "../content/keys.ts";
 import { loudSaid } from "../mechanics/cage/words.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
@@ -173,8 +175,15 @@ function weightOf(who: FigureId, at: At): Weight {
   return role === undefined ? "medium" : (ROLE_WEIGHT[role] ?? "medium");
 }
 
-/** How a thing's move hits: a bite bites, a reach reaches from where it stands, a gun shoots, the elements are thrown. */
-const SWING: Readonly<Partial<Record<HowDone, Swing>>> = { bite: "bite", reach: "sweep", gun: "shot", flame: "throw", water: "throw", earth: "throw" };
+/** How a thing's move hits: a bite bites, a gun shoots, the elements are thrown, and every other blow is brought to him, a reach too. */
+const SWING: Readonly<Partial<Record<HowDone, Swing>>> = { bite: "bite", gun: "shot", flame: "throw", water: "throw", earth: "throw" };
+
+/** Who cannot leave its place to reach him: what is in a wall, in a doorway or up a pole, a voice, a stare, and who fills the room. */
+const STAYS: ReadonlySet<string> = new Set<string>([
+  thingId("eyes"),
+  ...(["tapper", "twin", "old_wing"] as const).map(actOneThingId),
+  ...(["pole", "scp_035", "gate_one", "gate_two", "scp_3125", "spider"] as const).map(actThreeThingId),
+]);
 
 /** A thing's swing in its act: its shown move's (the step's first observation), else the one its every move shares. */
 function swingOf(uid: number, at: At): Swing {
@@ -183,6 +192,7 @@ function swingOf(uid: number, at: At): Swing {
   const shown = moves.find((a) => a.id === s?.move)?.how;
   const hows = [...new Set(moves.flatMap((a) => (a.how === undefined ? [] : [a.how])))];
   const how = shown ?? (hows.length === 1 ? hows[0] : undefined);
+  if (how === "reach" && STAYS.has(s?.def?.id as string)) return "sweep";
   return how === undefined ? "blow" : (SWING[how] ?? "blow");
 }
 
@@ -846,7 +856,11 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
   const evs = flat(act);
   const hits = evs.filter((e) => e.e === "hit" && e.attack && e.target.unit === "player").length;
   const turn: Beat = { beat: "turn", who };
-  if (hits > 0) return [turn, { beat: "attack", who, at: [HERO], hits, swing: swingOf(uid, at), weight: weightOf(who, at) }];
+  if (hits > 0) {
+    // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
+    const swing = swingOf(uid, at);
+    return [turn, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
+  }
   return evs.some((e) => isCage(e, "cut")) ? [turn, { beat: "pose", who, pose: "attack" }] : [turn];
 }
 
