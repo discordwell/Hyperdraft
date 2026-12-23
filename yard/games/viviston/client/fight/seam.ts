@@ -1,6 +1,8 @@
 // What the board knows of the fight's rules. The board tries things on what it was shown and draws what would come of it;
 // it never works out a rule of its own. Two make one of these: the fight itself (rules.ts) and the toy (bench/toy.ts).
 
+import type { Icon } from "../../look/icons.ts";
+
 export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null; /** What it was told to do, put off to the next turn. */ readonly waits?: string | null; /** Turns it is no use, this one counted: it was cut, or put to sleep. */ readonly out?: number };
 /** `rib` null: nobody knows yet. `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught. */
 export type Act = { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string; readonly if?: string; readonly always?: boolean };
@@ -33,6 +35,9 @@ export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
 export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.out} turns` : "no use this turn");
 /** A ship out of reach. `says`: the few words under its name. `why`: the sentence, with whom it waits for by name; `by`: who that is. */
 export type Reach = { readonly says: string; readonly why: string; readonly by: string | null };
+
+/** An icon, its number, and what it says when it is pointed at. `dots`: in so many turns. `of`: the kind that comes. */
+export type Sign = { readonly icon: Icon; readonly n?: number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly says: string };
 
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
@@ -78,6 +83,10 @@ export interface Rules {
   who(kind: string): string;
   /** What a ship forbids or does all this turn, and what it does at `end` that nothing else on the board shows, in its own words; null: nothing. */
   notice(f: Fight, foe: Foe, end: Tried | null): string | null;
+  /** The same for the new look: an icon each, with its number and the sentence it says when it is pointed at (asked for so, 2026-12-23). `words`: what no icon says yet. */
+  signs(f: Fight, foe: Foe, end: Tried | null): { readonly icons: readonly Sign[]; readonly words: string | null };
+  /** What an icon at a ship says that stands there all the time, in one or two sentences. `a`: the blow it speaks of. */
+  means(f: Fight, foe: Foe, icon: "catch" | "caught" | "never" | "far" | "burn" | "blow", a?: Act): string;
   /** The one thing of it that decides whether the hand is used now, in a few words that stand under it. */
   short(hand: Hand): string;
   /** How large a foe is, 1 an ordinary one. */

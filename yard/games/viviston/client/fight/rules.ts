@@ -12,7 +12,8 @@ import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, rack
 import { type Arm, type Did, NEVER, type State } from "../../fight/types.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
-import type { Act, Ev, Fight, Foe, Hand, Next, Reach, Refusal, Rules, Tried } from "./seam.ts";
+import type { Icon } from "../../look/icons.ts";
+import type { Act, Ev, Fight, Foe, Hand, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
 import { foeOf, handOf, isWound, outFor, thingOf } from "./seam.ts";
 
 const door = book.door as Door;
@@ -24,6 +25,8 @@ const ask = (f: Fight): Asked => { let a = asked.get(f); if (a === undefined) as
 const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, string>>(), payment = new WeakMap<Fight, Fight>();
 /** Acts the board shows by a number, or that are nothing yet. Every other one has a red ring on the hand or the thing it is for, or else a sign, for as long as it will be done: what a caught ship will not do is gone (asked for so by the lead, 2026-12-22). */
 const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none"]);
+/** The acts that an icon says (`look/icons.ts`). */
+const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks" };
 /** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
 const OURS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug" };
 /** What it takes and what it leaves with is ours: "Takes Container." is how a machine talks (2026-12-22; both lines were asked for so by the lead). */
@@ -265,6 +268,32 @@ export const rules: Rules = {
     // The same thing done twice is said once: Curfew's sign was as tall as a ship and lay on the next one (the lead, 2026-12-23).
     const often = [...new Set(said)].map((text) => { const n = said.filter((q) => q === text).length; return n === 1 ? text : `${n === 2 ? "Twice" : `${n} times`}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`; });
     return often.length === 0 ? null : often.join(" ");
+  },
+  signs(f, foe, end) {
+    const caught = ask(f).caught(foe.id), icons: Sign[] = [], words: string[] = [];
+    for (const a of foe.acts) {
+      if (SHOWN.has(a.t) || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
+      const says = actOf(f, foe, a, a.t === "call" && !caught), icon = ICON_OF[a.t]; if (says === "") continue;
+      if (icon === undefined) { words.push(says); continue; }
+      const of = (a as { readonly of?: string }).of, twin = icons.findIndex((q) => q.icon === icon && q.of === of);
+      // The same thing done twice is one icon and how often.
+      if (twin >= 0) { const q = icons[twin] as Sign; icons[twin] = { ...q, n: (q.n ?? 1) + (a.n ?? 1) }; continue; }
+      icons.push({ icon, says, ...(a.n === undefined ? {} : { n: a.n }), ...(of === undefined ? {} : { of }) });
+      if (a.t === "leave" && foe.has?.some((q) => q.kind === "crate") === true) icons.push({ icon: "box", says, ...(foe.has.length > 1 ? { n: foe.has.length } : {}) });
+    }
+    return { icons, words: words.length === 0 ? null : [...new Set(words)].join(" ") };
+  },
+  means(f, foe, icon, a) {
+    const own = (): string => { const k = KINDS[foe.kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
+    switch (icon) {
+      case "catch": { const grip = rules.gripOn(f, foe.id); return `Grip ${rules.pull(f, foe) ?? ""} catches it.${grip > 0 ? ` Our hands have ${grip} on it.` : ""}`; }
+      case "caught": { const goes = foe.acts.filter((q) => q.always).map((q) => actOf(f, foe, q)).filter((q) => q !== ""); return goes.length === 0 ? "Caught. It does nothing while we hold it." : `Caught. It still does this: ${goes.join(" ")}`; }
+      case "never": { const why = own(); return /^Can't be caught/.test(why) ? why : `Can't be caught. ${why}`; }
+      case "far": return rules.reach(f, foe)?.why ?? "Out of reach.";
+      case "burn": { const it = foe.acts.find((q) => q.t === "graze"); return `Burns us for ${it?.n ?? 0} as the turn ends${it?.always === true && rules.pull(f, foe) !== null ? ", even caught" : ""}.`; }
+      case "blow": return a === undefined ? "" : a.t === "load" ? `Strikes for ${a.n ?? 0} ${(a.in ?? 1) <= 1 ? "next turn" : `in ${a.in} turns`}.` : actOf(f, foe, a);
+      default: { const other: never = icon; return other; }
+    }
   },
   short: (a) => { const { card, way } = a as unknown as Arm; return shortOf(card, way); },
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.
