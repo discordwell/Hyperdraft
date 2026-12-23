@@ -1,4 +1,4 @@
-# Delve!: the build of 23 December 2026 with half of Rampart given back and two rooms softened (c6684d0e7), read by 12:40 UTC
+# Delve!: the build of 23 December 2026 with half of Rampart given back and two rooms softened (c6684d0e7), read by 12:37 UTC
 
 - **A strong human should win about half the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 15 of 30 runs, so 33 to 67 in 100. On the same 30 starts it won 10 on the build before (f65516812).
 - **A player with a person's habits wins almost nothing:** 1 of 30 runs, and 1 of the same 30 on the build before and on the live one. Wolves at the Door opens 18 of the 30 runs and takes 32 of that player's 70 health.
