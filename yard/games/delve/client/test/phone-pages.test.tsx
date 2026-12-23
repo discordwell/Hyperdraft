@@ -711,6 +711,11 @@ describe("what the second touch player left open (delve-merge)", () => {
         const { markup, model, box } = onPhone(state, s);
         const l = layoutOfModel(model, box);
         if (!isPhone(l)) throw new Error("no phone layout");
+        // Her lights stand under her health, at the left of what her next turn finds of her: beside her bar they lay on the red "→ 0".
+        const hers = tagsWith(markup, { "data-line-of": "hero" })[0]!;
+        expect(boxOf(hers).y, `${name} ${at(s)}`).toBeGreaterThanOrEqual(l.figures[0]!.plate.y + 20);
+        expect(innerDiv(markup, markup.indexOf(hers)), `${name} ${at(s)}`).toContain('data-status="lamp"');
+        expect(innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-plate-of": "hero" })[0]!)), `${name} ${at(s)}`).not.toContain("data-status-of");
         for (const f of l.figures.slice(1)) {
           const what = `${name} ${at(s)} ${f.id}`, top = f.feet.y - f.height;
           const line = tagsWith(markup, { "data-marks-of": f.id })[0]!, r = boxOf(line);
@@ -725,7 +730,7 @@ describe("what the second touch player left open (delve-merge)", () => {
             expect(headFoot(markup, f.id).foot, what).toBeLessThanOrEqual(top);
           }
           // Every sign it counts is in its column.
-          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*><span[^>]*>\+(\d+)/.exec(innerDiv(markup, markup.indexOf(line)));
+          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*>\+?(\d+)<span/.exec(innerDiv(markup, markup.indexOf(line)));
           if (folded === null) continue;
           more++;
           const lists = listsOf(tagsWith(markup, { "data-column-of": f.id })[0]!);

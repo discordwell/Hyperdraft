@@ -14,6 +14,7 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import type { NoiseFight } from "../../mechanics/noise/index.ts";
@@ -23,11 +24,11 @@ import type { DelveState, Shape } from "../shape.tsx";
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 
-function render(state: DelveState, form: "desk" | "phone" = "desk"): string {
+function render(state: DelveState, form: "desk" | "phone" = "desk", phone = { w: 844, h: 390 }): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
-  const b = form === "phone" ? boxFor({ w: 844, h: 390 }, "phone") : boxFor({ w: 1440, h: 900 });
+  const b = form === "phone" ? boxFor(phone, "phone") : boxFor({ w: 1440, h: 900 });
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
 }
@@ -61,5 +62,7 @@ describe("the dark drawing in, on the page", () => {
     const page = render(after(4), "phone");
     expect(marks(page)).toBe(2);
     expect(page).toContain("In 2 turns the dark draws in");
+    // On the smallest too it is seen without a press, whatever else its foe's line leaves out (2026-12-23).
+    for (const [w, h] of PHONE_GRID) expect(marks(render(after(4), "phone", { w, h })), `${w}x${h}`).toBeGreaterThanOrEqual(1);
   });
 });
