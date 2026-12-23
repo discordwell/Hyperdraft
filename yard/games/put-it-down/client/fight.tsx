@@ -107,7 +107,7 @@ export function FightPage(props: Props) {
         onUp={(up) => send({ kind: "local", msg: { up } })}
         row={{ x: SIDE, y: top + 18, w: w - 2 * SIDE, h: HAND.h }}
         spots={layHand(cards.length, w - 2 * SIDE, HAND)}
-        table={{ rect: board, says: "the landing" }}
+        table={{ rect: board, says: "the piano" }}
         places={[...placesOf(f, board), ...(plays.some((x) => x.at.startsWith("end-")) ? endsOf(f, board) : [])]}
         draw={({ face }, at, how) => <Key face={face} w={at.w} h={at.h} zone="hand" playable={how.playable} selected={how.up || how.picked} tips />}
         ghost={{ w: 130, h: 175 }}

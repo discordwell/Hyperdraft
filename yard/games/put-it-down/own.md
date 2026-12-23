@@ -46,6 +46,14 @@ that waiting healed; now each weight nobody holds takes the top rung of that lad
 | What the road lets you choose | one of two or three stops, all seen ahead but the unknown | The building itself, thirteen floors to an act, a front stair and a back stair and the galleries between them |
 | How a turn is played, what the ground is, what is known before it ends, what stays | (the starter's squares and broom) | He has 5 strength and she 4. Each lifts his own end with it (a rung for 1) and plays his own keys with it, and what is left holds the weight. The ground is the lid, nine places long, and it tilts. All of the turn's end is drawn beforehand by the function that does it: a pale piano, pale people, a red square for each weight nobody holds. People and crates stay where they slid to, heights stay, and the piano weighs one more every fourth turn |
 
+**Steepness is the blow** (12-23). At first each place one slid took 1 off, at any slope, and the line above was not true: a slope of 2 did all that a slope of 6 did. A player who
+only moved the ends and never touched a key won every ordinary floor, and two strangers said so without being asked ("I could nearly ignore the cards"). Now each place takes off as much as the piano slopes,
+so height is what one hits with as well as what one lives on, and a key that lifts is a blow. Without keys a floor takes twice as long and costs three to six rungs in place of one. And a fall strikes only the one who
+stands nearest: when it struck all of them, three people beat each other in one turn. `node games/put-it-down/players/fights.ts 12 plain bare,near` says how far a player comes without keys, and with them.
+
+**The picture** (`key.png`, 12-23, by the lead): the sixth of the painted builds, turned round so that he stands left, as he does in the fight: the whole sentence in one look, two movers, a grand piano, the floors over and
+under them, and on every floor somebody who has an opinion. What it has wrong: no keys along the piano's side (the fight's has them), and her hair was grey and is darkened by hand.
+
 **The piano that was picked** (12-23, by the lead; he was away): the second of six builds, with its keys along the whole of its long side. Seen from the side one fights
 it from, it is the only one that is a piano at once, and its keys are the keys in the hand. **The frame** is its front, on every page but the fight and the map: a picture where one looks
 over it, the black board with the page's name in gold, and the keys, which are what can be done there (`client/front.tsx`).
