@@ -1,6 +1,7 @@
 import { useMaybePlay } from '../../here';
 import { defineGame, type FaceProps } from '../../module';
 import { Table } from './Board';
+import { LOOT } from './House';
 import { Ending } from './Ending';
 import { Back, Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
@@ -67,10 +68,12 @@ export default defineGame<Scp>({
   banner: () => 'Your turn',
   pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? (moves.some((m) => m.placement !== null) ? undefined : moves.find((m) => m.kind === 'pick' && !m.targets.length)), // "Take nothing more"
-  modeName: (m, board) => { // the last card left to take is a card too, not a line of words
-    const id = m.kind === 'pick' ? m.targets[0] : undefined;
-    return id && board.cards[id] ? <span data-look={id}><Face id={id} card={board.cards[id]} size="hand" /></span> : undefined;
+  modeName: (m, board) => { // the last card left to take is a card too, not a line of words; and so is a monster fetched back into a cell, beside the order laid there as a lie
+    const id = m.kind === 'pick' || (m.kind === 'play' && m.placement !== null) ? m.targets[0] : undefined;
+    if (id && board.cards[id]) return <span data-look={id}><Face id={id} card={board.cards[id]} size="hand" /></span>;
+    return m.kind === 'lay' ? <span className="scp-as-lie" data-look={m.source!}><Back side="guards" /><b>A lie</b></span> : undefined;
   },
+  outOf: (id, _step, before) => (before.you.won.includes(id) || before.foe.won.includes(id) ? LOOT : null), // a stolen monster that is fetched back
   heavy: (card) => (card?.kind === 'door' ? Math.min(1, 0.45 + (card.strength ?? 0) / 14) : card?.kind === 'crew' ? 0.45 : 0.2), // iron, somebody in the water, a card
   emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',
   dies: (from, to, card) => /cells|office|table/.test(from) && (to === null ? !card.hidden : /graveyard/.test(to)), // a hidden one that is nowhere was turned over, or went back to their hand
