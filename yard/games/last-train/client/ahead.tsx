@@ -402,8 +402,8 @@ export function burntOf(a: TurnAhead | null, uid: number): { readonly n: number;
 export function burntLine(a: TurnAhead | null, uid: number): string {
   const b = burntOf(a, uid);
   if (b === null) return "";
-  if (b.falls) return " End your next turn too, and it falls as your carriages burn up.";
-  return ` End your next turn too, and once your carriages burn up it has ${b.n}${b.sure ? "" : " or less"}.`;
+  if (b.falls) return " If you only end your next turn too, your carriages burn up and it falls.";
+  return ` If you only end your next turn too, your carriages burn up and leave it ${b.n}${b.sure ? "" : " or less"}.`;
 }
 
 /**

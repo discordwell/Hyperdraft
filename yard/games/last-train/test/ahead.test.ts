@@ -15,7 +15,7 @@ import { aimAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
-import { block, hit, move } from "../content/foes/rows.ts";
+import { block, drag, hit, move } from "../content/foes/rows.ts";
 import { done, encOf, endsAsSaid, flat, hold, holdFire, holdNow, keeps, playsAsSaid } from "./helpers/ahead.ts";
 import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
 import { gameOfFoes } from "./helpers/own-foes.ts";
@@ -255,6 +255,14 @@ describe("what the page promises, played", () => {
     const said = turnAhead(game, s, "")!;
     expect([said.foes[String(front)]!.falls, said.foes[String(rear)]!.falls]).toEqual([null, "before"]);
     keeps(game, said, s, "");
+  });
+
+  // Regression (a player's run on Hard, 2026-12-23): the Union was about to fall in the pass its own Drag thinned, and its
+  // sign said that the Drag had no carriage to hold, with three of them coupled.
+  it("the carriage a foe's Drag holds, in the pass that fells that foe too", () => {
+    const own = gameOfFoes({ picket: { name: "Picket", role: "regular", hp: 4, data: { at: "ahead" }, cycle: [move("Line", null, [drag(1)])] } });
+    const { said } = endsAsSaid(own, fightWith(own, { foes: "second", hand: [], cars: ["headbutt", "headbutt", "headbutt"] }).s);
+    expect([said.won, said.cars.map((c) => c.flatcar), said.sitsOut]).toEqual([true, [1, 2], [3]]);
   });
 
   // Regression (a player's run, 2026-12-23): the Town's move said "a model with 11 health", what the next pass would leave of the 35 it came with.

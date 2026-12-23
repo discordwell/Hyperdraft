@@ -51,7 +51,7 @@ import { stopNow } from "../mechanics/road/stops.ts";
 import { carriedWords } from "../mechanics/road/terms.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
-import { decoyAt } from "../mechanics/train/foe-words/cars.ts";
+import { decoyAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import { aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from "../mechanics/train/forecast.ts";
 import { holding } from "../mechanics/train/holds.ts";
@@ -189,6 +189,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   if (train === undefined || ts === null) return null;
   const ctx = ctxOf(es, ts);
   const decoy = decoyAt(ctx);
+  const third = foesCar(ctx, "third", null);
   // What holds once the cards laid are coupled, as they are before the lever's pass.
   const then: TrainCtx = { ...ctx, s: { ...ts, cars: { ...ts.cars, ...Object.fromEntries(ts.laid.map((l) => [at(l.flatcar), l.card])) } } };
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
@@ -208,6 +209,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     aimed: carsAimed(es, ts),
     foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), ctx.foe(String(e.enemy))])),
     ...(decoy === null ? {} : { decoy }),
+    ...(third === null || third === 3 ? {} : { third }),
     ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
   };
   // Any other end of the turn (a card held over a carriage, a foe or the ground) is read when the page asks for it, from

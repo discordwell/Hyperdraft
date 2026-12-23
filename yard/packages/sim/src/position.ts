@@ -22,6 +22,8 @@ export type Position = {
   /** The first hand, out of the deck; absent, it is dealt. */
   readonly hand?: readonly string[];
   readonly hp?: number;
+  /** What a run's modules had gathered by then (`run.mech` of a saved state: a blessing taken, what a relic has eaten); absent, nothing. */
+  readonly mech?: GameState["run"]["mech"];
   /** The foes' health, in their order; absent, their own. */
   readonly foes?: readonly number[];
   /** It is left after so many turns; absent, the fight is played out. */
@@ -37,12 +39,25 @@ export type Position = {
 
 const plain = (c: string): string => c.replace(/\++$/, "");
 
+type Setup = Omit<Parameters<typeof core.initialRun>[1], "seed" | "forced" | "gold"> & { readonly caseId: CaseId; readonly act: GameState["run"]["act"] };
+
+/** The fight as the build's own `encounterState` begins it, in a run whose modules hold `mech`: they look at it as the fight starts. */
+function withMech(game: Game, { caseId, act, ...setup }: Setup, mech: GameState["run"]["mech"], seed: number): GameState {
+  const run = core.initialRun(game, { ...setup, seed: core.seed(seed), forced: {}, gold: 99 });
+  run.act = act;
+  run.mech = { ...run.mech, ...structuredClone(mech) };
+  const state: GameState = { schema: core.SCHEMA, contentHash: core.contentHash(game.content), run, screen: { screen: "board" } };
+  core.startEncounter({ game, state, log: core.createLog(false) }, { caseId, soured: false, street: core.caseDef(game.content, caseId).street ? { act, day: 2 } : null });
+  return state;
+}
+
 export function stateOf(game: Game, p: Position, seed: number, difficulty: "regular" | "hard"): GameState {
   const { cards, relics, cases } = game.content;
   const strange = [...p.deck.map(plain).filter((c) => !Object.hasOwn(cards, c)), ...(p.relics ?? []).filter((r) => !Object.hasOwn(relics, r)), ...(Object.hasOwn(cases, p.case) ? [] : [p.case])];
   if (strange.length > 0) throw new Error(`position ${p.id}: this build has no ${strange.join(", ")}`);
   const deck = p.deck.map((c) => ({ card: plain(c) as CardId, upgraded: c.endsWith("+") }));
-  const state = encounterState(game, { caseId: p.case as CaseId, difficulty, soured: false, deck, relics: (p.relics ?? []) as readonly RelicId[], flags: [], hp: p.hp ?? game.content.economy.maxHp, act: p.act ?? 1 } as unknown as Parameters<typeof encounterState>[1], seed);
+  const setup = { caseId: p.case as CaseId, difficulty, soured: false, deck, relics: (p.relics ?? []) as readonly RelicId[], flags: [], hp: p.hp ?? game.content.economy.maxHp, act: (p.act ?? 1) as GameState["run"]["act"] };
+  const state = p.mech === undefined ? encounterState(game, setup as unknown as Parameters<typeof encounterState>[1], seed) : withMech(game, setup, p.mech, seed);
   if (state.screen.screen !== "encounter") throw new Error(`position ${p.id}: the fight is over as it begins`);
   const { enc } = state.screen;
   if (p.hand !== undefined) {

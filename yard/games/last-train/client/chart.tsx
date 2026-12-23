@@ -36,7 +36,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { foePage } from "./wiki.tsx";
+import { CARRIAGE_SHORT, foePage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
@@ -562,7 +562,7 @@ export function pickedWords(flatcars: number): TipWords {
 }
 
 /** The back carriage the last step lost her to the Hangman, said there too: the rule's own words (mechanics/train/rulebook.ts `train.back-car`). */
-export const lostWords = (flatcars: number): TipWords => ({ title: `A carriage taken: ${flatcars} now`, line: "Your train is a carriage short until you beat the Hangman Express." });
+export const lostWords = (flatcars: number): TipWords => ({ title: `A carriage taken: ${flatcars} now`, line: CARRIAGE_SHORT });
 
 function CarriageNote(props: { readonly region: "picked" | "lost"; readonly says: TipWords; readonly phone: boolean }) {
   const w = props.says;

@@ -20,7 +20,7 @@ import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
 import type { Answered } from "./questions.ts";
 import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
-import { actReached, openPages, pagesNow, showHeld, subscribePages, termPages } from "./pages.ts";
+import { actReached, onHard, openPages, pagesNow, showHeld, subscribePages, termPages } from "./pages.ts";
 import { answerLinks, answerLocal, lineBeside, pagesTyped } from "./search.ts";
 import type { WhyAsk } from "./store.ts";
 import { PLAN_PAGE, questionOf, WHY_PAGE, wiki } from "./store.ts";
@@ -468,7 +468,7 @@ function MoveSigns(props: { readonly signs: readonly { readonly glyph: string; r
 const LISTED = { makes: /^(Makes it: |Made by the rules? )/, reads: /^Reads it: / } as const;
 
 export function PageView(props: { readonly id: string; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number }) {
-  const { game } = useStore();
+  const { game, lastDifficulty } = useStore();
   const p = props.byId.get(props.id);
   if (p === undefined)
     return (
@@ -483,10 +483,14 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
   const lines = p.text.split("\n").filter((l) => l.trim() !== "" && l.trim() !== p.short?.trim() && l.trim() !== p.title.trim() && !listedBelow(l.trim()));
   const rests = p.links.filter((id) => id.startsWith("u:"));
   const rest = p.links.filter((id) => !id.startsWith("u:") && !(p.makes ?? []).includes(id) && !(p.reads ?? []).includes(id));
-  const moves = p.kind === "foe" ? (game.wiki?.foeSigns?.(p.id.slice(2)) ?? []) : [];
-  const signsOf = (l: string) => moves.find((m) => m.signs.length > 0 && l.startsWith(`${m.of}: `))?.signs;
-  const out: ReactNode[] = lines.map((l, i) => {
-    const signs = signsOf(l);
+  // The numbers of a foe's moves are those of the run being played, where the game says its moves apart.
+  const hard = lastDifficulty === "hard";
+  const moves = p.kind === "foe" ? (game.wiki?.foeSigns?.(p.id.slice(2), hard) ?? []) : [];
+  const moveOf = (l: string) => moves.find((m) => l.startsWith(`${m.of}: `));
+  const out: ReactNode[] = lines.map((line, i) => {
+    const move = moveOf(line);
+    const signs = (move?.signs.length ?? 0) > 0 ? move!.signs : undefined;
+    const l = hard && moves.length > 0 && (move !== undefined || line.startsWith("Health ")) ? onHard(line) : line;
     return (
       <p key={i} style={{ margin: "0 0 6px" }}>
         {signs !== undefined && <MoveSigns signs={signs} />}

@@ -157,6 +157,8 @@ export type FightObs = {
   readonly aimed: readonly number[];
   /** The carriage every foe goes for in place of the one its move names (foe-words/cars.ts `decoyAt`); absent where none is a decoy. */
   readonly decoy?: number;
+  /** The carriage a foe means by "your third carriage", where that is not no. 3: the third loaded one, or the back one of fewer. */
+  readonly third?: number;
   /** What each kind of foe standing has of its own, with this fight's numbers: whoever it calls in comes with the health said here. */
   readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */
@@ -312,8 +314,9 @@ export function berthOfPayload(payload: string): BerthAct | null {
  * A car the last step took off the train: its flatcar, its card, how (knocked loose by a hit past Block, or pulled off,
  * tipped, cut, kicked or hooked off by a foe's word) and the foe whose act did it (null: none, a card's own act). From
  * the step's log (the train's `loose`, `saved` and `TAKES`, in a foe's `enemyAct` block, whose label is the foe's name).
+ * `back`: its card came back to the hand in the same step (the train's `returned`).
  */
-export type Lost = { readonly flatcar: number; readonly card: number | null; readonly how: "loose" | Takes; readonly by: string | null };
+export type Lost = { readonly flatcar: number; readonly card: number | null; readonly how: "loose" | Takes; readonly by: string | null; readonly back?: true };
 /** The train's events that say a foe's word took a carriage off, with no hit. */
 export const TAKES = ["pull", "hook", "tip", "cut", "kick"] as const;
 export type Takes = (typeof TAKES)[number];

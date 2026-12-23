@@ -11,6 +11,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ONE_ROW, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -91,6 +92,12 @@ function Cards(props: { readonly gift: Gift; readonly face: { readonly w: number
   );
 }
 
+/**
+ * What there is to do with the three. Regression (a player's run on a phone, 2026-12-23): a tap on a word of the first card,
+ * to have it explained, took that card for good, and nothing said that a hold explains.
+ */
+const HOW = { mouse: "Take one of these cards.", keys: "Take one of these cards.", touch: "Tap to take, hold to read." } as const;
+
 /** The way past the cards, at the left: CONTINUE stood at the right, where a press more would have left them unread. */
 function Ways(props: { readonly gift: Gift; readonly px?: number }) {
   return (
@@ -101,7 +108,7 @@ function Ways(props: { readonly gift: Gift; readonly px?: number }) {
         </Plain>
       )}
       {/* Words, not a control: it stands where CONTINUE stood. */}
-      <span style={{ marginLeft: "auto", fontSize: props.px ?? "var(--fs-md)", opacity: 0.85, ...(props.px === undefined ? {} : { minWidth: 0, whiteSpace: "normal", lineHeight: 1.2, textAlign: "right" }) }}>Take one of these cards.</span>
+      <span style={{ marginLeft: "auto", fontSize: props.px ?? "var(--fs-md)", opacity: 0.85, ...(props.px === undefined ? {} : { minWidth: 0, whiteSpace: "normal", lineHeight: 1.2, textAlign: "right" }) }}>{HOW[useInputKind()]}</span>
     </div>
   );
 }

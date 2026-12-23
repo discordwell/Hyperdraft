@@ -19,10 +19,13 @@ import { engine } from "../engine.tsx";
 import { game } from "../../content/index.ts";
 import { RATTLED, STRENGTH } from "../../content/foes.ts";
 import { movesOf } from "../../../../packages/wiki/src/behaviour.ts";
+import { card, fight } from "../../content/keys.ts";
+import { turnAhead } from "../../mechanics/train/forecast.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
+import { fightStart } from "../../players/record.ts";
 import { hookLoadRect, lostLine } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { enemyPlate, holdsFor, hookedLine, trainLine } from "../table.tsx";
+import { enemyPlate, holdsFor, hookedBy, hookedLine, trainLine } from "../table.tsx";
 import { trainLayout } from "../layout.tsx";
 import { PaidFittings, payWords } from "../pages.tsx";
 import type { LtEvent, Shape } from "../shape.tsx";
@@ -62,6 +65,14 @@ describe("a carriage the last step took off", () => {
       expect(lost).toEqual([{ flatcar: 2, card: 7, how: ev, by }]);
       expect(lostLine(lost[0]!, "Brace").line).toBe(`${line} Brace went to your discard pile.`);
     }
+  });
+
+  // Regression (a player's run on Hard, 2026-12-23): Salvage Hook had put the card back in the hand, and the mark said the discard pile.
+  it("says its card came back to the hand, where it did", () => {
+    const back = { e: "mech", by: TRAIN, ev: "returned", n: 0, about: { card: 7 } } as unknown as LtEvent;
+    const lost = lostBy([act("Claim Jumper", [mech("loose", 1, 7), back, mech("loose", 2, 8)])]);
+    expect(lost.map((l) => l.back ?? false)).toEqual([true, false]);
+    expect(lostLine(lost[0]!, "Double-Header").line).toBe("Claim Jumper destroyed it: a hit got past your Block. Double-Header came back to your hand.");
   });
 });
 
@@ -112,6 +123,12 @@ describe("the Hangman's hook", () => {
     expect(holdsFor("rustler")).toBeNull();
   });
 
+  it("shows on each of her two hooks the cards that one took, and on the Hook Car all of his", () => {
+    const train = { hook: ["Brace", "Graze"], holders: [4, 5] };
+    expect([hookedBy(train, 4, "her_hook"), hookedBy(train, 5, "her_hook"), hookedBy({ hook: ["Brace"], holders: [4] }, 5, "her_hook")]).toEqual([["Brace"], ["Graze"], []]);
+    expect(hookedBy({ hook: ["Brace", "Graze"], holders: [null, null] }, 3, "hook_car")).toEqual(["Brace", "Graze"]);
+  });
+
   it("marks a hooked carriage's card as dropped once the Hook Car has fallen", () => {
     expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace", false).line).toBe("Hook Car hooked it off the back of the train. The hook fell, and Brace dropped into your discard pile.");
   });
@@ -124,6 +141,19 @@ describe("a foe's hover", () => {
     const order = `Its moves go in order: ${game.content.enemies[bull.enemy]!.pattern.actions.map((a) => a.name).join(", then ")}, then round again.`;
     expect(enemyPlate(bull, null, false).tip).toBe(`Health 40 of 44. Next: Bull Rush: 10 damage. ${order}`);
     expect(enemyPlate(bull, null, true).tip).toBe(`Health 40 of 44. You can't see what it does next. ${order}`);
+  });
+
+  // Regression (a player's run on Hard, 2026-12-23): two Sawyers each said they destroy the back carriage, and one went.
+  it("says a foe takes no carriage where another takes the same one first", () => {
+    const s = fightStart(game, { caseId: fight("a3_saws"), deck: Array.from({ length: 10 }, () => ({ card: card("brace"), tier: 0 })), hp: 80, maxHp: 80, flatcars: 4, seed: 5 });
+    const o = observe(game, s).screen as unknown as { readonly enemies: readonly EnemyView[]; readonly hand: readonly { readonly uid: number }[] };
+    const tips = (lever: string): readonly string[] => {
+      const turn = turnAhead(game, s, `${o.hand[0]!.uid}@1,${o.hand[1]!.uid}@2${lever}`)!;
+      return o.enemies.filter((e) => String(e.enemy) === "sawyer").map((e) => enemyPlate(e, null, false, [], turn).intent!.chips[0]!.tip!);
+    };
+    const each = "Timber: destroys your back carriage, unless you Highball this turn.";
+    expect(tips("")).toEqual([each, `${each} Another foe takes carriage 2 first, so it takes none.`]);
+    expect(tips(":hb")).toEqual([each, each]);
   });
 
   // Regression (the wiki's check, 2026-12-22): a plain hit's intent is its move's name and a figure, so the Hook Car's

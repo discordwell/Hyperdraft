@@ -80,11 +80,11 @@ export const mechChips: MechChips = (op) => {
 /** A hit on a carriage has a sign of its own (`car:rear`, `car:front`, `car:mine`). */
 export const hitGlyph: HitGlyph = (flags) => (flags.some((f) => f.startsWith("car:")) ? "car-hit" : null);
 
-/** Each move of a foe by its name, with its signs and their numbers as the fight draws them: the wiki's page of the foe in the game. */
-export const moveSigns = (content: Content, foe: EnemyDef): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[] =>
+/** Each move of a foe by its name, with its signs and their numbers as the fight draws them: the wiki's page of the foe in the game; `hard`, with Hard's numbers. */
+export const moveSigns = (content: Content, foe: EnemyDef, hard = false): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[] =>
   foe.pattern.actions.map((a) => ({
     of: a.name,
-    signs: actionChips(content, a, mechChips, hitGlyph).map(({ part, n }) => ({ glyph: part.part === "mech" ? part.glyph : part.part === "status" ? part.status : (PART_GLYPHS[part.part] ?? "act"), n })),
+    signs: actionChips(content, hard && a.hardEffect !== undefined ? { ...a, effect: a.hardEffect } : a, mechChips, hitGlyph).map(({ part, n }) => ({ glyph: part.part === "mech" ? part.glyph : part.part === "status" ? part.status : (PART_GLYPHS[part.part] ?? "act"), n })),
   }));
 
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */

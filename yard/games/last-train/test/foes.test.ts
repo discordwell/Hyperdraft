@@ -13,6 +13,7 @@ import { aimOf, setAim } from "../mechanics/train/aim.ts";
 import { ctxOf } from "../mechanics/train/port.ts";
 import { coupledFlatcars, freshTurn, runTrain } from "../mechanics/train/run.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
+import { trainObserve } from "../mechanics/train/view.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
@@ -639,6 +640,13 @@ describe("a foe whose hook keeps carriages for another (Her Hook)", () => {
     const first = play(taken, butt!, one!, game).state;
     expect(stands(first)).toEqual({ held: [middle], strength: 1, dropped: [back] });
     expect(stands(play(first, again!, two!, game).state)).toEqual({ held: [], strength: 0, dropped: [back, middle] });
+  });
+
+  // Regression (a player's run on Hard, 2026-12-23): one hook took her Brace, and both wore it on the page.
+  it("is told apart from the other: each card held has its own holder", () => {
+    const view = trainObserve(game, trainIn(taken, game), {}) as { readonly holders: readonly (number | null)[] };
+    expect(view.holders).toEqual([one, two]);
+    expect((trainObserve(game, trainIn(play(taken, butt!, one!, game).state, game), {}) as typeof view).holders).toEqual([two]);
   });
 
   it("goes on holding it, and the fight goes on, when the one it works for falls first", () => {

@@ -23,6 +23,13 @@ describe("the plan of a run", () => {
     expect(unplanned(source, plan)).toEqual([]);
   });
 
+  // Regression (a player's run, 2026-12-23): a Pick-up, an Unknown and a Wreck were one question mark.
+  it("draws each kind of stop by a sign of its own", () => {
+    const signs = plan.stops.map((s) => s.sign);
+    expect(signs).not.toContain(undefined);
+    expect(new Set(signs).size).toBe(plan.stops.length);
+  });
+
   it("keeps Act 3's own fights, the last boss and The Offer shut", () => {
     const last = plan.acts.at(-1)!;
     const shut = [...last.hidden!.flatMap((h) => h.lines), "The Offer"];
