@@ -422,8 +422,10 @@ class Mover extends Component<Drawn & Begins & { play: Play }> {
     return { x: x - dx, y: y - dy, w: el.offsetWidth, waits: Math.max(0, Math.min(700, ends)) + STANDS_MS };
   }
 
-  /** It comes to a hand; where no deck of its side is to be seen, from below. `heard`: one of a whole hand, and each of those is heard as it lies down. */
-  private comesToHand(id: string, el: HTMLElement, to: DOMRect, deck: DOMRect | undefined, delay: number, heard: boolean) {
+  /** It comes to a hand. `heard`: one of a whole hand, and each of those is heard as it lies down. Where no deck of its side is to be seen, a whole
+   * hand is dealt from beyond the right edge, and a single card comes from below. */
+  private comesToHand(id: string, el: HTMLElement, to: DOMRect, seen: DOMRect | undefined, delay: number, heard: boolean) {
+    const deck = !seen?.width && heard ? new DOMRect(window.innerWidth, to.top, to.width, to.height) : seen;
     let flies: Animation, ms = 260;
     if (deck?.width && this.over) {
       const a = centre(deck), b = centre(to), away = { x: a.x - b.x, y: a.y - b.y }, grown = Math.min(3, Math.max(0.3, deck.width / to.width));
