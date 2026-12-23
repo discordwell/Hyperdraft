@@ -629,6 +629,15 @@ export function carries(row: readonly number[], from: number | null): readonly H
   return row.map((_, i) => ({ after: Math.round(near.indexOf(i) * place), toward: i < his ? -1 : 1 }));
 }
 
+/** Whether a panic is the noise's after his own blow, on a thing that blow had already sent past its nerve: seen, and not heard a second time. */
+function echoes(cue: EventCue, at: At): boolean {
+  const block = frightBlock(cue.within);
+  if (block?.block !== "play" || !isPanic(cue.event)) return false;
+  const uid = foeOf(cue.event), groups = groupsOf(block, flat(block), at);
+  const k = groups.findIndex((x) => x.landings.some((l) => l.events.includes(cue.event)));
+  return k > 0 && groups[k]!.kind !== "blow" && groups.slice(0, k).some((x) => x === hisOf(block, groups, at) && x.landings.some((l) => l.uid === uid && l.panic > 0));
+}
+
 /** A landing's cue: a blow's hit; a volley's first landing carries every pop of it, the rest none (they fold with it). A chair in it rolls what is spare on to the next. */
 function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const block = frightBlock(cue.within);
@@ -804,7 +813,7 @@ const keyOn = (e: Mech, _cue: EventCue, at: At): readonly Beat[] => {
  */
 const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) => readonly Beat[] } = {
   // Its pop is the landing's (`frightBeats`), with a `panic` stamp.
-  panicked: (_e, cue, at) => frightBeats(cue, at),
+  panicked: (_e, cue, at) => [...(echoes(cue, at) ? [] : [{ beat: "sound", sound: "fright.panic" } as const]), ...frightBeats(cue, at)],
   // After the card's beats: its flight and the stamp; the next scene lays it in the cage (the stage takes it there), and
   // he runs home behind the first of them. One that runs in with no panic wears the exact break's mark, the one its
   // forecast showed (2026-12-22).
