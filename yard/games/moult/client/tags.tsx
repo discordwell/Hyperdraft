@@ -26,7 +26,7 @@ function Tag(props: { readonly face: CardFace; readonly uids: readonly number[];
         {face.glyph !== null && <Glyph name={face.glyph} size={phone && !signs ? 16 : 20} />}
         {!signs && <span style={{ minWidth: 0, overflow: "hidden" }}>{name}</span>}
         {uids.length > 1 && <span>×{uids.length}</span>}
-        {n !== null && <span data-now="" style={{ fontSize: phone ? PHONE.text : "var(--fs-xl)" }}>{n}</span>}
+        {n !== null && <span data-now="" style={{ flex: "none", fontSize: phone ? 17 : "var(--fs-xl)" }}>{n}</span>}
         {fired !== null && uids.includes(fired.uid) && <span key={fired.n} data-lit="" aria-hidden="true" style={{ position: "absolute", inset: -4, border: "3px solid var(--hot)", opacity: 0, animation: "m-tag .7s ease-out", pointerEvents: "none" }} />}
       </span>
     </span>

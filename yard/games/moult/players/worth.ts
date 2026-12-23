@@ -26,7 +26,7 @@ const OFTEN: Readonly<Record<string, number>> = {
 };
 /** What a rule of hers that holds is worth a turn, in energy; -: it costs her. */
 const RULES: Readonly<Record<string, number>> = {
-  moults: 0.7, freeMoult: 0.6, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, most: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5,
+  moults: 0.7, freeMoult: 0.6, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5,
 };
 
 type N = { readonly n: number; readonly m: number };
@@ -103,7 +103,7 @@ function add(r: Rates, effect: Effect, times: number): void {
           case "limb": r.e -= 0.35 * n * times; break;
           case "regrow": r.e += 0.35 * n * times; break;
           case "prop": r.b += 0.7 * n * times; break;
-          case "react": break;
+          case "react": case "most": break;
           default: r.e += 0.35 * times;
         }
         break;

@@ -46,3 +46,13 @@ it("a second one played begins again at 2", () => {
   f.act("play");
   expect(f.said()).toEqual({ says: 2, tag: 2 });
 });
+
+it("a card that gives Shell says 0 while it is in play", () => {
+  const state = newRun(game, { seed: seed(3), difficulty: "regular", deck: ["set", "plate", "plate", "plate", "plate"].map((card) => ({ card, upgraded: false })) } as never);
+  startEncounter({ game, state, log: createLog(false) }, { caseId: "a1_watchman" as CaseId, soured: false, street: null });
+  const plate = (from: typeof state): string => { const o = observe(game, from).screen; if (o.view !== "encounter") throw new Error("no fight"); return o.hand.find((c) => (c.card as string) === "plate")!.text; };
+  expect(plate(state)).toBe("Gain 7 Shell.");
+  const went = step(game, state, legalActions(game, state).find((l) => l.action.t === "play" && (state.run.deck[(l.action as { card: number }).card as never] as { card: string }).card === "set")!.action);
+  if (!went.ok) throw new Error("not done");
+  expect(plate(went.state)).toBe("Gain 0 Shell.");
+});

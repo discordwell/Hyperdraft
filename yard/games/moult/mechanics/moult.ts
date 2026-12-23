@@ -672,7 +672,7 @@ function trim(es: EncSim, s: Fight): void {
 const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) => number } = {
   might: (es) => es.enc.player.statuses.grit,
   holds: (_es, s) => holdsNow(s),
-  room: (es, s) => Math.max(0, holdsNow(s) - es.enc.player.block),
+  room: (es, s) => holdsRule(es, "noShell") ? 0 : Math.max(0, holdsNow(s) - es.enc.player.block),
   shedNow: (_es, s) => s.shedNow,
   shedLast: (_es, s) => s.shedLast,
   shedMost: (_es, s) => s.shedMost,
