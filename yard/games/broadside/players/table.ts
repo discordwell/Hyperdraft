@@ -1,12 +1,13 @@
 // The table that says what a run is like, from the runs played.
 
 import { book, fight, tongue } from "../content/index.ts";
-import { loose } from "../rules/dice.ts";
-import { rulesOf } from "../rules/reckon.ts";
-import type { CardInDeck, Held, Rank, RunState } from "../rules/types.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
+import { rulesOf } from "../../../packages/run/src/reckon.ts";
+import type { CardInDeck, Held, Rank } from "../../../packages/run/src/types.ts";
 import type { FightLog, Used } from "./fought.ts";
 import type { Played } from "./run.ts";
 import { turn, type Wheel } from "./wheel.ts";
+import type { RunState } from "../content/types.ts";
 
 const RANKS: readonly Rank[] = ["fight", "hard", "boss"];
 const mean = (xs: readonly number[]): number => (xs.length === 0 ? Number.NaN : xs.reduce((a, b) => a + b, 0) / xs.length);
@@ -33,7 +34,7 @@ export type Pair = { readonly act: number; readonly rank: Rank; readonly built: 
 
 export function fightOut(o: { readonly act: number; readonly rank: Rank; readonly group: string; readonly deck: readonly CardInDeck[]; readonly artifacts: readonly Held[]; readonly hull: number; readonly hullMax: number; readonly seed: number }, wheel: Wheel): Went {
   const rules = rulesOf(book, { artifacts: o.artifacts, difficulty: "hard" } as unknown as RunState);
-  let s = fight.start({ seed: o.seed, act: o.act, rank: o.rank, group: o.group, foes: book.groups[o.group]!.foes, deck: o.deck, artifacts: o.artifacts, hull: o.hull, hullMax: o.hullMax, rules });
+  let s = fight.start({ seed: o.seed, act: o.act, rank: o.rank, group: o.group, foes: book.groups[o.group]!.foes, deck: o.deck, artifacts: o.artifacts, health: o.hull, healthMax: o.hullMax, rules });
   const d = loose(o.seed);
   while (fight.over(s) === null && s.turn < 60) for (const key of turn(s, wheel, d)) s = fight.step(s, fight.read(s, key)!).state;
   const won = fight.over(s) === "won";
@@ -90,7 +91,7 @@ export function tableOf(played: readonly Played[], pairs: readonly Pair[]) {
     at: RANKS.map((r) => lost.filter((p) => p.fights.at(-1)?.rank === r).length / Math.max(1, lost.length)),
   };
   const sunkBy = new Map<string, number>();
-  for (const p of lost) sunkBy.set(p.end.tally.sunkBy ?? "?", (sunkBy.get(p.end.tally.sunkBy ?? "?") ?? 0) + 1);
+  for (const p of lost) sunkBy.set(p.end.tally.lostTo ?? "?", (sunkBy.get(p.end.tally.lostTo ?? "?") ?? 0) + 1);
 
   const kinds = [1, 2, 3].flatMap((act) => RANKS.map((rank) => {
     const xs = fights.filter((f) => f.act === act && f.rank === rank);

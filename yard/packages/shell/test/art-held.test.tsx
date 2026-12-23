@@ -75,13 +75,18 @@ describe("the game's pictures in a drawing made in code", () => {
     expect(standInWaits(art, "panel/desk", { w: 100, h: 50 })).toEqual([]);
   });
 
-  it("leave the drawing without the one that would not come", async () => {
+  it("leave the drawing without one that did not come, and read it when it is asked for again", async () => {
     serving(["assets/clerk.webp"]);
     await readFiles(["assets/road.webp", "assets/clerk.webp"]);
     const h = holding(scene(10));
-    expect(h.waits).toEqual([]);
     expect(h.svg).toContain("road.webp");
     expect(h.svg).not.toContain("clerk");
+    // Regression (2026-12-23): it was left out for the rest of the visit, and nothing asked for it again.
+    expect(h.waits).toEqual(["assets/clerk.webp"]);
+    const asked = serving();
+    await readFiles(h.waits);
+    expect(asked).toEqual(["assets/clerk.webp"]);
+    expect(holding(scene(10)).svg).toContain('href="data:image/webp;base64,clerk.webp"');
   });
 
   it("come ahead with the introduction that shows the drawing", () => {

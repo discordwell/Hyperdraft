@@ -19,7 +19,7 @@ export const MORE = 2;
 /** All to Ash: how many cards of a win's go in the deck. With one, half of a test player's runs were out of cards at the first beacon (2026-12-23). */
 export const PICKS = 2;
 
-/** Stolen Light: the Flame every foe starts with, which is yours when it falls, with all it has gained since; the last one's is for the next fight. The number to turn. */
+/** Stolen Light: the Flame every foe but a beacon's starts with, which is yours when it falls, with all it has gained since; the last one's is for the next fight. The number to turn. */
 export const THEIRS = 2;
 export const lightIsTaken = (game: Game): boolean => playsDeal(game, "stolen-light");
 

@@ -108,6 +108,9 @@ const safe = (f: () => boolean): boolean => {
   }
 };
 
+/** What a step points at for what is seen, a selector (`TutorialStep.at`). */
+export const targetOf = <G extends GameShape>(step: TutorialStep<G>, seen: TutorialSeen<G>): string => (typeof step.at === "string" ? step.at : step.at(seen));
+
 /** The guide's words. */
 export const GUIDE_WORDS = { skip: "Skip" } as const;
 
@@ -161,12 +164,14 @@ function Guide(props: { readonly page: PageKind; readonly covered: boolean; read
   // on a phone its Skip sat on the top of the introduction's CONTINUE, and a tap there ended the guide for good.
   if (props.covered || step === undefined || (step.when !== undefined && !safe(() => step.when!(seen)))) return null;
   let words = "";
+  let target = "";
   try {
     words = step.says(seen);
+    target = targetOf(step, seen);
   } catch {
     return null;
   }
-  return <Bubble key={step.id} id={step.id} at={step.at} clear={step.clear} by={step.by} words={words} phone={phone} onSkip={() => set("done")} />;
+  return <Bubble key={step.id} id={step.id} at={target} clear={step.clear} by={step.by} words={words} phone={phone} onSkip={() => set("done")} />;
 }
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };

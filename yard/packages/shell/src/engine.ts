@@ -89,7 +89,7 @@ export type Refused = { readonly ok: false; readonly reason: string };
 export type Engine<G extends GameShape> = {
   /** The state's schema: a save of another is refused. */
   readonly schema: number;
-  /** The content's hash under a variant (null: the default), or null when this build lacks the variant. */
+  /** The content's hash under a variant (null: the default) or a deal's tuning, or null when this build has neither by that name. */
   contentHash(variant: string | null): string | null;
   /**
    * A run an earlier build saved, as this build's state, or null where it cannot go on here: a game changes while people

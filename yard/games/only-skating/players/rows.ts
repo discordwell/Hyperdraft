@@ -70,6 +70,8 @@ export type Run = {
   /** How many times over each fight's last landing could have won all of it, and the coin in her purse after it; the cards she fed the Wood Chipper. */
   readonly overs?: readonly (readonly [fight: string, over: number, coin: number])[];
   readonly fed?: readonly string[];
+  /** Every card, part and gift as she came by it: how many fights she had been through and the act she was in (`pairs.ts` reads from it what a run held together, and when). */
+  readonly got?: readonly (readonly [what: string, after: number, act: number])[];
 };
 
 /** A row's player, the board it is on (null for her own), and the part it is given (`gives`) or never has. */
@@ -118,9 +120,9 @@ class KindBot implements Bot {
   }
 }
 
-function specOf(row: string): BotSpec {
+function specOf(row: string, search: readonly string[]): BotSpec {
   const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : row === "habits" ? ["--habits", "full"] : row === "giftless" ? ["--habits", "giftless"] : row === "chosen" ? ["--habits", "full-gift"] : [];
-  return parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...extra]).spec;
+  return parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...search, ...extra]).spec;
 }
 
 /** A player who is never offered one part. */
@@ -148,9 +150,10 @@ const partsTaken = (inner: Bot): Bot => ({
   decide: (obs, model) => inner.decide({ ...obs, legal: obs.legal.filter((l) => l.action.t !== "leaveRelic") }, model),
 });
 
-export const playerOf = (row: string): Bot => {
+/** `search`: her turn search narrowed further, for a job that asks more fights of her than it asks of each. */
+export const playerOf = (row: string, search: readonly string[] = []): Bot => {
   const { player, part: named, gives } = armOf(row);
-  const inner = makeBot(gameOf(row), specOf(player));
+  const inner = makeBot(gameOf(row), specOf(player, search));
   const bot = kindCards.has(player) ? new KindBot(inner, player) : player === "giftless" ? partsTaken(inner) : inner;
   return named === null || gives ? bot : new WithoutBot(bot, named);
 };
@@ -192,6 +195,9 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
   const fed: string[] = [];
   const arm = armOf(row);
   let owes = arm.gives ? arm.part : null;
+  const got: [string, number, number][] = [];
+  const holds = (): string[] => [...Object.values(state.run.deck).filter((c) => c.lifetime === "run").map((c) => c.card as string), ...state.run.relics, ...(debtRunOf(state.run)?.blessings ?? []).map((b) => b.id)];
+  const known = new Set(holds());
   for (let i = 0; i < 20_000; i++) {
     const s = state.screen;
     if (s.screen === "encounter" && open === null) open = [keyOf.get(s.enc.caseId as string) ?? (s.enc.caseId as string), state.run.hp, 0, 0, debtRunOf(state.run)?.owed.length ?? 0];
@@ -220,6 +226,12 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
     }
     state = r.state;
     for (const id of debtRunOf(state.run)?.letGo ?? []) if (!paid.has(id)) paid.set(id, state.run.act);
+    if (state.screen.screen !== "encounter")
+      for (const what of holds())
+        if (!known.has(what)) {
+          known.add(what);
+          got.push([what, fights.length + (open === null ? 0 : 1), state.run.act]);
+        }
     if (open !== null && state.screen.screen !== "encounter") {
       open[2] = Math.max(0, state.run.hp);
       const over = lineRunOf(state.run)?.over;
@@ -230,7 +242,7 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
   }
   const gods = debtRunOf(state.run);
   const gifts = (gods?.blessings ?? []).map((b): [string, number, number | null] => [b.id, b.act, paid.get(b.debt) ?? null]);
-  return { row, seed: runSeed, won, act: state.run.act, fights, deck: deckOf(), parts: [...state.run.relics], began, gold: state.run.gold, secs: (Date.now() - t0) / 1000, maxHp: state.run.maxHp, offers: (gods?.offers ?? []).filter((o) => o.shown > 0).length, gifts, overs, ...(fed.length === 0 ? {} : { fed }) };
+  return { row, seed: runSeed, won, act: state.run.act, fights, deck: deckOf(), parts: [...state.run.relics], began, gold: state.run.gold, secs: (Date.now() - t0) / 1000, maxHp: state.run.maxHp, offers: (gods?.offers ?? []).filter((o) => o.shown > 0).length, gifts, overs, ...(fed.length === 0 ? {} : { fed }), got };
 }
 
 // ---- the page ----------------------------------------------------------------------------------------------------------

@@ -405,15 +405,6 @@ _KNOWN_SETS: dict[str, tuple[str, str, str]] = {
     # (engine, registry_module, registry_name)
     "BRV": ("pokemon", "src.cards.pokemon.beyond.ravnica", "BEYOND_RAVNICA_CARDS"),
     "SVS": ("pokemon", "src.cards.pokemon.sv_starter", "SV_STARTER_CARDS"),
-    "ECL": ("mtg", "src.cards.lorwyn_eclipsed", "LORWYN_ECLIPSED_CARDS"),
-    "TH": ("mtg", "src.cards.custom.temporal_horizons", "TEMPORAL_HORIZONS_CARDS"),
-    "LOR": ("mtg", "src.cards.custom.fae_but_mid", "FAE_BUT_MID_CARDS"),
-    "WOE": ("mtg", "src.cards.wilds_of_eldraine", "WILDS_OF_ELDRAINE_CARDS"),
-    "BLB": ("mtg", "src.cards.bloomburrow", "BLOOMBURROW_CARDS"),
-    "DSK": ("mtg", "src.cards.duskmourn", "DUSKMOURN_CARDS"),
-    "MKM": ("mtg", "src.cards.murders_karlov_manor", "MURDERS_KARLOV_MANOR_CARDS"),
-    "FDN": ("mtg", "src.cards.foundations", "FOUNDATIONS_CARDS"),
-    "LCI": ("mtg", "src.cards.lost_caverns_ixalan", "LOST_CAVERNS_IXALAN_CARDS"),
     "STORMRIFT": ("hearthstone", "src.cards.hearthstone.stormrift", "STORMRIFT_CARDS"),
     "YGO_OPT": ("yugioh", "src.cards.yugioh.ygo_optimized", "YGO_OPTIMIZED_CARDS"),
     "YGO_CLASSIC": ("yugioh", "src.cards.yugioh.ygo_classic", "YGO_CLASSIC_CARDS"),
@@ -451,7 +442,7 @@ def _load_registry(set_code: str) -> tuple[str, dict | list]:
 def main(argv: Optional[list[str]] = None) -> int:
     import argparse
     parser = argparse.ArgumentParser(description="Score a card set's mechanical depth.")
-    parser.add_argument("--set", required=True, help="Set code (BRV, ECL, TH, etc.)")
+    parser.add_argument("--set", required=True, help="Set code (BRV, YGO_OPT, etc.)")
     parser.add_argument("--engine", help="Override engine profile (else inferred from set code)")
     parser.add_argument("--out", default=None, help="Output JSON path")
     parser.add_argument("--summary-only", action="store_true",

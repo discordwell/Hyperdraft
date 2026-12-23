@@ -1,12 +1,8 @@
 /**
  * SettingsPopover — gear-icon dropdown with Finance TCG client settings.
  *
- * Two controls:
- *   - Response timer slider (5/10/15/30s/Off=manual). Persists to
- *     localStorage["financeResponseTimer"].
- *   - Sound toggle. Persists to localStorage["financeSoundsEnabled"].
- *
- * Both keys are read by useFinanceSounds and ResponseWindow at runtime.
+ * One control: the response timer (5/10/15/30s/Off=manual). Persists to
+ * localStorage["financeResponseTimer"], which ResponseWindow reads at runtime.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -23,7 +19,6 @@ const TIMER_LABELS: Record<TimerValue, string> = {
 };
 
 const STORAGE_TIMER = "financeResponseTimer";
-const STORAGE_SOUNDS = "financeSoundsEnabled";
 
 /** A stored setting, or null where none is stored or the browser blocks storage. */
 function readSetting(key: string): string | null {
@@ -52,15 +47,9 @@ function readTimer(): TimerValue {
     : 10;
 }
 
-/** Whether trading-floor sounds are on (the default). */
-export function readSounds(): boolean {
-  return readSetting(STORAGE_SOUNDS) !== "false";
-}
-
 export function SettingsPopover() {
   const [open, setOpen] = useState(false);
   const [timer, setTimer] = useState<TimerValue>(() => readTimer());
-  const [sounds, setSounds] = useState<boolean>(() => readSounds());
   const ref = useRef<HTMLDivElement | null>(null);
 
   // Click-outside dismissal.
@@ -78,11 +67,6 @@ export function SettingsPopover() {
   const setTimerValue = (val: TimerValue) => {
     setTimer(val);
     writeSetting(STORAGE_TIMER, String(val));
-  };
-
-  const setSoundsValue = (val: boolean) => {
-    setSounds(val);
-    writeSetting(STORAGE_SOUNDS, val ? "true" : "false");
   };
 
   return (
@@ -113,7 +97,7 @@ export function SettingsPopover() {
           </div>
 
           {/* Timer */}
-          <div className="mb-4">
+          <div>
             <div
               className="font-mono uppercase text-[10px] mb-2"
               style={{ color: "#888" }}
@@ -146,30 +130,6 @@ export function SettingsPopover() {
               style={{ color: "#555" }}
             >
               Auto-pass on opponent's spell after this many seconds.
-            </div>
-          </div>
-
-          {/* Sound toggle */}
-          <div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={sounds}
-                onChange={(e) => setSoundsValue(e.target.checked)}
-                className="w-3 h-3"
-              />
-              <span
-                className="font-mono uppercase text-[10px]"
-                style={{ color: "#888" }}
-              >
-                Trading Floor Sounds
-              </span>
-            </label>
-            <div
-              className="font-mono text-[9px] mt-1 ml-5"
-              style={{ color: "#555" }}
-            >
-              Order placed / filled / cancelled cues.
             </div>
           </div>
         </div>

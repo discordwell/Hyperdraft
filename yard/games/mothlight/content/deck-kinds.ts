@@ -34,5 +34,28 @@ const WHOLE = 5;
 export const kindsIn = (deck: readonly { readonly card: CardId }[]): number[] =>
   DECK_KINDS.map((k) => Math.min(1, deck.filter((c) => k.cards.includes(c.card)).length / WHOLE));
 
+/**
+ * Pairs that break the game, each half a few cards. They stay as strong as they are and are met an act apart: in the first
+ * act a run that has one half is not offered the other. A test player held Ash Moths, the Everburning Lamp and the
+ * Tinderbox after three fights and knew that the run was won (2026-12-23). Each pair settled a run of theirs early.
+ */
+const HALVES: readonly (readonly [readonly string[], readonly string[]])[] = [
+  // Cards that cost nothing, and what counts them or their burning.
+  [["ashmoths", "openjar", "swarm"], ["dance", "sunrise", "cinders", "boats"]],
+  // What burns by itself, and what every card burned or drawn sets off.
+  [["tinder"], ["ashmoths", "everlamp", "chorus", "boats"]],
+  // The wick caught again and again, and what each catch gives.
+  [["smoulder"], ["pilotlight", "everlamp"]],
+  // Bleeding on everyone, and what strikes for it many times.
+  [["prism"], ["shoal", "spines", "rust"]],
+  [["red"], ["ashmoths", "openjar", "swarm", "spines"]],
+  // Flame that comes each turn, and what makes Block of it.
+  [["tonight", "highwater"], ["anchor"]],
+];
+const HELD = HALVES.map((pair) => pair.map((half) => new Set(half.map(cardKey))));
+/** Whether this card is the other half of a pair of which the deck has one. */
+export const completes = (deck: readonly { readonly card: CardId }[], card: CardId): boolean =>
+  HELD.some((pair) => pair.some((half, i) => half.has(card) && deck.some((c) => pair[1 - i]!.has(c.card))));
+
 /** The kind a card was made for, or none: a starting card is of no kind. */
 export const ownKind = (card: CardDef): string | null => KINDS.find((k) => k.own.includes(card))?.id ?? null;

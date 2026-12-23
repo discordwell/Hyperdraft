@@ -12,7 +12,7 @@ import { cloneState, observe } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { TEXT_SIZES, windowGap, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { ART_STEPS, TEXT_SIZES, windowGap, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { NAME_INK, NAME_LINE, nameSteps } from "../../../../packages/shell/src/ui/card/name.ts";
 import { rarityCornerRoom } from "../../../../packages/shell/src/ui/card/rarity.tsx";
 import { fightId } from "../../content/fights.ts";
@@ -49,21 +49,21 @@ function linesOf(widths: readonly number[], space: number, room: number): number
   return n;
 }
 
-/** The largest size a face's words stand at whole with its picture window uncut; null where none of the sizes from `least` up holds them. */
-function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string }, size: Size, least: number): number | null {
+/** The largest size a face's words stand at whole with its picture window uncut, or lower by the shell's first `step`; null where none of the sizes from `least` up holds them. */
+function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string }, size: Size, least: number, step: 0 | 1): number | null {
   const narrow = size.w < 136;
   const pad = narrow ? 5 : 7;
   const room = size.w - 2 * pad;
   const across = room - 4 - rarityCornerRoom(face.rarity, size.w);
   const words = face.title.toUpperCase().split(" ").map((w) => ems(w, NAME_EMS));
-  const step = nameSteps(narrow, words.length > 1).find((s) => {
+  const title = nameSteps(narrow, words.length > 1).find((s) => {
     const at = words.map((w, i) => (w + 0.03 * face.title.split(" ")[i]!.length) * s.px);
     const n = linesOf(at, 0.31 * s.px, across);
     return Math.max(...at) <= across && n <= (s.syllables === true ? 3 : s.wrap ? 2 : 1);
   })!;
-  const nameLines = step.wrap ? linesOf(words.map((w, i) => (w + 0.03 * face.title.split(" ")[i]!.length) * step.px), 0.31 * step.px, across) : 1;
-  const bar = Math.max(narrow ? 22 : 26, (nameLines * NAME_LINE + 2 * NAME_INK) * step.px);
-  const picture = windowWhole(size.w, size.h);
+  const nameLines = title.wrap ? linesOf(words.map((w, i) => (w + 0.03 * face.title.split(" ")[i]!.length) * title.px), 0.31 * title.px, across) : 1;
+  const bar = Math.max(narrow ? 22 : 26, (nameLines * NAME_LINE + 2 * NAME_INK) * title.px);
+  const picture = Math.round(windowWhole(size.w, size.h) * ART_STEPS[step]);
   const left = size.h - 2 * pad - bar - picture - windowGap(picture) - 2 * (narrow ? 2 : 3);
   const groups = face.text.split(" ").map((g) => {
     const glyphs = [...g.matchAll(/\{glyph:[^}]+\}/g)].length;
@@ -95,7 +95,7 @@ const WINDOWS = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
   return { name: `${w} by ${h}`, l: fightLayout(b.box, [1], 0, 4) };
 });
 
-const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string }[], size: Size, least: number): string[] => faces.filter((f) => wholeAt(f, size, least) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
+const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string }[], size: Size, least: number, step: 0 | 1 = 0): string[] => faces.filter((f) => wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
 
 describe("no card gives its picture away to its signs", () => {
   it("in her pack, in Keld's lists and wherever else a card is drawn small", () => {
@@ -118,8 +118,10 @@ describe("no card gives its picture away to its signs", () => {
         return rows.map((row) => ({ k, tier, title: def.name, rarity: def.rarity, ...onCourse(row, k, tier) }));
       }),
     );
+    // At 1024 the course's blocks are 80 px since the den stands past them, and the two cards whose names take two lines
+    // on two blocks lower their picture by a quarter there, as the page drew it (2026-12-23).
     for (const { name, l } of WINDOWS)
-      for (const width of new Set(laid.map((x) => x.width))) expect(lost(laid.filter((x) => x.width === width), laidBox(cellAt(l.course, 1, width)), LAID_TEXT), `${name}, ${width} wide`).toEqual([]);
+      for (const width of new Set(laid.map((x) => x.width))) expect(lost(laid.filter((x) => x.width === width), laidBox(cellAt(l.course, 1, width)), LAID_TEXT, name.startsWith("1024 ") ? 1 : 0), `${name}, ${width} wide`).toEqual([]);
   });
 });
 

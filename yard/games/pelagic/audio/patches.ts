@@ -15,7 +15,7 @@
 
 import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
 import { Synth } from "../../../packages/client/tools/audio/synth.ts";
-import type { Gather, Ladder, One, PelagicSound } from "./cues.ts";
+import type { Gather, Hand, Ladder, One, PelagicSound } from "./cues.ts";
 import { LADDERS, RUNGS, rungOf } from "./cues.ts";
 
 // ---- pitch -----------------------------------------------------------------------------------------------------------------
@@ -328,8 +328,8 @@ const heart = (s: Sea, at: number, peak: number): void => {
 const ONE: { readonly [K in One]: Patch } = {
   // ---- her turn
   "turn.start": fx(620, -9, (s) => { s.rush(0, 0.42, 350, 1100, 0.45, 0.5); s.drop(0.05, D4, 0.2, 0.8, 1.1); s.drop(0.17, up(D4, 7), 0.24, 0.8, 1.1); }, 2),
-  // The light goes: a fifth falls to its root and the water closes in.
-  "turn.hunt": fx(900, -7, (s) => { s.rush(0, 0.7, 620, 150, 0.6, 0.35); s.tone({ type: "triangle", freq: up(D3, 7), to: D3, at: 0, dur: 0.42, peak: 0.6, attack: 0.02 }); s.tone({ type: "triangle", freq: D3, to: D2 * 1.01, at: 0.16, dur: 0.55, peak: 0.8, attack: 0.04 }); }, 2),
+  // The light goes: a fifth falls to its root and the water closes in. It begins a moment in: the press of END TURN lands first.
+  "turn.hunt": fx(900, -7, (s) => { s.rush(0, 0.7, 620, 150, 0.6, 0.35); s.tone({ type: "triangle", freq: up(D3, 7), to: D3, at: 0.07, dur: 0.42, peak: 0.6, attack: 0.02 }); s.tone({ type: "triangle", freq: D3, to: D2 * 1.01, at: 0.23, dur: 0.55, peak: 0.8, attack: 0.04 }); }, 2),
   "card.play": fx(280, -9, (s) => { s.rush(0, 0.12, 900, 2300, 0.7, 0.4); s.boom(0.015, 150, 0.11, 0.6); s.drop(0.05, 440, 0.07, 0.5); }),
   // A stone set down in silt, and what it gives opening.
   lay: fx(820, -8, (s) => { s.shell(0, 196, 0.16, 0.9); s.boom(0, 95, 0.16, 0.5); s.grains({ at: 0.02, span: 0.22, count: 22, dur: [0.006, 0.02], freq: [500, 1800], q: 1.2, db: [-22, -12] }); for (const [f, a] of [[D3, 0.5], [up(D3, 7), 0.42], [D4, 0.3]] as const) s.chain(s.osc("triangle", f, 0.04, 0.62), s.swell(0.04, 0.2, 0.08, 0.34, a)); }),
@@ -446,6 +446,21 @@ const ONE: { readonly [K in One]: Patch } = {
     s.glass(0.99, up(D4, 19), 0.5, 0.35);
     for (let i = 0; i < 9; i++) s.rush(1.05 + 0.085 * i, 0.12, 420 + 50 * i, 1500, 0.2 + 0.05 * i, 0.3, 1.1);
   }, 1, 0.45, 0.8),
+  // His own blood: teeth go in, and it bursts out of him and rolls away to the edges of the water; then all round, the flicks of tails, quicker and closer, over two low notes that will not sit together.
+  "boss.mad": fx(2700, 0, (s) => {
+    s.bite(0, 0.1, 1);
+    s.boom(0.05, 46, 1.2, 1.3);
+    s.press(0.07, 1.5, 0.8);
+    s.rush(0.04, 1.7, 2300, 110, 1, 0.07, 0.6);
+    s.bubbles(0.12, 0.9, 30, 180, 1100, 0.6);
+    for (let i = 0; i < 22; i++) {
+      const u = i / 22;
+      s.rush(0.5 + 1.7 * u ** 0.62, 0.1, 620 + 900 * s.rng(), 1700 + 1500 * u, 0.16 + 0.62 * u, 0.4, 1.7);
+    }
+    for (const [at, d] of [[1.62, 0.7], [1.86, 0.8], [2.04, 1]] as const) s.bite(at, 0.06, 0.55 * d);
+    s.voice(0.3, 2.2, D2 * 0.944, D2, 1, 7, 0.45);
+    s.voice(0.5, 2, D2 * 1.06, D2 * 1.03, 0.8, 9, 0.5);
+  }, 1, 0.55, 1.1),
   // Her lamp: a filament's rise, a pop, and the dark that comes down after it, with all their air going out past her teeth.
   "boss.dark": fx(2600, -1, (s) => {
     s.tone({ type: "sine", freq: 1870, to: 2900, at: 0, dur: 0.27, peak: 0.5, attack: 0.16 });
@@ -463,12 +478,36 @@ const ONE: { readonly [K in One]: Patch } = {
   "boss.jaws": fx(620, -4, (s) => { s.rush(0, 0.24, 1100, 240, 0.7, 0.8, 1); s.boom(0.27, 88, 0.2, 0.8, 0.4); for (const [i, f] of [620, 740, 560, 830, 690].entries()) s.shell(0.265 + i * 0.024, f, 0.09, 0.62 - i * 0.06); s.bubbles(0.36, 0.18, 4, 500, 1100, 0.3); }, 2),
   // An arm across the water, the suckers taking hold, and down.
   "boss.meal": fx(900, -4, (s) => { s.rush(0, 0.2, 300, 1700, 0.6, 0.85, 1.4); for (let i = 0; i < 6; i++) s.drop(0.2 + i * 0.022, 420 + 70 * i, 0.03, 0.6, 0.7); s.rush(0.3, 0.3, 1300, 280, 0.55, 0.5, 1); s.bite(0.58, 0.09, 0.6); s.glup(0.64, 84, 0.24, 1.6); }, 2),
+  // An arm of hers comes across, takes hold sucker after sucker, draws shut and does not let go.
+  "boss.holds": fx(980, -5, (s) => {
+    s.rush(0, 0.24, 280, 1500, 0.7, 0.85, 1.3);
+    for (let i = 0; i < 8; i++) s.drop(0.2 + 0.3 * (i / 8) ** 0.85, 980 * 0.86 ** i, 0.045, 0.85 - i * 0.05, 0.7);
+    s.boom(0.5, 92, 0.24, 0.8, 0.3);
+    s.voice(0.46, 0.44, D2 * 1.5, D2 * 1.68, 0.8, 15, 0.3);
+    s.glup(0.52, 118, 0.22, 0.9);
+  }),
+  // One arm opens, and a small one falls out of it with a yelp; then all the others come round together, suckers by the dozen, and shut, and her heart is there.
+  "boss.closes": fx(3000, 1, (s) => {
+    s.glup(0, 96, 0.26, 1.2);
+    s.call(0.12, 0.5, [[0, up(D5, 3)], [0.35, up(D5, 8)], [1, up(D4, 7)]], 0.5);
+    s.drop(0.6, 300, 0.12, 0.8, 0.7);
+    s.bubbles(0.2, 0.5, 9, 420, 1500, 0.4);
+    s.rush(0.55, 0.8, 170, 1900, 1, 0.94, 0.8);
+    for (let i = 0; i < 34; i++) s.drop(0.66 + 0.68 * (i / 34) ** 0.7, s.vary(1000 - 17 * i, 0.12), 0.04, 0.3 + 0.014 * i, 0.7);
+    s.boom(1.36, 44, 1, 1.3, 0.5);
+    s.press(1.37, 1.1, 0.8);
+    for (const [f, a] of [[D2, 1], [D2 * 1.06, 0.8], [D2 * 1.5, 0.6]] as const) s.voice(1.2, 1.6, f * 0.92, f * 1.05, a, 13, 0.3);
+    heart(s, 1.95, 0.8);
+    heart(s, 2.5, 0.9);
+  }, 1, 0.5, 1),
   // Three noses draw it in, one after another.
   "hunt.smells": fx(760, -8, (s) => { for (let i = 0; i < 3; i++) s.rush(i * 0.13, 0.26, 420, 2300, 0.7, 0.86, 1); s.bubbles(0.1, 0.5, 9, 420, 1300, 0.4); s.glup(0.5, 120, 0.2, 0.9); }),
   // Long thin arms draw back all together, and creak.
   "hunt.arms": fx(740, -7, (s) => { s.voice(0, 0.5, 92, 150, 0.8, 16, 0.4); s.rush(0, 0.5, 300, 1500, 0.7, 0.8, 0.9); for (let i = 0; i < 5; i++) s.drop(0.08 + i * 0.075, note(D4, i * 2), 0.07, 0.4, 0.9); }),
   // It goes in with a soft thud, the mud closes, and there was nobody there.
   "hunt.mud": fx(820, -6, (s) => { s.boom(0, 74, 0.2, 0.8); s.rush(0, 0.6, 900, 130, 0.9, 0.12, 0.6); s.glup(0.16, 96, 0.3, 1.1); s.bubbles(0.24, 0.5, 7, 200, 620, 0.5); }),
+  // It draws the water in, and all of it goes out behind it at once: a thud, a long rush that is soon far off, and ink that boils where it was.
+  "hunt.jets": fx(1300, -4, (s) => { s.rush(0, 0.09, 420, 2700, 0.7, 0.92, 1.2); s.boom(0.08, 82, 0.26, 1.1, 0.7); s.rush(0.08, 0.72, 2600, 170, 1, 0.05, 0.8); s.glup(0.14, 118, 0.28, 1.1); s.bubbles(0.2, 0.95, 22, 190, 980, 0.6); }, 1, 0.4),
   // It lets go of its last breath, turns, and all that weight goes straight up to the light.
   "hunt.air": fx(2600, -4, (s) => { s.glup(0, 110, 0.3, 1.1); s.bubbles(0.1, 1.4, 26, 220, 1400, 0.6); s.voice(0.2, 0.9, 62, 96, 0.9, 8, 0.45); s.rush(0.8, 1.4, 160, 2100, 1, 0.5, 0.7); s.call(1, 1.2, [[0, 98], [0.5, 165], [1, 294]], 0.6); }, 2, 0.6, 0.9),
   // ---- the run
@@ -499,6 +538,41 @@ const ONE: { readonly [K in One]: Patch } = {
   "ui.full": fx(260, -2, (s) => { s.shell(0, 150, 0.05, 0.9); s.shell(0.09, 138, 0.06, 0.8); }, 1),
 };
 
+// Her hand on the page. It lies under everything the hunt says: a sucker closing on a thing or letting go of it, a small
+// shell, and the water a card or a page moves. None of them has a note to remember, for they come forty a minute, and the
+// thing touched is in the first few milliseconds, so what a press sets off is heard whole behind it.
+const HAND: { readonly [K in Hand]: Patch } = {
+  // The smallest bubble there is, under a pointer passing: over the music's own notes, which would hide it lower down.
+  "ui.over": fx(46, -14, (s) => { s.drop(0, s.vary(1330, 0.08), 0.034, 1, s.between(1.12, 1.32)); s.burst({ at: 0, dur: 0.018, type: "bandpass", freq: 2300, q: 1.1, attack: 0.004, peak: 0.22 }); }, 3, 0),
+  // One sucker on a shell.
+  "ui.press": fx(150, -7, (s) => { s.drop(0, s.vary(590, 0.05), 0.055, 1, 1.32); s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: 1700, q: 0.9, attack: 0.0015, peak: 0.45 }); }, 3, 0.35, 0.12),
+  // The same with an arm behind it: it goes on from here.
+  "ui.go": fx(280, -5, (s) => { s.drop(0, s.vary(440, 0.04), 0.09, 0.9, 1.3); s.boom(0, 142, 0.1, 0.5, 0.35); s.rush(0.01, 0.16, 560, 1350, 0.42, 0.4); }, 3, 0.4, 0.18),
+  // A card comes up out of the row, and the water after it: a sucker lets go. Put back, the same the other way.
+  "ui.lift": fx(270, -7, (s) => { s.rush(0, 0.15, 460, 1750, 0.8, 0.5, 1.2); s.drop(0.022, s.vary(392, 0.04), 0.075, 0.85, 1.5); }, 3, 0.35, 0.16),
+  "ui.back": fx(270, -9, (s) => { s.rush(0, 0.15, 1650, 430, 0.8, 0.3, 1.2); s.drop(0.05, s.vary(392, 0.04), 0.085, 0.8, 0.66); }, 3, 0.35, 0.16),
+  // Something carried is let go where it is to be, and the water closes over it.
+  "ui.put": fx(250, -7, (s) => { s.drop(0, s.vary(262, 0.04), 0.075, 0.95, 1.42); s.rush(0.01, 0.15, 1000, 480, 0.4, 0.25); s.drop(0.055, s.vary(524, 0.04), 0.04, 0.3, 1.2); }, 3, 0.4, 0.18),
+  // A finger on wet sand.
+  "ui.refused": fx(190, -5, (s) => { s.boom(0, 128, 0.14, 0.8, 0); s.burst({ at: 0, dur: 0.09, type: "lowpass", freq: 640, attack: 0.006, peak: 0.9 }); }, 2, 0.25, 0.12),
+  // Time goes the other way: the water draws in first, and the sucker closes last.
+  "ui.undo": fx(380, -7, (s) => { s.rush(0, 0.2, 1500, 380, 0.75, 0.86, 1.1); s.drop(0.165, s.vary(560, 0.03), 0.1, 0.95, 0.55); }, 2, 0.35, 0.18),
+  // She pushes off the ledge.
+  "ui.start": fx(620, -6, (s) => { s.boom(0, 82, 0.26, 1, 0.4); s.drop(0, 206, 0.15, 0.6, 1.35); s.rush(0.02, 0.36, 1150, 260, 0.5, 0.2, 0.8); s.bubbles(0.12, 0.3, 5, 360, 950, 0.3); }, 2, 0.45, 0.28),
+  // The turn goes out of her hands: the weight of it, a shell shut, and every sucker letting go at once.
+  "ui.end": fx(560, -4, (s) => { s.boom(0, 66, 0.3, 1.1, 0.35); s.shell(0, 164, 0.09, 0.4); for (const [i, f] of [250, 310, 385, 480].entries()) s.drop(0.03 + i * 0.026, s.vary(f, 0.04), 0.06, 0.42 - i * 0.06, 1.35); s.rush(0.02, 0.32, 850, 210, 0.45, 0.2, 0.8); }, 2, 0.45, 0.24),
+  // A drawer: water let in, and pressed out again.
+  "ui.open": fx(430, -8, (s) => { s.rush(0, 0.3, 330, 1300, 1, 0.55, 0.9); s.drop(0.2, s.vary(440, 0.04), 0.08, 0.35, 1.3); }, 2, 0.45, 0.24),
+  "ui.close": fx(380, -9, (s) => { s.rush(0, 0.24, 1300, 330, 1, 0.3, 0.9); s.boom(0.16, 128, 0.09, 0.35, 0); }, 2, 0.45, 0.2),
+  // The title's words change, and nothing else of it.
+  "ui.turn": fx(480, -9, (s) => s.rush(0, 0.36, 420, 980, 1, 0.5, 0.8), 2, 0.5, 0.26),
+  // One picture of the story sinks into the next.
+  "ui.picture": fx(1250, -7, (s) => { s.rush(0, 0.95, 620, 260, 1, 0.42, 0.7); s.bubbles(0.3, 0.45, 5, 320, 780, 0.2); s.chain(s.osc("triangle", D3, 0.02, 0.95), s.swell(0.02, 0.4, 0.05, 0.5, 0.2)); }, 3, 0.6, 0.5),
+  // A page of water passes over: down, long and darker as it goes, and up, shorter and into the light.
+  "ui.down": fx(1650, -6, (s) => { s.rush(0, 1.2, 1500, 190, 1, 0.3, 0.6); s.rush(0.12, 1, 420, 120, 0.55, 0.45, 0.7); s.bubbles(0.3, 0.7, 8, 300, 1000, 0.24); }, 2, 0.6, 0.6),
+  "ui.up": fx(900, -7, (s) => { s.rush(0, 0.62, 290, 1650, 1, 0.55, 0.6); s.bubbles(0.18, 0.36, 6, 480, 1500, 0.22); }, 2, 0.55, 0.45),
+};
+
 export const PATCHES = {
   ...(Object.fromEntries(
     LADDERS.flatMap((l) => {
@@ -508,4 +582,5 @@ export const PATCHES = {
   ) as Readonly<Record<PelagicSound, Patch>>),
   ...GATHER,
   ...ONE,
+  ...HAND,
 } as Readonly<Record<PelagicSound, Patch>>;
