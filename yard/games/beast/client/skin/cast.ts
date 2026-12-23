@@ -21,6 +21,7 @@ import type { Stance } from './foe-acts.ts';
 import { BURSTS, FLEES, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
 import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
+import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 import { FIRST_NAMES } from './names.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
@@ -63,6 +64,8 @@ export type Figure = {
   readonly plays?: (name: string) => boolean | 'goes';
   /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
   readonly becomes?: (key: string) => boolean;
+  /** Looks into the lens (the shell's cinema/sight.ts): only he does. */
+  readonly sees?: (at: Sight) => void;
   /** How far it looks into the lens, 0 to 1 (the shell's cinema/scene.tsx `Cast`). */
   readonly lens?: (held: number) => void;
 };
@@ -144,6 +147,8 @@ export function makeCast(key: string, close = false): Figure {
       open.scale.set(1 + .16 * wide, 1 + .42 * wide, 1);
     });
   };
+  /** What he sees (2026-12-23, as asked: into the lens, never after the pointer). */
+  let sight = NOTHING;
   // How far it looks into the lens (2026-12-23): one that sleeps, hides or plays an act of its own takes no notice.
   let lens = 0, found: number | null = null;
   // The faces that turn to it, and how each stood before it did: a motion sets only the turns it is about.
@@ -152,7 +157,7 @@ export function makeCast(key: string, close = false): Figure {
     parent.cord(color, thick, [left - wide / 2, up + wide * .1, depth], [left, up - wide * .16, depth + wide * .08], [left + wide / 2, up + wide * .1, depth]);
   };
   function eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry = false, lid = slate) {
-    // The pupils lie on a joint of their own, to go about the whites after what it looks at, and never past their edge.
+    // The pupils lie on a joint of their own: they look to the side it faces, and into the lens from the middle of the whites.
     const pair = joint(parent, 0, up, depth), pupils = joint(pair), shut = joint(parent, 0, up, depth), brows = joint(parent);
     for (const side of sides) {
       const left = side * spread;
@@ -174,7 +179,7 @@ export function makeCast(key: string, close = false): Figure {
     }
     lids(pair, shut);
     motions.push((time, attack, hit) => {
-      pupils.position.x = -lens * size * .29 * facing;
+      pupils.position.x = -facing * size * (.29 * (hero === null ? lens : sight.lens) + .7 * sight.away);
       brows.visible = pair.visible;
       // Snapped open (`lids`), they neither blink nor squint.
       if (pair.scale.y <= 1) pair.scale.y = ((1 - .95 * Math.max(0, sin(time * 1.64)) ** 130) * (1 - .9 * hit) + attack * .15) * mood.eyes;
@@ -217,7 +222,7 @@ export function makeCast(key: string, close = false): Figure {
     rig.removeFromParent();
     const mover = new THREE.Group();
     root.add(mover.add(rig));
-    hero = buildHero({ body, joint, hand, eyes, root, mover, close, finish: piece => { piece.finish(material); } });
+    hero = buildHero({ body, joint, hand, eyes, sight: () => sight, root, mover, close, finish: piece => { piece.finish(material); } });
     motions.push(hero.rest);
   } else if (kind === 'hall_moth') {
     turn = .28;
@@ -644,8 +649,9 @@ export function makeCast(key: string, close = false): Figure {
     }
     return true;
   };
-  const looks = (held: number): void => { lens = hero !== null || ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
-  return { root, animate, becomes, lens: looks, plays: hero === null ? foePlays : actGoes };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; } };
+  const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
+  return { root, animate, becomes, lens: looks, plays: foePlays };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

@@ -11,6 +11,7 @@ import { ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
 import { unstanced } from "./foe-acts.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
+import { REARS, REARS_MS } from "./acts.ts";
 import { Field } from "./field.tsx";
 import { LastLights } from "./last-lights.tsx";
 import { makeWorld } from "./world.ts";
@@ -39,6 +40,7 @@ const PORTER_AHEAD = 1;
 const show = {
   makeWorld, makeCast: cast, rim: 0x84ffff, key: 0xffdcc8, accent: 0xff526c,
   titleHeight: 2.75, titleX: .42, titleY: -.18, turn: -.32, float: 0, blow: .4,
+  titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
 
 /** How much of his rig's size the Beast is drawn at in a fight, and how far in from where he stands, in his heights. */
