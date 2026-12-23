@@ -21,7 +21,7 @@ import { seamPictures } from "./pages.tsx";
 import type { LtObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { encounterOf } from "./table.tsx";
-import { tells } from "./telling.ts";
+import { JAW, tells } from "./telling.ts";
 
 type Picture = string | null;
 
@@ -86,6 +86,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   return [
     ...(tells(run !== undefined) ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
     ...(run === undefined ? [...scenePicture("a1-switch"), ...BUCKS_CARDS.flat().map(card)] : []),
+    ...(tells(run !== undefined) ? Object.values(JAW).map(art.picture) : []),
     ...now,
     ...lineOf(act),
     ...(met === null ? [] : [...met.map(ART.foe).flatMap(poses), ...move, ...ours]),
