@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Table } from '../../useTable';
-import { isDull, thrown } from './Board';
+import { isDull } from './Board';
+import { thrown } from './thrown';
 import type { DuelBoard } from './types';
 
 /** 2026-12-23: a monster you put down vanished, was held up at the right, and flew back to where you had let it go. */

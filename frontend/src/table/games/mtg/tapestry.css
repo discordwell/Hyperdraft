@@ -57,6 +57,11 @@
 
 /* What they play is held up between their flags and whoever stands there, not over a life. */
 @media (min-width: 700px) { .t-table[data-game=mtg] .t-announce-card { left: 13.8vw; } }
+/* What they play is held up as the strip of cloth it is on the table; its words hang under it. */
+.ty-shown { display: none; } .t-announce-card .ty-shown { display: block; } .t-announce-card .ty-shown ~ .mx-face { display: none; }
+.ty-shown .ty-face-in { --rim: #d9a392; box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.2cqw var(--gold, #dcb25c), 0 5cqw 11cqw #0d061366; } .ty-shown .ty-face .mx-cost { left: auto; right: -2cqw; }
+.t-table[data-game=mtg] .t-announce-card:has(.ty-shown) .t-announce-words { margin: 12px -16px 0; padding: 10px 14px 13px; border: 3px solid #21172a; border-radius: 10px; }
+@media (max-width: 699px) { .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) { width: 158px; } .t-table[data-game=mtg] .t-announce-card:has(.ty-shown) .t-announce-words { margin: 12px -44px 0; } }
 
 /* ---- numbers and signs, over everything woven */
 .ty-plates { left: 0; top: 0; z-index: 2; width: 0; height: 0; pointer-events: none; }

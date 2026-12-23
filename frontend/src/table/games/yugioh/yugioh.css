@@ -18,7 +18,13 @@
 .yg-court:is([data-picks], [data-lands], [data-asked]) .yg-pits { opacity: 1; }
 .yg-bed { fill: rgb(38 42 66 / .2); }
 .yg-bank { fill: rgb(24 28 52 / .34); }
+.yg-lit { fill: none; stroke: rgb(255 252 240 / .6); stroke-width: 1.6; stroke-linejoin: round; }
 .yg-pits g[data-side=foe] .yg-bed { fill: rgb(9 32 34 / .3); }
+.yg-pits g[data-side=foe] .yg-lit { stroke: rgb(214 246 226 / .42); }
+/* the storm gets under what lies there */
+.yg-court:has(> .yg-sky [data-kind=storm] [data-wide]) .yg-back .yg-body { animation: yg-rattle .14s linear infinite alternate; }
+.yg-court:has(> .yg-sky [data-kind=storm] [data-wide]) .yg-back:nth-child(odd) .yg-body { animation-delay: -.09s; }
+@keyframes yg-rattle { from { translate: -1px calc(-5 * var(--s)); rotate: -1.6deg; } to { translate: 2px calc(-13 * var(--s)); rotate: 1.9deg; } }
 .yg-pits g[data-open] .yg-bed { fill: rgb(20 22 48 / .55); stroke: var(--yg-gold); stroke-width: 2.5; }
 .yg-cords path { fill: none; stroke-width: calc(9 * var(--s)); stroke-linecap: round; stroke: #6d2b6b; opacity: .8; transition: opacity .16s; }
 .yg-cords path[data-tone=spell] { stroke: #17706d; }
@@ -43,7 +49,7 @@
 .yg-court[data-sun=dusk] .yg-shade path[data-sun=noon] { opacity: 0; }
 .yg-front { fill: var(--front); }
 .yg-side-face { fill: var(--side); }
-.yg-grain { fill: url(#yg-grain); opacity: .28; mix-blend-mode: multiply; }
+.yg-grain { fill: url(#yg-grain); opacity: .28; } /* black where the stone is dark, clear where it is light: what `multiply` would make of it, which cost a render pass for each block in every picture */
 .yg-top { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: var(--top); box-shadow: inset 0 0 0 calc(1.4 * var(--s)) var(--edge); overflow: hidden; }
 .yg-paint { position: absolute; inset: 0; margin: calc(8 * var(--s)); overflow: clip; background: var(--front); box-shadow: 0 0 0 calc(1.5 * var(--s)) var(--cut); }
 .yg-paint .t-painting { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
@@ -112,7 +118,7 @@
 /* ---- a turn begins */
 .yg-court[data-deals] :is(.t-hand-card, .yg-theirs-card) { opacity: 0; }
 .yg-water { position: absolute; left: 0; right: 0; z-index: -4; pointer-events: none; }
-.yg-water i { position: absolute; top: calc(-3 * var(--s)); width: calc(120 * var(--s)); height: calc(6 * var(--s)); border-radius: 50%; background: radial-gradient(closest-side, #fff 10%, rgb(190 244 255 / .8) 40%, transparent); opacity: 0; animation: yg-glints 6.4s ease-in-out infinite; }
+.yg-water i { position: absolute; top: calc(-3 * var(--s)); width: calc(120 * var(--s)); height: calc(6 * var(--s)); border-radius: 50%; background: radial-gradient(closest-side, #fff 10%, rgb(190 244 255 / .8) 40%, transparent); opacity: 0; animation: yg-glints 6.4s steps(9) infinite; } /* a step is a tenth of a second, the same tenth for all of them */
 .yg-sweep { position: absolute; left: 0; right: 0; top: var(--water); z-index: 5; height: 56%; opacity: 0; will-change: transform, opacity; background: linear-gradient(transparent, rgb(255 226 140 / .3) 34%, rgb(255 240 190 / .42) 56%, rgb(255 253 238 / .9) 64%, transparent 69%); pointer-events: none; }
 .yg-sweep[data-side=foe] { top: auto; bottom: calc(100% - var(--water)); background: linear-gradient(transparent 28%, rgb(44 22 84 / .82) 36%, rgb(74 44 120 / .56) 46%, rgb(74 44 120 / .34) 66%, transparent); }
 .t-table:has(.yg) .t-banner { place-items: start center; padding-top: var(--yg-water); animation: yg-called .95s both; }
@@ -295,7 +301,11 @@
 .yg-sky:has(> [data-kind=hole]) { z-index: -1; } /* it opens in the floor, under those it takes */
 .yg-weather span { position: absolute; width: 0; height: 0; animation-fill-mode: both; }
 .yg-weather span > * { position: absolute; left: 0; top: 0; overflow: visible; transform: translate(-50%, -50%); }
-.yg-weather[data-kind=mirror] i { position: absolute; inset: auto -10% auto; height: 34%; top: var(--water); background: linear-gradient(transparent, rgb(255 251 226 / .95) 40%, rgb(255 226 130 / .8) 60%, transparent); animation: yg-mirror .7s cubic-bezier(.3, 0, .5, 1) both; }
+.yg-weather[data-kind=mirror] i { position: absolute; left: -15%; width: 130%; height: 30%; top: var(--water); animation: yg-mirror .7s var(--at) cubic-bezier(.3, .1, .5, 1) both; }
+.yg-weather[data-kind=mirror] i:nth-child(2) { height: 22%; }
+.yg-weather[data-kind=mirror] i:nth-child(3) { height: 15%; }
+.yg-weather[data-kind=mirror] svg { display: block; width: 100%; height: 100%; }
+.yg-weather[data-kind=mirror][data-by=foe] svg { transform: scaleY(-1); }
 .yg-weather[data-kind=mirror][data-by=foe] i { animation-name: yg-mirror-down; }
 .yg-weather[data-kind=flood] i { position: absolute; left: 0; right: 0; height: calc(560 * var(--s)); background: linear-gradient(rgb(226 250 255 / .95), rgb(46 160 196 / .86) 9%, rgb(15 88 130 / .82)); animation: yg-flood .86s cubic-bezier(.2, .7, .4, 1) both; }
 .yg-weather[data-kind=flood] i:first-child { bottom: calc(100% - var(--water)); transform-origin: 50% 100%; }
@@ -304,8 +314,12 @@
 .yg-weather[data-kind=flood] i:last-child::before { bottom: auto; top: calc(100% - 1px); transform: scaleY(-1); }
 .yg-weather[data-kind=hole] span::before { content: ''; position: absolute; left: 0; top: 0; width: calc(320 * var(--s)); height: calc(290 * var(--s)); border-radius: 50%; background: radial-gradient(#05030f 52%, #3a1a66 63%, rgb(150 90 255 / .5) 67%, transparent 71%); transform: translate(-50%, -50%); animation: yg-hole 1.16s cubic-bezier(.3, 0, .4, 1) both; } /* it closes on what it has taken (Shards.tsx) */
 .yg-weather[data-kind=hole] [data-wide]::before { width: calc(1150 * var(--s)); height: calc(900 * var(--s)); }
-.yg-weather:is([data-kind=bolts], [data-kind=swords]) svg { height: calc(330 * var(--s)); width: calc(330 * var(--s)); color: #fff7cf; filter: drop-shadow(0 0 12px #ffd84a); transform: translate(-50%, -84%); animation: yg-strikes .6s cubic-bezier(.5, 0, .9, .5) both; animation-delay: inherit; }
-.yg-weather[data-kind=swords] svg { transform: translate(-50%, -50%) rotate(180deg); animation: yg-drops .7s cubic-bezier(.5, 0, .9, .5) both; }
+.yg-weather[data-kind=bolts] svg { height: calc(330 * var(--s)); width: calc(330 * var(--s)); color: #fff7cf; filter: drop-shadow(0 0 12px #ffd84a); transform: translate(-50%, -84%); animation: yg-strikes .6s cubic-bezier(.5, 0, .9, .5) both; animation-delay: inherit; }
+.yg-weather[data-kind=swords] svg { width: calc(186 * var(--s)); height: calc(330 * var(--s)); translate: 0 calc(-125 * var(--s)); transform-origin: 50% 88%; animation: yg-drops .33s var(--at) linear both, yg-dims .24s calc(var(--stands) - .26s) ease-in both; }
+.yg-weather[data-kind=swords] span:nth-child(1) { rotate: 7deg; }
+.yg-weather[data-kind=swords] span:nth-child(3) { rotate: -6deg; }
+.yg-aura { fill: none; stroke: #ffcf4a; stroke-width: 30; stroke-linejoin: round; opacity: .26; }
+.yg-foot { fill: #fffdf2; animation: yg-lights .33s var(--at) linear both; }
 .yg-weather[data-kind=ring] svg { width: calc(440 * var(--s)); height: calc(420 * var(--s)); }
 .yg-iron { fill: #171923; stroke: #4a4e5f; stroke-width: 3; animation: yg-closes calc(var(--beat) * .86) cubic-bezier(.5, 0, .9, .6) both; }
 .yg-iron circle { fill: none; stroke: #20222d; stroke-width: 26; }
@@ -315,12 +329,14 @@
 .yg-weather[data-kind=quake] svg { width: calc(480 * var(--s)); height: calc(480 * var(--s)); fill: #fffbe8; animation: yg-burst .5s calc(var(--beat) * .86) cubic-bezier(.1, .8, .3, 1) both; }
 .yg-weather[data-kind=quake] span svg { transform: none; margin: calc(-240 * var(--s)); }
 .yg-weather[data-kind=moon] span::before { content: ''; position: absolute; width: calc(230 * var(--s)); height: calc(230 * var(--s)); border-radius: 50%; box-shadow: inset calc(46 * var(--s)) calc(18 * var(--s)) 0 #fff3b8; transform: translate(-50%, -50%); animation: yg-moon .8s both; }
-@keyframes yg-mirror { from { transform: translateY(0); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(-190%); opacity: 0; } }
-@keyframes yg-mirror-down { from { transform: translateY(-60%); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(120%); opacity: 0; } }
+@keyframes yg-mirror { 0% { transform: translateY(-40%) scale(.2, .3); opacity: 0; } 14% { opacity: 1; } 62% { opacity: .95; } 100% { transform: translateY(-190%) scale(1.1, 1); opacity: 0; } }
+@keyframes yg-mirror-down { 0% { transform: translateY(-60%) scale(.2, .3); opacity: 0; } 14% { opacity: 1; } 62% { opacity: .95; } 100% { transform: translateY(90%) scale(1.1, 1); opacity: 0; } }
 @keyframes yg-flood { 0% { transform: scaleY(0); opacity: 1; } 45%, 62% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
 @keyframes yg-hole { 0% { transform: translate(-50%, -50%) scale(0) rotate(0); } 34%, 76% { transform: translate(-50%, -50%) scale(1) rotate(90deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0) rotate(200deg); opacity: 1; } }
 @keyframes yg-strikes { 0% { opacity: 0; } 10% { opacity: 1; } 25% { opacity: .2; } 40% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes yg-drops { 0% { transform: translate(-50%, -190%) rotate(180deg); opacity: 0; } 45%, 75% { transform: translate(-50%, -50%) rotate(180deg); opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(180deg); opacity: 0; } }
+@keyframes yg-drops { 0% { transform: translate(-50%, -210%); opacity: 0; animation-timing-function: cubic-bezier(.5, 0, 1, .7); } 12% { opacity: 1; } 52% { transform: translate(-50%, -50%); } 64% { transform: translate(-50%, -50%) rotate(2.6deg); } 78% { transform: translate(-50%, -50%) rotate(-1.6deg); } 90% { transform: translate(-50%, -50%) rotate(.7deg); } 100% { transform: translate(-50%, -50%); opacity: 1; } }
+@keyframes yg-dims { to { opacity: 0; } }
+@keyframes yg-lights { 0%, 51% { opacity: 0; } 53%, 100% { opacity: 1; } }
 @keyframes yg-closes { 0% { transform: scale(2.1) rotate(-70deg); opacity: 0; } 14% { opacity: 1; } 56% { transform: scale(.94); opacity: 1; } 64%, 99% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
 @keyframes yg-glows { 0%, 56% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes yg-bang { 0% { transform: scale(.4); opacity: 0; } 1% { opacity: 1; } 40% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1.35); opacity: 0; } }
@@ -435,7 +451,7 @@
 .t-table .t-announce-card .t-announce-words { margin-top: 14px; border-radius: 3px; }
 .t-held-card .yg-face { box-shadow: inset 0 0 0 1px var(--edge), 0 8px 0 var(--front); }
 
-@keyframes yg-glints { 0%, 18%, 60%, 100% { opacity: 0; transform: translateX(-30%) scaleX(.3); } 32% { opacity: .95; transform: scaleX(1); } 46% { opacity: .5; transform: translateX(30%) scaleX(.7); } }
+@keyframes yg-glints { 0%, 18.75%, 60.9375%, 100% { opacity: 0; transform: translateX(-30%) scaleX(.3); } 32.8125% { opacity: .95; transform: scaleX(1); } 46.875% { opacity: .5; transform: translateX(30%) scaleX(.7); } }
 @keyframes yg-called { 0% { opacity: 0; transform: translateY(calc(34 * var(--s))) scale(.94); } 15% { opacity: 1; transform: translateY(calc(-9 * var(--s))); } 25%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(calc(16 * var(--s))); } }
 @keyframes yg-in { from { opacity: 0; } }
 @keyframes yg-rise { from { opacity: 0; transform: translateY(60px); } }
@@ -447,7 +463,7 @@
 @keyframes yg-from-below { from { transform: translateY(calc(120 * var(--s))); opacity: 0; } }
 @keyframes yg-turn { from { transform: perspective(900px) rotateY(180deg) scale(.6); } }
 @keyframes yg-beckon { 50% { transform: translateY(-3px); } }
-@media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .yg-back .yg-body { animation: none !important; } .yg-dusk, .yg-shade path { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
 
 /* ---- a phone */
 .yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }

@@ -112,7 +112,15 @@
 .kin-drifts { display: block; width: 100%; height: 100%; animation: kin-drift 6s calc(var(--i, 0) * -1.7s) ease-in-out infinite; }
 .kin-ghost :is(img, canvas) { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 5px #3a4c6e8c); }
 .kin-ghost :is(img, canvas)[data-turned] { scale: -1 1; }
-@keyframes kin-drift { 0%, 100% { translate: 0 0; } 50% { translate: 3px -7px; } }
+/* In steps too small to be seen, five a second: a glide asks for every picture the screen has, and all that lies over the smoke with it. */
+@keyframes kin-drift {
+  0%, 100% { translate: 0 0; animation-timing-function: steps(2); }
+  12.5% { translate: .4px -.9px; animation-timing-function: steps(8); }
+  37.5% { translate: 2.6px -6.1px; animation-timing-function: steps(2); }
+  50% { translate: 3px -7px; animation-timing-function: steps(2); }
+  62.5% { translate: 2.6px -6.1px; animation-timing-function: steps(8); }
+  87.5% { translate: .4px -.9px; animation-timing-function: steps(2); }
+}
 .kin-ghost-gives { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); display: flex; align-items: center; gap: calc(3 * var(--u)); --b: calc(23 * var(--u)); --s: calc(26 * var(--u)); }
 .kin .kin-ghost::after { display: none; }
 .kin-ghost[data-can=use]:hover img, .kin-ghost[data-held] img { filter: drop-shadow(0 0 8px #fffbe8) drop-shadow(0 2px 5px #3a4c6e8c); }

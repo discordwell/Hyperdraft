@@ -267,7 +267,7 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
     <Thing
       id={id} ghost={ghost} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={card.hidden ? side : toneOf(card, side)} data-up={up ? '' : undefined} data-live={live ? '' : undefined}
-      data-guess={guess ? '' : undefined} data-own-way={ownWay ? '' : undefined} data-away={away ? '' : undefined}
+      data-guess={guess ? '' : undefined} data-own-way={ownWay || away ? '' : undefined} data-away={away ? '' : undefined}
     >
       <div ref={own} className="yg-body">
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={!up} />{!ghost && <Breaks id={id} />}</Stone>
@@ -407,7 +407,7 @@ export function Field({ risen }: { risen: readonly string[] }) {
   return (
     <>
       <svg className="yg-pits" aria-hidden>
-        {pits.map((p) => <g key={p.key} data-side={p.side} data-open={p.side === 'you' && p.row === 'backs' && !court.phone && open.includes(p.i) ? '' : undefined}><path className="yg-bed" d={p.bed} /><path className="yg-bank" d={p.bank} /></g>)}
+        {pits.map((p) => <g key={p.key} data-side={p.side} data-open={p.side === 'you' && p.row === 'backs' && !court.phone && open.includes(p.i) ? '' : undefined}><path className="yg-bed" d={p.bed} /><path className="yg-bank" d={p.bank} /><path className="yg-lit" d={p.lit} /></g>)}
       </svg>
       <Cords block={block} />
       {stands('foe')}
