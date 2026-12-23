@@ -39,7 +39,7 @@ const waits = (what: Waits, k: NamedKeepsake): NamedKeepsake => ({ ...k, waits: 
 export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   // ---- the run ---------------------------------------------------------------------------------------------------
 
-  "mussel-shell": keepsake("Mussel Shell", "common", "+8 most health.", "run: maxhp+8"),
+  "mussel-shell": keepsake("Mussel Shell", "common", "+8 maximum health, and heal 8.", "run: maxhp+8"),
   "small-net": waits("run", keepsake("Small Net", "common", "Your deck may be two cards smaller.", "run: least-2")),
   "fishing-float": keepsake("Fishing Float", "common", "As a fight opens, take one of the top four cards of your deck.", "fight: look(4)"),
   "tide-table": keepsake("Tide Table", "common", "On your fourth turn of each fight, draw two more cards.", "starts if turn==4: draw(2)"),

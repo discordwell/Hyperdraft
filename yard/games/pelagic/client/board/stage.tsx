@@ -22,11 +22,13 @@ import { waterOf } from "../../skin/waters.ts";
 import type { Thing } from "../ready.ts";
 import { ART } from "../shape.tsx";
 import type { Cast } from "./cast.ts";
+import { readyPlace } from "./ink/skin-place.ts";
 import { cast3d, castFlat, learnCast, onSheet, readyCast, readyFor, readyOne } from "./cast.ts";
 import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
 import type { Solid } from "./left.ts";
 import { leaves } from "./left.ts";
 import { live } from "./live.ts";
+import { givenBy } from "./blows.ts";
 import { heardNow } from "./looms.ts";
 import type { Scene } from "./scene.ts";
 import { drawSea, learnSea, readySea, sea3d } from "./sea.ts";
@@ -90,7 +92,7 @@ export function sureIn(backdrop: string): readonly string[] {
 /** What the next hunt's 3D is drawn on and with, the place it is in and who is sure to be in it, to be made while no hunt is on. */
 export function huntReady(backdrop: string): readonly Thing[] {
   const act = depthOf(backdrop), torn = isTorn(backdrop), who = sureIn(backdrop), boss = who.length > 1;
-  const things: readonly Thing[] = [() => readyCast(act, boss), () => readySea(backdrop, boss), () => readyFor(who, act, torn), learnCast, ...who.map((art) => () => readyOne(art, act, torn)), learnSea, drawSea];
+  const things: readonly Thing[] = [() => readyCast(act, boss), () => readySea(backdrop, boss), () => readyFor(who, act, torn), learnCast, ...who.map((art) => () => readyOne(art, act, torn)), learnSea, drawSea, () => readyPlace(act)];
   return things.map((make) => () => (makesWebgl2() ? make() : undefined));
 }
 
@@ -151,6 +153,7 @@ export function WaterStage(props: StageProps) {
       if (s === null) return;
       told = s;
       s.calm = level === "off" || held;
+      s.lively = level === "lively" ? 1 : 0.65;
       s.telling = telling;
       s.fore = animals.fore;
       s.spot = animals.spot;
@@ -203,7 +206,7 @@ export function WaterStage(props: StageProps) {
         paint(pencil, s, act);
         live.painter?.[more](pencil, s, act);
       }
-      gives(frame.current, s.blows.give);
+      gives(frame.current, givenBy(s.blows));
       darkens(dark.current, s);
       // What lies in the water is as dark as she is.
       const lit = s.gloom === 0 ? "" : (1 - 0.7 * s.gloom).toFixed(3);
