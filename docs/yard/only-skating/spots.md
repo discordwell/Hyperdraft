@@ -701,7 +701,7 @@ in the drain says nothing about them:
   landing, a tenth of that comes off her own health (Block doesn't stop it), and he is in the open. So a small landing
   fells the Crawlers and costs her 3, and a great one costs her 20 or more for the same.
 - **Changed:** he stood in front, the pots gave him half as well, and nobody else came. That was a whole room in one
-  turn for a deck that lands 288, with nothing asked of her (the test players' count and a good player's run,
+  turn for a deck that lands 288, with nothing asked of her (the test players' count,
   2026-12-23).
 - **Why:** he won't leave his dinner. When it is on the floor he comes round, and so does the other one, whose dinner it
   was as well.
