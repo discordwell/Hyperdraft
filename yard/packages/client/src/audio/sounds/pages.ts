@@ -99,15 +99,10 @@ export const PAGES = {
     metal(s, 0, s.vary(3300, 0.03), 0.05, 0.6);
     push(s, 0, 240, 190, 0.04, 0.5);
   }),
-  // Through the streets, there or home: four steps, going off.
-  "map.walk": fx(1700, -17, (s) => {
-    const street = room(s, { long: 0.9, wet: 0.4, bright: 1500, near: 0.03 });
-    for (let i = 0; i < 4; i++) {
-      const t = i * 0.39 + s.between(0, 0.02), k = 0.85 ** i;
-      wood(street, t, s.vary(140, 0.05), 0.7 * k, 0.05);
-      knock(street, t, 1900, 0.7 * k, 0.008, 1.2);
-      street.burst({ at: t + 0.07, dur: 0.05, type: "bandpass", freq: 500, q: 0.8, attack: 0.004, peak: 0.5 * k });
-    }
+  // The map under his way through the streets: laid flat, and no more, for his steps on it are the picture's to tell (`step`).
+  "map.walk": fx(420, -19, (s) => {
+    laid(s, 0, 0.5, 1200);
+    paper(s, 0.02, 0.3, 900, 1500, 0.6);
   }, 2),
   // A painting laid on the table, a big stiff print.
   "paint.lay": fx(560, -13, (s) => {
