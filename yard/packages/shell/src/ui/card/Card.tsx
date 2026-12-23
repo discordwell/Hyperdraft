@@ -78,10 +78,11 @@ export type CardProps = {
    */
   readonly brief?: boolean | "cut" | undefined;
   /**
-   * A small face that keeps its picture: of what it says in words (`CardFace.first`) it draws the first thing and the sentences
-   * that stand whole under a picture, and leaves the rest to its explanation.
+   * A small face that keeps its picture, and leaves to its explanation what it has no room to say (`CardFace.first`). `first`:
+   * where its words do not all stand under a picture it says the first thing alone, and with none has its picture.
+   * `sentences`: the first thing and the sentences that stand there whole.
    */
-  readonly short?: boolean | undefined;
+  readonly short?: "first" | "sentences" | undefined;
   /**
    * What its cost mark says playing it takes (page.ts `Says`: `costs`, of the field the cost is paid from, on its play
    * keys), so the generated sweep holds the mark to what a play takes; none for a face that is not played from here.
@@ -741,9 +742,9 @@ export const pictureMost = (w: number, h: number): number => Math.round(Math.min
 export type Settable = { readonly lines: number; readonly opens: boolean; readonly at: (px: number, lines: number) => Worded | null };
 
 /** How a face `h` tall shares its `room` under its name: what it asks of its row (null for one that keeps no picture), and once the row's `level` is known, its words' size and its picture's height. */
-export function shareFace(words: Settable, h: number, room: number, most: number, least: number, short: boolean, level: (own: Asks | null) => number): WordedFit {
-  // The first thing always, and with none the first sentence.
-  const fewest = !short ? words.lines : words.opens ? 0 : Math.min(1, words.lines);
+export function shareFace(words: Settable, h: number, room: number, most: number, least: number, short: CardProps["short"], level: (own: Asks | null) => number): WordedFit {
+  // Which of its sentences are tried, all first: on a small face fewer, but the first thing always, and in a list the first sentence of a card with none.
+  const tries = short === undefined ? [words.lines] : short === "first" ? [words.lines, 0] : Array.from({ length: words.lines + 1 }, (_, i) => words.lines - i).filter((n) => n > 0 || words.opens);
   const top = Math.max(least, Math.round(h / WORDED.perPx)), sizes = [...new Set([...WORDED.sizes, least])].filter((n) => n <= top).sort((x, y) => y - x), lowest = Math.min(WORDED.picture, Math.round(h * WORDED.low));
   const read = sizes.filter((n) => n >= least), within = (tall: number, of: readonly number[], lines: number): Worded | null => {
     for (const px of of) {
@@ -753,18 +754,19 @@ export function shareFace(words: Settable, h: number, room: number, most: number
     return null;
   };
   const free = room - WORDED.gap;
-  for (let lines = words.lines; lines >= fewest; lines--) {
-    const need = words.at(read.at(-1) ?? least, lines)?.tall ?? Infinity;
+  for (const lines of tries) {
+    const none = lines === 0 && !words.opens;
+    const need = none ? 0 : (words.at(read.at(-1) ?? least, lines)?.tall ?? Infinity);
     if (free - need < lowest) continue;
-    const tall = Math.min(Math.max(level({ need, room: free, most }), need, free - most), free - lowest), at = within(tall, read, lines);
+    const tall = none ? 0 : Math.min(Math.max(level({ need, room: free, most }), need, free - most), free - lowest), at = within(tall, read, lines);
     if (at !== null) return { px: at.px, first: at.first, broken: at.broken, high: free - tall, lines };
   }
   level(null);
-  for (let lines = words.lines; lines > fewest; lines--) {
+  for (const lines of tries) {
     const at = within(room, read, lines);
     if (at !== null) return { px: at.px, first: at.first, broken: at.broken, high: 0, lines };
   }
-  const at = within(room, sizes, fewest) ?? words.at(sizes.at(-1)!, fewest);
+  const fewest = tries.at(-1)!, at = within(room, sizes, fewest) ?? words.at(sizes.at(-1)!, fewest);
   return { px: at?.px ?? sizes.at(-1)!, first: at?.first ?? sizes.at(-1)!, broken: at?.broken ?? true, high: 0, lines: fewest };
 }
 
@@ -986,7 +988,7 @@ export function Card(props: CardProps) {
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.first ?? ""}|${props.short === true}|${worded ? rowsLevel : 0}|${title}|${f.upgraded}|${rules}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
+  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${worded ? rowsLevel : 0}|${title}|${f.upgraded}|${rules}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -1011,7 +1013,7 @@ export function Card(props: CardProps) {
           row?.set(me.current, own);
           return row?.get() ?? 0;
         };
-        const words = measured(text, (of) => shareFace(of, h, room, pictureMost(w, h), wordsLeast, props.short === true, level));
+        const words = measured(text, (of) => shareFace(of, h, room, pictureMost(w, h), wordsLeast, props.short, level));
         const had = now.words;
         if (had === undefined || had.px !== words.px || had.first !== words.first || had.broken !== words.broken || had.high !== words.high || had.lines !== words.lines) next = { ...next, words };
       }

@@ -536,7 +536,7 @@ function Crushed(props: { readonly card: CardView; readonly o: Observation; read
     <span aria-hidden="true" style={{ position: "absolute", inset: 0, clipPath: OVER }}>
       <span data-removed={String(c.uid)} style={{ position: "absolute", left: at.x - size.w / 2, top: at.y - size.h / 2, width: size.w, height: size.h, transform: `rotate(${IN_MOUTH.leans}deg)` }}>
         <SmallCard layout={SMALL_LAYOUT} size={size}>
-          <Card face={f.face} w={SMALL_LAYOUT.w} h={SMALL_LAYOUT.h} zone="removed" kindWord={false} short />
+          <Card face={f.face} w={SMALL_LAYOUT.w} h={SMALL_LAYOUT.h} zone="removed" kindWord={false} short="sentences" />
         </SmallCard>
       </span>
     </span>
@@ -582,7 +582,7 @@ function PackTile(props: { readonly change?: Change | undefined; readonly c: Pac
       <Peekable change={props.change} card={card} uid={uid} o={props.o} w={props.size.w} h={props.size.h} face={CARD}>
         <UiButton control={TRADE.mine(uid)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} style={{ ...CARD_BUTTON, display: "block" }}>
           <SmallCard layout={layout} size={props.size}>
-            <Card face={f.face} w={layout.w} h={layout.h} zone={ZONE.hand} kindWord={false} short onPointerDown={props.lift} />
+            <Card face={f.face} w={layout.w} h={layout.h} zone={ZONE.hand} kindWord={false} short="sentences" onPointerDown={props.lift} />
           </SmallCard>
         </UiButton>
       </Peekable>

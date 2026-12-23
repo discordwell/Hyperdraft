@@ -198,7 +198,7 @@ function IntoSlot(props: Omit<Going, "key"> & { readonly slot: Element; readonly
         <Glyph name="gold" size={COIN} />
       ) : (
         <SmallCard layout={layout} size={{ w, h }}>
-          <Card face={faceOf(card, card.uid as unknown as number, props.o.inner).face} w={layout.w} h={layout.h} zone="paid" kindWord={false} short={layout === SMALL_LAYOUT} />
+          <Card face={faceOf(card, card.uid as unknown as number, props.o.inner).face} w={layout.w} h={layout.h} zone="paid" kindWord={false} short={layout === SMALL_LAYOUT ? "sentences" : undefined} />
         </SmallCard>
       )}
     </div>

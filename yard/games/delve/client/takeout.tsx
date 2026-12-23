@@ -90,7 +90,7 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
     // A button's letters stand wider than a card's, and its rules would take a line more from the picture.
     <span {...(key === null ? {} : { ...tip, ...changes({ drops: props.going.goes ?? [uidOf(card)] }, at.large) })} style={{ position: "relative", display: "block", letterSpacing: "normal", ...cardFrame(card.tier) }} {...leaves}>
       <SmallCard layout={at} size={at}>
-        <Card face={f.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} short={!at.large} />
+        <Card face={f.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} short={at.large ? undefined : "sentences"} />
       </SmallCard>
       <Alike n={alike} />
     </span>

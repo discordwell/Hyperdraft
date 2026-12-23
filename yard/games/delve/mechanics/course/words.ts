@@ -474,7 +474,7 @@ function firstNow(data: CourseCardData, tier: number, t: CourseTuning, own: Tier
   const n = (s: Size | Whole): number => amountAt(t, s, tier, own);
   const wall = data.wall?.healthPer;
   if (wall !== undefined) return now[wall.count] === undefined ? null : `Wall ${n(data.wall!.health) + n(wall.per) * now[wall.count]!}`;
-  const [op, next] = inOrder(data.ops).filter((o) => !idleAt(o, own) && o.op !== "light" && o.op !== "oreHits");
+  const [op, next] = inOrder(data.ops).filter((o) => !idleAt(o, own) && o.op !== "light" && o.op !== "oreHits" && o.op !== "reveal");
   if (op === undefined) return null;
   const k = "count" in op ? now[op.count as keyof Counted] : undefined;
   switch (op.op) {

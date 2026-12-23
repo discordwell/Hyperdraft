@@ -183,7 +183,7 @@ export function HealthAfter(props: { readonly hp: number; readonly max: number; 
             </span>
           </>
         )}
-        <span data-value-of={valueField.maxHp(HERO)} style={{ fontSize: "0.62em" }}>
+        <span data-value-of={valueField.maxHp(HERO)} style={{ fontSize: "max(11.5px, 0.62em)" }}>
           /{props.max}
         </span>
       </span>
@@ -289,7 +289,7 @@ export function NightPick(props: { readonly pick: RaisedCard; readonly picked: b
       <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
         <UiButton control={TAKE_OUT.pick(uid)} tip={tip} label={`Pick ${c.name}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "" }} style={CARD_BUTTON}>
           <SmallCard layout={layout} size={size}>
-            <Card face={faceOf(c, uid, props.o.inner).face} w={layout.w} h={layout.h} zone="sit" tips kindWord={false} short />
+            <Card face={faceOf(c, uid, props.o.inner).face} w={layout.w} h={layout.h} zone="sit" tips kindWord={false} short="sentences" />
           </SmallCard>
         </UiButton>
       </Peekable>
@@ -315,7 +315,7 @@ export function NightKept(props: { readonly kept: KeptCard; readonly o: DelveObs
         <span {...tip} role="img" aria-label={`${c.name}. ${line}`} style={{ position: "relative", display: "block" }}>
           <span style={{ display: "block", opacity: 0.4 }}>
             <SmallCard layout={layout} size={size}>
-              <Card face={faceOf(c, uid, props.o.inner).face} w={layout.w} h={layout.h} zone="kept" tips={false} kindWord={false} short />
+              <Card face={faceOf(c, uid, props.o.inner).face} w={layout.w} h={layout.h} zone="kept" tips={false} kindWord={false} short="sentences" />
             </SmallCard>
           </span>
           <span data-words="rules" style={{ position: "absolute", left: 5, right: 5, top: "36%", transform: "translateY(-50%)", padding: "3px 2px", background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)", borderRadius: 6, fontSize: 13, lineHeight: 1.2, textAlign: "center", textWrap: "balance", pointerEvents: "none" }}>

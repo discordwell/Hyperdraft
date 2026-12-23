@@ -508,12 +508,6 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipW
  */
 export const LAID_WINDOW = { "--ground": "var(--card)", "--paper": "var(--on-card)", "--card-frame": "var(--card)" } as CSSProperties;
 
-/**
- * The least a laid card's words are drawn at while its picture has room to give (a fresh player, 2026-12-22: a laid Raise
- * the Fold's were 11 px). No higher: at 14 ten cards' pictures gave way to it (client/test/face-room.test.tsx).
- */
-export const LAID_TEXT = 12;
-
 /** A card as the row on this page works it: its tier, its hits, the Guard it gives and its counts as the forecast's Work fires it. */
 export function rowFace(o: DelveObs, uid: number): Faced | null {
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
@@ -561,7 +555,8 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
       <span style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
         {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
         <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above" frame={false}>
-          <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} textLeast={LAID_TEXT} short />
+          {/* 2026-12-23, as asked: nothing on a laid card is under 16 px at 1728 wide; where its whole text does not stand at that, its first thing alone. */}
+          <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} short="first" />
         </Peekable>
       </span>
     </ActionButton>

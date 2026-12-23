@@ -1669,7 +1669,7 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
     <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", flex: "none", width: size.w, height: size.h, ...REMOVE_RING }}>
       <span style={{ display: "block", opacity: 0.45 }}>
         <SmallCard layout={layout} size={size}>
-          <Card face={f.face} w={layout.w} h={layout.h} zone="removed" kindWord={false} short />
+          <Card face={f.face} w={layout.w} h={layout.h} zone="removed" kindWord={false} short="sentences" />
         </SmallCard>
       </span>
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
