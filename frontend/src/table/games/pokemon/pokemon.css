@@ -582,15 +582,13 @@
   .pk-spread-by { position: static; width: 46px; flex: none; margin: -2px 0 -2px -6px; }
   .pk-spread-head small { font-size: 13px; }
   .pk-spread-head strong { font-size: 18px; line-height: 1.15; }
-  .pk-spread-head .t-button { flex: 1; }
-  .pk-spread-head .t-button { min-height: 40px; padding: 0 12px; font-size: 14px; }
-  /* The answer has its place beside the others: no row more, or the cards would slide away under the thumb. */
-  .pk-spread[data-marked] .pk-spread-head .t-button { flex: 1 1 26%; min-width: 0; padding: 0 6px; line-height: 1.1; white-space: normal; }
+  /* The answer's place, at the right, is free before there is one: nothing beside it moves, and no card slides away under the thumb. */
+  .pk-spread-head .t-button { flex: 0 0 calc((100% - 20px) / 3); min-width: 0; min-height: 40px; padding: 0 6px; font-size: 14px; line-height: 1.1; white-space: normal; }
+  .pk-spread-head .t-main { margin-left: auto; }
   .pk-spread[data-marked] .pk-spread-head .t-button:not(.t-main) { background: rgb(255 255 255 / .18); color: #fff; box-shadow: none; }
   .pk-spread-cards { gap: 10px; padding: 10px 10px 12px; align-content: flex-start; }
   .pk-spread-group { gap: 9px; }
-  .pk-spread-card { width: calc((100vw - 70px) / 3); }
-  .pk-spread:is([data-n=many], [data-n=all]) .pk-spread-card { width: calc((100vw - 80px) / 4); }
+  .pk-spread-card { width: calc((100vw - 80px) / clamp(3, var(--n), 4)); } /* up to eight lie in two rows, and the two who fight stay in sight */
   .pk-spread .pk-heap { left: -4px; top: -6px; font-size: 14px; padding: 0 7px; }
   .pk-spread .t-button:disabled { opacity: .6; }
   .pk-why { font-size: calc(9.5 * var(--p)); }

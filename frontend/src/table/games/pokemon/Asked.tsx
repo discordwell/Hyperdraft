@@ -1,5 +1,5 @@
 /** The question before you: its words over the hand, its answers where they lie. Cards out of a deck or a discard pile are spread out to be read. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Tray } from './lay';
@@ -31,7 +31,7 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
   const by = Object.keys(board.cards).find((id) => board.cards[id].name === ask.source); // it is told by its name
   const from = ask.where === 'discard' ? 'Your discard pile' : ask.looked_at.length ? 'The top of your deck' : 'Your deck';
   return (
-    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked ? '' : undefined} data-n={size(ids.length)}>
+    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked ? '' : undefined} data-n={size(ids.length)} style={{ '--n': ids.length } as CSSProperties}>
       <div className="pk-spread-head">
         {by && <span className="pk-spread-by" data-look={by}><Scan card={board.cards[by]} width={150} /></span>}
         <span><small>{from}</small><strong>{ask.words}</strong></span>
@@ -61,12 +61,17 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
 /** How large the cards of a spread are, so that all of them are seen at once. Up to eight lie in one row at the foot, and the two who fight stay in sight. */
 const size = (n: number) => (n < 7 ? 'few' : n < 9 ? 'row' : n < 11 ? 'some' : n < 17 ? 'many' : 'all');
 
-/** The answer is lit on the board: the button need not say where it stands, nor which Energy the question is about. */
-export const pickWord = (move: Move) => {
-  const given = /^\w+ Energy to (.*?)(?: \((?:Active|Bench \d)\))?$/.exec(move.label);
-  if (given) return `To ${given[1]}`;
-  const more = /^Discard .*: (\d+) more$/.exec(move.label);
-  return more ? `Throw it: +${more[1]}` : move.label.replace(/ from [^()]*\([^()]*\)/, '').replace(/ \((Active|Bench \d)\)/g, '');
+/** The answer is lit, on the board, in the pile or in the hand: the button need not say where it stands, nor what is printed on a card that lies there. */
+const WORDS: [RegExp, string][] = [
+  [/^\w+ Energy to (.*?)(?: \((?:Active|Bench \d)\))?$/, 'To $1'], // the question says which
+  [/^Discard .*: (\d+) more$/, 'Throw it: +$1'],
+  [/^Put .+ on the Bench$/, 'Bench it'],
+  [/^(Take|Shuffle) back .+$/, '$1 it back'],
+  [/^(Take|Discard|Attach|Move) (?!from |to |it ).+$/, '$1 it'],
+];
+export const pickWord = ({ label }: Move) => {
+  const known = WORDS.find(([is]) => is.test(label));
+  return known ? label.replace(...known) : label.replace(/ \((Active|Bench \d)\)/g, '');
 };
 
 /** What it costs to go back, as beads. */
