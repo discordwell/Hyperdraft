@@ -436,10 +436,10 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     draw: (es, s, chassis) => (es.enc.turn === 1 && has(es, "bed") ? 0 : inner.draw!(es, s, chassis)),
     cardText: (game, card, tier, relics, now) => {
       const said = inner.cardText!(game, card, tier, relics, now);
-      if (said === null || card.type === "junk" || ("favor" in card && card.favor === true)) return said;
+      if (said === null || card.type === "junk") return said;
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
       const words = (relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, "grease")) ? greasy(said) : said;
-      if (fight === null || uid === null || fight.enc.piles.hand.find((h) => h.uid === uid)?.free === true) return words;
+      if (fight === null || uid === null || ("favor" in card && card.favor === true) || fight.enc.piles.hand.find((h) => h.uid === uid)?.free === true) return words;
       const face = faceOf(fight.game, fight.run, uid);
       return face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? `${words} Costs a limb.` : words;
     },
@@ -571,8 +571,17 @@ const apronOn = (es: EncSim): boolean => es.run.relics.some((r) => es.game.conte
 const noShell = (effect: Effect): Effect =>
   effect.flatMap((op): readonly Op[] => (op.op === "block" ? [] : op.op === "if" ? [{ ...op, then: noShell(op.then), else: noShell(op.else) }] : op.op === "repeat" || op.op === "delay" ? [{ ...op, effect: noShell(op.effect) }] : [op]));
 
-/** What a card says of Shell where the Axle Grease makes a miss of it. */
-const greasy = (words: string): string => words.replace(/[Gg]ain (?:that much|\d+(?: more)?) Shell/g, (x) => `${x.startsWith("G") ? "T" : "t"}he next hit on you misses`);
+/** What a card says of Shell where the Axle Grease makes a miss of it: one miss for each time it gives any, however much. */
+const GREASY: readonly (readonly [RegExp, string])[] = [
+  [/, even past what your shell holds|, or \d+ if you are Soft(?=, now)| Lose \d+ as your next turn starts\./g, ""],
+  [/gain \d+ Shell for each card you keep(?: \(\d+\))?/g, "the next hit on you misses if you keep a card"],
+  [/: \d+ more Shell for each, and/g, ": the hit after it misses too, and"],
+  [/: \d+ more Shell and a new card for each, and/g, ": the hit after it misses too, you draw a card for each, and"],
+  [/Gain (?:\d+ Shell|Shell equal to (?:twice )?the damage coming at you(?: \(\d+\))?)/g, "The next hit on you misses"],
+  [/(?:you )?gain (?:that much|\d+) Shell/g, "the next hit on you misses"],
+  [/(?<=the next hit on you misses\.) Might (?:adds to it|counts twice)\./gi, ""],
+];
+const greasy = (words: string): string => GREASY.reduce((w, [from, to]) => w.replace(from, to), words);
 
 /** What an attack the Long Sledge takes hold of has printed on it, or null. */
 const heavy = (es: EncSim, card: CardUid): number | null => {

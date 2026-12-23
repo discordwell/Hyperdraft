@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { legalActions, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
+import { legalActions, modulesOf, newRun, observe, relicId, seed, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { promised } from "../mechanics/things.ts";
 
@@ -82,4 +82,12 @@ describe("what the map promises", () => {
       expect(works, says).toBe(Number(/make (\d+) card/.exec(says)?.[1] ?? 0));
     });
   }
+});
+
+// Under the Pot of Axle Grease a Brace still promised Shell, and It'll Scab Over read "and you the next hit on you misses" (2026-12-23).
+it("no card promises Shell to one who greased hers", () => {
+  const says = modulesOf(game).find((m) => m.cardText !== undefined)!.cardText!;
+  const wrong = Object.values(game.content.cards).flatMap((c) => ([0, 1] as const).map((tier) => says(game, c, tier, [relicId("grease")]) ?? ""))
+    .filter((w) => /[Gg]ain (?:\d+|that much) Shell|Gain Shell|\d+ more Shell (?:for|and)|you the next/.test(w));
+  expect(wrong).toEqual([]);
 });
