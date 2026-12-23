@@ -304,7 +304,7 @@ export function PhoneRun(props: Dressed) {
   return (
     <PhonePage {...props} region={heal === null ? "run" : "rest"}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: size.w, height: size.h - PHONE.bar, isolation: "isolate", pointerEvents: "none" }}>
-        <Wall w={size.w} h={size.h - PHONE.bar} radius={0} />
+        <Wall model={props.model} w={size.w} h={size.h - PHONE.bar} radius={0} />
       </div>
       {heal !== null && rectOf(l, "rested") !== null && (
         <span role="img" aria-label={`Healed ${heal}`} className="display" style={{ ...box(rectOf(l, "rested")!), ...RESTED_CHIP, boxSizing: "border-box", justifyContent: "center", gap: 6, fontSize: 20 }}>

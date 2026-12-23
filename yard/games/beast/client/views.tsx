@@ -77,14 +77,14 @@ import { useCardsNext } from "./cards-next.ts";
 import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
-import { RestBehind, RoomBehind, stageScene } from "./room-behind.tsx";
+import { DIMMED, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
 import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
 import { StudyCard, studyFit, studyRows } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
-import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
+import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
 import type { CardNumber } from "./table.tsx";
 import { cardNumbers, faceOf, forThisFight, loudFace, pileCards, raisedNumbers } from "./table.tsx";
 import { thingAttr } from "./wiki.tsx";
@@ -600,20 +600,12 @@ function OfferButton(props: { readonly offer: Offer; readonly heal: number; read
   );
 }
 
-/**
- * The wall the plan is pinned to (packet section 4, the kept run screen `4-the-run`): the Deep Cells' hall, and him at
- * its foot, behind the sheet where the sheet leaves no room. A picture only: it takes no pointer and says nothing. The
- * plan on bare ground read 3% strong colour against the kept style's run screen's 28% (art.screens, the integrator,
- * 2026-12-11).
- */
-export function Wall(props: { readonly w: number; readonly h: number; readonly radius: number }) {
-  const him = Math.round(props.h * 0.46);
+/** Where the plan hangs: the floor's corridor, as its fights and its other stops have it. A picture only: it takes no pointer and says nothing. */
+export function Wall(props: { readonly model: Model; readonly w: number; readonly h: number; readonly radius: number }) {
   return (
     <div aria-hidden="true" data-region="wall" style={{ position: "absolute", inset: 0, zIndex: -1, overflow: "hidden", borderRadius: props.radius, pointerEvents: "none" }}>
-      <Art artKey={ART.hall} w={props.w} h={props.h} fit="cover" />
-      <div style={{ position: "absolute", right: PAD, bottom: 0, width: Math.round(him * 0.7), height: him }}>
-        <Art artKey={`char/${HERO_ART}/idle`} w={Math.round(him * 0.7)} h={him} fit="contain" style={{ objectPosition: "bottom" }} />
-      </div>
+      <PlaceBehind place={placeOfStop(props.model)} w={props.w} h={props.h} />
+      <div style={{ position: "absolute", inset: 0, ...DIMMED }} />
     </div>
   );
 }
@@ -645,7 +637,7 @@ function Run(props: Dressed) {
         );
         return (
           <>
-            <Wall w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
+            <Wall model={props.model} w={room.w + 2 * PAD} h={room.h + 2 * PAD} radius={props.dress?.frame.radius ?? 0} />
             {/* While a scene plays over the page the plan's key goes: the scene's lines are what is read then. */}
             <Plan model={props.model} w={room.w} h={room.h} open legend={props.model.scene >= scenesNow(props.model).length} over={over || null} />
           </>

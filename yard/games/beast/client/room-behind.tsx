@@ -87,7 +87,7 @@ function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; rea
 export const placeOfStop = (m: Model): string => look.corridor(pageObs(m)?.run.act ?? 1);
 
 /** A picture of a place, as wide and as high as the window. */
-function PlaceBehind(props: { readonly place: string; readonly w: number; readonly h: number }) {
+export function PlaceBehind(props: { readonly place: string; readonly w: number; readonly h: number }) {
   return useOwnStage() ? <Corridor place={props.place} w={props.w} h={props.h} /> : <Art artKey={props.place} w={props.w} h={props.h} fit="cover" />;
 }
 
@@ -102,6 +102,9 @@ export function shadeOver(written: Written | null): string {
   const [from, to] = written;
   return `linear-gradient(90deg, ${black(BESIDE)} ${from - FADES}px, ${black(LEFT)} ${from}px, ${black(LEFT)} ${to}px, ${black(BESIDE)} ${to + FADES}px)`;
 }
+
+/** A place's picture out of focus behind a page, and as dark as it is beside one's words. */
+export const DIMMED: CSSProperties = { background: black(BESIDE), backdropFilter: `blur(${BLUR}px)`, WebkitBackdropFilter: `blur(${BLUR}px)` };
 
 /** Where what `page` holds stands across `pane`, which is `w` px wide on the page; null with nothing on it. */
 function writtenOn(page: Element, pane: Element, w: number): Written | null {
