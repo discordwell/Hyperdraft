@@ -5,6 +5,8 @@
 export const HEAVY = 0.2, HUSHED = 1 / 3;
 /** How long the sea is quiet before the blow, and how long it moves after it, in ms. */
 export const HUSH_MS = 200, JOLT_MS = 260;
+/** How long after Pip's silk tears the rest of the blow is felt, in ms. */
+export const TORN_MS = 120;
 /** How far it moves, as a share of the stage's height: 14 px on the desk's. */
 const JOLT = 0.021;
 const SWING_MS = 2600, NEVER = -1e9;

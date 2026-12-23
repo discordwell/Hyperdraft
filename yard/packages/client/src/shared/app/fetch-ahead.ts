@@ -4,6 +4,8 @@
 // the fight's stage; behind the scene what the page knows of every other picture, and the wiki; the screens between fights
 // before the pictures of them.
 
+import type { Observation } from "@yard/core";
+import { relicsOffered } from "@yard/core";
 import type { Errand } from "../assets/ahead.ts";
 import { ahead, pictureErrand } from "../assets/ahead.ts";
 import type { Here } from "../assets/next.ts";
@@ -17,6 +19,13 @@ import type { Snapshot, Store } from "./store.ts";
 
 const code = (name: string, part: Later<unknown>): Errand => ({ name, go: () => part.load(), alone: true });
 
+/** The pictures of what a choice after a fight offers. */
+function offeredIn(at: Observation["screen"]): string[] {
+  if (at.view !== "reward") return [];
+  const c = at.choice;
+  return c.choice === "card" ? c.options.map((o) => `card/${o.card}`) : relicsOffered(c).map((r) => `relic/${r.relic}`);
+}
+
 /** What of a snapshot decides what comes next. */
 export function hereOf(s: Snapshot): Here {
   const obs = s.obs;
@@ -26,8 +35,10 @@ export function hereOf(s: Snapshot): Here {
     lesson: s.mode === "guided" || lessonsOwed(s),
     prologue: s.prologue,
     act: obs?.run.act ?? 1,
-    encounter: s.encounter,
+    // The snapshot keeps the last fight's names after it is over; the page he is on is not that fight's any more.
+    encounter: s.screen === "encounter" ? s.encounter : null,
     deck: obs?.run.deck.map((c) => c.card) ?? [],
+    offered: obs === null ? [] : offeredIn(obs.screen),
     leads: obs?.screen.view === "board" ? obs.screen.leads.map((l) => l.lead) : [],
     reading: s.reading,
   };
@@ -40,7 +51,7 @@ export function installFetchAhead(store: Store): void {
     const snap = store.getSnapshot();
     const tomorrow = store.currentSession()?.tomorrowsRoom() ?? undefined;
     const here = { ...hereOf(snap), ...(tomorrow === undefined ? {} : { tomorrow }) };
-    const now = [timesLearnt(), tomorrow, here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, ...here.leads].join(" ");
+    const now = [timesLearnt(), tomorrow, here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, ...here.offered, ...here.leads].join(" ");
     if (now === was) return;
     was = now;
     unheard();
