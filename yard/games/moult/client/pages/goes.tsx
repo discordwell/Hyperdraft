@@ -10,7 +10,7 @@ import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import type { Model } from "../engine.tsx";
-import { COIN, COUNTS, TAKES_MS } from "./times.ts";
+import { COIN, COUNTS, JAR, TAKES_MS } from "./times.ts";
 
 /** What a duration is multiplied by: 1 at normal speed, less at Fast, 0 where nothing moves. */
 export function usePace(): number {
@@ -158,5 +158,38 @@ export function useCoins(page: RefObject<HTMLElement | null>, gold: number): voi
       return () => { flight.cancel(); copy.remove(); };
     });
     return () => flights.forEach((end) => end());
+  }, []);
+}
+
+/** The jars a won fight left go from where the page names them to their places on the bar, which stand empty until then. */
+export function useJars(page: RefObject<HTMLElement | null>, n: number): void {
+  const pace = usePace();
+  useLayoutEffect(() => {
+    const on = page.current;
+    if (on === null || n === 0 || pace === 0) return;
+    const named = [...on.querySelectorAll<HTMLElement>('[data-region="paid"] .m-jar')], places = [...on.querySelectorAll<HTMLElement>('[data-region="jars"] > .m-thing:not([data-empty])')].slice(-n);
+    const ends = places.flatMap((place, i) => {
+      const jar = named[i];
+      if (jar === undefined) return [];
+      place.toggleAttribute("data-waits", true);
+      let end = (): void => void place.toggleAttribute("data-waits", false);
+      // Its copy is made as it rises: by then its picture has come.
+      const rises = setTimeout(() => {
+        const { copy, by: [x, y], small } = lift(on, jar, place), up = `translate(0, ${-0.3 * copy.offsetHeight}px) scale(1.5)`;
+        const flight = copy.animate(
+          [{ transform: "none", easing: "ease-out" }, { transform: up, offset: 0.3 }, { transform: up, offset: 0.45, easing: "cubic-bezier(.5, 0, .7, .7)" }, { transform: `translate(${x}px, ${y}px) scale(${small})` }],
+          { duration: JAR.goes * pace, fill: "forwards" },
+        );
+        const waits = end;
+        end = () => { flight.cancel(); copy.remove(); waits(); };
+        flight.onfinish = () => {
+          end();
+          lands(place, JAR.lands * pace, 1.5);
+          sayTouch("back", { kind: "control", id: "jar-lands" });
+        };
+      }, (JAR.after + JAR.apart * i) * pace);
+      return [() => { clearTimeout(rises); end(); }];
+    });
+    return () => ends.forEach((end) => end());
   }, []);
 }
