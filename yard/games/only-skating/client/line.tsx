@@ -428,6 +428,8 @@ function Spot(props: { readonly line: LineView }) {
   // The spot's term (LN496, LN606): its popout says what the kinds it favours are for, and a click opens its page. Regression
   // (T7 r5, the verifier's finding 3): titled "This fight's spot: Stairs", which no term names, a click opened nothing.
   const { tip, attrs } = useTermTip(TERM.spot, () => ({ title: `This fight's spot: ${where}`, line: spotLine(s) }));
+  // Bare floor helps nothing, so it has no sign to put beside the signs of the kinds: its own read as one of theirs.
+  if (s.bare === true) return null;
   return (
     <span {...tip} {...attrs} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${where}${eaten ? ", eaten" : ""}`} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 1, flex: "none", opacity: eaten ? 0.45 : 1 }}>
       <Glyph name={spotGlyph(s.shape)} size={24} />

@@ -353,7 +353,21 @@ export function SpotThing(props: { readonly line: LineView; readonly turn: LineT
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
   if (!own || !drawn) return null;
-  return <ChalkedNumbers trick={trick} stage={props.l.stage} lit={props.live && wakes(props.turn, props.then?.spot)} phone={props.phone === true} />;
+  return (
+    <>
+      {props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
+      <ChalkedNumbers trick={trick} stage={props.l.stage} lit={props.live && wakes(props.turn, props.then?.spot)} phone={props.phone === true} />
+    </>
+  );
+}
+
+/** How far the chalked ring reaches from its middle, in thousandths of the stage's height (skin/chalk.ts `RADIUS`). */
+const RING_R = 60;
+/** What the ring on a thing of the place is for, on the ring itself: the board's own words. A card held over the stage goes to the stage. */
+function RingSays(props: { readonly trick: SpotTrickView; readonly at: Point; readonly r: number }) {
+  const { trick, at: to, r } = props;
+  const tip = useTip({ title: rowOf(trick.key)?.name ?? "", line: trick.rule }, { focusable: false });
+  return <span {...tip} aria-hidden="true" data-ring-says="" style={{ position: "absolute", left: to.x - r, top: to.y - r, width: r * 2, height: r * 2, borderRadius: "50%", zIndex: 0 }} />;
 }
 
 const THING = { w: 156, h: 76 } as const;

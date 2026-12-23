@@ -58,7 +58,8 @@ function lastRoom(s: GameState): GameState | null {
   return null;
 }
 
-const FOUR: readonly (readonly [number, Kind])[] = (["spin", "grind", "hands", "flip"] as const).flatMap((k) => Array.from({ length: 4 }, () => [9000, k] as const));
+/** Four of the kind she owes for, and two of each other: no more tricks than a new deck has cards. */
+const FOUR: readonly (readonly [number, Kind])[] = (["flip", "spin", "grind", "hands"] as const).flatMap((k) => Array.from({ length: k === "flip" ? 4 : 2 }, () => [9000, k] as const));
 const OWES = { debt: <R extends object>(r: R): R => ({ ...r, owed: [{ id: 1, god: "flip", blessing: "edge", act: 1, from: "stash" }] }) };
 
 describe("a landing's button", () => {

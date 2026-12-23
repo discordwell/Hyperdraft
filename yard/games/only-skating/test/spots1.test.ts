@@ -117,14 +117,7 @@ describe("Pressed Men", () => {
     expect(holdsMark(lineIn(game, boss), "home")).toBe(2);
     const wagon = (at: typeof boss) => spotTraits(read(game, at), lineIn(game, at), standing(at).find((e) => e.enemy === "pay_wagon")!.uid as never).find((t) => t.id === "sent_home");
     expect(wagon(boss)?.name).toBe("2 men fewer");
-    // Its fourth move calls one, and he goes straight home; with one man owed, the next it calls stays.
-    let s2 = lineFor(edit(game, boss, (es) => void (lineIn(game, es.state).marks = { ...lineIn(game, es.state).marks, of: { home: 1 } })), 0);
-    const left: number[] = [];
-    for (let turn = 1; turn <= 9; turn++) {
-      s2 = endTurn(game, unhurt(s2), "ride").state;
-      if (turn % 5 === 4) left.push(standing(s2).filter((e) => e.enemy === "trooper").length);
-    }
-    expect(left).toEqual([0, 1]);
+    // What the men do there is test/bosses.test.ts's.
   });
   it("is worth one man with one of them down, and nothing with none left", () => {
     const one = unhurt(endTurn(game, lineFor(S, hpOf(S, men[0]!)), `land:${men[0]!}`).state);
