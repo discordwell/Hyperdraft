@@ -1,6 +1,7 @@
 // What the chart says of a stop, and at its head.
 
 import { KINDS } from "../content/foes.ts";
+import { fullHull } from "../fight/types.ts";
 import type { SeenStop } from "../rules/observe.ts";
 import { BERTH, BERTH_LINE, STOPS } from "./words.ts";
 
@@ -18,4 +19,4 @@ export function whoOf(foes: SeenStop["foes"]): readonly { readonly id: string; r
 }
 
 /** The hull a kind of ship has before anybody has touched it, where every hull is multiplied by `share`. */
-export const hullOf = (id: string, share: number): number => Math.round((KINDS[id]?.hull ?? 0) * share);
+export const hullOf = (id: string, share: number): number => fullHull(KINDS[id] ?? { hull: 0 }, share);

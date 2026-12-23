@@ -108,5 +108,6 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   wipeYourFeet: hard(3, "wipeYourFeet"),
   weDontDoThatHere: hard(3, "weDontDoThatHere"),
 
+  appeal: { ...boss(3, "appeal"), back: ["picket", "cutter", "monitor"] },
   everythingInItsPlace: boss(3, "everythingInItsPlace", "station", "station", "station", "station"),
 };
