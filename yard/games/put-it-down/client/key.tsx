@@ -17,7 +17,7 @@ type Step = { readonly size: number; readonly back: number };
 const PAGE: readonly Step[] = [...[24, 22, 21, 20, 19, 18, 17, 16].map((size) => ({ size, back: 0.44 })), { size: 17, back: 0.36 }, { size: 16, back: 0.36 }, { size: 16, back: 0.3 }];
 const HAND: readonly Step[] = [...PAGE, ...[15, 14, 13, 12].map((size) => ({ size, back: 0.3 }))];
 /** The least a name is written in. A long word that is wider even then is parted where it is made of two, or between two syllables. */
-const NAME_LEAST = 16;
+const NAME_LEAST = 16, IN_SIGHT_LEAST = 13;
 const PARTED: Readonly<Record<string, string>> = { Counterweight: "Counter\u00adweight", Something: "Some\u00adthing", Scratched: "Scratch\u00aded", Shoulder: "Shoul\u00adder", Toolbox: "Tool\u00adbox", Upstairs: "Up\u00adstairs" };
 const parted = (title: string): string => title.split(" ").map((word) => PARTED[word] ?? word).join(" ");
 /** The front of a key, seen while it is up. */
@@ -43,6 +43,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
   const [step, setStep] = useState(0);
   const steps = zone === "hand" ? HAND : PAGE;
   const said = `${face.text}|${face.title}|${w}|${h}|${sight ?? ""}`, seen = Math.min(w, sight ?? w);
+  const least = sight === undefined ? NAME_LEAST : IN_SIGHT_LEAST;
   const name = Math.min(28, Math.max(NAME_LEAST, Math.round((sight ?? w) / 9.5)));
   // The name first, since what it takes the words have not: smaller until its longest word stands whole, and only then parted.
   useLayoutEffect(() => {
@@ -50,7 +51,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
     if (it === null) return;
     const wide = (): boolean => it.scrollWidth > it.clientWidth;
     it.style.hyphens = "none";
-    for (let size = name; (it.style.fontSize = `${size}px`), wide() && size > NAME_LEAST; size--);
+    for (let size = name; (it.style.fontSize = `${size}px`), wide() && size > least; size--);
     if (wide()) it.style.hyphens = "manual";
   }, [said]);
   const fitted = useRef("");
@@ -65,7 +66,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
   });
   const title = parted(face.title.replace(/\++$/, "")), last = title.lastIndexOf(" ") + 1;
   const narrow = sight !== undefined, forked = face.upgraded && !narrow;
-  const { size, back: share } = narrow ? { size: 16, back: 0.76 } : steps[step]!;
+  const { size, back: share } = narrow ? { size: 16, back: sight < 80 ? 0.62 : 0.76 } : steps[step]!;
   const lip = front?.h ?? (playable ? LIP : 3);
   const sunk = front === undefined && !playable;
   const back = Math.round((h - (front?.h ?? 0)) * share);
@@ -77,7 +78,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
       style={{ position: "relative", width: w, height: h, textAlign: "center", color: INK.lacquer, borderRadius: "3px 3px 9px 9px", overflow: "hidden", transform: sunk ? `translateY(${LIP - 3}px)` : undefined, transition: "transform 90ms ease-out", boxShadow: playable ? `0 3px 0 ${INK.shade}, 0 10px 16px rgb(0 0 0 / 0.35)` : "none", filter: playable ? undefined : "brightness(0.74) saturate(0.7)", ...style, ...(flying ? { visibility: "hidden" } : {}) }}
     >
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(90deg, ${INK.bone} 0, ${INK.ivory} 5%, ${INK.ivory} 94%, ${INK.bone} 100%)` }} />
-      <div aria-hidden="true" className="card-window" style={{ position: "absolute", left: 0, top: 0, width: w, height: back, overflow: "hidden" }}>{face.art !== null && <Art artKey={face.art} w={sight === undefined ? Math.max(w, Math.round(back * 1.5)) : seen} h={back} style={sight === undefined ? {} : { width: seen }} />}</div>
+      <div aria-hidden="true" className="card-window" style={{ position: "absolute", left: 0, top: 0, width: w, height: back, overflow: "hidden" }}>{face.art !== null && <Art artKey={face.art} w={sight === undefined ? Math.max(w, Math.round(back * 1.5)) : seen} h={back} style={sight === undefined ? {} : { position: "absolute", left: 0, top: 0, width: seen }} />}</div>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: back, height: 3, background: RARE[face.rarity] ?? INK.bone }} />
       {face.cost !== null && ([0, 1] as const).map((e) => {
         const by = CARDS[face.id ?? ""]?.by ?? "his";

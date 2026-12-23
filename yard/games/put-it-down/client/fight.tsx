@@ -36,7 +36,7 @@ const HAND = { h: 250, w: 186, whole: 140, gap: 3 } as const;
 /** A key pointed at, whole and larger: its words are read there. */
 const RAISED = { w: 226, h: 304 } as const;
 /** The room at the ends of the hand's row: the piles at its left, UNDO with END TURN at its right. A full hand comes out of the middle and up to the piles. */
-const PILES = 120, SIDE = 276;
+const PILES = 120, SIDE = 284;
 const rowAt = (n: number, w: number): { readonly x: number; readonly w: number } => {
   const x = Math.max(PILES, Math.min(SIDE, w - SIDE - n * (HAND.w + HAND.gap)));
   return { x, w: w - SIDE - x };
