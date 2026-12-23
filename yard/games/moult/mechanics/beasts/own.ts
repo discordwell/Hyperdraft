@@ -114,6 +114,8 @@ export type RuleOf<R> = {
   readonly lunges?: (a: At, r: R) => string | null;
   /** The card she plays now would do nothing. */
   readonly eats?: (a: At, r: R) => boolean;
+  /** Whom it cuts as this turn ends, where that is whoever has it the worst, and how deep. */
+  readonly cuts?: (a: At, r: R) => { readonly on: EnemyUid | "her"; readonly n: number } | null;
   /** The cards she still holds stay in her hand as this turn ends. */
   readonly keepsHand?: (a: At, r: R) => boolean;
   readonly marks?: (a: At, r: R) => readonly FoeTrait[];
@@ -151,10 +153,12 @@ export type RuleOf<R> = {
   readonly ate?: (a: At, r: R, card: CardUid) => void;
   /** Of the Might a moult gives her now, what it takes for itself. */
   readonly sips?: (a: At, r: R) => number;
+  /** The health a moult that gives so much Might costs her now, by it. */
+  readonly tears?: (a: At, r: R, gives: number) => number;
   /** She plays a card, and it has done nothing yet. */
   readonly plays?: (a: At, r: R, card: CardUid) => void;
-  /** She has climbed out. True: it is gone with the old shell. */
-  readonly moulted?: (a: At, r: R) => void | true;
+  /** She has climbed out, and got so much Might. True: it is gone with the old shell. */
+  readonly moulted?: (a: At, r: R, gave: number) => void | true;
   /** She has ended her turn: from here to `begun` nothing that happens is her doing. */
   readonly closing?: (a: At, r: R) => void;
   /** Her turn is over. */

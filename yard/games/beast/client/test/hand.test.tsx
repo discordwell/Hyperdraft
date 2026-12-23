@@ -31,7 +31,7 @@ import { inRow, keepPlaces, nextPlace, placesKey, turnOver } from "../fight.tsx"
 import { Card } from "../pictured.tsx";
 import { gloss, readsAt } from "../skin.tsx";
 import { LIST } from "../list.tsx";
-import { faceInSight } from "../strip.tsx";
+import { faceInSight } from "../skin/pictures.ts";
 import type { BeastFace } from "../table.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
 import { SLOT, framedOf, layoutFrom, readAgainst, slotOf, upIn } from "../table.tsx";
@@ -67,7 +67,7 @@ const HAND_MOST = 16;
 const layoutAt = (w: number, h: number) => {
   const b = boxFor({ w, h }, "desk", client.fillsWindow);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return layoutFrom({ box: b.box, framed: framedOf(DRESS, b.box, engine.observe(withHand(5, DECK))), roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] });
+  return layoutFrom({ box: b.box, framed: framedOf(DRESS, b.box), roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] });
 };
 
 describe("the hand's row", () => {

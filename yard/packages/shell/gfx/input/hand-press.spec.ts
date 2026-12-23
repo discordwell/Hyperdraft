@@ -8,6 +8,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { pageFrames } from "../frames.ts";
+import { cardsUp } from "./finger.ts";
 import type { ShellHooks } from "../../src/page.ts";
 
 type Win = { __yard: ShellHooks };
@@ -51,7 +52,7 @@ const cards = (page: Page) =>
     return [...held.values()];
   });
 const uids = async (page: Page) => (await cards(page)).map((c) => c.uid);
-const up = (page: Page) => page.evaluate(() => Number(document.querySelector('[data-zone="hand"] [data-card-uid][data-selected]')?.getAttribute("data-card-uid") ?? "0") || null);
+const up = async (page: Page) => Number((await cardsUp(page))[0] ?? "0") || null;
 const large = (page: Page) => page.evaluate(() => document.querySelector("[data-peek] [data-card]")?.getAttribute("data-card") ?? null);
 const lit = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-spot]")].filter((e) => getComputedStyle(e).borderStyle === "solid").length);
 /** The cards that can be picked up, by their place in the row. */
@@ -61,7 +62,7 @@ const card = async (page: Page, i: number): Promise<At> => (await cards(page))[i
 /** Whether the hand is the shared one: only that one takes numbers, and draws the card in hand large over its row. */
 const isShared = async (page: Page) => (await page.locator("[data-hand]").count()) > 0;
 /** The picture of the card that is up: the large one, or in a hand a game draws itself the card where it lies. */
-const picture = async (page: Page) => (await page.locator((await isShared(page)) ? "[data-peek]" : '[data-zone="hand"] [data-card-uid][data-selected]').boundingBox())!;
+const picture = async (page: Page) => (await page.locator((await isShared(page)) ? "[data-peek]" : `[data-zone="hand"] [data-card-uid="${await up(page)}"]`).first().boundingBox())!;
 
 const press = async (page: Page, at: At) => {
   await page.mouse.move(at.x, at.y, { steps: 3 });

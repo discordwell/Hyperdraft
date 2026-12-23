@@ -2,7 +2,7 @@
 // no cost and adds something each time round, and it is shrunk to the pieces that make it.
 
 import { describe, expect, it } from "vitest";
-import { loopOf } from "@yard/core";
+import { loopOf, withDeals, withNamedTuning } from "@yard/core";
 import type { CardId, Game } from "@yard/core";
 import { probe1 } from "../../content-probe/src/index.ts";
 import { LoopFinder, applyOverrides, manifestOf } from "../src/index.ts";
@@ -48,6 +48,20 @@ describe("a turn without end", () => {
     expect(endless(free, "k13", "k13")).toBeNull();
     expect(endless(free, "k13", "k13", "k12")).toEqual(["k12", "k13", "k13"]);
   });
+
+  // Found by hand in Only Skating, 2026-12-23: the search had left out every round that costs health.
+  it("is told where each round costs health and the damage is enough for the first boss before the health is gone, and not where it is too little", () => {
+    const paid = (health: number): LoopFinder => new LoopFinder(applyOverrides(probe1, { tuning: [], content: [
+      ...["k13", "k12"].map((c) => ({ path: ["cards", c, "base", "cost"], value: 0 })),
+      { path: ["cards", "k12", "base", "effect"], value: [{ op: "damage", amount: 14, times: 1, target: { sel: "chosen" } }, { op: "damage", amount: health, times: 1, target: { sel: "player" } }] },
+    ] }));
+    const finder = paid(1);
+    expect([probe1.content.economy.maxHp, finder.bosses]).toEqual([60, [{ act: 1, hp: 98 }]]);
+    const got = finder.shrink(finder.endless(["k13", "k13", "k12"])!)!;
+    expect(finder.tell(got)).toMatchObject({ how: "bought", adds: ["1 health", `${59 * 14} damage`, "the boss of act 1 on Hard (98)"] });
+    // Two rounds and the third kills her: 42 of 98.
+    expect(paid(20).endless(["k13", "k13", "k12"])).toBeNull();
+  });
 });
 
 describe("the search", () => {
@@ -77,6 +91,15 @@ describe("the search", () => {
     expect(found(applyOverrides(pack, { tuning: [], content: [{ path: ["cards", drawer.id, "upgraded", "effect"], value: [{ op: "block", amount: 9 }] }] }))).toContainEqual([giver.id, drawer.id].sort());
     const mended = applyOverrides(pack, { tuning: [], content: ["base", "upgraded"].map((f) => ({ path: ["cards", giver.id, f, "keywords"], value: ["exhaust"] })) });
     expect(found(mended)).toEqual([]);
+  });
+
+  it("tries nothing that a deal leaves out of every offer", { timeout: 60_000 }, () => {
+    const tunings = withDeals({ base: pack.content, list: [{ name: "as-written", title: "As written", about: "", sets: {} }] }, { without: { name: "Without", face: "One card less.", sets: {}, leaves: [giver.id] } });
+    const finder = new LoopFinder(withNamedTuning({ ...pack, tunings }, "deal-without"));
+    finder.measure(1);
+    const feeds = [...finder.feeds.keys()].map((p) => p.replace("+", ""));
+    expect(feeds).toContain(drawer.id);
+    expect(feeds).not.toContain(giver.id);
   });
 
   it("says of a game with rules of its own that it is not looked at", async () => {

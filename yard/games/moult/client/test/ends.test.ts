@@ -26,4 +26,5 @@ it("says what she loses, both numbers where she cannot know, and that she dies; 
   const says = (least: number, most: number, dies: "yes" | "maybe" | null = null): string | null => onEndTurn({ least, most, dies });
   expect([says(9, 9), says(9, 14), says(-3, 5), says(0, 0), says(-4, -4), says(70, 70, "yes"), says(20, 60, "maybe")]).toEqual(["\u22129", "9\u201314", "0\u20135", null, null, "You die", "May die"]);
   expect(costsHer({ least: 9, most: 14, dies: null })).toBe("you lose 9 to 14 health");
+  expect(costsHer({ least: 0, most: 0, dies: null, might: { least: 5, most: 5 } })).toBe("you lose 0 health and 5 Might");
 });

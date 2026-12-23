@@ -9,11 +9,11 @@ import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { INK } from "../inks.ts";
 import { LINE, Slip } from "./entry.tsx";
 import { painted } from "./figures.tsx";
 import { Killed } from "./killed.tsx";
+import { Marked } from "./marked.tsx";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { Beside, Picture, fieldIn, onPhone, roomOf, unitOf } from "./page.tsx";
@@ -102,7 +102,7 @@ export function ThingEntry(props: { readonly of: Thing; readonly gone: boolean; 
       <Slip />
       <span className="m-thing-art" data-goes={`relic:${id}`}><Art artKey={`relic/${id}`} w={200} h={200} fit="contain" /></span>
       <b>{name}</b>
-      <span data-words="rules" style={{ minHeight: `${props.lines * LINE}em` }}><Words text={says} way="mark" /></span>
+      <span data-words="rules" style={{ minHeight: `${props.lines * LINE}em` }}><Marked text={says} /></span>
     </ActionButton>
   );
 }
@@ -111,14 +111,14 @@ export const PRIZE_CSS = `
 .m-prize { position: absolute; }
 .m-prize > header { display: flex; align-items: center; justify-content: space-between; gap: calc(28 * var(--u)); }
 .m-prize > [data-region="options"] { display: flex; align-items: flex-start; }
-.m-prize .m-rubric > button, .m-prize .m-rubric > button:hover { position: relative; min-height: 0; padding: 0; margin: 0; border: none; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: none; opacity: 1; filter: none; cursor: pointer; } .m-prize .m-rubric > button::after { content: ""; position: absolute; inset: -9px -12px; } .m-prize .m-rubric > button:active { translate: 0 2px; } .m-prize .m-rubric > button:disabled { cursor: default; }
+.m-prize .m-rubric > button, .m-prize .m-rubric > button:hover { position: relative; min-height: 0; padding: 0; margin: 0; border: none; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: none; opacity: 1; filter: none; cursor: pointer; text-decoration: underline ${INK.horn} max(2px, .07em); text-underline-offset: .15em; } .m-prize .m-rubric > button::after { content: ""; position: absolute; inset: -9px -12px; } .m-prize .m-rubric > button:active { translate: 0 2px; } .m-prize .m-rubric > button:disabled { cursor: default; }
 .m-prize:has(.m-rubric > button:not(:disabled):hover) .m-slip, .m-prize:has(.m-rubric > button:focus-visible) .m-slip { opacity: 1; }
 .m-thing-entry.m-thing-entry.m-thing-entry { position: relative; flex: none; display: grid; grid-template: var(--thing) auto / var(--thing) minmax(0, 1fr); column-gap: calc(.7 * var(--e)); align-items: center; padding: 0; border: none; border-radius: 0; background: none; box-shadow: none; color: ${INK.iron}; font-size: var(--e); text-align: left; white-space: normal; opacity: 1; translate: none; filter: none; cursor: pointer; } .m-thing-entry.m-thing-entry.m-thing-entry:active { translate: 0 2px; }
 .m-thing-entry:disabled { cursor: default !important; }
 .m-thing-entry > :not(.m-slip) { position: relative; }
 .m-thing-entry > .m-thing-art { width: var(--thing); height: var(--thing); } .m-thing-art > * { width: 100% !important; height: 100% !important; }
 .m-thing-entry > b { font-family: var(--font-display); font-weight: 700; font-size: calc(1.36 * var(--e)); line-height: 1.04; text-wrap: balance; }
-.m-thing-entry > [data-words] { grid-column: 1 / 3; align-self: start; font-family: var(--font-body); font-weight: 500; line-height: ${LINE}; text-wrap: pretty; background: repeating-linear-gradient(180deg, transparent 0 calc(${LINE}em - 1px), ${INK.line}42 calc(${LINE}em - 1px) ${LINE}em); }
+.m-thing-entry > [data-words] { grid-column: 1 / 3; align-self: start; font-family: var(--font-body); font-weight: 500; line-height: ${LINE}; background: repeating-linear-gradient(180deg, transparent 0 calc(${LINE}em - 1px), ${INK.line}42 calc(${LINE}em - 1px) ${LINE}em); }
 .m-prize[data-low] > [data-region="options"] { flex-direction: column; } [data-low] .m-thing-entry.m-thing-entry.m-thing-entry { grid-template: auto 1fr / var(--thing) minmax(0, 1fr); min-height: var(--thing); } [data-low] .m-thing-entry > .m-thing-art { grid-row: 1 / 3; } [data-low] .m-thing-entry > [data-words] { grid-column: 2; }
 .m-thing-entry > .m-slip { left: calc(-.6 * var(--apart)); top: calc(-.35 * var(--apart)); width: calc(100% + 1.2 * var(--apart)); height: calc(100% + .9 * var(--apart)); }
 .m-thing-entry:not(:disabled):hover, .m-thing-entry:focus-visible { z-index: 1; outline: none; } .m-thing-entry:not(:disabled):hover > .m-slip, .m-thing-entry:focus-visible > .m-slip { opacity: 1; } .m-thing-entry:focus-visible > .m-slip path { stroke-width: 3; }

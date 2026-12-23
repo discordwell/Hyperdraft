@@ -9,6 +9,7 @@ import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Butto
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { buttons } from "../../content/economy.ts";
+import { Plank } from "../plank.tsx";
 import { faceOf } from "../table.tsx";
 import { PickCard } from "./dark.tsx";
 import { BOAT, CLOTHS, FIRE, railAt } from "./lighter.ts";
@@ -29,7 +30,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
   const [selling, setSelling] = useState(0);
   const has = (key: string): string | null => (props.legal.some(l => l.key === key) ? key : null);
   const may = props.deck.filter(c => has(`removeCard:${c.uid}`) !== null);
-  const short = gold < stock.removalPrice;
+  const short = gold < stock.removalPrice, shut = may.length === 0 || short;
   return (
     <Place box={props.box} region="fence" picture={pictureOf("shop", props.act)}>
       <style>{roadStyle}</style>
@@ -54,12 +55,13 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
         ))}
         <Rail form="desk" sold={props.sold} hook={props.light !== null} />
         {props.light !== null && (selling === props.light.lights ? (
-          <ActionButton actionKey={props.light.key} className="trader-board" control="sell" style={SELLS}>{props.light.sure}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></ActionButton>
+          <ActionButton actionKey={props.light.key} className="trader-board planked" control="sell" style={SELLS}><Plank n={6} loose />{props.light.sure}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></ActionButton>
         ) : (
-          <TipButton words={{ title: SELL.name, line: SELL.line(props.light) }} className="trader-board" data-control="sell" onClick={() => setSelling(props.light!.lights)} style={SELLS}>{SELL.name}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></TipButton>
+          <TipButton words={{ title: SELL.name, line: SELL.line(props.light) }} className="trader-board planked" data-control="sell" onClick={() => setSelling(props.light!.lights)} style={SELLS}><Plank n={6} loose />{SELL.name}<span><Price n={props.light.gold} more /></span><Ropes of={SELLS} /></TipButton>
         ))}
         {!stock.removalUsed && (
-          <TipButton words={{ title: "Remove a card", line: "Once a visit, take a card out of your deck for good." }} className="trader-board trader-burns" {...whyNot(shortOf(stock.removalPrice, gold))} data-control="burn" disabled={may.length === 0 || short} onClick={() => setBurning(true)} style={BURNS}>
+          <TipButton words={{ title: "Remove a card", line: "Once a visit, take a card out of your deck for good." }} className="trader-board trader-burns planked" {...whyNot(shortOf(stock.removalPrice, gold))} data-control="burn" disabled={shut} onClick={() => setBurning(true)} style={BURNS}>
+            <Plank n={7} off={shut} loose from={[0.4, 0]} />
             Remove a card<span><Price n={stock.removalPrice} /></span><Ropes of={BURNS} />
           </TipButton>
         )}
@@ -74,4 +76,4 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
 const words = (name: string, short: string | null) => (short === null ? {} : { tip: null, short, label: `${name}, ${short}` });
 /** A board hangs from her rail by two ropes. */
 const Ropes = ({ of }: { readonly of: { readonly left: number; readonly top: number; readonly width: number } }) => <>{[24, of.width - 30].map(x => <i key={x} aria-hidden="true" className="trader-ropes" style={{ left: x, height: of.top + 9 - railAt(of.left + x) }} />)}</>;
-const Price = ({ n, more }: { readonly n: number; readonly more?: true }) => <>{more && "+"}{buttons(n)}</>;
+const Price = ({ n, more }: { readonly n: number; readonly more?: true }) => (more === true ? <i data-pays={n} style={{ fontStyle: "normal" }}>+{buttons(n)}</i> : <>{buttons(n)}</>);

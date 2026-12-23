@@ -32,6 +32,8 @@ import { DeckPack, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
 import { FerryIn, footOf } from "../road/ferry.tsx";
+import { useSea } from "../sea.tsx";
+import { lostBy, lostStood } from "../water.ts";
 import { deedNow, moves, obsOf, stopOf } from "../road/index.tsx";
 import { CLOTHS } from "../road/lighter.ts";
 import { DealMarks } from "../road/offered.tsx";
@@ -41,6 +43,7 @@ import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { wayStyle } from "../road/skin/way-line.ts";
 import { Hung, Laid, Rail, Shade, litOf } from "../road/trader.tsx";
+import { Plank } from "../plank.tsx";
 import type { AnswerView, ChoiceView } from "../road/view.ts";
 import { WayLine } from "../road/way-line.tsx";
 import { Shore, unitOf } from "../shore.tsx";
@@ -173,7 +176,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
             <button type="button" className="quiet" {...whyNot(shortOf(stock.removalPrice, gold))} data-control="burn" disabled={short} onClick={() => { setAsked(0); setBurning(true); }}><span className="ph-deed">Remove a card: {buttons(stock.removalPrice)}</span></button>
           )}
           {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => setAsked(light.lights)}>{SELL.name}</button>}
-          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure}, +{buttons(light.gold)}</span></ActionButton>}
+          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure}, <i data-pays={light.gold} style={{ fontStyle: "normal" }}>+{buttons(light.gold)}</i></span></ActionButton>}
           {buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it: {buttons(buying.price)}</span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>
@@ -185,10 +188,11 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
 function PhoneCove(props: PageProps & { readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
   // A night spends the cove at once and is never taken back, so it is picked first; the upgrades have a way back of their own.
   const [picked, setPicked] = useState<string | null>(null);
-  const stay = (control: string, key: ActionKey | null, name: string, does: string, deed: string) => (
+  const stay = (n: number, control: string, key: ActionKey | null, name: string, does: string, deed: string) => (
     <div>
       {picked === control && key !== null && <ActionButton actionKey={key} control={control} moveOn={control} className="go" attrs={{ "data-at-once": "" }}>{deed}</ActionButton>}
-      <button type="button" className="ph-answer" data-control={`pick-${control}`} data-opens={key ?? undefined} aria-pressed={picked === control} data-picked={picked === control ? "" : undefined} disabled={key === null} onClick={() => setPicked(picked === control ? null : control)}>
+      <button type="button" className="ph-answer planked" data-control={`pick-${control}`} data-opens={key ?? undefined} aria-pressed={picked === control} data-picked={picked === control ? "" : undefined} disabled={key === null} onClick={() => setPicked(picked === control ? null : control)}>
+        <Plank n={n} off={key === null} loose k={0.55} from={[0.5, 0]} />
         <b className="display">{name}</b>
         <span>{does}</span>
       </button>
@@ -198,10 +202,11 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={coveShade(props.act)} />}
       foot={
         <div className="ph-three">
-          {stay("bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}
-          {stay("rest", props.rest, "Rest", restSaid(props), "Rest here")}
+          {stay(3, "bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}
+          {stay(4, "rest", props.rest, "Rest", restSaid(props), "Rest here")}
           <div>
-            <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer">
+            <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer planked">
+              <Plank n={5} off={props.study === null} loose k={0.55} from={[0.5, 0]} />
               <b className="display">Practise</b>
               <span>{upgradeWord(props.upgrades, "Upgrade")}</span>
             </ActionButton>
@@ -240,17 +245,18 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
         <Scrolls className="ph-dark-asks" region="answers">
           <h2>{choice.name}</h2>
           <p>{choice.line}</p>
-          {choice.answers.map((a) => <AnswerRow key={a.id} answer={a} given={a.id === given} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
+          {choice.answers.map((a, n) => <AnswerRow key={a.id} n={n} answer={a} given={a.id === given} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
         </Scrolls>
       </div>
     </Shore>
   );
 }
 
-function AnswerRow({ answer, given, picked, pick }: { readonly answer: AnswerView; readonly given: boolean; readonly picked: boolean; readonly pick: () => void }) {
+function AnswerRow({ n, answer, given, picked, pick }: { readonly n: number; readonly answer: AnswerView; readonly given: boolean; readonly picked: boolean; readonly pick: () => void }) {
   const relic = answer.lines.find((l) => l.relic !== undefined)?.relic;
   return (
-    <button type="button" className="ph-answer" data-opens={answer.burns === null ? answerKey(answer.id) : `ask-${answer.id}`} aria-pressed={picked} data-picked={picked ? "" : undefined} data-given={given ? "" : undefined} disabled={answer.not !== null} onClick={pick}>
+    <button type="button" className="ph-answer planked" data-opens={answer.burns === null ? answerKey(answer.id) : `ask-${answer.id}`} aria-pressed={picked} data-picked={picked ? "" : undefined} data-given={given ? "" : undefined} disabled={answer.not !== null} onClick={pick}>
+      <Plank n={n} off={answer.not !== null} loose k={0.55} />
       <b className="display">{nameOfAnswer(answer)}</b>
       {answer.lines.map((l) => {
         const more = l.icon === "soot" ? "A card you can neither play nor remove." : l.relic?.text;
@@ -289,18 +295,20 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
-  const comes = useArrival();
+  const comes = useArrival(), drawn = useSea();
   if (o?.screen.view !== "over") return null;
-  const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe), { w, h } = windowIn(box);
-  // The name stands in the sky left of whoever bears it.
-  const beside: CSSProperties = stands ? { position: "absolute", right: "19%", top: 18, margin: 0 } : { position: "absolute", right: 24, top: 52, margin: 0 };
+  const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, { w, h } = windowIn(box);
+  const stood = lostStood(props.model), sea = drawn && stood !== null, stands = sea || standsOver(foe), at = sea ? lostBy(box, stood, foe) : null;
+  // The name stands in the sky left of whoever bears it, or, on the sea itself, where its plate stood in the fight.
+  const beside: CSSProperties = at !== null ? { position: "absolute", left: at.x, top: at.feet + 5, translate: "-50% 0", margin: 0, whiteSpace: "nowrap" } : stands ? { position: "absolute", right: "19%", top: 18, margin: 0 } : { position: "absolute", right: 24, top: 52, margin: 0 };
   return (
     <Shore
       box={box}
       model={props.model}
       region="ending"
       wide
-      ground={<Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} over={won && <FerryIn wide={w} high={h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      open={sea}
+      ground={sea ? undefined : <Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} over={won && <FerryIn wide={w} high={h} />} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
@@ -311,7 +319,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       }
     >
       <style>{wayStyle}</style>
-      <div ref={comes} className="ph-last" data-won={won ? "" : undefined} data-scrolls="" style={{ paddingTop: won ? footOf(w, h) - PAGE_TOP : h * LOST_TOP }}>
+      <div ref={comes} className="ph-last" data-won={won ? "" : undefined} data-scrolls="" style={{ paddingTop: won ? footOf(w, h) - PAGE_TOP : at !== null ? at.feet + 4 : h * LOST_TOP }}>
         <div data-late="">
           {beaten !== null ? <BeatBy size={stands ? 0 : 84} style={beside} /> : !won && road.lostTo !== null && (
             <span className="ph-lost-to display" style={beside}>
@@ -320,7 +328,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
             </span>
           )}
         </div>
-        <WayLine way={road.way} won={won} wide={box.size.w} phone style={{ marginLeft: -24 }} />
+        <WayLine way={road.way} won={won} wide={box.size.w} phone style={at === null ? { marginLeft: -24 } : { position: "absolute", left: 0, top: 0 }} />
         <header>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>

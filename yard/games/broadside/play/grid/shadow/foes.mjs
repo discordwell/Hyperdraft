@@ -1,6 +1,6 @@
 // Who comes at her: what each foe is, how it aims, fires and moves, what falls on her from afar, who is still to come and who breaks off. Rules only, like core.mjs, which plays the turn and calls what is exported here.
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
-import { B, CARDS, D, H, IN, RULES, W, bayAt, bayHit, barred, blocked, cell, clone, count, course, free, gone, grid, her, hitHer, inMass, inRubble, loses, lying, none, pace, parries, parry, reach, rubbleIn, say, smallOf, struck, sunk } from './core.mjs'
+import { B, CARDS, D, H, IN, RULES, W, bayAt, bayHit, barred, blocked, cell, clone, count, course, free, gone, grid, her, hitHer, inMass, inRubble, loses, lying, none, pace, parries, parry, reach, rubbleIn, say, smallOf, struck, sunk, watches } from './core.mjs'
 import { hurt, lure, stopper, trail } from './ships.mjs'
 const has = (s, part) => s.parts.includes(part)
 
@@ -63,7 +63,7 @@ function shoot(s, f) {
     return
   }
   const fires = (line, n = K.hits) => { if (!line || friend(line.v) || s.over) return; say({ t: 'shot', id: fid(f), cells: line.cells, at: line.v ? [line.x, line.y] : null }); lands(s, f, line, n) }, all = lineOf(f, grid(s), s)
-  const near = all.find((l) => l.v === 1 && (K.flight || l.far <= 1)); if (near) { const c = parry(s, bayHit(s, near.x, near.y, K.flight ? sideways(s, near.x, near.y) : f.face)); if (c >= 0) { parries(s, c, midOf(f)); reach(s, f, count(s, c), 'gun'); return } } // under Hold Fire
+  const near = watches(s) && all.find((l) => l.v === 1); if (near) { const c = parry(s, bayHit(s, near.x, near.y, K.flight ? sideways(s, near.x, near.y) : f.face), cellsOf(f), !K.flight && near.far > 1); if (c >= 0) { const { card } = s.bays[c]; parries(s, c, midOf(f)); if (CARDS[card].hold) f.held = Math.max(f.held, 1); reach(s, f, count(s, c), card); return } } // under Hold Fire, or a Close Gun
   if (K.twice && all.length > 1) { fires(all[0]); fires(lineOf(f, grid(s), s)[1]) } // the second meets what the first has left
   else if (K.twice) fires(all[0], K.hits * 2) // a Decoy or an upgraded Corvette takes both
   else fires(all.filter((l) => !friend(l.v)).sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0])
@@ -118,9 +118,10 @@ export function tight(s) {
 }
 
 // ---------------------------------------------------------------- they go, and aim
-/** Whoever has come to lie on a mine of hers sets it off. */
-export function trips(s, f) {
-  for (const p of s.torps.filter((q) => q.kind === 'mine' && q.mine)) if (s.foes.includes(f) && s.torps.includes(p) && cellsOf(f).some(([x, y]) => x === p.x && y === p.y)) {
+/** Whoever has come to lie on a mine of hers sets it off, or had to go over it: over, its id. Flights go over it. */
+export function trips(s, f, over = null) {
+  if (FOES[f.kind].flight) return
+  for (const p of s.torps.filter((q) => q.kind === 'mine' && q.mine)) if (s.foes.includes(f) && s.torps.includes(p) && (p.id === over || cellsOf(f).some(([x, y]) => x === p.x && y === p.y))) {
     const K = CARDS[p.card ?? 'mine']; sunk(s, p, 'spent'); reach(s, f, p.n, 'mine', [p.x, p.y]); if (K.holds && s.foes.includes(f)) { f.held = Math.max(f.held, K.holds); say({ t: 'state', id: fid(f), is: 'held' }) }
   }
 }
@@ -134,6 +135,13 @@ function ways(f, g, go, me) {
   for (let q = 0; q < end; q++) { const c = LINE[q], k = SEEN[c]; if (k > go) break; const x = c % W, y = (c - x) / W; for (const [dx, dy] of D) { const a = x + dx, b = y + dy; if (a < 0 || b < 0 || a + z > W || b + z > H || SEEN[b * W + a] || !(flight || free(g, a, b, z, me))) continue; push(a, b, k) } }
   return end
 }
+/** The mine of hers that f cannot go round on its way to this place, by its id, or null. */
+function crossed(s, f, g, go, me, [x1, y1]) {
+  if (FOES[f.kind].flight) return null
+  const on = (q, x, y) => cellsOf({ ...f, x, y }).some(([a, b]) => a === q.x && b === q.y), lie = s.torps.filter((q) => q.kind === 'mine' && q.mine && !on(q, x1, y1) && !on(q, f.x, f.y)); if (!lie.length) return null
+  const h = g.slice(), by = (q) => Math.abs(f.x - q.x) + Math.abs(f.y - q.y) + Math.abs(x1 - q.x) + Math.abs(y1 - q.y); for (const q of lie) h[q.y * W + q.x] ||= 5
+  ways(f, h, go, me); return SEEN[y1 * W + x1] ? null : lie.sort((a, b) => by(a) - by(b) || a.id - b.id)[0].id
+}
 /** They go where they said when the turn began. Is the place taken by now, or the way to it shut, then as near to it as they get. */
 export function theyGo(s) {
   let g = null
@@ -146,7 +154,7 @@ export function theyGo(s) {
       for (let q = 0; q < end; q++) { const c = LINE[q], x = c % W, y = (c - x) / W, d = Math.abs(x - to.x) + Math.abs(y - to.y) + (SEEN[c] - 1) * 0.01 + (cellsOf({ ...f, x, y }).some(([a, b]) => swept[b * W + a]) ? 20 : 0); if (d < best && free(g, x, y, z, me)) { best = d; at = [x, y] } }
     }
     if (hers) g = null
-    if (at[0] !== f.x || at[1] !== f.y) { [f.x, f.y] = at; g = null; say({ t: 'go', id: fid(f), at: midOf(f) }); trail(s, f, ...was); if (K.long) s.chains = s.chains.filter((c) => c.by !== f.id) /* it had to leave: its shot is gone */; trips(s, f); if (!s.foes.includes(f)) continue; if (to.lays) mine(s, f, was) }
+    if (at[0] !== f.x || at[1] !== f.y) { const over = crossed(s, f, g ?? grid(s), go, me, at); [f.x, f.y] = at; g = null; say({ t: 'go', id: fid(f), at: midOf(f) }); trail(s, f, ...was); if (K.long) s.chains = s.chains.filter((c) => c.by !== f.id) /* it had to leave: its shot is gone */; trips(s, f, over); if (!s.foes.includes(f)) continue; if (to.lays) mine(s, f, was) }
     if (to.face !== f.face) { const by = ((to.face - f.face + 5) % 4) - 1; f.face = to.face; say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by }) }
     f.count = to.count
   }
@@ -248,7 +256,7 @@ export function moves(s, f, g, to, me = 10 + s.foes.indexOf(f), on = 1) {
 function spotted(s, { t, kind, from: [a, o, r] }) { const n = FOES[kind].wide, [x, y] = cell(s, a, o); return { t, kind, x: Math.max(0, Math.min(W - n, x)), y: Math.max(0, Math.min(H - n, y)), face: (s.face + r) % 4 } }
 export function spot(s) { s.late = s.late.map((q) => (q.from && q.t - s.turn < RULES.told ? spotted(s, q) : q)) }
 export function come(s) { // who is due comes on; when something lies there, as near to it as there is room
-  for (const q of s.late.slice()) if (q.t <= s.turn || !s.foes.length) {
+  for (const q of s.late.slice()) if (q.t <= s.turn || (!s.him && !s.foes.length)) { // with nobody left the next one comes at once; in a match he is there, and who comes to him comes when it is due
     const p = q.from ? spotted(s, q) : q, g = grid(s), z = FOES[q.kind].wide; let x = 0, y = 0, far = 999; for (let a = 0; a <= W - z; a++) for (let b = 0; b <= H - z; b++) { const d = Math.abs(a - p.x) + Math.abs(b - p.y); if (d < far && free(g, a, b, z)) { far = d; x = a; y = b } }
     s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f), due: 1 }); trips(s, f)
   }

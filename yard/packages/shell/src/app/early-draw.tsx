@@ -18,11 +18,12 @@ import { BrowserClock } from "../stage/clock.ts";
 import { createReplayer } from "../stage/timeline.ts";
 import { skinCss } from "../theme/css.ts";
 import { PageRules } from "../ui/RunBar.tsx";
-import { Page } from "./App.tsx";
+import { ASK_WORDS, Page } from "./App.tsx";
 import { BoxContext } from "./box.ts";
 import { PartsContext, StoreContext } from "./context.tsx";
 import type { Asked, Kept } from "./early.ts";
 import { Store } from "./store.ts";
+import { Upright } from "./Upright.tsx";
 import { Moving, SKIN_INKS } from "./waiting.ts";
 
 type Game = GameClient<GameShape>;
@@ -37,13 +38,18 @@ const pastOf = (runs: number, streak: Difficulty | null): Past => ({ streaks: { 
 const recordsRuns = (game: Game, storage: KeyValueStore): RunLogBox =>
   new RunLogBox({ ns: game.ns, storage, url: "runlog", transport: null, commit: null, now: () => 0, randomId: () => "0", enabled: true });
 
-/** A page of the store `before` makes, drawn at any box. `planned`: the build has the page a run is planned from. */
-function drawnBy(game: Game, planned: boolean, records: boolean, before: (storage: KeyValueStore, open: () => Store<GameShape>) => Store<GameShape>): (box: DesignBox) => string {
+/** The store `before` makes. `planned`: the build has the page a run is planned from. */
+function storeOf(game: Game, planned: boolean, records: boolean, before: (storage: KeyValueStore, open: () => Store<GameShape>) => Store<GameShape>): Store<GameShape> {
   const storage = memoryStore();
   const clock = new BrowserClock();
   clock.freeze();
   const runlog = records ? recordsRuns(game, storage) : null;
-  const store = before(storage, () => new Store<GameShape>({ game, clock, storage, runlog, strict: false, randomSeed: () => 1, replayer: createReplayer, uncounted: true, planned }));
+  return before(storage, () => new Store<GameShape>({ game, clock, storage, runlog, strict: false, randomSeed: () => 1, replayer: createReplayer, uncounted: true, planned }));
+}
+
+/** A page of the store `before` makes, drawn at any box. */
+function drawnBy(...by: Parameters<typeof storeOf>): (box: DesignBox) => string {
+  const store = storeOf(...by);
   return (box) =>
     asIfNoneCame(() =>
       renderToStaticMarkup(
@@ -97,6 +103,14 @@ export function newRunOf(game: Game, asked: Asked, planned = false): (box: Desig
     if (store.lastDifficulty !== difficulty || (store.givesUp() !== null) !== asked.save) throw new Error(`${game.id}'s new-run page is not the one asked for: ${JSON.stringify(asked)}`);
     return store;
   });
+}
+
+/** The page of a phone held upright (app/Upright.tsx) in a browser that keeps nothing, for a game whose scene there is the same in any window (game.ts `cover`); null for any other. */
+export function uprightOf(game: Game): string | null {
+  const { cover } = game;
+  if (cover === undefined || !("scene" in cover) || cover.early !== true) return null;
+  const store = storeOf(game, false, false, (_, open) => open());
+  return asIfNoneCame(() => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Upright, { words: ASK_WORDS.turn, turn: true }))));
 }
 
 /** What the two pages show that no drawing should stand in for: their pictures by address, each with the widest it is drawn, and their scenes painted in code by name. */

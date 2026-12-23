@@ -174,6 +174,8 @@ export function hammer() {
   return m.project(false,1);
 }
 
+/** Whether an event has things of its own. */
+export const knownEvent = (id: string): boolean => id in EVENT_ITEMS;
 /** What an event is about, `scale` times as large as in its picture: one thing, or two side by side. */
 export function eventThings(id: string, scale: number): readonly Raster[] {
   const [place, name, metal = I.iron, second] = EVENT_ITEMS[id] ?? ["fell","arrow"];

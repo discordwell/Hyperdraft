@@ -1,0 +1,57 @@
+// The canvas and renderer the fights of a page are drawn with (cinema/easel.ts). Regression (measured 2026-12-23): each
+// fight had new ones, and the page stood still while its shaders were linked again.
+
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const made = vi.hoisted(() => [] as { lost: boolean; closed: boolean; wide: number }[]);
+vi.mock("three", async (real) => {
+  const three = await real<typeof import("three")>();
+  class WebGLRenderer {
+    readonly debug = { checkShaderErrors: true };
+    readonly mine = { lost: false, closed: false, wide: 0 };
+    constructor() {
+      made.push(this.mine);
+    }
+    getContext = () => ({ isContextLost: () => this.mine.lost });
+    setSize = (w: number) => void (this.mine.wide = w);
+    dispose = () => void (this.mine.closed = true);
+  }
+  return { ...three, WebGLRenderer };
+});
+beforeEach(() => {
+  made.length = 0;
+  vi.stubGlobal("document", { createElement: () => ({ style: {}, remove() {} }) });
+});
+afterEach(() => vi.unstubAllGlobals());
+const kept = async () => (await import("../../src/cinema/easel.ts")).keptEasel({});
+
+it("draws ten fights with one renderer, and holds no picture between two", async () => {
+  const easels = await kept(), first = easels.take();
+  for (let k = 0; k < 9; k++) {
+    first.renderer.setSize(1728, 934, false);
+    easels.back(first);
+    expect(made[0]!.wide).toBe(1);
+    expect(easels.take()).toBe(first);
+  }
+  expect(made).toEqual([{ lost: false, closed: false, wide: 1 }]);
+});
+
+it("takes a new one where the browser has taken the graphics of the last between two fights", async () => {
+  const easels = await kept(), first = easels.take();
+  easels.back(first);
+  made[0]!.lost = true;
+  const second = easels.take();
+  expect(second).not.toBe(first);
+  expect(made.map((one) => one.closed)).toEqual([true, false]);
+  easels.back(second);
+  expect(easels.take()).toBe(second);
+});
+
+it("lends a second stage beside the first one of its own, let go with it", async () => {
+  const easels = await kept(), first = easels.take(), second = easels.take();
+  expect(second).not.toBe(first);
+  easels.back(second);
+  expect(made.map((one) => one.closed)).toEqual([false, true]);
+  easels.back(first);
+  expect(easels.take()).toBe(first);
+});

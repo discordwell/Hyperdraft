@@ -4,12 +4,12 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { pearls } from "../../mechanics/kinds.ts";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
 import { withArt } from "../pack.tsx";
 import { usePace } from "./goes.tsx";
+import { Marked } from "./marked.tsx";
 import { useMeanings } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { fieldIn, roomOf } from "./page.tsx";
@@ -53,7 +53,7 @@ function Large(props: { readonly box: Props["box"]; readonly act: number; readon
     <div className="m-large" role="dialog" aria-label={w.name} onClickCapture={(e) => { if (performance.now() - since.current < READS_MS) e.stopPropagation(); }}>
       {w.face !== undefined ? <Hung ware={w} face={withArt(w.face)} u={1} initial={46} /> : <span className="m-large-thing b-miniature" style={{ width: h * THING, height: h }}><Field of={fieldIn(props.act)} quiet small /><Border k={0.62} of={fieldIn(props.act)} /><Lies ware={w} /></span>}
       <div className="m-large-says">
-        {w.face === undefined && <><h2>{w.name}</h2><p data-words="rules"><Words text={w.says} way="mark" /></p></>}
+        {w.face === undefined && <><h2>{w.name}</h2><p data-words="rules"><Marked text={w.says} /></p></>}
         {means?.node}
       </div>
       {/* Bought, it goes from its own place among the others. */}
