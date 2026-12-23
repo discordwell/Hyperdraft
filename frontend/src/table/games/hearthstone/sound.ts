@@ -7,7 +7,7 @@ import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { bell, chain, creak, drone, embers, flame, glass, knock, MODES, note, paper, scrape, shatter, slap, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { ARMED, BLOW, BORN, CAST, SET, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, meltedOf, slowness, type Doing } from './doing';
+import { ARMED, BLOW, BORN, CAST, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, meltedOf, setsIn, slowness, type Doing } from './doing';
 import { shining } from './Hearth';
 import type { Look } from './paint/blow';
 import { known, type Hearthstone } from './types';
@@ -445,7 +445,7 @@ export function cuesOf(d: Doing): Cue[] {
   }
   if (d.set) {
     const c = cardIn(d, d.set), weight = ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35;
-    put(SETS.find(([least]) => weight >= least)![1], SET * slow, 0, side(d, d.set));
+    put(SETS.find(([least]) => weight >= least)![1], setsIn(by) * slow, 0, side(d, d.set));
   }
   if (d.kind === 'power') put('disc', 70, 0, by === 'you' ? -0.45 : 0.45);
   if (spell && !d.rest && !d.born && d.kind !== 'hit' && d.kind !== 'trap' && !before[by].hearth.includes(d.source!)) put('cast', CAST * slow - 130);
