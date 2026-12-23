@@ -11,10 +11,11 @@ import { Sym as Mark } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, PayCoin } from "../run/parts.tsx";
 import { paced } from "../shared/app/pace.ts";
-import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
+import { CHIP_H, PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import { thingsOf, waysListed } from "./pays.ts";
+import { placeWays, standSpec } from "./ways.ts";
 import { lastBlows } from "./plan.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
@@ -22,11 +23,13 @@ const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefi
 /** Where the slip lies, once out: under the file or, where that is over somebody's face, beside it; in the page's pixels from the file's corner. */
 type Lies = { readonly beside: boolean; readonly x: number; readonly y: number; readonly w: number };
 
-/** The narrowest slip under the file that comes over nobody's face, short of the first man's intent; else one beside it, as tall as the file; where none is clear, the one that covers least of them. */
+/** The narrowest slip under the file that comes over nobody's face and nobody's signs; else one beside it, as tall as the file; where none is clear, the one that covers least of them. */
 function lies(m: EncounterModel, letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): Lies {
   const { u, band, backdrop, augie, chips, phone } = m.layout;
   const stands = (feet: { readonly x: number }, up: number, h: number): Rect => faceBox(feet.x, up, h);
   const him = speakerHead(m, { who: { by: "augie" } });
+  const tell = m.enc.scene.tell;
+  const waiting = tell === null ? [] : m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
   const faces = [
     // Standing, whatever he does this moment: the slip stays where it came out.
     stands(augie.feet, augie.feet.y - augie.height, augie.height),
@@ -34,6 +37,8 @@ function lies(m: EncounterModel, letters: number, size: number, file: { readonly
     ...m.extras.map((e) => stands(e.feet, e.box.y, e.box.h)),
     ...m.layout.enemyFeet.map((f, i) => stands(f, m.layout.floor - m.layout.enemyDrawn[i]!, m.layout.enemyDrawn[i]!)),
     ...chips.map((c) => chipBox(c, u)),
+    // And who comes next, over the heads that wait: at Lindauer's that sign lay on the rule's own words (2026-12-23).
+    ...(waiting.length === 0 ? [] : placeWays(m, [standSpec(m, waiting, null, 1)]).map((s): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u }))),
   ];
   const covers = (l: Lies): number => {
     const [x, y] = [band.x + l.x, band.y + l.y];
