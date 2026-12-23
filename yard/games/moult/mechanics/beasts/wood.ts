@@ -10,6 +10,8 @@ export type WoodRule =
   /** Its charge, stopped whole by Shell, puts it on its back. */
   | { readonly is: "topples"; readonly on: string }
   | { readonly is: "springs"; readonly on: string }
+  /** The first thing in the wood that takes a limb. */
+  | { readonly is: "nips"; readonly on: string }
   | { readonly is: "bodies"; readonly n: number }
   | { readonly is: "heats"; readonly on: string; readonly n: number }
   | { readonly is: "buries"; readonly into: string; readonly count: number; readonly bite: number; readonly lunge: number }
@@ -59,6 +61,15 @@ export const WOOD: Table<WoodRule> = {
       showMove(es, e.uid, actionId("spent"));
       say(a, "springs", bite, "The jaws go off.");
       dealHit(es, { src: "enemy", enemy: e.uid }, unit(e), PLAYER, bite, true);
+    },
+  },
+  nips: {
+    words: { name: "Takes a limb", says: () => "If its jaws reach your health, they take a limb. When you moult it grows back." },
+    // Sprung, it shows itself spent before the bite lands.
+    landed(a, r, hit, move) {
+      if ((move !== r.on && move !== "spent") || (hit.lost ?? 0) <= 0 || !spare(a)) return;
+      say(a, "takesLimb", 1, "It has a limb.");
+      pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
     },
   },
   // n: bodies on its back.
@@ -197,8 +208,10 @@ export const WOOD: Table<WoodRule> = {
   },
   // in: it is behind its lid; done: it has had it.
   lid: {
-    words: { name: "Shuts its door", says: (r) => `Once, at half its health, it goes in behind a lid of ${r.shell} Shell and heals ${r.heals} a turn. It cannot smell you in there.` },
+    words: { name: "Shuts its door", says: (r) => `No hit takes it past half its health. There, once, it goes in behind a lid of ${r.shell} Shell and heals ${r.heals} a turn. It cannot smell you in there.` },
     put: (a) => (a.mine.in ? "shut" : null),
+    // The blow that would have carried it past half meets the door.
+    takes: ({ e, mine }, _r, n) => (mine.done ? n : Math.min(n, e.block + Math.max(0, e.hp - Math.floor(e.maxHp / 2)))),
     hurt(a, r) {
       const { es, s, e, mine } = a;
       if (e.hp <= 0 || e.hp * 2 > e.maxHp || mine.done) return;

@@ -16,7 +16,7 @@ import type { Mind } from "./think.ts";
 import { FIRST, KNOWS, QUICK, think } from "./think.ts";
 
 export type Moulted = { readonly shed: number; readonly might: number; /** What was coming at her as she climbed out, and after. */ readonly coming: number; readonly after: number; readonly turn: number };
-export type Fought = { readonly id: string; readonly tier: string; readonly act: number; readonly row: number; readonly from: number; readonly to: number; readonly turns: number; readonly moults: readonly Moulted[]; readonly deck: number; /** End states: turns ended Soft; with a full shell. */ readonly soft: number; readonly full: number };
+export type Fought = { readonly id: string; readonly tier: string; readonly act: number; readonly row: number; readonly from: number; readonly to: number; readonly turns: number; readonly moults: readonly Moulted[]; readonly deck: number; /** End states: turns ended Soft; with a full shell. */ readonly soft: number; readonly full: number; /** Turns ended with more than 20 Shell. */ readonly high?: number };
 export type Offer = { readonly of: readonly string[]; readonly took: string | null; readonly act: number; readonly relic: boolean };
 export type Ran = {
   readonly pilot: string; readonly seed: number; readonly won: boolean; readonly act: number; readonly row: number; readonly by: string | null; readonly hp: number;
@@ -109,13 +109,13 @@ export function run(name: string, n: number, g: Game = game, make: () => Pilot =
   const began = performance.now();
   let state = newRun(g, { seed: seed(n), difficulty: "hard" });
   const fights: Fought[] = [], offers: Offer[] = [];
-  let at: { id: string; from: number; moults: Moulted[]; turn: number; soft: number; full: number; row: number; act: number } | null = null;
+  let at: { id: string; from: number; moults: Moulted[]; turn: number; soft: number; full: number; high: number; row: number; act: number } | null = null;
   let stuck: string | null = null, kinds = "";
   const ends: Ran["ends"][number][] = [];
   const bag = (): Ran["ends"][number] => ({ deck: Object.values(state.run.deck).map((c) => c.card + (c.tier > 0 ? "+" : "")), relics: [...state.run.relics] as readonly string[], hp: state.run.hp });
   const close = (to: number): void => {
     if (at === null) return;
-    fights.push({ id: at.id, tier: caseDef(g.content, at.id as never).tier, act: at.act, row: at.row, from: at.from, to, turns: at.turn, moults: at.moults, deck: Object.keys(state.run.deck).length, soft: at.soft, full: at.full });
+    fights.push({ id: at.id, tier: caseDef(g.content, at.id as never).tier, act: at.act, row: at.row, from: at.from, to, turns: at.turn, moults: at.moults, deck: Object.keys(state.run.deck).length, soft: at.soft, full: at.full, high: at.high });
     at = null;
   };
   for (let guard = 0; state.screen.screen !== "over"; guard++) {
@@ -125,13 +125,13 @@ export function run(name: string, n: number, g: Game = game, make: () => Pilot =
     const enc = obs.screen.view === "encounter" ? obs.screen : null;
     let key: string;
     if (enc !== null) {
-      at ??= { id: enc.case.id, from: state.run.hp, moults: [], turn: 1, soft: 0, full: 0, row: state.run.day, act: state.run.act };
+      at ??= { id: enc.case.id, from: state.run.hp, moults: [], turn: 1, soft: 0, full: 0, high: 0, row: state.run.day, act: state.run.act };
       at.turn = enc.turn;
       if (enc.turn > 80) { stuck = `${at.id}: 80 turns`; break; }
       const move = pilot.fight(g, state, obs, roll);
       key = typeof move === "string" ? move : actionKey(move);
       const v = viewOf(enc as never);
-      if (key.startsWith("endTurn") && v !== null) { if (v.soft) at.soft++; else if (v.shell >= v.holds) at.full++; }
+      if (key.startsWith("endTurn") && v !== null) { if (v.soft) at.soft++; else if (v.shell >= v.holds) at.full++; if (v.shell > 20) at.high++; }
     } else {
       close(state.run.hp);
       key = pilot.road(g, state, obs, roll);

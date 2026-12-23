@@ -15,9 +15,9 @@ export const beasts1: EnemyDef[] = [
   }),
   beast("trapjaw", "Trap-jaw", {
     hp: 58,
-    moves: [move("jaws", "Jaws", "hook", strikes(12)), move("stings", "Stings, and draws its jaws open", "knife", strikes(6))],
+    moves: [move("jaws", "Jaws", "hook", strikes(15)), move("stings", "Stings, and draws its jaws open", "knife", strikes(6))],
     put: [move("spent", "Jaws shut", null, does("spent", 0))],
-    rules: [{ is: "springs", on: "jaws" }], grows: { jaws: 4 },
+    rules: [{ is: "springs", on: "jaws" }, { is: "nips", on: "jaws" }], grows: { jaws: 4 },
   }),
   beast("corpse_carrier", "Corpse-carrier", {
     hp: 24,

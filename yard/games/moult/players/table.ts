@@ -84,9 +84,9 @@ if (mode === "play") {
   }), mean((m.get("knows") ?? [...m.values()][0]!).map((f) => f.moults.length)).toFixed(1)]));
 
   out.push("## The moult", "");
-  table(["player", "moults a turn", "first on turn", "Shell shed, half of them", "Might each", "with a blow coming", "that turned a quiet foe on her", "blow left after it", "turns ended Soft", "ended at full shell"], names.map((p) => {
+  table(["player", "moults a turn", "first on turn", "Shell shed, half of them", "Might each", "with a blow coming", "that turned a quiet foe on her", "blow left after it", "turns ended Soft", "above 20 Shell", "at a full shell"], names.map((p) => {
     const fs = of(p).flatMap((r) => r.fights), ms = fs.flatMap((f) => f.moults), turns = fs.reduce((n, f) => n + f.turns, 0);
-    return [p, (ms.length / Math.max(1, turns)).toFixed(2), mean(fs.filter((f) => f.moults.length > 0).map((f) => f.moults[0]!.turn)).toFixed(1), at(ms.map((m) => m.shed), 0.5), mean(ms.map((m) => m.might)).toFixed(1), pct(ms.filter((m) => m.coming > 0).length, ms.length), pct(ms.filter((m) => m.after > m.coming).length, ms.length), Math.round(mean(ms.map((m) => m.after))), pct(fs.reduce((n, f) => n + f.soft, 0), turns), pct(fs.reduce((n, f) => n + f.full, 0), turns)];
+    return [p, (ms.length / Math.max(1, turns)).toFixed(2), mean(fs.filter((f) => f.moults.length > 0).map((f) => f.moults[0]!.turn)).toFixed(1), at(ms.map((m) => m.shed), 0.5), mean(ms.map((m) => m.might)).toFixed(1), pct(ms.filter((m) => m.coming > 0).length, ms.length), pct(ms.filter((m) => m.after > m.coming).length, ms.length), Math.round(mean(ms.map((m) => m.after))), pct(fs.reduce((n, f) => n + f.soft, 0), turns), pct(fs.reduce((n, f) => n + (f.high ?? 0), 0), turns), pct(fs.reduce((n, f) => n + f.full, 0), turns)];
   }));
 
   out.push("## Ways to win", "", "A player told to go one way takes its cards first. A deck is of a way when three cards or more lean to it.", "");

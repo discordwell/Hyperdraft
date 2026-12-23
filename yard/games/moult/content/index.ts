@@ -27,6 +27,8 @@ const FIGHTS = [...fights1, ...fights2, ...fights3];
 
 /** The two easy fights, one on each of the act's first two rows. */
 const OPENERS = { 1: [caseId("a1_watchman"), caseId("a1_trapjaw")], 2: [caseId("a2_men"), caseId("a2_beetles")], 3: [caseId("a3_seam"), caseId("a3_coursers")] } as const;
+/** What the third fight is one of: the lightest of the others to a deck of ten cards. */
+const THIRDS = { 1: [caseId("a1_widow"), caseId("a1_heap"), caseId("a1_keds"), caseId("a1_sextons")] };
 // A run on a map shows no leads, but the act's type asks for a midpoint, an elite, a pool and a street lead.
 const KINDS = ["midpoint", "elite", "pool", "street"] as const;
 const leadOf = (act: ActDef["act"], kind: LeadDef["kind"]) => leadId(`${kind}_${act}`);
@@ -70,4 +72,4 @@ const content: Content = {
   intro: INTRO,
 };
 
-export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTracks(withRoad(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars })), OPENERS) } }, statuses, words };
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: withTracks(withRoad(withThings({ ...withBeasts(moultRule), offerWeight, check: (g) => roadFaults(g, EVENTS), hub: roadHub(EVENTS) }, { start: WEDGE, jars })), OPENERS, THIRDS) } }, statuses, words };
