@@ -86,13 +86,15 @@ export type Motion = {
 
 const { sin, cos, PI, abs, max } = Math;
 
+/** Turned to his camera on the floor at his left, his thumb up to it (`thumb`). */
+const PROUD = st({ yaw: -0.42, lean: -0.05, bow: -0.1, nod: -0.06, tilt: -0.1, jaw: 0.75, eyes: 1.12, crouch: -0.12, near: [25, 14, 40], far: [-38, -12, 12], curl: 1.5, wide: 0.3 });
 /** He flat on his back, his arms out over his head (`falls`), and how far into the move he lands. */
 const FLAT = st({ yaw: 0.95, lean: 0.06, bow: -0.08, nod: -0.12, tilt: 0.1, near: [40, 30, 6], far: [-40, 26, 4], curl: 0, wide: 0.35 });
 export const LANDS = 0.19;
 
 export type MotionName =
   | "pounce" | "shout" | "wave" | "pop" | "gift" | "bars" | "duck" | "selfie" | "tiptoe" | "weld"
-  | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls";
+  | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls" | "thumb";
 
 export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   // Pounce, bars, duck and weld are the second hand's (Codex, 2026-12-22), kept as the better of two of each.
@@ -288,6 +290,14 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
       s.stepNear = 1.15 * legs; s.stepFar = 0.75 * legs;
       s.eyes = u < 1 ? 1.4 : 0.05;
       s.jaw = u < 1 ? 1 : 0.35 + 0.4 * bounce;
+    },
+  },
+  // Won: back in his place he turns to his camera and out goes his thumb, with a hop as it is there, and there it stays.
+  thumb: {
+    go: "run", stand: "home", fly: "none", grip: "near", lies: true, wind: PROUD, hit: PROUD, hold: PROUD,
+    more: (s, m) => {
+      const u = (m.t - 0.33) / 0.2, hop = u > 0 && u < 1 ? sin(u * PI) : 0;
+      s.up += 0.05 * hop; s.near[1] += 7 * hop; s.near[2] += 4 * hop; s.jaw += 0.2 * hop;
     },
   },
 };

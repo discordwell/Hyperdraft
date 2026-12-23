@@ -16,7 +16,7 @@ import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, bus
 import { PATCHES } from "../audio/patches.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
-import { bossRoom } from "./boss-door.ts";
+import { lastDoor } from "./last-door.ts";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
@@ -134,8 +134,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     },
     // The room is still at the close of the last room's script: the beds are gone, in dB no one hears. And it is quiet from
     // the door that wins a fight until the page that pays, so the slam and the prices are heard alone (asked for so, 2026-12-23);
-    // a boss's last door ends the fight's music (boss-door.ts).
-    hush: (page, _obs, m) => (m === null ? 0 : closing(m) !== null ? 80 : page === "fight" && lastShut(m) ? (bossRoom(m.won?.shown) ? 80 : 20) : 0),
+    // a boss's last door ends the fight's music (last-door.ts).
+    hush: (page, _obs, m) => (m === null ? 0 : closing(m) !== null ? 80 : page === "fight" && lastShut(m) ? (lastDoor(m.won?.shown) === "boss" ? 80 : 20) : 0),
     model: (from, to) => {
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       if (rewardPart(from.obs) === "card" && rewardPart(to.obs) === "trophy") return TURN_SOUND.swing;

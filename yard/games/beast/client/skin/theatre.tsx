@@ -11,8 +11,8 @@ import { ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
 import { unstanced } from "./foe-acts.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
-import { BossLights } from "./boss-lights.tsx";
 import { Field } from "./field.tsx";
+import { LastLights } from "./last-lights.tsx";
 import { makeWorld } from "./world.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
@@ -74,8 +74,8 @@ export function inFight(key: string) {
 export const Broadcast = makeTitle(show);
 const Stage = makeStage({ ...show, makeCast: inFight });
 
-/** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights `low` while a boss's last door stands shut on him (../boss-door.ts). */
-export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "low" };
+/** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). */
+export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low" };
 /** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
 let room: Room = ROOM;
 /** The room round him in his heights, as the stage draws them (`rig.height * .92`, packages/shell/src/cinema/stage.tsx). */
@@ -100,7 +100,7 @@ export function Theatre(props: StageProps) {
     <>
       <Stage {...props} onApi={told} />
       <Field {...props} />
-      <BossLights {...props} />
+      <LastLights {...props} />
     </>
   );
 }
