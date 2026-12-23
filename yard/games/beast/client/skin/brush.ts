@@ -39,6 +39,11 @@ export const ROOM_INKS = {
   lab_last: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
   typing: { deep: "#1a1228", steel: "#6f5c8c", light: "#ffe19a", signal: "#ffbe4a" },
   burned: { deep: "#0a111f", steel: "#55728f", light: "#ffa662", signal: "#ff6a22" },
+  // The Yard's, under its own moon.
+  floodlights: { deep: "#0c1628", steel: "#5b7f93", light: "#d8fbff", signal: "#8fe9ff" },
+  kennels: { deep: "#0d1524", steel: "#5f8290", light: "#ffc49a", signal: "#ff4f36" },
+  storm_drains: { deep: "#0a1622", steel: "#5d7f8d", light: "#ffc06a", signal: "#ff9a2e" },
+  dock: { deep: "#0c1824", steel: "#6d92a2", light: "#ffeeb4", signal: "#ffc24a" },
 } as const satisfies Readonly<Record<string, Inks>>;
 export type RoomName = keyof typeof ROOM_INKS;
 

@@ -1763,6 +1763,12 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a2_typing: "typing",
   beast_a2_desk: "typing",
   beast_a2_burned: "burned",
+  // The Yard's.
+  beast_a3_floodlights: "floodlights",
+  beast_a3_kennels: "kennels",
+  beast_a3_bowls: "kennels",
+  beast_a3_storm_drains: "storm_drains",
+  beast_a3_dock: "dock",
 };
 
 /**
