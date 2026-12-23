@@ -71,9 +71,9 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
 
   it("laid, and on the stall", () => {
     for (const wide of [1, 2, 3]) expect(small(PRINTED.filter((c) => c.wide === wide), laidBox(cellAt(DESK.l.course, 1, wide)), "first"), `laid, ${wide} wide`).toEqual([]);
-    // In a list a card with no first thing says its first sentence, a px under that where it is a long one (Leave a Gap).
+    // In a list a card with no first thing says its first sentence, a px under that where it is a long one (Leave a Gap) or has a word that is (Undermined).
     expect(small(PRINTED, SMALL_LAYOUT, "sentences", 14.5)).toEqual([]);
-    expect(named(PRINTED.filter((c) => small([c], SMALL_LAYOUT, "sentences").length > 0))).toEqual(["lightroom", "gap"]);
+    expect(named(PRINTED.filter((c) => small([c], SMALL_LAYOUT, "sentences").length > 0))).toEqual(["lightroom", "gap", "findgrain"]);
   });
 
   it("at 20 px and over a picture on a slab, where a card is met for the first time", () => {

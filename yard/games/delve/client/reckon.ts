@@ -5,11 +5,16 @@
 
 import type { Rarity } from "../../../packages/core/src/index.ts";
 import type { Asks, Settable } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { padOf, pictureMost, shareFace } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { WORDED, WORDS_PAST_FIT, padOf, pictureMost, shareFace } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { textParts } from "../../../packages/shell/src/ui/card/keywords.ts";
 import type { NameStep } from "../../../packages/shell/src/ui/card/name.ts";
 import { NAME_INK, NAME_LINE, SOFT_HYPHEN, keptNameSteps, nameSteps, syllables } from "../../../packages/shell/src/ui/card/name.ts";
 import { rarityCornerRoom } from "../../../packages/shell/src/ui/card/rarity.tsx";
+import { compileTerms } from "../../../packages/wiki/src/registry.ts";
+import { terms } from "../wiki/terms.ts";
 import { readsAt } from "./skin.tsx";
+
+const TERMS = compileTerms(terms);
 
 type Size = { readonly w: number; readonly h: number };
 /** What a face says: its name, the first thing it does, and its sentences after that. */
@@ -62,27 +67,42 @@ const barOf = (title: string, rarity: Rarity, size: Size): number => {
   return Math.max(size.w < 136 ? 22 : 26, (lines * NAME_LINE + 2 * NAME_INK) * step.px);
 };
 
+/** What of a sentence no line breaks inside, one after another, in ems: its words, a number with the marked word beside it (the shell's keywords.ts), and a word that has to be learned set bold. */
+function runs(sentence: string): readonly number[] {
+  const out = [0];
+  for (const p of textParts(sentence, TERMS)) {
+    if (p.t === "glyph") continue;
+    const wide = p.t === "keyword" && TERMS.byId.get(p.keyword.term ?? "")?.learned === true ? BOLD : REG;
+    p.text.split(" ").forEach((w, i) => (i === 0 ? (out[out.length - 1]! += wide(w)) : out.push(wide(w))));
+  }
+  return out;
+}
+
 /** A card's words on a face with `across` px for them, as the page sets them (Card.tsx `wordsAt`): the first thing larger, its number larger still, and the rest on from it where its line holds it whole. */
 function wordsOn({ first, rest }: Pick<Printed, "first" | "rest">, across: number): Settable {
-  const lines = (s: string, px: number, from = 0): number => {
+  const said = rest.map(runs), { over, most, steps } = WORDED.first;
+  const lines = (s: readonly number[], px: number, from = 0): number => {
     let n = 1, x = from;
-    for (const at of s.split(" ").map((w) => REG(w) * px)) {
+    for (const at of s.map((w) => w * px)) {
       if (x > 0 && x + 0.278 * px + at > across) (n++, (x = 0));
       x += (x > 0 ? 0.278 * px : 0) + at;
     }
     return n;
   };
+  const opens = first.split(/([+\u00d7]?\d+)/).reduce((n, part, i) => n + BOLD(part) * (i % 2 === 0 ? 1 : 1.62), 0);
   return {
     lines: rest.length,
     opens: first !== "",
     at: (px, shown) => {
-      const said = rest.slice(0, shown), high = 1.1 * px;
-      if (said.some((s) => s.split(" ").some((w) => REG(w) * px > across))) return null;
-      if (first === "") return { px, first: px, broken: false, tall: said.reduce((n, s) => n + lines(s, px) * high, 0) };
-      const big = Math.min(24, px * 1.2), wide = first.split(/([+\u00d7]?\d+)/).reduce((n, part, i) => n + BOLD(part) * big * (i % 2 === 0 ? 1 : 1.62), 0);
-      const on = /^[a-z]/.test(said[0] ?? "") && lines(said[0]!, px, wide) === 1;
+      // In the 64ths of a px a browser lays out in.
+      const now = said.slice(0, shown), high = Math.floor(1.1 * px * 64) / 64, tall = (s: readonly (readonly number[])[]): number => s.reduce((n, one) => n + lines(one, px) * high, 0);
+      if (now.some((s) => s.some((w) => w * px > across))) return null;
+      if (first === "") return { px, first: px, broken: false, tall: Math.ceil(tall(now) - WORDS_PAST_FIT) };
+      const big = steps.map((step) => Math.min(most, px * over) * step).find((n) => opens * n <= across);
+      if (big === undefined) return null;
+      const on = /^[a-z]/.test(rest[0] ?? "") && shown > 0 && lines(now[0]!, px, opens * big) === 1;
       const top = Math.max(high, (/\d/.test(first) ? 1.62 : 1) * 0.95 * big);
-      return { px, first: big, broken: !on, tall: top + said.slice(on ? 1 : 0).reduce((n, s) => n + lines(s, px) * high, 0) };
+      return { px, first: big, broken: !on, tall: Math.ceil(top + tall(now.slice(on ? 1 : 0)) - WORDS_PAST_FIT) };
     },
   };
 }

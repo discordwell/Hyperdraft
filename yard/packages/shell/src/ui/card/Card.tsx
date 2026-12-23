@@ -671,7 +671,7 @@ const PLUS_CLEAR = "0 3px 2px";
  * window lower than this, or than `low` of a small face's height, is none at all, and its height the words' (as asked, 2026-12-23).
  * `phone`: what they are read at there, on a face as tall as it is.
  */
-const WORDED = { sizes: [24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9], perPx: 8.3, first: { over: 1.2, most: 24, steps: [1, 0.88, 0.76, 0.64] }, share: 0.47, tall: TALL_STEPS.at(-1)!, picture: 36, low: 0.2, gap: 4, line: 1.1, phone: { most: 16, perPx: 13 } } as const;
+export const WORDED = { sizes: [24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9], perPx: 8.3, first: { over: 1.2, most: 24, steps: [1, 0.88, 0.76, 0.64] }, share: 0.47, tall: TALL_STEPS.at(-1)!, picture: 36, low: 0.2, gap: 4, line: 1.1, phone: { most: 16, perPx: 13 } } as const;
 
 /** Words as set at a size: how large the first thing is, whether the line breaks after it, and how tall they stand. */
 type Worded = { readonly px: number; readonly first: number; readonly broken: boolean; readonly tall: number };
@@ -719,6 +719,17 @@ function goesOn(text: HTMLElement): boolean {
   return line === undefined || from === undefined || (more === undefined && line.left > from.left + 1);
 }
 
+/**
+ * How tall its words stand, in whole px of the page's design, more of one than may stand past a face (`WORDS_PAST_FIT`) counted
+ * as one. Regression (a hand of eleven at 1728 by 934, 2026-12-23): `offsetHeight` rounds, so words 95.5 px tall were given
+ * 95, and the last line lost its foot.
+ */
+export function standsTall(text: HTMLElement): number {
+  const words = text.firstElementChild as HTMLElement, across = text.offsetWidth;
+  const scale = across === 0 ? 0 : text.getBoundingClientRect().width / across;
+  return scale === 0 ? words.offsetHeight : Math.ceil(words.getBoundingClientRect().height / scale - WORDS_PAST_FIT);
+}
+
 /** The words of `text` set at `px`: on from the first thing where the sentence stands on its line whole, else under it; null where they are wider than the face. */
 function wordsAt(text: HTMLElement, px: number): Worded | null {
   const words = text.firstElementChild as HTMLElement, { over, most, steps } = WORDED.first;
@@ -732,7 +743,7 @@ function wordsAt(text: HTMLElement, px: number): Worded | null {
       // The first thing is read in one look, so it stands on one line, or on those a game has set it on.
       const said = words.querySelector(".card-first"), lines = (said?.getClientRects().length ?? 1) - (said?.textContent?.match(/\n/g)?.length ?? 0);
       if ((lines > 1 && step !== steps.at(-1)) || text.scrollWidth > text.clientWidth || wordsPast(text, "across") > WORDS_PAST_FIT) break;
-      return { px, first, broken, tall: words.offsetHeight };
+      return { px, first, broken, tall: standsTall(text) };
     }
   }
   return null;
@@ -1153,7 +1164,7 @@ export function Card(props: CardProps) {
                 )}
               </span>
             </div>
-            <div ref={windowRef} className="card-window" data-over={over === null ? undefined : f.art !== null ? "picture" : "sign"} style={{ position: "relative", height: artH, flex: "none", marginBottom: worded ? (artH === 0 ? 0 : WORDED.gap) : windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true || artH === 0 ? { visibility: "hidden" } : {}) }}>
+            <div ref={windowRef} className="card-window" data-over={over === null ? undefined : f.art !== null ? "picture" : "sign"} style={{ position: "relative", height: artH, flex: "none", marginBottom: worded ? (artH === 0 ? 0 : WORDED.gap) : windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true || artH === 0 ? { visibility: "hidden" } : {}), ...(worded && artH === 0 ? { border: 0 } : {}) }}>
               {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
               {f.art !== null ? <Art artKey={f.art} w={pictureW} h={Math.round(pictureW / 2)} /> : f.glyph !== null && artH >= GLYPH_WINDOW && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
               {props.kindWord !== false && slots?.kind !== "none" && (

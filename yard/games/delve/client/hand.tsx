@@ -70,7 +70,11 @@ const raisedBy = (place: Pick<Rect, "w" | "h">): number => (place.w / handFull(p
 /** How wide a card is laid out while it is raised: as in the row, or as its words need. */
 export function raisedWidth(face: Pick<CardFace, "title" | "rarity" | "first" | "text">, place: Pick<Rect, "w" | "h">): number {
   const full = handFull(place), k = raisedBy(place), says = { title: face.title, rarity: face.rarity, first: face.first ?? "", rest: face.text === "" ? [] : face.text.split("\n") };
-  const reads = (w: number): boolean => Math.round(shared(says, { w, h: full.h }).px * k * 10) / 10 >= Math.round(raisedWords(place) * 10) / 10;
+  const least = Math.round(raisedWords(place) * 10) / 10;
+  const reads = (w: number): boolean => {
+    const at = shared(says, { w, h: full.h });
+    return Math.round(Math.min(at.px, at.first) * k * 10) / 10 >= least;
+  };
   let w = full.w;
   while (!reads(w) && w < full.w * WIDENS.most) w += WIDENS.by;
   return w;
@@ -180,8 +184,9 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
   const down = useRef(props.onDown);
   down.current = props.onDown;
   const lifts = props.onDown !== undefined;
-  // One that shows all of itself in the row and is as wide there as it needs comes up as it is; of any other another face comes up.
-  const other = covered || wide > full.w;
+  // One that stands clear of the next in the row, as wide as its words need, comes up as it is; of any other another face comes
+  // up, with no room kept for the next one's notches (`CLEAR`).
+  const other = under || wide > full.w;
   // A face that has come up stays on the page, hidden: taken from under the pointer, it would leave no word that the pointer
   // is off the card, whose tooltip then opened as the pointer left the hand.
   const came = useRef(false);
