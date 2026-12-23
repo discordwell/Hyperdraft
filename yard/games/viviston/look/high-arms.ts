@@ -127,10 +127,10 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     g.filter = 'none';
   }
   /** An arm whose hand the page lays over the end of it. */
-  function sleeve(g: CanvasRenderingContext2D, r: Reach, { begins, whole, half, elbow, shade, past, dim }: Cuff): void {
+  function sleeve(g: CanvasRenderingContext2D, r: Reach, { begins, whole, half, elbow, shade, past, dim, lit: outer }: Cuff): void {
     const long = Math.max(1, away(begins, whole)), x = (whole.x - begins.x) / long, y = (whole.y - begins.y) / long, wrist = { x: begins.x - x * ROUND * half[0], y: begins.y - y * ROUND * half[0] }, thin = half[0] / ARM.wrist, root = r.root;
     // The light comes from the upper left, whichever way it goes: it changes its side only when that is plain.
-    const lit = 0.8 * x - 0.6 * y, up = Math.abs(lit) < 0.25 ? (sides.get(r.id) ?? 1) : lit < 0 ? -1 : 1; sides.set(r.id, up);
+    const lit = 0.8 * x - 0.6 * y, up = outer ?? (Math.abs(lit) < 0.25 ? (sides.get(r.id) ?? 1) : lit < 0 ? -1 : 1); sides.set(r.id, up);
     stretch(g, { root, elbow, wrist, arm: Math.max(thin, away(root, wrist) / (ARM.w * 1.5)), thin, bright: 1 - 0.4 * dim, pale: 0.6 * dim, begins, ends: whole, half, up, hand: shade.of, shade: { ...shade, half: shade.half * up }, foot: /* one that comes up from deep behind her has none */ footOf(r.root, 12), past, round: CREST, size: r.size }); g.filter = 'none';
   }
   const sides = new Map<string, number>();

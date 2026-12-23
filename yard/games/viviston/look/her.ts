@@ -12,6 +12,7 @@ import { eyeOn } from './eye.ts';
 import { looseOf } from './parts.ts';
 import { type Grown, hideOf, stow, type Stowed } from './stow.ts';
 import { FLANK as F, onBox, SITS } from './flank.ts';
+import { type Cargo, cargoOn } from './cargo.ts';
 
 /** With nothing in her bay a blow ends so far over the edge of her flank, and its number stands on that and not in the hole (asked for so, 2026-12-23). */
 const EDGE = 26;
@@ -37,6 +38,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const rims = edges(whale), eye = await eyeOn(host, still);
   let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let empties = true, view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
+  /** The racks whose containers are in the picture of her. */ let shows: ReadonlySet<number> = new Set();
   let golden: Readonly<Record<string, number>> = {}, blow = { t: -9, harm: 0 }, /* since when she drifts off, and where she was seen last, and when, before the page after it: from there she goes on, slower and slower, to where she lies (asked for so, 2026-12-23) */ died = -99, left: (Spot & { readonly long: number; readonly t: number }) | null = null; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
   // Her wounds open on her backbone, between the two storeys, or lower, on her flank.
   const spine = F.bays !== undefined && F.wounds[0]!.y < F.bays.at[0]!.storeys[0].y;
@@ -94,7 +96,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     soon = null; if (view === null) return; aim(); lay();
     const d = Math.min(2, Math.max(1, devicePixelRatio));
     for (const [c, q] of deep === null ? [[canvas, g] as const] : [[canvas, g] as const, deep]) { if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(k * d, 0, 0, k * d, ox * d, oy * d); q.imageSmoothingQuality = 'high'; }
-    if (F.bays !== undefined && deep !== null) inside(deep[1], F.bays); else ribbed();
+    if (F.bays !== undefined && deep !== null) inside(deep[1], F.bays); else ribbed(); shows = new Set(stowed());
     head(g, bright, gape);
     for (const l of glows) if (l.on > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = l.on; g.beginPath(); g.rect(l.x - LAMP.r, 0, LAMP.r * 2, F.h); g.clip(); g.drawImage(rims(l.x), l.x - LAMP.r, 0); g.restore(); }
     // A wound lies askew as it is painted, 520 dots from end to end, and gapes the more the worse it is. From about 12 on it is torn wide open, a picture of its own (asked for so, 2026-12-23).
@@ -196,7 +198,16 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** `arm:2/5`: the third of five, whoever they are, and `hand:2/5` the place on the line of her back, or under her, that its hand hangs over. */
   const stem = (id: string): Place | undefined => { const [what, at] = id.split(':') as [string, string], [i, many] = at.split('/').map(Number) as [number, number], p = F.bays === undefined ? null : standOf(F.bays, i, many); return p === null ? undefined : { x: what === 'hand' ? p.hangs : p.x, y: p.y, r: 26 }; };
   const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id.startsWith('rack:') ? rackOf(id) : id.startsWith('meets:') ? meets(Number(id.slice(6))) : id.startsWith('bleeds:') ? bleeds(Number(id.slice(7))) : id.startsWith('front:') ? front(Number(id.slice(6))) : id.startsWith('belly:') ? belly(Number(id.slice(6))) : /^(arm|hand):.*\//.test(id) ? stem(id) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; const wide = s.half === undefined ? {} : { wide: 2 * s.half[0] * k, high: 2 * s.half[1] * k }; if (level) return { ...at, r: s.r * k, ...wide }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s, ...wide }; };
+  /** Her cargo on its way, on sheets of its own before her: they go with her as she heaves. */
+  let cargo: Promise<Cargo> | null = null;
+  const hauls = (bays: Bays): Promise<Cargo> => (cargo ??= cargoOn(host, glow, {
+    has: (id) => shows.has(Number(id.slice(4))),
+    place: (id) => { const p = seen() ? boxesIn(bays, stowed(true)).get(Number(id.slice(4))) : undefined; return p === undefined ? null : { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck }; },
+    arm: ([i, among]) => { const p = seen() ? standOf(bays, i, among) : null; return p === null ? null : { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + p.hangs * k, y: oy + (p.y - (p.below ? 0.003 : 0.074) * F.w) * k }, palm: 0.0185 * F.w * k }; },
+    look: (id) => { const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
+  }).then((it) => { sheets.push(...it.sheets); return it; }));
   return {
+    haul: async (what) => (F.bays === undefined || still ? null : (await hauls(F.bays)).haul(what)),
     place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
     under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), up = F.bays === undefined ? null : uprightAt(F.bays, (x - o.x - ox) / k), [X, Y] = up === null ? back(t) : [up.x, up.y]; return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
     pick(x, y) { if (!seen()) return null; let best: string | null = null, near = 1; for (const id of places.keys()) { if (id.startsWith('rib:')) continue; const c = place(id)!, half = places.get(id)!.half, far = half !== undefined ? Math.max(Math.abs(c.x - x) / k / half[0], Math.abs(c.y - y) / k / half[1]) : Math.hypot(c.x - x, c.y - y) / Math.max(12, c.r * 1.1); if (far < near) { near = far; best = id; } } return best; },

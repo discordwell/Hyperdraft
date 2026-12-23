@@ -19,6 +19,8 @@ export type Cuff = {
   readonly dim: number;
   /** How round its elbow is, in halves of a wrist: one that floats is a long curve. Without it, as round as one that holds. */
   readonly round?: number;
+  /** Its lit side is at its left as it goes, 1, or at its right, -1: the outer one of an arm that goes up, over and down again. Without it the light says so. */
+  readonly lit?: 1 | -1;
 };
 
 export type Reach = {
