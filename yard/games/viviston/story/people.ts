@@ -57,7 +57,7 @@ export const PEOPLE = {
     pic: "Colin, who grew green skin for burns wards, and wears it himself, a long, lean, idle, blissful man of fifty with copper-red curls. The one change: he is green: his skin is a leaf's, a deep ivy green, a little paler along the fine branching veins, translucent at the ears and between the fingers where the sun comes through, so that he never needs to eat again. An open striped dressing gown, bathing shorts, slippers. Eyes shut, face and belly turned to the sun, he lifts one hand to say good day.",
   },
   esperanza: {
-    name: "Esperanza Quiroga", was: "midwife, who delivered arms as well", from: "hard",
+    name: "Esperanza Quiroga", was: "midwife, who delivered arms as well", from: "boss",
     look: "A second, smaller pair of arms under the first, for whatever is just arriving.",
     pic: "Esperanza Quiroga, a midwife who has delivered four hundred people, and grown arms as well; fifty, broad, strong and unhurried, brown skin, black hair with one white streak in a heavy knot. The one change: four arms. Below her strong, ordinary arms a second pair grows from her ribs, bare, slender and half as long, perfectly made, with small, fine, clean hands, made for the smallest work. The two large arms hang open at her sides, a little out from the body; the two small ones are held in front of her, bare to the shoulder, the small hands lightly cupped as if to take something that is just arriving. All four arms are seen whole and are of the same skin. The garment, a clean washed-out blue, is cut for four arms. She looks at us, and is satisfied with how we are doing.",
   },
@@ -66,7 +66,7 @@ export const PEOPLE = {
   // Terratos, and the word, and what one is: "like a humanoid ball of tentacles", deeply inhuman, still a person, and visibly
   // having a good time. Asked for so by the owner, 2026-12-23. The other three are Ulla, Fourth Gate and Little Norm.
   bernadette: {
-    name: "Bernadette Sloan", was: "rigger, lifted whole ships by herself", from: "boss", great: true,
+    name: "Bernadette Sloan", was: "rigger, lifted whole ships by herself", from: "hard", great: true,
     look: "A terrato: some sixty tentacles, five metres across, and four of them can stop a ship.",
     pic: "Bernadette Sloan, a rigger who lifts whole ships by herself, after her shift: a terrato, a great living knot of dozens of tentacles five metres across, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the broad, broken-nosed face of a woman of forty-five, thrown back and laughing out loud. Four thin tentacles hold four different full glasses, and one of them is held out to us. Grey-violet hide with old white scars, a few steel tether rings and work tags on wires.",
   },

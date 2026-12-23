@@ -13,6 +13,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { painted } from "./art.ts";
 import { PartStamp, PartTile } from "./card.tsx";
+import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
@@ -226,6 +227,7 @@ export function ChartPage(props: Props) {
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
   const rest = useRef<Rest>(null);
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
+  useReckoning(stops);
   const passing = useRef<Passing | null>(null);
   useEffect(() => () => { passing.current = null; }, [live]);
   if (obs === null) return null;
@@ -336,6 +338,7 @@ const passed = (stop: SeenStop): string => {
 /** What stands at the stop that is pointed at, and what going there costs. */
 function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
   const begins = obs.begins.map((b) => beginWords[b]).filter((x) => x !== undefined);
+  const cost = useCost(stop?.meets ?? null);
   if (stop === null) {
     if (phone) return null;
     return (
@@ -364,7 +367,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
   // What the next fight begins with; where a boss is thin is said of the boss alone.
   const starts = stop.group === null ? [] : obs.begins.filter((b) => b !== "weak" || stop.kind === "boss").flatMap((b) => beginWords[b] ?? []);
-  const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard") + starts.length > 1;
+  const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard" || cost !== null) + starts.length > 1;
   // What is left for a card of its own beside who stands there and what each wreck gives.
   const tile = Math.floor(Math.min(122, (box.size.w - (tight ? 494 : 566) - (full ? (tight ? 300 : 340) : tight ? 214 : 256) - who) / Math.max(1, parts.length) - 8));
   const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
@@ -379,7 +382,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
         {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt))}</p>}
         {/* What the drift gives and how hard a prison ship hits is said however far off they lie: a way is planned before it is gone. */}
         {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}
-        {stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{stopLine(stop.kind, obs.act)}</p>}
+        {cost !== null ? <p className={cost === "dies" ? "hf-bad" : undefined}>{cost === "soon" ? "\u00a0" : CHART.costs(cost)}</p> : stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{stopLine(stop.kind, obs.act)}</p>}
         {starts.length > 0 && <p>{starts.map((b) => <em key={b}>{b}. </em>)}</p>}
         {touch && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
       </section>

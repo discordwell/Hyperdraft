@@ -3,7 +3,8 @@
 
 import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, furtherable, freeRacks, grafted, healOf, joinedParts, liftOf, relitAt, rulesOf } from "./reckon.ts";
+import type { Meeting } from "./fight-door.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, furtherable, freeRacks, grafted, healOf, joinedParts, liftOf, meetingOf, relitAt, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
@@ -74,6 +75,8 @@ export type SeenStop = Stop & {
   readonly after: { readonly lights: number; readonly blood: number; readonly harder: number; readonly relit: number };
   readonly foes: readonly SeenFoe[];
   readonly pays: Pay | null;
+  /** What she would come to the fight there with, if it can be gone to now: the page reckons from it what that would about cost. Nothing in it is hidden from her. */
+  readonly meets: Meeting | null;
   readonly told: Told | null;
 };
 
@@ -216,13 +219,15 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
     const j = to.get(x.id);
     const rank = x.kind === "fight" || x.kind === "hard" || x.kind === "boss" ? x.kind : null;
     const last = rank === "boss" && s.act === book.numbers.acts;
+    const open = j !== undefined && j.halts === null, then = arriving(book, s, x, j?.days ?? 0);
     return {
       ...x,
       been: s.been.includes(x.id), here: s.at === x.id,
-      days: j?.days ?? 0, way: j?.way ?? [], open: j !== undefined && j.halts === null, halts: j?.halts ?? null,
-      after: arriving(book, s, x, j?.days ?? 0),
+      days: j?.days ?? 0, way: j?.way ?? [], open, halts: j?.halts ?? null,
+      after: then,
       foes: x.group === null ? [] : (book.groups[x.group]?.foes ?? []).map((id) => ({ id, parts: book.foes[id]?.parts ?? [] })),
       pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, person: rank === "hard" || (book.groups[x.group ?? ""]?.foes ?? []).some((f) => book.foes[f]?.frees !== undefined), arm: rank === "boss" },
+      meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, then) : null,
       told: toldOf(s, rules, x),
     };
   });

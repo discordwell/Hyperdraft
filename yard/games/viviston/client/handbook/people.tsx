@@ -9,6 +9,8 @@ import { ACT_NAMES, book, nameOf, tongue, wasOf } from "../../wiki/source.ts";
 import { ARMS_SHOWN, HERS_SAY, PEOPLE_SAY, STOPS_SAY, TIP_SAY, WHICH_HAND, oneIn } from "../../wiki/words.ts";
 import { Craft } from "../craft.tsx";
 import { Figure, Mark } from "../marks.tsx";
+import { Steps } from "../steps/draw.tsx";
+import { steps } from "../steps/play.ts";
 import { RULED_ARMS, RULED_PEOPLE } from "../../wiki/rulings.ts";
 import { AboardNow, Answers, ArmPic, Chance, HersNow, PersonArt, Say, To, StopSign } from "./bits.tsx";
 import { OnlyHers } from "./parts.tsx";
@@ -70,7 +72,7 @@ export function PersonPage({ id }: { readonly id: string }) {
   ];
   return (
     <article className="hb-page" data-kind="person">
-      <header className="hb-face-head"><Figure id={id} w="100%" h="100%" /><div><h1>{nameOf(id)}</h1><AboardNow id={id} />{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p><p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
+      <header className="hb-face-head"><Figure id={id} w="100%" h="100%" /><div><h1>{nameOf(id)}</h1><AboardNow id={id} />{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p><Steps frames={steps(`q${id}`, null)} /><p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meet}</h2>
         {plain ? <>
