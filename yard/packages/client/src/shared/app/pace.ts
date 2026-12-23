@@ -7,6 +7,9 @@ import { useSyncExternalStore } from "react";
 let now = 1;
 const ears = new Set<() => void>();
 
+/** Whether a test holds the page still (`?frozen=1`). */
+export const pageHeld = (): boolean => typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined;
+
 export function setPace(to: number): void {
   if (typeof document !== "undefined") document.documentElement.style.setProperty("--pace", String(to));
   if (to === now) return;
