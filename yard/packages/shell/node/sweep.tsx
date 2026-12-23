@@ -77,6 +77,9 @@ export function saysIn(markup: string): readonly (Says | { readonly bad: string 
   return out;
 }
 
+/** A state after a step, as the facts read it. */
+const countedBy = <G extends GameShape>(engine: GameClient<G>["engine"], state: StateOf<G>): ObsOf<G> => engine.counted?.(state) ?? engine.observe(state);
+
 /**
  * What the engine's step did to what a claim names, and whether that is what the claim says: null when it holds, a
  * sentence when it does not, and `{ unread }` when the facts cannot say (no `where`, a field or a thing not held).
@@ -205,7 +208,7 @@ function fateOf<G extends GameShape>(client: GameClient<G>, s0: StateOf<G>, o0: 
     const end = engine.legal(o1).find((x) => !engine.own(x.action));
     const r2 = end === undefined ? null : engine.step(r.state, end.key);
     // Unplaced then (shuffled back into the unseen pile with the next turn's draw) is not read: the deck's own churn.
-    return r2 === null || !r2.ok ? null : (where(engine.observe(r2.state))[moved] ?? null);
+    return r2 === null || !r2.ok ? null : (where(countedBy(engine, r2.state))[moved] ?? null);
   }
   return null;
 }
@@ -282,7 +285,7 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
           continue;
         }
         const paid = c.what === "costs" ? client.facts.paid?.(c.of, r.log) : undefined;
-        const v = paid === undefined ? heldTo(client, c, before, once(seen, key, () => engine.observe(r.state)))
+        const v = paid === undefined ? heldTo(client, c, before, once(seen, key, () => countedBy(engine, r.state)))
           : paid === c.n ? null : `the payment was ${paid} of ${c.of}`;
         if (v === null) held++;
         else if (typeof v === "object") {
@@ -377,7 +380,7 @@ export function unclaimedOn<G extends GameShape>(client: GameClient<G>, frame: s
     if (!keys.has(key) || claimed.has(key) || !engine.own(l.action)) continue;
     const r = engine.step(state, l.key);
     if (!r.ok) continue;
-    const after = engine.observe(r.state);
+    const after = countedBy(engine, r.state);
     const t0 = client.facts.truth(before);
     const t1 = client.facts.truth(after);
     const changes = Object.keys(t0).filter((k) => t1[k] !== undefined && t1[k] !== t0[k]).map((k) => `${k} ${t0[k]} to ${t1[k]}`);
