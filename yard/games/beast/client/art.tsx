@@ -423,8 +423,7 @@ function moth(l: FigureLook): Drawing {
 }
 
 /**
- * A fallen person of the Site (LN203 to LN208), lying on the floor on their back, head to the right (their
- * legs lie behind the last thing of a full row, fallen.tsx `fallenLaid`), one arm flung out:
+ * A fallen person of the Site (LN203 to LN208), lying on the floor on their back, head to the right, one arm flung out:
  * a D-class in a faded jumpsuit with a number on the chest, a scientist in a white coat with a clipboard dropped by the
  * hand, a soldier in the guards' slate blue with a helmet rolled off. Out cold in the comic way, two crosses for eyes;
  * nothing of a wound or of blood (packet "Caged, not killed": nothing shows a death). The box is tight round the body,
