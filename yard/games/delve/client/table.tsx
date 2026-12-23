@@ -1187,8 +1187,9 @@ export function intentOf(i: IntentView | null, hidden: boolean, justIn = false, 
     const waits: IntentChip = { glyph: "waits", n: null, times: 1, tip: justInLine(i, hidden) };
     return { chips: [waits, ...(hidden || i === null ? [] : nextChips(i))], unread: false };
   }
-  // What the order tells of a hidden move: that it hits, and the closed eye for how hard; or that it does something else.
-  if (hidden) return next === undefined ? { chips: [], unread: true } : { chips: (next.hits ? ["hit", "unread"] : ["act"]).map((glyph) => ({ glyph, n: null, times: 1, tip: darkNextLine(next) })), unread: false };
+  // 2026-12-23, as asked: "Whoever stands in the dark wears a '?' over his head, one sign, no star and no closed eye." What
+  // the order tells of a hidden move is in its words.
+  if (hidden) return next === undefined ? { chips: [], unread: true } : { chips: [{ glyph: "unread", n: null, times: 1, tip: darkNextLine(next) }], unread: false };
   if (i === null) return null;
   // A lost move names no cause: the screen cannot tell a light's shy from a card's stone (ask T7-mech-about), and the
   // move's own name is the chassis's word (T7 r1 p1 fixer, 2026-12-09, looker-rules 2, looker-first-timer F4).
@@ -1229,12 +1230,12 @@ const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "L
 export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly does?: readonly GlyphName[]; readonly now?: boolean; readonly tip: { readonly title: string; readonly line: string } };
 
 /**
- * A blow as its chips say it: from the front, past her walls, from behind her, or the closed eye for how hard. Regression
+ * A blow as its chips say it: from the front, past her walls, or from behind her. Regression
  * (2026-12-23): that a blow passes walls was a second sign, which went under the foe's feet and from there into its count,
  * so a wall was laid against a blow of 26 that no wall meets. As asked: "a blow past walls wears the arc over the block IN
  * PLACE of the plain arrow ... with its number beside it".
  */
-const BLOW: ReadonlySet<string> = new Set(["hit", "reach", "behind", "unread"]);
+const BLOW: ReadonlySet<string> = new Set(["hit", "reach", "behind"]);
 
 /**
  * A foe's move as its head wears it, and the rest of it as marks for its feet (2026-12-23, as asked: "BODIES FIRST. Above
@@ -1311,11 +1312,12 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
 
 /**
  * A foe's marks, from the course's view of it: the front one, lit or unlit, a night thing, and what it snaps back for.
- * On the Fell an unlit foe's mark stands beside its unread stamp and says only a wall stops its hits; a night thing in
- * the dark there says what the light laid in the row does to it (`light`, the forecast's). `ring`: how many Standing Stones stand.
- * `strikes`: whether its move this turn may be a blow. That a move is hidden is said over its head.
+ * On the Fell an unlit foe's mark says only a wall stops its hits; a night thing in the dark there says what the light laid
+ * in the row does to it (`light`, the forecast's). `ring`: how many Standing Stones stand. What the dark does and the moves
+ * that pass walls open with a press or the pointer on the foe: in the dark the "?" over its head is its one sign (2026-12-23,
+ * as asked: "The three small signs on his plate go behind the press").
  */
-export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH, ring = 0, strikes = true): Mark[] {
+export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH, ring = 0): Mark[] {
   if (f === undefined) return [];
   const unlit = (hat ? UNLIT_HAT : UNLIT)[place];
   const out: Mark[] = [];
@@ -1323,7 +1325,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   // A light laid in the row lights it when it fires, and the mark says so before Work (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F8: a dark foe's tag said nothing of the light reaching it).
   const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line} The light on your course lights it when it activates.` } : unlit;
-  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "fell" && !hat ? { does: DARK_DOES.fell.filter((g) => g !== "unread"), now: strikes } : {}), tip: lights });
+  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "fell" && !hat ? { does: DARK_DOES.fell.filter((g) => g !== "unread") } : {}), tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
   if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, now: true, tip: { title: `Snaps back ${f.snaps}`, line: f.snapsPast === true ? "Every hit of a card you lay draws one, past any wall. Only Guard meets it." : "When a card you lay hits it while no wall stands, it hits back at once." } });
@@ -1339,7 +1341,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if (f.as === "veined" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, now: true, tip: { title: `${f.n} ore in it`, line: "Fell it from the block it faces, and the ore is yours. From any other, it's lost." } });
   // 2026-12-22, as asked: the number he asks now stands on his sack, so it is read without words.
   if (f.ask === "thief" && f.asks !== undefined && (f.n ?? 0) > 0) out.push({ glyph: "loosed", n: f.asks, now: true, tip: { title: `One card for ${f.asks} shakes a light loose`, line: `The first card each Work to take ${f.asks} from him shakes a light out of his sack.` } });
-  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, now: strikes && !reach.held && reach.next === undefined, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
+  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
   return out;
 }
 
@@ -1363,8 +1365,8 @@ export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, lo
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };
 
-/** A foe's moves that pass walls, and whether the course as laid holds them to the walls this turn (Get Behind the Wall). `next`: whether its next move is one of them, absent where that cannot be told. */
-export type Reach = { readonly moves: readonly Reaching[]; readonly held: boolean; readonly next?: boolean };
+/** A foe's moves that pass walls, and whether the course as laid holds them to the walls this turn (Get Behind the Wall). */
+export type Reach = { readonly moves: readonly Reaching[]; readonly held: boolean };
 const NO_REACH: Reach = { moves: [], held: false };
 
 /**

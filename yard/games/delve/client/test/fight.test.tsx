@@ -807,9 +807,8 @@ describe("a foe's marks, intent and statuses", () => {
     // One that passes walls says so there, with its number (2026-12-23), and beside one that does not as a second.
     expect(at(chip("reach", 26), chip("rise", 2))).toEqual([["reach"], ["rise"], []]);
     expect(at(chip("hit", 9), chip("reach", 5))).toEqual([["hit", "reach"], [], []]);
-    // From the front and from behind her: two numbers of one blow. Told by the order alone: that it hits, and how hard cannot be seen.
+    // From the front and from behind her: two numbers of one blow.
     expect(at(chip("hit", 9), chip("behind", 5))).toEqual([["hit", "behind"], [], []]);
-    expect(at(chip("hit"), chip("unread"))).toEqual([["hit", "unread"], [], []]);
     expect(at(chip("guard", 8), chip("rise", 2))).toEqual([["guard"], ["rise"], []]);
     // One just in waits, and what it does after that changes nothing yet.
     expect(at(chip("waits"), chip("reach", 14))).toEqual([["waits"], ["reach"], []]);
@@ -1597,7 +1596,8 @@ describe("a fight's opening (G2: the Event screen; LN46)", () => {
       expect((plate.tip ?? "").split(`Next is ${next.name}`).length - 1, e.name).toBe(1);
       expect(next.hits, e.name).toBe(true);
       expect(plate.tip, e.name).not.toContain("can't see what");
-      expect(plate.intent, e.name).toEqual({ chips: ["hit", "unread"].map((glyph) => ({ glyph, n: null, times: 1, tip: darkNextLine(next) })), unread: false });
+      // One sign, whatever the order tells (2026-12-23).
+      expect(plate.intent, e.name).toEqual({ chips: [{ glyph: "unread", n: null, times: 1, tip: darkNextLine(next) }], unread: false });
     }
     // One whose next move is no hit has nothing the dark hides: the Horn-blower calls.
     const horn = "delve_hornblower" as (typeof marked)[number]["enemy"];

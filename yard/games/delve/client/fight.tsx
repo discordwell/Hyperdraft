@@ -72,7 +72,7 @@ import { AtNotch, NotchCalls } from "./waits.tsx";
 import { Lip, Under, type Feet } from "./frame/frame.tsx";
 import { READ, aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, LINE_U, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { peekToldBy } from "./hints.tsx";
+import { DarkSaid, peekToldBy, saysDark } from "./hints.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
 import type { HeadMark, HeadRow } from "./phone/fight.tsx";
@@ -208,7 +208,7 @@ const tagStyle = (u: number, least: number): CSSProperties => ({ display: "inlin
  * Wren's tag (ADDENDUM-13 item 1, 2026-12-20; LN446, "a preview as accurate as the fight"): her health as her next turn
  * starts, the Work and then the foes' shown hits past her Guard and walls. It drew her health once the course fired,
  * before the foes act, and a tester read →70 as the turn's end and ended it at 69. With a foe in the dark acting the
- * number is the most she can have: it is drawn "≤", with the dark's mark, and its words say what it leaves out. When the
+ * number is the most she can have: a "?" is after it ("61?", as asked, 2026-12-23), and its words say what it leaves out. When the
  * foes' shown hits fell her, it draws what they take (T7 r6 fixer, 2026-12-09, looker-first-timer F1).
  */
 function NextTag(props: { readonly hero: Outcome["hero"]; readonly dark: number; readonly won: boolean; readonly r: Rect }) {
@@ -224,14 +224,11 @@ function NextTag(props: { readonly hero: Outcome["hero"]; readonly dark: number;
   return (
     <span {...tip} role="img" aria-label={`${title}: ${dark > 0 ? "at most " : ""}${hero.next} health. ${line}`} aria-hidden={phone || undefined} className="display" style={{ ...tagStyle(u, phone ? 0 : READ), ...tagAt(props.r, phone), ...(last ? { color: INK.rose } : {}), ...arrivedStyle(arrived) }}>
       <span aria-hidden="true">→</span>
-      {dark > 0 && <span data-after-most={HERO} aria-hidden="true">≤</span>}
-      <span data-value-of={VALUE.afterHp(HERO)}>{hero.next}</span>
-      {/* The foes in the dark that can still hit her (T7 r7 fixer, 2026-12-10, looker-first-timer F1). */}
-      {dark > 0 && (
-        <span data-after-dark={HERO} style={{ display: "inline-flex" }}>
-          <Glyph name="unread" size={Math.max(12, 16 * u)} />
-        </span>
-      )}
+      <span>
+        <span data-value-of={VALUE.afterHp(HERO)}>{hero.next}</span>
+        {/* The foes in the dark that can still hit her (T7 r7 fixer, 2026-12-10, looker-first-timer F1). */}
+        {dark > 0 && <span data-after-dark={HERO} aria-hidden="true">?</span>}
+      </span>
       {falls !== undefined && (
         <span data-after-falls={HERO} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
           <Glyph name="hit" size={Math.max(12, 16 * u)} />
@@ -1533,9 +1530,7 @@ export function Fight(props: Props) {
   const marksAll = foes.map((e) => {
     const uid = e.uid as unknown as number;
     const next = afters.get(uid) ?? null;
-    const told = e.intentHidden === true ? {} : { next: e.intent?.parts.some((p) => p.part === "hit" && p.flags?.includes("reach") === true) === true };
-    const strikes = !e.justIn && (e.intentHidden === true || e.intent?.parts.some((p) => p.part === "hit") === true);
-    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held, ...told }, ring, strikes).concat(closingMark(noise, uid)) };
+    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }, ring).concat(closingMark(noise, uid)) };
   });
   const named = namedFirst(marksAll.map((x) => ({ uid: x.uid, marks: x.marks.filter((k) => k.now === true) })));
   /** Its question, then what it has of hers now. */
@@ -1659,6 +1654,7 @@ export function Fight(props: Props) {
       {/* Where the stage is too short for both, a phone's always, the line waits while the opening stands (verify-r1: the
           boss's opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
       {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (m.opening === null || shares || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={bodies} free={free === null ? [] : [free.past, free.between]} />}
+      {saysDark(real) && (m.opening === null || openingGone === m.opening.n) && <DarkSaid top={l.stage.y} />}
       </UnderSheet>
       <Course m={m} real={real} l={l} act={act} say={say} hands={{ onDown: turn !== null ? dragLaid : undefined, over: (key) => setPointed(key === null ? null : { key, aim: real.aim, obs: real.obs }) }} />
       {refusal !== null && refusal.point === undefined && <BlockSaysNo key={refusal.n} at={refusal.at} />}
