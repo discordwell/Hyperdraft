@@ -13,7 +13,8 @@ import { wingCards } from "../../content/cards/wing.ts";
 import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
-import { BEACON } from "../skin/light.ts";
+import { BEACON, say } from "../skin/light.ts";
+import { HEAVY, HUSHED, HUSH_MS } from "../skin/quake.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
@@ -92,7 +93,8 @@ function hurt(e: Event<"hit">, at: At): Ask[] {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
   if (through <= 0) return e.amount > 0 ? [{ sound: "hurt.held", rate: semitones(-Math.min(5, e.amount / 5)) }] : [];
   const part = share(through, at);
-  if (part >= 0.2) return [{ sound: "hurt.3", gain: 2, dip: 10 }];
+  if (part >= HUSHED) return [{ sound: "hurt.4", gain: 2, dip: 16 }];
+  if (part >= HEAVY) return [{ sound: "hurt.3", gain: 2, dip: 10 }];
   if (part >= 0.08) return [{ sound: "hurt.2", rate: semitones(1.5 - 12 * (part - 0.08)), dip: 7 }];
   return [{ sound: "hurt.1", rate: semitones(2 - 40 * part), dip: 4 }];
 }
@@ -300,7 +302,8 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (foe === undefined) return [];
   if (foe.intent?.action === BITE && !foe.intent.hesitate) return call(foe.enemy, 0).map((a) => ({ ...a, lands: CLAP }));
   const own = MOVES[foe.intent?.action ?? ""];
-  return [...(speaks(foe.uid, at) ? call(foe.enemy, -5) : []), ...(own === undefined || foe.intent?.hesitate === true ? [] : [{ sound: own }])];
+  const hush: Ask[] = seen.some((b) => b.beat === "own" && b.move === say.hush) ? [{ sound: "hurt.hush", lands: HUSH_MS, dip: 26 }] : [];
+  return [...hush, ...(speaks(foe.uid, at) ? call(foe.enemy, -5) : []), ...(own === undefined || foe.intent?.hesitate === true ? [] : [{ sound: own }])];
 }
 
 /** The stage's cue table with its sounds. */
