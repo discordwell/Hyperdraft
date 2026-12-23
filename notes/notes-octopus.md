@@ -20,3 +20,10 @@ Worktrees ~/wt/octopus (B, mine, pelagic/octopus), ~/wt/octopus-codex (A, pelagi
 - The shell's ScrollMore strip stays up when a page is longer than its room for a moment (an animation from below with translate): grow from the top edge instead.
 - saidAs (client/cards.tsx): rewrites the other face's text so that only real changes are marked, both ways; words alike by chance (2 or fewer between two larger changes) count as changed.
 - A fresh agent's look: did not see that a press does it, nor that one of three changes, nor what a card loses. All three said now.
+
+## Job 3b (landed c5a5c302ac): her rim in a hunt and the bite marks
+- The hunt draws her with skin/cast.ts (wetFragment, finish 3), not with sculpt.ts skin(): the pale edge was there. The title has its own (title.ts), left as it is.
+- Cups of the outer row stood on the very side of an arm and over its edge (a dashed white line): cephalopods.ts suckers, turn and depth of the row.
+- A bite's mark asks Joint.colourAt (sculpt.ts) how much colour is left where it sits; cuts instead of rounds (skin-blows.ts markOf).
+- Tool: ~/play/octopus/rim.sh <name> [js] draws her on worker 1 from this worktree as the owner's window does (buffer 1.185, pixel ratio 2); worktree there job/oct-rim.
+- The 3D stage's buffer is at most 2048 px wide (shell, THREE_WIDEST): on a pixel ratio of 2 her ink is drawn at 1.185 and stretched. That is the rest of what is ragged, and it is the shell's.

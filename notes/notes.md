@@ -298,3 +298,11 @@
 - 13:28 yard-trunk is merged without a conflict on pelagic/trunkin; the lane line fits our settings page, the course and THE STORY to it and lands it. The link after next carries it.
 - 13:31 Link 40 up: fa3ee5fa29, the PRACTISE page by the lane octopus.
 - 13:43 Link 41 up: 68b0d4877f, music that knows the danger (lane mix).
+- 13:46 Whole suites of a0a4f65f58: client 643/0, rules 1731/0. Started again on 68b0d4877f (link 41).
+- 13:47 ADDENDUM-187 read (yardkit: the narrow card's name mended on the trunk 8f01ad1273, our phone title changed by it, the sound wishes written down). Passed to the lane line, which brings the trunk in.
+- 13:50 Lane mix is done: music by place (9d02ba9852) and by danger (68b0d4877f). Session of seven minutes -20.0 LUFS, peak -3.1. Its doubt: her heart may be heard at the start of many late turns until she guards; `dies` in VOICES (audio/beds.ts) turns it down. A hunt's piece is held whole in memory, about 28 MB, not tried on a phone.
+- 14:00 Whole suites of link 41 (68b0d4877f): client 667/1 (tooltips of PRACTISE's stones, to octopus), rules 1731/0.
+- 14:00 Lane choices is done.
+- 14:02 Link 42 up: 3d4192044b, the turn to the map without a jolt (smooth), pairs at 12, no one sent home by mistake (choices).
+- 14:04 Lane bar2 begun: the game marked again by docs/yard/BAR.md on the head of pelagic/screen, on w3.
+- 14:11 Lanes letters and octopus are done (every word at 16 px on a desk outside hands of nine and more; PRACTISE; Maren's rim). letters' own weak point: with seven cards 126 of 322 faces have a picture under a third of the card; on a phone hand names are 11 to 12 px.

@@ -36,3 +36,6 @@ Tool: ~/play/smooth/cost.ts (a copy of the pages' scenes in it). Page: see below
 - still6.log (check on the landed d1f961dae3, build f6: slope1, hunt, den): look whether it ended; still4.log (fe6ba2f1e5, all 13 pages) is green.
 - Table: h2.json (before), a4.json, pair-*.json (h2 against f3 / f4 under the same load).
 - My own to throw away: ~/wt/smooth-shell, ~/play/smooth/built, server 5871 and gz.mjs on 5872 (stopped at the end).
+
+- 1 LANDED 9e8741f226. Tools: ~/play/smooth/turn.ts (five turns each), dear.ts, cur.ts (currents pixel for pixel), WK=w2|w3 ~/play/smooth/w3.sh LOG 'cmd', sync.sh lays my tree on the workers for the repo's checks.
+- 2: true measure is ~/play/smooth/first.ts (no hooks; needs gz.mjs on 5872, w3.sh starts it): g0: NEW RUN 0.26, asked 1.0, script 8.2, story's words 8.5, its picture 16.0 (three 128 KB comes before deep 415 KB). Plan: split deep.ts so that the story's picture comes first; run pages behind the title; engine 292 KB gz stands in the first script.

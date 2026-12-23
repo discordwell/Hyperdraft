@@ -140,3 +140,10 @@ harness: Hand.tsx:526 the row is as long as its cards, not as its `spots`: an em
 - 12:20 THE SAND landed 1e10789e12: skin/shore.ts (paint), client/ground.tsx (Ground, Askew, Hollows, Heaps, Stone), pool.tsx ManaCup (Beads). Tools: ~/play/onehand/{sandsaves,sandshot,sanddrag,shorepic}.ts, saves and pictures in ~/play/onehand/sand/.
 - harness: hand/lay.ts `HandSpot`: a `lean?: number` (degrees), put as `rotate` on the card inside (Hand.tsx [data-hand-card] > button) and 0 while it is pointed at, up, focused or flying. Ours is a style sheet over the shell's marks until then (client/ground.tsx Askew).
 - NEXT: 16 px in the hand (ADDENDUM-173 no. 1). Plan: card 188x244 up to 7 side by side (left 84, right about 302), 8 at 165, words 16; tell lane letters the width and height.
+
+## Words at 16, two prices, UNDO (2026-12-23, 12:20 to 13:55)
+- Landed: 4f8baba78f (16 px), 92ab2e210f (two prices, names), 8838abdf8d (UNDO holds the longest name).
+- Sizes (client/table.tsx, design px; the window's are 1.038 times that at 1728x934): card 188x234 to six, 181 at seven, 157 at eight, 146 at nine (each 3 px over the one before it), ground 264. `wordsAt`: 16, or 14 on a card under 136 wide or 200 high.
+- harness: ui/card/name.ts phoneNameSteps(narrow, words, 16): one step left on a narrow face, steps.at(-2) is undefined and Card throws; no title of two lines at 16. Wanted: two lines at the least itself, never fewer than two steps. Ours until then: client/hand.tsx `Names`.
+- One fight with a finger, filmed at 8838abdf8d: ~/play/onehand/finger/fight.webm, sheet.jpg (two fights, 0 faults).
+- Tools new: ~/play/onehand/{faces,undonames}.ts, land.sh. 5344 is stopped, ~/wt/onehand-old is removed, 5342 stays up.

@@ -28,3 +28,5 @@ Closed 11:08. Played by a hurried mouse and by touch: 36 runs, about 840 steps, 
 ## The sand under "Who stays home?" (13:00, landed ca12d7c3d4 and after)
 Bank up 160 to 520 ms after the press, the fish on it from 260, all in place at 850. A press: the one sent swims off for 760, the sand sinks from 440, the note's own sand from 250 at a card's way end. Off: there at once.
 Desk: 112 high at the foot, the map's lowest stop ends over it at 1728x934, 1440x900, 1280x720, 1024x768 in every act (map-lie.test). Phone: the map ends above it (72), at a stop it lies round LEAVE.
+Presses (6c188cff62): one of the four takes a press from half its way on (470 ms after the row is there for the first, 70 more for each next); before that nothing of it does, so what lies under it is pressed. Checked at 0, 120, 300, 500 and 800 ms after the card is taken: nobody home; her cards open from 300 on (before it the page is turning).
+client/test/deck.browser.ts: about 10 s for each step of a hunt on a worker at load 20, so `--stops 2` is longer than 6 minutes there; what is of the deck comes before stop 2.

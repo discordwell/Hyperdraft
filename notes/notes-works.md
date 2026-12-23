@@ -58,3 +58,16 @@ Played at 1728x934 with the mouse: Nip, then a source while the Nip fish was sti
 ## 13:15 to 13:35 UTC
 - A card carried to a foe took the page down (Card nameStep undefined): the hand's `draw` was chosen by handNow (set in a layout effect), the size by the drag. Now `useSmall` asks the drag. Landed 7289b6cb57 at 13:27; broken on the screen since about 13:03. Shell: phoneNameSteps gives undefined steps where nameLeast leaves fewer than two.
 - The cross on the eye: marks `eye:<id>` of every model whose eye something lies on (draw.ts figureOfActor). Filmed on Broadbill for 3 s (scene x1): on the eye in all 16 pictures.
+
+## 14:15 UTC, keepsakes that reach what they change (content/keepsakes.ts, all of them)
+How it goes: a `gives` (a drop of light out of the keepsake's place) or `stings`/`sends`; sets out during the end of what is told before it (beats.tsx `early`), so no step is longer (walk.sh over 288 steps: 6 shorter, none longer); the count changes with the event told as it is there (told.ts).
+- Growth, onto the body: barnacles, crab-claw, iron-filings, white-glove, mermaids-purse (the third, +2), rib-cage (+2 on what comes out of the spent pile), divers-weight (no number of its own).
+- A card, out of the keepsake into the hand: tide-table, full-net, cork, ambergris, cuttlebone, torn-sail. On the card in the hand: brass-pulley (cheaper), squid-pen (that one swims out of its card).
+- Mana, falls from it into the cup: cork, moon-snail-collar, driftwood, grave-goods.
+- Damage: crossed-spines, cracked-stone, squirt, pumice, silkys-tooth, rusty-bell, spiny-shell. Sting and dazzle: loose-spine, jar-of-stings, glims-rod.
+- Vent, lights the heap: kettle, pumice. Food falls out of it: lunch-tin, cracked-jar, ash-tray, warm-stone, glass-bottle, picked-bones, pearl-shell, egg-case.
+- Joins: twin-pearl (the twin comes out of it), scrap-of-glims-light (the fry out of it, the kin from where it is), rib-cage and bit-of-amber (light to the bed where it rises).
+- Health: sailors-ledger, onto Maren. rolled-up-arm: onto the follower that coils.
+- Only jumps: yellow-bell (the follower that sank does its own thing again).
+- Nothing at any moment, so nothing seen: mussel-shell, fishing-float, ships-bell, manganese-heart, bright-pebble, sea-glass, lantern-shard, jawbone, gizzard-stone, sunken-log, hollow-stone, message-in-a-bottle, music-box, inkwell, blot, cairn, mooring-rope, rent-book, leather-trunk, bill-chip, whale-tooth (its gift is told as the fight is won). Not in the game yet: small-net, spyglass, purse, twin-shells, whale-rib.
+Found by it: the shell's flying card aims at the card's place on the floor, which moves with the follower, so it never lands while that swims: "a wrong card hangs over Maren" (cause of the lead's point 11). No card is flown to the floor any more unless played.
