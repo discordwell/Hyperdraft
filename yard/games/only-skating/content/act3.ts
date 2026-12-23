@@ -131,8 +131,8 @@ const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
   "a3-blind": [["deep_trooper", "deep_trooper"]],
   "a3-next": [["mummer"], ["mummer"]],
   "a3-bids": [["framer"], ["framer"]],
-  // About the one kind the first three leave her, and one of the others.
-  "a3-early": [[BAILIFF_OF.spin, BAILIFF_OF.grind]],
+  // About the one kind the first three leave her.
+  "a3-early": [[BAILIFF_OF.spin]],
   "a3-rewrite": [["critic"], ["critic"]],
   "a3-lost": [["deep_trooper", "deep_trooper"], ["deep_trooper", "deep_trooper"]],
   "a3-famous": [["deep_attendant"], ["seer"]],

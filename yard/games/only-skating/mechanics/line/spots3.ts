@@ -381,7 +381,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   },
   "a3-early": {
     says: (h) => `A Bailiff's kind of trick costs ${dues(h)} health a turn. Fell him without: he pays.`,
-    rule: (h) => `All fight. One has come about grinds, one about hand tricks, one about flips, and one to come about spins. The first trick of his kind you play in a turn costs you ${dues(h)} health there and then. In a turn in which you play none, a Bailiff does nothing. In one in which you do, felling him is no help: his hook lands as he goes. If a landing fells him in such a turn your oldest debt goes with him, or he leaves ${NOTHING_FOR_HIM} coin if you owe nothing.`,
+    rule: (h) => `All fight. One has come about grinds, one about hand tricks, one about flips, and one to come about spins: he takes ${dues(h)} health for each spin on the line that let him in. The first trick of his kind you play in a turn costs you ${dues(h)} health there and then. In a turn in which you play none, a Bailiff does nothing. In one in which you do, felling him is no help: his hook lands as he goes. If a landing fells him in such a turn your oldest debt goes with him, or he leaves ${NOTHING_FOR_HIM} coin if you owe nothing.`,
     name: "Nothing for him",
     thing: "shapes",
     pays: [{ pays: "here", says: `your oldest debt let go, or ${NOTHING_FOR_HIM} coin` }],
@@ -391,6 +391,11 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     landCosts: (at, landing) => {
       const n = theirs(at.es).filter((uid) => landing.fells.includes(uid) && gaveHim(at, uid)).reduce((sum, uid) => sum + (wouldHit(at.es, uid as EnemyUid) ?? 0), 0);
       return n === 0 ? null : { n, hit: true, says: `You gave them their trick: the hook lands all the same, for ${n}.` };
+    },
+    // The first three leave her the spins; he has come about those.
+    swings: ({ es, s }) => {
+      const n = tricksOf(s).filter((c) => c.put.spin > 0).length * dues(isHard(es));
+      return { n, noHit: true, says: n === 0 ? "" : `Who steps in has come about the spins you land: you lose ${n} health.` };
     },
     turnStarts: (at) => {
       // Who has had his due this turn.

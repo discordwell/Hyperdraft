@@ -114,6 +114,14 @@ it("The Ditch: a landing goes no further than the one she lands on", () => {
   expect(uids(clear(s))).toEqual([b]);
 });
 
+it("The Bailiffs: the one who has come about spins takes 2 health for each she lands to let him in", () => {
+  const S = unhurt(spotFight("a3-early"));
+  const s = withBlock(tricksFor(S, [[600, "spin"], [600, "spin"], [900, "hands"]]), 50);
+  expect(viewOf(s).nextSwing).toBe(4);
+  expect(wordsOf(s)).toContain("you lose 4 health");
+  expect(999 - clear(s).run.hp).toBe(4);
+});
+
 it("The Bailiffs: one who has had his trick lands his hook though the landing fells him, and Block meets it", () => {
   const S = lineFor(unhurt(endTurn(game, spotFight("a3-early"), "ride").state), 160);
   const [grind] = uids(S) as [number];
