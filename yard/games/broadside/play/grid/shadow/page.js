@@ -465,10 +465,12 @@ function land(what, d, t) {
   if (what === 'act' && d.falls && was) { was.falls = was.falls.filter((c) => c.id !== d.falls); t.draw() } // it is there itself now, and not the word of it
   if (what === 'act') { if ((d.do === 'side' || ['move', 'turn'].includes(d.do) && d.id === 'me') && was?.bays.length) { was.bays = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
   if (what === 'hit' && d.plate !== undefined) sheds(t, d)
-  if (what === 'hit' && d.to === 'me' && d.card) { t.fly(d.cell, `−${d.stopped || d.dmg || ''}<i>${short(d.card)}</i>`, d.lost ? 'harm' : 'held'); if (was && d.lost) { was.bays = was.bays.map((c) => (c.bay === d.bay ? { ...c, id: null, card: null, holds: null } : c)); redraw() } return true }
-  if (what === 'hit' && d.to === 'me' && was?.falls.some((c) => c.by === d.by) && !(d.bay >= 0)) { t.scene.jolt(1); t.scene.sound('deep'); return false }
-  if (what === 'hit' && d.to === 'him') { t.fly(d.cell, d.dmg ? `−${d.dmg}` : d.card ? `−${d.stopped || d.n}<i>${short(d.card)}</i>` : `<i>${d.armor ?? d.n} held</i>`, d.dmg || d.lost ? 'good' : 'weak'); return true } // what lay in the bay took it, or the armor did
-  if (what === 'ram') { t.scene.jolt(1.3); t.scene.sound('deep'); const him = d.by === 'both' || d.to === 'him'; t.fly(d.at, `${d.by === 'both' && d.dmg !== d.cost ? '' : `−${d.dmg}`}<i>${d.by === 'both' ? 'bow to bow' : him ? 'rammed' : 'he rams you'}</i>`, `crush ram ${d.to === 'me' ? 'harm' : ''}`); return true }
+  if (what === 'hit' && d.to === 'me' && d.last && was) { was.bays = []; clear(); t.scene.low.clear(); t.scene.low.done(); t.scene.high.clear(); t.scene.high.done() } // what lay ready is nothing any more
+  if (what === 'hit' && d.to === 'me' && d.card) { holed(t, d, d.dmg || d.stopped || 0, `<i>${short(d.card)}</i>`, d.lost || d.dmg ? 'harm' : 'held'); if (was && d.lost) { was.bays = was.bays.map((c) => (c.bay === d.bay ? { ...c, id: null, card: null, holds: null } : c)); redraw() } return true }
+  if (what === 'hit' && d.to === 'me' && was?.falls.some((c) => c.by === d.by) && !(d.bay >= 0)) { t.scene.jolt(1); t.scene.sound('deep'); holed(t, d, d.dmg); return true }
+  if (what === 'hit' && d.to === 'me' && d.hole) { if (d.dmg) holed(t, d, d.dmg); else if (d.stopped) holed(t, d, 0, `<i>${d.stopped} held</i>`, 'held'); return true }
+  if (what === 'hit' && d.to === 'him') { if (d.dmg) holed(t, d, d.dmg); else holed(t, d, d.card ? d.stopped || d.n : 0, `<i>${d.card ? short(d.card) : `${d.armor ?? d.n} held`}</i>`, d.lost ? 'good' : 'weak'); return true } // what lay in the bay took it, or the armor did
+  if (what === 'ram') { t.scene.jolt(1.3); t.scene.sound('deep'); const him = d.by === 'both' || d.to === 'him'; t.fly(d.at, `${d.by === 'both' && d.dmg !== d.cost ? '' : `−${d.dmg}`}<i>${d.by === 'both' ? 'bow to bow' : him ? 'rammed' : 'he rams you'}</i>`, `crush ${d.to === 'me' ? 'harm' : ''}`); return true }
   if (what === 'hit' && d.to !== 'me' && d.size) { climbs(t, d); return true }
   if (what === 'hit' && String(d.to)[0] === 's') { t.fly(d.cell, `−${d.dmg || d.n || 1}`, 'harm'); return true }
   if (what === 'gone' && (d.why === 'fuel' || d.why === 'destroyed') && String(d.id)[0] === 's') { const at = t.scene.cellOf(d.id) ?? d.at; if (d.why === 'fuel' && was?.rubble[1].some((c) => same(c, at)) && !was.rubble[2]) { was.rubble[0] = [...was.rubble[0], at]; t.scene.heaps(...was.rubble) } /* it is rubble in that moment, and not when the turn is over */ t.fly(at, d.why === 'fuel' ? 'no fuel' : '✕', 'harm'); return true }
@@ -481,8 +483,22 @@ function land(what, d, t) {
 const climbing = new Map()
 function climbs(t, d) {
   let e = climbing.get(d.to); if (!e?.isConnected || e.took >= d.took) { const at = t.scene.where(d.to) ?? t.scene.flat(d.cell); e = t.tag(at, 25, '<span></span>', 'fly sum'); e.steps = 0; climbing.set(d.to, e); e.firstChild.textContent = `${d.took} of ${d.size}`; const me = e.getBoundingClientRect(), by = [...climbing.values()].map((o) => o !== e && o.isConnected && o.getBoundingClientRect()).find((r) => r && Math.abs(r.x - me.x) < me.width * 1.7 && Math.abs(r.y - me.y) < 40); if (by) e.style.marginTop = `${parseFloat(getComputedStyle(e).marginTop) + by.y - me.y - 40}px`; /* two that lie side by side: the second stands over the first */ e.rise = Math.max(0, Math.min(26, me.y - 60)) }
-  e.took = d.took; const span = e.firstChild, over = d.took >= d.size, k = Math.min(1.9, (1 + 0.14 * e.steps++) * (over ? 1.25 : 1)); e.classList.toggle('good', over); e.classList.toggle('weak', !over); span.textContent = `${d.took} of ${d.size}`; for (const a of span.getAnimations()) a.cancel()
-  t.scene.sound('counts', null, 0, e.steps); const up = span.animate([{ scale: 1.45 * k, opacity: 1 }, { scale: k, opacity: 1, offset: 0.15, easing: 'linear' }, { scale: k, opacity: 1, offset: 0.76, translate: '0 0', easing: 'ease-in' }, { scale: k, opacity: 0, translate: `0 ${-e.rise}px` }], { duration: 1150, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }); up.finished.then(() => e.remove(), () => {}) // a next step has begun it anew
+  e.took = d.took; const span = e.firstChild, over = d.took >= d.size, k = Math.min(1.9, (1 + 0.14 * e.steps++) * (over ? 1.25 : 1)); e.classList.toggle('good', over); e.classList.toggle('weak', !over); span.textContent = `${d.took} of ${d.size}`
+  t.scene.sound('counts', null, 0, e.steps); stamps(e, k)
+}
+/** A number comes down on its place, stands there for as long as one reads it, and rises out of the picture. k: how large; a next step begins it anew */
+function stamps(e, k) {
+  const span = e.firstChild; for (const a of span.getAnimations()) a.cancel()
+  span.animate([{ scale: 1.45 * k, opacity: 1, easing: 'cubic-bezier(.2,.8,.3,1)' }, { scale: k, opacity: 1, offset: 0.15 }, { scale: k, opacity: 1, offset: 0.78, translate: '0 0', easing: 'ease-in' }, { scale: k, opacity: 0, translate: `0 ${-(e.rise ?? 26)}px` }], { duration: 1100, fill: 'both' }).finished.then(() => e.remove(), () => {})
+}
+/** What a great ship loses stands at the hole it was struck, the larger the more it cost, and what goes in there again adds to it. n: how much; more: what else is said with it. (The Mac's list, 2026-12-23: "The number stands at the hole, 40 px") */
+let holes = []
+function holed(t, d, n, more = '', cls = d.to === 'me' ? 'harm' : 'good') {
+  const { pos, h } = d.hole ?? { pos: t.scene.flat(d.cell), h: 25 }; holes = holes.filter((e) => e.isConnected)
+  let e = !more && holes.find((o) => o.adds && o.to === d.to && Math.hypot(o.pos[0] - pos[0], o.pos[1] - pos[1]) < 40)
+  if (!e) { e = t.tag(pos, h, '<span></span>', `fly hole ${cls}`); Object.assign(e, { to: d.to, adds: !more, n: 0 }) }
+  e.n += n; e.firstChild.innerHTML = `${e.n ? `−${e.n}` : ''}${more}`; const me = e.getBoundingClientRect(), by = holes.find((o) => { const r = o.getBoundingClientRect(); return o !== e && Math.abs(r.x + r.width / 2 - me.x - me.width / 2) < (r.width + me.width) / 2 && Math.abs(r.y - me.y) < me.height * 0.8 }); if (by && !holes.includes(e)) e.style.marginTop = `${by.getBoundingClientRect().y - me.y - me.height}px` // the next one stands over it
+  if (!holes.includes(e)) holes.push(e); stamps(e, e.n && !(more && cls !== 'harm') ? Math.min(1.7, 0.8 + 0.1 * e.n) : 0.7)
 }
 
 /** A plate comes off a bow: the word stands there and goes with it, whatever else the blow did. The slab is the ship's own, and scene.js says it to her voice at the moment the slab begins to tear. */
