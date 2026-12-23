@@ -51,7 +51,7 @@ export const CAPTAINS = [[
     deck: [...n(3, 'mine', 'corvette'), ...n(2, 'grapple', 'gun'), ...n(1, 'drones', 'spread', 'layer')] },
   { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers', 'patrol', 'escort'] /* the lead, 23 December: about 2.5 to 3 for the end of act 1, "by what he brings: his flights out as the match begins … or a ship that guards him, and he shows it"; 2.4 of 12 where he cost 1.2, the Escort still a Corvette */, temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, 5), ...rock(4, -7)], stays: 1, last: LAST, foes: [[0, 'screen', 11, -6, 2], [0, 'screen', 15, -6, 2]],
     does: 'Two Shield Ships stand between you and him, and a Frigate and Fighters are already out.',
-    asks: 'Two Shield Ships stand between you and him, and what you fire ends there. A Frigate and Fighters are already out. Go through the shields with your bow, or come round from his other side.',
+    asks: 'Two Shield Ships stand between you and him, and what you fire ends there. Go through them with your bow, or come round from his other side.',
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
 ], [
   // ------------------------------------------------ act 2: six with two things that work together
