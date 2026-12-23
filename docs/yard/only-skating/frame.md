@@ -226,7 +226,8 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - A foe's health is his number and his bar; how much he had is in his tooltip. The bar says it already, and the number can be large.
   - What the multiplier is made of stands over the iron, above the multiplier (it lay behind the hand's tallest card), told by kind: a kind's signs and what
     they add. No kind is counted a second time beside the sum, and one that is not in the line is not on the page. Grip stands after the sum while she holds
-    some or a card in her hand speaks of it. What a debt still asks stands on the Bailiff who collects it.
+    some or a card in her hand speaks of it. What a debt still asks stands on the Bailiff who collects it. A card of hers that adds to it by its own words
+    (Steeze, Let It Ride) stands there by its picture where it adds the most, the others together behind it, and under the pointer each has its name.
   - The sum ends where the foes' half of the stone begins. A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that
     takes them is; a plain card's are bone and stand after it, since they are added when the rest is multiplied.
   - RIDE ON says one number, all the health riding takes, and a line under the pointer for each thing it is made of. What they close in with is one of those
@@ -239,12 +240,16 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - The multiplier grows and shines with its worth, from the size of the points after it at ×1 to the height of the iron from ×8 on (`timesLook` in
     `client/line.tsx`), so that a line worth landing is seen without reading it.
   - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
+  - A LAND that would do nothing to anybody is grey and has no word on its edge. A trick a foe has roped off has its picture out in the hand, with the
+    rope's sign on it.
   - LAND stood at a foe's feet and hid him from the knee down. It stands on the stone under the number it changes (`landRect` in `client/line.tsx`), and
     hangs a little over the stone's foot. The words Ultimate, the trick's name and the best line hang under it. Where a foe's part is under 180 px
     wide, the sign has three rows and his number is a size smaller. On a phone the stone is one tap high: LAND takes the bar's place beside the
-    number, and his marks and those words stand at his feet, left and right of his boots. With so many foes that LAND has no 64 px there (five on a
-    phone), it stays at their feet. While a card held can be played on a foe, a press on his LAND plays the card on him: his part is ringed for it, and
+    number, and his marks and those words stand at his feet, left and right of his boots. Where a crowd's parts have no 64 px
+    for it beside the number (five on a phone), it lies over the number and says that health itself; at their feet the signs hid the Pay Wagon's men up to
+    their hats. While a card held can be played on a foe, a press on his LAND plays the card on him: his part is ringed for it, and
     a landing pressed by mistake can't be taken back. The sign is dimmed then, without its mint edge, so that it does not look like something to press.
+    Where a narrow sign has no room for the heart and the health he has before the arrow, the heart goes: "→ 0" beside a heart read as if his health were missing.
   - A crowd's parts of the stone are 118 px wide and not 158, so that each one's health and LAND stand under his own boots.
 - **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight-land.jpg` a fight of Act 1 and `frame/built-fight.jpg` the same moment
   while LAND still stood at their feet, `frame/built-fight-act-3.jpg` one of Act 3 with seven tricks in the line and seven parts.

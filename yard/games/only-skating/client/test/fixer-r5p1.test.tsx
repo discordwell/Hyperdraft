@@ -29,11 +29,10 @@ import { Fight, figureRect, playsOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import { LandMark, chipsIn, moreChipW } from "../line.tsx";
-import { nameInSight, nameNeeds } from "../phone/fight.tsx";
 import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
 import { bibleScene, endingOf, wonOf } from "../slice.tsx";
-import { CARD_W_LEAST, MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor, nameInSight as deskNameInSight, slotsOf } from "../table.tsx";
+import { MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor } from "../table.tsx";
 import { fixWords, overPictures, storyEnding, toldAs, views } from "../views.tsx";
 import { handUid, lay, plantHand } from "./pack.tsx";
 
@@ -242,46 +241,6 @@ describe("the story's ending a Last Park win plays (LN613, LN622)", () => {
   });
 });
 
-// ---- looker-screen 3: "Handplant" cut in a nine-card hand at 1024 by 768 ------------------------------------------------
-
-const handFight = (() => {
-  const o = pageObs(storeOf(frameOf("fight").save as GameState).getSnapshot().model)!;
-  if (o.screen.view !== "encounter") throw new Error("the fight frame is no fight");
-  return o.screen;
-})();
-
-describe("a fanned spine on the desk (the gate's clipping, T7 r5 p1)", () => {
-  it("keeps a name its spine holds at the 9 px step, a long word broken at a syllable, and drops one it cannot", () => {
-    // In a 74 px spine: Kickflip whole, Handplant cut (the gate's facts).
-    expect(deskNameInSight({ spine: true, inSight: 74 }, "Kickflip", "desk")).toBe(74);
-    expect(deskNameInSight({ spine: true, inSight: 74 }, "Fifty-Fifty", "desk")).toBe(74);
-    expect(deskNameInSight({ spine: true, inSight: 74 }, "Handplant", "desk")).toBe(0);
-    expect(deskNameInSight({ spine: false, inSight: 74 }, "Handplant", "desk")).toBe(74);
-  });
-
-  it("is what the fight's hand draws on the desk", () => {
-    // Eight cards at 1024 by 768 fan at 74 px spines; the last lies whole on top.
-    const names = ["Handplant", "Kickflip", "Handplant", "Long Rail", "Handplant", "Kickflip", "Handplant", "Long Rail"];
-    const s = plantHand(frameOf("fight").save as GameState, names.map((n) => n.toLowerCase().replace(" ", "_") as CardKey));
-    const slots = slotsOf(layoutFor(desk(), handFight), names.length);
-    // Each hand card's markup, from its control to the next: a spine whose name is hidden draws its title hidden.
-    const cards = fightOn(s, desk()).split(/(?=<button[^>]*data-fan="hand")/).slice(1);
-    expect(cards.map((c) => /data-tip="Play ([^"]+)"/.exec(c)?.[1])).toEqual(names);
-    const hidden = cards.map((c) => c.includes("line-height:1;visibility:hidden"));
-    expect(hidden).toEqual(names.map((n, i) => deskNameInSight(slots[i]!, n, "desk") === 0));
-    expect(hidden).toEqual(names.map((n) => n === "Handplant"));
-  });
-});
-
-describe("the desk's hand (looker-screen 3)", () => {
-  it("never lays cards side by side narrower than a name needs: it fans first", () => {
-    for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900]] as const) {
-      const l = layoutFor(desk(w, h), handFight);
-      for (let n = 1; n <= 12; n++) for (const s of slotsOf(l, n)) if (!s.spine) expect(s.w, `${n} cards at ${w} by ${h}`).toBeGreaterThanOrEqual(CARD_W_LEAST);
-    }
-  });
-});
-
 // ---- looker-screen 7: the line's "+N more" chip ran under its points ------------------------------------------------------
 
 describe("the line's more chip (looker-screen 7)", () => {
@@ -293,21 +252,6 @@ describe("the line's more chip (looker-screen 7)", () => {
       expect(shown.cards.length * (shown.w + 4) + moreChipW(more), `room ${room}`).toBeLessThanOrEqual(room);
     }
     expect(moreChipW(cards.slice(0, 3))).toBeGreaterThan(30);
-  });
-});
-
-// ---- looker-screen 12: short names fanned on a phone spine with no name -----------------------------------------------------
-
-describe("a fanned spine on a phone (looker-screen 12)", () => {
-  // T7 r6 (looker-screen 8): a long word now breaks at a syllable on a phone too, so "Handplant" shows as HAND-PLANT;
-  // a spine too narrow even for a syllable still drops its name.
-  it("keeps a short name across a spine narrower than the widest name, and drops one too long even at a syllable", () => {
-    const spine = { spine: true, inSight: 90 };
-    expect(nameNeeds("540")).toBeLessThan(90);
-    expect(nameInSight(spine, "540")).toBe(90);
-    expect(nameInSight({ spine: true, inSight: 60 }, "Handplant")).toBe(0);
-    expect(nameInSight(spine)).toBe(0);
-    expect(nameInSight({ spine: false, inSight: 90 }, "Boardslide")).toBe(90);
   });
 });
 

@@ -77,7 +77,7 @@ export function Person(props: { readonly who: Omit<(typeof HOME_PEOPLE)[keyof ty
 /** How high the strip along the tray's top edge is. */
 const TRAY_HEAD = { desk: 40, phone: 22 } as const;
 /** What the page measures, in its own room over the kerb: what stays bare under the tray, the tray's height on a desk and the most of the page it takes, and the page's edge; and on a phone, the strip Wheels stands in. */
-const DESK = { way: 34, tray: 356 + TRAY_HEAD.desk, edge: 28, most: 1240 } as const;
+const DESK = { way: 34, tray: 412 + TRAY_HEAD.desk, edge: 28, most: 1240 } as const;
 const HAND = { way: 6, edge: 8, seller: 92 } as const;
 
 /** The first parts in Wheels's tray, one of them hers, and the way past them. */
@@ -116,9 +116,7 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
               </div>
             </div>
           </div>
-          <Tail>
-            <WayOut leave={leave} />
-          </Tail>
+          <WayOut leave={leave} />
         </>
       )}
     />
@@ -182,7 +180,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
   const [on, lit] = useLit(onLit);
   const k = props.keep(p.relic);
   const small = phone || props.wide < 220;
-  const px = phone ? 60 : small ? 104 : 160;
+  const px = phone ? 76 : small ? 104 : 210;
   const style: CSSProperties = { ...BARE, flex: 1, minWidth: 0, color: "inherit", display: "flex", flexDirection: phone ? "row" : "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 10 : 8, padding: phone ? "2px 8px" : "16px 14px 10px", textTransform: "none", whiteSpace: "normal", textAlign: phone ? "left" : "center", transition: "filter 120ms", ...(back ? { filter: "brightness(0.5)" } : {}) };
   const said = useTip({ title: `Take ${p.name}`, line: TILL_THE_END }, { page: `r:${p.relic}` });
   if (props.hung === true) {
@@ -215,7 +213,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
         <Art artKey={ART.part(p.relic)} w={px} h={px} fit="contain" />
       </span>
       <span style={{ display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center", gap: phone ? 1 : 6, minWidth: 0 }}>
-        <span className="display" style={{ fontSize: small ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.1, color: on ? "var(--hot)" : "inherit" }}>
+        <span className="display" style={{ fontSize: small ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.1, color: on ? "var(--hot)" : "inherit" }}>
           {p.name}
         </span>{" "}
         <span data-words="rules" style={{ fontSize: small ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: phone ? 1.2 : 1.3 }}>
@@ -244,8 +242,10 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
 function WayOut(props: { readonly leave: ActionKey | null }) {
   const tip = useTip({ title: "Walk on", line: "Take none of them." });
   return (
-    <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave">
-      Walk on
-    </ActionButton>
+    <Tail small>
+      <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave">
+        Walk on
+      </ActionButton>
+    </Tail>
   );
 }

@@ -139,8 +139,8 @@ export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: bo
 
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
-/** On a desk it hangs from the page's top, and the foes' intents begin at `foot`, under two lines of a sentence (`letter`: how wide one of its letters is, `sides`: what is round them), all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes; `next`: the room who is next in has at its right. */
-const DESK = { from: 0.385, wide: 756, share: 0.44, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 110, chips: 90, edge: 16, next: 250 } as const;
+/** On a desk it hangs from the page's top, and the foes' intents begin at `foot`, under two lines of a sentence (`letter`: how wide one of its letters is, `sides`: what is round them), all but a knight's. `chips`: half a foe's intent of four signs and a gap (the Receiver's first lay under it, 2026-12-23); `edge`: as near the page's edge as it goes; `next`: the room who is next in has at its right. */
+const DESK = { from: 0.385, wide: 756, share: 0.44, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 110, chips: 112, edge: 16, next: 250 } as const;
 /** On a phone it hangs over Scuff, from the page's left up to the foes' part: they have the whole height of the stage. */
 const TOUCH = { from: 8, text: 13, line: 14 } as const;
 /** Under its left end, where a kind has its own pay. */

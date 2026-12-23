@@ -140,6 +140,8 @@ ${RUN} > .small { order: 7; }
 [data-form="phone"] ${RUN} > [data-control="rules"] { display: none; }
 ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 26px 12px 34px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 42px; line-height: 1; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
 [data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 26px; }
+[data-region="tail"][data-small] > button { padding: 0 16px 7px 22px; font-size: 24px; }
+[data-form="phone"] [data-region="tail"][data-small] > button { padding: 0 12px 5px 18px; font-size: 18px; }
 /* What she can't take yet lies over the page's own way on all the same: the board whole, its word dim. */
 [data-region="closer"] ${ON}:disabled { opacity: 1; color: color-mix(in srgb, var(--game-bone) 42%, transparent); }
 [data-region="closer"] [data-control="${WAY_BACK}"] { ${BARE}; font-size: ${gothic(34)}; }
@@ -149,16 +151,14 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 [data-region="fight"] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
 [data-region="fight"] .plate [data-hp-bar] { height: 20px !important; }
 [data-form="phone"] [data-region="fight"] .plate [data-hp-bar] { height: 15px !important; }
-[data-form="desk"] ${MARKED} [data-hp-bar] { grid-area: 2 / 3; height: 12px !important; }
-[data-form="desk"] ${MARKED} { display: grid !important; grid-template-columns: auto auto 1fr; gap: 3px 5px !important; align-items: center; }
+[data-form="desk"] ${MARKED} [data-hp-bar] { grid-area: 2 / 3; height: 9px !important; }
+[data-form="desk"] ${MARKED} { display: grid !important; grid-template-columns: auto auto 1fr; gap: 2px 5px !important; align-items: start; }
 [data-form="desk"] ${MARKED} > :first-child { display: contents !important; }
 [data-form="desk"] ${MARKED} > :first-child > :not([data-hp-bar]) { grid-row: 1 / 3; }
-[data-form="desk"] ${MARKED} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; }
-[data-form="phone"] ${MARKED} > [data-hp-bar] { order: 1; flex: 1 0 100% !important; height: 8px !important; }
-[data-form="phone"] [data-marks="feet"] ${FOES} { position: relative; }
-[data-form="phone"] [data-region="fight"] [data-marks="feet"] ${FOES} :has(> [data-status-row]) > [data-hp-bar] { order: 0; flex: 1 !important; height: 15px !important; }
-[data-form="phone"] [data-signed] ${FOES} [data-hp-bar] { visibility: hidden; }
-[data-form="phone"] [data-marks="feet"] ${FOES} [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--over)); width: max-content; max-width: 100%; }
+[data-form="desk"] ${MARKED} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
+[data-form="phone"] ${MARKED} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }
+[data-form="phone"] ${FOES} { position: relative; }
+[data-form="phone"] [data-signed] ${FOES} [data-hp-bar], [data-form="phone"] [data-signed="over"] ${FOES} [data-value-of] { visibility: hidden; }
 `;
 
 /**

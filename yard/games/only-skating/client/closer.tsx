@@ -180,7 +180,7 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
 }
 
 /** Cards side by side, as large as the room holds them, an arrow between a card and what it becomes. */
-function Cards(props: { readonly cards: readonly CardFace[]; readonly room: { readonly w: number; readonly h: number }; readonly zone: string; readonly arrow: number }) {
+export function Cards(props: { readonly cards: readonly CardFace[]; readonly room: { readonly w: number; readonly h: number }; readonly zone: string; readonly arrow: number }) {
   const n = props.cards.length;
   const gaps = (n - 1) * props.arrow * 2;
   const h = Math.floor(Math.min(props.room.h, ((props.room.w - gaps) / n) * ASPECT));

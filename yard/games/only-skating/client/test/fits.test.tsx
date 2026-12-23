@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { dealt, landRect, landSizes } from "../line.tsx";
+import { lookedAtBox } from "./hand-boxes.ts";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import { layoutOf } from "../table.tsx";
 import { shopCard } from "../views.tsx";
@@ -25,7 +26,7 @@ describe("a landing's button", () => {
           const s = landSizes(wide, n, from, to, null, phone);
           const at = `${n} on ${from}, ${wide} wide`;
           expect(s.deals * written(n, phone) + (s.word ? (phone ? 12 : 16) * 2.6 : 0), at).toBeLessThanOrEqual(wide - 8);
-          const leaves = (s.before ? digits(from) + digits(to) + 1.5 : digits(to) + 1.5) * s.leaves + (phone ? 13 : 19);
+          const leaves = (s.before ? digits(from) + digits(to) + 1.5 : digits(to) + 1.5) * s.leaves + (s.heart ? (phone ? 13 : 19) : 0);
           expect(leaves, at).toBeLessThanOrEqual(wide - 6);
           // A sign wide enough for two rows has the two beside each other in the first.
           if (!phone && wide >= 180) expect(leaves + s.deals * written(n, phone) + (s.word ? 16 * 2.6 : 0), at).toBeLessThanOrEqual(wide - 8);
@@ -34,9 +35,15 @@ describe("a landing's button", () => {
   });
 
   it("is as big as it ever was while its numbers are small", () => {
-    expect(landSizes(204, 38, 36, 0, null, false)).toEqual({ deals: 26, word: true, leaves: 16, before: true });
+    expect(landSizes(204, 38, 36, 0, null, false)).toEqual({ deals: 26, word: true, leaves: 16, before: true, heart: true });
     expect(landSizes(110, 38, 36, 0, null, false)).toMatchObject({ deals: 26, word: true, leaves: 16 });
-    expect(landSizes(92, 38, 36, 0, null, true)).toEqual({ deals: 15, word: true, leaves: 11, before: true });
+    expect(landSizes(92, 38, 36, 0, null, true)).toEqual({ deals: 15, word: true, leaves: 11, before: true, heart: true });
+  });
+
+  // Regression (2026-12-23, a player at Lord Alabaster, 900 and up again with 1300): the sign said a heart and "→ 0".
+  it("says the health he has before the arrow, and leaves the heart out where there is no room for both", () => {
+    expect(landSizes(151, 2373, 900, 0, 1300, false, 1)).toMatchObject({ before: true, heart: false });
+    expect(landSizes(110, 40, 18, 0, null, false, 1)).toMatchObject({ before: true, heart: false });
   });
 });
 
@@ -53,6 +60,8 @@ describe("a landing's sign", () => {
           expect(r.y, `${n} at ${w}`).toBeGreaterThan(f.plate.y + 0.4 * f.plate.h);
           expect(r.y + r.h, `${n} at ${w}`).toBeLessThan(l.hand.y + 8);
           expect([r.x, r.w], `${n} at ${w}`).toEqual([f.plate.x, f.plate.w]);
+          // The card looked at stands whole under it; in a lower window five signs of three rows lie on a hair of its picture.
+          expect(lookedAtBox(l, 5, 2).y, `a raised card, ${n} at ${w}`).toBeGreaterThanOrEqual(r.y + r.h - (w === 1728 ? 1 : 6));
         }
       }
   });

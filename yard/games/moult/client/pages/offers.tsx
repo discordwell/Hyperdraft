@@ -48,7 +48,7 @@ export function Reward(props: Props) {
     return (
       <Page {...props} region="reward" ground={ground} fell={fell}>
         <Takes
-          box={box} deck={o.run.deck as unknown as readonly Owned[]} relics={o.run.relics.map((r) => r.relic)} took={took?.card ?? null} strip={ground !== undefined && !onPhone(box)} none={took === null && ways} paid={<PaidOut paid={moreOf(o).paid} brief={false} />}
+          box={box} deck={o.run.deck as unknown as readonly Owned[]} relics={o.run.relics.map((r) => r.relic)} took={took?.card ?? null} none={took === null && ways} paid={<PaidOut paid={moreOf(o).paid} brief={false} />}
           cards={cards.map((of) => ({ of, k: keyOf(legal, (a) => a.t === "takeCard" && a.card === of.card) }))}
         />
       </Page>
@@ -99,7 +99,7 @@ function JarFound(props: { readonly id: string; readonly name: string; readonly 
   return (
     <span {...tip}>
       <i className="m-jar"><Art artKey={`jar/${props.id}`} w={58} h={58} fit="contain" /></i>
-      {props.brief ? <Said>And a jar: {props.name}</Said> : <>And a jar: {props.name}</>}
+      {props.brief ? <Said>And a jar: {props.name}</Said> : <span className="m-jar-says"><b>And a jar: {props.name}</b><small>{does}</small></span>}
     </span>
   );
 }

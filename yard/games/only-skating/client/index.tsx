@@ -157,6 +157,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The gesture table (gestures.tsx): a card dragged onto the stage or its foe, the line dragged onto a foe to land,
   // the kicktail sticker clicked to ride on or end the turn, every other action clicked.
   gestures,
+  // Her hand lays its own row round the card looked at (hand-row.ts); the shell moves each card there (ui/hand/moves.ts).
+  handMoves: { way: 0 },
   // Six positions before a new player's first run (lesson.ts).
   lesson,
   frames,
