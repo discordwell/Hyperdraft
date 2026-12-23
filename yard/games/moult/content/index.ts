@@ -10,7 +10,7 @@ import { cards } from "./cards/index.ts";
 import { offerWeight } from "./cards/offers.ts";
 import { beasts1, fights1 } from "./foes/act1.ts";
 import { beasts2, fights2, left2 } from "./foes/act2.ts";
-import { FLAGS, INTRO, SCENES, SPEAKERS, endingOf } from "./story.ts";
+import { FLAGS, INTRO, SPEAKERS, endingOf, scenesOf } from "./story.ts";
 import { favors, jarCards, jars } from "./potions.ts";
 import { WEDGE, relics } from "./relics.ts";
 import { withBeasts } from "../mechanics/beasts.ts";
@@ -61,10 +61,10 @@ const words: Words = { ...CHASSIS_WORDS, hero: "Gunnora", block: "Shell", health
 const content: Content = {
   name: "moult", economy, tuning,
   cards: indexById(CARDS), relics: indexById(relics), favors: indexById(favors), enemies: indexById(FOES), cases: indexById(FIGHTS), leads: indexById(ACTS.flatMap((a) => a.leads)), people: SPEAKERS, flags: FLAGS,
-  acts: [ACTS[0].act, { ...ACTS[1].act, ending: endingOf(2) }],
+  acts: [ACTS[0].act, { ...ACTS[1].act, ending: endingOf(ACTS.length) }],
   starterDeck: ["cut", "cut", "cut", "cut", "plate", "plate", "plate", "plate", "crusher", "eyes"].map((k) => cardId(k)),
   hardJunk: cardId("grit_in"),
-  map: { ...road(FIGHTS, FOES), scenes: SCENES },
+  map: { ...road(FIGHTS, FOES), scenes: scenesOf(ACTS.length) },
   intro: INTRO,
 };
 

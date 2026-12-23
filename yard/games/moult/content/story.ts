@@ -53,10 +53,30 @@ const HASP: readonly EndingSlot[] = [
   [shown({ panel: "scene/yard", says: [["cheale", "That’s the yard. It’s the same price."]] })],
 ];
 
-/** The scenes between the acts, each as the run comes to the first row of the next. */
-export const SCENES: readonly RowScene[] = [{ id: "to-hasp", act: 2 as ActNo, row: 0, panels: [...SOLD, ...HASP] }];
-/** What the run ends on while the act named is its last. */
-export const endingOf = (act: number): readonly EndingSlot[] => (act === 1 ? SOLD : []);
+/** After the boss of Hasp: what the landlady has to say about it, who is wearing it, and where the road goes from there. */
+const KING: readonly EndingSlot[] = [
+  byBoss([
+    ["number_nine", { panel: "scene/left-nine", says: [["cheale", "Forty-three years it had that room, and never once came down to breakfast. Dame Gunnora’s taken it, with the door."]] }],
+    ["robber", { panel: "scene/left-robber", says: [["cheale", "Those are my spoons, and those are Thirty’s trousers. The rest went off on two carts. Dame Gunnora signed for it."]] }],
+    ["victualler", { panel: "scene/left-victualler", says: [["cheale", "He had eleven of mine over the winter and never settled up. I’ve kept the copper. Dame Gunnora wanted the rest."]] }],
+  ]),
+  byBoss([
+    ["number_nine", { panel: "scene/loy-nine", says: [["loy", "It comes with a door, ma’am. I’ve had the lock taken off. I thought you’d want to know."]] }],
+    ["robber", { panel: "scene/loy-robber", says: [["loy", "Nobody’s touched me since Tuesday, ma’am. They can’t reach. I’d no idea it was so quiet."]] }],
+    ["victualler", { panel: "scene/loy-victualler", says: [["loy", "He spoke very highly of you, ma’am. He said you were nearly done."]] }],
+  ]),
+  [shown({ panel: "scene/acres", says: [["walkelin", "That’s him. Mine’s the bit with the cow on it. You wouldn’t think, to look at it, that he was getting up."]] })],
+];
 
-const BOSSES: readonly (readonly [string, string])[] = [["stag", "the Stag"], ["wallfish", "the Wallfish"], ["hornet", "the Hornet"]];
+/** The way into each act after the first, told as the run comes to the act's first row. */
+const WAYS: readonly RowScene[] = [
+  { id: "to-hasp", act: 2 as ActNo, row: 0, panels: [...SOLD, ...HASP] },
+  { id: "to-king", act: 3 as ActNo, row: 0, panels: KING },
+];
+/** The scenes of a run that has so many acts. */
+export const scenesOf = (acts: number): readonly RowScene[] => WAYS.filter((w) => w.act <= acts);
+/** What a run of so many acts ends on. */
+export const endingOf = (acts: number): readonly EndingSlot[] => (acts === 1 ? SOLD : acts === 2 ? KING : []);
+
+const BOSSES: readonly (readonly [string, string])[] = [["stag", "the Stag"], ["wallfish", "the Wallfish"], ["hornet", "the Hornet"], ["number_nine", "Number Nine"], ["robber", "the Robber"], ["victualler", "the Victualler"]];
 export const FLAGS: Readonly<Record<FlagId, FlagDef>> = Object.fromEntries(BOSSES.map(([id, name]) => [brokeFlag(id), { id: brokeFlag(id), meaning: `she broke ${name}` }]));

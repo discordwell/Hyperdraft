@@ -5,6 +5,7 @@
 import type { EventDef } from "../mechanics/road.ts";
 
 export const EVENTS: readonly EventDef[] = [
+  // ---- Hanger Wood ----
   // Pismires do this: whatever smells dead goes on the heap, alive or not, and goes back there until it smells right.
   {
     id: "heap", act: 1, name: "The Heap", leave: "Get off and run",
@@ -122,6 +123,136 @@ export const EVENTS: readonly EventDef[] = [
     choices: [
       { label: "Say it, and take the box", pays: [{ health: 6 }], gets: [{ gold: 50 }] },
       { label: "Buy the stag", pays: [{ gold: 55 }], gets: [{ cast: 25, lasts: 4 }] },
+    ],
+  },
+  // ---- Hasp ----
+  {
+    id: "yard", act: 2, name: "The Yard", who: "cheale", leave: "Say good morning",
+    says: [
+      "“Good morning, Yard. Eleven’s complained. He can see you asleep from his window, and he says it isn’t decent, a person just lying there where people can get at them.”",
+      "“No fires in the rooms, no guests, and nothing boiled after nine. That’s none of it you, you’re the yard.” Mrs Cheale looks up at the sky. “I do have to charge for the three days.”",
+    ],
+    choices: [
+      { label: "Stay the three days", pays: [{ gold: 50 }], gets: [{ health: 30 }] },
+      { label: "Take a room, and sit up in it", pays: [{ health: 10 }], gets: [{ better: 2 }] },
+      { label: "Have the egg. The egg is extra", pays: [{ gold: 35 }], gets: [{ most: 4 }] },
+    ],
+  },
+  // Where Loy unlocked the door. The town has the story from him.
+  {
+    id: "dent", act: 2, name: "Number Twelve", who: "cheale", leave: "Say it looks comfortable",
+    says: [
+      "“And this is Twelve, where Dame Gunnora Tull lay soft eleven years ago, and walked out a new woman. It’s a shilling. Don’t touch the bed.” There is a dent in the bed. It is yours.",
+      "“Her squire stood there, where you are. Three days and he never sat down. You don’t get that now.” The lock on Twelve was never forced. It was opened with the key.",
+    ],
+    choices: [
+      { label: "Lie down in it", pays: [{ gold: 60 }], gets: [{ most: 7 }] },
+      { label: "Look at the lock for some time", pays: [{ wears: 8, lasts: 3 }], gets: [{ might: 2, lasts: 3 }] },
+    ],
+  },
+  {
+    id: "butter", act: 2, name: "Soft, with Butter", leave: "Just the soup",
+    says: [
+      "The bill of fare says KNIGHT, SOFT, WITH BUTTER. You ask if it’s fresh. “He was upstairs on Tuesday,” says the waiter. “He rang down about the noise.”",
+      "“It’s a very young knight, madam. You can cut him with a spoon.” The next table is having one between two. They have put his ring on the side of the plate.",
+    ],
+    choices: [
+      { label: "Eat what’s put in front of you", pays: [{ curse: "grub_in" }], gets: [{ health: 32 }] },
+      { label: "Sell the kitchen an arm", pays: [{ limb: 1, lasts: "act" }], gets: [{ gold: 125 }] },
+      { label: "Go through the kitchen", pays: [{ health: 16 }], gets: [{ find: "relic" }] },
+    ],
+  },
+  {
+    id: "wall", act: 2, name: "Through the Wall", leave: "Tell him to push the bed against it",
+    says: [
+      "“Are you soft?” says the wall. “I’m soft. It’s my third day. There’s a man at my door who says he’s the man who minds my door. Only mine had a cough.”",
+      "Somebody is knocking on the other side of the wall, low down, as if from a bed. “Would you go round and see who’s at my door?” it says. “I’d go myself.”",
+    ],
+    choices: [
+      { label: "Go round", pays: [{ health: 16 }], gets: [{ gold: 110 }] },
+      { label: "Go round, and cough", pays: [{ curse: "grit_in" }], gets: [{ find: "relic" }] },
+    ],
+  },
+  {
+    id: "locks", act: 2, name: "Good Locks", leave: "You sleep in the yard",
+    says: [
+      "“I’ve sold four hundred locks in this town, and my brother’s opened most of them. He says they’re good locks. We don’t talk about it at meals.”",
+      "“That’s the best there is. It took my brother a week.” There is a brother, at the back, with his feet up. “Eight days,” he says.",
+    ],
+    choices: [
+      { label: "Buy the one that took eight days", pays: [{ gold: 80 }], gets: [{ holds: 12, lasts: "run" }] },
+      { label: "Have the brother see to your straps", pays: [{ holds: 8, lasts: "run" }], gets: [{ draft: "rare" }] },
+    ],
+  },
+  // Most people leave the old one behind: they are bigger than it is.
+  {
+    id: "cupboard", act: 2, name: "Left in the Rooms", who: "cheale", leave: "Shut the cupboard",
+    says: [
+      "“People leave them. I hold them a month, and after that it’s storage. That was a Four. That was a Twenty, and very clean he was. I could do you the Twenty.”",
+      "Mrs Cheale has nine people in a cupboard, standing up, with their backs open. “Not that one,” she says. “That’s Sixteen, he’s still in it. He’s behind with the rent.”",
+    ],
+    choices: [
+      { label: "Wear the Twenty over your own", pays: [{ gold: 80 }], gets: [{ wears: 8, lasts: "act" }] },
+      { label: "Carry the Four about with you", pays: [{ health: 9 }], gets: [{ cast: 24, lasts: 4 }] },
+    ],
+  },
+  {
+    id: "acres", act: 2, name: "Eleven Acres, South Side", who: "walkelin", leave: "Say you’re only looking",
+    says: [
+      "“Drains well. Faces south. My father shot over it.” Sir Walkelin Fettiplace is selling his eleven acres of the King, today if possible. “Why does everybody keep asking what happens Friday?”",
+      "“I’d like to be out by Thursday,” says Sir Walkelin Fettiplace. “No particular reason. It’s sound land. It’s never once moved in my lifetime.”",
+    ],
+    choices: [
+      { label: "Buy a square yard, and have it cut out", pays: [{ gold: 95 }], gets: [{ wears: 4, lasts: "run" }] },
+      { label: "Find him somebody who hasn’t heard", pays: [{ curse: "grit_in" }], gets: [{ gold: 115 }] },
+      { label: "Have lunch on it", pays: [], gets: [{ health: 12 }] },
+    ],
+  },
+  {
+    id: "left", act: 2, name: "A Left, Hardly Used", who: "lugg", leave: "Keep the one you have",
+    says: [
+      "“I did nine in the wood, and eight have written to thank me.” And the ninth? “His wife wrote.” Ivo Lugg has an arm on the table, longer than yours. “It’s a left,” he says.",
+      "“It’s a left. One owner. He’d only just got it how he liked it.” Ivo Lugg holds it up against yours, and it is a foot too long. “You’d lean,” he says. “People lean.”",
+    ],
+    choices: [
+      { label: "Have it put on", pays: [{ most: 8 }], gets: [{ might: 1, lasts: "run" }] },
+      { label: "Sell him the pair of yours", pays: [{ limb: 2, lasts: 3 }], gets: [{ gold: 130 }] },
+      { label: "Have him look at the rest of you", pays: [{ gold: 45 }], gets: [{ health: 28 }] },
+    ],
+  },
+  {
+    id: "fourth", act: 2, name: "The Fourth Plate", who: "thrupp", leave: "You went in where you went in",
+    says: [
+      "“Is this yours? You went in at the third plate.” Annis Thrupp has been taking it apart since six. “Everybody goes in at the third. Go in at the fourth and it comes off like a lid.”",
+      "“Lift,” says Annis Thrupp. She is inside a beetle to the shoulder. “Higher. They sent me a boy for this, and he’s gone home.” You lift. “You can stop on if you like,” she says.",
+    ],
+    choices: [
+      { label: "Have her show you the fourth", pays: [{ gold: 55 }], gets: [{ better: 2 }] },
+      { label: "Hold the other end till she’s done", pays: [{ wears: 8, lasts: 2 }], gets: [{ gold: 95 }] },
+    ],
+  },
+  {
+    id: "steps", act: 2, name: "Dame Gunnora Tull Will Speak", who: "loy", leave: "Clap",
+    says: [
+      "“Know who minds your door,” says Dame Gunnora Tull, from the steps, to six hundred people. “I always have.” She looks very well. She sees you at the back, and lifts her left a little, to remind you.",
+      "Dame Gunnora Tull is signing her likeness, a shilling each, and the queue goes round the corner. You have signed some yourself. People bring them back. They say the G is wrong.",
+    ],
+    choices: [
+      { label: "Get your left up", pays: [{ most: 4 }], gets: [{ wears: 6, lasts: "act" }] },
+      { label: "Sign two hundred round the corner", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 100 }] },
+      { label: "Say that it’s you", pays: [{ health: 15 }], gets: [{ might: 2, lasts: 3 }] },
+    ],
+  },
+  {
+    id: "song", act: 2, name: "Nine Verses", leave: "Finish your drink",
+    says: [
+      "They are singing about you in the taproom. You have the wrong arm in it, and a sister. There are nine verses, and a hat.",
+      "The taproom can’t agree which of Dame Gunnora Tull’s arms was the big one. It is going to a show of hands.",
+    ],
+    choices: [
+      { label: "Learn one of your own blows off it", pays: [{ gold: 50 }], gets: [{ draft: "uncommon" }] },
+      { label: "Stand the room a drink", pays: [{ gold: 40 }], gets: [{ health: 24 }] },
+      { label: "Put them right about the arm", pays: [{ health: 11 }], gets: [{ better: 1 }] },
     ],
   },
 ];
