@@ -67,7 +67,7 @@ import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, TrainView } from "./shape.tsx";
+import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView } from "./shape.tsx";
 import { BLOCK, berthOfPayload, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
@@ -577,6 +577,21 @@ function didOnRoad(g: Game, before: RunState, after: RunState, entries: readonly
   return collected || lost || healed > 0 ? { ...(collected ? { collected: trainOf(g, before) } : {}), ...(lost ? { lost } : {}), ...(healed > 0 ? { healed } : {}) } : null;
 }
 
+/** The stops she has taken on an act's chart, in order: each by what the chart draws of it. */
+export const takenOn = (map: Observation["run"]["map"]): readonly StopSeen[] =>
+  (map?.stops ?? [])
+    .filter((x) => x.been === "taken")
+    .sort((a, b) => a.row - b.row)
+    .map(({ kind, marks }) => ({ kind, ...(marks === undefined ? {} : { marks }) }));
+
+/** The stops of the acts behind her, once a step has brought her to another: the chart keeps its own act's alone. */
+function wentOn(g: Game, s: LtState, after: RunState): LtState["went"] {
+  const { act } = s.inner.run;
+  if (after.act <= act) return s.went;
+  // An act a run saved before these were kept has none.
+  return Array.from({ length: after.act - 1 }, (_, i) => (i === act - 1 ? takenOn(observe(g, s.inner).run.map) : (s.went?.[i] ?? [])));
+}
+
 function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   if (a.t === "open") {
     const r = openFight(g, s.start!.id, s.inner);
@@ -585,7 +600,8 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
   const r = step(g, s.inner, a.t === "inner" ? a.action : actOf(a));
   if (!r.ok) return { ok: false, reason: REFUSED };
   const did = didOnRoad(g, s.inner.run, r.state.run, r.events);
-  return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }) }, action: a, log: r.events as unknown as Log<LtEvent> };
+  const went = wentOn(g, s, r.state.run);
+  return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }), ...(went === undefined ? {} : { went }) }, action: a, log: r.events as unknown as Log<LtEvent> };
 }
 
 /** Each start as it waits at its fight. */
@@ -634,7 +650,7 @@ export const engine: Engine<Shape> = {
     const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...s.did };
     const { bills = [] } = roadOf(train);
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }) };
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

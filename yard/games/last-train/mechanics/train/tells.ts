@@ -80,7 +80,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   drag: (ev) => `${ev.n} more Drag on your train.`,
   // T5 r1 finding 9: the first model was "another" beside core's "Model arrives".
   build: (ev) => (ev.n <= 1 ? "The Company Town builds a model." : "The Company Town builds another model."),
-  // LN213: the train picks up the damned on the way. n: the carriages after it, 0 when the train was at its cap and the riders paid.
+  // LN213: the train picks up riders on the way. n: the carriages after it, 0 when the train was at its cap and the riders paid.
   pickUp: (ev) => (ev.n === 0 ? "Your train has no room for another carriage, so you get money instead." : `One more carriage: your train has ${ev.n} now.`),
   heat: (ev, _w, card) => `${card ?? (flatcarOf(ev) === null ? "A card" : carOf(ev))} generates ${ev.n} Heat.`,
   swap: (ev) => (flatcarOf(ev) === null ? "Two carriages change places." : `Carriages ${flatcarOf(ev)} and ${ev.n} change places.`),
