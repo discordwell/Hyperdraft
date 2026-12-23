@@ -736,7 +736,7 @@ export const terms: GameTerms = {
       name: FIELD_NAME,
       kind: "term",
       forms: ["antimemetic fields?"],
-      short: "While the thing that has it is on the board, cards you play discard a random card from your hand. It ends when that thing is shut in.",
+      short: "While the thing that has it is on the board, each card you play (every second one, with the Grey Man) discards a random card from your hand. It ends when that thing is shut in.",
       page: [
         "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does.",
         "While that thing is on the board, each such card discards a random card from your hand once it is done.",
