@@ -48,7 +48,8 @@ const first = press(caught(press(beforeGate(11, GATE_DECKS[0]!) as BeastState, "
 function told(step: ReturnType<typeof press>, size: { readonly w: number; readonly h: number }) {
   const e = client.engine;
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
+  // With motion reduced a line stands whole from its first frame (script-stage.tsx `GateSays`): this markup has no clock to bring it up.
+  store.setSettings({ speed: "instant", motion: "reduced" });
   store.loadFixture(JSON.parse(JSON.stringify(step.from)) as BeastState);
   const { shell } = store.getSnapshot().model;
   const [shown, obs] = [e.observe(step.from), e.observe(step.to)];
