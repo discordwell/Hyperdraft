@@ -22,14 +22,15 @@ export const shownAt = (book: Book, at: Parameters<Book["mayShow"]>[1], family: 
 export function show(book: Book, s: RunState, d: Die, from: readonly string[], n: number, grown = book.numbers.furthered[s.act - 1] ?? 0): CardOffer[] {
   const left = [...new Set(from)];
   const out: CardOffer[] = [];
-  while (out.length < n && left.length > 0) out.push(offer(book, s, d, draw(book, d, left), grown));
+  while (out.length < n && left.length > 0) out.push(offer(book, s, d, draw(book, s, d, left), grown));
   return out;
 }
-/** Takes one out of `left`, each as likely as its rarity makes it, and less with each one of it that is in `deck` already. */
-function draw(book: Book, d: Die, left: string[], deck: readonly { readonly id: string }[] = []): string {
+/** Takes one out of `left`, each as likely as its rarity makes it, more if it goes with what she set out with, and less with each one of it that is in `deck` already. */
+function draw(book: Book, s: RunState, d: Die, left: string[], deck: RunState["deck"] = []): string {
+  const goWith = s.start === undefined ? [] : (book.starts[s.start]?.goWith ?? []);
   const weight = (id: string): number => {
     const r = book.cards[id]?.rarity;
-    return isShown(r) ? book.numbers.weight[r] * book.numbers.again ** deck.filter((c) => c.id === id).length : 0;
+    return isShown(r) ? book.numbers.weight[r] * (goWith.includes(id) ? book.numbers.leans : 1) * book.numbers.again ** deck.filter((c) => c.id === id).length : 0;
   };
   let at = d() * left.reduce((sum, id) => sum + weight(id), 0);
   const i = left.findIndex((id) => (at -= weight(id)) < 0);
@@ -50,7 +51,7 @@ function offer(book: Book, s: RunState, d: Die, id: string, grown: number): Card
 export function layWrecks(book: Book, s: RunState, held: readonly { readonly foe: string; readonly parts: readonly string[] }[], rank: Rank, more: number): Wreck[] {
   const d = die(s.dice, "wrecks"), rows = new Map<string, { row: readonly string[]; at: number }>();
   const often = (id: string): boolean => (s.shown.left?.[id] ?? 0) >= book.numbers.leaves;
-  const dealt = (parts: readonly string[]): string[] => { const left = [...parts]; return parts.map(() => draw(book, d, left, s.deck)); };
+  const dealt = (parts: readonly string[]): string[] => { const left = [...parts]; return parts.map(() => draw(book, s, d, left, s.deck)); };
   return held.map(({ foe, parts }) => {
     const n = Math.min(parts.length, showsOn(book, foe, rank) + more);
     const r = rows.get(foe) ?? { row: dealt(parts.filter((id) => !often(id))), at: 0 };

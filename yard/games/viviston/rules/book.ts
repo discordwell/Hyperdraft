@@ -36,6 +36,8 @@ export type Numbers = {
   readonly weight: Readonly<Record<Shown, number>>;
   /** What a part weighs on a wreck once she has one, against one she has not; with two of them, that share of it again. */
   readonly again: number;
+  /** How much more a part weighs that goes with what a run set out with (`starts`). */
+  readonly leans: number;
   /** A part she has left lying on wrecks so often in an act is not shown on another in it. */
   readonly leaves: number;
   /** The share of parts shown that are grown further already, by act. Ports have their own. */
@@ -85,7 +87,7 @@ export type Book = {
   /** The deck a run starts with, card ids. */
   readonly starter: readonly string[];
   /** Other ways to set out, by name: what she has beside the starter. */
-  readonly starts: Readonly<Record<string, { readonly title: string; readonly parts: readonly string[] }>>;
+  readonly starts: Readonly<Record<string, { readonly title: string; readonly parts: readonly string[]; /** Parts that go with those: such a run is shown each of them `leans` times as often. */ readonly goWith: readonly string[] }>>;
   readonly numbers: Numbers;
   readonly door: FightDoor;
 };

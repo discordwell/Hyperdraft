@@ -18,7 +18,7 @@ export type FoundId = Common | Uncommon | Rare | Placed;
  * A run that has one keeps it. Take one out of here, and it is on its ship below again, and everywhere else that shows parts.
  * (Asked for so, 2026-12-23.)
  */
-export const RESTS: readonly FoundId[] = ["churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "dinnerGong", "readingLamp"];
+export const RESTS: readonly FoundId[] = ["churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "dinnerGong"];
 export const rests = (id: string): boolean => (RESTS as readonly string[]).includes(id);
 
 /**
@@ -39,12 +39,12 @@ const ROWS = {
   // The Ring.
   boom: ["longNose", "dogLead", "hatStand", "halfABridge", "somebodysAnchor"],
   bosun: ["sorryGun", "coatHooks", "captainsChair"],
-  cutter: ["tinOpener", "doorstop", "teaUrn"],
+  cutter: ["tinOpener", "doorstop", "readingLamp"],
   kettle: ["bigLoudOne", "kettleLid", "teaUrn"],
   loft: ["bigLoudOne", "letterbox", "hatStand"],
   bouncer: ["sorryGun", "frontDoor", "oneWithButtons"],
   tick: ["stillTicking", "coatHooks", "bilgePump"],
-  pressBoat: ["looseOne", "coldHands", "goodBoots"],
+  pressBoat: ["looseOne", "coldHands", "readingLamp"],
   // The Roads.
   monitor: ["longNose", "kettleLid", "oneWithButtons"],
   oyster: ["tinOpener", "letterbox", "captainsChair"],
