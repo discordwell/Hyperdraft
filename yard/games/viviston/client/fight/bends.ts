@@ -87,11 +87,13 @@ export class Bends {
     this.bursts.push({ at, from: now, pieces });
   }
   /** The same where it is painted: the halves go apart with the blow, turning a little, and what was in it flies out between them. */
-  tears(id: string, at: Spot, w: number, { halves, parcels }: Torn, way: Spot, now: number): void {
+  tears(id: string, at: Spot, w: number, h: number, { halves, parcels }: Torn, way: Spot, now: number): void {
     this.dents.delete(id); const seed = now * 7 + at.x, k = w / 420, whole = (from: HTMLImageElement, x: number, y: number, W: number, H: number): HTMLCanvasElement => { const { c, g } = sheet(W, H); g.drawImage(from, -x, -y); return c; };
     const flat = (c: HTMLCanvasElement, wide: number, from: Spot, on: Spot, spins: number): Piece => ({ front: c, back: c, w: wide, h: (wide * c.height) / c.width, from, way: on, spins, turns: 0, curl: 0 });
     const out = PARCELS.map(([x, W, H, u, v], i) => { const far = Math.hypot(u, v) || 1, fast = w * (0.8 + 0.7 * chance(seed, i)); return flat(whole(parcels, x, 0, W, H), W * k, { x: u * w, y: v * w }, { x: (u / far) * fast + way.x * w * 0.5, y: (v / far) * fast * 0.7 + way.y * w * 0.5 }, (chance(seed, i + 10) - 0.5) * 7); });
-    const two = HALVES.map(([a, b], i) => { const x = a * halves.naturalWidth, W = (b - a) * halves.naturalWidth, side = i === 0 ? -1 : 1; return flat(whole(halves, x, 0, W, halves.naturalHeight), (b - a) * w, { x: ((a + b) / 2 - 0.5) * w, y: 0 }, { x: side * w * 0.62 + way.x * w * 0.35, y: (0.12 - 0.3 * chance(seed, i + 20)) * w + way.y * w * 0.35 }, side * (0.5 + 0.7 * chance(seed, i + 30))); });
+    // Of a short one each half has only the part at the tear.
+    const long = Math.max(w, (h * halves.naturalWidth) / halves.naturalHeight);
+    const two = HALVES.map(([from, to], i) => { const part = Math.min(to - from, (to - from) * (w / long)), [a, b] = i === 0 ? [to - part, to] : [from, from + part], x = a * halves.naturalWidth, W = (b - a) * halves.naturalWidth, side = i === 0 ? -1 : 1; return flat(whole(halves, x, 0, W, halves.naturalHeight), part * long, { x: side * (0.5 * w - 0.5 * part * long), y: 0 }, { x: side * w * 0.62 + way.x * w * 0.35, y: (0.12 - 0.3 * chance(seed, i + 20)) * w + way.y * w * 0.35 }, side * (0.5 + 0.7 * chance(seed, i + 30))); });
     this.bursts.push({ at, from: now, pieces: [...two, ...out] });
   }
   /** Pieces of a ship's own plates come off where it is struck, there: `many` of them, cut from the metal it is made of, for a ship that fills a circle of `r`. They go on the way the blow went, and to both sides of it. */

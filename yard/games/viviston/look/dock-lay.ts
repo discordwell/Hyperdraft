@@ -11,21 +11,23 @@ import { lies } from './stand.ts';
 const HIGH = { most: 268, least: 188, low: 150 } as const;
 /** The bar above; and all that stands under a hand but its sentence: the station, the name. */
 const BAR = 54, UNDER = 58;
-/** How far she and what is hers go from the middle of the room a page gives her, for her length: up over her back with arms that rest there, down to her belly, and down to the finger tips of the hands that hang under her. */
-export const OVER_HER = FLANK.bays === undefined ? 0.075 : 0.096, UNDER_HER = 0.234, HANGS = UNDER_HER + 0.142;
+/** How far she and what is hers go from the middle of the room a page gives her, for her length: up over her back with arms that rest there, and down to her belly; and how high such an arm stands over the line of her back, and how far to the right of its foot its hand goes. */
+export const OVER_HER = FLANK.bays === undefined ? 0.075 : 0.096, UNDER_HER = 0.234, CRANE = { high: 0.133, wide: 0.11 } as const;
 /** The words of a place at a dock: from where to where on the page, and how high they are. */
 export type Words = { readonly from: number; readonly to: number; readonly deep: number };
-/** The line of her back under these words, as far under the middle of her place, for her length. */
-const backUnder = ({ from, to }: Words, { x, w }: Pick<Stand, 'x' | 'w'>): number => {
+/** The highest of her under these words, her arms with her, as far under the middle of her place, for her length. */
+const topUnder = ({ from, to }: Words, { x, w }: Pick<Stand, 'x' | 'w'>): number => {
   const dot = (at: number): number => ((at - x) / w - SITS.x + 0.5) * FLANK.w, [a, b] = [dot(from), dot(to)], line = FLANK.back, at = (d: number): number => { const i = line.findIndex(([q]) => q >= d); if (i <= 0) return line.at(i === 0 ? 0 : -1)![1]; const [p, q] = [line[i - 1]!, line[i]!]; return p[1] + ((q[1] - p[1]) * (d - p[0])) / (q[0] - p[0]); };
-  return SITS.y - FLANK.h / FLANK.w / 2 + Math.min(at(a), at(b), ...line.filter(([d]) => d > a && d < b).map(([, y]) => y)) / FLANK.w;
+  const back = Math.min(at(a), at(b), ...line.filter(([d]) => d > a && d < b).map(([, y]) => y)) / FLANK.w, feet = FLANK.bays?.roots.above ?? [], stands = feet.length > 0 && b > feet[0]!.x - 0.02 * FLANK.w && a < feet.at(-1)!.x + CRANE.wide * FLANK.w;
+  return SITS.y - FLANK.h / FLANK.w / 2 + back - (stands ? CRANE.high : 0);
 };
-/** At a dock her hands hang under her, as they do in a fight, and all the words end over her back: the hands of the station are as high as that leaves them room, and then she is as long as she can be (asked for so, 2026-12-23). */
+/** At a dock her arms stand on her back as cranes do, over her open bays, and all the words end over them: the hands of the station are as high as that leaves them room, and then she is as long as she can be (asked for so, 2026-12-23). */
 export function clear(box: DesignBox, words: readonly Words[]): { readonly high: number; readonly stand: Stand } {
-  const at = lies(box), { w, h } = box.size, stands = (long: number): Stand => ({ ...at, w: long, y: h - 6 - HANGS * long });
-  const fits = (high: number, long: number): boolean => { const stand = stands(long); return words.every((q) => BAR + 6 + high + UNDER + q.deep + 8 <= stand.y + backUnder(q, stand) * long); };
+  const at = lies(box), { w, h } = box.size, stands = (long: number): Stand => ({ ...at, w: long, y: h - 6 - UNDER_HER * long });
+  const fits = (high: number, long: number): boolean => { const stand = stands(long); return words.every((q) => BAR + 6 + high + UNDER + q.deep + 8 <= stand.y + topUnder(q, stand) * long); };
   const most = (from: number, to: number, is: (x: number) => boolean): number => { let x = from; while (x > to && !is(x)) x -= 4; return Math.max(x, to); };
-  const high = [0.7, 0.64].map((share) => most(HIGH.most, HIGH.least, (x) => fits(x, share * w))).find((x, i) => fits(x, [0.7, 0.64][i]! * w)) ?? HIGH.low;
+  // She is at least so much of the page long, before a hand gets smaller than it is as a rule.
+  let high: number = HIGH.low; for (const share of [0.7, 0.64]) { const x = most(HIGH.most, HIGH.least, (q) => fits(q, share * w)); if (fits(x, share * w)) { high = x; break; } }
   return { high, stand: stands(most(at.w, 0.5 * w, (long) => fits(high, long))) };
 }
 

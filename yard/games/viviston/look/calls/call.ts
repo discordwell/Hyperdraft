@@ -42,12 +42,16 @@ export type Moment = {
   /** Null: none of the arms along her back is seen; the page draws those that do something, large, behind her. */ readonly hands: readonly Doing[] | null;
   /** Draws what is behind her. */ readonly behind?: (g: G, art: Art, near: (id: string) => number) => void;
   /** By the answer they are. An answer without one is only pressed. */ readonly deeds: Readonly<Record<string, Deed>>;
-  /** Draws what is there, after her hands; `web`: where a thing hangs from each of `hands`; `near`: how plainly each answer is pointed at, 0 to 1. */ readonly draw?: (g: G, art: Art, web: (hand: number) => Web | null, near: (id: string) => number) => void;
+  /** Draws what is there, after her hands; `web`: where a thing hangs from each of `hands`, `wrist`: where one is tied round its arm; `near`: how plainly each answer is pointed at, 0 to 1. */ readonly draw?: (g: G, art: Art, web: (hand: number) => Web | null, near: (id: string) => number, wrist: (hand: number) => Web | null) => void;
 };
 /** Where an answer stands: left, top, width. `thing`: the place of what it is about, that is pressed and pulled too: left, top, width, height, and how far it is turned, in degrees. In the pixels of the page the scene is laid for (`LAID`). */
 type Stands = { readonly at: readonly [number, number, number]; readonly thing?: readonly [number, number, number, number, number]; /** Its lines end at the right. */ readonly right?: true };
+/** Somebody who has come to talk to her: large, by themselves on her dark page, and no hand holds them. In a painting of their own (`people.ts`), that fills the page's left side from the bar down and ends at `to`; or cut free, their left, top and height, seen the other way round where they are `turned`, and out into the dark at the foot (asked for so, 2026-12-23). */
+export type Somebody = { readonly id: string; readonly to: number } | { readonly cut: string; readonly at: readonly [number, number, number]; readonly turned?: number };
+/** Where a dot of somebody cut free is on the page, their picture 1000 dots high and, where it is turned round, `turned` wide. */
+export const onThem = (who: Extract<Somebody, { cut: string }>, [x, y]: P): readonly [number, number] => { const [left, top, high] = who.at, k = high / 1000; return [left + (who.turned === undefined ? x : who.turned - x) * k, top + y * k]; };
 /** `mid`: the middle of what has come; `side`: of another thing; `unit`: pixels of the page for one of it; `her`: where she lies, if not as at a dock; `words`: how wide the words at the upper left are. */
-export type Lay = { readonly mid: readonly [number, number]; readonly side?: readonly [number, number]; readonly unit: number; readonly her?: (box: DesignBox) => Stand; readonly words?: number; readonly answers: Readonly<Record<string, Stands>> };
+export type Lay = { readonly mid: readonly [number, number]; readonly side?: readonly [number, number]; readonly unit: number; readonly who?: Somebody; readonly her?: (box: DesignBox) => Stand; readonly words?: number; readonly answers: Readonly<Record<string, Stands>> };
 export type Call = {
   readonly pictures: (box: string) => readonly string[];
   /** What is heard besides what is told of it. */ readonly hears?: readonly Cue[];
@@ -64,8 +68,8 @@ export const standing = (box: DesignBox): Stand => { const at = lies(box); retur
 export const LAID: Readonly<Record<'desk' | 'phone', DesignBox['size']>> = { desk: { w: 1664, h: 899 }, phone: { w: 844, h: 390 } };
 /** Where the scene lies on the page there is, all of it as one picture and whole, whatever the shape of the window: `k` times as large as it is laid, its upper left corner at `x`, `y`; `box`: the page it is laid for, as it lies in the window; `stand`: where she lies on the page. (Laid in a page's own pixels, answers stood beyond the edge of every window but one shape, 2026-12-23.) */
 export type Fitted = { readonly k: number; readonly x: number; readonly y: number; readonly box: DesignBox; readonly inside: Stand; readonly stand: Stand };
-export function fitted(box: DesignBox, { her = standing }: Pick<Lay, 'her'>): Fitted {
-  const size = LAID[box.form ?? 'desk'], k = Math.min(box.size.w / size.w, box.size.h / size.h), inside = her({ ...box, size }), x = (box.size.w - k * size.w) / 2;
+export function fitted(box: DesignBox, { her = standing, who }: Pick<Lay, 'her' | 'who'>): Fitted {
+  const size = LAID[box.form ?? 'desk'], k = Math.min(box.size.w / size.w, box.size.h / size.h), inside = her({ ...box, size }), /* beside a painting that fills the left side nothing is left free */ x = who !== undefined && 'to' in who ? 0 : (box.size.w - k * size.w) / 2;
   // She lies as high as anywhere else on such a page, if there is room for that.
   const y = Math.min(box.size.h - k * size.h, Math.max(0, her(box).y - k * inside.y));
   return { k, x, y, inside, stand: { ...inside, x: x + k * inside.x, y: y + k * inside.y, w: k * inside.w }, box: { ...box, size, scale: box.scale * k, offset: { x: box.offset.x + x * box.scale, y: box.offset.y + y * box.scale } } };
