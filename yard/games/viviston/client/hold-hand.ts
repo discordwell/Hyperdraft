@@ -15,7 +15,11 @@ export type Painted = {
   readonly pinch: Spot;
   /** Its arm comes from above. */
   readonly down?: true;
+  /** So high is a picture whose hand is of this size, where this one is higher or lower than that. */
+  readonly like?: number;
 };
+/** How high a picture is by which the size of its hand is reckoned. */
+export const highOf = (hand: Painted): number => hand.like ?? hand.h;
 const OLD = {
   /** Its fingers up. */
   up: { w: 280, h: 389, wrist: { x: 47, y: 374 }, half: 40, pinch: { x: 214, y: 122 } },
