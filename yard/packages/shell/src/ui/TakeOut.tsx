@@ -104,10 +104,13 @@ export function TakeOut(props: {
    * page takes from its picture and not from its words. `words.gone` then stands on one line.
    */
   readonly wide?: boolean;
+  /** The room kept under every card of the deck, in px, for a mark the game's own card hangs from its frame. */
+  readonly under?: number;
 }) {
   const phone = useForm() === "phone";
   const box = useDesignBox();
   const at = phone ? HAND : DESK;
+  const under = props.under ?? 0;
   const [picked, setPicked] = useState<number | null>(props.first ?? null);
   const list = useRef<HTMLDivElement>(null);
   const { onBack } = props;
@@ -190,7 +193,7 @@ export function TakeOut(props: {
           ask
         )}
         <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignItems: "center" }}>
-          <div ref={list} data-region="take-out-deck" className="row" style={{ gap: at.gap, flexWrap: "wrap", justifyContent: "center", maxWidth: 8 * (at.small.w + at.gap), padding: `${TAG_OVER}px 4px 4px`, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
+          <div ref={list} data-region="take-out-deck" className="row" style={{ gap: `${at.gap + under}px ${at.gap}px`, flexWrap: "wrap", justifyContent: "center", maxWidth: 8 * (at.small.w + at.gap), padding: `${TAG_OVER}px 4px ${4 + under}px`, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
             {pilesOf(props.cards).map((pile) => {
               const drawn = pile.map((c, i) => inDeck(c, i < pile.length - 1 ? at.strip : at.small.w));
               if (drawn.length === 1) return drawn;

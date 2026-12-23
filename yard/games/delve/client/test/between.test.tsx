@@ -33,6 +33,7 @@ import { engine } from "../engine.tsx";
 import { RESTED_TAG } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
 import { choicesAt, nightsAt, openNight, phoneBack, pickNight, spentWords } from "../bunk.tsx";
+import { ALIKE_H } from "../phone/pages.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
@@ -633,13 +634,19 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     }
   });
 
-  // Regression (the same look): the count sat on the card's lower corner, over the last number on Brace.
-  it("hangs a listed card's count under its frame, over nothing the card says", () => {
-    const store = bunk();
-    store.send({ kind: "local", msg: { t: "night", open: "sit" } });
-    const counts = tagsWithAttr(pageOf(store), "data-alike");
-    expect(counts.length).toBeGreaterThan(0);
-    for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
+  // Regression (the same look): the count sat on the card's lower corner, over the last number on Brace; and on the list
+  // for the fire still (a first-time player, 2026-12-23), over Pick's 3 and Guide Stone's arrow.
+  it("hangs a listed card's count under its frame, over nothing the card says, on Keld's list and on the fire's", () => {
+    for (const open of ["sit", "burn"] as const) {
+      const store = bunk();
+      store.send({ kind: "local", msg: { t: "night", open } });
+      const page = pageOf(store);
+      const counts = tagsWithAttr(page, "data-alike");
+      expect(counts.length, open).toBeGreaterThan(0);
+      for (const t of counts) expect(t, open).toMatch(/[";]top:calc\(100% - 1px\)/);
+      // The room it hangs in, between two rows.
+      if (open === "burn") expect(Number(/data-region="take-out-deck"[^>]*[";]gap:(\d+)px/.exec(page)?.[1])).toBeGreaterThanOrEqual(ALIKE_H);
+    }
   });
 
   // Regression (the same look): the house's lit window was cut at the page's edge, and the forge's list stood over most of

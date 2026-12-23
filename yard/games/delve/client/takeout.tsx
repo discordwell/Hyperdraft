@@ -74,6 +74,7 @@ export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly 
         top={props.top}
         first={props.first ?? null}
         onBack={props.onBack}
+        under={props.cards.some((c) => (c.alike ?? 1) > 1) ? ALIKE_H : 0}
         draw={({ uid }, at) => <OutCard going={goings.get(uid)!} at={at} o={props.o} />}
       />
     </div>
@@ -96,18 +97,18 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
       <SmallCard layout={layout} size={at}>
         <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />
       </SmallCard>
-      <Alike n={alike} />
+      {!at.large && <Alike n={alike} />}
     </span>
   );
 }
 
 /**
- * How many just like it the deck holds, on a listed card's corner; a card there is one of says nothing. `hangs`: on a tag
- * hung from its frame, over none of its numbers, where the list keeps `ALIKE_H` under each card (bunk.tsx `NightList`).
+ * How many just like it the deck holds, on a tag hung from a listed card's frame, over none of its numbers: a list keeps
+ * `ALIKE_H` under each card for it. A card there is one of says nothing.
  */
-export function Alike(props: { readonly n: number; readonly hangs?: boolean }) {
+export function Alike(props: { readonly n: number }) {
   if (props.n < 2) return null;
-  const at: CSSProperties = props.hangs === true ? { left: "50%", top: "calc(100% - 1px)", transform: "translateX(-50%)", padding: "3px 9px 1px", boxSizing: "border-box", height: ALIKE_H - 1, borderRadius: "0 0 9px 9px" } : { right: -5, bottom: -5, padding: "1px 7px", borderRadius: 999 };
+  const at: CSSProperties = { left: "50%", top: "calc(100% - 1px)", transform: "translateX(-50%)", padding: "3px 9px 1px", boxSizing: "border-box", height: ALIKE_H - 1, borderRadius: "0 0 9px 9px" };
   return (
     <span className="display" data-alike={String(props.n)} aria-label={`${props.n} in your deck`} style={{ position: "absolute", ...at, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, pointerEvents: "none" }}>
       ×{props.n}
