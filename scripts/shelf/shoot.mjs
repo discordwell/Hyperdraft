@@ -5,6 +5,8 @@
 //   node scripts/shelf/shoot.mjs --list                    which games have no picture
 //   node scripts/shelf/shoot.mjs [id ...]                  takes them (no id: every game that has none)
 //   node scripts/shelf/shoot.mjs --look /tmp/looks id ...  only the candidates, to choose from; then set `pick` in games.mjs
+//   node scripts/shelf/shoot.mjs --stale [--take]          the card games whose board was drawn anew since their picture (git
+//                                                          says so); with --take they are photographed
 //   node scripts/shelf/shoot.mjs --build <folder> --out <folder> id   a roguelike's build that is on no site yet: shelf.webp,
 //                                                          shelf-small.webp and faint.txt into the second folder, for the
 //                                                          game to bring along as it is published (scripts/roguelike/picture.py)
@@ -15,7 +17,8 @@
 //
 // A visit here is nobody's run: the roguelikes are opened under their own test hooks (`?hooks=1`), which record
 // nothing, and every request to a `runlog` address is refused besides.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +55,8 @@ const PLAIN = 9;
 const args = process.argv.slice(2);
 const looks = args.includes('--look') ? args.splice(args.indexOf('--look'), 2)[1] : null;
 const [build, out] = ['--build', '--out'].map((name) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : null));
-const listing = args.includes('--list') && args.splice(args.indexOf('--list'), 1).length > 0;
+const flag = (name) => args.includes(name) && args.splice(args.indexOf(name), 1).length > 0;
+const listing = flag('--list'), aging = flag('--stale'), taking = flag('--take');
 
 const ask = async (url) => {
   try {
@@ -72,7 +76,21 @@ const missing = games.filter((g) => !existsSync(pictureOf(g.id))).map((g) => g.i
 console.log(missing.length ? `no picture yet: ${missing.join(', ')}` : 'every game has a picture');
 if (listing) process.exit(0);
 
-const wanted = args.length ? args : missing;
+/** The last commit to what a card game shows, and to its picture, in seconds; a picture not committed yet is new. */
+const git = (...said) => execFileSync('git', ['-C', ROOT, ...said], { encoding: 'utf8' }).trim();
+const touched = (...paths) => Number(git('log', '-1', '--format=%ct', '--', ...paths) || 0);
+const DRAWN = { mtg: ['magic'], draft: ['magic'] };
+function stale(id) {
+  const picture = `frontend/src/shelf/pictures/${id}.webp`;
+  if (git('status', '--porcelain', '--', picture)) return false;
+  const board = [`games/${id}`, ...(DRAWN[id] ?? [])].map((at) => `frontend/src/table/${at}`);
+  return touched(...board, ':(exclude)*/sound.ts', ':(exclude)*.test.*') > touched(picture);
+}
+const old = aging ? readdirSync(join(ROOT, 'frontend/src/table/games')).filter((id) => existsSync(pictureOf(id)) && !RECIPES[id]?.kept && stale(id)) : [];
+if (aging) console.log(old.length ? `older than its board: ${old.join(', ')}` : 'every picture is as new as its board');
+if (aging && !taking) process.exit(0);
+
+const wanted = args.length ? args : aging ? old : missing;
 const browser = await chromium.launch({ args: ['--mute-audio', '--disable-gpu'] });
 
 /** A picture of the page (PNG) as a WebP of the width asked, as good as the weight allows. */
@@ -94,6 +112,23 @@ async function webp(png, { width, most }) {
   } finally {
     await page.close();
   }
+}
+
+/** A roguelike's page whose pictures are taken once two in a row are the same: the title may still be melting away over the
+ * fight when the game calls itself settled. */
+function patient(page) {
+  const take = page.screenshot.bind(page);
+  page.screenshot = async (of) => {
+    let last = await take(of);
+    for (let tries = 0; tries < 12; tries++) {
+      await new Promise((ok) => setTimeout(ok, 1200));
+      const next = await take(of);
+      if (Math.abs(next.length - last.length) < last.length * 0.002) return next;
+      last = next;
+    }
+    return last;
+  };
+  return page;
 }
 
 /** Whether a picture is nearly one colour: a page that did not draw. */
@@ -120,12 +155,12 @@ for (const id of wanted) {
     continue;
   }
   const recipe = RECIPES[id] ?? {};
-  const viewport = game.kind === 'roguelike' ? { width: 1200, height: 750 } : { width: 1120, height: 700 };
-  const context = await browser.newContext({ viewport: recipe.window ?? viewport, deviceScaleFactor: 1.5, ...(game.kind === 'roguelike' && { reducedMotion: 'reduce' }) }); // else the title may still be melting away over the fight
+  const viewport = game.kind === 'roguelike' ? { width: 1200, height: 750 } : { width: 1728, height: 934 };
+  const context = await browser.newContext({ viewport: recipe.window ?? viewport, deviceScaleFactor: 1.5, ...(game.kind === 'roguelike' && { reducedMotion: 'reduce' }) });
   await context.route(/runlog/, (route) => route.abort());
   const page = await context.newPage();
   try {
-    const taken = await (game.kind === 'roguelike' ? roguelike : cardGame)(page, { id, recipe, site, server: SERVER, all: looks !== null });
+    const taken = await (game.kind === 'roguelike' ? roguelike : cardGame)(game.kind === 'roguelike' ? patient(page) : page, { id, recipe, site, server: SERVER, all: looks !== null });
     if (looks) {
       mkdirSync(looks, { recursive: true });
       for (const t of taken) writeFileSync(join(looks, `${id}-${t.name}.png`), t.png);
@@ -135,7 +170,7 @@ for (const id of wanted) {
     const best = taken.find((t) => t.name === recipe.pick) ?? taken.sort((a, b) => b.score - a.score)[0];
     const [file, small] = [Buffer.from(await webp(best.png, LARGE[game.kind])), Buffer.from(await webp(best.png, SMALL[game.kind]))];
     if (own) {
-      if (own.missing.length) throw new Error(`${own.missing.length} of its pictures are not in its build, ${own.missing[0]} first`);
+      if (own.missing.length) throw new Error(`${own.missing.length} of its files are not in its build, ${own.missing[0]} first`);
       if (await plain(best.png)) throw new Error('its picture is nearly one colour');
       const dots = Buffer.from(await webp(best.png, { width: 16, most: 200 })).toString('base64');
       writeFileSync(join(out, 'shelf.webp'), file);

@@ -8,7 +8,7 @@
   min-height: 100vh;
   max-width: 1728px;
   margin: 0 auto;
-  padding: 0 var(--edge) 22px;
+  padding: 0 var(--edge) 12px;
   color: var(--ink);
   transition: opacity .14s ease-out;
 }
@@ -77,7 +77,7 @@
   gap: 18px;
 }
 
-.shelf-older { margin: 8px 0 0; }
+.shelf-older { margin: 4px 0 0; }
 .shelf-older a,
 .shelf-list a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
 .shelf-older a { font: 400 15px/2.4 var(--font-sans); }
@@ -106,10 +106,14 @@
 
 .shelf-half .shelf-picture,
 .shelf-lead .shelf-picture { aspect-ratio: 16 / 9; }
-/* The two beside the first share its height: their pictures take what their words leave, and ask for no height themselves. */
-@media (min-width: 901px) {
+/* The first and the two beside it are of one height: their pictures take what the words leave. */
+@media (min-width: 1181px) {
   .shelf-beside { grid-template-rows: minmax(190px, 1fr) auto auto; }
+  .shelf-lead { grid-template-rows: 1fr auto auto; }
+  .shelf-lead .shelf-picture::before { content: ""; display: block; padding-top: 56.25%; }
+  .shelf-lead .shelf-picture,
   .shelf-beside .shelf-picture { position: relative; aspect-ratio: auto; }
+  .shelf-lead .shelf-picture > *,
   .shelf-beside .shelf-picture > * { position: absolute; inset: 0; }
   .shelf-beside .shelf-picture img { object-position: 50% 30%; }
   .shelf-beside .shelf-ahead { background-position: 50% 30%; }
@@ -237,12 +241,13 @@
 
 @media (max-width: 1180px) {
   .shelf-small { grid-template-columns: repeat(var(--fewer), minmax(0, 1fr)); }
+  .shelf-big .shelf-lead { grid-column: 1 / -1; grid-row: auto; }
+  .shelf-big .shelf-beside { grid-column: span 3; }
 }
 
 @media (max-width: 900px) {
   .shelf-big .shelf-box,
   .shelf-big .shelf-half { grid-column: span 3; }
-  .shelf-big .shelf-lead { grid-column: 1 / -1; grid-row: auto; }
   .shelf-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -253,7 +258,8 @@
   .shelf-big { gap: 16px; }
   .shelf-big[aria-busy="true"] { min-height: 310vh; }
   .shelf-big .shelf-box,
-  .shelf-big .shelf-half { grid-column: 1 / -1; }
+  .shelf-big .shelf-half,
+  .shelf-big .shelf-beside { grid-column: 1 / -1; }
   .shelf-big .shelf-picture { aspect-ratio: 16 / 9; }
   /* The name and the ways in on one row, the sentence under them over the whole width. */
   .shelf-big .shelf-box { grid-template: auto auto auto 1fr / minmax(0, 1fr) auto; }

@@ -6,7 +6,7 @@ import type { BoardProps } from '../../module';
 import type { Beat, Who } from '../../types';
 import { benchOf, hallOf } from './art';
 import { Bench } from './Bench';
-import { Clock, Crane, Plate, useLoad } from './Crane';
+import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
 import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
 import { isBlow, timesOf, type Blow, type Clock as Times } from './beat';
 import { foresee } from './foresee';
@@ -135,15 +135,17 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   }, [steps]);
   const last = useRef({ board, places });
   // The fight is over: they walk home one after another, and the frame leaves that to us (`data-own-way`, only while this is drawn for the first time).
-  const { el } = play, fought = last.current.board.attack, walking = useRef<Animation[]>([]);
-  const home = fought && !board.attack && !table.over && !table.lookingBack && !still() ? homeward(hall, last.current.places, places, fought, Math.max(0.6, Math.min(1, (table.pace || 1300) / 1300))) : null;
+  // One is lifted out of the hall: the others close its gap once it hangs over their heads.
+  const { el } = play, { board: was, places: stood } = last.current, walking = useRef<Animation[]>([]), moves = was !== board && !table.over && !table.lookingBack && !still();
+  const home = !moves ? null : was.attack && !board.attack ? homeward(hall, stood, places, was.attack, Math.max(0.6, Math.min(1, (table.pace || 1300) / 1300)))
+    : table.step && isLifted(was, board, table.step) ? new Map([...places.keys()].filter((id) => stood.has(id)).map((id) => [id, { wait: liftsMs(table.pace) * 0.5, ms: 300 }])) : null;
   useLayoutEffect(() => {
-    const { places: from } = last.current;
+    const { board: shown, places: from } = last.current;
     last.current = { board, places };
-    if (from !== places) for (const walk of walking.current.splice(0)) walk.cancel(); // where it is by now the frame knows, and takes it on from there
+    if (shown !== board) for (const walk of walking.current.splice(0)) walk.cancel(); // where it is by now the frame knows, and takes it on from there
     for (const [id, { wait, ms }] of home ?? []) {
-      const was = from.get(id)!, to = places.get(id)!, x = (was.x - to.x) * s, y = (was.y - to.y) * s;
-      const walk = Math.hypot(x, y) > 2 ? el(`thing:${id}`)?.animate?.([{ translate: `${x}px ${y}px`, scale: String(was.h / to.h) }, { translate: '0 0', scale: '1' }], { duration: ms, delay: wait, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.2,1)' }) : null;
+      const old = from.get(id)!, to = places.get(id)!, x = (old.x - to.x) * s, y = (old.y - to.y) * s;
+      const walk = Math.hypot(x, y) > 2 ? el(`thing:${id}`)?.animate?.([{ translate: `${x}px ${y}px`, scale: String(old.h / to.h) }, { translate: '0 0', scale: '1' }], { duration: ms, delay: wait, fill: 'backwards', easing: 'cubic-bezier(.3,.1,.2,1)' }) : null;
       if (walk) walking.current.push(walk);
     }
   });
