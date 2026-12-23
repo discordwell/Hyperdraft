@@ -163,6 +163,8 @@ function sets(es: EncSim, s: FallState, ask: Ask, me: Follower | CardRef, least:
 }
 /** How much she would miss a card of her hand: a source she cannot lay soon least, then what she cannot pay for, then by cost. */
 function missed(es: EncSim, s: FallState, uid: number): number {
+  // Nothing plays a Silt, so nothing is lost with it.
+  if (kindOf(es, uid) === null) return -1;
   if (kindOf(es, uid) === "source") {
     const others = es.enc.piles.hand.filter((h) => h.uid !== uid && kindOf(es, h.uid) === "source").length;
     return sourcesOf(s) >= 5 || others > 1 ? 0 : sourcesOf(s) >= 3 || others === 1 ? 1.5 : 4;
