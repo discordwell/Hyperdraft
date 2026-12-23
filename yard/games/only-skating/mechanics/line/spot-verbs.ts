@@ -7,7 +7,7 @@ import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsStanding } from "../state.ts";
-import type { ActMark, Kind, Landing, LineCard, LineState, SpotDid, SpotMoved, SpotNow, SpotPay } from "../types.ts";
+import type { ActMark, Kind, Landing, LineCard, LineState, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
@@ -24,6 +24,9 @@ export type Says = string | ((hard: boolean) => string);
 /** What a row reads and moves: the fight, the line, and its own count. */
 export type SpotAt = { readonly es: EncSim; readonly s: LineState; readonly now: SpotNow };
 
+/** A line's event on the copy that prices a ride: what it was and in whose words, whom it was done to, the thing of the place that moved, and where in the turn it came (the turn's end, their turn, or her next turn's start). */
+export type SpotHeard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start"; readonly foe?: number; readonly thing?: string };
+
 /**
  * One fight's trick. Its words: `says`, the sentence on the board, which is the rule itself: after it a stranger can say
  * what to do (75 letters at the most), on the map's stop too; `rule`, exactly what it asks and does; `name`, on the button
@@ -34,6 +37,9 @@ export type SpotAt = { readonly es: EncSim; readonly s: LineState; readonly now:
  *
  * It is open until the first of them falls, and the landing that fells him may still do it; with `allFight`, to the end.
  * With `again` it stays open once it is done. `place`: the place does it by itself, and there is nothing to have done.
+ *
+ * A boss's row names him (`boss`): the spot keeps its bonus by kind beside it, and when he is down it is over, whoever
+ * stood with him goes home, and the landing that fells him says so.
  */
 export type SpotRow = {
   readonly says: Says;
@@ -48,6 +54,7 @@ export type SpotRow = {
   readonly allFight?: true;
   readonly again?: true;
   readonly place?: true;
+  readonly boss?: FoeKey;
   /** A hard fight's: the spot keeps its bonus by kind beside it. */
   readonly hard?: true;
   /** A thing in the row she can land on, by its name: every one of them gets this share of the landing. */
@@ -58,8 +65,9 @@ export type SpotRow = {
   readonly before?: (at: SpotAt, did: SpotDid) => void;
   /** What it does, once the blow or the ride is over and before they act; what it pays follows. */
   readonly did?: (at: SpotAt, end: SpotEnd | SpotMoment, did: SpotDid) => void;
-  /** What a foe's own move on a ride brings on here, from an event heard on the copy that prices the ride: said on Ride on, and done by him. */
-  readonly hears?: (at: SpotAt, ev: string, told: string) => SpotDid | null;
+  /** What the foes' own moves on a ride bring on here, from what was heard on the copy that prices the ride: said on Ride on, and done by them; and what stands over each of them for it, in place of the hit he shows. */
+  readonly hears?: (at: SpotAt, heard: readonly SpotHeard[]) => SpotDid | null;
+  readonly signs?: (at: SpotAt, heard: readonly SpotHeard[]) => readonly SpotSign[];
   /** Whether her falling off does it, and what comes of it. Asked of a ride she would fall off as well: it changes nothing. */
   readonly falls?: (at: SpotAt) => SpotDid | null;
   /** What the place does at a moment of the fight: before her first turn, as each turn of hers starts, once a landing or a ride that didn't do the trick is over, as her turn ends, and as one of them goes. */
@@ -79,6 +87,12 @@ export type SpotRow = {
   readonly quiet?: (at: SpotAt) => boolean;
   /** No landing can be named on him, nor run on to him. */
   readonly out?: (at: SpotAt, uid: number) => boolean;
+  /** Others stand before him: she can't name him, but a landing on them runs on to him. */
+  readonly behind?: (at: SpotAt, uid: number) => boolean;
+  /** One of them has made his move and still stands; `took`: the health it took off her. */
+  readonly acted?: (at: SpotAt, uid: number, took: number) => void;
+  /** The Block he puts up stays on him. */
+  readonly keepsBlock?: (at: SpotAt, uid: number) => boolean;
   /** As her hand is drawn; once a card she plays has done all it does; and as somebody comes in. */
   readonly drawn?: (at: SpotAt) => void;
   readonly played?: (at: SpotAt) => void;
@@ -251,15 +265,6 @@ export function onlyCome(es: EncSim, n: number): void {
 
 /** One of them walks off. */
 export const goes = (es: EncSim, uid: number): void => void defeatEnemies(es, [uid as EnemyUid], "fled");
-
-/** One of those the Pay Wagon has just called and paid goes straight home, for each man she sent home in the act (Pressed Men). */
-export function paidToGo(es: EncSim, s: LineState, called: readonly number[]): void {
-  for (const uid of called) {
-    if (holdsMark(s, "home") <= 0) return;
-    mark(s, "home", -1);
-    goes(es, uid);
-  }
-}
 
 /** Nobody else comes: each wave still to come counts as one that has. */
 export function callOff(es: EncSim): void {

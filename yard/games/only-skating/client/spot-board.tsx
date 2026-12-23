@@ -221,21 +221,31 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
 /** Where the thing the trick is done to stands on the page: its set's own point, else the floor between her and them. */
 export function thingAt(l: Pick<FightLayout, "stage" | "hero" | "foes">, key: string): { readonly at: Point; readonly own: boolean } {
   const id = spotOfFight(key);
-  if (id !== null) {
-    const s = signOf(id, l.stage.w / l.stage.h);
+  const s = id === null ? null : signOf(id, l.stage.w / l.stage.h);
+  if (s !== null) {
     return { at: { x: Math.round(l.stage.x + s.x * l.stage.w), y: Math.round(l.stage.y + s.y * l.stage.h) }, own: true };
   }
   const first = l.foes.reduce((x, f) => Math.min(x, f.plate.x), l.stage.x + l.stage.w);
   return { at: { x: Math.round((l.hero.plate.x + l.hero.plate.w + first) / 2), y: Math.round(l.hero.feet.y) }, own: false };
 }
 
+/** The Block the boss of this place has as the page shows it, or null where the place has none (spots-bosses.ts `boss`). */
+export function guardOf(key: string, foes: readonly { readonly uid: unknown; readonly enemy: unknown; readonly block: number }[], shown: readonly { readonly uid: unknown; readonly block: number }[] | undefined): number | null {
+  const boss = rowOf(key)?.boss;
+  const e = boss === undefined ? undefined : foes.find((x) => x.enemy === boss);
+  return e === undefined ? null : (shown?.find((x) => x.uid === e.uid)?.block ?? e.block);
+}
+
 /**
  * Keeps the things of the place where the fight has them, and plays one's move as it moves, at the feet of whoever it is
  * done to. What came down on somebody stays on him; what comes again (the tram, the pram) is back in its place as her next
  * turn begins (`turn`). The chalk on the thing is awake while the line would do the trick (`lit`), and struck as it is done.
+ * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
-export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
-  const { trick, turn, paid } = props;
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; readonly paid: Paid | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
+  const { turn, paid, guard } = props;
+  const now = props.trick.things;
+  const trick = guard === null || props.trick.n === 0 || now["plates"] === undefined ? props.trick : { ...props.trick, things: { ...now, plates: Math.min(1, guard / props.trick.n) } };
   const { stage, foes } = props.l;
   const own = rowOf(trick.key)?.thing ?? null;
   /** Where each of them stands, as shares of the stage: who has left it is still found where he stood. */
@@ -275,6 +285,7 @@ const CHALKED: Readonly<Record<string, readonly Share[]>> = {
     { x: 0.724, y: 0.21 },
     { x: 0.922, y: 0.21 },
   ],
+  "a2-boss": [{ x: 0.4, y: 0.535 }],
   "a2-gap": [
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },

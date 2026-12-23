@@ -28,8 +28,11 @@ export type Spot = SetLevels & {
   readonly lit?: readonly number[];
   /** Something of the place hangs over each man who came in here, so whoever is left keeps his place when another goes. */
   readonly keeps?: true;
-  /** Where the spot's trick is chalked, on the thing it is done to: the stage lays it on whatever surface is there (skin/chalk.ts). */
-  readonly sign: Sign;
+  /**
+   * Where the spot's trick is chalked, on the thing it is done to: the stage lays it on whatever surface is there
+   * (skin/chalk.ts). Null where that is somebody in the row, who has his own plate and button.
+   */
+  readonly sign: Sign | null;
   /** The same on a phone, where her line lies over the top of the stage and the plates over its foot. */
   readonly near?: Sign;
   /** What moves here when the spot's trick is done, by the names spot-play.ts `play` takes: its set draws every one. */
@@ -91,7 +94,7 @@ export const SPOTS = {
   // Twelve statues of the Unbending in a row, and one empty plinth.
   parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: { x: 0.318, y: 0.45 }, near: { x: 0.393, y: 0.42 }, moves: [] },
   // The only gate, its portcullis over the wagon.
-  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the gate's old oak bar", hour: "torches", ...LEVELS["holy-ground"], sign: { x: 0.396, y: 0.6 }, near: { x: 0.507, y: 0.6, size: 0.8 }, moves: [] },
+  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the gate's old oak bar", hour: "torches", ...LEVELS["holy-ground"], sign: null, moves: [] },
 
   // ---- The undercity.
 
@@ -195,10 +198,10 @@ export const spotOfFight = (key: string): SpotId | null => BY_FIGHT.get(key) ?? 
 export const PHONE_WIDE = 2.8;
 /** Under her line on a phone. */
 const CLEAR = 0.34;
-/** Where a spot's trick is chalked on a stage so many times as wide as it is high. */
-export function signOf(id: SpotId, wide: number): Sign {
+/** Where a spot's trick is chalked on a stage so many times as wide as it is high, or null where nothing of the place is. */
+export function signOf(id: SpotId, wide: number): Sign | null {
   const s = spotOf(id);
-  if (wide <= PHONE_WIDE) return s.sign;
+  if (wide <= PHONE_WIDE || s.sign === null) return s.sign;
   return s.near ?? { ...s.sign, y: Math.max(s.sign.y, CLEAR) };
 }
 

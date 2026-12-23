@@ -189,15 +189,14 @@ export type CardLine = {
  * - `seize` (the Wrights): a trick of her discard pile is held until that Wright falls;
  * - `penance` (the Sisters): this act hits `n` more for each trick she played this turn (the intent shows the sum);
  * - `mark` (the Bought): her next landing is a fifth smaller;
- * - `load`, `wages` (the Pay Wagon): her coin into its strongbox; its health for each foe its act called in;
  * - `heckle` (the Mummers' critic): on her next turn a trick of the same kind as the one before it scores nothing;
  * - `frame` (the Attendants' framer): the best trick of a riding line scores only when she lands on him, while he stands;
  * - `aim` (the Huntsman): the move is lost when she takes `n` or more of his health in the turn before it;
  * - `collect` (the Receiver, and its arm out of Velvet; the Attendants' framer): the Block she has left goes on that foe, who wears it;
  * - `lift` (the Licensed, the Mummers' critic): `n` of the cards her next turn would draw, never the last of them.
  */
-export type LineFoeEv = "polish" | "pocket" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "load" | "wages" | "heckle" | "frame" | "aim" | "collect" | "lift";
-export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "pocket", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "load", "wages", "heckle", "frame", "aim", "collect", "lift"];
+export type LineFoeEv = "polish" | "pocket" | "rope" | "grab" | "whistle" | "net" | "fee" | "sand" | "eat" | "seize" | "penance" | "mark" | "heckle" | "frame" | "aim" | "collect" | "lift";
+export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "pocket", "rope", "grab", "whistle", "net", "fee", "sand", "eat", "seize", "penance", "mark", "heckle", "frame", "aim", "collect", "lift"];
 
 /** A foe's word to the debt: `sign` (the Oathless), Sign Here into her hand for the fight (core `addCard`, temporary). */
 export type DebtFoeEv = "sign";
@@ -317,6 +316,9 @@ export type SpotTrickView = {
   /** The foe the thing on the stage is at now, by uid. */
   readonly who: number | null;
 };
+
+/** What the place turns a foe's hit into, by its picture: `plate`, he takes `n` off somebody of his own in place of her health. */
+export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly n: number; readonly says: string };
 
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
 export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string };
@@ -494,7 +496,7 @@ export const FIRSTS = 3;
 export type Remembered = { readonly best: number; readonly longest?: number; readonly firsts: readonly Kind[] };
 /** What the spots of an act have left her with, by name with how much of each: gone as the next act begins. */
 export type ActMarks = { readonly act: number; readonly of: Readonly<Partial<Record<ActMark, number>>> };
-/** `tip`: the act's next hard fight pays more. `licence`: a Privateer's, taken off him. `home`: men sent home before the act's boss. `unseen`: nobody can say it was her. */
+/** `tip`: the act's next hard fight pays more. `licence`: a Privateer's, taken off him. `home`: men sent home before the act's boss, each a plate off it. `unseen`: nobody can say it was her. */
 export type ActMark = "tip" | "licence" | "home" | "unseen";
 /** The tricks of a run by kind, the most of them in one turn, and the fights after Act 1 that were won on their first turn. */
 export type RunTally = { readonly did: Bar; readonly turn: number; readonly first: number };
@@ -729,6 +731,8 @@ export type EndPrice = {
   readonly collected: number;
   /** The spot's trick, where this ride does it. */
   readonly trick?: SpotDid;
+  /** What stands over some of them in place of the hit they show, as this ride would have it. */
+  readonly signs?: readonly SpotSign[];
 };
 
 /** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it lands on Velvet at 1, and the Receiver comes out of her. `goesOn`: her turn goes on after it. */
