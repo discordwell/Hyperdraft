@@ -27,11 +27,14 @@ import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import { playsIn } from "../hand.tsx";
 import { meant, ownWords } from "../meant.ts";
+import { giveInk, inkKey, inkOf } from "../play.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { mechOf } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
 import { rulesTexts } from "../words.ts";
 import { layoutFor, slotsOf } from "../table.tsx";
+import { modelOf } from "./told.ts";
 
 type State = Shape["state"];
 const DEV_SEED = 7;
@@ -217,6 +220,20 @@ describe("the tooltip of a card", () => {
     expect(own("When it is hit, drop 2 food.")).toEqual([]);
     expect(own("Shoal. As it joins, a fry joins too if another follower joined this turn.").map((l) => l.split(":")[0])).toEqual(["Shoal", "Fry"]);
     for (const text of rulesTexts(game)) expect(own(text).length < 2 || own(text).join("").length <= 5 * 41, text).toBe(true);
+  });
+});
+
+describe("a card given to her ink", () => {
+  it("of no colour does nothing until she picks one, and one that has its own needs no picking", () => {
+    // Regression (a stranger's whole run, 2026-12-23): "The game chose for me without a word. Misread for a whole fight."
+    // A card of no colour let go on Maren was taken for the first colour there is.
+    const fall = (hand: readonly string[]) => mechOf(modelOf({ inner: new Water({ hunt: "a1-first-stragglers", hand: [...hand] }).state, draft: null, spending: false }).obs)!.fall;
+    const [wild, own] = [fall(["nip"]), fall(["source-drift"])];
+    const give = (f: typeof wild, colour: "glow" | null) => inkOf(f, giveInk(f.hand[0]!, [], colour));
+    expect(wild.hand[0]!.clouds).toEqual([]);
+    expect(give(wild, null)).toBeNull();
+    expect(give(wild, "glow")).toBe(inkKey([{ card: wild.hand[0]!.card, colour: "glow" }]));
+    expect(give(own, null)).toBe(inkKey([{ card: own.hand[0]!.card }]));
   });
 });
 
