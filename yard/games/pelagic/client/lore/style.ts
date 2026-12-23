@@ -55,6 +55,16 @@ const CSS = `
 [data-lore-under] section { max-width: 720px; }
 [data-lore-under] section > h3 { margin: 14px 0 3px; }
 [data-lore-under] section > p { margin: 0 0 6px; }
+[data-lore-thing="card"] > p { margin: 0 0 12px; }
+[data-lore-beside] { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 30px; }
+[data-lore-pair] { display: flex; align-items: center; flex: none; max-width: 100%; }
+[data-lore-pair] :is([data-was], [data-becomes]) { position: relative; display: flex; cursor: help; }
+[data-lore-pair] [data-was] .card-new { background: ${faint(15)}; box-shadow: 0 0 0 2px ${faint(15)}; }
+[data-lore-arrow] { flex: none; text-align: center; font-size: 40px; line-height: 1; }
+[data-lore-good] { flex: 1 1 260px; min-width: 0; }
+[data-lore-under] > [data-lore-good] { max-width: none; }
+[data-lore-kept] { display: grid; place-items: center; width: 230px; height: 230px; }
+[data-lore-kept] img { width: 100% !important; height: 100% !important; }
 [data-lore-hunt] { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 [data-lore-turn] { flex: 0 0 92px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 4px 8px; border-radius: 14px; background: ${faint(12)}; cursor: help; }
 [data-lore-turn="frenzy"] { background: color-mix(in srgb, var(--game-hunt) 70%, ${p.paper}); }
@@ -77,6 +87,9 @@ ${PHONE} :is([data-lore-cell="card"], [data-lore-cell="keepsake"]) { width: 108p
 ${PHONE} [data-lore-word] { min-height: 44px; font-size: 14px; }
 ${PHONE} [data-lore-water] { border-width: 2px; }
 ${PHONE} [data-lore-rule] { font-size: 16px; }
+${PHONE} [data-lore-beside] { gap: 8px 14px; }
+${PHONE} [data-lore-arrow] { font-size: 24px; }
+${PHONE} [data-lore-kept] { width: 150px; height: 150px; }
 ${PHONE} [data-lore-turn] { flex-basis: 78px; }
 ${PHONE} [data-lore-turn] :is([data-lore-strike], [data-lore-does]) { font-size: 17px; height: 27px; padding: 0 7px; }
 `;

@@ -11,7 +11,6 @@ import type { WikiIndex } from "../../../../packages/shell/src/game.ts";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
@@ -22,12 +21,10 @@ import { idOf, wholeCost } from "../../mechanics/fall/data.ts";
 import { foe, ruleSaid } from "../../wiki/foes.ts";
 import { terms as given } from "../../wiki/terms.ts";
 import { coloursOf, headOf, printedFaceOf } from "../cards.tsx";
-import { useCardTip } from "../meant.ts";
 import { depthName } from "../run-said.ts";
 import type { Colour, PgFace } from "../shape.tsx";
 import { ART, THING } from "../shape.tsx";
-import { bodyTag, costMarks } from "../skin.tsx";
-import { Figure } from "../stays.tsx";
+import { CardCell, Cell } from "./cell.tsx";
 import { COLOUR, Mark } from "./mark.tsx";
 import type { Sign } from "./signs.ts";
 import { GROUPS, SIGNS_OF } from "./signs.ts";
@@ -35,15 +32,6 @@ import { WATER } from "./style.ts";
 
 const DRAWERS = { signs: "Signs", hunters: "Hunters", cards: "Gang and tricks", keepsakes: "Keepsakes" } as const;
 type Drawer = keyof typeof DRAWERS;
-
-type Thing = { readonly name: string; readonly tip: TipProps; readonly page: string; readonly kind: "sign" | "foe" | "kin" | "card" | "keepsake"; readonly children: ReactNode };
-/** One thing of a drawer. */
-const Cell = (props: Thing) => (
-  <button type="button" {...props.tip} data-lore-cell={props.kind} aria-label={props.name} onClick={() => openWiki(props.page)}>
-    {props.children}
-    <span data-lore-name="">{props.name}</span>
-  </button>
-);
 
 const Group = (props: { readonly name: string; readonly mark?: ReactNode; readonly children: ReactNode }) => (
   <section data-lore-group="">
@@ -137,17 +125,6 @@ const CARDS: readonly { readonly shade: Shade; readonly cards: readonly PgFace[]
   return (Object.keys(SHADES) as Shade[]).map((shade) => ({ shade, cards: all.filter((c) => c.shade === shade).map((c) => c.face) }));
 })();
 
-function CardCell(props: { readonly face: PgFace }) {
-  const { face } = props;
-  const tip = useCardTip({ card: face.card, name: face.title, text: face.text }, { small: true, acts: true });
-  return (
-    <Cell kind="card" name={face.title} page={THING.card(face.card)} tip={tip}>
-      <span aria-hidden="true" data-lore-figure=""><Figure card={face.card} w={104} h={70} /></span>
-      <span aria-hidden="true" data-lore-marks="">{costMarks(face)}{face.head?.body != null && bodyTag(face.head.body, { borderRadius: 5, padding: "3px 5px", fontSize: 16 })}</span>
-    </Cell>
-  );
-}
-
 export const Cards = (props: WikiIndex) => (
   <>
     {CARDS.map(({ shade, cards }) => (
@@ -160,7 +137,8 @@ export const Cards = (props: WikiIndex) => (
 
 // ---- the keepsakes ----------------------------------------------------------------------------------------------------------
 
-const RARITIES = { common: "Common", uncommon: "Uncommon", rare: "Rare", boss: "From a boss" } as const;
+/** How each came to be hers, as its page says it too. */
+export const RARITIES = { common: "Common", uncommon: "Uncommon", rare: "Rare", boss: "From a boss" } as const;
 
 function KeepsakeCell(props: { readonly relic: RelicDef }) {
   const { relic } = props;

@@ -14,7 +14,7 @@ import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
 import type { DesignBox, Form } from "./layout/screens.ts";
-import type { GameTerms } from "../../wiki/src/registry.ts";
+import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
@@ -2193,10 +2193,11 @@ export type WikiParts<G extends GameShape = GameShape> = {
   /** The panel's own page as the game draws it, in place of the list of its words (`WikiIndex`). Its script may come as the panel opens (app/later.ts). */
   readonly index?: ComponentType<WikiIndex>;
   /**
-   * A page as the game draws it, by its id: `sign` stands before its name, in place of the shell's picture, and `body` in
-   * place of its lines, its questions and links as ever under it; null for the shell's own. `hard`: the numbers are Hard's.
+   * A page as the game draws it: `sign` stands before its name, in place of the shell's picture, and `body` in place of its
+   * lines, its questions and links as ever under it, or, `whole`, nothing of the shell's but the name; null for the
+   * shell's own. `hard`: the numbers are Hard's.
    */
-  page?(id: string, hard: boolean): { readonly sign?: ReactNode; readonly body?: ReactNode } | null;
+  page?(page: AskPage, hard: boolean): { readonly sign?: ReactNode; readonly body?: ReactNode; readonly whole?: true } | null;
 };
 
 /** What a game's own front of the panel is handed (`WikiParts.index`): each page is opened by its id (wiki/store.ts `openWiki`). */

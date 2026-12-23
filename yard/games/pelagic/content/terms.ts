@@ -24,6 +24,7 @@ import { DEED_NAME, eatShown, frenzyIsThrough, numberWord, stopSaid } from "../m
 import type { FightDeed, KeywordName } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { cardQuestions } from "../wiki/cards.ts";
+import { keepsakeQuestions } from "../wiki/keepsakes.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { DECK_CARDS, game } from "./index.ts";
 import { MARK_SAID } from "./statuses.ts";
@@ -365,7 +366,7 @@ export function termsOf(g: Game): GameTerms {
     { id: "health", title: "Health", text: "What Maren has left. Every strike that nobody guards against takes it, and when it is gone the run is over.\nIt carries over from fight to fight. A Rest heals it.", asks: ["health", "hp", "life", "heal", "hit points"] },
     { id: "boss", title: "Boss", text: "The hunter at the foot of an act's map, which every way down leads to. Win, and you go down to the next act.\nIts own rule changes its turns once in the fight.", asks: ["boss", "bosses", "last fight", "end of the act"] },
   ];
-  return { game: "pelagic", terms, pages, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS) } };
+  return { game: "pelagic", terms, pages, names: thingNames(g), questions: { ...QUESTIONS, ...cardQuestions(DECK_CARDS), ...keepsakeQuestions(g) } };
 }
 
 /** Pelagic's terms, read from the pack. */

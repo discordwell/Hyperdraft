@@ -499,10 +499,10 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
       </p>
     );
   });
-  const drawn = game.wiki?.page?.(p.id, hard) ?? null;
+  const drawn = game.wiki?.page?.(p, hard) ?? null;
   return (
     <article data-wiki-page={p.id} data-wiki-kind={p.kind}>
-      {drawn?.sign == null ? <PagePicture page={p} /> : <span data-wiki-sign="">{drawn.sign}</span>}
+      {drawn?.sign == null ? drawn?.whole !== true && <PagePicture page={p} /> : <span data-wiki-sign="">{drawn.sign}</span>}
       <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-lg)" }}>{p.title}</h3>
       {p.short !== undefined && (
         <p data-wiki-short="" style={{ margin: "0 0 8px", fontWeight: 700 }}>
@@ -510,11 +510,11 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
         </p>
       )}
       {drawn?.body ?? out}
-      <Questions of={p.questions ?? []} own={own} />
+      {drawn?.whole !== true && <Questions of={p.questions ?? []} own={own} />}
       {p.kind === "term" && <Links heading={WIKI_WORDS.makes} ids={p.makes ?? []} byId={props.byId} tap={props.tap} faces />}
       {p.kind === "term" && <Links heading={WIKI_WORDS.reads} ids={p.reads ?? []} byId={props.byId} tap={props.tap} faces />}
-      <Links heading={WIKI_WORDS.rests} ids={rests} byId={props.byId} tap={props.tap} />
-      {p.kind !== "term" && <Links heading={WIKI_WORDS.see} ids={rest} byId={props.byId} tap={props.tap} />}
+      {drawn?.whole !== true && <Links heading={WIKI_WORDS.rests} ids={rests} byId={props.byId} tap={props.tap} />}
+      {p.kind !== "term" && drawn?.whole !== true && <Links heading={WIKI_WORDS.see} ids={rest} byId={props.byId} tap={props.tap} />}
     </article>
   );
 }
