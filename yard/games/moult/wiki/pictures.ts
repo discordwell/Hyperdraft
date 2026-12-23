@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { loadDrawingClient } from "../../../packages/shell/node/load.ts";
 import type { Draw } from "../../../packages/wiki/src/pictures.ts";
-import { AIM, AIMS } from "../client/pages/aims.ts";
 import { emblemOf } from "../client/signs/things.ts";
 import type { Piece } from "../client/stage/outlines/pen.ts";
 // What the bestiary's painter has made takes the place of the older pictures there.
@@ -39,11 +38,10 @@ function sizeOf(b: Buffer): readonly [number, number] {
   if (kind === "VP8L") { const n = b.readUInt32LE(21); return [(n & 0x3fff) + 1, ((n >> 14) & 0x3fff) + 1]; }
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
-/** `card`: cut to the shape a card's window has here, where the game cuts it (client/pages/aims.ts). */
-function painted(url: string, card?: string): string {
+/** `card`: cut to the shape a card's window has here, in the middle, as the game cuts it. */
+function painted(url: string, card = false): string {
   const file = readFileSync(fileURLToPath(url)), [w, h] = sizeOf(file);
-  const tall = card === undefined ? h : Math.min(h, w * 0.585), aim = AIMS[card ?? ""] ?? AIM;
-  const y = aim.endsWith("%") ? ((h - tall) * Number.parseFloat(aim)) / 100 : 0;
+  const tall = card ? Math.min(h, w * 0.585) : h, y = (h - tall) / 2;
   return framed(w, tall, `<image y="${-Math.round(y)}" width="${w}" height="${h}" href="data:image/webp;base64,${file.toString("base64")}"/>`);
 }
 
@@ -68,6 +66,6 @@ export const draw: Draw = (key, size) => {
   }
   if (of === "hero") return painted(PLATES["page/her"] ?? PICTURES["hero/idle"]!.url);
   const at = of === "bg" ? PICTURES[`ground/${GROUNDS[Number(key.split("/")[2]) - 1] ?? ""}`]?.url : client.art.picture(key);
-  if (at !== undefined && at !== null) return painted(at, of === "card" ? id : undefined);
+  if (at !== undefined && at !== null) return painted(at, of === "card");
   return of === "card" ? glyph(id) : client.art.standIn(key)(size);
 };
