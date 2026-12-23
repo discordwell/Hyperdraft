@@ -1490,8 +1490,16 @@ export class Store {
   select(uid: CardUid | null): void {
     this.selected = this.selected === uid ? null : uid;
     this.aiming = null;
-    if (this.selected !== null) this.caseName = null;
+    if (this.selected !== null) {
+      this.caseName = null;
+      this.status = null;
+    }
     this.emit();
+  }
+
+  /** He carries a card: why the last thing was refused is no longer said (on a phone it lay over the card). */
+  carries(): void {
+    if (this.status !== null) this.setStatus(null);
   }
 
   aim(uid: CardUid): void {
