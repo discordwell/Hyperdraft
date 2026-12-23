@@ -36,7 +36,7 @@ export const HAPPENS: Readonly<Record<SignalId, Told>> = {
   armBack: { happens: { is: "crane", does: "hangs" }, calls: true },
   eastSide: { happens: { is: "mirrors", on: "bundle" }, calls: true },
   register: { happens: { is: "mirrors", on: "craft" }, calls: true },
-  asleep: lies("picket", { does: "drifts", calls: false }), tableLaid: lies("properDistance", { calls: false }),
+  asleep: lies("picket", { does: "drifts", calls: false }), tableLaid: lies("court2", { calls: false }),
   blanketBack: lies("picket"), directions: lies("porter"), fairExchange: lies("start"), afloat: lies("pigeon", { does: "drifts" }),
   sister: comes("maud"), maudBack: comes("maud"), wilfBack: comes("wilf"), usherAgain: comes("usher"), usherLast: comes("usher"),
 };

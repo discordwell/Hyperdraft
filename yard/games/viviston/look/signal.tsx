@@ -18,6 +18,7 @@ import { cues } from '../client/signals/heard.ts';
 import { says, wasTold } from '../client/signals/happens.tsx';
 import { toldAt } from '../client/signals/table.ts';
 import { sound } from '../client/sound/mouth.ts';
+import { Named } from '../client/picked.tsx';
 import { SIGNAL } from '../client/words.ts';
 import { url } from './art.ts';
 import { Calling, type Taken } from './calling.ts';
@@ -114,7 +115,7 @@ function Called(props: Props) {
           return (
             <Choice key={c.id} k={`choose:${c.id}`} short={short?.of} className="lk-answer" control={`choose-${c.id}`} can={c} will={c.after ?? {}} {...(card === undefined ? {} : { card })} {...(who === undefined ? {} : { who })} send={send} style={{ left: x, top: y, width: w, ...(right === true ? { textAlign: 'right' } : {}) }}>
               {thing !== undefined && <i className="lk-zone" style={{ left: thing[0] - x, top: thing[1] - y, width: thing[2], height: thing[3], rotate: `${thing[4]}deg` } as CSSProperties} />}
-              <b>{words.choice(c.id)}</b>
+              <b><Named>{words.choice(c.id)}</Named></b>
               {c.price !== '' && <em className="hf-bad">{c.price}</em>}{c.gain !== '' && <em className="hf-good">{c.gain}</em>}
               {face !== null && <span className="lk-brings"><Grip face={face} size={phone ? 17 : 32} /><span><Does face={face} /></span></span>}
             </Choice>

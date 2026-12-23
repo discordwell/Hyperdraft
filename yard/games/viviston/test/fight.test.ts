@@ -274,7 +274,7 @@ describe("found in play", () => {
   });
   // 2026-12-22: a hand whose throw was put off slipped, and stayed in play with no grip.
   it("a hand that loses what it was to throw next turn is spent like any other", () => {
-    const s = end(board({ hand: ["sling"], foes: ["usualChannels"], crates: 1, on: { a0: "c0" }, blood: 70 }));
+    const s = end(board({ hand: ["sling"], foes: [{ kind: "usualChannels", acts: [] }], crates: 1, on: { a0: "c0" }, blood: 70 }));
     const t = press(s, "throw:c0:f1");
     expect(t.arms.find((a) => a.id === "a0")?.waits).toBe("throw:c0:f1");
     expect(end(t).arms.every((a) => a.grip > 0)).toBe(true);

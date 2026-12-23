@@ -9,16 +9,15 @@ import { boxPart } from "./her.ts";
 import { boxPaint, paintNumber } from "./racks.ts";
 import { Calls, Happens } from "./signals/happens.tsx";
 import { toldAt } from "./signals/table.ts";
+import { lastBoss } from "./say.ts";
 import type { Stand } from "./her-layer.tsx";
 import { under } from "./her-layer.tsx";
 import type { Props } from "./parts.tsx";
 import { Page, barOf, isPhone } from "./parts.tsx";
 
-/** The ship that lay across the way out of an act: on the page after it she leaves it behind, broken as it broke in the fight. */
-const BEHIND: Readonly<Record<string, string>> = { toTheRing: "usualChannels", toTheRoads: "properDistance" };
 /** Where it lies, in the sky behind her. */
 function Behind({ id, box: { size: { w }, scale: s, offset, size } }: { readonly id: string; readonly box: DesignBox }) {
-  return createPortal(<img className="hf-behind" src={painted(`hulk/${id}`) ?? undefined} alt="" style={{ left: w * 0.43 * s + offset.x, top: size.h * 0.4 * s + offset.y, width: w * 0.5 * s }} />, under().water);
+  return createPortal(<img className="hf-behind" src={painted(`hulk/${id}`) ?? undefined} hidden={painted(`hulk/${id}`) === null} alt="" style={{ left: w * 0.43 * s + offset.x, top: size.h * 0.4 * s + offset.y, width: w * 0.5 * s }} />, under().water);
 }
 
 export function StoryPage(props: Props & { readonly at: string; /** Where its painting is, once there is one (`painted`). */ readonly slot: string | null; /** What it shows, for whoever cannot see it and has to choose by it. */ readonly picture?: string; readonly foot?: ReactNode; /** Nothing can be taken back here. */ readonly last?: boolean; readonly children: ReactNode }) {
@@ -26,7 +25,7 @@ export function StoryPage(props: Props & { readonly at: string; /** Where its pa
   const url = slot === null ? null : painted(slot);
   const phone = isPhone(box);
   const { w, h } = box.size;
-  const { obs } = props.model, id = slot?.slice("log/".length) ?? "", behind = BEHIND[id], told = toldAt(id), happens = obs === null ? null : (told?.happens ?? null), when = `${obs?.act} ${obs?.day} ${id}`;
+  const { obs } = props.model, id = slot?.slice("log/".length) ?? "", behind = at === "seam" ? (lastBoss(obs) ?? undefined) : undefined, told = toldAt(id), happens = obs === null ? null : (told?.happens ?? null), when = `${obs?.act} ${obs?.day} ${id}`;
   const stand: Stand = behind !== undefined ? { x: w * (phone ? 0.3 : 0.32), y: h * 0.34, w: w * (phone ? 0.5 : 0.53), band: [barOf(box), h - 4] } : { x: w * 0.275, y: h * (happens !== null ? (phone ? 0.33 : 0.31) : phone ? 0.5 : 0.47), w: w * (happens === null ? 0.49 : 0.44), band: [barOf(box), h - 4] };
   if (url === null) {
     // The last of her containers, where the event is about one.

@@ -26,6 +26,8 @@ export function signalWords(id: string): { readonly name: string; readonly pictu
 /** What somebody did before they come aboard. */
 export const wasOf = (id: string): string | null => (PEOPLE as Readonly<Record<string, { readonly was: string }>>)[id]?.was ?? null;
 
+/** The ship that lay across the way out of the act she has just left, whichever it was in this run (asked for so, 2026-12-23). */
+export const lastBoss = (obs: Observation | null): string | null => { const l = obs?.story.findLast((x) => x.what === "won" && x.rank === "boss"); return l?.what === "won" ? l.id : null; };
 /** The painting of the way from this act into the next. */
 export const wayOf = (obs: Observation): string => `log/${obs.act === 1 ? "toTheRing" : "toTheRoads"}`;
 /** Whether this step leads to the last ship: it is shown over the page before its fight, with the one rule that is only there. */

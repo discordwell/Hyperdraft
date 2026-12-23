@@ -3,7 +3,7 @@
 
 import { book } from "../../content/game.ts";
 import type { Door } from "../../fight/door.ts";
-import { can, copy, Fight, lay, step } from "../../fight/engine.ts";
+import { can, copy, Fight, keys, lay, step } from "../../fight/engine.ts";
 import type { Act, Arm, Card, Face, Foe, State, Thing } from "../../fight/types.ts";
 import type { Cast, Role, Scene, Step } from "./scenes.ts";
 import { SCENES } from "./scenes.ts";
@@ -187,7 +187,8 @@ function plays({ cast, steps }: Scene, { s, ids: first, blow }: Board): readonly
       before = { ...ids };
       if (act === "next") { const it = next(at, ids); for (const r of ROLES) if (it.ids[r] === undefined) delete ids[r]; Object.assign(ids, it.ids); at = poise(it.s, ids, blow); events = []; continue; }
       const [verb = "", ...who] = act.split(":") as [string, ...Role[]], [from, to] = who;
-      const key = [verb, ...who.map((r) => (r === "w" && look(at, ids).get("w")?.is === "rib" ? `r${ids.w?.slice(1)}` : ids[r]))].join(":");
+      // Which cubicle it goes to, the fight says.
+      const key = verb === "stow" ? (keys(K, at).find((k) => k.startsWith(`stow:${from === undefined ? "" : ids[from]}:`)) ?? "") : [verb, ...who.map((r) => (r === "w" && look(at, ids).get("w")?.is === "rib" ? `r${ids.w?.slice(1)}` : ids[r]))].join(":");
       if (!can(K, at, key)) return null;
       const it = step(K, at, key);
       events = it.events as readonly Ev[];

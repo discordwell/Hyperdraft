@@ -198,7 +198,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Esperanza Quiroga | midwife, who delivered arms as well | With her two small hands she delivers a second arm out of one that is growing, and the second needs a rack. She sees at once which of ours is due, so the first is born as she comes aboard. |
 | Bernadette Sloan | rigger, lifted whole ships by herself | A rigger with four tentacles as thick as mooring posts lifts a whole ship by herself, with one of our hands to guide it. A second hand only gets in her way. |
 | Doctor Weight | the surgeon who grew us | She grew us, so she alone can open a finished arm and build in the other way, too; it is two days' work more. |
-| Low Fever | Court officer who runs too warm | His heat goes into the first tired hand, which is fresh by the next turn; that keeps its shoulder, so one hand fewer comes. |
+| Low Fever | Court officer who runs too warm | His heat goes into the first tired hand, which is fresh by the next turn and comes up beside the new ones. |
 | Wilf Okafor | left us and came back | A single small body on a line can go after what we throw and bring back what is left, which is half. |
 | Maud | hired out arms, let none idle | She hired out arms and lets none stand idle: what has nothing to hold must strike before it goes. |
 | Ferenc Szabo | cooked wrecks for food and iron | With hands that feel no fire he renders a hot wreck, and gets the metal and the food out of it, and half of the food burns. |
@@ -209,7 +209,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Ngaire Tautari | netted loose cargo into one bundle | With seven fingers a hand she goes round our hands and nets what floats by onto the load each of them holds, so it gets larger. What she adds is scrap, and nobody pays for it. |
 | Lucian Abbey | forged cargo marks on scrap iron | His fingertips are brushes. He paints our mark on the hull while a hand holds it still; ships aim by the mark, and its own saws and hammers do, too, until the paint has burnt off. |
 | Great-Aunt Ifeoma | retired admiral, ships still wait for her | She commanded the fleet these ships remember. When all of us keep still she can be heard, and they wait for her order; what is still does not bleed, either. Twice they wait; then they have seen that no order comes. She sleeps through the first act: it is not bad enough yet. Her skin is fashion. |
-| Samira Haddad | barkeeper, found hands for a cut | She always finds one more pair of hands, and takes the smallest thing as her cut. The feathers are fashion. |
+| Samira Haddad | barkeeper, found hands for a cut | She always finds one more pair of hands, and takes the smallest wreck as her cut, wherever we have put it. The feathers are fashion. |
 | Fourth Gate | a living gate at the Court | He was a living gate and lies across the middle rib, so the first blow stops in him, and nothing else fits there. |
 | Sunny Ramaswamy | bookmaker, bets that we are slow | She takes bets on us. She bets that we are slow: if we are quick she pays, and if we are very slow she wins. The antlers are fashion. |
 | Jun-ho Baek | circus catcher, never missed a throw | With four hands he catches whatever is loose, with the scrap round it, and puts it into the nearest empty hand without asking. |

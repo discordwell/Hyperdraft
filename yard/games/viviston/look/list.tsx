@@ -13,6 +13,7 @@ import type { Painted } from '../client/hold-hand.ts';
 import { highOf, takenBy } from '../client/hold-hand.ts';
 import { calm } from '../client/her-layer.tsx';
 import { Face } from '../client/marks.tsx';
+import { Named } from '../client/picked.tsx';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { Said } from '../client/steps/said.tsx';
 import { ROOM } from '../client/words.ts';
@@ -89,23 +90,26 @@ function Says({ one, way = true }: { readonly one: Item; readonly way?: boolean 
   return <><span><Said text={gives} /></span>{asks !== null && <small data-asks=""><Said text={asks} /></small>}{note}</>;
 }
 
+/** So much is seen over the first line: the button that a name becomes is a little higher than the name. */
+const OVER = 10;
 /** All of them. What answers to the pointer is the place of each, from one to the next without a gap, and nothing that moves. `press`: what that place does, with all that is seen of it inside. */
-export function Rows({ at, items, phone, root, there, near, gone = null, press, more = 'more', ...on }: {
+export function Rows({ at, items, phone, root, there, near, gone = null, press, does, more = 'more', ...on }: {
   readonly at: Listed; readonly items: readonly Item[]; readonly phone: boolean; readonly root?: RefObject<HTMLDivElement | null>; readonly there: (some: readonly Picture[]) => boolean;
   /** The one that is pointed at, and the one that is out of its place, in the hand that she raises. */ readonly near: string | null; readonly gone?: string | null;
   readonly press: (one: Item, place: { readonly className: string; readonly style: CSSProperties }, inside: ReactNode) => ReactNode;
+  /** What a press does with the one that is picked, on its name. */ readonly does?: (name: string) => Pick<Parameters<typeof Named>[0], 'does' | 'deed'>;
   readonly onClickCapture?: (e: React.MouseEvent) => void; /** What it says lies below. */ readonly more?: string;
 }) {
   const own = useRef<HTMLDivElement>(null), list = root ?? own, { view, high, letters } = at, far = high - view.h, [top, scrolls] = useState(0), [air, between] = AIR[phone ? 'phone' : 'desk'], pad = phone ? 5 : 8;
   return <>
-    <div ref={list} className="lk-list" data-near={near !== null} data-above={top > 4} data-below={far > 4 && top < far - 4} style={{ left: view.x, top: view.y, width: view.w, height: view.h, fontSize: letters, '--named': `${NAMED[phone ? 'phone' : 'desk']}em` } as CSSProperties} onScroll={(e) => scrolls(e.currentTarget.scrollTop)} {...on}>
+    <div ref={list} className="lk-list" data-near={near !== null} data-above={top > 4} data-below={far > 4 && top < far - 4} style={{ left: view.x, top: view.y - OVER, width: view.w, height: view.h + OVER, paddingTop: OVER, boxSizing: 'border-box', fontSize: letters, '--named': `${NAMED[phone ? 'phone' : 'desk']}em` } as CSSProperties} onScroll={(e) => scrolls(e.currentTarget.scrollTop)} {...on}>
       <div style={{ height: high }}>
         {items.map((one, i) => {
           const { x, y, w, h, hand, words } = at.cells[i] as Cell; if (!there(inHand(one).pictures)) return null;
           const seen = small(one, hand, w - 2 * pad), face = one.is === 'part' ? faceOf(one.card) : null, number = phone ? 20 : 32;
           return press(one, { className: 'hf-thing-at lk-cell', style: { left: x, top: y, width: w, height: h } }, (
             <span className="lk-of" {...(near === one.id ? { 'data-near': '' } : {})} {...(gone === one.id ? { 'data-gone': '' } : {})}>
-              <span className="lk-rule" style={{ left: pad, right: pad, top: h - air - hand - words }}><b><Name one={one} /></b><Says one={one} /></span>
+              <span className="lk-rule" style={{ left: pad, right: pad, top: h - air - hand - words }}><b>{does === undefined ? <Name one={one} /> : <Named {...does(nameIn(one))}><Name one={one} /></Named>}</b><Says one={one} /></span>
               <span className="lk-shows" style={{ bottom: air - between, height: hand }}>{seen.looks}{face !== null && <span className="lk-number" style={{ left: Math.max(pad / 2, (w - seen.w) / 2 - number * (face.places > 1 ? 1.9 : 0.62)) }}><Grip face={face} size={number} /></span>}</span>
             </span>
           ));

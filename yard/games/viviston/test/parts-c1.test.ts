@@ -1,7 +1,7 @@
 // The taken commons and uncommons: what a player sees each of them do, and each of its two ways.
 
 import { describe, expect, it } from "vitest";
-import { allowed, type Board, board as lay, K, night, press as does } from "./board.ts";
+import { allowed, type Board, board as lay, K, night, press as does, stowKey } from "./board.ts";
 import * as TAKEN from "../content/parts/taken.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { State, ThingKind } from "../fight/types.ts";
@@ -120,6 +120,12 @@ describe("taken commons", () => {
     expect(hulls(s)).toEqual([99]);
     expect(wound(s, 2)).toBe(3);
   });
+  // A slip by itself is no price: a fresh hand comes for it (2026-12-23).
+  it("Coat Hooks: each slip costs a new hand, but not one that goes on to the next ship, and not letting go", () => {
+    const deck = Array.from({ length: 12 }, () => "palm"), come = (card: string, foes: number, drop = false) => end(press(board({ hand: [card], deck, foes: Array.from({ length: foes }, () => ({ shots: [] })) }), "grab:a0:f1", ...(drop ? ["drop:a0"] : []))).arms.length;
+    expect([come("palm", 1), come("coatHooks", 1), come("coatHooks+metal", 2), come("coatHooks", 1, true)]).toEqual([5, 4, 4, 5]);
+    expect([come("coatHooks+own", 1), come("coatHooks+own", 2), come("coatHooks+both", 2)]).toEqual([4, 5, 5]);
+  });
   it("Coat Hooks, Barbed: a foe it lets go of bleeds, more each time", () => {
     let s = press(board({ hand: ["coatHooks+metal"] }), "grab:a0:f1", "drop:a0", "end");
     expect(hulls(s)).toEqual([95]);
@@ -192,11 +198,11 @@ describe("taken commons", () => {
     expect(allowed(t, "strike:a0:f1")).toBe(false);
     expect(hulls(press(s, "grab:a1:f1", "strike:a0:f1"))).toEqual([93]);
   });
-  it("Boot Scraper, On the Mat: the wreck is in this hand, whoever held the foe", () => {
-    const s = press(board({ hand: ["bootScraper+own", "palm"], foes: [{ hull: 7 }, {}] }), "grab:a1:f1", "strike:a0:f1");
-    expect(inHand(s, "a0")?.kind).toBe("wreck");
-    expect(arm(s, "a1").on).toBe(null);
-    expect(inHand(end(s), "a0")?.kind).toBe("wreck");
+  it("Boot Scraper, grown its own way: the wreck is in a cubicle, whoever held the foe, or drifts with none free", () => {
+    const at = (o: object) => press(board({ hand: ["bootScraper+own", "palm"], foes: [{ hull: 7 }, {}], ...o }), "grab:a1:f1", "strike:a0:f1"), s = at({});
+    expect(s.things).toMatchObject([{ kind: "wreck", left: null }]);
+    expect([s.things[0]?.home === null, arm(s, "a1").on]).toEqual([false, null]);
+    expect(at({ cubicles: [0], crates: 1 }).things.find((x) => x.kind === "wreck")?.home).toBe(null);
   });
   it("Boot Scraper, Both Boots: what is over goes on, each foe once", () => {
     expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{ hull: 2 }, { hull: 1 }, {}] }), "strike:a0:f1"))).toEqual([96 - Number(TAKEN.bootScraper.n.more)]);

@@ -48,7 +48,7 @@ test("before the hard fights of the first act it says more than the best player 
 }, 60_000);
 
 test("the same fight costs a whole her some blood, and is said to be her death with nearly none", () => {
-  const s = find((x, page) => "at" in page && page.at === "chart" && meets(x).some((m) => m.meeting.rank === "hard"));
+  const s = find((x, page) => "at" in page && page.at === "chart" && meets(x).some((m) => m.meeting.rank === "hard" && m.meeting.group === "handsToYourself"));
   expect(says(s, "hard", 70)).toMatch(/^About \d+ blood[.,]/);
   expect(says(s, "hard", 2)).toBe("/ This fight may kill her.");
 });

@@ -44,6 +44,9 @@ const WEB = { x: 0.67, y: 0.86 } as const;
 /** How long a hand takes to what the pointer has pressed, how long that takes back into its rack, how long the hand then takes to lie folded, and how closely it goes after the pointer: ms. */
 const PULL = { there: 110, back: 240, folds: 220, after: 38 } as const;
 
+/** So far a hand leans to what is picked, in lengths of hers, and how closely it goes after it, ms. */
+const LEAN = { x: 0.07, y: 0.035, after: 130 } as const;
+
 export class Crew {
   /** Whatever of the station or of her cargo is seen over the page. */ readonly things = Object.assign(document.createElement('div'), { className: 'lk-things' });
   private readonly arms: Arms;
@@ -53,6 +56,7 @@ export class Crew {
   private pulled: Pulled | null = null;
   /** The arms that carry something: they are drawn with that, and not among those at rest. */ private readonly out = new Set<number>();
   private readonly going = new Set<Going>();
+  private picked: { readonly at: Spot; readonly arm: number | null } | null = null; private readonly leant = new Map<number, { readonly u: number; readonly x: number }>(); private last = 0;
   private readonly how: { readonly calm: boolean; readonly pace: () => number };
   constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, how: Crew['how']) {
     this.how = how; host.append(this.things); this.arms = make(host); this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
@@ -111,6 +115,12 @@ export class Crew {
   hurries(): void { for (const g of this.going) { g.hurried = true; for (const h of g.on) h.hurry(); for (const wake of [...g.wakes]) wake(); } }
   private end(g: Going): void { g.over = true; this.going.delete(g); g.ends(); for (const h of g.on) h.end(); for (const wake of [...g.wakes]) wake(); }
 
+  /** What is picked at the station: the free hand that is nearest leans a little to it and waits there, open, until it is taken or let go of (asked for so, 2026-12-23). */
+  leansTo(at: Spot | null): void { this.picked = at === null ? null : { at, arm: this.free(at.x, at.x, true) }; }
+  private leans(i: number, lies: Reach, dt: number, now: number): Reach {
+    const to = this.picked?.arm === i ? this.picked.at : null, was = this.leant.get(i) ?? { u: 0, x: 0 }, u = this.how.calm ? Number(to !== null) : was.u + (Number(to !== null) - was.u) * (1 - Math.exp(-dt / LEAN.after)), x = to === null ? was.x : clamp(to.x - lies.palm.x, -LEAN.x * this.long, LEAN.x * this.long); this.leant.set(i, { u, x });
+    return u < 0.004 ? lies : { ...lies, palm: { x: lies.palm.x + u * x, y: lies.palm.y - u * (LEAN.y + (this.how.calm ? 0 : 0.0032 * Math.sin(now / 420))) * this.long }, close: (lies.close ?? 0) * (1 - u), spread: 0.6 * u, lit: 0.7 * u };
+  }
   /** The pointer takes a container out of her ribs. */
   pulls({ id, from, el }: { readonly id: string; readonly from: (Spot & { readonly r: number; readonly wide?: number; readonly high?: number }) | null; readonly el: HTMLElement }, at: Spot, lifted: Pulled['lifted']): boolean {
     if (this.pulled?.back === false || from === null) return false; const w = from.wide ?? (from.r / 0.6) * 2.33, h = from.high ?? w * 0.43, arm = this.free(at.x, at.x, true); if (arm === null) return false;
@@ -139,9 +149,9 @@ export class Crew {
 
   private draw(): void {
     this.frame = requestAnimationFrame(this.draw);
-    const now = performance.now(), size = PALM * this.long, reaches: Reach[] = [], after: (() => void)[] = [];
-    for (let i = 0; i < this.many; i++) { const base = this.out.has(i) ? undefined : atRest(`dock${i}`, i, this.row, this.how.calm ? null : now)?.lies; if (base === undefined) continue; const { pulled } = this; if (pulled?.arm !== i) { reaches.push(base); continue; } const { root, out, palm } = this.ready(i)!; reaches.push(this.leads(pulled, now, { ...base, root, out, palm }, size, after)); }
-    this.arms.draw(reaches, now / 1000, this.how.calm);
+    const now = performance.now(), dt = Math.min(100, now - this.last), size = PALM * this.long, reaches: Reach[] = [], after: (() => void)[] = [];
+    for (let i = 0; i < this.many; i++) { const base = this.out.has(i) ? undefined : atRest(`dock${i}`, i, this.row, this.how.calm ? null : now)?.lies; if (base === undefined) continue; const { pulled } = this; if (pulled?.arm !== i) { reaches.push(this.leans(i, base, dt, now)); continue; } const { root, out, palm } = this.ready(i)!; reaches.push(this.leads(pulled, now, { ...base, root, out, palm }, size, after)); }
+    this.last = now; this.arms.draw(reaches, now / 1000, this.how.calm);
     for (const f of after) f();
   }
   /** Where it took, she is warm for a moment. */

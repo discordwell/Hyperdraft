@@ -11,6 +11,7 @@ import { Mark } from '../client/marks.tsx';
 import type { PageOf, Props } from '../client/parts.tsx';
 import { Choice, Go, Page, barOf, daysWill, isPhone } from '../client/parts.tsx';
 import type { Will } from '../client/point.ts';
+import { Named } from '../client/picked.tsx';
 import { QUIET, WHY, days } from '../client/words.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { url } from './art.ts';
@@ -72,7 +73,7 @@ export function DriftPage(props: Props) {
   const will = obs === null || page === null ? {} : daysWill(obs, page.days, page.after), wills: Readonly<Record<Deed, Will>> = { heal: { ...will, ...(page === null ? {} : { blood: page.heal.to }) }, further: will, grow: will };
   /** Down for the one, up for the others, by as much as its fingers rise. */
   const way = (deed: Deed) => (): Spot => { if (deed !== 'heal') return { x: 0, y: -(grown[deed][1] - grown[deed][0]) * row[1]!.thing.h * 1.36 * box.scale }; const at = flankOf(); return at === null ? { x: 0, y: 1 } : { x: 0, y: at.on.y - at.over.y }; };
-  const pulled = usePull(props, root, Object.fromEntries(DEEDS.map((d) => [d, { open: page?.[d].open === true, way: way(d), tells: { will: wills[d] }, skin: d !== 'heal' }])), { done: (id) => { if (id === 'heal') sound.palm(); pays(page === null ? null : { days: page.days, blood: page.heal.n }); } });
+  const pulled = usePull(props, root, Object.fromEntries(DEEDS.map((d) => [d, { open: page?.[d].open === true, way: way(d), /* one sees what there is to choose from: that cannot be taken back */ kept: d === 'grow', tells: { will: wills[d] }, skin: d !== 'heal' }])), { done: (id) => { if (id === 'heal') sound.palm(); pays(page === null ? null : { days: page.days, blood: page.heal.n }); } });
   const { held, near, far, grips } = pulled, still = useStill(far('heal'), near === 'heal', ghost), was = (deed: Deed): typeof paid => (held?.id === deed && held.is === 'done' ? paid : null);
   const part = obs === null ? EMPTY : shows(obs), pictures: Readonly<Record<Deed, Picture>> = { heal: url('hand-flat'), further: part, grow: EMPTY }, there = useThere([...Object.values(pictures), ...(home === null ? [] : [url(home.file)])]);
   if (page === null || obs === null) return null;
@@ -127,8 +128,8 @@ function Rises({ deed, at, over, down, can, will, days: n, is, phone, title, pul
   const { all } = at, top = all.y - all.h / 2;
   return (
     <span className="hf-thing-at" data-solid="" data-deed={deed} data-can={can.open} {...(is === null ? {} : { 'data-is': is })} style={{ left: all.x - all.w / 2, top, width: all.w, height: down - top }} onPointerDown={pulls} onDragStart={(e) => e.preventDefault()}>
-      <Choice k={deed} className="hf-part" control={deed} can={can} quiet will={will} style={{ height: '100%' }}>
-        <span className="hf-hold-told" style={{ fontSize: phone ? 12 : 18, bottom: down - over }}><b>{title}</b><span>{children}</span>{!can.open && can.why !== null && <small className="lk-why" data-why={can.why}>{WHY[can.why]}</small>}
+      <Choice k={deed} className="hf-part" control={deed} can={can} quiet will={will} picks={deed !== 'grow' || is === 'lifted'} style={{ height: '100%' }}>
+        <span className="hf-hold-told" style={{ fontSize: phone ? 12 : 18, bottom: down - over }}><b><Named>{title}</Named></b><span>{children}</span>{!can.open && can.why !== null && <small className="lk-why" data-why={can.why}>{WHY[can.why]}</small>}
           {can.why !== 'done' && <span className="lk-days">{Array.from({ length: n }, (_, i) => <i key={i} />)}<b>{days(n)}{is === 'lifted' ? '?' : ''}</b></span>}
         </span>
       </Choice>

@@ -25,7 +25,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Joined:** the collar is round the foot of a shaft in three sections. Four muscles pull on the back of the shaft. No filaments: there is nothing in it to steer.
 - **Moves:** the wedge sinks back to the collar, shoots out, strikes, and is back, empty. On a ship that no hand holds, the third section comes out too, and it goes deeper.
 - **Outline:** a blunt wedge, split down the middle, on a long stepped shaft.
-- **Own, Keeps the Wreck:** muscle lines the split, and when the ship breaks it closes on the wreck and the shaft stays out.
+- **Own, Clean Break:** muscle lines the split, and when the ship breaks it closes on the wreck and swings it into a free cubicle.
 - **Metal, Carries Through:** a fourth section drives on through the breaking ship into the next.
 
 ### Ram Plate (`frontDoor`), off The Harrow
@@ -294,7 +294,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Moves:** she throws. All eight blades fall in the same moment, every clamp opens, and every container leaves the racks behind the throw.
 - **Outline:** a wide frame with eight equal upright bars.
 - **Own, Recall:** a long clear tendon is fixed to each container, and if the ship breaks they are drawn home on to the racks.
-- **Metal, Every Hand:** a slate bar joins the frame to all other shoulders, and those hands open with the clamps.
+- **Metal, Iron Broadside:** a slate bar joins the frame to the cubicles where wrecks stand, and those clamps open too.
 
 ## Where the thing and its name no longer agree
 
