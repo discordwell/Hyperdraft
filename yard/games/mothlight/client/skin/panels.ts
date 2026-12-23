@@ -34,6 +34,10 @@ ${PANEL} [data-scroll-more] { background: none !important; border-top: 1px solid
 :root:not([data-input="keys"]) ${PANEL}:focus-visible, :root:not([data-input="keys"]) ${PRESS}:focus-visible { outline: none; box-shadow: none; }
 [data-region="guide"] { background: rgba(${NIGHT}, 0.92); color: #f4ecd2; border: 1.5px solid rgb(${LAMP}) !important; border-radius: 14px !important; box-shadow: 0 0 26px rgba(${LAMP}, 0.28) !important; padding: 9px 12px 9px 16px !important; max-width: 340px !important; animation: guide-comes 260ms ease-out; }
 [data-form="desk"] [data-region="guide"] > span { font-size: 19px !important; }
+/* On a phone its words stand over its Skip, narrow enough for the water between Pip and the first of two foes. */
+[data-form="phone"] [data-region="guide"] { flex-direction: column; gap: 5px !important; width: 134px; padding: 9px 9px 8px !important; text-align: center; text-wrap: balance; }
+[data-form="phone"] [data-guide-skip] { position: relative; min-height: 34px !important; }
+[data-form="phone"] [data-guide-skip]::after { content: ""; position: absolute; inset: -5px -14px; }
 [data-guide-skip] { text-transform: lowercase; border-radius: 999px; padding: 0 13px !important; font-size: 16px; background: transparent; border: 1px solid rgba(${MOON}, 0.3); color: rgb(${MOON}); }
 [data-guide-skip]::first-letter { text-transform: uppercase; }
 [data-guide-skip]:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
