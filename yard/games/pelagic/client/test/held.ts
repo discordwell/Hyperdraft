@@ -58,11 +58,11 @@ export function holding(s: PgState, card: string, tier = 0): { readonly s: PgSta
   return { s: { ...s, inner: inner as unknown as PgState["inner"] }, uid };
 }
 
-/** The turn with copies of its hand's first card dealt in, to two past the hand's limit: END TURN asks which are spent. */
+/** The turn with copies of its hand's first card (of the deck's, where the hand is empty) dealt in, to two past the hand's limit: END TURN asks which are spent. */
 export function overLimit(e: Engine, s: PgState): PgState {
   const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] } } } };
   const { hand } = inner.screen.enc.piles;
-  const first = inner.run.deck[String(hand[0]!.uid)]!;
+  const first = inner.run.deck[String(hand[0]?.uid)] ?? Object.values(inner.run.deck)[0]!;
   let uid = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
   for (const { handLimit } = fallView(e, s); hand.length < handLimit + 2; uid++) {
     inner.run.deck[String(uid)] = { ...structuredClone(first), uid };
