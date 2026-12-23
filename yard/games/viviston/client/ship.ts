@@ -4,6 +4,7 @@
 import type { Dead } from "../ship/dead.ts";
 import type { Part } from "../ship/part.ts";
 import { grown } from "../ship/her.ts";
+import { wanted, whale } from "../look/index.ts";
 import type { Arms, Spot } from "./fight/arms-types.ts";
 
 export type { Origin, Part } from "../ship/part.ts";
@@ -66,10 +67,12 @@ export type HerBody = {
   make(host: HTMLElement, how: { readonly still: boolean; readonly quality: "low" | "high" }): Her;
   /** Her arms at work, on canvases of their own at the end of `host`. */
   arms(host: HTMLElement): Arms;
+  /** Each of her hands on a ship has a place of its own on the hull (`fight/grasp.ts`), and does not stand round it with the others. */
+  readonly grasps?: boolean;
   /** How high she is for her length, arms and all; and how much higher she stands when she has come so far, 0 to 1. */
   readonly high: number;
   rise(far: number): number;
 };
 
 /** THE ONE LINE TO CHANGE for another body. */
-export const body: HerBody = grown;
+export const body: HerBody = wanted ? whale : grown;

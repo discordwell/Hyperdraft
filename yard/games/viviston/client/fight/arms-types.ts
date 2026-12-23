@@ -20,8 +20,8 @@ export type Reach = {
   /** What she has become, as `under` of the 3D ship says it: 0 the skin she set out with, 1 dark and wet. Without it, 0. */
   readonly tone?: number;
   readonly palm: Spot;
-  /** What it holds: its middle and how large it is. The fingers close round it. Null: it holds nothing. */
-  readonly on: (Spot & { readonly r: number }) | null;
+  /** What it holds: its middle, how large it is, and what: a ship, a wound of hers, or another thing. The fingers close round it. Null: it holds nothing. */
+  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it. */ readonly hull?: "over" | "under" }) | null;
   /** Half the width of the palm. */
   readonly size: number;
   /** How far the fingers are closed, 0 open to 1 shut. */

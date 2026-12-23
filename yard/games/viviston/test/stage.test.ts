@@ -1,7 +1,7 @@
 // The board on a canvas that draws nothing: what it takes in and lets go of, whatever the window did meanwhile.
 
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import type { Spot } from "../client/fight/arms-types.ts";
+import type { Reach, Spot } from "../client/fight/arms-types.ts";
 import { C } from "../client/fight/ink.ts";
 import { beside } from "../client/fight/marks.ts";
 import { rules } from "../client/fight/rules.ts";
@@ -77,6 +77,8 @@ let cargo = new Map<string, Spot | null>();
 let bar: { readonly now: Living; readonly goes: Goes } | null = null;
 /** Whether her body is still being made. */
 let coming = false;
+/** Whether her hands are seen whole and each has its own place on a ship, and what her arms were told last then. */
+let whole = false, reached: readonly Reach[] = [];
 /** How far beside its place she still is while she comes into the picture. */
 let astray = 0;
 /** A board of the page's size, before it is shown anything. */
@@ -84,7 +86,7 @@ function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728;
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null } as unknown as HTMLElement, {
     rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: { readonly told: { readonly title: string } } | null) => { card = what?.told.title ?? null; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
-    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, canvas: () => null, arms: makeArms, tell: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
+    her: { place: (id: string) => (cargo.get(id) ?? (id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: () => null, canvas: () => null, grasps: whole, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), tell: () => undefined, boxes: () => [...cargo.keys()], paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : 54, phone);
   return stage;
@@ -435,6 +437,28 @@ test("four hands on one wound, and it is hit again: what it comes to and each nu
     expect(clashes(), `${w}x${h}, ${n} hands on rib ${rib}`).toEqual([]);
     stage.dispose();
   }
+});
+
+test("each hand on a ship has a place of its own along the hull, none is larger than half of it, and all numbers are read", async () => {
+  whole = true;
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const kind of ["clerk", "porter", "picket", "wipeYourFeet"]) for (const n of [1, 2, 3, 4]) {
+    const stage = up(w, h, phone), acts: Act[] = [{ t: "shot", n: 9, rib: 2 }], foes = [{ kind: "monitor", acts }, { kind, acts }, { kind: "duellist", acts }];
+    const s = board({ hand: ["palm:3", "palm:2", "palm:1", "palm:4", "palm"], foes, on: Object.fromEntries(Array.from({ length: n }, (_, i) => [`a${i}`, "f2"])), turn: 3 }), ship = s.foes[1]!.id, seen = stage as unknown as { radius(id: string): number; p(id: string): Spot };
+    stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
+    await opens(stage);
+    for (let i = 1; i < 12; i++) frame?.(i * 60);
+    const when = `${w}x${h}, ${n} hands on ${kind}`, long = 2.1 * seen.radius(ship), hold = reached.flatMap((r) => (r.on?.is === "ship" ? [r.on] : []));
+    expect(hold.length, when).toBe(n);
+    // From the thumb to the last finger a hand is a good four times as broad as half its palm.
+    for (const r of reached) if (r.on !== null) expect(r.size * 4.35, when).toBeLessThan(0.51 * long);
+    for (const [i, a] of hold.entries()) for (const b of hold.slice(0, i)) expect(Math.hypot(a.x - b.x, a.y - b.y), when).toBeGreaterThan(0.13 * long);
+    expect(hold.filter((q) => q.hull === "under").length, when).toBe(Math.max(0, n - 3));
+    expect(clashes(), when).toEqual([]);
+    // Pressed in its middle it is the ship that is taken, and on a number the hand that the number belongs to.
+    for (const id of [ship, ...s.arms.flatMap((a) => (a.on === ship ? [a.id] : []))]) { const at = { ...seen.p(id) }; stage.down(at); expect(stage.under(at), when).toBe(id); stage.cancel(); }
+    stage.dispose();
+  }
+  whole = false;
 });
 
 test("a ship that draws back before its blow, and a hand on it, are taken where they are drawn", async () => {
