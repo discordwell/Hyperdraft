@@ -376,23 +376,24 @@ export const PATCHES = {
     struck(s, { at: opens, f: 1660, peak: 0.24, ring: 0.05, modes: BAR, dull: 0.9 });
   }),
 
-  // The train at work. A card laid on a carriage: the pin dropped in the coupler.
-  "train.lay": fx(150, -8, (s) => {
-    knock(s, 0, 1500, 0.5, 0.01);
-    struck(s, { at: 0, f: 505, peak: 0.6, ring: 0.05, modes: BAR, dull: 1.1 });
-    push(s, 0, 165, 110, 0.05, 0.4);
-    struck(s, { at: s.between(0.04, 0.052), f: 830, peak: 0.26, ring: 0.045, modes: BAR });
+  // The train at work. A card laid on a carriage: the pin dropped in the coupler, and the deck takes the weight.
+  "train.lay": fx(210, -5, (s) => {
+    knock(s, 0, 1500, 0.6, 0.011);
+    struck(s, { at: 0, f: 505, peak: 0.6, ring: 0.06, modes: BAR, dull: 1 });
+    s.modal(0, [{ f: s.vary(372, 0.04), decay: 0.07, amp: 0.55 }, { f: s.vary(822, 0.04), decay: 0.04, amp: 0.3 }]);
+    push(s, 0, 190, 96, 0.08, 0.55);
+    struck(s, { at: s.between(0.046, 0.058), f: 830, peak: 0.34, ring: 0.05, modes: BAR });
   }),
-  // It couples: the knuckle meets, the slack runs out, and the weight comes on.
-  "train.couple": fx(330, -4, (s) => {
-    knock(s, 0, 1700, 0.4, 0.008);
-    struck(s, { at: 0, f: 690, peak: 0.38, ring: 0.06, modes: BAR });
-    for (const t of [0.034, 0.061]) struck(s, { at: s.vary(t, 0.12), f: s.vary(560, 0.12), peak: 0.16, ring: 0.03, modes: BAR });
-    const taut = s.between(0.092, 0.108);
-    knock(s, taut, 1050, 0.7, 0.018);
-    struck(s, { at: taut, f: 204, peak: 0.9, ring: 0.15, dull: 0.95 });
-    iron(s, taut, [1180, 1770, 2590, 3480], 0.38, 0.18);
-    push(s, taut, 105, 56, 0.12, 0.75);
+  // It couples: she is down on her flatcar and the knuckle has her, both at once, and that is the front of the sound; then
+  // the slack runs out down the train. (The clank was 100 ms into it, and the carriage stood five frames before it was heard.)
+  "train.couple": fx(420, -1.5, (s) => {
+    knock(s, 0, 1050, 0.8, 0.018);
+    knock(s, 0, 1900, 0.4, 0.008);
+    struck(s, { at: 0, f: 204, peak: 0.9, ring: 0.17, dull: 0.85 });
+    struck(s, { at: 0, f: 560, peak: 0.4, ring: 0.07, modes: BAR });
+    iron(s, 0, [1180, 1770, 2590, 3480], 0.42, 0.2);
+    push(s, 0, 150, 58, 0.14, 0.8);
+    for (const [at, k] of [[0.085, 1], [0.142, 0.7], [0.195, 0.45]] as const) struck(s, { at: s.vary(at, 0.08), f: s.vary(560, 0.12), peak: 0.24 * k, ring: 0.035, modes: BAR });
   }),
   // A pass sets off: one beat of the exhaust, steep at its front and wet behind.
   "train.chuff": fx(330, -7, (s) => {
@@ -462,4 +463,3 @@ export const PATCHES = {
   }),
 } as const satisfies Readonly<Record<string, Patch>>;
 
-export type TrainSound = keyof typeof PATCHES;

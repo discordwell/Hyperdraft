@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
+import { heardIn } from "./heard.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
@@ -69,7 +70,7 @@ export const client: GameClient<Shape> = {
   glyphs,
   views,
   slice,
-  cues,
+  cues: heardIn(cues),
   stage,
   gestures,
   frames,

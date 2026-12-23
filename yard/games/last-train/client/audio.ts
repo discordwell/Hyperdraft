@@ -14,9 +14,10 @@ import type { Beat, GameAudio, SoundAsk } from "../../../packages/shell/src/game
 import { bedsHere } from "../audio/beds.ts";
 import { HAND, handBus } from "../audio/hand.ts";
 import type { HandSound } from "../audio/hand.ts";
-import { PATCHES } from "../audio/patches.ts";
-import type { TrainSound } from "../audio/patches.ts";
+import { SOUNDS as HERS } from "../audio/sounds.ts";
+import type { TrainSound } from "../audio/sounds.ts";
 import { bedAt, bedsAhead, bedsUnder } from "./beds.ts";
+import { waits } from "./heard.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { hand } from "./touch.ts";
@@ -29,8 +30,13 @@ const landed = (e: LtEvent): boolean => e.e === "cardMoved" && (e as { from?: un
 
 function eventSound(e: LtEvent): Sound | null {
   if (landed(e)) return "ash.cinder";
+  // A run lost is a train that stops; one won has the Devil's fall, and then its music (beds.ts).
+  if (e.e === "runEnded") return (e as { readonly result?: string }).result === "won" ? null : "train.dies";
   return sharedEvent(e);
 }
+
+/** What client/heard.ts has a body, a voice or a ring for: the beat alone says nothing. */
+const TOLD: ReadonlySet<Beat["beat"]> = new Set(["hit", "guard", "defeat"]);
 
 const onCar = (zone: string): boolean => zone.startsWith("car:");
 
@@ -39,6 +45,7 @@ const onCar = (zone: string): boolean => zone.startsWith("car:");
  * the discard pile is heard by what took it off (beats.tsx): a carriage that burns up is a burst, and no card put away.
  */
 function beatSound(b: Beat): Sound | null {
+  if (TOLD.has(b.beat)) return null;
   if (b.beat !== "card") return sharedBeat(b);
   if (onCar(b.to)) return "train.couple";
   if (b.to.startsWith("lay:")) return "train.lay";
@@ -64,7 +71,7 @@ const beds = bedsHere(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { 
 const here = <T extends string>(ids: readonly T[]): readonly T[] => ids.filter((id) => id in beds);
 
 /** The hand's sounds come first, so that they are the first drawn, and before the first press of all: that one is answered too. */
-const SOUNDS = { ...Object.fromEntries(Object.entries(soundsFrom<string>(HAND)).map(([id, s]) => [id, { ...s, bus: handBus(id) }])), ...soundsFrom({ ...SHARED_PATCHES, ...PATCHES }) };
+const SOUNDS = { ...Object.fromEntries(Object.entries(soundsFrom<string>(HAND)).map(([id, s]) => [id, { ...s, bus: handBus(id) }])), ...soundsFrom({ ...SHARED_PATCHES, ...HERS }) };
 const hers = hand(() => performance.now());
 
 export const audio: GameAudio<Shape> = {
@@ -77,7 +84,7 @@ export const audio: GameAudio<Shape> = {
   event: eventSound,
   beat: beatSound,
   touch: hers.touch,
-  page: hers.page,
+  page: (from, to, obs) => [hers.page() ?? [], to === "fight" && from !== "fight" ? (waits(obs) ?? []) : []].flat(),
   over: hers.over,
   model: (from, to) => [hers.model(from, to) ?? [], modelSound(from, to)].flat(),
 };

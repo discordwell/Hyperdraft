@@ -1,4 +1,4 @@
-// Last Train's audio as the audio report reads it: its own sounds (patches.ts) beside the shell's nine, over its one track
+// Last Train's audio as the audio report reads it: its own sounds (sounds.ts) beside the shell's nine, over its one track
 // (tools/audio/shared.ts), the player's own hand (hand.ts), which plays on the bus of the page's own sounds, and the music
 // made here (score.ts, build.ts), of which each piece is a bus of its own: each has its own loudness.
 
@@ -8,10 +8,10 @@ import { sharedTable } from "../../../tools/audio/shared.ts";
 import { SCORES, WON, secondsOf } from "./score-list.ts";
 import type { HandSound } from "./hand.ts";
 import { HAND, handBus } from "./hand.ts";
-import { PATCHES } from "./patches.ts";
+import { SOUNDS } from "./sounds.ts";
 import { TRACK } from "./track.ts";
 
-const table = sharedTable(import.meta.dirname, TRACK, PATCHES);
+const table = sharedTable(import.meta.dirname, TRACK, SOUNDS);
 
 /** The table of the track alone, as the shared build makes it (build.ts); and where all that is built goes. */
 export const track = table;
