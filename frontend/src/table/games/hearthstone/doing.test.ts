@@ -1,5 +1,8 @@
+import { renderHook } from '@testing-library/react';
+import { createElement, type PropsWithChildren } from 'react';
 import { expect, it } from 'vitest';
-import { BLOW, doingOf, inTime } from './doing';
+import { Here, type Play } from '../../here';
+import { BLOW, doingOf, inTime, useDoing } from './doing';
 import { HIT_MS } from './paint/blow';
 import sound, { cuesOf } from './sound';
 import type { Hearthstone } from './types';
@@ -63,4 +66,18 @@ it('gives the browser no moment before a movement begins: a hero that struck on 
   const back = BLOW.back + BLOW.drive, whole = 400, frames = [{}, { offset: (back * 0.62 - HIT_MS) / whole }, { offset: 0.2 }, { offset: 0.1 }, { offset: 1.2 }, {}];
   expect(frames[1].offset).toBeLessThan(0);
   expect(inTime(frames).map((f) => f.offset)).toEqual([undefined, 0, 0.2, 0.2, 1, undefined]);
+});
+
+it('a last blow that is told once more, as the match ends with it, is still on its way: his window broke before it was hit', () => {
+  const cards = [card('bow', 0, 0, { kind: 'power', class: 'Hunter' })], was = board(side('you', [], { life: 2 }), side('foe', []), cards), now = () => board(side('you', [], { life: 0 }), side('foe', []), cards);
+  const told = (n: number, b: Hearthstone) => ({ board: b, table: { step: { n, kind: 'power', source: 'foe-power', targets: [], by: 'foe', beats: [], undoes: null }, coming: null, beat: null, lookingBack: false } }) as unknown as Play;
+  let play = told(3, was);
+  const { result, rerender } = renderHook(() => useDoing(), { wrapper: ({ children }: PropsWithChildren) => createElement(Here.Provider, { value: play }, children) });
+  play = told(4, now());
+  rerender();
+  const late = result.current!.late.get('you-hero');
+  expect(late).toBeGreaterThan(100);
+  play = told(4, now());
+  rerender();
+  expect(result.current?.late.get('you-hero')).toBe(late);
 });

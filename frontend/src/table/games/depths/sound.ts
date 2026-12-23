@@ -6,7 +6,7 @@
  * The wash, the laps at the quay, the halyards and the bell buoy follow `origin/main:yard/games/mothlight/client/audio/{sea,things}.ts`.
  */
 import type { Cue, Palette, Voice } from '../../audio';
-import { bell, bubble, chain, creak, knock, MODES, note, paper, scrape, slap, splash, struck, thud, wood } from '../../audio/stuff';
+import { bell, bubble, chain, creak, drone, knock, MODES, note, paper, scrape, slap, splash, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { howSeen, isBoat, sideOf, type Card, type DepthsBoard } from './board';
 import type { Heard } from './scene/stage';
@@ -87,7 +87,7 @@ const voices = { // drawn in this order: what is heard first comes first
   }), 2),
 
   // cards
-  play: v(420, -7, (s) => {
+  play: v(420, -10, (s) => { // an order, laid on the chart
     paper(s, 0, 0.05, 1700, 2800, 0.5);
     slap(s, 0.028, 135);
     wood(s, 0.03, 205, 0.5, 0.1);
@@ -196,10 +196,10 @@ const voices = { // drawn in this order: what is heard first comes first
   }), 2),
 
   // what comes of it
-  graze: v(230, -8, (s) => {
-    thud(s, 0, 172, 0.08, 0.6);
+  graze: v(300, -7, (s) => {
+    thud(s, 0, 158, 0.13, 0.9);
     s.burst({ at: 0, dur: 0.06, type: 'bandpass', freq: s.vary(1250, 0.08), q: 0.8, attack: 0.0006 });
-    rising(s, 0.03, 0.13, 4, 520, 0.18);
+    rising(s, 0.03, 0.2, 5, 520, 0.18);
   }),
   hit: v(720, -3, (s) => s.hall(0.45, 1100, -15, () => {
     burst(s, 0, 116, 0.25);
@@ -212,17 +212,18 @@ const voices = { // drawn in this order: what is heard first comes first
     s.grains({ at: 0.05, span: 0.5, count: 18, dur: [0.004, 0.018], freq: [420, 2200], q: 1.3, db: [-20, -8], accel: 1.5 });
     groan(s, 0.16, 0.6, 104, 70, 0.22);
   }), 2),
-  hurt: v(1100, -5, (s) => s.hall(0.5, 1400, -12, () => { // heard from inside: the hull rings, a pipe goes
-    struck(s, { at: 0, f: 131, ring: 0.5, peak: 0.9, dull: 1.15 });
+  hurt: v(1100, -2, (s) => s.hall(0.5, 1100, -12, () => { // heard from inside: the deck comes up, the hull rings, a pipe goes
+    thud(s, 0, 78, 0.38, 1.1);
+    struck(s, { at: 0, f: 131, ring: 0.5, peak: 0.8, dull: 1.15 });
     struck(s, { at: 0.012, f: 208, ring: 0.3, peak: 0.45, dull: 1.3 });
     chain(s, 0.05, 0.22, 5, 0.22); // what hung on the wall
     s.burst({ at: 0.1, dur: 0.5, type: 'highpass', freq: 2600, to: 3600, attack: 0.03, peak: 0.13 });
     creak(s, 0.26, 0.4, 84, 0.4);
   }), 2),
-  blocked: v(320, -6, (s) => { // plates that hold
+  blocked: v(360, -5, (s) => { // plates that hold
     struck(s, { at: 0, f: s.vary(349, 0.03), ring: 0.24, peak: 0.9, dull: 1.2 });
-    knock(s, 0, 1700, 1, 0.012);
-    thud(s, 0, 160, 0.07, 0.4);
+    knock(s, 0, 1700, 0.8, 0.012);
+    thud(s, 0, 132, 0.14, 0.8);
     rising(s, 0.05, 0.16, 4, 560, 0.12);
   }),
   block: v(560, -10, (s) => { // full ahead, into its way
@@ -301,11 +302,10 @@ function lap(s: Synth, at: number, peak: number): void {
   rising(s, at + dur * 0.3, dur * 0.6, Math.round(s.between(1, 4)), 460, 0.12 * peak);
 }
 
-const SECONDS = 36;
 const rooms: Palette['rooms'] = {
   /** Where one chooses a fleet: a harbour at night. */
   quay: {
-    seconds: SECONDS, tail: 5, level: -18,
+    seconds: 40, tail: 5, level: -18,
     draw(s) {
       for (const pan of [-0.7, 0.7]) s.from(pan, () => s.air({ type: 'lowpass', freq: 460, q: 0.5, peak: 0.5, sways: { times: pan < 0 ? 5 : 4, by: 0.45, moves: 0.35 } }));
       s.from(0.2, () => s.air({ type: 'bandpass', freq: 640, q: 0.8, peak: 0.07, sways: { times: 3, by: 0.7, moves: 0.4 } }));
@@ -323,16 +323,19 @@ const rooms: Palette['rooms'] = {
   },
   /** Under water, inside a boat. */
   under: {
-    seconds: SECONDS, tail: 5, level: -18,
+    seconds: 41, tail: 5, level: -18,
     draw(s) {
       for (const pan of [-0.8, 0.8]) {
         s.from(pan, () => {
-          s.air({ type: 'lowpass', freq: 300, q: 0.5, peak: 0.8, sways: { times: pan < 0 ? 3 : 4, by: 0.4, moves: 0.35 } });
-          s.air({ type: 'bandpass', freq: 420, q: 2.4, peak: 0.24, sways: { times: pan < 0 ? 4 : 3, by: 0.6, moves: 0.45 } }); // the water's own hum, as it goes by
+          s.air({ type: 'lowpass', freq: 300, q: 0.5, peak: 0.32, sways: { times: pan < 0 ? 3 : 4, by: 0.4, moves: 0.35 } });
+          s.air({ type: 'bandpass', freq: 420, q: 2.4, peak: 0.096, sways: { times: pan < 0 ? 4 : 3, by: 0.6, moves: 0.45 } }); // the water's own hum, as it goes by
         });
       }
-      s.hum({ type: 'triangle', freq: 98, peak: 0.05, lowpass: 420, sways: { times: 2, by: 0.3 } }); // the engines
-      s.hum({ type: 'triangle', freq: 98.4, peak: 0.04, lowpass: 420 });
+      for (const [at, pan] of [[4, -0.5], [24, 0.6]] as const) s.from(pan, () => { // one of the others goes by above, and is gone
+        screw(s, at, 7, 3.4, 2.9, 300, 0.5, 0.5);
+        drone(s, at + 0.5, 98, 6, 0.09, 420);
+      });
+      s.through([s.filter('lowpass', 800)], () => s.from(-0.6, () => { for (const [at, f] of [[16.5, 420], [16.9, 390], [17.6, 405]] as const) struck(s, { at, f, ring: 0.14, peak: 0.07, dull: 1.4 }); })); // somebody puts a wrench down
       s.strew(4, (at) => s.from(s.between(-0.8, 0.8), () => rising(s, at, s.between(0.6, 1.4), Math.round(s.between(4, 8)), s.between(240, 460), 0.09)));
       s.hall(1.5, 700, -3, () => {
         s.strew(2, (at) => s.from(s.between(-0.7, 0.7), () => groan(s, at, s.between(1.2, 1.9), s.between(96, 118), s.between(76, 90), 0.05))); // the hull settles
@@ -340,13 +343,13 @@ const rooms: Palette['rooms'] = {
       });
     },
   },
-  /** With little hull left: the pumps, water coming in, plates that talk. Goes round with `under`. */
+  /** With little hull left: the pump that works, stops and takes hold again, water coming in, plates that talk. With `under`. */
   strain: {
-    seconds: SECONDS, tail: 4, level: -19,
+    seconds: 47, tail: 4, level: -22,
     draw(s) {
       s.from(-0.4, () => s.air({ type: 'highpass', freq: 2600, peak: 0.03, sways: { times: 5, by: 0.5 } })); // a leak
       s.from(0.25, () => {
-        for (let at = 0; at < SECONDS; at += 2.25) { // the pump
+        for (const at of [1, 2.9, 5, 6.8, 15.5, 17.7, 19.5, 28.4, 30.2, 32.3, 34.1, 42, 44.1]) { // the pump
           s.tone({ type: 'triangle', freq: 236, to: 150, at, dur: 0.14, peak: 0.13 });
           s.burst({ at: at + 0.2, dur: 0.7, type: 'bandpass', freq: 420, to: 300, q: 1.2, attack: 0.2, peak: 0.13 });
         }
@@ -362,11 +365,13 @@ const rooms: Palette['rooms'] = {
 /** What the frame would let be heard of a blow. */
 const WATERS = new Set(['graze', 'hit', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall']);
 const LOW = 0.4;
+const FALLS_S = 0.4;
 const weight = (card: Card): number => (card.hull ?? 2) + (card.power ?? 1);
 const pan = (mine: boolean): number => (mine ? -0.3 : 0.35);
 
 /** What the water shows by itself between two boards: boats that go in, down and up. */
-function boatsMove(before: DepthsBoard, after: DepthsBoard): Cue[] {
+/** `fall`: the boats come from where their card was held up, and are heard as they get there. */
+function boatsMove(before: DepthsBoard, after: DepthsBoard, fall: boolean): Cue[] {
   const heard: Cue[] = [];
   for (const [id, card] of Object.entries(after.cards)) {
     const was = before.cards[id];
@@ -375,13 +380,13 @@ function boatsMove(before: DepthsBoard, after: DepthsBoard): Cue[] {
     const mine = side === 'you';
     if (!sideOf(before, id)) {
       const w = weight(card);
-      if (howSeen(card, mine) !== 'hull') heard.push({ voice: 'shadow', pan: pan(mine) });
-      else heard.push({ voice: w >= 9 ? 'slides' : 'slips', pan: pan(mine), gain: w >= 9 ? 0 : Math.min(1, w * 0.7 - 4) });
+      if (howSeen(card, mine) !== 'hull' && (!fall || card.kind === 'dark')) heard.push({ voice: 'shadow', pan: pan(mine) });
+      else heard.push({ voice: w >= 9 ? 'slides' : 'slips', pan: pan(mine), gain: w >= 9 ? 0 : Math.min(1, w * 0.7 - 4), after: fall ? FALLS_S : 0 });
     } else if (was && isBoat(was) && was.depth !== card.depth) {
       heard.push({ voice: card.depth! > was.depth! ? 'dives' : 'rises', pan: pan(mine), gain: Math.min(2, weight(card) * 0.35 - 2) });
     }
   }
-  return heard.slice(0, 3).map((cue, i) => ({ ...cue, after: i * 0.09 }));
+  return heard.slice(0, 3).map((cue, i) => ({ ...cue, after: (cue.after ?? 0) + i * 0.09 }));
 }
 
 export default {
@@ -396,7 +401,7 @@ export default {
   hears({ is, step, beat, before, after, theirs, usual }) {
     // The boats themselves are heard as they go in (`boatsMove`), and a torpedo from its tube on (the stage).
     if (is === 'move') return ['launch', 'dive', 'rise', 'fire', 'look'].includes(step.kind) || (theirs && step.kind === 'end') ? [] : usual; // your bell follows on theirs
-    const heard = boatsMove(before, after);
+    const heard = boatsMove(before, after, theirs || step.kind === 'play');
     if (after.light !== before.light) heard.push({ voice: after.light > before.light ? 'sinking' : 'lifting' });
     if (beat?.kind === 'load') heard.push({ voice: 'loads', pan: pan(sideOf(after, String(beat.to)) === 'you') });
     return [...heard, ...usual.filter((cue) => !WATERS.has(cue.voice))];
