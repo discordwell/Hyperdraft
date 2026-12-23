@@ -97,7 +97,8 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
         return [];
     }
   });
-  const stones = stonesNow(course, signs).map(({ from, at: block, falls }): Thing => ({ key: `stone-${from}`, thing: "stone", block, layer: "front", x: .46, y: .27, from: "face", ...(falls === undefined ? {} : { falls }) }));
+  const cut = cutStones(course);
+  const stones = stonesNow(course, signs).map(({ from, at: block, falls }): Thing => ({ key: `stone-${from}`, thing: cut ? "step" : "stone", block, layer: "front", x: .46, y: .27, from: "face", ...(falls === undefined ? {} : { falls }) }));
   // 2026-12-23, as asked: "his mark stands on the block he will take" before Work, faint; then he climbs down onto it, stands there with his pick, and goes when he is felled.
   const man = (uid: number, block: number) => ({ key: `man-${uid}`, thing: "man", block, layer: "front", from: "hangs", y: 0, over: true, ...(high(block) ? { x: .74, tall: MAN } : { x: .55, ...MAN_BARE }) }) as const;
   const men = [...menOn(course, signs)].filter(([, m]) => has(m.block)).map(([uid, m]): Thing => ({ ...man(uid, m.block), ...(m.came ? { falls: true } : {}), ...(m.gone ? { goes: true } : {}) }));
@@ -105,9 +106,11 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
   return [...own, ...stones, ...men, ...next];
 }
 
+/** Whether the stones on the course are the Mason's, cut for his stair: nobody else leaves any in his room. */
+export const cutStones = (course: Pick<CourseView, "foes">): boolean => course.foes.some((f) => f.ask === "maren");
+
 /** One mark of the turn to come (signs.tsx `Sign`). */
 type Told = { readonly foe: number; readonly kind: string; readonly on: FoeSign["on"] };
-
 
 /** The stones on the course now: each by the block it lay on first (a second one there apart), where it is, and whether it came down in the turn being replayed. */
 function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]): readonly { readonly from: string; at: number; readonly falls?: true }[] {
@@ -118,7 +121,7 @@ function stonesNow(course: Pick<CourseView, "blocks">, signs: readonly FoeSign[]
     if (kind === "stone") stones.push({ from: `${on.block}-${k}`, at: on.block, falls: true });
     else if (i < 0) return;
     else if (kind === "pushes") stones[i]!.at++;
-    else if (kind === "breaks" || kind === "throws") stones.splice(i, 1);
+    else if (kind === "breaks" || kind === "throws" || kind === "treads") stones.splice(i, 1);
   });
   return stones;
 }
