@@ -56,7 +56,7 @@ import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
-import { DROP, CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
+import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { Stones } from "./stones.tsx";
@@ -485,6 +485,8 @@ function Hunt(props: Props) {
       {!phone && piles}
       {card !== null && <WhileHeld card={card} />}
       <Hollows backdrop={backdrop} cards={lain} pace={paceOf(m.shell.settings)} />
+      {/* No card of words lies over the other cards either, where there is any other place for it. */}
+      {cards.map((c, i) => <span key={c.uid} {...SPARED} aria-hidden="true" style={{ position: "absolute", left: l.hand.x + stood[i]!.x, top: l.hand.y + stood[i]!.y, width: stood[i]!.w, height: stood[i]!.h, pointerEvents: "none" }} />)}
       <Hand
         cards={cards}
         up={m.local.hand}

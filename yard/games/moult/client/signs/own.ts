@@ -36,6 +36,8 @@ export const drop = (paint: Paint, x: number, y: number, size: number): string =
 export const pot = (glaze: Paint): string => m("bone", 28, 26, 28, 26, 68, 26, 68, 26, 64, 34, 80, 44, 80, 76, 74, 92, 74, 92, 22, 92, 22, 92, 16, 76, 16, 44, 32, 34)
   + k(glaze, 17, 78, 79, 78, 75, 91, 21, 91) + m("ochre", 24, 24, 24, 24, 30, 8, 48, 4, 66, 8, 72, 24, 72, 24) + l(26, 20, 48, 23, 70, 20);
 
+const PEARL = o("pearl", 48, 35, 27) + fold("pearl2", 72, 30, 74, 45, 63, 57, 46, 59, 58, 50, 66, 41) + dot("spark", 38, 25, 7, 6);
+
 export const OWN: Readonly<Record<string, string>> = {
   // Two halves of a claw, shutting.
   hit: sign(both(jaw("red", "red2"))),
@@ -43,8 +45,11 @@ export const OWN: Readonly<Record<string, string>> = {
   health: sign(m("green", 48, 90, 48, 90, 24, 66, 7, 44, 7, 24, 20, 10, 38, 12, 48, 28, 48, 28, 58, 12, 76, 10, 89, 24, 89, 44, 72, 66), fold("green2", 84, 30, 82, 44, 66, 64, 50, 80, 62, 60, 74, 42)),
   // A stone in its gold setting.
   energy: sign(k("ochre", 48, 4, 88, 26, 87, 70, 48, 92, 8, 69, 9, 26), k("slate", 48, 21, 72, 35, 71, 62, 48, 75, 24, 61, 25, 35), dot("bone", 41, 40, 8, 7), fold("slate2", 68, 40, 67, 60, 48, 71, 34, 64, 50, 60, 60, 52), l(48, 6, 48, 20), l(48, 76, 48, 90), l(11, 27, 25, 35), l(86, 27, 72, 35), l(11, 68, 25, 61), l(85, 69, 71, 61)),
-  // A penny.
-  gold: sign(o("ochre", 48, 48, 42), l(48, 8, 48, 88), L(9, 48, 16, 48, 80), L(9, 16, 48, 80, 48), dot("ink", 32, 32, 5), dot("ink", 64, 32, 5), dot("ink", 32, 64, 5), dot("ink", 64, 64, 5)),
+  // A pearl in the lower half of its oyster; and the pearl alone, on its way to the purse.
+  gold: sign(m("oyster2", 2, 48, 3, 34, 14, 25, 30, 27, 66, 28, 86, 30, 95, 46, 80, 60, 48, 64, 16, 61), PEARL,
+    m("oyster", 1, 46, 1, 46, 12, 54, 25, 55, 36, 62, 49, 59, 61, 63, 72, 56, 84, 54, 96, 43, 96, 43, 92, 65, 78, 82, 60, 90, 46, 92, 31, 90, 15, 81, 4, 66),
+    z("pearl2", 4, 24, 65, 29, 75, 37, 83), z("pearl2", 4, 48, 68, 48, 77, 48, 85), z("pearl2", 4, 73, 65, 67, 75, 59, 83)),
+  pearl: sign(at(-17, 0, 1.36, 0, PEARL)),
   // Her fist, out of its cuff.
   grit: sign(m("bone", 28, 26, 28, 26, 48, 12, 72, 13, 88, 24, 90, 46, 86, 68, 70, 80, 46, 80, 28, 72, 28, 72), l(88, 36, 74, 36, 62, 40), l(89, 52, 74, 52, 62, 54), l(84, 67, 74, 66, 64, 66), k("blue", 6, 20, 28, 20, 28, 78, 6, 78)),
   // The halves of it apart, and she comes up between.

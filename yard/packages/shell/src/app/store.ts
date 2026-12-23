@@ -15,6 +15,7 @@ import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
+import { readTold, writeTold } from "../session/told.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
@@ -25,6 +26,7 @@ import type { Settling } from "../ui/settle.ts";
 import { readGuide, readTaught, writeTaught } from "../wiki/taught.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
+import { standsAt } from "./stands.ts";
 import type { Said } from "../lesson/lead.ts";
 
 /** Why a press behind the run's introduction is refused. */
@@ -117,6 +119,7 @@ export type StoreDeps<G extends GameShape> = {
 export type Ended = { readonly won: boolean | null; readonly where: string | null; readonly by: Beater | null; readonly end: RunEnd | null };
 
 const NOT_SAID: RunSaid = { where: null, by: null };
+const NOTHING_TOLD: ReadonlySet<string> = new Set();
 
 /** What this device keeps across runs (Slice.device), as stored under `yard.<ns>.device`, or null. */
 function readDevice(storage: KeyValueStore | null, ns: Namespace): { raw: unknown; text: string | null } {
@@ -268,6 +271,7 @@ export class Store<G extends GameShape> {
     this.last = readLast(deps.storage, deps.game.ns);
     this.pastNow = firstPast(deps.storage, deps.game.ns);
     this.device = readDevice(deps.storage, deps.game.ns);
+    this.pictures = readTold(deps.storage, deps.game.ns);
     this.local = this.withDevice(deps.game.slice.init());
     this.replayer = deps.replayer({
       clock: deps.clock,
@@ -369,12 +373,10 @@ export class Store<G extends GameShape> {
     return run === null ? null : { where: this.said(run.obs, null).where, difficulty: run.difficulty, ends: run.counts ? this.pastNow.streaks[run.difficulty].now : 0 };
   }
 
-  /** Where the run CONTINUE goes back to stands, in the game's words (game.ts `goesOn`); null for a game that says nothing, or with no such run. */
-  goesOnAt(): string | null {
-    const env = this.slot.env;
-    if (env === null || this.game.goesOn === undefined) return null;
+  /** Where a run stands, for its save and the title to say (stands.ts); null with none to say. */
+  private standsAt(state: G["state"]): string | null {
     try {
-      return this.game.goesOn(this.game.engine.observe(env.state));
+      return standsAt(this.game, this.game.engine.observe(state));
     } catch {
       return null;
     }
@@ -456,6 +458,28 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
+  /** The story's pictures this browser has gone through, by the game's names for them (session/told.ts). */
+  private pictures: ReadonlySet<string>;
+
+  /** The run has gone through these pictures of its story: they do not stand in the way again. */
+  private tell(what: readonly string[]): void {
+    if (this.session?.mode !== "run" || what.every((x) => this.pictures.has(x))) return;
+    this.pictures = new Set([...this.pictures, ...what]);
+    writeTold(this.deps.storage, this.game.ns, this.pictures);
+  }
+
+  /** Whether pictures of the story went by here, which asking for the guide or the lesson again brings back (`tellAgain`). */
+  get tells(): boolean {
+    return this.pictures.size > 0;
+  }
+
+  /** Asked for the guide or the lesson again: the pictures of the story's way come again too. */
+  tellAgain(): void {
+    this.pictures = NOTHING_TOLD;
+    writeTold(this.deps.storage, this.game.ns, this.pictures);
+    this.emit();
+  }
+
   /** What this device keeps across runs, as stored (Slice.device), and its text as last written. */
   private device: { raw: unknown; text: string | null } = { raw: null, text: null };
 
@@ -534,6 +558,7 @@ export class Store<G extends GameShape> {
       introAt: this.introOpen ? this.introAt : 0,
       boards: this.board?.now ?? null,
       coached: this.coached === null ? null : { at: this.coached.at, wrong: this.coached.wrong },
+      told: s?.mode === "run" ? this.pictures : NOTHING_TOLD,
     };
   }
 
@@ -637,6 +662,10 @@ export class Store<G extends GameShape> {
         return null;
       case "look":
         this.look(input.what);
+        return null;
+      case "told":
+        this.tell(input.what);
+        this.emit();
         return null;
       case "newRun":
         // The ending's control stands where the presses that skipped the last replay fell: it waits out the still moment
@@ -1039,7 +1068,8 @@ export class Store<G extends GameShape> {
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
     // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
     if (over(env)) return { view: { kind: "none" }, profile: env.profile, env: null };
-    return { view: { kind: "ok", variant: env.variant, ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
+    const at = env.won === true ? null : this.standsAt(env.state);
+    return { view: { kind: "ok", variant: env.variant, ...(at === null ? {} : { at }), ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
   }
 
   /** Whether a saved run has ended: nothing is legal in it. */
@@ -1124,7 +1154,7 @@ export class Store<G extends GameShape> {
     const session = Session.newRun(
       this.game,
       setup,
-      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), by: this.deps.by },
+      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by },
     );
     if (run) {
       this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
@@ -1329,7 +1359,7 @@ export class Store<G extends GameShape> {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), by: this.deps.by }), kept ?? this.game.slice.init());
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init());
     return true;
   }
 

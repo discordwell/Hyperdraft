@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words, ThingView } from "@yard/core";
-import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
+import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
 import { actionNames, foeName, hubName, settingLine, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -562,10 +562,9 @@ function paySays(s: MapView["stops"][number], w: Pick<Words, "money" | "relic">)
     const said = payWithoutZero(s.says, 0);
     return said === "" ? s.says : said.replace(/\ba relic\b/, `a ${relicWord(w)}`);
   }
-  const amount = goldText(gold);
-  const money = [`${amount} gold`, `${amount} ${moneyWord(w)}`].find((x) => s.says.startsWith(x));
+  const money = [`${goldText(gold)} gold`, sumSaid(w, gold)].find((x) => s.says.startsWith(x));
   if (money === undefined) return s.says;
-  return `${amount} ${moneyWord(w)}${s.says.slice(money.length)}`.replace(/\ba relic\b/, `a ${relicWord(w)}`);
+  return `${sumSaid(w, gold)}${s.says.slice(money.length)}`.replace(/\ba relic\b/, `a ${relicWord(w)}`);
 }
 
 export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknownHolds"> = {}): string[] {
@@ -621,7 +620,7 @@ function board(v: BoardView, w: Words, deck: Deck): string[] {
   // no days off names none.
   const loses = v.offDutyLosers.length === 0 ? "" : v.offDutyLosers.length === v.leads.length ? "; any lead today loses one" : `; lost by ${v.offDutyLosers.map((l) => v.leads.find((x) => x.lead === l)!.title).join(", ")} today`;
   // Who is at the office door, and what he wants, whether or not there is the gold for it: buying is among the acts below.
-  const door = v.door === undefined ? [] : [`${v.door.name}, at the office door today: "${v.door.says}" He sells ${v.door.gets} for ${v.door.price} gold${v.door.card === undefined ? "" : ` (${v.door.card.text})`}${v.door.key === null ? ", more than you have" : ""}.`];
+  const door = v.door === undefined ? [] : [`${v.door.name}, at the office door today: "${v.door.says}" He sells ${v.door.gets} for ${sumSaid(w, v.door.price)}${v.door.card === undefined ? "" : ` (${v.door.card.text})`}${v.door.key === null ? ", more than you have" : ""}.`];
   const lines = [...callerLines(v), ...door, v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyUsable} ${w.daysOff} left${loses}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
@@ -706,16 +705,16 @@ function reward(v: RewardView, w: Words, deck: Deck): string[] {
 function fence(v: FenceView, w: Words, deck: Deck): string[] {
   // The second shelf's cards (core `cardsForSale`, LN538) after the first's, each marked as sold only here.
   // A first shelf that is traded for (core `FenceView.trade`) names no price: a card's rarity is what pays for it.
-  const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`;
+  const card = (c: FenceCardView, only: string, trade: boolean) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? (trade ? "traded" : "sold") : trade ? "for a card of yours" : sumSaid(w, c.price)}: ${c.card.text}`;
   const { trade } = v;
   // The card on the same tray, which comes with it (content `FenceDef.trays`).
   const beside = (c: { readonly with?: CardFaceView }): string[] => (c.with === undefined ? [] : [`    with ${cardHead(c.with)}${rarityOf(c.with)}: ${c.with.text}`]);
   return [
     `${w.dayOffName.fence}:`,
-    ...(trade === undefined ? [] : [`  Give a card of yours for one of the same rarity. A starting card and ${trade.starter} ${moneyWord(w)} pay for a common. What you get is as well made as the card you give.`]),
+    ...(trade === undefined ? [] : [`  Give a card of yours for one of the same rarity. A starting card and ${sumSaid(w, trade.starter)} pay for a common. What you get is as well made as the card you give.`]),
     ...cardsForSale(v).flatMap((c) => [card(c.slot, c.shelf === "second" ? ", sold only here" : "", trade !== undefined && c.shelf === "first"), ...beside(c.slot)]),
-    ...v.relics.flatMap((r) => [`  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`, ...beside(r)]),
-    ...(v.noRemoval === true ? [] : [`  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`]),
+    ...v.relics.flatMap((r) => [`  ${r.name}, ${r.sold ? "sold" : sumSaid(w, r.price)}: ${r.text}`, ...beside(r)]),
+    ...(v.noRemoval === true ? [] : [`  Remove a card: ${v.removalUsed ? "done this visit" : sumSaid(w, v.removalPrice)}`]),
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
     ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
     // The acts of the modules listed here (core HubActs.atFence; ask T3-button-screens) and their settings.

@@ -1,4 +1,4 @@
-// The pages between two hunts: the first part of the script to come behind the title (later.tsx). The run page, the act's
+// The pages between two hunts: a part of the script behind the title (later.tsx). The run page, the act's
 // map in its drawer, and the stops' pages as they come and go. The fight is fight.tsx's; the ending is ended.tsx's; the
 // Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, shop.tsx), and what a hunt pays is
 // reward.tsx's, which comes with the fight; the Gang page's drawer is gang.tsx's; the bar is bar.tsx's.
@@ -34,6 +34,7 @@ import { footTaken } from "./stays.tsx";
 import { Reward, Treasure, Unknown } from "./stops.tsx";
 
 export { cues } from "./beats.tsx";
+export { SeaBed } from "./bed.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page drawn as the game's dress says (dress.tsx), or plain with none. */

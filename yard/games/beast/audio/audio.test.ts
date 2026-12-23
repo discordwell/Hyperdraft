@@ -10,6 +10,7 @@ import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
 import { auditCues } from "../../../tools/audio/report.ts";
+import { EVEN, takesApart } from "../../../tools/audio/takes.ts";
 import { AT_THE_DOOR } from "../content/hard.ts";
 import { CORNERED, COUNTED, STARSTRUCK, thingId } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
@@ -231,7 +232,7 @@ describe("the mechanic's own sounds", () => {
     // A Fright is heard by its beat, which knows whose blow it is (client/test/beats.test.tsx).
     expect(soundOf(ev({ e: "hp", unit: FOE, delta: -4, after: 4, cause: "bleeding" }))).toBeNull();
     expect(soundOf(ev({ e: "hp", unit: FOE, delta: 4, after: 8, cause: "heal" }))).toBeNull();
-    expect(soundOf(ev({ e: "mech", by: CAGE, ev: "panicked", n: 2 }))).toBe("fright.panic");
+    expect(soundOf(ev({ e: "mech", by: CAGE, ev: "panicked", n: 2 }))).toBeNull();
     expect(soundOf(ev({ e: "defeated", enemy: 1, how: "killed", caged: true }))).toBe("cell.head");
   });
 
@@ -311,6 +312,13 @@ describe("the mechanic's own sounds", () => {
     for (const id of Object.values(COMES_SOUND)) if ((await loudest(id)) - blow > -2) over.push(`${id} ${(await loudest(id)) - blow}`);
     for (const id of KIND_ENTERS) if ((await loudest(id)) - blow > -6) over.push(`${id} ${(await loudest(id)) - blow}`);
     expect(over).toEqual([]);
+  });
+
+  // Regression (2026-12-23): of a blow he blocks one take in three was 4.6 dB softer than its brothers.
+  test("the takes of a sound are as loud as each other", async () => {
+    const uneven: string[] = [];
+    for (const id of SOUNDS) if ((await takesApart(id, PATCHES[id])) > EVEN) uneven.push(id);
+    expect(uneven, "node tools/audio/takes.ts --game beast").toEqual([]);
   });
 
   test("every sound carries above the bass a small speaker cannot play: a third of its energy over 88 Hz", async () => {

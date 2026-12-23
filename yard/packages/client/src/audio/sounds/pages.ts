@@ -55,12 +55,15 @@ export const PAGES = {
     s.burst({ at: 0, dur: 0.009, type: "bandpass", freq: s.vary(2500, 0.08), q: 1.5, attack: 0.0006 });
     metal(s, 0.001, s.vary(1350, 0.04), 0.02, 0.25);
   }, 4),
-  // It will not go down.
-  "ui.no": fx(170, -14, (s) => {
-    push(s, 0, 150, 105, 0.07, 0.5);
-    wood(s, 0, 210, 1, 0.04);
-    edge(s, 0.06, 900, 0.5);
-  }),
+  // A clerk's no: his stamp comes down with no ink on it, and the paper goes back over the counter (shared/ui/No.tsx).
+  "ui.no": fx(350, -7, (s) => {
+    wood(s, 0, 138, 1.1, 0.06);
+    push(s, 0, 128, 74, 0.07, 0.6);
+    knock(s, 0.001, 1150, 0.9, 0.012);
+    metal(s, 0.004, 640, 0.03, 0.3);
+    paper(s, 0.08, 0.17, 1500, 850, 0.55, 1);
+    edge(s, 0.24, 1050, 0.45);
+  }, 3),
   // A desk's drawer, out on its runners, and in.
   "ui.drawer": fx(460, -14, (s) => {
     metal(s, 0, 1050, 0.05, 0.4);

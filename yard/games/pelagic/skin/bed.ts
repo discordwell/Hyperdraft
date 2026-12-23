@@ -1,4 +1,4 @@
-// The patch of sea floor the settings lie in (client/bed.ts): its sand, the snail in a groove, the crab, the star, and the
+// The patch of sea floor the settings lie in (client/bed.tsx): its sand, the snail in a groove, the crab, the star, and the
 // clam that is open or shut. In the title's manner: an ink line, flat colour, a soft light from above.
 import { p, sequence } from './palette.ts'
 
@@ -34,6 +34,10 @@ export const snail = pic(62,50,
   fill('M3 46Q10 36 24 38Q38 40 42 31Q45 21 52 24Q59 29 54 39Q49 47 36 47Z','#e9c98f') +
   cord('M52 26L57 13','#e9c98f',2.2,2.8) + cord('M47.4 25L46 12','#e9c98f',2.2,2.8) + eye(57.4,11.4,3) + eye(46,10.6,3) + run('M51 36Q54 36 55 33',p.ink,1.8) +
   fill('M6 28A17 17 0 1 1 40 28Q40 42 22 42Q7 42 6 28Z','#b8607e') + run('M23 27Q26 21 30 26Q32 35 22 35Q12 34 13.4 24Q17 14 27 16',p.pink,3.4) + run('M11 18Q15 13 21 12.6','#f6dbe5',2.6))
+/** The same drawn into its shell, while there is nothing to hear. */
+export const asleep = pic(62,50,
+  fill('M8 42Q22 36 38 41Q42 47 34 47H12Q6 47 8 42Z','#e9c98f') +
+  fill('M6 28A17 17 0 1 1 40 28Q40 43 22 43Q7 43 6 28Z','#a0597a') + run('M23 27Q26 21 30 26Q32 35 22 35Q12 34 13.4 24Q17 14 27 16','#d9a3bb',3.4))
 /** A small crab that goes sideways, 62 by 50. */
 export const crab = pic(62,50,
   ['M17 36L7 40L4 46','M20 40L12 45','M45 36L55 40L58 46','M42 40L50 45'].map((d) => cord(d,'#d9663f',2.6)).join('') +

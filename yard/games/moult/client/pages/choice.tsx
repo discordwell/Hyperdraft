@@ -1,0 +1,157 @@
+// A choice at an event: the next sentence of the tale. It is written across the leaf under the others, begun with a painted
+// paragraph sign, and beside it stands what it takes and what it gives, each in a column of its own, so that one reads down
+// to compare them. A card among them is an entry, a relic or a jar the thing itself. One that is shut is there in ink. What
+// a choice did (after.tsx) is the same sentence again, in its own words.
+
+import type { ReactNode } from "react";
+import { cardId, favorId, relicText } from "../../../../packages/core/src/index.ts";
+import type { CardFace } from "../../../../packages/shell/src/game.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { game } from "../../content/index.ts";
+import type { CameAt, ChoiceAt, Told } from "../../mechanics/road.ts";
+import { MANNER } from "../book/manner.ts";
+import { INK } from "../inks.ts";
+import { cardFace, upgradesOf, withArt } from "../pack.tsx";
+import { Initial, Slip, nameOf } from "./entry.tsx";
+import { useTipOfWords } from "./meaning.tsx";
+import { isCut } from "./more.ts";
+
+/** The glyph a thing of a trade goes by: its own word's where the game draws one. */
+const GLYPH: Readonly<Record<Told["glyph"], string>> = {
+  health: "health", most: "health", gold: "gold", shell: "guard", holds: "guard", limb: "limb", might: "grit", cast: "cast",
+  cracked: "exposed", leaking: "bleeding", upgrade: "upgrade", remove: "goes", card: "deck", relic: "relic", jar: "relic",
+};
+
+/** What a thing of a trade does, in the rules' words: a relic's or a jar's own, else the line of the trade. */
+function saysOf(of: Told): string {
+  const relic = of.relic === undefined ? undefined : game.content.relics[of.relic];
+  if (relic !== undefined) return relicText({ game, combat: null }, relic);
+  if (of.jar !== undefined) return cardFace(cardId(`jar_${of.jar}`))?.text ?? "";
+  return of.card !== undefined ? (cardFace(of.card.id)?.text ?? "") : of.text;
+}
+
+/** A card as it is, or made better so many times, its new words marked against what it was. */
+function faceAt(id: string, tier: number, from = tier): CardFace | null {
+  const plain = cardFace(id), at = (t: number): CardFace | null => (plain !== null && t > 0 ? (upgradesOf(plain)?.[0] ?? plain) : plain);
+  const face = at(tier), was = from === tier ? null : at(from);
+  return face === null ? null : withArt(was === null ? face : { ...face, was: { text: was.text, cost: was.cost } });
+}
+
+/** A card in a trade, as an entry: `line` stands for its name where it says that and more. */
+const Entered = (props: { readonly face: CardFace; readonly line?: string; readonly mini: boolean }): ReactNode => (
+  <span className="m-entered" data-kind={props.face.kind} data-rarity={props.face.rarity}>
+    <Initial cost={props.face.cost} />
+    <span>
+      {props.mini && <span className="m-entered-mini"><Art artKey={props.face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>}
+      <b>{props.line ?? nameOf(props.face)}</b>
+      <span data-words="rules"><RulesText text={props.face.text} size={20} tips={false} was={props.face.was?.text} /></span>
+    </span>
+  </span>
+);
+
+/** One thing of a trade: its sign and its words, or what it is. `did`: it is done, and `gone` if she has it no more. */
+export function Thing(props: { readonly of: Told; readonly phone: boolean; readonly did?: boolean; readonly gone?: boolean }): ReactNode {
+  const { of, phone } = props, line = props.did === true ? of.done : of.text, gone = props.gone === true ? "" : undefined;
+  if (of.cards !== undefined && of.cards.length > 1) return <span className="m-term" data-of="cards"><b>{line}</b><span>{of.cards.map((c, i) => { const face = faceAt(c.id, c.to, c.from); return face !== null && <Entered key={i} face={face} mini={false} />; })}</span></span>;
+  const up = of.cards?.[0], face = up !== undefined ? faceAt(up.id, up.to, up.from) : of.card === undefined ? null : faceAt(of.card.id, of.card.tier);
+  if (face !== null) return <span className="m-term" data-of="card" data-gone={gone}><Entered face={face} line={line} mini={!phone} /></span>;
+  const relic = of.relic === undefined ? undefined : game.content.relics[of.relic], jar = of.jar === undefined ? undefined : game.content.favors?.[favorId(of.jar)];
+  if (relic !== undefined || jar !== undefined) {
+    return (
+      <span className="m-term" data-of="thing">
+        <span className="m-term-thing"><Art artKey={relic !== undefined ? `relic/${relic.id}` : `jar/${of.jar}`} w={96} h={96} fit="contain" /></span>
+        <span><b>{relic?.name ?? jar?.name}</b><span data-words="rules"><Words text={saysOf(of)} way="mark" /></span></span>
+      </span>
+    );
+  }
+  return <span className="m-term"><Glyph name={GLYPH[of.glyph]} size={34} /><span data-words="rules"><Words text={line} way="mark" /></span></span>;
+}
+
+/** The sign a new paragraph begins with: a painted bowl hung from two strokes of the pen. */
+export const Paraph = (): ReactNode => (
+  <svg className="m-paraph" aria-hidden="true" viewBox="0 0 32 34" strokeLinejoin="round" strokeLinecap="round" stroke={INK.iron}>
+    <path d="M17.6 3.2C8 1.6 2.2 6 2 11.8C1.8 18 8 22 17.6 20.8Z" strokeWidth={1.5} />
+    <path d="M17.6 3.2V29C17.6 30.6 16.8 31.8 15 32.2M23.4 3.2V28.6C23.4 30.4 22.6 31.6 20.8 32M17.6 3.2C22 3.8 26 3.6 30.4 1.8" strokeWidth={1.9} fill="none" />
+  </svg>
+);
+
+/** Both sides of a trade; a side with nothing on it is not there. */
+const Sides = (props: { readonly children: (x: Told, side: "pays" | "gets") => ReactNode; readonly of: Pick<ChoiceAt, "pays" | "gets"> }): ReactNode =>
+  (["pays", "gets"] as const).map((side) => props.of[side].length > 0 && <span key={side} className="m-terms" data-side={side}>{props.of[side].map((x) => props.children(x, side))}</span>);
+
+export function Choice(props: { readonly choice: ChoiceAt; readonly phone: boolean; /** It is the one she took, while the page is held for it. */ readonly picked: boolean }): ReactNode {
+  const { choice } = props, shut = choice.key === null;
+  const tip = useTipOfWords([...choice.pays, ...choice.gets].map(saysOf).join(" "));
+  return (
+    <ActionButton actionKey={choice.key} tip={tip} reason={choice.not ?? undefined} className="m-choice" attrs={{ ...(shut ? { "data-shut": "" } : {}), ...(props.picked ? { "data-picked": "" } : {}) }}>
+      <Slip />
+      <Paraph />
+      <span className="m-choice-says"><b>{choice.label}</b>{shut && choice.not !== null && <span className="m-not">{choice.not}</span>}</span>
+      <Sides of={choice}>{(x) => <Thing key={x.text} of={x} phone={props.phone} />}</Sides>
+    </ActionButton>
+  );
+}
+
+/** The choice she made, once it is done. */
+export const Chosen = (props: { readonly came: CameAt; readonly phone: boolean }): ReactNode => (
+  <div className="m-choice" data-chosen="">
+    <Paraph />
+    <span className="m-choice-says"><b>{props.came.label}</b></span>
+    <Sides of={props.came}>{(x, side) => <Thing key={x.done} of={x} phone={props.phone} did gone={isCut(x, side === "pays")} />}</Sides>
+  </div>
+);
+
+const { initial, fillet } = MANNER.book, P = '[data-form="phone"]', u = (n: number): string => `calc(${n} * var(--u))`, read = (n: number): string => `max(14px, ${u(n)})`;
+export const CHOICE_CSS = `
+${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-kind="${k}"] { --kind: ${initial[k]}; }`).join(" ")}
+.m-event [data-region="choices"] { display: flex; flex-direction: column; align-items: stretch; gap: ${u(30)}; width: ${u(1096)}; }
+.m-choice.m-choice.m-choice { position: relative; display: grid; grid-template-columns: ${u(32)} ${u(320)} ${u(318)} 1fr; column-gap: ${u(22)}; align-items: start; box-sizing: border-box; width: ${u(1096)}; min-height: ${u(92)}; margin: 0; padding: ${u(10)} 0; background: none !important; border: none !important; border-image: none !important; color: ${INK.iron}; text-align: left; white-space: normal; opacity: 1; cursor: pointer; }
+.m-choice.m-choice.m-choice:is(:disabled, [data-chosen]) { cursor: default; }
+.m-choice > :not(.m-slip) { position: relative; }
+.m-choice > .m-slip.m-slip { left: ${u(-18)}; right: auto; top: ${u(-6)}; width: calc(100% + ${u(32)}); height: calc(100% + ${u(12)}); opacity: 0; transition: opacity .1s; }
+.m-choice:not(:disabled):hover > .m-slip.m-slip, .m-choice:focus-visible > .m-slip.m-slip, .m-choice[data-picked] > .m-slip.m-slip { opacity: 1; }
+.m-choice.m-choice:focus-visible { outline: none; box-shadow: none; } .m-choice:focus-visible > .m-slip path { stroke-width: 3; }
+/* Pressed, the slip is held by a heavier edge: the shell would sink and darken it. */
+.m-choice:is(:active, [data-down]):not(:disabled) { translate: none; filter: none; } .m-choice:is(:active, [data-down], [data-picked]) > .m-slip path { stroke-width: 2.6; }
+.m-paraph { width: ${u(32)}; height: ${u(34)}; overflow: visible; } .m-paraph > :first-child { fill: ${initial.skill}; } [data-shut] > .m-paraph > :first-child { fill: none; }
+.m-choice-says { display: flex; flex-direction: column; gap: ${u(6)}; }
+.m-choice-says > b { font-family: var(--font-display); font-weight: 600; font-size: max(17px, ${u(30)}); line-height: 1.16; text-wrap: balance; text-decoration: underline ${fillet.gold} 2px; text-underline-offset: .2em; }
+.m-choice:hover:not(:disabled) .m-choice-says > b { text-decoration-thickness: 3.5px; } :is([data-shut], [data-chosen]) > .m-choice-says > b { text-decoration: none; }
+.m-not { font-family: var(--font-body); font-weight: 700; font-size: ${read(21)}; color: ${INK.hornDark}; }
+.m-terms { display: flex; flex-direction: column; gap: ${u(12)}; padding-top: ${u(3)}; }
+.m-terms[data-side="pays"] { color: ${INK.umber}; } .m-terms[data-side="gets"] { color: ${INK.verdigris}; } .m-choice[data-shut] > .m-terms { color: ${INK.iron}; }
+/* What costs nothing gives it where the others say their price: no column stands empty. */
+.m-choice-says + .m-terms[data-side="gets"] { grid-column: 3 / -1; } .m-choice-says + .m-terms > .m-term:is([data-of="card"], [data-of="thing"]) { max-width: ${u(560)}; } .m-choice-says + .m-terms > .m-term[data-of="cards"] > span { grid-template-columns: 1fr 1fr; }
+.m-term { display: grid; grid-template-columns: ${u(38)} 1fr; align-items: start; column-gap: ${u(12)}; font-family: var(--font-body); font-weight: 700; font-size: max(15px, ${u(24)}); line-height: 1.16; text-wrap: pretty; }
+.m-term > svg { width: ${u(36)}; height: ${u(36)}; margin-top: ${u(-3)}; }
+[data-shut] .m-term [data-sign="paint"] { display: none; } [data-shut] .m-term [data-sign="ink"] { display: inline; }
+:is([data-shut], [data-gone]) :is(.m-term-thing, .m-entered-mini) [data-art] { filter: url(#m-bare); }
+.m-term[data-of="card"], .m-term[data-of="cards"] { display: block; }
+.m-term[data-of="cards"] > span { display: grid; gap: ${u(12)}; margin-top: ${u(8)}; }
+.m-term b, .m-entered b { display: block; font-family: var(--font-display); font-weight: 700; } .m-term [data-words], .m-entered [data-words] { display: block; }
+.m-term[data-of="thing"] [data-words], .m-entered [data-words] { font-weight: 500; font-size: ${read(22)}; line-height: 1.16; color: ${INK.iron}; }
+.m-term[data-of="thing"] { grid-template-columns: ${u(92)} 1fr; } .m-term-thing > [data-art] { display: block; width: ${u(92)} !important; height: ${u(92)} !important; }
+.m-entered { display: grid; grid-template-columns: ${u(38)} minmax(0, 1fr); column-gap: ${u(12)}; align-items: start; box-sizing: border-box; padding: ${u(8)}; margin: ${u(-8)}; font-family: var(--font-body); font-size: max(15px, ${u(24)}); line-height: 1.16; text-wrap: pretty; }
+.m-entered > .m-initial { width: ${u(38)}; height: ${u(38)}; font-size: ${u(29)}; } .m-entered b { line-height: 1.04; margin-bottom: ${u(3)}; } .m-entered .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; } [data-shut] .m-entered .card-new { color: inherit; }
+.m-entered-mini { float: right; box-sizing: border-box; border: 1.6px solid ${INK.iron}; width: ${u(108)}; height: ${u(73)}; margin: ${u(1)} 0 0 ${u(12)}; overflow: hidden; }
+:is([data-shut], [data-gone]) .m-entered > .m-initial { background: none; color: ${INK.iron}; }
+/* Cut out of the leaf, or on its way into the deck, it is a slip of it. */
+.m-lifted > .m-entered { background: ${INK.flake}; box-shadow: inset 0 0 0 1.5px ${INK.iron}; color: ${INK.iron}; }
+.m-event:not([data-form="phone"] *) > .m-foot { margin-left: ${u(54 - 16)}; }
+[data-took] .m-choice.m-choice.m-choice:not([data-picked]) { opacity: 0; transition: opacity .12s; } [data-took] ~ .m-foot { visibility: hidden; }
+
+${P} .m-event [data-region="choices"] { grid-column: 1 / 3; width: 566px; gap: 7px; }
+${P} .m-choice.m-choice.m-choice { width: 566px; grid-template-columns: 17px 156px 174px 1fr; column-gap: 9px; min-height: 46px; padding: 4px 0; }
+${P} .m-choice > .m-slip.m-slip { left: -8px; top: -2px; width: calc(100% + 13px); height: calc(100% + 4px); }
+${P} .m-paraph { width: 17px; height: 18px; margin-top: 1px; }
+${P} .m-choice-says > b { font-size: 17px; line-height: 1.13; }
+${P} .m-terms { gap: 5px; padding-top: 1px; }
+${P} .m-term { grid-template-columns: 20px 1fr; column-gap: 7px; font-size: 15.5px; line-height: 1.1; } ${P} .m-term > svg { width: 20px; height: 20px; margin-top: -1px; }
+${P} .m-term[data-of="thing"] { grid-template-columns: 36px 1fr; } ${P} .m-term-thing > [data-art] { width: 36px !important; height: 36px !important; }
+${P} .m-term[data-of="thing"] [data-words], ${P} .m-entered [data-words] { font-size: 15px; line-height: 1.1; }
+${P} .m-entered { grid-template-columns: 22px minmax(0, 1fr); column-gap: 6px; padding: 4px; margin: -4px; font-size: 15.5px; line-height: 1.1; } ${P} .m-entered > .m-initial { width: 22px; height: 22px; font-size: 17px; } ${P} .m-choice { padding-right: 4px !important; } ${P} .m-term[data-of="cards"] > span { gap: 5px; margin-top: 3px; }
+`;

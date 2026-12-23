@@ -17,6 +17,7 @@ import { yardChecks } from "./node/checks.ts";
 import { earlyTitle, withEarlyTitle } from "./node/early.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
+import { runWith, yardMade } from "./node/made.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
 import { yardTerms } from "./node/terms.ts";
 import type { SentTable } from "./src/art/sent.ts";
@@ -41,7 +42,8 @@ async function iconInks(m: Manifest): Promise<IconInks> {
 
 /**
  * The game's title in its built page, drawn before the script has come (node/early.ts). A client whose title draws only
- * in a browser has the waiting page alone, and the build says so. Not on the dev server, whose page is its source's.
+ * in a browser has the waiting page alone, and that is the last thing its build says (a game's lead, 2026-12-23: it was
+ * said half way, and two builds went up so). Not on the dev server, whose page is its source's.
  * `copies`: a painting's file in the page is its copy's (node/pictures.ts).
  */
 function titleFirst(m: Manifest, copies: Copies): Plugin {
@@ -59,7 +61,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
         };
         const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
-          console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`);
+          process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
           return html;
         }
         return withEarlyTitle(html, title, urlOf);
@@ -118,7 +120,7 @@ const copies: Copies = new Map();
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),

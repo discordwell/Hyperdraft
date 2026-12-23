@@ -87,7 +87,8 @@ describe("the cards left in the hand", () => {
     // On a phone the hand shows a card's name, and its number and words as it is held.
     for (const [box, aim] of [["desk", null], ["phone", uids[0]!]] as const) expect(render(s, box, aim), box).toContain("Every foe here now was here from the start.");
     const page = render(s), from = page.indexOf(`data-hand-card="${uids[0]}"`), card = page.slice(page.indexOf(">", from) + 1, page.indexOf("data-hand-card=", from + 20));
-    expect(card.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toMatch(/^Ambush 1 0 /);
+    // The name, then the number: its tier is cut in the frame and no longer a number on the face (2026-12-23).
+    expect(card.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toMatch(/^Ambush *0 /);
   });
 
   it("a Salt Pouch marks its card with nothing laid, and says no tier", () => {

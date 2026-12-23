@@ -2,7 +2,6 @@
 // the Unknowns and the sand. A part of the script that comes after the pages themselves (later.tsx), which stand and take
 // a press without it.
 
-export { picturesIn } from "../skin/alive.ts";
 export { bank } from "../skin/shore.ts";
 export { HER, HIGH, herAlive, slopeAlive, wideFor } from "../skin/slope.ts";
 export { stopPictures } from "../skin/map/stops.ts";

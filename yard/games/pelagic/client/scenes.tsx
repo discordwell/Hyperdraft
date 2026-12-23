@@ -12,8 +12,9 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
-import { STORY } from "./later.tsx";
-import { read } from "./ready.ts";
+import { FIRST, STORY } from "./later.tsx";
+import { picturesIn, read } from "./ready.ts";
+import { frame } from "../skin/story/frame.ts";
 
 /** How long one picture takes to sink into the next, by motion level; a cut at off. */
 const SINK_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 520, lively: 640 };
@@ -33,38 +34,36 @@ body:has([data-strip] [data-control="rules"]) [data-region="page-rules"] { displ
 `;
 
 const idOf = (picture: string): string => picture.slice(picture.indexOf("/") + 1);
+/** A picture of the story alive: null for one that is a still drawing, undefined till what it takes is here. */
+function useAlive(picture: string | null): string | null | undefined {
+  const id = picture === null ? null : idOf(picture);
+  const first = useLater(FIRST).it, story = useLater(STORY).it;
+  return id === null ? null : id === "intro_1" ? first?.picture : story?.storyAlive(id);
+}
 /** The pictures the page holds ready, so that none of a scene's parts comes a moment after the others. */
 const ready = new Map<string, readonly HTMLImageElement[]>();
-/** Has the browser draw a picture of the story before the page turns to it. */
-function readyFor(picture: string): void {
-  const id = idOf(picture);
-  const it = STORY.now().it;
-  if (it === null || ready.has(id)) return;
-  const html = it.storyAlive(id);
-  if (html === null) return;
-  // Two are enough: the one on the glass and the one after it.
-  for (const old of [...ready.keys()].slice(0, -1)) ready.delete(old);
-  ready.set(id, read(it.picturesIn(html)));
-}
 /** Holds `picture` ready from now on, once what draws it is here. Null: nothing. */
 export function useReady(picture: string | null): void {
-  const { it } = useLater(STORY);
+  const html = useAlive(picture);
   useEffect(() => {
-    if (picture !== null && it !== null) readyFor(picture);
-  }, [picture, it]);
+    if (picture === null || html == null || ready.has(picture)) return;
+    // Two are enough: the one on the glass and the one after it.
+    for (const old of [...ready.keys()].slice(0, -1)) ready.delete(old);
+    ready.set(picture, read(picturesIn(html)));
+  }, [picture, html]);
 }
 
 /**
  * A picture of the story over the whole of its place, alive where it has parts that move (skin/story/, skin/alive.ts) and
  * the page moves. `high`: how much of what a place of another shape cuts off the picture is cut at its top, 0 to 1.
  */
-const Picture = memo(function Picture(props: { readonly picture: string; readonly w: number; readonly h: number; readonly high: number; readonly still: boolean }) {
+export const Picture = memo(function Picture(props: { readonly picture: string; readonly w: number; readonly h: number; readonly high: number; readonly still: boolean }) {
   const { picture, w, h, high } = props;
-  const { it } = useLater(STORY);
+  const drawn = useAlive(picture);
   const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined;
-  const html = props.still || frozen || it === null ? null : it.storyAlive(idOf(picture));
-  if (it === null || html === null) return <Art artKey={picture} w={w} h={h} />;
-  const f = it.storyFrame;
+  const html = props.still || frozen ? null : drawn;
+  if (html == null) return <Art artKey={picture} w={w} h={h} />;
+  const f = frame;
   const k = Math.max(w / f.w, h / f.h);
   const place: CSSProperties = { position: "absolute", left: 0, top: 0, width: f.w, height: f.h, transformOrigin: "0 0", transform: `translate(${(w - f.w * k) / 2}px, ${(h - f.h * k) * high}px) scale(${k})` };
   return <div data-art={picture} data-art-status="drawn" aria-hidden="true" style={place} dangerouslySetInnerHTML={{ __html: html }} />;

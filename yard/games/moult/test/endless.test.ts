@@ -133,7 +133,7 @@ describe("a turn has an end or a price", () => {
     const { enemies } = encOf(state)!, [foe] = enemies;
     enemies.splice(0, enemies.length, foe!);
     Object.assign(foe!, { hp: 99_999, maxHp: 99_999 });
-    state.run.hp = 70;
+    state.run.hp = state.run.maxHp;
     const might = [0];
     let lost = 0;
     for (let turn = 1; turn <= 10; turn++) {
@@ -146,7 +146,7 @@ describe("a turn has an end or a price", () => {
       if (!done.ok) throw new Error("no end of the turn");
       state = done.state;
       lost += had - state.run.hp;
-      state.run.hp = 70;
+      state.run.hp = state.run.maxHp;
       might.push(encOf(state)!.player.statuses.grit);
     }
     expect(lost).toBeGreaterThan(0);

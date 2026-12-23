@@ -14,7 +14,7 @@ import { GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { layerOf } from "./grid.tsx";
-import { Again, Fight, PAGES, type Pages, fightKeys, sceneOf } from "./later.tsx";
+import { Again, Fight, PAGES, type Pages, SettingsPage, fightKeys, sceneOf } from "./later.tsx";
 import type { Dressed } from "./pages.tsx";
 import { SERVICE, route } from "./route.ts";
 import { ScenePage } from "./scenes.tsx";
@@ -61,7 +61,6 @@ function Begun(props: ViewProps<Shape>) {
 function Between(props: Dressed & { readonly page: keyof Pages["pages"] }) {
   const { it, lost } = useLater(PAGES);
   const { title } = useStore().game.words;
-  useEffect(() => void PAGES.want(), []);
   if (it === null) return lost ? <Again part={PAGES} /> : <Waiting title={title} inks={SKIN_INKS} at="absolute" />;
   const { page, ...rest } = props, Page = it.pages[page];
   return <Page {...rest} />;
@@ -86,6 +85,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     services: { [SERVICE.fence]: between("shop"), [SERVICE.unknown]: between("unknown"), [SERVICE.treasure]: between("treasure") },
     ending: between("ending"),
     drawers: { [GANG_DRAWER]: drawer(GANG_DRAWER), [MAP_DRAWER]: drawer(MAP_DRAWER), [KEEPSAKE_DRAWER]: drawer(KEEPSAKE_DRAWER) },
+    settings: SettingsPage,
     route,
     // The picture is a page of its own: `scene:<act>` (page.ts SCENE_OVER).
     over: (m) => {

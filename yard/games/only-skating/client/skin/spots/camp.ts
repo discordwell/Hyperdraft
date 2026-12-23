@@ -35,7 +35,8 @@ const set: SpotSet = {
     for (const [c, z, s] of [[430, -6.4, 1], [700, -8.2, .8], [900, -5.2, 1.15], [1180, -7.2, .9], [-760, -6.6, 1], [-1060, -5.4, 1.1], [-520, -8.4, .7]] as const) { const g = k.back(z), h = -92-(8.6+z)*11; for (const t of [-1, 1]) rod(g, P.deep, [c+t*34*s, h-8, 0], [c+t*4, h+72*s, 0], 3); loft(g, P.deep, [[h+14*s, 10*s, 10*s], [h+24*s, 20*s, 20*s], [h+40*s, 17*s, 17*s]], 1, 0, 0, 10).position.x = c; push(flames(g, 46*s, 44*s, [c, h+10*s, 10], clock, .6, c), .75); halo(g, 90*s, [c, h, 14], '1.,.38,.08', clock, .36); }
 
     // ---- the pot ----
-    const pot = k.pin(.398, .73, .1) as Group, W = 372, G = 26;
+    // It stands on its fire until somebody tips it; then it goes over to the right and rolls out over them, and the next is pushed in the way it went.
+    const stand = k.pin(.398, .73, .1) as Group, pot = k.part(stand) as Group, W = 372, G = 26;
     loft(pot, RUST, [[G, 210, 180], [G+26, 296, 250], [G+92, W*.97, 310], [G+190, W, 320], [G+300, W*.985, 315], [G+372, W*.95, 300]], 1, 0, 0, 44);
     loft(pot, P.tomb, [[G+362, W*.97, 306], [G+372, W*1.05, 332], [G+392, W*1.05, 332], [G+398, W*.97, 306]], 1, 0, 0, 44);
     // Plates off lorries, tanks and one bus, riveted round it in rows.
@@ -52,7 +53,7 @@ const set: SpotSet = {
     const wheel = k.part(pot, 236, G+430, 60) as Group; ring(wheel, P.rubber, 0, 0, 0, 52, 15); rod(wheel, P.nickel, [0, 0, -9], [0, 0, 9], 15); for (let i = 0; i<5; i++) { const t = i*Math.PI*.4; rod(wheel, P.nickel, [0, 0, 0], [Math.cos(t)*46, Math.sin(t)*46, 0], 5); }
 
     // ---- under it: the bus the plates came off, and tyres, burning ----
-    for (let i = 0; i<17; i++) { const c = -360+i*45+(r()-.5)*24; ring(pot, P.rubber, c, 6+r()*16, 260+r()*110, 24, 11, r()<.5); } for (let i = 0; i<12; i++) box(pot, i%3 ? P.tomb : P.bark, -330+i*60, 22, 250, 20, 96, 20, 0, (r()-.5)*1.3);
+    for (let i = 0; i<17; i++) { const c = -360+i*45+(r()-.5)*24; ring(stand, P.rubber, c, 6+r()*16, 260+r()*110, 24, 11, r()<.5); } for (let i = 0; i<12; i++) box(stand, i%3 ? P.tomb : P.bark, -330+i*60, 22, 250, 20, 96, 20, 0, (r()-.5)*1.3);
     const fire = flames(k.pin(.398, .7, .75), 900, 170, [0, 0, 0], clock, 4.4, 2), low = flames(k.pin(.398, .735, 1.3), 1000, 110, [0, 0, 0], clock, 6, 7), under = halo(k.pin(.398, .68, .9), 620, [0, 0, 0], '1.,.36,.07', clock, .62); push(low, .9);
     const s1 = plume(k.pin(.37, .06, -.4), 780, 520, [0, 0, 0], clock, '.2,.12,.1', '.72,.44,.28', .62, .3, 5);
 
@@ -66,7 +67,34 @@ const set: SpotSet = {
     const heap = k.pin(.99, .75, 2.2) as Group; for (let i = 0; i<9; i++) { const c = -60+(i%3)*66+r()*12, h = 20+Math.floor(i/3)*44; box(heap, [P.lip, P.blue, P.scrap, P.fern][i%4]!, c, h, -i%3*20, 128, 30, 60, 9, (r()-.5)*.24); } rod(heap, P.scrap, [-30, -10, 40], [-54, 330, 30], 7); plate(heap, P.tomb, [[-150, 330], [-54, 356], [40, 316], [-10, 250], [-60, 268], [-120, 246]], 24, 6, 1);
     bank(k.back(-.9), 3000, 190, [0, -170, 0], clock, '.34,.18,.13', .5);
 
-    return { play: {}, idle(time) { clock.value = time; wheel.rotation.z = -time*.5; push(under, time === 0 ? 1 : .9+.1*Math.sin(time*5.3)*Math.sin(time*2.1)); push(fire, 1); push(s1, 1); } };
+    // ---- over it goes, and what was in it over the road ----
+    const soup = k.part(k.pin(.398, .742, 1.1), 0, 0, 0) as Group; egg(soup, 0x74451f, 0, 0, 0, 900, 26, 60); egg(soup, 0x9a5c26, -40, 9, 10, 700, 20, 44);
+    const EDGE = 250, OUT = 2000, LAND = .56, PUSHED = .5;
+    const lean = (angle: number, across: number): void => {
+      // About the edge it goes over on, which stays on the road.
+      pot.rotation.z = angle;
+      pot.position.set(across+EDGE-EDGE*Math.cos(angle)+G*Math.sin(angle), G-EDGE*Math.sin(angle)-G*Math.cos(angle), 0);
+    };
+    let gone = false, brought = Number.NaN, hot = 0;
+    const tip = (t: number): void => {
+      gone = t >= 1; brought = Number.NaN; pot.visible = !gone; soup.visible = t > LAND && !gone;
+      const f = Math.min(1, t/LAND), g = Math.max(0, (t-LAND)/(1-LAND));
+      lean(f < .16 ? .07*Math.sin(f/.16*Math.PI) : -1.42*((f-.16)/.84)**3-2.4*g, OUT*g*g);
+      const s = Math.min(1, g*1.5); soup.scale.set(Math.max(.01, s), Math.max(.01, 1-g*g), 1); soup.position.x = 260+900*s;
+    };
+    return { play: {
+      pot: (t) => { if (t <= 0 && gone) { gone = false; brought = 0; } else if (t > 0 || Number.isNaN(brought)) tip(t); },
+      heat: (t) => { hot = t; },
+    }, idle(time) {
+      clock.value = time; wheel.rotation.z = -time*.5;
+      if (!Number.isNaN(brought)) {
+        if (brought === 0) brought = time;
+        const u = time === 0 ? 1 : Math.min(1, (time-brought)/PUSHED), give = Math.max(0, 1-(time-brought-PUSHED)/.09);
+        pot.visible = true; soup.visible = false; lean(u < 1 ? .05 : time === 0 ? 0 : -.012*give, OUT*(1-u));
+        if (time === 0 || (u >= 1 && give === 0)) brought = Number.NaN;
+      }
+      push(under, (.7+1.1*hot)*(time === 0 ? 1 : .9+.1*Math.sin(time*5.3)*Math.sin(time*2.1))); push(fire, .8+.7*hot); push(low, .7+.6*hot); push(s1, .8+.5*hot);
+    } };
   },
 };
 export default set;
