@@ -891,6 +891,9 @@ export function stonedNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet
   return new Set(o.turn.after.foes.filter((f) => f.lost && !f.down).map((f) => f.uid));
 }
 
+/** What is said over a foe, or over one on his way, is at least so wide, and stands so high over his head's place. */
+const OVER = { w: 110, h: 64 } as const;
+
 /** How far the night has gone at the stop of Act 1's map she fights at, and what is round her there: the Thaw's ice, the Tor's red sky. */
 export function hourAt(place: Place, map: MapView | undefined, fight: CaseId): Hour {
   if (place !== "fell") return DUSK;
@@ -940,7 +943,13 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   });
   // Where each block of the course is, across the stage: Wren goes to the block her card lies on (plan.ts).
   const spots = Array.from({ length: course?.len ?? 0 }, (_, i) => cellAt(l.course, i)).map((r) => r.x + r.w / 2 - l.stage.x);
-  const scene: CourseScene = { rect: l.stage, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, below: [...belowOn(m)], hour: hourAt(place, o.inner.run.map, enc.case.id) };
+  const shown = new Map<Placed, StageFigure | undefined>([...l.figures.map((f) => [f, figures.find((x) => x.id === f.id && f.id !== HERO)] as const), ...l.told.map((f, i) => [f, waiting[i]] as const)]);
+  const tells = [...shown].flatMap(([f, drawn]) => {
+    if (drawn === undefined) return [];
+    const w = Math.max(OVER.w, f.height * figureAspect(drawn.art)), y = f.intent.y - OVER.h;
+    return [{ x: f.feet.x - w / 2, y, w, h: f.feet.y - y }, f.plate].map((r) => ({ ...r, x: r.x - l.stage.x, y: r.y - l.stage.y }));
+  });
+  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, below: [...belowOn(m)], hour: hourAt(place, o.inner.run.map, enc.case.id) };
   return scene;
 }
 
