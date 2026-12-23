@@ -90,7 +90,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
   if (b.hunter?.fate?.word === "clasp") {
     for (const f of b.fish) {
       const a = f.strike === null || f.order.kind !== "s" ? null : body(f.fig);
-      if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x - a.w * 0.24, y: a.y - lerp(a.h, a.w, clamp(a.lie)) * 0.5 - 12 / m.k, fade: a.fade });
+      if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x - a.w * 0.24, y: Math.max(15 / m.k, a.y - lerp(a.h, a.w, clamp(a.lie)) * 0.5 - 12 / m.k), fade: a.fade });
     }
     const M = body("hero");
     if (M !== null) out.set("squeeze", { ...coil(M), fade: M.fade });
