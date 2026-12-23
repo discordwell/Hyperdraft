@@ -25,7 +25,7 @@ export function played<B extends Board>(step: Step<B> | undefined, before: B | u
   return out;
 }
 
-const USES = /power|abilit|activat|^use|cast/i;
+export const USES = /power|abilit|activat|^use|cast/i;
 const SPRINGS = /trap|spring|secret/i;
 
 /** The card a step holds up: one that comes out of a hand or from where nobody saw it, or a thing in play that is used for what its words say. */

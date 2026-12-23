@@ -136,6 +136,41 @@ describe('the length of the other side\'s turn', () => {
     expect(told[2].stands * PACE_MS).toBeLessThanOrEqual(400);
   });
 
+  describe('small steps that belong together are one movement', () => {
+    const side = { life: 20, hand: ['h1', 'h2', 'h3'], graveyard: [] as string[], bench: ['k'] }, cards = { k: { name: 'Kirlia' }, v: { name: 'Vessel' }, mine: { name: 'Mine' } };
+    const board = (hand: string[], life = 20) => ({ cards, you: { ...side, bench: ['mine'], life }, foe: { ...side, hand, graveyard: ['h1', 'h2', 'h3'].filter((id) => !hand.includes(id)) } } as unknown as Board);
+    const all = ({ before, stands, beats }: Telling) => before + stands + beats.reduce((sum, b) => sum + b, 0);
+    const foe = (kind: string, hand: string[], more: Partial<Step> = {}): Partial<Step> => ({ by: 'foe', kind, board: board(hand), ...more });
+
+    it('what their card asks of them goes on with it at once, and it is read for less long because that says what it does', () => {
+      const asks = (then: string) => inTurn(stepsOf([{ board: board(['h1', 'h2', 'v']) }, foe('play', ['h1', 'h2'], { source: 'v' }), foe(then, ['h2']), foe(then, [])]), { about: () => ({ text: 'Throw a card away and look for two others.' }) }, { read: () => false });
+      const [, plays, throws, more] = asks('pick'), apart = asks('energy');
+      expect([throws.before, more.before]).toEqual([0, 0]);
+      expect(plays.stands).toBeLessThan(apart[1].stands);
+      expect(all(throws) + all(more)).toBeLessThan((all(apart[2]) + all(apart[3])) * 0.7);
+    });
+
+    const ability = (hand: string[], more: Partial<Step> = {}) => foe('ability', hand, { source: 'k', ...more });
+    it('the same thing used again in one turn goes by faster each time and is not held up again; in the next turn it is', () => {
+      const told = inTurn(stepsOf([
+        { board: board(['h1', 'h2', 'h3']) }, ability(['h1', 'h2']), foe('energy', ['h1', 'h2']), ability(['h1']), foe('energy', ['h1']), ability([]), { by: 'you', kind: 'turn', board: board([]) }, ability(['h1']),
+      ]), {});
+      expect([1, 3, 5, 7].map((n) => told[n].own?.id)).toEqual(['k', undefined, undefined, 'k']);
+      expect(all(told[3])).toBeLessThan(all(told[1]) * 0.8);
+      expect(all(told[5])).toBeLessThan(all(told[3]) * 0.8);
+    });
+    it('but what falls on you has its time however often it comes', () => {
+      const hits = (n: number) => ability([], { targets: ['mine'], board: board([], 20 - n) });
+      const told = inTurn(stepsOf([{ board: board([]) }, hits(1), hits(2), hits(3)]), {});
+      expect(all(told[3]) * PACE_MS).toBeGreaterThan(400);
+    });
+    it('and what a game says needs no card held up is only seen going where it goes', () => {
+      const [, told] = inTurn(stepsOf([{ board: board(['v']) }, foe('energy', [], { source: 'v', targets: ['k'] })]), { reads: () => null }, { read: () => false });
+      expect(told.own).toBeNull();
+      expect(told.stands).toBeGreaterThan(0);
+    });
+  });
+
   it('a card that only burned is shown for what its fire does, and is still new when it is played', () => {
     const side = { life: 20, hand: [], minions: [], graveyard: [] }, text = 'When played: deal 2 damage to every other minion on the table. Ember: draw a card.';
     const board = (hearth: string[], minions: string[]) => ({ cards: Object.fromEntries([...hearth, ...minions].map((id) => [id, { name: 'Lantern', text }])), you: side, foe: { ...side, hearth, minions } } as unknown as Board);

@@ -6,7 +6,7 @@
  * what only the other side has to know goes by quickly; what nobody can see takes nothing. A thing told again and again
  * is told faster each time, and so is the rest of a turn that has gone on for long.
  */
-import { cardIn, cardOf, played, type Held, type Played } from './beats';
+import { USES, cardIn, cardOf, played, type Held, type Played } from './beats';
 import { ARMOUR, LIFE } from './heard';
 import { UNSEEN, diesByDefault, fatesOf, zonesOf, type Dies } from './kit/compare';
 import { SWINGS, landsAt } from './kit/strike';
@@ -24,6 +24,7 @@ const { Unseen, Aside, OnThem, OnYou } = Falls;
 const POINTS = [0, 0.08, 0.26, 0.36];
 /** The same where the step has beats, which show it again. */
 const BEGINS = [0.08, 0.08, 0.1, 0.18];
+const NOTHING = [0, 0, 0, 0];
 /** One beat; `lasts` of the beat counts against this. */
 const BEAT = [0.3, 0.14, 0.3, 0.42];
 /** One after another on the same thing. */
@@ -44,6 +45,13 @@ const TURNED = 0.44;
 const GLANCE = 0.25;
 /** What is used is seen to do it by itself. */
 const ACTS = 0.1;
+/** What only goes on with the step before it (they are asked something by their own card, and answer): one movement with it, and faster. */
+const ANSWERS = /^(pick|choose|part|stop)$/;
+const GOES_ON = 0.7;
+/** The card that asks for it: what comes next says half of what it does. */
+const ASKS = 0.75;
+/** The same thing used for the second time in one turn, and from the third on: you know what it does. */
+const USED = [1, 0.75, 0.5];
 
 /** To read a card nobody has shown you before: a moment to see what it is, and then its words; for a second and a half at the common
  * pace at the most. Who wants longer lays the pointer on it (`Announce`), and what it does is seen in any case. */
@@ -51,12 +59,10 @@ export const reading = (words: number): number => Math.min(1.15, 0.5 + 0.1 * wor
 
 /** The nth of the same kind in a row. */
 const again = (nth: number): number => Math.max(0.5, 0.82 ** nth);
-/** After so much of a turn the rest goes faster, what falls on you less so. */
-const LONG = 3;
-const tempo = (waited: number, falls: Falls): number => {
-  const over = Math.max(0, waited - LONG);
-  return falls === OnYou ? Math.max(0.62, 1 - 0.055 * over) : Math.max(0.45, 1 - 0.11 * over);
-};
+/** After so much of a turn the rest goes faster, what falls on you and what is to be read less so. */
+const LONG = [2, 3];
+const tempo = (waited: number, falls: Falls): number => (
+  falls === OnYou ? Math.max(0.62, 1 - 0.055 * Math.max(0, waited - LONG[1])) : Math.max(0.45, 1 - 0.13 * Math.max(0, waited - LONG[0])));
 
 type Side = 'you' | 'foe';
 /** Whose each card on the board is: as the card says (one that stands before your door may be theirs), else by where it stands. */
@@ -161,7 +167,7 @@ const readAs = (game: Pick<GameModule, 'about'>, id: string, board: Board): stri
   return !card?.name ? [] : [inPart(game, id, board) ? `${card.name}\n${aboutOf(game, card, id, board).announced}` : card.name];
 };
 
-export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'lands'>;
+export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands'>;
 
 /** Their last deed took something of yours: that is seen before a turn is called. Steps in which nothing can be seen (a fight
  * that nobody begins) may lie between the two. */
@@ -173,6 +179,18 @@ function restsIn<B extends Board>(steps: readonly Step<B>[], n: number, game: Re
     if (f >= OnThem) return f === OnYou ? LEFT[OnYou] : 0;
   }
   return 0;
+}
+
+/** How often the same thing has been used before in this turn: one that lies on the table, by its name (an Ability, a power). */
+function usedBefore<B extends Board>(steps: readonly Step<B>[], n: number, others: Listener['others']): number {
+  const nameOf = (i: number): string | null => {
+    const { source, kind } = steps[i], card = source === null ? undefined : steps[i - 1].board.cards[source];
+    return card?.name && USES.test(kind) && !UNSEEN.test(zonesOf(steps[i - 1].board).get(source!) ?? 'hand') ? `${kind} ${card.name}` : null;
+  };
+  const name = nameOf(n);
+  let used = 0;
+  for (let i = n - 1; name !== null && i > 0 && (others(steps[i]) || steps[i].by === null); i--) if (nameOf(i) === name) used++;
+  return used;
 }
 
 /** How long what `steps[n]` brought, or what fell in it (`still`, as it was told), is at it before anything else begins. */
@@ -199,9 +217,14 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     if (fresh) words.push(about!.announced === null ? 0 : says!.split(/\s+/).length); // null: it lies on the table to be read
     return { id, fresh, glance: about?.glance };
   };
-  const first = hold(cardOf(step, last.board), last.board, theirs && game.reads?.(step) !== false);
+  const used = theirs ? usedBefore(steps, n, others) : 0, readable = theirs ? game.reads?.(step) : false;
+  const first = used || readable === null ? null : hold(cardOf(step, last.board), last.board, theirs && readable !== false);
   const own = acts && !first?.fresh ? null : first;
-  const reads = words.length ? reading(words[0]) : 0;
+  const onWith = (n: number) => n > 1 && n < steps.length && others(steps[n]) && others(steps[n - 1])
+    && (game.goesOn?.(steps[n], steps[n - 1]) ?? ANSWERS.test(steps[n].kind));
+  const goesOn = onWith(n);
+  const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) ? ASKS : 1) : 0;
+  const swift = USED[Math.min(used, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
   const turned = inside.map((b) => hold(cardIn(b.beat), b.board));
   const upTo = (card: Held) => (card.fresh ? reading(words[first?.fresh ? 1 : 0] ?? 0) : KNOWN);
 
@@ -217,7 +240,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
     // The blow is on its way: what comes of it has the time.
     const leads = f === OnYou && on[i + 1] === OnYou && fallsOn(board(i - 1), board(i), [], game.dies) !== OnYou;
     const there = i > 0 && !turned[i - 1] && at[i].some((id) => at[i - 1].includes(id)); // the eye is on it already
-    const all = BEAT[!theirs && f !== Aside ? OnYou : leads ? OnThem : f] * (beat.lasts ?? 1) * again(run) * (there && (beat.lasts ?? 1) <= 1 ? THERE : 1) * tempo(to.waited, f);
+    const all = BEAT[!theirs && f !== Aside ? OnYou : leads ? OnThem : f] * (beat.lasts ?? 1) * again(run) * (there && (beat.lasts ?? 1) <= 1 ? THERE : 1) * tempo(to.waited, f) * (f === OnYou ? 1 : swift);
     return leads ? Math.max(all, Math.min(FLIES, BEAT[OnThem] * (beat.lasts ?? 1))) : all;
   });
   const all = beats.reduce((sum, b) => sum + b, 0);
@@ -242,13 +265,13 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const f = Math.max(fallsOn(last.board, step.board, points, game.dies), ...on) as Falls;
   let alike = 0;
   while (others(steps[n - 1 - alike]) && steps[n - 1 - alike].kind === step.kind && !own?.fresh) alike++;
-  const faster = again(alike) * tempo(to.waited, f);
+  const faster = again(alike) * tempo(to.waited, f) * (f === OnYou ? 1 : swift);
   const quiet = !inside.length && !own && f === Unseen;
   const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
-  const before = quiet ? 0 : Math.max(still, step.kind === 'turn' ? restsIn(steps, n, game) : 0, was === undefined ? TURNS : was === null ? AFTER_BEATS : LEFT[was] * (was === OnYou ? 1 : faster));
+  const before = quiet ? 0 : Math.max(still, step.kind === 'turn' ? restsIn(steps, n, game) : 0, goesOn && f !== OnYou ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : LEFT[was] * (was === OnYou ? 1 : faster));
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
     : own ? (own.glance ? GLANCE : KNOWN) * faster
-      : bare || quiet ? 0 : (acts ? ACTS : (inside.length ? BEGINS : POINTS)[f]) * faster;
+      : bare || quiet ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
   return told(before, stands);
 }

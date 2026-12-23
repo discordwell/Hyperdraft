@@ -302,6 +302,8 @@ export default defineGame<PokemonBoard>({
   ],
   tell,
   beat,
+  // Their Energy is a bead that flies to its Pokémon: it says itself what it is, no card is held up for it.
+  reads: (step) => (step.kind === 'energy' ? null : true),
   leaves: (step, before) => growsFor(before, step.board, step) / COMMON_MS,
   turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
   whose: (board) => (board.turn ? board.whose_turn : null),
