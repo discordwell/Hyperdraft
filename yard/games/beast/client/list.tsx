@@ -46,8 +46,8 @@ export type Groups = readonly { readonly card: CardFaceView & { readonly uid: nu
 
 /**
  * The deck or a pile in a drawer on the desk, `room` large: the list, and beside it the one pointed at as it is, over the
- * card it would be made better. The first is large until another is pointed at, and the last one stays, so its own words
- * can be pointed at. `better`: the list shows them made better (the deck's toggle).
+ * card it would be made better. The first is large until another is pointed at, and the last one stays; a click holds it, so its
+ * own words can be pointed at. `better`: the list shows them made better (the deck's toggle).
  */
 export function DrawerList(props: { readonly groups: Groups; readonly o: Observation | null; readonly room: Size; readonly zone: string; readonly better?: boolean }) {
   const { groups, o, room } = props;
@@ -77,6 +77,7 @@ export function DrawerList(props: { readonly groups: Groups; readonly o: Observa
         tall={room.h}
         name="cards"
         point={(g) => g !== null && point(g.card.uid)}
+        holds
         rows={{ "data-zone": props.zone }}
       />
       <div data-drawer-large={on.uid} style={{ flex: "none", width: lay.side, paddingTop: LIST.apart.y, display: "flex", flexDirection: "column", alignItems: "center" }}>
