@@ -180,7 +180,7 @@ export type Rule =
   | "nest" | "nestKnocked"
   /** After a moult her next n attacks hit once more. */
   | "milk"
-  /** Every hit on her is smaller by her Might (n 1), and the foe takes the difference (n 2). */
+  /** While she is Soft every hit on her is smaller by her Might (n 1), and the foe takes the difference (n 2). */
   | "barely"
   /** A moult costs her n energy. */
   | "dear"

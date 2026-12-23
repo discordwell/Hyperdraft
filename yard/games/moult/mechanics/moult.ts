@@ -435,7 +435,8 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
       busy(es, s, foe);
     }
   },
-  pierce: (es, _s, n, ctx) => { const to = aimOf(es, ctx); if (to !== null) through(es, to, n, ctx); },
+  // The foe has fallen and a hit is left: it goes on to the next, as those of core's `damage` do (`repeatHitsRetarget`).
+  pierce: (es, _s, n, ctx) => { const to = ctx.target === null ? null : (aimOf(es, ctx) ?? foes(es)[0] ?? null); if (to !== null) through(es, to, n, ctx); },
   pierceAll: (es, _s, n, ctx) => foes(es).forEach((uid) => through(es, uid, n, ctx)),
   hitBack: (es, _s, n, ctx) => { const to = aimOf(es, ctx); if (to !== null) blow(es, ctx, to, n); },
   jab: (es, _s, n, ctx) => { const to = aimOf(es, ctx) ?? foes(es)[0]; if (to !== undefined) blow(es, ctx, to, n); },
@@ -806,7 +807,7 @@ const mechanic: Mechanic<Fight & Json> = {
     }
     let { amount } = hit;
     if (s.wedge === 1) amount = Math.floor(amount / 2);
-    const barely = Math.max(0, ...rules(es, "barely"));
+    const barely = soft(es) ? Math.max(0, ...rules(es, "barely")) : 0;
     const less = barely > 0 ? Math.min(amount, es.enc.player.statuses.grit) : 0;
     if (less > 0) {
       amount -= less;
