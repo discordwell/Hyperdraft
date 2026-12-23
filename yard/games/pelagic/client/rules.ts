@@ -1,10 +1,13 @@
 // How RULES looks here. The panel, its pages and its search are the shell's (packages/shell/src/wiki); the skin's sheet
 // makes it a page of our paper, as a card is: an ink frame, the card's letters, a line to write on in the place of the
-// browser's white box, and the cards it names as their picture and their name, for their words are too small to read there.
+// browser's white box, and each card it names a row with its picture, its name and its words.
 
 import { p } from "../skin/palette.ts";
 
 const PAGE = `[data-region="wiki"] > [role="dialog"]`;
+const LINK = `${PAGE} [data-wiki-body] [data-wiki-link^="c:"]`;
+/** A card's words where cards are listed, in px, on a phone too (the owner, 2026-12-23: read without pointing). */
+const WORDS = 16;
 const faint = (share: number): string => `color-mix(in srgb, ${p.ink} ${share}%, ${p.paper})`;
 
 export const RULES_SHEET = `
@@ -21,7 +24,7 @@ ${PAGE} :is(h2, h3) { font-family: var(--font-display); color: ${p.ink}; }
 [data-form="desk"] ${PAGE} article > h3 { font-size: 30px !important; }
 ${PAGE} button:not(.wiki-row, .kw-link, [data-wiki-link^="c:"]) { color: ${p.ink}; background: none; border: 2.4px solid ${p.ink}; border-radius: 99px; font-family: var(--font-display); box-shadow: none; }
 ${PAGE} button:not(.kw-link):hover { background: ${p.leaf}; color: ${p.ink}; }
-${PAGE} [data-wiki-body] button[data-wiki-link^="c:"]:hover { background: none; }
+${LINK}:hover { background: none; }
 ${PAGE} button:focus-visible { outline: 3px solid ${p.ink}; outline-offset: 2px; }
 ${PAGE} :is([data-wiki-close], [data-wiki-back]) { width: 46px; height: 46px; padding: 0 !important; font-size: 20px; }
 ${PAGE} button[type="submit"] { background: ${p.ink}; color: ${p.paper}; }
@@ -33,8 +36,15 @@ ${PAGE} [data-wiki-body] { scrollbar-width: thin; scrollbar-color: ${p.ink} tran
 [data-form="phone"] ${PAGE} [data-wiki-body] { font-size: 14px !important; }
 ${PAGE} .wiki-row { border-top: 2px dotted ${faint(38)}; font-family: var(--font-card); padding-block: 9px; }
 ${PAGE} .wiki-row .kw { font-family: var(--font-display); }
-${PAGE} [data-wiki-link^="c:"] [data-card] { height: auto !important; box-sizing: border-box; border: 3px solid ${p.ink}; border-radius: 9px; background: #fffef4; overflow: hidden; transition: translate 120ms ease-out; }
-${PAGE} [data-wiki-link^="c:"]:hover [data-card] { translate: 0 -4px; background: ${p.leaf}; }
-${PAGE} [data-wiki-link^="c:"] [data-card] > svg, ${PAGE} [data-wiki-link^="c:"] [data-card] .card-text { display: none; }
-${PAGE} [data-wiki-link^="c:"] [data-card] > div { position: static !important; }
+${LINK} { display: block; width: 100%; padding: 0 !important; text-align: left; }
+${LINK} [data-card] { width: 100% !important; height: auto !important; box-sizing: border-box; border: 3px solid ${p.ink}; border-radius: 12px; background: #fffef4; }
+${LINK}:hover [data-card] { background: ${p.leaf}; }
+${LINK} [data-card] > :is(svg, [data-pearls]), ${LINK} .card-kind { display: none !important; }
+${LINK} [data-body] { right: 7px !important; top: 7px !important; }
+${LINK} [data-card] > div { position: static !important; display: grid !important; grid-template: "picture name" auto "picture words" 1fr / 112px minmax(0, 1fr); gap: 1px 12px !important; padding: 7px 10px 7px 7px; }
+${LINK} .card-window { grid-area: picture; height: 64px !important; margin: 0 !important; align-self: center; }
+${LINK} .card-bar { grid-area: name; padding-right: 54px !important; }
+${LINK} .card-bar > .display { font-size: 19px !important; }
+${LINK} .card-bar [data-card-name] { max-height: none !important; }
+${LINK} .card-text { grid-area: words; display: block !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; font-size: ${WORDS}px !important; line-height: 1.26 !important; text-align: left !important; }
 `;

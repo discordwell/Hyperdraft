@@ -16,8 +16,8 @@ function smoker(): readonly Piece[] {
   const stack = `M${[...edge(-1),...edge(1)].join('L')}Z`
   // The smoke goes up in puffs, each lot taking the last one's place.
   const smoke = ['','','','']
-  for (let i=0; i<15; i++) { const t = i/14, k = 26+66*t; smoke[i%4] += oval(X+(18+70*t)*sin(5.4*t+.6)+(r()-.5)*20,top-20-430*t,k*1.15,k,'#4a4058',.62-.4*t) }
-  return [still(glow(X,top,330,260,warm,.8),[X-340,top-270,680,540]), ...smoke.map((some,i) => moves(some,[X-230,-160,460,620],{ ms: 7400, from: 7400*(i/4+.4)%7400, about: [X,top], steps: [{ y: 74, seen: 0, size: .92 },{ at: .3, y: 24, seen: 1 },{ at: .62, y: -30, seen: .9, x: 5 },{ y: -92, seen: 0, size: 1.06, x: 12 }] })),
+  for (let i=0; i<15; i++) { const t = i/14, k = 26+66*t; smoke[i%4] += glow(X+(18+70*t)*sin(5.4*t+.6)+(r()-.5)*20,top-20-430*t,k*1.8,k*1.4,'#4a4058',.95-.5*t) }
+  return [still(glow(X,top,330,260,warm,.8),[X-340,top-270,680,540]), ...smoke.map((some,i) => moves(some,[X-280,-190,560,650],{ ms: 7400, from: 7400*(i/4+.4)%7400, about: [X,top], steps: [{ y: 74, seen: 0, size: .92 },{ at: .3, y: 24, seen: 1 },{ at: .62, y: -30, seen: .9, x: 5 },{ y: -92, seen: 0, size: 1.06, x: 12 }] })),
     still(shape(stack,coat('#4b4358','#8d8098'),fine) + `<clipPath id="stack"><path d="${stack}"/></clipPath><g clip-path="url(#stack)">` + glow(X,top,130,150,warm,.95) + stroke('M1028 430q-14 100 -6 200t-40 220M1078 430q16 110 6 200t30 220','#2c2538',7,.6) + stroke('M1044 440q-10 90 2 170','#a89bb4',5,.6) + '</g>' +
     shape(`M${X-60} 404Q${X-50} 380 ${X} 382T${X+60} 404Q${X+46} 422 ${X} 422T${X-60} 404Z`,coat('#5f5568'),fine) + oval(X,402,40,10,warm) + oval(X,403,26,6,'#fff6d8'),[X-140,370,280,500]),
     moves(glow(X,top,120,70,'#ffe0a0',.8),[X-130,top-80,260,160],{ ms: 1900, back: true, ease: 'ease-in-out', about: [X,top], steps: [{ seen: .15 },{ at: .3, seen: .6 },{ at: .5, seen: .3 },{ seen: 1, size: 1.08 }] })]
