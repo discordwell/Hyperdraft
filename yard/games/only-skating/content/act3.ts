@@ -59,10 +59,10 @@ export const FOES3: readonly Foe[] = [
     cycle: [move("Cut That", "reach", [hit(7), onLine("lift")]), move("Two Stars", "knife", [hit(6, { times: 2 }), onLine("heckle")]), move("Sharpen His Pen", null, [block(10)])],
   },
   // The framer goes after her wall: what Block she has left he hangs on himself. And after her best trick: he takes it off
-  // a riding line, and it scores only if she lands on him.
+  // a riding line, and it scores only if she lands on him. He may open on either (`ORDERS3`), so they hit alike.
   {
     key: "framer", name: "Picture Framer", hp: 44, data: { party: "keepers" },
-    cycle: [move("Straighten It", "club", [hit(9), onLine("collect")]), move("Hang It Up", "club", [hit(13)]), move("Frame It", "reach", [hit(5), onLine("frame")])],
+    cycle: [move("Straighten It", "club", [hit(9), onLine("collect")]), move("Hang It Up", "club", [hit(13)]), move("Frame It", "reach", [hit(9), onLine("frame")])],
   },
   // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18, the backswing of
   // 14; every hit 3 more for each debt she owes. What asks something of a turn here is the hand he stands before

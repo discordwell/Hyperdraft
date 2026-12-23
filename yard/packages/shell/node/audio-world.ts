@@ -47,6 +47,10 @@ class Param {
   linearRampToValueAtTime(v: number, at = 0): this {
     return this.ask("ramp", v, at);
   }
+  /** Drawn straight here: a test reads where it comes from, when it gets there and what it gets to. */
+  exponentialRampToValueAtTime(v: number, at = 0): this {
+    return this.ask("ramp", v, at);
+  }
   /** When it was last sent to nothing. */
   silencedAt: number | null = null;
   /** The least it was ever sent to on its way somewhere else. */
@@ -89,6 +93,12 @@ class Node {
   disconnect(): void {
     this.outs = [];
   }
+}
+
+class Filter extends Node {
+  type: BiquadFilterType = "lowpass";
+  readonly frequency = new Param(350);
+  readonly Q = new Param(1);
 }
 
 class Gain extends Node {
@@ -170,6 +180,7 @@ export class RecordingWorld implements AudioWorld {
       },
       createGain: () => new Gain("gain"),
       createDynamicsCompressor: () => Object.assign(new Node("limiter"), { threshold: new Param(0), knee: new Param(0), ratio: new Param(1), attack: new Param(0), release: new Param(0) }),
+      createBiquadFilter: () => new Filter("filter"),
       createWaveShaper: () => Object.assign(new Node("ceiling"), { curve: null as Float32Array | null }),
       createBuffer: (ch: number, len: number, rate: number) => new Buffer(ch, len, rate, null),
       createBufferSource: () => {
@@ -236,6 +247,28 @@ export class RecordingWorld implements AudioWorld {
   bedLevel(bed: DrawnBed, t?: number): number {
     const b = this.bedNodes.find((x) => !x.stopped && x.what === bed);
     return b === undefined || this.out === null ? 0 : levelTo(b.node, this.out, t);
+  }
+
+  /** What gets through the filters on the way out from here, Hz, at `t` on the audio clock. */
+  private band(from: Node | undefined, t: number): { readonly from: number; readonly to: number } {
+    let least = 0, most = Infinity;
+    for (let at = from; at !== undefined; at = at.outs[0]) {
+      if (!(at instanceof Filter)) continue;
+      const f = at.frequency.at(t);
+      if (at.type === "highpass") least = Math.max(least, f);
+      else most = Math.min(most, f);
+    }
+    return { from: least, to: most };
+  }
+
+  /** What of a bed heard now gets through. */
+  bedBand(bed: string | DrawnBed, t = this.now): { readonly from: number; readonly to: number } {
+    return this.band(this.bedNodes.find((x) => !x.stopped && x.what === bed)?.node, t);
+  }
+
+  /** What gets through of every bed ever begun, the stopped ones too, as each stands at last; those with no filter on their way left out. */
+  bandsLaid(): readonly { readonly from: number; readonly to: number }[] {
+    return this.bedNodes.map((b) => this.band(b.node, Infinity)).filter((b) => b.to !== Infinity);
   }
 
   /** How low a bed heard now was ever made to stand under a sound, as a share of itself: 1 for never. */
