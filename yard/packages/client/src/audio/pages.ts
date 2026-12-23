@@ -3,6 +3,8 @@
 // for itself where it is drawn (shared/ui/Calls.tsx).
 
 import type { DrawerKind, Snapshot } from "../shared/app/store.ts";
+import { paced } from "../shared/app/pace.ts";
+import { STAMP_DOWN } from "../shared/ui/pressed.ts";
 import type { Heard, SoundId } from "./cues.ts";
 
 /** What of a snapshot a page is known by. */
@@ -97,6 +99,6 @@ export function pageSounds(was: Page, now: Page): readonly Heard[] {
   if (now.drawer !== was.drawer) say(now.drawer !== null ? opens(now.drawer) : was.drawer !== null ? shuts(was.drawer) : null);
   if (now.lead !== was.lead && now.screen === "board" && was.screen === "board") say(now.lead !== null ? "card.slide" : "card.discard");
   if (now.picked !== was.picked) say(now.picked !== null ? "card.lift" : now.screen === was.screen ? "card.back" : null);
-  if (now.noes !== was.noes) say("ui.no");
+  if (now.noes !== was.noes) say("ui.no", { inMs: paced(STAMP_DOWN) });
   return out;
 }

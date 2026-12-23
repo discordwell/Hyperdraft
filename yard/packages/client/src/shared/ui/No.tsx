@@ -6,10 +6,10 @@
 import { useEffect, useRef, useState } from "react";
 import { usePace } from "../app/pace.ts";
 import { useStore } from "../app/context.tsx";
-import { pressedOn, shut } from "./pressed.ts";
+import { STAMP_DOWN, pressedOn, shut } from "./pressed.ts";
 
 /** At Normal, ms: the stamp's way down, how far into it the paper goes back, and how long the whole of it takes. */
-const NO = { down: 80, back: 280, all: 620, still: 500 } as const;
+const NO = { down: STAMP_DOWN, back: 280, all: 620, still: 500 } as const;
 /** How far the paper is pushed, and how far over a finger the stamp comes down, design px. */
 const PUSH = 11, OVER_A_FINGER = 64;
 /** A press that has gone further than this is a card carried, px: it goes back to the hand by itself. */

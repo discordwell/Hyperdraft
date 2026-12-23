@@ -56,12 +56,13 @@ export const PAGES = {
     metal(s, 0.001, s.vary(1350, 0.04), 0.02, 0.25);
   }, 4),
   // A clerk's no: his stamp comes down with no ink on it, and the paper goes back over the counter (shared/ui/No.tsx).
-  "ui.no": fx(420, -12, (s) => {
-    wood(s, 0.07, 138, 1.1, 0.06);
-    push(s, 0.07, 128, 74, 0.07, 0.6);
-    metal(s, 0.074, 640, 0.03, 0.3);
-    paper(s, 0.15, 0.17, 1500, 850, 0.55, 1);
-    edge(s, 0.31, 1050, 0.45);
+  "ui.no": fx(350, -7, (s) => {
+    wood(s, 0, 138, 1.1, 0.06);
+    push(s, 0, 128, 74, 0.07, 0.6);
+    knock(s, 0.001, 1150, 0.9, 0.012);
+    metal(s, 0.004, 640, 0.03, 0.3);
+    paper(s, 0.08, 0.17, 1500, 850, 0.55, 1);
+    edge(s, 0.24, 1050, 0.45);
   }, 3),
   // A desk's drawer, out on its runners, and in.
   "ui.drawer": fx(460, -14, (s) => {

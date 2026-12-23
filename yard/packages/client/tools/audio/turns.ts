@@ -200,11 +200,16 @@ export async function played(script: Script, set: Played = {}): Promise<Turn> {
     const heard = () => {
       for (const e of hooks.drain()) started.push({ at: (clock.now() + e.after) / 1000, sound: e.file ?? e.sound, gain: e.gain, what: e.outcome, from: e.event });
     };
+    /** A bed comes over the line and is drawn in time that is not on this clock: it is waited for, as a page's is there before anybody listens. */
+    const beds = async () => {
+      const waits = () => [engine.state().music, engine.state().ambience, engine.state().rain].some((b) => b.id !== null && !b.playing && b.error === null);
+      for (let i = 0; i < 1500 && waits(); i++) await new Promise((r) => setTimeout(r, 10));
+    };
     const run = async (ms: number, going: () => boolean = () => true) => {
       for (let t = 0; t < ms && going(); t += 4) {
         clock.advance(4);
         heard();
-        if (t % 32 === 0) await tick();
+        if (t % 32 === 0) await tick().then(beds);
       }
     };
     const strikes = (uid: CardUid): boolean => noir.content.cards[faceOf(store, uid)?.card as CardId]?.type === "attack";

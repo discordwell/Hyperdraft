@@ -3,7 +3,8 @@
 // carried asks for its own (encounter/drag.ts).
 
 import type { Snapshot, Store } from "../shared/app/store.ts";
-import { pressedOn, shut } from "../shared/ui/pressed.ts";
+import { paced } from "../shared/app/pace.ts";
+import { STAMP_DOWN, pressedOn, shut } from "../shared/ui/pressed.ts";
 import type { Heard, SoundId } from "./cues.ts";
 
 const CARD = "[data-card-uid]";
@@ -62,7 +63,7 @@ export function installHand(store: Store, doc: Document, ask: Ask): () => void {
       down = null;
       if (card !== null) return ask({ sound: "card.lift" });
       if (button === null) return;
-      if (shut(button)) return ask({ sound: "ui.no" });
+      if (shut(button)) return ask({ sound: "ui.no", inMs: paced(STAMP_DOWN) });
       down = button;
       ask({ sound: "ui.press" });
     }),
