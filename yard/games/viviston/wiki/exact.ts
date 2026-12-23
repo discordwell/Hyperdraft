@@ -398,7 +398,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   lunt: "The first hand that grabs it, for squeezing and for catching, for as long as it holds. No other hand gets this once it has let go. If the same hand comes back to that ship, it has it again.",
   bashir: "Rounded down, by the lights there are when the fight begins.",
   colin: "By 1 on the first turn, by 2 on the second, and so on, before anything bleeds. Of two as large, the one further left. A wound that closes so in a hand has closed in that hand.",
-  esperanza: "When a part grows further, the same part joins once more, not grown further. If no rack is empty, you choose what is cut loose for it, as always. Since she does nothing in a fight, no hand can hold her there.",
+  esperanza: "As she comes aboard, you choose a hand and the way it grows, before anything else is asked. If no hand of yours can grow further, nothing is asked. When a part grows further, the same part joins once more, as it was before: not grown further, or, where Doctor Weight opens a grown one, grown the first way. If no rack is empty, you choose what is cut loose for it, as always. Since she does nothing in a fight, no hand can hold her there.",
   szabo: "At each wreck you then have two choices: graft it, or eat and strip it. The half is rounded up.",
   petty: "A wound opens when a blow, or something of ours, gets through to that rib for the first time in the fight. A wound that is there and gets larger is not a new one, and a rib that has paid once pays no more. The container is one like any other until the fight ends: it can be held, thrown and moved.",
   luis: "Again each time it slips. The hand stays in its place, rested, and one fewer is drawn. A Hauling Hook stays in its place too, and is no use for a turn.",
@@ -426,7 +426,7 @@ export const EXACT_ARMS: Readonly<Record<string, string>> = {
   nightWatch: "The second time with the grip it has then, before it tires. If it holds nothing any more, it does not squeeze again.",
   backDoor: "At each draw, if it is free. Of the hands that were spent at the same time, the one furthest right. If there is none, one comes from the deck.",
   redArm: "It is asked when hands are drawn. A hand that is still holding something there stays.",
-  crane: "A hand that takes two places goes there by itself when it is drawn and the Great Shoulder is free. It also takes only this one place if you move it there.",
+  crane: "Its second act can be any act, on the same ship, wound or container too, or a throw of what it has just taken. When it lets go, its turn is over. An act that The Harrow puts off is not followed by a second. A hand that takes two places goes there by itself when it is drawn and the Great Shoulder is free. It also takes only this one place if you move it there.",
 };
 
 /** "Fires harder", said of the ships of one row. */

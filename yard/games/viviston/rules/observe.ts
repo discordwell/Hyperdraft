@@ -4,7 +4,7 @@
 import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting } from "./fight-door.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, furtherable, freeRacks, grafted, healOf, joinedParts, liftOf, meetingOf, relitAt, rulesOf } from "./reckon.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, joinedParts, liftOf, meetingOf, relitAt, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
@@ -114,7 +114,8 @@ export type Page =
   | { readonly ask: "further"; readonly uid: string | null; readonly cards: readonly string[]; readonly back: boolean; readonly days: number; readonly price: number }
   /** `frees`: a rack comes free, since it joined her after the start. `gives`: what was promised for it, as it will come out if this one goes; "" when nothing was. */
   | { readonly ask: "home"; readonly back: boolean; readonly cards: readonly { readonly uid: string; readonly frees: boolean; readonly gives: string }[] }
-  | { readonly at: "chart" }
+  /** `feed`: what eating a container here would give and leave; null when it would give nothing. */
+  | { readonly at: "chart"; readonly feed: { readonly n: number; readonly containers: number; readonly days: number; readonly after: { readonly lights: number; readonly blood: number; readonly harder: number } } | null }
   | { readonly at: "fight"; readonly rank: Rank; readonly group: string; readonly fight: unknown }
   | { readonly at: "port"; readonly deals: readonly ({ readonly key: string; readonly who: string; /** What it costs now. */ readonly price: number; readonly goods: Goods; readonly done: boolean; /** For blood: how much of it she would get now, exactly. */ readonly gets: number } & Can)[]; readonly home: Can }
   | {
@@ -288,8 +289,10 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
   }
   const { place } = s;
   switch (place.at) {
-    case "chart":
-      return { at: "chart" };
+    case "chart": {
+      const n = fedBy(book, s), { containers, days } = numbers.feed, then = after(book, s, days);
+      return { at: "chart", feed: n === 0 ? null : { n, containers: s.containers - containers, days, after: { ...then, blood: then.blood + n } } };
+    }
     case "fight":
       return { at: "fight", rank: place.rank, group: place.group, fight: book.door.see(place.fight) };
     case "port":
