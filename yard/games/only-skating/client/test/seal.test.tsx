@@ -89,6 +89,19 @@ describe("a landing's button", () => {
     expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(7);
   });
 
+  // Regression (2026-12-23, a fresh player on Hard): ALL DOWN with no heart on it, and 39 health became 33.
+  it("says what the way down costs on the landing that clears The Flyover and the gap in one", () => {
+    const S = fightOf(game, fight("a2-gap"), DECK, { difficulty: "hard", act: 2, hp: 39 } as never);
+    const one = edit(game, S, (es) => void es.enc.enemies.splice(1));
+    const s = lineFor(one, 118);
+    const e = lands(s)[0]!;
+    expect([e.wins, drawn(e, 39), e.after?.takes]).toEqual([true, 6, 6]);
+    expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(33);
+    // Whoever was coming doesn't, so nothing is said of what he'd do.
+    expect(e.words).toContain("nobody else comes");
+    expect(e.words).not.toContain("steps in");
+  });
+
   it("says it on every landing of the kept fights", () => {
     const kept = client.frames.scripted().filter((f) => f.save !== null && f.tags.includes("page:fight")).map((f) => f.save as GameState);
     let n = 0;
