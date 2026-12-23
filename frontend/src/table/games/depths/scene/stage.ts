@@ -235,6 +235,11 @@ export class Stage {
     this.raised = card;
   }
 
+  /** These come to be seen before long: painted one by one ahead of time, and not in the picture each is first drawn in. */
+  foresee(hulls: Hull[]): void {
+    for (const [i, hull] of [...new Set(hulls)].entries()) setTimeout(() => this.view && this.dresses.get(hull, this.view.m.boat * hull.long * this.scale), i * 120);
+  }
+
   start(): void {
     const loop = (ms: number) => {
       this.step(ms);
@@ -356,8 +361,8 @@ export class Stage {
     else if (b.goal && b.goal.depth !== berth.depth && b.born === 1) b.vents = 0.55 * (berth.depth > b.goal.depth ? 1 : -1);
     if (b.away && !this.torpedoes.some((o) => o.from === id)) b.away = false;
     Object.assign(b, { who: berth.who, hull, card: berth.card, ghost: false });
-    if (berth.seen !== 'dark') b.known = true;
-    else if (b.veil > 0.98) b.known = false;
+    if (berth.seen === 'shade') b.known = true; // one that is found comes out of the shape it was taken for
+    else if (berth.seen === 'dark' && b.veil > 0.98) b.known = false;
     return b;
   }
 
