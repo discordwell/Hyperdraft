@@ -53,6 +53,7 @@ import { unstanced } from "./skin/foe-acts.ts";
 import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen } from "./skin/leaving.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
+import titleHall from "./skin/title-hall.jpg?url";
 import { BOSSES_LATER } from "./acts.ts";
 import { actOneThingId } from "../content/act1/things.ts";
 import { game as pack } from "../content/index.ts";
@@ -1704,7 +1705,7 @@ const pictureGround = (card: string): Drawn => ({ w, h }) => {
 };
 
 export const art: ArtTable = {
-  picture: (key) => (REDRAWN[key] !== undefined ? null : (FINALS[key.replaceAll("/", ".")] ?? drawnPicture(key))),
+  picture: (key) => (key === ART.title ? titleHall : REDRAWN[key] !== undefined ? null : (FINALS[key.replaceAll("/", ".")] ?? drawnPicture(key))),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {

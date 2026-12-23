@@ -45,7 +45,13 @@ export interface Cinema {
   lightWorld?:boolean;
   /** Drawn on nothing, for a stage that lays the cast over a picture of its own: no backdrop, no motes, and a glow lights what is under it. */
   over?:boolean;
+  /** Where the title's hero stands right of the picture's middle: a share of half its width. */
   titleX?:number;
+  /**
+   * The same in heights of the picture, in place of `titleX` wherever it is wider than tall: the hall behind him keeps its
+   * size by the window's height, so one picture of the title lies on it in every window.
+   */
+  titleAcross?:number;
   titleY?:number;
   titleHeight?:number;
   turn?:number;
@@ -265,10 +271,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const lamp = new THREE.PointLight(style.accent, 3, 7);
   actors.add(lamp);
   for (const scene of style.lightWorld ? [sky,actors] : [actors]) light(scene,style);
-  const dust = new THREE.BufferGeometry();
+  const specks = new THREE.BufferGeometry();
   const positions = new THREE.BufferAttribute(new Float32Array(128 * 3),3);
-  dust.setAttribute("position",positions);
-  const motes = new THREE.Points(dust, new THREE.PointsMaterial({map:glow(),size:12,sizeAttenuation:false,transparent:true,depthWrite:false,color:style.accent,blending:THREE.AdditiveBlending}));
+  specks.setAttribute("position",positions);
+  const motes = new THREE.Points(specks, new THREE.PointsMaterial({map:glow(),size:12,sizeAttenuation:false,transparent:true,depthWrite:false,color:style.accent,blending:THREE.AdditiveBlending}));
   motes.frustumCulled = false;
   motes.visible = style.over !== true;
   actors.add(motes);
@@ -373,7 +379,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,look,place,rename,plays,built,stands,body,draw,camera,
+  /** How bright the motes are, 0 to 1. */
+  const dust = (light:number) => { motes.material.opacity = light; };
+  return {size,look,place,rename,plays,built,stands,body,draw,dust,camera,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
@@ -402,16 +410,25 @@ export function makeTitle(style:Cinema) {
     const draw = (ms:number) => {
       scene.size(fit.current.scale, fit.current.form);
       const time = still ? 0 : ms/1000;
-      const hero = scene.place("hero","hero",scene.camera.right*(style.titleX ?? .49),style.titleY ?? .02,style.titleHeight ?? 2.55,time,0,0,0,1);
+      const {right,top} = scene.camera;
+      const across = style.titleAcross !== undefined && right > top ? 2*top*style.titleAcross : right*(style.titleX ?? .49);
+      const hero = scene.place("hero","hero",across,style.titleY ?? .02,style.titleHeight ?? 2.55,time,0,0,0,1);
+      // The motes lie by the window's width, so a picture of the title has none, and they come out over it.
+      if (style.titleAcross !== undefined) scene.dust(Math.min(1,time/1.5));
       hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
       scene.draw(time);
     };
-    let previous = -100;
-    function tick(ms:number) {
+    // Its time begins with its first picture, which is the still one, so what lies under it (a game's picture of its title)
+    // goes on in it and nothing jumps.
+    let previous = 0, begun = 0;
+    function tick(now:number) {
+      begun ||= now;
+      const ms = now - begun;
       if (ms - previous >= 32) { draw(ms); previous = ms; }
-      if (!still) frame = requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     }
-    tick(0);
+    draw(0);
+    if (!still) frame = requestAnimationFrame(tick);
     redraw.current = () => draw(previous);
     const resize = new ResizeObserver(() => draw(previous));
     resize.observe(canvas);
