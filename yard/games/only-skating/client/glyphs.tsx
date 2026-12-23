@@ -104,6 +104,9 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   wipeout: { svg: pen("M5 7.5q1-1.5 3-1.5h8q2 0 3 1.5", 2) + dot(9, 3.6, 1.8) + dot(15, 3.6, 1.8) + fill("M12 11l1.4 3.4 3.4-1.2-1.8 3.1 3 2-3.6.3.4 3.4-2.8-2.2-2.8 2.2.4-3.4-3.6-.3 3-2-1.8-3.1 3.4 1.2Z"), title: "Wipe-out" },
   ultimate: { svg: fill("M12 1.5l2.5 7 7.5.5-6 4.6 2.2 7.4L12 16.8 5.8 21l2.2-7.4-6-4.6 7.5-.5Z"), title: "Ultimate" },
   land: { svg: board(12) + pen("M12 2.5v4.5M9.5 5l2.5 2.5L14.5 5", 2) + pen("M3 21l3-3M21 21l-3-3M12 21.5v-2.5", 1.6), title: "Land" },
+  // Two sorts of card that hit her at the Last Park: one that comes down with the board, and those still in her hand.
+  landed: { svg: pen("M7 2.500h10v12.500H7z") + pen("M12 5v6.500M9.300 9l2.700 2.700L14.700 9", 2) + board(18.5), title: "Cards you land" },
+  inhand: { svg: pen("M9 6.500L3 8.500l3.500 11 3-1") + pen("M15 6.500l6 2-3.500 11-3-1") + pen("M8 4h8v14H8z"), title: "Cards in your hand" },
   ride: { svg: look("ride"), title: "Ride on" },
   skate: { svg: board(9, 2, 14) + board(17, 10, 22), title: "Skate with her" },
   // The Last Park's crowd: three of them, arms up.
