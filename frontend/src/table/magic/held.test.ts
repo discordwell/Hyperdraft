@@ -34,7 +34,7 @@ describe('a spell that was read and waits to happen', () => {
     const it = at(from), said: { x: number; y: number; ms: number }[] = [];
     it.animate = (frames, more) => { const [x, y] = String((frames as Keyframe[])[1].transform).match(/-?[\d.e-]+(?=px)/g)!.map(Number); said.push({ x, y, ms: Number((more as KeyframeAnimationOptions).duration) }); return {} as Animation; };
     const side = (id: string, creatures: string[]) => ({ id, creatures, others: [] }), all = new Map(stands.map((b, i) => [`thing:c${i}`, at(b)]));
-    goesOn(it, goal, { board: { you: side('p1', [...all.keys()].map((k) => k.slice(6))), foe: side('p2', []) } as unknown as MagicBoard, el: (key) => all.get(key as string) });
+    goesOn(it, goal, { board: { you: side('p1', [...all.keys()].map((k) => k.slice(6))), foe: side('p2', []) } as unknown as MagicBoard, el: (key) => all.get(key as string) ?? null });
     return said[0];
   };
   const read: Box = { left: 298, top: 82, width: 250, height: 340 };
