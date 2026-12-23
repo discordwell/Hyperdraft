@@ -7,7 +7,7 @@
 //
 // It is drawn front on and by parts, as the last page is.
 
-import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
+import { GROUND, INK as I, tone } from "../skin.tsx";
 import { onGrid, tallOf } from "./cast.ts";
 import type { Seat, Stop } from "./cut.ts";
 import { B, DEEP, PLACE, bedsOf, cellsOf, darker, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
@@ -119,8 +119,10 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     seats.some((s, i) => dug(i) && hollowed(s, x, y)) || shafts.some((s) => within(s, x, y)) || hill.ways.some((o, i) => (o.state === "dug" || o.state === "next") && bored(lines[i]!, x, y) && (dug(o.to) || !broken(seats[o.to]!, x, y)));
   const closedAt = (x: number, y: number): number => seats.findIndex((s, i) => !dug(i) && hollowed(s, x, y));
   if (act === 0) {
-    r.fill(0, 0, w, h, RUN.sky);
-    for (let x = -12; x < w; x += 10) r.box(x, top - 20, 34, 11, 20 + Math.round((6 + (noise(x, 23) % 12)) * Math.min(1, (h - top) / 80)), 8, I.hill, "bed", -3, x);
+    // It is night over her house, as at every stop of this act (2026-12-23, as asked: "only the sky's light above the ground in Act 1").
+    r.fill(0, 0, w, h, GROUND.fell.sky);
+    for (let i = 0; i < w / 9; i++) r.fill(noise(i, 5) % w, top + 14 + (noise(i) % Math.max(1, h - top - 14)), 1, 1, i % 5 ? I.mist : I.moon);
+    for (let x = -12; x < w; x += 10) r.box(x, top - 20, 34, 11, 20 + Math.round((6 + (noise(x, 23) % 12)) * Math.min(1, (h - top) / 80)), 8, GROUND.fell.far, "bed", -3, x);
   }
   yield;
   const rows = Math.ceil((act === 0 ? top : h) / B);

@@ -541,6 +541,16 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     }
     thump(s, 0.33, 95, 0.14, 0.6);
   }, 2),
+  // Before a boss: grit runs down and small stones with it, slower and slower.
+  "move.trickle": fx(520, -12, (s) => {
+    grit(s, 0, 0.42, 26, 1400, 5200, [-16, -6], 0.7);
+    [0, 0.09, 0.18, 0.32].forEach((at, i) => knock(s, at, s.vary(900, 0.08) * (1 - i * 0.06), 0.03, 0.8 - i * 0.12));
+  }),
+  // The last of them, alone: it strikes, and twice more, hardly heard.
+  "move.pebble": fx(420, -11, (s) => {
+    const f = s.vary(760, 0.08);
+    [[0, 0.9], [0.13, 0.34], [0.22, 0.12]].forEach(([at, peak], i) => knock(s, at!, f * (1 + i * 0.05), 0.04, peak!));
+  }),
   // The King's staff is set on a block: iron and oak on stone, and the crack that runs from it.
   "king.staff": fx(620, -2, (s) => {
     thump(s, 0, 78, 0.24);
@@ -727,6 +737,18 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
   }),
   // One of the King's miners strikes the rock below, as under a fight (miners.ts), and the galleries give it back.
   "far.knock": fx(1100, -14, (s) => strike(s, 0, { rock: s.vary(675, 0.1), side: 0, loud: 0.5, cut: 1700, echo: 0.5 })),
+  // Her No (client/no.ts): the pick on stone it does not go into, dull, and one chip that lands.
+  "ui.no": fx(200, -5, (s) => {
+    knock(s, 0.06, 300, 0.05, 1);
+    s.burst({ at: 0.06, dur: 0.008, type: "bandpass", freq: s.vary(2400, 0.06), q: 1.4, attack: 0.0006, peak: 0.35 });
+    knock(s, 0.17, 1500, 0.015, 0.22);
+  }),
+  // And her purse's: turned out, a flap of leather, and the one coin in it rolls.
+  "ui.purse": fx(340, -8, (s) => {
+    const f = s.vary(2350, 0.02);
+    s.burst({ at: 0.05, dur: 0.05, type: "lowpass", freq: 620, attack: 0.004, peak: 0.7 });
+    [[0.13, 1], [0.19, 0.3], [0.235, 0.24], [0.27, 0.18], [0.297, 0.12]].forEach(([at, amp]) => s.modal(at!, [{ f, decay: 0.05, amp: amp! * 0.6 }, { f: f * 1.51, decay: 0.035, amp: amp! * 0.4 }]));
+  }),
   // The hand is full: a dull refusal.
   "ui.full": fx(120, -2, (s) => {
     s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });

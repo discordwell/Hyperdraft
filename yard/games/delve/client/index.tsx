@@ -29,6 +29,7 @@ import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
 import { ANSWERS_CSS } from "./answers.ts";
+import { NO_CSS, watchNo } from "./no.ts";
 import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
@@ -127,8 +128,9 @@ const SMALL_CSS = '[data-form="desk"] { --fs-xs: 15.5px; --fs-sm: 15.5px; }\n';
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + SMALL_CSS + NOTES_CSS;
+  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + SMALL_CSS + NOTES_CSS + NO_CSS;
   document.head.append(dress);
+  watchNo();
 }
 
 export default defineGame<Shape>({
