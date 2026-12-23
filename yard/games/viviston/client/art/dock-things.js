@@ -2,6 +2,7 @@
 // there. One unit is the hundredth part of a page 1728 wide; x goes to the right, y up, z towards us.
 
 import { Yard, cornered, rng, shot } from "./dock-yard.js";
+import { OF_WRECKS } from "./wreck-things.js";
 
 // ---- a craft: the slip it carries is 3.92 by 2.64 round the middle, its name stands on the pale plate above, its bay is open below it
 const W = 1.96, H = 1.32, HEAD = 0.56;
@@ -127,6 +128,7 @@ export function station(y) {
   y.truss([-6, 2.5, -3.4], [6, 2.5, -3.4], 0.5, 0.03, "deep", 24);
 }
 export const OF = {
+  ...OF_WRECKS,
   station: () => { const y = new Yard(11); station(y); return [y.group(), { W: 2600, H: 1200, wide: 26, at: [0, 0], from: [0, 0], far: 46, reach: 15 }]; },
   bags: () => { const y = new Yard(8); bags(y); return [y.group(), { W: 440, H: 600, wide: 2.3, at: [0.2, 0.32], far: 12, reach: 2.4, ground: true }]; },
   "port-lit": () => { const y = new Yard(4); edge(y); return [y.group(), { W: 960, H: 664, wide: 4.8, far: 14, reach: 3.4, glow: true }]; },
