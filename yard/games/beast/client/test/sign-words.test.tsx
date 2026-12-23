@@ -58,7 +58,7 @@ const sentences = (s: string): number => s.split(/(?<=[.!?]["â€]?)\s+(?=[A-Z"â€
 type Seen = { readonly frame: string; readonly said: string };
 const stands: Seen[] = [];
 const behind: (Seen & { readonly title: string })[] = [];
-/** His trophies on a desk that no pointer reaches, since the corner they stand in lets every press through. A card's badges are answered through their card. */
+/** The signs that explain and that no pointer reaches, since they and all in them let every press through. A card's own signs are the card's to say, and a phone's fight reads its signs by the column a finger is on (phone/play.tsx `Column`). */
 const passed: Seen[] = [];
 
 beforeAll(() => {
@@ -75,13 +75,16 @@ beforeAll(() => {
           if (open.some((a) => SPEAKS.some((k) => k in a) || REGIONS.has(a["data-region"] ?? "") || a["#tag"] === "style" || a["data-words"] === "rules" || a["data-words"] === "title")) continue;
           if (unnamed(said) === "") continue;
           stands.push({ frame: at, said });
-        } else if (m[1] === "/") open.pop();
-        else if (m[4] !== "/" && !/^(br|hr|img|input|link|meta)$/.test(m[2]!)) {
+        } else if (m[1] === "/") {
+          const shut = open.pop();
+          if (shut?.["#lets"] !== undefined) passed.push({ frame: at, said: shut["#lets"] });
+        } else if (m[4] !== "/" && !/^(br|hr|img|input|link|meta)$/.test(m[2]!)) {
           const attrs: Record<string, string> = { "#tag": m[2]! };
           for (const a of m[3]!.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[a[1]!] = a[2] ?? "";
           attrs["#press"] = /pointer-events:\s*(\w+)/.exec(attrs["style"] ?? "")?.[1] ?? open.at(-1)?.["#press"] ?? "auto";
           open.push(attrs);
-          if (form === "desk" && attrs["data-tip"] !== undefined && attrs["#press"] === "none" && open.some((a) => a["data-region"] === "relics")) passed.push({ frame: at, said: plain(attrs["data-tip"]) });
+          if (attrs["#press"] !== "none") for (const a of open) delete a["#lets"];
+          else if (attrs["data-tip"] !== undefined && !open.some((a) => "data-card-uid" in a || (form === "phone" && a["data-region"] === "fight"))) attrs["#lets"] = plain(attrs["data-tip"]);
           if (attrs["data-tip-line"] !== undefined) behind.push({ frame: at, title: plain(attrs["data-tip"] ?? ""), said: plain(attrs["data-tip-line"]) });
         }
       }
@@ -98,7 +101,7 @@ describe("the words of a sign", () => {
 
   // Regression (2026-12-23): on a desk no trophy of his could be pointed at, on any page: the corners of the viewfinder let
   // every press through to the page, and the trophies in them had not been told to take theirs.
-  it("are reached by a pointer on every trophy he holds", () => {
+  it("are reached by a pointer", () => {
     expect([...new Set(passed.map((x) => `${x.frame.replace(/^.* on/, "on")}: ${x.said}`))]).toEqual([]);
   });
 
