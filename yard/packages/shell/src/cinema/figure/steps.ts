@@ -47,5 +47,7 @@ export const GOES = {
   runs: goes({ stride: 84, jolt: 0 }, { up: 0.032, lean: 0.34, rock: 0.03, twist: 0.2, swing: 0.72, gives: 0.015 }),
   /** On felt, in a coat to his ankles: short shuffles, no sole off the floor and his head level, the hem behind him, and his front as he stands. */
   shuffles: goes({ stride: 96, jolt: 0 }, { up: 0, lean: 0.09, rock: 0, twist: 0.05, swing: 0.17, gives: 0, slides: true, turns: 0.15 }),
+  /** Low, on many legs: one short rush after another with a stop between them. What its feet do in it is crawl.ts's. */
+  scuttles: goes({ stride: 128, jolt: 0 }, { up: 0, lean: 0, rock: 0, twist: 0, swing: 0, gives: 0, slides: true, turns: 0.12 }),
 } as const;
 export type GoesBy = keyof typeof GOES;

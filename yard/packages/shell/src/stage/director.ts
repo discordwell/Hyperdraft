@@ -227,8 +227,8 @@ export type Knock = { readonly at: number; readonly hard: number };
 export type Told = {
   readonly struck: Struck | null;
   readonly walked: Walked | null;
-  /** The strides it is in the middle of: how many are done, of how many, which way across the stage, 1 to the right, and whether it is off for good. */
-  readonly steps?: { readonly at: number; readonly of: number; readonly way: 1 | -1; readonly off?: true };
+  /** The strides it is in the middle of: how many are done, of how many, which way across the stage, 1 to the right, and whether it is off for good; and how far it has gone of how far it goes in them, in its heights. */
+  readonly steps?: { readonly at: number; readonly of: number; readonly way: 1 | -1; readonly off?: true; readonly gone?: number; readonly all?: number };
   /**
    * Its blow: from 0 at rest to .5 drawn back to its furthest, there on its way to whom it strikes, to 1 as it lands (from
    * one blow of several to the next, back to .5 and up to 1 again); how much of it is still on it afterwards, 1 to 0; how it
@@ -236,9 +236,9 @@ export type Told = {
    * (`Cast.strikes`) also how far through the time it is held there it is, 0 to 1; how far the stage has carried it since it
    * set out for the blow, and since that landed, in its heights, forward; how far a Block has thrown it off, 0 to 1; and how
    * much higher than it the one it strikes stands, in its heights. An act of its own that strikes nobody is one too, where it
-   * has a word: `at` 1 is the middle of it.
+   * has a word: `at` 1 is the middle of it. `again`: it has struck already, and this is the next blow of several.
    */
-  readonly swing?: { readonly at: number; readonly left: number; readonly by?: Swing; readonly with?: string; readonly held?: number; readonly went?: number; readonly gone?: number; readonly off?: number; readonly rises?: number };
+  readonly swing?: { readonly at: number; readonly left: number; readonly by?: Swing; readonly with?: string; readonly held?: number; readonly went?: number; readonly gone?: number; readonly off?: number; readonly rises?: number; readonly again?: true };
   /** It shoots or throws from where it stands: how far it is into that is the stage's own `attack`. */
   readonly shoots?: true;
   /** Its fall: how long it has been falling, and how much of that is left on one that gets up, 1 to 0; and how far through the time that takes it is, 0 to 1. */
@@ -2031,9 +2031,9 @@ export class Director {
     // With motion off one that strikes with its own body is in the blow as it lands for as long as its pose is.
     if (this.reduced) return this.byItself(r) && r.throws !== null && r.pose.at(t) === this.strikePose(r) ? { swing: { at: 1, left: 1, held: 1, by: r.throws, ...(r.using === null ? {} : { with: r.using }) } } : null;
     const w = r.walk, swung = this.swungAt(r, t), using = swung === null || r.using === null ? swung : { ...swung, with: r.using };
-    const swing = using === null || !this.byItself(r) ? using : { ...using, ...this.carriedIn(r, t) };
+    const swing = using === null || !this.byItself(r) ? using : { ...using, ...this.carriedIn(r, t), ...(r.swung!.on ? { again: true as const } : {}) };
     const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);
-    const steps = w !== null && w.own === true && t >= w.t0 && t < w.t1 ? { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? (-1 as const) : (1 as const), ...(r.leaveAt === null ? {} : { off: true as const }) } : null;
+    const steps = w !== null && w.own === true && t >= w.t0 && t < w.t1 ? { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? (-1 as const) : (1 as const), gone: Math.abs(x(t) - x(w.t0)) / r.height, all: Math.abs(x(w.t1) - x(w.t0)) / r.height, ...(r.leaveAt === null ? {} : { off: true as const }) } : null;
     // A shot, a throw, and a strike it is only shown in (Beat "pose") have no way to her: its body goes by the stage's own `attack`. One that
     // strikes with its own body has its swing for the first two.
     const shoots = (r.swung === null && r.pose.at(t).startsWith("attack")) || (!this.byItself(r) && (r.throws === "shot" || r.throws === "throw"));

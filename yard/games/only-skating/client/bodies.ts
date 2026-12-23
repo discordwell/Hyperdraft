@@ -19,7 +19,7 @@ type ByItself = {
   readonly falls: Falls;
   readonly goes: GoesBy;
   /** Its foot on the stones, as it is heard (audio/patches.ts). */
-  readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron";
+  readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron" | "foe.step.many";
   /** What he wears, as it is heard with a blow that strikes him; and what of it is heard last of all as he lies. */
   readonly plate?: "foe.plate";
   readonly lies?: "foe.door";
@@ -67,6 +67,8 @@ export const BODIES = {
   mummer: { falls: "heap", goes: "runs", foot: "foe.step.man", copies: true, top: 1.02, strikes: { blow: "slap", club: "slap", fist: "slap", cue: "cue", cueRiding: "cues", guard: "bow", [BOOT]: "hoof" } },
   // In iron made of torn doors: one sword, and in the bare hand the paper he holds out all the time.
   oathless: { falls: "cupboard", goes: "stamps", foot: "foe.step.iron", plate: "foe.plate", lies: "foe.door", idles: "glances", away: 20, top: 1.05, strikes: { blow: "chop", club: "chop", great: "great", back: "back", offer: "offer", [BOOT]: "stomp" } },
+  // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts).
+  crawler: { falls: "rolls", goes: "scuttles", foot: "foe.step.many", top: 1.02 },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;
@@ -114,6 +116,7 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   mummer: { body: "mummer", tall: 1, reach: { left: 0.44, right: 0.4 } },
   // His sword on his shoulder, and trailing behind him.
   oathless: { body: "oathless", tall: 1, reach: { left: 0.45, right: 0.52 } },
+  crawler: { body: "crawler", tall: 1.06, reach: { left: 0.95, right: 0.7 } },
 };
 
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
