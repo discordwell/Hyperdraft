@@ -138,7 +138,7 @@ describe("what the page says an end of the turn will do", () => {
     expect(plays).toBeGreaterThan(500);
     expect(felled).toBeGreaterThan(50);
     expect(sure / turns).toBeGreaterThan(0.9);
-  }, 120_000);
+  });
 });
 
 // ---- each promise by itself, stated and played ---------------------------------------------------------------------
