@@ -102,7 +102,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function refresh() {
     V = rules.see(S); legal = rules.over(S) ? [] : rules.legal(S).filter((k) => !guide || guide.only(k.key)); F = rules.over(S) ? null : future(rules, (guide?.open ? null : rules.veiled?.(S)) ?? S); now = rules.over(S) || V.me.sides ? {} : sides(rules, S); peek = null; gaze = null; held = null; no = null; going = true
     D = base = rules.over(S) || !rules.deals ? [] : dealt(S)
-    for (const k of legal) if (!k.card && !/^(send:|load:|his)/.test(k.key) && k.kind !== 'end' && k.kind !== 'take' && !(V.me.sides && k.to?.side)) { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
+    for (const k of legal) if (!k.card && !/^(send:|load:|twice:|his)/.test(k.key) && k.kind !== 'end' && k.kind !== 'take' && !(V.me.sides && k.to?.side)) { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
     sc.parts?.(V.me.parts ?? [])
     if (!busy) { hull = V.me.hull; if (wide) frame(V, F, 0.6) }

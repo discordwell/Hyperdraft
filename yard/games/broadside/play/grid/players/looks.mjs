@@ -92,7 +92,7 @@ export function turn(G, from, { care = 12, far = 2, wide = 1, width = WIDTH, sid
     for (const set of new Set([...front.slice(0, n('sets')), ...sets])) {
       let lay = [set]
       for (let i = 0; i < 6; i++) {
-        const next = []; for (const p of lay) { const kinds = new Set(); for (const c of hand(p.mid.hand)) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of G.lays(p.mid, c)) { const q = try1(p, keys); if (q) next.push(q) } } for (const keys of G.loads(p.mid)) { const q = try1(p, keys); if (q) next.push(q) } }
+        const next = []; for (const p of lay) { const kinds = new Set(); for (const c of hand(p.mid.hand)) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of G.lays(p.mid, c)) { const q = try1(p, keys); if (q) next.push(q) } } for (const keys of [...G.loads(p.mid), ...G.twices(p.mid)]) { const q = try1(p, keys); if (q) next.push(q) } }
         if (!next.length) break; lay = next.sort((a, b) => b.b - a.b).slice(0, n('cards')); all.push(...lay)
       }
     }
