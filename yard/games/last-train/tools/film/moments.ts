@@ -5,7 +5,7 @@
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { Point, View } from "./camera.ts";
 import type { Box } from "./reading.ts";
-import { atBoss, beforeBoss, bossPaid, fightAt } from "./states.ts";
+import { atBoss, beforeBoss, bossPaid, devilAboard, fightAt } from "./states.ts";
 
 /** A place on the page: the middle of the first element drawn for a selector, or of its `nth`, or a share of the way across and down it; or a point. */
 export type Place = string | { readonly on: string; readonly at?: readonly [number, number]; readonly nth?: number } | Point;
@@ -145,7 +145,8 @@ const RARE: readonly Moment[] = [
   { id: "act-ends", says: "The last thing a boss pays is taken, and Act 1's closing picture comes", from: { state: () => bossPaid(1) }, acts: [{ press: act("takeCard:", 0) }], most: 9000 },
   { id: "next-act", says: "The last picture between the acts is gone on from, and Act 2's chart comes", from: { frame: "seam-1-5" }, acts: [{ press: ON }], most: 9000 },
   { id: "defeat", says: "END TURN with 3 health left: the Yard Bull's blow ends the run", from: { state: bull({ health: 3 }) }, acts: [{ press: END }], most: 15000 },
-  { id: "run-won", says: "A Headbutt fells the Devil: the run is won and its ending comes", from: { state: () => atBoss(3, { hand: ["headbutt", "brace"], cars: ["brace"], foes: [4] }) }, acts: [{ drag: card(0), to: foe(0), stay: 200 }], most: 18000 },
+  { id: "devil-boards", says: "A Headbutt fells the Devil on his horse, and he comes aboard the train", from: { state: () => atBoss(3, { hand: ["headbutt", "brace"], cars: ["brace"], foes: [4] }) }, acts: [{ drag: card(0), to: foe(0), stay: 200 }], most: 18000 },
+  { id: "run-won", says: "A Headbutt fells the Devil aboard the train: the run is won and its ending comes", from: { state: () => devilAboard({ hand: ["headbutt", "brace"], cars: ["brace"], foes: [4] }) }, acts: [{ drag: card(0), to: foe(0), stay: 200 }], most: 18000 },
   { id: "ending-pages", says: "The ending's pictures are gone on from, to its last page", from: { frame: "ending-won" }, acts: [{ press: ON }, { rest: 5000 }, { press: ON }] },
 ];
 

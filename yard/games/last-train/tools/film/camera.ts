@@ -95,6 +95,8 @@ export class Camera {
     const cdp = await context.newCDPSession(page);
     await cdp.send("Animation.enable");
     await cdp.send("Animation.setPlaybackRate", { playbackRate: 0 });
+    // A picture taken over this line is of the size this line was told, whatever the page's own is.
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: scale, mobile: view === "phone", screenWidth: w, screenHeight: h });
     await page.addInitScript(holdTime, { epoch: Date.UTC(2026, 0, 1, 12), soundSeconds: 240 });
     await page.addInitScript((kept) => void Object.entries(kept).forEach(([k, v]) => localStorage.getItem(k) ?? localStorage.setItem(k, v)), o.kept ?? {});
     const cam = new Camera(page, cdp, view);

@@ -220,7 +220,13 @@ async function film(browser: Browser, url: string, m: Moment, dir: string, crop:
     }
     await out.end();
     const [changes, sounds] = [reading.changes(), soundsOf(own.take)];
-    const frames = own.take.frames.map(({ at, busy, easing, did, cursor, hand }, k): FilmFrame => ({ ...changes[k]!, at, busy, easing, did, cursor, hand, sounds: sounds[k]! }));
+    if (changes.length !== own.take.frames.length) throw new Error(`${own.take.frames.length} pictures were taken and ${changes.length} came back of ${w} by ${h}`);
+    const frames = own.take.frames.map(({ at, busy, easing, stirs, did, cursor, hand }, k): FilmFrame => {
+      const c = changes[k]!;
+      // From a page that stood still into one that moves by itself there is no untouched film to tell by: what changes
+      // while the page writes nothing and no figure moves is the scenery's.
+      return { ...c, fresh: alone === null && !stirs ? 0 : c.fresh, at, busy, easing, did, cursor, hand, sounds: sounds[k]! };
+    });
     const f: Film = { id: m.id, says: m.says, view, speed, frameMs: FRAME, w, h, scale, rested: own.take.rested, errors: [...own.take.errors, ...trouble], waited: own.take.waited, dead: deadStretches(frames), frames };
     said(dir, f);
     await lay(browser, f, dir, crop ?? nearOf(m, f.view));

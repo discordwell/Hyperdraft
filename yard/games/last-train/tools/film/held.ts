@@ -24,6 +24,8 @@ export type Status = {
   readonly now: number;
   /** CSS transitions and animations under way that will end. */
   readonly easing: number;
+  /** Whether anything of the page was written since the tick before: its scenery, drawn on a canvas, writes nothing. */
+  readonly stirred: boolean;
   readonly started: readonly Started[];
   /** The mouse's shape where it stands, as the page asks for it. */
   readonly cursor: string;
@@ -311,6 +313,12 @@ export function holdTime(o: { readonly epoch: number; readonly soundSeconds: num
   };
   w.AudioContext = HeldContext as unknown as typeof AudioContext;
 
+  // ---- what the page writes
+  let stirred = false;
+  const read = (all: readonly MutationRecord[]): void => void (stirred ||= all.some((r) => document.body?.contains(r.target)));
+  const written = new MutationObserver(read);
+  written.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+
   // ---- the stage's drawing
   // Between two pictures the stage's drawing on the page's canvas is left out: nobody sees it, and a machine with no
   // graphics card spends most of a film on it. Only while the stage draws at every picture: what it draws once is drawn.
@@ -381,8 +389,11 @@ export function holdTime(o: { readonly epoch: number; readonly soundSeconds: num
       await turn();
       unseen = false;
       const waited = await quiet(drawing === "none" ? 0 : 2);
+      read(written.takeRecords());
+      const wrote = stirred;
+      stirred = false;
       const at = mouse === null ? null : document.elementFromPoint(mouse.x, mouse.y);
-      return { now, easing: running().filter(ends).length, started: started.splice(0), cursor: at === null ? "auto" : getComputedStyle(at).cursor, waited };
+      return { now, easing: running().filter(ends).length, stirred: wrote, started: started.splice(0), cursor: at === null ? "auto" : getComputedStyle(at).cursor, waited };
     },
     heard: async (from, ms) => {
       if (player === null) return null;
