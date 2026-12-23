@@ -90,6 +90,10 @@ def scene(n):
         game, g = table("Mage", "Paladin"); g.sides[me].mana = 9
         hold(g, me, "cold_moon", "old_river"); lay(g, me, "ember_mountain", "old_river", "trapper", "pack_leader")
         stand(g, me, "trapper"); stand(g, foe, "trapper", "ember_mountain", "banner_bearer")
+    if n == 26:  # healed, a stone taken back, a shield broken, a stone melted
+        game, g = table("Priest", "Paladin"); g.sides[me].mana = 9; g.sides[me].life = 11
+        hold(g, me, "stone_breaker", "wandering_healer", "old_river"); lay(g, me, "ember_mountain", "old_river", "trapper", "pack_leader")
+        stand(g, me, "temple_guardian", "trapper", "red_mask"); g.sides[me].board[0].hp -= 4; stand(g, foe, "silver_lancer", "anvil_brute", kw=8); lay(g, foe, "old_river", "trapper", "sleight")
     return game
 def laid(self, setup):
     if not 9010 <= setup.seed < 9030: return real(self, setup)

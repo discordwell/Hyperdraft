@@ -10,6 +10,7 @@ const SCENE = { fire: [9202, 'deep', 'wolfpack'], big: [9206, 'deep', 'wolfpack'
 const [seed, deck, foe_deck] = SCENE[what]
 if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' })
 await page.addInitScript(() => { window.__heard = [] })
+if (process.env.PACE) await page.addInitScript((p) => { try { localStorage.setItem('hyperdraft:table:pace', JSON.stringify(p)) } catch {} }, process.env.PACE)
 await page.clock.install()
 await page.addInitScript(() => { window.__heard = [] })
 await page.goto(`${base}/draft/depths`)

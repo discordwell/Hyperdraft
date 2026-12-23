@@ -1,0 +1,1 @@
+cd ~/wt/mend2-kindling/frontend; npx tsc --noEmit | tail -5; echo tsc $?; npx vitest run src/table/games/kindling src/table/pace.test.ts src/table/Sounds.test.tsx 2>&1 | tail -15; node hear.mjs kindling 2>&1 | tail -90

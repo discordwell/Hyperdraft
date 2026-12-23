@@ -1,0 +1,7 @@
+import sys
+from pathlib import Path
+sha, checks = sys.argv[1], sys.argv[2]
+line = f"""PLAYABLE: cards/main {sha}: heavier blows, closer decks in two games, and a first lesson in Minecraft. New: 1. Blows have more body, and in Minecraft a fight is one blow that both sides feel at once; a card sounds at the touch, of each game's own stuff. 2. Nine Fires: seven decks swap one to three cards, so on Regular no opponent is close to hopeless any more; gold runs round a minion that grows. 3. Finance: two Cash on day one, so the first turn has something to do, and closer decks. 4. Minecraft begins with a first lesson on the table; Skip stands there all the time. 5. Pokemon: moved Energy flies from one to the other, and a search opens and closes the deck. Yu-Gi-Oh!: a spell flies to its place and works there. Clankers: a program throws its scrap across the hall. Depths: their cards turn into boats. Cats: the points come home with the cats. Finance: what hits several hits them at once. Magic: the first pages are woven before you see them. 6. The draft's picks are stamped, and the shelf has its letters. Weak: 7. On Hard, Nine Fires' Paladin still beats Priest too often, and nobody here can listen to the sounds. ({checks})"""
+p = Path.home()/'coordinator/STATUS.md'; L = p.read_text().split('\n')
+i = next(i for i,l in enumerate(L) if l.startswith('PLAYABLE:')); L[i] = line
+p.write_text('\n'.join(L)); print(len(line))

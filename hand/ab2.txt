@@ -1,2 +1,17 @@
 hearthstone old hearthstone at rest 29, card held 27 
 hearthstone new hearthstone at rest 31, card held 27 
+mtg old mtg at rest 59, card held 27 
+mtg new mtg at rest 25, card held 12 
+kindling old kindling at rest 54, card held 39 
+kindling new kindling at rest 41, card held 30 
+pokemon:phone old pokemon:phone at rest 60, card held 46 
+pokemon:phone new pokemon:phone at rest 60, card held 56 
+hearthstone:phone old hearthstone:phone at rest 59, card held 44 
+hearthstone:phone new hearthstone:phone at rest 55, card held 33 
+draft old draft at rest 60, card held 57 
+draft new draft at rest 61, card held 58 
+hearthstone old hearthstone at rest 58, card held 40 
+hearthstone new hearthstone at rest 28, card held 32 
+mtg old mtg at rest 61, card held 52 
+mtg new mtg at rest 49, card held 38 
+kindling old kindling at rest 60, card held 60 

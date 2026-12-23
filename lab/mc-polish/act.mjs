@@ -10,8 +10,8 @@ if (process.env.CALM) await page.emulateMedia({ reducedMotion: 'reduce' })
 const { id } = await post('/api/table', { game: 'minecraft', level: process.env.LEVEL || 'regular', seed: +seed, deck: process.env.DECK ?? 'raider', foe_deck: process.env.FOE ?? 'miner' })
 await page.goto(base + '/draft'); await page.evaluate((p) => { localStorage.setItem('hyperdraft:table:intro', '["minecraft"]'); if (p) localStorage.setItem('hyperdraft:table:pace', JSON.stringify(p)) }, process.env.PACE)
 const opened = steps.startsWith('start')
-if (opened) { reel = await film(page, `./shots/${name}`, { width: +(process.env.WIDE ?? 864) }); reel.mark('the match opens') }
-await page.goto(`${base}/play/${id}`); await page.waitForSelector('.mc[data-ready]')
+if (opened && !process.env.STEADY) { reel = await film(page, `./shots/${name}`, { width: +(process.env.WIDE ?? 864) }); reel.mark('the match opens') }
+if (opened && process.env.STEADY) { await page.goto(`${base}/play/${id}`, { waitUntil: 'domcontentloaded' }); reel = await film(page, `./shots/${name}`, {}); await reel.mark('the match opens') } else { await page.goto(`${base}/play/${id}`); await page.waitForSelector('.mc[data-ready]') }
 if (!opened) { await page.mouse.click(860, 6); await wait(+(process.env.READY ?? 2500)); reel = await film(page, `./shots/${name}`, { width: +(process.env.WIDE ?? 864) }) }
 const state = async () => (await fetch(`${base}/api/table/${id}`)).json()
 const at = async (q) => {

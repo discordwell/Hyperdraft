@@ -94,6 +94,9 @@ for (; n < Number(count); n++) {
     swipe ??= await page.context().newCDPSession(page); await swipe.send('Input.synthesizeScrollGesture', { x: Math.round(c.w * (c.x < 24 ? 0.35 : 0.65)), y: Math.round(c.y), xDistance: c.x < 24 ? 110 : -110, yDistance: 0, gestureSourceType: 'touch', speed: 700 }); await wait(500)
   }
   const from = m.source ? await thing(m.source) : null, to = await spots(m)
+  const its = page.locator(`.t-board [data-move="${q(m.id)}"]`).first(), stands = await its.count() ? await its.boundingBox().catch(() => null) : null
+  if (m.source && stands?.width && !(await page.locator('.t-hand-card[data-thing="' + q(m.source) + '"]').count())) { // it has a button of its own on the board
+    const c = { x: stands.x + stands.width / 2, y: stands.y + stands.height / 2 }; await tap(c); await wait(450); await shot(name + '-button'); if ((await now()).last === s.last) await tap(c); for (let i = 0; i < 20 && (await now()).last === s.last; i++) await wait(100); if ((await now()).last !== s.last) { await wait(120); continue } }
   if (m.source && from && to.includes(null)) { await tap(from); await wait(400); if (fresh) await shot(name + '-ways') // some places come up only once it is lifted
     if (!(await spots(m)).includes(null)) for (let i = 0; i < to.length; i++) { const g = (await spots(m))[i]; if (!g) break; await tap(g); await wait(420); if (touch && (await now()).last === s.last) await tap(g); await wait(200) }
     if ((await now()).last !== s.last) { await wait(120); continue }

@@ -1,3 +1,2 @@
-desk 8631 prefix=edge do=watch to=300 dt=300 w=1500 cols=1
-desk 8631 prefix=fast pace=fast do=play from=0 to=2000 dt=50 w=330 cols=7 clip=0,40,1200,470
-desk 8631 prefix=choose phase=choose do=watch to=1500 dt=250 w=500 cols=3
+desk 8631 prefix=beg do=open from=0 to=3600 dt=150 w=330 cols=7
+desk 8631 prefix=fast pace=fast do=play from=600 to=1700 dt=50 w=330 cols=7 clip=0,40,1200,470

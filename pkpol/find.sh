@@ -1,0 +1,2 @@
+S="-F $HOME/.ssh/$WORKERS"
+ssh $S worker3 'cd ~; for d in $(ls -d */ | head -30); do :; done; P=$(pgrep -f "uvicorn.*8472" | head -1); D=$(readlink /proc/$P/cwd); echo $D; cd $D; ls frontend/dist/assets | wc -l; grep -loE "&&[a-z]+!==[a-z]+\?[a-z]+:[a-z]+\)" frontend/dist/assets/*.js | head; grep -ohE ".{300}\([a-zA-Z_$]+,[a-zA-Z_$]+\)=>[a-zA-Z_$]+\([a-zA-Z_$]+=>[a-zA-Z_$]+&&[a-zA-Z_$]+!==[a-zA-Z_$]+\?[a-zA-Z_$]+:[a-zA-Z_$]+\).{260}" frontend/dist/assets/*.js | head -5'

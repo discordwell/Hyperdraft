@@ -34,4 +34,4 @@ for (const act of acts) {
   await page.waitForFunction(() => !document.querySelector('.t-play[data-watching]'), null, { timeout: 20000 }).catch(() => {}); await wait(1500)
 }
 writeFileSync(`${dir}/film.json`, JSON.stringify({ frames: F, marks: M, sounds: H }))
-console.log(JSON.stringify(await problems())); await close()
+console.log('F', JSON.stringify(await page.evaluate(() => window.__f ?? null))); console.log(JSON.stringify(await problems())); await close()

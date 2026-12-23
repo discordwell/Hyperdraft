@@ -12,7 +12,8 @@ const api = (path, body) => page.evaluate(async ([p, b]) => { const r = await fe
 await page.evaluate((p) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['scp'])); localStorage.setItem('hyperdraft:table:pace', JSON.stringify(p)) }, pace)
 
 // kinds: the deck; only: the foe's; plays a match to its end, then the same one again up to its last move, and films that
-const make = () => api('/api/table', { game: 'scp', level: 'regular', seed: +first, deck: kinds, foe_deck: only })
+let seed = +first
+const make = () => api('/api/table', { game: 'scp', level: process.env.LEVEL || 'regular', seed, deck: kinds, foe_deck: only })
 const play = async (id, script) => {
   const made = []
   const get = () => api(`/api/table/${id}?since=999999`)
@@ -20,7 +21,7 @@ const play = async (id, script) => {
     let p = await get(); for (let i = 0; i < 300 && p.turn !== 'you' && !p.moves?.length && !p.over; i++) { await wait(100); p = await get() }
     if (p.over) return { made, over: p.over }
     if (script && n === script.length - 1) return { last: p.moves.find((m) => m.id === script[n]) ?? null, p }
-    p = await api(`/api/table/${id}`); const moves = p.moves.filter((m) => !m.why_not), b = p.steps.at(-1).board
+    p = await api(`/api/table/${id}`); if (!p.moves) { await wait(400); n--; continue }; const moves = p.moves.filter((m) => !m.why_not), b = p.steps.at(-1).board
     let id2 = script?.[n]
     if (!id2) {
       const rank = b.you.side === 'guards' ? { lock: 0, close: 0.5, play: 1.6, door: 0.7, lay: 0.9, heat: 2, gain: 3, draw: 3.2, leave: 4, use: 3, pick: 1, end_turn: 9 } : { break: 0, way: 0, take: 2, open: 1, pick: 1, drop: 1, play: 2, use: 3, run: 1.6, gain: 3.2, draw: 3.4, back: 8, end_turn: 9 }
@@ -31,7 +32,8 @@ const play = async (id, script) => {
   }
   return { made }
 }
-const one = await play((await make()).id); console.log('first', one.made.length, JSON.stringify(one.over))
+let one = await play((await make()).id); while (process.env.WON && String(one.over?.won) !== process.env.WON && seed < +first + 12) { seed++; one = await play((await make()).id) }
+console.log('seed', seed, 'first', one.made.length, JSON.stringify(one.over))
 const id = (await make()).id, two = await play(id, one.made); console.log('second', two.last?.label, two.made?.length, JSON.stringify(two.over ?? null))
 if (two.last) {
   await page.goto(`${base}/play/${id}`); await page.waitForSelector('.scp-light[data-lit]', { timeout: 25000 }).catch(() => {}); await page.mouse.click(4, 4); await wait(9000)

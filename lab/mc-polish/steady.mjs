@@ -24,6 +24,10 @@ const hook = ({ gpu, dpr }) => {
   const ask = window.fetch.bind(window); window.fetch = async (...a) => { const long = /wait=[1-9]/.test(String(a[0]?.url ?? a[0])); if (!long) busy++; try { return await ask(...a) } finally { if (!long) st(() => { busy-- }, 40) } }
   window.__steady = { on: () => { T = now(); on = true; hold(0) }, off: () => { on = false }, now: () => base + time(),
     step: async (by) => { hold(by); const to = T + by; while (true) { let next = null; for (const t of timers.values()) if (t.at <= to && (next === null || t.at < next)) next = t.at; if (next === null) break; T = Math.max(T, next); due(); await new Promise((r) => st(r, 0)) } T = to; await new Promise((r) => st(r, 0)); hold(0); pic(); await new Promise((r) => st(r, 0)); hold(0); for (let i = 0; busy && i < 150; i++) await new Promise((r) => st(r, 20)) } }
+  if (gpu) { // the same picture for a third of the work: no smoothing of edges, one look at the shadow in place of eight
+    const context = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return context.call(this, k, k === 'webgl2' && o ? { ...o, antialias: false } : o) }
+    const source = WebGL2RenderingContext.prototype.shaderSource; WebGL2RenderingContext.prototype.shaderSource = function (h, t) { return source.call(this, h, t.replace(/int i = 8 - \d+/, 'int i = 7').replace(/sh \/= \d+\./, 'sh /= 1.')) }
+  }
   if (gpu) { const get = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function (p) { return p === 0x9246 ? 'Apple M2' : get.call(this, p) }; Object.defineProperty(window, 'devicePixelRatio', { get: () => dpr }) }
   // what is heard
   const log = [], names = new WeakMap(); window.__film = { log, told: [] }
