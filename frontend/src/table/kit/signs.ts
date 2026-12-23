@@ -72,19 +72,21 @@ const numberIn = (plate: Element): string => {
 const numbersOf = (s: string): string[] => s.match(/\d+/g) ?? [];
 /** The number that stands on a sign, where its sentence does not have it: "1 money." before "It pays for cards", and "Their library: 50." as it is. */
 function numberFirst(name: string, text: string, drawn: string): string {
-  const [, what, colon, count, then = ''] = name.match(/^(.*?[^\s:])(:?)\s+[+−-]?(\d+)(, .*)?$/) ?? [], number = count ?? numbersOf(name)[0];
-  if (!number || !numbersOf(drawn).includes(number) || numbersOf(text).includes(number)) return '';
-  if (!what || colon) return `${name}. `;
+  const [, what, count, then = ''] = name.match(/^(.*?)\s+[+−-]?(\d+)(, .*)?$/) ?? [], number = count ?? numbersOf(name)[0];
+  if (!number || numbersOf(text).includes(number)) return '';
+  if (name.includes(':')) return `${name}. `; // a count, though it is drawn as so many matches or in the glass of a gem
+  if (!numbersOf(drawn).includes(number)) return '';
+  if (!what) return `${name}. `;
   const thing = what.replace(/^(your|their|the \S+['’]s?)\s+/i, '');
   return counted(`${number} ${thing === what ? thing.replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()) : thing}${then}. `);
 }
-/** What is told of a sign: its own sentence, or that of the plate its number stands on, with the number before it if it is not in it; and without a sentence its name. */
+/** What is told of a sign: its own sentence, or that of the plate its number stands on, with the number before it if it is not in it. One without a sentence has only its name. */
 export function tellOf(el: Element): { name: string; text: string } {
   const plate = saidOf(el) ? el : holderOf(el, (up) => !!saidOf(up) && holds(up, el)), name = nameOf(el) || numberIn(el), text = counted(plate ? saidOf(plate) : '');
   if (saidIn(name, text)) return { name: '', text };
   const rest = sentencesOf(text);
   while (rest.length && !numbersOf(rest[0]).length && saidIn(rest[0], name)) rest.shift(); // "Their money. It pays for cards", of "Their money 1"
-  return { name: '', text: rest.length ? `${numberFirst(name, rest.join(''), (plate ?? el).textContent ?? '')}${rest.join('').trim()}` : counted(name) };
+  return rest.length ? { name: '', text: `${numberFirst(name, rest.join(''), (plate ?? el).textContent ?? '')}${rest.join('').trim()}` } : { name: counted(name), text: '' };
 }
 
 export interface Card { id: string; at: HTMLElement }
