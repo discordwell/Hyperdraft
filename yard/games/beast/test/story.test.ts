@@ -102,8 +102,7 @@ describe("the first boss", () => {
 });
 
 // Finding 5 (L14): after the first fight a run read two home scenes back to back before it could choose a door. Now it
-// reads none (2026-12-23: the first trophy lies in a storeroom, and nobody speaks there), and the keeper comes back after
-// the first door.
+// reads none (2026-12-23: the first trophy lies in a storeroom, and nobody speaks there).
 describe("the stretch between the first fight and the first door", () => {
   const at = (s: (typeof story.scenes)[number]) => s.act * 100 + s.day;
   const first = Math.min(...story.scenes.filter((s) => s.slot === "cold-open").map(at));
@@ -111,13 +110,6 @@ describe("the stretch between the first fight and the first door", () => {
   it("holds no scene", () => {
     const between = story.scenes.filter((s) => s.slot === "office" && at(s) > first && at(s) < first + 1);
     expect(between.map((s) => s.key)).toEqual([]);
-  });
-
-  // A piece can play on any day from its own on, so one dated before her return may meet a run she is not yet in.
-  it("gives the keeper no line before she comes back", () => {
-    const back = story.scenes.filter((s) => at(s) > first && linesOf(s).some((l) => l.by === "keeper")).map(at);
-    const home = Math.min(...story.scenes.filter((s) => s.slot === "office" && linesOf(s).some((l) => l.by === "keeper")).map(at));
-    expect(back.filter((t) => t < home)).toEqual([]);
   });
 });
 
@@ -238,11 +230,11 @@ describe("the intro and the first scenes", () => {
     expect(screens[0]!.lines.map(by)).toContain(keeper);
   });
 
-  it("name who shut Ruth out of the shelter", () => {
-    const shut = story.scenes.find((s) => s.key === "a1-shut-out")!;
-    const said = (shut.lines ?? []).filter((l) => l.by === "keeper" && /\bshelter\b/.test(l.text));
-    // LN702: the site director's name is O-5.
-    expect(said.map((l) => /\bO-5\b/.test(l.text))).toEqual([true]);
+  // 2026-12-23, the coordinator: "the Doorman says 'After you.', the Beast says 'No, after you.', and the Doorman walks off
+  // ahead. That is all of it". So the ending explains nothing.
+  it("send the Doorman ahead, and no line of the ending says why he cannot refuse", () => {
+    expect(screens[1]!.lines.map((l) => [by(l), typeof l === "string" ? l : l.text])).toEqual([["The Doorman", "After you."], ["The Beast", "No, after you."]]);
+    expect(story.scenes.find((s) => s.slot === "ending")!.lines!.filter((l) => /\bcan't say no\b/.test(l.text))).toEqual([]);
   });
 
   it("say the Beast's lines through the core's hero speaker", () => {
@@ -352,6 +344,13 @@ describe("the last boss", () => {
     expect(story.scenes.filter((s) => s.act === 2).reduce((n, s) => n + hints(s), 0)).toBeGreaterThan(0);
   });
 
+  // 2026-12-23, the coordinator: "The smudge on the lens is never mentioned again: not by him, by Ruth or by a tip."
+  it("sits on his lens from Act 2 on, and nobody speaks of it", () => {
+    const every = [...story.scenes.flatMap((s) => linesOf(s).map((l) => l.text)), ...(story.strings ?? []).map((s) => s.text)];
+    expect(every.filter((t) => /\bsmudge|\blens\b/i.test(t))).toEqual([]);
+    expect(story.scenes.filter((s) => (s.drawn ?? []).length > 0).map((s) => s.key)).toEqual(["a2-late", "a3-open", "a3-home"]);
+  });
+
   // LN194: whatever the mechanic becomes, a thing that is beaten goes into a box. The last boss too.
   it("goes into a box when it is beaten", () => {
     expect(fight.close?.text).toMatch(/\bcage\b/);
@@ -364,7 +363,7 @@ describe("the last boss", () => {
     const lines = linesOf(ending);
     const video = lines.findIndex((l) => l.by === "player" && /\bEverybody\b/.test(l.text) && /at once/.test(l.text));
     const plea = lines.findIndex((l) => l.by === last.boss);
-    const gate = lines.findIndex((l) => /\bgate's shut\b/.test(l.text));
+    const gate = lines.findIndex((l) => /\bwalk you down\b/.test(l.text));
     expect(video).toBe(0);
     expect(plea).toBeGreaterThan(video);
     expect(gate).toBeGreaterThan(plea);

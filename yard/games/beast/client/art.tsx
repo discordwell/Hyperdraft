@@ -816,11 +816,11 @@ const AFTER = /\.after$/;
  * The bible's scene a story picture's key draws: `scene/<key>` (a row's scene, content/map.ts), or an act's seam or the
  * ending by a panel's name (`panel/act2_close` is a2-close, `panel/act3_open` a3-open, `panel/day_one` a3-end), as the
  * acts may name them. Undefined: no scene (the intro's pictures, a key of no story). `scene/<key>.after` is the same
- * scene once its fight is over, and `scene/a3-end-<what it shows>` one moment of the ending.
+ * scene once its fight is over, and `scene/a3-end-<what it shows>` one moment of the ending, as `scene/a2-close-book` is of Act 2's close.
  */
 export function sceneOf(key: string): Scene | undefined {
   const seam = /^panel\/act(\d)_(open|close)$/.exec(key);
-  const id = seam !== null ? `a${seam[1]}-${seam[2]}` : key === "panel/day_one" || key === "panel/ending" ? "a3-end" : /^(scene|panel)\//.test(key) ? key.replace(/^(scene|panel)\//, "").replace(AFTER, "").replace(/^(a3-end)-.*$/, "$1") : null;
+  const id = seam !== null ? `a${seam[1]}-${seam[2]}` : key === "panel/day_one" || key === "panel/ending" ? "a3-end" : /^(scene|panel)\//.test(key) ? key.replace(/^(scene|panel)\//, "").replace(AFTER, "").replace(/^(a2-close|a3-end)-.*$/, "$1") : null;
   return id === null ? undefined : story.scenes.find((x) => x.key === id);
 }
 
