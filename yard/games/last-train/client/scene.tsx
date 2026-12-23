@@ -245,7 +245,7 @@ export function landScene(m: Model, box: DesignBox, under: number): StageScene |
   const { aboard, bills } = onBoard(trainWon(o, m.won), l);
   const running: Running = { page: "run", act: actOf(o), rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: 0, fight: 0 };
   const { marked: _aimed, ...land }: StageScene = stood ?? { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...bills], acting: null, bandTop: null, scenery: running };
-  const raised = (land.raised ?? 0) + (box.form === "phone" ? 0 : up);
+  const raised = (land.raised ?? 0) + up;
   return {
     ...land,
     bandTop: null,

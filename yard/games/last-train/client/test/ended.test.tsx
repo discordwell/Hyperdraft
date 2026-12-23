@@ -8,9 +8,12 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { game } from "../../content/index.ts";
 import { STOPS, lostLayout, lostRail, wonLayout } from "../ends.ts";
+import { PLACE } from "../phone/fight.tsx";
 import { PHONE_GRID, TAP, TEXT_LEAST, inside, least, meets, textW, wrap } from "../phone/rect.tsx";
+import type { Running } from "../scene.tsx";
+import { stageScene } from "../scene.tsx";
 import type { LtState } from "../shape.tsx";
-import { drawnAt, frameOf, redraw, tagsWith } from "./page-at.tsx";
+import { PHONES, drawnAt, frameOf, redraw, tagsWith } from "./page-at.tsx";
 
 const NAMES = [...new Set(Object.values(game.content.enemies).map((e) => e.name))];
 const DESKS: readonly Size[] = [1024, 1280, 1440, 1665, 1800].flatMap((w) => [768, 860, 900].map((h) => ({ w, h })));
@@ -75,6 +78,21 @@ const ticketOf = (save: LtState): string => {
   store.settleNow();
   return tagsWith(redraw(store, { w: 1440, h: 900 }, "desk").markup, { "data-region": "run-ticket" })[0]!;
 };
+
+describe("the land under a lost run's last page", () => {
+  // Regression (a run lost on a phone without a graphics card, 2026-12-23): the painting stayed where the fight had it, and
+  // her train, gone up to leave the ticket its room, stood in the air over its rails.
+  it("goes up with her train where it is a painting", () => {
+    for (const size of PHONES.filter((s) => s.w >= 800)) {
+      const { model, box } = drawnAt("ending-lost", size, "phone");
+      const scene = stageScene(model, box, "ending")!;
+      const painted = Math.max(scene.rect.h, (scene.rect.w * PLACE.h) / PLACE.w);
+      const line = scene.rect.h - (1 - PLACE.rail) * painted - (scene.raised ?? 0);
+      expect(Math.abs(line - (scene.scenery as unknown as Running).rail), `${size.w}x${size.h}`).toBeLessThan(2);
+      expect(scene.rect.h - (scene.raised ?? 0), `down to the foot at ${size.w}x${size.h}`).toBeGreaterThanOrEqual(size.h);
+    }
+  });
+});
 
 describe("the ticket of a lost run", () => {
   it("is punched at every stop she passed, in the acts behind her too, and says where she fell", () => {
