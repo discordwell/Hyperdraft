@@ -2,7 +2,7 @@
 // room behind its head first and on inward, and all go dark as the turn ends. The more it knows, the wider its eye.
 
 import type { Build, Finish, P3 } from "./kit.ts";
-import { TAU, amber, blink, bronze, clamp, dice, fade, gold, ink, ivory, max, mix, moon, ramp, sides, silver, times } from "./kit.ts";
+import { TAU, blink, bronze, clamp, dice, fade, gold, ink, ivory, max, mix, moon, ramp, sides, silver, times } from "./kit.ts";
 
 const { sin, cos, abs, exp, sign, hypot, PI } = Math;
 const ROOMS = 10, FIRST = 2;
@@ -13,9 +13,11 @@ export const nautilus: Build = (kit) => {
   kit.float = 0.03;
   kit.halos = ROOMS;
   kit.rest = { health: 1, next1: 1, learns: 3 };
-  const pearl = fade(["#d3c1d6", 0.34, 0.22, 0.05], ["#5c2a86", 0.32, 0.26, 0.05], 0, 1), hide = fade(["#2c1444", 0.14, 0.42, 0.04], ["#9d4f96", 0.14, 0.36, 0.1], 0, 1);
+  const pearl = fade(["#e4d3de", 0.32, 0.22, 0.09], ["#66309a", 0.32, 0.26, 0.07], 0, 1), hide = fade(["#2c1444", 0.14, 0.42, 0.04], ["#9d4f96", 0.14, 0.36, 0.1], 0, 1);
   const sheath: Finish = ["#6e357c", 0.14, 0.36, 0.09], pale: Finish = ["#ffd9ea", 0.1, 0.3, 0.32], horn = fade(["#2a2047", 0.5, 0.16, 0.08], ["#fff0dc", 0.4, 0.16, 0.34], 0, 1);
   const roll = dice(31);
+  /** A pane, dark till its room is lit: warmer than the shell it is set in. */
+  const glass = (i: number): Finish => ["#5e370c", 0.35, 0.09, 13, FIRST + i];
 
   // The shell is one tube wound in on itself: `a` along it from its mouth, each turn a little over a third of the one outside it.
   const END = 12.4, WIND = 0.158, shell = joint(body, 13, 10, 0);
@@ -38,7 +40,7 @@ export const nautilus: Build = (kit) => {
   times(ROOMS, (i) => {
     const a = room(i) + STEP / 2, size = wide(a), edge = (k: number) => [sign(sin(k)) * abs(sin(k)) ** 0.62, sign(cos(k)) * abs(cos(k)) ** 0.62] as const;
     const pane = (x: number, y: number, lift: number) => { const q = y * 0.66 + 0.03; return on(a + x * STEP * 0.385 + 0.1 * (1 - q * q), q, lift); };
-    shell.skin(amber(FIRST + i), 24, 3, (u, v) => { const [x, y] = edge(u * TAU); return pane(x * v, y * v, 0.35 + size * 0.05 * (1 - v * v)); }, true);
+    shell.skin(glass(i), 24, 3, (u, v) => { const [x, y] = edge(u * TAU); return pane(x * v, y * v, 0.35 + size * 0.05 * (1 - v * v)); }, true);
     shell.tube(gold, 28, 5, (t) => { const [x, y] = edge(t * TAU); return pane(x, y, 0.5); }, () => size * 0.075 + 0.12);
     shell.tube(gold, 7, 4, (t) => pane(0, mix(1, -1, t), 0.5 + size * 0.05), () => size * 0.045 + 0.08);
     if (i < 8) shell.tube(gold, 6, 4, (t) => pane(mix(-1, 1, t), 0.06, 0.5 + size * 0.05), () => size * 0.04 + 0.08);
