@@ -78,7 +78,7 @@ export const pigeon = foe({
 
 /** What can't be thrown at? */
 export const bouncer = foe({
-  act: 2, blunt: true, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 8, bays: 2 },
+  act: 2, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 9, bays: 2 },
   text: "Strikes {bays:word} bays side by side. Sends back whatever we throw at it, until it's caught.",
   plan: (_f, _turn, roll, n) => { const rib = roll(6 - n.bays); return Array.from({ length: n.bays }, (_, i): Act => ({ t: "shot", rib: rib + i, n: n.hit })); },
   on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) && !c.caught(f) ? "back" : undefined) },
@@ -104,7 +104,7 @@ function handBack(c: C, f: SeenFoe): void {
 
 /** What do you do about your own hand? */
 export const pressBoat = foe({
-  act: 2, blunt: true, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 10 },
+  act: 2, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 13 },
   text: "Takes our strongest hand and strikes with its grip as well. Caught, it gives it back.",
   plan: (f, _turn, roll, n) => {
     const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";

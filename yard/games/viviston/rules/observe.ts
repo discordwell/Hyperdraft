@@ -48,7 +48,7 @@ export type Pay = {
   readonly arm: boolean;
 };
 
-export type SeenFoe = { readonly id: string; /** Every part it may carry, card ids. */ readonly parts: readonly string[] };
+export type SeenFoe = { readonly id: string; /** Every part it may carry, card ids. */ readonly parts: readonly string[]; /** The turn it comes with, where it is not there from the start. */ readonly comes?: number };
 
 /** What she was told of a stop before she made it. */
 export type Told =
@@ -229,12 +229,18 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       been: s.been.includes(x.id), here: s.at === x.id,
       days: j?.days ?? 0, way: j?.way ?? [], open, halts: j?.halts ?? null,
       after: then,
-      foes: x.group === null ? [] : (book.groups[x.group]?.foes ?? []).map((id) => ({ id, parts: book.foes[id]?.parts ?? [] })),
+      foes: foesOf(book, x.group),
       pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
       meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, then) : null,
       told: toldOf(s, rules, x),
     };
   });
+}
+
+/** Who waits at a stop, and which of them is there only from a later turn on. */
+function foesOf(book: Book, group: string | null): SeenFoe[] {
+  const g = group === null ? undefined : book.groups[group];
+  return (g?.foes ?? []).map((id, i) => ({ id, parts: book.foes[id]?.parts ?? [], ...(g?.arrives?.foe === i ? { comes: g.arrives.turn } : {}) }));
 }
 
 const CAME_TO_NOTHING: Came = { blood: 0, containers: 0, lights: 0, free: 0, over: 0, people: 0, begins: 0 };
