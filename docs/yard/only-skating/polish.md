@@ -114,7 +114,7 @@ Why: it is the reward for a line too big for one man.
 
 **8. She goes down (1, at the end of a lost run).**
 Now: at 0 of 70 she goes on rolling on the spot, and a second later another page is there.
-Shall be, from the blow: the stop of 214, the music gone. At 190 her back is on the stones. Her board rolls on without her, slower and slower, out of the picture by 900. The light goes in to her over 600. Hand, line and plates slide off in 160. She does not get up. The page comes at 1400, 700 at Fast, or on a press.
+Shall be, from the blow: a stop of 214 however small it was, the music gone. At 190 her back is on the stones. Her board rolls on without her, slower and slower, out of the picture by 900. The light goes in to her over 600. Hand, line and plates slide off in 160. She does not get up. The page comes at 1400, 700 at Fast, or on a press.
 How: `{ beat: "defeat", who: HERO, how: "down" }` on the hit that leaves her with nothing, with a move of her own in `skin/tricks.ts` beside `offTheBoard`: its first third, without its way back.
 Sound: `her.hurt.3` and `her.falls`, as they are. `run.lost` from 500 on, over the turn of the page.
 Why: it is the last thing seen of a lost run, and today it is missing.
