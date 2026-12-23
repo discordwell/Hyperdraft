@@ -420,6 +420,16 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
 }
 
 /**
+ * The corner his dares are read by; none where nothing of a finger's size is left of it. While a choice's DONE stands in
+ * its foot it ends over DONE. Regression (Act 1 by finger, 2026-12-23): it lay on DONE in a fight with a dare, and a
+ * finger there opened the dares' words, all but on the last 32 px.
+ */
+export function cornerOf(l: Pick<FightLayout, "dares" | "done">, done: boolean): Rect | null {
+  const h = done ? Math.min(l.dares.h, l.done.y - 2 - l.dares.y) : l.dares.h;
+  return h < TAP ? null : { ...l.dares, h };
+}
+
+/**
  * Where a refused play's words stand for a moment on a phone: under the captions (and under the read band, which a play
  * is refused under), centred on what was tapped, inside the page; two lines at 13 px.
  */
