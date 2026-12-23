@@ -49,23 +49,47 @@ export const SHELL = {
   }),
 
   // ---- the moult ----
-  "moult.seam": fx(1150, 1, 3, (t) => {
-    t.creak(0, 0.3, { slips: [38, 150], body: plate(620, 0.03), peak: 0.4, rise: 0.7, fall: 0.15 });
-    seam(t, 0.13, 0.66, 2700, 560, 30);
+  // On the picture's own times (stage/told.ts MOULT): she gets down into it and it strains, 0 to 190 ms; the seam runs down her
+  // back, to 380; it splits, and bits of it fly and come down; she tugs herself out of it, to 700; she comes round, to 1600.
+  "moult.seam": fx(600, -1, 3, (t) => {
+    t.creak(0, 0.24, { slips: [38, 150], body: plate(620, 0.03), peak: 0.5, rise: 0.7, fall: 0.15 });
+    seam(t, 0.17, 0.2, 2700, 760, 15);
     // What tears between the breaks: a dry skin under the plate.
-    t.band(0.17, 0.62, { f: [3100, 900], q: 0.9, peak: 0.16, shape: (u) => u ** 1.4 * swell(u, 0.2, 0.12), rough: 0.9 });
-    t.crack(0.83, { f: 360, bits: 12, spread: 0.14, peak: 1.25, give: 1.1 });
-    t.thump(0.83, 66, 0.2, 0.55);
+    t.band(0.18, 0.2, { f: [3100, 1100], q: 0.9, peak: 0.2, shape: (u) => u ** 1.4 * swell(u, 0.2, 0.12), rough: 0.9 });
+  }),
+  /** All of it at once, from the neck to the hips. */
+  "moult.splits": fx(620, 1, 3, (t) => {
+    t.crack(0, { f: 360, bits: 14, spread: 0.15, peak: 1.25, give: 1.1 });
+    t.crack(0.028, { f: 610, bits: 6, spread: 0.09, peak: 0.5, give: 0.5 });
+    t.thump(0, 66, 0.2, 0.6);
     t.trunks(-16);
   }),
-  "moult.slide": fx(1000, -3, 3, (t) => {
-    t.wet(0, 0.62, { f: [980, 250], peak: 0.85, bubbles: 16, shape: (u) => swell(u, 0.22, 0.2) * (0.6 + 0.5 * u) });
-    t.band(0, 0.6, { f: [420, 150], type: "low", peak: 0.4, rough: 0.8 });
+  /** The bits of it in the grass, each when it is down: five or six, and one that rolls. */
+  "moult.bits": fx(560, -7, 3, (t) => {
+    for (const [at, a] of [[0.02, 0.8], [0.09, 1], [0.15, 0.6], [0.24, 0.8], [0.33, 0.45]] as const) {
+      const f = t.between(1050, 2100), when = t.vary(at, 0.1);
+      t.strike(when, plate(f, 0.022), 0.7 * a, 0.0006);
+      t.grains(when, 0.05, { rate: 900, f: [1600, 4200], peak: 0.22 * a, shape: (u) => (1 - u) ** 2 });
+    }
+    for (let i = 0; i < 4; i++) t.strike(0.4 + 0.026 * i, plate(1500 + 90 * i, 0.014), 0.22 * (1 - i / 5), 0.0005);
+  }),
+  "moult.slide": fx(800, -5, 3, (t) => {
+    t.wet(0, 0.31, { f: [980, 250], peak: 0.85, bubbles: 10, shape: (u) => swell(u, 0.22, 0.2) * (0.6 + 0.5 * u) });
+    t.band(0, 0.3, { f: [420, 150], type: "low", peak: 0.4, rough: 0.8 });
     // The last of it comes free, as a boot does out of clay.
-    t.bubble(0.62, 205, 1.1, 2.9);
-    t.bubble(0.632, 410, 0.45, 2.2);
-    t.band(0.615, 0.07, { f: [500, 1500], q: 1.4, peak: 0.55, shape: (u) => swell(u, 0.1, 0.8) });
-    for (let i = 0; i < 5; i++) t.bubble(0.7 + t.between(0, 0.14), t.between(700, 1500), 0.1);
+    t.bubble(0.315, 205, 1.1, 2.9);
+    t.bubble(0.327, 410, 0.45, 2.2);
+    t.band(0.31, 0.07, { f: [500, 1500], q: 1.4, peak: 0.55, shape: (u) => swell(u, 0.1, 0.8) });
+    // And it runs off her.
+    for (let i = 0; i < 6; i++) t.bubble(0.4 + 0.18 * (i / 6) + t.between(0, 0.02), t.between(700, 1500), 0.13);
+  }),
+  /** Round it to the front of it, on feet with nothing on them: two, and she is down. */
+  "moult.round": fx(520, -8, 3, (t) => {
+    for (const [at, a] of [[0.18, 0.7], [0.36, 1]] as const) {
+      t.strike(at, [{ f: t.vary(128, 0.05), t: 0.05, a: 1 }, { f: 290, t: 0.025, a: 0.5 }], a, 0.007, 0.4);
+      t.wet(at, 0.07, { f: [900, 420], peak: 0.4 * a, bubbles: 2, shape: (u) => (1 - u) ** 1.4 });
+      t.grains(at, 0.08, { rate: 800, f: [1300, 3600], peak: 0.35 * a, shape: (u) => (1 - u) ** 2 });
+    }
   }),
   /** The empty suit rocks once on its feet, and its big claw swings and taps. */
   "moult.knock": fx(780, -3, 3, (t) => {
@@ -79,12 +103,12 @@ export const SHELL = {
     t.trunks(-15);
   }),
   /** The second and third moult of a turn: there is not much on her, and she has the knack. */
-  "moult.quick": fx(560, -2, 3, (t) => {
-    seam(t, 0, 0.17, 2500, 900, 11);
-    t.crack(0.18, { f: 560, bits: 6, spread: 0.08, peak: 1, give: 0.6 });
-    t.wet(0.17, 0.2, { f: [1000, 380], peak: 0.7, bubbles: 5 });
-    t.bubble(0.36, 280, 0.6, 2.4);
-    t.strike(0.42, hollow(158, 0.11), 0.6, 0.0016);
+  "moult.quick": fx(680, -2, 3, (t) => {
+    seam(t, 0, 0.115, 2500, 900, 8);
+    t.crack(0.12, { f: 560, bits: 6, spread: 0.08, peak: 1, give: 0.6 });
+    t.wet(0.12, 0.11, { f: [1000, 380], peak: 0.7, bubbles: 4 });
+    t.bubble(0.23, 280, 0.6, 2.4);
+    for (let i = 0; i < 3; i++) t.strike(0.33 + 0.07 * i, plate(t.between(1100, 1900), 0.02), 0.16, 0.0006);
   }),
 
   // ---- limbs ----

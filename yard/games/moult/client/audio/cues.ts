@@ -8,7 +8,7 @@ import type { ActionCardDef, CardDef, GameEvent } from "../../../../packages/cor
 import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
-import { MOULT as MOULT_MS } from "../stage/told.ts";
+import { LANDS_MS, MOULT as MOULT_MS } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
@@ -151,11 +151,14 @@ function shell(e: Event<"block">, within: Within, at: At): Ask[] {
 function moulted(n: number, at: At): Ask[] {
   const rate = semitones(held(4 - n / 6, -4, 4));
   const { first, again } = MOULT_MS;
-  if ((viewOf(fightOf(at.before))?.moults ?? 0) > 0) return [{ sound: "moult.quick", rate, dip: 8, alone: 700 }, { sound: "moult.knock", after: again.home + 60, rate, gain: n >= 10 ? -3 : -6 }];
+  if ((viewOf(fightOf(at.before))?.moults ?? 0) > 0) return [{ sound: "moult.quick", rate, dip: 8, alone: 700 }, { sound: "moult.knock", after: again.home + LANDS_MS, rate, gain: n >= 10 ? -3 : -6 }];
   return [
-    { sound: "moult.seam", rate, dip: 14, alone: first.home + 700 },
-    { sound: "moult.slide", after: first.out, rate: semitones(held(2 - n / 12, -2, 2)), dip: 8 },
-    { sound: "moult.knock", after: first.home + 60, rate, dip: 6 },
+    { sound: "moult.seam", dip: 14, alone: first.home + 700 },
+    { sound: "moult.splits", after: first.splits, rate, dip: 10 },
+    { sound: "moult.slide", after: first.splits + 10, rate: semitones(held(1 - n / 14, -1, 1)) },
+    { sound: "moult.bits", after: first.splits + 240 },
+    { sound: "moult.round", after: first.round },
+    { sound: "moult.knock", after: first.home + LANDS_MS, rate, dip: 6 },
   ];
 }
 
