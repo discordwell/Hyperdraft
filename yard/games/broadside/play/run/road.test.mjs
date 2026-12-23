@@ -112,7 +112,7 @@ test('a captain who is beaten leaves three cards of his own deck, his rarest amo
     const s = to(R, 'captain', seed * 60), him = R.captain(s.fighting), won = ends(R, s, 8), { offer, parts } = won.here, best = Math.max(...him.deck.map(rank)); assert.equal(s.fighting, R.see(s).stop.id)
     assert.equal(new Set(offer).size, CAPTAIN.offer.cards); assert.ok(offer.every((c) => him.deck.includes(c)) && offer.some((c) => rank(c) === best), `${offer} out of ${him.deck}`); assert.deepEqual(parts, him.parts.filter((p) => !s.parts.includes(p))); assert.equal(won.steel - s.steel, CAPTAIN.steel)
     let t = press(R, won, 'card:1'); if (parts.length) { assert.equal(R.see(t).asks, 'part'); assert.deepEqual(R.see(press(R, t, 'part:none')).then.parts, s.parts); t = press(R, t, 'part:0'); assert.deepEqual(R.see(t).then.parts, [...s.parts, parts[0]]) } assert.deepEqual(R.see(t).then.deck, [...s.deck, offer[1]])
-    const away = ends(R, s, 7, [], true); assert.deepEqual([away.place, away.end, away.hull, away.steel, away.deck, R.see(away).asks], ['stop', null, 7, s.steel, s.deck, R.see(away).course.set ? null : 'course']); assert.ok(away.here.won.away && away.log.at(-1).away)
+    const away = ends(R, s, 7, [], true); assert.deepEqual([away.place, away.end, away.hull, away.steel, away.deck, R.see(away).asks], ['stop', null, 7, s.steel, s.deck, R.see(away).course.set ? null : 'course']); assert.ok(away.here.won.away && away.log.at(-1).away); assert.deepEqual(away.here.won.his, [R.captain(s.fighting).hull, R.captain(s.fighting).hull])
   }
 })
 test('a ship that is lost for good leaves the deck, and a yard builds it again for steel', () => {
