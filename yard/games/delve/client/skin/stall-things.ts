@@ -65,8 +65,8 @@ export function hangsAt(step: number, x: number, pushed: number): number {
 
 // ---- who minds the stall -------------------------------------------------------------------------------------------------
 
-/** The dog's pictures: how wide and high each is, and how far before the cart's wheels he lies. */
-export const MINDER = { w: 34, h: 21, low: 7 } as const;
+/** The dog's pictures: how wide and high each is, how far his head reaches in it, and how far before the cart's wheels he lies. */
+export const MINDER = { w: 34, h: 21, head: 15, low: 7 } as const;
 /** How he lies: his head up, half up or on his paws; how far he has breathed in; an ear turned; his tail up; his weight on his other side. */
 type Lies = { readonly head: "up" | "half" | "down"; readonly in?: boolean; readonly ear?: boolean; readonly tail?: boolean; readonly shifts?: boolean };
 const LIES = {

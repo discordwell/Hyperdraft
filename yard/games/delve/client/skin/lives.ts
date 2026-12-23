@@ -158,8 +158,8 @@ const BREATH = { every: 64, most: 6 } as const;
 function breath(world: Raster, box: Lives, seed: number): Thing {
   const at = about(box), mx = box.x+box.w/2, my = box.y+box.h/2;
   const shown = kept((by: number) => over(at, (x, y) => {
-    const near = 1.25-Math.hypot((x+.5-mx)*2/box.w, (y+.5-my)*2/box.h);
-    const much = Math.floor(1.5*near*Math.abs(by)/BREATH.most+(noise(x, y, seed)%64)/64);
+    const near = 1-Math.hypot((x+.5-mx)*2/box.w, (y+.5-my)*2/box.h);
+    const much = Math.floor(1.2*near*Math.abs(by)/BREATH.most+(noise(x, y, seed)%64)/64);
     if (near <= 0 || much === 0 || box.open?.(x, y) === false) return "";
     const ink = inkOf(world, x, y);
     return ink === "" ? "" : tone(ink, Math.sign(by)*much);

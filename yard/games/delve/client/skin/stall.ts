@@ -95,9 +95,11 @@ const wheelOf = ({ from, to, shelves, board, ground }: CartAt): number => Math.m
 export function underCart(at: CartAt): { readonly hooks: readonly { readonly x: number; readonly y: number }[]; readonly lies: { readonly x: number; readonly y: number } | null } {
   const box = boxUnder(at), size = wheelOf(at), y = at.shelves.at(-1)!-at.board-5, low = Math.max(0, at.ground-MINDER.low);
   if (box === null || size < WHEEL) return { hooks: [], lies: null };
-  const gaps = [[at.from+2*size+3, box.x-3], [box.x+HONESTY.w-1, at.to-2*size-3]] as const;
-  const hooks = gaps.flatMap(([a, b]) => { const n = Math.min(HUNG.most, Math.floor((b-a)/HUNG.room)); return Array.from({ length: n }, (_, i) => ({ x: Math.round(a+(i+.5)*(b-a)/n), y })); });
-  return { hooks: y-at.ground < HUNG.h ? [] : hooks, lies: at.shelves.at(-1)!-at.board-low < MINDER.h ? null : { x: box.x+HONESTY.w+1, y: low } };
+  const lies = at.shelves.at(-1)!-at.board-low < MINDER.h ? null : { x: box.x+HONESTY.w+1, y: low };
+  // Nothing hangs over his head.
+  const gaps = [[at.from+2*size+3, box.x-3], [lies === null ? box.x+HONESTY.w-1 : lies.x+MINDER.head, at.to-2*size-3]] as const;
+  const hooks = gaps.flatMap(([a, b]) => { const n = Math.max(0, Math.min(HUNG.most, Math.floor((b-a)/HUNG.room))); return Array.from({ length: n }, (_, i) => ({ x: Math.round(a+(i+.5)*(b-a)/n), y })); });
+  return { hooks: y-at.ground < HUNG.h ? [] : hooks, lies };
 }
 
 /** The cart, over nothing: what of its picture is empty shows what is behind it. */
