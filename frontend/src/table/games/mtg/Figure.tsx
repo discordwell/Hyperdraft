@@ -2,6 +2,7 @@
 import { memo, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
 import { Moon, SignOf, drawn, has, meaning, signsOf, withSigns, type Card, type MagicBoard } from '../../magic';
+import { useAir } from '../../magic/clock';
 import { useBaked, type Job } from './cloth/bake';
 import { INK, seedOf, type Dye } from './cloth/dye';
 import { HANG, PAD, SHEET_W, type Cut } from './cloth/weave';
@@ -46,19 +47,19 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
   id: string; ghost: boolean; spot: Spot; dyes: Dye[]; doom: boolean; size: { w: number; h: number }; fights: boolean; worn?: string[];
 }) {
   const { card: find } = usePlay<MagicBoard>();
-  const card = find(id);
+  const card = find(id), air = useAir(id) !== null;
   const { w, h } = size;
-  const air = !!card?.keywords?.includes('flying');
+  const flies = !!card?.keywords?.includes('flying');
   return (
     <Thing
-      id={id} ghost={ghost} className="ty-fig" data-air={air ? '' : undefined} data-tapped={card?.tapped && !fights ? '' : undefined} data-doom={doom ? '' : undefined}
+      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={card?.tapped && !fights ? '' : undefined} data-doom={doom && !air ? '' : undefined}
       style={{ width: u(w), height: u(h), zIndex: Math.round(spot.z * 10), '--k': spot.k, transform: `translate(${u(spot.x - w / 2)}, ${u(spot.y - h)}) scale(${spot.k.toFixed(3)})` } as CSSProperties}
     >
       <span className="ty-lift">
         {card?.name && <Body card={card} dyes={dyes} />}
         {worn.length > 0 && <span className="ty-worn">{worn.map((o) => <Badge key={o} id={o} />)}</span>}
       </span>
-      {air && <Cloud />}
+      {flies && <Cloud />}
       <Chosen id={id} />
     </Thing>
   );
@@ -103,24 +104,24 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : und
 
 /** Power and what is left of toughness, as they will be: the old pair struck out above when something changes them, and a skull
  *  for one that dies. */
-export function Plate({ id, spot, ghost, fall, then, count, mine, children }: {
+export function Plate({ id, spot, ghost, fall: falls, then, count, mine, children }: {
   id: string; spot: Spot; ghost: boolean; fall: Fall | null; then: MagicBoard | null; count: number; mine: boolean; children?: ReactNode;
 }) {
   const { card: find, bind } = usePlay<MagicBoard>();
-  const card = find(id);
+  const card = find(id), air = useAir(id), fall = air === null ? falls : null;
   if (!card) return null;
   const at: CSSProperties = { transform: `translate(${u(spot.x)}, ${u(spot.y)})`, zIndex: Math.round(spot.z * 10) };
   if (has(card, 'Planeswalker') && !has(card, 'Creature')) {
-    const now = num(card.loyalty), hurt = fall ? fall.hurt : 0, after = num(then?.cards[id]?.loyalty) ?? (now === undefined ? undefined : now - hurt), changes = after !== undefined && after !== now;
+    const says = num(card.loyalty), now = says === undefined ? undefined : says + (air ?? 0), hurt = fall ? fall.hurt : 0, after = num(then?.cards[id]?.loyalty) ?? (now === undefined ? undefined : now - hurt), changes = after !== undefined && after !== now;
     return (
-      <div className="ty-plate" data-kind="loyalty" data-ghost={ghost ? '' : undefined} style={at}>
+      <div className="ty-plate" data-of={id} data-kind="loyalty" data-ghost={ghost ? '' : undefined} style={at}>
         <span className="ty-tag"><span className="ty-loyalty" ref={bind(`stat:${id}.loyalty`)} data-new={changes ? '' : undefined}>{changes && <s>{now}</s>}<b data-way={changes ? (after! > now! ? 'up' : 'down') : undefined}>{fall?.dies ? <Skull /> : changes ? after : now}</b></span></span>
         {children}
       </div>
     );
   }
   if (card.power === undefined) return null;
-  const left = (c: Card) => ({ p: num(c.power), t: num(c.toughness) === undefined ? undefined : c.toughness! - (num(c.damage) ?? 0) });
+  const left = (c: Card) => ({ p: num(c.power), t: num(c.toughness) === undefined ? undefined : c.toughness! - (num(c.damage) ?? 0) + (air ?? 0) });
   const was = left(card), next = then?.cards[id], stays = !!next && has(next, 'Creature') && [...then!.you.creatures, ...then!.foe.creatures].includes(id);
   const will = stays ? left(next!) : was;
   if (fall && !fall.dies && will.t !== undefined) will.t -= fall.hurt;
@@ -132,7 +133,7 @@ export function Plate({ id, spot, ghost, fall, then, count, mine, children }: {
   const sign = (w: string) => <i key={w} className="ty-sign" title={w === 'ward' && card.ward ? `Ward. Whoever aims at it pays ${card.ward} more, or nothing happens.` : meaning(w)} data-lost={later.includes(w) ? undefined : ''} data-gained={signs.includes(w) ? undefined : ''}><SignOf word={w} /></i>;
   const more = num((stays ? next! : card).counters?.['+1/+1']);
   return (
-    <div className="ty-plate" data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} style={at}>
+    <div className="ty-plate" data-of={id} data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} style={at}>
       <span className="ty-tag">
         {waits(card, mine) && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
