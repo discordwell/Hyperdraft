@@ -9,7 +9,7 @@ import type { ScreenKind } from "../shared/app/store.ts";
 import type { Blow } from "../shared/timeline/blows.ts";
 import { goesOn } from "../shared/timeline/blows.ts";
 import { BOSS, CLOSED_AT, HAND_OUT_EVERY, STAMP } from "../shared/timeline/durations.ts";
-import { FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
+import { BOSS_LANDS_MS, FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
 import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
 import type { SoundId } from "./patches.ts";
 import type { Doer } from "./sounds/blows.ts";
@@ -129,7 +129,7 @@ function fallSounds(e: EventOf<"defeated">, c: SoundCtx): readonly Sound[] {
   if (e.how === "fled") return one("step.away");
   const w = weightOf(c.kind(e.enemy) ?? "", roleOf(c, e.enemy)), detune = w === "small" ? 500 : w === "heavy" ? -260 : 0;
   const go: Sound = { id: "fall.go", detune, db: w === "small" ? -6 : 0 }, last = c.blow?.fells === "last" || c.standing === 0;
-  if (w === "boss") return [{ ...go, db: 3 }, { id: "boss.end", note: 0, delay: FALL_LANDS_MS, duck: last ? GONE : { db: -12, holdMs: 1100, upMs: 1500 } }];
+  if (w === "boss") return [{ ...go, db: 3 }, { id: "boss.end", note: 0, delay: BOSS_LANDS_MS, duck: last ? GONE : { db: -12, holdMs: 1100, upMs: 1500 } }];
   // One who will get up again is not the last of them.
   if (last && e.up === undefined) return [{ ...go, duck: GONE }, { id: "fall.last", detune, delay: FALL_LANDS_MS }];
   return [go, { id: `fall.${c.floor}`, detune, db: w === "small" ? -7 : w === "heavy" ? 2 : 0, delay: FALL_LANDS_MS }];
