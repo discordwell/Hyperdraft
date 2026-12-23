@@ -19,7 +19,7 @@ import type { EncSim } from "../rules.ts";
 import type { EncounterState, WaveState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
-import { enemyDef } from "./lookup.ts";
+import { enemyByUid, enemyDef } from "./lookup.ts";
 import { enemyMaxHp } from "../run/difficulty.ts";
 import { caseHere } from "../run/jobs.ts";
 import { nobodyComes } from "../run/worn.ts";
@@ -241,6 +241,8 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
     const ownStep = slot.ownStep ?? kase.enemies.find((first) => first.enemy === slot.enemy)?.ownStep ?? null;
     const hp = grows === undefined ? undefined : grownHealth(enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy), kase), grows.healthBps, streak);
     const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.opensWith === undefined ? {} : { opensWith: slot.opensWith }) });
+    const came = slot.late === true && es.enc.phase !== "player" ? enemyByUid(es, uid) : null;
+    if (came !== null) came.justIn = true;
     if (grows !== undefined && grows.grit > 0) changeStacks(es, { unit: "enemy", uid }, "grit", grows.grit * streak);
   });
   // Rule 176 (ruling 27): the wave's own effect, the first time it comes, on a stack of its own (it can come in the

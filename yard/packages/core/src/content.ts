@@ -628,7 +628,7 @@ export type EnemySlot = {
   readonly ifFists?: number;
   /** It may stand at any of the places of the others so marked: who stands where is dealt with the fight. The first wave's only. */
   readonly dealt?: true;
-  /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
+  /** It stands there but sits out the first turn the enemies have with it, as one just in does (rule 54): from the start, or, in a wave that comes in as their turn ends, from then. */
   readonly late?: true;
   /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */
   readonly opensOn?: ActionId;

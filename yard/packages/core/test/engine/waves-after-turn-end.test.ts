@@ -54,3 +54,28 @@ it("a wave that waits for the turn end waits past the relic that clears the room
 it("a wave without the field comes in between two blows, and the second fells it", () => {
   expect(ended(false).screen.screen).not.toBe("encounter");
 });
+
+// `EnemySlot.late` in a wave (2026-12-23, delve's Crawlers): it was read for the first wave alone.
+it("one of a wave who comes late as the enemies' turn ends stands a turn with his move in sight, and strikes the turn after", () => {
+  const slot = { enemy: enemyId(foe), cast: null, ownStep: null };
+  const fight = (late: true | undefined) => {
+    const game: Game = { ...noir, content: { ...noir.content, cases: { ...noir.content.cases, [CASE]: { ...some, id: CASE, enemies: [slot], waves: [{ enemies: [late === true ? { ...slot, late } : slot], turn: 2, afterTurnEnd: true }] } } } };
+    let s = buildExampleState(game, { case: CASE, difficulty: "regular", hp: 70, gold: 0, deck: [], relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
+    return [2, 3, 4].map(() => {
+      const r = step(game, s, { t: "endTurn", payload: "" });
+      if (!r.ok) throw new Error(r.rejected.reason);
+      s = r.state;
+      if (s.screen.screen !== "encounter") throw new Error("the fight is over");
+      const him = s.screen.enc.enemies[1]!;
+      return { justIn: him.justIn, intent: him.intent?.action ?? null, moves: him.cursor.taken, foes: s.screen.enc.enemies.length };
+    });
+  };
+  const [late, now] = [fight(true), fight(undefined)];
+  expect(late.map((x) => x.foes)).toEqual([2, 2, 2]);
+  expect(late.map((x) => x.justIn)).toEqual([true, false, false]);
+  expect(now.map((x) => x.justIn)).toEqual([false, false, false]);
+  // The move he shows as he comes in is the one he makes a turn later, and he is one move behind from then on.
+  expect(late[0]!.intent).not.toBeNull();
+  expect(late[1]!.intent).toBe(late[0]!.intent);
+  expect(late.map((x) => x.moves)).toEqual([now[0]!.moves, now[0]!.moves, now[1]!.moves]);
+});
