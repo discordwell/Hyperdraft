@@ -44,6 +44,7 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { EnemyView, IntentView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ashTuning, cindersThrown } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -59,6 +60,7 @@ import { BAR_LAYER, DAYS, FittingsHeld } from "./chart.tsx";
 import { over as sceneOver } from "./pages.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { EDGE, HAND_LAY, INTENT, NUMBER, PLATE, RACK, captionRoom, crateRect, firstClear, intentRect, leverPlace, leverRect, leverRows, plateRow, undoPlace } from "./layout.tsx";
+import { punched } from "./lesson.ts";
 import type { LessonSees, Taken } from "./lesson.tsx";
 import { LessonOn } from "./lesson.tsx";
 import type { LaidPlace } from "./laid.tsx";
@@ -67,7 +69,7 @@ import type { NotchFace } from "./lever.tsx";
 import { BILL } from "./road.tsx";
 import { BILL_IS_ON, BILL_WORDS } from "./stop.tsx";
 import { Lever } from "./lever.tsx";
-import { GroundCount, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, TAB_GHOST, Tab, tabSpots } from "./phone/band.tsx";
+import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneNotch, PhoneSheet, TAB_GHOST, tabSpots } from "./phone/band.tsx";
 import { BAR_PARTS, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, PLATE_ROW, phoneHandTabs } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
@@ -676,6 +678,7 @@ export function Fight(props: Props) {
   const present = useContext(PresenceContext);
   const taught = useTaught();
   const hurry = useHurry(taught, m.shell.busy);
+  const [knocks, setKnocks] = useState(0);
   /** The turns the sight's line has stood in. */
   const stood = useRef<readonly number[]>([]);
   const o = pageObs(m);
@@ -1035,6 +1038,8 @@ export function Fight(props: Props) {
           onRest={(notch, on) => resting({ on: "lever", notch, turn: enc.turn })(on)}
           onRead={setReads}
           hurry={hurry}
+          offered={m.lesson?.missed !== undefined}
+          onLost={() => setKnocks((n) => n + 1)}
           over={heldUid !== null}
         />
       )}
@@ -1043,11 +1048,13 @@ export function Fight(props: Props) {
       <LessonOn
         step={settled && !sheetUp ? speaks : null}
         missed={lesson?.missed !== undefined}
-        done={m.lesson?.done ?? []}
+        done={m.lesson === undefined ? [] : punched(m.lesson)}
         see={sees}
         taken={takenOf({ l, phone, drawn, lever, beside: besideLever, box: box.size, pulls: speaks === "end" || speaks === "highball" || speaks === "wide" })}
         size={box.size}
         phone={phone !== null}
+        still={levelOf(m.shell.settings.motion) === "off"}
+        knocks={knocks}
         kind={kind}
         says={{ highball: fight?.pulls.highball.energy ?? 1, rides: cars.some((f) => f.marked !== null) }}
         held={heldUid === null ? null : places.map((p) => p.rect)}
@@ -1082,7 +1089,7 @@ export function Fight(props: Props) {
           : {
               spots,
               ghost: TAB_GHOST,
-              draw: (c, s, on) => <Tab card={c} spot={s} written={tabs} {...on} />,
+              draw: (c, s, on) => <HandTab card={c} spot={s} written={tabs} {...on} />,
               look: (c, on, close) => <PhoneSheet room={phone!.phone.sheet} card={held.hand.find((h) => h.uid === c.uid)!} held={on.up} idle={heldIdle} why={on.playable ? null : refusal(m, held.hand.find((h) => h.uid === c.uid)!)} close={close} />,
             })}
       />
