@@ -195,6 +195,7 @@ export function removable(game: Game, run: RunState) {
  * newcomer's deck from the first game, priced on the scaffold, threw on its Cold Feet).
  */
 export function removableAt(game: Game, deck: readonly { readonly card: string }[]): boolean[] {
+  if (game.content.economy.deck === "stays") return deck.map(() => false);
   const cards = game.content.cards as Readonly<Record<string, CardDef | undefined>>;
   const defs = deck.map((c) => cards[c.card]);
   const attacks = defs.filter((d) => d?.type === "attack").length;

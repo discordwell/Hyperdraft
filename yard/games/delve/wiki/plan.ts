@@ -75,8 +75,8 @@ function actSays(act: number): readonly Hidden[] {
       title: `Dig on after a fight won: ${t.digOnOre[act - 1]} ore a dig, at most ${said(t.digOnMost)} times.`,
       lines: [
         "The ore is of that fight's seam. The boss's own fight has no digging on.",
-        "Where nobody waits with the act's boss yet, a dig wakes one who goes to wait there.",
-        `Where one waits, a dig gives him ${t.digOnHealth[act - 1]} more health for every dig of the act so far, itself counted.`,
+        `A dig gives who waits with the act's boss ${t.digOnHealth[act - 1]} more health for each noise of that fight, your digs there counted.`,
+        "Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own.",
       ],
     },
     ...(last && named.length > 0 ? [{ title: "Whose own rule names Cracks, a light or a wall", lines: named }] : []),
