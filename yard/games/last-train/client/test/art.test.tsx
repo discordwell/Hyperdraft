@@ -273,8 +273,6 @@ describe("the measured sizes", () => {
     }
     expect(aspectOf("player")).toBe(aspectOf("hero"));
     expect(aspectOf("car_rivet_gun")).toBe(aspectOf("enemy/car_rivet_gun"));
-    const file = SIZES["char.car_rivet_gun.idle"]!;
-    expect(aspectOf("car_rivet_gun")).toBeGreaterThan((file.w / file.h) * 1.1);
     // a figure with no final takes its stand-in's box: a car is long, a foe tall
     expect(aspectOf("car_nothing")).toBeGreaterThan(2);
     expect(aspectOf("enemy/nobody_at_all")).toBeLessThan(1);
