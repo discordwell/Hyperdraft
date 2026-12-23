@@ -73,10 +73,10 @@ export function layDown(es: EncSim, e: EnemyState): number {
   return up;
 }
 
-/** Whether somebody or something here has him up with your next turn, whatever his own time is (content `EnemyDef.getsUp.soon`). */
-export function upSoon(es: EncSim, enemy: EnemyId): boolean {
-  const soon = getsUpOf(es, enemy)?.soon;
-  return soon !== undefined && es.run.difficulty === "hard" && es.enc.enemies.some((e) => e.enemy === soon.who) === soon.stands;
+/** Whether he is up with your next turn, whatever his own time is (content `EnemyDef.getsUp.soonWithout`). */
+function upSoon(es: EncSim, enemy: EnemyId): boolean {
+  const who = getsUpOf(es, enemy)?.soonWithout;
+  return who !== undefined && es.run.difficulty === "hard" && !es.enc.enemies.some((e) => e.enemy === who);
 }
 
 /** The turn one of those lying stands on, as things are now. */

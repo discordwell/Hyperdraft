@@ -13,7 +13,7 @@
 // lantern, the Mack's razor) shows that portrait, so the picture says what the
 // name means and no line has to.
 
-import type { EnemyUid, IfClearedView, Statuses } from "@yard/core";
+import type { EnemyId, EnemyUid, IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -168,7 +168,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const cut = props.cut.get(uid);
   const off = props.off.has(uid);
   // Whoever you keep shows what this turn's end leaves him, as you do: your Block on him raises it.
-  const kept = known !== null && store.game.content.enemies[known.enemy]?.healthShows === true;
+  const kept = known !== null && store.game.content.enemies[known.enemy as EnemyId]?.healthShows === true;
   const ends = kept && !off && cut === undefined ? props.plan?.plan.foes[uid as EnemyUid]?.hp : undefined;
   const to = cut ?? (ends !== undefined && ends < e.hp ? ends : undefined);
   const after = off ? ", flees after this card" : to === undefined ? "" : `, ${to} ${cut === undefined ? "as this turn ends" : "after this card"}`;
