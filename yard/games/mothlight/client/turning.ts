@@ -111,17 +111,17 @@ function chosenGoes(thing: Element, page: HTMLElement): Spot | null {
 }
 
 /** Puts a copy over `home` and thins it to nothing in `ms`. */
-function thins(copy: HTMLElement, home: Element, ms: number, after = 0): void {
+function thins(copy: HTMLElement, home: Element, ms: number, after = 0, easing = "ease-in-out"): void {
   home.append(copy);
-  void copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay: after, easing: "ease-in-out", fill: "forwards" }).finished.then(() => copy.remove(), () => copy.remove());
+  void copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay: after, easing, fill: "forwards" }).finished.then(() => copy.remove(), () => copy.remove());
 }
 
 /** A copy of `el` over `home` that thins to nothing in `ms`, for a layer that is gone at once: it, or null where nothing moves. */
-export function fadeAway(el: HTMLElement, home: Element, ms: number, after = 0, z = "3"): HTMLElement | null {
+export function fadeAway(el: HTMLElement, home: Element, ms: number, after = 0, z = "3", easing?: string): HTMLElement | null {
   if (!moves(el)) return null;
   const copy = copyOf(el);
   copy.style.zIndex = z;
-  thins(copy, home, ms, after);
+  thins(copy, home, ms, after, easing);
   return copy;
 }
 
@@ -141,7 +141,7 @@ function keepCorner(): void {
 /** The card as it was goes in under the one it becomes. */
 export function under(was: HTMLElement, card: Element, inside: HTMLElement, pace: number): Animation {
   const from = middle(was, inside), to = middle(card, inside);
-  return was.animate([{}, { translate: `${to.x - from.x}px ${to.y - from.y}px`, opacity: 0 }], { duration: 300 * pace, easing: "cubic-bezier(0.5, 0, 0.7, 0.4)", fill: "both" });
+  return was.animate([{}, { translate: `${to.x - from.x}px ${to.y - from.y}px`, opacity: 0 }], { duration: 380 * pace, easing: "ease-in-out", fill: "both" });
 }
 
 /** Whether a night went by on it: the light goes down before the next page comes. */

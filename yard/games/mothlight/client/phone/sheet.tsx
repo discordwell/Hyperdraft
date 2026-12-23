@@ -58,7 +58,7 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
   };
   const shuts = () => {
     const layer = sheet.current;
-    if (layer?.parentElement && pace > 0) fadeAway(layer, layer.parentElement, 240 * pace, 0, SHEET_Z);
+    if (layer?.parentElement && pace > 0) fadeAway(layer, layer.parentElement, 240 * pace, 0, SHEET_Z, "linear");
     close();
   };
   return createPortal(

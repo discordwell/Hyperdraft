@@ -289,7 +289,7 @@ ${PANEL_CSS}
 .shore-head { animation: page-line calc(300ms * var(--pace, 1)) ease-out both; }
 /* The line of the page before it goes first: two of them over each other are neither. */
 .shore[data-follows] .shore-head { animation-delay: calc(130ms * var(--pace, 1)); }
-.deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) ease-in-out calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
+.deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) linear calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
 /* The dark it lies on comes as well, but where the last page lay on the same; and the run bar, after a page with none. */
 .shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
 [data-region="run-bar"][data-comes] { animation: page-dark 300ms ease-out both; }
