@@ -3,6 +3,7 @@ import type { Answers, Her, Part, Told, View } from '../client/ship.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { gold } from '../client/fight/gold.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
+import { shortened } from '../client/short.ts';
 import { MAYBE } from '../client/her.ts';
 import { BAYS, machinesOf, SEATS } from '../rules/reckon.ts';
 import { skin } from '../painted/page.ts';
@@ -25,8 +26,6 @@ import { type Cargo, cargoOn } from './cargo.ts';
 const ENDS = 22, BLEEDS = 10;
 /** A hatch is round at its corners and has a rim: so much of it beside a post is free too. */
 const RIM = 6;
-/** Milliseconds in which a container is shoved over to the middle of its row, or out of it. */
-const SHOVES = 260;
 /** Seconds until the picture of a part that joins her is where it stands. */
 const COMES = 0.5;
 /** And after that until its foot touches her strip, and until her hide has closed round it. */
@@ -45,7 +44,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   // With her hold open what is in it is on a layer of its own, and what reaches into it on the next: her walls and the rim are before both.
   const deep = F.bays === undefined ? null : layer(host), /* and before that the leaves of her hatches, behind her hide */ doors = F.bays === undefined || F.shut === undefined ? null : layer(host);
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
-  const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]], cuts = await Promise.all(['wound-small', 'wound-large'].map((name) => picture(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name)));
+  const [whale, ...long] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]], cuts = await Promise.all(['wound-small', 'wound-large'].map((name) => picture(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name)));
+  const boxes = long.map((im) => (F.bays === undefined ? im : shortened(im, F.bays.box.high / F.bays.box.wide)));
   const [glow, r] = layer(host), eyes = eyesOn(host, still, F), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]]), ...(doors === null ? [] : [doors[0]]), ...(eyes === null ? [] : [eyes.canvas])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
   const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
   const rims = edges(whale), eye = await eyeOn(host, still);
@@ -102,18 +102,9 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     const now = new Set(stowed()), others = [...new Set([...before, ...now])].filter((r) => before.has(r) !== now.has(r)); if (F.bays === undefined || others.length > 4) return;
     const at = boxesIn(F.bays, [...new Set([...stowed(true), ...others])].sort((a, b) => a - b)); for (const r of others) { const h = hatchAt(hatches, at.get(r)!); if (h !== undefined) busy.set(h.id, performance.now() + 1000 * STAYS); }
   }
-  /** Her containers as they stand now. One whose neighbour in the row is gone, or has come, is shoved over to its new place and does not leap there. */
-  const shoved = new Map<number, { readonly y: number; readonly from: number; readonly to: number; readonly t: number }>();
-  const standing = (bays: Bays): ReturnType<typeof standsIn> => {
-    const now = performance.now(), all = boxesIn(bays, stowed(true)); for (const rack of shoved.keys()) if (!all.has(rack)) shoved.delete(rack);
-    return new Map([...all].map(([rack, p]) => {
-      const was = shoved.get(rack), far = was === undefined ? 1 : clamp((now - was.t) / SHOVES), at = was === undefined ? p.x : was.from + (was.to - was.from) * (1 - (1 - far) ** 3);
-      if (was === undefined || was.y !== p.y) { shoved.set(rack, { y: p.y, from: p.x, to: p.x, t: -SHOVES }); return [rack, p]; }
-      if (was.to !== p.x) shoved.set(rack, { y: p.y, from: at, to: p.x, t: still ? -SHOVES : now });
-      return [rack, was.to !== p.x && still ? p : { ...p, x: at }];
-    }));
-  };
-  const boxesIn = (bays: Bays, racks: readonly number[]): ReturnType<typeof standsIn> => { const here = new Set(stowed()); return standsIn(bays, racks, { gone: new Set(racks.filter((r) => !here.has(r))), open: laden() }); };
+  /** Her containers as they stand now, each in its place, also those that are away. */
+  const standing = (bays: Bays): ReturnType<typeof standsIn> => boxesIn(bays, stowed(true));
+  const boxesIn = (bays: Bays, racks: readonly number[]): ReturnType<typeof standsIn> => standsIn(bays, racks, { open: laden() });
   /** Her back so far along her, 0 the end of her stern. */
   function back(t: number): readonly [number, number] { const x = t * F.w, l = F.back, i = Math.max(1, l.findIndex((p) => p[0] >= x)), at = x > l.at(-1)![0] ? l.length - 1 : i, [a, b] = [l[at - 1]!, l[at]!], u = clamp((x - a[0]) / (b[0] - a[0])); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }
   function aim(): void {
@@ -161,7 +152,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     if (opens > 0) sound.hatch(true, many(opens)); if (shuts > 0) sound.hatch(false, many(shuts));
   }
   /** They slide a little further in each picture. */
-  function slide(): void { const now = performance.now(), dt = (now - late) / 1000; late = now; if ([...shoved.values()].some((q) => now < q.t + SHOVES)) void anew(); if (doors !== null && seen()) hears(); if (doors !== null && seen() && slides(hatches, goal, still ? 9 : Math.min(0.05, dt))) { leaves(); shine(); } }
+  function slide(): void { const now = performance.now(), dt = (now - late) / 1000; late = now; if (doors !== null && seen()) hears(); if (doors !== null && seen() && slides(hatches, goal, still ? 9 : Math.min(0.05, dt))) { leaves(); shine(); } }
   /** A container is seen as far as its hatch is open. */
   const bared = (p: Spot): number => hatchAt(hatches, p)?.open ?? 1;
   /** What she carries, behind her ribs. */
