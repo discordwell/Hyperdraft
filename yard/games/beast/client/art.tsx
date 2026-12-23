@@ -1737,10 +1737,13 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_cell_nine: "nine",
 };
 
-/** A fight's own room's plate key, where the case has a room and the style a plate of it; else null (the hall). */
+/**
+ * A fight's own room by its place's key, or null for the hall. The stage builds it by that key (skin/rooms/), with a flat
+ * plate of it or without.
+ */
 export function roomOf(caseId: string): string | null {
   const room = ROOMS[caseId];
-  return room === undefined || FINALS[`bg.cells.${room}`] === undefined ? null : `bg/cells/${room}`;
+  return room === undefined ? null : `bg/cells/${room}`;
 }
 
 /**
