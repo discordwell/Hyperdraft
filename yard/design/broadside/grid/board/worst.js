@@ -10,6 +10,8 @@ export function taken(events, before, turn) {
   }
   return [...by.values()]
 }
+/** Who gets away when the time is up, and how near it was: [{ kind, size, got }], got: what the last END brought to it. (A player who missed the last Freighter by one read only "The watch is over", 2026-12-22.) */
+export const escaped = (foes, events) => foes.map((b) => ({ kind: b.kind, size: b.hull, got: Math.max(0, ...events.filter((e) => e.t === 'hit' && e.to === b.id && e.of && !e.gate).map((e) => e.stopped)) })).sort((a, b) => b.size - a.size)
 /** all: what every END took. The later one of two that took the same, since it is the one that is remembered. */
 export function worst(all, kinds, lights) {
   const w = all.reduce((a, b) => (a && a.dmg > b.dmg ? a : b), null); if (!w) return ''
