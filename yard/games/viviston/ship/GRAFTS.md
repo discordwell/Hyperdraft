@@ -249,9 +249,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Reprisal (`dinnerGong`), off a Curfew
 - **Was:** the plate on which a Curfew's weight ends its swing.
 - **Joined:** the square plate hangs free on four tendons, one from each corner, and each goes to other shoulders.
-- **Moves:** a blow lands on what it holds. The plate is driven in, the tendons snap tight, and every hand on a ship squeezes in the same moment.
+- **Moves:** a blow lands on what it holds. The plate is driven in, the tendons snap tight, and the grip of every other hand goes into the ship that struck.
 - **Outline:** a square on its point in the middle of a large X.
-- **Own, Every Wound:** thinner tendons go to the hands on her wounds, and they close with the others.
+- **Own, Every Wound:** thinner tendons go to the hands on her wounds, and they close in the same moment.
 - **Metal, Silenced:** the plate folds shut on the weapon that struck, and the ship hangs there and does nothing more.
 
 ### Command (`oneWithButtons`), off an Auditor

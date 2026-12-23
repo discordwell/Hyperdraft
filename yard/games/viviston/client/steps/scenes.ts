@@ -265,7 +265,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     as: { cast: { b: "palm", f: [24, 9], g: [24, 9], box: 7, blow: { by: "g", ns: [4], at: "box" } }, steps: [
       { says: "Hold a container", acts: ["grab:b:f", "grab:me:box"], arrow: null },
       { says: "A blow hits it", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
-      { says: "Others squeeze again", acts: [], arrow: ["b", "f"], hits: ["f"], since: "block" },
+      { says: "Others hurt that ship", acts: [], arrow: ["b", "g"], hits: ["g"], since: "block" },
     ] },
     own: { cast: { b: "palm", g: [24, 9], box: 7, w: 9, blow: { by: "g", ns: [4], at: "box" } }, steps: [
       { says: "Hold a container", acts: ["grab:b:w", "grab:me:box"], arrow: null },
@@ -275,7 +275,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     metal: { cast: { b: "palm", f: [24, 9], g: [24, 9], box: 9, blow: { by: "g", ns: [4, 4], at: "box" } }, steps: [
       { says: "Two blows will come", acts: ["grab:b:f", "grab:me:box"], arrow: null },
       { says: "Only the first comes", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
-      { says: "Others squeeze again", acts: [], arrow: ["b", "f"], hits: ["f"], since: "block" },
+      { says: "Others hurt that ship", acts: [], arrow: ["b", "g"], hits: ["g"], since: "block" },
     ] },
   },
   fatLip: {

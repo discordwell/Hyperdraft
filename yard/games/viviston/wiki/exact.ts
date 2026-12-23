@@ -208,7 +208,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Once, on the turn it took hold.",
   },
   dinnerGong: {
-    as: "Any blow or missile, whoever it came from, not a throw. One squeeze for each blow. Hands on containers, wrecks, missiles and wounds do nothing. A blow at a wound it holds does not set it off.",
+    as: "Any blow or missile of a ship, each by itself, before the next one comes. What a hand holds may be anything: a ship, a wound, a container. None of them lets go or squeezes for it. A blow at a wound it holds does not set it off, nor does a blow of the ship it holds.",
     own: "The wound that this very blow made can be closed by it.",
     metal: "What else it wanted to do this turn does not happen.",
   },
