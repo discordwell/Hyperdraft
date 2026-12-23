@@ -57,7 +57,8 @@ function leaf(r: Raster, right: boolean) {
   r.layer();
   for (let row = 0; row < 2; row++) for (let i = 0; i < 4; i++) {
     const far = 13+i*(wide-16)/4+(row%2)*9;
-    if (far < wide-8) knocker(r, from+(right ? far : wide-far), 11+row*25, i*3+row*4+(right ? 2 : 0), -Math.round(5*far/wide));
+    // Under what is said over a foe's head they are dull.
+    if (far < wide-8) knocker(r, from+(right ? far : wide-far), 11+row*25, i*3+row*4+(right ? 2 : 0), -Math.round((right && far > wide*.3 ? 5 : 1)+4*far/wide));
   }
 }
 
