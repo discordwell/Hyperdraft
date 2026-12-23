@@ -49,6 +49,13 @@ const BANNED_PATHS = [/^packages\/content-[\w-]+\//, /^packages\/client\//, /^pa
 const WIKI_TERMS = ["packages/wiki/src/registry.ts", "packages/wiki/src/match.ts"];
 const WIKI_AT_BUILD = ["packages/wiki/src/load-terms.ts", "packages/wiki/bin/ask.ts", "packages/wiki/src/plan/load.ts", "packages/wiki/src/plan/look.ts"];
 
+/**
+ * The page sweep and the choices' check draw a pack's own states, so they build them with the engine. They run in Node, for a
+ * client's tests, and are in no bundle: a test below holds that nothing under src/ or bin/ imports them.
+ */
+const SWEEPS = ["packages/shell/node/sweep.tsx", "packages/shell/node/sweep-types.ts", "packages/shell/node/choices.tsx"];
+const SWEPT_WITH = /^packages\/(?:core|sim)\/src\//;
+
 /** Why an import of `spec` from `file` (both relative to yard/) is not allowed, or null. */
 export function badImport(file: string, spec: string): string | null {
   if (BANNED_PACKAGES.test(spec)) return `imports ${spec}`;
@@ -56,6 +63,7 @@ export function badImport(file: string, spec: string): string | null {
   const to = relative(YARD, resolve(YARD, file, "..", spec));
   if (WIKI_TERMS.includes(to)) return null;
   if (file.startsWith("packages/shell/bin/") && WIKI_AT_BUILD.includes(to)) return null;
+  if (SWEEPS.includes(file) && SWEPT_WITH.test(to)) return null;
   // The template's own tests read it, as a test may read the game it is a fixture of; the bench fixture is a game's
   // client (games/bench), on the template and the scaffold's pack.
   if (file.startsWith("packages/shell/test/") && to.startsWith("harness/scaffold/client/")) return null;
@@ -86,6 +94,13 @@ describe("the shell names no game", () => {
     expect(bad).toEqual([]);
   });
 
+  it("the sweeps, which may read the engine, are in no page and no build", () => {
+    const held = ["src", "bin"].flatMap((d) => files(join(SHELL, d)));
+    const bad = held.flatMap((f) => importsOf(readFileSync(f, "utf8")).filter((s) => s.startsWith(".") && SWEEPS.includes(relative(YARD, resolve(f, "..", s)))).map((s) => `${relative(YARD, f)}: imports ${s}`));
+    expect(held.length).toBeGreaterThan(50);
+    expect(bad).toEqual([]);
+  });
+
   it("the wiki's terms, which the shell may import, take nothing but types from outside themselves", () => {
     const bad = WIKI_TERMS.flatMap((f) => {
       const text = readFileSync(join(YARD, f), "utf8").replace(/\bimport\s+type\s[^;]*;/g, "");
@@ -107,6 +122,8 @@ describe("the shell names no game", () => {
     expect(badImport("packages/shell/src/ui/Glyph.tsx", "../../../../harness/scaffold/client/table.tsx")).toBe("imports harness/scaffold/client/table.tsx");
     expect(badImport("packages/shell/test/template.test.ts", "../../../harness/scaffold/client/table.tsx")).toBeNull();
     expect(badImport("packages/shell/bin/build.ts", "../../core/node/manifest.ts")).toBeNull();
+    expect(badImport("packages/shell/node/sweep.tsx", "../../sim/src/bot.ts")).toBeNull();
+    expect(badImport("packages/shell/node/load.ts", "../../sim/src/bot.ts")).toBe("imports packages/sim/src/bot.ts");
     expect(badImport("packages/shell/src/app/store.ts", "@yard/protocol")).toBeNull();
     // The wiki: the terms' browser half from anywhere in the shell, the half that writes ask.json from the build script
     // alone, and nothing else of it from anywhere.
