@@ -28,7 +28,7 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
-import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
+import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { PIECE } from "../facts.tsx";
@@ -54,7 +54,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, withoutPeek } from "../table.tsx";
+import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, withoutPeek } from "../table.tsx";
 import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
@@ -445,7 +445,7 @@ describe("a card's face", () => {
     expect(faceLine(data("Chisel"), 1, 1, t).split(" ").some((g) => /\u00a0far$/.test(g))).toBe(true);
     // Two acts of one op are two groups. Regression (2026-12-22): held as one, Landslide's stood 98 px wide in the 86 of a
     // card in Tansy's list, cut at both sides at the smallest type, and Rebuild's 89.
-    expect(faceLine(data("Landslide"), 1, 1, t).split(" ")).toEqual(expect.arrayContaining(["{glyph:topple}{glyph:cairn}", "{glyph:hit}10/30/60\u00a0all"]));
+    expect(faceLine(data("Landslide"), 1, 1, t).split(" ")).toEqual(expect.arrayContaining(["{glyph:topple}{glyph:cairn}", "{glyph:hit}10×1/3/6{glyph:cairn}\u00a0all"]));
     expect(faceLine(data("Rebuild"), 1, 1, t).split(" ")).toContain("←{glyph:topple}{glyph:hit}");
   });
 
@@ -753,6 +753,15 @@ describe("a waiting figure's words", () => {
   it("says who a row that ends the fight sends on to the boss, and what waited steps in front of him", () => {
     expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
     expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
+    // One waits with the boss already: what goes on makes him heavier, and no second one waits (a fresh player, 2026-12-23).
+    const eel = (hp: number, rise: number) => ({ kind: "delve_eel", name: "Lake Eel", level: 1, hp, rise });
+    const joins = { was: eel(196, 4), who: eel(213, 6) };
+    const heavier = "The Lake Eel waiting with the Mason comes with 213 health, not 196, and each hit 6 harder, not 4.";
+    expect(waitingWords(wolf, true, false, null, false, "the Mason", joins)).toBe(`The course as laid ends the fight first, so it goes on ahead. ${heavier}`);
+    const woke = { kind: "delve_crawler", name: "Crawler", level: 1, hp: 84, rise: 0 };
+    const after = (j: typeof joins | null) => wakesOf({ won: true, noise: { woke, ahead: "the Mason", owed: woke, joins: [j] } as unknown as NoiseView });
+    expect(wakeWords(after(joins)!).line).toBe(`A Crawler (84 health) is awake as the fight is won, so it goes on ahead. ${heavier}`);
+    expect(wakeWords(after(null)!).line).toBe("A Crawler (84 health) is awake as the fight is won, so it goes on ahead and waits with the Mason.");
     expect(waitingWords({ ...wolf, waited: "boss", rise: 2 }, false)).toBe("It has waited here for you, and it steps in front of him next turn, with 20 health, each hit 2 harder.");
     expect(waitingWords({ ...wolf, waited: "next" }, false)).toBe("It has waited here for you, and it comes in next turn, with 20 health.");
     expect(waitingWords({ ...wolf, waited: "boss", turns: 2 }, false, false, null, true)).toBe("Held back a turn, it steps in front of him in 2 turns, with 20 health.");
@@ -1317,7 +1326,7 @@ describe("a card's line of glyphs, op by op", () => {
       expect(line, op.op).toContain("{glyph:");
     }
     expect(opLine(sample.hitStanding, 1, t)).toContain("{glyph:cairn}");
-    expect(opLine(sample.foldMend, 1, t)).toMatch(/\{glyph:wall\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
+    expect(opLine(sample.foldMend, 1, t)).toMatch(/\{glyph:card\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
     expect(opLine(sample.edgeTier, 1, t)).toContain("{glyph:edge}");
     // Laid, Drive Home says its size and the hits it makes (A3 r1, bold B2: separate hits; faceOf passes the hits).
     expect(opLine(sample.hitStanding, 1, t, 4)).toBe("{glyph:hit}5×4");

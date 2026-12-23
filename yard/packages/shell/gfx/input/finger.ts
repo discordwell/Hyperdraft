@@ -186,6 +186,22 @@ export const handOfTabs = (): boolean => {
   return cards.length > 0 && cards.every((c) => c.querySelector('[data-words="rules"]') === null);
 };
 
+/**
+ * Plays one step of a run toward its first fight, on a live page (the hooks' `act`; their `press` is a held clock's and
+ * refuses here). False where the page has no step left; a step the page refuses throws, with its reason.
+ */
+export async function towardFight(page: Page): Promise<boolean> {
+  const step = await page.evaluate(async () => {
+    const yard = (window as unknown as Win).__yard;
+    const ahead = yard.ahead();
+    const go = ahead.find((a) => a.page === "fight") ?? ahead[0];
+    return go === undefined ? null : { key: go.key, took: await yard.act(go.key) };
+  });
+  if (step === null) return false;
+  if (!step.took.ok) throw new Error(`the page refused ${step.key}: ${step.took.reason}`);
+  return true;
+}
+
 export const revision = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
 
 /**

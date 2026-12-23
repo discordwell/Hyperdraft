@@ -144,7 +144,7 @@ export function Reward(props: PageProps) {
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   if (o !== null && choice !== null && choice.choice !== "card" && choice.choice !== "thing") return <Things {...props} choice={choice} />;
   const { legal } = props.model;
-  const cards = choice?.choice === "card" ? choice.options : [];
+  const cards = choice?.choice === "card" ? choice.options : [], picks = choice?.choice === "card" ? (choice.picks ?? 1) : 1;
   const skip = legal.filter((l) => l.action.t !== "takeCard" && l.action.t !== "takeRelic" && l.action.t !== "travel");
   const phone = props.box.form === "phone";
   // Regression (750 by 340, 2026-12-22): the cards stood taller than their room, and the last line of each faded over Skip.
@@ -154,7 +154,7 @@ export function Reward(props: PageProps) {
       {...props}
       region="reward"
       strip={strip}
-      {...(cards.length > 0 ? { head: "Add a card to your deck" } : {})}
+      {...(cards.length > 0 ? { head: picks > 1 ? `Add ${picks} cards to your deck` : "Add a card to your deck" } : {})}
       left={o === null ? null : <LanternStand o={o} told />}
       right={<Paid model={props.model} />}
       foot={skip.map((l) => (

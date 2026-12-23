@@ -482,7 +482,7 @@ const act2: Scene[] = [
   // six weeks (the wiki's entry). One desk is left. The cover is an out-of-the-way office on a floor of them.
   // 2026-12-19, A4 r1 (act two): the way in names the clerk its fight deals.
   find("a2-department", 2, 4, "No Such Department",
-    host("The sign on this door says Antimemetics Division. There's one clerk in here, and like everyone else on this floor, he's never heard of it.", { hint: { cover: "an out-of-the-way office on a floor of them" } }),
+    host("The sign on this door says Antimemetics Division. There's one clerk in here, and like everyone else on this floor, he's never heard of it. The rats have.", { hint: { cover: "an out-of-the-way office on a floor of them" } }),
     host("There's one desk, one coat on the hook, and a calendar with every sixth week ringed. I've shut the door."),
     { optional: { name: "See what's ringed for tonight", pays: [{ kind: "tip" }] } }),
   // 5.3: the one thing in this act his cheer does not undo. Nothing is left in the cage.
@@ -614,10 +614,11 @@ const act3: Scene[] = [
     close: host("He's in a cage he can't open from the inside. The yard's empty, and the gate's shut."),
   },
   {
-    // 8: the ending, eleven panels. The first three are LN197's: he holds his camera on the thing under the cage, every
+    // 8: the ending, a picture to each moment (content/act3 `ENDING_CHOICES`). The first three lines are LN197's: he holds his camera on the thing under the cage, every
     // screen in the Site shows it, and it cannot make everybody forget it at once; it goes into the room by the
     // gatehouse, the one room it was never in. The last picture is his own cell: the door open, the Doorman holding it,
-    // the camera back on its bracket, and the Beast on his bunk saying his count up at it.
+    // the camera back on its bracket, and the Beast on his bunk saying his count up at it; round it, every cell he shut
+    // this run (client/back_in.tsx, 2026-12-23).
     // A4 r3, the act-three author (2026-12-21, LN697, LN715): line 4 is the first picture when he walked away from
     // SCP-3125's room, in place of the first four; line 5 is shown when a spider entity is in a cell. content/act3 chooses.
     key: "a3-end", act: 3, day: 13, slot: "ending", title: "Day One", fight: false,
