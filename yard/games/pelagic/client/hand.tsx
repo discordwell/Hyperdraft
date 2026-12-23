@@ -32,6 +32,7 @@ import type { Plays } from "./play.ts";
 import { armsOut, colourAt, giveInk, inkKey, keyNow, namesOf, playsOf } from "./play.ts";
 import type { FightLayout, Model, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
+import { PEARL_ROOM, bodyRoom } from "./skin.tsx";
 import type { HandCard } from "./table.tsx";
 import { TERM } from "../content/term-ids.ts";
 import { HAND_WORDS } from "./table.tsx";
@@ -256,18 +257,22 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
  * The names of a hand whose words are kept at `HAND_WORDS`: 18 on one line, then 16, then 16 on two. The shell has no title
  * of two lines over 15 (its ui/card/name.ts): it cut every name too long for one ("Strawberry Squid"). Its steps, which it
  * numbers on the title (`data-fit-name`), are drawn as these, the last at 14 for one long word in a full hand
- * ("Bristlemouth"); goes when the shell has them.
+ * ("Bristlemouth"); goes when the shell has them. A title of two lines beside the cost keeps the room of the pearls and of
+ * a follower's numbers, as the shell gives it to one of one line. Regression (the lead's film of 2026-12-23): it kept the
+ * pearls' alone, and "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
  */
 export function Names() {
   const at = (...steps: readonly number[]): string => `:is([data-hand-card], [data-drag-ghost]) :is(${steps.map((n) => `[data-fit-name='${n}']`).join(", ")})`;
-  const beside = ":is([data-hand-card], [data-drag-ghost]) .card-bar:has([data-fit-name='3'], [data-fit-name='4'], [data-fit-name='5'])";
+  const beside = (card = ""): string => `:is([data-hand-card], [data-drag-ghost]) .card${card} .card-bar:has([data-fit-name='3'], [data-fit-name='4'], [data-fit-name='5'])`;
+  const clear = (room: number): string => `padding-right: ${4 + room}px !important;`;
   return (
     <style>{`${at(1, 2, 3, 4, 5, 6, 7, 8)} { font-size: 16px; }
 ${at(1, 3)} { letter-spacing: inherit !important; }
 ${at(2, 4)} { letter-spacing: 0 !important; }
 ${at(8)} { font-size: 14px; }
 ${at(3, 4, 5, 6, 7, 8)} { white-space: normal !important; }
-${beside} { flex-wrap: nowrap !important; padding-right: 12px !important; }`}</style>
+${beside()} { flex-wrap: nowrap !important; ${clear(PEARL_ROOM)} }
+${[2, 3, 4].map((n) => `${beside(`:has([data-digits='${n}'])`)} { ${clear(bodyRoom(n))} }`).join("\n")}`}</style>
   );
 }
 
