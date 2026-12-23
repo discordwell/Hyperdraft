@@ -12,7 +12,7 @@ import { managementNow } from "../mechanics/line/habits.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
 import { FOE_HP, lineValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
-import type { FoeLine, LineView } from "../mechanics/types.ts";
+import type { DebtRun, FoeLine, LineView } from "../mechanics/types.ts";
 import { KINDS, LINE, emptyBar } from "../mechanics/types.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
 import { playerOf } from "../players/rows.ts";
@@ -148,6 +148,17 @@ describe("Act 3's hard fights and its boss, against a line that multiplies", () 
     const flat = edit(game, next, (es) => void (es.enc.player.block = 0));
     expect(flat.run.hp - trick(flat, "kickflip").run.hp).toBe(standing * habitN("oathless"));
     expect(flat.run.hp - trick(flat, "ollie_180").run.hp).toBe(0);
+  });
+
+  // Regression (2026-12-23, a run on Hard owing one debt): the card said 10 and the trick took 16, each of the two hits 3
+  // harder for the debt.
+  it("an Oathless's price on that kind of trick is what it takes from her, the debts she owes counted in", () => {
+    const owing = { debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, god: "flip" as const, blessing: null, act: 3, from: "foe" as const }], nextId: 2 }) };
+    const next = endTurn(game, trick(fightOf(game, fight("a3-oath") as string, [...STARTER, "kickflip", "kickflip"], owing), "kickflip"), "ride").state;
+    const flat = edit(game, next, (es) => void (es.enc.player.block = 0));
+    const says = sign(flat)!.hits;
+    expect(says).toBeGreaterThan(foes(flat).filter((e) => e.enemy === foe("oathless")).length * habitN("oathless"));
+    expect(flat.run.hp - trick(flat, "kickflip").run.hp).toBe(says);
   });
 
   it("a Critic hits her for each trick past his patience in a turn, and her plate counts down to it", () => {
