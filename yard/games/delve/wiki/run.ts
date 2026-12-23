@@ -19,7 +19,7 @@ export const STOPS: readonly { readonly id: string; readonly name: string; reado
   {
     id: "hard-fight",
     name: "Hard fight",
-    line: `It holds a harder fight. Won, it pays more gold than a Fight, and offers ${said(ECO.eliteRelicOffer ?? 0)} keepsake beside its cards.`,
+    line: `It holds a harder fight. Won, it pays more gold than a Fight, and one of ${said(ECO.eliteRelicOffer)} keepsakes beside its cards.`,
     said: ["Hard fights"],
   },
   { id: "event", name: "Event", line: "Something you come across: each choice there costs you something, or is a gamble, and you may always walk on.", said: ["Events"] },
