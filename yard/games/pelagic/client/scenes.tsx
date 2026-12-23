@@ -12,7 +12,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
-import { DEEP } from "./later.tsx";
+import { STORY } from "./later.tsx";
 import { read } from "./ready.ts";
 
 /** How long one picture takes to sink into the next, by motion level; a cut at off. */
@@ -38,7 +38,7 @@ const ready = new Map<string, readonly HTMLImageElement[]>();
 /** Has the browser draw a picture of the story before the page turns to it. */
 function readyFor(picture: string): void {
   const id = idOf(picture);
-  const it = DEEP.now().it;
+  const it = STORY.now().it;
   if (it === null || ready.has(id)) return;
   const html = it.storyAlive(id);
   if (html === null) return;
@@ -48,7 +48,7 @@ function readyFor(picture: string): void {
 }
 /** Holds `picture` ready from now on, once what draws it is here. Null: nothing. */
 export function useReady(picture: string | null): void {
-  const { it } = useLater(DEEP);
+  const { it } = useLater(STORY);
   useEffect(() => {
     if (picture !== null && it !== null) readyFor(picture);
   }, [picture, it]);
@@ -60,7 +60,7 @@ export function useReady(picture: string | null): void {
  */
 const Picture = memo(function Picture(props: { readonly picture: string; readonly w: number; readonly h: number; readonly high: number; readonly still: boolean }) {
   const { picture, w, h, high } = props;
-  const { it } = useLater(DEEP);
+  const { it } = useLater(STORY);
   const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined;
   const html = props.still || frozen || it === null ? null : it.storyAlive(idOf(picture));
   if (it === null || html === null) return <Art artKey={picture} w={w} h={h} />;

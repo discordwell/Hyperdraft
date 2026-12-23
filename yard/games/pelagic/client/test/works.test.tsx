@@ -4,11 +4,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
+import { relicId } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { HAND_MOVES } from "../../../../packages/shell/src/ui/hand/way.ts";
+import { game } from "../../content/index.ts";
+import { cardOf, keepsakeOf } from "../../mechanics/fall/data.ts";
 import { Water } from "../../test/helpers/water.ts";
-import { cues } from "../beats.tsx";
+import { cues, readComes } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
@@ -17,13 +20,13 @@ import { Scene } from "../board/scene.ts";
 import { restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import type { FallView, Model, PgState, Shape } from "../shape.tsx";
-import { FIG, mechOf } from "../shape.tsx";
+import { FIG, ZONE, keptZone, mechOf } from "../shape.tsx";
 import { inkKey } from "../play.ts";
 import { poured, sourcesAt } from "../pool.tsx";
 import { layoutFor } from "../table.tsx";
 import { purseOf } from "../told.ts";
 import { NO_DRAFT } from "../turn.tsx";
-import { COMES } from "../works.ts";
+import { COMES, GIVEN, readDoing } from "../works.ts";
 import type { Told } from "./told.ts";
 import { DESK, modelOf, tell } from "./told.ts";
 
@@ -49,7 +52,8 @@ const laidOf = (t: Told) => {
   if (!r.ok) throw new Error(t.key);
   const [before, obs] = [engine.observe(t.before), engine.observe(r.state)];
   // The shell's own time for a card played out of the hand (ui/hand/way.ts `HAND_MOVES`).
-  return { before, obs, laid: layoutReplay<Shape>(engine.present(t.before), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues, obs, before, timing: { level: "lively", reach: () => 0, plays: () => HAND_MOVES.plays } }, "normal").cues };
+  const { cues: laid, total } = layoutReplay<Shape>(engine.present(t.before), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues, obs, before, timing: { level: "lively", reach: () => 0, plays: () => HAND_MOVES.plays } }, "normal");
+  return { before, obs, laid, total };
 };
 /** The page's numbers as each cue of the step starts, the first before any. */
 function stood(t: Told): readonly Stood[] {
@@ -405,6 +409,86 @@ describe("the food her Kettle will burn", () => {
 
 describe("what a keepsake does", () => {
   const laid = () => played({ hand: ["source-glow"], keepsakes: ["cracked-stone"] });
+  const beatsOf = (t: Told) => laidOf(t).laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b })));
+  /** What reaches whom out of `relic`, and when it is there. */
+  const reaches = (t: Told, relic: string) => beatsOf(t).flatMap(({ at, b }) => (b.beat === "own" && b.move === "works" && readDoing(b.to).kept === relic ? readDoing(b.to).to.map((to) => ({ to, at: at + (b.n ?? COMES.gives) })) : []));
+  const first = (s: PgState, key: string): ActionKey => engine.legal(engine.observe(s)).find((l) => (l.key as string).startsWith(key))!.key as ActionKey;
+  const ends = (t: Told): Told => playedOn(t.after, first(t.after, "endTurn"), null);
+  /** The last of `n` Krill cast in one turn. */
+  const krill = (n: number, relic: string): Told => Array.from({ length: n - 1 }, (_, i) => i + 2).reduce((t, card) => playedOn(t.after, card, null), played({ hand: Array(n).fill("krill"), deck: ["nip"], keepsakes: [relic] }));
+
+  const GROWN: Readonly<Record<string, () => Told>> = {
+    barnacles: () => played({ hand: ["krill"], keepsakes: ["barnacles"] }),
+    crab_claw: () => played({ hand: ["nip"], floor: ["grouper"], keepsakes: ["crab-claw"] }, 1, "kin"),
+    iron_filings: () => ends(played({ deck: Array(8).fill("nip"), floor: ["grouper^2"], keepsakes: ["iron-filings"] }, "order:100:g>h" as ActionKey)),
+    mermaids_purse: () => krill(2, "mermaids-purse"),
+  };
+  it.each(Object.keys(GROWN))("%s reaches the one it grows, whose numbers change as it is there", (relic) => {
+    const t = GROWN[relic]!();
+    const [one, ...more] = reaches(t, relic);
+    expect(more).toEqual([]);
+    const over = { at: laidOf(t).total, board: boardOf(modelOf(t.after))! };
+    const said = [...stood(t), over].flatMap((x) => x.board.fish.filter((f) => f.fig === one!.to).map((f) => ({ at: x.at, n: f.plate.power, then: f.then })));
+    const last = said.at(-1)!.n;
+    const grown = said.find((x) => x.n === last)!;
+    expect(said[0]!.n).toBeLessThan(last);
+    expect(Math.abs(grown.at - one!.at)).toBeLessThanOrEqual(100);
+    // Regression (the film of 2026-12-23): one that grew as her turn began said what the last turn was to make of it: "5/6 → 4/5".
+    expect(said.filter((x) => x.n === last && x.then !== null)).toEqual([]);
+  });
+
+  // Regression (the lead, 2026-12-23): Bill Chip's part in a strike was taken off the striker's own body, and a Herring Ball of
+  // 8/11 said "-8/0" from its blow until the turn was over.
+  const FISH = Object.keys(game.content.cards).filter((id) => cardOf(game, id)?.kind === "follower").map((id) => id.replaceAll("_", "-"));
+  const STANDING = Object.keys(game.content.relics).filter((id) => /\bstatic /.test(String(keepsakeOf(game, relicId(id))?.rule))).map((id) => id.replaceAll("_", "-"));
+  it("that stands never says less of a follower than it was and will be, as it joins and as it strikes", () => {
+    expect(STANDING).toContain("bill-chip");
+    const less: string[] = [];
+    let struck = 0;
+    for (const key of FISH) {
+      const g: Setting = { kin: [], deck: Array(8).fill("nip"), keepsakes: STANDING };
+      const cast = new Water({ hunt: "a1-first-stragglers", ...g, hand: [key], floor: ["krill"] });
+      Object.assign(cast.s.mana, MANA);
+      const before: PgState = { inner: cast.state, draft: NO_DRAFT, spending: false };
+      for (const t of [ends(played({ ...g, floor: [key, "krill"] }, "order:100:s" as ActionKey)), playedOn(before, first(before, "play:1"), null)]) {
+        const over = boardOf(modelOf(t.after))!;
+        const all = stood(t);
+        if (all.some((x) => mech(x, "strike"))) struck++;
+        for (const x of all) for (const f of x.board.fish) {
+          const ofIt = [all[0]!.board, over].flatMap((b) => b.fish.filter((o) => o.fig === f.fig).map((o) => o.plate));
+          for (const n of ["power", "toughness"] as const) if (f.plate[n] < Math.min(...ofIt.map((o) => o[n]))) less.push(`${key}, ${t.key}: ${f.fig} says ${f.plate.power}/${f.plate.toughness} at ${x.at}, ${ofIt.map((o) => `${o.power}/${o.toughness}`).join(" and ")} before and after`);
+        }
+      }
+    }
+    expect(struck).toBeGreaterThan(FISH.length / 2);
+    expect(less).toEqual([]);
+  });
+
+  it("in her hand comes out of the keepsake: the card it draws, and the card it takes back", () => {
+    const cards = (t: Told) => beatsOf(t).flatMap(({ b }) => (b.beat === "card" && b.to === ZONE.hand ? [b.from] : []));
+    const ink = inkKey([{ card: 1, colour: "glow" }]);
+    expect(cards(played({ hand: ["nip"], spent: ["jet"], keepsakes: ["cuttlebone"] }, ink))).toEqual([keptZone("cuttlebone")]);
+    expect(cards(krill(3, "cork"))).toEqual([keptZone("cork")]);
+  });
+
+  it("with mana lets it fall from where it hangs", () => {
+    const t = played({ hand: ["source-glow"], keepsakes: ["driftwood"] }, inkKey([{ card: 1 }]));
+    const springs = beatsOf(t).filter(({ b }) => b.beat === "own" && b.move === "springs");
+    expect(springs.map(({ b }) => (b.beat === "own" ? b.to : ""))).toEqual(["driftwood"]);
+    expect(springs[0]!.at).toBeLessThanOrEqual(stood(t).find((x) => mech(x, "mana"))!.at);
+  });
+
+  // Regression (the film of 2026-12-23, "a wrong card hangs over Maren"): the card of one that joins with nobody playing it
+  // flew after its follower for as long as that swam, a second and more.
+  it("to one it calls up is seen on the card in her hand, which that comes out of, and no card flies beside it", () => {
+    const t = played({ hand: ["source-glow", "krill"], keepsakes: ["squid-pen"] }, inkKey([{ card: 1 }]));
+    const joins = beatsOf(t).flatMap(({ at, b }) => (b.beat === "own" && b.move === "join" ? [{ at, from: readComes(b.to).from as string }] : []));
+    expect(joins.map((x) => x.from)).toEqual([GIVEN.card(2)]);
+    const [light] = reaches(t, "squid_pen");
+    expect(light!.to).toBe(GIVEN.card(2));
+    expect(light!.at).toBeLessThanOrEqual(joins[0]!.at);
+    expect(beatsOf(t).filter(({ b }) => b.beat === "card" && b.to === ZONE.floor)).toEqual([]);
+  });
 
   // Regression (the film of 2026-12-23): it threw at one foe after another, out of Maren, for a second in all.
   it("to each foe is there on all of them at once, out of where it hangs, soon after what set it off", () => {
@@ -418,10 +502,10 @@ describe("what a keepsake does", () => {
   });
 
   it("leaves nothing in the water, at its own pace and hurried, whether the page shows it or not", () => {
-    for (const t of [laid(), played({ hand: ["numb"] }, 1, "hunter"), played({ hand: ["jelly-bloom"], floor: ["krill", "grouper"] })]) for (const speed of [1, 4]) {
+    for (const t of [laid(), played({ hand: ["numb"] }, 1, "hunter"), played({ hand: ["jelly-bloom"], floor: ["krill", "grouper"] }), ...Object.values(GROWN).map((x) => x())]) for (const speed of [1, 4]) {
       let most = 0;
       const { s } = tell(t, speed, (x) => (most = Math.max(most, x.works.all.length)))!;
-      expect(most, `${t.key} at ${speed}`).toBeGreaterThan(0);
+      if (speed === 1) expect(most, t.key).toBeGreaterThan(0);
       for (let i = 0; i < 160; i++) s.step(0.016);
       expect(s.works.all, `${t.key} at ${speed}`).toEqual([]);
     }

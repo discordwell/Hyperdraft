@@ -12,19 +12,14 @@ import { AgainButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { depthName } from "./bar.tsx";
 import { DARK_WATER } from "./ends.ts";
 import { layerOf } from "./grid.tsx";
 import { type Beater, Gang, gangOfHers } from "./hers.tsx";
+import { beaterOf, depthSaid } from "./run-said.ts";
 import { ScenePage } from "./scenes.tsx";
 import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Slope } from "./slope.tsx";
-
-/** What the browser remembers of a run once it is over: how deep it got, and who beat her. */
-export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o) => ({ where: depthSaid(o.run.act), by: beaterOf(o) });
-const depthSaid = (act: number): string => `${act === 3 ? "at" : "in"} ${depthName(act)}`;
-const beaterOf = (o: PgObs): Beater | null => (o.beatBy === null ? null : { foe: o.beatBy, name: game.content.enemies[o.beatBy as EnemyId]?.name ?? "" });
 
 /** A won run's picture (story synthesis 8.4, bible/screens.json "Death and victory"): Maren at home in the whale's jaw, her eggs hung from the bone. */
 export const WON_PICTURE = ART.won;

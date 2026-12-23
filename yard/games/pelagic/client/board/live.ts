@@ -234,6 +234,22 @@ class Live {
     return { x: (r.x + r.w / 2 - w.x) / k, y: (r.y + r.h / 2 - w.y) / k };
   }
 
+  /** A place of the page's a keepsake gives something to, in the water's units, for it to be seen there: a card in her hand (works.ts `GIVEN`), which gives a little. */
+  private cardAt(uid: number): Pt | null {
+    const [el, water] = typeof document === "undefined" ? [null, null] : [document.querySelector(`[data-card-uid="${uid}"][data-card-zone="hand"]`), document.querySelector('[data-region="water"]')];
+    if (el === null || water === null || this.scene === null) return null;
+    const [r, w, k] = [designRect(el), designRect(water), this.scene.m.k];
+    return { x: (r.x + r.w / 2 - w.x) / k, y: (r.y + r.h * 0.2 - w.y) / k };
+  }
+  /** Where the mana that comes next comes from, in the page's units: a keepsake, or one of hers. Null: the card let go. */
+  springs: Point | null = null;
+  private sprung(p: Pt | null): void {
+    const water = p === null || typeof document === "undefined" ? null : document.querySelector('[data-region="water"]');
+    if (p === null || water === null || this.scene === null) return void (this.springs = null);
+    const [w, k] = [designRect(water), this.scene.m.k];
+    this.springs = { x: w.x + p.x * k, y: w.y + p.y * k };
+  }
+
   /** The next board is a water of its own, whatever hunt it says it is of (lesson/look.tsx). */
   anew(): void {
     this.was = this.scene ?? this.was;
@@ -250,6 +266,8 @@ class Live {
       s.lays = (to, secs) => this.lays(to, secs);
       s.wrings = (cards, secs) => this.wrings(cards, secs);
       s.keptAt = (key, does) => this.keptAt(key, does);
+      s.cardAt = (uid) => this.cardAt(uid);
+      s.springs = (p) => this.sprung(p);
       s.settle();
       if (!atOnce && diving()) {
         s.dive();

@@ -121,6 +121,8 @@ const HARD = "difficulty-hard";
 
 /** How she is drawn, and three with it: asked for as soon as the page stands, before what the game's other pages need (deep.ts), which waits for it. */
 const HER = later(() => import("../skin/title.ts"));
+/** How long one is on the page where a run begins before he is taken to stay there, in ms. */
+const STAYS = 800;
 
 /** Her canvas, over the whole window and under the page. One canvas is one life of hers, so a change of `still` is a new one (its key). */
 function Maren(props: { readonly still: boolean; readonly box: DesignBox; readonly ink: Colour | null; readonly at: Pointed | null }) {
@@ -136,7 +138,7 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
     const c = canvas.current!;
     let made: Scene | null = null;
     let on = true;
-    void HER.want().then(() => {
+    const meet = () => void HER.want().then(() => {
       if (!on) return;
       made = HER.now().it!.meet(c, still);
       setScene({ it: made, since: store.clock.now() });
@@ -144,7 +146,15 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
       console.warn("Maren did not come alive on the title", error);
       if (on) setFlat(true);
     });
+    // One who is past the title as soon as the script stands pressed NEW RUN before it, and most likely START: she is asked for
+    // only if he stays, since what draws her would come before all that he waits for (84 KB, a second of a slow line).
+    let asks = setTimeout(() => {
+      const screen = () => store.getSnapshot().shell.screen;
+      if (screen() === "title" || HER.now().it !== null) meet();
+      else asks = setTimeout(() => screen() !== "game" && meet(), STAYS);
+    }, 0);
     return () => {
+      clearTimeout(asks);
       on = false;
       made?.destroy();
     };

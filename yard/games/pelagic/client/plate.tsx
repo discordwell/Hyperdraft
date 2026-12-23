@@ -12,18 +12,19 @@ import { VALUE } from "./shape.tsx";
 
 /** The plate, and the one she wears on the slope, where she is small. */
 const SIZE = { plate: { w: 190, h: 36, n: 25 }, small: { w: 112, h: 28, n: 20 } } as const;
+export type PlateSize = { readonly w: number; readonly h: number; readonly n: number };
 /** Where it stands on a page that does not say where she is: beside her cards, which is under her in the shop and at the treasure. */
 const atCards = (box: DesignBox): Point => ({ x: LINE_W + 8 + SIZE.plate.w / 2, y: box.size.h - 10 - SIZE.plate.h / 2 });
 
 /** What her health is called, and what pointing at it says. */
 export const healthSaid = (hp: number, max: number) => ({ label: `Health ${hp} of ${max}`, tip: { title: `Health ${hp} of ${max}`, line: "At 0 the run is over." } });
 
-/** `at`: its middle, under her; `small`: for where she is small. */
-export function HerPlate(props: { readonly hp: number; readonly max: number; readonly at: Point | DesignBox; readonly small?: boolean }) {
+/** `at`: its middle, under her; `size`: as it was in the water of the hunt she is still in; `small`: for where she is small. */
+export function HerPlate(props: { readonly hp: number; readonly max: number; readonly at: Point | DesignBox; readonly size?: PlateSize | undefined; readonly small?: boolean }) {
   const { hp, max } = props;
   const say = healthSaid(hp, max);
   const tip = useTip(say.tip);
-  const { w, h, n } = props.small === true ? SIZE.small : SIZE.plate;
+  const { w, h, n } = props.size ?? (props.small === true ? SIZE.small : SIZE.plate);
   const { x, y } = "x" in props.at ? props.at : atCards(props.at);
   const plate: CSSProperties = { position: "absolute", left: Math.round(x - w / 2), top: Math.round(y - h / 2), width: w, height: h, zIndex: 4, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 7, padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--line)", borderRadius: h * 0.32, pointerEvents: "auto", lineHeight: 1 };
   return (

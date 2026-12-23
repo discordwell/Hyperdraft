@@ -6,9 +6,6 @@ import { DECK_WORDS, Deck } from "./deck.tsx";
 import { Piles } from "./piles.tsx";
 import type { Shape } from "./shape.tsx";
 
-/** The drawer the gang is (the run bar's gang item opens it): `Views.drawers[GANG_DRAWER]` is `GangDrawer`. */
-export const GANG_DRAWER = "gang";
-
 /** The words the gang's page says. */
 export const GANG_WORDS = DECK_WORDS;
 
