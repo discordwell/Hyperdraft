@@ -5006,3 +5006,23 @@ What it asks:
   and fashion, a lot of it (the bartender with feathers, the man in a suit
   with a wolf's fur in place of hair, flexible feet).
 - He sees the first eight before the rest are painted.
+
+### 5.107 HOLD FAST: saws and hammers, no hands but ours, terratos (2026-12-23)
+
+The owner, on nine ships and eight people, word for word:
+
+> terratos should look more inhuman. because they're holtzmann shields enemy ships should be using melee attacks, slow missiles; like more sawblades and hammers. our theme is hands we don't need *them* to have hands. TBQH I would like you to try a different art style for the ships
+
+And two minutes later:
+
+> melk are good. lishanist court no. Terratos should be like a humanoid ball of tentacles; it's still a person but it's deeply inhuman and would be real biohorror if they weren't having a good time
+
+What it asks:
+
+- **Enemy ships strike:** saws, hammers, rams, and slow missiles, because
+  of the shields. **No enemy has hands**, nor claws or arms that do the
+  same: hands are the player's.
+- **The Melk's look is right. The Lishanist Court's was not** (slender,
+  seamless, bright). The ships are to be tried in another art style.
+- **A terrato is a humanoid ball of tentacles:** a person, deeply
+  inhuman, and having a good time.

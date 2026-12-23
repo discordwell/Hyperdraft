@@ -9,7 +9,7 @@ import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
 import { drawnIn, workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
-import { dataFn, workRules } from "../data.ts";
+import { caseData, dataFn, workRules } from "../data.ts";
 import { oreWonBy } from "../ops/dig.ts";
 import { falls } from "../ops/walls.ts";
 import { cardName, coursePort, foeName, stateOf } from "../port.ts";
@@ -43,6 +43,7 @@ import { tender } from "./tender.ts";
 import { thaw } from "./thaw.ts";
 import { thief } from "./thief.ts";
 import { toll } from "./toll.ts";
+import { veined } from "./veined.ts";
 import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
 
@@ -77,9 +78,17 @@ export const FOES: { readonly [key: string]: Foe } = {
   thief,
   toll,
   watch,
+  // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
+  veined,
 };
 
+/** The question a foe asks here. */
+const foeOf = (me: FoeState | undefined): Foe | undefined => (me === undefined ? undefined : FOES[me.as ?? me.ask]);
+
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
+
+/** Whose question a foe asks in this fight: its kind's, or the key of the one it has in its place. What reads a kind of foe below reads either. */
+export const questionOf = (c: CourseState, e: Pick<EnemyState, "uid" | "enemy">): string => c.foes?.[e.uid]?.as ?? e.enemy;
 
 /** A kind of foe's question in one sentence (foe.ts `says`), with the number it holds this turn (`n`); null for one that asks none. */
 export const saysOf = (enemy: string, hard: boolean, n?: number): string | null => FOES[keyOf(enemy)]?.says(hard, n) ?? null;
@@ -93,7 +102,7 @@ export const putsOf = (enemy: string): Foe["puts"] | null => FOES[keyOf(enemy)]?
 /** What a foe has of hers now, or does while the dark has drawn in, in a line; null with nothing. */
 export function hasOf(es: EncSim, c: CourseState, uid: FoeRef): string | null {
   const me = c.foes?.[uid];
-  return me === undefined ? null : (FOES[me.ask]?.has?.(me, (card) => cardName(es, card), drawnIn(es)) ?? null);
+  return me === undefined ? null : (foeOf(me)?.has?.(me, (card) => cardName(es, card), drawnIn(es)) ?? null);
 }
 
 /** Whether a kind of foe's move is read from her row (foe.ts `blow`, `shows`, `turns`), so what is over its head changes with every card laid. */
@@ -135,7 +144,7 @@ function orderOf(es: EncSim, e: EnemyState): string {
 /** Whether a foe's move shows in the dark: what it does to Wren's own things is never hidden (rule light.hall). */
 export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
   const e = enemyByUid(es, uid as EnemyUid);
-  const foe = FOES[c.foes?.[uid]?.ask ?? ""];
+  const foe = foeOf(c.foes?.[uid]);
   if (e === null || foe === undefined || e.intent === null) return false;
   const { opener, then } = patternOf(es, e);
   const order = [...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))];
@@ -160,6 +169,9 @@ export function saysSnap(es: EncSim, foe: FoeRef, card: number, amount: number):
   const lands = computeHit(amount, null, statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   say(es, { foe, kind: "snaps", on: { card }, n: Math.max(0, lands - block) });
 }
+
+/** Whether the fight's own list set a foe. Core's origins: `s` a slot of it, `w` one of a wave's. */
+const fromList = (e: EnemyState): boolean => /^[sw]\d/.test(e.origin);
 
 /** What a hook is given; `was` is the foe as it stood, for one that has just fallen and is off the board. */
 function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: EnemyState | null = null): FoeCtx {
@@ -186,8 +198,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     hard: es.run.difficulty === "hard",
     move: moveOf(es, e),
     order: e === null ? "" : orderOf(es, e),
-    // Core's origins: `s` a slot of the fight's list, `w` one of a wave's.
-    written: e !== null && /^[sw]\d/.test(e.origin),
+    written: e !== null && fromList(e),
     data: dataFn(es.game),
     open: () => freeBlocks(c, es.enc.turn, workRules(es.game, c.place)).flatMap((free, b) => (free && !c.built.some((t) => t.at <= b && b < t.at + t.width) ? [b] : [])),
     nth: line.slice(0, Math.max(0, line.findIndex((e) => e.uid === foe))).filter((e) => c.foes?.[e.uid]?.ask === me.ask).length,
@@ -255,7 +266,7 @@ type Asked = { readonly foe: Foe; readonly x: FoeCtx };
 /** The foe's question with what its hooks are given; null for a foe that asks none. */
 function asked(es: EncSim, c: CourseState, uid: FoeRef, was?: EnemyState): Asked | null {
   const me = c.foes?.[uid];
-  const foe = me === undefined ? undefined : FOES[me.ask];
+  const foe = foeOf(me);
   return me === undefined || foe === undefined ? null : { foe, x: ctxOf(es, c, uid, me, was) };
 }
 
@@ -275,8 +286,10 @@ function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook:
 function enter(es: EncSim, c: CourseState, uid: FoeRef): void {
   const e = enemyByUid(es, uid as EnemyUid);
   const ask = e === null ? "" : keyOf(e.enemy);
-  if (FOES[ask] === undefined || c.foes?.[uid] !== undefined) return;
-  (c.foes ??= {})[uid] = { ask };
+  // The fight's own foes alone: one the noise brings asks what its kind asks.
+  const as = e === null || !fromList(e) ? undefined : caseData(es.game, es.enc.caseId)?.asks?.[ask];
+  if (FOES[as ?? ask] === undefined || c.foes?.[uid] !== undefined) return;
+  (c.foes ??= {})[uid] = { ask, ...(as === undefined ? {} : { as }) };
   const a = asked(es, c, uid)!;
   a.foe.enters?.(a.x);
   shade(c);
@@ -385,10 +398,7 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
       const a = enemyByUid(es, foe as EnemyUid) === null ? null : on(foe);
       a?.foe.landed?.(a.x, hit, dealt, tally);
     },
-    snapsPast: (foe) => {
-      const e = enemyByUid(es, foe as EnemyUid);
-      return e !== null && snapsPast(e.enemy);
-    },
+    snapsPast: (foe) => on(foe)?.foe.snapsPast === true,
     stripped: (foe, by, guard) => {
       if (guard > 0) tally.push({ foe, ...by, health: 0, guard });
     },
@@ -464,7 +474,7 @@ export function worksLeft(es: EncSim, c: CourseState): ((thing: Built) => number
 
 /** The blocks a foe holds shut now: no card may be laid there. */
 export function shutBlocks(c: CourseState): ReadonlySet<number> {
-  return new Set(Object.values(c.foes ?? {}).flatMap((me) => FOES[me.ask]?.shuts?.(me, c.len) ?? []));
+  return new Set(Object.values(c.foes ?? {}).flatMap((me) => foeOf(me)?.shuts?.(me, c.len) ?? []));
 }
 
 /** The foe whose shield is over any of `width` blocks from `at` (foe.ts `covers`); null for none, and for what is beside the course or in the hand. */
@@ -472,7 +482,7 @@ export function shieldOver(c: CourseState, at: number, width: number): FoeRef | 
   if (at < 0) return null;
   for (const uid in c.foes) {
     const me = c.foes[uid]!;
-    const span = FOES[me.ask]?.covers?.(me) ?? null;
+    const span = foeOf(me)?.covers?.(me) ?? null;
     if (span !== null && at <= span[1] && span[0] < at + width) return Number(uid);
   }
   return null;
@@ -488,7 +498,7 @@ export function shade(c: CourseState): void {
 
 /** Who holds a block shut, for the words of a refused row; null where no foe does. */
 export function shutBy(c: CourseState, block: number): FoeRef | null {
-  const by = Object.entries(c.foes ?? {}).find(([, me]) => FOES[me.ask]?.shuts?.(me, c.len).includes(block));
+  const by = Object.entries(c.foes ?? {}).find(([, me]) => foeOf(me)?.shuts?.(me, c.len).includes(block));
   return by === undefined ? null : Number(by[0]);
 }
 

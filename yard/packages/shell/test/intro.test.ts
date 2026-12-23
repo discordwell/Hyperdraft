@@ -110,7 +110,7 @@ describe("an introduction of screens", () => {
   });
 
   it("says in the page's facts every screen, the one drawn, and whether its picture is a stand-in", () => {
-    const none = { picture: () => null };
+    const none = { picture: () => null, standIn: () => () => "<svg/>" };
     expect(introFacts(screens, 1, none)).toEqual({
       who: "the courier",
       doing: "carrying the letter to the last town",
@@ -122,7 +122,10 @@ describe("an introduction of screens", () => {
       at: 1,
       standIn: true,
     });
-    expect(introFacts(screens, 1, { picture: (k) => (k === "panel/town" ? "town.webp" : null) }).standIn).toBe(false);
+    expect(introFacts(screens, 1, { ...none, picture: (k) => (k === "panel/town" ? "town.webp" : null) }).standIn).toBe(false);
+    // Drawn on its own painting, it is the game's picture; with another painting in it, a stand-in still.
+    const over = (file: string) => introFacts(screens, 1, { ...none, standIn: () => () => `<svg><image href="/assets/${file}"/></svg>` }).standIn;
+    expect([over("panel.town-B1x9_q2Z.webp"), over("char.eel.idle-B1x9_q2Z.webp")]).toEqual([false, true]);
     // One page of words says what it always said.
     expect(introFacts({ lines: ["x"], who: "w", doing: "d" }, 0, none)).toEqual({ who: "w", doing: "d" });
     expect([[], ["intro"], ["intro", "intro-screen:3"], ["intro-screen:0"]].map(introScreenOf)).toEqual([0, 0, 2, 0]);

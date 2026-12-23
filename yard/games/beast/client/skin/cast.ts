@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Build, Goes, Kit, Mood, Motion, Point } from './kit.ts';
-import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, paled, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
+import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, lilac, navy, paled, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
 import { ACT_ONE_FIGURES } from './act1.ts';
 import { ACT_TWO_FIGURES } from './act2.ts';
+import { LAB_FOUR_FIGURES } from './lab_four.ts';
 import { ACT_THREE_FIGURES } from './act3.ts';
 import { GREY_MAN_FIGURES } from './grey_man.ts';
 import { O5_FIGURES } from './o5.ts';
@@ -36,7 +37,7 @@ const FIRST: ReadonlySet<string> = new Set(['hero', 'hall_moth', 'office_chair',
 
 /** Every figure of the acts, by kind: the key behind `enemy/` and `beast_` (`a2_clerk`, `third_chair`). */
 const FIGURES: Readonly<Record<string, Build>> = {
-  ...ACT_ONE_FIGURES, ...ACT_TWO_FIGURES, ...ACT_THREE_FIGURES,
+  ...ACT_ONE_FIGURES, ...ACT_TWO_FIGURES, ...LAB_FOUR_FIGURES, ...ACT_THREE_FIGURES,
   // The figure pass (2026-12-21; BRIEF 5.69): the bosses, SCP-3125's things and the famous SCPs.
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
@@ -89,6 +90,8 @@ export function makeCast(key: string, close = false): Figure {
   let blow = 0;
   const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, pale: 0 };
   let last = 0;
+  // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
+  let idle = 0;
   let measured = false;
   // Where the rig stands in the root, set once it is built and measured.
   const middle = new THREE.Vector3();
@@ -110,7 +113,8 @@ export function makeCast(key: string, close = false): Figure {
   const lids: Kit['lids'] = (open, shut) => {
     let slept = false, woke: number | null = null;
     shut.name = 'shut';
-    motions.push(time => {
+    motions.push(() => {
+      const time = last;
       const sleeps = ways.get('sleeps')?.on === true;
       // A stage held still (time 0) has no moment to be wide in.
       if (slept && !sleeps) woke = time === 0 ? null : time;
@@ -173,9 +177,9 @@ export function makeCast(key: string, close = false): Figure {
     return palm;
   }
 
-  const wears: Kit['wears'] = (so, time) => {
+  const wears: Kit['wears'] = so => {
     const way = ways.get(so);
-    return !measured || way === undefined ? 0 : into(way, time);
+    return !measured || way === undefined ? 0 : into(way, last);
   };
   const stands: Kit['stands'] = (so, time) => wears(so, time) * (1 - blow);
   const build = FIGURES[kind];
@@ -191,7 +195,7 @@ export function makeCast(key: string, close = false): Figure {
     motions.push(hero.rest);
   } else if (kind === 'hall_moth') {
     turn = .28;
-    const lemon = 0xeee96b;
+    const lemon = 0xeee96b, dull = coat(0x14202c, 0, 0);
     body.ball(cream, 0, -7, -3, 16, 26, 17);
     body.ball(white, 0, 12, 5, 19, 17, 17);
     for (let index = -4; index <= 4; index++) {
@@ -211,22 +215,19 @@ export function makeCast(key: string, close = false): Figure {
           wing.ball(cream, left + side * 7 * cos(angle), up + 7 * sin(angle), 3.5, 15, .74, .6, angle * side);
         }
         const spot = left + side * 10, high = up + (upper ? 6 : -6);
-        wing.ball(white, spot, high, 4, upper ? 11 : 6, upper ? 11 : 6, 1);
-        wing.ball(slate, spot, high, 5, upper ? 8.5 : 4.2, upper ? 8.5 : 4.2, 1);
-        wing.ball(pool, spot - side * 2, high + 1, 6, upper ? 3.4 : 1.6, upper ? 3.4 : 1.6, 1);
+        wing.ball(white, spot, high, 4, upper ? 12 : 6, upper ? 12 : 6, 1);
+        wing.ball(slate, spot - 1, high, 5, upper ? 8.6 : 4.2, upper ? 8.6 : 4.2, 1);
+        wing.ball(dull, spot - (upper ? 1.8 : 1), high, 6, upper ? 5 : 2.2, upper ? 5.4 : 2.4, 1);
       }
       const feeler = joint(body, side * 6, 25, 4);
       feeler.cord(navy, 1, [0, 0, 0], [side * 6, 16, 0], [side * 23, 25, 0]);
       for (let index = 0; index < 8; index++) {
         feeler.tuft(slate, side * (5 + index * 2.35), 15 + index * 1.35, 0, 1.5, 13 - index, -side * .25);
       }
-      eye.ball(ink, side * 10, 0, 0, 8, 9, 7);
-      eye.ball(pool, side * 10 - 2, 2, 6, 3.4);
-      eye.ball(white, side * 10 + 1, 5, 6, 1.9);
-      shut.ball(white, side * 10, 0, 0, 9, 10, 8);
-      line(shut, ink, [side * 10, -2, 8.4], 13, 1.4);
-      const lid = joint(eye, side * 10);
-      lid.ball(cream, 0, 0, 0, 8.7, 9.7, 7.7);
+      // Its own eyes are small and dull (2026-12-22): the ones on its wings are what looks at him.
+      eye.ball(dull, side * 10.5, -1, -1, 5, 5.8, 4.6);
+      shut.ball(white, side * 10.5, -1, -1, 5.6, 6.4, 5.4);
+      line(shut, ink, [side * 10.5, -2, 4.6], 8, 1.1);
       for (let index = 0; index < 3; index++) {
         const reach = 25 - index * 6, end = -27 - index * 7;
         body.cord(navy, 1.6, [side * 7, -6, 5], [side * reach, end + 9, 8], [side * (reach - 3), end, 10]);
@@ -234,11 +235,8 @@ export function makeCast(key: string, close = false): Figure {
       }
       motions.push((time, attack, hit) => {
         const up = stands('spreads', time);
-        // Behind a door they hang folded down its sides.
+        // Behind a door they are shut down its sides.
         const { down } = mood, beat = (1 - up) * (1 - down);
-        lid.visible = down > .02;
-        lid.position.y = 9 - 2 * down;
-        lid.position.z = .6;
         wing.rotation.y = side * (.18 + .52 * sin(time * 9) * beat - .77 * attack + .95 * down);
         wing.rotation.z = side * (.14 * cos(time * 9) * beat + .56 * hit + .72 * up - .85 * down);
         feeler.rotation.z = side * (.15 * sin(time * 5) * (1 - down) - .4 * hit - .75 * down);
@@ -263,7 +261,16 @@ export function makeCast(key: string, close = false): Figure {
     seat.box(navy, 0, 33, -19, 52, 60, 12);
     seat.box(slate, 0, 33, -14, 47, 56, 14);
     seat.box(0x5982a5, 0, 46, -9, 45, 25, 10);
-    eyes(seat, 46, -3, 10, 6, true, 0x7fa6c4);
+    // No face (2026-12-22, the coordinator: "A THING is never the joke"): the cushion is pressed in as if somebody sat in
+    // it, their back and the back of their head are worn into the rest, and it is always turned to him.
+    const worn = coat(0x41668c, .02, .02), dent = coat(0x2f5273, .02, .01);
+    seat.ball(worn, 0, 47, -5.2, 12.5, 10, 2.6);
+    seat.ball(worn, 0, 24, -7.6, 18.5, 17, 2.6);
+    seat.ball(dent, 0, 21, -6.6, 13, 12, 2.2);
+    for (const side of sides) {
+      seat.ball(worn, side * 9.5, 9.6, 6, 8.4, 2.2, 15);
+      seat.ball(dent, side * 9.5, 10.4, 7, 5.6, 1.7, 11.5);
+    }
     for (const side of sides) {
       seat.cord(steel, 2.6, [side * 18, -3, 2], [side * 28, 2, 3], [side * 28, 20, 3]);
       seat.box(ink, side * 28, 20, 2, 9, 6, 33);
@@ -271,12 +278,10 @@ export function makeCast(key: string, close = false): Figure {
       seat.ball(navy, side * 16, 22, -7, 5, 12, 4);
       for (let index = 0; index < 5; index++) seat.ball(steel, side * 21, 13 + index * 4, -7, .8);
     }
-    seat.box(ink, 0, 33, -6, 24, 5, 5);
-    for (let index = -3; index <= 3; index++) seat.box(white, index * 3, 33, -3, 2.6, 3.7, 1);
     motions.push((time, attack, hit) => {
-      seat.rotation.y = sin(time * 2) * .23 + .39 * attack;
+      seat.rotation.y = .39 * attack;
       seat.rotation.x = attack * .74 - hit * .39;
-      seat.position.y = -15 + sin(time * 3) - 8 * attack;
+      seat.position.y = -15 + .35 * sin(time * 1.1) - 8 * attack;
     });
   } else if (kind === 'rat_swarm') {
     turn = .22;
@@ -331,11 +336,11 @@ export function makeCast(key: string, close = false): Figure {
       arm.ball(pool, reach * .43, height * .64, 5, .9, 3, 1);
       const palm = hand(arm, [reach, height, 4], .86, wet, index < 2 ? 1 : -1, 5);
       motions.push((time, attack, hit) => {
-        // Behind a door they hang over the rim, one to each side.
-        const { down } = mood, out = index < 2 ? 1 : -1;
-        arm.rotation.z = sin(time * 2.4 + index) * .12 * (1 - .7 * down) + (.71 + index * .16) * attack - hit * .32 + out * (index % 3 ? .34 : .6) * down;
+        // Behind a door they are up straight, side by side, their palms to him.
+        const { down } = mood;
+        arm.rotation.z = sin(time * 2.4 + index) * .12 * (1 - down) + (.71 + index * .16) * attack - hit * .32;
         arm.scale.y = 1 - hit * (index % 2 ? .51 : .24);
-        palm.rotation.z = .39 + cos(time * 2 + index) * .23 * (1 - down) + .51 * attack + out * 1.5 * down;
+        palm.rotation.z = (.39 + cos(time * 2 + index) * .23) * (1 - down) + .51 * attack;
         palm.rotation.x = attack * 1.1 + hit * .72;
       });
     }
@@ -553,6 +558,8 @@ export function makeCast(key: string, close = false): Figure {
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
     blow = own !== null ? Math.max(0, leant) : attack;
+    idle += (time - last) * (its === 'person' ? 1 : 1 - (pose?.down ?? 0));
+    if (time === 0) idle = 0;
     last = time;
     mood.eyes = pose?.eyes ?? 1;
     mood.down = pose?.down ?? 0;
@@ -560,8 +567,8 @@ export function makeCast(key: string, close = false): Figure {
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;
-    body.rotation.set(.1 * leant, facing * (turn + .04 * sin(time * 1.7)), facing * (.15 * hit - .08 * leant));
-    for (const motion of motions) motion(time, leant, hit);
+    body.rotation.set(.1 * leant, facing * (turn + .04 * sin(idle * 1.7)), facing * (.15 * hit - .08 * leant));
+    for (const motion of motions) motion(idle, leant, hit);
     if (hero !== null) return hero.act(time, act, room);
     if (pose !== null) {
       // The shell finds the root as it was built every frame, and brings it home from wherever this leaves it.

@@ -1,7 +1,7 @@
 // The keepsakes the noise reads by id (A3 r1, part P-noise; the pool's synthesis section 9, B1.4-risk-relics): the
 // eight noise keepsakes as core `RelicDef`s with no passives and their words from the numbers the noise reads
-// (tuning.ts `NoiseKeepsakeTuning`; T10), and the noise's side of two of P-keepsakes's boss keepsakes, Bottomless Sack
-// and Night's Bargain. Each is read where the skeleton's hook names it (content/pool/skeleton.ts `KEEPSAKE_POOL`,
+// (tuning.ts `NoiseKeepsakeTuning`; T10), and the noise's side of three of P-keepsakes's, Bottomless Sack, Night's Bargain
+// and Echo Stone. Each is read where the skeleton's hook names it (content/pool/skeleton.ts `KEEPSAKE_POOL`,
 // `noise@<point>`): `mark`, `arrivalFelled`, `actCount`, `told`, `ring` (mechanics/noise/index.ts).
 
 import type { RelicDef, RelicId, RunState } from "../../../../packages/core/src/index.ts";
@@ -12,7 +12,7 @@ export const NOISE_KEEPSAKE_KEYS = ["feltboots", "ropebell", "cloth", "loudhamme
 export type NoiseKeepsake = (typeof NOISE_KEEPSAKE_KEYS)[number];
 
 /** P-keepsakes's keepsakes whose noise side the noise reads by id. */
-export type NoiseSide = "bottomless" | "bargain";
+export type NoiseSide = "bottomless" | "bargain" | "echostone";
 
 /** A keepsake's relic id: `delve_<key>`, as the skeleton names it. */
 export const keepsakeId = (key: NoiseKeepsake | NoiseSide): RelicId => `delve_${key}` as RelicId;
