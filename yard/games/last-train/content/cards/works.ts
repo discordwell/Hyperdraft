@@ -17,7 +17,7 @@ export const WORKS_CARDS = {
     played: [[{ do: "swap", which: "ends", activate: true }], [{ do: "swap", which: "ends", activate: true, again: true }]],
     coupled: [[{ do: "swap", which: "sides", activate: true }], [{ do: "swap", which: "sides", activate: true, again: true }]],
   },
-  flywheel: { name: "Flywheel", rarity: "uncommon", cost: [1, 1], paint: "azure", route: "works", played: [[{ do: "hit", n: 4, per: "repeatsTurn", plus: 4 }], [{ do: "hit", n: 6, per: "repeatsTurn", plus: 6 }]], coupled: [[{ do: "hit", n: 3, per: "repeatsSince" }], [{ do: "hit", n: 5, per: "repeatsSince" }]] },
+  flywheel: { name: "Flywheel", rarity: "uncommon", cost: [1, 1], paint: "azure", route: "works", played: [[{ do: "hit", n: 4, per: "repeatsTurn", plus: 4 }], [{ do: "hit", n: 6, per: "repeatsTurn", plus: 6 }]], coupled: [[{ do: "hit", n: 5, per: "repeatsSince" }], [{ do: "hit", n: 8, per: "repeatsSince" }]] },
   ratchet: {
     name: "Ratchet", rarity: "common", cost: [1, 1], paint: "azure",
     played: [
@@ -25,8 +25,8 @@ export const WORKS_CARDS = {
       [{ do: "hit", n: 9 }, { do: "activate", who: "front" }],
     ],
     coupled: [
-      [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 2 }] }],
       [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 3 }] }],
+      [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 5 }] }],
     ],
   },
   switchback: {
@@ -44,8 +44,8 @@ export const WORKS_CARDS = {
   governor: {
     name: "Governor", rarity: "uncommon", cost: [1, 1], paint: "jade",
     played: [
-      [{ do: "draw", n: 1, per: "repeatsTurn", plus: 1 }],
       [{ do: "draw", n: 1, per: "repeatsTurn", plus: 2 }],
+      [{ do: "draw", n: 1, per: "repeatsTurn", plus: 3 }],
     ],
     coupled: [
       [{ do: "on", hears: "repeat", first: 1, then: [{ do: "energy", n: 1 }] }],
@@ -68,12 +68,12 @@ export const WORKS_CARDS = {
   friction: {
     name: "Friction", rarity: "uncommon", cost: [1, 1], paint: "lemon",
     played: [
-      [{ do: "heat", n: 2, per: "repeatsTurn", plus: 2 }],
       [{ do: "heat", n: 3, per: "repeatsTurn", plus: 3 }],
+      [{ do: "heat", n: 4, per: "repeatsTurn", plus: 4 }],
     ],
     coupled: [
-      [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 1, per: "itsFires" }] }],
       [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 2, per: "itsFires" }] }],
+      [{ do: "on", hears: "repeat", then: [{ do: "heat", n: 3, per: "itsFires" }] }],
     ],
   },
   crankshaft: {
@@ -83,8 +83,8 @@ export const WORKS_CARDS = {
       [{ do: "hit", n: 6, doubles: "frontRepeats" }],
     ],
     coupled: [
-      [{ do: "hit", n: 3, doubles: "ownRepeats" }],
-      [{ do: "hit", n: 5, doubles: "ownRepeats" }],
+      [{ do: "hit", n: 2, doubles: "ownRepeats" }],
+      [{ do: "hit", n: 4, doubles: "ownRepeats" }],
     ],
     own: { played: "Deal {hit} damage, doubled for each time your front carriage has repeated this turn.", coupled: "Deal {hit} damage, doubled for each time it has repeated this turn." },
   },
@@ -100,7 +100,7 @@ export const WORKS_CARDS = {
     ],
   },
   perpetual_mootion: {
-    name: "Perpetual Mootion", rarity: "rare", cost: [2, 1], paint: "jade",
+    name: "Perpetual Mootion", rarity: "rare", cost: [1, 0], paint: "jade",
     played: [
       [{ do: "draw", n: 1, per: "cars" }],
       [{ do: "draw", n: 1, per: "cars" }],

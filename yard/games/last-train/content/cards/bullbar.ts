@@ -6,7 +6,7 @@ export const BULL_BAR_CARDS = {
   cowcatcher: {
     name: "Cowcatcher", rarity: "common", cost: [1, 1], paint: "bone",
     played: [[{ do: "block", n: 8 }], [{ do: "block", n: 11 }]],
-    coupled: [[{ do: "block", n: 3 }, { do: "on", hears: "stopped", then: [{ do: "cows", who: "self", n: 1 }] }], [{ do: "block", n: 3 }, { do: "on", hears: "stopped", then: [{ do: "cows", who: "self", n: 2 }] }]],
+    coupled: [[{ do: "block", n: 3 }, { do: "on", hears: "stopped", then: [{ do: "cows", who: "self", n: 1 }] }], [{ do: "block", n: 5 }, { do: "on", hears: "stopped", then: [{ do: "cows", who: "self", n: 1 }] }]],
   },
   armour_plate: { name: "Armour Plate", rarity: "uncommon", cost: [1, 1], paint: "bone", played: [[{ do: "block", n: 6, per: "named", plus: 6 }], [{ do: "block", n: 8, per: "named", plus: 8 }]], coupled: [[{ do: "block", n: 3, per: "named", plus: 2 }], [{ do: "block", n: 5, per: "named", plus: 2 }]] },
   cow_tipping: { name: "Cow Tipping", rarity: "uncommon", cost: [1, 1], paint: "azure", played: [[{ do: "hit", n: 0, equal: { of: "block", bps: 10000 } }], [{ do: "hit", n: 0, equal: { of: "block", bps: 15000 } }]], coupled: [[{ do: "hit", n: 0, equal: { of: "block", bps: 5000 } }], [{ do: "hit", n: 0, equal: { of: "block", bps: 10000 } }]] },
@@ -19,12 +19,12 @@ export const BULL_BAR_CARDS = {
   bull_bar: {
     name: "Bull Bar", rarity: "common", cost: [1, 1], paint: "bone",
     played: [
-      [{ do: "block", n: 5 }, { do: "hit", n: 5 }],
-      [{ do: "block", n: 7 }, { do: "hit", n: 7 }],
+      [{ do: "block", n: 5 }, { do: "hit", n: 4 }],
+      [{ do: "block", n: 7 }, { do: "hit", n: 6 }],
     ],
     coupled: [
-      [{ do: "block", n: 2 }, { do: "hit", n: 3, per: "blockCars" }],
-      [{ do: "block", n: 2 }, { do: "hit", n: 4, per: "blockCars" }],
+      [{ do: "block", n: 1 }, { do: "hit", n: 2, per: "blockCars" }],
+      [{ do: "block", n: 1 }, { do: "hit", n: 3, per: "blockCars" }],
     ],
   },
   buffer_stop: {
@@ -40,14 +40,14 @@ export const BULL_BAR_CARDS = {
     own: { played: "Gain {block} Block now and {next} more next turn." },
   },
   pressure_cooker: {
-    name: "Pressure Cooker", rarity: "uncommon", cost: [1, 1], paint: "bone",
+    name: "Pressure Cooker", rarity: "uncommon", cost: [0, 0], paint: "bone",
     played: [
       [{ do: "spend", what: "block", n: "all" }, { do: "heat", n: 1, per: "took" }],
       [{ do: "spend", what: "block", n: "all" }, { do: "heat", n: 2, per: "took" }],
     ],
     coupled: [
-      [{ do: "while", what: "blockToHeat", n: 1 }],
       [{ do: "while", what: "blockToHeat", n: 2 }],
+      [{ do: "while", what: "blockToHeat", n: 3 }],
     ],
   },
   beef_up: {
@@ -76,8 +76,8 @@ export const BULL_BAR_CARDS = {
   circle_the_wagons: {
     name: "Circle the Wagons", rarity: "uncommon", cost: [1, 1], paint: "bone",
     played: [
+      [{ do: "block", n: 2, per: "cars" }],
       [{ do: "block", n: 3, per: "cars" }],
-      [{ do: "block", n: 4, per: "cars" }],
     ],
     coupled: [
       [{ do: "block", n: 1, per: "wallCars" }],
@@ -102,8 +102,8 @@ export const BULL_BAR_CARDS = {
       [{ do: "multiply", what: "block", by: 3 }, { do: "while", what: "keepBlock", till: "nextTurn" }],
     ],
     coupled: [
-      [{ do: "while", what: "keepBlock" }],
-      [{ do: "while", what: "keepBlock" }, { do: "block", n: 4 }],
+      [{ do: "while", what: "keepBlock" }, { do: "block", n: 3 }],
+      [{ do: "while", what: "keepBlock" }, { do: "block", n: 6 }],
     ],
     own: { played: ["Double your Block, and keep it next turn.", "Triple your Block, and keep it next turn."] },
   },

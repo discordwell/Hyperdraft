@@ -12,15 +12,15 @@ export const ASH_CARDS = {
   open_her_up: { name: "Open Her Up", rarity: "uncommon", cost: [1, 1], paint: "ash", route: "ash", played: [[{ do: "highball" }], [{ do: "highball", clean: true }]], coupled: [[{ do: "activate", who: "behind" }, { do: "throw", n: 1 }], [{ do: "activate", who: "behind", times: 2 }, { do: "throw", n: 1 }]] },
   ash_hopper: {
     name: "Ash Hopper", rarity: "uncommon", cost: [1, 1], paint: "ash", route: "ash",
-    played: [[{ do: "burn", n: "all", each: [{ do: "hit", n: 16 }], else: [{ do: "hit", n: 6 }] }], [{ do: "burn", n: "all", each: [{ do: "hit", n: 23 }], else: [{ do: "hit", n: 8 }] }]],
-    coupled: [[{ do: "burn", n: "all", each: [{ do: "hit", n: 13 }] }], [{ do: "burn", n: "all", each: [{ do: "hit", n: 19 }] }]],
+    played: [[{ do: "burn", n: "all", each: [{ do: "hit", n: 18 }], else: [{ do: "hit", n: 6 }] }], [{ do: "burn", n: "all", each: [{ do: "hit", n: 26 }], else: [{ do: "hit", n: 8 }] }]],
+    coupled: [[{ do: "burn", n: "all", each: [{ do: "hit", n: 15 }] }], [{ do: "burn", n: "all", each: [{ do: "hit", n: 22 }] }]],
   },
   spark_shower: {
     name: "Spark Shower", rarity: "uncommon", cost: [1, 1], paint: "ash", route: "ash",
     played: [[{ do: "burn", n: "all", each: [{ do: "hit", n: 8, to: "all" }], else: [{ do: "hit", n: 5, to: "all" }] }], [{ do: "burn", n: "all", each: [{ do: "hit", n: 12, to: "all" }], else: [{ do: "hit", n: 7, to: "all" }] }]],
     coupled: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 9, to: "all" }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 13, to: "all" }] }]],
   },
-  blowdown: { name: "Blowdown", rarity: "uncommon", cost: [0, 0], paint: "ash", route: "ash", played: [[{ do: "throw", n: 2 }, { do: "energy", n: 2 }], [{ do: "throw", n: 2 }, { do: "energy", n: 3 }]], coupled: [[{ do: "throw", n: 1 }, { do: "energy", n: 1 }], [{ do: "throw", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }]] },
+  blowdown: { name: "Blowdown", rarity: "uncommon", cost: [0, 0], paint: "ash", route: "ash", played: [[{ do: "throw", n: 1 }, { do: "energy", n: 2 }], [{ do: "throw", n: 1 }, { do: "energy", n: 3 }]], coupled: [[{ do: "throw", n: 1 }, { do: "energy", n: 1 }], [{ do: "throw", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }]] },
   slag_shot: {
     name: "Slag Shot", rarity: "common", cost: [1, 1], paint: "ash",
     played: [
@@ -28,30 +28,30 @@ export const ASH_CARDS = {
       [{ do: "hit", n: 17 }, { do: "throw", n: 1 }],
     ],
     coupled: [
-      [{ do: "hit", n: 7 }, { do: "throw", n: 1 }],
-      [{ do: "hit", n: 10 }, { do: "throw", n: 1 }],
+      [{ do: "hit", n: 8 }, { do: "throw", n: 1 }],
+      [{ do: "hit", n: 11 }, { do: "throw", n: 1 }],
     ],
   },
   hot_hooves: {
     name: "Hot Hooves", rarity: "common", cost: [0, 0], paint: "azure",
     played: [
-      [{ do: "hit", n: 5, per: "cinders", plus: 4 }],
-      [{ do: "hit", n: 7, per: "cinders", plus: 4 }],
+      [{ do: "hit", n: 6, per: "cinders", plus: 4 }],
+      [{ do: "hit", n: 9, per: "cinders", plus: 4 }],
     ],
     coupled: [
-      [{ do: "hit", n: 1, per: "burnedFight", plus: 3 }],
       [{ do: "hit", n: 2, per: "burnedFight", plus: 3 }],
+      [{ do: "hit", n: 3, per: "burnedFight", plus: 3 }],
     ],
   },
   shake_the_grate: {
     name: "Shake the Grate", rarity: "common", cost: [0, 0], paint: "ash",
     played: [
-      [{ do: "throw", n: 2, to: "hand" }, { do: "heat", n: 4 }],
-      [{ do: "throw", n: 2, to: "hand" }, { do: "heat", n: 7 }],
+      [{ do: "throw", n: 2, to: "hand" }, { do: "heat", n: 6 }],
+      [{ do: "throw", n: 2, to: "hand" }, { do: "heat", n: 9 }],
     ],
     coupled: [
-      [{ do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 1 }] }],
       [{ do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 2 }] }],
+      [{ do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 3 }] }],
     ],
   },
   smoke_signals: {
@@ -69,14 +69,14 @@ export const ASH_CARDS = {
   burnt_ends: {
     name: "Burnt Ends", rarity: "uncommon", cost: [0, 0], paint: "ash",
     played: [
-      [{ do: "burn", n: "all", each: [{ do: "energy", n: 1 }, { do: "block", n: 4 }] }],
-      [{ do: "burn", n: "all", each: [{ do: "energy", n: 1 }, { do: "block", n: 7 }] }],
+      [{ do: "burn", n: "all", each: [{ do: "energy", n: 1 }, { do: "block", n: 6 }] }],
+      [{ do: "burn", n: "all", each: [{ do: "energy", n: 1 }, { do: "block", n: 9 }] }],
     ],
     coupled: [
-      [{ do: "on", hears: "burned", first: 1, then: [{ do: "energy", n: 1 }] }],
       [{ do: "on", hears: "burned", first: 2, then: [{ do: "energy", n: 1 }] }],
+      [{ do: "on", hears: "burned", first: 3, then: [{ do: "energy", n: 1 }] }],
     ],
-    own: { coupled: ["The first Cinder to burn each turn gives you {energy} energy.", "The first {on.first|word} Cinders to burn each turn give you {energy} energy each."] },
+    own: { coupled: "The first {on.first|word} Cinders to burn each turn give you {energy} energy each." },
   },
   fire_drill: {
     name: "Fire Drill", rarity: "uncommon", cost: [1, 1], paint: "bone",
@@ -117,7 +117,7 @@ export const ASH_CARDS = {
     own: { played: "Put {throw} Cinders in your hand, then burn every Cinder in it. Deal {hit} damage to every foe for each." },
   },
   till_the_cows_come_home: {
-    name: "Till the Cows Come Home", rarity: "rare", cost: [2, 1], paint: "ash",
+    name: "Till the Cows Come Home", rarity: "rare", cost: [1, 0], paint: "ash",
     played: [
       [{ do: "spend", what: "energy", n: "all" }, { do: "highball" }, { do: "highball", per: "took" }],
       [{ do: "spend", what: "energy", n: "all" }, { do: "highball" }, { do: "highball", per: "took" }],

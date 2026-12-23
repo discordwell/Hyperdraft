@@ -13,38 +13,38 @@ export const FIREBOX_CARDS = {
   },
   bellows: {
     name: "Bellows", rarity: "common", cost: [1, 1], paint: "lemon", route: "firebox",
-    played: [[{ do: "heat", n: 1, per: "heatRun", plus: 2 }], [{ do: "heat", n: 2, per: "heatRun", plus: 2 }]],
-    coupled: [[{ do: "heat", n: 4, per: "aheadHeat", plus: 2 }], [{ do: "heat", n: 6, per: "aheadHeat", plus: 2 }]],
+    played: [[{ do: "heat", n: 1, per: "heatRun", plus: 4 }], [{ do: "heat", n: 2, per: "heatRun", plus: 4 }]],
+    coupled: [[{ do: "heat", n: 4, per: "aheadHeat", plus: 4 }], [{ do: "heat", n: 6, per: "aheadHeat", plus: 4 }]],
   },
   hot_box: {
     name: "Hot Box", rarity: "common", cost: [1, 1], paint: "lemon", route: "firebox",
-    played: [[{ do: "heat", n: 2 }, { do: "block", n: 5 }], [{ do: "heat", n: 3 }, { do: "block", n: 7 }]],
-    coupled: [[{ do: "heat", n: 1 }, { do: "block", n: 2, per: "heatCars" }], [{ do: "heat", n: 1 }, { do: "block", n: 3, per: "heatCars" }]],
+    played: [[{ do: "heat", n: 2 }, { do: "block", n: 6 }], [{ do: "heat", n: 3 }, { do: "block", n: 9 }]],
+    coupled: [[{ do: "heat", n: 2 }, { do: "block", n: 2, per: "heatCars" }], [{ do: "heat", n: 2 }, { do: "block", n: 3, per: "heatCars" }]],
   },
   scalding_jet: {
     name: "Scalding Jet", rarity: "common", cost: [1, 1], paint: "azure", route: "firebox",
-    played: [[{ do: "spend", n: 2, then: [{ do: "hit", n: 12, to: "all" }], else: [{ do: "hit", n: 4, to: "all" }] }], [{ do: "spend", n: 2, then: [{ do: "hit", n: 17, to: "all" }], else: [{ do: "hit", n: 5, to: "all" }] }]],
-    coupled: [[{ do: "spend", n: 2, then: [{ do: "hit", n: 7, to: "all" }] }], [{ do: "spend", n: 2, then: [{ do: "hit", n: 10, to: "all" }] }]],
+    played: [[{ do: "spend", n: 2, then: [{ do: "hit", n: 15, to: "all" }], else: [{ do: "hit", n: 4, to: "all" }] }], [{ do: "spend", n: 2, then: [{ do: "hit", n: 21, to: "all" }], else: [{ do: "hit", n: 5, to: "all" }] }]],
+    coupled: [[{ do: "spend", n: 2, then: [{ do: "hit", n: 9, to: "all" }] }], [{ do: "spend", n: 2, then: [{ do: "hit", n: 13, to: "all" }] }]],
   },
   pressure_valve: {
     name: "Pressure Valve", rarity: "common", cost: [0, 0], paint: "jade", route: "dining",
-    played: [[{ do: "spend", n: 3, then: [{ do: "draw", n: 2 }, { do: "energy", n: 1 }] }], [{ do: "spend", n: 2, then: [{ do: "draw", n: 2 }, { do: "energy", n: 1 }] }]],
-    coupled: [[{ do: "spend", n: 3, then: [{ do: "draw", n: 1 }, { do: "energy", n: 1 }] }], [{ do: "spend", n: 2, then: [{ do: "draw", n: 1 }, { do: "energy", n: 1 }] }]],
+    played: [[{ do: "spend", n: 2, then: [{ do: "draw", n: 2 }, { do: "energy", n: 1 }] }], [{ do: "spend", n: 1, then: [{ do: "draw", n: 2 }, { do: "energy", n: 1 }] }]],
+    coupled: [[{ do: "spend", n: 2, then: [{ do: "draw", n: 1 }, { do: "energy", n: 1 }] }], [{ do: "spend", n: 1, then: [{ do: "draw", n: 1 }, { do: "energy", n: 1 }] }]],
   },
   well_done: {
     name: "Well Done", rarity: "common", cost: [2, 2], paint: "azure", route: "firebox",
-    played: [[{ do: "hit", n: 15, fells: [{ do: "energy", n: 2 }, { do: "draw", n: 1 }] }], [{ do: "hit", n: 20, fells: [{ do: "energy", n: 2 }, { do: "draw", n: 1 }] }]],
+    played: [[{ do: "hit", n: 17, fells: [{ do: "energy", n: 2 }, { do: "draw", n: 1 }] }], [{ do: "hit", n: 23, fells: [{ do: "energy", n: 2 }, { do: "draw", n: 1 }] }]],
     coupled: [
-      [{ do: "if", when: { count: "heat", least: 8 }, then: [{ do: "spend", n: "all" }, { do: "hit", n: 4, per: "took" }] }],
-      [{ do: "if", when: { count: "heat", least: 8 }, then: [{ do: "spend", n: "all" }, { do: "hit", n: 6, per: "took" }] }],
+      [{ do: "if", when: { count: "heat", least: 8 }, then: [{ do: "spend", n: "all" }, { do: "hit", n: 5, per: "took" }] }],
+      [{ do: "if", when: { count: "heat", least: 8 }, then: [{ do: "spend", n: "all" }, { do: "hit", n: 7, per: "took" }] }],
     ],
   },
   firebox_blast: {
     name: "Firebox Blast", rarity: "uncommon", cost: [2, 2], paint: "azure", route: "firebox",
-    played: [[{ do: "spend", n: "all" }, { do: "hit", n: 4, per: "took" }], [{ do: "spend", n: "all" }, { do: "hit", n: 5, per: "took" }]],
-    coupled: [[{ do: "spend", n: "half" }, { do: "hit", n: 4, per: "took" }], [{ do: "spend", n: "half" }, { do: "hit", n: 5, per: "took" }]],
+    played: [[{ do: "spend", n: "all" }, { do: "hit", n: 5, per: "took" }], [{ do: "spend", n: "all" }, { do: "hit", n: 7, per: "took" }]],
+    coupled: [[{ do: "spend", n: "half" }, { do: "hit", n: 5, per: "took" }], [{ do: "spend", n: "half" }, { do: "hit", n: 7, per: "took" }]],
   },
-  stokers_pride: { name: "Stoker's Pride", rarity: "rare", cost: [2, 2], paint: "lemon", route: "firebox", played: [[{ do: "activate", who: "heaters" }], [{ do: "activate", who: "heaters", times: 2 }]], coupled: [[{ do: "while", what: "moreHeat", n: 2 }], [{ do: "while", what: "moreHeat", n: 3 }]] },
+  stokers_pride: { name: "Stoker's Pride", rarity: "rare", cost: [1, 1], paint: "lemon", route: "firebox", played: [[{ do: "activate", who: "heaters" }], [{ do: "activate", who: "heaters", times: 2 }]], coupled: [[{ do: "while", what: "moreHeat", n: 2 }], [{ do: "while", what: "moreHeat", n: 3 }]] },
   // 2026-12-13, LN217: the owner's Runaway Boiler, its Couple side "Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn."
   runaway_boiler: { name: "Runaway Boiler", rarity: "rare", cost: [1, 1], paint: "lemon", route: "firebox", owner: "LN217", played: [[{ do: "multiply", what: "heat", by: 2 }, { do: "boiler" }], [{ do: "multiply", what: "heat", by: 3 }, { do: "boiler" }]], coupled: [[{ do: "multiply", what: "heat", by: 2 }, { do: "boiler" }], [{ do: "multiply", what: "heat", by: 3 }, { do: "boiler" }]] },
   handful_of_coal: {
@@ -72,16 +72,16 @@ export const FIREBOX_CARDS = {
   steam_curtain: {
     name: "Steam Curtain", rarity: "common", cost: [1, 1], paint: "bone",
     played: [
-      [{ do: "if", when: { count: "spentTurn" }, then: [{ do: "block", n: 14 }], else: [{ do: "block", n: 7 }] }],
-      [{ do: "if", when: { count: "spentTurn" }, then: [{ do: "block", n: 18 }], else: [{ do: "block", n: 9 }] }],
+      [{ do: "if", when: { count: "spentTurn" }, then: [{ do: "block", n: 16 }], else: [{ do: "block", n: 8 }] }],
+      [{ do: "if", when: { count: "spentTurn" }, then: [{ do: "block", n: 22 }], else: [{ do: "block", n: 11 }] }],
     ],
     coupled: [
-      [{ do: "on", hears: "spent", then: [{ do: "block", n: 3 }] }],
-      [{ do: "on", hears: "spent", then: [{ do: "block", n: 5 }] }],
+      [{ do: "on", hears: "spent", then: [{ do: "block", n: 4 }] }],
+      [{ do: "on", hears: "spent", then: [{ do: "block", n: 6 }] }],
     ],
   },
   condenser: {
-    name: "Condenser", rarity: "uncommon", cost: [1, 1], paint: "lemon",
+    name: "Condenser", rarity: "uncommon", cost: [0, 0], paint: "lemon",
     played: [
       [{ do: "heat", n: 1, per: "spentTurn", back: true }],
       [{ do: "heat", n: 2, per: "spentTurn", back: true }],
@@ -94,25 +94,25 @@ export const FIREBOX_CARDS = {
   slow_roast: {
     name: "Slow Roast", rarity: "uncommon", cost: [1, 1], paint: "azure",
     played: [
-      [{ do: "hit", n: 2, per: "heatTurn" }],
       [{ do: "hit", n: 3, per: "heatTurn" }],
+      [{ do: "hit", n: 4, per: "heatTurn" }],
     ],
     coupled: [
-      [{ do: "hit", n: 1, per: "heatRun" }],
       [{ do: "hit", n: 2, per: "heatRun" }],
+      [{ do: "hit", n: 3, per: "heatRun" }],
     ],
   },
   steam_whistle: {
     name: "Steam Whistle", rarity: "uncommon", cost: [1, 1], paint: "jade",
     played: [
-      [{ do: "spend", n: 3, then: [{ do: "rattle", n: 2, to: "all" }, { do: "draw", n: 1 }], else: [{ do: "rattle", n: 1, to: "all" }] }],
-      [{ do: "spend", n: 3, then: [{ do: "rattle", n: 3, to: "all" }, { do: "draw", n: 1 }], else: [{ do: "rattle", n: 1, to: "all" }] }],
+      [{ do: "spend", n: 3, then: [{ do: "rattle", n: 2, to: "all" }, { do: "draw", n: 2 }], else: [{ do: "rattle", n: 1, to: "all" }] }],
+      [{ do: "spend", n: 3, then: [{ do: "rattle", n: 3, to: "all" }, { do: "draw", n: 2 }], else: [{ do: "rattle", n: 1, to: "all" }] }],
     ],
     coupled: [
       [{ do: "spend", n: 2, then: [{ do: "rattle", n: 1, to: "all" }] }],
       [{ do: "spend", n: 1, then: [{ do: "rattle", n: 1, to: "all" }] }],
     ],
-    own: { played: "Spend {spend} Heat to Rattle every foe for {rattle} turns and draw a card; without it, Rattle them for {rattle#2} turn." },
+    own: { played: "Spend {spend} Heat to Rattle every foe for {rattle} turns and draw {draw|cards}; without it, Rattle them for {rattle#2} turn." },
   },
   meltdown: {
     name: "Meltdown", rarity: "rare", cost: [2, 2], paint: "azure",

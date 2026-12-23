@@ -12,14 +12,12 @@ describe("the Bull Bar's cards", () => {
   theCards(BULL_BAR_CARDS, {
     cowcatcher: {
       says: "Play: Gain # Block. Couple: Gain # Block. Whenever your Block stops a hit completely, a cow climbs aboard this carriage.",
-      plus: "Play: Gain # Block. Couple: Gain # Block. Whenever your Block stops a hit completely, # cows climb aboard this carriage.",
       grows: [SCALE_COUNTS.cows],
     },
     bull_bar: { says: "Play: Gain # Block and deal # damage. Couple: Gain # Block. Deal # damage for each carriage that has gained you Block this pass.", grows: [SCALE_COUNTS.walls] },
     buffer_stop: { says: "Play: Gain # Block now and # more next turn. Couple: Gain # Block; # if this is your back carriage." },
     pressure_cooker: {
-      says: "Play: Lose all your Block. Gain # Heat for each. Couple: Block you still have as your turn starts becomes Heat.",
-      plus: "Play: Lose all your Block. Gain # Heat for each. Couple: Block you still have as your turn starts becomes Heat, # for each.",
+      says: "Play: Lose all your Block. Gain # Heat for each. Couple for #: Block you still have as your turn starts becomes Heat, # for each.",
       grows: [SCALE_COUNTS.block],
     },
     armour_plate: { says: "Play: Gain # Block, and # more for each carriage a foe is going for. Couple: Gain # Block, and # more for each carriage a foe is going for.", grows: [SCALE_COUNTS.named] },
@@ -37,7 +35,7 @@ describe("the Bull Bar's cards", () => {
     emergency_brake: { says: "Play: Gain # Block. Your train makes no pass as your next turn starts. Couple: Gain # Block. The carriage behind sits out this pass." },
     ram: { says: "Play: Lose all your Block. Deal # damage for each. Couple: Lose half your Block. Deal # damage for each.", grows: [SCALE_COUNTS.block] },
     iron_hide: {
-      says: "Play: Double your Block, and keep it next turn. Couple: You keep your Block between turns.",
+      says: "Play: Double your Block, and keep it next turn. Couple: You keep your Block between turns. Gain # Block.",
       plus: "Play: Triple your Block, and keep it next turn. Couple: You keep your Block between turns. Gain # Block.",
       grows: [SCALE_COUNTS.block],
     },
@@ -96,11 +94,12 @@ describe("Bull Bar, played and coupled", () => {
   });
 
   it("Cow Tipping: hits for your Block, or a share of it, and you still have it", () => {
-    for (const [k, played, coupled] of [["cow_tipping", 20, 10], ["cow_tipping+", 30, 20]] as const) {
+    for (const [k, played, coupled] of [["cow_tipping", 20, 11], ["cow_tipping+", 30, 23]] as const) {
       const s = scene({ hand: [k], block: 20 }).play(k);
       expect([s.block, s.foes]).toEqual([20, [200 - played]]);
       const next = scene({ cars: ["iron_hide", k], block: 20 }).end();
-      expect([next.block, next.foes]).toEqual([20, [200 - coupled]]);
+      // Iron Hide in front gains 3 first.
+      expect([next.block, next.foes]).toEqual([23, [200 - coupled]]);
     }
   });
 
@@ -145,13 +144,14 @@ describe("Bull Bar, played and coupled", () => {
     bothTiers("ram", (k, n) => {
       const s = scene({ hand: [k], block: 15 }).play(k);
       expect([s.block, s.foes]).toEqual([0, [200 - 15 * n("played", "hit")]]);
-      const next = scene({ cars: ["iron_hide", k], block: 15 }).end();
+      const next = scene({ cars: ["iron_hide", k], block: 12 }).end();
+      // Iron Hide in front gains 3 first.
       expect([next.block, next.foes]).toEqual([8, [200 - 7 * n("coupled", "hit")]]);
     });
   });
 
   it("Iron Hide: your Block doubled and there next turn, and gone the turn after; coupled, it never goes", () => {
-    for (const [k, by, more] of [["iron_hide", 2, 0], ["iron_hide+", 3, 4]] as const) {
+    for (const [k, by, more] of [["iron_hide", 2, 3], ["iron_hide+", 3, 6]] as const) {
       const s = scene({ hand: [k], block: 10 }).play(k);
       const next = s.end();
       expect([s.block, next.block, next.end().block]).toEqual([10 * by, 10 * by, 0]);

@@ -3,7 +3,7 @@
 import type { CardRows } from "../../mechanics/train/cards.ts";
 
 export const WRECKERS_CARDS = {
-  powder_car: { name: "Powder Car", rarity: "common", cost: [1, 1], paint: "azure", played: [[{ do: "hit", n: 6, to: "all" }], [{ do: "hit", n: 9, to: "all" }]], coupled: [[{ do: "on", hears: "lost", who: "self", then: [{ do: "hit", n: 15, to: "all" }] }], [{ do: "on", hears: "lost", who: "self", then: [{ do: "hit", n: 24, to: "all" }] }]] },
+  powder_car: { name: "Powder Car", rarity: "common", cost: [1, 1], paint: "azure", played: [[{ do: "hit", n: 6, to: "all" }], [{ do: "hit", n: 9, to: "all" }]], coupled: [[{ do: "on", hears: "lost", who: "self", then: [{ do: "hit", n: 18, to: "all" }] }], [{ do: "on", hears: "lost", who: "self", then: [{ do: "hit", n: 28, to: "all" }] }]] },
   kerosene: { name: "Kerosene", rarity: "common", cost: [0, 0], paint: "ash", played: [[{ do: "light", who: { last: 2 } }], [{ do: "light", who: { last: 3 } }]], coupled: [[{ do: "light", who: "ahead" }], [{ do: "light", who: "sides" }]] },
   cut_loose: {
     name: "Cut Loose", rarity: "uncommon", cost: [0, 0], paint: "bone", route: "works",
@@ -72,16 +72,16 @@ export const WRECKERS_CARDS = {
       [{ do: "hit", n: 6 }, { do: "destroy", who: "rear", then: [{ do: "hit", n: 18 }] }],
     ],
     coupled: [
-      [{ do: "destroy", who: "ahead", then: [{ do: "hit", n: 14 }] }],
-      [{ do: "destroy", who: "ahead", then: [{ do: "hit", n: 21 }] }],
+      [{ do: "destroy", who: "ahead", then: [{ do: "hit", n: 12 }] }],
+      [{ do: "destroy", who: "ahead", then: [{ do: "hit", n: 18 }] }],
     ],
     own: { played: "Deal {hit} damage. Destroy your back carriage to deal {hit#2} more." },
   },
   spare_parts: {
     name: "Spare Parts", rarity: "uncommon", cost: [1, 1], paint: "bone",
     played: [
-      [{ do: "couple", from: "discard", n: 2 }],
       [{ do: "couple", from: "discard", n: 3 }],
+      [{ do: "couple", from: "discard", n: 4 }],
     ],
     coupled: [
       [{ do: "on", hears: "lost", who: "others", first: 1, then: [{ do: "return", who: "heard", to: "train" }] }],
@@ -105,7 +105,7 @@ export const WRECKERS_CARDS = {
     },
   },
   rolling_blaze: {
-    name: "Rolling Blaze", rarity: "rare", cost: [2, 1], paint: "ash",
+    name: "Rolling Blaze", rarity: "rare", cost: [1, 0], paint: "ash",
     played: [
       [{ do: "light", who: "all" }, { do: "activate", who: "all" }],
       [{ do: "light", who: "all" }, { do: "activate", who: "all" }],

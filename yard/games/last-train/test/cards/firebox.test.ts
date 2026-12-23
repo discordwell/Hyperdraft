@@ -38,13 +38,13 @@ describe("the Firebox's cards", () => {
     branding_iron: { says: "Play: Deal # damage and gain # Heat. Couple: Each time the carriage ahead hits a foe, generate # Heat.", grows: [SCALE_COUNTS.hits] },
     steam_curtain: { says: "Play: Gain # Block; # if you've spent Heat this turn. Couple: Whenever you spend Heat, gain # Block.", grows: [SCALE_COUNTS.spent] },
     condenser: {
-      says: "Play: Gain back all the Heat you've spent this turn. Couple: Whenever you spend Heat, half of it comes back, rounded up.",
-      plus: "Play: Gain back twice the Heat you've spent this turn. Couple: Whenever you spend Heat, two thirds of it comes back, rounded up.",
+      says: "Play: Gain back all the Heat you've spent this turn. Couple for #: Whenever you spend Heat, half of it comes back, rounded up.",
+      plus: "Play: Gain back twice the Heat you've spent this turn. Couple for #: Whenever you spend Heat, two thirds of it comes back, rounded up.",
       grows: [SCALE_COUNTS.spent],
     },
     slow_roast: { says: "Play: Deal # damage for each Heat made this turn. Couple: Deal # damage for each Heat your train has made this pass.", grows: [SCALE_COUNTS.heatMade] },
     steam_whistle: {
-      says: "Play: Spend # Heat to Rattle every foe for # turns and draw a card; without it, Rattle them for # turn. Couple: Spend # Heat to Rattle every foe for # turn.",
+      says: "Play: Spend # Heat to Rattle every foe for # turns and draw # cards; without it, Rattle them for # turn. Couple: Spend # Heat to Rattle every foe for # turn.",
     },
     meltdown: {
       says: "Play: Spend all your Heat. Deal # damage to every foe for each. Set your train alight. Couple: When it's destroyed, spend all your Heat. Deal # damage to every foe for each.",
@@ -75,13 +75,13 @@ describe("the Firebox's cards", () => {
   });
 
   it("Steam Curtain: Block, twice as much once Heat was spent; coupled, Block each time Heat is", () => {
-    for (const [card, cold, hot] of [["steam_curtain", 7, 14], ["steam_curtain+", 9, 18]] as const) {
+    for (const [card, cold, hot] of [["steam_curtain", 8, 16], ["steam_curtain+", 11, 22]] as const) {
       const f = ride({ hand: [card, "steam_hammer"], heat: 2 });
       expect(playCard(f, 0).block).toBe(cold);
       expect(playCard(playCard(f, 1, 1), 0).block).toBe(hot);
     }
-    expect(end(ride({ cars: ["steam_curtain", "steam_hammer", "steam_hammer"], heat: 4 }))).toMatchObject({ block: 6, dealt: 32 });
-    expect(end(ride({ cars: ["steam_hammer", "steam_hammer", "steam_curtain+"], heat: 2 }))).toMatchObject({ block: 5, dealt: 16 });
+    expect(end(ride({ cars: ["steam_curtain", "steam_hammer", "steam_hammer"], heat: 4 }))).toMatchObject({ block: 8, dealt: 32 });
+    expect(end(ride({ cars: ["steam_hammer", "steam_hammer", "steam_curtain+"], heat: 2 }))).toMatchObject({ block: 6, dealt: 16 });
   });
 
   it("Condenser: the Heat spent this turn is back, or twice it; coupled, a share of each spending is, rounded up", () => {
@@ -94,15 +94,15 @@ describe("the Firebox's cards", () => {
 
   it("Slow Roast: damage for the Heat made this turn; coupled, for the Heat of this pass; the Heat stays", () => {
     const roasted = (card: "slow_roast" | "slow_roast+") => playCard(playCard(ride({ hand: ["coal_shovel", card], heat: 7 }), 0), 1, 1);
-    expect(roasted("slow_roast")).toMatchObject({ dealt: 10, heat: 12 });
-    expect(roasted("slow_roast+")).toMatchObject({ dealt: 15, heat: 12 });
-    expect(end(ride({ cars: ["coal_shovel", "coal_shovel", "slow_roast"], heat: 7 }))).toMatchObject({ dealt: 6, heat: 13 });
-    expect(end(ride({ cars: ["coal_shovel", "coal_shovel", "slow_roast+"], heat: 7 }))).toMatchObject({ dealt: 12, heat: 13 });
+    expect(roasted("slow_roast")).toMatchObject({ dealt: 15, heat: 12 });
+    expect(roasted("slow_roast+")).toMatchObject({ dealt: 20, heat: 12 });
+    expect(end(ride({ cars: ["coal_shovel", "coal_shovel", "slow_roast"], heat: 7 }))).toMatchObject({ dealt: 12, heat: 13 });
+    expect(end(ride({ cars: ["coal_shovel", "coal_shovel", "slow_roast+"], heat: 7 }))).toMatchObject({ dealt: 18, heat: 13 });
   });
 
-  it("Steam Whistle: every foe Rattled, for longer and with a card where there is Heat for it; coupled, each pass for a little Heat", () => {
+  it("Steam Whistle: every foe Rattled, for longer and with two cards where there is Heat for it; coupled, each pass for a little Heat", () => {
     const blown = (card: "steam_whistle" | "steam_whistle+", heat: number) => playCard(ride({ hand: [card], heat, foes: 2 }), 0);
-    expect([rattled(blown("steam_whistle", 3)), blown("steam_whistle", 3).cards, blown("steam_whistle", 3).heat]).toEqual([[2, 2], 1, 0]);
+    expect([rattled(blown("steam_whistle", 3)), blown("steam_whistle", 3).cards, blown("steam_whistle", 3).heat]).toEqual([[2, 2], 2, 0]);
     expect([rattled(blown("steam_whistle", 2)), blown("steam_whistle", 2).cards, blown("steam_whistle", 2).heat]).toEqual([[1, 1], 0, 2]);
     expect([rattled(blown("steam_whistle+", 3)), rattled(blown("steam_whistle+", 2))]).toEqual([[3, 3], [1, 1]]);
     const pass = (card: "steam_whistle" | "steam_whistle+", heat: number) => end(ride({ cars: [card], heat, foes: 2 }));

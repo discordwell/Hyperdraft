@@ -60,8 +60,8 @@ describe("the tools", () => {
     },
     train_robbery: { says: "Play: Deal # damage. If this fells the foe, gain # money. Couple: Deal # damage. Whenever a foe falls, gain # money." },
     tune_up: {
-      says: "Play: Your front carriage works as if upgraded for this fight. Draw a card. Couple: The carriage ahead works as if upgraded.",
-      plus: "Play: Your two front carriages work as if upgraded for this fight. Draw a card. Couple: The carriages on either side work as if upgraded.",
+      says: "Play: Your two front carriages work as if upgraded for this fight. Draw a card. Couple: The carriages on either side work as if upgraded.",
+      plus: "Play: Your three front carriages work as if upgraded for this fight. Draw a card. Couple: Every other carriage works as if upgraded.",
     },
     copycow: {
       says: "Play: Put a copy of your front carriage's card in your hand this fight. Couple: Does what the carriage ahead of it does.",
@@ -72,8 +72,8 @@ describe("the tools", () => {
       plus: "Play: Couple the top # cards of your draw pile on your empty carriages. Couple: As your turn starts, couple the top # cards of your draw pile on your empty carriages.",
     },
     loading_dock: {
-      says: "Play: Couple the rest of your hand on your empty carriages, front to back. Couple: Cards you lay activate twice as they couple.",
-      plus: "Play: Couple the rest of your hand on your empty carriages, front to back. Each activates twice as it couples. Couple: Cards you lay activate three times as they couple.",
+      says: "Play: Couple the rest of your hand on your empty carriages, front to back. Each activates twice as it couples. Couple: Cards you lay activate three times as they couple.",
+      plus: "Play: Couple the rest of your hand on your empty carriages, front to back. Each activates three times as it couples. Couple: Cards you lay activate four times as they couple.",
     },
     golden_calf: { says: "Play: Pay # money to deal # damage. Couple: Deal # damage for every # money you have.", grows: [SCALE_COUNTS.money] },
     high_steaks: {
@@ -141,7 +141,7 @@ describe("the tools", () => {
   });
 
   it("Full Freight: a big hit, bigger with every carriage loaded, a Cinder's too, and with a card laid this very turn", () => {
-    for (const [card, [hit, more, rides, full]] of [["full_freight", [12, 22, 5, 11]], ["full_freight+", [17, 31, 7, 16]]] as const) {
+    for (const [card, [hit, more, rides, full]] of [["full_freight", [12, 20, 5, 9]], ["full_freight+", [17, 28, 7, 13]]] as const) {
       const short = stand({ hand: [card, "cinder"], cars: [card], flatcars: 2 });
       expect([foe(short.s).hp - foe(playsAsSaid(still, short.s, at(short.hand[0]!, foe(short.s)))).hp, takes(short.s)]).toEqual([hit, rides]);
       const laid = lay(short.s, short.hand[1]!, 2);
@@ -175,7 +175,7 @@ describe("the tools", () => {
   });
 
   it("Buffalo Gun: played, a big hit and a Flag; coupled, it hits every other pass, and a Highball loads it again", () => {
-    for (const [card, hit] of tiers("buffalo_gun", 18, 25)) {
+    for (const [card, [hit, rides_]] of tiers("buffalo_gun", [18, 13], [25, 19])) {
       const { s, hand } = stand({ hand: [card] });
       const after = playsAsSaid(still, s, at(hand[0]!, foe(s)));
       expect([foe(s).hp - foe(after).hp, mark(after, FLAGGED)]).toEqual([hit, 1]);
@@ -183,8 +183,8 @@ describe("the tools", () => {
       const rides = stand({ cars: [card, "brace"] }).s;
       const one = ends(rides);
       const two = ends(one);
-      expect([takes(rides), takes(one), takes(two)]).toEqual([hit, 0, hit]);
-      expect(takes(one, ":hb")).toBe(hit);
+      expect([takes(rides), takes(one), takes(two)]).toEqual([rides_, 0, rides_]);
+      expect(takes(one, ":hb")).toBe(rides_);
     }
   });
 
@@ -202,13 +202,13 @@ describe("the tools", () => {
   });
 
   it("Raise the Steaks: energy, and every foe hits for 1 more, now and from the pass", () => {
-    for (const [card, [gains, draws]] of tiers("raise_the_steaks", [2, 0], [3, 1])) {
+    for (const [card, [gains, draws]] of tiers("raise_the_steaks", [3, 0], [4, 1])) {
       const { s, hand } = stand({ hand: [card], energy: 1, foes: "pair" });
       const after = playsAsSaid(still, s, at(hand[0]!));
       expect([energy(after), mark(after, STRENGTH, 0), mark(after, STRENGTH, 1)]).toEqual([1 + gains, 1, 1]);
       const rides = stand({ cars: [card] }).s;
       const next = ends(rides);
-      expect([energy(next), held(next).length, mark(next, STRENGTH)]).toEqual([ENERGY + 1, HAND + draws, 1]);
+      expect([energy(next), held(next).length, mark(next, STRENGTH)]).toEqual([ENERGY + 2, HAND + draws, 1]);
     }
   });
 
@@ -224,15 +224,15 @@ describe("the tools", () => {
     }
   });
 
-  it("Tune-Up: a carriage works as its upgraded side says, played for the fight and coupled while it rides behind (beside) it", () => {
+  it("Tune-Up: a carriage works as its upgraded side says, played for the fight and coupled while it rides beside them (anywhere)", () => {
     const [plain, better] = [3, 5];
-    for (const [card, [played, coupled]] of tiers("tune_up", [1, 0], [2, 1])) {
+    for (const [card, [played, coupled]] of tiers("tune_up", [2, 0], [3, 1])) {
       const cars: readonly Named[] = ["rivet_gun", "rivet_gun", "rivet_gun"];
       const { s, hand } = stand({ hand: [card], cars });
       const after = playsAsSaid(still, s, at(hand[0]!));
       expect([held(after).length, takes(s), takes(after)]).toEqual([1, 3 * plain, 3 * plain + played * (better - plain)]);
-      const rides = stand({ cars: ["rivet_gun", card, "rivet_gun"] }).s;
-      expect(takes(rides)).toBe(2 * plain + (1 + coupled) * (better - plain));
+      const rides = stand({ cars: ["rivet_gun", card, "rivet_gun", "rivet_gun"] }).s;
+      expect(takes(rides)).toBe(3 * plain + (2 + coupled) * (better - plain));
     }
   });
 
@@ -253,14 +253,14 @@ describe("the tools", () => {
     for (const [card, [now, each]] of tiers("yardmaster", [3, 1], [5, 2])) {
       const { s, hand, draw } = stand({ hand: [card], draw: ["cattle_prod", "semaphore", "full_freight", "cinder", "semaphore"], flatcars: 5, energy: 2 });
       const after = playsAsSaid(still, s, at(hand[0]!));
-      expect([riding(after), energy(after)]).toEqual([draw.slice(0, now), 0]);
+      expect([riding(after), energy(after)]).toEqual([draw.slice(0, now), 1]);
       const rides = stand({ cars: [card], flatcars: 5 }).s;
       expect(riding(ends(rides))).toHaveLength(1 + each);
     }
   });
 
-  it("Loading Dock: played, the hand couples from the front as far as there is room (each twice); coupled, a card laid activates twice (three times) as it couples", () => {
-    for (const [card, [now, each]] of tiers("loading_dock", [1, 2], [2, 3])) {
+  it("Loading Dock: played, the hand couples from the front as far as there is room, each twice (three times); coupled, a card laid activates three times (four) as it couples", () => {
+    for (const [card, [now, each]] of tiers("loading_dock", [2, 3], [3, 4])) {
       const { s, hand } = stand({ hand: [card, "cattle_prod", "cattle_prod", "cinder"], flatcars: 3 });
       const after = playsAsSaid(still, s, at(hand[0]!));
       expect([riding(after), held(after), foe(s).hp - foe(after).hp]).toEqual([hand.slice(1, 4), [], 2 * 2 * now]);
@@ -270,13 +270,13 @@ describe("the tools", () => {
     }
   });
 
-  it("Golden Calf: played, 30 money for 30 damage, and nothing for less; coupled, 1 damage for every 25 she has", () => {
-    for (const [card, cost] of tiers("golden_calf", 2, 1)) {
+  it("Golden Calf: played, 30 money for 30 damage (45), and nothing for less; coupled, 1 damage for every 25 (15) she has", () => {
+    for (const [card, [hit, every]] of tiers("golden_calf", [30, 25], [45, 15])) {
       const { s, hand } = stand({ hand: [card], cars: [card], energy: 2 });
       const rich = withMoney(s, 130);
       const after = playsAsSaid(still, rich, at(hand[0]!, foe(rich)));
-      expect([foe(rich).hp - foe(after).hp, after.run.gold, energy(after)]).toEqual([30, 100, 2 - cost]);
-      expect([takes(rich), takes(after), takes(withMoney(s, 24))]).toEqual([5, 4, 0]);
+      expect([foe(rich).hp - foe(after).hp, after.run.gold, energy(after)]).toEqual([hit, 100, 1]);
+      expect([takes(rich), takes(after), takes(withMoney(s, every - 1))]).toEqual([Math.floor(130 / every), Math.floor(100 / every), 0]);
     }
   });
 
@@ -284,10 +284,10 @@ describe("the tools", () => {
     for (const [card, [draws, each]] of tiers("high_steaks", [3, 1], [5, 2])) {
       const { s, hand } = stand({ hand: [card], energy: 0 });
       const after = playsAsSaid(still, s, at(hand[0]!));
-      expect([s.run.hp - after.run.hp, held(after).length, energy(after)]).toEqual([6, draws, 1]);
+      expect([s.run.hp - after.run.hp, held(after).length, energy(after)]).toEqual([3, draws, 1]);
       const rides = stand({ cars: [card] }).s;
       const next = ends(rides);
-      expect([energy(next), held(next).length, rides.run.hp - next.run.hp]).toEqual([ENERGY + 1, HAND + each, 9 + 2]);
+      expect([energy(next), held(next).length, rides.run.hp - next.run.hp]).toEqual([ENERGY + 1, HAND + each, 9 + 1]);
     }
   });
 });

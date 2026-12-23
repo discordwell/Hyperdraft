@@ -73,12 +73,12 @@ export const TOOLS_CARDS = {
   full_freight: {
     name: "Full Freight", rarity: "common", cost: [2, 2], paint: "azure",
     played: [
-      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 22 }], else: [{ do: "hit", n: 12 }] }],
-      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 31 }], else: [{ do: "hit", n: 17 }] }],
+      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 20 }], else: [{ do: "hit", n: 12 }] }],
+      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 28 }], else: [{ do: "hit", n: 17 }] }],
     ],
     coupled: [
-      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 11 }], else: [{ do: "hit", n: 5 }] }],
-      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 16 }], else: [{ do: "hit", n: 7 }] }],
+      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 9 }], else: [{ do: "hit", n: 5 }] }],
+      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 13 }], else: [{ do: "hit", n: 7 }] }],
     ],
   },
   axle_grease: {
@@ -111,8 +111,8 @@ export const TOOLS_CARDS = {
       [{ do: "hit", n: 25 }, { do: "flag", n: 1 }],
     ],
     coupled: [
-      [{ do: "hit", n: 18 }, { do: "sitOut", who: "self" }],
-      [{ do: "hit", n: 25 }, { do: "sitOut", who: "self" }],
+      [{ do: "hit", n: 13 }, { do: "sitOut", who: "self" }],
+      [{ do: "hit", n: 19 }, { do: "sitOut", who: "self" }],
     ],
   },
   buffalo_wings: {
@@ -130,12 +130,12 @@ export const TOOLS_CARDS = {
   raise_the_steaks: {
     name: "Raise the Steaks", rarity: "uncommon", cost: [0, 0], paint: "jade",
     played: [
-      [{ do: "energy", n: 2 }, { do: "strength", n: 1, to: "all" }],
       [{ do: "energy", n: 3 }, { do: "strength", n: 1, to: "all" }],
+      [{ do: "energy", n: 4 }, { do: "strength", n: 1, to: "all" }],
     ],
     coupled: [
-      [{ do: "energy", n: 1 }, { do: "strength", n: 1, to: "all" }],
-      [{ do: "energy", n: 1 }, { do: "draw", n: 1 }, { do: "strength", n: 1, to: "all" }],
+      [{ do: "energy", n: 2 }, { do: "strength", n: 1, to: "all" }],
+      [{ do: "energy", n: 2 }, { do: "draw", n: 1 }, { do: "strength", n: 1, to: "all" }],
     ],
   },
   train_robbery: {
@@ -153,12 +153,12 @@ export const TOOLS_CARDS = {
   tune_up: {
     name: "Tune-Up", rarity: "uncommon", cost: [1, 1], paint: "bone",
     played: [
-      [{ do: "tune", who: "front" }, { do: "draw", n: 1 }],
       [{ do: "tune", who: { first: 2 } }, { do: "draw", n: 1 }],
+      [{ do: "tune", who: { first: 3 } }, { do: "draw", n: 1 }],
     ],
     coupled: [
-      [{ do: "while", what: "tuned", who: "ahead" }],
       [{ do: "while", what: "tuned", who: "sides" }],
+      [{ do: "while", what: "tuned", who: "others" }],
     ],
   },
   copycow: {
@@ -173,7 +173,7 @@ export const TOOLS_CARDS = {
     ],
   },
   yardmaster: {
-    name: "Yardmaster", rarity: "rare", cost: [2, 2], paint: "bone",
+    name: "Yardmaster", rarity: "rare", cost: [1, 1], paint: "bone",
     played: [
       [{ do: "couple", from: "draw", n: 3 }],
       [{ do: "couple", from: "draw", n: 5 }],
@@ -186,34 +186,34 @@ export const TOOLS_CARDS = {
   loading_dock: {
     name: "Loading Dock", rarity: "rare", cost: [1, 1], paint: "bone",
     played: [
-      [{ do: "couple", from: "hand", n: "all" }],
       [{ do: "couple", from: "hand", n: "all", times: 2 }],
+      [{ do: "couple", from: "hand", n: "all", times: 3 }],
     ],
     coupled: [
-      [{ do: "while", what: "laidTimes", n: 2 }],
       [{ do: "while", what: "laidTimes", n: 3 }],
+      [{ do: "while", what: "laidTimes", n: 4 }],
     ],
   },
   golden_calf: {
-    name: "Golden Calf", rarity: "rare", cost: [2, 1], paint: "pink",
+    name: "Golden Calf", rarity: "rare", cost: [1, 1], paint: "pink",
     played: [
       [{ do: "spend", what: "scrip", n: 30, then: [{ do: "hit", n: 30 }] }],
-      [{ do: "spend", what: "scrip", n: 30, then: [{ do: "hit", n: 30 }] }],
+      [{ do: "spend", what: "scrip", n: 30, then: [{ do: "hit", n: 45 }] }],
     ],
     coupled: [
       [{ do: "hit", n: 1, per: "scrip", every: 25 }],
-      [{ do: "hit", n: 1, per: "scrip", every: 25 }],
+      [{ do: "hit", n: 1, per: "scrip", every: 15 }],
     ],
   },
   high_steaks: {
     name: "High Steaks", rarity: "rare", cost: [0, 0], paint: "jade",
     played: [
-      [{ do: "loseHealth", n: 6 }, { do: "draw", n: 3 }, { do: "energy", n: 1 }],
-      [{ do: "loseHealth", n: 6 }, { do: "draw", n: 5 }, { do: "energy", n: 1 }],
+      [{ do: "loseHealth", n: 3 }, { do: "draw", n: 3 }, { do: "energy", n: 1 }],
+      [{ do: "loseHealth", n: 3 }, { do: "draw", n: 5 }, { do: "energy", n: 1 }],
     ],
     coupled: [
-      [{ do: "loseHealth", n: 2 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }],
-      [{ do: "loseHealth", n: 2 }, { do: "energy", n: 1 }, { do: "draw", n: 2 }],
+      [{ do: "loseHealth", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }],
+      [{ do: "loseHealth", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 2 }],
     ],
   },
 } satisfies CardRows;

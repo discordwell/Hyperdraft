@@ -44,7 +44,7 @@ describe("the Wreckers' cards", () => {
       says: "Play: Your last # destroyed carriages couple again. Couple: Deal # damage, and # more each time it was destroyed this fight. If destroyed, it couples again next turn.",
       grows: [SCALE_COUNTS.lost],
     },
-    rolling_blaze: { says: "Play: Set your whole train alight. Every carriage activates. Couple: Alight carriages activate three times each pass, not twice." },
+    rolling_blaze: { says: "Play: Set your whole train alight. Every carriage activates. Couple: Alight carriages activate three times each pass, not twice.", plus: "Play: Set your whole train alight. Every carriage activates. Couple for #: Alight carriages activate three times each pass, not twice." },
     udder_destruction: { says: "Play: Destroy every carriage. Deal # damage to every foe for each. Couple: When this carriage is destroyed, destroy the others. Deal every foe # damage for each." },
   });
 });
@@ -72,11 +72,11 @@ describe("Wreckers, played and coupled", () => {
   it("Cut Loose: the back carriage in your hand and energy for it; coupled, the one behind", () => {
     for (const [k, played, coupled] of [["cut_loose", 1, 0], ["cut_loose+", 2, 1]] as const) {
       const s = scene({ hand: [k], cars: ["brace", "powder_car"], energy: 1 }).play(k);
-      expect([s.train, s.hand, s.energy, s.foes]).toEqual([["brace"], ["powder_car"], 1 + played, [185]]);
+      expect([s.train, s.hand, s.energy, s.foes]).toEqual([["brace"], ["powder_car"], 1 + played, [182]]);
       expect(scene({ hand: [k], energy: 1 }).play(k).energy).toBe(1);
       const next = scene({ cars: [k, "powder_car"] }).end();
       const without = scene({ cars: ["brace"] }).end();
-      expect([next.train, next.hand.includes("powder_car"), next.energy - without.energy, next.foes]).toEqual([[k], true, coupled, [185]]);
+      expect([next.train, next.hand.includes("powder_car"), next.energy - without.energy, next.foes]).toEqual([[k], true, coupled, [182]]);
     }
   });
 
@@ -134,15 +134,15 @@ describe("Wreckers, played and coupled", () => {
     bothTiers("wrecking_crane", (k, n) => {
       expect(scene({ hand: [k] }).play(k).foes).toEqual([200 - n("played", "hit")]);
       const s = scene({ hand: [k], cars: ["brace", "powder_car"] }).play(k);
-      expect([s.train, s.foes]).toEqual([["brace"], [200 - n("played", "hit") - 15 - n("played", "hit", 1)]]);
+      expect([s.train, s.foes]).toEqual([["brace"], [200 - n("played", "hit") - 18 - n("played", "hit", 1)]]);
       const next = scene({ cars: ["headbutt", k] }).end();
       expect([next.train, next.foes, next.end().foes]).toEqual([[null, k], [200 - 2 - n("coupled", "hit")], [200 - 2 - n("coupled", "hit")]]);
     });
   });
 
   it("Spare Parts: the cards just played, coupled; coupled, the first wreck of a turn is back, or every one", () => {
-    for (const [k, coupled, back] of [["spare_parts", ["headbutt", "brace"], ["headbutt"]], ["spare_parts+", ["buffer_stop", "headbutt", "brace"], ["headbutt", "powder_car"]]] as const) {
-      const s = scene({ hand: ["buffer_stop", "headbutt", "brace", k], cars: ["coal_shovel"], flatcars: 5 }).play("buffer_stop").play("headbutt").play("brace").play(k);
+    for (const [k, coupled, back] of [["spare_parts", ["buffer_stop", "headbutt", "brace"], ["headbutt"]], ["spare_parts+", ["graze", "buffer_stop", "headbutt", "brace"], ["headbutt", "powder_car"]]] as const) {
+      const s = scene({ hand: ["graze", "buffer_stop", "headbutt", "brace", k], cars: ["coal_shovel"], flatcars: 5, energy: 9 }).play("graze").play("buffer_stop").play("headbutt").play("brace").play(k);
       expect([s.train[0], [...s.train.slice(1)].sort(), s.discard.includes(k)]).toEqual(["coal_shovel", [...coupled].sort(), true]);
       const next = scene({ hand: ["cut_loose"], cars: [k, "powder_car", "headbutt"], foes: [bites(3)] });
       const lost = next.play("cut_loose").end();
@@ -159,7 +159,7 @@ describe("Wreckers, played and coupled", () => {
       let hp = 400;
       for (const died of [0, 1, 2]) {
         ghost = ghost.end();
-        hp -= 5 + died * n("coupled", "hit") + 14;
+        hp -= 5 + died * n("coupled", "hit") + 12;
         expect([ghost.train, ghost.foes], `${tier}, gone ${died} times`).toEqual([[null, "wrecking_crane"], [hp]]);
       }
     });
@@ -176,7 +176,7 @@ describe("Wreckers, played and coupled", () => {
   it("Udder Destruction: the whole train at every foe; coupled, the same as it goes", () => {
     bothTiers("udder_destruction", (k, n) => {
       const s = scene({ hand: [k], cars: ["brace", "brace", "powder_car"], foes: TWO }).play(k);
-      expect([s.train, s.foes]).toEqual([[], TWO.map(() => 200 - 15 - 3 * n("played", "hit"))]);
+      expect([s.train, s.foes]).toEqual([[], TWO.map(() => 200 - 18 - 3 * n("played", "hit"))]);
       const next = scene({ cars: ["brace", "brace", k], foes: [bites(9), idle()] }).end();
       expect([next.train, next.foes]).toEqual([[], TWO.map(() => 200 - 2 * n("coupled", "hit"))]);
     });

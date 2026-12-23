@@ -26,7 +26,7 @@ describe("the Works' cards", () => {
     ratchet: { says: "Play: Deal # damage. Your front carriage activates. Couple: Whenever a carriage repeats, deal # damage." },
     switchback: { says: "Play: Gain # Block. Swap your front and back carriages. Couple: Gain # Block, and # more each time it repeats this turn.", grows: [SCALE_COUNTS.repeats] },
     governor: {
-      says: "Play: Draw a card, and one more for each repeat this turn. Couple: The first repeat each turn gives you # energy.",
+      says: "Play: Draw # cards, and one more for each repeat this turn. Couple: The first repeat each turn gives you # energy.",
       plus: "Play: Draw # cards, and one more for each repeat this turn. Couple: The first repeat each turn gives you # energy and a card.",
       grows: [SCALE_COUNTS.repeats],
     },
@@ -37,7 +37,7 @@ describe("the Works' cards", () => {
     friction: { says: "Play: Gain # Heat, and # more for each repeat this turn. Couple: Whenever a carriage repeats, generate # Heat for each time it has activated this turn.", grows: [SCALE_COUNTS.repeats] },
     crankshaft: { says: "Play: Deal # damage, doubled for each time your front carriage has repeated this turn. Couple: Deal # damage, doubled for each time it has repeated this turn.", grows: [SCALE_COUNTS.repeats] },
     double_header: { says: "Play: Every carriage on your train activates twice. Couple: Every carriage ahead of it activates again." },
-    perpetual_mootion: { says: "Play: Draw a card for each carriage on your train. Couple: Whenever a carriage repeats, draw a card.", grows: [SCALE_COUNTS.cars] },
+    perpetual_mootion: { says: "Play: Draw a card for each carriage on your train. Couple: Whenever a carriage repeats, draw a card.", plus: "Play: Draw a card for each carriage on your train. Couple for #: Whenever a carriage repeats, draw a card.", grows: [SCALE_COUNTS.cars] },
   });
 
   /** A turn in which that many carriages have repeated. */
@@ -46,11 +46,11 @@ describe("the Works' cards", () => {
   it("Ratchet: damage, and the front carriage activates; coupled, damage for every repeat", () => {
     expect(playCard(ride({ hand: ["ratchet"], cars: ["coal_shovel", "headbutt"] }), 0, 1)).toMatchObject({ dealt: 6, heat: 3 });
     expect(playCard(ride({ hand: ["ratchet+"], cars: ["headbutt"] }), 0, 1).dealt).toBe(9 + 2);
-    expect(end(ride({ cars: ["ratchet", "coal_shovel", "double_shift"] })).dealt).toBe(2);
-    expect(end(ride({ cars: ["ratchet+", "coal_shovel", "double_shift", "double_shift"] })).dealt).toBe(3 * 3);
+    expect(end(ride({ cars: ["ratchet", "coal_shovel", "double_shift"] })).dealt).toBe(3);
+    expect(end(ride({ cars: ["ratchet+", "coal_shovel", "double_shift", "double_shift"] })).dealt).toBe(3 * 5);
     // A Highball after the turn's pass: every carriage of the four repeats, the Double Shift's own two times over.
     const train = end(ride({ cars: ["coal_shovel", "coal_shovel", "coal_shovel", "ratchet"] }));
-    expect(end(train, ":hb").dealt).toBe(4 * 2);
+    expect(end(train, ":hb").dealt).toBe(4 * 3);
   });
 
   it("Switchback: Block, and the front and back carriages change places; coupled, Block that grows as it repeats", () => {
@@ -63,14 +63,14 @@ describe("the Works' cards", () => {
   });
 
   it("Flywheel: coupled, each repeat pays it once, however often it activates", () => {
-    expect(end(ride({ cars: ["headbutt", "double_shift", "flywheel"] })).dealt).toBe(2 * 2 + 3 * 1);
+    expect(end(ride({ cars: ["headbutt", "double_shift", "flywheel"] })).dealt).toBe(2 * 2 + 5 * 1);
     // Activated twice more from behind, it has only its own repeat to pay for each time: the Headbutt's is spent.
-    expect(end(ride({ cars: ["headbutt", "double_shift", "flywheel", "double_shift+"] })).dealt).toBe(2 * 2 + 3 * 1 + 3 * 1 + 3 * 1);
+    expect(end(ride({ cars: ["headbutt", "double_shift", "flywheel", "double_shift+"] })).dealt).toBe(2 * 2 + 5 * 1 + 5 * 1 + 5 * 1);
   });
 
-  it("Governor: a card and one for each repeat; coupled, the turn's first repeat pays", () => {
-    expect(playCard(ride({ hand: ["governor"], ...repeats(2) }), 0).cards).toBe(3);
-    expect(playCard(ride({ hand: ["governor+"], ...repeats(2) }), 0).cards).toBe(4);
+  it("Governor: two cards and one for each repeat; coupled, the turn's first repeat pays", () => {
+    expect(playCard(ride({ hand: ["governor"], ...repeats(2) }), 0).cards).toBe(4);
+    expect(playCard(ride({ hand: ["governor+"], ...repeats(2) }), 0).cards).toBe(5);
     expect(end(ride({ cars: ["headbutt", "double_shift", "double_shift", "governor"] }))).toMatchObject({ energy: 4, cards: 5 });
     expect(end(ride({ cars: ["headbutt", "double_shift", "double_shift", "governor+"] }))).toMatchObject({ energy: 4, cards: 6 });
     expect(end(ride({ cars: ["headbutt", "governor"] })).energy).toBe(3);
@@ -87,19 +87,19 @@ describe("the Works' cards", () => {
   });
 
   it("Friction: Heat for the repeats so far; coupled, more for each time one carriage works", () => {
-    expect(playCard(ride({ hand: ["friction"], ...repeats(3) }), 0).heat).toBe(2 + 3 * 2);
-    expect(playCard(ride({ hand: ["friction+"], ...repeats(3) }), 0).heat).toBe(3 + 3 * 3);
-    expect(end(ride({ cars: ["headbutt", "double_shift", "friction"] })).heat).toBe(2);
+    expect(playCard(ride({ hand: ["friction"], ...repeats(3) }), 0).heat).toBe(3 + 3 * 3);
+    expect(playCard(ride({ hand: ["friction+"], ...repeats(3) }), 0).heat).toBe(4 + 3 * 4);
+    expect(end(ride({ cars: ["headbutt", "double_shift", "friction"] })).heat).toBe(2 * 2);
     // The Headbutt's second and third time, and the first Double Shift's second.
-    expect(end(ride({ cars: ["headbutt", "double_shift", "double_shift", "friction"] })).heat).toBe(2 + 3 + 2);
-    expect(end(ride({ cars: ["headbutt", "double_shift", "double_shift", "friction+"] })).heat).toBe(2 * (2 + 3 + 2));
+    expect(end(ride({ cars: ["headbutt", "double_shift", "double_shift", "friction"] })).heat).toBe(2 * (2 + 3 + 2));
+    expect(end(ride({ cars: ["headbutt", "double_shift", "double_shift", "friction+"] })).heat).toBe(3 * (2 + 3 + 2));
   });
 
   it("Crankshaft: damage that doubles for each repeat of the front carriage; coupled, for each of its own", () => {
     const cranked = (card: "crankshaft" | "crankshaft+") => playCard(ride({ hand: [card], cars: ["brace", "headbutt"], was: (t, cars) => void (t.turn.acted = { [cars[0]!]: 3, [cars[1]!]: 1 }) }), 0, 1).dealt;
     expect([cranked("crankshaft"), cranked("crankshaft+")]).toEqual([4 * 4, 6 * 4]);
-    expect(end(ride({ cars: ["crankshaft", "double_shift"] })).dealt).toBe(3 + 6);
-    expect(end(ride({ cars: ["crankshaft+", "double_shift", "double_shift"] })).dealt).toBe(5 + 10 + 20);
+    expect(end(ride({ cars: ["crankshaft", "double_shift"] })).dealt).toBe(2 + 4);
+    expect(end(ride({ cars: ["crankshaft+", "double_shift", "double_shift"] })).dealt).toBe(4 + 8 + 16);
   });
 
   it("Double-Header: every carriage activates twice; coupled, every one ahead of it does again; better, it costs 1 less", () => {
@@ -111,8 +111,8 @@ describe("the Works' cards", () => {
 
   it("Perpetual Mootion: a card for each carriage; coupled, a card for every repeat, a Highball's in the next hand; better, it costs 1 less", () => {
     const cars = ["headbutt", "headbutt", "headbutt"] as const;
-    expect(playCard(ride({ hand: ["perpetual_mootion"], cars, energy: 3 }), 0)).toMatchObject({ cards: 3, energy: 1 });
-    expect(playCard(ride({ hand: ["perpetual_mootion+"], cars, energy: 3 }), 0)).toMatchObject({ cards: 3, energy: 2 });
+    expect(playCard(ride({ hand: ["perpetual_mootion"], cars, energy: 3 }), 0)).toMatchObject({ cards: 3, energy: 2 });
+    expect(playCard(ride({ hand: ["perpetual_mootion+"], cars, energy: 3 }), 0)).toMatchObject({ cards: 3, energy: 3 });
     for (const mootion of ["perpetual_mootion", "perpetual_mootion+"] as const) {
       const f = end(ride({ cars: ["headbutt", "double_shift", mootion] }));
       expect(f.cards).toBe(6);

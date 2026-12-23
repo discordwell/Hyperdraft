@@ -14,7 +14,7 @@ describe("the Herd's cards", () => {
   theCards(HERD_CARDS, {
     cowhand: {
       says: "Play: Deal # damage. Put a cow aboard your front carriage. Couple: Deal # damage. Then a cow climbs aboard this carriage.",
-      plus: "Play: Deal # damage. Put # cows aboard your front carriage. Couple: Deal # damage. Then # cows climb aboard this carriage.",
+      plus: "Play: Deal # damage. Put # cows aboard your front carriage. Couple: Deal # damage. Then a cow climbs aboard this carriage.",
       grows: COWS,
     },
     buckshot: { says: "Play: Deal # damage five times. Couple: Deal # damage three times.", plus: "Play: Deal # damage seven times. Couple: Deal # damage four times." },
@@ -66,7 +66,8 @@ describe("the Herd, played and coupled", () => {
       expect([s.foes, s.cows]).toEqual([[200 - n("played", "hit")], [n("played", "cows"), 0]]);
       const climbs = n("coupled", "cows");
       const next = scene({ cars: [k] }).end();
-      expect([next.cows, next.end().foes]).toEqual([[climbs], [200 - 2 - (2 + climbs)]]);
+      const hit = n("coupled", "hit");
+      expect([next.cows, next.end().foes]).toEqual([[climbs], [200 - hit - (hit + climbs)]]);
     });
   });
 
@@ -104,7 +105,7 @@ describe("the Herd, played and coupled", () => {
       const s = scene({ hand: [k], cars: ["brace", "brace", "brace", "brace"] }).play(k);
       expect([s.cows.filter((n) => n === 1).length, s.hand.length]).toEqual([front, 1]);
       expect(scene({ cars: [k, "headbutt"], hand: ["cattle_car"] }).play("cattle_car").block).toBe(0);
-      expect(scene({ cars: ["headbutt", k], hand: ["cattle_car"] }).play("cattle_car").block).toBe(3 * block);
+      expect(scene({ cars: ["headbutt", k], hand: ["cattle_car"] }).play("cattle_car").block).toBe(2 * block);
     }
   });
 

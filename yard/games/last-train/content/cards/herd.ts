@@ -3,13 +3,13 @@
 import type { CardRows } from "../../mechanics/train/cards.ts";
 
 export const HERD_CARDS = {
-  cowhand: { name: "Cowhand", rarity: "common", cost: [1, 1], paint: "azure", played: [[{ do: "hit", n: 7 }, { do: "cows", who: "front", n: 1 }], [{ do: "hit", n: 9 }, { do: "cows", who: "front", n: 2 }]], coupled: [[{ do: "hit", n: 2 }, { do: "cows", who: "self", n: 1 }], [{ do: "hit", n: 2 }, { do: "cows", who: "self", n: 2 }]] },
+  cowhand: { name: "Cowhand", rarity: "common", cost: [1, 1], paint: "azure", played: [[{ do: "hit", n: 6 }, { do: "cows", who: "front", n: 1 }], [{ do: "hit", n: 8 }, { do: "cows", who: "front", n: 2 }]], coupled: [[{ do: "hit", n: 2 }, { do: "cows", who: "self", n: 1 }], [{ do: "hit", n: 4 }, { do: "cows", who: "self", n: 1 }]] },
   buckshot: { name: "Buckshot", rarity: "uncommon", cost: [1, 1], paint: "azure", played: [[{ do: "hit", n: 2, times: 5 }], [{ do: "hit", n: 2, times: 7 }]], coupled: [[{ do: "hit", n: 1, times: 3 }], [{ do: "hit", n: 1, times: 4 }]] },
   cattle_car: {
     name: "Cattle Car", rarity: "common", cost: [1, 1], paint: "pink",
     played: [
-      [{ do: "cows", who: "front", n: 3 }],
-      [{ do: "cows", who: "front", n: 5 }],
+      [{ do: "cows", who: "front", n: 2 }],
+      [{ do: "cows", who: "front", n: 4 }],
     ],
     coupled: [
       [{ do: "cows", who: "ahead", n: 1 }],
@@ -85,7 +85,7 @@ export const HERD_CARDS = {
     ],
   },
   nobody_left_behind: {
-    name: "Nobody Left Behind", rarity: "uncommon", cost: [1, 1], paint: "pink",
+    name: "Nobody Left Behind", rarity: "uncommon", cost: [2, 2], paint: "pink",
     played: [
       [{ do: "cows", who: "all", n: 1 }],
       [{ do: "cows", who: "all", n: 2 }],

@@ -8,6 +8,9 @@ import { companyOf, end, order, playCard, ride } from "../helpers/card-fights.ts
 import { theCards } from "../helpers/cards.ts";
 import { trainIn } from "../helpers/train-fixture.ts";
 
+/** The most a hand holds. */
+const FULL_HAND = 10;
+
 describe("the Ash cards", () => {
   theCards(ASH_CARDS, {
     clinkers_rake: { says: "Play: Burn a Cinder in your hand to deal # damage and draw a card; without one, deal # damage. Couple for #: Burn a Cinder in your hand to deal # damage and draw a card." },
@@ -25,14 +28,13 @@ describe("the Ash cards", () => {
       grows: [SCALE_COUNTS.cinders],
     },
     blowdown: {
-      says: "Play: Throw # Cinders onto your next draw and gain # energy. Couple for #: Throw # Cinder onto your next draw and gain # energy.",
-      plus: "Play: Throw # Cinders onto your next draw and gain # energy. Couple for #: Throw # Cinder onto your next draw, gain # energy and draw a card.",
+      says: "Play: Throw # Cinder onto your next draw and gain # energy. Couple for #: Throw # Cinder onto your next draw and gain # energy.",
+      plus: "Play: Throw # Cinder onto your next draw and gain # energy. Couple for #: Throw # Cinder onto your next draw, gain # energy and draw a card.",
     },
     slag_shot: { says: "Play: Deal # damage and throw # Cinder onto your next draw. Couple: Deal # damage and throw # Cinder onto your next draw." },
     hot_hooves: { says: "Play: Deal # damage, and # more for each Cinder in your hand. Couple for #: Deal # damage, and # more for each Cinder that has burned this fight.", grows: [SCALE_COUNTS.cinders] },
     shake_the_grate: {
-      says: "Play: Put # Cinders in your hand and gain # Heat. Couple for #: Whenever you draw a Cinder, draw a card.",
-      plus: "Play: Put # Cinders in your hand and gain # Heat. Couple for #: Whenever you draw a Cinder, draw # cards.",
+      says: "Play: Put # Cinders in your hand and gain # Heat. Couple for #: Whenever you draw a Cinder, draw # cards.",
     },
     smoke_signals: {
       says: "Play: Burn every Cinder in your hand. Draw a card for each and # more. Couple: Burn a Cinder in your hand to draw # cards.",
@@ -40,8 +42,8 @@ describe("the Ash cards", () => {
       grows: [SCALE_COUNTS.cinders],
     },
     burnt_ends: {
-      says: "Play: Burn every Cinder in your hand. Gain # energy and # Block for each. Couple for #: The first Cinder to burn each turn gives you # energy.",
-      plus: "Play: Burn every Cinder in your hand. Gain # energy and # Block for each. Couple for #: The first two Cinders to burn each turn give you # energy each.",
+      says: "Play: Burn every Cinder in your hand. Gain # energy and # Block for each. Couple for #: The first two Cinders to burn each turn give you # energy each.",
+      plus: "Play: Burn every Cinder in your hand. Gain # energy and # Block for each. Couple for #: The first three Cinders to burn each turn give you # energy each.",
       grows: [SCALE_COUNTS.cinders],
     },
     fire_drill: {
@@ -50,7 +52,7 @@ describe("the Ash cards", () => {
     },
     slingshot: { says: "Play: Put # Cinders in your hand. This turn you can play Cinders for free. Each deals # damage. Couple: You can play Cinders for free. Each deals # damage.", grows: [SCALE_COUNTS.cinders] },
     ashes_to_ashes: { says: "Play: Put # Cinders in your hand, then burn every Cinder in it. Deal # damage to every foe for each. Couple: Whenever a Cinder burns, deal # damage to every foe.", grows: [SCALE_COUNTS.cinders] },
-    till_the_cows_come_home: { says: "Play: Highball now, and again for each energy you have left. Spend it all. Couple: Your Highballs make one more pass.", grows: [SCALE_COUNTS.energy] },
+    till_the_cows_come_home: { says: "Play: Highball now, and again for each energy you have left. Spend it all. Couple: Your Highballs make one more pass.", plus: "Play: Highball now, and again for each energy you have left. Spend it all. Couple for #: Your Highballs make one more pass.", grows: [SCALE_COUNTS.energy] },
   });
 
   const BUTTS = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"] as const;
@@ -61,22 +63,22 @@ describe("the Ash cards", () => {
     const f = playCard(ride({ hand: ["slag_shot"], draw: ashes(0) }), 0, 1);
     expect([f.dealt, f.owed, end(f).cinders]).toEqual([13, 1, 1]);
     expect(playCard(ride({ hand: ["slag_shot+"] }), 0, 1)).toMatchObject({ dealt: 17, owed: 1 });
-    expect(end(ride({ cars: ["slag_shot"] }))).toMatchObject({ dealt: 7, owed: 1 });
-    expect(end(ride({ cars: ["slag_shot+"] }))).toMatchObject({ dealt: 10, owed: 1 });
+    expect(end(ride({ cars: ["slag_shot"] }))).toMatchObject({ dealt: 8, owed: 1 });
+    expect(end(ride({ cars: ["slag_shot+"] }))).toMatchObject({ dealt: 11, owed: 1 });
   });
 
   it("Hot Hooves: damage for the Cinders in hand; coupled, for those burned this fight", () => {
     const kicked = (card: Named) => playCard(ride({ hand: [card, "cinder", "cinder"] }), 0, 1);
-    expect([kicked("hot_hooves").dealt, kicked("hot_hooves+").dealt, kicked("hot_hooves").cinders]).toEqual([4 + 2 * 5, 4 + 2 * 7, 2]);
+    expect([kicked("hot_hooves").dealt, kicked("hot_hooves+").dealt, kicked("hot_hooves").cinders]).toEqual([4 + 2 * 6, 4 + 2 * 9, 2]);
     const after = (card: Named) => end(ride({ cars: [card], was: (t) => void (t.fight.count.burned = 3) })).dealt;
-    expect([after("hot_hooves"), after("hot_hooves+")]).toEqual([3 + 3, 3 + 6]);
+    expect([after("hot_hooves"), after("hot_hooves+")]).toEqual([3 + 6, 3 + 9]);
   });
 
   it("Shake the Grate: two Cinders in hand and Heat; coupled, cards for each Cinder drawn", () => {
-    expect(playCard(ride({ hand: ["shake_the_grate"] }), 0)).toMatchObject({ cinders: 2, heat: 4 });
-    expect(playCard(ride({ hand: ["shake_the_grate+"] }), 0)).toMatchObject({ cinders: 2, heat: 7 });
-    expect(end(ride({ cars: ["shake_the_grate"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 2, cinders: 2 });
-    expect(end(ride({ cars: ["shake_the_grate+"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 4, cinders: 2 });
+    expect(playCard(ride({ hand: ["shake_the_grate"] }), 0)).toMatchObject({ cinders: 2, heat: 6 });
+    expect(playCard(ride({ hand: ["shake_the_grate+"] }), 0)).toMatchObject({ cinders: 2, heat: 9 });
+    expect(end(ride({ cars: ["shake_the_grate"], draw: ashes(2) }))).toMatchObject({ cards: 5 + 4, cinders: 2 });
+    expect(end(ride({ cars: ["shake_the_grate+"], draw: ashes(2) }))).toMatchObject({ cards: FULL_HAND, cinders: 2 });
   });
 
   it("Smoke Signals: every Cinder in hand is cards, and one more; coupled, one Cinder is", () => {
@@ -88,14 +90,14 @@ describe("the Ash cards", () => {
     expect(end(ride({ cars: ["smoke_signals"], draw: ashes(0) })).cards).toBe(5);
   });
 
-  it("Burnt Ends: every Cinder in hand is energy and Block; coupled, the turn's first Cinder to burn is energy, or its first two", () => {
+  it("Burnt Ends: every Cinder in hand is energy and Block; coupled, the turn's first two Cinders to burn are energy, or its first three", () => {
     const ended = (card: Named) => playCard(ride({ hand: [card, "cinder", "cinder"], energy: 1 }), 0);
-    expect(ended("burnt_ends")).toMatchObject({ energy: 3, block: 8, cinders: 0 });
-    expect(ended("burnt_ends+")).toMatchObject({ energy: 3, block: 14, cinders: 0 });
-    for (const [card, energy] of [["burnt_ends", 4], ["burnt_ends+", 5]] as const) {
-      expect(end(ride({ cars: [card, "ash_hopper"], draw: ashes(2) })).energy).toBe(energy);
+    expect(ended("burnt_ends")).toMatchObject({ energy: 3, block: 12, cinders: 0 });
+    expect(ended("burnt_ends+")).toMatchObject({ energy: 3, block: 18, cinders: 0 });
+    for (const [card, energy] of [["burnt_ends", 5], ["burnt_ends+", 6]] as const) {
+      expect(end(ride({ cars: [card, "ash_hopper"], draw: ashes(3) })).energy).toBe(energy);
       // Those that burn in the hand as the turn ends pay the next turn.
-      expect(end(ride({ cars: [card], hand: ["cinder", "cinder"], draw: ashes(0) })).energy).toBe(energy);
+      expect(end(ride({ cars: [card], hand: ["cinder", "cinder", "cinder"], draw: ashes(0) })).energy).toBe(energy);
     }
   });
 
@@ -125,13 +127,13 @@ describe("the Ash cards", () => {
     expect(burned("ashes_to_ashes")).toMatchObject({ each: [4 * 5, 4 * 5], cinders: 0 });
     expect(burned("ashes_to_ashes+").each).toEqual([4 * 8, 4 * 8]);
     const pass = (card: Named) => end(ride({ cars: [card, "ash_hopper"], draw: ashes(2), foes: 2 })).each;
-    expect([pass("ashes_to_ashes"), pass("ashes_to_ashes+")]).toEqual([[2 * (13 + 4), 2 * 4], [2 * (13 + 6), 2 * 6]]);
+    expect([pass("ashes_to_ashes"), pass("ashes_to_ashes+")]).toEqual([[2 * (15 + 4), 2 * 4], [2 * (15 + 6), 2 * 6]]);
   });
 
   it("Till the Cows Come Home: a Highball, and one for each energy left; coupled, each Highball makes a pass more; better, it costs 1 less", () => {
     const cars = ["headbutt", "headbutt", "headbutt"] as const;
     const home = (card: Named) => playCard(ride({ hand: [card], cars, energy: 4 }), 0);
-    expect([home("till_the_cows_come_home"), home("till_the_cows_come_home+")]).toMatchObject([{ dealt: 3 * 6, energy: 0 }, { dealt: 4 * 6, energy: 0 }]);
+    expect([home("till_the_cows_come_home"), home("till_the_cows_come_home+")]).toMatchObject([{ dealt: 4 * 6, energy: 0 }, { dealt: 5 * 6, energy: 0 }]);
     for (const card of ["till_the_cows_come_home", "till_the_cows_come_home+"] as const) {
       const f = ride({ cars: [...cars, card] });
       expect([end(f).dealt, end(f, ":hb").dealt]).toEqual([6, 6 + 2 * 6]);

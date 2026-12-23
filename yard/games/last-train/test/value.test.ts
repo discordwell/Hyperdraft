@@ -264,21 +264,21 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(playRuns(trainOn(["semaphore", "rivet_gun"], { hp: 100 }).ctx, leafWith()).runs.slice(0, 2).map((r) => r.dmg)).toEqual([4, 4]);
   });
 
-  it("a card the hand plays is heard by the train: a Kitchen Car's 3 for each", () => {
-    expect(playRuns(trainOn(["kitchen_car"], { hp: 100 }).ctx, leafWith()).runs[0]!.dmg).toBe(3 * NO_HAND.plays);
+  it("a card the hand plays is heard by the train: a Kitchen Car's 4 for each", () => {
+    expect(playRuns(trainOn(["kitchen_car"], { hp: 100 }).ctx, leafWith()).runs[0]!.dmg).toBe(4 * NO_HAND.plays);
   });
 
   // A1 r2 (the gate's soft lock on the Company Town, dev seed 1000171): the runs credited a car's hits on the Town's
   // models, though the Town builds another as they fall, so a Headbutt car read as 2 a run on its way to the Town.
   it("while the Company Town stands, the runs' hits on its models take nothing, but the health it pays for the next is taken; the hand's pass them to the Town, and a model the next run fells sheds its standing price; with no model, the next run hits the Town and its next model takes the rest", () => {
     const { hp: first, step } = FOES.company_town.data.town!;
-    const taken = (models: readonly ReturnType<typeof model>[], cars: readonly CardKey[]): number => playRuns(townTrain(models, { cars }).ctx, leafWith()).dealt;
+    const taken = (models: readonly ReturnType<typeof model>[], cars: readonly CardKey[]): number => playRuns(townTrain(models, { cars, town: 150 }).ctx, leafWith()).dealt;
     // A Brace fells nothing: the Town pays for one more model, two stand, and it pays for none after.
     expect(taken([model(16)], ["brace"])).toBe(first);
     // A Headbutt's runs fell the model of 16, and the Town pays for the next.
     expect(taken([model(16)], ["headbutt"])).toBe(first + (first + step));
     // The hand's 9 a turn is the hand's, while the carriage's 2 a run still meets the model.
-    expect(playRuns(townTrain([model(16)], { town: 40 }).ctx, leafWith({ hand: STARTER_HAND })).dealt).toBe(first);
+    expect(playRuns(townTrain([model(16)], { town: 60 }).ctx, leafWith({ hand: STARTER_HAND })).dealt).toBe(first);
     expect(playRuns(townTrain([model(2)]).ctx, leafWith()).felled).toBe(1);
     expect(playRuns(townTrain([]).ctx, leafWith()).runs.map((r) => r.dmg)).toEqual([2, ...Array.from({ length: HORIZON - 1 }, () => 0)]);
   });
@@ -316,10 +316,10 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(p.runs[0]!.dmg).toBe(6);
     // Its next model takes the next run's 8, and the one after stands beside it: no hit reaches it again.
     expect(p.runs.slice(1, 3).map((r) => r.dmg)).toEqual([0, 0]);
-    // Eight Rivet Gun+ carriages, 5 each: the model of 2, then the Town 35. It pays 24 of its 40 for the next: five hits
-    // fell that, three hit the Town, and the run after takes the 1 it has left.
-    const guns = playRuns(townTrain([model(2)], { cars: Array.from({ length: 8 }, (): CardKey => "rivet_gun"), tier: 1 }).ctx, leafWith());
-    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 15, 1]);
+    // Eight Rivet Gun+ carriages, 5 each: the model of 2, then the Town 35. It pays 36 of its 61 for the next, and eight
+    // hits fell that. It pays nothing for a third, and the run after takes the 25 it has left.
+    const guns = playRuns(townTrain([model(2)], { cars: Array.from({ length: 8 }, (): CardKey => "rivet_gun"), tier: 1, town: 96 }).ctx, leafWith());
+    expect(guns.runs.slice(0, 3).map((r) => r.dmg)).toEqual([35, 0, 25]);
   });
 
   // A1 r2 verifier finding 3: the Block share's price of the fight left read the models' health too, and no test held it.
