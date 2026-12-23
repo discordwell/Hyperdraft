@@ -1575,7 +1575,7 @@ export class Stage {
     if (this.refusal !== null && focus === this.refusal.at && this.now - this.refusedAt > reads(this.refusal.text) + 2) this.refusal = null;
     // The keys cannot point: a hand taken up by its number and brought nowhere yet is what is asked about.
     const it = focus ?? (this.grab !== null && lastBy() === "keys" && this.stepped?.at !== this.mouse ? this.grab.by : null);
-    const palm = it === null ? undefined : handOf(v, it), words = it === null || it === this.refusal?.at ? null : this.words(v, it), told = words === null || (palm !== undefined && this.saysAll(v, palm, words)) ? null : words;
+    const palm = it === null ? undefined : handOf(v, it), words = it === null || it === this.refusal?.at ? null : this.words(v, it), told = words === null || (this.finger && this.pill !== null) || (palm !== undefined && this.saysAll(v, palm, words)) ? null : words;
     this.o.tell(told === null || it === null ? null : { told, now: momentOf(rules, v), steps: palm === undefined ? null : stepsNow(v, palm.id), art: palm === undefined ? null : painted(rules.slot(palm)), at: this.cardAt(v, it), clear: this.spares(v, it) });
     void rules;
   }

@@ -1218,6 +1218,25 @@ test("on a phone all the numbers of a ship stand on that ship, and none on its n
     for (const { s, own, near } of await atShips(kinds, caught)) { expect(own, s).toBeLessThan(1.45); expect(near, s).toBeGreaterThan(1.45); }
 });
 
+test("a finger that holds a hand over a ship out of reach reads why, and no card lies on that", async () => {
+  // The hand's own card covered "Out of reach until the Raider is caught." (reported 2026-12-23).
+  for (const foes of [["bailiff", "tagalong"], ["tagalong", "bailiff"], ["picket", "bailiff", "tagalong"]]) {
+    const s = board({ hand: ["palm:4", "letterbox", "palm"], foes, turn: 2 }), stage = up(844, 390, true), seen = stage as unknown as { p(id: string): Spot }, far = s.foes.find((f) => f.kind === "tagalong")!.id;
+    await lies(stage, s);
+    stage.finger = true;
+    stage.down({ ...seen.p("a1") });
+    for (let i = 1; i <= 8; i++) { const a = seen.p("a1"), b = seen.p(far); stage.move({ x: a.x + ((b.x - a.x) * i) / 8, y: a.y + ((b.y - a.y) * i) / 8 }); frame?.(200 + 16 * i); }
+    stage.move({ ...seen.p(far) }); frame?.(400); frame?.(416);
+    expect(stage.pill, foes.join()).toMatch(/^Out of reach until the (Snatcher|Raider) is caught\.$/);
+    expect(card, foes.join()).toBeNull();
+    // It stands clear of the finger, and of the hand behind that.
+    const at = seen.p(far), lines = written.filter((q) => /until the|is caught/.test(q.s));
+    expect(lines.length, foes.join()).toBeGreaterThan(0);
+    for (const q of lines) expect(Math.hypot(Math.max(q.x - at.x, 0, at.x - q.x - q.w), Math.max(q.y - at.y, 0, at.y - q.y - q.h)), `"${q.s}" at ${Math.round(q.x)},${Math.round(q.y)}`).toBeGreaterThan(30);
+    stage.dispose();
+  }
+});
+
 test("what is out of reach by the board is out of reach by the rules, for every kind of ship beside every other", () => {
   let far = 0;
   for (const kind of Object.keys(KINDS)) for (const other of ["bailiff", "cable", "blockship", "tagalong", "duellist"]) {
