@@ -172,20 +172,17 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // (client/index.tsx), and says its tiers for the edges to its right (standing.ts `temperTiers`). looker-rules R4:
       // the count has no top, so the words go on past three. That a second Temper's lift adds and that an edge dug on the
       // face counts are rule course.temper-row's. A4 r2 (2026-12-18; LN449, LN456): it counts the edges, not a mark.
-      // 2026-12-23 (`temperGrows`): a tier in its first Work, and its step once more in each after.
-      const later = (k: number) => temperStep(t, k);
-      const first = t.temperGrows ? `${tiers(t.temperFirst)}, then ` : "";
-      const more = (k: number) => (t.temperGrows ? `${later(k)} more` : tiers(later(k)));
-      const on = t.temperGrows ? " each Work" : "";
+      // 2026-12-23 (`temperGrows`): its step in the Work it is laid, and once more in each after.
+      const step = (k: number) => temperStep(t, k, say.own);
+      const same = t.temperShape === "same";
+      const on = !t.temperGrows ? "" : same ? `, then ${step(1)} more each Work` : ", and as much again each Work";
       // Pass It Down (deals.ts `passedDown`): the next card alone, by the edges it counts as.
-      if (op.at === "next") return `if the next card is an edge, it gains ${first}${more(1)} per edge it counts as${on}`;
+      if (op.at === "next") return `if the next card is an edge, it gains ${tiers(step(1))}${same ? "" : " per edge it counts as"}${on}`;
       const counted = t.temperBar === "every" ? "edge" : t.temperBar === "place" ? "edge as hard as the seam" : `edge of ${TIER_NAMES[say.starter + 1] ?? "a metal past the starter's"} or better`;
       const where = say.beside ? ["you lay", "laid"] : ["to its right", "there"];
       // A4 r2 (2026-12-18; LN456): flat steps add the same for each edge, so the card says that one number.
-      const line =
-        t.temperShape === "flat"
-          ? `edges ${where[0]} gain ${first}${more(1)} per ${counted}${t.temperGrows ? on : ` ${where[1]}`}`
-          : `edges ${where[0]} gain ${first}${more(1)}${on} with one ${counted} ${where[1]}, ${later(2)} with two`;
+      const per = same ? "" : t.temperShape === "flat" ? ` per ${counted} ${where[1]}` : ` with one ${counted} ${where[1]}, ${step(2)} with two`;
+      const line = `edges ${where[0]} gain ${tiers(step(1))}${per}${on}`;
       // A1 r1 verifier finding 11: what it does in the Work it is laid in decides where it goes in the row, so an arm
       // that waits says so, short (rule course.temper-row); as decided it waits for nothing and says nothing more.
       const set = t.temperSet === "waits" ? "It lifts nothing in the Work you lay it" : t.temperSet === "fewer" ? "In the Work you lay it, it lifts one step less" : null;

@@ -50,7 +50,7 @@ import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
 import { wakingWords } from "../mechanics/noise/index.ts";
-import { noiseTuning } from "../mechanics/noise/tuning.ts";
+import { NOISE_TUNING, noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
@@ -209,7 +209,7 @@ const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
 /** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */
 const byAct = (of: readonly number[]): string => listed(game.content.acts.map(({ act }) => `${of[act - 1]} in Act ${act}`));
 /** What a dig on gives, and its price (rule course.dig-on), which neither the run's page nor the page a run is planned on said until 2026-12-22. */
-const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. It gives who waits with the act's boss more health for each noise of that fight, your digs there counted: ${byAct(COURSE.digOnHealth)}. Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own.`;
+const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. It gives who waits with the act's boss more health for each noise of that fight, your digs there counted: ${byAct(COURSE.digOnHealth)}. Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own. Each of his hits is one harder for every ${NOISE_TUNING.moreAHit} health he has gained so.`;
 const ACTS_SAID = (acts: readonly number[]): string => (acts.length === 1 ? `Act ${acts[0]}` : `Acts ${listed(acts.map(String))}`);
 
 /** The offers' tier in an act (core rewards.ts `actTier`): the act's tier, or one below at the act's share, never below stone. */
@@ -380,7 +380,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Dig on, if you dare",
-        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. One waits at most, and each dig in the act gives it more health than the one before.`,
+        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. One waits at most, and each dig in the act gives it more health than the one before, and harder hits as it grows.`,
         rules: rules("course.dig-on"),
       },
       {

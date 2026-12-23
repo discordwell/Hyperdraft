@@ -401,21 +401,23 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
   return { size, parts, face, pair, cardsScroll, relicsScroll, forgeScrolls };
 }
 
-/** A keepsake's row `w` wide: the room its words have, and how high it is with `chars` letters of them. */
-function relicRow(w: number, chars: number): { readonly words: number; readonly h: number } {
-  const words = w - RELIC_PIC - TAKE_W - 3 * 8, lines = Math.ceil((textW(chars, 12) * 13) / 12 / Math.max(1, words));
+/** What a slab's edge takes of a keepsake's row, at either end. */
+const SLAB_EDGE = 6;
+/** A keepsake's row `w` wide, `inset` from its slab's edges: the room its words have, and how high it is with `chars` letters of them. */
+function relicRow(w: number, chars: number, inset = 0): { readonly words: number; readonly h: number } {
+  const words = w - RELIC_PIC - TAKE_W - 3 * 8 - 2 * inset, lines = Math.ceil((textW(chars, 12) * 13) / 12 / Math.max(1, words));
   return { words, h: Math.max(56, lines * lineH(12) + 10) };
 }
 
-/** The keepsakes offered in `room`, a row each, and their parts: its picture, its name and words at 12 px, and the control that takes it. */
-function relicParts(room: Rect, n: number, chars: number): { readonly parts: Part[]; readonly scrolls: boolean } {
-  const { words, h } = relicRow(room.w, chars), parts: Part[] = [part("offer", "area", room)];
+/** The keepsakes offered in `room`, a row each, and their parts: its picture, its name and words at 12 px, and the control that takes it, `inset` from a slab's edges. */
+function relicParts(room: Rect, n: number, chars: number, inset = 0): { readonly parts: Part[]; readonly scrolls: boolean } {
+  const { words, h } = relicRow(room.w, chars, inset), parts: Part[] = [part("offer", "area", room)];
   for (let i = 0; i < n; i++) {
     const y = room.y + i * (h + GAP);
     if (y + h > room.y + room.h + 0.5) break;
-    parts.push(part(`relic ${i + 1}`, "picture", { x: room.x, y: y + (h - RELIC_PIC) / 2, w: RELIC_PIC, h: RELIC_PIC }, { in: "offer" }));
-    parts.push(part(`relic ${i + 1} words`, "words", { x: room.x + RELIC_PIC + 8, y, w: words, h }, { in: "offer", px: 12 }));
-    parts.push(part(`take ${i + 1}`, "control", { x: room.x + room.w - TAKE_W, y: y + (h - TAP) / 2, w: TAKE_W, h: TAP }, { in: "offer", px: 14 }));
+    parts.push(part(`relic ${i + 1}`, "picture", { x: room.x + inset, y: y + (h - RELIC_PIC) / 2, w: RELIC_PIC, h: RELIC_PIC }, { in: "offer" }));
+    parts.push(part(`relic ${i + 1} words`, "words", { x: room.x + inset + RELIC_PIC + 8, y, w: words, h }, { in: "offer", px: 12 }));
+    parts.push(part(`take ${i + 1}`, "control", { x: room.x + room.w - inset - TAKE_W, y: y + (h - TAP) / 2, w: TAKE_W, h: TAP }, { in: "offer", px: 14 }));
   }
   return { parts, scrolls: n * h + (n - 1) * GAP > room.h + 0.5 };
 }
@@ -432,7 +434,7 @@ export const WON_SILL = 18;
 function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRewardLayout> {
   const col = column(size), c = content(size, true), parts: Part[] = [], row = TILE.h + 4;
   // A boss's three keepsakes, their words beside her plate, may need more than a card does.
-  const kept = need.relics * (relicRow(c.w - NARROW - GAP, need.relicChars).h + GAP) - GAP;
+  const kept = need.relics * (relicRow(c.w - NARROW - GAP, need.relicChars, SLAB_EDGE).h + GAP) - GAP;
   const ledge = need.tiles > 0 && c.h - Math.max(Math.ceil(READ_FACE_LEAST * 1.4), kept) - GAP >= row;
   // Her plate at her boots, its row's first.
   const plate: Rect = { x: c.x, y: c.y + c.h - row + (row - TAP) / 2, w: NARROW, h: TAP };
@@ -496,9 +498,9 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
       if (r.x + r.w <= room.x + room.w + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "offer" }));
     }
   } else if (need.relics > 0) {
-    const over = relicParts(open, need.relics, need.relicChars), x = plate.x + plate.w + GAP;
+    const over = relicParts(open, need.relics, need.relicChars, SLAB_EDGE), x = plate.x + plate.w + GAP;
     // More than stand over her plate stand past it, down the whole room.
-    const r = over.scrolls && x > open.x ? relicParts({ ...room, x, w: room.x + room.w - x }, need.relics, need.relicChars) : over;
+    const r = over.scrolls && x > open.x ? relicParts({ ...room, x, w: room.x + room.w - x }, need.relics, need.relicChars, SLAB_EDGE) : over;
     parts.push(...r.parts);
     relicsScroll = r.scrolls;
   }

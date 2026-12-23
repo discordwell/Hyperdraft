@@ -396,7 +396,7 @@ describe("P-giveaway: words and worth", () => {
   it("every reader says its count in the plan's words at both faces, and no other card of the family does", () => {
     for (const k of ["bargain_bin", "bars_house", "warehouse", "bury_tape"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, true]);
     // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time, so it says so, not the readers' "for each".
-    for (const t of [0, 1]) expect([t, text("giveaway", t).includes("each card used up frightens")]).toEqual([t, true]);
+    for (const t of [0, 1]) expect([t, text("giveaway", t).includes("with each card used up")]).toEqual([t, true]);
     // 2026-12-22: Gift Card's better face reads the count it makes.
     for (const k of ["give_away", "gift_card", "clear_shelves"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, k === "gift_card" && t === 1]);
   });
@@ -406,8 +406,8 @@ describe("P-giveaway: words and worth", () => {
     expect(text("warehouse", 0)).toContain("Use up your hand.");
     expect(terms.terms.find((t) => t.name === "Used up")!.short).toContain("Using up your hand leaves Put Up Bars, Duck and Hello, Everybody! in it.");
     // A3 r2 (judge-true-text TT-2): "for each card used up" read as 3 times the count, each time; it pays 3 each time.
-    expect(text("giveaway", 0)).toContain("This fight, each card used up frightens every loose thing 3, and 2 now.");
-    expect(text("giveaway", 1)).toContain("each card used up frightens every loose thing 4");
+    expect(text("giveaway", 0)).toContain("Frighten all loose things 2. This fight, 3 with each card used up.");
+    expect(text("giveaway", 1)).toContain("This fight, 4 with each card used up.");
     expect(text("giveaway", 0)).not.toContain(EACH);
   });
 

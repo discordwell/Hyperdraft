@@ -750,6 +750,19 @@ describe("what waits past the light", () => {
       }
     });
 
+  // Regression (2026-12-23, off a still of four of Act 3's widest): of two who wait, the short one's "then 108" stood at its own
+  // head, which was on the tall one's body.
+  for (const { name, box } of [...boxes, ...PHONE_GRID.map(([w, h]) => ({ name: `a phone of ${w}x${h}`, box: { size: { w, h }, form: "phone" as const } }))])
+    it(`stands no chip of theirs on a body of theirs, at ${name}`, () => {
+      const kinds = ["delve_climber", "delve_crawler", "delve_wolf"].map((k) => figureAspect(look.figureArt(k)));
+      for (const told of [kinds.slice(0, 2), kinds.slice(0, 2).reverse(), kinds]) {
+        const l = fightLayout(box, [1, 2], told.length, 5, 8, { foes: [wolf, wolf], told });
+        for (const chip of l.told) for (const [i, body] of l.told.entries()) expect(chip.intent.y, `${told.length} told: a chip and body ${i}`).toBeLessThanOrEqual(figureBox(body, told[i]!).y);
+        const ys = l.told.map((f) => f.intent.y).sort((x, y) => x - y);
+        for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!, `${told.length} told`).toBeGreaterThanOrEqual(box.form === "phone" ? PHONE_TOLD_H : TOLD_CHIP_H);
+      }
+    });
+
   // Regression (2026-12-23, found on the page of an Act 2 middle on Hard): of two who join on turn two, the front one's name
   // and chip lay over the other's on a phone, which said neither who he is nor when he comes.
   for (const { name, box } of [...boxes, ...PHONE_GRID.map(([w, h]) => ({ name: `a phone of ${w}x${h}`, box: { size: { w, h }, form: "phone" as const } }))])
@@ -793,7 +806,7 @@ describe("a waiting figure's words", () => {
     expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
     expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
     // One waits with the boss already: what goes on makes him heavier, and no second one waits (a fresh player, 2026-12-23).
-    const eel = (hp: number, rise: number) => ({ kind: "delve_eel", name: "Lake Eel", level: 1, hp, rise });
+    const eel = (hp: number, rise: number) => ({ kind: "delve_eel", name: "Lake Eel", level: 1, hp, rise, hit: 14 + rise });
     const joins = { was: eel(196, 4), who: eel(213, 6) };
     const heavier = "The Lake Eel waiting with the Mason comes with 213 health, not 196, and each hit 6 harder, not 4.";
     expect(waitingWords(wolf, true, false, null, false, "the Mason", joins)).toBe(`The course as laid ends the fight first, so it goes on ahead. ${heavier}`);
@@ -1437,9 +1450,10 @@ describe("a card's line of glyphs, op by op", () => {
     expect(opLine(op(drive, "hitStanding"), 1, t)).toContain(`${stoneM}×1/2/4`);
     const f = op(fold, "foldMend");
     expect(opLine(f, 1, t)).toContain(`+${[1, 3, 6].map((k) => k * magnitudeAt(t, 1)).join("/")}`);
-    // 2026-12-23: Temper's first Work gives a tier and each later one its step for each edge; laid, its face says this Work's.
-    expect(opLine(op(temper, "edgeTier"), 1, t)).toContain(`+1\nthen +${temperStep(t, 1)}`);
-    expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 1))).toContain(`+${1 + 2 * t.temperPer}`);
+    // 2026-12-23: Temper's face says what its first Work gives and, by the sign of what grows, what each Work adds, both at its own metal;
+    // laid, this Work's.
+    for (const own of [1, 2, 3, 4]) for (const sign of ["tier", "spike"]) expect(faceLine(temper, own, 1, t), `Temper at ${own}`).toContain(`{glyph:${sign}}+${temperStep(t, 1, own)}`);
+    expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 2, 1))).toContain("+3");
     for (const d of [fold, temper]) for (const o of d.ops) expect(opLine(o, 1, t), o.op).not.toContain("×");
   });
 
@@ -1504,6 +1518,8 @@ describe("a foe's crowded line", () => {
       expect(held.u, `${w} wide`).toBeGreaterThanOrEqual(phone ? LINE_U : READ_SCALE);
       expect(held.after!.hp).toBe(36);
       expect(held.folded.length, `${w} wide`).toBeGreaterThan(0);
+      // "6 more" in words, but on the narrowest plates of a small phone.
+      expect(held.brief === true, `${w} wide`).toBe(w === 74);
       expect([...held.shown, ...held.folded].map(glyphOf).sort()).toEqual(signs.map(glyphOf).sort());
       const row = foeLineItems(held, false, () => true, phone).map((f) => f(held.u, phone ? 0 : READ));
       expect(row.reduce((a, x) => a + x + LINE_GAP, -LINE_GAP), `${w} wide`).toBeLessThanOrEqual(w);
@@ -1523,12 +1539,14 @@ describe("a foe's crowded line", () => {
 
   it("keeps its numbers and what the row laid makes of it, says how many signs it leaves out, and lists them in its hover and in the figure's", () => {
     const laid = page([{ uid: STONE.uids[0]! as unknown as number, at: 0 }] as never);
-    for (const kept of ['data-mark="stuck"', "→"]) expect(laid.line).toContain(kept);
+    expect(laid.line).toContain('data-mark="stuck"');
+    // The Pick takes nothing off stone, and what its Cracks take is on their own sign: "→ 40" under a foe of 40 said nothing.
+    expect(laid.line).not.toContain("→");
     const folded = /data-lists="([^"]*)"[^>]*data-folded/.exec(laid.line)?.[1]?.split(" | ") ?? [];
     for (const [glyph, mark] of [["front", "The front foe"], ["lit", "Lit"]] as const) expect(laid.line.includes(`data-mark="${glyph}"`) !== folded.includes(mark), mark).toBe(true);
     // 2026-12-23, as asked: "nothing hides behind dots: a small number says how many more there are".
     expect(laid.html).not.toContain("…");
-    if (folded.length > 0) expect(laid.line).toContain(`+${folded.length}<`);
+    if (folded.length > 0) expect(laid.line).toMatch(new RegExp(`data-folded[^>]*>${folded.length}<span[^>]*>more</`));
     const size = /font-size:([\d.]+)px/.exec(laid.line.slice(laid.line.indexOf('data-mark="stuck"')))![1];
     expect(Number(size)).toBeGreaterThanOrEqual(READ);
   });

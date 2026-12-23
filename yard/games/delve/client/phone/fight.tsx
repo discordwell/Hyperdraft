@@ -4,7 +4,7 @@
 //
 // Top to bottom (the reasons are the notes' "fight"):
 //   the stage, full width, Wren at the left and the foes toward the rim, each foe's blow or its one sign over its head,
-//   its plate under its feet (health, Guard and its bar on one row; under it what changes something this turn, a "+N" for
+//   its plate under its feet (health, Guard and its bar on one row; under it what changes something this turn, an "N more" for
 //   its other signs, which its column lists, and what the Work as laid leaves of it). Nothing stands over a body;
 //   the course along the floor: UNDO at the left edge, the things beside the course, the blocks, WORK at the far end;
 //   the hand under it, a row of tabs, each as wide as the blocks its card takes, its name whole on it, right of the
@@ -164,15 +164,15 @@ const TOLD_STEP = 0.5;
 const EXIT_SLIDE = 30;
 
 /**
- * Where the chips over the waiting figures stand, each given its own figure's head: from the lowest up, one that would
- * lie on the chip under it stands `step` over it, and one that is clear already stays at its head. Regression (a player's
- * notes on a Hard run, 2026-12-22): each later chip was lifted by its place alone, so the chip of a wolf in front of a
- * Mender, twice its height, was lifted onto the Mender's own and hid it.
+ * Where the chips over the waiting figures stand, each given its own figure's head: one over the other, `step` apart,
+ * all of them over the highest head, whose own is the lowest. The figures stand half behind each other, so a chip at a
+ * lower head lay on the body beside it (2026-12-23, as asked: "one over the other above BOTH heads, or beside them, never
+ * on a body"). Regression (a player's notes on a Hard run, 2026-12-22): the chip of a wolf in front of a Mender, twice
+ * its height, lay on the Mender's own and hid it.
  */
 export function chipsApart(heads: readonly number[], step: number): readonly number[] {
-  const out = [...heads];
-  let under = Infinity;
-  for (const i of heads.map((_, k) => k).sort((a, b) => heads[b]! - heads[a]! || a - b)) under = out[i] = Math.min(heads[i]!, under - step);
+  const out = [...heads], top = Math.min(...heads);
+  heads.map((_, k) => k).sort((a, b) => heads[a]! - heads[b]! || a - b).forEach((i, k) => (out[i] = top - k * step));
   return out;
 }
 /** The line over a waiting figure's chip, its name or its count of turns (fight.tsx `Told`). */
@@ -315,7 +315,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   // With a line over them they stand as much further apart, as far as the page leaves room (2026-12-23: two who join a
   // fight on turn two lay one over the other, name and turn).
   const heads = waiting.map((p) => p.intent.y), high = TOLD_CHIP_H + (shapes.lined === true ? TOLD_LINE_H : 0);
-  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.max(...heads) - high) / Math.max(1, told - 1))));
+  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.min(...heads) - high) / Math.max(1, told - 1))));
 
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the
   // course's top, where the blocks' marks are read: a foe's plate reaches into their row on a short phone (verify-r1).

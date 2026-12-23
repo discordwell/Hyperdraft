@@ -20,6 +20,7 @@ import { STALL_WHYS } from "./stall-whys.ts";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
+import { overPlates } from "../fight.tsx";
 import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, capsW, nameLines, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_GAP, TAB_PAD_Y } from "../phone/fight.tsx";
 import { heldX } from "../phone/hand.tsx";
 import { onMap } from "../frame/herself.tsx";
@@ -462,6 +463,16 @@ describe("the fight on a phone, what the second touch player left open (delve-me
           for (const f of l.figures) expect(meets(r, f.plate), `${at(s)} ${foes.length} foes, block ${b + 1}: over ${f.id}'s plate`).toBe(false);
           expect(meets(r, l.phone.courseView), `${at(s)} block ${b + 1}`).toBe(false);
         }
+      }
+  });
+
+  // Fault (the first act by finger, 2026-12-23): the card held over her first block lay on what the course leaves her.
+  it("hangs a card held over a block clear of the plates, at one height over them all", () => {
+    for (const s of SIZES)
+      for (const foes of [[1], [1, 2], [1, 2, 3]]) {
+        const l = phoneFightLayout({ size: s }, foes, 0, 8, 0);
+        const plates = Math.min(...l.figures.map((f) => f.plate.y));
+        for (const y of [l.course.y + 1, l.course.y + l.course.block / 2, l.course.y + l.course.block - 1]) expect(y - overPlates(l, y), `${at(s)} ${foes.length} foes, finger at ${y}`).toBe(plates - 4);
       }
   });
 

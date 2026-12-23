@@ -1,10 +1,10 @@
-# Last Train: Hard with two dozen fittings made better (210a433a0; the build live since 11:25 UTC on 23 December 2026 has the same fights), read by 11:30 UTC
+# Last Train: The Company Town and The Devil made fights to remember (9f75304842, Hard), read by 15:10 UTC on 23 December 2026
 
-- **Hard is easy for a strong human: about five runs in six.** Our strongest test player, going boldly over the map, won 25 of 30 runs, so 66 to 93 in 100. On the same 30 starts it won 21 on the build before (9d9fe4147). The foes have more health now, and the fittings give more than that takes.
-- **A player with a person's habits wins two runs in three:** 19 of 30, so 46 to 78 in 100, where it won 12 of the same before.
-- **The bosses of Acts 2 and 3 ask less than the hard fights before them.** The Company Town takes 11 health of 80 from the player with habits and The Devil Himself 7; hard fights there take 12.
-- **No fitting wins runs alone.** An ordinary one saves about 3 of the 15 health a hard fight costs. Gravity Yard, Spark Arrestor and Bigger Whistle save most; Cow Magnet, Coal Scuttle and Pressure Gauge save next to nothing in a hard fight.
-- **There is more energy than there is use for it.** In Act 3 some is left at 75 of 100 ends of a turn, 2.6 each time. A Highball for 1 energy is often left lying, and rightly: with it a fight ends with about 2 health less, because of the Cinders it brings.
-- **Foes always get to act:** 4 to 8 times a fight in every act. Nobody shuts them out.
-- **What to change first:** the two bosses. Then something that wants the energy left over.
-- How: 60 runs on Hard from the same 30 starts by two test players that see only what a player sees, 25 hard fights played again with and without each fitting, and 62 fights played on both ways from a Highball that was left.
+- **A strong human should win about seven runs in ten on Hard.** Our strongest test player, going boldly over the map, won 21 of 30 runs, so 52 to 83 in 100. On the build before (210a433a0) it won 25 of the same 30.
+- **A player with a person's habits wins a bit less than half:** 13 of 30, so 27 to 61 in 100, where it won 19 before. On Regular both players win nearly always, 28 of 30 each.
+- **The bosses decide runs now.** They end 8 of the bold player's 9 lost runs. The Company Town takes 15 of 80 health from the bold player and 16 with habits, where it took 7 and 11. It ended 10 of 56 meetings.
+- **The Devil takes 20 health from both players,** where he took 14 and 7, and ended 6 of 40. Half of it goes on turn 1. What kills is his blow once he is aboard, 27 to 55 on turns 5 to 9.
+- **He can still be over soon:** a fight takes 7.9 turns on average, but 13 of 40 end by turn 5.
+- **In Act 3 The Hangman's Widow is the dear one for a player with habits:** 23 health and 2 of 7 runs ended, where the bold player loses 10.
+- **What to change first:** nothing in how hard it is. For a longer last fight, more health for The Devil once he is aboard and not a harder blow. The Coyotes take from 0 to 31 health and may come down a step.
+- How: 60 runs on Hard from the same 30 starts as on the build before, and 60 on Regular, by two test players that see only what a player sees.

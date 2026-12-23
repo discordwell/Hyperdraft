@@ -377,7 +377,7 @@ function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
   const s = state.screen;
   const last = s.screen === "reward" && s.queue.length + s.later.length <= 1;
-  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, loud: d.loud, wait: d.wait, more: d.more, made: d.made, left: d.left, steps: d.steps, boss: bossName(g, state.run), foe: bossFoe(g, state.run), ...(d.made === 0 ? grewOf(g, state) : {}) } };
+  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, loud: d.loud, wait: d.wait, more: d.more, made: d.made, left: d.left, steps: d.steps, own: d.own, boss: bossName(g, state.run), ...(d.made === 0 ? grewOf(g, state) : {}) } };
 }
 
 /** The ore a plain fight chosen on the map pays beyond what is dug in it (course/forge.ts `plainPay`), as the pages draw and say it; null for any other fight. */
@@ -595,6 +595,25 @@ export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
   return o.legal.filter(offers).map((l) => () => {
     const r = stepOf(s, l.action);
     return r.ok ? engine.observe(r.state) : null;
+  });
+}
+
+/** Is this the act's map, open for her next stop? */
+export const onMap = (o: DelveObs): boolean => o.inner.screen.view === "board" && o.event === undefined && o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "travel");
+
+/**
+ * The act's map behind the ways on from here, each way stepped only when it is called; null where one leads elsewhere, to
+ * another page of the same reward. Its rock is painted before the page comes (offered.tsx). None from the map itself, whose
+ * ways lead off it, or from a fight.
+ */
+export function mapsNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+  const s = seen.get(o)?.state, view = o.inner.screen.view;
+  if (s === undefined || view === "encounter" || view === "over" || onMap(o)) return [];
+  // What leaves a page before what is taken there, and that before what is done there.
+  const last = ({ action: a }: Legal<Shape>): number => (a.t !== "inner" ? 2 : /^(skip|leave)/.test(a.action.t) ? 0 : a.action.t.startsWith("take") ? 1 : 2);
+  return [...o.legal].sort((a, b) => last(a) - last(b)).map((l) => () => {
+    const r = stepOf(s, l.action), next = r.ok ? engine.observe(r.state) : null;
+    return next !== null && onMap(next) ? next : null;
   });
 }
 

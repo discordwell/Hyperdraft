@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { GameAudio, GameClient, Route, ShellState } from "../src/game.ts";
-import { TURN_MS, installTurns, standing, turnOf } from "../src/app/turn.ts";
+import { ASKS_MS, HOLD_MS, LATEST_MS, TURN_MS, installTurns, standing, turnOf } from "../src/app/turn.ts";
 import type { TurnWorld } from "../src/app/turn.ts";
 import { BrowserClock } from "../src/stage/clock.ts";
 import { INERT_MS, Store } from "../src/app/store.ts";
@@ -12,7 +12,7 @@ import { RecordingWorld } from "../node/audio-world.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { fakeReplayer } from "./fixture/replayer.ts";
-import { testStore } from "./helpers.ts";
+import { boxAt, testStore } from "./helpers.ts";
 
 const page = (name: string) => ({ page: name, over: null });
 const over = (name: string, what: string) => ({ page: name, over: what });
@@ -30,7 +30,7 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
   store.setSettings({ motion: "full" });
   const begun: { change: () => void; changed: () => void; drawn: () => void; gone: (failed?: boolean) => void; ended: boolean }[] = [];
   const dressed: (string | null)[] = [];
-  const late: (() => void)[] = [];
+  const late: { (): void; readonly ms: number }[] = [];
   const held = new Set<object>();
   const clock = { get stands() { return held.size; }, frozen: () => opts.frozen === true, stand: () => ((by) => (held.add(by), () => void held.delete(by)))({}) };
   const world: TurnWorld = {
@@ -42,9 +42,10 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
     },
     hidden: () => opts.hidden === true,
     draw: (change) => change(),
-    after: (_ms, then) => {
-      late.push(then);
-      return () => void late.splice(late.indexOf(then), 1);
+    after: (ms, then) => {
+      const due = Object.assign(() => (gives(), then()), { ms }), gives = () => void (late.includes(due) && late.splice(late.indexOf(due), 1));
+      late.push(due);
+      return gives;
     },
     dress: (t) => void dressed.push(t === null ? null : `${t.from} > ${t.to} ${t.ms}`),
   };
@@ -160,6 +161,41 @@ describe("a turn of the page", () => {
     await t.picture();
     await t.gone();
     expect([t.drawn, t.store.turning, t.clock.stands]).toEqual([["newRun", "newRun"], null, 0]);
+  });
+
+  // A page came on its bare ground, its picture 250 ms later (Delve!'s map, filmed 2026-12-23). As asked then: "a press must be
+  // answered at once", "only the picture's change waits", "it waits at most about 1.2 s, then the map comes as it is".
+  it("waits for a page that is not whole, the page that goes standing meanwhile, and no longer than it may", async () => {
+    for (const comes of [true, false]) {
+      let whole = false;
+      const asked: string[] = [];
+      const t = turning({ views: { ...tiny.views, whole: (m) => (asked.push(m.obs!.page), whole) } });
+      t.store.box = boxAt(1280, 800);
+      t.store.send({ kind: "newRun", difficulty: "regular", variant: null });
+      const stands = () => [t.on(), t.store.turning, t.begun.length, t.clock.stands];
+      expect(stands()).toEqual(["title", "goes", 0, 1]);
+      const most = t.late.find((x) => x.ms === HOLD_MS)!, asks = () => t.late.find((x) => x.ms === ASKS_MS)!;
+      asks()();
+      asks()();
+      expect([stands(), new Set(asked).size]).toEqual([["title", "goes", 0, 1], 1]);
+      whole = comes;
+      if (comes) asks()();
+      else most();
+      expect([t.begun.length, t.late.map((x) => x.ms)]).toEqual([1, [LATEST_MS]]);
+      await t.picture();
+      expect([t.on() === "title", t.store.turning, t.clock.stands]).toEqual([false, "comes", 0]);
+    }
+  });
+
+  it("asks nothing of a page outside a run, and waits for none that is whole", () => {
+    const t = turning({ views: { ...tiny.views, whole: () => t.store.getSnapshot().shell.screen === "game" } });
+    t.store.box = boxAt(1280, 800);
+    t.store.openNewRun();
+    expect(t.begun).toHaveLength(1);
+    const run = turning({ views: { ...tiny.views, whole: () => true } });
+    run.store.box = boxAt(1280, 800);
+    run.store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    expect(run.begun).toHaveLength(1);
   });
 
   it("is a cut where nothing may move, where nobody sees it, and in a game that will have none", () => {

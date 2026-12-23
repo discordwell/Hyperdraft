@@ -45,6 +45,10 @@ describe("the shell's stub", () => {
     const other = node("loops/page-run.ts", "--game", "stub", "--plant", "other-run", "--out", planted);
     expect(other.status, other.stdout + other.stderr).toBe(0);
     expect((JSON.parse(readFileSync(planted, "utf8")) as PageRun).logged).toContainEqual(expect.stringContaining("the page plays another run than the rules do"));
+
+    // Regression (2026-12-23): the Beast's Rest threw as it was left, and whole runs at "instant" never drew a page so.
+    const left = node("loops/page-run.ts", "--game", "stub", "--plant", "leaving", "--out", planted);
+    expect((JSON.parse(readFileSync(planted, "utf8")) as PageRun).logged, left.stdout + left.stderr).toContainEqual(expect.stringContaining("the fight page threw as it was left"));
   }, 900_000);
 
   // A card whose question the page never answered (2026-12-20), and one that sprang back from the open table with one foe

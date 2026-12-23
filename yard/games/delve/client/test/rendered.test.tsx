@@ -2010,8 +2010,8 @@ describe("a wall standing in the first fight", () => {
 });
 
 describe("the reward after a fight that healed Wren", () => {
-  // 2026-12-23: on Hard a won fight gives back less in each act (content/index.ts `HARD_HEALS`).
-  it.each([["hard", 1, 12], ["hard", 2, 8], ["hard", 3, 6], ["regular", 1, 18], ["regular", 3, 18]] as const)("a fight won on %s in act %i gives back %i, and the reward says so", (difficulty, act, n) => {
+  // 2026-12-23: on Hard a won fight gives back 6 in every act (content/index.ts `HARD_HEALS`).
+  it.each([["hard", 1, 6], ["hard", 2, 6], ["hard", 3, 6], ["regular", 1, 18], ["regular", 3, 18]] as const)("a fight won on %s in act %i gives back %i, and the reward says so", (difficulty, act, n) => {
     const s = frame("encounter-delve_fight_4");
     if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
     const enc = s.inner.screen.enc;
@@ -2024,7 +2024,7 @@ describe("the reward after a fight that healed Wren", () => {
       store.settleNow();
     }
     expect(store.obs()!.inner.run.hp).toBe(30 + n);
-    expect(renderStore(store)).toContain(`Each fight you win${difficulty === "hard" ? " in this act" : ""} gives back ${n} health, up to your full 70.`);
+    expect(renderStore(store)).toContain(`Each fight you win gives back ${n} health, up to your full 70.`);
   });
 
   // Looker-first-timer F10: the heal after each fight was said only in the screen reader's line; the reward said "You

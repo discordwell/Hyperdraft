@@ -89,7 +89,18 @@ const DOING: Readonly<Record<string, Partial<Blow>>> = {
   "hears-1": { nod: 12, reach: -1, low: 1 },
   "hears-2": { tilt: 11, rise: -4, low: 3, jaw: 4, stride: 14 },
   "hears-3": { tilt: 26, nod: -14, rise: -6, reach: -2, low: 4, jaw: 6, stride: 34 },
+  // He who waits with the boss, as her digs feed him (../digon.tsx): his mouth opens further with each.
+  fed1: { jaw: 1, nod: 3 },
+  fed2: { jaw: 2, nod: 5 },
+  fed3: { jaw: 3, nod: 7 },
+  fed4: { jaw: 4, nod: 9, low: 1 },
+  fed5: { jaw: 5, nod: 11, low: 1 },
+  fed6: { jaw: 6, nod: 13, low: 2 },
 };
+/** How long his teeth have grown on it, in cells over his own. */
+const fedOf = (s: { readonly doing: string }): number => Number(/^fed(\d)$/.exec(s.doing)?.[1] ?? 0);
+/** The most that can be seen of it. */
+export const MOST_FED = 6;
 
 /** Three poses of a strike, the recoil and the fall, for a picture; or a blow's body as it is on this frame, its eyes closed where it is `felled`. The shell moves the feet. */
 function stance(pose: string, blow: Blow = STILL, key = "") {
@@ -435,11 +446,13 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
   if (rat || maw || thaw || dam || s.lift) for (const x of [-3,2])
     b(I.rime, x,maw ? 1 : -1,-2, 2,maw ? 4 : 3,1);
   if (maw) b(I.lamp, -1,-1,-3, 2,4,2, "glass");
+  const fed = fedOf(s);
+  if (fed > 0) for (const x of [-4,2]) b(I.rime, x,1-fed,-3, 2,2+fed,2);
   if (s.jaw > 0) {
     // The gape: its dark, the lower jaw below it and the teeth that stand in that.
     b(I.coal, -4,-s.jaw,0, 9,s.jaw+1,5);
     b(p.accent, -4,-s.jaw-2,-1, 9,2,6, grain);
-    for (const x of [-4,-1,2]) b(I.rime, x,-s.jaw,-2, 1,2,1);
+    for (const x of [-4,-1,2]) b(I.rime, x,-s.jaw,-2, 1,2+(fed>>1),1);
     // Its breath, ready to go out over the blocks.
     if (s.doing === "cold") for (const [x,y,z,w] of [[-9,-4,0,2],[-13,-7,2,3],[-17,-5,-1,2],[-10,-9,-2,2],[-20,-9,1,2],[-15,-11,0,1.5]] as const) b(w === 2 ? I.azure : I.ice, x,y,z, w,w,w, "glass");
   }
@@ -668,7 +681,8 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
         b(I.coal,-6,-1-s.jaw,0, 12,s.jaw+1,6);
         b(p.hide,-6,-3-s.jaw,0, 14,2,6);
       }
-      for (const j of [-6,-3,0,3]) b(I.beard, j,s.lift ? 0 : -1,-1, 1,3,1);
+      const fed = fedOf(s);
+      for (const j of [-6,-3,0,3]) b(I.beard, j,(s.lift ? 0 : -1)-fed,-1, fed > 2 ? 2 : 1,3+fed,1);
       if (royal) for (let j = 0; j < 3; j++) b(I.crown, j*3,8,1, 2,3+j,3, "steel");
       b(I.coal, 0,4,-1, 5,3,1);
       if (!s.hit && !s.down) b(I.litEye, 1,4,-1, 2,2,1, "glass");
@@ -729,7 +743,9 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
       b(I.key, x-1,6,-1, 4,4,4);
       if (!s.hit && !s.down) b(climber ? I.gold : I.drip, x,7,-1, 2,2,1, "glass");
     }
-    b(I.beard, 0,-1,0, 2,2,2);
+    const fed = fedOf(s);
+    b(I.beard, 0,-1-fed,0, 2,2+fed,2);
+    if (fed > 0) b(I.beard, 4,-1-fed,0, 2,2+fed,2);
   }));
   });
 }

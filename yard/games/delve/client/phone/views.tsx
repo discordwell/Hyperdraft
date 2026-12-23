@@ -26,6 +26,7 @@ import { kitDoes } from "../bar.tsx";
 import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
+import type { Rock } from "../hillmap.tsx";
 import { HOUSE_W, HillPicture, phonePlaces } from "../hillmap.tsx";
 import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
@@ -154,24 +155,35 @@ function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
 /** A laid-out page `dx` further right. */
 const movedBy = <L extends Laid & { readonly map?: Rect }>(l: L, dx: number): L => (dx === 0 ? l : { ...l, ...(l.map === undefined ? {} : { map: { ...l.map, x: l.map.x + dx } }), parts: l.parts.map((p) => ({ ...p, r: { ...p.r, x: p.r.x + dx } })) });
 
-/** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
-export function PhoneRun(props: Props) {
-  const m = props.model;
-  const o = pageObs(m);
-  const { layer, stops, tiles, rest } = runParts(m), walk = useWalk(m.walk);
-  if (o === null || layer.map === undefined) return <PhonePage {...props} region="run">{null}</PhonePage>;
-  const page = overBelt(props.box.size, "phone");
-  const map = layer.map;
+/** The run page's layout on a phone, `m`'s map across it past her plate, and where its rooms stand; null without a map. */
+function runLaid(m: Model, box: Pick<Props["box"], "size" | "form">) {
+  const { layer: { map }, stops, tiles, rest } = runParts(m);
+  if (map === undefined) return null;
   const shape = acrossCentres(map, { x: 0, y: 0, w: 100, h: 100 });
   const rows = new Set([...shape.at.values()].map((p) => p.x)).size;
   const widest = Math.max(1, ...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
   // She stands at the left and the map past her plate.
-  const { hers, past } = onMap(props.box);
-  const l = movedBy(phoneRunLayout(phoneRoom(props.box.size, past), { tiles: tiles.length, leftover: rest.length, rows, widest }), past);
-  const head = rectOf(l, "place")!, clear = head.x + head.w + 16, places = phonePlaces(map, l.map, acrossCentres(map, l.map), clear + HOUSE_W > l.map.x + l.map.w ? null : clear);
+  const { hers, past } = onMap(box);
+  const l = movedBy(phoneRunLayout(phoneRoom(box.size, past), { tiles: tiles.length, leftover: rest.length, rows, widest }), past);
+  const head = rectOf(l, "place")!, clear = head.x + head.w + 16;
+  return { map, stops, tiles, rest, l, head, hers, places: phonePlaces(map, l.map, acrossCentres(map, l.map), clear + HOUSE_W > l.map.x + l.map.w ? null : clear) };
+}
+
+/** What the run page's rock is drawn from on a phone (hillmap.tsx), its box `size`; null without a map. */
+export function phoneRock(m: Model, size: Size): Rock | null {
+  const o = pageObs(m), laid = runLaid(m, { size, form: "phone" });
+  return o === null || laid === null ? null : { map: laid.map, open: laid.stops, act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, places: laid.places, room: overBelt(size, "phone"), form: "phone" };
+}
+
+/** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
+export function PhoneRun(props: Props) {
+  const m = props.model;
+  const o = pageObs(m), laid = runLaid(m, props.box), rock = phoneRock(m, props.box.size), walk = useWalk(m.walk);
+  if (o === null || laid === null || rock === null) return <PhonePage {...props} region="run">{null}</PhonePage>;
+  const { map, stops, tiles, rest, l, head, hers, places } = laid;
   return (
     <PhonePage {...props} region="run" her={{ hers, place: { act: o.inner.run.act, top: 50 } }}>
-      <HillPicture map={map} open={stops} act={o.inner.run.act} dug={o.dug ?? []} heads={o.heads} places={places} room={page} form="phone" walk={walk} />
+      <HillPicture {...rock} walk={walk} />
       <PlaceHead o={o} r={head} />
       <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
@@ -340,7 +352,7 @@ function RelicRow(props: { readonly relic: string; readonly name: string; readon
         </span>
       </span>
       {props.k !== null && (
-        <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP }}>
+        <ActionButton actionKey={props.k} tip={tip} moveOn="relic" attrs={{ "data-offered": "" }} style={{ ...at(props.take), minHeight: TAP, padding: "0 8px", fontSize: 14 }}>
           Take
         </ActionButton>
       )}
@@ -448,7 +460,7 @@ export function PhoneReward(props: Props) {
         );
       })}
       {waits !== undefined && <div style={{ ...at(rectOf(l, "waits")!), display: "flex", alignItems: "center", justifyContent: "center", ...ON_PLATE, padding: 0 }}><WaitsAhead at={waits} h={30} /></div>}
-      {o.face !== undefined && <DigOnButton face={o.face} k={dig} h={rectOf(l, "dig on")!.h} tight room={won} style={at(rectOf(l, "dig on")!)} />}
+      {o.face !== undefined && <DigOnButton face={o.face} k={dig} form="phone" r={rectOf(l, "dig on")!} />}
       {cards.length > 0 && offer !== null && (
         // Cut only where the row scrolls: a card dealt onto it, or taken off it to the deck, lost its top (2026-12-23).
         <div data-zone="reward" data-glide="" {...OFFERS} style={{ ...at(offer), ...(l.cardsScroll ? { overflowX: "auto", overflowY: "hidden" } : {}) }}>
@@ -560,7 +572,8 @@ function PackTab(props: { readonly change?: Change | undefined; readonly c: Pack
         attrs={{ "data-tip-through": "", "data-pack-card": String(uid), "data-card-uid": String(uid), "data-card-zone": ZONE.hand }}
         style={{ ...CARD_BUTTON, flex: "none", position: "relative", boxSizing: "border-box", width: COL_W, height: PACK_TAB_H, padding: `0 ${worn > 0 ? 5 : 22}px 0 8px`, display: "flex", alignItems: "center", overflow: "hidden", borderRadius: 6, border: "3px solid var(--card-frame)", background: "var(--card)", color: "var(--on-card)", fontSize: 13, lineHeight: 1.15, touchAction: "pan-y", opacity: props.held ? 0.3 : 1, ...cardFrame(card.tier), ...(props.lit || props.picked ? { outline: `${props.picked ? 5 : 3}px solid var(--game-lit)`, outlineOffset: props.picked ? -5 : -3 } : {}) }}
       >
-        <span className="display" style={{ flex: "1 1 0", minWidth: 0 }}>
+        {/* A word of nine letters (LAMPSTONE) ran into its price's arrow at the display face's own spacing. */}
+        <span className="display" style={{ flex: "1 1 0", minWidth: 0, ...(/\S{9}/.test(card.name) ? { letterSpacing: "normal" } : {}) }}>
           {card.name}
         </span>
         {worn > 0 && <AddsGold n={worn} goes style={{ flex: "none", padding: "0 4px", gap: 2 }} />}
@@ -654,6 +667,12 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             </div>
           )}
         </div>
+        {/* Over the shelf and not on it: slid along with the wares, "Pick a card to give for it." lost its first words (2026-12-23). */}
+        {line !== null && (
+          <h2 className="display" style={{ ...at(line), width: "max-content", zIndex: 1, margin: 0, ...ON_TAG, padding: "0 6px", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
+            {t.line}
+          </h2>
+        )}
         <div data-zone={ZONE.hand} style={{ ...at(pack), overflowY: l.packScrolls ? "auto" : "visible", overflowX: "hidden", display: "flex", flexDirection: "column", gap: PACK_TAB_GAP }}>
           {s.pack.map((c) => (
             <PackTab key={c.uid} c={c} o={o} held={held?.uid === c.uid} lift={lift(c.uid, overTab)} {...t.mine(c.uid)} lit={came.has(c.uid) || t.mine(c.uid).lit} />

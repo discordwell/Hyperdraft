@@ -474,8 +474,8 @@ function shareWord(n: number): string {
 /** What a stack does as it grows by `n` percent a copy, `n` added up over the copies down: "doubles", "doubles twice". */
 const grown = (n: number): string => (n === 100 ? "doubles" : n % 100 === 0 ? `doubles ${n === 200 ? "twice" : `${n / 100} times`}` : `grows by ${shareWord(n)}`);
 
-/** What a cash-in turns Creeped Out into: "triple Fright". */
-const asFright = (k: number): string => ({ 100: "Fright", 200: "double Fright", 300: "triple Fright", 400: "quadruple Fright" } as Readonly<Record<number, string>>)[k] ?? `${k}% as much Fright`;
+/** What a cash-in turns Creeped Out into: "Fright ×3" (as asked, 2026-12-23: a picture needs the room "quadruple" took). */
+const asFright = (k: number): string => (k === 100 ? "Fright" : k % 100 === 0 ? `Fright ×${k / 100}` : `${k}% as much Fright`);
 
 /** A word's clause on a card, lower case; an aimed word said of `who`. */
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
@@ -508,9 +508,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "contagion":
       return `this fight, what runs in copies ${k === 100 ? "" : `${shareWord(k)} `}its Creeped Out onto the rest`;
     case "creepGrows":
-      return `this fight, Creeped Out ${grown(k)} each turn it lands`;
+      return `this fight, Creeped Out ${grown(k)} as it lands`;
     case "creepGrowsNow":
-      return `this fight, Creeped Out ${grown(k)} now and each turn it lands`;
+      return `Creeped Out ${grown(k)} now and, this fight, as it lands`;
     case "creepLeft":
       return `this fight, each door passes ${k === 100 ? "" : `${shareWord(k)} `}its Creeped Out on to what is loose`;
     case "doubleTick":
@@ -808,10 +808,13 @@ export const dread: Family = {
   now,
   grows: GROWS,
   // Contagious's Creeped Out now, said of the loose things its rule has just named.
+  // Double Feature gives its Creeped Out first, and then says what "it" does (as asked, 2026-12-23).
   // Nightmare Fuel's door is said in the sentence of its growth, which has just named the Creeped Out.
   joins: (ev, k, q, last, said) =>
     ev === "creepLeft" && k === 100 && (last.ev === "creepGrows" || last.ev === "creepGrowsNow")
       ? `${last.text}. Each door passes it on`
+      : ev === "doubleTick" && last.ev === "creepLoose"
+        ? `${last.text}. This fight, it lands once more each turn`
       : ev === "creepLoose" && last.ev === "contagion"
         ? `${last.text}, +${q(() => "")} now`
         : (ev === "creepByFright" || ev === "creepLooseByNoise") && last.ev === "creepLoose"

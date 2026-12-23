@@ -180,8 +180,8 @@ describe("the probe pack ports the simulation", () => {
     expect(unusedParts(game)).toEqual(expect.arrayContaining(["energy", "drunk", "spendLimit"]));
     expect(tuning.topTier).toBe(TIER_NAMES.length - 1);
     expect(economy.healAfterCase.regular).toBe(Math.round(economy.maxHp / 4));
-    // 2026-12-23: on Hard the later acts give back less, so what a room costs there is not whole again by the next door.
-    expect(([1, 2, 3] as const).map((act) => fightHeal(game.content, act))).toEqual([12, 8, 6].map((hard) => ({ regular: 18, hard })));
+    // 2026-12-23: on Hard every act gives back less, so what a room costs there is not whole again by the next door.
+    expect(([1, 2, 3] as const).map((act) => fightHeal(game.content, act))).toEqual([6, 6, 6].map((hard) => ({ regular: 18, hard })));
     const given = Object.values(game.content.cases).flatMap((c) => c.onClose.flatMap((op) => (op.op === "setFlag" ? [op.flag] : [])));
     // A4: the horn is given on the King's Stair too, where the Horn-blower comes up it (content/act2/fights.ts).
     expect([...new Set(given)].sort()).toEqual(PIECES.map((p) => KIT[p]).sort());

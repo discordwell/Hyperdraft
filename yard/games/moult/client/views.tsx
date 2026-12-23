@@ -11,7 +11,7 @@ import { Fight, endTurnKey } from "./fight.tsx";
 import { layerOf, stopsOpen } from "./grid.tsx";
 import { withLesson } from "./lesson/Lesson.tsx";
 import { After, cameOf } from "./pages/after.tsx";
-import { Cards, Deck } from "./pages/deck.tsx";
+import { Cards, Deck } from "./pages/whole.tsx";
 import { Keeps } from "./pages/kept.tsx";
 import { Ending, panelsOf } from "./pages/ending.tsx";
 import { MapSheet, RunMapPage } from "./pages/map.tsx";
@@ -43,7 +43,7 @@ function Pile(props: Props & { readonly of: "draw" | "discard" }) {
   if (o === null || enc === null) return null;
   const out = new Set([...enc.hand, ...enc.discard, ...enc.exhausted, ...enc.habits].map((c) => c.uid as unknown as number));
   const cards = props.of === "discard" ? enc.discard : o.run.deck.filter((c) => !out.has(c.uid as unknown as number));
-  return <Cards cards={cards as unknown as Parameters<typeof Cards>[0]["cards"]} box={props.box} zone={props.of} />;
+  return <Cards run={o.run} cards={cards as unknown as Parameters<typeof Cards>[0]["cards"]} box={props.box} zone={props.of} title={props.of === "draw" ? "Draw pile" : "Discard pile"} />;
 }
 
 /** The card whose tile stands for this one's: the first like it. */

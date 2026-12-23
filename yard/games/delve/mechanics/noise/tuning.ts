@@ -51,6 +51,9 @@ export const NOISE_TUNING: NoiseTuningAll = {
   actStep: 12,
   hpPerLevel: 3000,
   hitPerLevel: 2,
+  // 2026-12-23, as asked: "what digging on feeds hits harder as well as living longer". A stranger fed a wolf from 16 health to
+  // 131, and it was the same wolf for longer. Every page that shows him says it ("each hit 3 harder").
+  moreAHit: 20,
   // LN28 (2026-12-09, the maintainer; synthesis 12.1): a plain fight's cell adds one noise to the act's count, a harder
   // fight's two. A1's first numbers; A2 and A4 tune them.
   cell: 10,

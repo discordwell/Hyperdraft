@@ -1,5 +1,5 @@
 // Dig on's control on the page after a fight (2026-12-22; digon.tsx), on a desk and on a phone: before each press it shows
-// the ore it gives, how often it may still be pressed and who waits for it with the boss; the map then shows him.
+// the ore it gives and him who waits for it with the boss; the map then shows him.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -14,12 +14,13 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import { fightHeard } from "../../mechanics/noise/index.ts";
-import { DIG_ON_KEY, digOnWords } from "../digon.tsx";
+import { caseNoise, fightHeard } from "../../mechanics/noise/index.ts";
+import { DIG_ON_KEY, digOnWords, fedOn } from "../digon.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
+import { figure } from "../skin/cast.ts";
 import { script } from "./scripted.ts";
 
 const FORMS = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
@@ -49,18 +50,15 @@ function shown(markup: string) {
   return {
     left: Number(control[1]),
     open: !/^<button[^>]* disabled/.test(m),
-    dug: [...m.matchAll(/data-face-block="dug"/g)].length,
-    ore: m.includes(">+1<") || m.includes("+1</span>"),
-    // How loud it was here, with this dig: what the price goes by.
-    loud: Number(/data-dig-loud="(\d+)"/.exec(m)?.[1] ?? 0),
-    // The health the boss has gained so far, and what this dig adds; his own head beside them.
-    gained: Number(/data-wait-gained="(\d+)"/.exec(m)![1]),
-    adds: Number(/data-dig-adds="(\d+)"/.exec(m)?.[1] ?? 0),
-    // The health he would have after each press left, on his plate.
-    steps: [...m.matchAll(/data-dig-step="(\d+)"/g)].map((x) => Number(x[1])),
-    boss: /data-foe-head="(\w+)"/.exec(m)![1],
+    // Every word and number on it, in the order they stand.
+    says: said(m),
+    // He whom it feeds: whether he is there yet, how tall he stands and how far his teeth have grown.
+    there: !m.includes("data-fed-shade"),
+    tall: Number(/data-fed=.*?height:(\d+)px/s.exec(m)![1]),
+    teeth: Number(/data-fed-teeth="(\d+)"/.exec(m)![1]),
   };
 }
+const said = (markup: string): string[] => markup.replace(/<style>.*?<\/style>|<svg.*?<\/svg>/gs, " ").replace(/<[^>]*>/g, "|").split("|").map((x) => x.trim()).filter((x) => x !== "");
 
 const controlOf = (markup: string): string => /<button[^>]*data-dig-on="\d"[^>]*>.*?<\/button>/s.exec(markup)![0];
 
@@ -76,18 +74,44 @@ const press = (s: DelveState): DelveState => {
 };
 
 describe("dig on's control", () => {
-  // The steps: a fresh player on Hard (2026-12-23), "each dig raises a wolf that waits with the act boss: 16 -> 36 -> 66. First tip
-  // shows 16 only; the step is not told before the first press."
-  it.each(FORMS)("on a %s, shows its ore, who waits for it and how often is left, before each press", (form, size) => {
+  // Regression (a stranger, 2026-12-23): "'+1, 4 this fight, 16, 24, 34, 46' on one yellow board. I had to point at it to
+  // understand it." As asked: in the hole what a press gives now, by it he who waits, with one number on him.
+  it.each(FORMS)("on a %s, says what a press gives and whom it feeds, and nothing else", (form, size) => {
     let s = frame("reward");
-    const seen = [shown(page(s, form, size))];
-    for (let i = 0; i < 3; i++) seen.push(shown(page((s = press(s)), form, size)));
-    expect(seen).toEqual([
-      { left: 3, open: true, dug: 0, ore: true, loud: HEARD + 1, gained: 0, adds: A, steps: [A, A + B, A + B + C], boss: "delve_tor" },
-      { left: 2, open: true, dug: 1, ore: true, loud: HEARD + 2, gained: A, adds: B, steps: [A + B, A + B + C], boss: "delve_tor" },
-      { left: 1, open: true, dug: 2, ore: true, loud: HEARD + 3, gained: A + B, adds: C, steps: [A + B + C], boss: "delve_tor" },
-      { left: 0, open: false, dug: 3, ore: false, loud: 0, gained: A + B + C, adds: 0, steps: [], boss: "delve_tor" },
+    const seen = [shown(page(s, form, size))!];
+    for (let i = 0; i < 3; i++) seen.push(shown(page((s = press(s)), form, size))!);
+    expect(seen.map(({ left, open, says, there }) => ({ left, open, says, there }))).toEqual([
+      { left: 3, open: true, says: ["Dig on", "+1", String(A)], there: false },
+      { left: 2, open: true, says: ["Dig on", "+1", String(A)], there: true },
+      { left: 1, open: true, says: ["Dig on", "+1", String(A + B)], there: true },
+      { left: 0, open: false, says: [String(A + B + C)], there: true },
     ]);
+    // Each press after the one that woke him makes him larger, and his teeth longer.
+    expect([seen[1]!.tall, seen[1]!.teeth]).toEqual([seen[0]!.tall, seen[0]!.teeth]);
+    for (const n of [2, 3]) {
+      expect(seen[n]!.tall).toBeGreaterThan(seen[n - 1]!.tall * 1.05);
+      expect(seen[n]!.teeth).toBeGreaterThan(seen[n - 1]!.teeth);
+    }
+  });
+
+  it("feeds him to twice his height at eight times his own health, and no further", () => {
+    for (const form of ["desk", "phone"] as const) {
+      const at = [1, 1.25, 2, 4, 8, 20].map((n) => fedOn(OWN * n, OWN, form));
+      expect(at.map((x) => x.teeth)).toEqual([0, 1, 2, 4, 6, 6]);
+      expect(at.map((x) => x.h)).toEqual([...at.map((x) => x.h)].sort((a, b) => a - b));
+      expect(at[5]).toEqual(at[4]);
+      expect(at[4]!.h / at[0]!.h).toBeGreaterThan(1.8);
+    }
+  });
+
+  // Each kind that a noise sends has teeth of its own to grow (skin/cast.ts).
+  it("draws every kind that may wait with longer teeth", () => {
+    const kinds = new Set(Object.values(game.content.cases).flatMap((c) => { const n = caseNoise(c); return "fault" in n ? [] : [n.sends]; }));
+    expect(kinds.size).toBeGreaterThan(2);
+    for (const kind of kinds) {
+      const drawn = [0, 1, 2, 3, 4, 5, 6].map((n) => figure(`enemy/${kind}${n === 0 ? "" : `+fed${n}`}`).pixels.join());
+      expect(new Set(drawn).size, kind).toBe(7);
+    }
   });
 
   // Regression (a fresh player, 2026-12-22): "+1 [wolf] heart +16" read as health for Wren. The heart is hers; a foe about to
@@ -103,21 +127,6 @@ describe("dig on's control", () => {
     }
     const s = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 1 as const, mech: { ...run.inner.run.mech, noise: dug.inner.run.mech!["noise"]! } } } };
     expect(glyphs(/data-boss-wait="".*?data-wait-hp="\d+".*?<\/svg>.*?<\/span>/s.exec(page(s, form, size))![0])).toContain("arrive");
-  });
-
-  // Regression (a fresh player, 2026-12-23): "The face alone (16 28 42, a squiggle 5) I'd not have understood; numbers = wolf
-  // health; 'noise 5' says nothing it is used for." The numbers stood over the blocks, away from him.
-  it.each(FORMS)("on a %s, says without a hover that the numbers are his health, and which noise it counts", (form, size) => {
-    const control = controlOf(page(frame("reward"), form, size));
-    const [blocks, his] = [control.indexOf("data-face-block"), control.indexOf("data-wait-gained")];
-    expect(his).toBeGreaterThan(blocks);
-    // Every number is after his plate opens, none among the blocks, and his heart stands before the first of them.
-    const steps = [...control.matchAll(/data-dig-step="/g)].map((x) => x.index);
-    expect(steps).toHaveLength(3);
-    expect(Math.min(...steps)).toBeGreaterThan(his);
-    expect(control.slice(his, steps[0])).toContain('data-glyph="foe-health"');
-    expect(control.slice(his).replace(/<[^>]*>/g, " ")).toMatch(new RegExp(`${A}\\D+${A + B}\\D+${A + B + C}`));
-    expect(/data-dig-loud-of=""[^>]*>([^<]*)</.exec(control)?.[1]).toBe("this fight");
   });
 
   // Regression (a fresh player, 2026-12-22): the tooltip of "Take Bag of Wedges" lay over the ore won and half of Dig on.
@@ -176,18 +185,18 @@ describe("dig on's control", () => {
   it.each(FORMS)("on a %s, shows what the fight's last Work made of him who waits, until she digs on", (form, size) => {
     const s = grown(4), now = engine.observe(s).face!;
     const was = now.grew!.was!, is = now.more.was!;
-    const [hp, rise] = [is.hp - was.hp, is.rise - was.rise];
-    expect(Math.min(hp, rise)).toBeGreaterThan(0);
+    expect(Math.min(is.hp - was.hp, is.rise - was.rise)).toBeGreaterThan(0);
     const m = page(s, form, size);
-    expect(shown(m)).toMatchObject({ gained: is.hp });
-    expect(m).toContain(`data-wait-gains="${hp}/${rise}"`);
-    expect(m).toContain(`data-wait-rise="${is.rise}"`);
+    expect(controlOf(m)).toContain('data-wait-grows="grown"');
+    expect(shown(m)).toMatchObject({ there: true, says: ["Dig on", "+1", String(is.hp)] });
     expect(digOnWords(now)).toContain(`What your last Work woke made the Starving Wolf waiting with the Great Tor heavier: ${is.hp} health, not ${was.hp}, and each hit ${is.rise} harder, not ${was.rise}.`);
-    expect(page(press(s), form, size)).not.toContain("data-wait-gains");
+    // His hits are nowhere on his figure, so his words have them after each press.
+    expect(digOnWords(now)).toContain(`comes with ${now.more.who.hp} health, not ${is.hp}, each hit ${now.more.who.rise} harder.`);
+    expect(page(press(s), form, size)).not.toContain("data-wait-grows");
     // The first of all has nothing to add to: he is there, with the health he comes with.
     const first = page(grown(null), form, size);
-    expect(shown(first)).toMatchObject({ gained: OWN });
-    expect(first).not.toContain("data-wait-gains");
+    expect(shown(first)).toMatchObject({ there: true, teeth: 0, says: ["Dig on", "+1", String(OWN)] });
+    expect(first).not.toContain("data-wait-grows");
   });
 
   // Regression (a walk through Act 1, 2026-12-23): the card raised left the forge's row as she dug on, and every tile after

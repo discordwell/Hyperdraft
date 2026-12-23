@@ -219,8 +219,8 @@ export function dugOnSounds(from: Model, to: Model): readonly SoundAsk[] | null 
   const [was, is] = [from.obs?.face, to.obs?.face];
   if (was === undefined || is === undefined || is.made <= was.made) return null;
   if (paceOf(to) === 0) return [{ sound: "course.dug" }];
-  const t = digBeats(), then = (sound: string, ms: number | null, gain?: number) => (ms === null ? [] : [{ sound, ...(gain === undefined ? {} : { gain }), ...at(ms, 1) }]);
-  return [...then("course.dug", t.blow), ...then("noise.tell", t.eyes, -4), ...then("foe.arrive", t.out, -5), ...then("ore.lands", t.lands), ...then("foe.flee", t.goes, -6)];
+  const t = digBeats(), then = (sound: string, ms: number, gain?: number) => ({ sound, ...(gain === undefined ? {} : { gain }), ...at(ms, 1) });
+  return [then("course.dug", t.blow), then("noise.tell", t.eyes, -4), then("foe.arrive", t.out, -5), then("ore.lands", t.lands), then("foe.flee", t.goes, -6)];
 }
 
 /** What her belt shows of what was won: `short`, how much of a count is still on its way, and `air`, what flies. */

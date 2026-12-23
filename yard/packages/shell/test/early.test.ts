@@ -1,13 +1,15 @@
 // The title before the script (src/app/early.ts, node/early.ts): what the build writes into a game's page is the title
 // the script then draws, in the window and for the browser it finds, so nothing moves as the script takes it over.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
 import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
-import { askedNow, earlyMarkup, keptNow, leftStills, markupAt, standEarly, startScript } from "../src/app/early.ts";
+import { askedNow, earlyMarkup, earlyUpright, keptNow, leftStills, markupAt, standEarly, startScript } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
@@ -25,7 +27,7 @@ const FIRST_RUN: Asked = { hard: false, save: false, streak: false, notice: fals
 const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 
 /** Markup with what stands in for its pictures and the marks of his last runs out of it, and how far a move that goes by the clock has got: a drawing is stretched to its place, and the marks are not shown. */
-const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
+const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&"]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
 
 describe("the title before the script", () => {
   it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", async (id) => {
@@ -50,7 +52,7 @@ describe("the title before the script", () => {
       if (!fit.ok) continue;
       for (const kept of kepts) {
         const html = earlyMarkup(titles, kept, fit.box)!;
-        for (const [name, still] of Object.entries(stills)) if (html.includes(`url(&quot;${still}&quot;)`)) stood.add(name);
+        for (const [name, still] of Object.entries(stills)) if (html.includes(`url(&quot;${still}&quot;)`) || html.includes(`url("${still}")`)) stood.add(name);
         const early = bare(html).replace(/^<div[^>]*>|<\/div>$/g, "");
         other.keepStills(stills);
         const script = bare(quietMarkup(("runs" in kept ? other.titleOf(client, kept) : other.newRunOf(client, kept))(fit.box)).text);
@@ -69,9 +71,30 @@ describe("the title before the script", () => {
     for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(/\bsrc="(?!data:)|url\((?!(?:&quot;|")\ue001|#)|<link\b|@import/);
   });
 
+  // Regression (2026-12-23): a phone held upright showed a bare waiting page until the script came and drew the game's name and picture.
+  it("stands a phone held upright on the game's own page there, where rules alone lay its scene", async () => {
+    const { client, other } = await clientForEarly(readManifest("delve"));
+    const still = "data:image/webp;base64,UklGR/1e5+20=";
+    const of = (game: typeof client) => titlesOf(game, other, "Delve!", {}, { title: still });
+    const upright = earlyUpright(of(client))!;
+    expect(upright).toContain('data-region="upright"');
+    expect(upright).toContain(`url(&quot;${still}&quot;)`);
+    expect(upright).toContain("Turn the phone.");
+    const scene = (client.cover as { readonly scene: () => null }).scene;
+    expect(earlyUpright(of({ ...client, cover: { scene } }))).toBeNull();
+  }, 60_000);
+
   it("asks for no picture, and keeps the page's own rules as a browser reads them", () => {
     const { text, drawings } = quietMarkup(`<link rel="preload" as="image" href="/a.webp"/><style>[data-region=&quot;title&quot;] &gt; h1 { text-transform: none; }</style><img src="/a.webp" style="left:0;background-image:url(&quot;data:image/svg+xml,${encodeURIComponent("<svg/>")}&quot;)"/><i style="background:url(/b.png)"></i>`);
     expect(text).toMatch(/^<style>\[data-region="title"\] > h1 \{ text-transform: none; \}<\/style><img src="data:image\/gif[^"]*" style="left:0px;background-image:url\(&quot;\ue0010\ue002&quot;\)"\/><i style="background:none"><\/i>$/);
+    expect(drawings).toEqual(["<svg/>"]);
+  });
+
+  // Regression (2026-12-23): DELVE!'s blocks are a drawing in its page's own rules, whose quotes React leaves as they are, and its first title had no name.
+  it("keeps a drawing in the page's own rules", () => {
+    const rules = (picture: string) => `h1{background:url("${picture}") 0 0/100% 100% no-repeat}`;
+    const { text, drawings } = quietMarkup(renderToStaticMarkup(createElement("style", null, rules(`data:image/svg+xml,${encodeURIComponent("<svg/>")}`) + rules("/b.png"))));
+    expect(text).toBe(`<style>${rules("\ue0010\ue002")}h1{background:none 0 0/100% 100% no-repeat}</style>`);
     expect(drawings).toEqual(["<svg/>"]);
   });
 
