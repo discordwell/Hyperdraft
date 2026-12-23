@@ -388,7 +388,8 @@ describe("the replay of their turn", () => {
       const { room, low } = besideBoard(box.size.w, layoutFor(box, encounterOf(o)!).foes, line.spot.trick, 50);
       return nextShort(line, room, low);
     };
-    for (const key of ["a3-hook", "a3-seen", "a3-lost"]) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, true]);
+    // The Lost's sentence is short enough to leave them room on the narrow page too.
+    for (const [key, narrow] of [["a3-hook", true], ["a3-seen", true], ["a3-lost", false]] as const) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, narrow]);
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
