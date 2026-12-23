@@ -70,7 +70,7 @@ The painted places are drawn once each into a canvas kept off the graphics card 
 
 The searching test player (`t2`, eighty runs from the `dev` seeds) on Hard, with five engines weaker and six hard fights an act: 7 of 80 won, 1 lost in Act 1, 34 in Act 2 and 38 in Act 3 (forty of them before the Verger stood in Act 2). Of the ordinary fights 10 in 100 are over before a foe has moved (16, 6 and 3 by act); they cost 1.6, 6.3 and 10.7 health. On Regular, a few hours earlier, it won 24 of 40, and 12 of the same 40 with the carried Flame switched off (`carry` in `WICK_TUNING`). These are bots' numbers: they compare two builds, and do not say how often a person wins. Three people who had never seen the game won three of six Hard runs that night, before the five engines were weakened, and lost each of the others by a point or two.
 
-Under a deal, on forty of the same starts: The Long Night 4 won, All to Ash 9 won and 10 lost in Act 1.
+Under a deal, on forty of the same starts: The Long Night 4 won, All to Ash 9 won and 10 lost in Act 1. Under Stolen Light a player that looks one turn ahead won 4 of 29 while the beacons' foes had the extra Flame too; they have had none since, because Act 1's beacon cost 24 health of 64 there and 8 without the deal.
 
 It walks past the dark water where it can (less than one choice an act) and meets three hard fights in two acts; a person may do otherwise. It gives some choices the same answer nearly every time (the net, the cat, the gap, the hermit), and upgrades at four coves of five, so its answers do not say which of a choice's answers is best. An answer that asks for 2 lights is seldom open to it while its lantern goes out after two fights of three (`least` in `content/road.ts`).
 
