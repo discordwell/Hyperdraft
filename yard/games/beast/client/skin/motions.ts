@@ -86,8 +86,8 @@ export type Motion = {
 
 const { sin, cos, PI, abs, max } = Math;
 
-/** Turned to his camera on the floor at his left, his thumb up to it (`thumb`). */
-const PROUD = st({ yaw: -0.42, lean: -0.05, bow: -0.1, nod: -0.06, tilt: -0.1, jaw: 0.75, eyes: 1.12, crouch: -0.12, near: [25, 14, 40], far: [-38, -12, 12], curl: 1.5, wide: 0.3 });
+/** Turned to his camera on the floor at his left, his thumb up to it, beside his face and never before it (`thumb`). */
+const PROUD = st({ yaw: -0.42, lean: -0.05, bow: -0.1, nod: -0.06, tilt: -0.1, jaw: 0.75, eyes: 1.12, crouch: -0.12, near: [43, -3, 20], far: [-38, -12, 12], curl: 1.5, wide: 0.3 });
 /** He flat on his back, his arms out over his head (`falls`), and how far into the move he lands. */
 const FLAT = st({ yaw: 0.95, lean: 0.06, bow: -0.08, nod: -0.12, tilt: 0.1, near: [40, 30, 6], far: [-40, 26, 4], curl: 0, wide: 0.35 });
 export const LANDS = 0.19;

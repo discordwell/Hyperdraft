@@ -215,7 +215,7 @@ const OWN: Readonly<Record<string, CardAct>> = {
   "act:door": { motion: "slam", hand: "door", stand: "door", fly: "bang" },
   "act:falls": { motion: "falls" },
   "act:door-wins": { motion: "slam", hand: "door", stand: "door", fly: "boom" },
-  "act:thumb": { motion: "thumb", hand: "thumb_up" },
+  "act:thumb": { motion: "thumb", hand: "thumb_up", size: 1.25 },
 };
 export const CHASE = "act:chase";
 export const DOOR = "act:door";
