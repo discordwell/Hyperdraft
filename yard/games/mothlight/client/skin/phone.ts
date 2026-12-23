@@ -76,7 +76,6 @@ const CSS = `
 .ph-marks [data-mark="grit"] svg { color: #c06a12; }
 .ph-marks [data-mark="bleeding"] svg { color: #b3254a; }
 .ph-name { flex: none; display: block; font-size: ${SMALL}; line-height: 1.08; max-height: 3.3em; text-align: center; transform-origin: 0 0; hyphens: manual; }
-.ph-slot .gem { display: none; }
 
 /* The card held */
 .ph-held { pointer-events: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7)); animation: ph-held 110ms ease-out; }

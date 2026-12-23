@@ -417,6 +417,17 @@ it("Flame an answer leaves for the foes of the next fight passes over a boss, sa
   }
 });
 
+// Regression (a stranger, 2026-12-23): the event promised "start your next fight with 3 Flame", and the chart then said "1 more Flame".
+it("says on the chart the Flame an answer promised", () => {
+  const { state, stop } = first(1, (s, st) => choiceAt(st.run, s)?.id === "falselight"), r = state.run.mech!["wick"]!;
+  for (const lit of [0, 2]) {
+    const lantern = { ...(r as object), lit } as never, choice = choiceAt(state.run, stop)!;
+    const said = answersAt(game, state.run, lantern, stop, choice).find((a) => a.id === "take")!.lines.map((l) => l.text).join(" ").match(/next fight with (\d+) Flame/)![1];
+    const after = { ...(r as object), lit: Math.max(1, lit), road: { ...roadOf(state.run), omens: [{ fights: 1, you: { flame: lit === 0 ? 1 : 2 }, from: "here", act: 1 }] } } as never;
+    expect(carriedWords(after, null, game)).toEqual([`next fight: you start with ${said} Flame`]);
+  }
+});
+
 it("counts the fight that is on among those an omen waits in", () => {
   const omen = (fights: number | "beacon", flame = false) => ({ road: { ...roadOf(first(1, s => s.kind === "cove").state.run), omens: [{ fights, foes: flame ? { flame: 4 } : { bleeding: 4 }, from: "here", act: 1 }] } }) as never;
   const said = (fights: number | "beacon", fight?: "beacon" | "before", flame?: boolean) => carriedWords(omen(fights, flame), fight)[0]!.split(":")[0];
