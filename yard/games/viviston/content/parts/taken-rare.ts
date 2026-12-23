@@ -206,18 +206,23 @@ export const paperweight = part({
 });
 
 export const politeCough = part({
-  id: "politeCough", name: "Quick Spur", family: "taken", rarity: "uncommon", looks: "battery", grip: 2, places: 1, n: { x: 3 },
+  id: "politeCough", name: "Quick Spur", family: "taken", rarity: "uncommon", looks: "battery", grip: 2, places: 1, n: { x: 3, at: 2 },
   // That it catches with its grip alone stands on the card, because the owner asked whether it does (2026-12-23).
-  text: "Squeezes {x:times} when it grabs a ship, and {x:times} again as each turn ends. For catching, its grip stays as it is.",
+  text: "Squeezes {at:times} when it grabs a ship, and {x:times} as each turn ends. For catching, its grip stays as it is.",
   job: "small and often",
   on: {
-    grab: (c, a, _n, id) => { if (c.foe(id)) c.squeeze(a); },
+    grab: (c, a, _n, id) => {
+      if (!c.foe(id)) return;
+      c.memo(a, "quick", 1);
+      c.squeeze(a);
+      c.memo(a, "quick", 0);
+    },
     work: (c, a, n, id, g) => {
       const f = c.foe(id);
       if (!f) return;
       const rest = c.s.foes.filter((h) => h.id !== id).sort((p, q) => p.slot - q.slot);
       const round = has(a, "politeCough", "metal") ? [f, ...rest.filter((h) => h.slot > f.slot), ...rest.filter((h) => h.slot < f.slot)] : [f];
-      let left = n.x + (has(a, "politeCough", "own") ? c.holders(id).length - 1 : 0);
+      let left = (a.memo["quick"] === 1 ? n.at : n.x) + (has(a, "politeCough", "own") ? c.holders(id).length - 1 : 0);
       // Each by itself, round and round; whoever is broken is passed over.
       while (left > 0 && round.some((h) => c.foe(h.id))) for (const h of round) {
         const at = left > 0 ? c.foe(h.id) : undefined;
