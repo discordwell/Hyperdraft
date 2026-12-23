@@ -14,7 +14,7 @@ import { called, effect, gripAt, taken } from "./drag.ts";
 import { box, picture, plate, shell, ship, wreck } from "./foes.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
-import { C, NAMES, NAMES_PHONE, drop, fold, font, named, pitch, quote, speech, under, whole, write } from "./ink.ts";
+import { C, MORE, NAMES, NAMES_PHONE, drop, fold, font, named, pitch, quote, speech, spread, under, whole, write } from "./ink.ts";
 import { city, ray } from "./city.ts";
 import { gifts, Givers } from "./given.ts";
 import type { Playing } from "./play.ts";
@@ -1405,6 +1405,23 @@ export class Stage {
   }
   /** As large as `px`, or as small as it must be to stand in this much room: beside it another arm has its name. */
   private fits(text: string, px: number, room: number): number { const { t } = this; t.save(); t.font = font(px, "sans"); const wide = t.measureText(text).width; t.restore(); return Math.max(0.68 * px, Math.min(px, (px * room) / Math.max(1, wide))); }
+  /** The words under an empty hand, and the middle they stand round. What has no room at its own place may use that of a neighbour who has none (the lead, 2026-12-23). */
+  private worded(v: Fight, a: Hand, slot: Spot) {
+    const { t, z } = this, { rules } = this.o, text = rules.words(v, a), { room, y } = this.label(a, slot), sizes = under((this.h - 3 * z - y) / z, z), [from, to] = [180 * z, this.w - 240 * z];
+    const at = (wide: number) => whole(text, sizes, (q, px) => fold(t, q, wide, px * z)), own = Math.min(room.words, 2 * (to - slot.x)), it = at(own);
+    if (!it.more) return { ...it, x: slot.x };
+    // How far the name of a neighbour without words reaches into its place.
+    const beside = (side: 1 | -1): number | null => {
+      const near = v.arms.flatMap((b) => { const q = this.home.get(`slot${b.id}`), far = q === undefined ? 0 : (q.x - slot.x) * side; return q === undefined || far <= 0 || far > 1.5 * room.step ? [] : [{ b, q, far }]; }).sort((p, q) => p.far - q.far)[0];
+      if (near === undefined || near.b.on !== null) return 0;
+      const { name, y: low } = this.label(near.b, near.q);
+      if (rules.words(v, near.b) !== "" || low > y + 2 * z) return null;
+      t.font = font(name.px);
+      return Math.max(...name.lines.map((q) => t.measureText(q).width)) / 2 + 10 * z;
+    };
+    const more = spread(slot.x, own, room.step, beside(-1), beside(1), from, to);
+    return { ...at(more.wide), x: more.x };
+  }
   /** A hand's name in its place: its lines, the middle of the last one, and where it begins. */
   private label(a: Hand, slot: Spot) {
     const { t, z } = this, text = this.o.rules.name(a), room = pitch(this.w, z, this.seats.among, this.phone), name = this.phone ? named(t, text, room.name, NAMES_PHONE, 1) : named(t, text, room.name, NAMES, z);
@@ -1455,10 +1472,11 @@ export class Stage {
       const its = a.on === null && this.grab?.id !== a.id ? null : rules.arm(v, a);
       if (its !== null) write(t, its.name, slot.x, slot.y + (this.phone ? 46 : 112 * this.k), this.fits(its.name, this.phone ? 10 : 15 * z, pitch(this.w, z, this.seats.among, this.phone).name), C.lagoon, "center", "sans");
       if (a.on === null && this.grab?.id !== a.id) {
-        const { name, room, more, y, sits: where } = this.label(a, slot), foot = this.h - 3 * z, words = this.phone ? null : whole(rules.words(v, a), under((foot - y) / z, z), (text, px) => fold(t, text, Math.min(room.words, 2 * (this.w - 240 * z - slot.x)), px * z));
+        const { name, more, y, sits: where } = this.label(a, slot), words = this.phone ? null : this.worded(v, a, slot);
         if (where !== null) write(t, where.name, slot.x, where.y, where.px, C.lagoon, "center", "sans");
         name.lines.forEach((q, n) => write(t, q, slot.x, y - more + n * name.px, name.px, rules.grown(a) === null ? C.chalk : C.lamp));
-        words?.lines.forEach((line, n) => write(t, line, slot.x, y + (6.5 + words.px * (0.93 + 1.1 * n)) * z, words.px * z, C.bone, "center", "sans", 400));
+        if (words?.more === true && words.lines.length === 0) { t.font = font(name.px); write(t, MORE, slot.x + t.measureText(name.lines.at(-1) ?? "").width / 2 + 3 * z, y, 14 * z, C.bone, "left", "sans"); }
+        words?.lines.forEach((line, n) => write(t, line, words.x, y + (6.5 + words.px * (0.93 + 1.1 * n)) * z, words.px * z, C.bone, "center", "sans", 400));
         // The picture of its card, round the wrist: the eye goes from the card to the hand.
         const im = picture(rules.slot(a)), root = this.roots.get(a.id) ?? p.x, r = (this.phone ? 24 : 27) * z;
         if (im !== null && a.stuck == null) {
