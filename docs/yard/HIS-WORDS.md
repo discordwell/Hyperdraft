@@ -89,6 +89,9 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - Of the detective game: "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
 - Of the detective game too: between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Of any: "I kinda skip through it to get straight to the gameplay." (12-20)
 - A pitch is one sentence a person would say, not "like a freshman writing his resume". (12-19) His name for the other kind is "claudeslop".
+  Of six of ours: "I don't know how that's supposed to play. [...] It feels like you're trying too hard to compress too much." (12-23)
+- So in all we write: first what happens in a turn. Then the plain fact: "a surprise storm came and a bunch of hikers were unprepared", where we
+  had put them "in town shoes". A number only if the player needs it or can picture it. Of each detail: "What does that add to anything?" (12-23)
 
 *Held by code, now or soon, and so not above:* the map ahead, right-click upgrades, explanations, UNDO,
 putting a card back, sound, phones, streaks.
