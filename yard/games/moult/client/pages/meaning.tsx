@@ -33,7 +33,7 @@ const meant = (used: readonly Term[]): TipExtra | undefined => listed(used.map((
  */
 export const rulesOf = (own: readonly { readonly glyph: string; readonly number: string; readonly title: string; readonly tip: string }[]): TipExtra | undefined => own.length === 0 ? undefined : {
   key: own.map((t) => `${t.glyph}${t.number}:${t.tip}`).join(),
-  node: <ul className="m-means m-signed">{own.map((t) => <li key={t.glyph}><span><Glyph name={t.glyph} size={24} />{t.number !== "" && <b className="display">{t.number}</b>}</span><p><strong>{t.title}</strong> <Words text={t.tip} /></p></li>)}</ul>,
+  node: <ul className="m-means m-signed">{own.map((t) => <li key={t.glyph}><span><Glyph name={t.glyph} size={24} />{t.number !== "" && <b className="display">{t.number}</b>}</span><p><strong>{/[.?!]$/.test(t.title) ? t.title : `${t.title}.`}</strong> <Words text={t.tip} /></p></li>)}</ul>,
 };
 
 /** The meanings of the game's words in these sentences, to stand under a tooltip's own line; none where they have none. */
