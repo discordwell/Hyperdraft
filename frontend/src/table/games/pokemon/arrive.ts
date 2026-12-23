@@ -40,3 +40,7 @@ export function handCame(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 
   const prize = !!(step?.beats as unknown as PkBeat[] | undefined)?.some((b) => b.kind === 'prize' && b.seat === 'you');
   return now.you.hand.filter((id) => !was.you.hand.includes(id)).map((id) => ({ id, from: was.you.discard.includes(id) ? 'discard' : prize ? 'prizes' : 'deck' }));
 }
+
+/** Who attacks without harm (it evolves others, it searches): no beat tells of it, so it is shown as the move settles. */
+export const usesPower = (was: PokemonBoard, step: Pick<Step, 'beats' | 'kind' | 'by'>): string | null =>
+  (step.kind === 'attack' && !step.beats.length && (step.by === 'you' || step.by === 'foe') ? was[step.by].active : null);

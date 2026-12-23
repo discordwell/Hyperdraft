@@ -7,7 +7,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
-import { BEAD_MS, DOWN_MS, comesDown, energyCame, handCame, type Came } from './arrive';
+import { BEAD_MS, DOWN_MS, comesDown, energyCame, handCame, usesPower, type Came } from './arrive';
 import { COLOURS } from './signs';
 import { still } from './strikes';
 import type { PokemonBoard, Type } from './types';
@@ -94,6 +94,14 @@ export function dust(layer: HTMLElement, foot: { x: number; y: number }, w: numb
   }
 }
 
+/** An attack that harms nobody: the Pokémon draws itself up, and its light goes out from it. */
+function gathers(layer: HTMLElement, mon: HTMLElement, type: Type) {
+  const r = mon.getBoundingClientRect();
+  if (!r.width || typeof mon.animate !== 'function') return;
+  mon.querySelector<HTMLElement>('.pk-stand')?.animate([{ scale: '1' }, { scale: '.97 .96', offset: 0.25 }, { scale: '1.05', offset: 0.55 }, { scale: '1' }], { duration: 520, easing: 'ease-in-out' });
+  for (const [i, wide] of [1.5, 2.1].entries()) ring(layer, mid(r), r.width * wide, COLOURS[type], 150 + i * 110);
+}
+
 /** A Prize card has been flown to the middle of the hand and goes to its place there; a card taken back comes out of the discard pile. */
 function joinsHand(play: Play<PokemonBoard>, id: string, from: 'discard' | 'prizes', nth: number) {
   const card = play.el(`thing:${id}`), source = play.el(from === 'discard' ? 'zone:you.discard' : 'pk:hand:you')?.getBoundingClientRect();
@@ -122,6 +130,8 @@ export function Lands() {
     const moves = !still(), held = play.landed.current;
     if (moves) energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, came, i, held && step.source === held.id && held.rect.width ? held.rect : undefined));
     if (moves) handCame(prev.board, board, step).forEach((c, i) => { if (c.from !== 'deck') joinsHand(play, c.id, c.from, i); });
+    const power = step === prev.step ? null : usesPower(prev.board, step), user = power && play.el(`thing:${power}`);
+    if (moves && user) gathers(layer.current, user, prev.board.cards[power]?.type ?? 'Colorless');
     comesDown(prev.board, board).forEach((id, i) => {
       const mon = play.el(`thing:${id}`), card = board.cards[id];
       if (!mon) return;

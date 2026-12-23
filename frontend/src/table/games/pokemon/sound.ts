@@ -5,7 +5,7 @@
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
-import { BEAD_MS, DEALT, DEAL_EVERY_MS, energyCame, handCame } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, energyCame, handCame, usesPower } from './arrive';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -142,7 +142,9 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
 /** What lies on the court now and did not before, at the moment `Lands.tsx` sets it down; that lets a Pokémon be heard itself, when it is down. */
 function arrives({ before, after, step }: Moment<PokemonBoard>): Cue[] {
   const became = [after.you, after.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id && !!before.cards[id]?.place && before.cards[id].name !== after.cards[id]?.name);
+  const power = usesPower(before, step);
   return [
+    ...(power ? [{ voice: `cast${before.cards[power]?.type ?? 'Colorless'}`, pan: side(power, before) }] : []),
     ...draws(handCame(before, after, step).filter((c) => c.from !== 'prizes').length),
     ...energyCame(before, after).slice(0, 5).map((e, i): Cue => ({ voice: 'energy', after: (BEAD_MS + i * 70) / 1000, gain: -i, pan: side(e.on, after) })),
     ...became.slice(0, 1).map((id): Cue => ({ voice: 'grow', pan: side(id, after) })),
