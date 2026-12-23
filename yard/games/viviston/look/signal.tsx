@@ -43,13 +43,15 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
 
   useEffect(() => {
     const page = root.current; if (page === null) return;
+    const shell = document.documentElement;
     /** The answer is given: the press that waited for her hand. */ let passes = false, eats = false;
-    const gives = (b: HTMLButtonElement): void => { const span = b.closest<HTMLElement>('.hf-choice'); if (span !== null) point.at({ ...point.get(), el: span }); passes = true; b.click(); passes = false; };
+    const gives = (b: HTMLButtonElement): void => { const span = b.closest<HTMLElement>('.hf-choice'); if (span !== null) point.at({ ...point.get(), el: span }); passes = true; b.click(); passes = false; delete shell.dataset['pulls']; };
     const press = (e: MouseEvent): void => {
       const b = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('.lk-answer') : null; if (b === null || passes) return;
-      if (eats || calling.current?.does(idOf(b), last < 0 ? null : last, () => gives(b)) === true) { e.stopPropagation(); e.preventDefault(); }
+      if (eats) { e.stopPropagation(); e.preventDefault(); return; }
+      if (calling.current?.does(idOf(b), last < 0 ? null : last, () => gives(b)) === true) { shell.dataset['pulls'] = 'does'; e.stopPropagation(); e.preventDefault(); }
     };
-    const shell = document.documentElement; let has: number | null = null, waits: { readonly taken: Taken; readonly x: number; readonly y: number; readonly pointer: number } | null = null;
+    let has: number | null = null, waits: { readonly taken: Taken; readonly x: number; readonly y: number; readonly pointer: number } | null = null;
     const it = (): Calling | null => calling.current, can = open?.page.choices.filter((c) => c.open).map((c) => c.id) ?? [];
     /** What of hers or of the other is under the pointer and can be pulled now. */
     const takenAt = (e: PointerEvent): Taken | null => {
@@ -66,7 +68,7 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
     };
     const move = (e: PointerEvent): void => {
       if (waits !== null && e.pointerId === waits.pointer && Math.hypot(e.clientX - waits.x, e.clientY - waits.y) > 7) { begins(waits.taken, e); waits = null; }
-      if (has === null) { if (e.pointerType === 'mouse') { if (takenAt(e) !== null) shell.dataset['pulls'] = 'can'; else delete shell.dataset['pulls']; } return; }
+      if (has === null) { if (e.pointerType === 'mouse' && shell.dataset['pulls'] !== 'does') { if (takenAt(e) !== null) shell.dataset['pulls'] = 'can'; else delete shell.dataset['pulls']; } return; }
       if (e.pointerId === has) it()?.moves({ x: e.clientX, y: e.clientY });
     };
     const up = (e: PointerEvent): void => {

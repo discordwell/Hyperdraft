@@ -10,7 +10,7 @@ const CRANE = { k: 0.36, mid: [610, 320], more: 1.25, x: 100, cables: [[168, 104
 const HIS = [292, 700] as const;
 export const rentedArm: Call = {
   pictures: () => ['whole-dock-master', 'crane-arm', 'crane-grab'],
-  desk: { mid: [252, 0], side: [1416, 236], unit: 1, her: beside, words: 480, answers: { hire: { at: [520, 292, 372], thing: [130, 640, 160, 160, 0] }, along: { at: [900, 104, 330], thing: [1186, 180, 140, 240, 0] } } },
+  desk: { mid: [352, 0], side: [1416, 236], unit: 1, her: beside, words: 480, answers: { hire: { at: [548, 292, 372], thing: [230, 640, 160, 160, 0] }, along: { at: [900, 104, 330], thing: [1186, 180, 140, 240, 0] } } },
   phone: { mid: [112, 0], side: [728, 102], unit: 0.46, her: beside, words: 330, answers: { hire: { at: [228, 118, 176], thing: [60, 270, 80, 80, 0] }, along: { at: [424, 50, 190], thing: [626, 90, 70, 110, 0] } } },
   at(room, t, moved) {
     const { side, unit, now } = room, he = person('whole-dock-master', 763, room, t), his = he.on(...HIS), lifts = moved?.id === 'along' ? moved : null;

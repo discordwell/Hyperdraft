@@ -8,7 +8,7 @@ export const LOOK_SIGNAL_CSS = `
 .hf .lk-answer { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; box-shadow: none; text-align: inherit; color: inherit; font-family: var(--font-body); font-weight: 400; font-size: 17.4px; line-height: 1.26; text-shadow: inherit; outline-offset: 6px; }
 .lk-answer > b { display: block; font-family: var(--font-display); font-size: 22px; line-height: 1.12; margin-bottom: 4px; text-wrap: balance; } .lk-answer > em { display: block; font-style: normal; } .lk-answer > .hf-bad { color: var(--bad); } .lk-answer > .hf-good { color: var(--good); }
 .lk-zone { position: absolute; }
-.lk-answer { transition: opacity .14s; } [data-pulls="has"] .hf .lk-answer { opacity: .34; }
+.lk-answer { transition: opacity .14s; } [data-pulls="has"] .hf .lk-answer { opacity: .34; } [data-pulls="does"] .hf .lk-answer { opacity: .1; pointer-events: none; }
 .hf:has(.lk-call) .hf-foot button { background: rgba(20, 6, 22, .62); color: #fbefe3; border: 1.5px solid #8d7480; box-shadow: none; } .hf:has(.lk-call) .hf-foot button:is(:hover, :focus-visible) { border-color: #fbefe3; }
 .lk-brings { display: flex; gap: 10px; align-items: flex-start; margin-top: 5px; } .hf .lk-brings > .hf-grip-of { position: static; flex: none; margin-top: 3px; color: #fff6ea; } .hf .lk-answer [data-word] { color: inherit; text-decoration-color: #a78a92; } .hf .lk-answer .lk-brings :is(em, strong, [data-changed="true"]) { color: var(--good); font-style: normal; font-weight: 700; }
 .lk-answer:is(:hover, :focus-visible):not(:disabled) > b { color: #fff; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } .lk-answer:disabled { opacity: .62; } .hf .lk-answer:active:not(:disabled) { scale: none; }

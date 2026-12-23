@@ -6,10 +6,10 @@ import { beside, person } from './people.ts';
 /** In dots of the surgeon: the hollow in her case, and her own hand. */
 const HOLLOW = [596, 706] as const, HERS = [404, 640] as const;
 /** The tag: where its wire goes round the wrist. */
-const TAG = { hole: [42, 42], k: 0.34 } as const;
+const TAG = { hole: [42, 42], k: 0.24 } as const;
 export const sister: Call = {
   pictures: () => ['whole-surgeon', 'hire-tag'],
-  desk: { mid: [276, 0], unit: 1, her: beside, words: 480, answers: { look: { at: [590, 104, 330], thing: [150, 610, 170, 130, 0] }, wilf: { at: [590, 284, 330], thing: [600, 470, 200, 110, 0] }, own: { at: [1010, 300, 360], thing: [330, 560, 220, 220, 0] } } },
+  desk: { mid: [346, 0], unit: 1, her: beside, words: 480, answers: { look: { at: [392, 296, 230], thing: [220, 610, 170, 130, 0] }, wilf: { at: [660, 284, 330], thing: [600, 470, 200, 110, 0] }, own: { at: [1070, 300, 360], thing: [400, 560, 220, 220, 0] } } },
   phone: { mid: [124, 0], unit: 0.46, her: beside, words: 300, answers: { look: { at: [326, 46, 176], thing: [66, 256, 84, 60, 0] }, wilf: { at: [270, 118, 176], thing: [276, 200, 90, 50, 0] }, own: { at: [520, 96, 200], thing: [150, 236, 100, 100, 0] } } },
   at(room, t, moved) {
     const { unit, now, of } = room, she = person('whole-surgeon', 889, room, t), hollow = she.on(...HOLLOW), hers = she.on(...HERS), stern = of('rib:4') ?? hollow, gives = moved?.id === 'wilf' ? moved : null;

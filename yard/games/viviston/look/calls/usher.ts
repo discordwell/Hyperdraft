@@ -10,7 +10,7 @@ const TOW = { k: 0.5, mid: [700, 460], boat: [21, 390, 271, 206], hammer: [514, 
 const HANDS = [330, 640] as const;
 export const usher: Call = {
   pictures: () => ['whole-usher', 'usher-boat', 'usher-hammer'],
-  desk: { mid: [252, 0], side: [1230, 196], unit: 1, her: beside, words: 480, answers: { tea: { at: [500, 330, 250], thing: [60, 520, 360, 300, 0] }, tow: { at: [800, 286, 340], thing: [884, 150, 150, 120, 0] }, gun: { at: [1186, 330, 420], thing: [1130, 76, 450, 240, 0] } } },
+  desk: { mid: [352, 0], side: [1230, 196], unit: 1, her: beside, words: 540, answers: { tea: { at: [540, 330, 230], thing: [160, 520, 360, 300, 0] }, tow: { at: [800, 286, 340], thing: [884, 150, 150, 120, 0] }, gun: { at: [1186, 330, 420], thing: [1130, 76, 450, 240, 0] } } },
   phone: { mid: [112, 0], side: [640, 86], unit: 0.44, her: beside, words: 330, answers: { tea: { at: [228, 140, 130], thing: [30, 230, 160, 130, 0] }, tow: { at: [392, 126, 150], thing: [486, 60, 70, 60, 0] }, gun: { at: [566, 138, 250], thing: [596, 32, 200, 104, 0] } } },
   at(room, t, moved) {
     const { side, unit, now } = room, he = person('whole-usher', 776, room, t), his = he.on(...HANDS), k = TOW.k * unit, q = comes(0, AT.there + 100, t), at = { x: side.x + 460 * (1 - q) * unit, y: side.y + (4 * Math.sin(now * 0.5) - 40 * (1 - q)) * unit }, turn = 0.02 * Math.sin(now * 0.37), on = placed(at, turn, k, TOW.mid);
