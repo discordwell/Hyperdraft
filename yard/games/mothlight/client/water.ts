@@ -26,10 +26,10 @@ export function pipOn(page: PageKind, box: DesignBox): Standing {
   return { id: HERO, faces: "right", feet: { x: sideOf(box) / 2, y: feet.y }, height: Math.min(height, sideOf(box) * 0.72) };
 }
 
-/** The lantern in Pip's hand, on a page of a run. */
+/** The lantern in Pip's hand, on a page of a run, as it was measured on film: on a desk Pip hovers a little higher over the water. */
 export const lampOn = (box: DesignBox): { readonly x: number; readonly y: number } => {
   const { feet, height } = pipOn("reward", box);
-  return { x: feet.x + height * 0.355, y: feet.y - height * 0.2 };
+  return { x: feet.x + height * 0.355, y: feet.y - height * (box.form === "phone" ? 0.2 : 0.26) };
 };
 
 /** The width of Pip's side of a page of a run. */

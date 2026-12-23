@@ -283,12 +283,14 @@ export function PhoneEnding(props: ViewProps<Shape>) {
             <RunDeal />
             <EndLine />
           </div>
-          {beaten ? <BeatBy size={84} /> : road.lostTo !== null && (
-            <span className="ph-lost-to display">
-              <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>
-              {road.lostTo.names.join(", ")}
-            </span>
-          )}
+          <div data-late="">
+            {beaten ? <BeatBy size={84} /> : road.lostTo !== null && (
+              <span className="ph-lost-to display">
+                <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>
+                {road.lostTo.names.join(", ")}
+              </span>
+            )}
+          </div>
         </header>
         <Way way={road.way} won={won} wide={box.size.w - 48} />
         <div className="ph-last-row">
