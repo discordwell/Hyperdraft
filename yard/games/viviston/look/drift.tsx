@@ -24,6 +24,7 @@ import type { InRow } from './row.ts';
 import { rowOf } from './row.ts';
 import { standsOf } from './stand.ts';
 import { useThere } from './there.ts';
+import { BACK } from './flank.ts';
 
 type Quiet = PageOf<'quiet'>;
 const DEEDS = ['heal', 'further', 'grow'] as const;
@@ -75,7 +76,7 @@ export function DriftPage(props: Props) {
     further: SAYS.further, grow: <>{SAYS.grow(page.grow.n)}{page.grow.open && page.grow.overboard && <small className="lk-why">{full(obs.containers)}</small>}</>,
   };
   // Where each block ends: over the arm that bends over her back, and over what the others become. And how far down one can press for it.
-  const { y, w: long } = stand, back = y - 0.026 * long, lane = 0.1134 * long, tip = (deed: 'further' | 'grow', { hand }: NonNullable<InHand['whole']>): number => { const { thing } = row[1]!, s = (thing.h * 1.5) / highOf(hand); return thing.y + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grown[deed][1]; };
+  const { y, w: long } = stand, back = y + BACK * long, lane = 0.1134 * long, tip = (deed: 'further' | 'grow', { hand }: NonNullable<InHand['whole']>): number => { const { thing } = row[1]!, s = (thing.h * 1.5) / highOf(hand); return thing.y + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grown[deed][1]; };
   const tips = Math.min(tip('further', part), tip('grow', EMPTY)) - 4, overs: Readonly<Record<Deed, number>> = { heal: back - 0.9 * lane, further: tips, grow: tips }, downs: Readonly<Record<Deed, number>> = { heal: back + 1.6 * lane, further: back, grow: back };
   const hand = (deed: 'further' | 'grow', at: InRow, whole: NonNullable<InHand['whole']>): InHand => { const [a, b] = grown[deed], grows = mix(a, b, far(deed)); return { id: deed, thing: at.thing, arm: at.arm, whole, looks: null, find: null, grows, becomes: b / grows, breathes: deed === 'grow' && held?.id !== deed }; };
   return (

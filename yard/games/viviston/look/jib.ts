@@ -1,0 +1,77 @@
+// The one make of arm she has: slender as the jib of a crane. A soft flare where it leaves the line of her back or of her belly, two nearly straight lengths with one small round bend between them, dark hide at its foot going over into rose, one shade and one light edge from the upper left. No muscle, no veins, and no base, for that is behind her (asked for so, 2026-12-23).
+import type { Spot } from '../client/fight/arms-types.ts';
+import type { Colour, Tones } from './hide.ts';
+
+/** On a page 1440 wide: how thick an arm is over its flare and from its bend on, and how wide every hand of hers is over its knuckles, whatever it does and whatever it has. THE ONE NUMBER FOR ITS SIZE (asked for so, 2026-12-23). */
+export const THICK = { foot: 26, wrist: 14 } as const, KNUCKLES = 32;
+/** On that page: so far to each side her line goes over into it, and so far along it; and how round its one bend is, along its middle. */
+const FLARE = { more: 20, over: 36 } as const, BEND = 12;
+
+/** So many places of the line are told, no farther from one another than `STEP` for its size. */
+const MOST = 120, STEP = 2.2;
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+const smooth = (t: number): number => { const k = t < 0 ? 0 : t > 1 ? 1 : t; return k * k * (3 - 2 * k); };
+const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** The line of an arm, told at even steps, and at which of them its bend is. Like the jib of a crane it has two nearly straight lengths and one small round bend: the first length leaves her along `out` and soon goes straight to the bend, the second, `last` long, goes straight along `into` to the hand (asked for so, 2026-12-23). `unit`: a dot of that page. */
+export function boom(foot: Spot, out: Spot, end: Spot, into: Spot, last: number, unit: number): { readonly line: readonly Spot[]; readonly bend: number } {
+  const top = { x: end.x - into.x * last, y: end.y - into.y * last }, first = away(foot, top) || 1, a = { x: foot.x + out.x * 0.36 * first, y: foot.y + out.y * 0.36 * first }, b = { x: mix(a.x, top.x, 0.4), y: mix(a.y, top.y, 0.4) };
+  const way = away(a, top) || 1, comes = { x: (top.x - a.x) / way, y: (top.y - a.y) / way }, half = (Math.PI - Math.acos(Math.max(-1, Math.min(1, comes.x * into.x + comes.y * into.y)))) / 2, round = Math.min(Math.max(8 * unit, (BEND * unit * Math.cos(half)) / Math.max(0.02, Math.sin(half) ** 2)), 0.45 * first, 0.92 * last);
+  const fine: Spot[] = []; for (let i = 0; i <= 60; i++) { const t = i / 60, u = 1 - t, p = u * u * u, q = 3 * u * u * t, r = 3 * u * t * t, s = t * t * t, at = { x: p * foot.x + q * a.x + r * b.x + s * top.x, y: p * foot.y + q * a.y + r * b.y + s * top.y }; if (away(at, top) > round || i === 0) fine.push(at); }
+  const from = fine.at(-1)!, to = { x: top.x + into.x * round, y: top.y + into.y * round }, turn = fine.length + 8; for (let i = 1; i <= 16; i++) { const t = i / 16, u = 1 - t; fine.push({ x: u * u * from.x + 2 * u * t * top.x + t * t * to.x, y: u * u * from.y + 2 * u * t * top.y + t * t * to.y }); } fine.push(end);
+  const far = [0]; for (let i = 1; i < fine.length; i++) far.push(far[i - 1]! + away(fine[i]!, fine[i - 1]!)); const long = far.at(-1)!, n = Math.max(12, Math.min(MOST, Math.ceil(long / Math.max(1, STEP * unit)))); let i = 0;
+  return { bend: (n * far[turn]!) / long, line: Array.from({ length: n + 1 }, (_, k) => { const at = (long * k) / n; while (i < fine.length - 2 && far[i + 1]! < at) i++; const u = (at - far[i]!) / Math.max(1e-6, far[i + 1]! - far[i]!); return { x: mix(fine[i]!.x, fine[i + 1]!.x, u), y: mix(fine[i]!.y, fine[i + 1]!.y, u) }; }) };
+}
+
+/** Across the arm, from its left as it goes to its right: where its colours are told. */
+export const ACROSS = [-1, -0.88, -0.7, -0.35, 0, 0.35, 0.7, 0.88, 1] as const;
+/** The way to the light. */
+const LIGHT = { x: -0.55, y: -0.835 };
+export type Drawn = {
+  readonly line: readonly Spot[]; /** At which place of it its bend is, and the first that is outside of her. */ readonly bend: number; readonly from: number; readonly unit: number; /** The line of her that it leaves, told at any place along her. */ readonly her: (x: number) => number;
+  readonly tones: Tones; /** The colours of its hand where that begins, across it as `ACROSS` goes; null: they are not known yet. */ readonly hand: readonly Colour[] | null;
+  /** 1 as it is, and how much of its strength is gone. */ readonly light: number; readonly spent: number;
+};
+/** Draws the places `from` to `to` of it. */
+export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: leaves, unit, her, tones, hand, light, spent }: Drawn, from = 0, to = line.length - 1): void {
+  if (to - from < 1) return; const n = line.length - 1, step = Math.max(0.5, away(line[0]!, line[1]!)), soon = Math.min(n * 0.4, (20 * unit) / step), first = Math.max(1, bend - leaves);
+  const ways = line.map((_, i) => { const a = line[Math.max(0, i - 1)]!, b = line[Math.min(n, i + 1)]!, l = away(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; });
+  const half = (i: number): number => /* it grows thinner to its bend, and is even from there on */ 0.5 * unit * mix(THICK.foot, THICK.wrist, smooth(((i - leaves) / first) * 0.9 + 0.05));
+  const side = (i: number, k: number): Spot => ({ x: line[i]!.x - ways[i]!.y * k * half(i), y: line[i]!.y + ways[i]!.x * k * half(i) });
+  const lit = (i: number, t: number): number => t * (-ways[i]!.y * LIGHT.x + ways[i]!.x * LIGHT.y), tone = (q: number, pale: number): readonly number[] => { const shade = 1 - mix(0.34, 0.2, pale) * smooth((-q - 0.05) / 0.6); return [0, 1, 2].map((j) => mix(tones.dark[j]! * 1.42, tones.pale[j]! * 0.985, pale) * shade); }, rgb = (c: readonly number[]): string => { const bright = light * (1 - 0.24 * spent), grey = 0.3 * c[0]! + 0.59 * c[1]! + 0.11 * c[2]!; return `rgb(${c.map((v) => Math.round(255 * Math.max(0, Math.min(1, mix(v, grey, 0.4 * spent) * bright)))).join(' ')})`; }, edge = (pale: number): readonly number[] => [0, 1, 2].map((j) => mix([0.80, 0.47, 0.62][j]!, [0.98, 0.72, 0.68][j]!, pale));
+  g.save(); g.setTransform(d, 0, 0, d, 0, 0);
+  // Her line goes over into it in a soft flare to both sides.
+  const up = Math.min(n, leaves + Math.ceil((FLARE.over * unit) / step)); if (from < leaves && to >= up) for (const k of [-1, 1] as const) {
+    const m = line[leaves]!, c = side(leaves, k), out = Math.sign(c.x - m.x) || k, x = c.x + out * FLARE.more * unit, on = { x, y: her(x) }, inn = Math.sign(m.y - line[up]!.y) * 6 * unit, p = side(up, k), q = lit(Math.round((leaves + up) / 2), k);
+    g.fillStyle = rgb(tone(q, 0)); g.beginPath(); g.moveTo(on.x, on.y + inn); g.lineTo(on.x, on.y); g.quadraticCurveTo(c.x + out * 2 * unit, c.y, p.x, p.y); g.lineTo(line[up]!.x, line[up]!.y); g.lineTo(m.x, m.y + inn); g.fill();
+    if (q > 0.2) { g.strokeStyle = rgb(edge(0)); g.globalAlpha *= 0.6; g.lineWidth = 1.3 * unit; g.beginPath(); g.moveTo(on.x, on.y); g.quadraticCurveTo(c.x + out * 2 * unit, c.y, p.x, p.y); g.stroke(); g.globalAlpha /= 0.6; }
+  }
+  g.beginPath(); for (let i = from; i <= to; i++) { const p = side(i, 1); if (i === from) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y); } for (let i = to; i >= from; i--) { const p = side(i, -1); g.lineTo(p.x, p.y); } g.closePath(); g.clip();
+  for (let i = from; i < to; i++) {
+    const m = i + 0.5, a = line[i]!, b = line[i + 1]!, way = { x: ways[i]!.x + ways[i + 1]!.x, y: ways[i]!.y + ways[i + 1]!.y }, l = Math.hypot(way.x, way.y) || 1, x = way.x / l, y = way.y / l, r = half(i) + 1, p = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, long = away(a, b) / 2 + 0.9;
+    // Dark hide at its foot goes over into her skin about the middle of its first length, and into the very shade of the hand at its end.
+    const pale = smooth(((m - leaves) / first - 0.3) / 0.42), its = hand === null ? 0 : smooth((m - (n - soon)) / soon), c = g.createLinearGradient(p.x + y * r, p.y - x * r, p.x - y * r, p.y + x * r), lies = -y * LIGHT.x + x * LIGHT.y;
+    ACROSS.forEach((t, k) => {
+      // One shade on the side away from the light, one thin light edge on the other.
+      const q = t * lies, base = tone(q, pale), rim = smooth((q - 0.52) / 0.2) * smooth(((i - leaves) * step) / (0.9 * FLARE.over * unit)), lights = edge(pale);
+      c.addColorStop((t + 1) / 2, rgb([0, 1, 2].map((j) => mix(mix(base[j]!, lights[j]!, 0.62 * rim), hand?.[k]?.[j] ?? 0, its))));
+    });
+    g.fillStyle = c; g.beginPath(); g.moveTo(p.x + y * r - x * long, p.y - x * r - y * long); g.lineTo(p.x + y * r + x * long, p.y - x * r + y * long); g.lineTo(p.x - y * r + x * long, p.y + x * r + y * long); g.lineTo(p.x - y * r - x * long, p.y + x * r - y * long); g.fill();
+  }
+  g.restore();
+}
+
+/** A hand as slender at its wrist as its arm: its forearm is drawn in, from where the picture begins to where the hand does, about its own middle. `wrist` and `whole`: the column, the middle and half the breadth there; `to`: half of it as it is to be there; `ends`: from this column on it is as it was painted. */
+export function slender(im: HTMLImageElement | HTMLCanvasElement, wrist: readonly [number, number, number], whole: readonly [number, number, number], to: number, ends: number): HTMLCanvasElement {
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!, k = Math.min(1, to / whole[2]); c.width = im.width; c.height = im.height; g.imageSmoothingQuality = 'high';
+  for (let x = 0; x < im.width; x++) {
+    const s = x >= ends ? 1 : mix(k, 1, smooth((x - whole[0]) / Math.max(1, ends - whole[0]))), on = Math.max(0, Math.min(1.4, (x - wrist[0]) / Math.max(1, whole[0] - wrist[0]))), mid = mix(wrist[1], whole[1], on);
+    if (s > 0.999) { g.drawImage(im, x, 0, im.width - x, im.height, x, 0, im.width - x, im.height); break; } g.drawImage(im, x, 0, 1, im.height, x, mid * (1 - s), 1, im.height * s);
+  }
+  return c;
+}
+/** What colours it has there, across, from its upper side to its lower. */
+export function coloursAt(c: HTMLCanvasElement, [x, mid]: readonly [number, number, number], half: number): readonly Colour[] {
+  const { data } = c.getContext('2d', { willReadFrequently: true })!.getImageData(Math.max(0, Math.round(x) - 2), 0, 5, c.height);
+  return ACROSS.map((t) => { const sum = [0, 0, 0, 0], y0 = Math.round(mid + 0.84 * t * half); for (let y = y0 - 2; y <= y0 + 2; y++) for (let k = 0; k < 5; k++) { const i = (Math.max(0, Math.min(c.height - 1, y)) * 5 + k) * 4, a = data[i + 3]!; for (const j of [0, 1, 2]) sum[j]! += data[i + j]! * a; sum[3]! += a; } return (sum[3] === 0 ? [0.93, 0.57, 0.62] : [0, 1, 2].map((j) => sum[j]! / sum[3]! / 255)) as unknown as Colour; });
+}

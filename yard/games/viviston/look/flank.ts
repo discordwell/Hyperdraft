@@ -14,6 +14,7 @@ export type Flank = {
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
   /** her hide where an arm leaves her, and her skin from its elbow on: each arm goes from the one to the other (asked for so, 2026-12-23). Left out, an arm is as it is painted */ tones?: Tones; /** the strip along her middle, where the pieces of her parts stand */ strip?: Colour;
   /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;
+  /** she with no opening, a file of `art/`: the hatches of her bays are cut from it. Left out, her bays have none */ shut?: string;
   /** what is taken in goes in here */ hatch?: Room; /** the panes she looks out of */ eyes?: Painted['eyes'];
 };
 /** Painted bare. Ten openings, and every other rib between them is a lane. */
@@ -28,7 +29,7 @@ export const BARE: Flank = {
 };
 /** Her hold open to us and to the sky behind her: five columns of two places, and arms above and below. All its numbers came with its painting (`body/make.py`). */
 const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body.columns.map((c) => c.low), floor = Math.max(...low.map((r) => r.y + r.high / 2)), top = Math.min(...body.columns.map(({ high }) => high.y - high.high / 2)); return {
-  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes,
+  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes, ...(body.shut === undefined ? {} : { shut: body.shut }),
   hold: { x: Math.min(...low.map((r) => r.x - r.wide / 2)), floor, across: 5, up: 4, w: bays.box.wide, h: (floor - top) / 4 },
   skin: [0.32, 0.21, 0.36],
   tones: body.tones, strip: body.tones.strip,
@@ -41,5 +42,7 @@ const phone = typeof innerHeight === 'number' && innerHeight < 500;
 export const FLANK: Flank = phone ? BARE : WHALE;
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
 export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
+/** How far under the middle of the room a page gives her the line of her back is, at the middle of her, for her length. */
+export const BACK = SITS.y - FLANK.h / FLANK.w / 2 + FLANK.back.reduce((a, b) => (Math.abs(b[0] - FLANK.w / 2) < Math.abs(a[0] - FLANK.w / 2) ? b : a))[1] / FLANK.w;
 /** Whether a place so far from the middle of a container, in dots, is on it: below 1 it is, at any place of it that is seen and not only near its middle. */
 export const onBox = (x: number, y: number): number => Math.max(Math.abs(x) / (FLANK.hold.w / 2), Math.abs(y) / (FLANK.hold.h / 2));

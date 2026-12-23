@@ -19,53 +19,48 @@ export type Pane = readonly (readonly [number, number])[];
 export type Panes = { readonly side: readonly Pane[]; readonly watch: readonly Pane[]; readonly arm: readonly Pane[] };
 /** A painted body in numbers, as `body/make.py` writes them. `across`: how many containers stand beside one another in a storey. `back`: the line of her back, over a bay that is open there from wall to wall. `columns`: by rib, 0 at her bow: its two storeys, the strip where a blow opens her, and how far down her belly is. */
 export type Painted = {
-  /** a file of `art/` */ readonly picture: string; readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
+  /** a file of `art/` */ readonly picture: string; /** the same with no opening in her: what the leaves of her hatches are cut from. Left out, she has none */ readonly shut?: string; readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
   readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly roots: Roots;
-  readonly hatch: Room; readonly eyes: Panes; readonly tones: Tones & { /** her strip, where the pieces stand */ readonly strip: Colour };
+  /** how far the seats at her last post go towards her head */ readonly neck?: number; /** the seats on the stem of her tail, from that end of her strip on */ readonly stem?: readonly Room[]; readonly hatch: Room; readonly eyes: Panes; readonly tones: Tones & { /** her strip, where the pieces stand */ readonly strip: Colour };
 };
 /** The rooms of its two storeys, the lower one first, and the places for containers in each and over her back, from the floor up. `closed`: her back goes on over it, and bears what stands there. */
 export type Bay = { readonly closed: boolean; readonly belly: number; readonly storeys: readonly [Room, Room]; readonly places: readonly [readonly Place[], readonly Place[], readonly Place[]] };
 /** `at`: by rib, 0 at her bow. `box`: how large a container is in all of them. */
-export type Bays = { readonly at: readonly Bay[]; readonly box: { readonly wide: number; readonly high: number }; readonly roots: Roots; /** where a piece stands on her strip: from her tail on three beside each bay, then those at her neck */ readonly seats: readonly Room[]; /** and from the strip on towards the end of her tail, for more than those */ readonly stem: readonly Room[] };
+export type Bays = { readonly at: readonly Bay[]; readonly box: { readonly wide: number; readonly high: number }; readonly roots: Roots; /** where a piece stands on her strip: from her tail on three beside each bay, then one at her neck where there is room for it */ readonly seats: readonly Room[]; /** and from the strip on towards the end of her tail, for more than those */ readonly stem: readonly Room[] };
 
 /** How much wider a container is than it is high: as it is painted, or, where two stand beside one another, a short one. */
 const LONG = 2.43, SHORT = 1.9;
 /** So many places over her back above each bay. */
 const DECK = 6;
-/** Seats at her neck, before the first bay, and on the stem of her tail. */
-const NECK = 1, STEM = 4;
+/** Seats on the stem of her tail, where a body does not name them. */
+const STEM = 4;
 /** How much of the height of her strip a piece takes. */
 const STANDS = 0.84;
 /** The line of her back at this place along her. */
 const lineAt = (back: Painted["back"], x: number): number => { const i = Math.max(1, back.findIndex(([at]) => at >= x)), [ax, ay] = back[i - 1]!, [bx, by] = back[i]!; return ay + (by - ay) * Math.max(0, Math.min(1, (x - ax) / (bx - ax))); };
 /** The bays of a body. A container is as large as the smallest storey lets two rows of them be. */
-export function baysOf({ columns, roots, across, back }: Pick<Painted, "columns" | "roots" | "across" | "back">): Bays {
+export function baysOf({ columns, roots, across, back, neck, stem }: Pick<Painted, "columns" | "roots" | "across" | "back" | "neck" | "stem">): Bays {
   const all = columns.flatMap(({ low, high }) => [low, high]), room = Math.floor(Math.min(...all.map((r) => r.wide)) / across), high = Math.floor(Math.min(...all.map((r) => r.high)) / 2), tall = Math.min(high, Math.floor(room / SHORT)), box = { wide: Math.min(room, Math.round(tall * LONG)), high: tall };
   const at = columns.map(({ low, high, belly }): Bay => {
     const top = high.y - high.high / 2, over = lineAt(back, high.x), closed = over < top - 4;
     const stack = (x: number, from: number, many: number, deck: boolean): readonly Place[] => Array.from({ length: many }, (_, i) => ({ x: x + ((i % across) - (across - 1) / 2) * box.wide, y: from - (Math.floor(i / across) + 0.5) * box.high, ...box, deck }));
     return { closed, belly, storeys: [low, high], places: [stack(low.x, low.y + low.high / 2, 2, false), stack(high.x, high.y + high.high / 2, across * Math.floor(high.high / box.high), false), stack(high.x, closed ? over : top, DECK, true)] };
   });
-  // Between the feet of two ribs, where her wounds open, as many seats as fit; nothing ever stands on such a foot.
-  const feet = columns.map((c) => c.wound).toReversed(), [first, next] = feet as [Room, Room], wide = (next.x - first.x - first.wide) / SEATS;
-  const seat = (left: number, y: number, high: number): Room => ({ x: left + wide / 2, y, wide, high: STANDS * high });
-  const beside = feet.flatMap((f, i) => { const from = f.x + f.wide / 2, to = feet[i + 1] === undefined ? from + SEATS * wide : feet[i + 1]!.x - feet[i + 1]!.wide / 2; return Array.from({ length: SEATS + (feet[i + 1] === undefined ? NECK : 0) }, (_, n) => seat(from + ((to - from) / SEATS) * n, f.y, f.high)); });
-  return { at, box, roots, seats: beside, stem: Array.from({ length: STEM }, (_, n) => seat(first.x - first.wide / 2 - (n + 1) * wide, first.y, first.high)) };
+  // Between the feet of two ribs, where her wounds open, as many seats as fit, and no two such feet are as far apart as the next two; nothing ever stands on one.
+  const feet = columns.map((c) => c.wound).toReversed(), first = feet[0]!, ends = (f: Room, way: number): number => f.x + (way * f.wide) / 2, wide = (ends(feet[1]!, -1) - ends(first, 1)) / SEATS;
+  const seat = (left: number, room: number, y: number, high: number): Room => ({ x: left + room / 2, y, wide: room, high: STANDS * high });
+  const beside = feet.flatMap((f, i) => { const from = ends(f, 1), next = feet[i + 1], to = next === undefined ? (neck ?? from + SEATS * wide) : ends(next, -1), room = (to - from) / SEATS; return Array.from({ length: SEATS + (next === undefined && neck === undefined ? 1 : 0) }, (_, n) => seat(from + room * n, room, f.y, f.high)); });
+  return { at, box, roots, seats: beside, stem: stem ?? Array.from({ length: STEM }, (_, n) => seat(ends(first, -1) - (n + 1) * wide, wide, first.y, first.high)) };
 }
 
-/** How far beside the first a second arm on the same upright grows. */
-const BESIDE = 13;
-/** THE TABLE OF HER ARMS: on which root over her back the `i`-th of so many stands, from her stern on, whatever it reaches for. Up to as many as there are roots each has its own, side by side in her middle, so that one more moves none of the others; with more they are spread evenly, and two share one. Null: none is left for it (asked for so, 2026-12-23). */
-export function rootOf({ roots: { above: all } }: Bays, i: number, many: number): Spot | null {
-  if (many <= all.length) return all[Math.floor((all.length - many) / 2) + i] ?? null;
-  const whose = (n: number): number => Math.floor(((n + 0.5) * all.length) / many);
-  if (i < 0 || i >= many) return null; const at = whose(i), before = Array.from({ length: i }, (_, n) => n).filter((n) => whose(n) === at).length; return { x: all[at]!.x + before * BESIDE, y: all[at]!.y };
+/** From where to where the hide goes at this place along her, between the bay before it and the one behind it; at her tail, as broad as to the other side. */
+export function postOf({ at: bays }: Bays, x: number): readonly [number, number] {
+  const all = bays.map((b) => b.storeys[1]), left = Math.max(...all.filter((q) => q.x < x).map((q) => q.x + q.wide / 2)), right = Math.min(...all.filter((q) => q.x > x).map((q) => q.x - q.wide / 2));
+  return [Number.isFinite(left) ? left : 2 * x - right, Number.isFinite(right) ? right : 2 * x - left];
 }
-const nearest = (all: readonly Root[], x: number): Root => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
-/** The root under her belly that is nearest to this place. Null: no arm of hers comes from below. */
-export const under = ({ roots }: Bays, x: number): Root | null => (roots.below.length === 0 ? null : nearest(roots.below, x));
-/** The upright an arm at this place grows out of. */
-export const uprightAt = ({ roots }: Bays, x: number): Spot => { const u = nearest(roots.above, x); return { x: u.x + Math.max(-BESIDE, Math.min(BESIDE, 0.2 * (x - u.x))) / 2, y: u.y }; };
+
+/** What blocks for a rib stands over the open bay beside it, in a row of its own (`stand.ts`; asked for so, 2026-12-23). */
+export const frontOf = ({ at: bays }: Bays, rib: number): Spot => { const [, high] = bays[rib]!.storeys; return { x: high.x, y: high.y }; };
 
 /** Where the piece of the `n`-th part stands on her strip, 0 at her tail. The first that finds no seat stands on the stem of her tail, and those after it further out. */
 export const seatAt = ({ seats, stem }: Bays, n: number): Room => seats[n] ?? stem[Math.min(n - seats.length, stem.length - 1)]!;
