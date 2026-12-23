@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, testStore } from "../../../../packages/shell/test/helpers.ts";
 import { Water } from "../../test/helpers/water.ts";
-import { Rehearsed, drawnOnce, unseen } from "../rehearsed.tsx";
+import { Rehearsed, laysOut, unseen } from "../rehearsed.tsx";
 import { NO_DRAFT } from "../turn.tsx";
 import { layoutFor, slotsOf, wordsAt } from "../table.tsx";
 import { DESK, modelOf } from "./told.ts";
@@ -25,19 +25,22 @@ describe("the cards laid out unseen", () => {
     expect(wordsAt(spot)).toBe(16);
   });
 
-  it("stay until their pictures have come and been drawn, and are laid out once a visit", () => {
+  it("come one at a time, stay until their pictures have come and been drawn, and are laid out once a visit", () => {
     let whole = false;
     vi.stubGlobal("document", { querySelectorAll: () => [{ get complete() { return whole; }, dataset: {} }] });
     vi.useFakeTimers();
-    const [first, ...others] = unseen(deck);
-    const drawn = drawnOnce([first!]);
+    let laid: ReturnType<typeof unseen> = [];
+    const cards = unseen(deck);
+    const { each, away } = laysOut(deck, (to) => void (laid = to(laid)));
+    const seen = each.map((lays) => (lays(), laid.length));
+    expect([seen, laid]).toEqual([cards.map((_, i) => i + 1), cards]);
     vi.advanceTimersByTime(1000);
-    expect(drawn()).toBe(false);
+    expect([away(), laid.length]).toEqual([false, cards.length]);
     whole = true;
-    expect(drawn()).toBe(false);
+    expect(away()).toBe(false);
     vi.advanceTimersByTime(1000);
-    expect(drawn()).toBe(true);
+    away();
     vi.useRealTimers();
-    expect(unseen(deck)).toEqual(others);
+    expect([laid, laysOut(deck, () => {}).each]).toEqual([[], []]);
   });
 });

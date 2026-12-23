@@ -9,6 +9,7 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
+import { favorLine } from "../shared/ui/His.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
@@ -55,7 +56,7 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
   const drag = dragOf(store);
   const uid = face.uid as CardUid;
   const phone = m.layout.phone === true;
-  const tip = useTip({ page: "t:favor", title: face.name, line: `${face.text} Once, any time on your turn, for nothing. Or spend the favor on the case: ${face.symbols.length} ${face.symbols[0] ?? ""}.` }, { acts: true });
+  const tip = useTip({ page: "t:favor", title: face.name, line: favorLine(face.text, face.symbols) }, { acts: true });
   const flying = drag.holds(uid);
   const style: CSSProperties = {
     zIndex: "var(--z-live)", display: "flex", alignItems: "center", padding: `0 ${phone ? 6 : 10}px`, textAlign: "left", fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1.05, cursor: "grab",

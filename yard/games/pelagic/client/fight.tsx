@@ -50,6 +50,7 @@ import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Looking } from "./looking.tsx";
+import { useMurmurs } from "./murmur.ts";
 import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
@@ -195,13 +196,24 @@ function clearWater(stage: Rect, b: Board | null, u: Measure): Clear {
  * roundel, its two words on a band across its foot. On a turn that kills her it is the colour of dying; a phone, which has
  * no room beside it, says there what the turn comes to.
  */
+// The shell's page rings a control with a box. Regression (the judge's film, 2026-12-23): a thin square stood round the round
+// shell under the pointer. It turns a little on itself there and gives as it is pressed; the keys' ring goes round it.
+const END_TURN_CSS = `
+[data-control="${CONTROL.endTurn}"]:hover:not(:disabled) { outline: none; }
+[data-control="${CONTROL.endTurn}"] [data-shell] { transition: rotate 260ms cubic-bezier(.3,1.6,.5,1), scale 160ms cubic-bezier(.3,1.5,.5,1); }
+@media (hover: hover) { [data-control="${CONTROL.endTurn}"]:hover:not(:disabled) [data-shell] { rotate: -16deg; scale: 1.045; } }
+[data-control="${CONTROL.endTurn}"]:is(:active, [data-down]):not(:disabled) [data-shell] { rotate: 10deg; scale: .94; transition-duration: 60ms; }
+:root[data-input="keys"] [data-control="${CONTROL.endTurn}"]:focus-visible { outline: none; }
+:root[data-input="keys"] [data-control="${CONTROL.endTurn}"]:focus-visible [data-shell] { outline: 3px solid var(--focus); outline-offset: 3px; }
+`;
 function EndTurnFace(props: { readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"] }) {
   const { phone, verdict } = props;
   const v = verdict === null ? null : VERDICT[verdict];
   const doomed = verdict === "dies";
   return (
     <span style={{ position: "relative", display: "flex", width: "100%", height: "100%", alignItems: "flex-end", justifyContent: "center" }}>
-      <svg aria-hidden="true" viewBox="-58 -58 116 116" style={{ position: "absolute", left: "50%", top: 0, height: phone ? "100%" : "92%", aspectRatio: "1", transform: "translateX(-50%)", ...(doomed ? { filter: "hue-rotate(228deg) saturate(1.1) brightness(.78)" } : {}) }} dangerouslySetInnerHTML={{ __html: SHELL_SVG }} />
+      <style>{END_TURN_CSS}</style>
+      <svg aria-hidden="true" data-shell="" viewBox="-58 -58 116 116" style={{ position: "absolute", left: 0, right: 0, marginInline: "auto", top: 0, height: phone ? "100%" : "92%", aspectRatio: "1", borderRadius: "50%", ...(doomed ? { filter: "hue-rotate(228deg) saturate(1.1) brightness(.78)" } : {}) }} dangerouslySetInnerHTML={{ __html: SHELL_SVG }} />
       <span className="display" data-words="end-turn" style={{ position: "relative", width: "100%", padding: phone ? "3px 0" : "6px 0", borderRadius: phone && v !== null ? 10 : 999, background: doomed ? DOOM : "var(--ink)", color: "var(--paper)", fontSize: phone ? 14 : 20, lineHeight: 1.05, textAlign: "center", whiteSpace: "nowrap", border: `var(--stroke-hair) solid ${doomed ? LOSS : "var(--line)"}` }}>
         {phone && v !== null && (
           <span data-region="verdict" data-verdict={verdict!} style={{ display: "block", fontSize: 18, fontWeight: 850, color: doomed ? LOSS : "var(--game-glow)" }}>
@@ -311,6 +323,8 @@ function Hunt(props: Props) {
   const card = useCardHeld(m);
   const held = useHeld();
   const looming = useLooming();
+  // Each thing she takes up or plays begins the wait anew: it is heard while she thinks.
+  useMurmurs(m.shell.replayKind === null && looming === null && card === null ? "hunt" : null);
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutFor(m, box);
@@ -474,7 +488,7 @@ function Hunt(props: Props) {
       )}
 
       {/* ---- the right column */}
-      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} then={after?.fall.manaNow ?? null} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
+      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} then={after?.fall ?? null} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
       {l.verdict !== null && !board.playing && <Verdict verdict={board.verdict} doubt={board.doubt} rect={l.verdict} />}
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.find((x) => x.uid === m.local.arms.at(-1)?.card)?.name ?? null) : null} />
       <div

@@ -84,6 +84,8 @@ export type EncounterCounts = {
   readonly owed?: number;
   /** How many Habits are in play: on a phone they and the calling cards share one margin. */
   readonly inPlay?: number;
+  /** Where whoever stands by is: on a phone the cards in play don't lie over them. */
+  readonly by?: readonly Mark[];
 };
 
 /** A calling card's row and the gap under it, its widest, and the heading over the lot, at u = 1. */

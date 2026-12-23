@@ -12,8 +12,10 @@ const LAMP = "255, 207, 120";
 const MOON = "214, 236, 246";
 /** The deck's sheet and the piles' of a fight. */
 export const SHEET = `:is(${["deck", "draw", "discard", "burned", "piles"].map((of) => `[data-region="drawer-${of}"]`).join(", ")})`;
+/** Where no place beside the list shows the card and its upgrade already (pages/beside.tsx). */
+const BARE = "body:not(:has(.beside))";
 /** What a right click holds open on a page or in a sheet, where a card has an upgrade to show. */
-const PAIR = `body:has(.shore, .road-pick, ${SHEET}) .tip[data-pinned]:has([data-upgrade])`;
+const PAIR = `${BARE}:has(.shore, .road-pick, ${SHEET}) .tip[data-pinned]:has([data-upgrade])`;
 const u = (n: number, least?: number): string => (least === undefined ? `calc(${n} * var(--u))` : `max(${least}px, calc(${n} * var(--u)))`);
 const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"] { --fire: ${f.light}; --heart: ${f.heart}; }`).join("\n");
 
@@ -33,7 +35,7 @@ body .card-window { border-radius: 4px !important; border-color: var(--kind, var
 body .tip { padding: 10px 14px !important; --fs-sm: 16px; --fs-xs: 14px; }
 body .tip .display:not(.card *) { text-transform: none !important; letter-spacing: 0 !important; font-size: 21px !important; line-height: 1.2 !important; }
 body .tip [data-upgrades] > .small { text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; font-weight: 700; }
-body .tip:has([data-upgrade]) [data-explain-words] { display: none; }
+${BARE} .tip:has([data-upgrade]) [data-explain-words], body:has(.beside) .tip [data-upgrades] { display: none; }
 /* A right click on a page of cards: the card and what it becomes stand side by side, and the rest of the page goes dark. */
 ${PAIR} { background: none; border-color: transparent !important; box-shadow: none !important; outline: none !important; overflow: visible !important; padding: 0 !important; }
 ${PAIR} :is([data-tip-head] .display, [data-held-mark]) { display: none !important; }
@@ -42,7 +44,7 @@ ${PAIR} [data-upgrades] > .small { position: absolute; left: 4px; top: -34px; fo
 ${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; border-radius: 50%; font-size: 15px; background: rgba(${NIGHT}, 0.7); border-color: rgba(${MOON}, 0.4); color: var(--paper); }
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
-body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
+${BARE}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
 .gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
 .gem svg { display: block; overflow: visible; }
 .card { --kind: #44607c; isolation: isolate; }
@@ -137,7 +139,8 @@ ${cornerStyle}
 .paid-row i { display: block; width: ${u(68, 32)}; height: ${u(68, 32)}; }
 .paid-row i[data-counted] { display: flex; align-items: center; width: auto; }
 .paid-row i[data-counted] b { display: block; width: ${u(40, 20)}; height: ${u(40, 20)}; }
-.paid-row i[data-counted] b + b { margin-left: ${u(-8, -4)}; }
+/* The more there are the closer they lie: a boss's five ran the sum off the page (a stranger, 2026-12-23). */
+.paid-row i[data-counted] b + b { margin-left: calc(${u(-4, -2)} * clamp(2, var(--of) * 2 - 4, 8)); }
 .paid-row i[data-counted] b:nth-child(even) { translate: 0 ${u(9, 4)}; }
 
 /* Things to choose, standing on the quay with their words under them */
@@ -164,24 +167,30 @@ ${cornerStyle}
 
 /* Cards to choose: the cards are the page */
 .deal { display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; width: 100%; max-height: 100%; }
-.deal[data-scrolls] { overflow-y: auto; align-content: flex-start; width: calc(100% + 24px); padding: ${u(16)} 12px; scrollbar-width: thin; scrollbar-color: rgba(${MOON}, 0.4) transparent; }
+.deal[data-scrolls] { overflow-y: auto; align-content: flex-start; width: calc(100% + 24px); padding: ${u(16)} 12px 30px; -webkit-mask: linear-gradient(#000 calc(100% - 30px), transparent); mask: linear-gradient(#000 calc(100% - 30px), transparent); scrollbar-width: thin; scrollbar-color: rgba(${MOON}, 0.4) transparent; }
 .shore button.deal-card, .deal-card { position: relative; flex: none; padding: 0; border: none; background: none; min-width: 0; min-height: 0; border-radius: ${u(14)}; font-family: var(--font-body); font-weight: 500; filter: drop-shadow(0 ${u(10)} ${u(16)} rgba(${NIGHT}, 0.6)); transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1), filter 180ms; }
 .deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: filter 180ms; }
 .shore button.deal-card:disabled { opacity: 1; }
 .shore button.deal-card:disabled:not([data-chosen]) .deal-face { filter: brightness(0.62) saturate(0.7); }
 @media (hover: hover) {
   .shore button.deal-card:not(:disabled):is(.shore:not([data-unmoved]) *:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
+  /* In a list the place beside it is what rises. */
+  .shore [data-listed] button.deal-card:not(:disabled):is(.shore:not([data-unmoved]) *:hover, :has([data-held-card])) { transform: none; filter: drop-shadow(0 0 ${u(9)} rgb(${LAMP})); }
 }
-/* A card to be made better: the card as it is comes out from under it, what will change struck out, and the rest stand back. */
-.shore-study .deal > * { position: relative; transition: filter 180ms; }
-.shore-study .deal > [data-over] { z-index: 2; }
-.shore-study:not([data-unmoved]) .deal:has(> [data-over]) > :not([data-over]) { filter: brightness(0.5) saturate(0.8); }
-.was-card { position: absolute; top: 7%; right: calc(100% + ${u(12, 8)}); pointer-events: none; filter: drop-shadow(0 ${u(8)} ${u(14)} rgba(${NIGHT}, 0.7)) brightness(0.88) saturate(0.7); animation: was-comes calc(240ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-.was-card[data-side="right"] { right: auto; left: calc(100% + ${u(12, 8)}); --from: -45%; }
-.shore[data-unmoved] .was-card { visibility: hidden; }
-.was-card > .deal-face { transform-origin: 0 0; }
-.was-card .card-new { background: none; box-shadow: none; color: #8c2f3a; text-decoration: line-through; text-decoration-thickness: 1.5px; }
-@keyframes was-comes { from { opacity: 0; translate: var(--from, 45%) 0; } }
+/* Beside a list, in one place always: the card pointed at, large, and what it becomes (pages/beside.tsx). */
+.shore-main:has(> .beside) { flex-direction: row; }
+.shore-main > .beside + .deal { flex: 0 1 auto; width: auto; }
+[data-listed] .card * { pointer-events: none; }
+.beside { flex: none; pointer-events: none; }
+.beside-shown { display: flex; align-items: center; justify-content: center; gap: var(--apart); position: relative; }
+.beside[data-stacked] .beside-shown { flex-direction: column; }
+.beside-card { position: relative; flex: none; border-radius: ${u(14)}; filter: drop-shadow(0 ${u(12)} ${u(20)} rgba(${NIGHT}, 0.7)); }
+.beside-card + .beside-card { filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.42)); }
+/* The way from the one to the other. */
+.beside-card + .beside-card::before { content: ""; position: absolute; left: calc(var(--apart) / -2 - 7px); top: 50%; width: 11px; height: 11px; margin-top: -8px; border: solid rgb(${LAMP}); border-width: 3px 3px 0 0; rotate: 45deg; }
+.beside[data-stacked] .beside-card + .beside-card::before { left: 50%; top: calc(var(--apart) / -2 - 9px); margin: 0 0 0 -7px; rotate: 135deg; }
+.beside [data-struck] .card-new { background: none; box-shadow: none; color: #8c2f3a; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.beside-drawer { position: absolute; top: 74px; bottom: 74px; display: flex; align-items: center; pointer-events: none; }
 /* The thread that sews it (sewn.ts). */
 .seam { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 2; }
 .seam path { fill: none; stroke-linecap: round; stroke-dasharray: 1; }

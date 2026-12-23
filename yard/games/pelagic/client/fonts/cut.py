@@ -6,7 +6,7 @@ into the three files beside this one:
     pelagic-plate.woff2   names, numbers and words on the dark plates, a little heavier: pale on dark a pen's thin strokes look thinner
     pelagic-heavy.woff2   a word to be learned
 
-What is ours in them: an eleventh larger; the lines' height; the arrow, the cross and the three bars; and in the last two
+What is ours in them: an eleventh larger; the lines' height; the arrow, the cross, the three bars and the three dots; and in the last two
 the figures, the heavy ones in both, their thin strokes thicker and all ten of one width, so that a number that counts does
 not jump. Again only when a sign is wanted that signs.txt has not (client/test/fonts.test.ts names it):
 
@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
@@ -101,6 +102,14 @@ def put(font, sign, wide, glyph):
             table.cmap[ord(sign)] = name
 
 
+def dots(font):
+    """Three full stops with air between them: in the heavier weights the face's own lie on each other."""
+    stop, wide, pen = font.getBestCmap()[ord(".")], 230, TTGlyphPen(None)
+    for k in range(3):
+        font.getGlyphSet()[stop].draw(TransformPen(pen, (1, 0, 0, 1, k * wide, 0)))
+    return font["hmtx"][stop][0] + 2 * wide, pen.glyph()
+
+
 def figures(font, source):
     """The figures and the signs that stand beside them, from the heaviest the face has, and heavier."""
     heaviest = instantiateVariableFont(TTFont(source), {"wght": 700})
@@ -129,6 +138,7 @@ def cut(source, file, weight, numbers=False):
         figures(font, source)
     for sign, (wide, glyph) in drawn(minus.yMax - minus.yMin + (22 if numbers else 0)).items():
         put(font, sign, wide, glyph)
+    put(font, "…", *dots(font))
     missing = [chr(c) for c in SIGNS if c not in font.getBestCmap()]
     if missing:
         sys.exit(f"Arima has not: {' '.join(missing)}. Draw it (`drawn`) or take it out of signs.txt.")

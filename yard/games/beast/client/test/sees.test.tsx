@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Quaternion, Vector3 } from "three";
 import type { Sight } from "../../../../packages/shell/src/cinema/sight.ts";
-import { LENS, NOTHING, TAPS, atLens, intoLens, watchSomebody } from "../../../../packages/shell/src/cinema/sight.ts";
+import { LENS, NOTHING, TAPS, atLens, intoLens, lookout, watchSomebody } from "../../../../packages/shell/src/cinema/sight.ts";
 import { REARS, actNamed } from "../skin/acts.ts";
 import { makeCast } from "../skin/cast.ts";
 
@@ -52,6 +52,36 @@ describe("a look into the lens", () => {
     expect([comes, knocks]).toEqual([2, 2 * TAPS.at.length]);
   });
 
+  /** When he starts up to the lens in the first `most` ms, on a title touched at `touched`. */
+  const closer = (most: number, touched: readonly number[] = [], idle = (_ms: number) => true): readonly number[] => {
+    const eye = lookout(0), starts: number[] = [];
+    for (let ms = 0, was = 0; ms < most; ms += 20) {
+      if (touched.includes(ms)) (eye.comes(ms), eye.stirs(ms));
+      const { near } = atLens(eye.since(ms, idle(ms)));
+      if (near > 0 && was === 0) starts.push(ms);
+      expect(Math.abs(near - was), `${ms}`).toBeLessThan(0.12);
+      was = near;
+    }
+    return starts;
+  };
+
+  // The coordinator, 2026-12-23: a stranger who touched nothing for 27 s saw no knock.
+  it("knocks once by itself on a title nobody touches, after eight seconds, and goes on at its pace from there", () => {
+    const starts = closer(130_000);
+    expect(starts[0]! - TAPS.alone).toBeLessThan(60);
+    expect(starts[0]!).toBeGreaterThanOrEqual(TAPS.alone);
+    // Every fourth look is a closer one.
+    for (const [i, ms] of starts.slice(1).entries()) expect(Math.abs(ms - starts[i]! - 4 * LENS.every)).toBeLessThanOrEqual(LENS.within);
+    expect(starts).toHaveLength(3);
+  });
+
+  it("waits so long from the last touch, not while he shows the wheel, and one who comes as it knocks does not cut it short", () => {
+    expect(closer(20_000, [3000, 6000])[0]! - 6000 - TAPS.alone).toBeLessThan(60);
+    expect(closer(20_000, [], (ms) => ms > 15_000)[0]! - 15_000).toBeLessThan(60);
+    // `closer` holds that he never leaps from the lens.
+    expect(closer(20_000, [TAPS.alone + 900])).toHaveLength(1);
+  });
+
   it("turns his face straight at the camera, however the page turned him", () => {
     for (const yaw of [-0.4, -0.23]) expect(drawn({ ...NOTHING, lens: 1 }, yaw).face.z).toBeCloseTo(1, 3);
     expect(drawn(NOTHING, -0.4).face.x).toBeLessThan(drawn(NOTHING, -0.23).face.x - 0.1);
@@ -83,7 +113,7 @@ describe("a look into the lens", () => {
 describe("somebody at the page", () => {
   class Part extends EventTarget {}
   let page = new Part();
-  const comes = vi.fn(), press = vi.fn();
+  const comes = vi.fn(), press = vi.fn(), stirs = vi.fn();
   const send = (type: string, x: number, y: number): void => { page.dispatchEvent(Object.assign(new Event(type), { clientX: x, clientY: y, button: 0 })); };
   beforeEach(() => { page = new Part(); vi.stubGlobal("Element", Part); vi.stubGlobal("window", page); });
   afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
@@ -97,6 +127,17 @@ describe("somebody at the page", () => {
     send("pointermove", 90, 10);
     expect(comes).toHaveBeenCalledTimes(1);
     leave();
+  });
+
+  it("stirs the page with every move, press and key", () => {
+    const leave = watchSomebody({ comes, press, stirs });
+    send("pointermove", 40, 60);
+    expect(stirs).not.toHaveBeenCalled();
+    for (const [type, x] of [["pointermove", 41], ["pointermove", 40], ["pointerdown", 40], ["keydown", 0]] as const) send(type, x, 60);
+    expect(stirs).toHaveBeenCalledTimes(4);
+    leave();
+    send("keydown", 0, 0);
+    expect(stirs).toHaveBeenCalledTimes(4);
   });
 
   it("is seen by the first tap on a phone, and each press says what it is on until the page is left", () => {

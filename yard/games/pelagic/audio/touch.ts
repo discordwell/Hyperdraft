@@ -37,7 +37,7 @@ const GOES: ReadonlySet<string | undefined> = new Set(["home", "down", "arms", "
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^endTurn:/, ask("ui.end")],
   [/^(start|again)$/, ask("ui.start")],
-  [/^undo$/, ask("ui.undo")],
+  [/^undo$|^shelf:/, ask("ui.undo")],
   [/^(play|ink|ink-up|order):|^aim|^follower:/, null],
   [/^(rules|plan)$/, ask("ui.open")],
   [/^(back|drawer-close|intro-skip|spend:back|skipCard|leaveRelic)$/, ask("ui.press", { rate: 0.86 })],
@@ -144,7 +144,9 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
       case "over":
         return carried || now() < quietUntil ? null : ask("ui.over", { rate: sizeOf(on) * WANDER[overs++ % WANDER.length]! });
       case "down":
-        return null;
+        // A button gives under the finger, softly and lower than it answers as it is let go (the lead, 2026-12-23). What is
+        // taken up from here, or tells what it does by itself, does not.
+        return on.kind !== "control" || on.id.startsWith("stone:") || PRESSES.some(([id, a]) => a === null && id.test(on.id)) ? null : ask("ui.press", { rate: 0.7 * sizeOf(on), gain: -9 });
       case "press":
         carried = false;
         if (on.kind === "card") return GOES.has(on.zone) ? null : ask("ui.lift");
