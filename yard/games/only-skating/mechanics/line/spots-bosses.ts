@@ -8,7 +8,7 @@ import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import { LINE_EV } from "../types.ts";
 import { numberWord } from "./say.ts";
-import type { SpotAt, SpotHeard, SpotRow } from "./spot-verbs.ts";
+import type { SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
 import { goes, holdsMark, isHard, kindOf, mark, moved, placeCostsHer, placeHits } from "./spot-verbs.ts";
 
 /** What a man she stops tears off the Pay Wagon. A new player has little Block, so on Regular a man is worth more. */
@@ -44,14 +44,14 @@ function tears({ es }: SpotAt, uid: number): void {
  */
 export const LORD = {
   /** His health on each floor on Hard; Regular's share of it is the act's (content/level.ts). */
-  floor: [1700, 2400, 3400],
+  floor: [600, 900, 1300],
   /** The marks a floor wants before he sets foot on it and she can land on him. */
   wants: { hard: 4, regular: 3 },
   /** What a mark costs him as her turn ends, and what it costs her on each floor. */
   him: { hard: 80, regular: 52 },
   her: { hard: [1, 2, 3], regular: [1, 1, 2] },
   /** The marks each Attendant rubs out as her turn ends, if he still stands. */
-  rubs: { hard: 2, regular: 2 },
+  rubs: { hard: 1, regular: 1 },
   /** What he hits for as he calls his Attendants and as he comes for her himself, turn about, before the act's level. */
   hits: { calls: 3, comes: 4 },
 } as const;
@@ -70,6 +70,12 @@ const offHer = (at: SpotAt): number => lords<readonly number[]>(LORD.her, isHard
 const wanting = ({ es, now }: SpotAt): number => Math.max(0, lords(LORD.wants, isHard(es)) - now.n);
 /** The marks that count as her turn ends: what is on the floor less what the Attendants still standing rub out first. */
 const marksLeft = ({ es, now }: SpotAt, felled: readonly number[] = []): number => Math.max(0, now.n - lords(LORD.rubs, isHard(es)) * kindOf(es, "deep_attendant").filter((uid) => !felled.includes(uid)).length);
+/** What he has left once this end is through with him, before the marks count. */
+const standsYet = (at: SpotAt, end: SpotEnd): number => {
+  const lord = enemyByUid(at.es, (lordOf(at) ?? 0) as EnemyUid);
+  if (lord === null) return 0;
+  return lord.hp + lord.block - (end.t === "land" && end.foe === (lord.uid as number) ? end.landing.takes : 0);
+};
 /** How many marks the floor has on the stage at the most (client/skin/spots/pool.ts). */
 const FLOOR_HOLDS = 24;
 const covers = (n: number): number => Math.min(1, n / FLOOR_HOLDS);
@@ -138,8 +144,10 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const n = marksLeft(at, end.t === "ride" ? [] : end.landing.fells);
       const falls = end.t !== "ride" && end.landing.up.includes(lordOf(at) as EnemyUid);
       if (n === 0 && !falls) return null;
-      const you = `you lose ${n * offHer(at)} health`;
-      return { n, later: true, says: falls ? (n === 0 ? "He has the floor filled in." : `${marksSaid(n)}: ${you}. Then he has them filled in.`) : `${marksSaid(n)}: ${you}, and he loses ${n * lords(LORD.him, isHard(at.es))}.` };
+      const you = `${marksSaid(n)}: you lose ${n * offHer(at)} health`;
+      const off = n * lords(LORD.him, isHard(at.es));
+      const says = falls ? (n === 0 ? "He has the floor filled in." : `${you}. Then he has them filled in.`) : off < standsYet(at, end) ? `${you}, and he loses ${off}.` : filled(at) < FILLS ? `${you}, and he goes down. Then he has them filled in.` : `${marksSaid(n)}, and he goes down for good.`;
+      return { n, later: true, says };
     },
     turnEnds: (at) => {
       const { es, now } = at;
@@ -177,7 +185,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     stands: (at, uid) => {
       const left = FILLS - filled(at);
-      if (uid !== lordOf(at)) return kindOf(at.es, "deep_attendant").includes(uid) ? [{ id: "cloth", name: "His Cloth", says: `As your turn ends he rubs ${numberWord(lords(LORD.rubs, isHard(at.es)))} marks out, if he still stands.` }] : [];
+      if (uid !== lordOf(at)) return kindOf(at.es, "deep_attendant").includes(uid) ? [{ id: "cloth", name: "His Cloth", says: `As your turn ends he rubs ${numberWord(lords(LORD.rubs, isHard(at.es)))} ${lords(LORD.rubs, isHard(at.es)) === 1 ? "mark" : "marks"} out, if he still stands.` }] : [];
       return [
         ...(wanting(at) > 0 ? [{ id: "clean_floor", name: "Not on a Clean Floor", says: `You can't land on him until there are ${lords(LORD.wants, isHard(at.es))} marks on his floor. The marks still cost him.` }] : []),
         { id: "fill_it_in", name: "Fill It In", says: left === 0 ? "He has no sand left. When he falls it is over." : `When he falls the floor is filled in, with every mark on it, and he gets up beside a clean one at your next turn. He has sand for ${left === 1 ? "one more" : numberWord(left)}.` },

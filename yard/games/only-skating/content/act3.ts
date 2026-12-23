@@ -76,7 +76,7 @@ export const FOES3: readonly Foe[] = [
   // for each of the two cloths, and every second turn he comes for her himself.
   {
     key: "lord", name: castName("boss-3"), hp: LORD.floor[0] / LEVEL[3].boss.hp, data: { party: "keepers", role: "boss" },
-    cycle: [move("Call the Attendants", "reach", [summon("deep_attendant", 2, { before: true }), hit(LORD.hits.calls)]), move("Off the Floor, Please", "reach", [hit(LORD.hits.comes)])],
+    cycle: [move("Call an Attendant", "reach", [summon("deep_attendant", 2, { before: "one" }), hit(LORD.hits.calls)]), move("Off the Floor, Please", "reach", [hit(LORD.hits.comes)])],
   },
 ];
 
