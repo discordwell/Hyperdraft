@@ -129,7 +129,7 @@ A card of two colours does both. A card of none does the one you pick. A source 
 ## 10. Between fights
 
 - **You own every card you take.** Your **deck** is the cards you choose from them. It holds at least 10 cards beside its sources in Act 1, 12 in Act 2, 14 in Act 3. There is no most. You can change it at any stop between fights, never in one.
-- **A card you take goes straight into your deck** and the card you have cast least comes out. One tap puts it back.
+- **A card you take goes straight into your deck** and, of those you started with, the one you have cast least comes out. One tap puts it back. A card you chose never comes out by itself.
 - **Sources follow by themselves**, six and then seven, in your colours. A special source takes the place of a plain one.
 - **Pass, and you heal 4 and get 15 catch.** The button says so.
 - **What is offered.** In Act 1 one of the three always starts a build. Once you own three cards of one build, one page in two holds another. Nothing on the page says so.
