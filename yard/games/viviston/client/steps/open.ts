@@ -1,5 +1,5 @@
-// What opens by a card: a word's meaning past the card's edge, by the pointer or a tap; beside the card its three steps,
-// where it has some; by the keys, or by a finger that rests on the card, all of its words at once with them. One pair of ears for the whole page, for the cards are drawn
+// What opens by a card: on a word its meaning, past the card's edge, by the pointer or a tap; off the words the card's three
+// steps beside it, where it has some; by the keys, or by a finger that rests on the card, all of its words at once with them. One pair of ears for the whole page, for the cards are drawn
 // in many places and some of them without React. What opens is only looked at: no press ever lands on it.
 
 import type { Moment } from "./explain.ts";
@@ -41,8 +41,6 @@ class Opens {
   /** Made as it first opens: the build loads this file where there is no page. */
   private el: HTMLElement | null = null;
   private wait: ReturnType<typeof setTimeout> | undefined;
-  /** The room it takes on the page. */
-  get room(): readonly Box[] { return this.at === null || this.el === null ? [] : [this.el.getBoundingClientRect()]; }
   later(ms: number, f: () => void): void { clearTimeout(this.wait); this.wait = setTimeout(f, ms); }
   stay(): void { clearTimeout(this.wait); }
   shut(): void {
@@ -69,13 +67,15 @@ const word = new Opens(), card = new Opens(), both = [word, card] as const;
 const shut = (): void => { for (const x of both) x.shut(); };
 
 const openWord = (el: HTMLElement): void => {
+  // One at a time: on a word its meaning, off it again the steps of its card.
+  card.shut();
   // A word that is broken over two lines is two boxes, and the first of them is where it begins.
   const on = el.closest(CARD), box = (x: Element | null | undefined): DOMRect | null => x?.getBoundingClientRect() ?? null;
   const own = el.closest("[data-card]:not(.hf-wide)"), under = box(own?.querySelector(".hf-words")), edge = box(on), sheet = box(own);
   // The card's own picture is all that lies over its words.
   const pic = sheet !== null && under !== null ? { left: sheet.left, right: sheet.right, top: sheet.top, bottom: under.top } : box(on?.querySelector(".hf-organ"));
   word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], (it, page) => {
-    const at = el.getClientRects()[0] ?? el.getBoundingClientRect(), read = [...readBeside(on ?? el), ...card.room];
+    const at = el.getClientRects()[0] ?? el.getBoundingClientRect(), read = readBeside(on ?? el);
     const lay = () => past(at, edge, it.offsetWidth, it.offsetHeight, page, read, pic), broad = lay();
     if (pic === null || (broad.covers === 0 && broad.far <= NEAR)) return broad;
     // As narrow as the card it finds room on the card's picture, between its neighbours.
@@ -127,7 +127,7 @@ const openCard = (el: Element, words: boolean): void => card.open(el, [...(words
   if (on !== null) return on;
   // A small card has a large one beside it while it is pointed at.
   const id = el.closest<HTMLElement>("[data-card]")?.dataset["card"] ?? el.querySelector<HTMLElement>("[data-card]")?.dataset["card"], large = el.closest(".hf-onher") === null && id !== undefined ? document.querySelector(`.hf-onher [data-card="${id}"]`)?.getBoundingClientRect() ?? null : null;
-  const at = bodyOf(el), read = [...readBeside(el), ...word.room], lay = () => beside(at, it.offsetWidth, it.offsetHeight, page, large, read, el.querySelector(".hf-whole") !== null), wide = lay();
+  const at = bodyOf(el), read = readBeside(el), lay = () => beside(at, it.offsetWidth, it.offsetHeight, page, large, read, el.querySelector(".hf-whole") !== null), wide = lay();
   if (wide.covers === 0) return wide;
   // Its steps one under the other are narrow enough for the gap beside a card or somebody's legs.
   it.dataset["lies"] = "down";
@@ -147,7 +147,7 @@ export function listen(): void {
   const on = <K extends keyof WindowEventMap>(type: K, f: (e: WindowEventMap[K]) => void): void => addEventListener(type, f, { capture: true, passive: true });
   let down = { x: 0, y: 0 }, held = false, still = false;
   const pointed = (e: Event): void => {
-    for (const [it, el, open, rest] of [[word, over(e, "[data-word]"), openWord, REST], [card, over(e, "[data-card]"), (at: HTMLElement) => openCard(at, false), DWELL]] as const) {
+    for (const [it, el, open, rest] of [[word, over(e, "[data-word]"), openWord, REST], [card, over(e, "[data-card]"), (at: HTMLElement) => { if (word.at === null) openCard(at, false); }, DWELL]] as const) {
       if (el === null) it.later(it.at === null ? 0 : AWAY, () => it.shut()); else if (el === it.at) it.stay(); else it.later(rest, () => open(el));
     }
   };
