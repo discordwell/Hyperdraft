@@ -10,6 +10,7 @@
 // A deck plays an ordinary case of its act at full health, twice, dealt alike: once with the relic beside its own, once
 // with an idle one in its place. The two fights are the same to the last card where the relic does nothing.
 //   ONLY=id,id  counts these alone.
+//   HURT=1      starts at seven tenths of his health, for what heals: at full health a heal is nothing.
 
 import { readFileSync } from "node:fs";
 import type { CardDef, GameState } from "../../packages/core/src/index.ts";
@@ -60,7 +61,7 @@ if (import.meta.main && (mode === "play" || mode === "habits")) {
   const bot = player(); const [idle] = IDLE;
   decksOf(files.flatMap(boardsIn), Number(n)).forEach((decks, stage) => decks.forEach((b, i) => {
     if ((stage * 1000 + i) % of !== k) return;
-    const c = ordinaryFor(b); const hp = b.run.maxHp;
+    const c = ordinaryFor(b); const hp = Math.round(b.run.maxHp * (process.env["HURT"] === undefined ? 1 : 0.7));
     if (mode === "habits") {
       const without = fight(begun(b, { relics: [], hp }, 0, c), bot);
       for (const r of only ?? HABITS) {
