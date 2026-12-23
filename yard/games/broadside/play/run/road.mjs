@@ -15,7 +15,7 @@ const count = (list, one) => list.filter((q) => q === one).length
 
 export function road(toy) {
   const T = toy.ROAD, from = (id) => T.from?.[id] ?? 1 /* the act it can first be met in */, REFITTED = T.refitted ?? T.drilled, isCard = (id) => !!toy.NAMES[id] && !T.parts[id], refitted = (id) => REFITTED[id] ?? id, plain = (id) => Object.keys(REFITTED).find((q) => REFITTED[q] === id) ?? id
-  const PARTS = { ...Object.fromEntries((T.ways ?? []).filter((id) => !isCard(id)).map((id) => [id, 'small'])), ...T.parts }, lineup = (id) => [...toy.LINEUPS, ...T.lineups].find((l) => l.id === id)
+  const PARTS = { ...Object.fromEntries((T.ways ?? []).filter((id) => !isCard(id)).map((id) => [id, 'small'])), ...T.parts }, lineup = (id) => [...T.lineups, ...toy.LINEUPS].find((l) => l.id === id)
   /** The fights of an act: { first: [id], kinds: [[id], [id], [id]], captains: [id], end: [id] }. */
   const act = (n) => T.acts[Math.min(n, T.acts.length - 1)]
   /** Who waits in a match: { name, about, hull, deck, parts, temper, ... }. */

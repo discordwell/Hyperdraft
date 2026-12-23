@@ -37,6 +37,19 @@ const CASES = {
   'Escape opens no menu while somebody is led': async (page) => {
     await page.evaluate(() => { const t = window.table; t.begin(t.state, undefined, { only: () => false, pressed() {} }) }); await page.keyboard.press('Escape'); return !(await lies(page)).menu || 'the menu is open'
   },
+  'the picture stands while one gives orders, and Undo with it': async (page) => {
+    const at = () => page.evaluate(() => { const t = window.table, u = document.querySelector('[data-do=undo]').getBoundingClientRect(), g = document.querySelector('.tb-end').getBoundingClientRect(); return [...t.scene.px(t.scene.flat(t.seen.me.at)), u.bottom, g.top].map(Math.round) }), far = (a, b) => a.some((v, i) => Math.abs(v - b[i]) > 2)
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate(() => window.table.press('end', true)); await page.waitForFunction(() => !window.table.busy); const began = await at(); await page.waitForTimeout(900); const later = await at(); if (far(began, later)) return `a turn began at ${began}, and stood at ${later} a second later`
+      await page.evaluate(() => { const t = window.table, k = t.keys().find((q) => q.startsWith('card:')); return k && t.press(k, true) }); await page.waitForTimeout(700); const then = await at(); if (far(began, then)) return `it stood at ${began}, and after an order at ${then}`
+    } return true
+  },
+  'a card dropped on nothing says where it goes, and a box closes with a press beside it': async (page) => {
+    const [x, y] = await page.evaluate(() => { const r = document.querySelector('.tb-hand .card').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 30] }); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(900, 90, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(150)
+    if (!(await page.evaluate(() => document.querySelector('.tag.whynot')?.innerText.trim()))) return 'the drop said nothing'
+    await page.evaluate(() => window.table.menu()); await page.mouse.click(4, 270); if ((await lies(page)).menu) return 'the box stands after a press beside it'
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); return !(await lies(page)).menu || 'Escape opened the menu'
+  },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
   },
@@ -45,4 +58,4 @@ const does = async ([name, go]) => {
   const page = await browser.newPage({ viewport: { width: 1000, height: 540 } }), errors = []; page.on('pageerror', (e) => errors.push(e.message)); await page.addInitScript(helpers)
   try { await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 60000 }); const r = await go(page); return [name, r === true && errors.length ? errors[0] : r] } catch (e) { return [name, e.message.split('\n')[0]] } finally { await page.close() }
 }
-try { const all = [], left = Object.entries(CASES); await Promise.all([0, 1, 2].map(async () => { while (left.length) all.push(await does(left.shift())) })); for (const [name, r] of all) console.log(r === true ? 'holds ' : 'FAILS ', name, r === true ? '' : `: ${r}`); process.exitCode = all.every(([, r]) => r === true) ? 0 : 1 } finally { await browser.close() }
+try { const all = [], left = Object.entries(CASES); await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) all.push(await does(left.shift())) })); for (const [name, r] of all) console.log(r === true ? 'holds ' : 'FAILS ', name, r === true ? '' : `: ${r}`); process.exitCode = all.every(([, r]) => r === true) ? 0 : 1 } finally { await browser.close() }

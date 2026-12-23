@@ -35,13 +35,13 @@
     {"name": "open bay", "means": "Nothing lies in it, and it was neither hit nor fired last turn."},
     {"name": "fuel", "means": "Turns a flight can be out. Not aboard when it is gone, it is lost."},
     {"name": "with a foe", "means": "Beside it. The ship goes where that foe goes, until you send it elsewhere."},
-    {"name": "full side", "means": "Guns in all three bays of a side. Each counts double, and they break ridges."},
-    {"name": "ridge", "means": "Ice pressed up. No foe crosses it and no shot goes through it. She breaks it, and so does a full side."},
+    {"name": "full side", "means": "Guns in all three bays of a side. Each counts double, and they break rubble."},
+    {"name": "rubble", "means": "Blocks of ice and rock. No shot and no torpedo goes through, so a small ship of yours in it is safe from them. It stays there until you send it on. Into it and out of it each count as two spaces. A great ship breaks it."},
     {"name": "hull", "means": "What she can lose. At none she stops, and the fight is lost."}
   ],
   "notes": {
     "thrown": "What you do not play goes there at End turn.",
-    "ridge": "Ridges stand here. No foe crosses one and no shot goes through it. She breaks them, and so does a full side.",
+    "rubble": "Rubble lies here. No shot and no torpedo goes through it. She breaks it, but do not swing into it: that costs 2.",
     "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
     "leaveLast": "It is turn eight. After this turn they break off.",
     "fuel": "A flight has fuel for one more turn. Send it to an open bay now, or it is lost."
@@ -95,6 +95,8 @@
     "minelayer": {"name": "Minelayer", "size": 3, "hits": 3, "acts": "leaves a mine", "text": "Runs ahead of her and leaves a mine where she will be in two turns. Each costs 3."},
     "screen": {"name": "Shield Ship", "size": 4, "hits": 0, "text": "Lies before the largest of them and takes what is meant for it. It never fires."},
     "carrier": {"name": "Carrier", "size": 8, "hits": 0, "acts": "sends a Flight", "text": "Keeps away. Sends out a Flight every second turn, three at most."},
+    "boarder": {"name": "Boarder", "size": 2, "hits": 0, "text": "Goes to a bay of hers and holds it shut for as long as it lies there."},
+    "breaker": {"name": "Breaker", "size": 8, "hits": 4, "text": "She cannot crush it, only shove it aside. It lies against her and hits for 4 every turn, on through what lies in the bay."},
     "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Stays behind her, where she has no bay. Hits her hull for 3 every second turn. When she swings, it lies at her side.", "asks": "When do you swing?", "piece": "tow"}
  },
   "things": {
