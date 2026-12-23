@@ -374,7 +374,21 @@ export class Store<G extends GameShape> {
   private emit(): void {
     this.writeDevice();
     this.snap = this.build();
+    if (this.asOneNow) return;
     for (const fn of [...this.listeners]) fn();
+  }
+
+  private asOneNow = false;
+  /** Several moves the page is told of once, at their end: none between is drawn, or turned to (app/turn.ts). */
+  private asOne(moves: () => void): void {
+    const outer = this.asOneNow;
+    this.asOneNow = true;
+    try {
+      moves();
+    } finally {
+      this.asOneNow = outer;
+    }
+    this.emit();
   }
 
   /** What this device keeps across runs, as stored (Slice.device), and its text as last written. */
@@ -957,12 +971,14 @@ export class Store<G extends GameShape> {
         }
       }
     }
-    this.begin(session, this.game.slice.init());
-    // A new run opens with the game's introduction, when it has one (L109).
-    if (run && opts.intro !== false && this.game.words.intro !== undefined) {
-      this.lessonNext = teaches;
-      this.openIntro();
-    } else if (teaches) this.openLesson();
+    this.asOne(() => {
+      this.begin(session, this.game.slice.init());
+      // A new run opens with the game's introduction, when it has one (L109).
+      if (run && opts.intro !== false && this.game.words.intro !== undefined) {
+        this.lessonNext = teaches;
+        this.openIntro();
+      } else if (teaches) this.openLesson();
+    });
   }
 
   /**
@@ -1020,7 +1036,8 @@ export class Store<G extends GameShape> {
   private lessonBoard(now: LessonNow, back: Lesson["back"]): void {
     const start = this.game.engine.starts?.[this.lessonSteps()[now.at]!.start];
     if (start === undefined) throw new Error(`the lesson's board ${this.lessonSteps()[now.at]!.start} is none of the engine's starts`);
-    this.begin(Session.fixture(this.game, start(this.deps.randomSeed() >>> 0), this.profileNow()), this.game.slice.init(), { now, came: null, back });
+    const session = Session.fixture(this.game, start(this.deps.randomSeed() >>> 0), this.profileNow());
+    this.asOne(() => this.begin(session, this.game.slice.init(), { now, came: null, back }));
   }
 
   /** After a try: the next board, the same one again where it went wrong, and past the last one where he came from. */
@@ -1029,7 +1046,7 @@ export class Store<G extends GameShape> {
     if (l === null || l.came === null) return;
     // What the try taught is kept before its board goes: at Instant no page is drawn between the two.
     this.writeDevice();
-    // The replay's end, which `begin` calls for, finds the try already read.
+    // The replay's end, which `begin` calls for, finds the try read already.
     this.lesson = { ...l, came: null };
     if (l.came === false) this.lessonBoard({ ...l.now, wrong: l.now.wrong + 1 }, l.back);
     else if (l.now.at + 1 < l.now.of) this.lessonBoard({ ...l.now, at: l.now.at + 1, wrong: 0 }, l.back);
@@ -1041,8 +1058,10 @@ export class Store<G extends GameShape> {
     const l = this.lesson;
     if (l === null) return;
     this.lesson = null;
-    this.toTitle();
-    if (l.back === "run") this.continueRun();
+    this.asOne(() => {
+      this.toTitle();
+      if (l.back === "run") this.continueRun();
+    });
   }
 
   continueRun(): boolean {

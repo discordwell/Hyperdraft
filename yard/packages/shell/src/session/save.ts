@@ -177,7 +177,7 @@ export function readLast(store: KeyValueStore | null, ns: Namespace): Difficulty
 /** Whether somebody has played here before: a run was started or kept in this browser, or its first steps were shown. */
 export function playedBefore(store: KeyValueStore, ns: Namespace): boolean {
   try {
-    return [KEY.last, KEY.save, KEY.aside, KEY.device, KEY.lesson, "guide"].some((k) => store.getItem(storageKey(ns, k)) !== null);
+    return [KEY.last, KEY.save, KEY.aside, KEY.past, KEY.device, KEY.lesson, "guide"].some((k) => store.getItem(storageKey(ns, k)) !== null);
   } catch {
     return true;
   }

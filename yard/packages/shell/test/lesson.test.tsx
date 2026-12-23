@@ -41,7 +41,7 @@ describe("who meets the lesson", () => {
     expect(lessonOf(next.store)).toBeNull();
   });
 
-  it.each([KEY.last, KEY.save, KEY.device])("nobody whose browser holds %s of an earlier run", (key) => {
+  it.each([KEY.last, KEY.save, KEY.past, KEY.device])("nobody whose browser holds %s of an earlier run", (key) => {
     const storage = memoryStore();
     storage.setItem(storageKey(taught.ns, key), "{}");
     const { store } = testStore({ game: taught, storage });
@@ -93,6 +93,22 @@ describe("the lesson's course", () => {
     expect(store.getSnapshot().shell.revision).toBe(0);
     store.press("end");
     expect(lessonOf(store)).toEqual({ at: 1, of: 2, wrong: 0 });
+  });
+
+  // The page turns to each page it is told of (app/turn.ts).
+  it("tells the page of no page between: not the run's first before it, nor the title after it", () => {
+    const { store } = testStore({ game: taught, storage: memoryStore() });
+    const told: string[] = [];
+    store.subscribe(() => {
+      const { screen, mode, lesson } = store.getSnapshot().shell;
+      told.push(`${screen} ${mode} ${lesson?.at ?? "-"}`);
+    });
+    store.newRun("regular");
+    expect(told).toEqual(["game fixture 0"]);
+    store.press("end");
+    store.press("end");
+    expect(told.at(-1)).toBe("game run -");
+    expect(new Set(told)).toEqual(new Set(["game fixture 0", "game fixture 1", "game run -"]));
   });
 
   it("asked for on the title it goes back there, and in a run back to the run", () => {
