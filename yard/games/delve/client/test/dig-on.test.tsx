@@ -121,13 +121,13 @@ describe("dig on's control", () => {
     }
   });
 
-  // Regression (a fresh player, 2026-12-22): "+1 [wolf] heart +16" read as health for Wren. The heart is hers; on the control
-  // and on the map he wears his health by a sign of his own.
-  it.each(FORMS)("on a %s, the health of him who comes never wears her heart", (form, size) => {
+  // Regression (a fresh player, 2026-12-22): "+1 [wolf] heart +16" read as health for Wren. So the control gives her
+  // ore alone, and as asked (2026-12-23) the heart stands on him, with his health and what the press makes of it, never as a gain.
+  it.each(FORMS)("on a %s, the heart at the hole is on him who comes, with no gain beside it", (form, size) => {
     const glyphs = (m: string) => [...m.matchAll(/data-glyph="([\w-]+)"/g)].map((x) => x[1]);
     const first = frame("reward"), run = frame("run"), dug = press(first);
-    for (const s of [first, dug]) expect(glyphs(controlOf(page(s, form, size))).slice(0, 2)).toEqual(["ore", "arrive"]);
-    expect(glyphs(controlOf(page(first, form, size)))).not.toContain("health");
+    for (const s of [first, dug]) expect(glyphs(controlOf(page(s, form, size))).slice(0, 2)).toEqual(["ore", "health"]);
+    for (const s of [first, dug]) expect(/data-grows="health".*?<\/svg>(.*?<\/span>.*?<\/span>)/s.exec(controlOf(page(s, form, size)))![1]!.replace(/<[^>]*>/g, "")).toMatch(s === first ? /^→ \d+$/ : /^\d+→ \d+$/);
     const s = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 1 as const, mech: { ...run.inner.run.mech, noise: dug.inner.run.mech!["noise"]! } } } };
     expect(glyphs(/data-boss-wait="".*?data-wait-hp="\d+".*?<\/svg>.*?<\/span>/s.exec(page(s, form, size))![0])).toContain("arrive");
   });

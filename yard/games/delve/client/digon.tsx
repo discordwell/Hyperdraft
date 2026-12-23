@@ -166,7 +166,7 @@ function Fed(props: { readonly who: ArrivalView; readonly next: ArrivalView | nu
         <Art artKey={doingArt(art, teeth === 0 ? null : `fed${teeth}`)} w={w} h={h} fit="contain" />
       </span>
       <span className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, marginTop: -2, padding: form === "phone" ? "1px 4px" : "2px 8px", background: "var(--plate)", color: "var(--paper)", borderRadius: 4, fontSize: px, lineHeight: 1 }}>
-        <Grows sign="arrive" now={shade ? null : who.hp} next={next?.hp ?? null} px={px} />
+        <Grows sign="health" now={shade ? null : who.hp} next={next?.hp ?? null} px={px} />
         {!shade && next !== null && next.hit !== who.hit && <Grows sign="hit" now={who.hit} next={next.hit} px={px} />}
       </span>
     </span>
@@ -174,7 +174,7 @@ function Fed(props: { readonly who: ArrivalView; readonly next: ArrivalView | nu
 }
 
 /** A number of his by its sign, and what the next press makes of it: "34 → 50". */
-function Grows(props: { readonly sign: "arrive" | "hit"; readonly now: number | null; readonly next: number | null; readonly px: number }) {
+function Grows(props: { readonly sign: "health" | "hit"; readonly now: number | null; readonly next: number | null; readonly px: number }) {
   const { sign, now, next, px } = props;
   return (
     <span data-grows={sign} style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap" }}>
