@@ -6,12 +6,12 @@ import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
-import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { setCardFace } from "../../../../packages/shell/src/ui/card/faces.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import { withArt } from "../pack.tsx";
+import { Marked } from "./marked.tsx";
 
 const { initial, fillet } = MANNER.book;
 
@@ -91,7 +91,7 @@ export function EntryFace(props: { readonly face: CardFace; /** How many alike t
       <span className="m-bar"><Penwork h={Math.max(0, props.h - INITIAL * props.e)} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
       <b className="m-entry-name"><span>{nameOf(face)}</span>{props.n !== undefined && props.n > 1 && <i data-less={props.n - 1} aria-label={`${props.n} of them`}><s>×{props.n}</s></i>}</b>
       <span className="m-entry-mini" data-kind={face.kind} data-rarity={face.rarity}><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>
-      <span className="m-entry-says" data-words="rules"><Costs face={face} />{face.was === undefined ? <Words text={face.text} way="mark" /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}{props.note != null && <span className="m-not">{props.note}</span>}</span>
+      <span className="m-entry-says" data-words="rules"><Costs face={face} />{face.was === undefined ? <Marked text={face.text} /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}{props.note != null && <span className="m-not">{props.note}</span>}</span>
     </span>
   );
 }
@@ -112,7 +112,7 @@ ${kinds}
 .m-entry > .m-bar { position: absolute; left: 0; top: calc(${INITIAL} * var(--e)); }
 .m-penwork { display: block; overflow: visible; }
 .m-entry-name { grid-area: 1 / 2; align-self: start; height: calc(var(--name) * var(--e)); display: flex; align-items: center; font-family: var(--font-display); font-weight: 700; font-size: calc(var(--title, ${TITLE}) * var(--e)); line-height: 1.02; }
-.m-entry-says { grid-area: 2 / 2; font-family: var(--font-body); font-weight: 500; line-height: ${LINE}; text-wrap: pretty; }
+.m-entry-says { grid-area: 2 / 2; font-family: var(--font-body); font-weight: 500; line-height: ${LINE}; }
 .m-entry-mini { grid-area: 1 / 3 / 3 / 4; align-self: start; box-sizing: border-box; border: 1.6px solid ${INK.iron}; overflow: hidden; }
 .m-slip { position: absolute; left: calc(-.6 * var(--e)); top: calc(-.5 * var(--apart)); width: calc(100% + 1.2 * var(--e)); height: calc(100% + var(--apart)); opacity: 0; transition: opacity .1s; overflow: visible; }
 .m-slip path { fill: ${INK.flake}; stroke: ${INK.iron}; stroke-width: 1.5; }
