@@ -96,7 +96,8 @@ const THINGS: readonly { readonly says: RegExp; readonly comes: (a: Ahead) => bo
   { says: /\bgold\b/, comes: trade },
   { says: /^(?!.*\bforg).*\b(?:ore|seam)\b/i, comes: paid },
   { says: /\bforg(?:e|ing)\b/i, comes: (a) => paid(a) || Object.values(oreOf(a.run.mech?.[COURSE] as CourseRun | null)).some((n) => n > 0) },
-  { says: /\bpast the metal\b/, comes: (a) => actsPaid(a).some((n) => metalOfAct(a, n) < (a.game.content.tuning.topTier ?? 1)) },
+  // Regression (2026-12-23): the Old Apron's words went from "metal" to "level", and the last act's boss offered it, where no ore is left that stops short.
+  { says: /\bpast the level your ore stops at\b/, comes: (a) => actsPaid(a).some((n) => metalOfAct(a, n) < (a.game.content.tuning.topTier ?? 1)) },
   { says: /\blater fights\b/, comes: (a) => a.later.length > 0 || a.stops.some((s) => isFight(a, s) && s.to.length > 0) },
   { says: /\bsnaps?\b|\bpast your walls\b/i, comes: unwalled },
   ...PLACES.map((p) => ({ says: new RegExp(`\\b${PLACE_NAMES[p]}\\b`, "i"), comes: (a: Ahead) => actsAhead(a).some((n) => placeOfAct(n) === p) })),

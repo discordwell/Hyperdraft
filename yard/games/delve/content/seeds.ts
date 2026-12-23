@@ -49,8 +49,10 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
     { card: "hurdle", says: "Lay a card between the two: one hits, the other is healed." },
     { card: "raisecourse", says: "Every wall gains health, and the Fold counts all that stand." },
   ],
+  // 2026-12-23: the Hatchet stood here, and three Rocks fell to it in the first Work, before they had moved. Over 12 starts on Hard
+  // it ended 6 of the runs' first fights in one Work, and each other pair none; with the Drill as many runs get past the act.
   temper: [
-    { card: "hatchet", says: "Temper lifts the Hatchet, and it hits again when it fells." },
+    { card: "drill", says: "Lay it right of Temper: it hits or digs for more each turn." },
     { card: "drawedge", says: "Temper lifts tools. Lay your best after Sharpen." },
     { card: "adze", says: "A tool more for Temper, and the foe it hits is Undermined." },
   ],

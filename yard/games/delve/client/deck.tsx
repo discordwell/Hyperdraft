@@ -11,13 +11,14 @@ import { RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { BOARD } from "./blocks.ts";
 import { PaneFace, paneFace } from "./bunk.tsx";
+import { overBelt } from "./frame/room.ts";
 import { STRIP, Strip, eachOnce, useListed } from "./listed.tsx";
 import type { Each } from "./listed.tsx";
 import { Peekable } from "./peek.tsx";
 import type { Shape } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { faceOf } from "./table.tsx";
-import { BAR, CARD } from "./views.tsx";
+import { CARD } from "./views.tsx";
 
 /** A kind of card in a drawer. A press on it opens its page, where its next levels stand; its next level is its peek too. */
 function Kind(props: { readonly each: Each; readonly o: Observation }) {
@@ -34,7 +35,7 @@ function Kind(props: { readonly each: Each; readonly o: Observation }) {
 
 /** The card pointed at in a list, large, in the place the list has for it; `uid`: what it is drawn by, where it is none of the deck's; `line`: what its page says of it. */
 export function CardPane(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly line?: string; readonly style: CSSProperties }) {
-  const { card: c, uid } = props, box = useDesignBox(), size = paneFace({ w: box?.size.w ?? 1024, h: (box?.size.h ?? 768) - BAR });
+  const { card: c, uid } = props, box = useDesignBox(), size = paneFace(overBelt(box?.size ?? { w: 1024, h: 768 }, "desk"));
   return (
     <div data-card-pane={uid} aria-hidden="true" className="col" style={{ position: "absolute", zIndex: 5, pointerEvents: "none", ...BOARD, padding: 14, gap: 10, alignItems: "center", ...props.style }}>
       <PaneFace faced={faceOf(c, uid, props.o)} tier={c.tier} size={size} />

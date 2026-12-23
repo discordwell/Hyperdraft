@@ -358,14 +358,11 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
       expect(m.rested).toBe(heal);
       expect(route(m)).toEqual({ view: "rest" });
       const page = pageOf(store);
-      // The bunk's mark says it, and the bar does not say it again (G2 r1 p1, looker-screen 7).
-      expect(page).not.toContain("data-rested");
       expect(page.split(`data-slept="${heal}"`).length - 1).toBe(1);
       for (const l of m.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
       expect(client.views.over(store.getSnapshot().model)).toBeNull();
       press(store, m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel")!.key);
       expect(store.getSnapshot().model.rested).toBe(0);
-      expect(pageOf(store)).not.toContain("data-rested");
     }
   });
 

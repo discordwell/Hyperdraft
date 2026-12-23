@@ -204,7 +204,7 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
 
   it("what Temper counts is said only where it is fewer than every edge, by the metal a card shows", () => {
     expect(edgeBarWords({ ...SHIPPED, temperBar: "every" }, STONE)).toBeNull();
-    expect(edgeBarWords({ ...SHIPPED, temperBar: "raised" }, STONE)).toBe(`Temper counts only the tools of ${TIER_NAMES[STONE + 1]} or better`);
+    expect(edgeBarWords({ ...SHIPPED, temperBar: "raised" }, STONE)).toBe(`Temper counts only the tools of level ${STONE + 1} or higher`);
   });
 
   // The regression for LN449 and LN451 (the owner: "We are overloading the word 'work' / I thought it was an upgraded

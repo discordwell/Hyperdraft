@@ -608,6 +608,11 @@ export class Store<G extends GameShape> {
     return this.session?.isLegal(key) ?? false;
   }
 
+  /** Whether UNDO could take this action back, were it taken now (a finger's slow press asks: ui/Tip.tsx). */
+  takesBack(key: string): boolean {
+    return this.session?.takesBack(key) ?? false;
+  }
+
   /** The run's seed, once the run is over (§7.8). */
   seedIfOver(): number | null {
     return this.session?.seedIfOver() ?? null;

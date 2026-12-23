@@ -67,6 +67,7 @@ const PAGE = `
 .m-owed { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; box-sizing: border-box; padding: 0 8px 5px; background: ${INK.flake}; box-shadow: inset 0 0 0 1.5px ${INK.line}; color: ${INK.lobster}; }
 .m-owed b { font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1; color: ${INK.iron}; }
 .m-owed i { position: absolute; left: 8px; right: 8px; bottom: 4px; display: flex; gap: 3px; }
+.m-owed[data-most] b { border-top: 1.5px solid currentcolor; padding-top: 1px; }
 .m-owed s { width: 6px; height: 4px; background: ${INK.iron}; }
 .m-owed[data-foes] { background: ${INK.iron}; box-shadow: none; color: ${INK.horn}; }
 .m-owed[data-foes] b { color: ${INK.flake}; }
@@ -205,6 +206,8 @@ const MAP = `
 .m-stop[data-mark] i { outline: calc(4 * var(--u)) solid ${INK.horn}; outline-offset: calc(2 * var(--u)); }
 .m-stop:hover i, .m-stop:focus-visible i { scale: 1.16; translate: 0 calc(-4 * var(--u)); }
 .m-stop:focus-visible { outline: none; }
+/* What the climb to it costs, under the stop: on her Climbing Irons all four looked alike (a stranger, 2026-12-23). */
+.m-climb { position: absolute; top: calc(50% + 25 * var(--u)); left: 50%; translate: -50% 0; display: inline-flex; align-items: center; gap: 2px; padding: 0 5px 1px; font-size: max(16px, calc(19 * var(--u))); line-height: 1.15; font-weight: 700; white-space: nowrap; background: var(--chip); color: var(--on-chip); border: 1.5px solid var(--chip-frame); } .m-climb svg { width: .95em; height: .95em; }
 .m-stop:focus-visible i { outline: 3px solid ${INK.iron}; outline-offset: 3px; }
 .m-tells dl { margin: 6px 0 0; } .m-tells dl > div { margin-top: 5px; } .m-tells dt { font-weight: 700; } .m-tells dd { margin: 0; } .m-tells p { margin: 8px 0 0; }
 
@@ -228,7 +231,6 @@ const MAP = `
 .m-ahead li { display: grid; grid-template-columns: calc(52 * var(--u)) 1fr auto; align-items: center; height: calc(56 * var(--u)); border-bottom: 1px solid ${INK.line}; font-size: calc(24 * var(--u)); }
 .m-ahead li i { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .m-ahead li b { font-family: var(--font-display); font-weight: 600; font-size: calc(30 * var(--u)); white-space: nowrap; }
-.m-ahead li em { font-style: normal; font-size: calc(21 * var(--u)); white-space: nowrap; }
 .m-ahead li[data-none] { opacity: .45; }
 
 .m-map[data-form="phone"] { --s: 30px; } .m-map[data-form="phone"] .m-stop[data-stop-been="next"] { --s: 35px; }
@@ -259,8 +261,6 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-paid [data-art], .m-paid .m-jar { flex: none; width: calc(58 * var(--u)); height: calc(58 * var(--u)); overflow: hidden; display: inline-grid; place-items: center; }
 .m-paid span { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); }
 /* What a jar found does stands under its name (a blind player, 2026-12-23: "no word on that page what it does"); a phone has no room for it and says it on a tap. */
-.m-paid .m-jar-says { display: grid; align-items: start; gap: calc(2 * var(--u)); font: inherit; font-size: 1em; line-height: 1.12; white-space: normal; } .m-jar-says b { font-weight: 500; white-space: nowrap; } .m-jar-says small { font-size: max(16px, calc(21 * var(--u))); max-width: 25em; text-wrap: balance; }
-[data-form="phone"] .m-jar-says small { display: none; } [data-form="phone"] .m-jar-says b { white-space: normal; text-wrap: balance; }
 .m-paid span:first-child { font-family: var(--font-display); font-weight: 600; font-size: 1.3em; }
 
 

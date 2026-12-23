@@ -1,6 +1,6 @@
 // What a fight won gives, seen and heard coming in (2026-12-23, as asked: "the ore and gold won come in as things and go to
 // their places on the bar"): the health, the gold and the ore spring from their marks by the last foe, fly to
-// their counts on the run bar a few at a time, and each count goes up as they land. The bar said the sum already as the page
+// her plate, her purse and her tin a few at a time, and each count goes up as they land. The count said the sum already as the page
 // came. The ore of a dig on (digon.tsx `Swing`) is counted as it lands too.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -36,32 +36,31 @@ const SOONER = DEALT.first - 160;
 /** The page is all there. */
 const STANDS = DEALT.forge + DEALT.ms;
 /** The act's end gives its health back as she goes: a piece flies so long, so much after the one before at the most, and the last is in before the page turns (taken.tsx `OUT`). */
-const PARTS = { ms: 220, pieces: 30, by: OUT - 20 } as const;
+export const PARTS = { ms: 220, pieces: 30, by: OUT - 20 } as const;
 /** The most pieces one count comes in. */
 const MOST = 6;
 
-/** The count on the bar a kind goes to. */
+/** Where a kind goes. */
 type Count = "health" | "gold" | `ore:${number}`;
 type Kind = { readonly to: Count; readonly n: number; /** Its mark on the page. */ readonly mark: string };
 
-/** The ore a fight dug, by metal: what it put in the run less what the map's fight paid on top (`DelveObs.paid`), which has a mark of its own. */
-export const dugOre = (gained: Gained | null, paid: DelveObs["paid"]): Gained["ore"] =>
-  (gained?.ore ?? []).flatMap((x) => {
-    const n = x.n - (paid != null && paid.metal === x.metal ? paid.n : 0);
-    return n > 0 ? [{ metal: x.metal, n }] : [];
-  });
+/** The ore a won fight put in the run, one sum a metal (2026-12-23): `paid`, the part of it the map's fight paid on top of what was dug (`DelveObs.paid`), and that part alone where the page knows no more. */
+export type OreWon = { readonly metal: number; readonly n: number; readonly paid: number };
+export function oreWon(gained: Gained | null, paid: DelveObs["paid"]): readonly OreWon[] {
+  const all = (gained?.ore ?? []).map((x) => ({ ...x, paid: paid != null && paid.metal === x.metal ? paid.n : 0 }));
+  return paid == null || all.some((x) => x.metal === paid.metal) ? all : [...all, { metal: paid.metal, n: paid.n, paid: paid.n }];
+}
 
 type Won = Pick<Model, "gained" | "healed" | "obs">;
 /** What comes in on a page, in the order of its marks; nothing on any page but a won fight's reward. */
 function kindsOf(m: Won): readonly Kind[] {
   const s = m.obs?.inner.screen, gained = m.gained ?? null;
   if (m.obs == null || gained === null || s?.view !== "reward" || s.opening === true) return [];
-  const paid = m.obs.paid ?? null, healed = m.healed ?? 0;
+  const healed = m.healed ?? 0;
   return [
     ...(healed > 0 ? [{ to: "health", n: healed, mark: "[data-healed]" } as const] : []),
     ...(gained.gold > 0 ? [{ to: "gold", n: gained.gold, mark: "[data-won-gold]" } as const] : []),
-    ...dugOre(gained, paid).map((x) => ({ to: `ore:${x.metal}`, n: x.n, mark: `[data-dug-metal="${x.metal}"]` }) as const),
-    ...(paid === null ? [] : [{ to: `ore:${paid.metal}`, n: paid.n, mark: "[data-paid]" } as const]),
+    ...oreWon(gained, m.obs.paid ?? null).map((x) => ({ to: `ore:${x.metal}`, n: x.n, mark: `[data-won-metal="${x.metal}"]` }) as const),
   ];
 }
 
@@ -125,10 +124,10 @@ export function nextDealtSounds(from: Model, to: Model): readonly SoundAsk[] | n
 
 const REWARD = '[data-region="reward"]';
 /** The marks of what the fight gave: what flies leaves from them, so they are there first. */
-const MARKS = "[data-healed],[data-won-gold],[data-dug-metal],[data-paid],[data-next-fight]";
+const MARKS = "[data-healed],[data-won-gold],[data-won-metal],[data-next-fight]";
 const OFFERED = `:is(${REWARD}>[data-zone="reward"],${REWARD}>[data-region="options"])`;
 /**
- * The page's things as they come: its words and marks at once, each card dealt off the pack on the bar one after another,
+ * The page's things as they come: its words and marks at once, each card dealt off the pack on her belt one after another,
  * and then what stands under them. `pace`: how long a ms at Normal lasts.
  */
 const comesCss = (pace: number, sooner: number): string => {
@@ -166,14 +165,10 @@ type Place = { readonly x: number; readonly y: number; readonly size: number };
 type Air = { readonly host: HTMLElement; readonly all: readonly { readonly p: Piece; readonly from: Place; readonly to: Place; readonly into: Element }[] };
 
 const glyphIn = (sel: string): Element | null => document.querySelector(`${sel} [data-glyph]`) ?? document.querySelector(sel);
-/** The mark on the bar a count stands by. */
-function placeOf(to: Count): Element | null {
-  if (to !== "gold" && to !== "health") return glyphIn(`[data-ore="${to.slice(4)}"]`);
-  const n = document.querySelector(`[data-value-of="${to === "gold" ? VALUE.gold : valueField.hp(HERO)}"]`);
-  return n?.parentElement?.querySelector("[data-glyph]") ?? n;
-}
+/** Where what is won goes, to where it is kept (as asked, 2026-12-23: "gold into the purse, ore into the tin"): health to the number on her plate. */
+const placeOf = (to: Count): Element | null => document.querySelector(to === "gold" ? "[data-purse]" : to === "health" ? `[data-value-of="${valueField.hp(HERO)}"]` : "[data-tin-of-ore]");
 
-/** A count on the bar answers what lands on it. */
+/** What holds a count answers what lands in it. */
 const answers = (into: Element | null) => void into?.animate?.([{ transform: "scale(1)" }, { transform: "scale(1.4)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 170, easing: "ease-out" });
 
 /** One piece, from its mark to its count. */
@@ -209,7 +204,7 @@ function Flies(props: Air["all"][number] & { readonly pace: number; readonly ove
   );
 }
 
-/** The ore a dig on has just broken loose, until it lands on the bar. */
+/** The ore a dig on has just broken loose, until it lands in her tin. */
 function useDugOre(model: Model): { readonly to: Count; readonly n: number } | null {
   const lively = useLively(), o = model.shown ?? model.obs, face = o?.face, made = face?.made ?? 0;
   const held = face === undefined || o == null ? 0 : (o.ore[String(face.metal)] ?? 0);
@@ -236,10 +231,10 @@ export function dugOnSounds(from: Model, to: Model): readonly SoundAsk[] | null 
   return [then("course.dug", t.blow), then("noise.tell", t.eyes, -4), then("foe.arrive", t.out, -5), then("ore.lands", t.lands), then("foe.flee", t.goes, -6)];
 }
 
-/** What the run bar shows of what was won: `short`, how much of a count is still on its way, and `air`, what flies. */
-export function useWon(model: Model): { readonly short: (to: Count) => number; /** Her health as an act's end gives some back; null at any other time. */ readonly hp: number | null; readonly air: ReactNode } {
+/** What her belt shows of what was won: `short`, how much of a count is still on its way, and `air`, what flies. */
+export function useWon(model: Model): { readonly short: (to: Count) => number; readonly air: ReactNode } {
   const lively = useLively(), pace = speedFactor[useSnap().shell.settings.speed], gained = model.gained ?? null;
-  // Read once, as the page comes with its bar.
+  // Read once, as the page comes with her belt.
   const [out, setOut] = useState<readonly Piece[]>(() => (lively && typeof document !== "undefined" && gained !== null && !came.has(gained) ? piecesOf(model) : []));
   const [air, setAir] = useState<Air | null>(null);
   const tin = inTin(model), parting = lively ? inParting(model) : 0, later = parting > 0 ? atParting(parting) : tin > 0 && lively ? outOfTin(tin) : [], what = `${tin} ${parting}`, [had, setHad] = useState(what);
@@ -259,18 +254,18 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; /
     };
     const all = out.flatMap((p) => {
       const mark = glyphIn(p.mark), into = placeOf(p.to);
-      return mark === null || into === null ? [] : [{ p, from: at(mark), to: at(into), into }];
+      if (mark === null || into === null) return [];
+      const from = at(mark), to = at(into);
+      return [{ p, from, to: { ...to, size: Math.min(from.size, to.size) }, into }];
     });
-    // A count with no place on the bar, or no mark on the page, has come already.
+    // A count with no place, or no mark on the page, has come already.
     setOut(all.map((x) => x.p));
     if (host !== null) setAir({ host, all });
   }, [had]);
   const dug = useDugOre(model);
   const flying = air?.all.filter((x) => out.includes(x.p)) ?? [];
-  const short = (to: Count): number => out.reduce((n, p) => (p.to === to ? n + p.n : n), dug?.to === to ? dug.n : 0);
   return {
-    short,
-    hp: parting > 0 ? model.shown!.inner.run.hp + parting - short("health") : null,
+    short: (to) => out.reduce((n, p) => (p.to === to ? n + p.n : n), dug?.to === to ? dug.n : 0),
     air: air === null || flying.length === 0 ? null : createPortal(flying.map((x) => <Flies key={`${x.p.mark}${x.p.i}`} {...x} pace={pace} over={() => lands(x.p)} />), air.host),
   };
 }

@@ -70,13 +70,13 @@ export const pack = cached(6, (key): Raster => {
   return r;
 });
 
-/** A loose stone, `w` by `h` cells, its corners knocked off. */
+/** A loose stone, `w` by `h` cells, its corners knocked off; `lit` while what it opens is open. */
 export const stone = cached(6, (key): Raster => {
-  const [w, h, seed] = key.split(":").map(Number) as [number, number, number];
+  const [w, h, seed] = key.split(":").map(Number) as [number, number, number], ink = key.endsWith(":lit") ? I.lamp : I.stone;
   const r = new Raster(w, h), d = 6, right = w - d / 2, top = h - 3;
-  r.box(2, 0, 1, right - 4, top, d - 2, I.stone, "rock", 0, seed);
-  r.box(0, 2, 0, right, top - 5, d, I.stone, "rock", 0, seed + 1);
-  r.box(3, 1, 0, right - 8, top - 1, d - 1, I.stone, "rock", 1, seed + 2);
+  r.box(2, 0, 1, right - 4, top, d - 2, ink, "rock", 0, seed);
+  r.box(0, 2, 0, right, top - 5, d, ink, "rock", 0, seed + 1);
+  r.box(3, 1, 0, right - 8, top - 1, d - 1, ink, "rock", 1, seed + 2);
   return r;
 });
 
@@ -143,11 +143,17 @@ function layersOf(act: number): readonly string[] {
 }
 /**
  * The rock at the right edge, `w` by `h` cells, cut open as deep as she has come: `at` layers gone through, the one she stands in among
- * them; what lies under her is dark. The turf lies on it, and each act's metal shows in it.
+ * them; what lies under her is dark. The turf lies on it, and each act's metal shows in it. `bed`: how much of it at its foot lies under
+ * them all, where a fight's hand may lie over it.
  */
 export const wall = cached(4, (key): Raster => {
-  const [w, h, at] = key.split(":").map(Number) as [number, number, number];
-  const r = new Raster(w, h), turf = 6, each = (h - turf) / LAYERS.all, shaft = Math.round(w * 0.34), hole = Math.round(w * 0.34);
+  const [w, h, at, bed] = key.split(":").map(Number) as [number, number, number, number];
+  const r = new Raster(w, h), turf = 6, each = (h - turf - bed) / LAYERS.all, shaft = Math.round(w * 0.34), hole = Math.round(w * 0.34);
+  for (let y = 0, row = 0; y < bed; y += 9, row++) {
+    const tall = Math.min(9, bed - y), from = (noise(row, 1, 3) % 4) * 2;
+    r.box(from, y, 2 + (row % 2), w - from, tall, 5, bedsOf(PLACE.length - 1)[1], "rock", -5, row);
+    r.fill(0, y, w, 1, I.soot);
+  }
   for (let k = LAYERS.all - 1; k >= 0; k--) {
     const top = Math.round(h - turf - k * each), foot = Math.round(h - turf - (k + 1) * each), act = Math.floor(k / LAYERS.act), i = k % LAYERS.act;
     const ink = layersOf(act)[i]!, gone = k < at, half = Math.floor((top - foot) / 2);

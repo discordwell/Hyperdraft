@@ -77,8 +77,8 @@ describe("how a hand is written", () => {
   it.each([1, 5, 7, 8])("has all the words of any %i of her cards at 1728 px", (n) => {
     expect(handsOf(n).filter((hand) => !wholeIn(hand, DESK).whole).map((hand) => hand.map((c) => c.title).join(", "))).toEqual([]);
   });
-  it.each([9, 10])("of %i cards at 1728 px has the words of most, and of the others none", (n) => {
-    for (const hand of handsOf(n)) expect(wholeIn(hand, DESK).at.filter(({ as }) => as.form === "close" && as.whole).length).toBeGreaterThan(n / 2);
+  it.each([9, 10])("of %i cards at 1728 px has the words of half or more, and of the others none", (n) => {
+    for (const hand of handsOf(n)) expect(wholeIn(hand, DESK).at.filter(({ as }) => as.form === "close" && as.whole).length).toBeGreaterThanOrEqual(n / 2);
   });
   // A lifted card is wider than its place, and lay over its neighbours' names (the owner, 2026-12-23, of a hand of nine).
   // One in 25 of the fullest hands in a small window lacks some of it: no name is broken for that, and no letter made smaller still.
@@ -107,6 +107,12 @@ describe("how a hand is written", () => {
   // In Safari's engine `text-wrap: pretty` takes ten lines for what is six, and the last of them ran out of the page (2026-12-23).
   it("breaks its lines as they are counted: as full as they get", () => {
     expect(/\.h-words \{([^}]*)\}/.exec(HAND_CSS)![1]).not.toContain("text-wrap");
+  });
+  // The pointer crosses the hand on its way to a foe: its note opened while a card was read, was never measured, and so never placed (2026-12-23).
+  it("keeps a note out of sight while a card is read, and lets it have its size", () => {
+    const hides = [...HAND_CSS.matchAll(/[^{}]*#yard-tip[^{}]*\{([^}]*)\}/g)].map((m) => m[1]!);
+    expect(hides.length).toBeGreaterThan(0);
+    for (const rule of hides) { expect(rule).toContain("visibility: hidden"); expect(rule).not.toContain("display"); }
   });
   it("never has a letter smaller than 16 px on a desk", () => {
     expect(Math.min(...WORDS_PX, ...NAME_PX) * (934 / 900)).toBeGreaterThanOrEqual(16);

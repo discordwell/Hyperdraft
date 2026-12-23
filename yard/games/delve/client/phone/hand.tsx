@@ -31,6 +31,7 @@ import { cardFrame } from "../skin.tsx";
 import type { LeftChip } from "../left.tsx";
 import { LeftChips, LitRing, litDelay } from "../left.tsx";
 import type { Faced } from "../table.tsx";
+import { LIP } from "../frame/room.ts";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { TAB_PAD_Y, phoneHandSlots, readFace, tabTrack } from "./fight.tsx";
 import { TAP, lineH } from "./rect.tsx";
@@ -147,7 +148,7 @@ function PickedCard(props: { readonly l: PhoneFightLayout; readonly item: HandIt
   const { face } = props.item.faced, r = pickedAt(props.l, face, props.foes);
   return (
     <div data-picked-card={props.item.uid} style={{ position: "absolute", left: r.x, top: PICKED_TOP, width: r.w, height: r.y + r.h - PICKED_TOP, display: "flex", flexDirection: "column", justifyContent: "safe end", zIndex: OVER_GUIDE, pointerEvents: "none" }}>
-      <SmallCard face={face} w={r.w} style={cardFrame(props.item.tier)} />
+      <SmallCard face={face} w={r.w} low={r.low} style={cardFrame(props.item.tier)} />
     </div>
   );
 }
@@ -195,9 +196,10 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
 }
 
 /**
- * A row of a popout's list: a glyph (or `lead`, a mark drawn as words, as a forecast's arrow), a title and its words.
+ * A row of a popout's list: a glyph (or `lead`, a mark drawn as words, as a forecast's arrow; or `pic`, the thing's own
+ * picture as it stands on the page), a title and its words.
  */
-export type Listed = { readonly glyph: string; readonly lead?: string; readonly title: string; readonly line: string; readonly n?: number | null; readonly go?: { readonly control: string; readonly label: string; readonly run: () => void } };
+export type Listed = { readonly glyph: string; readonly lead?: string; readonly pic?: ReactNode; readonly title: string; readonly line: string; readonly n?: number | null; readonly go?: { readonly control: string; readonly label: string; readonly run: () => void } };
 
 /** What a list's rows say, as one key: an open popout redraws its list when it changes. */
 export const listedKey = (rows: readonly Listed[]): string => rows.map((x) => `${x.glyph}${x.lead ?? ""}:${x.title}:${x.n ?? ""}:${x.line}`).join("|");
@@ -225,8 +227,10 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
   return (
     <ul data-listed="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
       {props.rows.map((x, i) => (
-        <li key={`${x.glyph}-${i}`} style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 6, alignItems: "start", fontSize: "calc(var(--fs-sm) * 13 / 14)", lineHeight: 1.3 }}>
-          {x.lead === undefined ? (
+        <li key={`${x.glyph}-${i}`} style={{ display: "grid", gridTemplateColumns: `${x.pic === undefined ? 22 : 28}px 1fr`, gap: 6, alignItems: "start", fontSize: "calc(var(--fs-sm) * 13 / 14)", lineHeight: 1.3 }}>
+          {x.pic !== undefined ? (
+            <span aria-hidden="true" style={{ display: "grid", justifyContent: "center" }}>{x.pic}</span>
+          ) : x.lead === undefined ? (
             <Glyph name={x.glyph} size={20} />
           ) : (
             <span aria-hidden="true" className="display" style={{ fontSize: 16, lineHeight: "20px", textAlign: "center" }}>
@@ -278,8 +282,9 @@ export function PhonePiles(props: { readonly r: Rect; readonly draw: number | nu
         if (kind !== "touch" && props.draw !== null && props.draw > 0) props.openDraw();
       }}
       className="display"
-      style={{ ...at(props.r), display: "grid", gridTemplateRows: "1fr 1fr", alignItems: "center", justifyItems: "start", fontSize: 13, lineHeight: 1, borderRadius: 6, background: "color-mix(in srgb, var(--plate) 70%, transparent)", color: "var(--on-plate)", padding: "2px 4px", boxSizing: "border-box", zIndex: "var(--z-live)" }}
+      style={{ ...at(props.r), display: "grid", gridTemplateRows: "1fr 1fr", alignItems: "center", justifyItems: "start", fontSize: 13, lineHeight: 1, borderRadius: 6, background: "color-mix(in srgb, var(--plate) 70%, transparent)", color: "var(--on-plate)", padding: `${LIP.phone}px 4px 2px`, boxSizing: "border-box", zIndex: "var(--z-live)" }}
     >
+      {/* They lie on her belt: the stone the cards stand in is over the first of what is pressed. */}
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
         <Glyph name="draw" size={16} />
         <span data-value-of={VALUE.draw}>{n(props.draw)}</span>
@@ -312,10 +317,10 @@ export function PhoneColumn(props: { readonly figure: FigureId; readonly r: Rect
  * last what the course as laid leaves of it (its after tag, whose own chip takes no press on a phone: verify-r1, a
  * foe's forecast was read by hover alone).
  */
-export function chipsListed(intent: { readonly chips: readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly tip: string }[] } | null, statuses: readonly { readonly glyph: string; readonly n: number; readonly tip: string }[], marks: readonly { readonly glyph: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } }[] = [], after: Listed | null = null): Listed[] {
+export function chipsListed(intent: { readonly chips: readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly tip: string }[] } | null, statuses: readonly { readonly glyph: string; readonly title?: string; readonly n: number; readonly tip: string }[], marks: readonly { readonly glyph: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } }[] = [], after: Listed | null = null): Listed[] {
   return [
     ...(intent?.chips ?? []).map((c): Listed => ({ glyph: c.glyph, title: glyphTitle(c.glyph), n: c.n === null ? null : c.times > 1 ? null : c.n, line: c.tip })),
-    ...statuses.map((c): Listed => ({ glyph: c.glyph, title: glyphTitle(c.glyph), n: c.n, line: c.tip })),
+    ...statuses.map((c): Listed => ({ glyph: c.glyph, title: c.title ?? glyphTitle(c.glyph), n: c.n, line: c.tip })),
     ...marks.map((m): Listed => ({ glyph: m.glyph, title: m.tip.title, n: m.n, line: m.tip.line })),
     ...(after === null ? [] : [after]),
   ];

@@ -36,7 +36,6 @@ import { choicesAt, nightsAt, openNight, phoneBack, pickNight, roomsOn, spentWor
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
-import { metalName } from "../bar.tsx";
 import { nextFace } from "../peek.tsx";
 import { INK, RUN, ramp, tierPinned } from "../skin.tsx";
 import { bunkhouse } from "../skin/bunkhouse.ts";
@@ -46,9 +45,11 @@ import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
 import { phoneNightRooms, phoneRestLayout } from "../phone/pages.tsx";
-import { BAR_H, PHONE_SIZES } from "../phone/rect.tsx";
+import { PHONE_SIZES } from "../phone/rect.tsx";
+import { besideHer } from "../frame/herself.tsx";
+import { PAST, overBelt, phoneRoom } from "../frame/room.ts";
 import { faceOf, liftWords } from "../table.tsx";
-import { AGAIN_WORDS, BAR, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgePrices, forgeRaises, forgeTiles, forgeWords, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgePrices, forgeRaises, forgeTiles, forgeWords, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
@@ -153,7 +154,7 @@ describe("the run page's words at rest (L60: no label names what the screen show
     const forge = page.slice(page.indexOf('data-region="forge"'));
     const names = tiles.map((t) => ("open" in t ? t.open.card! : t.short.card).name);
     expect([...forge.matchAll(/data-tile-name=""[^>]*>([^<]*)</g)].map((m) => m[1])).toEqual(names.map(html));
-    for (const name of names) expect(forge, name).toContain(`aria-label="${html(`Forge ${name} to`)}`);
+    for (const name of names) expect(forge, name).toContain(`aria-label="${html(`Raise ${name} to`)}`);
     for (const t of tiles) {
       const c = "open" in t ? t.open.card! : t.short.card, uid = c.uid as unknown as number;
 const from = forge.indexOf(`data-peek-of="${uid}"`), next = forge.indexOf("data-peek-of=", from + 1), tile = forge.slice(from, next < 0 ? undefined : next);
@@ -214,7 +215,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     expect(poor.head).toContain(html("A raise here takes 3 bluesilver ore."));
     expect(rich.prices).toEqual([]);
     expect(rich.page).toContain("data-forge-tiles");
-    expect(rich.head).toContain(html("Raise a card with ore, as high as bluesilver here."));
+    expect(rich.head).toContain(html("Raise a card with ore, as high as level 2 here."));
     // No word of it stands on the page.
     for (const { page } of [poor, rich]) for (const said of ["Raise a card with ore", "A raise here takes", "is short of every raise"]) expect(textOf(page), said).not.toContain(said);
   });
@@ -240,10 +241,10 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     }));
     const past = offers.filter((f) => made.get(f.card!.uid as unknown as number)! > f.card!.tier + 1);
     expect(past.length, "a card that rises more than one level is among them").toBeGreaterThan(0);
-    const metal = (f: (typeof offers)[number]) => metalName(made.get(f.card!.uid as unknown as number)!);
+    const title = (f: (typeof offers)[number]) => `${/^Raise /.test(f.card!.name) ? "" : "Raise "}${f.card!.name} to level ${made.get(f.card!.uid as unknown as number)!}`;
     for (const f of offers) {
       const uid = f.card!.uid as unknown as number;
-      expect([f.to, offerWords(f).title, nextFace(f.card!, uid, o.inner)?.tier], f.hub.name).toEqual([made.get(uid), `Forge ${f.card!.name} to ${metal(f)}`, made.get(uid)]);
+      expect([f.to, offerWords(f).title, nextFace(f.card!, uid, o.inner)?.tier], f.hub.name).toEqual([made.get(uid), title(f), made.get(uid)]);
     }
     const phone = boxFor({ w: 750, h: 340 }, "phone");
     if (!phone.ok) throw new Error("no phone box");
@@ -254,7 +255,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
         const from = page.indexOf(`data-action-key="${html(f.key)}"`);
         expect(from, `${box.form}: ${f.hub.name} has a tile`).toBeGreaterThan(-1);
         const tile = page.slice(page.lastIndexOf("<", from), page.indexOf("</button>", from));
-        expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], tile.includes(`aria-label="${html(`Forge ${f.card!.name} to ${metal(f)}`)}. `)], `${box.form}: ${f.hub.name}`).toEqual([String(f.to), true]);
+        expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], tile.includes(`aria-label="${html(title(f))}. `)], `${box.form}: ${f.hub.name}`).toEqual([String(f.to), true]);
       }
       // The card raised keeps its place in the forge, at the tier it stands at now.
       store.send({ kind: "act", key: past[0]!.key });
@@ -268,7 +269,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
 
   // Regression (a fresh player, 2026-12-22): under Night's Bargain, which fires every card a tier higher, no card outside
   // the Work said so: the tile's number, its words and the raised face each read the card's own metal.
-  it("says on its tile, in its words and on the raised face the tier and numbers the card will fire at under a keepsake, and names the metal it is made of", () => {
+  it("says on its tile, in its words and on the raised face the tier and numbers the card will fire at under a keepsake, and names the level it goes to", () => {
     const base = frame("run");
     const s = withOre({ ...base, inner: { ...base.inner, run: { ...base.inner.run, relics: [keepsakeId("bargain")] } } } as unknown as DelveState, { "2": 99 });
     const o = engine.observe(s);
@@ -280,7 +281,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const from = page.indexOf(`data-action-key="${html(f.key)}"`);
       const tile = page.slice(from, page.indexOf("</button>", from));
       const words = offerWords(f);
-      expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], String(tierPinned(up.face.pinned)), words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Forge ${f.card!.name} to ${metalName(f.to)}`]);
+      expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], String(tierPinned(up.face.pinned)), words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Raise ${f.card!.name} to level ${f.to}`]);
       expect(up.said.line, "the peek says the forge's own words").toContain(f.hub.gives!);
       for (const line of [words.line, up.said.line]) expect(line).toContain(liftWords(1));
     }
@@ -471,7 +472,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     };
     for (const box of [BOX, boxOf(1728, 934)]) {
       const all = [4, 8, 12, 20].map((n) => page(n, box));
-      for (const { top, room } of all) expect(top + room, "to the page's foot").toBeCloseTo(box.size.h - BAR - 8, 0);
+      for (const { top, room } of all) expect(top + room, "to the page's foot").toBeCloseTo(overBelt(box.size, "desk").h - 8, 0);
       for (let i = 1; i < all.length; i++) expect(all[i]!.top, `${box.size.w}: ${all.map((p) => p.top).join()}`).toBeLessThanOrEqual(all[i - 1]!.top);
       expect(all.at(-1)!.top).toBeLessThan(all[0]!.top);
     }
@@ -501,7 +502,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     expect(top, "the forge raises the Pick to roots-metal").toBeDefined();
     const page = pageOf(storeOf(s));
     expect(page).toContain("data-top-tier");
-    expect(page).toContain(html("Roots-metal is the top of the ladder."));
+    expect(page).toContain(html("Level 4 is as high as a card goes."));
   });
 });
 
@@ -733,14 +734,13 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     for (const [w, h] of [[1024, 768], [1440, 900], [1728, 934], [1920, 1080]] as const) {
       const b = boxFor({ w, h }, "desk", client.fillsWindow);
       if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-      const size = { w: b.box.size.w, h: b.box.size.h - 36 };
-      const { clear } = runForge(size);
-      pages.push({ name: `${w}x${h}`, size, at: choicesAt(size, clear), free: size.w - clear });
+      const size = overBelt(b.box.size, "desk"), { clear } = runForge(b.box);
+      pages.push({ name: `${w}x${h}`, size, at: choicesAt(size, besideHer(b.box).from, clear), free: size.w - clear });
     }
     for (const size of PHONE_SIZES) {
-      const rooms = phoneNightRooms(size);
-      const forge = phoneRestLayout(size, { choosing: true, ways: 0, tiles: 7, leftover: 0 }).parts.find((p) => p.name === "forge")!.r;
-      pages.push({ name: `a phone, ${size.w}x${size.h}`, size: { w: size.w, h: size.h - BAR_H }, at: { ...rooms, y: rooms.y - BAR_H }, free: forge.x - rooms.gap });
+      const own = phoneRoom(size, PAST), rooms = phoneNightRooms(own);
+      const forge = phoneRestLayout(own, { choosing: true, ways: 0, tiles: 7, leftover: 0 }).parts.find((p) => p.name === "forge")!.r;
+      pages.push({ name: `a phone, ${size.w}x${size.h}`, size: overBelt(size, "phone"), at: { ...rooms, x: rooms.x + PAST }, free: forge.x + PAST - rooms.gap });
     }
     for (const { name, size, at, free } of pages) {
       const { of } = painted("fell", size, roomsOn(size, at));
@@ -781,8 +781,9 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   // 2026-12-23, the coordinator: "each room answers the pointer as the button it is (its lamp, its coals, its flames grow
   // brighter), and the one that cannot be used now is dark, with its reason in the tip".
   it("burns a room up under the pointer, and leaves the one no card can use dark, its button shut and saying why", () => {
-    const size = { w: 1440, h: 864 };
-    const at = choicesAt(size, runForge(size).clear);
+    const b = boxFor({ w: 1440, h: 900 }, "desk", client.fillsWindow);
+    if (!b.ok) throw new Error("no box at 1440 by 900");
+    const size = overBelt(b.box.size, "desk"), at = choicesAt(size, besideHer(b.box).from, runForge(b.box).clear);
     const hot = (i: number, glow: Glow): number => {
       const all: [Glow, Glow, Glow] = ["lit", "lit", "lit"];
       all[i] = glow;

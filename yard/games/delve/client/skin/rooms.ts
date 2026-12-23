@@ -1,7 +1,8 @@
 import type { Drawn, Size } from "../../../../packages/shell/src/game.ts";
-import { bedrockOf, type Ground } from "../plan.ts";
+import { bedrockOf, type Ground, type Hour } from "../plan.ts";
 import type { BlockLook, Place } from "../shape.tsx";
 import { GROUND, INK as I, METAL, tone } from "../skin.tsx";
+import { placeOf } from "./places/index.ts";
 import { Raster, cached } from "./voxels.ts";
 
 import { section } from "./section.ts";
@@ -25,24 +26,22 @@ export function backdrop(place: Place | "home" | "run"): Drawn {
   return ({ w, h }) => painted(`${place}:${Math.round(w)}:${Math.round(h)}`);
 }
 
-/** The ground from a room's foot down: its paving to where it is cut off, and the beds under it. */
-export function brink(place: Ground, w: number, h: number, grass = 0): Raster {
+/** The ground from a room's foot down, or from that of a fight's at its `hour`: its paving to where it is cut off, and the beds under it. */
+export function brink(place: Ground, w: number, h: number, hour?: Hour): Raster {
   const r = land(w, h, h);
   r.fill(0, 0, w, h, GROUND[bedrockOf(place)].under);
-  court(r, place, undefined, undefined, grass);
+  court(r, place, undefined, undefined, hour && grassAt(hour), hour && placeOf(hour)?.paving);
   return r;
 }
 
 const cut = cached(6, key => {
-  const [name, unit, sw, sh] = key.split(":");
-  const place = name as Ground, block = Number(unit);
-  const size = { w: Number(sw), h: Number(sh) };
-  const r = brink(place, Math.ceil(size.w * BLOCK / block), Math.ceil(size.h * BLOCK / block));
+  const [place, block, size, hour] = JSON.parse(key) as [Ground, number, Size, Hour?];
+  const r = brink(place, Math.ceil(size.w * BLOCK / block), Math.ceil(size.h * BLOCK / block), hour);
   return r.svg(size);
 });
 
-export function strata(place: Ground, block: number): Drawn {
-  return size => cut(`${place}:${block}:${size.w}:${size.h}`);
+export function strata(place: Ground, block: number, hour?: Hour): Drawn {
+  return ({ w, h }) => cut(JSON.stringify([place, block, { w, h }, ...(hour === undefined ? [] : [hour])]));
 }
 
 export function courseStone(b: BlockLook): Raster {

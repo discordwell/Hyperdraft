@@ -15,12 +15,12 @@ export const WARE = { waits: 170, goes: 320 } as const;
 
 /** A card the crusher takes: into its mouth, and down between its stones in two turns; its scraps fall meanwhile. */
 export const CRUSHED = { goes: 200, turns: 2, turn: 150 } as const;
-/** Gold: so many coins at most, one after another from the run bar to the slot. */
+/** Gold: so many coins at most, one after another from her purse to the slot. */
 export const COINS = { goes: 230, sinks: 50, apart: 40, each: 25, least: 2, most: 5 } as const;
 
 /** How many coins `gold` is seen as. */
 export const coinsFor = (gold: number): number => (gold <= 0 ? 0 : Math.min(COINS.most, Math.max(COINS.least, Math.ceil(gold / COINS.each))));
-/** How long after the step the last of them is in: as long as the run bar's gold runs down. */
+/** How long after the step the last of them is in: as long as her purse's gold runs down. */
 export const coinsIn = (gold: number): number => COINS.goes + (coinsFor(gold) - 1) * COINS.apart;
 /** Each coin rings at its own pitch. */
 const PITCH = [1, 1.12, 0.94, 1.19, 1.06] as const;

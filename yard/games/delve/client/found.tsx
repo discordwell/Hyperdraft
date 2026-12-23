@@ -1,5 +1,5 @@
 // The found cards' sign (rule course.found-draw: a card more each turn for every four different ones), beside the deck's
-// own on the run bar of every page where a card can be taken or given up.
+// own on her belt on every page where a card can be taken or given up.
 //
 // The coordinator, 2026-12-23, word for word: "beside the deck's own sign: four small cards, as many of them filled as she
 // has different found ones since the last step, and the hand's size they lead to. Pointing at an offered card that is new
@@ -114,7 +114,7 @@ export const foundWords = (f: { readonly found: number; readonly per: number; re
 
 /**
  * A small card has a picture in its upper half, as every card of hers has, so it reads as one at eight pixels; a place
- * with no card yet is a hollow in the bar and no outline: four empty outlines read as four letters the font lacks (a
+ * with no card yet is a hollow in the belt and no outline: four empty outlines read as four letters the font lacks (a
  * stranger's word on the film of 2026-12-23).
  */
 const face = (ink: string): CSSProperties => {
@@ -153,7 +153,7 @@ export function FoundSign(props: { readonly o: DelveObs; readonly phone: boolean
       <style>{FOUND_CSS}</style>
       <span aria-hidden="true" style={{ display: "grid", gridTemplateColumns: `repeat(${phone ? Math.ceil(now.per / 2) : now.per}, ${small.w}px)`, gap: 2 }}>
         {smallCards(now.found, then.found, now.per).map((as, i) => (
-          <span key={i} data-small={as} style={{ width: small.w, height: small.h, boxSizing: "border-box", border: "1px solid", borderRadius: 1.5, ...LOOK[as] }} />
+          <span key={i} data-small={as} style={{ width: small.w, height: small.h, boxSizing: "border-box", borderWidth: 1, borderStyle: "solid", borderRadius: 1.5, ...LOOK[as] }} />
         ))}
       </span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 3 }}>

@@ -197,12 +197,13 @@ export class Raster {
       return Math.round((y > 0 ? 2*y : 3*y) + (x > 0 ? -4*x : -x));
     });
     const cell = view?.cell ?? 0;
+    // One list for the whole box, as one made for each cell took a quarter of the time.
+    const start = [0, 0, 0];
     for (let j = bottom; j < t; j++) {
       let at = (this.h-j-1)*this.w+left;
       for (let i = left; i < r; i++, at++) {
         const sx = i+.5-ox, sy = j+.5-oy+sx*tilt;
         let near = -Infinity, far = Infinity, by = 0;
-        const start = [0, 0, 0];
         for (let k = 0; k < 3; k++) {
           const a = axes[k]!, h = half[k]!, f = speed[k]!;
           const e = a[0]*(sx-c[0]) + a[1]*(sy-c[1]) - a[2]*c[2];
@@ -216,11 +217,11 @@ export class Raster {
           if (q < far) far = q;
         }
         if (near >= far || near > this.depth[at]!) continue;
-        const l = [0, 1, 2].map(k => start[k]! + near*speed[k]! + half[k]!);
-        const u = Math.max(0, Math.floor(by === 0 ? l[2]! : l[0]!)), v = Math.max(0, Math.floor(by === 1 ? l[2]! : l[1]!));
+        const across = by === 0 ? 2 : 0, up = by === 1 ? 2 : 1;
+        const u = Math.max(0, Math.floor(start[across]! + near*speed[across]! + half[across]!)), v = Math.max(0, Math.floor(start[up]! + near*speed[up]! + half[up]!));
         let level = light + shade[by]! + texels[skins[by]! + (v%TILE)*TILE + u%TILE]!;
         if (cell && grain !== "glass") {
-          const seam = 2*half[by === 0 ? 2 : 0]! >= cell && u%cell === 0 || 2*half[by === 1 ? 2 : 1]! >= cell && v%cell === 0;
+          const seam = 2*half[across]! >= cell && u%cell === 0 || 2*half[up]! >= cell && v%cell === 0;
           if (seam) level -= cell < 8 ? 1 : 3;
         }
         const X = sx-near*turn, Y = sy-near*climb;
