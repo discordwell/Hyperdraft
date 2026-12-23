@@ -47,7 +47,14 @@ const rakes = (from: number) => (t: number): Pose => ({
   near: t < 0 ? -0.10 * from * up(-SETS, -0.5, t) + (1 + 0.10 * from) * fall(-0.5, 0, t, 2.4) : 1 - up(WORKS, WORKS + HOME, t) + 0.016 * Math.sin(t * 40) * Math.exp(-t * 6), large: 1 + 0.16 * (t < 0 ? up(-0.6, -0.05, t) : 1 - up(WORKS, WORKS + HOME, t)),
   open: t < 0 ? (1 - from + from * up(-0.72, -0.24, t)) * (1 - 0.62 * fall(-0.08, 0, t, 1)) : 0.38 - 0.08 * up(0.05, 0.5, t) + 0.6 * up(WORKS, 0.68, t) * (1 - up(0.8, 1.15, t)) - 0.28 * up(0.8, 1.15, t), dark: 0, bite: up(-0.02, 0.03, t) * (1 - up(0.42, WORKS, t)),
 });
-export const RAKES = way(0.3, rakes(1), { slant: 2.6, again: way(0.3, rakes(0.35)) });
+/** Torn loose it has one great blow (asked for so, 2026-12-23): it goes back up into the dark, open as wide as it can, hangs there, comes down with all of itself, larger and larger, and shuts as it hits; it grinds on her, tears free, and goes back up slowly. */
+const PRESSES = 0.8, RISES = 1.05, rams = (t: number): Pose => ({
+  near: t < 0 ? -0.62 * up(-1.5, -0.72, t) + 1.62 * fall(-0.5, 0, t, 2.6) : 1 + 0.05 * up(0, 0.1, t) * (1 - up(PRESSES, PRESSES + 0.2, t)) - up(PRESSES, PRESSES + RISES, t) + 0.022 * Math.sin(t * 38) * Math.exp(-t * 4),
+  large: t < 0 ? 1.1 - 0.24 * up(-1.5, -0.72, t) + 0.66 * fall(-0.5, 0, t, 2) : 1.52 - 0.52 * up(PRESSES, PRESSES + RISES, t),
+  open: t < 0 ? 0.8 + 0.2 * up(-1.4, -0.8, t) - 0.72 * fall(-0.07, 0, t, 1) : 0.28 - 0.1 * up(0.05, 0.6, t) + 0.7 * up(PRESSES, PRESSES + 0.16, t) * (1 - up(PRESSES + 0.3, PRESSES + RISES, t)) - 0.18 * up(PRESSES + 0.3, PRESSES + RISES, t),
+  dark: 0.55 * up(-1.45, -0.8, t) * (1 - up(-0.5, -0.25, t)), bite: up(-0.02, 0.02, t) * (1 - up(PRESSES - 0.12, PRESSES, t)),
+});
+export const RAKES = way(0.3, rakes(1), { slant: 2.6, again: way(0.3, rakes(0.35)), tears: 1.35, rams: way(0.3, rams, { slant: 2.6, sets: 1.5, longer: 0.95, stays: PRESSES, home: RISES }) });
 /** A Bitaxi hangs high and still, turns its bow to where it goes, is there in one line, and is gone again before one has looked (asked for so, 2026-12-23). `deep`: how far beyond the touch it goes. */
 const stoops = (t: number, deep: number): Pick<Pose, 'near' | 'leans'> => ({ near: t < 0 ? -0.04 * up(-0.7, -0.35, t) + 1.04 * fall(-0.26, 0, t, 1.7) : 1 + deep * up(0, 0.05, t) - (1 + deep) * up(QUICK, QUICK + AWAY, t), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(QUICK + 0.2, QUICK + 0.6, t) });
 const QUICK = 0.12, AWAY = 0.34, SWIFT = { sets: SETS, stays: QUICK, home: 0.62, still: true } as const;
