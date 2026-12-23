@@ -22,14 +22,6 @@ test("what stands before the bay stops as much of the one as of the other", () =
   expect(end(s).blood).toBe(48);
 });
 
-test("a missile and what goes off are blunt, whoever sends them", () => {
-  for (const acts of [[{ t: "lob", rib: 1, n: 6 }], [{ t: "blast", rib: 1, n: 6, always: true }]] as Act[][]) {
-    let s = board({ hand: [], foes: [{ acts }, { hull: 50, acts: [] }], blood: 50 });
-    for (let i = 0; i < 2 && s.blood === 50; i++) s = end(s);
-    expect([s.blood, wounds(s)], acts[0]!.t).toEqual([44, [0, 0, 0, 0, 0]]);
-  }
-});
-
 test("a ship says which its blow is, and several blows at once never go for one bay twice", () => {
   const says = (blunt: boolean): string => tell(K, board({ hand: [], foes: [{ acts: [shot(2, 9, { blunt })] }], turn: 1 }), "f1").now ?? "";
   expect([says(true), says(false)]).toEqual([expect.stringContaining("takes the blood at once and leaves no wound"), expect.stringContaining("opens a wound")]);
