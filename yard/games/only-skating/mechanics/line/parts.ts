@@ -289,7 +289,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   bail_money: {
     now: (h, p) => Math.floor(h.coin / p.bailPer),
     least: 50,
-    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Until your next turn, only what you pay yourself hurts you.`,
+    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Until your next turn, only what you pay yourself hurts you, and that can kill you.`,
     did: (n) => `${n} health`,
     worth: () => 3,
     reads: ["coin"],

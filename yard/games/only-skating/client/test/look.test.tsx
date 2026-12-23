@@ -33,6 +33,7 @@ import { AS, LAND_POSE, WIPE_OUT_POSE } from "../beats.tsx";
 import { Cover } from "../cover.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
+import { paceVars } from "../pace.ts";
 import type { Shape } from "../shape.tsx";
 import { ART, GLYPHS, KINDS, PARTY_FACES, PLATE, SEVEN_TWENTY, cardSlug, heroArt, placeOfFight } from "../shape.tsx";
 import { FIGURE_INKS, KIND_INK, PALETTE, skins, vigil } from "../skin.tsx";
@@ -445,5 +446,15 @@ describe("the inks", () => {
       ["a kind on slate", KIND_INK.flip, PALETTE.slate],
     ];
     for (const [name, fg, bg] of pairs) expect(contrast(fg, bg), name).toBeGreaterThanOrEqual(floor);
+  });
+});
+
+// Regression (2026-12-23): fourteen borders and outlines asked for a stroke by a name nobody sets, and the page drew none of them.
+describe("the sheet", () => {
+  it("is asked only for what it, the shell or the game's own pages set", () => {
+    const sources = (dir: string): string => readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/(^|\/)test\//.test(f)).map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
+    const client = sources(join(import.meta.dirname, "..")), shell = sources(join(import.meta.dirname, "../../../../packages/shell/src"));
+    const set = new Set([...Object.keys(skinVars(vigil)), ...Object.keys(paceVars({ speed: "normal", motion: "full" })), ...[...`${client}\n${shell}`.matchAll(/["'`](--[a-z0-9-]+)["'`]|(--[a-z0-9-]+)\s*:/g)].map((x) => (x[1] ?? x[2])!)]);
+    expect([...new Set([...client.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((x) => x[1]!))].filter((v) => !set.has(v))).toEqual([]);
   });
 });
