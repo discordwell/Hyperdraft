@@ -5,7 +5,7 @@ import type { Reach, Spot } from '../client/fight/arms-types.ts';
 /** What her arms do in this picture: where each of them leaves her, and its palm. Whoever draws them says it (`index.ts`). */
 export const atWork: { arms: readonly Pick<Reach, 'root' | 'palm'>[] } = { arms: [] };
 
-/** One of her eyes as it is now: where its iris stands on the ball, -1 to 1 each way, and how far each lid is open, 0 to 1. */
+/** One of her eyes as it is now: where its iris stands on the ball, -1 to 1 each way, and how far each lid is open, 0 shut, 1 as it is painted. */
 export type Look = { readonly x: number; readonly y: number; readonly up: number; readonly low: number };
 /** What is told with each picture. `eyes`: the middle of each in the window, the great ones first; `wide`: of an opening there. */
 export type Now = { readonly t: number; readonly eyes: readonly (Spot & { readonly wide: number })[]; readonly sees: Sees | null; readonly pointer: Spot | null; /** The pointer is over her. */ readonly onHer: boolean };
@@ -24,8 +24,8 @@ const TIRED = 20, NEXT = 4, LAST = 9;
 const BLINK = [0.13, 0.07, 0.3] as const;
 /** So far the pointer has to go to wake her, in widths of a great eye. */
 const STIRS = 0.8;
-/** Awake, her upper lids are heavy; and how much lower the one lies than the other. */
-const AWAKE = 0.84, UNLIKE = 0.1;
+/** Awake they are as they are painted, for her lids are heavy, the one a little lower than the other; and wide open, tired and narrow. */
+const AWAKE = 1, UNLIKE = 0.12, WIDE = 1.14, TIRES = 0.5, NARROW = 0.42;
 
 type One = { x: number; y: number; up: number; low: number; aim: Spot | null; readonly lag: number; looked: number; wakes: number; shut: number };
 const ease = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);
@@ -51,9 +51,9 @@ export class Gaze {
   /** Another page, or she stands elsewhere on it. */
   stirs(t: number): void { this.stirred = t; }
 
-  step({ t, eyes, sees, pointer, onHer }: Now): readonly Look[] {
+  step({ t, eyes: given, sees, pointer, onHer }: Now): readonly Look[] {
     const dt = Math.min(0.1, Math.max(0, t - this.then)); this.then = t;
-    if (this.great === 0 || eyes.length < this.all.length) return this.all;
+    const eyes = given.slice(0, this.all.length); if (this.great === 0 || eyes.length < this.all.length) return this.all;
     const { still, great } = this, heads = eyes.slice(0, great), blows = sees?.blows ?? [], shown = sees?.near ?? (onHer ? pointer : null), all = sees?.all ?? null;
     if (pointer !== null && (this.lay === null || far(pointer, this.lay) > STIRS * eyes[0]!.wide)) { this.wakes(t, pointer, eyes); this.lay = pointer; this.stirred = t; }
     if (sees?.blows !== undefined || sees?.near != null || all !== null) this.stirred = t;
@@ -69,11 +69,12 @@ export class Gaze {
       // Its lids: shut, tired, narrow, wide open, or as they are when she is awake. The upper one goes with the eye.
       const tires = this.sleeps(i, TIRED, NEXT * this.all.length), narrow = !still && t - this.hurt < HURTS, hit = !still && t - e.shut < SHUTS;
       const shuts = hit || (small && hand === null) || (this.died !== null ? still || t - this.died > this.sleeps(i, 1.2, (LAST - 1.2) / 2) : !still && (t < e.wakes ? e.up < 0.3 : quiet > tires)), drowsy = !still && this.died === null && quiet > tires - 3;
-      const up = shuts ? 0 : narrow ? 0.3 : all !== null ? 1 : drowsy ? 0.42 : AWAKE - UNLIKE * ((i * 0.618) % 1) - 0.12 * e.y, low = shuts ? 0 : narrow ? 0.35 : 1, speed = still ? 1 : ease(hit || narrow ? 16 : up >= e.up ? 3.2 : shuts || drowsy ? 1.1 : 5, dt);
+      const up = shuts ? 0 : narrow ? NARROW : all !== null ? WIDE : drowsy ? TIRES : AWAKE - UNLIKE * ((i * 0.618) % 1) - 0.12 * e.y, low = shuts ? 0 : narrow ? 0.4 : 1, speed = still ? 1 : ease(hit || narrow ? 16 : up >= e.up ? 3.2 : shuts || drowsy ? 1.1 : 5, dt);
       e.up += (up - e.up) * speed; e.low += (low - e.low) * speed; if (e.up < 0.012 && up === 0) e.up = 0;
     });
     const b = this.blinks; if (b === null) return this.all;
-    const age = t - b.at, [down, stays, opens] = BLINK, open = age < down ? 1 - age / down : age < down + stays ? 0 : (age - down - stays) / opens; if (open >= 1) { this.blinks = null; return this.all; }
+    const age = t - b.at, [down, stays, opens] = BLINK; if (age >= down + stays + opens) { this.blinks = null; return this.all; }
+    const open = age < down ? 1 - age / down : Math.max(0, age - down - stays) / opens;
     return this.all.map((e, i) => (i === b.eye ? { ...e, up: e.up * open, low: e.low * (0.4 + 0.6 * open) } : e));
   }
   /** Seconds until this one sleeps: the small ones first, then the great ones, and of those the middle one last. */
