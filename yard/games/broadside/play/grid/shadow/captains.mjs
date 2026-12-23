@@ -39,7 +39,7 @@ export const CAPTAINS = [[
 ], [
   // ------------------------------------------------ act 2: six with two things that work together
   { id: 'belt', name: 'Mine Belt', hull: 13, parts: ['telegraph'], temper: like('wall', { near: 9, guns: 1, stern: 6, salvo: 2 }), far: 3, at: [14, -8, 3], rubble: [...rock(7, 5), ...rock(12, 4)],
-    asks: 'He goes ahead of you and leaves mines behind him. Sweep them, or do not follow.',
+    asks: 'He leaves mines behind him. Sweep them, or do not follow.',
     deck: [...n(3, 'mine2', 'corvette'), ...n(2, 'layer2', 'bombers2', 'grapple'), ...n(1, 'frigate', 'torpedo2')] },
   { id: 'escort', name: 'Close Escort', hull: 13, parts: ['bunkers'], temper: like('wall', { near: 7, ships: 1.6, guns: 1.4, stern: 9 }), far: 3, at: [19, -9, 2], rubble: [...rock(6, -5), ...rock(12, 2)],
     asks: 'He has a few strong ships, mended every turn. Send everything at one of them, the Repair Ship first.',
@@ -71,7 +71,7 @@ export const CAPTAINS = [[
     asks: 'He comes round behind you, where you have no armor. Swing with him, and lay mines there.',
     deck: [...n(3, 'gun2'), ...n(2, 'over', 'close2', 'corvette2', 'torpedo2'), ...n(1, 'ahead2', 'tug2', 'frigate2', 'mine2', 'bombers2')] },
   { id: 'onepass', name: 'One Pass', hull: 9, parts: ['telegraph', 'magazine'], temper: like('wall', { near: 6, pull: 0.8, guns: 5, ram: 8, bow: 2, stern: 18 }), far: 3, at: [18, 7, 2], rubble: [...rock(9, 4), ...rock(15, -4)],
-    asks: 'Fast, past her once with a whole side, and gone: hit him as he goes by, and do not follow.',
+    asks: 'Fast, past you once with all he has, and gone. Hit him as he goes by, and do not follow.',
     deck: [...n(3, 'torpedo2', 'gun2'), ...n(2, 'spread2', 'corvette2', 'ahead2'), ...n(1, 'hold2', 'destroyer2')] },
   { id: 'closing', name: 'Closing In', hull: 9, parts: ['bowTugs', 'bunkers'], temper: like('hunter', { near: 5, pull: 1.6, hunt: 2, ships: 1.4, stern: 14 }), far: 3, at: [17, -11, 2], rubble: [...rock(5, -6), ...rock(10, -7), ...rock(13, 3)],
     asks: 'Mines and Pushers take her ways one after the other: break out while there is one left.',
