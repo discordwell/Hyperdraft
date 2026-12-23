@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The run on the built page, by the mouse and on a phone by the finger: node grid/board/road.check.mjs [desk|phone] [fought] [whole] [say] [pics=where/name] from yard/games/broadside/play. One browser.
+// The run on the built page, by the mouse and on a phone by the finger: node grid/board/road.check.mjs [desk|phone] [alone|meets|takes|walk: only these] [fought] [whole] [say] [pics=where/name] from yard/games/broadside/play. One browser.
 // From the lessons, if there are any, through the menu onto the map, then act 1 through every kind of stop to its end and over into the next: every button that can be pressed there is looked for under the pointer, the stop is answered, and she goes on.
 // With `whole` it goes on through all three acts to the last page. With `pics` there is a picture of every stop.
 // The fights are settled and not fought, for the table has a check of its own (../shadow/mouse.check.mjs); with `fought` the test player fights them on the page, order by order.
@@ -154,6 +154,6 @@ async function takes(size, touch) {
   await tap(at); await page.waitForFunction(() => window.table.road.state.want.card === 0, null, { timeout: 5000, polling: 50 }); await page.waitForFunction(() => !!document.querySelector('.hang[data-road="none"]'), null, { timeout: 20000, polling: 50 }); await page.evaluate(() => document.querySelector('.hang[data-road="none"]').click()); await page.waitForFunction(() => document.querySelector('.road').matches('.see-chart'), null, { timeout: 20000, polling: 50 })
   assert.deepEqual(errors, [], name); await page.context().close()
 }
-const args = process.argv.slice(2), later = [] // what does not stand whole on the page: told at the end, with exit code 2, when everything has been walked. It advises and holds no build back
-try { for (const screen of ['desk', 'phone']) if (!args.includes(screen === 'desk' ? 'phone' : 'desk')) { const at = [screen === 'desk' ? DESK : PHONE, screen === 'phone']; await alone(...at); await meets(...at); await takes(...at); await goes(...at, args.includes('fought')) } } finally { await browser.close() }
+const CASES = { alone, meets, takes, walk: goes }, args = process.argv.slice(2), only = args.filter((a) => a in CASES), later = [] // what does not stand whole on the page: told at the end, with exit code 2, when everything has been walked. It advises and holds no build back
+try { for (const screen of ['desk', 'phone']) if (!args.includes(screen === 'desk' ? 'phone' : 'desk')) { const at = [screen === 'desk' ? DESK : PHONE, screen === 'phone']; for (const [name, one] of Object.entries(CASES)) if (!only.length || only.includes(name)) await one(...at, args.includes('fought')) } } finally { await browser.close() }
 if (later.length) { console.error(later.join('\n')); process.exitCode = 2 }
