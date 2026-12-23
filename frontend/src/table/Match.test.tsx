@@ -229,6 +229,21 @@ describe('a match in the page', () => {
     });
   });
 
+  it('what a card can do is looked at as soon as it is held, one move after another, and there when it is pointed at', async () => {
+    const two = [move('bolt-imp', { source: 'bolt', targets: ['imp'] }), move('bolt-rock', { source: 'bolt', targets: ['rock'] }), MOVES[2]];
+    first = page([step(0, board({ you: { hand: ['bolt'], units: ['rock'] } }))], { moves: two });
+    preview = { ok: true, sure: true, board: board({ you: { hand: ['bolt'], units: ['rock'] } }, { life: 6 }) };
+    await sit();
+    const looked = () => sent.filter((s) => s.path.endsWith('/preview')).map((s) => s.body.move);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 150);
+    await waitFor(() => expect(looked()).toEqual(['bolt-imp', 'bolt-rock']));
+    under(screen.getByLabelText('Imp'));
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(document.querySelector('.foe-life .t-then')).not.toBeNull());
+    expect(looked()).toEqual(['bolt-imp', 'bolt-rock']);
+  });
+
   // Who was to fall stood as smoke over its candles before the blow had come (2026-12-23, Kindling).
   it('what a move brings somewhere else does not stand there before its step has brought it', async () => {
     const there = board({ you: { hand: ['rock'], units: ['imp'] } }, { units: [] });
@@ -1104,7 +1119,7 @@ describe('a match in the page', () => {
     point('pointerup', window, 40, 100);
     await waitFor(() => expect(imp.querySelector('.t-chosen')).not.toBeNull());
     expect(screen.getByLabelText('Elf').querySelector('.t-chosen')).toBeNull();
-    await waitFor(() => expect(sent[sent.length - 1]?.body.move).toBe('bolt-imp'));
+    await waitFor(() => expect(sent.map((s) => s.body.move)).toContain('bolt-imp'));
     await waitFor(() => expect(imp.querySelector('.t-then')).toHaveTextContent('1'));
     expect(moves()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
