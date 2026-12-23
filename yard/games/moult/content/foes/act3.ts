@@ -3,7 +3,7 @@
 
 import type { ActionDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
 import { aside, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
-import { PAST } from "../../mechanics/beasts.ts";
+import { OVER, PAST } from "../../mechanics/beasts.ts";
 
 const acts = [3] as const;
 /** What stands there and gains nothing as a fight drags on, and what goes when nobody but these is left. */
@@ -22,9 +22,10 @@ const COMES_DOWN = [move("tumbles_king", "The King's shell comes down", "earth",
 
 export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
+  // It sprays with its tail over its back, and that comes down behind whatever stands in front of her. 2026-12-23: a standing cast of 77 to 103 Shell answered everything that came late.
   beast("vinegaroon", "Vinegaroon", {
     acts, hp: 205,
-    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(15, 3)), move("claws", "Claws", "hook", strikes(13, 3))],
+    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", over(15, 3)), move("claws", "Claws", "hook", strikes(13, 3))],
     lunge: move("lunge", "Claws", "hook", strikes(11, 3)),
     rules: [{ is: "squirts", on: "lifts" }], grows: { sprays: 2 },
   }),
@@ -71,10 +72,11 @@ export const beasts3: EnemyDef[] = [
     lunge: move("lunge", "Strikes", "hatchet", strikes(16, 2)),
     rules: [{ is: "worst", on: "sways", n: 14 }], grows: { strikes: 3 },
   }),
+  // Once it is on her arm no cast stands between them.
   beast("petitioner", "Petitioner", {
     acts, hp: 120,
     moves: [move("waves", "Waves", null, does("waves", 9))],
-    put: [move("sucks", "Drinks", "bite", past(12))],
+    put: [move("sucks", "Drinks", "bite", past(12, 1, OVER))],
     rules: [{ is: "begs", n: 12, more: 3, deep: 25 }], grows: { sucks: 3 },
   }),
 
