@@ -42,9 +42,6 @@ import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 /** The ghost a slid tab carries: a small card standing over the finger, so the finger hides none of it. */
 export const TAB_GHOST = { w: 88, h: 128 } as const;
-/** Held over a foe or a carriage it closes to this, clear over the finger: the numbers of what it is over stand under it, in sight. */
-export const TAB_OVER = { w: 105, h: 80, above: 30 } as const;
-
 /** The tabs' places as the hand's row takes them. */
 export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w }));
 

@@ -15,6 +15,7 @@ import { inputKind, useInputKind } from "../../app/input.ts";
 import { ActionButton, UiButton } from "../Button.tsx";
 import { Card, useFlying } from "../card/Card.tsx";
 import { lastPress, swallowAgain } from "../click.ts";
+import type { HeldLook } from "../DragLayer.tsx";
 import { DragLayer } from "../DragLayer.tsx";
 import { designPoint, designRect, drags, startDrag } from "../drag.ts";
 import { whereItGoes } from "./words.ts";
@@ -22,6 +23,7 @@ import { at } from "../place.ts";
 import { OVER_FINGER, refusals } from "../refused.ts";
 import type { TipProps, TipWords } from "../Tip.tsx";
 import { TAP_WHOLE, TIP_HOVER_MS, focusQuietly, useTip } from "../Tip.tsx";
+import { levelOf } from "../../stage/level.ts";
 import { readByFinger, rowAt } from "./finger.ts";
 import type { HandSpot } from "./lay.ts";
 import { NarrowFace } from "./NarrowFace.tsx";
@@ -48,13 +50,16 @@ export type HandProps = {
   readonly places?: readonly Place[];
   /** What a place looks like while a card can go there, over the shell's dashed ring: one look for all, or each its own, lit or not. */
   readonly ring?: CSSProperties | ((place: string, lit: boolean) => CSSProperties);
+  /** The game's own mark on a place while the held card can go there, drawn over the page in the place of the shell's ring; the place's box still takes the press. `over`: the card is over one of its places. */
+  readonly mark?: (place: string, lit: boolean, over: boolean) => ReactNode;
   /** The layer the places lie on while a card can go to them, for a table with something of its own to show over them (a creature's number). Absent: over all of it. */
   readonly layer?: number;
   /**
    * How a dragged card is drawn over a place of its own, where its size in the row would hide what the play makes there: at
-   * this size, `above` that far over the pointer; null where it is not drawn at all. Absent: as it is, seen through.
+   * this size, over the pointer or standing beside the place (DragLayer.tsx `HeldLook`); null where it is not drawn at all.
+   * Absent: as it is, seen through.
    */
-  readonly heldOver?: (place: string) => { readonly w: number; readonly h: number; readonly above?: number } | null;
+  readonly heldOver?: (place: string) => HeldLook | null;
   /** False where the digits are the game's own keys: they pick no card, and no card shows one. */
   readonly digits?: boolean;
   /** The question the hand is asked now ("Exhaust 2 cards"), said on the row's top edge: its cards answer it (`HandCard.answer`). */
@@ -87,6 +92,10 @@ const HINT = { w: 260, h: 24 } as const;
 const ASK_H = 28;
 /** How far over a card's top the foot of what is said of it stands, clear of its number key's badge. */
 const KEY_UP = 16;
+/** How long a card held goes from the pointer to the place that keeps it still, and back (`heldOver`), in ms. */
+const GLIDE_MS = 120;
+/** How wide the press of the arrow at the end of a row that scrolls is. */
+const MORE_W = 44;
 /** What a row that scrolls leaves over its cards for one that stands out of it. */
 const SCROLL_PAD = 6;
 const BARE: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", letterSpacing: "normal", textAlign: "inherit", fontFamily: "var(--font-body)" };
@@ -94,7 +103,8 @@ const RING: CSSProperties = { padding: 0, minWidth: 0, minHeight: 0, boxSizing: 
 /** A place lit: its ring whole and its ground tinted; the open table by its ring alone, since a tint as large as the scene washes the scene out. */
 const litRing = (place: string): CSSProperties => ({ borderStyle: "solid", ...(place === TABLE ? {} : { background: "color-mix(in srgb, var(--focus) 16%, transparent)" }) });
 
-const ringAt = (ring: HandProps["ring"], place: string, lit: boolean): CSSProperties => {
+const ringAt = ({ ring, mark }: Pick<HandProps, "ring" | "mark">, place: string, lit: boolean): CSSProperties => {
+  if (mark !== undefined) return { ...RING, border: "none" };
   const shone = lit ? litRing(place) : {};
   return typeof ring === "function" ? { ...RING, ...shone, ...ring(place, lit) } : { ...RING, ...ring, ...shone };
 };
@@ -163,7 +173,8 @@ function CardControl(props: { readonly card: HandCard; readonly how: string; rea
   const { card } = props;
   const tip: TipProps = useTip(tipOf(card, props.how));
   // Where the look says the card's words, a tooltip beside it opens only for what the look does not say.
-  const quiet = props.looked && (card.answer !== undefined || (ruleOf(card) === null && plays(card))) ? onlyHeld(tip) : tip;
+  // The same for a card whose game has nothing to say beside it.
+  const quiet = card.tip?.line === "" || (props.looked && (card.answer !== undefined || (ruleOf(card) === null && plays(card)))) ? onlyHeld(tip) : tip;
   // A card that is up says so whatever a press on it does: the one a game plays by a second press is an answer by then.
   const attrs = { "data-fan": "hand", ...(props.isUp ? { "data-selected": "true" } : {}) };
   // The card's own outline says it is up.
@@ -240,13 +251,13 @@ function CantMark(props: { readonly narrow: boolean; readonly ink: string }) {
 type More = { readonly left: boolean; readonly right: boolean };
 
 /** One place of the card that is up: a press there plays the card or marks the place. */
-function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; readonly lit: boolean; readonly ring: HandProps["ring"]; readonly onPress: () => void; readonly onAt: (on: boolean) => void }) {
+function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; readonly lit: boolean; readonly look: Pick<HandProps, "ring" | "mark">; readonly onPress: () => void; readonly onAt: (on: boolean) => void }) {
   const { spot, card } = props;
   const marked = spot.does.t === "mark" && spot.does.marked;
   const press = useInputKind() === "touch" ? "Tap" : "Press";
   const said = spot.line ?? (spot.does.t === "mark" ? `${press} to ${marked ? "leave" : "add"} ${spot.says}${marked ? " out" : ""}.` : plays(card) ? `${press} to play ${card.face.title} on ${spot.says}.` : `${press} to give ${card.face.title} to ${spot.says}.`);
   const tip = useTip({ title: spot.says, line: said });
-  const style: CSSProperties = { ...at(spot.rect), ...ringAt(props.ring, spot.name, props.lit || marked), pointerEvents: "auto", cursor: "pointer", zIndex: 1 };
+  const style: CSSProperties = { ...at(spot.rect), ...ringAt(props.look, spot.name, props.lit || marked), pointerEvents: "auto", cursor: "pointer", zIndex: 1 };
   const attrs = { "data-spot": spot.id, ...(spot.exact ? { "data-exact": "" } : {}), ...(marked ? { "data-marked": "true" } : {}), ...(spot.does.t === "play" && spot.does.claims !== undefined ? saysAttrs(spot.does.claims) : {}) };
   const words = spotWords(spot);
   // A key the list leaves out (some sets of a card of any number) is sent by a press as a drop there sends it.
@@ -254,7 +265,9 @@ function SpotControl(props: { readonly spot: Spot; readonly card: HandCard; read
   const key = "key" in spot.does && legal.some((l) => l.key === (spot.does as { key: string | null }).key) ? spot.does.key : null;
   const control = spot.name === TABLE ? "play-here" : spot.does.t === "mark" ? "mark" : spot.exact ? "lay-here" : "aim-at";
   return (
-    <span style={{ display: "contents" }} onPointerEnter={() => props.onAt(true)} onPointerLeave={() => props.onAt(false)} onFocus={() => props.onAt(true)} onBlur={() => props.onAt(false)}>
+    // The card is played and its places are gone with the press: the second of two quick ones presses nothing that stood
+    // under them. Regression (by finger, 2026-12-23): it opened the page of the foe the card was played on.
+    <span style={{ display: "contents" }} onClickCapture={(e) => e.detail !== 0 && swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp })} onPointerEnter={() => props.onAt(true)} onPointerLeave={() => props.onAt(false)} onFocus={() => props.onAt(true)} onBlur={() => props.onAt(false)}>
       {key !== null ? (
         <ActionButton actionKey={key} tip={tip} control={control} attrs={attrs} style={style}>
           {words}
@@ -276,7 +289,9 @@ export function Hand(props: HandProps) {
   const store = useStore();
   /** The game's own face says itself that a card can't be played. */
   const drawnWhole = store.skin.card?.whole !== undefined;
-  const blocked = useSnap().shell.replayKind === "other";
+  const { shell } = useSnap();
+  const blocked = shell.replayKind === "other";
+  const still = levelOf(shell.settings.motion) === "off";
   const phone = useForm() === "phone";
   const input = useInputKind();
   const root = useRef<HTMLDivElement>(null);
@@ -524,6 +539,22 @@ export function Hand(props: HandProps) {
     const p = designPoint(e.clientX, e.clientY);
     lift(card.uid, e.nativeEvent, { x: p.x - ((p.x - from.x) / from.w) * s.w, y: p.y - ((p.y - from.y) / from.h) * s.h, w: s.w, h: s.h });
   };
+  /** A press on the arrow at the row's end: let go there it rolls the row on; a finger that goes on from it slides the row, or lifts the card under it, as anywhere in the row. */
+  const pressMore = (e: Press<HTMLDivElement>) => {
+    const card = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])].filter((c) => {
+      const { left, right } = c.getBoundingClientRect();
+      return left <= e.clientX && e.clientX < right;
+    }).at(-1);
+    if (card === undefined) return;
+    const { button, isPrimary, pointerId, pointerType, clientX, clientY } = e.nativeEvent;
+    lift(Number(card.dataset["handCard"]), { button, isPrimary, pointerId, pointerType, clientX, clientY, target: card }, inHand(designRect(card)));
+  };
+  /** The row goes on that way by what it shows, less one card. */
+  const roll = (side: "left" | "right") => () => {
+    const el = root.current?.querySelector('[data-zone="hand"]');
+    const by = Math.max(1, row.w - Math.max(...stand.map((s) => s.w)));
+    el?.scrollBy({ left: side === "left" ? -by : by, behavior: still ? "instant" : "smooth" });
+  };
   const click = (card: HandCard) => (e: MouseEvent) => {
     if (card.answer !== undefined) {
       // The row closes up as the card leaves it. Regression (2026-12-22): a double press to pick one card of two picked
@@ -622,17 +653,22 @@ export function Hand(props: HandProps) {
         // A card picked up is played as fast as the player can press, in a game that has new controls wait (ui/settle.ts).
         <div data-at-once="" style={{ position: "absolute", inset: 0, zIndex: props.layer ?? "calc(var(--z-live) + 1)" }}>
           {!dragged && held.why !== undefined && !open.some((s) => s.name === TABLE) && refusal(TABLE, props.table.rect, held.why)}
+          {props.mark !== undefined && open.map((s) => (
+            <div key={`mark:${s.id}`} data-mark={s.name} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+              {props.mark!(s.name, lit?.id === s.id || (s.does.t === "mark" && s.does.marked), lit !== null)}
+            </div>
+          ))}
           {/* In the places' own order, the last over the first. Regression (ask pelagic2, 2026-12-23): what refuses a press on a
               place that is shut lay under the open table's control, and the press there played the card on the table. */}
           {spots.map((s) =>
             s.does.t === "shut" ? (
               dragged ? null : refusal(s.name, s.rect, s.does.word)
             ) : dragged ? (
-              <div key={s.id} data-play-ring={s.id} aria-hidden="true" style={{ ...at(s.rect), display: "grid", placeItems: "center", ...ringAt(props.ring, s.name, lit?.id === s.id || (s.does.t === "mark" && s.does.marked)) }}>
+              <div key={s.id} data-play-ring={s.id} aria-hidden="true" style={{ ...at(s.rect), display: "grid", placeItems: "center", ...ringAt(props, s.name, lit?.id === s.id || (s.does.t === "mark" && s.does.marked)) }}>
                 {spotWords(s)}
               </div>
             ) : (
-              <SpotControl key={s.id} spot={s} card={held} lit={lit?.id === s.id} ring={props.ring} onPress={() => settle(held.uid, pressSpot(held, s, marked))} onAt={(on) => setPointed((p) => (on ? s.id : p === s.id ? null : p))} />
+              <SpotControl key={s.id} spot={s} card={held} lit={lit?.id === s.id} look={props} onPress={() => settle(held.uid, pressSpot(held, s, marked))} onAt={(on) => setPointed((p) => (on ? s.id : p === s.id ? null : p))} />
             ),
           )}
         </div>
@@ -694,9 +730,9 @@ export function Hand(props: HandProps) {
       </div>
       {looked !== null && typeof props.look === "function" && <div data-own-look="" style={{ display: "contents", pointerEvents: "auto" }}>{props.look(looked, state(looked), close)}</div>}
       {(["left", "right"] as const).map((side) => more[side] && (
-        <span key={side} data-row-more={side} aria-hidden="true" className="display" style={{ position: "absolute", left: side === "left" ? row.x + 2 : row.x + row.w - 26, top: row.y + row.h / 2 - 12, width: 24, height: 24, display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", fontSize: 18, lineHeight: 1, zIndex: "var(--z-live)" }}>
-          {side === "left" ? "\u2039" : "\u203a"}
-        </span>
+        <div key={side} data-row-more={side} aria-hidden="true" onPointerDown={pressMore} onClick={roll(side)} style={{ position: "absolute", left: side === "left" ? row.x : row.x + row.w - MORE_W, top: row.y, width: MORE_W, height: row.h, display: "grid", alignItems: "center", justifyItems: side === "left" ? "start" : "end", padding: "0 2px", boxSizing: "border-box", pointerEvents: "auto", touchAction: "none", cursor: "pointer", zIndex: "var(--z-live)" }}>
+          <span className="display" style={{ width: 24, height: 24, display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", fontSize: 18, lineHeight: 1 }}>{side === "left" ? "\u2039" : "\u203a"}</span>
+        </div>
       ))}
       {props.ask !== undefined && (
         <div role="status" data-region="choice" data-words="prompt" style={{ position: "absolute", left: ask.x, width: ask.w, top: ask.y, height: ASK_H, zIndex: "calc(var(--z-live) + 1)", display: "grid", placeItems: "center" }}>
@@ -715,6 +751,7 @@ export function Hand(props: HandProps) {
         faceOf={(uid) => cardAt(uid)?.face ?? null}
         // Seen through over a place, so it hides nothing of what it is about to be played on.
         clear={(over) => over !== null && over !== TABLE && (props.heldOver === undefined || (props.heldOver(over) === null ? 0 : false))}
+        glide={still ? 0 : GLIDE_MS}
         sizeAt={({ over }) => (over === null || over === TABLE ? null : (props.heldOver?.(over) ?? null))}
         draw={(face: CardFace, w, h) => ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />)}
       />
