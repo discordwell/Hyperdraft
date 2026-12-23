@@ -231,9 +231,9 @@ describe("a laid Raise the Fold", () => {
   it("says what a card laid next to a wall gives it by the walls it counts, as its chip counts them", () => {
     const data = cardData(game, kindId("fold"))!;
     const t = courseTuning(game);
-    expect(faceLine(data, 3, 1, t)).toMatch(/\{glyph:wall\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
-    expect(faceLine(data, 3, 1, t, { gives: 1 })).toContain("{glyph:card}{glyph:wall}+12");
-    expect(faceLine(data, 3, 1, t, { gives: 6 })).toContain("{glyph:card}{glyph:wall}+72");
+    expect(faceLine(data, 3, 1, t)).toMatch(/\{glyph:card\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
+    expect(faceLine(data, 3, 1, t, { gives: 1 })).toContain("{glyph:card}+12");
+    expect(faceLine(data, 3, 1, t, { gives: 6 })).toContain("{glyph:card}+72");
     expect(faceLine(data, 3, 1, t, { gives: 1 })).not.toMatch(/\+\d+\/\d+/);
   });
 });

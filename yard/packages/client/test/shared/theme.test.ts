@@ -87,7 +87,7 @@ describe("the skins' tokens", () => {
   // the browser's default) in every skin, and a palette reset could never reach it.
   it("reads no custom property that the skins do not define", () => {
     const local = new Set<string>();
-    for (const { text } of sources) for (const m of text.matchAll(/["'`\s{;(](--[a-z0-9-]+)["']?\s*:/g)) local.add(m[1]!);
+    for (const { text } of sources) for (const m of text.matchAll(/["'`\s{;(](--[a-z0-9-]+)["']?(?: as string\])?\s*:/g)) local.add(m[1]!);
     const defined = (s: Skin) => new Set([...Object.keys(skinVars(s)), ...SPOT_VARS]);
     const a = defined(SKINS.A);
     const b = defined(SKINS.B);

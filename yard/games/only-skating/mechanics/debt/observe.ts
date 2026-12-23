@@ -1,8 +1,8 @@
 // What a player sees of the gods (synthesis 2.6 to 2.8, 11.5; promise 23): the view (`DebtView`, eight places), the
 // counts (debts, blessings), the rules, the narration, and the owner's line. Unit `debt-hub`.
 //
-// The gods' own lines are the story's (`bible/story.ts` strings `gods/...`): what they say as a blessing is taken
-// (`gods/taken/<kind>`), as she walks on (`gods/refused/act-N`), as a feat they have seen lets nothing go (`gods/seen`).
+// The gods' own lines are the story's (`bible/story.ts` strings `gods/...`): as a feat they have seen lets nothing go
+// (`gods/seen`). As a blessing is offered, taken or walked past they say nothing.
 // The owner's line is built as given (LN264). Their paths stay `gods/...` until the bible renames them (ask
 // T7-story-ids, the bible's unit's to answer); `said` is the one place that reads them.
 
@@ -27,14 +27,8 @@ export const OWNER_LINE = "yeah, consequences are for other people.";
 /** The story's strings of the gods' lines start with this (ask T7-story-ids would rename it with the bible's paths). */
 export const GODS_PATHS = "gods";
 
-/** One of the gods' lines in the story's strings (`seen`, `taken/<kind>`, `refused/act-N`), or null. */
+/** One of the gods' lines in the story's strings (`seen`), or null. */
 export const said = (path: string): string | null => story.strings?.find((x) => x.path === `${GODS_PATHS}/${path}`)?.text ?? null;
-
-/**
- * A gods' line as the log tells it: each sentence opens with a capital, as the log opens the first (T5 r7 finding 14:
- * "We've got you now. we won't let go." read as half a style). The story writes them lower case for the screen.
- */
-export const toldAs = (line: string | null): string | null => (line === null ? null : line.replace(/(^|[.!?]\s+)([a-z])/g, (_, a: string, b: string) => `${a}${b.toUpperCase()}`));
 
 /** A god's name as a sentence opens with it ("The Carver"). */
 const God = (k: Kind): string => gods[k].name.replace(/^the /, "The ");

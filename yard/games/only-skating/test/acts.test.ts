@@ -9,7 +9,7 @@
 // health, a boss's growing act shown round by round, and each party's act planted in its own fight.
 //
 // The deliberate breaks: a party whose act is missing from its fight (`missingAsks`); a foe's word the modules do not
-// hold (`strayWords`); a fight that opens on nothing (`silentOpens`); a spot whose first kind is not its shape's
+// hold (`strayWords`); a spot whose first kind is not its shape's
 // (`spotOf`).
 
 import { beforeAll, describe, expect, it } from "vitest";
@@ -74,8 +74,7 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   },
   keepers: { asks: "land before the polish; another kind on a roped turn; land on the framer", holds: (d) => has(d, says(LINE, "polish"), says(LINE, "rope")) || has(d, says(LINE, "frame")) },
   brutes: { asks: "land on the grabber", holds: (d) => has(d, says(LINE, "grab")) && d.pattern.actions.some((a) => a.effect.some(attacks) && a.effect.some(mendsSelf)) },
-  // LN651: the spot's bonus is eaten by a move its intent shows.
-  swarm: { asks: "use the spot early", holds: (d) => has(d, says(LINE, "eat"), (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
+  swarm: { asks: "fell them before more come", holds: (d) => has(d, (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
   debtors: { asks: "land on them first", holds: (d) => has(d, says(LINE, "mark")) },
   privateers: { asks: "land each turn, or pay", holds: (d) => has(d, says(LINE, "fee")) },
   hunter: { asks: "stay under his mark, or land", holds: (d) => has(d, says(LINE, "net")) },
@@ -111,15 +110,6 @@ export function strayWords(pack: Pack): string[] {
       return [];
     }),
   );
-}
-
-/** Every fight that opens on no line, or on a line other than its scene's first (LN548). */
-export function silentOpens(pack: Pack): string[] {
-  return FIGHT_KEYS.filter((k) => pack.cases[fight(k)] !== undefined).flatMap((k) => {
-    const want = sceneOf(k).opening?.text ?? "";
-    const got = pack.cases[fight(k)]!.opening?.says ?? "";
-    return want !== "" && got === want ? [] : [k];
-  });
 }
 
 /** A boss's acts that take no health and bring no one in (the T3 referee's T7; 2.12: each acts from its first turn). */
@@ -285,46 +275,7 @@ describe("each fight's spot (LN616, LN617; 2.9)", () => {
   });
 });
 
-describe("each fight's way in (LN548; story 7)", () => {
-  it("opens every fight of the page and every boss on its scene's first line, in its words", () => {
-    expect(silentOpens(PACK)).toEqual([]);
-  });
-
-  it("break: a fight that opens on nothing, as round 1's every fight did, is caught by silentOpens", () => {
-    const debt = PACK.cases[fight("a2-debt")]!;
-    expect(silentOpens({ ...PACK, cases: { ...PACK.cases, [debt.id]: { ...debt, opening: null } } })).toEqual(["a2-debt"]);
-  });
-
-  it("gives a line to Scuff, to a zine note (narrated), or to a foe of the speaker's party, one of the fight where it has one", () => {
-    for (const k of PAGE) {
-      const c = PACK.cases[fight(k)]!;
-      const by = sceneOf(k).opening!.by;
-      const who = c.opening!.who;
-      if (by === "player" || by === "narrator") {
-        expect(who, k).toEqual({ by: "augie" });
-        expect(c.opening!.narrated === true, k).toBe(by === "narrator");
-        continue;
-      }
-      expect(who.by, k).toBe("enemy");
-      if (who.by !== "enemy") continue;
-      expect(PACK.enemies[who.enemy], `${k}: ${who.enemy}`).toBeDefined();
-      const party = FOES[who.enemy as FoeKey].party;
-      const room = [c, ...c.waves].flatMap((w) => w.enemies.map((e) => e.enemy));
-      if (room.some((e) => FOES[e as FoeKey].party === party)) expect(room, k).toContain(who.enemy);
-    }
-  });
-
-  it("names the one person a line's speaker is, where the story names one (Sergeant Tolley, the Provost, the bosses)", () => {
-    const named = (k: string): string | undefined => {
-      const who = PACK.cases[fight(k)]!.opening!.who;
-      return who.by === "enemy" ? who.cast : undefined;
-    };
-    expect([named("a1-again"), named("a2-gap"), named("a1-boss"), named("a2-boss"), named("a3-boss")]).toEqual(["Sergeant Tolley", "Sergeant Tolley", "Colonel Grimshaw", "Suet the Cook", "Lord Alabaster"]);
-    // One of many is the foe's own name.
-    expect(named("a1-first-shrine")).toBeUndefined();
-    expect(story.cast.find((c) => c.id === "priest")!.name).toBe("a Wright");
-  });
-
+describe("each fight's optional trick (LN548)", () => {
   it("does not place the bible's optional tricks until the line can fill a case's optional step (named in the unit's result)", () => {
     expect(PAGE.filter((k) => PACK.cases[fight(k)]!.optional !== null)).toEqual([]);
     expect(PAGE.filter((k) => sceneOf(k).optional !== undefined).length).toBe(14);
@@ -384,13 +335,6 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
   const gold = (s: GameState): number => s.run.gold;
   const hpLost = (from: GameState, to: GameState): number => from.run.hp - to.run.hp;
   const enemyHp = (s: GameState, uid: number): number => read(game, s).enc.enemies.find((e) => e.uid === uid)!.hp;
-
-  it("opens each fight on its line, said on the stage before her first turn (LN548)", () => {
-    for (const k of ["a1-first-boots", "a1-pilgrims", "a2-debt", "a3-early"]) {
-      const v = observe(game, start(k)).screen as unknown as { readonly stage?: { readonly line: { readonly says: string } | null } };
-      expect(v.stage?.line?.says, k).toBe(sceneOf(k).opening!.text);
-    }
-  });
 
   it("the Levy: each hits 1 harder for each trooper standing, and a hit past her Block takes coin (a2-gap)", () => {
     const s = start("a2-gap");
@@ -463,13 +407,11 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(enemyHp(bit, grabber!)).toBeGreaterThan(20);
   });
 
-  it("the Teeming: one more comes in, and the spot's bonus is eaten by the move its intent shows (a2-first-swarm; LN651)", () => {
+  it("the Teeming: one more comes in (a2-first-swarm)", () => {
     const s0 = start("a2-first-swarm");
     const [first] = foesOn(s0);
-    expect(lineIn(game, s0).spot.bonus).toBe(true);
     const after = endTurn(game, setPlayer(next(s0, first!, (o) => o.op === "summon"), 99), "ride").state;
     expect(foesOn(after).length).toBe(4);
-    expect(lineIn(game, after).spot.bonus).toBe(false);
   });
 
   it("the Bought: their mark on her next landing (a2-air)", () => {

@@ -91,7 +91,7 @@ export function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: numbe
   if (s.kind === UNKNOWN_STOP) return { title: map.kinds[s.kind]!, lines: ["A choice, or an ambush.", "A lit lantern shows which."] };
   if (does === "event") return { title: s.name ?? map.kinds[s.kind]!, lines: s.says.split("\n") };
   if (does === "either") return { title: map.kinds[s.kind]!, lines: [`Rest, or ${upgradeWord(game.content.economy.studyUpgrades)}.`] };
-  if (does === "fence") return { title: map.kinds[s.kind]!, lines: ["Five cards, three relics, and a fire for a card you are done with."] };
+  if (does === "fence") return { title: map.kinds[s.kind]!, lines: ["Sells five cards and three relics, and takes a card out of your deck."] };
   return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${foes}`, lines: s.says.split("; ").map(sentence) };
 }
 

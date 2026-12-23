@@ -147,12 +147,16 @@ function lineOf(l: StoryLine): Line {
 const spoken = (s: Scene): StoryLine[] => [...(s.opening === undefined ? [] : [s.opening]), ...(s.lines ?? []), ...(s.close === undefined ? [] : [s.close])].filter((l) => l.text !== "");
 
 /** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
-function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
+function panelsOf(s: Scene): EndingSlot[] {
+  const lines = spoken(s);
+  const panel = `scene/${s.key}`;
+  // A scene nobody speaks in is its picture, once; one with no way in either (the pump room, whose Rest is the scene) plays nothing.
+  if (lines.length === 0) return s.opening === undefined ? [] : [[{ when: [], panel, says: null }]];
   const out: EndingSlot[] = [];
   for (let i = 0; i < lines.length; i += 2) {
     const two = lines.slice(i, i + 2).map(lineOf);
     const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    out.push([{ when: [], panel: `scene/${key}`, says }]);
+    out.push([{ when: [], panel, says }]);
   }
   return out;
 }
@@ -166,10 +170,10 @@ const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as
  * Regression (2026-12-23, a fresh player who took every gift): the scene came with the map, so "Whatever you get off her,
  * you pay for" was said after they had bought two.
  */
-const AT_THE_STASH = "a1-home";
+export const AT_THE_STASH = "a1-home";
 
 /** Each played as the run comes to the next row of stops, whatever stop it then takes; in act and row order. */
-export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), ...(s.key === AT_THE_STASH ? { at: "firstChoice" as const } : {}), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
+export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), panels: panelsOf(s) })).filter((s) => s.panels.length > 0).sort((a, b) => a.act - b.act || a.row - b.row);
 
 // ---- the seams between acts ----------------------------------------------------------------------------------------
 
@@ -184,7 +188,7 @@ export const SEAM_SCENES: Readonly<Record<number, { readonly closing?: readonly 
     for (const step of seam.steps) {
       if (step.kind !== "closing" && step.kind !== "opening") continue;
       const act = step.kind === "closing" ? seam.from : seam.to;
-      out[act] = { ...out[act], [step.kind]: panelsOf(step.scene, spoken(sceneOf(step.scene))) };
+      out[act] = { ...out[act], [step.kind]: panelsOf(sceneOf(step.scene)) };
     }
   }
   return out;

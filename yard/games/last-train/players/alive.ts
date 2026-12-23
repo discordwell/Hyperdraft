@@ -30,7 +30,7 @@ import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, CINDER, STARTER, card } from "../content/keys.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import type { CardData, TrainState } from "../mechanics/types.ts";
-import { ASH, TRAIN } from "../mechanics/types.ts";
+import { ASH, TRAIN, countOf } from "../mechanics/types.ts";
 import { TURN_CAP, kindOf } from "./record.ts";
 
 /** What a face did, summed: the foes' health it took, and what it gave. `fires`: the carriages it set off; `takenOff`: those it took off the train. */
@@ -72,7 +72,7 @@ function readNow(es: EncSim): Gains {
     dealt: -sum(foes.map((e) => Math.max(0, e.hp))),
     block: es.enc.player.block,
     heat: s.heat,
-    cards: s.turn.drawnPast,
+    cards: countOf(s.turn, "drawnPast"),
     energy: es.enc.player.energy + s.next.energy,
     cows: sum(Object.values(s.cows)) + s.cab,
     lit: Object.keys(s.alight).length,

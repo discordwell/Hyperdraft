@@ -56,8 +56,10 @@ const brassPole = action("brass_pole", "Brass Pole", [attack(14)], "club");
 /**
  * The chalk on your hand is a dead card for the rest of the act (rule 145: one a case), so it can be refused: Block the
  * blow and the palm stays clean (the owner, 2026-12-22: "It would be nice to be able to avoid taking them if we desire").
+ * The blow is big enough that stopping it takes a good part of a hand: at 9 a careful player stopped it for little, and
+ * Every Death in Harrow cost 12 HP on Hard where it had cost 15; at 12, here and in the Recorder's book, it costs 15.
  */
-const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(9), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "discard" })], "fist");
+const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(12), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "discard" })], "fist");
 /** Advance 1 on its case's meter; with no meter, a Flare: so a Lamplighter is never two quiet turns (lint 16). */
 const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { cond: "hasMeter" }, then: [advance(1)], else: [attack(8)] }], "flame");
 export const HOLD_THE_NOTE = action("hold_the_note", "Hold the Note", [apply("grit", 1, allEnemies)]);
@@ -119,7 +121,7 @@ export const DOWNBEAT = action("downbeat", "Downbeat", [apply("grit", 1, allEnem
 export const DOWNBEAT_ALONE = action("downbeat_alone", "Nobody Sings", [apply("grit", 2, self)]);
 /** Story v2 C9: Graves's knife, twice in his cycle. */
 const ringForHelp = action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)]);
-const enterIt = action("enter_it_in_the_book", "Enter It in the Book", [attack(9), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }), apply("grit", 1, self)], "club");
+const enterIt = action("enter_it_in_the_book", "Enter It in the Book", [attack(12), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }), apply("grit", 1, self)], "club");
 const carvingKnife = action("carving_knife", "Carving Knife", [attack(18)], "knife");
 
 export const act3Elites: readonly EnemyDef[] = [
