@@ -151,6 +151,18 @@ function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
   if (def === BOSSES_LATER.enemies.portal) return [{ beat: "arrive", who, from: "right", by: roomMove("tearsOpen") }];
   // Her first line waits until she has opened the laptop.
   if (def === BOSSES_LATER.enemies.terminal) return [{ beat: "arrive", who, from: "right", by: roomMove("runsIn") }];
+  // The lamps' hum stops with them, one contact is heard at each stutter, and nothing else till they are on him (lamps.tsx).
+  if (def === GREY_MAN) {
+    if (at.level === "off") return [{ beat: "arrive", who, from: "right" }, { beat: "sound", sound: "thing.arrive.boss" }, { beat: "sound", sound: "fight.start" }];
+    const { first, second, third, ends } = ALL_ALONG;
+    return [
+      { beat: "arrive", who, from: "right", by: roomMove("allAlong", { at: [HERO] }) },
+      { beat: "sound", sound: "lamps.out" },
+      ...[first, second, third].map((after) => ({ beat: "sound", sound: "lamps.contact", after }) as const),
+      { beat: "sound", sound: "fight.start", after: ends },
+      hold(ends, at),
+    ];
+  }
   const star = def === BOSSES_LATER.enemies.spider ? starOf(at) : undefined;
   if (star === undefined) return null;
   const from = thingFigure(star.uid as number);
@@ -1048,21 +1060,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.delta < 0) return [{ beat: "sound", sound: "coins.out" }];
       // Prize money that comes in: with what a won fight pays, behind the till.
       return e.delta > 0 ? [{ beat: "sound", sound: "coins.in", ...(cue.within.some((b) => b.block === "encounterEnd") ? { after: PAYS.coins } : {}) }] : [];
-    case "encounterStarted": {
-      const grey = enemiesIn(at.obs).find((x) => (x.enemy as string) === GREY_MAN);
-      if (grey === undefined) return [{ beat: "cut" }];
-      if (at.level === "off") return [{ beat: "cut" }, { beat: "sound", sound: "fight.start" }];
-      // The lamps' hum stops with them, one contact is heard at each stutter, and nothing else till they are on him.
-      const { first, second, third, ends } = ALL_ALONG;
-      return [
-        { beat: "cut" },
-        { beat: "pose", who: thingFigure(grey.uid as number), ...roomMove("allAlong", { at: [HERO] }) },
-        { beat: "sound", sound: "lamps.out" },
-        ...[first, second, third].map((after) => ({ beat: "sound", sound: "lamps.contact", after }) as const),
-        { beat: "sound", sound: "fight.start", after: ends },
-        hold(ends, at),
-      ];
-    }
+    case "encounterStarted":
     case "encounterEnded":
     case "day":
     case "runEnded":

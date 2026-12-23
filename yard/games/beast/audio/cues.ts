@@ -17,7 +17,7 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { fromTheDoor } from "../content/hard.ts";
 import { game } from "../content/index.ts";
-import { CORNERED, COUNTED, PREFIX, STARSTRUCK } from "../content/keys.ts";
+import { CORNERED, COUNTED, PREFIX, STARSTRUCK, thingId } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import type { CageEvent, SignKind } from "../mechanics/types.ts";
@@ -304,8 +304,8 @@ export function statusSound(status: string): BeastSound {
 
 const own = (table: Readonly<Record<string, BeastSound | null>>, ev: string): BeastSound | null => (Object.hasOwn(table, ev) ? (table[ev] ?? null) : null);
 
-/** The Grey Man's fight. */
-const HIS_CASE = `${PREFIX}boss`;
+/** The Grey Man and his fight. */
+const HIM = thingId("grey"), HIS_CASE = `${PREFIX}boss`;
 
 /**
  * The sound an engine event plays, or null for none. `bosses`: the enemy ids whose arrival is a boss's. Never throws: an
@@ -345,11 +345,12 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       if (e.by === DARE) return own(DARE_SOUND, e.ev);
       return null;
     case "arrived":
+      if (e.def === HIM) return null;
       return own(ROOM_SOUND, e.def as string) ?? (bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive");
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;
-    // The Grey Man's begins in the dark, and is heard to begin once the lamps are on him (client/beats.tsx).
+    // The Grey Man's begins in the dark: it, and his coming in, are heard as the lamps are (client/beats.tsx `roomComes`).
     case "encounterStarted":
       return (e.case as string) === HIS_CASE ? null : "fight.start";
     case "encounterEnded":

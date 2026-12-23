@@ -37,7 +37,9 @@ describe("the client's sound", () => {
   });
 
   it("hears the later acts' bosses come in as bosses", () => {
-    for (const def of [BOSSES_LATER.enemies.director, BOSSES_LATER.enemies.scp3125]) expect(audio.event!(arrived(def)), def).toBe("thing.arrive.boss");
+    expect(audio.event!(arrived(BOSSES_LATER.enemies.director))).toBe("thing.arrive.boss");
+    // He goes in to SCP-3125, and its own sound is on the beat it unfolds on (client/beats.tsx).
+    expect(audio.event!(arrived(BOSSES_LATER.enemies.scp3125))).toBe("room.takes");
   });
 
   it("lays the bosses' bed under Act 1's and Act 2's boss fights and the gate's under the last, read off the client's own frames", () => {

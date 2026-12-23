@@ -47,7 +47,8 @@ const stepped = e.step(from, e.legal(e.observe(from)).find((l) => (l.key as stri
 if (!stepped.ok) throw new Error(stepped.reason);
 const [before, obs] = [e.observe(from), e.observe(stepped.state)];
 const starts = flat(e.shown(stepped.log, before, obs)).find((x) => x.e === "encounterStarted")!;
-const cue = { t: "event", event: starts, within: [] } as unknown as Delivered<BeastEvent>["cue"];
+const comes = flat(e.shown(stepped.log, before, obs)).find((x) => x.e === "arrived")!;
+const cue = { t: "event", event: comes, within: [] } as unknown as Delivered<BeastEvent>["cue"];
 const beatsAt = (level: "lively" | "off") => cues.beats(cue, { obs, before, level } as unknown as Parameters<CueTable<Shape>["beats"]>[1]);
 
 const { out, first, second, third, blink, ends } = ALL_ALONG;
@@ -76,7 +77,8 @@ describe("the Grey Man was there all along", () => {
     const heard = beats.flatMap((b) => (b.beat === "sound" ? [[b.sound, b.after ?? 0]] : []));
     expect(heard).toEqual([["lamps.out", 0], ["lamps.contact", first], ["lamps.contact", second], ["lamps.contact", third], ["fight.start", ends]]);
     expect(beats.filter((b) => b.beat === "hold").map((b) => b.ms)).toEqual([ends]);
-    expect(soundOf(starts as unknown as GameEvent), "not heard twice").toBeNull();
+    expect(beats.filter((b) => b.beat === "arrive").map((b) => b.by?.pose), "and does not walk in").toEqual(["allAlong"]);
+    for (const x of [starts, comes]) expect(soundOf(x as unknown as GameEvent), `${x.e}: heard as the lamps are`).toBeNull();
 
     const box = boxFor({ w: 1728, h: 934 });
     if (!box.ok) throw new Error("no box");
@@ -93,7 +95,8 @@ describe("the Grey Man was there all along", () => {
 
   it("has him standing at once with motion off, and every other foe as before", () => {
     const beats = beatsAt("off");
-    expect(beats).toEqual([{ beat: "cut" }, { beat: "sound", sound: "fight.start" }]);
+    expect(beats.map((b) => (b.beat === "sound" ? b.sound : b.beat))).toEqual(["arrive", "thing.arrive.boss", "fight.start"]);
+    expect(beats.some((b) => b.beat === "arrive" && b.by !== undefined)).toBe(false);
     expect(toldAfter(null, { cue, beats, at: 0 })).toBeNull();
     expect(obs.screen.view === "encounter" && obs.screen.enemies.map((x) => x.enemy as string)).toEqual([GREY_MAN]);
     expect(soundOf({ ...(starts as object), case: "beast_moths" } as unknown as GameEvent)).toBe("fight.start");
