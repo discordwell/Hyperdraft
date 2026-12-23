@@ -85,7 +85,7 @@ Several ways to win come out of this, and no card names one: the swarm, a few gr
 
 ## What a run is
 
-Three acts of nine, nine and six stops, a captain at the end of each. A captain who is beaten leaves one thing: a part of his, one card of three, or his yard crew. On the map too she swings late: one orders two stops ahead. All choices of an offer lie there at once. Passing a card pays nothing. Whatever has a drawback can be refused. How each kind of stop gives (one chooses, is given, finds) follows from what it is: `play/run/README.md`.
+Three acts of nine, nine and six stops, a captain at the end of each. A captain who is beaten leaves one thing: a part of his, one card of three, or his yard crew. A part sits at one of her six bays, and one says at which; where one sits already it comes off and is left behind. On the map too she swings late: one orders two stops ahead. All choices of an offer lie there at once. Passing a card pays nothing. Whatever has a drawback can be refused. How each kind of stop gives (one chooses, is given, finds) follows from what it is: `play/run/README.md`.
 Hard is set against the player who knows: a first run played blind is lost, whoever knows cards well gets through the first act, and the strongest test player wins a third to a half of all Hard runs.
 
 ## What stays from before, and stands above taste
