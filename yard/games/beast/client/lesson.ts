@@ -76,6 +76,8 @@ const cardOf = (s: Seen, k: KindKey, or: string): string => {
   return c === undefined ? or : `[data-card-zone="hand"][data-card-uid="${c.uid}"]`;
 };
 
+/** With his bars picked up. */
+const CAGE_NEXT = "Now the cage.";
 const FILL = "Fill its bar: it runs into your cage.";
 
 /** The card he has picked up is of this kind. */
@@ -87,7 +89,7 @@ export const coached: Coached<Shape> = {
     {
       id: "aim",
       begins: firstTurn,
-      says: (s) => (s.model.aim === null ? `${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} a card.` : held(s, "surprise") ? "Now the thing to frighten." : "Now the room."),
+      says: (s) => (s.model.aim === null ? `${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} a card.` : held(s, "surprise") ? "Now the thing to frighten." : held(s, "put_up_bars") ? CAGE_NEXT : "Now the room."),
       // With the card up the page outlines what it can go to.
       at: (s) => (s.model.aim === null ? AIMED_CARD : ""),
       done: (s, from) => things(s.obs).some((x) => x.fright > 1 + (things(from).find((y) => y.uid === x.uid)?.fright ?? 0)) || caged(s.obs) > 0,
@@ -110,6 +112,7 @@ export const coached: Coached<Shape> = {
         const c = cageOf(s.obs)!;
         // He may have taken back the card that sent it in (UNDO).
         if (c.door.heads === 0) return FILL;
+        if (held(s, "put_up_bars")) return CAGE_NEXT;
         return `It pushes ${c.push}. Put up ${c.door.short} ${c.bars > 0 ? "more " : ""}${c.door.short === 1 ? "bar" : "bars"}.`;
       },
       at: (s) => (caged(s.obs) === 0 ? AIMED_CARD : doorAt(s.model)),

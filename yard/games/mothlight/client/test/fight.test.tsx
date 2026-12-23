@@ -10,7 +10,7 @@ import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { stakeOf } from "../lantern.tsx";
 import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
-import { endingOf, laysBack } from "../fight.tsx";
+import { endingOf, laysBack, roomFor } from "../fight.tsx";
 import { encounterOf, marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
@@ -76,10 +76,10 @@ it("keeps the Power in play on a plaque of its own, and the queued energy visibl
   expect(html).toContain(plaque);
   // In the card's own words: a count's words here were the engine's ("When catch, burnTop and gain energy equal to burnt").
   expect(html).toContain(`aria-label="${cardLabel(power)}, in play: ${power.text.replace(" Gain 3 Flame now.", "")}"`);
-  expect(html).toMatch(/data-tip="Next turn" data-tip-line="[^"]*energy/);
+  expect(html).toMatch(/<li>Next turn, [^<]*energy/);
   const next = endTurn(state);
   expect(next.html).toContain(plaque);
-  expect(next.html).not.toContain('data-tip="Next turn"');
+  expect(next.html).not.toContain("Next turn, ");
   expect(next.enc.energy).toBe(5);
 });
 
@@ -401,4 +401,13 @@ it("in the dark the first hand shows the place of the card it is short of, until
   expect(shows(play(dark, "play:1"))).toBe(false);
   expect(shows(room(cards, { room: "2_pier", lit: 1 }))).toBe(false);
   expect(shows(room(cards, { room: "1_pier", lit: 0 }))).toBe(false);
+});
+
+// 2026-12-23: "1 Now" stood by the hand and said nothing of what. The lines themselves do, as many as the page has rows for.
+it("says what is still to come in its own words, and how many more there are where they have no room", () => {
+  const short = "Your next card happens twice", long = "Next turn, deal 7 damage to every foe for each card you play this turn";
+  expect(roomFor([short, short, short])).toEqual([[short, short, short], []]);
+  expect(roomFor([long])).toEqual([[long], []]);
+  expect(roomFor([short, long, short])).toEqual([[short], [long, short]]);
+  expect(roomFor([short, short, short, short])).toEqual([[short, short], [short, short]]);
 });

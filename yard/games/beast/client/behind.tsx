@@ -13,7 +13,7 @@ import type { CageTold, PlayPreview } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { nameList } from "../mechanics/cage/words.ts";
 import { CHEST, InWall, PIT, RUST, useInWall } from "./in-wall.tsx";
-import { PALETTE } from "./skin.tsx";
+import { PALETTE, READ } from "./skin.tsx";
 
 /** What he does at one card of the hand: he is there, he goes there next, or he would be there once the card held is played. */
 export type AtCard = "here" | "leaves" | "next" | "would";
@@ -115,7 +115,7 @@ const cutShort: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis" }
 export function SinksUnder(props: { readonly name: string }) {
   const tip = useTip({ title: `He takes ${props.name}`, line: `${sinksSaid(props.name)} Play it, or play another card so that he moves on.` });
   return (
-    <span {...tip} data-sinks-under={props.name} role="img" aria-label={sinksSaid(props.name)} className="display" style={goes(15)}>
+    <span {...tip} data-sinks-under={props.name} role="img" aria-label={sinksSaid(props.name)} className="display" style={goes(READ)}>
       <Going size={16} />
       <span style={cutShort}>{props.name}</span>
     </span>
