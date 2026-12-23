@@ -32,7 +32,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 4. All that says "as your turn starts" happens: tricks you hold first, then followers in the order they joined, then keepsakes. A card set aside whose wait is over is played.
 5. You draw two. (On turn 1: your six cards, then your stones, their colours chosen with the hand showing.) You never start without a source, or without a card to play, while your deck has one: where you know the cards on top, it comes in place of the last of them you would draw, and that one stays on top.
 
-**You play**, in any order, as often as you can pay: lay one source; cast followers and tricks; use a follower's Act; have a follower with Rise go back to your hand; ink, once; and put each follower where it will strike, guard, eat or wait. Everything you play happens at once.
+**You play**, in any order, as often as you can pay: lay one source, two on turn 1; cast followers and tricks; use a follower's Act; have a follower with Rise go back to your hand; ink, once; and put each follower where it will strike, guard, eat or wait. Everything you play happens at once.
 
 **You press END TURN.**
 1. Those told to eat eat up to 2 food each, in the order they joined, and are tapped.
@@ -111,7 +111,7 @@ A card of two colours does both. A card of none does the one you pick. A source 
 
 ## 9. Sources and the hunt
 
-- **You lay one source a turn.** It gives its mana at once, unless it says otherwise. A card may let you lay more. A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile. Each lay counts.
+- **You lay two sources on turn 1 and one on each later turn** (`lays` in the tuning; on trial since 2026-12-23). The first two turns of every fight played themselves, a source, the cheapest fish, end, while the hand filled with sources: a stranger to the game named it first of all that hurt, and the owner had said it the day before. A source gives its mana at once, unless it says otherwise. A card may let you lay more. A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile. Each lay counts.
 - **Mana stones** count as sources and are not laid. No card sinks or moves them.
 - **Tricks that say "for the rest of the fight"** stay in one of Maren's arms, and go back to your deck when the fight ends. Two of the same both work. They cost nothing to keep.
 - **The hunter's plate** shows three stages and the turn each begins. It **circles** on turn 1: it Grows 1 or does nothing, nothing strikes and nothing eats. It **hunts** from turn 2: light strikes, which go Through, and heavy ones, which mostly do not, take turns. It **frenzies** from the turn on its plate: both every turn, all of them Through, each stronger every turn, without end. No card moves the stages; only a boss's own rule does. This takes the place of the rule from turn 20.
