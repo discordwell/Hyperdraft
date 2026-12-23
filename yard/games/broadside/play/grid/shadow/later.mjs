@@ -1,5 +1,5 @@
 // What the turn after this one can take of her hull. Nobody knows what he will do; what he can do lies open: his ships that are out, his guns, what is on its way. (A fresh player, 2026-12-23: End turn said "next turn -1", and it was 7.)
-// Only for a match, asked by see() in rules.mjs. The cards he has not laid are not in it, nor a part of his that moves his whole ship.
+// Only for a match, asked by see() in rules.mjs. The cards he has not laid are not in it, nor a part of his that moves his whole ship. Left out as well, for it takes two of his to do it: that he breaks a ship of hers that stands before his guns, and then fires.
 import { B, CARDS, D, IN, PARTS, RULES, W, armorAt, canFire, canLoad, clone, course, fire, grid, reload, twice } from './core.mjs'
 import { them } from './duel.mjs'
 import { facing, partOf, rel, send, sid, ways } from './ships.mjs'
@@ -20,7 +20,7 @@ function reachOf(t, p, g, swept) {
       const far = (a, b) => Math.abs(a - q.x) + Math.abs(b - q.y), [d, c] = body.map((c) => [far(...c), c]).sort((a, b) => a[0] - b[0])[0]; if (her.ships.some((o) => o !== q && far(o.x, o.y) < d)) continue
       const done = p.boards === sid(q) ? p.boarded : 0, side = sideBy(her, facing(c[0] - x, c[1] - y)); add(side, done + 1 >= K.boards ? K.bursts : 0, done + 1 < K.boards ? K.bursts : 0, true)
     }
-    if (sends) { const way = x === p.x && y === p.y ? p.face : facing(x - p.x, y - p.y), [dx, dy] = D[way]; for (let i = 1; i <= CARDS.torpedo.run; i++) { const a = x + dx * i, b = y + dy * i, v = IN(a, b) ? g[b * W + a] : 5; if (v === 3) add(sideBy(her, way), sends + (part !== null ? hits : 0), sends + (part !== null ? again : 0), true); if (v) break } } // straight ahead, the way it came
+    if (sends) { const way = x === p.x && y === p.y ? p.face : facing(x - p.x, y - p.y), [dx, dy] = D[way]; for (let i = 1; i <= CARDS.torpedo.run; i++) { const a = x + dx * i, b = y + dy * i, v = IN(a, b) ? g[b * W + a] : 5; if (v === 3) add(sideBy(her, way), sends + (part !== null ? hits : 0), sends + (part !== null ? again : 0), true); if (v && v < 70) break } } // straight ahead, the way it came; a torpedo of hers that lies there is gone by then
   }
   const under = (cells) => cells.filter(([x, y]) => IN(x, y) && swept[y * W + x]).length, row = (dx, dy) => under(K.lays > 1 ? [[p.x, p.y], [p.x - dx, p.y - dy], [p.x + dx, p.y + dy]] : [[p.x, p.y]]), lays = K.lays && all.size ? CARDS.mine.hits * Math.max(row(1, 0), row(0, 1)) : 0 // where it lies now, once it goes
   return { id: sid(p), to, past: lays, near, leads: hits && K.leads }

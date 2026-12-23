@@ -136,7 +136,7 @@ So a page that wants to think while the last turn is shown calls `captain` itsel
 - `left`: turns until he gets away; `null` when he does not. `chase`: the turn from which on he comes for her and makes one space more than she does (`cone` reckons with it the turn before); `null` for whoever does not.
 - `foes`: small foes that stand on his side.
 
-`WORDS.match`: what is new against a captain, in eight sentences, as `WORDS.turn` for every fight. With Seal the Bays `me.armor` is there in a small fight as well.
+`WORDS.match`: what is new against a captain, in nine sentences, as `WORDS.turn` for every fight. With Seal the Bays `me.armor` is there in a small fight as well.
 
 ### Events in a match
 
