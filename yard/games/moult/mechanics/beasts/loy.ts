@@ -7,6 +7,7 @@ import type { EncSim, FallenFoe, FlagId, FoeTrait, StatusKey } from "../../../..
 import { changeStacks, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
 import { LEFT, LOY as SAYS } from "../../content/story.ts";
 import { TUNING } from "../moult.ts";
+import { hasStruck } from "./king.ts";
 import type { At, Beasts, Coming, DeedOf, Table } from "./own.ts";
 import { becomes, breaksBy, isRest, might, pick, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
@@ -136,7 +137,7 @@ export const LOY: Table<LoyRule> = {
     put: (a, r) => (r.last === true ? comesDown(a.s.beasts.loy) : null),
     takes: (a, _r, n) => (lost(a) ? 0 : n),
     acted: (a) => void delete a.s.beasts.loy!.falls,
-    marks: (a, r) => (comesDown(a.s.beasts.loy) !== null ? nextTurn(a) : r.last === true || r.light === true ? [] : downNow(a, r.stops === true ? SHELLS.hers : OPEN)),
+    marks: (a, r) => (comesDown(a.s.beasts.loy) !== null ? nextTurn(a) : r.last === true || r.light === true || (r.far !== true && !hasStruck(a, {})) ? [] : downNow(a, r.stops === true ? SHELLS.hers : OPEN)),
     gone: (a, r, was) => void (was.was.hp <= 0 && out(a, was, r.light === true)),
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },

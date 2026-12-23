@@ -5428,3 +5428,63 @@ For every game:
   out those cases before the page is painted, and paint both from one design.
 - **Where the arrangement is open, draw two or three** of the same moment side by
   side, with the real pieces of the game, and say which one you would build.
+
+### 5.127 HOLD FAST: blast doors on top, open sides, a cubicle for every crate (2026-12-23)
+
+The hatches of 5.126 had been built into her sides. That was a misreading:
+
+> I like 3 for the "where do hands go"
+>
+> when I mentioned hatches I wanted hatches on the top because when we're playing, sometimes you have things that modify the number of hands. Certainly they're going to be modified by how many you have active, Some people change by turn. Are there big hands? It needs to be kind of continuous and feel large. When I say shutters I actually think that fully open sides are good, showing the containers so you can physically pick out the containers. I kind of like that conceit, the containers thing again, because we are going to have things that will modify the total rack space. We will have to have, like, "Oh here storing X, here's a default storage, here's an extra storage."
+>
+> I'm thinking that it should look a little bit like blast doors that open from the top and they are closed when you're in a fight. The sides are open so you can see your containers and pick them out.
+>
+> Again this is all just a conceit so that we can have concept art where they really are evocative of harbor cranes, which I love, where it's like a pillar and it's reaching in from the top. We can also have gameplay.
+>
+> Having marked, the hands have to be able to grow from wherever. Again they do have to have places for enemy ships. We are going to see it from the side but I think that having something where it's like this is a door that's closed (and the hands are kind of coming out from the side when you're looking at it in the side view). When you're looking at it in the overall view, the hands are on the poles. I think that's fine.
+
+> Essentially they can access it either. We're building kind of a cubicle framework around these crates. Again this literally is just because I like the idea of a whale with harbor cranes on it. I know it's a lot of effort but I've kind of taken to this game.
+
+- "3" is: free hands hang below her, a hand that works stands above her back, and
+  what blocks has a row of its own over that.
+- Along her back runs one long armoured line, shut in a fight, open from the top
+  at a dock and in the great pictures, where cranes stand on the posts and reach
+  straight down.
+- Her sides are open always. One rack is one cubicle, the crate in it is picked
+  out itself, and storage that was added looks added.
+- A card that takes two places is a hand half as large again.
+
+### 5.128 A price that comes later (2026-12-23)
+
+On Last Train's Cinders, the dead cards a highball throws:
+
+> One thought about cinders: if you want to make a cinder deck, then cinders shouldn't replace card draw. This is for Last Train.
+
+> Actually maybe it's fine; if you're building a cinder deck it looks like cards have ways to deal with it
+
+> I don't know. I feel like how Spire does it is good, where if something's giving you a debuff now, it adds it to your hand. If you're the Ironclad and you play, there's a card that gives you wounds right now. Sometimes they will give you debuffs in your discard pile. I think, I don't know. We have to figure out how to work it but with the case where you have Cinder stuff on the train and then you use highball like with Spire it works because, I don't know. Look at exactly how the debuffs work. Usually it's like you have to pay the price kind of later. I think intuitively, if you take a cinder and you have no way to deal with cinders, what that means is you shouldn't penalize you now (other than maybe the 2 damage, because you see it now) but it does become a dead draw later on.
+
+> I don't know. Maybe then it becomes too punishing and it would be better if Cinder cleared itself. I don't have a great answer here so I'm actually asking you to put your game design hat on.
+
+- The answer being built: a highball drops its Cinders into an ash pan. They come
+  into the draw pile with the next shuffle, each is one dead draw and burns itself
+  up, and the cards that burn Cinders reach into the pan as well as the hand.
+- For every game: when a strong act of the player's own carries a price, the
+  price is seen now and paid later, and it clears itself. Never on top of the draw
+  pile, where it is certain, whole and at once. The deck built for it takes the
+  price as fuel.
+
+### 5.129 Icon, number, hover, wiki (2026-12-23)
+
+On a stranger's complaint that one learns what a creature does only by pointing at
+it:
+
+> What bothers people most is that you only learn what a creature does when you hover over it.
+> this is fine because it's expected for new players. Having a lot of text becomes annoying when you've played the game a bit, you have an idea of how most things work; an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki is good pracitice
+
+- A page is made for the tenth hour. On it stand icons and numbers; pointing (or a
+  finger held) explains in a sentence or two; the wiki has the rest.
+- A report from somebody's first hour that asks for words on the page is answered
+  with a better icon and a better explanation, never with the words.
+- Still a trouble: an icon that reads wrong once it is known, two icons for one
+  thing, a number that is not what then happens, nothing under the pointer.

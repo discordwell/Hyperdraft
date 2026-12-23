@@ -122,27 +122,27 @@ function Relics({ o, line, hooks, next, flares, pace, phone }: { readonly o: Mot
 
 /** How many lights Pip's lantern was last seen with: what a fight did to it is seen on the page after. */
 let stood: number | null = null;
-/** How long after a page comes its lantern is lit or goes out, in ms at the plain speed. */
+/** How long after a page comes its lantern is lit or goes out, in ms at the plain speed; on a page that stands it does so at once. */
 const TURNS_MS = 420;
 
 function PipsLantern({ o, line, pace }: { readonly o: MothObs; readonly line: Line; readonly pace: number }) {
   const { lit } = o.lantern, { title, line: says, flame } = useLanternSaid(o), tip = useTip({ title, line: says });
-  const el = useRef<HTMLSpanElement>(null), [seen, setSeen] = useState(pace === 0 ? lit : stood ?? lit), { low, pip } = line;
+  const el = useRef<HTMLSpanElement>(null), stands = useRef(false), [seen, setSeen] = useState(pace === 0 ? lit : stood ?? lit), { low, pip } = line;
   useLayoutEffect(() => { stood = lit; }, [lit]);
   useEffect(() => {
-    const it = el.current;
+    const it = el.current, waits = stands.current ? 0 : TURNS_MS * pace;
+    stands.current = true;
     if (seen === lit || it === null) return;
     if (pace === 0 || typeof it.animate !== "function") return setSeen(lit);
-    let on = true;
-    const waits = it.animate([{}, {}], { duration: TURNS_MS * pace }), turns = (): void => {
-      if (!on) return;
+    const turns = (): void => {
       setSeen(lit);
       const more = lit > seen;
       it.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${more ? 15 : -11}deg)`, offset: 0.12 }, { transform: `rotate(${more ? -11 : 8}deg)`, offset: 0.32 }, { transform: "rotate(7deg)", offset: 0.52 }, { transform: "rotate(-4deg)", offset: 0.72 }, { transform: "rotate(0deg)" }], { duration: 1500 * pace, easing: "ease-in-out" });
       if (more) it.querySelector(".lamp-flare")?.animate([{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, offset: 0.2, easing: "ease-out" }, { opacity: 0, scale: 1.1 }], { duration: 900 * pace });
     };
-    void waits.finished.then(turns, turns);
-    return () => { on = false; };
+    if (waits === 0) return turns();
+    const then = setTimeout(turns, waits);
+    return () => clearTimeout(then);
   }, [lit, seen]);
   const shine = shineOf(seen);
   return (

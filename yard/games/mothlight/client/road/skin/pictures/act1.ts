@@ -2,6 +2,7 @@
 
 import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, curve, f, line, nights } from "./kit.ts";
+import { FEATHER } from "../deeds.ts";
 import { blob, bollard, pier, reeds, shore } from "./places.ts";
 
 export { falselight } from "./falselight.ts";
@@ -62,8 +63,8 @@ export function gap(): string {
   return p.svg();
 }
 
-/** The harbour cat on the quay, a feather in her mouth. */
-export function cat(): string {
+/** The harbour cat on the quay, a feather in her mouth until it is taken. */
+export function cat(_: number, out = false): string {
   const p = new Paint(N, 520, 17), hot = { x: 318, y: 560, r: 420 };
   p.sky({ x: 640, y: 214, r: 128, dark: 0.92 }, 0.55);
   const far = shore(p, 1, { near: true });
@@ -81,8 +82,7 @@ export function cat(): string {
     p.solid("M590 694Q586 668 612 664Q640 662 648 694ZM660 696Q660 668 686 666Q714 668 716 696Z", ["#313a55", "#141a2c"], side),
     p.solid(ears, fur, side), `<path d="M604 330L600 282Q618 294 628 312ZM704 310Q714 290 730 280L726 330Z" fill="#5b3f4c" opacity=".7"/>`, p.solid(head, ["#2d3550", "#10152a"], side));
   p.add(`<path d="M618 360Q636 338 654 362Q636 376 618 360ZM678 362Q696 338 714 360Q696 376 678 362Z" fill="#ffe08a"/><path d="M636 346q5 12 0 25q-5 -13 0 -25ZM696 346q5 12 0 25q-5 -13 0 -25Z" fill="#10131f"/><path d="M658 384h16l-8 9Z" fill="#8a5560"/><path d="M666 393v8M666 401q-12 12 -24 4M666 401q12 12 24 4" stroke="#0a0d18" stroke-width="3" fill="none"/><path d="M640 392L582 382M640 398L580 402M692 392L752 382M692 398L754 402" stroke="${N.rim}" stroke-opacity=".5" stroke-width="1.500"/>`);
-  // The feather: his colours.
-  p.add(`<g transform="translate(652 410) rotate(24)"><path d="M0 0Q-60 -26 -138 6Q-80 36 0 6Z" fill="#2b8f97"/><path d="M0 2Q-60 -12 -138 6Q-80 22 0 6Z" fill="${FLAME.glow}"/><circle cx="-96" cy="4" r="9" fill="#14304a"/><circle cx="-96" cy="4" r="4" fill="${FLAME.heart}"/><path d="M4 3L-138 6" stroke="#4a2c22" stroke-width="2.500"/><path d="M-40 -13l14 12M-66 -14l16 14M-40 20l14 -14M-66 24l16 -17" stroke="#14304a" stroke-width="1.500"/></g>`);
+  if (!out) p.add(`<g transform="translate(652 410) rotate(24)">${FEATHER}</g>`);
   p.add(bollard(p, 916, 690, 92, hot), p.pip(300, 690, 146, { stance: "reaches", look: [54, 24] }));
   return p.svg();
 }
