@@ -20,7 +20,7 @@ import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandSound } from "../audio/hand.ts";
 import type { TrainSound } from "../audio/sounds.ts";
 import type { RiderKey } from "../content/riders.ts";
-import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, aboardHeard } from "./going.ts";
+import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PULLED_HEARD, aboardHeard } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import { RIDER_TALL } from "./road.tsx";
 import type { Model } from "./shape.tsx";
@@ -43,10 +43,10 @@ export const CHART_TURNS = ask("chart.open", { rate: 1.25, gain: -4 });
 /** What the press of each control is heard by, by its action's key or its name: the first that fits. Null: its cue is heard as it lands, or the picture it turns is. */
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(play|lay|lift|travel):|^(intro|scene)-continue$|^sheet-close$/, null],
-  // The arm is heard as it lands (beats.tsx): this is the glove on it.
-  [/^endTurn:/, ask("hand.grip")],
+  // The arm is heard as it lands (beats.tsx, going.ts `leave`): this is the glove on it.
+  [/^(endTurn:|skipCard$|leaveRelic$)/, ask("hand.grip")],
   [/^(start|again)$|^open:/, ask("hand.start")],
-  [/^(intro-skip|scene-skip|skipCard|skip-lesson)$/, SKIPS],
+  [/^(intro-skip|scene-skip|skip-lesson)$/, SKIPS],
   [/^(takeCard:|mech:train:buck:(?!pass))/, ask("hand.card")],
   [/^(buyCard|buyRelic):/, ask("hand.pay")],
   [/^removeCard:/, ask("hand.gone")],
@@ -57,7 +57,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(undo|lesson-again)$/, TAKES_BACK],
   [/^(deck|settings|credits|rules|plan|take-out-open|sell-open)$/, OPENS],
   [/^drawer-close$/, SHUTS],
-  [/^(back|to-title|leaveRelic|leaveFence|finishStudy)$/, GOES_BACK],
+  [/^(back|to-title|leaveFence|finishStudy)$/, GOES_BACK],
   [/^(new-run|choose-run|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
 ];
 /** An offered card is pressed as a card: what is done with it goes by where it lies. One laid on a carriage is taken off it, and heard as it goes. */
@@ -74,11 +74,12 @@ function pressed(on: Touched): Ask | null {
 export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls", keyed: "lever:keyed" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: ask("hand.grip"), [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
 
-/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, a page that stood still closes on the chart, a slip of what is owed is written, a rider lands on the train and says so, the tallest of them lowest. */
+/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, a page that stood still closes on the chart, a slip of what is owed is written, the lever goes over as she goes on from an offer, a rider lands on the train and says so, the tallest of them lowest. */
 const MOVED: Readonly<Record<string, Ask>> = {
   [COMES_HEARD]: ask("hand.slide", { gain: -7 }),
   [CLOSES_HEARD]: CHART_TURNS,
   [OWED_HEARD]: ask("hand.mark"),
+  [PULLED_HEARD]: ask("lever.drop"),
   ...Object.fromEntries((Object.keys(RIDER_TALL) as RiderKey[]).flatMap((key) => {
     const [lands, moo] = aboardHeard(key);
     return [[lands, ask("train.couple", { rate: 0.86, gain: -3 })], [moo, ask("cow.moo", { rate: 0.6 + 0.11 / RIDER_TALL[key], gain: 3, after: 90 })]];

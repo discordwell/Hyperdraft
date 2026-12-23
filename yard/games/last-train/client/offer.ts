@@ -6,6 +6,8 @@
 // The measures are those of the page as it was drawn, 1728 by 934 and 844 by 390. It goes with its height, and a row with
 // the width the lever leaves it.
 
+import type { Observation } from "../../../packages/core/src/index.ts";
+import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER, leverPlace } from "./layout.tsx";
@@ -71,6 +73,9 @@ export function offerUnder(box: DesignBox): number {
   const d = DRAWN[box.form === "phone" ? "phone" : "desk"];
   return Math.round((d.under * box.size.h) / d.h);
 }
+
+/** Whether his car has a side what the fight paid is lettered on: three fittings' plates cover it. */
+export const saysPay = (o: Observation): boolean => o.screen.view === "reward" && (o.screen.choice.choice === "card" || relicsOffered(o.screen.choice).length < 3);
 
 export type FittingLay = { readonly r: Rect; /** Its picture and its plate, in `r`. */ readonly picture: Rect; readonly plate: Rect; readonly px: { readonly name: number; readonly words: number }; readonly pad: readonly [x: number, y: number] };
 

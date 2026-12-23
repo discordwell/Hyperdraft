@@ -15,4 +15,10 @@ export const NEAR_CSS = `
 @media (hover: hover) { [data-ware]:hover:not(:disabled) [data-glow] { opacity: 1; } }
 [data-ware]:is(:hover, :focus-visible, [aria-pressed="true"]) { z-index: 2; }
 [data-ware]:focus-visible { outline: none; box-shadow: none; }
+/* What stands on his car while its offer is open (offer.tsx): lemon round the corners of each thing, the whole of the one pointed at. While the way on is pointed at, all he brought stands dim and a little farther back. */
+[data-corners] { transition: opacity 100ms ease-out; }
+[data-ware=""]:is(:focus-visible) [data-corners], [data-dropped] [data-corners] { opacity: 0; }
+@media (hover: hover) { [data-ware=""]:hover:not(:disabled) [data-corners] { opacity: 0; } }
+[data-brought] { transition: translate 160ms ease-out, filter 160ms ease-out; }
+[data-brought][data-dropped] { translate: var(--back) 0; filter: brightness(.55) saturate(.75); }
 `;

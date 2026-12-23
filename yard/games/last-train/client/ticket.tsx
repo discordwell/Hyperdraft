@@ -38,9 +38,12 @@ export const FOOT = 15;
 
 /** The least size a card's words are read at, in design px: 16 on a window 1728 wide, 11 on a phone. Under it they stand only where nothing else holds them whole. */
 export const WORDS_READ = { desk: 15.5, phone: 11 } as const;
-/** The words' sizes in the order tried, on a face `h` high: a tall one, to be chosen, is read at arm's length. */
-export function wordSizes(h: number, phone: boolean): { readonly read: readonly number[]; readonly under: readonly number[] } {
-  return phone ? { read: h >= 170 ? [12, 11.5, 11] : [11.5, 11], under: [10.5, 10, 9.5, 9] } : { read: h >= 290 ? [17.5, 16.5, 15.5] : [15.5], under: [14.5, 13.5, 12.5, 11.5, 11, 10.5, 10, 9.5, 9] };
+type Sizes = { readonly read: readonly number[]; readonly under: readonly number[] };
+/** The words' sizes in the order tried, on a face `w` by `h`: a large one, to be chosen, is read at arm's length. */
+export function wordSizes(w: number, h: number, phone: boolean): Sizes {
+  if (!phone) return { read: h >= 320 ? [18, 17, 16] : h >= 290 ? [17.5, 16.5, 15.5] : [15.5], under: [14.5, 13.5, 12.5, 11.5, 11, 10.5, 10, 9.5, 9] };
+  if (w >= 190) return { read: [14.5, 14, 13.5, 13], under: [12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9] };
+  return { read: w >= 156 ? [13, 12.5, 12, 11.5, 11] : h >= 170 ? [12, 11.5, 11] : [11.5, 11], under: [10.5, 10, 9.5, 9] };
 }
 /** The share of a face its painting has before the words take the room, and the least of it: its cost and its name stand on it. */
 const PICTURE = 0.34;
@@ -49,7 +52,7 @@ const pictureLeast = (cut: Cut): number => cut.disc + 5;
 export const wordsMost = (cut: Cut, all: number, name: { readonly name: number; readonly lines: number }): number => all - Math.max(pictureLeast(cut), name.lines * name.name * NAME_LINE + 12);
 
 /** The size a ticket's words stand at, `high` tall at each: the largest that leaves the painting its share, else the largest with which they stand whole, else null. */
-export function wordsAt(high: (px: number) => number, all: number, most: number, sizes: ReturnType<typeof wordSizes>): number | null {
+export function wordsAt(high: (px: number) => number, all: number, most: number, sizes: Sizes): number | null {
   return sizes.read.find((px) => high(px) <= all * (1 - PICTURE)) ?? [sizes.read.at(-1)!, ...sizes.under].find((px) => high(px) <= most) ?? null;
 }
 
@@ -137,7 +140,7 @@ export function nameAt(holds: (px: number, lines: 1 | 2) => boolean, most: numbe
   return { name: least, lines: 2 };
 }
 /** The largest a face's name stands at, and the room it has beside its cost and its rarity's corner. */
-export const nameMost = (cut: Cut, h: number, phone: boolean): number => cut.name + (h >= 290 && !phone ? 3 : 0);
+export const nameMost = (cut: Cut, w: number, h: number, phone: boolean): number => cut.name + (phone ? (w >= 190 ? 2 : 0) : h >= 320 ? 4 : h >= 290 ? 3 : 0);
 export const nameWide = (cut: Cut, w: number, rarity: string): number => w - cut.side - cut.disc - 6 - (RIM[rarity] === undefined ? cut.side : 16);
 
 export function TicketFace(props: CardDrawn): ReactNode {
@@ -151,8 +154,8 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const burnt = face.id === "cinder";
   const inHand = props.zone === "hand" && !phone;
   const foot = inHand ? FOOT : 0;
-  const sizes = wordSizes(h, phone);
-  const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, h, phone);
+  const sizes = wordSizes(w, h, phone);
+  const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, w, h, phone);
   const room = narrow ? Math.min(w, props.inSight) - 6 : nameWide(cut, w, face.rarity);
   const key = [face.title, face.text, face.was?.text ?? "", w, h, narrow ? props.inSight : "", foot, fonts, phone].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);

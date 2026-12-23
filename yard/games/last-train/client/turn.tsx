@@ -1,6 +1,6 @@
 // How one page gives way to the next where the page that goes is a picture over the one that comes (packages/shell/src/
 // app/turn.ts keeps it, and says when). A fight that is over goes off the land it was fought on: the hand and the ground under
-// it down, the lever down and out, and the land stays. The chart opens at the stop she has rolled to, and the fight or the
+// it down, and the land and the lever stay; where the run ends there the lever goes down and out. The chart opens at the stop she has rolled to, and the fight or the
 // stop is seen through it. Every page that gives way to the chart goes in pieces of its own (going.ts), so there is no
 // picture of it: the shell cuts there.
 
@@ -40,7 +40,7 @@ function she(): void {
 /** Both ends of a turn as they stand on the page's root (the shell's turn.ts): while the page that goes is kept, for its pieces' names, and from then on. */
 type Kept = "goes" | "turn";
 const from = (page: string, to: string, at: Kept): string => `html[data-${at}-from="${page}"][data-${at}-to${to}]`;
-const over = (what: string, at: Kept = "turn"): string => ['="reward"', '="ending"'].map((to) => from("fight", to, at) + what).join(", ");
+const over = (what: string, at: Kept = "turn", to: readonly string[] = ['="reward"', '="ending"']): string => to.map((t) => from("fight", t, at) + what).join(", ");
 /** The chart going, on each page it is on, to each page of `to`. */
 const chart = (to: readonly string[], what: string, at: Kept = "turn"): string => [...CHART].flatMap((page) => to.map((t) => from(page, t, at) + what)).join(",\n");
 const STOPS = ['="run:stop"', '="reward"', '^="service:"'];
@@ -51,6 +51,8 @@ const FIGHT = ['="fight"'];
  * goes on. Regression (a film, 2026-12-23): it faded over itself, and the foe who had just been thrown stood twice.
  */
 const PIECES = { out: '[data-region="fight"]', ground: '[data-region="band"]', hand: '[data-zone="hand"]', lever: '[data-region="lever"]' } as const;
+/** The page of what the fight paid has the same lever in the same place, and there it stands still. */
+const toward = (piece: string): readonly string[] | undefined => (piece === "lever" ? ['="ending"'] : undefined);
 
 /** A picture with a hole in it that opens round a place: what comes is seen through it. */
 const opensAt = (x: string, y: string): string => {
@@ -67,11 +69,11 @@ export const TURNS_CSS = `
 @keyframes lt-lever { 65%, to { translate: 10% 60% } }
 @keyframes lt-late { from, 70% { opacity: 0 } }
 @keyframes lt-hole { from { --hole: 0px } to { --hole: 130vmax } }
-${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`, "goes")} { view-transition-name: lt-${name} }`).join("\n")}
+${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`, "goes", toward(name))} { view-transition-name: lt-${name} }`).join("\n")}
 /* The lever hangs from a point: a picture is taken of what has a size, so it is the whole page's while one is. */
-${over(` ${PIECES.lever}`, "goes")} { width: 100%; height: 100% }
+${over(` ${PIECES.lever}`, "goes", toward("lever"))} { width: 100%; height: 100% }
 ${over("::view-transition-old(root)")} { animation: lt-gone var(--turn-ms) both }
-${Object.keys(PIECES).map((name) => `${over(`::view-transition-old(lt-${name})`)} { animation: lt-${name} var(--turn-ms) cubic-bezier(.5, 0, .9, .6) both }`).join("\n")}
+${Object.keys(PIECES).map((name) => `${over(`::view-transition-old(lt-${name})`, "turn", toward(name))} { animation: lt-${name} var(--turn-ms) cubic-bezier(.5, 0, .9, .6) both }`).join("\n")}
 /* A card or a fitting that has set off to the bar (going.ts) is not in the picture of the page it was on. */
 html[data-goes-from] [data-took] { view-transition-name: lt-took }
 ::view-transition-old(lt-took) { animation: lt-gone var(--turn-ms) both }
