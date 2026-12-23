@@ -342,7 +342,7 @@ describe("The King's staff on the page before Work", () => {
     };
     expect(says(s, 1, null)).toEqual([`The King's blow comes up through block 2 at you for 19, past your walls and your Guard. What stands here holds off ${KING.held}, a wall as much as it has health if that is more.`, "The King's staff cracks block 2. His next blow comes up through it, harder than the last, unless something stands there."]);
     expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds 19 of The King's blow off you.");
-    expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff cracks block 4. His next blow comes up through it, harder than the last, unless something stands there.");
+    expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff breaks block 4 open. His next blow comes up through it, harder than the last, unless something stands there.");
   });
 
   it("leaves over his head only what comes over the course: of a move of one hit none", () => {

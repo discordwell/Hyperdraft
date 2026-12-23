@@ -456,7 +456,7 @@ function observe(es: EncSim, s: Json): Json {
       ...(snapsPast(questionOf(c, e)) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
-      ...((says) => (says === null ? {} : { says }))(saysOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n)),
+      ...((says) => (says === null ? {} : { says }))(saysOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n, c.foes?.[e.uid]?.at)),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
       ...(countsRow(questionOf(c, e)) ? { counts: true } : {}),
     })),

@@ -14,12 +14,13 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
-import { Course, rowFace } from "../course.tsx";
+import { Course, rowFace, stoppedOn } from "../course.tsx";
 import { engine } from "../engine.tsx";
+import { CHIPS_H } from "../foe-things.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, DelveView, Model, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
-import { layoutOfModel } from "../table.tsx";
+import { cellAt, layoutOfModel } from "../table.tsx";
 
 const SIZES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 const BOXES = ["desk", "phone"] as const;
@@ -90,5 +91,31 @@ describe("a card that activates twice", () => {
     };
     expect(over("pick")).toEqual([expect.stringMatching(/^Hit \d+×2$/), []]);
     expect(over("brace")).toEqual([expect.stringMatching(/^Guard \d+$/), []]);
+  });
+});
+
+describe("the Great Digger under the ground", () => {
+  const under = (row: Parameters<typeof foeFight>[1]) =>
+    laidOf(foeFight([{ key: "delver", move: "Break Ground" }], row, { meadow: true, lit: true, len: 4, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) }));
+
+  it("has the hit it is out of reach of struck through, as any hit a foe stops, and the rest of the card as it is", () => {
+    const s = under(["pick", null, "chisel"]), o = engine.observe(s);
+    expect(s.row.map((x) => stoppedOn(o, x.uid))).toEqual(["hit", "hit"]);
+    const [pick, chisel] = s.row.map((x) => rowFace(o, x.uid)!.face);
+    expect([pick!.first, pick!.stopped, chisel!.first, chisel!.stopped, chisel!.text]).toEqual(["Hit 5", true, "Hit 5", true, expect.stringContaining("The next card gains a level.")]);
+  });
+
+  it("says when it comes up, at which block, and that a card there activates first", () => {
+    expect(engine.observe(under([])).turn!.course.foes[0]!.says).toBe("It is under block 2, out of reach. On its next move it comes up there, after your Work, so a card you lay there activates first.");
+  });
+
+  it.each(BOXES)("is under the numbers of the wall it lies under, not over them, on a %s", (box) => {
+    const page = drawn(engine.observe(under([null, { stands: "wall" }])), box);
+    const crack = /data-foe-thing="crack"[^>]*style="([^"]*)"/.exec(page)!, top = Number(/top:(-?[\d.]+)px/.exec(crack[1]!)?.[1]);
+    // On a phone it is in the row of marks over the block, with no place of its own.
+    if (box === "phone") return expect(page).toMatch(/data-marks-at="1"[\s\S]*data-foe-thing="crack"/);
+    const m = { obs: engine.observe(under([null, { stands: "wall" }])), shown: null, view: null } as unknown as Model, b = boxFor(SIZES.desk);
+    if (!b.ok) throw new Error("no box");
+    expect(top).toBeGreaterThanOrEqual(cellAt(layoutOfModel(m, b.box).course, 1).y + CHIPS_H);
   });
 });
