@@ -221,12 +221,15 @@ function BackWay(props: { readonly L: BenchLay; readonly back: Parameters<typeof
 function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string; readonly phone: boolean; readonly s: number; readonly picked: boolean; readonly works: TipWords | undefined; readonly onPick: (e: MouseEvent) => void }) {
   const { t, r, phone, s } = props;
   const { face } = t;
-  const tip = useTip(props.works ?? { title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, { focusable: false });
-  const why = useTip({ title: face.title, line: t.why ?? "It stays in your deck." });
-  const picks = useTip({ title: face.title, line: "Pick it out. Nothing goes until you say so." }, { focusable: false });
+  // Over the card where it has come forward, not over its name.
+  const card = useRef<HTMLSpanElement>(null);
+  const over = { focusable: false, anchor: () => card.current };
+  const tip = useTip(props.works ?? { title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, over);
+  const why = useTip({ title: face.title, line: t.why ?? "It stays in your deck." }, { anchor: over.anchor });
+  const picks = useTip({ title: face.title, line: "Pick it out. Nothing goes until you say so." }, over);
   const rise = { ["--rises" as string]: phone ? "-8px" : `${-Math.round(20 * s)}px` };
   const inside = (
-    <span data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ...rise }}>
+    <span ref={card} data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ...rise }}>
       {t.uid < 0 ? <Fitting face={face} w={r.w} h={r.h} phone={phone} /> : <Card face={face} w={r.w} h={r.h} zone={props.zone} pick tips={!phone} kindWord={false} />}
       {t.billed === true && <BillOn h={r.h} tips={false} />}
       <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
