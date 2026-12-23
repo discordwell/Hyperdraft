@@ -1,5 +1,0 @@
-FAILED tests/server/test_client_state_snapshots.py::test_client_state_matches_recording[mtg]
-2928 tests dealt:
-1 failed, 974 passed, 1 skipped in 290.99s (0:04:50)
-976 passed in 110.58s (0:01:50)
-976 passed in 198.26s (0:03:18)

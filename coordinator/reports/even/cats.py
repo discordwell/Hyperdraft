@@ -50,8 +50,8 @@ def allowed(decks):
     return 1 <= min(n.values()) and max(n.values()) <= 4
 
 
-def line(i, r, looks):
-    """One match for match.cpp. looks 0: Regular on both sides."""
+def line(i, r, looks, odd=0):
+    """One match for match.cpp. looks 0: Regular on both sides. odd: the player (match.cpp, kinds) in the seat r['seed'] % 2."""
     side = []
     for d, delta in ((r['a'], r['da']), (r['b'], r['db'])):
         x = dict(DECKS[d])
@@ -59,4 +59,5 @@ def line(i, r, looks):
         x = [c for c, n in x.items() if n]; assert len(x) == 14 and set(x) <= set(ORDER), (d, delta)
         side += [list(DECKS).index(d), HEAD[d], *(ORDER.index(c) + 1 for c in x)]
     k = 0 if looks else 1
-    return ' '.join(map(str, [i, r['seed'], r['first'], looks or 1, k, k, *side]))
+    kinds = [odd if odd and seat == r['seed'] % 2 else k for seat in (0, 1)]
+    return ' '.join(map(str, [i, r['seed'], r['first'], looks or 1, *kinds, *side]))

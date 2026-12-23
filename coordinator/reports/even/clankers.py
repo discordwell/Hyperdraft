@@ -21,11 +21,11 @@ IN = {
     "ethos": {"Soft-Cycle Ridge": 1, "Logic Buffer": 1, "Heuristic Sentry": 1},
 }
 NUMBERS = {   # "Card's cost": ("Card", served, other, ..): the last word is a field of the card
-    "Foundryman's cost": ("Foundryman", 4, 3), "Foundryman's body": ("Foundryman", 8, 7), "Tungsten Carapace's cost": ("Tungsten Carapace", 3, 2), "Heavy Assembly's cost": ("Heavy Assembly", 5, 4),
+    "Foundryman's cost": ("Foundryman", 3, 4), "Foundryman's body": ("Foundryman", 7, 8), "Tungsten Carapace's cost": ("Tungsten Carapace", 3, 2), "Heavy Assembly's cost": ("Heavy Assembly", 5, 4),
     "Apex Hulk's cost": ("Apex Hulk", 6, 5), "Carbon-Steel Drudge's power": ("Carbon-Steel Drudge", 1, 2), "Salvager-7's body": ("Salvager-7", 4, 5),
     "Smelter Frame's body": ("Smelter Frame", 6, 7), "Modular Railgun's body": ("Modular Railgun", 2, 3), "Anvil Drone's body": ("Anvil Drone", 2, 3),
     "Sacrificial Plating's body": ("Sacrificial Plating", 3, 4), "BUZZSAW MK-III's body": ("BUZZSAW MK-III", 2, 3),
-    "Bunker Cradle's cost": ("Bunker Cradle", 4, 3), "Containment Lining's cost": ("Containment Lining", 3, 2), "Containment Baffle's cost": ("Containment Baffle", 3, 2),
+    "Bunker Cradle's cost": ("Bunker Cradle", 4, 3), "Containment Lining's cost": ("Containment Lining", 3, 2), "Containment Baffle's cost": ("Containment Baffle", 2, 3),
     "Mortar Lieutenant's body": ("Mortar Lieutenant", 7, 8), "Bastion Frame's body": ("Bastion Frame", 9, 10), "Counterweight Walker's cost": ("Counterweight Walker", 6, 5),
     "Repair Subroutine's cost": ("Repair Subroutine", 2, 1), "Sentinel Crane's cost": ("Sentinel Crane", 5, 4),
 }

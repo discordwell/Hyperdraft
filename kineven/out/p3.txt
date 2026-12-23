@@ -1,0 +1,13 @@
+dawn tent {} {} {}  C.to_move(st)[0]; k += 1; T = (st.turn + 1) // 2; C.do(st, ms[i](st))
+                                                                   ^^^^^^^^^
+  File "src/ai/kindling/bot.py", line 62, in move
+  File "src/ai/kindling/bot.py", line 75, in sure
+  File "src/ai/kindling/win.py", line 28, in winning
+  File "src/ai/kindling/win.py", line 63, in line
+  File "src/ai/kindling/win.py", line 94, in beats_all
+  File "src/ai/kindling/win.py", line 51, in line
+  File "src/ai/kindling/win.py", line 121, in _able
+  File "src/ai/kindling/win.py", line 132, in _guesses
+IndexError: tuple index out of range
+
+219 matches in 731 s, 1 broke

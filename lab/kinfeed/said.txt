@@ -1,0 +1,19 @@
+Feed Three Halberds to Doorstone (sun) {"from":{"x":256.5142288208008,"y":783.3009948730469,"l":215.98179626464844,"w":81.06486511230469,"h":106.53729248046875,"t":730.0323486328125},"to":[null],"last":{"x":121.984375,"y":566.1921997070312,"l":52.3359375,"w":139.296875,"h":139.296875,"t":496.54376220703125}}  <  < kin-cut < kin-paper < kin-body
+Feed Musketeer to Doorstone (ember) {"from":{"x":51.49628829956055,"y":786.8905944824219,"l":8.73196029663086,"w":85.52865600585938,"h":109.75299072265625,"t":732.0140991210938},"to":[null],"last":{"x":121.984375,"y":566.1921997070312,"l":52.3359375,"w":139.296875,"h":139.296875,"t":496.54376220703125}}  <  < kin-cut < kin-paper < kin-body
+Feed Downy to Doorstone (sun) {"from":{"x":157.37681579589844,"y":782.8916625976562,"l":117.22442626953125,"w":80.30477905273438,"h":105.9803466796875,"t":729.9014892578125},"to":[null],"last":{"x":121.984375,"y":560.421875,"l":55.1875,"w":133.59375,"h":117.40625,"t":501.71875}}  <  < kin-cut < kin-paper < kin-body
+Feed The Archive to Doorstone (sun) {"from":{"x":118.38855361938477,"y":786.8905944824219,"l":75.62422943115234,"w":85.52864837646484,"h":109.75299072265625,"t":732.0140991210938},"to":[null],"last":{"x":121.984375,"y":560.421875,"l":55.1875,"w":133.59375,"h":117.40625,"t":501.71875}}  <  < kin-cut < kin-paper < kin-body
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: Failed to fetch
+    at eval (eval at evaluate (:377:30), <anonymous>:1:39)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+    at now (~/lab/kinfeed/play.mjs:21:24)
+    at mine (~/lab/kinfeed/play.mjs:22:76)
+    at ~/lab/kinfeed/play.mjs:65:13 {
+  log: []
+}
+
+Node.js v24.24.0

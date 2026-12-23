@@ -20,7 +20,7 @@ await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { t
 const game_id = id
 const now = () => page.evaluate(async (i) => { const p = await (await fetch(`/api/table/${i}?since=999999`)).json(); return { last: p.last, turn: p.turn, over: p.over, moves: p.moves.filter((m) => !m.why_not) } }, id)
 const mine = async () => { for (let i = 0; i < 400; i++) { const s = await now(); if (s.over) return s; if (s.turn === 'you' && !(await page.evaluate(() => document.querySelector('.t-play').hasAttribute('data-watching')))) return s; await wait(150) } return null }
-const at = async (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, w: r.width, h: r.height, t: r.top } : null }, sel)
+const at = async (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; let r = e.getBoundingClientRect(); if (!r.width) r = e.querySelector('[data-thing]')?.getBoundingClientRect() ?? r; return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, w: r.width, h: r.height, t: r.top } : null }, sel)
 const q = (s) => CSS_escape(s), CSS_escape = (s) => String(s).replace(/["\\]/g, '\\$&')
 // Where a person would touch it: the middle, or else a part that no other card covers.
 const thing = async (t) => { let was = null; for (let i = 0; i < 12; i++) { const is = await spotOf(t); if (!is || (was && Math.hypot(is.x - was.x, is.y - was.y) < 1)) return is; was = is; await wait(170) } return was } // once it stands still (a figure waits a moment in the lane before it walks home)

@@ -1,0 +1,2 @@
+pokemon desk: "moves": 53, "over": { "won": false, "cause": "prizes", "turns": 16, "broke": false }, "pressed": 40, "previews": 55, "preview_ms": { "median": 77, "worst": 146 }, "wrong": {}}
+pokemon phone: "moves": 70, "over": null, "pressed": 86, "previews": 79, "preview_ms": { "median": 78, "worst": 129 }, "wrong": { "could not be made on the board: ability (Use Recon Directive, Drakloak (Active)), its card is not on the board": 1 }}
