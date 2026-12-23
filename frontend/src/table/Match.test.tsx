@@ -726,7 +726,7 @@ describe('a match in the page', () => {
     point('pointermove', window, 60, 20, 'touch');
     picture.mockRestore();
     act(() => late.forEach((then) => then(performance.now())));
-    expect(document.querySelector('.t-inspect')).toBeNull();
+    expect(document.querySelector('.t-read')).toBeNull();
     expect(bolt.dataset.held).toBe('drag');
   });
 
@@ -741,9 +741,9 @@ describe('a match in the page', () => {
     };
     under(bolt);
     at('pointerdown', bolt, 0);
-    await waitFor(() => expect(document.querySelector('.t-inspect')).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('.t-read')).not.toBeNull());
     at('pointerup', window, held);
-    expect(document.querySelector('.t-inspect') === null).toBe(by !== undefined);
+    expect(document.querySelector('.t-read') === null).toBe(by !== undefined);
     expect(bolt.dataset.held).toBe(by);
   });
 
@@ -1565,6 +1565,22 @@ describe('a match in the page', () => {
     expect(screen.queryByText('Now you')).toBeNull();
     fireEvent.click(screen.getByText('End turn'));
     expect(await screen.findByText('Now you')).toBeInTheDocument();
+  });
+
+  // Closing the book in the middle of your turn called it out a second time, in every game (2026-12-23).
+  it('calls out your turn once, however often you look into the book', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, banner: () => 'Now you' });
+    const calls: string[] = [], seen = new MutationObserver((all) => all.forEach((m) => m.addedNodes.forEach((n) => n instanceof Element && n.classList.contains('t-banner') && calls.push(n.textContent ?? ''))));
+    seen.observe(document.body, { childList: true, subtree: true });
+    await sit();
+    await screen.findByText('Now you');
+    await waitFor(() => expect(screen.queryByText('Now you')).toBeNull(), { timeout: 3000 });
+    fireEvent.click(screen.getByLabelText('How it plays'));
+    for (let press = screen.queryByText(/^(Next|Play)$/); press; press = screen.queryByText(/^(Next|Play)$/)) fireEvent.click(press);
+    expect(document.querySelector('.t-covered')).toBeNull();
+    await act(() => new Promise<void>((then) => { setTimeout(then, 700); }));
+    seen.disconnect();
+    expect(calls).toEqual(['Now you']);
   });
 
   // Won by 11 to the face, and the last page told of the creature that was blocked beside it (2026-12-22).

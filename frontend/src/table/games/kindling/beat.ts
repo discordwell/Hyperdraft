@@ -32,6 +32,8 @@ function isBlow(all: Told[], at: number): boolean {
 const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', 'swallow']);
 /** How long each stays, against a blow. A turn has about ten of these, and most are over at a glance. */
 const LASTS: Record<string, number> = { blow: 0.8, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+/** The number of a last blow is gone before the paper begins to burn, and is read by then. */
+const LAST_BLOW = 1;
 /** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
 const GROWS = { vast: 1.7, other: 1.3 };
 /** Who hurts somebody by what happens to it has done that first: it has swallowed, or it stands in front and is seen. */
@@ -56,9 +58,14 @@ export function flight(ms: number, part: number, least: number, most: number): {
   return { sets: ms - takes, takes };
 }
 
+/** 1, or less where the match is told faster. */
+export const quickness = (beat: Beat, ms: number) => Math.max(0.5, Math.min(1, ms / (390 * (beat.lasts ?? 1))));
+/** A card that is fed: so long on its way, and then so long in flames, in ms. */
+export const burning = (mine: boolean, quick: number) => ({ comes: (mine ? 150 : 260) * quick, burns: 480 * quick });
+
 export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
   const b = changed(raw, board, step);
-  const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : LASTS[b?.kind ?? ''] ?? 1;
+  const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
   return b && { ...b, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }

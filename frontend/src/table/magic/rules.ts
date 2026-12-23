@@ -44,38 +44,46 @@ export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'>): str
 /** Where in their turn you are asked. */
 const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw: 'Their draw step', main1: 'Their first main', begin: 'Before they attack', attackers: 'They attack', blockers: 'Blocks are made', damage: 'After the blows', end_combat: 'After the fight', main2: 'Their second main', end: 'Their end step', cleanup: 'Their end step' };
 
+/** Before the first turn the hands are drawn, kept, and paid for with cards that go to the bottom. */
+const begun = (board: MagicBoard): boolean => board.turn > 0 && board.step !== 'mulligan';
+
 /** What ended it, as either core says it. */
 const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of life': 'life ran out', 'empty library': 'library ran out', 'Out of cards': 'library ran out' };
 
 /** What a land says of its mana and of how it comes in: nobody has to stop for that when the other side lays one. */
 const ONLY_MANA = /^$|^\{T\}: Add [^.]*\.( Activate only if [^.]*\.)?$|enters tapped|^When this land enters, surveil 1\.$/;
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'heavy'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
   terms: TERMS,
   signs: withSigns,
+  says: (card, where) => (where === 'table' || card.token ? [] : ['name', 'line', 'text']), // held up it is the printed card, wide enough to be read
   about: (card) => {
-    const text = card.text.replace(/ ?\([^)]*\)/g, '') + (card.warped ? `\nCast for its warp cost ${card.warped}: it leaves at end of turn.` : '');
+    const text = card.text.replace(/ ?\([^)]*\)/g, ''), now = card.warped ? `Cast for its warp cost ${card.warped}: it leaves at end of turn.` : undefined;
     const land = has(card, 'Land');
-    return { text, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : undefined, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
+    return { text, now, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : now && `${text}\n${now}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
+  // Who has been read goes to its place, or goes off, at once; and so does what it does as it comes.
+  // What was read, and whom it has just been aimed at: that happens now.
+  goesOn: (step, last) => (/^(resolve|trigger)$/.test(step.kind) && ((step.source !== null && step.source === last.source) || (last.kind === 'choose' && last.by === step.by && last.targets.some((t) => step.targets.includes(t))))) || undefined,
   heavy: (card, id, board) => (board.stack.some((i) => i.id === id) ? 0.1 : heavyOf(card)), // a spell is put down lightly, a creature when it stands
   ends: () => (still() ? 1300 : 2300), // what the loser had falls first
   tell,
-  turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'The first hand'),
+  turnName: (board) => (begun(board) ? `Turn ${Math.ceil(board.turn / 2)}` : 'The first hand'),
   yourMove: (board) => {
     const kind = board.ask?.kind, next = board.stack[0];
     if (kind === 'mulligan') return 'Keep this hand?';
+    if (!begun(board)) return 'What goes to the bottom?'; // of a hand drawn anew
     if (kind === 'block') return 'They attack';
     if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}. Your answer?`;
     return (board.active === 'foe' && MOMENTS[board.step]) || 'Your turn';
   },
-  banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || board.ask?.kind === 'mulligan' ? null : 'Your turn'),
+  banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || !begun(board) ? null : 'Your turn'),
   endMove,
   endWord,
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
-  asking: (board) => board.ask?.source ?? null,
+  asking: (board, on) => ([board.you.creatures, board.you.others, board.you.lands].flat().includes(on) ? null : board.ask?.source ?? null), // your own ground is where it goes: whoever stands there is not meant
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;
     if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;

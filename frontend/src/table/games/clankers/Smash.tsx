@@ -13,7 +13,7 @@ import { bolted, partsOf } from './Machine';
 import { after, burst, dust, flash, glow, grit, muzzle, onward, ram, salvo, shards, shot, weld, type At, type Paint } from './paints';
 import { picture } from './pictures';
 import { cheers, drops, fires, isShot, nowOf, settles } from './strike';
-import { bulkOf, hangs, isDead, isPart, shopOf, type Clankers, type Robot } from './types';
+import { bulkOf, isDead, isPart, shopOf, type Clankers, type Robot } from './types';
 
 export interface CoreSpot { you: At; foe: At }
 
@@ -270,20 +270,18 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
         if (got || stronger || sleeps) feels(one, sleeps ? 1 : 0.5, wait, false);
       }
     }
-    // Whatever stands on its own feet now and did not before has come down on them.
+    // Whoever is new has come down on his feet.
     let made = 0;
     for (const who of ['you', 'foe'] as const) {
       board[who].robots.forEach((one) => {
-        const now = board.cards[one] as Robot, there = places.get(one), old = was[who].robots.includes(one);
-        if (!there || (old && (hangs(now) || !hangs(was.cards[one] as Robot)))) return;
+        const now = board.cards[one] as Robot, there = places.get(one);
+        if (!there || was[who].robots.includes(one)) return;
         const lands = (after_: number) => {
-          if (hangs(now)) return void say('chain', { after: after_, gain: -2, pan: pan(there.x), theirs });
           begin(after(after_, dust({ x: there.x, y: there.y }, sizeOf(now, there).w * 1.1, bulkOf(now))));
           feels(one, bulkOf(now), after_, true);
           say('thud', { after: after_, gain: bulkOf(now) * 8 - 6, pan: pan(there.x), theirs: who === 'foe' });
         };
-        if (old) lands(LET_DOWN);
-        else if (step.source === one) waits(one, LATEST, () => lands(0));
+        if (step.source === one) waits(one, LATEST, () => lands(0));
         else lands(falls(one, (step.kind === 'set up' ? 0.3 : 0.1) + 0.11 * made++)); // a card built it
       });
     }
@@ -338,8 +336,6 @@ const wavesOf = (n: number): number[] => {
 const waveOf = (i: number, n: number): number => wavesOf(n).findIndex((end) => i < end);
 /** Ms until the last of `n` lies. */
 export const allDown = (n: number): number => (n ? 120 + APART * (wavesOf(n).length - 1) + 18 + DROPS : 0);
-/** Seconds until one that is let off its chains stands on its feet. */
-const LET_DOWN = 0.17;
 /** Seconds one falls that a card has built. */
 const FALLS = 0.2;
 /** Ms after which what nobody saw touch down has done so: a robot on the floor, and a part, which hangs at its mount already, on the robot. */

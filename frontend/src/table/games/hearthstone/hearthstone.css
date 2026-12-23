@@ -186,10 +186,15 @@
 .t-float[data-on=pane] { font-size: calc(58 * var(--pane-w) / 160 * var(--u)); -webkit-text-stroke-width: .2em; } /* over the breast of the one it befell, large: on a phone the panes are half as wide */
 .t-float[data-gains] { font-size: max(20px, calc(32 * var(--u))); }
 .hs-minion { --day: .2; }
+.hs-minion[data-new] { --day: .74; } /* `arrived` */
 .hs-minion[data-lit] { --day: 1; }
 .hs-minion[data-who=foe] { --day: .74; }
 .hs-minion[data-who=foe][data-lit] { --day: 1; }
-.hs-minion[data-can=use]::before { content: ''; position: absolute; inset: 4cqw 2cqw 0; background: #fff3c0; box-shadow: 0 0 10cqw 5cqw rgb(255 226 130 / .95), 0 0 24cqw 9cqw rgb(255 196 70 / .55); border-radius: 26cqw 26cqw 0 0; }
+/* Fire round every one of yours that can attack: beside those that have just come, light alone does not tell them apart on so bright a window. It
+   stays while something else is held, and goes along with the blow. */
+:is(.hs-minion[data-who=you], .hs-fight-mine)::before { content: ''; position: absolute; inset: 4cqw 2cqw 0; background: #ffe9a0; box-shadow: 0 0 0 2cqw #fff6cf, 0 0 6cqw 4cqw rgb(255 152 28), 0 0 11cqw 5cqw rgb(255 104 0 / .5); border-radius: 26cqw 26cqw 0 0; opacity: 0; transition: opacity .3s; }
+.hs[data-phone] .hs-minion[data-who=you]::before { box-shadow: 0 0 0 2.4cqw #fff6cf, 0 0 7cqw 5cqw rgb(255 150 24), 0 0 16cqw 8cqw rgb(255 104 0 / .7); }
+:is(.hs-minion[data-who=you][data-thing][data-lit]:not([data-ghost]), .hs-fight-mine)::before { opacity: 1; }
 .hs-minion::after { inset: 0 -1cqw -1cqw !important; border-radius: 22cqw 22cqw 2cqw 2cqw !important; }
 .hs-minion[data-can=use]::after { box-shadow: none; }
 .hs-minion .hs-gem { --g: 31cqw; }
@@ -204,6 +209,7 @@
 .hs-iron path { fill: #37343e; fill-rule: evenodd; stroke: #8d8a96; stroke-width: 1.2; filter: drop-shadow(0 3px 4px rgb(10 6 12 / .55)); }
 .hs-iron circle { fill: #c5c0cd; stroke: #45424d; stroke-width: 1; }
 .hs-second { position: absolute; inset: -3cqw; z-index: 2; border-radius: 48cqw 48cqw 5cqw 5cqw / 24cqw 24cqw 5cqw 5cqw; border: 2.6cqw solid #ffcf4d; background: linear-gradient(125deg, rgb(255 255 255 / .55) 8%, rgb(255 246 208 / .12) 30%, rgb(255 255 255 / .34) 46%, rgb(255 240 190 / .1) 60%); box-shadow: 0 0 5cqw rgb(255 205 80 / .85), inset 0 0 6cqw rgb(255 225 140 / .7); pointer-events: none; }
+.hs-minion[data-new]:not([data-lit]) > .hs-second { border-color: #c79a35; box-shadow: none; } /* gold that shines would look like that fire */
 .hs-minion[data-shield=goes] .hs-second { animation: hs-goes .5s infinite alternate; }
 .hs-veil { position: absolute; inset: 3cqw 0 0; z-index: 1; background: repeating-linear-gradient(93deg, rgb(38 28 58 / .74) 0 4cqw, rgb(96 78 132 / .42) 8cqw 11cqw, rgb(30 22 48 / .76) 16cqw); clip-path: polygon(0 11%, 12% 6%, 30% 2%, 50% 0, 70% 2%, 88% 6%, 100% 11%, 100% 94%, 90% 100%, 80% 95%, 70% 100%, 60% 95%, 50% 100%, 40% 95%, 30% 100%, 20% 95%, 10% 100%, 0 94%); pointer-events: none; }
 @keyframes hs-goes { to { opacity: .15; } }

@@ -33,6 +33,9 @@ const HANGS = 1.35, HANGS_AGAIN = 1;
 /** One that runs into a life itself is told until the two meet, and the life goes down there and then (`clockOf`). */
 const RAMS = 0.4, RAMS_LAST = 0.64, AFTER_LAST = 1.5;
 
+/** One swallows another (maw.ts): it is torn loose, drawn into the eye, and gone; what is pointed at is seen in that again, so the line to it is short. */
+const SWALLOWS = 1.35, POINTED = 0.75;
+
 /** A card that takes something goes there itself first (cast.ts). */
 const CASTS = 1.2, CASTS_PLAIN = 0.9;
 
@@ -134,7 +137,7 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
         chain: [...board.chain.filter((l) => l.card !== id), { card: id!, by: who, targets: b.targets ?? [], undone: false }], [`cards.${id}`]: { ...card, up: true, hidden: undefined, down: false },
       }, { targets: b.targets?.length ? b.targets : undefined, source: b.targets?.length ? id : undefined, shows: up ? undefined : id!, ...(up && step.by === 'foe' && !b.targets?.length ? { lasts: WORKS } : {}) });
     }
-    case 'use': case 'aim': return show({}, { source: id, targets: b.targets?.filter((t) => t !== id) });
+    case 'use': case 'aim': return show({}, { source: id, targets: b.targets?.filter((t) => t !== id), ...(all[at + 1]?.what === 'swallow' ? { lasts: POINTED } : {}) });
     case 'works': {
       const weather = weatherOf((after.cards[id!] ?? board.cards[id!])?.name), on = board.chain.some((l) => l.card === id) ? taken(all, at, board) : [];
       return on.length ? show({}, { hits: { on }, lasts: weather ? CASTS : CASTS_PLAIN }) : weather ? show() : null;
@@ -172,7 +175,7 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       const from = other(who), was = board[from].monsters.indexOf(id);
       return was < 0 ? null : show({ [`${from}.monsters`]: put(board[from].monsters, was, null), ...comes(id!, who, 'monsters', {}, board, after) });
     }
-    case 'swallow': return show(b.target ? gone([b.target], board, after) : {});
+    case 'swallow': return show(b.target ? gone([b.target], board, after) : {}, { lasts: SWALLOWS });
     // One that was guessed right is seen before it breaks (Guessed.tsx).
     case 'guess': return show(b.right && after.cards[id!] && !after.cards[id!].hidden ? { [`cards.${id}`]: { ...after.cards[id!], up: true, down: false } } : {}, { words: undefined, lasts: b.right ? SHOWN : 1.1 });
     default: return null; // draws, searches and the like are seen when the step's own board comes
