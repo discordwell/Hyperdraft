@@ -151,10 +151,10 @@ describe("the walls' and stones' marks before Work", () => {
   it("a wall a Rebuild throws says it comes back, laid now or standing, and no chip gives it a health", () => {
     const { s, hand } = bear(["wall"], [["rebuild", 1]]);
     const laid = render(act(s, KEY.lay(hand[0]!, 0)));
-    expect(laid).toContain("The course throws it: Drystone Wall comes back to your hand next turn, a level higher.");
+    expect(laid).toContain("Your Work throws it: Drystone Wall comes back to your hand next turn, a level higher.");
     expect(laid).not.toContain("Drystone Wall has 0 health");
     const stood = render(bear(["brace"], [["wall", 0, 10], ["rebuild", 1]]).s);
-    expect(stood).toContain("The course throws it: Drystone Wall comes back to your hand next turn, a level higher.");
+    expect(stood).toContain("Your Work throws it: Drystone Wall comes back to your hand next turn, a level higher.");
     expect(stood).not.toContain("Drystone Wall has 0 health");
   });
 

@@ -14,13 +14,13 @@
 // and the page draws no hint of its own (delve-wiki, 2026-12-21).
 
 import type { Committed } from "../../../packages/shell/src/game.ts";
-import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import type { Observation } from "../../../packages/core/src/index.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { DelveEvent, DelveObs, Hint, HintId, Model, Shape } from "./shape.tsx";
 import { HINT_IDS } from "./shape.tsx";
-import { pageObs, raisesTo } from "./table.tsx";
+import { pageObs } from "./table.tsx";
 
-/** Each hint's words and where it points, by id (shape.tsx `HINT_IDS`), in the order they show. */
+/** Each hint's words and where it points, by id (shape.tsx `HintId`), in the order they show. */
 export const HINTS: Readonly<Record<HintId, Omit<Hint, "id">>> = {
   lay: { words: "Drag cards onto blocks.", at: { block: 0 } },
   work: { words: "Then press Work.", at: "work" },
@@ -41,11 +41,6 @@ export function firstFightOf(o: Observation): boolean {
   const map = o.run.map;
   if (o.run.act !== 1 || map === undefined || map.at === null) return false;
   return map.stops.find((s) => s.id === map.at)?.row === 0;
-}
-
-/** The card of a hand whose words say how its raised faces are opened (`PEEK_LINE`): the first that has one, on the first turn of a run's first fight; null on any other. */
-export function peekToldBy(hand: readonly CardFaceView[], o: Observation): CardFaceView | null {
-  return firstFightOf(o) && o.screen.view === "encounter" && o.screen.turn <= 1 ? (hand.find(raisesTo) ?? null) : null;
 }
 
 /** Whether a card laid in the row lies on the seam's face (the course's last block). */
@@ -108,6 +103,9 @@ const isDig = (e: DelveEvent): boolean => e.e === "mech" && e.by === COURSE && (
 
 /** The hints done once a step is taken: those done before, and each this step did. */
 export function hintsAfter(step: Pick<Committed<Shape>, "action" | "shown">, done: readonly HintId[]): readonly HintId[] {
-  const did = (id: HintId): boolean => (id === "lay" ? step.action.t === "lay" || step.action.t === "move" : id === "work" ? step.action.t === "work" : events(step.shown).some(isDig));
+  const did = (id: HintId): boolean =>
+    id === "lay" ? step.action.t === "lay" || step.action.t === "move"
+    : id === "work" ? step.action.t === "work"
+    : events(step.shown).some(isDig);
   return HINT_IDS.filter((h) => done.includes(h) || did(h));
 }

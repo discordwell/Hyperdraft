@@ -61,7 +61,8 @@ export function Ledges(props: { readonly lifting: Lifting; readonly bearers: rea
       {props.bearers.flatMap((b) => {
         const n = props.lifting.by.get(b.uid), r = on(b);
         return n === undefined ? [] : [
-          <span key={`gives-${b.uid}`} style={{ ...place({ x: r.x + r.w + course.gap / 2, y: r.y + r.h - up / 2, w: 0, h: 0 }), display: "grid", placeItems: "center", overflow: "visible", zIndex: 4, pointerEvents: "none" }}>
+          // On a phone it stands on the joint, half over the two blocks: hung under it, as on a desk, it lay under the hand's cards (2026-12-23).
+          <span key={`gives-${b.uid}`} style={{ ...place({ x: r.x + r.w + course.gap / 2, y: r.y + r.h - up / 2, w: 0, h: 0 }), display: "grid", placeItems: "center", ...(phone ? { placeContent: "center" } : {}), overflow: "visible", zIndex: 4, pointerEvents: "none" }}>
             <GivesTag uid={b.uid} n={n} phone={phone} />
           </span>,
         ];

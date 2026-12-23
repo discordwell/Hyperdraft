@@ -251,7 +251,7 @@ describe("the terms delve draws", () => {
     const phone = { w: 750, h: 340 };
     for (const [id, s] of [["first fight", firstFight(1)], ["tor", frame("tor")]] as const)
       for (const h of encounterOf(client.engine.observe(s).inner)?.hand ?? [])
-        read("rules", `${id}, ${h.card}`, inside(pageAt(s, phone, "phone", "touch", (store) => store.send({ kind: "local", msg: { t: "aim", card: h.uid as unknown as number } })), "data-sheet-line"));
+        read("rules", `${id}, ${h.card}`, inside(pageAt(s, phone, "phone", "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: h.uid as unknown as number } })), "data-sheet-line"));
     const forge = frame(FRAME.forgePeek);
     for (const r of forgeRaises(client.engine.observe(forge))) {
       const markup = pageAt(forge, phone, "phone", "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));

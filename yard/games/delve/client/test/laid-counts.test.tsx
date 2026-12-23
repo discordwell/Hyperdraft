@@ -207,8 +207,8 @@ describe("Glowworm Jar beside the course wears the lights it is", () => {
       const [jar] = besideOf({ obs: o, shown: o, view: null } as never);
       return [jar!.n, besideWords(jar!, null).line];
     };
-    expect(shown(0)).toEqual([1, "It stands beside the course and still lights every foe. It is 1 light: one, and one more for each foe fallen this fight."]);
-    expect(shown(2)).toEqual([3, "It stands beside the course and still lights every foe. It is 3 lights: one, and one more for each foe fallen this fight."]);
+    expect(shown(0)).toEqual([1, "It stands beside the blocks and still lights every foe. It is 1 light: one, and one more for each foe fallen this fight."]);
+    expect(shown(2)).toEqual([3, "It stands beside the blocks and still lights every foe. It is 3 lights: one, and one more for each foe fallen this fight."]);
   });
 });
 
@@ -232,7 +232,7 @@ describe("a thing beside the course says what its card does there", () => {
       const o = { inner: observe(game, r.state), row: [], turn: turnOf(game, r.state, []) } as unknown as DelveObs;
       return besideOf({ obs: o, shown: o, view: null } as never).map((b) => besideWords(b, null).line);
     };
-    expect(said("cart")).toEqual(["It stands beside the course for the rest of the fight. Each ore you dig brings one more, silently."]);
-    expect(said("faultline")).toEqual(["It stands beside the course for the rest of the fight. A fallen foe's Cracks go to the next."]);
+    expect(said("cart")).toEqual(["It stands beside the blocks for the rest of the fight. Each ore you dig brings one more, silently."]);
+    expect(said("faultline")).toEqual(["It stands beside the blocks for the rest of the fight. A fallen foe's Cracks go to the next."]);
   });
 });

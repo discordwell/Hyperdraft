@@ -55,7 +55,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "throws":
       return `${foe} throws down ${at}.`;
     case "cracks":
-      return `${foe} goes under, and ${at} cracks.`;
+      return `${foe} goes under. Next turn ${at} breaks open, and it comes up there.`;
     case "bursts":
       return `${foe} comes up through ${at}.`;
     case "gnaws":
@@ -90,7 +90,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${s.by === undefined ? "" : `${thing(s.by)} breaks a notch. `}${foe} steps onto ${at}: nothing there activates until he is felled.`;
     // 2026-12-23, as asked, of The King's staff: "A loss she did not see coming is the one thing this must never be."
     case "sets":
-      return `${foe}'s staff cracks ${at}. His next blow comes up through it, harder than the last, unless something stands there.`;
+      return `${foe}'s staff breaks ${at} open. His next blow comes up through it, harder than the last, unless something stands there.`;
     case "heaves":
       return s.by === undefined ? `${foe}'s blow comes up through ${at} at you${for_}, past your walls and your Guard.` : `What ${thing(s.by)} can't hold of ${foe}'s blow comes up at you${for_}, past your Guard.`;
     case "holds":

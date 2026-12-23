@@ -1,6 +1,6 @@
-// A card of the hand drawn narrow, where its rules would be too small to read: its cost, its picture, its name whole on a
-// line of its own, and what it gives as marks (game.ts `CardFace.marks`), a mark's glyph and its number. Its rules are
-// read in the look (Look.tsx). In a fan it stands inside the part of it the next card leaves in sight.
+// A card of the hand of which the next one covers a part: its cost, its picture and its name, whole on a line of its own,
+// inside the part that is left in sight. Its rules are read on the raised card, and nothing of them stands here: asked for
+// so by the owner, 2026-12-23, of every game (a row of "+1 ..." and "2 ..." could be neither read nor compared).
 
 import type { CSSProperties, PointerEvent } from "react";
 import { useLayoutEffect, useRef } from "react";
@@ -20,13 +20,10 @@ import { RarityCorner, rarityFrame } from "../card/rarity.tsx";
 const NAME_PX = [18, 17, 16, 15, 14] as const;
 const NAME_LINE = 1.12;
 const NAME_LINES = 3;
-/** In a fan, the least in sight that a name is written in. */
+/** The least in sight that a name is written in. */
 const NAME_ROOM = 56;
 const PAD = 5;
 const DISC = 26;
-const MARK = { glyph: 20, text: 19 } as const;
-/** The least height that holds a picture, a name of two lines and a row of marks. A lower face leaves its marks out. */
-const MARKS_AT = 96;
 
 /** The name at the largest size at which its words stand whole on at most three lines; a longer word is drawn condensed. */
 function Name(props: { readonly title: string; readonly room: number }) {
@@ -74,7 +71,6 @@ export function NarrowFace(props: {
   const radius = Math.min(10, w / 12);
   const room = Math.max(DISC, Math.min(w, props.inSight) - 2 * PAD);
   const says = props.says === null || props.says === undefined ? {} : saysAttrs(props.says);
-  const rows = f.marks ?? (f.glyph === null ? [] : [[{ glyph: f.glyph }]]);
   const title = `${f.title}${f.upgraded ? "+" : ""}`;
   const cost = slots?.cost !== undefined ? slots.cost(f, at) : f.cost === null ? null : (
     <span className="card-cost display" data-playable={props.playable ? "true" : "false"} aria-label={`costs ${f.cost}${props.playable ? "" : ", cannot be played now"}`} style={{ width: DISC, height: DISC, fontSize: 20 }}>
@@ -104,24 +100,11 @@ export function NarrowFace(props: {
       </svg>
       {slots?.rarity === undefined ? <RarityCorner rarity={f.rarity} w={w} radius={radius + 1.5} words={false} /> : slots.rarity(f, at)}
       <div style={{ position: "absolute", left: PAD, width: room, top: PAD, bottom: PAD + 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
+        {/* Asked for in a card picture's own shape, twice as wide as high: a game that draws to the size asked for squeezed it into the window. */}
         <div className="card-window" style={{ position: "relative", width: room, flex: 1, minHeight: DISC, overflow: "hidden", borderRadius: 2 }}>
-          {f.art !== null ? <Art artKey={f.art} w={room} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
+          {f.art !== null ? <Art artKey={f.art} w={2 * h} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
         </div>
         {room >= NAME_ROOM - 2 * PAD && <Name title={title} room={room - 4} />}
-        {rows.length > 0 && h >= MARKS_AT && (
-          <div data-card-marks="" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-            {rows.map((row, i) => (
-              <span key={i} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: 7, maxWidth: room }}>
-                {row.map((m, k) => (
-                  <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                    {m.glyph !== undefined && <Glyph name={m.glyph} size={MARK.glyph} />}
-                    {m.text !== undefined && <span className="display" style={{ fontSize: MARK.text, lineHeight: 1 }}>{m.text}</span>}
-                  </span>
-                ))}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
       <span {...says} style={{ position: "absolute", left: PAD, top: PAD }}>{cost}</span>
       {f.also !== undefined && <CardAlso mark={f.also} left={PAD} top={PAD + DISC + 4} />}

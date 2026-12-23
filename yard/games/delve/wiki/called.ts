@@ -11,9 +11,9 @@ const OLD_SAVE = "In an older saved fight, instead: ";
 
 export const CALLED: Readonly<Record<string, string>> = {
   // mechanics/course/foes/household.ts: he shows it on every turn his pick lies on the course.
-  household_4: "While his pick lies on your course, instead: ",
+  household_4: "While his pick lies on your blocks, instead: ",
   // mechanics/course/foes/gnawer.ts `moveFor`. It has no `puts`: the wiki's check takes the second of the two for a fault.
-  gnawer_2: "If something of yours stands on the course as your Work ends, instead: ",
+  gnawer_2: "If something of yours stands on the blocks as your Work ends, instead: ",
   gnawer_3: "Once the dark has drawn in, until a foe is nearer to falling, both: ",
   delver_3: OLD_SAVE,
   shell_1: OLD_SAVE,

@@ -92,8 +92,8 @@ const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 /** Whose question a foe asks in this fight: its kind's, or the key of the one it has in its place. What reads a kind of foe below reads either. */
 export const questionOf = (c: CourseState, e: Pick<EnemyState, "uid" | "enemy">): string => c.foes?.[e.uid]?.as ?? e.enemy;
 
-/** A kind of foe's question in one sentence (foe.ts `says`), with the number it holds this turn (`n`); null for one that asks none. */
-export const saysOf = (enemy: string, hard: boolean, n?: number): string | null => FOES[keyOf(enemy)]?.says(hard, n) ?? null;
+/** A kind of foe's question in one sentence (foe.ts `says`), with the number it holds this turn (`n`) and the block it is at; null for one that asks none. */
+export const saysOf = (enemy: string, hard: boolean, n?: number, at?: number): string | null => FOES[keyOf(enemy)]?.says(hard, n, at) ?? null;
 
 /** Whether a kind of foe's snap goes past any wall (foe.ts `snapsPast`). */
 export const snapsPast = (enemy: string): boolean => FOES[keyOf(enemy)]?.snapsPast === true;

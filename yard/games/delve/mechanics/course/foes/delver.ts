@@ -13,11 +13,13 @@ const next = ({ me, c, nth }: FoeCtx): number => Math.min(Number(me.own?.["next"
 const isUnder = ({ me }: Pick<FoeCtx, "me">): boolean => me.under === true;
 
 export const delver: Foe = {
-  says: () => "Every second turn it is underground, out of reach, and comes up through the cracked block.",
+  // 2026-12-23, as asked: "when he comes up, at which block, and that the card on it works first".
+  says: (_hard, _n, at) =>
+    at === undefined ? "Every second turn it is under the ground, out of reach. On its next move it comes up through a block." : `It is under block ${at + 1}, out of reach. On its next move it comes up there, after your Work, so a card you lay there activates first.`,
   more: [
     "It Heaves, then goes under. While it is under no hit reaches it, not even one on every foe: a hit meant for it goes to the next foe in the line, and with none there it is lost. Cracks still bite it.",
-    "On its next turn it comes up through the cracked block and strikes past your walls. What stands there is thrown down to your discard pile, and a stone is left on the block.",
-    "The first crack is on block 2, the next on block 3, and so on, and after the last block on block 1. A wall that is down there stays, and then no stone is left. What lies beside the course is safe.",
+    "On its next turn the block it is under breaks open. It comes up there after your Work, so a card you lay on that block activates first, and it strikes past your walls. What stands there is thrown down to your discard pile, and a stone is left on the block.",
+    "The first time it is block 2, the next time block 3, and so on, and after the last block it is block 1. A wall that is down there stays, and then no stone is left. What lies beside the blocks is safe.",
     "If it loses its move it stays as it is, up or under, and does that on its next turn.",
   ],
   seen: [BREAK_GROUND],

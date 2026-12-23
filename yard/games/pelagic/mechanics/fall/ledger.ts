@@ -3,7 +3,7 @@
 import type { FightCount, Ledger, TurnCount } from "../types.ts";
 
 const noTurn = (): Record<TurnCount, number> => ({
-  joined: 0, sunk: 0, sunkany: 0, lifted: 0, tricks: 0, cards: 0, drawn: 0, laid: 0, vented: 0, burned: 0, eaten: 0, dropcount: 0, mydropped: 0, struckcount: 0, inked: 0, looks: 0, bled: 0, hunterbled: 0,
+  joined: 0, sunk: 0, sunkany: 0, lifted: 0, tricks: 0, cards: 0, drawn: 0, laid: 0, vented: 0, burned: 0, eaten: 0, dropcount: 0, fell: 0, mydropped: 0, struckcount: 0, inked: 0, looks: 0, bled: 0, hunterbled: 0,
 });
 
 export function newLedger(): Ledger {

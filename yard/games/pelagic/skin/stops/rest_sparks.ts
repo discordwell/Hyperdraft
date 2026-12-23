@@ -27,7 +27,9 @@ function rock() {
 }
 const sand = 'M-20 838C160 822 330 846 540 842C760 838 960 812 1180 806C1420 800 1620 812 1780 836C1880 852 1920 900 1940 1020'
 /** The ledge before it, going off into the dark at its end. */
-const ledge = () => gradient('sand',['#a08fc0','#6a5890','#3a2c62','#1c1438']) + path(sand+'H-20Z','url(#sand)',line(),6) + stroke(sand,'#d9cbf6',6,.55)
+const ledge = (edge = sand) => gradient('sand',['#a08fc0','#6a5890','#3a2c62','#1c1438']) + path(edge+'H-20Z','url(#sand)',line(),6) + stroke(edge,'#d9cbf6',6,.55)
+/** The same where nobody practises: it ends a little before the door, over the deep. */
+const brink = 'M-20 838C160 822 330 846 540 842C760 838 900 828 1050 836C1130 842 1156 862 1170 900C1184 940 1178 980 1204 1040'
 /** Snow lying heaped: a soft white back, lilac underneath. */
 const heap = (d: string) => shape(d,coat('#e9e1f2','#ab99ca'),fine)
 /** What falls here, come in on her and turned down like a quilt. */
@@ -35,14 +37,14 @@ const quilt = () => heap(covered) + stroke('M330 676Q360 640 410 640T500 624M560
 const string = 'M1030 130Q1420 290 1990 70'
 
 export const sparks: Place = {
-  behind: () => [still(water('sparks',{ pool: [1440,560,620,400], far: ['passage',.8], foot: .9, top: .4, shine: .55, light: '#a99be0' })), ...twinkle(out(),[1060,40,900,760],3,4300),
-    still(rock() + ledge() + oval(520,840,350,20,'#120a26',.5) + oval(1390,836,290,22,'#120a26',.5)),
-    ...hung([[250,336],[360,372],[470,300],[600,262],[700,300],[800,250],[930,240],[1010,262]],13), still(stroke(string,line(),14) + stroke(string,'#b9a9d8',7),[1020,60,940,180]),
-    ...twinkle(trail([[1060,142],[1230,196],[1420,214],[1630,194],[1960,84]],11).map((s,i) => use(`light${(i+2)%4}`,s.x,s.y+16,.9)),[1010,40,950,260],2,3700),
+  behind: away => [still(water('sparks',away ? { pool: [1420,260,600,400], far: ['passage',.6], foot: 1, shine: .6, light: '#a99be0' } : { pool: [1440,560,620,400], far: ['passage',.8], foot: .9, top: .4, shine: .55, light: '#a99be0' })), ...twinkle(out(),[1060,40,900,760],3,4300),
+    still(rock() + (away ? ledge(brink) : ledge() + oval(520,840,350,20,'#120a26',.5) + oval(1390,836,290,22,'#120a26',.5))),
+    ...hung([[250,336],[360,372],[470,300],[600,262],[700,300],[800,250],[930,240],[1010,262]],13), ...away ? [] : [still(stroke(string,line(),14) + stroke(string,'#b9a9d8',7),[1020,60,940,180]),
+    ...twinkle(trail([[1060,142],[1230,196],[1420,214],[1630,194],[1960,84]],11).map((s,i) => use(`light${(i+2)%4}`,s.x,s.y+16,.9)),[1010,40,950,260],2,3700)],
     ...flecks(12,43,{ box: [1090,100,820,680], y: -120, ms: 14900, color: '#d9cbf6' }).map(f => ({ ...f, only: true as const }))],
   lamp: d => hanging(782,214,352,'#b9a9d8',d.asleep ? null : '#efe6ff'),
   sleep: d => sleeper('sparks',{ shell: ['#8fa8d8','#e9e6f8'], shut: '#7484b8', rib: '#4c5690', soft: ['#5a3f8c','#8f74c4'], on: heap('M262 446Q262 408 300 406Q318 372 356 384Q384 390 380 420Q318 420 262 446Z') + heap('M640 372Q650 344 684 354Q716 350 728 380Q752 390 750 416Q700 390 640 372Z'), cover: quilt },d),
   practise: d => practice('sparks',{ hoops: bound.sparks, cord: '#b9a9d8', lift: barbell(136,54,['#8d7fb0','#f1ebfa'],'#d9b98a') },d),
-  before: () => [still(heap('M-30 900Q-10 822 80 836Q130 806 196 838Q262 832 300 880Q120 910 -30 900Z') + heap('M880 874Q900 842 950 850Q990 836 1024 862Q1060 862 1070 884Q970 900 880 874Z') +
-    pipes(1010,872,.55,'#7fc7d8','#e4f7f4','#3a5a86') + coral(1770,850,.9,'#c77fe0','#f3d3ff',5) + mound(1690,850,.5,'#5f7fc0','#c5d8f5') + food(330,880,18) + food(860,888,16) + at(250,884,fan(44,7,'#b9a0d8','#f3e9fb',line()),-12),[-30,680,1960,240])],
+  before: away => [still(heap('M-30 900Q-10 822 80 836Q130 806 196 838Q262 832 300 880Q120 910 -30 900Z') + heap('M880 874Q900 842 950 850Q990 836 1024 862Q1060 862 1070 884Q970 900 880 874Z') +
+    pipes(1010,872,.55,'#7fc7d8','#e4f7f4','#3a5a86') + (away ? '' : coral(1770,850,.9,'#c77fe0','#f3d3ff',5) + mound(1690,850,.5,'#5f7fc0','#c5d8f5')) + food(330,880,18) + food(860,888,16) + at(250,884,fan(44,7,'#b9a0d8','#f3e9fb',line()),-12),[-30,680,1960,240])],
 }

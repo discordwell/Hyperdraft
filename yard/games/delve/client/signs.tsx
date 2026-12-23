@@ -158,15 +158,15 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   gnaws: { as: "tag", glyph: "jaws", title: "Brought down", rank: 66 },
   // The pick's number stands on the block: this says why the wall there is no help.
   past: { as: "tag", glyph: "broken", title: "Dug under", rank: 41 },
-  bursts: { as: "ground", glyph: "broken", title: "Comes up here", rank: 28 },
+  bursts: { as: "ground", glyph: "broken", title: "Breaks open", rank: 28 },
   // The King's staff (2026-12-23): its number has a place of its own at the block's foot (`Slab`), so no other mark of the thing there hides it.
   heaves: { as: "ground", glyph: "broken", title: "His blow comes up here", rank: 89 },
   holds: { as: "ground", glyph: "broken", title: "Holds his blow", rank: 65, good: true },
-  staffed: { as: "ground", glyph: "broken", title: "Cracked by his staff", rank: 28 },
-  sets: { as: "ground", glyph: "broken", title: "His staff cracks this next", rank: 8 },
-  cracked: { as: "ground", glyph: "broken", title: "Cracked", rank: 28 },
+  staffed: { as: "ground", glyph: "broken", title: "Broken open by his staff", rank: 28 },
+  sets: { as: "ground", glyph: "broken", title: "His staff breaks this open next", rank: 8 },
+  cracked: { as: "ground", glyph: "broken", title: "Under this block", rank: 28 },
   // On the card laid there: a Cairn on that block has one Work, and only this says so in time.
-  cracks: { as: "tag", glyph: "broken", title: "Will crack", rank: 27 },
+  cracks: { as: "tag", glyph: "broken", title: "Breaks open next", rank: 27 },
   pick: { as: "tag", glyph: "foe-pick", title: "Pick", rank: 60, blow: true },
   rolls: { as: "tag", glyph: "rolls", title: "Rolls here", rank: 57, blow: true },
   // 2026-12-23: his step is trodden unless a card lies on it.
@@ -282,7 +282,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   trodden: (foe) => `${foe} stands on this block. Nothing here activates or digs until he is felled.`,
   covers: (foe) => `${foe}'s shield is over this block. Nothing here does anything but dig.`,
   cracked: (foe) => `${foe} is under this block. It won't come up this turn.`,
-  staffed: (foe) => `${foe}'s staff has cracked this block. Nothing comes up through it this turn.`,
+  staffed: (foe) => `${foe}'s staff has broken this block open. Nothing comes up through it this turn.`,
   lies: () => "Any card can be laid here to break it. One that digs still activates. Any other does nothing.",
 };
 /** Of a light no page shows yet, so the log's name for it would name none she sees. */
@@ -293,7 +293,7 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 /** What she can do about it, after the log's line. */
-const ANSWER: { readonly [K in SignKind]?: string } = { heaves: ` What stands here holds off ${KING.held}, a wall as much as it has health if that is more.` };
+const ANSWER: { readonly [K in SignKind]?: string } = { bursts: " It does so after your Work, so a card you lay here activates first.", heaves: ` What stands here holds off ${KING.held}, a wall as much as it has health if that is more.` };
 
 /** A thing's signs in words, worst first, as its hover and a phone's hold list them: a title, its number, and the line the log will say. */
 export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly Listed[] =>

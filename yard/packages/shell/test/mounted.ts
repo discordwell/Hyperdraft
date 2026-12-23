@@ -64,7 +64,9 @@ class Knot {
   closest() { return null; }
   getClientRects() { return []; }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
-  addEventListener() {}
+  /** What react-dom listens for here, past the capture, which the page never uses. */
+  readonly hears = new Map<string, (e: unknown) => void>();
+  addEventListener(type: string, on: (e: unknown) => void, how?: boolean | { capture?: boolean }) { if (how !== true && (typeof how !== "object" || how.capture !== true)) this.hears.set(type, on); }
   removeEventListener() {}
 }
 
@@ -90,7 +92,18 @@ export async function mounted(node: ReactNode) {
   const root = createRoot(body as unknown as HTMLElement);
   leave = () => act(async () => root.unmount());
   await act(async () => root.render(node));
+  let under: Knot | null = null;
+  const fire = (type: string, target: Knot | null, relatedTarget: Knot | null) => act(async () => void (target !== null && body.hears.get(type)?.({ type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() {} })));
   return {
+    /** The mouse goes onto the first element with this attribute, or off the page where there is none. */
+    point: async (attr: string, value = "") => {
+      const from = under;
+      under = body.all().find((k) => k.attrs.get(attr) === value) ?? null;
+      await fire("pointerout", from, under);
+      if (from === null) await fire("pointerover", under, null);
+    },
+    /** It clicks where it is. */
+    click: () => fire("click", under, null),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
     /** Runs `does` and lets the page take in what comes of it. */

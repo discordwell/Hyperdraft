@@ -8,11 +8,12 @@
 import { readsFirst } from "../named.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { eventAt } from "./event-at.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameShape, Rect, Size, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
@@ -34,12 +35,12 @@ import type { NightCard } from "../bunk.tsx";
 import client from "../index.tsx";
 import { STRIP } from "../listed.tsx";
 import { HINTS } from "../hints.tsx";
-import { tutorial } from "../wiki.tsx";
+import { cardFace, tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
-import { PEEK_LINE, cellAt, layoutOfModel } from "../table.tsx";
+import { cellAt, faceOf, layoutOfModel } from "../table.tsx";
 import { isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
-import { AFTER_TITLE, RIM_TITLE, figureBox } from "../fight.tsx";
+import { AFTER_TITLE, RIM_TITLE, figureBox, putsBack } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST, rowMarksWidth } from "../course.tsx";
 import { PHONE_BAR_CSS } from "../phone/bar.tsx";
 import { PHONE_MARKS_CSS, anchorOf, marksAnchor, phoneMarksScales } from "../phone/course.tsx";
@@ -48,7 +49,8 @@ import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { COL_W, FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES, TAP, lineH, meets, textW, wrap } from "../phone/rect.tsx";
-import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
+import { SMALL, smallTall } from "../phone/small.tsx";
+import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
@@ -72,9 +74,6 @@ const textOf = (markup: string): string => markup.replace(/<[^>]*>/g, "");
 
 /** The first fight the fight page's tests are written on (test/rendered.test.tsx). */
 const firstFight = (): DelveState => startFight(2734, "regular");
-
-/** A hand tab's words on touch (phone/words.tsx `HAND_PEEK_TOUCH`), written out so a build without them fails on the words. */
-const TAP_RAISES = "Tap it to see it raised.";
 
 /** The kit's four phones and the shell's smallest phone box. */
 const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];
@@ -218,12 +217,64 @@ describe("the fight on a phone", () => {
     }
   });
 
-  it("opens the aimed card's sheet over the stage, the course and the hand left under it", () => {
+  /** A hand card's face, as the fight draws it. */
+  const faceOfCard = (s: DelveState, uid: number) => {
+    const o = engine.observe(s).inner;
+    return faceOf(o.run.deck.find((c) => (c.uid as unknown as number) === uid)!, uid, o).face;
+  };
+  /** The first card of a fight's hand. */
+  const firstCard = (s: DelveState): number => Number(/data-hand-card="(\d+)"/.exec(onPhone(s, PHONES[1]!).markup.match(/<[^>]*data-tab=""[^>]*>/)![0])![1]);
+  /** A small card's words, in the order they stand. */
+  const smallSays = (markup: string): readonly string[] => [...markup.matchAll(/<div data-small-card="\d+"[^>]*>/g)].map((m) => textOf(innerDiv(markup, m.index)).replaceAll("\u00a0", " "));
+
+  // As asked, 2026-12-23: a tap picks the card up and leaves the stage open.
+  it("shows the card picked up small, with all its words, over a stage that stays open, its blocks lit", () => {
     for (const s of PHONES) {
-      const first = firstFight();
-      const tab = onPhone(first, s).markup.match(/<[^>]*data-tab=""[^>]*>/)![0];
-      const uid = Number(/data-hand-card="(\d+)"/.exec(tab)![1]);
-      const { markup, model, box } = onPhone(first, s, "mouse", (store) => store.send({ kind: "local", msg: { t: "aim", card: uid } }));
+      const first = firstFight(), uid = firstCard(first);
+      const { markup } = onPhone(first, s, "touch", (store) => store.send({ kind: "local", msg: { t: "aim", card: uid } }));
+      expect(tagsWith(markup, { "data-region": "sheet" }), at(s)).toEqual([]);
+      expect(tagsWith(markup, { "data-under-sheet": null })[0], at(s)).not.toMatch(/ inert/);
+      const [tag, ...more] = tagsWith(markup, { "data-picked-card": String(uid) });
+      expect(more, at(s)).toEqual([]);
+      expect(tag, at(s)).toContain("pointer-events:none");
+      const face = faceOfCard(first, uid);
+      expect(smallSays(markup), at(s)).toEqual([html(`${face.title}${face.first}${face.text === "" ? "" : `${/^[a-z]/.test(face.text) ? " " : "\n"}${face.text}`}`)]);
+      expect(tagsWith(markup, { "data-aimed": "takes" }).length, at(s)).toBeGreaterThan(0);
+    }
+  });
+
+  // Regression (2026-12-23, by finger): the card over the finger was 80 px tall whatever it said, and the last line of a
+  // long one, Spalling Hammer's, was cut in half.
+  it("draws the card over a finger with all its words, as tall as they are", () => {
+    const first = firstFight(), uid = firstCard(first), face = faceOfCard(first, uid);
+    drags.set({ uid, from: "hand", x: 400, y: 280, grab: { x: 70, y: 110 }, w: SMALL.held, h: 80, over: "block:1", on: null });
+    try {
+      const { markup } = onPhone(first, PHONES[1]!, "touch");
+      expect(tagsWith(markup, { "data-drag-ghost": String(uid) }).length).toBe(1);
+      expect(smallSays(markup)[0]).toContain(html(face.title));
+      expect(smallSays(markup)[0]).toContain(html(face.text));
+      expect(tagsWith(markup, { "data-small-card": String(uid) })[0]).not.toMatch(/[;"](?:max-)?height:|overflow:hidden/);
+    } finally {
+      drags.set(null);
+    }
+    const hammer = Object.keys(game.content.cards).map(cardFace).find((f) => f?.title === "Spalling Hammer")!;
+    expect(smallTall(hammer, SMALL.held)).toBeGreaterThan(80);
+  });
+
+  // As asked, 2026-12-23: with a card picked up, a tap anywhere but on another card, a block or its sheet puts it back.
+  it("only puts the card back at a tap that lands on nothing of its own, WORK too", () => {
+    const back = vi.fn(), { onClickCapture } = putsBack(back), stopped = vi.fn();
+    const tap = (inside: string | null) => onClickCapture!({ target: { closest: (s: string) => (inside !== null && s.split(", ").includes(inside) ? {} : null) }, preventDefault: () => {}, stopPropagation: stopped } as never);
+    for (const own of ["[data-hand-card]", "[data-aimed]", '[data-region="sheet"]']) tap(own);
+    expect([back.mock.calls.length, stopped.mock.calls.length]).toEqual([0, 0]);
+    tap(null);
+    expect([back.mock.calls.length, stopped.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it("opens the held card's sheet over the stage, the course and the hand left under it", () => {
+    for (const s of PHONES) {
+      const first = firstFight(), uid = firstCard(first);
+      const { markup, model, box } = onPhone(first, s, "mouse", (store) => store.send({ kind: "local", msg: { t: "peek", card: uid } }));
       const l = layoutOfModel(model, box);
       if (!isPhone(l)) throw new Error("no phone layout");
       const sheet = tagsWith(markup, { "data-region": "sheet" });
@@ -503,23 +554,17 @@ describe("what a finger presses on a phone (verify-r1)", () => {
 
 describe("the words for the hand that plays", () => {
   it("pairs each mouse sentence with a finger's, and the desk's words still hold the mouse's", () => {
-    expect(TOUCH_SAYS.map(([m]) => m)).toEqual([PEEK_LINE, HINTS.lay.words, "Drag a card here to lay it."]);
+    expect(TOUCH_SAYS.map(([m]) => m)).toEqual([HINTS.lay.words, "Drag a card here to lay it."]);
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(/click|drag|hover|mouse/i);
   });
 
-  it("says a finger's gesture on touch and a mouse's for a mouse, on the hand's cards, the blocks and the hint", () => {
+  it("says a finger's gesture on touch and a mouse's for a mouse, on the blocks and the hint", () => {
     const s = { w: 844, h: 390 };
     const touched = onPhone(firstFight(), s, "touch");
     const touch = touched.markup;
     const mouse = onPhone(firstFight(), s, "mouse").markup;
-    // A hand card's raised face is a tap away on a phone (delve-merge mend r1: `HAND_PEEK_TOUCH`).
-    expect(touch).toContain(TAP_RAISES);
-    expect(HAND_PEEK_TOUCH).toBe(TAP_RAISES);
-    expect(touch).not.toContain(PEEK_LINE);
     expect(touch).toContain(BLOCK_LINE_TOUCH);
     expect(touch).not.toContain("Drag a card here to lay it.");
-    expect(mouse).toContain(PEEK_LINE);
-    expect(mouse).not.toContain(PEEK_LINE_TOUCH);
     expect(mouse).toContain("Drag a card here to lay it.");
     // The first fight's guide to lay (client/wiki.tsx `tutorial`, which the shell draws over the page), on its first
     // turn, in a finger's words; the desk's for a mouse.
@@ -1067,7 +1112,7 @@ describe("the marks over the course at the phone's floor (delve-merge, the phone
     for (const s of PHONES)
       for (let len = 3; len <= 12; len++) {
         const c = phoneFightLayout({ size: s }, [1, 2], 0, len, 0).course;
-        const w = rowMarksWidth({ tier: 1, times: 2, uid: 1 }, null, null, null, null, [], [], true);
+        const w = rowMarksWidth({ times: 2 }, null, null, null, null, [], [], true);
         const k = phoneMarksScales([{ at: 0, w }, { at: 1, w: next }], c, len, PHONE_MARKS_LEAST, MARKS_LEAST, 0);
         const from = c.block + c.gap + c.block / 2 - (next * k.get(1)!.scale) / 2;
         expect(w * k.get(0)!.scale, `${at(s)}, ${len} blocks`).toBeLessThanOrEqual(from);
@@ -1180,16 +1225,5 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
       // One seam chip on the page.
       expect(markup.split('data-value-of="seam"').length - 1, at(s)).toBe(1);
     }
-  });
-
-  // Regression (verify-r1): a hand tab's words said "Hold it to see it raised.", and a hold on it opened those words
-  // only; its tap picks it up, and its sheet shows it raised.
-  it("tells a finger that a tap on a hand card shows it raised", () => {
-    const { markup } = onPhone(firstFight(), { w: 844, h: 390 }, "touch");
-    const tabs = tagsWith(markup, { "data-tab": null });
-    const raising = tabs.filter((t) => t.includes(html(TAP_RAISES)));
-    expect(raising.length).toBeGreaterThan(0);
-    for (const t of tabs) expect(t).not.toContain(html(PEEK_LINE_TOUCH));
-    expect(HAND_PEEK_TOUCH).toBe(TAP_RAISES);
   });
 });

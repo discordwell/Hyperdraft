@@ -50,7 +50,7 @@ export const RUN_PAGES: readonly OwnPage[] = [
     asks: ["stalls", "trader", "crusher", "shop", "shops", "store", "merchant", "vendor", "buy", "sell", "trade", "trading", "swap", "remove a card", "remove cards", "get rid of a card"],
   },
   { id: "run.hard-fight", title: "Hard fight", text: stop("hard-fight").replace("It holds a harder fight.", "A stop on the map with a harder fight. The map shows who waits in it."), asks: ["elite", "elites", "hard fights"] },
-  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the course. Work activates them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },
+  { id: "run.fight", title: "A fight", text: "Each turn you draw a hand and lay cards on the blocks. Work activates them from left to right, then the foes act. You win when every foe has fallen.", asks: ["battle", "combat"] },
   { id: "run.event", title: "Event", text: stop("event"), asks: ["events", "gamble"] },
   {
     id: "run.map",

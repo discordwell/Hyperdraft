@@ -221,26 +221,31 @@ function belly(g: G, s: Scene, H: Actor, act: Act): void {
   const inside = [...own.holds, ...own.adds.slice(0, s.gulped)];
   const soon = s.board.playing ? [] : own.adds.slice(s.gulped);
   const alpha = clamp(H.fade);
+  // Beaten, it cannot keep them: one after another comes out of it, to her side of the water, as big as it was.
+  const { end } = H;
+  const down = end === null || s.calm ? 0 : (s.clock - end.at - end.hold) / (end.secs - end.hold);
   const seat = (art: string, i: number, will: boolean): void => {
     const [x, y] = SEATS[i % SEATS.length]!;
     const t = s.calm ? 0 : s.clock * 0.8 + i * 2;
     const size = fishSize({ art });
     const k = Math.min(at.r / 118, (1.15 * at.r) / size.w, (1.1 * at.r) / size.h);
     // Too full, it lies belly up, and all in it are the right way up still.
-    const shape = { art, x: at.x + x * at.r + 1.6 * Math.sin(t), y: at.y + y * at.r + 1.6 * Math.cos(t * 0.8), h: size.h * k, rot: 0.1 * Math.sin(t * 0.7), f: -1, roll: 0 };
+    const out = smooth(0, 1, (down - 0.2 - 0.14 * i) / 0.8);
+    const free = { x: end === null ? 0 : end.from.x - 250 - 104 * i, y: end === null ? 0 : end.from.y + 96 - 58 * (i % 3) };
+    const shape = { art, x: lerp(at.x + x * at.r, free.x, out) + (1.6 + 5 * out) * Math.sin(t), y: lerp(at.y + y * at.r, free.y, out) - 60 * Math.sin(Math.PI * out) + (1.6 + 5 * out) * Math.cos(t * 0.8), h: lerp(size.h * k, size.h, out), rot: 0.1 * Math.sin(t * 0.7), f: -1, roll: 0 };
     if (will) {
       drawFlat(g, { ...shape, h: shape.h * 1.12 }, act, alpha * (0.6 + 0.25 * Math.sin(s.clock * 3)), C.foam);
       drawFlat(g, shape, act, alpha * 0.62);
     } else {
       drawFlat(g, shape, act, alpha);
-      drawFlat(g, shape, act, 0.22 * alpha, WATER.gloom);
+      drawFlat(g, shape, act, 0.22 * alpha * (1 - out), WATER.gloom);
     }
   };
   inside.forEach((art, i) => seat(art, i, false));
   soon.forEach((art, i) => seat(art, inside.length + i, true));
   // Its wall is before them.
   g.save();
-  g.globalAlpha = 0.13 * alpha;
+  g.globalAlpha = 0.13 * alpha * (1 - smooth(0.1, 0.5, down));
   g.fillStyle = WATER.clear;
   g.beginPath();
   g.arc(at.x, at.y, at.r * 0.98, 0, TAU);

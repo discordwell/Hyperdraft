@@ -1,6 +1,6 @@
 // A card read on a phone (the YARD kit, delve stage 2, 2026-12-19): the desk shows a card's words in its tooltip and its
-// raised face beside it on a right-click; a phone has no hover and no room beside a card, so a card a finger picks or
-// holds opens its sheet: its face, its words beside it at 13 px, its face one tier up, and the close mark at the top
+// raised face beside it on a right-click; a phone has no hover and no room beside a card, so a card a finger holds opens
+// its sheet: its face, its words beside it at 13 px, its face one tier up, and the close mark at the top
 // right, where a right thumb reaches, the way to its wiki page under it. A tap on the raised face reads its words; a tap on the face reads the card's
 // again; a tap on the sheet's ground or the close mark shuts it.
 
@@ -17,7 +17,6 @@ import { tierName } from "../../mechanics/course/words.ts";
 import { markedNew } from "../listed.tsx";
 import { cardFrame } from "../skin.tsx";
 import type { Faced } from "../table.tsx";
-import { withoutPeek } from "../table.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, noteHolds, phoneCardSheet, sheetHolds } from "./fight.tsx";
 import { RULES_LEAST, TAP, TEXT_LEAST } from "./rect.tsx";
 
@@ -86,7 +85,7 @@ export function PhoneSheet(props: SheetProps) {
   const s = phoneCardSheet(props.room);
   const shown = up && props.raised !== null ? props.raised : props.faced;
   const tier = up && props.raised !== null ? props.raised.tier : props.tier;
-  const line = withoutPeek(shown.said.line);
+  const { line } = shown.said;
   const px = sheetHolds(s.words, name, line) ?? SHEET_RULES_PX - 1;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (

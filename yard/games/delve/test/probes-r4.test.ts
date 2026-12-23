@@ -69,8 +69,8 @@ describe("looker-screen S24, S25, S26; looker-rules R3, R4; looker-first-timer F
       // T5 r8 F7: with blocks free, the refusal says when a card may go over a thing that stands; T5 r9 looker-screen V7:
       // in two short sentences.
       [`Work: Drive Home #${d} on 2`, "Cairn is on block 2, so lay Drive Home on block 1, 3 or 4"],
-      [`Work: Mattock #${m} on 4`, "Mattock is 2 blocks wide, so from block 4 it runs past the course's 4 blocks"],
-      [`Work: Pick #${p} on 5`, "the course has 4 blocks, so there is no block 5 for Pick"],
+      [`Work: Mattock #${m} on 4`, "Mattock is 2 blocks wide, so from block 4 it runs past the last of 4 blocks"],
+      [`Work: Pick #${p} on 5`, "there are 4 blocks, so there is no block 5 for Pick"],
       [`Work: Drive Home #${d} on 3, Pick #${p} on 3`, "Drive Home is already on block 3"],
       [`Work: Drive Home #${d} on 3, Drive Home #${d} on 4`, "Drive Home is in the row twice"],
       // S25: Rubble's refusal read "card #11 is not in your hand".

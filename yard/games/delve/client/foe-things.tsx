@@ -100,7 +100,8 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
         const on = (block: number) => ({ thing: "crawler", layer: "front", block, from: "hangs", x: .66, y: 0, cell: CRAWLER, over: true }) as const;
         return [{ key, ...on(at) }, ...(has(f.next) && f.next !== at ? [{ key: `${key}-next`, ...on(f.next), faint: true } as const] : [])];
       }
-      // The crack it comes up through, gone once it is up: the stone it leaves lies there. It is at the foot of the block, clear of the numbers of what stands there.
+      // The crack it comes up through, gone once it is up: the stone it leaves lies there. It is at the foot of the block, clear of the numbers of
+      // what stands there. Regression (a stranger's round, 2026-12-23): it lay over the wall's health.
       case "delver": case "delver2":
         return done(f.uid, "bursts") ? [] : [{ key, thing: "crack", block: at, layer: "front", from: "face", x: .5, y: .98, ...(cracks === undefined ? {} : { opens: true }) }];
       // It is out of the block once it has struck. Under a wall it comes out of the hole at the wall's foot, on her side of it.
