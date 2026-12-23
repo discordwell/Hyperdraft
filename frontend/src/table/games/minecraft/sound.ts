@@ -66,6 +66,7 @@ function ofBeat(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[
   switch (beat.kind) {
     case 'strike': case 'swing': return [{ voice: 'swing', after: 0.05, pan: panOf(before, beat.source ?? undefined), gain: more(n) / 2 }];
     case 'hurt': { // the board says it in the picture of the contact
+      if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [{ voice: 'hurt', gain: more(beat.back), pan: 0 }, { voice: 'graze', gain: -3, pan }]; // you struck, and are struck back
       if (id === before.you.id) return [{ voice: 'hurt', gain: more(n), pan }, ...(beat.last ? [{ voice: 'last' }] : [])];
       if (beat.last) return [{ voice: 'slam', pan }, { voice: 'last' }];
       if (isStone(card)) return [{ voice: 'chip', gain: more(n), pan }];
@@ -80,7 +81,7 @@ function ofBeat(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[
     case 'light': return [{ voice: 'kindle' }];
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
-    case 'oil': return [{ voice: 'drip', pan }];
+    case 'oil': return [{ voice: 'drip', pan }, ...(beat.last ? [{ voice: 'last' }] : [])];
     case 'heal': return [{ voice: 'heal', pan }];
     case 'wake': return [{ voice: 'wake', pan }];
     case 'sky': return [{ voice: after.clock.fog && !before.clock.fog ? 'mist' : after.clock.now === 'night' ? 'dusk' : 'dawn' }];

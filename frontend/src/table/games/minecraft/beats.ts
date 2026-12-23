@@ -1,4 +1,5 @@
 /** What happened inside a move, as the core logged it (`beats()` on the server), in the frame's terms. */
+import { patched } from '../../kit/compare';
 import type { Beat, Step, Who } from '../../types';
 import { known, other, type Mats, type McBoard } from './board';
 
@@ -38,10 +39,64 @@ export function meets(board: McBoard, by: Who, lane: number): string {
   return side.id;
 }
 
+/** What a blow does is told as one: who is struck strikes back in the same moment, though the core logs it last. */
+interface Part {
+  /** Falls together with it. */
+  also?: Log;
+  /** Has been told with another. */
+  told?: true;
+  /** More of the same blow comes after it. */
+  goesOn?: true;
+  /** What reaches a player: the blow it comes from. */
+  from?: Log;
+}
+type Raw = Record<string, unknown>;
+const parts = new WeakMap<Step<McBoard>, Map<Raw, Part>>();
+function partsOf(step: Step<McBoard>): Map<Raw, Part> {
+  const known = parts.get(step);
+  if (known) return known;
+  const all = new Map<Raw, Part>();
+  const put = (raw: Raw, part: Part) => all.set(raw, { ...all.get(raw), ...part });
+  let blow: { raw: Raw; by?: string; at?: string; met?: Raw; fell?: Raw; last?: Raw } | null = null;
+  for (const raw of step.beats as Raw[]) {
+    const { is, id, side, target, left } = raw as unknown as Log;
+    if (is === 'strike' || is === 'hit') blow = { raw, by: id ?? side, at: target };
+    if (!blow || !/^(hurt|die|player)$/.test(is)) continue;
+    const back = (is === 'player' ? side : id) === blow.by;
+    if (back && is !== 'die' && blow.met && left !== undefined && (left > 0 || is === 'hurt')) {
+      for (const first of [blow.raw, blow.met]) put(first, { also: raw as unknown as Log });
+      put(raw, { told: true });
+      continue;
+    }
+    if (back && is === 'die' && blow.fell) {
+      put(blow.fell, { also: raw as unknown as Log });
+      put(raw, { told: true });
+      continue;
+    }
+    if (is === 'player' && !back && blow.at !== 'you') put(raw, { from: blow.raw as unknown as Log });
+    if (is === 'hurt' && id === blow.at) blow.met = raw;
+    if (is === 'die' && id === blow.at) blow.fell = raw;
+    if (blow.last) put(blow.last, { goesOn: true });
+    blow.last = raw;
+  }
+  parts.set(step, all);
+  return all;
+}
+
+/** The lane a blow comes down when it falls on the open base there, and its player stands somewhere else. */
+function openBase(board: McBoard, { id = '', lane }: Log, who: Who): number | undefined {
+  const n = lane ?? board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);
+  const { stands } = board[who];
+  return n < 0 || stands === board.lanes[n].name || (stands === 'home' && n === 1) ? undefined : n; // at home they stand before the hills
+}
+
 /** A blow has this part of the time of a beat until it lands: your own answers sooner. */
-const OWN = [0.62, 1] as const;
+const OWN = [0.62, 0.84] as const;
+/** What comes of a blow, while more of it follows; and the last of your own, after which you go on. */
+const GOES_ON = 0.62;
+const DONE = 0.8;
 /** The last blow of a match is seen to its end before the page of the end comes. */
-const LAST = 2.6;
+const LAST = 1.9;
 
 const words = (mats: Mats) => Object.entries(mats).filter(([, n]) => n).map(([what, n]) => `+${n} ${what}`).join('  ');
 
@@ -51,23 +106,34 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
   const own = step.by === 'you';
   const figure = (who: Who) => board[who].id;
   const there = id in board.cards;
+  const { also, told, goesOn, from } = partsOf(step).get(raw) ?? {};
+  if (told) return null;
+  const lasts = goesOn ? GOES_ON : own && /^(strike|hit)$/.test(step.kind) ? DONE : undefined;
   switch (is) {
     case 'strike': {
       const by = board.cards[id]?.side ?? step.by ?? 'you';
       const at = log.target ?? 'base';
-      const from = board.cards[id]?.lane;
-      const n = board.lanes.findIndex((l) => l.name === from);
+      const n = board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);
       if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1] };
-      return { kind: 'strike', source: id, lasts: OWN[own ? 0 : 1], n: log.n, targets: [at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n)) : at] };
+      const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n)) : at;
+      return { kind: 'strike', source: id, lasts: OWN[own ? 0 : 1], n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
     }
     case 'hit': {
       const at = log.target ?? 'base';
       const met = at === 'base' ? meets(board, side, lane) : at === 'you' ? figure(other(side)) : at;
-      return { kind: 'strike', source: figure(side), lasts: OWN[own ? 0 : 1], n: log.n, targets: at === 'torch' ? [] : [met], set: { [`${side}.stands`]: step.board[side].stands } };
+      return { kind: 'strike', source: figure(side), lasts: OWN[own ? 0 : 1], n: log.n, back: also?.n, targets: at === 'torch' ? [] : [met], into: at === 'base' && met === figure(other(side)) ? openBase(board, log, other(side)) : undefined, set: { [`${side}.stands`]: step.board[side].stands } };
     }
-    case 'hurt': return there ? { kind: 'hurt', targets: [id], n: log.n, set: { [`${id}.health`]: log.left } } : null;
-    case 'player': return { kind: 'hurt', targets: [figure(side)], n: log.n, ...(step.board[side].health <= 0 && !log.left && { last: true, lasts: LAST }), set: { [`${side}.health`]: log.left } };
-    case 'die': return there ? { kind: 'die', set: without(board, id) } : null;
+    case 'hurt': {
+      if (!there) return null;
+      const [back, health] = !also ? [] : also.is === 'player' ? [figure(also.side!), `${also.side}.health`] : [also.id!, `${also.id}.health`];
+      return { kind: 'hurt', lasts, targets: back ? [id, back] : [id], n: log.n, back: also?.n, set: { [`${id}.health`]: log.left, ...(health && { [health]: also!.left }) } };
+    }
+    case 'player': return { kind: 'hurt', lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...(step.board[side].health <= 0 && !log.left && { last: true, lasts: LAST }), set: { [`${side}.health`]: log.left } };
+    case 'die': {
+      if (!there) return null;
+      const set = without(board, id);
+      return { kind: 'die', lasts, set: also?.id ? { ...set, ...without(patched(board, set), also.id) } : set };
+    }
     case 'wake': return { kind: 'wake', targets: [figure(side)], words: 'Wakes in the Bed', good: true, set: { ...without(board, board[side].bed ?? ''), [`${side}.health`]: board[side].max_health } };
     case 'torch_out': return { kind: 'dark', set: { [`lanes.${lane}.torch`]: false, [`lanes.${lane}.lit`]: board.clock.now === 'day' && lane < 2 && !board.clock.fog } };
     case 'snuff': return { kind: 'dark', words: 'Every torch goes out', set: Object.fromEntries(board.lanes.flatMap((l, n) => [[`lanes.${n}.torch`, false], [`lanes.${n}.lit`, board.clock.now === 'day' && n < 2 && l.lit]])) };
@@ -91,7 +157,7 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
       return there && n >= 0 ? { kind: 'turncoat', targets: [id], words: 'Changes sides', set: { ...without(board, id), [`lanes.${n}.${side}.mobs`]: [...board.lanes[n][side].mobs, id], [`${id}.side`]: side } } : null;
     }
     case 'discard': return { kind: 'discard', targets: [figure(side)], words: `Loses ${log.name}` };
-    case 'oil': return { kind: 'oil', targets: [figure(side)], set: { [`${side}.oil`]: log.now } };
+    case 'oil': return { kind: 'oil', targets: [figure(side)], ...(Number(log.now) >= board[side].oil_limit && { last: true, lasts: LAST }), set: { [`${side}.oil`]: log.now } };
     case 'heal': return board[side].health < board[side].max_health ? { kind: 'heal', targets: [figure(side)], good: true, set: { [`${side}.health`]: Math.min(board[side].max_health, board[side].health + (log.n ?? 0)) } } : null;
     case 'mend': return there ? { kind: 'heal', targets: [id], good: true, set: { [`${id}.health`]: log.now } } : null;
   }
