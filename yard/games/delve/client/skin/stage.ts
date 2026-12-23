@@ -313,7 +313,11 @@ export class FightStage {
         this.wakeUp();
         continue;
       }
-      if (b.beat === "arrive" || (b.beat === "own" && b.move === TOR_RISES)) bossComes();
+      if (b.beat === "arrive" || (b.beat === "own" && b.move === TOR_RISES)) {
+        bossComes();
+        // A press brought him sooner: the stones go as he sets out, and none falls after.
+        if (this.nears !== null) this.nears = { ...this.nears, ms: Math.min(this.nears.ms, (t-this.nears.t)/this.nears.pace) };
+      }
       if (b.beat === "own" && b.move === TOR_RISES) {
         this.coming = { who: b.who, t, ms: dur };
         this.comesIn();
