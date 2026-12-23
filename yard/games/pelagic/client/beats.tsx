@@ -130,6 +130,11 @@ const MS = {
 } as const;
 type Move = keyof typeof MS;
 
+/**
+ * From a card let go to where it lands, in ms at Normal: a source over its bowl, a follower's card in the water, and Maren's
+ * own move with it (ADDENDUM 149, point 4; the shell gives a pose 500, and the card flies as long as the pose it goes with).
+ */
+export const LANDS_MS = 300;
 /** From a card leaving a place to the next thing that happens (the shell's own time for it). */
 const FLIES_MS = 90;
 /** Links of a chain that play in full; each after them takes a moment, and is counted (CLIENT.md 3.8). */
@@ -736,7 +741,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     const card = playedCard(b, at);
     // As the card leaves the hand, which is as it is let go. Regression (the lead's film, 2026-12-23): Maren moved first, and the
     // card let go stood in its place in the hand for that long, and left it a second time. What hurts moves her itself.
-    if (throws.length === 0) put(left, { beat: "pose", who: playActor(card, at), pose: card === null ? "play" : artSlug(card), as: "play" });
+    if (throws.length === 0) put(left, { beat: "pose", who: playActor(card, at), pose: card === null ? "play" : artSlug(card), as: "play", ms: LANDS_MS });
   }
   if (b.block === "enemyTurn") start.push(own(lv, "hunt", FIG.hero));
   // An act's end: a foe that struck goes home; one that ate has acted.
