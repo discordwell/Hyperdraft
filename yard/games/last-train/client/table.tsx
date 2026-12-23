@@ -10,15 +10,15 @@ import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateMo
 import { game } from "../content/index.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
 import { dataOf } from "../mechanics/train/data.ts";
-import { FOE_CAR } from "../mechanics/train/foe-words/cars.ts";
 import { HIT_WORDS } from "../mechanics/train/foe-words/hurt.ts";
 import { foeTraitsSay, traitsOf } from "../mechanics/train/foe-words/table.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
-import type { FoeCar, FoeData, FoeRole, Lever } from "../mechanics/types.ts";
+import type { FoeData, FoeRole, Lever } from "../mechanics/types.ts";
 import { THROUGH, TRAIN } from "../mechanics/types.ts";
 import { rulesAt } from "../mechanics/train/rulebook.ts";
 import { carWords } from "../mechanics/train/words.ts";
+import { FOE_CAR, isFoeCar } from "../mechanics/train/foe-words/cars.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
@@ -220,7 +220,7 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
     if (car !== undefined) {
       const on = loaded.get(car.flatcar);
       const over = held.lays.some((x) => x.flatcar === car.flatcar && x.over === true);
-      const line = over ? `Lay ${held.name} here. It couples on at once, and ${on ?? "its card"} comes back to your hand.` : `Lay ${held.name} here. It couples on when you end the turn.`;
+      const line = over ? `Lay ${held.name} here. It couples at once, and ${on ?? "its card"} comes back to your hand.` : `Lay ${held.name} here. It couples when you end the turn.`;
       return [{ ...d, says: `carriage ${car.flatcar}`, exact: true, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
@@ -317,7 +317,7 @@ export const hookLine = (h: Holds): string => `${HOOK_TAKES}. ${cap(h.gains)} hi
 
 /** What the cards on the hook do, said where the hook car shows them (fight.tsx `HookLoad`). */
 export function hookedLine(names: readonly string[], h: Holds = HANGMANS): { readonly title: string; readonly line: string } {
-  return { title: `Taken by the hook: ${names.join(", ")}`, line: `${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage the hook has taken. Fell ${h.by}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
+  return { title: `Taken by the hook: ${names.join(", ")}`, line: `${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage the hook has taken. Beat ${h.by}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
 }
 
 /**
@@ -336,12 +336,13 @@ export function trainLine(ev: string, n: number, text: string, holds: Holds | nu
 export function carAimed(flags: readonly string[] | undefined): string | null {
   const f = (flags ?? []).find((x) => x.startsWith("car:"));
   if (f === undefined) return null;
-  const car = FOE_CAR[f.slice("car:".length) as FoeCar] ?? "one of your carriages";
-  return flags!.includes(THROUGH) ? `${car}, ${HIT_WORDS[THROUGH].says()}` : car;
+  const car = f.slice("car:".length);
+  const said = isFoeCar(car) ? FOE_CAR[car] : "one of your carriages";
+  return flags!.includes(THROUGH) ? `${said}, ${HIT_WORDS[THROUGH].says()}` : said;
 }
 
 /** What a Drag does, where the turn does not say which carriages it will hold. */
-const DRAG_RULE = "That many of your back carriages sit out every pass until you highball.";
+const DRAG_RULE = "That many of your back carriages sit out every pass until you Highball.";
 
 /** The train's rule for a hit on a car (mechanics/train/words.ts `train.car-hit`): what Block does and who takes it. */
 const CAR_HIT_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.car-hit")?.text ?? "";
@@ -423,7 +424,7 @@ function dragLine(turn: TurnAhead | null, uid: number): string | null {
   if (turn === null || !turn.acts.some((x) => x.foe === uid && x.drag > 0)) return null;
   const cs = turn.sitsOut;
   if (cs.length === 0) return "You have no carriage it can hold now.";
-  return `${cs.length === 1 ? `Your back carriage, no. ${cs[0]}, sits` : `Your back ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out every pass until you highball.`;
+  return `${cs.length === 1 ? `Your back carriage, no. ${cs[0]}, sits` : `Your back ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out every pass until you Highball.`;
 }
 
 type Presented = NonNullable<View["encounter"]>;

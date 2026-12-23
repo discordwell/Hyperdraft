@@ -11,6 +11,7 @@ import type { AskFile, AskPage, GameTerms, Question } from "../../../wiki/src/re
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { Art } from "../ui/Art.tsx";
+import { Glyph } from "../ui/Glyph.tsx";
 import { foeFrame, paintedOf, useFoePicture } from "../ui/Foe.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
@@ -435,10 +436,25 @@ function PagePicture(props: { readonly page: AskPage }) {
   );
 }
 
+/** A foe's move by its signs, as the fight draws them over it: each glyph with its number, before the move's own line. */
+function MoveSigns(props: { readonly signs: readonly { readonly glyph: string; readonly n: string }[] }) {
+  return (
+    <span data-wiki-signs="" style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginRight: 8, verticalAlign: "middle", fontWeight: 700 }}>
+      {props.signs.map((s, i) => (
+        <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+          <Glyph name={s.glyph} size={18} />
+          {s.n}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** A term page's lines that list its makers and readers, as the wiki file writes them. */
 const LISTED = { makes: /^(Makes it: |Made by the rules? )/, reads: /^Reads it: / } as const;
 
 export function PageView(props: { readonly id: string; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number }) {
+  const { game } = useStore();
   const p = props.byId.get(props.id);
   if (p === undefined)
     return (
@@ -453,11 +469,17 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
   const lines = p.text.split("\n").filter((l) => l.trim() !== "" && l.trim() !== p.short?.trim() && l.trim() !== p.title.trim() && !listedBelow(l.trim()));
   const rests = p.links.filter((id) => id.startsWith("u:"));
   const rest = p.links.filter((id) => !id.startsWith("u:") && !(p.makes ?? []).includes(id) && !(p.reads ?? []).includes(id));
-  const out: ReactNode[] = lines.map((l, i) => (
-    <p key={i} style={{ margin: "0 0 6px" }}>
-      <Words text={l} not={own} way="link" />
-    </p>
-  ));
+  const moves = p.kind === "foe" ? (game.wiki?.foeSigns?.(p.id.slice(2)) ?? []) : [];
+  const signsOf = (l: string) => moves.find((m) => m.signs.length > 0 && l.startsWith(`${m.of}: `))?.signs;
+  const out: ReactNode[] = lines.map((l, i) => {
+    const signs = signsOf(l);
+    return (
+      <p key={i} style={{ margin: "0 0 6px" }}>
+        {signs !== undefined && <MoveSigns signs={signs} />}
+        <Words text={l} not={own} way="link" />
+      </p>
+    );
+  });
   return (
     <article data-wiki-page={p.id} data-wiki-kind={p.kind}>
       <PagePicture page={p} />

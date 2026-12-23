@@ -90,7 +90,7 @@ export function hardJunkWords(game: Game, card: CardDef, t: TrainTuning = TRAIN_
 }
 
 /** An empty boxcar's words: nobody plays or lays one. */
-const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone.";
+const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone for the fight.";
 
 /** A card's words at a tier (the module's `cardText`), read with the relics `held` where it is in a run; null for a card that is no train card. `cinder`: what a Cinder read here deals played, or null where none can be. */
 export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = [], cinder: number | null = null): string | null {
