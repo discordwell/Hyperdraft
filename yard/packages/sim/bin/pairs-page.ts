@@ -62,21 +62,24 @@ export function page(o: PageOf): string {
     const { numbers: m, without: w } = f;
     const held = all(f.start, f.usual);
     const other = all(f.alone.start, f.alone.usual);
-    const alone = f.pair.length === 1 ? "" : `; the better of the two alone ${other.did}`;
-    if (f.kind === "once") return `Won by turn ${AT_ONCE} in ${within(held)} fights, both in the first hand${alone}. As the shuffle falls: ${shareText(f.decides!.drawn.thinking)}.`;
+    const alone = f.pair.length === 1 ? "" : `; the better of the two alone in ${other.did}`;
+    const decks = `${shareText(f.start)} in the starting deck, ${shareText(f.usual)} in usual ones`;
+    if (f.kind === "once") return `Won by turn ${AT_ONCE} in ${within(held)} fights with ${f.pair.length === 1 ? "it" : "both"} in the first hand (${decks})${alone}. As the shuffle falls: ${shareText(f.decides!.drawn.thinking)}.`;
     const against = f.pair.length === 1 ? (): string => "" : (x: number, show = n1): string => ` (${show(x)} without)`;
     const what =
       f.kind === "lock" ? `The foe does something in ${percent(m.acted)} of its turns${against(w.acted, percent)}, and ${n1(m.lost)} health is lost a turn${against(w.lost)}.`
       : m.plays >= 25 ? `Up to ${Math.round(m.plays)} cards are played in one turn${against(w.plays)}.`
       : m.healed * 2 >= m.late - m.early && m.healed >= 0.5 ? `${n1(m.healed)} health comes back a turn${against(w.healed)}, and ${n1(m.lost)} is lost${against(w.lost)}.`
       : `Damage grows from ${n1(m.early)} a turn to ${n1(m.late)}${f.pair.length === 1 ? "" : ` (${n1(w.early)} to ${n1(w.late)} without)`}, and ${n1(m.lost)} health is lost a turn${against(w.lost)}.`;
-    return `${what} It held in ${within(held)} fights against a foe with four times its health${alone}.`;
+    return `${what} It held in ${within(held)} fights against foes with four times their health (${decks})${alone}.`;
   };
   const decides = (f: Found): string => {
     const d = f.decides!;
     const s = (a: Share, b: Share): string => shareText(all(a, b));
     return `Thinking does it in ${s(d.thinking, d.drawn.thinking)} fights, the same order every turn in ${s(d.rote, d.drawn.rote)}, any act at all in ${s(d.careless, d.drawn.careless)}.`;
   };
+  const where = (f: Found): string =>
+    f.foes.length === f.tried.length ? `In every one of the ${f.tried.length} fights tried.` : f.foes.length === 0 ? "In no one fight half the time." : `In ${f.foes.length} of the ${f.tried.length} fights tried, half the time or more: ${f.foes.map((c) => place.get(c)).join(", ")}.`;
   const again = (f: Found): string => {
     if (o.beside === undefined || o.beside.length === 0) return "";
     const key = (p: readonly string[]): string => [...p].sort().join("+");
@@ -89,10 +92,10 @@ export function page(o: PageOf): string {
     const others = x.also.map((f) => thing(f.pair.find((k) => k !== x.hub) ?? x.hub!));
     const title = x.hub === null ? nameOf(lead.pair) : `${thing(x.hub).name} + ${thing(lead.pair.find((k) => k !== x.hub) ?? x.hub).name}, or ${others.map((t) => t.name).join(", ")}`;
     return [
-      `${i + 1}. **${title}**: ${KIND[lead.kind]}, both by Act ${act}.${again(lead)}`,
+      `${i + 1}. **${title}**: ${KIND[lead.kind]}. Both can be had from Act ${act}.${again(lead)}`,
       ...[...new Set(lead.pair)].map((k) => `   - ${face(k)}`),
       `   - ${did(lead)}`,
-      `   - ${decides(lead)} In ${lead.foes.length === lead.tried.length ? `every fight tried (${lead.tried.length})` : lead.foes.length === 0 ? "no one fight more than half the time" : lead.foes.map((c) => place.get(c)).join(", ")}.`,
+      `   - ${decides(lead)} ${where(lead)}`,
     ];
   };
   const list = (found: readonly Found[], none: string): string[] => {
