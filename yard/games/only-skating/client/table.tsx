@@ -1058,8 +1058,8 @@ function waitOf(e: Pick<EnemyView, "uid">, enc: Pick<EncounterView, "mech">): { 
 /** A just-in foe's chips open with this: what it does now, before the move it shows. */
 export const JUST_IN = "Just in: it waits out their next turn. Then:";
 
-/** A foe who has lost its turn already, before hers is over. */
-const LOST_CHIP: IntentChip = { glyph: "waits", n: null, times: 1, tip: "It has lost its turn." };
+/** A foe who has lost its turn already, before hers is over, or would by the end of hers that is pointed at. */
+export const LOST_CHIP: IntentChip = { glyph: "waits", n: null, times: 1, tip: "It has lost its turn." };
 
 /** The mark a just-in foe's intent opens with: it waits this turn. */
 export const WAITS_CHIP: IntentChip = { glyph: "waits", n: null, times: 1, tip: "Just in: it waits out their next turn. The move beside this mark is the one after." };

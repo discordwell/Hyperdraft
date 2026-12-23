@@ -148,11 +148,15 @@ export const foeFigures = (high: number, wide: number, phone: boolean, low = fal
  * his Block before it, what stands on him after it and its bar under them; on a phone the bar is beside it, where the
  * landing's sign comes. On a desk the sign has the stone below them (line.tsx `landRect`).
  */
-export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high: number; /** Its part of the stone, where `rect` does not say. */ readonly wide?: number; /** One of this fight's signs has three rows: every foe's health stands as high as his whose has. */ readonly low?: boolean }) {
-  const { high, wide: across, low, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, phone = useForm() === "phone";
+export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high: number; /** Its part of the stone, where `rect` does not say. */ readonly wide?: number; /** One of this fight's signs has three rows: every foe's health stands as high as his whose has. */ readonly low?: boolean; /** What the landing pointed at leaves him, where it runs on to him. */ readonly then?: number | undefined }) {
+  const { high, wide: across, low, then, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, phone = useForm() === "phone";
   const px = foeFigures(high, wide, phone, low), beside = p.statuses.length * MARK.w + (p.block > 0 ? MARK.shield : 0);
   const u = rest.u ?? Math.min(1.05 * (high / STONE), Math.max(MARK.least, (wide - String(p.hp).length * 0.4 * px - 12) / Math.max(1, beside)));
-  const drawn = <span data-value-of={valueField.hp(p.figure)} style={{ ...STENCIL, fontSize: px, flex: "none" }}>{p.hp}</span>;
+  const drawn = (
+    <span data-hp="" style={{ ...STENCIL, fontSize: px, flex: "none", ...(then === undefined ? {} : { maskImage: "none" }) }}>
+      <Num now={String(p.hp)} would={written(then)} by={HP_THEN.by} ink={wayInk(p.hp, then, "more")} size={HP_THEN.size * px} attrs={{ "data-value-of": valueField.hp(p.figure) }} />
+    </span>
+  );
   // On a phone, with Block and no room beside the number for its shield too: the shield stands with the bar (sheet.ts `TIGHT`).
   const tight = phone && p.block > 0 && wide - String(p.hp).length * 0.4 * px < MARK.shield * u;
   return (

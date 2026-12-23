@@ -899,6 +899,9 @@ export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
   return t === undefined ? hp : t.falls ? 0 : Math.max(0, hp - t.hp - (t.healed ?? 0));
 };
 
+/** What a landing leaves each of the others it runs on to at, by uid: the rest of a hit after a kill, and whatever else reaches them. */
+export const runsOnTo = (e: End | undefined, hpOf: (uid: number) => number): ReadonlyMap<number, number> => new Map((e?.took ?? []).flatMap((t) => (t.uid === e!.foe || t.hp <= 0 ? [] : [[t.uid, leavesAt({ took: e!.took, foe: t.uid }, hpOf(t.uid))] as const])));
+
 /** Whether the foe an end is on is out of the fight with it though he hasn't fallen (`Took.goes`): what he has left says nothing then. */
 export const goesWith = (e: Pick<End, "foe" | "took">): boolean => e.took.some((t) => t.uid === e.foe && t.goes === true);
 

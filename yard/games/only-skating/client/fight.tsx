@@ -20,7 +20,7 @@
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { ActionKey, CardFace, Deal, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, Deal, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -77,7 +77,7 @@ import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
-import { LINE_UID, LandComes, LandMark, Line, NextIn, SkateMark, SpotSign, Sticker, asksFirst, bibleWord, blockThen, favours, isFlat, landRect, landings, lineFace, offWords, skateEnd, speaksOfGrip, spotMarks, written } from "./line.tsx";
+import { LINE_UID, LandComes, LandMark, Line, NextIn, SkateMark, SpotSign, Sticker, asksFirst, bibleWord, blockThen, favours, isFlat, landRect, landingAt, landings, lineFace, offWords, runsOnTo, skateEnd, speaksOfGrip, spotMarks, written } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
@@ -85,7 +85,8 @@ import { Asks, AsksElsewhere, debtOn } from "./asks.tsx";
 import type { Aside, N, Takes } from "./num.tsx";
 import { knowsPlaying } from "./played.ts";
 import { Foretold, Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
-import { costWith, doesNothing, endThen, fallsWith, landsWith, useWould } from "./would.ts";
+import type { Numbers } from "./would.ts";
+import { costWith, doesNothing, endThen, fallsWith, landsWith, ridden, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, END, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
@@ -94,7 +95,7 @@ import { KINDS } from "../mechanics/types.ts";
 import { FightEnds } from "./last.tsx";
 import { CURVE, PACE, pageRate, usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
-import { SLOT_MOST, encounterOf, faceOf, foePlate, handRules, herPlaceAtTheEnd, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, placeIn, placeOf, presentedHand, risesAgain, saidRect, saidUnder, standing } from "./table.tsx";
+import { LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRules, herPlaceAtTheEnd, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, placeIn, placeOf, presentedHand, risesAgain, saidRect, saidUnder, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -408,18 +409,14 @@ export function FallsMark(props: { readonly falls: boolean | null; readonly size
   );
 }
 /**
- * What a foe is about to do, and over it that he does nothing while the pointer is on an end of the turn that makes him lose
- * it (`End.stops`): the same turn landed, he does all of it.
+ * What a foe is about to do: his sign, and in its place that he waits while the pointer is on an end of the turn that makes
+ * him lose it (`End.stops`): the same turn landed, he does all of it. One sign at a time: the one laid over the other, both
+ * were half read (a person's look at the first fights, 2026-12-23).
  */
-export function LosesTurn(props: { readonly on: boolean; readonly size: number; readonly children: ReactNode }) {
+export function LosesTurn(props: { readonly on: boolean; readonly children: (waits: Intent | null) => ReactNode }) {
   return (
-    <span {...(props.on ? { "data-loses-turn": "" } : {})} style={{ position: "relative", display: "inline-flex" }}>
-      <span style={{ display: "inline-flex", ...(props.on ? { opacity: 0.3 } : {}) }}>{props.children}</span>
-      {props.on && (
-        <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", filter: "drop-shadow(0 0 3px var(--ink)) drop-shadow(0 0 2px var(--ink))", ...wouldCome("var(--paper)") }}>
-          <Glyph name="waits" size={props.size} />
-        </span>
-      )}
+    <span {...(props.on ? { "data-loses-turn": "" } : {})} style={{ display: "inline-flex", ...(props.on ? wouldCome() : {}) }}>
+      {props.children(props.on ? { chips: [LOST_CHIP], unread: false } : null)}
     </span>
   );
 }
@@ -436,6 +433,13 @@ export function RideAsked(props: { readonly onAsk: (on: boolean) => void; readon
     </span>
   );
 }
+/** What her line comes to after the ride she is about to take (would.ts `ridden`), worked out once for a page; null while she isn't. */
+export const rideLeaves = (o: SkateObs, asked: boolean): Numbers["line"] | null => {
+  if (!asked) return null;
+  if (!LEFT.has(o)) LEFT.set(o, ridden(o));
+  return LEFT.get(o)!;
+};
+const LEFT = new WeakMap<SkateObs, Numbers["line"] | null>();
 /** Who loses his turn by the ride she is about to take; nobody while she isn't. */
 export const stoppedBy = (turn: SkateObs["turn"], asked: boolean): ReadonlySet<number> => new Set(asked ? turn?.ends.find((e) => e.key === turn.sticker)?.stops : []);
 
@@ -662,7 +666,8 @@ export function Fight(props: Props) {
   const legal = new Set(m.legal.map((x) => x.key as string));
   const lands = landings(o.turn);
   const skate = skateEnd(o.turn);
-  const stopped = stoppedBy(o.turn, asksRide && m.shell.replayKind !== "other");
+  const asks = asksRide && m.shell.replayKind !== "other", stopped = stoppedBy(o.turn, asks), rides = rideLeaves(o, asks);
+  const runs = runsOnTo(would !== null || m.shell.replayKind === "other" ? undefined : landingAt(lands, lineHeld ? over : overFoe === null ? null : DROP.foe(overFoe)), (uid) => enc.enemies.find((e) => (e.uid as number) === uid)?.hp ?? 0);
   const ready = nothingToPlay(m.legal);
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
@@ -800,15 +805,13 @@ export function Fight(props: Props) {
             {plate.hp > 0 && !walksOff(m.said, uid) && (
               <span data-goes="out" style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
                 {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
-                <LosesTurn on={stopped.has(uid)} size={30}>
-                  <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} />
-                </LosesTurn>
+                <LosesTurn on={stopped.has(uid)}>{(waits) => <IntentRow figure={plate.figure} intent={waits ?? intentOf(e, enc)} u={1} />}</LosesTurn>
                 <PaysHere traits={e.traits} />
                 {debtOn(mech, uid) !== null && <Asks ways={debtOn(mech, uid)!.ways} then={would?.then.debts[String(debtOn(mech, uid)!.id)] ?? null} px={20} style={OVER_HIM} />}
                 <FallsMark falls={fallsWith(would, uid)} size={24} />
               </span>
             )}
-            <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} rect={f.plate} high={l.kerb.stone} low={low} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
+            <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} then={runs.get(uid)} plate={aimed} name={name(uid)} rect={f.plate} high={l.kerb.stone} low={low} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
             {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} aimed={k !== null} then={then === undefined ? undefined : then.then} rect={landRect(f.plate)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
             {end === undefined && (comes !== null ? <LandComes then={comes} rect={landRect(f.plate)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} /> : none !== null && plate.hp > 0 && m.shell.replayKind !== "other" && <NoLanding why={none} rect={landRect(f.plate)} />)}
@@ -816,7 +819,7 @@ export function Fight(props: Props) {
         );
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} />}
-      {mech !== null && <Line line={mech.line} then={would?.then.line ?? null} gets={gets} same={looksAt} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={17} />} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} asksAt={l.hero.feet.x + l.hero.height * 0.5} to={l.hero.plate.x + l.hero.plate.w} gripSaid={speaksOfGrip(held.hand)} dealt={dealt} land={act} blocked={blocked} />}
+      {mech !== null && <Line line={mech.line} then={would?.then.line ?? rides} gets={gets} same={looksAt} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={17} />} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} asksAt={l.hero.feet.x + l.hero.height * 0.5} to={l.hero.plate.x + l.hero.plate.w} gripSaid={speaksOfGrip(held.hand)} dealt={dealt} land={act} blocked={blocked} />}
       {trick !== null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} foes={l.foes} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
