@@ -2,11 +2,11 @@
 
 import type { DealFile } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
-import { MORE } from "../mechanics/deals.ts";
+import { MORE, PICKS } from "../mechanics/deals.ts";
 
 export const ALL_TO_ASH: DealFile = {
   name: "All to Ash",
-  face: `Every card you play burns, except Powers. You draw ${MORE} more cards each turn.`,
+  face: `Every card you play burns, except Powers. You draw ${MORE} more cards each turn, and each win gives you ${PICKS} cards.`,
   sets: {},
   // The Power that says the same.
   leaves: [cardKey("boats")],

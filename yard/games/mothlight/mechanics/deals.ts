@@ -16,6 +16,8 @@ export const handStays = (game: Game): boolean => playsDeal(game, "nothing-overb
 export const everyCardBurns = (game: Game): boolean => playsDeal(game, "all-to-ash");
 /** All to Ash: how many more cards each turn draws. The number to turn. */
 export const MORE = 2;
+/** All to Ash: how many cards of a win's go in the deck. With one, half of a test player's runs were out of cards at the first beacon (2026-12-23). */
+export const PICKS = 2;
 
 /** Stolen Light: the Flame every foe starts with, which is yours when it falls, with all it has gained since. The number to turn. */
 export const THEIRS = 3;

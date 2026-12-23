@@ -9,7 +9,7 @@ import { game } from "../content/index.ts";
 import { DEALS } from "../deals/index.ts";
 import { FEWER, MORE, THEIRS } from "../mechanics/deals.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
-import { costs, enc, fight, flame, hand, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
+import { costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 /** Every deal a rule of the game asks for by `playsDeal(game, "<id>")`, with its file. */
@@ -101,6 +101,12 @@ describe("All to Ash", () => {
     const plain = fight(cards), s = fight(cards, { deal });
     expect(hand(s)).toHaveLength(hand(plain).length + MORE);
     expect(hand(play(quiet(s), "endTurn:"))).toHaveLength(hand(play(quiet(plain), "endTurn:")).length + MORE);
+  });
+  it("gives two of the cards a win shows", () => {
+    const won = play(fight(["beam", ...FILL], { deal, room: "1_shore", foes: [1] }), "play:1:e1"), before = Object.keys(won.run.deck).length;
+    const take = (s: typeof won) => play(s, legal(s).find((k) => k.startsWith("take"))!);
+    const one = take(won), two = take(one);
+    expect([won, one, two].map((s) => [s.screen.screen, Object.keys(s.run.deck).length - before])).toEqual([["reward", 0], ["reward", 1], ["board", 2]]);
   });
   it("costs what a card says", () => {
     expect(costs(fight(cards, { deal }), "Cocoon")).toBe(costs(fight(cards), "Cocoon"));
