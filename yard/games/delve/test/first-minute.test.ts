@@ -176,7 +176,7 @@ describe("a run's first fight asks for an order (fork fell-turn's lines, LN20 (1
     expect(m.fights).toBe(60);
     expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
-  }, 60_000);
+  });
 
   // T5 r3 looker-rules R3: the lines were read on Regular alone, and they must hold on Hard too.
   it.fails("on Hard, the first fight with the second fight's decks and Hard's Rubble holds the same two lines", async () => {
@@ -184,7 +184,7 @@ describe("a run's first fight asks for an order (fork fell-turn's lines, LN20 (1
     expect(m.fights).toBe(60);
     expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
-  }, 60_000);
+  });
 
   // LN110: the cairn road's and the mason's second-fight decks open with a thing standing, so next to no turn of theirs is
   // one a budget turn could replace (2026-12-23: one of the 180 or so, in which the Fold and the wall wait in hand); the
@@ -194,7 +194,7 @@ describe("a run's first fight asks for an order (fork fell-turn's lines, LN20 (1
       const m = await firstMinute({ fights: [fightId(1)], decks: ["starter+drive+cairn", "starter+fold+wall"], seeds: 20, difficulty });
       expect(m.budgetTurn, difficulty).toBeLessThan(0.01);
     }
-  }, 60_000);
+  });
 
   // Regression (LN32 (1)): the reference player won the first fight (then Wolves at the Fold) on turn 1 with the bare
   // starter on 2 of 20 seeds at Regular and 3 at Hard, so its row was laid once and the fight was over. A third wolf
@@ -205,7 +205,7 @@ describe("a run's first fight asks for an order (fork fell-turn's lines, LN20 (1
       expect(recs).toHaveLength(20);
       expect(recs.filter((r) => r.won && r.turns.length === 1).map((r) => [difficulty, r.seed])).toEqual([]);
     }
-  }, 60_000);
+  });
 });
 
 describe("a lead says what it holds (LN27 (2))", () => {

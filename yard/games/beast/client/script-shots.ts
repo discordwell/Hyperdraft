@@ -7,12 +7,12 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { foeId } from "../content/act3/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
-import { CLOSES_ON, heldAt, linesAt, sceneAt } from "./script-lines.ts";
+import { CLOSES_ON, heldAt, linesAt, sceneAt, turnHold } from "./script-lines.ts";
 import type { BeastObs, ClosePart, Model } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 
-/** Where the script stands on the page: the turn whose lines are on, and the line of a scene the replay waits on, or null. */
-export type ScriptNow = { readonly turn: number | null; readonly held: { readonly turn: number; readonly line: number; readonly part: ClosePart } | null };
+/** Where the script stands on the page: the turn whose lines are on, and the line of a scene the replay waits on, or null; `waits`: it waits on the turn's own line, the machine's (script-lines.ts `turnHold`). */
+export type ScriptNow = { readonly turn: number | null; readonly held: { readonly turn: number; readonly line: number; readonly part: ClosePart } | null; readonly waits: boolean };
 
 /** The script as the page tells it now, or null off it. As a turn ends its lines go, and the next turn's come as they are told. */
 export function scriptNow(m: Pick<Model, "obs" | "shown" | "told"> & { readonly shell: Pick<Model["shell"], "replayKind"> }): ScriptNow | null {
@@ -20,10 +20,10 @@ export function scriptNow(m: Pick<Model, "obs" | "shown" | "told"> & { readonly 
   const cage = o !== null && o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
   const turn = cage?.gate?.stage === "script" ? cage.gate.turn : null;
   const told = m.told?.script;
-  if (told === undefined) return turn === null ? null : { turn: m.shell.replayKind === "other" ? null : turn, held: null };
+  if (told === undefined) return turn === null ? null : { turn: m.shell.replayKind === "other" ? null : turn, held: null, waits: false };
   const inScene = told.line < heldAt(told.turn);
-  if (told.over !== true && inScene) return { turn: null, held: { turn: told.turn, line: told.line, part: told.part ?? "still" } };
-  return { turn: inScene && linesAt(told.turn, true).length > 0 ? null : told.turn, held: null };
+  if (told.over !== true && inScene) return { turn: null, held: { turn: told.turn, line: told.line, part: told.part ?? "still" }, waits: false };
+  return { turn: inScene && linesAt(told.turn, true).length > 0 ? null : told.turn, held: null, waits: told.over !== true && turnHold(told.turn, told.line, false) > 0 };
 }
 
 /** The line of a scene the replay waits on, or null: at Instant it waits on none. */
@@ -38,8 +38,8 @@ export const closing = (m: Pick<Model, "obs" | "shown" | "told" | "shell">): Clo
 /** The laptop with Ruth at it, as the pack names it. */
 export const AT_LAPTOP: string = foeId("terminal");
 
-/** A cut, and where its line stands in it, on the page: right of who says it, or under her finger on the key. */
-export type Cut = { readonly shot: Shot; readonly line: Rect; readonly as: "said" | "under" };
+/** A cut, and where its line stands in it, on the page, right of who says it; null for her finger on the key, which nobody says a word of. */
+export type Cut = { readonly shot: Shot; readonly line: Rect | null };
 
 /** Ruth's finger on ENTER, a figure as large as the picture (skin/enter_key.ts): it stands off the stage's edge, for a cut alone. */
 export const ENTER_KEY = { id: "enter_key", art: "enemy/beast_a3_enter" } as const;
@@ -61,17 +61,17 @@ function partOf(stage: Rect, at: Point, tall: number, across: number, down: numb
 export function cutOf(m: Pick<Model, "obs" | "shown" | "told" | "shell">, stage: Rect, him: Stands | undefined, her: Stands | undefined): Cut | null {
   const held = heldNow(m);
   if (held === null) return null;
-  if (held.turn === CLOSES_ON) return held.part === "still" || held.part === "asks" ? null : { shot: { part: { x: stage.w * 2, y: -stage.h * 0.07, w: stage.w, h: stage.h }, who: [ENTER_KEY.id] }, line: { x: stage.x, y: stage.y + stage.h * 0.76, w: stage.w, h: stage.h * 0.2 }, as: "under" };
+  if (held.turn === CLOSES_ON) return held.part === "still" || held.part === "asks" ? null : { shot: { part: { x: stage.w * 2, y: -stage.h * 0.07, w: stage.w, h: stage.h }, who: [ENTER_KEY.id] }, line: null };
   const by = sceneAt(held.turn)[held.line]?.by;
   const line = (left: number, right: number): Rect => ({ x: stage.x + stage.w * left, y: stage.y + stage.h * 0.1, w: stage.w * (right - left), h: stage.h * 0.8 });
   if (by === "player" && him !== undefined) {
     const face = { x: him.feet.x + him.height * 0.115, y: him.feet.y - him.height * 0.76 };
-    return { shot: { part: partOf(stage, face, him.height * 0.62, 0.3, 0.5), who: [HERO] }, line: line(0.5, 0.94), as: "said" };
+    return { shot: { part: partOf(stage, face, him.height * 0.62, 0.3, 0.5), who: [HERO] }, line: line(0.5, 0.94) };
   }
   if (by === "keeper" && her !== undefined) {
     // The line stands behind her, off the lid: beside the lid it would be the machine that speaks.
     const face = { x: her.feet.x + her.height * 0.12, y: her.feet.y - her.height * 0.72 };
-    return { shot: { part: partOf(stage, face, her.height * 0.78, 0.4, 0.48), who: [her.id] }, line: line(0.54, 0.95), as: "said" };
+    return { shot: { part: partOf(stage, face, her.height * 0.78, 0.4, 0.48), who: [her.id] }, line: line(0.54, 0.95) };
   }
   return null;
 }

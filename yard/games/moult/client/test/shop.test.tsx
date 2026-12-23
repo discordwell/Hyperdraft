@@ -16,11 +16,11 @@ import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
-import { ThingTile } from "../pages/offers.tsx";
+import { ThingEntry } from "../pages/prize.tsx";
 
 it("a thing's tip on a phone says what the thing does", () => {
   const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
-  const tile = createElement(ThingTile, { art: "jar/quicklime", name: "Quicklime", says: "Deal 12 damage to every foe.", k: null });
+  const tile = createElement(ThingEntry, { of: { id: "sinkers", name: "Lead Sinkers", says: "Deal 12 damage to every foe.", k: null }, gone: false, wide: 200, lines: 3 });
   const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: { form: "phone", scale: 1 } as never }, tile)));
   expect(page).toContain('data-tip-line="Deal 12 damage to every foe."');
 });

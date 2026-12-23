@@ -9,7 +9,7 @@ import { mechOfferWeight } from "../../../packages/core/src/mechanic.ts";
 import { cardKey } from "../content/cards.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
-import { begin, cocoon, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
+import { AFTER, begin, cocoon, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
 
 const FILL = ["fold", "fold", "fold", "fold", "fold"];
 
@@ -78,9 +78,9 @@ describe("1. Lights", () => {
       s.run.hp = hp;
       const played = set.first === undefined ? s : play(s, "play:1");
       enc(played).player.energy = energy;
-      const said = wickOf(page(played))!, over = play(played, "play:2:e1");
-      expect(over.run.hp - played.run.hp).toBe(said.won?.heals ?? 0);
-      return { healed: over.run.hp - played.run.hp, warms: said.warms };
+      const said = wickOf(page(played))!, over = play(played, "play:2:e1"), back = over.run.hp - played.run.hp, healed = said.won?.heals ?? 0;
+      expect(back).toBe(Math.min(healed + AFTER, over.run.maxHp - played.run.hp));
+      return { healed, warms: said.warms };
     };
     expect(after(2, 30)).toEqual({ healed: 12, warms: 12 });
     expect(after(1, 30)).toEqual({ healed: 0, warms: 12 });
@@ -943,7 +943,7 @@ describe("Small things", () => {
     expect(page(play(s, "endTurn:"))).toMatchObject({ energy: 3, statuses: { grit: 2 } });
     const hurt = fight(["firefly", ...FILL], { relics: ["honey"], room: "1_shore", foes: [1] });
     hurt.run.hp = 30;
-    expect(play(hurt, "play:1:e1").run.hp).toBe(33);
+    expect(play(hurt, "play:1:e1").run.hp).toBe(33 + AFTER);
   });
 
   // Regression (page-run on seed 1, 2026-12-22): no event told of the Soot, so the page's deck was a card short and the player never heard of it.
