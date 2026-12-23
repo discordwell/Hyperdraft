@@ -104,7 +104,7 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   fatoumata: ["If she holds nothing but one container, that one does not pay."],
   warden: ["A missile that lands there is a blow."],
   sunny: ["What she got back in the fight is taken off: it is the difference that is asked."],
-  junho: ["He catches the same container, wreck or slug only once a turn, on a Lap twice. If it would drift again after that, it does.", "What slips as the turn ends is caught too, while there is an empty hand with grip."],
+  junho: ["He catches the same container, wreck or missile only once a turn, on a Lap twice. If it would drift again after that, it does.", "What slips as the turn ends is caught too, while there is an empty hand with grip."],
   wiebke: ["Three hands on it, still two wrecks.", "A ship we throw is in no hand any more when it breaks: one wreck."],
   bernadette: ["A ship that is caught as it is grabbed without her is the first one too, and then the next turn has all its places.", "A ship that nothing can catch is not the first."],
   usher: ["Whatever the reason. A hand that holds something again by the end of the turn just holds it."],
