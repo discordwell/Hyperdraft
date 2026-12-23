@@ -26,6 +26,13 @@ export const OWN_END: Readonly<Record<string, { readonly n?: number; readonly le
 
 /** How much longer than an ordinary hunter's its end is. */
 export const LONGER: Readonly<Record<Weight, number>> = { small: 1, medium: 1, heavy: 1.2, boss: 2 };
+/** From its last blow till it lies still on the bed, ms at Normal. */
+export const endMs = (weight: Weight): number => 1650 * LONGER[weight];
+/**
+ * How much of that is told as its fall. The shell turns the page 300 ms after what is told last, and it comes to rest in
+ * those: a quarter of a second, with nothing moving, stood between its end and the page after it (filmed 2026-12-23).
+ */
+export const toldOf = (weight: Weight): number => 1 - 300 / endMs(weight);
 /** Of its end: how long all stands still for the blow, and when it is on the bed. A boss lies there a while. */
 const [ORDINARY, GREAT] = [{ holds: 0.1, lands: 0.76 }, { holds: 0.085, lands: 0.62 }];
 export const partsOf = (weight: Weight): typeof ORDINARY => (weight === "boss" ? GREAT : ORDINARY);

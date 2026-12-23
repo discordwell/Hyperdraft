@@ -46,7 +46,6 @@ import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { turn } from "./turns.ts";
 import { viewsOf } from "./views.tsx";
-import "./letters.ts";
 import { GAME_WORDS } from "./words.ts";
 import { terms } from "../wiki/terms.ts";
 

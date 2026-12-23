@@ -53,6 +53,11 @@ const hears = new Set<(what: Touch, on: Touched) => void>();
  */
 export const sayTouch = (what: Extract<Touch, "lift" | "back" | "refused">, on: Touched): void => hears.forEach((hear) => hear(what, on));
 
+/** Who hears that a volume was set in the settings and let go (ui/settings.ts). */
+const tries = new Set<() => void>();
+export const sayTried = (): void => tries.forEach((hear) => hear());
+export const onTried = (hear: () => void): void => void tries.add(hear);
+
 const same = (a: Touched | null, b: Touched | null): boolean => a?.kind === b?.kind && a?.id === b?.id && a?.zone === b?.zone;
 
 /** The card of the hand the page shows picked up, or null. */

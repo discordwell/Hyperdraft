@@ -14,7 +14,7 @@ import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG, readKept } from "../shape.tsx";
 import { GIVEN } from "../works.ts";
 import type { Goes } from "../../skin/goes.ts";
-import { HERS, OWN_END, TOUCHES, goesOf, hard, partsOf } from "../ends.ts";
+import { HERS, OWN_END, TOUCHES, goesOf, hard, partsOf, toldOf } from "../ends.ts";
 import { weightOf } from "../foes.ts";
 import { SINKS, comingOf } from "../looms.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
@@ -2287,7 +2287,7 @@ export class Scene {
   }
 
   /** The hunter is beaten: the water holds its breath with the blow, is shoved from it, and the body goes its own way down, past its own kin, who make off as it does. */
-  private felled(a: Actor, goes: Goes, secs: number): void {
+  private felled(a: Actor, goes: Goes, told: number): void {
     if (this.past.dead.has(a.id)) return;
     this.past.dead.add(a.id);
     this.past.attack = true;
@@ -2297,7 +2297,7 @@ export class Scene {
     a.tween = null;
     const its = OWN_END[this.board.hunter?.foe.enemy as string];
     const to = bedded(goes, its, a, this.m);
-    const part = partsOf(weightOf(this.board.hunter?.foe.enemy as string));
+    const weight = weightOf(this.board.hunter?.foe.enemy as string), part = partsOf(weight), secs = told / toldOf(weight);
     const [hold, lands] = this.calm ? [0, 0] : [secs * part.holds, secs * part.lands];
     a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}) };
     // The number of the blow is the one there is to read: what came before it here makes way.

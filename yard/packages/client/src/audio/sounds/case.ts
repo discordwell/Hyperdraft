@@ -99,7 +99,7 @@ export const CASE = {
     vibe(hall, 0.05, 329.6, 0.75, 0.3);
   }),
   // Three stamps' worth: a hall with nobody in it, a breath let out, and the band's last chord, one bar after another.
-  "case.closed": fx(3600, -3, (s) => {
+  "case.closed": fx(3600, -6, (s) => {
     const hall = room(s, { long: 1.9, wet: 0.5, bright: 1900, near: 0.018 });
     const hard = pressed(at(hall, 2.1), 3);
     stamp(hard, 0, 1.45);

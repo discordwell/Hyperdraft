@@ -1,6 +1,7 @@
 // The page's design box: the window's frame, the box every screen is drawn in, and the ask over it when the window does
 // not fit. The title's first script draws in it before the game has come (run/Door.tsx), and the game after (App.tsx).
 
+import { hisPlaces, hisStyle } from "../layout/his.ts";
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { useMemo } from "react";
 import { BoxContext } from "../../../../shell/src/app/box.ts";
@@ -60,7 +61,7 @@ export function DesignBox(props: { readonly frame: Frame; readonly ask: Ask | nu
           data-form={f.form ?? "desk"}
           inert={props.ask !== null}
           aria-hidden={props.ask !== null ? true : undefined}
-          style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
+          style={{ ...hisStyle(hisPlaces(f.size, f.form)), position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
           onContextMenu={(e) => e.preventDefault()}
           {...props.on}
         >

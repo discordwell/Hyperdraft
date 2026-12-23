@@ -501,6 +501,10 @@ describe("the pages between fights on a phone", () => {
             const refused = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140, refusedChars: SAVE_REFUSED.unread.length });
             keep(refused, `the title, ${buttons} buttons, a save not loaded${refused.ran ? ", his last runs" : ""}`);
             if (ran && s.h >= 360) expect(refused.ran, at(s)).toBe(true);
+            // So too under a line that says where the run he left stands.
+            const waits = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140, stands: true });
+            keep(waits, `the title, ${buttons} buttons, a run that waits${waits.ran ? ", his last runs" : ""}`);
+            if (ran && s.h >= 360) expect(waits.ran, at(s)).toBe(true);
           }
     }
     expect(ENDING_BUTTON_W).toBeGreaterThanOrEqual(TAP);

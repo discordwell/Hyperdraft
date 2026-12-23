@@ -181,11 +181,22 @@ function aimed(her: Element): void {
   root.setProperty("--her-turn", `${Math.round(Math.max(-40, Math.min(40, Math.atan2(dy, Math.abs(dx) + 40) * (180 / Math.PI) * (dx < 0 ? -1 : 1))))}deg`);
 }
 
+/**
+ * Whether nothing stands on the page of a hunt but what stands on the page after it (fight.tsx `WON`). That one then takes its
+ * place at once. For a turn the browser first keeps a picture of the page that goes, and all of it stands still meanwhile: a
+ * quarter of a second, right after the last blow, in every hunt (filmed 2026-12-23).
+ */
+const cleared = (): boolean => {
+  const hand = typeof document === "undefined" ? null : document.querySelector("[data-won] > [data-hand]");
+  return hand !== null && getComputedStyle(hand).opacity === "0";
+};
+
 const SHEET_ID = "pelagic-turns";
 
 export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (from, to) => {
   const move = moveOf(from, to);
   if (move === null) return undefined;
+  if (move === "won" && cleared()) return null;
   if (to === "fight") dove = performance.now();
   if (move === "into" && typeof document !== "undefined") {
     const her = document.querySelector("[data-her]");

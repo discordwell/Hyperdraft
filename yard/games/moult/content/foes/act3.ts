@@ -41,7 +41,7 @@ export const beasts3: EnemyDef[] = [
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
     moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(39))],
-    rules: [{ is: "doors", on: "shut", shell: 25 }],
+    rules: [{ is: "doors", on: "shut", then: "butts", shell: 25, least: 20 }],
   }),
   beast("master_gunner", "Master Gunner", {
     acts, hp: 225,
@@ -191,20 +191,20 @@ export const beasts3: EnemyDef[] = [
     acts, hp: 225, role: "boss",
     moves: [move("under", "Gets its horns under you", "hook", winds(), aside(8)), move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(21, 4))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(13, 5)),
-    rules: [{ is: "wears" }, { is: "throws" }], grows: { lands: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "throws" }], grows: { lands: 3 },
   }),
   beast("loy_wallfish", "Loy in the Wallfish", {
     acts, hp: 225, role: "boss",
     moves: [move("rasps", "Rasps", "bite", strikes(13, 4)), move("draws", "Draws back the dart", "bite", winds(), aside(8)), move("dart", "Dart", "knife", strikes(26, 3))],
     lunge: move("lunge", "Rears and drops", "club", strikes(13, 5)),
-    rules: [{ is: "wears" }, { is: "rasps", on: "rasps" }], grows: { rasps: 2, dart: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "rasps", on: "rasps" }], grows: { rasps: 2, dart: 3 },
   }),
   beast("loy_hornet", "Loy in the Hornet", {
     acts, hp: 225, role: "boss",
     moves: [move("bites", "Bites", "bite", strikes(15, 4)), move("circles", "Circles", "bite", winds(), aside(8)), move("sting", "Sting", "knife", strikes(22, 3))],
     put: [move("carries", "Carries you off", "reach", strikes(25), past(33))],
     lunge: move("lunge", "Darts in", "bite", strikes(13, 5)),
-    rules: [{ is: "wears" }, { is: "limbs", drop: 26 }], grows: { bites: 1, sting: 3 },
+    rules: [{ is: "wears", stops: true }, { is: "limbs", drop: 26 }], grows: { bites: 1, sting: 3 },
   }),
   beast("loy_her", "Loy in your old shell", {
     acts, hp: 370, role: "boss",
@@ -213,7 +213,7 @@ export const beasts3: EnemyDef[] = [
       move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(40)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(37), strikes(20), plates(18)),
     ],
     put: COMES_DOWN,
-    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }],
+    rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }, { is: "again" }, { is: "strikesFirst", but: ["tumbles", "tumbles_king"] }],
   }),
   beast("loy_cast", "Loy in your cast", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
   beast("loy_open", "Perkin Loy", {
@@ -228,12 +228,13 @@ export const beasts3: EnemyDef[] = [
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
 
+/** Coursers open on a blow, as Passage and Kennels do (act2.ts `fights2`). Vinegar, Corridor and Petitions opened so kill too many. */
 export const fights3: CaseDef[] = [
   fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"),
-  fight(3, "a3_coursers", "Two Coursers", "normal", "courser", "courser"),
+  fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"),
   fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"),
   fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead", "vinegaroon@claws"),
-  fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"),
+  fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead", "master_gunner"),
   fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"),
   fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"),
   fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"),

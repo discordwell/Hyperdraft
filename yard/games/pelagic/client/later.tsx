@@ -4,11 +4,13 @@
 // before its part says it is on its way, and a picture's frame stands bare until what draws it is here. Nothing else of the
 // title's may import what these do, or the title waits for it again (packages/shell/test/first-script.test.ts).
 
+import { useState } from "react";
 import type { CueTable, Drawn, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { Later } from "../../../packages/shell/src/app/later.ts";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import { laterTheatre } from "../../../packages/shell/src/cinema/later.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Settings } from "../../../packages/shell/src/ui/Settings.tsx";
 import type { Shape } from "./shape.tsx";
 
 export const FIRST = later(() => import("./first.made.ts"));
@@ -43,6 +45,12 @@ const page = (which: "Fight" | "Won") => function Deep(props: ViewProps<Shape>) 
 export const Fight = page("Fight");
 /** The page after a hunt, which stands in the hunt's own water (reward.tsx). */
 export const Won = page("Won");
+
+/** The settings, a patch of sea floor (bed.tsx). Opened before the pages are here they are the shell's own page, till they are shut. */
+export function SettingsPage(props: ViewProps<Shape>) {
+  const [pages] = useState(PAGES.now);
+  return pages.it === null ? <Settings /> : <pages.it.SeaBed {...props} />;
+}
 
 export const fightKeys: NonNullable<Views<Shape>["keys"]> = (e, m, send) => DEEP.now().it?.fightKeys(e, m, send) ?? false;
 

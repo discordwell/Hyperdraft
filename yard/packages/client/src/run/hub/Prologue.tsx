@@ -13,6 +13,8 @@ import type { Passage } from "@yard/content-noir";
 import { useState } from "react";
 import { sound } from "../../audio/door.ts";
 import { usePace } from "../../shared/app/pace.ts";
+import { actCardKeys, filesOf } from "../../shared/assets/next.ts";
+import { useStanding } from "../../shared/assets/ready.ts";
 import { ACT_CARD_MS } from "../../shared/timeline/durations.ts";
 import { ActCard } from "../ActCard.tsx";
 import type { Prologue as PrologueState } from "../../shared/app/store.ts";
@@ -29,7 +31,8 @@ export function Prologue(props: { readonly p: PrologueState }) {
   const store = useStore();
   const snap = useSnap();
   const pace = usePace();
-  const p = props.p;
+  // The last panel stands until the act's card can come sharp.
+  const p = useStanding(props.p, props.p.phase === "act" ? filesOf(actCardKeys(1), 1) : []);
   // Where nothing moves the picture is only looked at, as long as it takes.
   const paced = (ms: number, still = ms) => (pace === 0 ? still : ms * pace);
   // Black and the panels wait for him (the owner: a page never goes on under his hand).

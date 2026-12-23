@@ -38,7 +38,8 @@ import { useCalm } from "./phone/calm.ts";
 import { overWindow, windowIn } from "./phone/edges.ts";
 import { ReadFirst } from "./phone/sheet.tsx";
 import { scaled } from "./skin/phone.ts";
-import { barOf } from "./table.tsx";
+import { berthOf } from "./berth.ts";
+import { topOf } from "./table.tsx";
 
 installPageCss();
 
@@ -46,6 +47,12 @@ type Box = ViewProps<Shape>["box"];
 
 /** A design px of a page 900 high, in this box's px; held down on a narrow box, where width is what runs out. */
 export const unitOf = (box: Box): number => Math.min(box.size.h / 900, box.size.w / 1440);
+
+/** Where a page begins under the string of lights: its first line stands clear of the lowest lamp. */
+export const underLine = (box: Box): number => topOf(box) - (box.form === "phone" ? 0 : 28);
+
+/** How wide a page's left corner is Pip's boat's. */
+export const boatOn = (box: Box): number => { const { x, w } = berthOf(box, false); return x + w + (box.form === "phone" ? 6 : 14); };
 
 /** Whether the act's own beacon burns: its boss is down, or the run is won. */
 export function beaconLit(o: Observation | null): boolean {
@@ -65,7 +72,7 @@ export type ShoreProps = Pick<ViewProps<Shape>, "box" | "model"> & {
   readonly stand?: "water" | "quay";
   readonly wide?: boolean;
   readonly quiet?: boolean;
-  /** A phone's head stands in the strip over the page, as on every quiet page. */
+  /** A phone's head stands beside its buttons, as on every quiet page. */
   readonly strip?: boolean;
   readonly act?: number;
   readonly beacon?: boolean;
@@ -88,7 +95,7 @@ export function Shore(props: ShoreProps) {
   const pace = paceOf(model), page = useTurning(sea ? "open" : "covered", pace);
   return (
     <ReadFirst box={box}>
-    <div ref={page} className={`shore shore-${props.region}`} data-region={props.region} data-act={act} data-sea={sea ? "" : undefined} data-goes={props.goes === undefined ? undefined : `${props.goes.x} ${props.goes.y}`} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--pace": pace, "--side": `${sideOf(box)}px`, "--other": `${otherOf(box, props.right == null)}px`, "--feet": `${pipOn("reward", box).feet.y - (props.bar === undefined ? 0 : barOf(box))}px`, "--bar": props.bar === undefined ? "0px" : `${barOf(box)}px`, ...scaled(box) } as CSSProperties}>
+    <div ref={page} className={`shore shore-${props.region}`} data-region={props.region} data-act={act} data-sea={sea ? "" : undefined} data-goes={props.goes === undefined ? undefined : `${props.goes.x} ${props.goes.y}`} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--pace": pace, "--side": `${sideOf(box)}px`, "--other": `${otherOf(box, props.right == null)}px`, "--feet": `${pipOn("reward", box).feet.y - (props.bar === undefined ? 0 : underLine(box))}px`, "--bar": props.bar === undefined ? "0px" : `${underLine(box)}px`, "--boat": `${boatOn(box)}px`, ...scaled(box) } as CSSProperties}>
       {props.ground ?? (sea ? null : <Coast box={box} act={act} beacon={props.beacon ?? beaconLit(o)} />)}
       {props.quiet === true && <div className="shore-quiet" style={overWindow(box)} />}
       <div className="shore-page" data-stand={props.stand ?? "water"} data-wide={props.wide === true ? "" : undefined} data-full={props.quiet === true ? "" : undefined} data-strip={props.quiet === true || props.strip === true ? "" : undefined}>
