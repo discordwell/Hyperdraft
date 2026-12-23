@@ -31,6 +31,9 @@ export function Stone({ of, children, className = '', still = false }: { of: Sol
   );
 }
 
+/** Where something on the page is heard. */
+export const panOf = (court: Court, x: number): number => Math.max(-0.6, Math.min(0.6, ((x / court.W) * 2 - 1) * 0.7));
+
 export const useSolid = (block: Block): Solid => solid(useCourt(), block);
 
 /** A small slab with a number or signs on it. */
