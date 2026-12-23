@@ -506,7 +506,7 @@ function Shop(props: Props) {
     <>
       <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - KERB_H} region="fence" />
       {/* She stands as high as the lowest shelf and the room round it: over that her head was before a price at 1366 by 768. */}
-      <WheelsAtTheCart tall={Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + 3 * SHELF.gap, (props.box.size.w - 3 * size.w - SHELF.between - size.w) / 2 / 1.3)} style={{ position: "absolute", right: 14, bottom: KERB_H }} />
+      <WheelsAtTheCart tall={Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + 2 * SHELF.gap, (props.box.size.w - 3 * size.w - SHELF.between - size.w) / 2 / 1.3)} style={{ position: "absolute", right: 14, bottom: KERB_H }} />
       <KerbBar {...props} />
       {shop !== null && (
         <ShopWithDeck
