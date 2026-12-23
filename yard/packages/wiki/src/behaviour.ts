@@ -10,7 +10,7 @@
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
 import type { ActionDef, ActionId, CaseDef, Condition, Difficulty, Effect, EnemyDef, FoePut, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
-import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, healthWord, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
+import { actionText, andList, caseEffects, capitalize, caseSlots, caseSteps, conditionText, healthWord, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -303,7 +303,7 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
 /** The moves the game's fights have a kind open with, each list of them once. */
 function opensWith(game: Game, pattern: PatternDef): readonly (readonly ActionId[])[] {
   const own = new Set<ActionId>(pattern.actions.map((a) => a.id));
-  const slots = Object.values(game.content.cases).flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]);
+  const slots = Object.values(game.content.cases).flatMap(caseSlots);
   const lists = slots.flatMap((s) => (s.opensWith?.every((id) => own.has(id)) === true && s.opensWith.length > 0 ? [s.opensWith] : []));
   return [...new Map(lists.map((ids) => [ids.join(" "), ids])).values()];
 }
