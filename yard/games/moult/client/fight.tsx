@@ -41,6 +41,8 @@ import { said } from "../mechanics/words.ts";
 import { useMeanings } from "./pages/meaning.tsx";
 import { aimed as aimedAt, alone, did, laid, spoken } from "./stage/castnow.ts";
 import { quiet } from "./stage/quiet.ts";
+import { useStanding } from "./stand.ts";
+import { useStill } from "./pages/page.tsx";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
 import type { Going, Question } from "./stage/Give.tsx";
@@ -313,6 +315,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   useLayoutEffect(() => quiet.falls(true), []);
   const heard = useSyncExternalStore(spoken.subscribe, spoken.get, spoken.get);
   const deeds = useSyncExternalStore(did.subscribe, did.get, did.get), stood = useRef(new Map<string, Placed>());
+  // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
+  const dealt = presentedHand(m), { places, closes } = useStanding((dealt?.hand ?? []).map((c) => c.uid), heldUid !== null), still = useStill();
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
@@ -333,8 +337,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const besides = (f: Placed): boolean => Math.min(l.window.x + l.window.w + ASIDE / 4, ...l.figures.map((x) => x.intent.x).filter((x) => x > f.intent.x)) - f.intent.x >= ASIDE;
   const aside = enemies.every((e) => besides(placed(enemyId(e.uid)))), signs = phone ? (enemies.length > 2 ? 1 : 1.3) : 1.5;
   const hp = m.view?.hp ?? o.run.hp;
-  // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
-  const held = presentedHand(m)!;
+  const held = dealt!;
   const hero = placed(HERO);
   // A choice from the hand the engine waits on (a card to put on top, to stuff in): the hand's cards are marked for it.
   const choice: Question | null = enc.pending !== null && pending !== null && enc.pending.choice !== "scryPlace" ? { choice: enc.pending.choice, remaining: enc.pending.remaining, done: m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null } : null;
@@ -364,7 +367,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const rack = (enc.rack ?? []).filter((r) => m.obs === o || kept.some((k) => k.card.uid === r.card.uid));
   const jars = phone ? phoneJars(l.rack) : rackPlaces(l.rack);
   const jarred = new Map(rack.map((r) => [r.card.uid as unknown as number, r.favor as unknown as string]));
-  const spots = phone ? phoneSpots(cards.length, l.hand) : handSpots(cards.length, l.hand.w, false);
+  const all = phone ? phoneSpots(places.length, l.hand) : handSpots(places.length, l.hand.w, false), spots = places.flatMap((u, i) => (u === null ? [] : [all[i]!]));
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.
   aims.spots.current = enemies.map((e) => ({ id: enemyId(e.uid), rect: foeRect(placed(enemyId(e.uid))) }));
@@ -400,8 +403,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // Every card in the row can be read as it stands, and one drawn large would hide which are marked.
   const reading = read === null || inHand != null || choice !== null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
-    <div ref={aims.page} data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} style={{ position: "absolute", inset: 0 }}>
-      <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} ${phone ? TAGS_CSS : ""} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"]) { opacity: 0 !important; }`}</style>
+    <div ref={aims.page} data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} data-bare={painted ? undefined : ""} data-closes={closes && !still ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
+      <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} ${AIM_CSS} ${phone ? TAGS_CSS : ""} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-closes] [data-hand-card] { transition: left .16s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; } [data-region="fight"][data-bare] > :not([data-region="run-bar"]) { opacity: 0 !important; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       {phone && <PhoneSheet box={box} foes={enemies.length} />}

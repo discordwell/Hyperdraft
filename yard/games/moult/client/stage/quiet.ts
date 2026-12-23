@@ -75,6 +75,8 @@ export const quiet = {
     dealing = now;
   },
   is: (): boolean => on,
+  /** Where the mouse is, or null while there has been none. */
+  at: (): { readonly x: number; readonly y: number } | null => (mouse ? at : null),
 };
 
 if (typeof window !== "undefined") for (const p of POINTS) window.addEventListener(p, hears as EventListener, { capture: true });
