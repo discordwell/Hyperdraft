@@ -117,8 +117,7 @@ export const first = (kind: Body): Build => (kit) => {
       bell.scale.set(1 - squeeze, 1 + squeeze, 1 - squeeze);
     });
   } else if (kind === 'gull') {
-    const feathers = act === 3 ? dark : ivory;
-    body.oval(feathers, 0, -12, 0, 29, 17, 15, -.28);
+    body.oval(ivory, 0, -12, 0, 29, 17, 15, -.28);
     for (let index = 0; index < 4; index++) {
       body.plume(index % 2 ? dark : shell, .48, [8, -15, 0, 7], [30, -21 - index * 2, 0, 6], [57 - index * 5, -19 - index * 8, 0, 0]);
     }
@@ -132,7 +131,7 @@ export const first = (kind: Body): Build => (kit) => {
         wing.plume(index % 2 ? gold : silk, .5, [17, high * .36, layer + 4, 0], [reach - 8, high * .72, layer + 2.4, 1.3], [reach, high, layer, 0]);
       }
       for (let index = 0; index < 5; index++) {
-        wing.oval(index % 2 ? silk : feathers, 8 + index * 3, 16 - index * 5, 7 + index, 5, 16 - index, 4, -.52 - index * .24);
+        wing.oval(index % 2 ? silk : ivory, 8 + index * 3, 16 - index * 5, 7 + index, 5, 16 - index, 4, -.52 - index * .24);
       }
       wing.star(12, 6, 15, 6, light);
       moves((time, attack, hit) => {
@@ -141,30 +140,28 @@ export const first = (kind: Body): Build => (kit) => {
       });
     }
     const head = joint(body, -19, -7, 11);
-    const rise = act === 3 ? 23 : 12;
-    head.plume(feathers, 1, [6, -6, 0, 12], [0, 5, 0, 10], [-7, rise, 0, 9]);
-    head.oval(feathers, -8, rise, 0, 16, 13, 13);
+    head.plume(ivory, 1, [6, -6, 0, 12], [0, 5, 0, 10], [-7, 12, 0, 9]);
+    head.oval(ivory, -8, 12, 0, 16, 13, 13);
     for (let index = 0; index < 3; index++) {
-      head.plume(index === 1 ? gold : shell, .64, [-8, rise + 5, 1, 6], [4, rise + 8 - index * 3, 3, 4], [20 + index * 4, rise + 21 - index * 8, 1, 0]);
+      head.plume(index === 1 ? gold : shell, .64, [-8, 17, 1, 6], [4, 20 - index * 3, 3, 4], [20 + index * 4, 33 - index * 8, 1, 0]);
     }
-    head.oval(ink, -11, rise + 1, 11, 10, 5, 3, .33);
-    head.oval(light, -13, rise + 1, 14, 4.2);
-    head.oval(ink, -14, rise + 1, 17, 1.9, 2.8, 1.5);
-    head.star(-15, rise + 3, 18, 2.2);
-    head.plume(gold, .6, [-20, rise + 3, 13, .3], [-10, rise + 6, 14, 1.2], [4, rise + 11, 9, 0]);
-    const bill = act === 3 ? 52 : 41;
-    head.plume(gold, 1, [-19, rise - 2, 4, 5], [-30, rise - 3, 5, 4], [-bill, rise - 8, 6, 0]);
-    const jaw = joint(head, -19, rise - 6, 4);
-    jaw.plume(bronze, 1, [0, 0, 0, 3], [19 - bill, -2, 2, 0]);
+    head.oval(ink, -11, 13, 11, 10, 5, 3, .33);
+    head.oval(light, -13, 13, 14, 4.2);
+    head.oval(ink, -14, 13, 17, 1.9, 2.8, 1.5);
+    head.star(-15, 15, 18, 2.2);
+    head.plume(gold, .6, [-20, 15, 13, .3], [-10, 18, 14, 1.2], [4, 23, 9, 0]);
+    head.plume(gold, 1, [-19, 10, 4, 5], [-30, 9, 5, 4], [-41, 4, 6, 0]);
+    const jaw = joint(head, -19, 6, 4);
+    jaw.plume(bronze, 1, [0, 0, 0, 3], [-22, -2, 2, 0]);
     head.oval(shell, 0, 0, 0, 14, 4, 13, .36);
     if (act === 1) {
-      const loaf = joint(head, -34, rise - 14, 6);
+      const loaf = joint(head, -34, -2, 6);
       loaf.rotation.z = .43;
       loaf.oval(bronze, 0, 0, 0, 14, 8, 7);
       loaf.oval(gold, 0, 1, 1, 13, 7, 7);
       for (const offset of [-6, 0, 6]) loaf.oval(ivory, offset, 3, 7, 1, 4, 1, -.42);
       // It drops the loaf for your card, and flies about with that.
-      const card = joint(head, -35, rise - 6, 9);
+      const card = joint(head, -35, 6, 9);
       card.block(ink, 0, -9, 0, 19, 26, 2, .6);
       card.block(ivory, 0, -9, .8, 17, 24, 2, .6);
       card.block(shell, 0, -4, 1.6, 13.4, 10, 1.6, .4);
@@ -176,8 +173,7 @@ export const first = (kind: Body): Build => (kit) => {
         card.scale.setScalar(.001 + has);
         card.rotation.z = -.2 + .13 * sin(time * 3.3 - 1) - .4 * strike;
       });
-    } else if (act === 2) chime(head, -5, -7, 13, 7);
-    else head.star(-3, -3, 14, 8);
+    } else chime(head, -5, -7, 13, 7);
     moves((time, attack, hit) => {
       head.rotation.z = .06 * sin(time * 2) + .43 * attack - .38 * hit;
       jaw.rotation.z = .56 * attack;

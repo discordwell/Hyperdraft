@@ -55,7 +55,9 @@ it("shows on a foe's body what its rule asks of you", () => {
     "2_pipe": [{ company: 2, nth: 0 }, { company: 0, nth: 0 }], "2_organist": [{ next0: 1 }, { next0: 0, next2: 1 }],
     "2_ebb": [{ calls: 1 }, { calls: 0, hushed: 1 }], "2_flow": [{ calls: 1 }, { calls: 0 }], "2_abbot": [{ drawn: 0 }, { drawn: 1 }],
     // It hangs lower the less health it has.
-    "3_jelly": [{ health: 1 }, { health: 0.2 }], "3_angler": [{ flame: 0 }, { flame: 8 }], "3_gloam": [{ light: 0 }, { light: 2 }], "3_weight": [{ next0: 0, next1: 1 }, { next0: 0, next1: 1, stops: 1 }],
+    "3_jelly": [{ health: 1 }, { health: 0.2 }],
+    // Cornered at half its health, it strikes twice from there: its crest is up and the cloak no longer shuts.
+    "3_gull": [{ health: 0.6 }, { health: 0.5 }], "3_angler": [{ flame: 0 }, { flame: 8 }], "3_gloam": [{ light: 0 }, { light: 2 }], "3_weight": [{ next0: 0, next1: 1 }, { next0: 0, next1: 1, stops: 1 }],
     "3_lamprey": [{ fed: 0 }, { fed: 1 }], "3_dial": [{ next0: 1 }, { next0: 0, next1: 1 }], "3_mourner": [{ flame: 0 }, { flame: 4 }], "3_nautilus": [{ learns: 1 }, { learns: 2 }],
     "3_last": [{ light: 0 }, { light: 2 }], "3_light": [{ crust: 10 }, { crust: 9 }], "3_keeper": [{ health: 1 }, { health: 0.4 }], "3_lit": [{ light: 0 }, { light: 3 }],
     "3_whale": [{ belly: 0 }, { belly: 2 }], "3_rib": [{ health: 1 }, { health: 0.4 }], "3_heart": [{ caged: 3 }, { caged: 0 }],

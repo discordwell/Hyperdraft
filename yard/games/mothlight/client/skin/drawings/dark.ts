@@ -24,6 +24,21 @@ const moonDrop: Drawing = (strike, hurt) => {
     + oval(130, strike ? 44 : 46, 8, brass, 4, 3);
 };
 
+/** On one leg in the water, shut in its wings; struck out, its neck is straight and its bill is where you are. */
+const heron: Drawing = (strike, hurt) => {
+  const cloak = path("M172 108Q216 142 226 226L206 206Q186 160 166 124Z", dusk, 4) + path("M176 198L214 246L188 236L166 208Z", night, 4)
+    + path("M112 104Q138 76 176 104Q204 146 210 226L196 214L190 230L178 212L170 226L160 204L150 216L142 192Q118 164 112 104Z", dusk, 4) + line("M209 224L196 212L190 228L178 210L170 224L160 202L150 214L143 192", gold, 3.4)
+    + path("M112 104Q138 76 176 104Q194 132 200 180L188 170L180 184L168 166L158 180L148 160L138 170Q118 146 112 104Z", violet, 3) + line("M199 178L188 168L180 182L168 164L158 178L148 158L138 168", pale, 3);
+  const ruff = path("M104 100Q134 70 172 94Q186 112 184 138L172 126L164 148L152 128L142 156L132 134L120 166L114 140L102 158Q92 124 104 100Z", pale, 4) + line("M118 104Q112 124 114 138M136 98Q130 118 132 132M154 98Q154 114 152 126M168 102Q174 114 172 124", violet, 3);
+  const legs = limb("M156 190L162 212L154 254", gold, 7) + limb("M134 184L104 200L124 218M124 218L108 226M124 218L114 234M124 218L126 234", gold, strike ? 5 : 6);
+  const head = path("M22 -6Q52 -30 88 -26Q62 -14 36 4Z", gold, 3) + path("M20 2Q50 -14 80 -8Q56 2 30 12Z", violet, 3) + line("M24 4Q66 -4 82 52M22 8Q58 6 70 60", ink, 8) + line("M24 4Q66 -4 82 52M22 8Q58 6 70 60", ivory, 4)
+    + turned(strike ? 5 : hurt ? -14 : 2, 0, 4, path("M-6 8L-86 78L10 22Z", "#b8642f", 3)) + path("M-10 -10L-96 72L8 16Z", brass, 4) + line("M-14 0L-78 58", "#ffe6a8", 3)
+    + oval(8, 0, 26, night, 20, 4) + path("M-14 6Q0 22 22 14Q6 28 -10 18Z", pale, 0) + eye(-4, 0, 11, pink, hurt, 14) + line("M-24 -12L18 -10", gold, 6);
+  return group(strike ? "translate(30 4)" : hurt ? "translate(8 4)" : "", legs + turned(strike ? -14 : hurt ? 5 : 0, 156, 190, cloak)
+    + limb(strike ? "M136 116Q104 96 60 108" : hurt ? "M126 108Q104 88 136 80Q158 72 144 46" : "M124 108Q98 88 128 78Q154 70 138 46", "#33205e", 21) + turned(strike ? -14 : hurt ? 5 : 0, 156, 190, ruff)
+    + group(strike ? "translate(50 106) rotate(-4) scale(.92)" : hurt ? "translate(134 42) rotate(16)" : "translate(124 40)", head));
+};
+
 const angler: Drawing = (strike, hurt) => {
   const open = strike ? 30 : hurt ? 0 : 14;
   return path("M206 126L246 82Q238 128 248 176L206 144Z", dusk, 4) + line("M212 130L238 100M212 138L238 160", pale, 3) + path("M128 62Q136 30 160 34L158 52L182 48L180 70L202 74L196 96Z", dusk, 4)
@@ -174,5 +189,5 @@ const heart: Drawing = (strike, hurt) => {
 
 export const dark: Readonly<Record<string, Drawing>> = {
   drop: droplet, angler, gloam, urchin, weight: deadweight, lamprey, dial, mourner, nautilus, ring, total: totality, last: lastDark, light: deadLight, keeper, lit,
-  whale, rib, heart, "3_jelly": moonDrop,
+  whale, rib, heart, "3_jelly": moonDrop, "3_gull": heron,
 };

@@ -68,13 +68,13 @@ function bird(act: number, strike: boolean, hurt: boolean) {
     + repeat(5, index => group(`rotate(${index * 12} 139 131)`, path("M138 131Q150 82 203 48Q176 105 138 131", index === 0 ? silk : shell, 1.6)))
     + line("M139 123Q157 90 180 79", ivory, 3);
   return group("translate(-31 25) scale(.82 .85)", wing)
-    + path("M121 141L243 170L211 182L232 199L153 187Q110 206 66 149Q46 123 67 100Q88 77 117 112L160 123Z", act === 3 ? deep : silk, 4)
+    + path("M121 141L243 170L211 182L232 199L153 187Q110 206 66 149Q46 123 67 100Q88 77 117 112L160 123Z", silk, 4)
     + group(`rotate(${strike ? 31 : hurt ? 41 : -4} 137 130)`, wing)
-    + path("M50 114Q44 75 91 74L144 54L127 79L158 72L117 109L123 141L86 132L71 148Z", act === 3 ? shell : silk)
+    + path("M50 114Q44 75 91 74L144 54L127 79L158 72L117 109L123 141L86 132L71 148Z", silk)
     + path("M65 93L108 85L89 109L67 108", ink) + (hurt ? line("M71 101L89 98", ivory) : oval(79, 98, 6, lamp) + oval(77, 98, 2, ink, 5))
     + path("M64 100Q23 98 8 129L72 116Z", brass) + path(strike ? "M69 115L24 153L77 129Z" : "M69 115L15 129L75 126Z", gold)
     + path("M71 139L102 126L122 138L88 158Z", shell)
-    + (act === 1 ? group("rotate(15 30 140)", path("M10 163V132C-1 99 74 101 59 133V163Z", brass) + path("M17 155V129Q9 116 35 116T52 129V155Z", silk, 0)) : act === 2 ? oval(95, 157, 11, brass, 14, 2) + line("M88 162H102M95 162V169", ink, 2) : star(97, 142, 9));
+    + (act === 1 ? group("rotate(15 30 140)", path("M10 163V132C-1 99 74 101 59 133V163Z", brass) + path("M17 155V129Q9 116 35 116T52 129V155Z", silk, 0)) : oval(95, 157, 11, brass, 14, 2) + line("M88 162H102M95 162V169", ink, 2));
 }
 
 function ray(act: number, strike: boolean, hurt: boolean) {
