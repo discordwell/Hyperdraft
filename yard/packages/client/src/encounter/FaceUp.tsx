@@ -14,6 +14,7 @@ import { cardWords } from "../shared/ui/card/words.ts";
 import type { EncounterModel } from "./model.ts";
 import { tabLines } from "./PhoneHand.tsx";
 import { at } from "./place.ts";
+import { TabName } from "./TabName.tsx";
 
 /** A card's shape, and how tall one stands in the clear stage between you and them. */
 const SHAPE = 0.72;
@@ -79,9 +80,7 @@ function Tab(props: { readonly face: CardFaceView; readonly index: number; reado
         </span>
         <Symbols symbols={face.symbols} size={tabLines(rect.w, face.symbols.length).size} gap={1} />
       </span>
-      <span className="display" aria-hidden="true" style={{ fontSize: PHONE.text, lineHeight: 1, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-        {name}
-      </span>
+      <TabName name={name} size={PHONE.text} room={`${rect.w}|${rect.h}`} style={{ flex: 1 }} />
     </div>
   );
 }

@@ -5,7 +5,7 @@
 
 import { PAYS } from "../shared/layout/encounter.ts";
 import { TURNED } from "../shared/timeline/durations.ts";
-import { RAISED } from "./hand-places.ts";
+import { RAISED_K } from "../shared/layout/encounter.ts";
 
 /** The case's file: manila, its front at the top left, a piece of it where symbols are handed in. */
 const MANILA = "linear-gradient(170deg, var(--manila-lit), var(--manila))";
@@ -92,14 +92,16 @@ button.enc-block { --tick: 1.05; }
 /* The interface stands on the picture (the maintainer's ruling, 2026-12-03): what used to sit on flat ink gets a
    panel, spread past its box so nothing inside it moves. */
 .enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); border-radius: var(--radius); }
-/* The card under the pointer grows from its foot and rises, and the ones beside it move aside: quick to come, softer to
+/* The card under the pointer grows from its foot and rises, and all the others move aside: quick to come, softer to
    go. --pace is 1 at Normal and 0 with motion off (shared/app/pace.ts). */
 .enc-hand-card { touch-action: none; transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* The row closes up behind a card that has left it. One on its way in is moved by its flight. */
 .enc-hand-card:not([data-arriving]) { transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), left calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), top calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* Laid down by hand: none quite straight. */
 .enc-hand-card > .enc-lift { transform-origin: 50% 0; rotate: var(--tilt, 0deg); transition: transform calc(140ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1), rotate calc(140ms * var(--pace)); }
-.enc-hand-card[data-up="true"] > .enc-lift { rotate: 0deg; transform: translateY(var(--up)) scale(${RAISED.k}); transition-duration: calc(90ms * var(--pace)); }
+.enc-hand-card[data-up="true"] > .enc-lift { rotate: 0deg; transform: translateY(var(--up)) scale(${RAISED_K}); transition-duration: calc(90ms * var(--pace)); animation: enc-widens calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* Out of a full hand it comes wider than its place, too. */
+@keyframes enc-widens { from { scale: var(--grew) 1; translate: var(--slid) 0; } }
 /* The strip that is clear under a risen card is still the card's. */
 .enc-hand-card[data-up="true"] > .enc-lift::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--under); }
 /* Pressed, its frame and its controls come out from behind it. */
@@ -153,12 +155,13 @@ button.enc-block { --tick: 1.05; }
 .enc-tune-next { display: inline-flex; align-items: center; gap: 0.25em; margin-left: 0.2em; color: var(--paper); opacity: 0.85; }
 /* Your cards in his hands, and his hand on one of yours (Holds.tsx). */
 .enc-holds { position: absolute; left: 0; bottom: calc(100% + 4px); display: flex; flex-wrap: wrap-reverse; width: max-content; max-width: 150%; pointer-events: auto; }
-.enc-held { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.4em 0.15em 0.2em; border-radius: 4px; border-top: 4px solid; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-hard); line-height: 1; white-space: nowrap; max-width: 100%; box-sizing: border-box; }
-.enc-held-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.enc-held { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.4em 0.15em 0.2em; border-radius: 4px; border-top: 4px solid; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-hard); line-height: 1; max-width: 100%; box-sizing: border-box; }
+.enc-held-name { min-width: 0; overflow-wrap: anywhere; }
 .enc-held-cost { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
 .enc-wanted { position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.14em 0.6em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; pointer-events: none; }
 .enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
+.enc-cuff-link, .enc-pair-tie { transition: left calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), top calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); }
 @media (hover: none) { .enc-cuff-link { pointer-events: none; } }
 /* The chain two cards of a pair hang on (Hand.tsx): over the gap, outlined so that it reads on a card's foot and on the table. */

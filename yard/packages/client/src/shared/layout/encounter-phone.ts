@@ -298,6 +298,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     hand,
     handCards,
     raisedTop: handY - E.stands,
+    raisedW: card.w,
     card,
     clip,
     clipSlots,

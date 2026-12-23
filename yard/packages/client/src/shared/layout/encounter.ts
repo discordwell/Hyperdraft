@@ -170,6 +170,8 @@ export type EncounterLayout = {
   readonly handCards: readonly Rect[];
   /** How high a card under the pointer stands: under his health, whether it stood up before or lay low. */
   readonly raisedTop: number;
+  /** And how wide it is there. */
+  readonly raisedW: number;
   readonly card: { readonly w: number; readonly h: number };
   readonly clip: Rect;
   readonly clipSlots: readonly Rect[];
@@ -483,8 +485,6 @@ export const STANDS = { low: 24, high: 42 } as const;
 export const KEPT = { side: 46, gap: 7, small: 30 } as const;
 /** How wide the row of `n` things is. */
 export const keptRow = (n: number, u: number): number => n * ((n > 6 ? KEPT.small : KEPT.side) * u + KEPT.gap);
-/** The narrowest a hand's card is drawn: every one of the pool's texts fits a card this wide, whole, at its least size. */
-export const HAND_CARD_LEAST = 92;
 /**
  * An enemy's plate is at most this wide at u = 1 (ui-v2's mocks: 176), and Augie's this wide, standing this share of
  * its width left of his feet (ui-v2 final/tools/screen.js: 262 and 0.42; wider here, for a status row that holds his
@@ -506,19 +506,34 @@ const GAP = 4;
 /** The spend clip's inner margin. */
 const CLIP_PAD = 14;
 
+/** How much larger than itself a card stands up in the hand. */
+export const RAISED_K = 1.18;
+/** And at most this many places wide in a full hand, so the place a pointer makes for is still under the card it sees there. */
+const RAISED_PLACES = 2;
+
+/** How a hand of `n` lies in its row: each card's width, from one card's left edge to the next one's, where the first begins, and how wide the card that stands up is. */
+export type HandRow = { readonly x: number; readonly w: number; readonly step: number; readonly raised: number };
+
 /**
- * The hand's cards, side by side from the row's left end (pushed off the block of cards), none covering another: at a card's width while they fit, else as
- * wide as lays them all in the row, at the same height, so a card's words take its picture's room (Card.tsx) and every
- * one of them reads. Regression (the owner's screen, 1728 by 934): from six cards on each lay over the one before, and
- * of a hand of eight one card's words could be read. Only a window too small for its hand at `HAND_CARD_LEAST` (eight
- * cards at 1024 wide) still lays one over another.
+ * The row keeps room for the card that stands up, so that its neighbours move aside for it and none is covered: every
+ * card a card's width while that fits, else as wide as lays them all beside it, one as wide as the other. Asked for by
+ * the owner of every game, 2026-12-23: a raised card whole, larger and over nobody's cost or name.
  */
+export function handRow(row: { readonly x: number; readonly w: number }, card: { readonly w: number }, n: number): HandRow {
+  const most = RAISED_K * card.w;
+  const spare = row.w - n * card.w - (n - 1) * HAND_GAP;
+  if (n <= 1 || spare >= most - card.w) return { x: row.x + Math.min(spare, most - card.w) / 2, w: card.w, step: card.w + HAND_GAP, raised: most };
+  const room = row.w - (n - 1) * HAND_GAP_FULL;
+  const beside = (room - most) / (n - 1);
+  const w = Math.min(card.w, most <= RAISED_PLACES * beside ? beside : room / (n - 1 + RAISED_PLACES));
+  const raised = Math.min(most, RAISED_PLACES * w);
+  return { x: row.x + (raised - w) / 2, w, step: w + HAND_GAP_FULL, raised };
+}
+
+/** The hand's cards where they lie, from the row's left end (pushed off the block of cards). */
 export function handCardRects(row: { readonly x: number; readonly w: number }, y: number, card: { readonly w: number; readonly h: number }, n: number): Rect[] {
-  if (n === 0) return [];
-  const whole = n * card.w + (n - 1) * HAND_GAP <= row.w;
-  const w = whole ? card.w : Math.max(Math.min(HAND_CARD_LEAST, card.w), Math.min(card.w, (row.w - (n - 1) * HAND_GAP_FULL) / n));
-  const step = n === 1 ? 0 : Math.min(w + HAND_GAP, (row.w - w) / (n - 1));
-  return Array.from({ length: n }, (_, i) => rect(row.x + i * step, y, w, card.h));
+  const { x, w, step } = handRow(row, card, n);
+  return Array.from({ length: n }, (_, i) => rect(x + i * step, y, w, card.h));
 }
 
 /**
@@ -755,6 +770,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     hand,
     handCards,
     raisedTop: cardY - 6,
+    raisedW: handRow(hand, card, c.hand).raised,
     card,
     clip,
     clipSlots,
