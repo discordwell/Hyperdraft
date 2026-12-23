@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, disc, dusk } from "./strokes.ts";
 
@@ -34,37 +34,51 @@ function root(pen: Pen, points: readonly (readonly [number, number])[], thick: n
     const mix = (i: 0 | 1): number => { const [a, b, c, d] = [p(k - 1)[i], p(k)[i], p(k + 1)[i], p(k + 2)[i]]; return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f); };
     return [mix(0), mix(1)];
   };
-  // Round after round along it, as far apart as each is wide lets them be.
+  // Its two sides, by a round every so often along it. Regression (2026-12-23): it was filled as thousands of rounds, and the
+  // roots alone kept the room's first picture back two seconds.
   const rounds: (readonly [x: number, y: number, r: number])[] = [], long = points.slice(1).reduce((sum, p, k) => sum + Math.hypot(p[0] - points[k]![0], p[1] - points[k]![1]), 0);
   for (let u = 0; u < 1;) {
     const r = thick * (1 - u) ** 0.72 * (1 + 0.1 * Math.sin(u * points.length * 11)) + 1.4;
     rounds.push([...at(u), r]);
-    u += Math.max(0.9, r * 0.16) / long;
+    u += Math.max(4, r * 0.4) / long;
   }
   for (const [ink, dx, dy, k] of [["#0a0c0890", 12, 12, 1], [dark, 0, 0, 1], [face, -0.12, -0.05, 0.74], [lit, -0.3, -0.12, 0.24]] as const) {
-    const off = ink === "#0a0c0890";
+    const off = ink === "#0a0c0890", middles = rounds.map(([x, y, r]) => [x + dx * (off ? 1 : r), y + dy * (off ? 1 : r), r * k] as const), tip = middles.length - 1;
+    const sides = middles.map(([x, y, r], i) => { const [p, q] = [middles[Math.max(0, i - 1)]!, middles[Math.min(tip, i + 1)]!], a = Math.atan2(q[1] - p[1], q[0] - p[0]); return { x, y, r, a, sx: r * Math.sin(a), sy: -r * Math.cos(a) }; });
+    const [first, end] = [sides[0]!, sides[tip]!];
     pen.fillStyle = ink;
     pen.beginPath();
-    for (const [x, y, r] of rounds) { const [cx, cy] = [x + dx * (off ? 1 : r), y + dy * (off ? 1 : r)]; pen.moveTo(cx + r * k, cy); pen.arc(cx, cy, r * k, 0, TAU); }
+    pen.arc(first.x, first.y, first.r, first.a + TAU / 4, first.a + (3 * TAU) / 4);
+    for (const s of sides) pen.lineTo(s.x + s.sx, s.y + s.sy);
+    pen.arc(end.x, end.y, end.r, end.a - TAU / 4, end.a + TAU / 4);
+    for (const s of sides.reverse()) pen.lineTo(s.x - s.sx, s.y - s.sy);
     pen.fill();
   }
 }
 
-function bricks(b: Brush, random: () => number, x0: number, x1: number, y0: number, y1: number, w: number, h: number, inks: readonly string[]): void {
-  for (let row = 0, y = y0; y < y1; row++, y += h) for (let x = x0 - (row % 2) * w / 2; x < x1; x += w) b.round(x + 1.5, y + 1.5, w - 3, h - 3, 3, inks[Math.floor(random() * inks.length)]!);
+/** A wall of bricks, those of one ink filled together: one by one, and most of them inside an arch, they kept the room's first picture back more than a second (2026-12-23). */
+function bricks(pen: Pen, random: () => number, x0: number, x1: number, y0: number, y1: number, w: number, h: number, inks: readonly string[]): void {
+  const laid = inks.map((): (readonly [number, number])[] => []);
+  for (let row = 0, y = y0; y < y1; row++, y += h) for (let x = x0 - (row % 2) * w / 2; x < x1; x += w) laid[Math.floor(random() * inks.length)]!.push([x + 1.5, y + 1.5]);
+  for (const [n, of] of laid.entries()) {
+    pen.fillStyle = inks[n]!;
+    pen.beginPath();
+    for (const [x, y] of of) pen.roundRect(x, y, w - 3, h - 3, 3);
+    pen.fill();
+  }
 }
 
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.old_wing), random = randomSource(77);
   const front = ["#7d8450", "#6f7746", "#646b3e", "#777049", "#5a6138"] as const;
   b.rect(-1920, 0, 3840, 1080, "#23291a");
-  bricks(b, random, -1960, 1920, 0, FLOOR, 92, 34, front);
+  bricks(pen, random, -1960, 1920, 0, FLOOR, 92, 34, front);
   // Blind arches either way, bricked up long since; and the one that is open.
   for (const x of [AT - 860, AT + 860, AT + 1720]) {
     const a = [290, 380, 708] as const;
     pen.fillStyle = "#1a2013";
     pen.fill(new Path2D(arch(a, x)));
-    b.within(new Path2D(arch(a, x)), () => { bricks(b, random, x - 300, x + 300, 90, FLOOR, 78, 30, ["#4d5533", "#444b2d", "#3b4227"]); b.rect(x - 300, 90, 600, 200, b.shade(90, 290, "#0d110be0", "#0d110b00")); });
+    b.within(new Path2D(arch(a, x)), () => { bricks(pen, random, x - 300, x + 300, 90, FLOOR, 78, 30, ["#4d5533", "#444b2d", "#3b4227"]); b.rect(x - 300, 90, 600, 200, b.shade(90, 290, "#0d110be0", "#0d110b00")); });
     ring(pen, a, x, 58, ["#8f9359", "#7f854e", "#6d7444"], random);
   }
   // Each arch further in, darker and greener, to the lamp.
@@ -74,7 +88,7 @@ function wall(pen: Pen): void {
     pen.fill(new Path2D(arch(a)));
     if (next !== undefined) b.within(new Path2D(arch(a)), () => {
       b.rect(AT - 400, 0, 800, 720, b.shade(100, 700, tone([40, 48, 28], [88, 98, 44]), tone([62, 72, 40], [126, 130, 58])));
-      bricks(b, random, AT - a[0], AT + a[0], a[1] - a[0], a[2], 60 * (a[0] / 330), 22 * (a[0] / 330), [tone([70, 80, 46], [138, 142, 66]), tone([58, 67, 38], [118, 124, 58]), tone([50, 58, 33], [104, 110, 50])]);
+      bricks(pen, random, AT - a[0], AT + a[0], a[1] - a[0], a[2], 60 * (a[0] / 330), 22 * (a[0] / 330), [tone([70, 80, 46], [138, 142, 66]), tone([58, 67, 38], [118, 124, 58]), tone([50, 58, 33], [104, 110, 50])]);
       b.rect(AT - 400, 0, 800, 720, b.across(AT - a[0], AT + a[0], "#0a0d08e0", "#0a0d0830", "#0a0d0830", "#0a0d08e0"));
     });
     ring(pen, a, AT, 62 * (a[0] / 330), k === 0 ? ["#a9aa68", "#959a5b", "#7f864e"] : [tone([110, 118, 66], [196, 188, 96]), tone([96, 104, 58], [170, 166, 84]), tone([82, 90, 50], [146, 146, 72])], random);

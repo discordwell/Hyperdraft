@@ -172,4 +172,14 @@ describe("a fight's own room", () => {
     for (const [room, wall] of walls) expect(wall, room).not.toContain("DEEP CELLS");
     expect(new Set(walls.values()).size).toBe(walls.size);
   });
+
+  // Regression (2026-12-23): the Old Wing's bricks were filled one by one and its roots as thousands of rounds, which kept its
+  // first picture back twice as long as the hall does: 3957 fills and 10643 rounds, where no other room had over 3200 and 500.
+  it("is painted in so few strokes that its first picture is not kept back by them", () => {
+    for (const place of new Set((Object.keys(ROOMS) as CaseId[]).map((c) => look.backdrop(c)))) {
+      const done = wallOf(place).split("\n"), says = (what: RegExp): number => done.filter((x) => what.test(x)).length;
+      expect(says(/^(fill|stroke|fillRect) /), `${place}: fills and strokes`).toBeLessThan(3500);
+      expect(says(/^(arc|ellipse) /), `${place}: rounds`).toBeLessThan(1000);
+    }
+  });
 });
