@@ -58,8 +58,9 @@ import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace } from "./digo
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces } from "./hillmap.tsx";
-import { useOfferedNext } from "./offered.tsx";
+import { useDrawnAhead } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
@@ -876,6 +877,12 @@ export function mapBox(room: Size): { readonly x: number; readonly y: number; re
   return { x: PAD, y: RUN_HEAD, w: Math.max(1, room.w - f.clear - PAD), h: Math.max(1, room.h - RUN_HEAD - PAD) };
 }
 
+/** What the run page's rock is drawn from on a desk (hillmap.tsx), its box `size`; null without a map. */
+export function deskRock(m: Model, { w, h }: Size): Rock | null {
+  const o = pageObs(m), { layer: { map }, stops } = runParts(m), room = { w, h: h - BAR };
+  return o === null || map === undefined ? null : { map, open: stops, act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, places: deskPlaces(map, mapBox(room)), room, form: "desk" };
+}
+
 /**
  * The run layer: the act's rock cut open over the whole page (hillmap.tsx), on it the act's place by name and what the
  * digging is for, the act's map (grid.tsx `ActMap`: the stops open now its controls, each fight ahead marked with what it
@@ -883,19 +890,18 @@ export function mapBox(room: Size): { readonly x: number; readonly y: number; re
  */
 function Run(props: Props) {
   const o = pageObs(props.model);
-  const { layer, stops, tiles, rest } = runParts(props.model), walk = useWalk(props.model.walk);
+  const { tiles, rest } = runParts(props.model), walk = useWalk(props.model.walk), rock = deskRock(props.model, props.box.size);
   if (o === null) return <Page {...props} region="run">{null}</Page>;
-  const act = o.inner.run.act;
   const { w, h } = props.box.size;
   const room = { w, h: h - BAR };
   const f = runForge(room);
   const grid = forgeGrid(o, tiles, props.model.raised, f.cols, f.maxH);
-  const box = mapBox(room), { map } = layer, places = map === undefined ? null : deskPlaces(map, box);
+  const box = mapBox(room);
   return (
     <Page {...props} region="run" body={{ padding: 0 }}>
-      {map !== undefined && places !== null && <HillPicture map={map} open={stops} act={act} dug={o.dug ?? []} heads={o.heads} places={places} room={room} form="desk" walk={walk} />}
+      {rock !== null && <HillPicture {...rock} walk={walk} />}
       <RunHead o={o.inner} x={box.x + box.w / 2} />
-      {map !== undefined && places !== null && <ActMap map={map} place={placeOfAct(o.inner.run.act)} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
+      {rock !== null && <ActMap map={rock.map} place={placeOfAct(o.inner.run.act)} open={rock.open} places={rock.places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
       <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge grid={grid} o={o} short={forgeShort(o)} />
@@ -1799,7 +1805,7 @@ export function route(m: Model): Route {
 const byForm =
   (desk: ComponentType<Props>, phone: ComponentType<Props>): ComponentType<Props> =>
   (props: Props) => {
-    useOfferedNext(props.model, props.box);
+    useDrawnAhead(props.model, props.box);
     return createElement(props.box.form === "phone" ? phone : desk, props);
   };
 

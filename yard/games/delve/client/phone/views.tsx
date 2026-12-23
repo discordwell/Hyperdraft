@@ -26,6 +26,7 @@ import { TopBar, kitDoes } from "../bar.tsx";
 import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
+import type { Rock } from "../hillmap.tsx";
 import { HOUSE_W, HillPicture, phonePlaces } from "../hillmap.tsx";
 import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
@@ -140,28 +141,39 @@ function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
   );
 }
 
-/** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
-export function PhoneRun(props: Props) {
-  const m = props.model;
-  const o = pageObs(m);
-  const { layer, stops, tiles, rest } = runParts(m), walk = useWalk(m.walk);
-  if (o === null || layer.map === undefined) return <PhonePage {...props} region="run">{null}</PhonePage>;
-  const size = props.box.size;
-  const map = layer.map;
+/** The run page's layout on a phone, `m`'s map across it, its rooms where the page has them under `top` of it; null without a map. */
+function runLaid(m: Model, size: Size) {
+  const { layer: { map }, stops, tiles, rest } = runParts(m);
+  if (map === undefined) return null;
   const shape = acrossCentres(map, { x: 0, y: 0, w: 100, h: 100 });
   const rows = new Set([...shape.at.values()].map((p) => p.x)).size;
   const widest = Math.max(1, ...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
   const l = phoneRunLayout(size, { tiles: tiles.length, leftover: rest.length, rows, widest });
-  // The rooms in page coordinates, for the signs, and under the bar, for the rock.
   const head = rectOf(l, "place")!, clear = head.x + head.w + 16;
   const placesFrom = (top: number) => {
     const box = { ...l.map, y: l.map.y - top };
     return phonePlaces(map, box, acrossCentres(map, box), clear + HOUSE_W > box.x + box.w ? null : clear);
   };
+  return { map, stops, tiles, rest, l, head, placesFrom };
+}
+
+/** What the run page's rock is drawn from on a phone (hillmap.tsx), its box `size`: the rooms under the bar. */
+export function phoneRock(m: Model, size: Size): Rock | null {
+  const o = pageObs(m), laid = runLaid(m, size);
+  return o === null || laid === null ? null : { map: laid.map, open: laid.stops, act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, places: laid.placesFrom(BAR_H), room: { w: size.w, h: size.h - BAR_H }, form: "phone" };
+}
+
+/** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
+export function PhoneRun(props: Props) {
+  const m = props.model;
+  const o = pageObs(m), size = props.box.size;
+  const laid = runLaid(m, size), rock = phoneRock(m, size), walk = useWalk(m.walk);
+  if (o === null || laid === null || rock === null) return <PhonePage {...props} region="run">{null}</PhonePage>;
+  const { map, stops, tiles, rest, l, head, placesFrom } = laid;
   return (
     <PhonePage {...props} region="run">
       <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H }}>
-        <HillPicture map={map} open={stops} act={o.inner.run.act} dug={o.dug ?? []} heads={o.heads} places={placesFrom(BAR_H)} room={{ w: size.w, h: size.h - BAR_H }} form="phone" walk={walk} />
+        <HillPicture {...rock} walk={walk} />
       </div>
       <PlaceHead o={o} r={head} />
       <PhoneMap map={map} open={stops} places={placesFrom(0)} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} />
