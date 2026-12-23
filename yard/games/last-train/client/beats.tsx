@@ -32,7 +32,7 @@ import { game } from "../content/index.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
-import { GOES, gaveBy } from "./going.ts";
+import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
@@ -420,7 +420,7 @@ const STEAM_MS = [90, 270, 410, 530] as const;
  * as Buck's card is taken or left, that press has another (touch.ts).
  */
 function leavesBeats(at: At): readonly Beat[] {
-  const gift = at.before != null && at.obs !== null && gaveBy(at.before.inner, at.obs.inner).cards.length > 0 ? [there("card.slide", GOES.flies, at)] : [];
+  const gift = at.before != null && at.obs !== null && gaveBy(at.before.inner, at.obs.inner).cards.length > 0 ? [there("card.slide", GOES.clips + GOES.flies, at)] : [];
   const thrown = at.before?.inner.legal.some((l) => l.action.t === "travel") === false ? [] : [heard("lever.notch")];
   if (at.level === "off") return thrown;
   return [...gift, { beat: "hold", ms: RUN.all, press: "ends" }, ...thrown, heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
@@ -522,7 +522,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       if (!between(at) || g.delta === 0) return [];
       return g.delta > 0 ? [there("scrip.in", GOES.comes, at)] : byHand(at) ? [] : [heard("hand.pay", { gain: -3 })];
     case "cardGained":
-      return between(at) ? lands("card.slide", GOES.flies, at) : [];
+      return between(at) ? lands("card.slide", liesFor(at.before!.inner, { better: [] }) + GOES.flies, at) : [];
     case "relic":
       return between(at) ? lands("train.couple", GOES.flies, at, { rate: 1.25, gain: -9 }) : [];
     case "cardUpgraded":

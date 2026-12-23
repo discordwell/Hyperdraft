@@ -1,7 +1,8 @@
 // What is won, bought, given up or changed between fights is seen to go where it goes. A card taken flies into the deck in
 // the bar, and the deck's count takes it in as it lands; a fitting flies to its place in the bar's row; money comes from
 // where it was won to the money in the bar, which counts up, and leaves it as it is paid; a card given up falls off the
-// page; one that is upgraded turns into the better one first. The rest of a page falls away or closes on her engine.
+// page; one that is upgraded turns into the better one first; a rider picked up leaps onto the train above her; what is owed
+// from here on goes to its place on the chart. The rest of a page falls away or closes on her engine.
 //
 // The page that comes is there from the first frame, takes every press, and is what a reader reads: what moves is a copy,
 // which takes no press and says nothing, and a number on its way is drawn over a label that has the true one already.
@@ -21,19 +22,31 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { lastPress, swallowAgain, swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
+import type { RiderKey } from "../content/riders.ts";
+import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
+import { aspectOf } from "./art.tsx";
 import { fellAt } from "./land.tsx";
+import { OFF_CARS, RIDER_TALL, SUNK, drawnTrain } from "./road.tsx";
 import { INK } from "./skin.tsx";
 import { stopOf } from "./stop.tsx";
-import type { LtObs, Model } from "./shape.tsx";
-import { FIG, VALUE, ZONE, keptDeck, pageObs } from "./shape.tsx";
+import type { LtObs, Model, RunTrain } from "./shape.tsx";
+import { ART, FIG, VALUE, ZONE, keptDeck, pageObs } from "./shape.tsx";
 
 /** How long each takes, in ms at Normal. */
 export const GOES = {
   /** A card or a fitting from where it lay to the bar. */
   flies: 420,
+  /** Before a card on offer goes, the conductor's punch clips it. */
+  clips: 90,
   /** Before that the page left stands still: while a card is worked on till it is the better one, and while one given up falls off it. */
   turns: 360,
   drops: 230,
+  /** A rider picked up trots to the train, leaps aboard, and what she stands on dips. */
+  trots: 200,
+  leaps: 260,
+  dips: 110,
+  /** What is owed from here on, from the stop to its place on the chart. */
+  owes: 340,
   /** Money and health from where they were won to the bar, the second behind the first; and money paid out of it. */
   comes: 340,
   behind: 80,
@@ -100,9 +113,15 @@ let showed: { readonly page: LtObs; readonly hp: number } | null = null;
 
 const deckOf = (o: Observation): number => keptDeck(o.run.deck).length;
 
+/** How long a card taken lies there before it goes to the deck, ms at Normal: one of an offer, a fight's or Buck's, is clipped, and one worked on is turned into the better one. */
+export function liesFor(was: Observation, gave: Pick<Gave, "better">): number {
+  if (gave.better.length > 0) return GOES.turns;
+  return was.screen.view === "reward" || was.legal.some((l) => l.action.t === "mech" && l.action.payload.startsWith(`${TRAIN_ACTS.buck}:`)) ? GOES.clips : 0;
+}
+
 /** When each number of the bar runs from what it was to what it is, in ms after the page is there. */
 function countsOf(was: Observation, now: BarNumbers, hpWas: number, gave: Gave, pace: number): Partial<Record<keyof BarNumbers, Count>> {
-  const flies = (gave.better.length > 0 ? GOES.turns : 0) + GOES.flies;
+  const flies = liesFor(was, gave) + GOES.flies;
   const deck = deckOf(was);
   return {
     ...(gave.gold === 0 ? {} : { gold: { from: was.run.gold, to: now.gold, at: gave.gold > 0 ? GOES.comes * pace : 0, ms: GOES.counts * pace } }),
@@ -237,6 +256,23 @@ function fly(box: HTMLElement, from: Placed, to: Spot, size: number, ms: number,
   );
 }
 
+/** The conductor's punch, as it cuts: a cow's bell, 24 px square. */
+const BELL = "M9 3.5h6v2.3c2 .8 3.2 2.7 3.2 5V16l2.3 3h-17l2.3-3v-5.2c0-2.3 1.2-4.2 3.2-5zM10 20h4a2 2 0 0 1-4 0z";
+const bellAs = (fill: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${BELL}" fill="${fill}"/></svg>`)}")`;
+
+/** A card taken is a ticket, and is clipped: the hole is in it from the press on, it gives a little in the punch, and what was cut out drops. */
+function clipped(box: HTMLElement, at: Placed, ms: number): void {
+  const [size, x, y] = [Math.max(14, at.w * 0.13), at.w * 0.8, at.h * 0.2];
+  Object.assign(box.style, { maskImage: `${bellAs("black")}, linear-gradient(black, black)`, maskSize: `${size}px ${size}px, calc(100% + 80px) calc(100% + 80px)`, maskPosition: `${x - size / 2}px ${y - size / 2}px, -40px -40px`, maskRepeat: "no-repeat", maskComposite: "exclude", maskClip: "no-clip" });
+  box.animate([{ rotate: "0deg" }, { rotate: "-1.6deg", offset: 0.35 }, { rotate: "0deg" }], { duration: ms, easing: "ease-out" });
+  const cut = document.createElement("div");
+  cut.setAttribute("aria-hidden", "true");
+  cut.setAttribute("data-going", "");
+  Object.assign(cut.style, { position: "absolute", left: `${at.x - at.w / 2 + x - size / 2}px`, top: `${at.y - at.h / 2 + y - size / 2}px`, width: `${size}px`, height: `${size}px`, background: `${bellAs(INK.bone)} 0 0 / 100% 100%`, zIndex: OVER, pointerEvents: "none" });
+  box.after(cut);
+  gone(cut, cut.animate([{ translate: "0 0", rotate: "0deg", easing: "cubic-bezier(.4, 0, 1, .7)" }, { translate: `${size * 0.7}px ${size * 6}px`, rotate: "110deg", opacity: 0 }], { duration: ms * 4, fill: "both" }));
+}
+
 /** What takes something in gives by a hair under it, and stands again. */
 function gives(at: Element | null, ms: number, delay: number): void {
   const item = at?.closest("button, [role=img]") ?? at;
@@ -254,15 +290,21 @@ export function deckAt(): Spot | null {
 // ---- what a page lets go ----------------------------------------------------------------------------------------------
 
 type Lifted = {
-  /** The page all this goes to. */
+  /** The page all this goes to, and the one it goes from. */
   readonly to: LtObs;
+  readonly was: Observation;
   readonly gave: Gave;
   readonly things: readonly { readonly box: HTMLElement; readonly at: Placed; readonly goes: "deck" | "off" | { readonly fitting: string } | { readonly onto: Placed } }[];
   /** The page left, and how it goes. */
   readonly page: { readonly copy: HTMLElement; readonly how: "falls" | "closes" | "clears" } | null;
   /** Where the press was, for what comes from nowhere else on the page. */
   readonly from: Spot | null;
+  /** Who was picked up, and what is owed that was not. */
+  readonly rider: Boards | null;
+  readonly owes: readonly string[];
 };
+/** A rider picked up: her copy, and where she stands on the train of the page she waited on, a car's edge before her hooves (`behind`, a share of her) or none. */
+type Boards = { readonly key: RiderKey; readonly box: HTMLElement; readonly at: Placed; readonly seat: Spot & { readonly h: number; readonly behind: number }; readonly rail: number };
 let lifted: Lifted | null = null;
 let leaving: HTMLElement | null = null;
 
@@ -292,6 +334,37 @@ function groundOf(page: Element): string {
     if (colour !== "transparent" && !(colour.startsWith("rgba") && colour.endsWith(" 0)"))) return colour;
   }
   return "";
+}
+
+/** Where an element stands once what still runs in with it (staged.tsx `goes`) is at rest. */
+function restsAt(el: HTMLElement, app: HTMLElement): Placed {
+  const by = el.parentElement === null ? "none" : getComputedStyle(el.parentElement).transform;
+  const at = standsAt(el, app);
+  return by === "none" ? at : { ...at, x: at.x - new DOMMatrixReadOnly(by).m41 };
+}
+
+/** Who is picked up at a stop, from where she waited to her place on the train (road.tsx `drawnTrain`); what she stands on there is marked `data-dips`. */
+function boards(app: HTMLElement, key: RiderKey, was: RunTrain, now: RunTrain): Boards | null {
+  const she = app.querySelector<HTMLElement>(`[data-rider="${key}"] [data-stood="${key}"]`);
+  const train = [...app.querySelectorAll<HTMLElement>('[data-region="stop"] [data-staged] [data-stood]')];
+  const engine = train.findIndex((f) => f.dataset["stood"] === ART.engine);
+  const seat = drawnTrain(now).seated.find((s) => s.key === key)?.seat;
+  if (she === null || engine < 0 || seat === undefined) return null;
+  const her = restsAt(train[engine]!, app);
+  const h = RIDER_TALL[key] * her.h;
+  const rail = her.y + her.h / 2;
+  if (typeof seat === "string" && seat !== "back") {
+    train[engine]!.dataset["dips"] = "";
+    const { x, up } = OFF_CARS[seat];
+    return { key, ...held(she, app), rail, seat: { x: her.x + (x - 0.5) * aspectOf(ART.engine) * her.h, y: rail - up * her.h, h, behind: 0 } };
+  }
+  // The carriages follow the engine and Daisy on it, and the caboose follows them.
+  const cars = train.slice(engine + 2, engine + 3 + was.cars.length);
+  const on = (typeof seat === "number" && seat <= was.cars.length ? cars[seat - 1] : undefined) ?? cars.at(-1);
+  if (on === undefined) return null;
+  on.dataset["dips"] = "";
+  const car = restsAt(on, app);
+  return { key, ...held(she, app), rail, seat: { x: car.x, y: car.y - car.h / 2 + SUNK * car.h, h, behind: (SUNK * car.h) / h } };
 }
 
 /** Before the page that comes is drawn: copies of what goes, as it stands on the page that is there. */
@@ -332,6 +405,10 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
   const onLand = left === "reward" && comes === "reward" && offerOf(a.inner) !== offerOf(b.inner);
   // The cards one was picked from to be given up lie over the stop's own page, which comes back.
   const picked = left === "stop" && comes === "stop" && gave.lost.length > 0;
+  const [rode, rides] = [a.road?.train, b.road?.train];
+  const came = left === "stop" && comes === "chart" && rode !== undefined ? rides?.riders.find((r) => !rode.riders.includes(r)) : undefined;
+  const rider = came === undefined ? null : boards(app, came, rode!, rides!);
+  if (rider !== null) took.push(app.querySelector<HTMLElement>(`[data-rider="${rider.key}"] [data-stood="${rider.key}"]`)!);
   if (onLand || picked || (comes === "chart" && (left === "reward" || left === "stop"))) {
     const how = left === "reward" ? "falls" : picked ? "clears" : "closes";
     for (const el of took) el.dataset["took"] = "";
@@ -352,7 +429,9 @@ function lift(bar: HTMLElement, was: Model, now: Model): Lifted | null {
     for (const el of took) delete el.dataset["took"];
     page = { copy, how };
   }
-  return { to: b, gave, things, page, from: p === null || k === 0 ? null : { x: (p.x - at.left) / k, y: (p.y - at.top) / k } };
+  const owed = a.inner.run.map?.owes ?? [];
+  const owes = left === "stop" && comes === "chart" ? (b.inner.run.map?.owes ?? []).filter((x) => !owed.includes(x)) : [];
+  return { to: b, was: a.inner, gave, things, page, rider, owes, from: p === null || k === 0 ? null : { x: (p.x - at.left) / k, y: (p.y - at.top) / k } };
 }
 
 /** The bar's own glyph beside a number, as what goes to it or from it: `size` px, its middle at `at`. */
@@ -388,17 +467,21 @@ function send(l: Lifted, bar: HTMLElement, m: Model, box: DesignBox, pace: numbe
   if (app === null) return;
   const deck = valueAt(VALUE.deck);
   const turns = l.gave.better.length > 0 ? GOES.turns * pace : 0;
-  const stays = turns > 0 ? turns : l.gave.lost.length > 0 ? GOES.drops * pace : 0;
+  const lies = liesFor(l.was, l.gave) * pace;
+  const stays = turns > 0 ? turns : l.gave.lost.length > 0 ? GOES.drops * pace : l.rider !== null ? (GOES.trots + GOES.leaps + GOES.dips) * pace : 0;
   const moves: Animation[] = [];
   if (l.page !== null) moves.push(...leave(l.page, app, bar, pace, stays));
+  if (l.page !== null && l.rider !== null) moves.push(...goesAboard(l.rider, l.page.copy, pace));
+  owedAt(l.owes, app, pace, stays);
   for (const t of l.things) {
     app.append(t.box);
     if (t.goes === "deck") {
       if (deck !== null) {
-        const flies = fly(t.box, t.at, standsAt(deck.closest("button, [role=img]") ?? deck, app), 26, GOES.flies * pace, turns);
+        const flies = fly(t.box, t.at, standsAt(deck.closest("button, [role=img]") ?? deck, app), 26, GOES.flies * pace, lies);
         moves.push(flies);
         gone(t.box, flies);
-        gives(deck, 160 * pace, turns + GOES.flies * pace);
+        gives(deck, 160 * pace, lies + GOES.flies * pace);
+        if (turns === 0 && lies > 0) clipped(t.box, t.at, lies);
         // Its bolts are turned: two pulls of the ratchet, and home.
         if (turns > 0) moves.push(t.box.animate([{ rotate: "0deg", scale: 1 }, { rotate: "-2.4deg", offset: 0.4 }, { rotate: "-2.4deg", offset: 0.55 }, { rotate: "-4deg", scale: 1.03, offset: 0.86 }, { rotate: "0deg", scale: 1 }], { duration: turns, composite: "accumulate" }));
       } else t.box.remove();
@@ -447,10 +530,75 @@ export function useTakenOver(scene: RefObject<HTMLElement | null>, offers: reado
       if (card === null) return;
       const { box, at } = held(card, app);
       app.append(box);
-      gone(box, fly(box, at, standsAt(deck.closest("button, [role=img]") ?? deck, app), 26, GOES.flies * pace));
-      gives(deck, 160 * pace, GOES.flies * pace);
+      gone(box, fly(box, at, standsAt(deck.closest("button, [role=img]") ?? deck, app), 26, GOES.flies * pace, GOES.clips * pace));
+      gives(deck, 160 * pace, (GOES.clips + GOES.flies) * pace);
+      clipped(box, at, GOES.clips * pace);
     };
   }, []);
+}
+
+/**
+ * A rider picked up trots to the train over her, leaps, and what she stands on there dips under her; she goes with the
+ * page she stands on. Regression (a film, 2026-12-23): she was cut away with the page, and stood small on the train of
+ * the next one.
+ */
+function goesAboard(r: Boards, page: HTMLElement, pace: number): readonly Animation[] {
+  const { box, at, seat } = r;
+  page.append(box);
+  const ms = GOES.trots + GOES.leaps;
+  const [small, feet, runs] = [seat.h / at.h, at.y + at.h / 2, GOES.trots / ms];
+  /** Her middle and size with her feet at a place, `k` of the size she waited at. */
+  const stands = (x: number, y: number, k: number) => ({ translate: `${x - at.x}px ${y - (k * at.h) / 2 - at.y}px`, scale: k });
+  // To the grass before the rail, in two bounds, small as she gets there.
+  const near = { x: seat.x, y: r.rail + seat.h * 0.25 };
+  const along = (t: number, up: number) => stands(at.x + (near.x - at.x) * t, feet + (near.y - feet) * t - up * at.h, 1 + (small * 1.08 - 1) * t);
+  const goes = box.animate(
+    [
+      { ...along(0, 0), offset: 0, easing: "ease-out" },
+      { ...along(0.3, 0.09), offset: runs * 0.27, easing: "ease-in" },
+      { ...along(0.55, 0), offset: runs * 0.52, easing: "ease-out" },
+      { ...along(0.8, 0.04), offset: runs * 0.77, easing: "ease-in" },
+      { ...along(1, 0), offset: runs, easing: "cubic-bezier(.2, .7, .5, 1)" },
+      { ...stands(seat.x, seat.y - seat.h * 0.45, small), clipPath: "inset(0 0 0 0)", offset: runs + (1 - runs) * 0.6, easing: "cubic-bezier(.5, 0, .8, .5)" },
+      // Whoever stands on a roof stands behind its edge.
+      { ...stands(seat.x, seat.y, small), clipPath: `inset(0 0 ${Math.round(seat.behind * 100)}% 0)`, offset: 1 },
+    ],
+    { duration: ms * pace, fill: "both" },
+  );
+  goes.onfinish = () => {
+    for (const id of aboardHeard(r.key)) sayTouch("back", { kind: "control", id });
+  };
+  // A train still running in is there as she is.
+  for (const a of page.getAnimations({ subtree: true })) {
+    const left = a instanceof CSSAnimation && a.animationName === "lt-goes-in" ? Number(a.effect?.getComputedTiming().endTime ?? 0) - Number(a.currentTime ?? 0) : 0;
+    if (left > ms * pace) a.updatePlaybackRate(left / (ms * pace));
+  }
+  const dip = (el: HTMLElement, by: number): Animation => el.animate([{ translate: "0 0" }, { translate: `0 ${by}px`, offset: 0.35, easing: "ease-out" }, { translate: `0 ${-by * 0.25}px`, offset: 0.75 }, { translate: "0 0" }], { duration: GOES.dips * pace, delay: ms * pace, easing: "ease-in", composite: "accumulate" });
+  const by = Math.max(2, seat.h * 0.09);
+  return [goes, dip(box, by), ...[...page.querySelectorAll<HTMLElement>("[data-dips]")].map((x) => dip(x, by))];
+}
+
+/** What is said as a rider lands: the knock of the car under her, and her own moo (touch.ts). */
+export const aboardHeard = (key: RiderKey): readonly [string, string] => ["rider:lands", `rider:moo:${key}`];
+
+/** What a page says as a slip of what is owed lies down on the chart (touch.ts). */
+export const OWED_HEARD = "owes:lies";
+
+/**
+ * What the answer given at a stop leaves owing goes from the stop to its slip at the chart's foot, `after` ms after the
+ * page. Regression (a film, 2026-12-23): it lay there as the page closed, and nothing said that it was new.
+ */
+function owedAt(owes: readonly string[], app: HTMLElement, pace: number, after: number): void {
+  const slips = new Set(owes.flatMap((said) => [...app.querySelectorAll<HTMLElement>("[data-owed]")].filter((x) => x.dataset["owed"]!.split("\n").includes(said))));
+  const she = sheAt(app);
+  for (const slip of slips) {
+    const { box, at } = held(slip, app);
+    app.append(box);
+    const goes = box.animate([{ translate: `${she.x - at.x}px ${she.y - at.y}px`, scale: 0.25, rotate: "-9deg", opacity: 0 }, { opacity: 1, offset: 0.25 }, { translate: "0 0", scale: 1.05, rotate: "-2deg", offset: 0.88 }, { translate: "0 0", scale: 1, rotate: "0deg", opacity: 1 }], { duration: GOES.owes * pace, delay: after, easing: "cubic-bezier(.3, .1, .3, 1)", fill: "both" });
+    gone(box, goes);
+    slip.animate([{ opacity: 0 }, { opacity: 0 }], { duration: after + GOES.owes * pace });
+    goes.onfinish = () => sayTouch("back", { kind: "control", id: OWED_HEARD });
+  }
 }
 
 /** Where her engine stands on the chart, in `app`'s px; the middle of the page where there is none. */
