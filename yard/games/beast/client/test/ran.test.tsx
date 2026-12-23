@@ -120,9 +120,9 @@ describe("the ending's last page", () => {
       const px = (region: string, side: string): number => Number(new RegExp(`data-region="${region}"[^>]*style="[^"]*[;"]?${side}:(\\d+)px`).exec(m)![1]);
       expect(px("deals", "bottom")).toBeGreaterThan(px("ending-ways", "bottom") + px("ending-ways", "height"));
       // Regression (2026-12-23): nothing on that page said the run was won. It stands over them, clear of them.
-      const won = new RegExp(`<span data-ending="won"[^>]*?top:(\\d+)px[^>]*?font-size:(\\d+)px[^>]*>${WON_WORDS}<`).exec(m);
+      const won = new RegExp(`data-ending="won"[^>]*?top:(\\d+)px[^>]*><span[^>]*?font-size:(\\d+)px[^>]*?padding:(\\d+)px[^>]*>${WON_WORDS}<`).exec(m);
       expect(won).not.toBeNull();
-      expect(Number(won![1]) + Number(won![2])).toBeLessThanOrEqual(px("deals", "top"));
+      expect(Number(won![1]) + Number(won![2]) + 2 * Number(won![3])).toBeLessThanOrEqual(px("deals", "top"));
       const ways = between(m, 'data-region="ending-ways"', 'data-region="deals"');
       for (const at of ["to-title", "choose-run", "again"]) {
         expect(ways, at).toContain(`data-control="${at}"`);
