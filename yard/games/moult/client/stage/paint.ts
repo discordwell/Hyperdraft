@@ -20,6 +20,8 @@ const PAD = 0.08;
 const AIMS = { can: [0.98, 0.95, 0.86], over: [0.99, 0.86, 0.36], edge: [0.17, 0.11, 0.075] } as const;
 /** The leaf left bare round everybody, px, at a desk and on a phone: on blue and in the wood alike, what is dark or brown on them is lost otherwise. */
 const SPARED = [2.2, 1] as const;
+/** Whether a rim of bare leaf is laid under it: the paint that has just come off her has none, or her whole shape would go blank under it (2026-12-23). */
+export const spared = (l: Look): boolean => l.aim === undefined && l.made?.fell === undefined;
 const WHOLE: Made = { done: 1, drawn: 1, hard: [1, 1], would: 0, scraped: 0, lag: [0, 0], cracked: false, numb: false, leaking: false, dice: 0 };
 /** The light: from the upper left and a little before, so a shadow falls right, and slightly back. */
 const FALLS = { right: 0.62, back: 0.17 };
@@ -227,7 +229,7 @@ void main() {
   if (uAim.w < 0.0) {
     float near = at(vUv).a;
     for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; near = max(near, at(vUv - vec2(cos(a), sin(a)) / uSize * uAim.w).a); }
-    o = vec4(leaf(), 1.0) * smoothstep(0.2, 0.6, near);
+    o = vec4(leaf(), 1.0) * smoothstep(0.2, 0.6, near) * (1.0 - scraped(uDone.y - 1.0));
     return;
   }
   if (uAim.w > 0.0) {
@@ -717,7 +719,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
             g.uniform4f(kit.figure.u("uAim"), ink[0], ink[1], ink[2], px / l.tall);
             pieces(l, 0.36);
           }
-        } else {
+        } else if (spared(l)) {
           g.uniform4f(kit.figure.u("uAim"), 0, 0, 0, -SPARED[ground.w < 1000 ? 1 : 0] / l.tall);
           pieces(l);
         }
