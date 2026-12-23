@@ -48,7 +48,7 @@ export function benchOf({ w: wide, h: high }: DesignBox["size"], phone: boolean)
   const half = phone ? Math.ceil(101/unit) : 31, scrap = Math.max(phone ? Math.ceil(172/unit) : 34, right-2*half-8), low = phone ? 100 : 102, from = w-left-scrap-2*half-8;
   return {
     unit, w, h: ROWS, top, front,
-    joints: phone ? [21, 42, 72, 98, 119] : [19, 42, 67, 91, 111],
+    joints: phone ? [21, 42, 73, 98, 119] : [19, 42, 68, 91, 111],
     drawers: { x: m+3, y: front.y+(phone ? 3 : 5), w: top.w-6, h: phone ? front.h-4 : 18 },
     music: { x, pitch, foot: phone ? 42 : 45, out: phone ? 57 : 61 },
     effects: { x, pitch, foot: phone ? 81 : 84, out: phone ? 96 : 100 },
@@ -216,10 +216,11 @@ export const block = cached(80, key => {
 /** The most a groove's blocks reach over their feet. */
 export const REACH = TALLEST+3;
 
-export const peg = cached(1, () => {
-  const r = new Raster(9, 13);
-  r.box(1,0,0,4,5,4,I.wood,"grain",1);
-  r.box(0,5,-.5,6,5,5,I.work,"hide",0);
+/** A peg, `stem` high under its head: a phone's is shorter, so its row's title stands clear of it. */
+export const peg = cached(2, key => {
+  const stem = Number(key), r = new Raster(9, 8+stem);
+  r.box(1,0,0,4,stem,4,I.wood,"grain",1);
+  r.box(0,stem,-.5,6,5,5,I.work,"hide",0);
   return r;
 });
 

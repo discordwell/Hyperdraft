@@ -33,9 +33,9 @@ function Thing({ b, r, x, foot, style, ...rest }: { readonly b: Bench; readonly 
   return <i {...rest} aria-hidden="true" className="bench-thing" style={{ left: x*b.unit, top: (foot-r.h)*b.unit, width: r.w*b.unit, height: r.h*b.unit, ...style }} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-function Title({ row }: { readonly row: SettingRow }) {
+function Title({ row, up = 0 }: { readonly row: SettingRow; readonly up?: number }) {
   const tip = useTip({ title: row.title, line: row.note ?? row.options.find((o) => o.v === row.value)!.line });
-  return <h3 {...tip} className="display">{row.title}</h3>;
+  return <h3 {...tip} className="display" style={{ top: -up }}>{row.title}</h3>;
 }
 
 /** The arrow keys go through a row's choices, as a page's radio buttons do. */
@@ -60,11 +60,11 @@ function Choice({ row, i, style, children }: { readonly row: SettingRow; readonl
 }
 
 /** A peg in one of a row's holes. */
-function Pegs({ b, row, at }: { readonly b: Bench; readonly row: SettingRow; readonly at: Cells }) {
-  const n = row.options.length, on = Math.max(0, row.options.findIndex((o) => o.v === row.value)), r = peg(""), pace = usePace();
+function Pegs({ b, row, at, phone }: { readonly b: Bench; readonly row: SettingRow; readonly at: Cells; readonly phone: boolean }) {
+  const n = row.options.length, on = Math.max(0, row.options.findIndex((o) => o.v === row.value)), r = peg(phone ? "3" : "5"), pace = usePace();
   return (
     <div role="radiogroup" aria-label={row.title} data-bench={row.id} style={px(b, at)} onKeyDown={arrows}>
-      <Title row={row} />
+      <Title row={row} up={phone ? b.unit : 0} />
       {row.options.map((o, i) => <Choice key={o.v} row={row} i={i} style={{ left: `${100*i/n}%`, width: `${100/n}%`, top: 5*b.unit, bottom: 0, paddingTop: (underHoles-5)*b.unit }} />)}
       <Thing b={b} r={r} x={pegAt(at, n, on)-at.x-3} foot={pegFoot(at)-at.y} style={{ transition: pace === 0 ? "none" : `left ${SLIDE*pace}ms steps(4,end)` }} />
     </div>
@@ -73,7 +73,7 @@ function Pegs({ b, row, at }: { readonly b: Bench; readonly row: SettingRow; rea
 
 /** A lever thrown to one of two words. */
 function Lever({ b, row, at, big = false }: { readonly b: Bench; readonly row: SettingRow; readonly at: Cells; readonly big?: boolean }) {
-  const on = row.value === "on", r = lever(JSON.stringify([on, big ? Math.min(1.5, at.w/26) : 1])), foot = big ? 34 : 24;
+  const on = row.value === "on", r = lever(JSON.stringify([on, big ? Math.max(1.15, Math.min(1.5, at.w/23)) : 1])), foot = big ? 34 : 24;
   return (
     <div role="radiogroup" aria-label={row.title} data-bench={row.id} style={px(b, at)} onKeyDown={arrows}>
       <Title row={row} />
@@ -84,7 +84,7 @@ function Lever({ b, row, at, big = false }: { readonly b: Bench; readonly row: S
 }
 
 /** A volume: blocks pushed into their groove by the pointer, a finger or the arrow keys, and heard as they land. */
-function Blocks({ b, row, at, heard }: { readonly b: Bench; readonly row: SettingRow; readonly at: Groove; readonly heard: boolean }) {
+function Blocks({ b, row, at, heard, phone }: { readonly b: Bench; readonly phone: boolean; readonly row: SettingRow; readonly at: Groove; readonly heard: boolean }) {
   const slides = row.slides!, n = blocksIn(slides.at), pace = usePace(), input = useRef<HTMLInputElement>(null);
   const was = useRef(n), lands = useRef<ReturnType<typeof setTimeout>>(undefined), let_ = useRef(slides.let), had = was.current;
   let_.current = slides.let;
@@ -120,7 +120,7 @@ function Blocks({ b, row, at, heard }: { readonly b: Bench; readonly row: Settin
         push(held.current+1);
       }}
       onPointerUp={() => { held.current = null; }} onPointerCancel={() => { held.current = null; }}>
-      <h3 className="display" aria-hidden="true" style={{ left: 3*b.unit, top: b.unit }}>{row.title}</h3>
+      <h3 className="display" aria-hidden="true" style={{ left: 3*b.unit, top: phone ? -b.unit : b.unit }}>{row.title}</h3>
       {Array.from({ length: BLOCKS }, (_, i) => {
         const inside = i < n, is: BlockIs = !inside ? "out" : heard ? "lit" : "still", late = inside ? i-had : had-1-i;
         return <Thing key={i} b={b} r={block(JSON.stringify([row.id, i, at.pitch, is]))} x={at.x-zone.x+i*at.pitch} foot={at.foot-zone.y+1}
@@ -131,13 +131,14 @@ function Blocks({ b, row, at, heard }: { readonly b: Bench; readonly row: Settin
   );
 }
 
-function Drawer({ b, way, at, phone }: { readonly b: Bench; readonly phone: boolean; readonly way: SettingWay; readonly at: Cells }) {
+/** A way out. Its note is on it where it is wide enough for one, and else what it does in a line. */
+function Drawer({ b, way, at }: { readonly b: Bench; readonly way: SettingWay; readonly at: Cells }) {
   const r = drawer(JSON.stringify([at.w, at.h])), tip = useTip({ title: way.title, line: way.line });
   return (
     <button type="button" {...tip} className="bench-drawer" data-control={way.id} aria-label={way.title} style={{ background: "none", ...px(b, at) }} onClick={way.go}>
       <Thing b={b} r={r} x={0} foot={at.h} />
       <b className="display">{way.title}</b>
-      {way.note !== undefined && <small>{phone ? way.line : way.note}</small>}
+      {way.note !== undefined && <small style={{ maxWidth: (at.w-19)*b.unit }}>{at.w*b.unit < 300 ? way.line : way.note}</small>}
     </button>
   );
 }
@@ -163,13 +164,13 @@ export function SettingsBench({ box }: ViewProps<Shape>) {
       <h2 className="display" style={{ left: (b.top.x+2)*b.unit, height: b.top.y*b.unit }}>Settings</h2>
       <div style={px(b, { ...b.top, h: b.top.h+b.front.h })}><div style={{ position: "absolute", left: -b.top.x*b.unit, top: -b.top.y*b.unit }}>
         {sound !== undefined && <Lever b={b} row={sound} at={b.sound} big />}
-        {(["music", "effects"] as const).map((id) => row(id) && <Blocks key={id} b={b} row={row(id)!} at={b[id]} heard={heard} />)}
-        <Pegs b={b} row={row("speed")!} at={b.speed} />
-        <Pegs b={b} row={row("motion")!} at={b.motion} />
+        {(["music", "effects"] as const).map((id) => row(id) && <Blocks key={id} b={b} phone={phone} row={row(id)!} at={b[id]} heard={heard} />)}
+        <Pegs b={b} phone={phone} row={row("speed")!} at={b.speed} />
+        <Pegs b={b} phone={phone} row={row("motion")!} at={b.motion} />
         <Lever b={b} row={row("labels")!} at={b.labels} />
         <Lever b={b} row={record} at={b.record} />
         <p style={px(b, b.note)}><Thing b={b} r={paper} x={0} foot={b.note.h} /><span>{record.note}</span></p>
-        {ways.map((way, i) => <Drawer key={way.id} b={b} phone={phone} way={way} at={{ ...b.drawers, x: b.drawers.x+i*(wide+2), w: wide }} />)}
+        {ways.map((way, i) => <Drawer key={way.id} b={b} way={way} at={{ ...b.drawers, x: b.drawers.x+i*(wide+2), w: wide }} />)}
       </div></div>
       <button type="button" {...closes} className="bench-close" data-control="drawer-close" aria-label="Close" onClick={close}>✕</button>
     </div>
@@ -198,8 +199,8 @@ const CSS = `
 .bench[data-phone] p span{padding:4px 7px 0}
 .bench-drawer{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .bench .bench-drawer b{position:relative;font-size:var(--way);line-height:1;text-transform:uppercase}
-.bench[data-phone] [role=radio] span{padding:3px 5px}
-.bench-drawer small{position:relative;font-size:var(--note);line-height:1.1;font-weight:600;max-width:78%;text-align:center;text-wrap:balance}
+.bench[data-phone] [role=radio] span{padding:2px 5px}
+.bench-drawer small{position:relative;font-size:var(--note);line-height:1.1;font-weight:600;text-align:center;text-wrap:balance}
 @media (hover:hover){.bench-drawer:hover{translate:0 4px}}
 .bench .bench-close{position:absolute;right:12px;top:10px;width:52px;height:52px;font-size:26px;background:${I.work};color:${WORD}}
 .bench[data-phone] .bench-close{top:3px;right:8px;width:44px;height:44px;font-size:20px}
