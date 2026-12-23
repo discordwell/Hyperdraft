@@ -271,6 +271,13 @@ export function foeMisses(s: CageState, uid: number): boolean {
   return a?.foe.misses?.(selfOf(s, a)) === true;
 }
 
+/** What a thing's own rule counts on this turn, for the page: the cards that still reach it (`Foe.finds`), and the Fright it stands at once its move changes (`Foe.brink`), `fright` what it has. Each is left out where its rule counts none. */
+export function foeCounts(s: CageState, th: ThingView, fright: number): { readonly finds?: number; readonly brink?: number } {
+  const a = asking(s).find((y) => y.uid === th.uid);
+  const finds = a?.foe.finds?.(selfOf(s, a)), more = a?.foe.brink?.(selfOf(s, a), th) ?? null;
+  return { ...(finds === undefined ? {} : { finds }), ...(more === null ? {} : { brink: fright + more }) };
+}
+
 /** Whether a thing's own rule lets him play no card he aims now (`Foe.shuts`). */
 export function foeShutsAim(s: CageState, uid: number): boolean {
   const a = asking(s).find((y) => y.uid === uid);
