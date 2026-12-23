@@ -134,7 +134,7 @@ function lands(now: Now, n: number, on: Now["ctx"]["target"]): number {
   const marks = foe === null ? {} : statusesOf(es, { unit: "enemy", uid: foe });
   const more = foe === null ? 0 : mechHitBonus(es, foe, now.ctx.source);
   const hit = computeHit(n + more, es.enc.player.statuses, marks, now.ctx.source.src === "card" && now.ctx.source.attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-  return foe === null ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit);
+  return foe === null ? hit : hitOn(es, { unit: "player" }, { unit: "enemy", uid: foe }, hit, now.later === true ? null : now.ctx.source);
 }
 
 function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {

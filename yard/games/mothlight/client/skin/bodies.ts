@@ -5,7 +5,7 @@ const STAND_IN: Readonly<Record<string, Body>> = {
   post: "ray", clam: "crab", sprat: "jelly", puff: "ray", seal: "ray", port: "jelly", star: "crab", snuff: "gull", master: "boss", wright: "ray",
   wax: "jelly", leech: "ray", beadle: "gull", stone: "gull", effigy: "crab", chorister: "jelly", pane: "ray", window: "ray", cantor: "gull",
   bell: "boss", organ: "boss", pipe: "jelly", organist: "ray",
-  drop: "jelly", angler: "ray", gloam: "jelly", urchin: "jelly", weight: "crab", lamprey: "ray", dial: "boss", mourner: "gull",
+  drop: "jelly", angler: "ray", gloam: "jelly", urchin: "jelly", weight: "crab", lamprey: "ray", dial: "boss", mourner: "gull", nautilus: "crab",
   ring: "boss", total: "boss", last: "boss", light: "crab", keeper: "crab", lit: "crab",
 };
 

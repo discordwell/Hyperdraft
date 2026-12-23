@@ -103,8 +103,11 @@ export type FoeRules<S = Json> = {
   readonly answered?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** Whether a hand of yours can reach it now, aimed at it or at all of them (engine/lookup.ts `touchable`). Changes nothing. */
   readonly reach?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
-  /** What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes nothing. */
-  readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number) => number;
+  /**
+   * What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes
+   * nothing. `source`: what of yours it comes from, or null for a number shown of a hit that comes on a later turn.
+   */
+  readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number, source: EffectSource | null) => number;
   /** One of your hits has met it, its Block or its health; `source` says what of yours did it (engine/second.ts `yourDoing`). */
   readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
@@ -1822,9 +1825,9 @@ export function mechFoeReach(es: EncSim, foe: EnemyUid): boolean {
 }
 
 /** What one of your hits comes to on this foe (`FoeRules.takes`), never below 0. */
-export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number): number {
+export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number, source: EffectSource | null): number {
   let n = amount;
-  foeRule(es, "takes", (rule, s) => void (n = Math.max(0, rule(es, s, foe, n))));
+  foeRule(es, "takes", (rule, s) => void (n = Math.max(0, rule(es, s, foe, n, source))));
   return n;
 }
 

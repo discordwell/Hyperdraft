@@ -360,6 +360,21 @@ export const VOICES = {
       }
     }),
   ),
+  // Breath blown over the mouth of a great old shell, and the same note after it from room to room, each one smaller.
+  "voice.rooms": fx("effects", 1750, -9, 2, (s) =>
+    room(s, 1.3, 850, -7, (d) => {
+      thud(d, 0, 66, 0.3, 0.35);
+      for (const [at, f, dur, peak] of [[0.02, hz("D3"), 0.95, 1], [0.44, hz("A3"), 0.6, 0.6], [0.74, hz("D4"), 0.42, 0.42], [0.96, hz("A4"), 0.3, 0.26], [1.12, hz("D5"), 0.22, 0.15]] as const) {
+        const low = d.osc("sine", f * 0.94, at, dur, f), over = d.osc("triangle", f * 1.88, at, dur, f * 2), some = d.ctx.createGain(), all = d.swell(at, dur * 0.32, dur * 0.2, dur * 0.46, 0.9 * peak);
+        some.gain.value = 0.6;
+        low.connect(all);
+        over.connect(some).connect(all);
+        d.chain(all);
+        d.burst({ at, dur, type: "bandpass", freq: f * 4, to: f * 6, q: 2.4, attack: dur * 0.3, peak: 0.9 * peak });
+      }
+      clicks(d, 0.3, 4, 0.13, 520, 0.16);
+    }),
+  ),
   // One pipe with water in it: the Pipe Eel's at twice the speed, the Organ Ray's a fifth down.
   "voice.pipe": fx("effects", 860, -10, 2, (s) => {
     rasp(s, 0, 0.2, 700, 1100, 2, 19, 0.8);
@@ -561,6 +576,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_3_ray: as("voice.deep", 0.7),
   moth_3_dial: as("voice.clock"),
   moth_3_mourner: as("voice.sob"),
+  moth_3_nautilus: as("voice.rooms"),
   moth_3_jelly: as("voice.jelly", 0.84),
   moth_3_boss: as("voice.eclipse"),
   moth_3_ring: as("voice.ring"),

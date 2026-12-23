@@ -25,6 +25,7 @@ import { lamprey } from "./foes/lamprey.ts";
 import { leech } from "./foes/leech.ts";
 import { master } from "./foes/master.ts";
 import { mourner } from "./foes/mourner.ts";
+import { nautilus } from "./foes/nautilus.ts";
 import { organ, pipeEel } from "./foes/organ.ts";
 import { organist } from "./foes/organist.ts";
 import { precentor } from "./foes/precentor.ts";
@@ -46,7 +47,7 @@ const BODIES: Readonly<Record<string, Made>> = {
   cantor: { build: precentor, inside: true }, bell: { build: greatBell, inside: true },
   organ, pipe: { build: pipeEel, inside: true }, organist: { build: organist, inside: true },
   drop: droplet, angler: { build: angler, inside: true }, gloam: { build: gloam, ragged: true }, urchin,
-  weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true },
+  weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true }, nautilus: { build: nautilus, inside: true },
   ring: diamondRing, total: totality, last: { build: lastDark, ragged: true },
   light: { build: deadLight, inside: true }, keeper: { build: keeper, inside: true }, lit: { build: deadLightLit, inside: true },
 };
