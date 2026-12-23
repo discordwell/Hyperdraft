@@ -74,7 +74,7 @@ const marksLeft = ({ es, now }: SpotAt, felled: readonly number[] = []): number 
 const standsYet = (at: SpotAt, end: SpotEnd): number => {
   const lord = enemyByUid(at.es, (lordOf(at) ?? 0) as EnemyUid);
   if (lord === null) return 0;
-  return lord.hp + lord.block - (end.t === "land" && end.foe === (lord.uid as number) ? end.landing.takes : 0);
+  return lord.hp + lord.block - (end.t === "ride" ? 0 : (end.landing.hurts[lord.uid] ?? 0));
 };
 /** How many marks the floor has on the stage at the most (client/skin/spots/pool.ts). */
 const FLOOR_HOLDS = 24;
@@ -249,7 +249,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
 };
 
 /** The Cook's pots, on Regular and on Hard: how many there are, how hot the first is as it is hung and how much hotter each next one, what one more turn over the fire adds, what he dips her for by each 100, and what whoever brings one hits her for as he comes. */
-export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 150], grows: [30, 50], dip: [3, 4], swing: [5, 6] } as const;
+export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 70], grows: [30, 25], dip: [3, 3], swing: [5, 5] } as const;
 const potsOf = (hard: boolean): number => POT.pots[+hard]!;
 const heatOf = (gone: number, hard: boolean): number => POT.heat[+hard]! + gone * POT.more[+hard]!;
 const splash = (heat: number): number => Math.floor(heat / 100);

@@ -147,6 +147,16 @@ describe("Lord Alabaster", () => {
     const after = ride(edit(game, s, (es) => void (es.run.hp = 90)));
     expect([lord(after).hp, marks(after), 90 - after.run.hp]).toEqual([FLOOR[1], 0, 50]);
   });
+  it("says that he goes down where a landing on another carries on to him and the marks do the rest", () => {
+    const met = marked(having(start("a3-boss"), 500, 900), 7);
+    const cloths = foes(met, "deep_attendant");
+    const s = edit(game, met, (es) => void (es.enc.enemies.find((e) => e.enemy === foe("lord"))!.hp = 7 * LORD.him.hard + 50));
+    const land = viewOf(s).lands.find((l) => l.foe === cloths[0]!.uid)!;
+    expect(land.landing.fells).toEqual(cloths.map((e) => e.uid));
+    expect(land.landing.hurts[lord(s).uid]).toBeGreaterThan(50);
+    expect(land.landing.trick!.says).toBe("7 marks on his floor: you lose 7 health, and he goes down. Then he has them filled in.");
+    expect(lord(endTurn(game, s, `land:${cloths[0]!.uid}`).state).hp).toBe(FLOOR[1]);
+  });
   it("goes down for good to the marks on his last floor, and they cost her nothing: the ride says which it will be", () => {
     const on = (floor: number): GameState => edit(game, marked(having(alone(start("a3-boss")), 500), 50), (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.on = [floor, 0]));
     expect([0, 2].map((floor) => viewOf(on(floor)).ride.trick!.says)).toEqual(["50 marks on his floor: you lose 50 health, and he goes down. Then he has them filled in.", "50 marks on his floor, and he goes down for good."]);
@@ -178,18 +188,19 @@ describe("Suet the Cook", () => {
   it("has the next pot brought as her turn ends, hotter, by a Greedygut who stands before him and hits her as he comes", () => {
     const s = having(start("a2-boss"), 0, 150);
     const after = endTurn(game, s, "thing").state;
-    expect([heat(after), read(game, after).enc.enemies.map((e) => e.enemy)]).toEqual([300, [foe("brute"), foe("cook")]]);
+    expect([heat(after), read(game, after).enc.enemies.map((e) => e.enemy)]).toEqual([POT.heat[1] + POT.more[1], [foe("brute"), foe("cook")]]);
     // The splash, whoever brings it, and Suet's own cleaver, less the Block she had: the two who stood there are gone.
     expect(after.run.hp).toBe(90 - 1 - (POT.swing[1] + Math.round(4 * LEVEL[2].boss.hit) - viewOf(s).closing.next));
   });
   it("gets hotter for each turn she leaves it", () => {
-    expect(heat(ride(having(start("a2-boss"), 99)))).toBe(200);
+    expect(heat(ride(having(start("a2-boss"), 99)))).toBe(POT.heat[1] + POT.grows[1]);
   });
   it("lets go of her when it goes over, whoever had hold of her", () => {
     const held = ride(having(start("a2-boss"), 200));
     expect(viewOf(held).marks.grabbedBy).not.toBeNull();
-    const s = having(held, 200, 200);
-    expect(viewOf(s).thing?.each).toBe(200);
+    const now = POT.heat[1] + POT.grows[1];
+    const s = having(held, 200, now);
+    expect(viewOf(s).thing?.each).toBe(now);
     expect(foes(endTurn(game, s, "thing").state, "cook")).toHaveLength(1);
   });
   it("cooks four and no more: after the last he stands in the open", () => {

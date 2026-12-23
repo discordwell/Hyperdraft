@@ -47,7 +47,7 @@ import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
-import { boardAt } from "../spot-board.tsx";
+import { boardAt, stands } from "../spot-board.tsx";
 import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
@@ -206,6 +206,18 @@ describe("the words of the line and the turn", () => {
     const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 1 })));
     expect(m).toContain(`0 → ${after.run.hp}`);
   });
+  // The Mac, 2026-12-23, from a still: three soldiers show 6 each, two of them fall down the stairs, and RIDE ON said 8.
+  it("RIDE ON says what they close in with beside its own sign, so that the hits it shows are the hits they show", () => {
+    const s = troopers();
+    const turn = turnOf(s)!;
+    const ride = turn.ends.find((e) => e.kind === "ride")!;
+    const front = ride.after!.takes - ride.after!.closes!;
+    expect(ride.after!.closes).toBe(2);
+    const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 70 })));
+    expect(m).toContain(`−${front}`);
+    expect(m).toContain("−2");
+    expect(m).not.toContain(`−${ride.after!.takes}`);
+  });
 
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.
   it("say how the turn ends while she cannot ride", () => {
@@ -317,6 +329,21 @@ describe("the replay of their turn", () => {
     expect(now.foes).toEqual(all.foes.slice(1));
     const came = layoutFor(box1024, { ...enc, enemies: [...left, { ...left[0]!, uid: 99 as never }] });
     expect(came.foes.map((f) => f.uid)).toEqual([2, 3, 99]);
+  });
+
+  // Regression (2026-12-23): the click that lands the line spends it on the page at once, and the chalk went plain for the
+  // second between that click and the trick being struck.
+  it("keeps the thing's chalk awake from the click until the trick is struck", () => {
+    const ready = { state: "open", lit: true, was: true, replay: null, paid: false } as const;
+    expect(stands(ready)).toBe("lit");
+    // Her own landing is being shown, then what they do about it: her line is empty by then.
+    expect(stands({ ...ready, lit: false, replay: "own" })).toBe("lit");
+    expect(stands({ ...ready, state: "done", lit: false, replay: "own" })).toBe("lit");
+    expect(stands({ ...ready, state: "done", lit: false, replay: "own", paid: true })).toBe("done");
+    // A line that never would have done it wakes nothing on its way.
+    expect(stands({ ...ready, lit: false, was: false, replay: "own" })).toBe("plain");
+    // Once it is all shown, it is what the page says it is.
+    expect(stands({ ...ready, lit: false, was: false })).toBe("plain");
   });
 
   /** The Receiver just out of Velvet. */

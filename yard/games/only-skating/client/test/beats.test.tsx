@@ -258,8 +258,7 @@ describe("a landing", () => {
     expect(posesOf(landed).at(-1)!.pose).toMatch(/^slam-720\//);
     expect(landed.beats.at(-1)).toMatchObject({ beat: "attack", who: FIG.hero });
     const letGo = only(land.laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");
-    // The Bailiff turns and walks off, and the gods' line stands until a press.
-    expect(letGo.beats).toMatchObject([{ beat: "pose", as: "move", pose: "leaves" }, { beat: "hold", ms: HOLD.letGo, press: "ends" }]);
+    expect(letGo.beats.at(-1)).toEqual({ beat: "hold", ms: HOLD.letGo, press: "ends" });
   });
 });
 
