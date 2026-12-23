@@ -246,6 +246,19 @@ describe("a move that grows", () => {
     expect(said("A4 K10 B5 K12 A4 K14 B5 K16", "A4 K18 B5 K20")).toBe("Repeats in order: A 4, then K 10 (2 more each time it comes, up to 20), then B 5, then K again.");
   });
 
+  it("is held to the fights from its first size on, any of them where the order has the move", () => {
+    const b = describePattern(noir, pattern("S6 O3 G5 O4 G5", "O5 G5"));
+    expect(b.claims.map((x) => x.kind)).toEqual(["opens", "cycle"]);
+    const seen = (...ids: string[]) => b.claims.map((x) => checkClaim(x, [track(...ids.map((id) => actionId(id)))]).ok);
+    expect(seen("s6", "o3", "g5", "o4", "g5", "o5", "g5", "o5")).toEqual([true, true]);
+    // A fight that ends while it still grows has seen the order go round all the same.
+    expect(b.claims[1]).toMatchObject({ once: ["s6"], order: ["o3", "g5"] });
+    expect(seen("s6", "o3", "g5", "o4")).toEqual([true, true]);
+    // The next size comes too soon: the order holds, and not the sizes. The order does not: neither holds.
+    expect(seen("s6", "o4", "g5", "o3", "g5")).toEqual([false, true]);
+    expect(seen("s6", "g5", "o3", "g5", "o4")).toEqual([false, false]);
+  });
+
   it("stays move by move where it does not go up by the same each time, or its last size is not the one that goes round", () => {
     expect(said("P10 C1 P13 C1", "P20 C1")).toBe("Always opens with P 10, then C 1, then P 13, then alternates C and P 20.");
     expect(said("P10/17 C1 P13/18", "C1 P16/25")).toContain("P 13");

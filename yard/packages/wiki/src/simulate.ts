@@ -319,14 +319,15 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
     case "cycle": {
       let seen = 0;
       let bad = 0;
+      const stands = (got: ActionId, want: ActionId): boolean => is(got, want) || (claim.sizes?.some((all) => all.includes(want) && all.some((x) => is(got, x))) ?? false);
       for (const t of tracks)
         for (const [i, got] of t.actions) {
-          if (i < claim.after || setByFight.includes(got)) continue;
+          if (i < claim.once.length || setByFight.includes(got)) continue;
           // A move the game's own rule shows stands in the order's place, and the order runs on under it: one the rule
           // chose of the order's (`Track.ruled`), or one that no order holds (2026-12-22, Delve!'s Crawler over block 1).
-          if (t.ruled?.has(i) === true || !claim.order.some((want) => is(got, want))) continue;
+          if (t.ruled?.has(i) === true || ![...claim.once, ...claim.order].some((want) => stands(got, want))) continue;
           seen++;
-          if (!is(got, claim.order[(i - claim.after) % claim.order.length]!)) bad++;
+          if (!stands(got, claim.order[(i - claim.once.length) % claim.order.length]!)) bad++;
         }
       return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} out of order` };
     }
