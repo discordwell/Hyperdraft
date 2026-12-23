@@ -807,9 +807,11 @@ test("two ships that are caught and come free next turn say so at once, and the 
     expect(all()).toMatch(/Free next turn: 6 of 7/); expect(all()).toMatch(/Free next turn: 4 of 5/);
     expect(all()).toMatch(/No new hand next turn: all are holding on\./);
     expect(clashes()).toEqual([]);
-    // Let one go, and one comes.
-    await lies(stage, step(K, s, "drop:a3").state);
-    expect(all()).toMatch(/1 new hand next turn/);
+    // Let one go, and one comes: a small hand stands there and not a sentence.
+    const freed = step(K, s, "drop:a3").state;
+    await lies(stage, freed);
+    expect(rules.next(freed as unknown as Fight)?.hands).toEqual([1, 1]);
+    expect(all()).toMatch(/(^| )Next turn( |$)/); expect(all()).not.toMatch(/No new hand/);
     stage.dispose();
   }
 });

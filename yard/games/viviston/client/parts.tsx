@@ -15,7 +15,7 @@ import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/gam
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { crewRow, lightsCard } from "./bar.ts";
+import { crewRow, harderCard, lightsCard } from "./bar.ts";
 import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
@@ -311,7 +311,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
 function Lights({ purse, max, dark, will }: { readonly purse: Purse; readonly max: number; /** What a day costs once none is lit. */ readonly dark: number; readonly will: Will | null }) {
   const to = Math.max(0, will?.lights ?? purse.lights);
   const [now, then] = [harderAt(purse.lights), harderAt(to)];
-  const tip = useTip(lightsCard(purse.lights, dark));
+  const tip = useTip(lightsCard(purse.lights, dark)), why = useTip(harderCard(now > 0 ? purse.lights : to));
   const rows = Math.ceil(max / 10);
   return (
     <span className="hf-lights" {...tip} data-value-of="lights">
@@ -328,7 +328,7 @@ function Lights({ purse, max, dark, will }: { readonly purse: Purse; readonly ma
         })}
       </i>
       <Turns now={purse.lights} then={will?.lights} />
-      {(now > 0 || then > 0) && <span className="hf-harder" data-turns={then > now}>{BAR.shots(then)}</span>}
+      {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{BAR.shots(then)}</span>}
     </span>
   );
 }
