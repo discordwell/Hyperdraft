@@ -41,6 +41,7 @@ import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
+import { whoseBody } from "./bodies.ts";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { Span } from "./spans.ts";
 import type { SpotId } from "./spots.ts";
@@ -191,7 +192,9 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 /** A drawing's reach either side of its feet, as shares of its height (spans.ts, measured as the stage measures it). */
 type Reach = Pick<Span, "left" | "right">;
 const WIDEST: Reach = { left: 0.5, right: 0.5 };
-export const spanOf = (art: string): Reach => SPANS[figureId(art) ?? ""] ?? WIDEST;
+export const spanOf = (art: string): Reach => whoseBody(art)?.reach ?? SPANS[figureId(art) ?? ""] ?? WIDEST;
+/** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. */
+export const crestOf = (enemy: string): number => whoseBody(look.figureArt(enemy))?.crest ?? 1;
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
@@ -334,6 +337,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   // Each foe's drawn height at its party's size, and its drawing's reach either side of its feet (spans by its height).
   const drawnWanted = foes.map((f) => unit * scaleOf(f.enemy));
   const spans = foes.map(roomOf);
+  const crests = foes.map((f) => crestOf(f.enemy));
   // One share for every figure: the rooms fit across the part, each head and its intent under the stage's top as it stands
   // on the floor or on the perch it is given (`perchOf`), and the tallest over the least a fight reads at.
   const wide = drawnWanted.reduce((s, d, i) => s + (d / DRAWN_SHARE) * (spans[i]!.left + spans[i]!.right), 0);
@@ -363,7 +367,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
     const p = perchOf[i];
     return p === undefined || p === null ? floorY : perchY[p]!;
   };
-  const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - INTENT_ROOM) / d), (heroAt.y - stage.y - GAP) / unit);
+  const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - INTENT_ROOM) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
   const tallest = Math.max(unit, ...drawnWanted) / DRAWN_SHARE;
   const least = (LEAST_TALLEST * H) / tallest;
   const k = Math.min(fitsH, fitsPerched(), Math.max(least, Math.min(1, fitsW)));
@@ -372,7 +376,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const widths = heights.map((h, i) => h * (spans[i]!.left + spans[i]!.right));
   const reach = heights.map((h, i) => h * spans[i]!.left);
   const lefts0 = arrange(widths, from, to, []) ?? widths.map(() => from);
-  const headroom = drawn.map((d) => (p: number) => perchY[p]! - d >= stage.y + INTENT_ROOM);
+  const headroom = drawn.map((d, i) => (p: number) => perchY[p]! - d * crests[i]! >= stage.y + INTENT_ROOM);
   return { stage, bandTop, kerb, heroAt, floorY, perchesX, perchY, unit, k, least, drawn, heights, widths, reach, lefts0, from, to, headroom };
 }
 
@@ -443,7 +447,7 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
       const plateW = Math.round(Math.min(PLATE_W, hi - lo - GAP));
       const plateX = Math.round(Math.min(Math.max(x - plateW / 2, lo + GAP / 2), hi - GAP / 2 - plateW));
       const land = Math.min(Math.max(x, plateX + LAND_HALF), plateX + plateW - LAND_HALF);
-      const head = contact - drawn[i]!;
+      const head = contact - drawn[i]! * crestOf(f.enemy);
       return {
         uid: f.uid,
         feet: { x, y: Math.round(contact + FEET_DROP * drawn[i]!) },

@@ -53,7 +53,7 @@ export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
   if (obs === null || enc === null) return null;
   const place = placeIn(enc, obs.run.act);
-  const parts = fightNeeds(SPOT_IDS.find((id) => id === place) ?? null);
+  const parts = fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));
   const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
   const left = waited === fight || sparing() ? [] : picturesOf(enc.hand).filter((url) => !hasCome(url));
   const pictures = left.length === 0 ? null : preloadArt(left);

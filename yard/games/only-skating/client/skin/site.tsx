@@ -14,7 +14,7 @@ import { ownStage, unavailable } from "../../../../packages/shell/src/cinema/ava
 import { laterPicture, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
 import type { StageProps } from "../../../../packages/shell/src/game.ts";
 import type { BodyId } from "../bodies.ts";
-import { bodiesAt } from "../bodies.ts";
+import { bodiesAt, bodiesOf } from "../bodies.ts";
 import type { SpotId } from "../spots.ts";
 import { spotOfPlate } from "../spots.ts";
 
@@ -76,22 +76,23 @@ const settled = (part: Later<unknown>): boolean => part.now().it !== null || par
 
 /** How much longer than for its place a fight waits for its foes' bodies, ms. */
 const BODIES_MS = 4000;
-const PLACES = new Map<SpotId, Later<unknown>>();
+const PLACES = new Map<string, Later<unknown>>();
 /**
  * What the fight at a spot waits for: its set. One whose set is not here as it begins (a run gone on with) says it is
- * loading in any case, so it waits there for its foes' bodies too, as no map was there to fetch them from.
+ * loading in any case, so it waits there for its foes' bodies too, as no map was there to fetch them from; `standing`: those
+ * of whoever stands there now, for one may have come in from elsewhere.
  */
-function placeOf(id: SpotId): Later<unknown> {
-  const known = PLACES.get(id), set = setOf(id);
+function placeOf(id: SpotId, standing: readonly BodyId[]): Later<unknown> {
+  const all = [...new Set([...bodiesAt(id), ...standing])], under = `${id} ${all.join(" ")}`, known = PLACES.get(under), set = setOf(id);
   if (known !== undefined) return known;
   if (settled(set)) return set;
   const place = later<unknown>(async () => {
-    const bodies = Promise.all(bodiesAt(id).map((b) => bodyOf(b).want()));
+    const bodies = Promise.all(all.map((b) => bodyOf(b).want()));
     if (!(await set.want())) throw new Error("its set did not come");
     await Promise.race([bodies, new Promise((r) => setTimeout(r, BODIES_MS))]);
     return set.now().it;
   }, []);
-  PLACES.set(id, place);
+  PLACES.set(under, place);
   return place;
 }
 
@@ -127,12 +128,12 @@ const STAGE: Later<City> = {
   },
 };
 
-/** What a fight at this spot is still waiting for, while it is on its way; null once it can stand there, or where it will not come. */
-export function fightNeeds(spot: SpotId | null): Promise<unknown> | null {
+/** What a fight at this spot is still waiting for, these standing in it (their keys), while it is on its way; null once it can stand there, or where it will not come. */
+export function fightNeeds(spot: SpotId | null, foes: readonly string[]): Promise<unknown> | null {
   if (!ownStage()) return null;
   if (!settled(CITY)) return STAGE.want();
   if (spot === null || CITY.now().it?.drawn(spot) !== true) return null;
-  const place = placeOf(spot);
+  const place = placeOf(spot, bodiesOf(foes));
   return settled(place) ? null : place.want();
 }
 
@@ -143,7 +144,7 @@ const Coming = laterTheatre(NEVER, (m) => m.Theatre);
 
 function Standing(props: StageProps) {
   const spot = spotOfPlate(props.scene.backdrop);
-  const set = spot === null || CITY.now().it?.drawn(spot) === false ? null : placeOf(spot);
+  const set = spot === null || CITY.now().it?.drawn(spot) === false ? null : placeOf(spot, bodiesOf(props.scene.figures.map((f) => f.art)));
   useLater(set ?? NEVER);
   // The page is told before it is drawn, and says the fight is loading where the set is not here (the shell's App.tsx).
   useLayoutEffect(() => standIn(set), [set]);

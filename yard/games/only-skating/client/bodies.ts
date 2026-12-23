@@ -49,6 +49,8 @@ export const BODIES = {
   brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, strikes: { blow: "heave", fist: "heave", grab: "heave" } },
   // His hands stay on his rifle: the point of it, or the other end.
   trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, strikes: { blow: "lunge", club: "butt", fist: "butt" } },
+  // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
+  bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
 } as const satisfies Readonly<Record<string, Body>>;
 export type BodyId = keyof typeof BODIES;
 
@@ -57,12 +59,19 @@ export type Wears = {
   readonly body: BodyId;
   /** How high its crown stands, as a share of the height the foe is drawn at (his weapon may stand over it), so that his plate and his number stay where they are. */
   readonly tall: number;
+  /** How far he reaches either side of his feet, as shares of his height, where that is not what the drawn one does (spans.ts): his pole may lie over whoever stands next to him. */
+  readonly reach?: { readonly left: number; readonly right: number };
+  /** How high the top of him stands, as a share of the height he is drawn at, where something of his stands over his head: his signs stand over that. */
+  readonly crest?: number;
   /** The parts of the file he goes without, and what his coat is dyed: he has to be told from the others in the same body. */
   readonly without?: readonly string[];
   readonly coat?: number;
   /** What he does otherwise than others in it. */
   readonly strikes?: Partial<Strikes>;
 };
+/** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
+const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
+const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.56 }, crest: 1.1, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
 /** Whose body each foe has, and she (`player`) once she has one. */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   brute: { body: "brute", tall: 0.966 },
@@ -72,10 +81,18 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   sergeant: { body: "trooper", tall: 1.03, without: ["pack"], coat: 0x95767e, strikes: { guard: "order" } },
   front_trooper: { body: "trooper", tall: 0.98 },
   deep_trooper: { body: "trooper", tall: 0.98 },
+  bailiff_spin: bailiff("spin"),
+  bailiff_grind: bailiff("grind"),
+  bailiff_hands: bailiff("hands"),
+  bailiff_flip: bailiff("flip"),
+  rails_bailiff: bailiff(null),
 };
 
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
 export const whoseBody = (key: string): Wears | null => WHOSE[key.slice(key.lastIndexOf("/") + 1).split("~")[0]!] ?? null;
+
+/** The bodies of all these, by their keys, each once. */
+export const bodiesOf = (keys: Iterable<string>): readonly BodyId[] => [...new Set([...keys].flatMap((key) => whoseBody(key)?.body ?? []))];
 
 /** The bodies the fight on the stage stands its foes in: those that were here as it began. */
 let standing: ReadonlySet<BodyId> = new Set();
@@ -113,13 +130,16 @@ const KNOWN = new Map<string, readonly BodyId[]>();
 export function bodiesIn(fight: string): readonly BodyId[] {
   const known = KNOWN.get(fight);
   if (known !== undefined) return known;
-  const all = [...new Set(["player", ...foesOf(fight)].flatMap((f) => whoseBody(f)?.body ?? []))];
+  const all = bodiesOf(["player", ...foesOf(fight)]);
   KNOWN.set(fight, all);
   return all;
 }
 
 /** Those of the fights at a spot. */
 export const bodiesAt = (spot: SpotId): readonly BodyId[] => [...new Set(spotOf(spot).fights.flatMap((f) => bodiesIn(f.replace(/-/g, "_"))))];
+
+/** Who may step into any fight, whatever its room holds: the Bailiff of a debt she owes. */
+export const COMES_IN: readonly BodyId[] = ["bailiff"];
 
 /** Those of a whole act, in the order its fights are written. */
 export const bodiesInAct = (act: number): readonly BodyId[] => [...new Set(Object.keys(CASES).filter((c) => CASES[c]!.act === act).flatMap(bodiesIn))];

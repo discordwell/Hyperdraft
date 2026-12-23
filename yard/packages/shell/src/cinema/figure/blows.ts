@@ -38,6 +38,8 @@ export type Blow = {
   readonly ends?: "head" | "hands" | "foot" | "nothing";
   /** The other hand lets go of what he carries for it. */
   readonly frees?: true;
+  /** How far what he carries runs back through his hand by the time it lands, in his heights: a long thing ends where he strikes and not behind it. */
+  readonly slides?: number;
 };
 
 const foot = (ahead: number, heel = 0, up = 0): Foot => ({ ahead, up, heel });
@@ -95,6 +97,13 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.05, down: 0.1, faces: 32 }, trunk: { bent: 33, turned: 34 }, head: { faces: 16, down: -4 }, front: foot(0.18), back: foot(0, 28), hand: hand(16, 1.05), holds: -14, other: hand(-4, 0.9) },
     hangs: { hips: { ahead: -0.12, down: 0.05 }, trunk: { bent: -34, turned: -20 }, hand: { at: -14, out: -0.35 }, holds: 8, other: { at: -20, out: -0.2 } },
   },
+  /** A pole as long as he is, with a hook to it, from where it lies on his shoulder once over his head and down on her, and hauled in: it is drawn back as he stands, so he only rises under it. */
+  crook: {
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 50 }, trunk: { bent: -10, turned: -22 }, head: { faces: 26, down: 2 }, front: foot(0.14), back: foot(-0.15), hand: hand(38, 0.9, 0.04), holds: 128, other: hand(2, 0.85) },
+    lands: { hips: { ahead: 0.05, down: 0.1, faces: 34 }, trunk: { bent: 30, turned: 30 }, head: { faces: 18, down: -4 }, front: foot(0.19), back: foot(0, 30), hand: hand(8, 1, 0.08), holds: -12, other: hand(-120, 0.7, 0.08) },
+    hangs: { hips: { ahead: -0.08, down: 0.04 }, trunk: { bent: -22, turned: -14 }, hand: { at: -12, out: -0.25 }, holds: 6 },
+    slides: 0.138,
+  },
   /** Low and wide, all of him turning with it. */
   sweep: {
     drawn: { hips: { ahead: -0.05, down: 0.1, faces: 62 }, trunk: { bent: 14, turned: -48 }, head: { faces: 26, down: 0 }, front: foot(0.16), back: foot(-0.2), hand: hand(-168, 0.95), holds: -168, other: hand(-20, 0.8) },
@@ -120,6 +129,13 @@ export const BLOWS = {
     drawn: { hips: { ahead: -0.02, down: 0.02, faces: 44 }, trunk: { bent: 10, turned: -10 }, head: { faces: 20, down: 4 }, front: foot(0.02, 10, 0.17), back: foot(-0.06), hand: hand(-60, 0.8), holds: -40, other: hand(-30, 0.75) },
     lands: { hips: { ahead: 0.12, down: 0.03, faces: 22 }, trunk: { bent: -24, turned: 8 }, head: { faces: 12, down: 12 }, front: foot(0.52, -62, 0.36), back: foot(0), hand: hand(-150, 0.85, 0.08), holds: -140, other: hand(8, 0.8, 0.08) },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -5 } },
+    ends: "foot", frees: true,
+  },
+  /** The same with what he carries left lying on his shoulder. */
+  hoof: {
+    drawn: { hips: { ahead: -0.03, down: 0.02, faces: 46 }, trunk: { bent: 4, turned: -8 }, head: { faces: 22, down: 4 }, front: foot(0.02, 10, 0.17), back: foot(-0.06), hand: hand(-10, 0.6), holds: 156, other: hand(-30, 0.75) },
+    lands: { hips: { ahead: 0.1, down: 0.03, faces: 26 }, trunk: { bent: -20, turned: 8 }, head: { faces: 14, down: 12 }, front: foot(0.52, -62, 0.36), back: foot(0), hand: hand(18, 0.65), holds: 166, other: hand(-6, 0.85, 0.1) },
+    hangs: { hips: { ahead: 0.02 }, trunk: { bent: -4 } },
     ends: "foot", frees: true,
   },
   /** Fingers in his mouth, his chest out behind them, the other arm out at her. */

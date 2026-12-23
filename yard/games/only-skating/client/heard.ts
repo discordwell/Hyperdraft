@@ -298,7 +298,7 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // One that goes over to lie there and get up again is the cue table's own (`case.floor`).
   if (b.how === "down" && hit === undefined) return [];
   // A Bailiff who is paid walks: his boots, one for each step he goes (skin/theatre.tsx `GOES`).
-  if (b.how === "flee") return at.level !== "off" && b.by?.pose === LEAVES ? [{ sound: "foe.runs", after: Math.round(b.by.ms * 0.18), rate: 0.7 }] : [{ sound: "foe.runs" }];
+  if (b.how === "flee") return at.level !== "off" && b.by?.pose === LEAVES ? (hasLegs(foeAt(at, b.who) ?? "") ? [] : [{ sound: "foe.runs", after: Math.round(b.by.ms * 0.18), rate: 0.7 }]) : [{ sound: "foe.runs" }];
   if (hit === undefined && liesAlready(base, cue, b.who, at)) return [];
   const uid = cue.event.e === "defeated" ? cue.event.enemy : cue.event.e === "hit" && cue.event.target.unit === "enemy" ? cue.event.target.uid : null;
   const last = uid !== null && fellsLast(cue, uid, at);

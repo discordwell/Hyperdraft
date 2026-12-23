@@ -70,8 +70,9 @@ export function giveLegs(scene: THREE.Object3D, low: number, tall: number): Legs
   const middle = feet[0].clone().add(feet[1]).multiplyScalar(0.5);
   const hips = feet.map((foot) => foot.clone().lerp(middle, 0.3));
   const own = LEGS.map((name) => scene.getObjectByName(name)?.getWorldPosition(new THREE.Vector3()) ?? null);
-  const apart = feet.map((foot, i) => {
-    const from = own[i] ?? { x: hips[i]!.x, y: hip, z: hips[i]!.y };
+  const apart = LEGS.map((_, i) => {
+    // A file may call its left leg `leg1`: each has the foot under it.
+    const from = own[i] ?? { x: hips[i]!.x, y: hip, z: hips[i]!.y }, foot = own[i] ? feet.toSorted((a, b) => Math.abs(a.x - from.x) - Math.abs(b.x - from.x))[0]! : feet[i]!;
     return [Math.atan2(foot.x - from.x, from.y - low), Math.atan2(foot.y - from.z, from.y - low)] as const;
   });
   if (own.every((bone) => bone !== null)) return { hip: own[0]!.y, apart };

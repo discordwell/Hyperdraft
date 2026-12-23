@@ -15,6 +15,7 @@ import { BLOWS } from "./blows.ts";
 import { copyOf } from "./copy.ts";
 import type { Fallen, Falls } from "./falls.ts";
 import { FALLS } from "./falls.ts";
+import { hanging } from "./hangs.ts";
 import { LEGS } from "./legs.ts";
 import { standsOf } from "./limbs.ts";
 import type { Piece, Pieces } from "./pieces.ts";
@@ -164,6 +165,8 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
 const LYING_MS = 1e4;
 /** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down. */
 const FLIES = { out: 1.1, up: 1.5, down: 9 } as const;
+/** How one whose file has no clip of it breathes: how long a breath is, s, and how far his chest goes with it, his head against it and his arms, radians. */
+const BREATH = { long: 3.4, chest: 0.022, crown: 0.03, arms: 0.02 } as const;
 const spread = (i: number, salt: number): number => {
   const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
   return x - Math.floor(x);
@@ -238,6 +241,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     kind.pieces ??= piecesOf(breaks);
   }
   const fly = breaks instanceof THREE.SkinnedMesh && kind.pieces ? broken(root, breaks, kind.pieces, as.height, as.ground) : null;
+  const trunk = model.getObjectByName("chest") === undefined ? "body" : "chest", hangs = hanging(model, round, figure.hangs), under = new THREE.Vector3();
   const points = figure.points.flatMap(({ mesh, at, leg }) => (as.without?.includes(mesh) ? [] : [{ mesh: model.getObjectByName(mesh) as THREE.Mesh, at, leg }])), at = new THREE.Vector3(), out = new THREE.Matrix4();
   /** Its lowest point as it is bent now, over the ground; `lain`: how far it is no longer its feet but the rest of it that it rests on, 0 to 1. */
   function lowest(lain = 0): number {
@@ -271,12 +275,13 @@ export function stand(figure: Figure, as: Stands): Cast {
     });
   }
 
-  const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined);
-  /** What brings each leg down onto the floor with the rest of him once he lies: a turn about an axis of the figure. Found the first time he falls. */
-  let laid: readonly { readonly axis: THREE.Vector3; readonly by: number }[] = [];
-  function layLegs(): typeof laid {
+  /** What brings each leg down onto the floor with the rest of him once he lies, where his fall says nothing of his knees: a turn about an axis of the figure. Found the first time he falls. */
+  let laid: readonly { readonly axis: THREE.Vector3; readonly by: number }[] | null = null;
+  function layLegs(): NonNullable<typeof laid> {
+    const lying = falls.at(LYING_MS, own);
+    if (lying.shins !== undefined) return [];
     rest();
-    fall(falls.at(LYING_MS, own), 1);
+    fall(lying, 1);
     settle(root);
     const inside = model.matrixWorld.clone().invert(), down = new THREE.Vector3(0, -1, 0).transformDirection(inside);
     return LEGS.map((leg) => {
@@ -292,21 +297,30 @@ export function stand(figure: Figure, as: Stands): Cast {
   }
 
   function fall(fallen: Fallen, left: number): void {
-    const down = soft(clamp(Math.max(fallen.over, fallen.pitch) / 1.2 - 0.2)) * left, knees = fallen.knees * left;
+    const down = soft(clamp(Math.max(fallen.over, fallen.pitch) / 1.2 - 0.2)) * left;
     over.rotation.z = faces * fallen.over * left;
     round.rotation.y += -faces * fallen.round * left;
     model.rotation.x = fallen.pitch * left;
     model.position.set(0, -figure.legs.hip, 0).applyEuler(model.rotation).add(at.set(0, figure.legs.hip - figure.low, 0));
-    // One with knees goes down on those, his thighs under him.
-    const back = kneed ? -0.15 * knees : knees;
-    legs([back, back], fallen.close * left);
-    laid.forEach(({ axis, by }, i) => bones.turn(LEGS[i]!, axis, by * down));
-    if (kneed) for (const leg of LEGS) bones.turn(leg.replace("leg", "shin"), X, 1.35 * knees * (1 - 0.8 * down));
-    bones.turn("chest", X, fallen.chest * left);
+    legs([fallen.knees * left, fallen.knees * left], fallen.close * left);
+    laid?.forEach(({ axis, by }, i) => bones.turn(LEGS[i]!, axis, by * down));
+    bones.turn(trunk, X, fallen.chest * left);
     bones.turn("crown", X, fallen.crown * left);
     for (const arm of arms) bones.turn(arm, X, fallen.arm * left);
-    over.position.y = as.ground - (lowest(0.8 * down) - rests);
+    for (const side of ["1", "-1"]) {
+      bones.turn(`shin${side}`, X, (fallen.shins ?? 0) * left);
+      bones.turn(`sleeve${side}`, X, (fallen.arms ?? 0) * left);
+    }
+    over.position.y = as.ground - (lowest((fallen.shins === undefined ? 0.8 : 0.3) * down) - rests);
     lies = Math.min(1, fallen.over / 1.3 + 0.8 * clamp(fallen.pitch)) * left * -faces;
+  }
+
+  /** `calm`: how much of him is his own to breathe with. */
+  function breathes(time: number, calm: number): void {
+    const at = (time / BREATH.long + own) * 2 * Math.PI, in_ = Math.sin(at), late = Math.sin(at - 0.9);
+    bones.turn(trunk, X, -BREATH.chest * in_ * calm);
+    bones.turn("crown", X, BREATH.crown * late * calm);
+    for (const side of [1, -1]) bones.turn(`sleeve${side}`, Z, side * BREATH.arms * late * calm);
   }
 
   /** Out of every blow and every stride, as the clips have it. */
@@ -351,15 +365,16 @@ export function stand(figure: Figure, as: Stands): Cast {
       const flees = steps?.off === true && steps.way !== faces, backs = steps !== null && steps.way !== faces && !flees, trod = steps && (backs ? steps.of - steps.at : steps.at);
       const stride = steps && goes.at(trod!, steps.of);
       footfalls(steps);
-      if (felled && laid.length === 0) laid = layLegs();
+      if (felled) laid ??= layLegs();
       // As he stands among the others of his kind; in his blow he is the clip's alone.
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
       bones.back();
       show(time, swing ? { at: swing.at, weight: blow ? 0 : 1 - calm } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: trod! / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
       bones.keep();
       bones.turn("crown", Y, look * calm);
-      bones.turn("chest", X, bend * calm);
+      bones.turn(trunk, X, bend * calm);
       for (const arm of arms) bones.turn(arm, X, holds * calm);
+      if (figure.clips.idle === undefined && !felled) breathes(time, calm);
       stands();
       lies = 0;
       let up = 0;
@@ -375,7 +390,7 @@ export function stand(figure: Figure, as: Stands): Cast {
           body.steps(stride);
         } else if (figure.clips.walk === undefined) {
           model.rotation.set(lean, stride.twist, stride.rock);
-          bones.turn("chest", Y, -1.5 * stride.twist);
+          bones.turn(trunk, Y, -1.5 * stride.twist);
           bones.turn("crown", X, -0.6 * lean);
           legs([-stride.legs[0] - lean, -stride.legs[1] - lean], 0.75 * stride.on);
           bones.turn("hips", Z, -0.6 * stride.rock);
@@ -388,9 +403,12 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (swing && blow) body!.strikes(blow, swing, 1 - (stride?.on ?? 0));
       // It is only shown in a blow: there as it lands, as far as it is in that pose.
       else if (body && !felled && told?.shoots && attack > 0) body.strikes(blowOf(null, null)!, { at: 1, left: attack, held: 1 }, 1);
+      // A blow finds him where he stands.
+      if (body && !felled && !steps && !swing && hit > 0 && figure.clips.hit === undefined) body.takes(soft(clamp(hit)));
       if (felled) fall(falls.at(Math.min(LYING_MS, felled.ms), own), felled.left);
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
+      hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y);
       return [0, up];
     },
   };

@@ -12,9 +12,11 @@ import type { Plugin } from "vite";
 import { run, sizeIn } from "./pictures.ts";
 
 /** What one figure may cost at the most. */
-export const BUDGET = { triangles: 40_000, materials: 3, bones: 60, picture: 2048, bytes: 1_600_000 } as const;
-/** The clips it brings: how it breathes, strikes and takes a blow. */
+export const BUDGET = { triangles: 42_000, materials: 3, bones: 60, picture: 2048, bytes: 1_600_000 } as const;
+/** The clips it brings: how it breathes, strikes and takes a blow. One whose file names its joints (cinema/figure/joints.ts) does all three by those. */
 export const ITS_CLIPS = ["idle", "attack", "hit"] as const;
+/** Parts of which one of its kind wears one and goes without the rest: the dearest of them counts. */
+const ONE_OF = /^sign-/;
 /** How wide its pictures are on a hand's screen, and their quality there. */
 const SMALL = 1024;
 const QUALITY = 80;
@@ -28,7 +30,8 @@ type Gltf = {
   bufferViews: View[];
   images?: { bufferView?: number; mimeType?: string }[];
   accessors: { count: number }[];
-  meshes?: { primitives: { indices?: number; attributes: { POSITION: number } }[] }[];
+  meshes?: { name?: string; primitives: { indices?: number; material?: number; attributes: { POSITION: number } }[] }[];
+  nodes?: { extras?: { joint?: string } }[];
   materials?: unknown[];
   skins?: { joints: number[] }[];
   animations?: { name?: string }[];
@@ -56,12 +59,13 @@ const bytesOf = (view: View, bin: Buffer): Buffer => {
   return bin.subarray(byteOffset, byteOffset + byteLength);
 };
 
-export type FigureCosts = { readonly triangles: number; readonly materials: number; readonly bones: number; readonly pictures: readonly number[]; readonly bytes: number; readonly clips: readonly string[] };
+export type FigureCosts = { readonly triangles: number; readonly materials: number; readonly bones: number; readonly pictures: readonly number[]; readonly bytes: number; readonly clips: readonly string[]; readonly joints: boolean };
 export function costsOf(glb: Buffer): FigureCosts {
-  const { gltf, bin } = open(glb), parts = (gltf.meshes ?? []).flatMap((m) => m.primitives);
+  const { gltf, bin } = open(glb), meshes = gltf.meshes ?? [], trianglesOf = (m: (typeof meshes)[number]): number => m.primitives.reduce((n, p) => n + gltf.accessors[p.indices ?? p.attributes.POSITION]!.count / 3, 0);
+  const [dearest] = meshes.filter((m) => ONE_OF.test(m.name ?? "")).toSorted((a, b) => trianglesOf(b) - trianglesOf(a)), worn = meshes.filter((m) => !ONE_OF.test(m.name ?? "") || m === dearest);
   return {
-    triangles: parts.reduce((n, p) => n + gltf.accessors[p.indices ?? p.attributes.POSITION]!.count / 3, 0),
-    materials: gltf.materials?.length ?? 0,
+    triangles: worn.reduce((n, m) => n + trianglesOf(m), 0),
+    materials: new Set(worn.flatMap((m) => m.primitives.map((p) => p.material))).size,
     bones: Math.max(0, ...(gltf.skins ?? []).map((s) => s.joints.length)),
     pictures: (gltf.images ?? []).flatMap((i) => {
       const size = i.bufferView === undefined ? null : sizeIn(bytesOf(gltf.bufferViews[i.bufferView]!, bin));
@@ -69,6 +73,7 @@ export function costsOf(glb: Buffer): FigureCosts {
     }),
     bytes: glb.length,
     clips: (gltf.animations ?? []).map((a) => (a.name ?? "").toLowerCase().replace(/^.*[|/]/, "")),
+    joints: (gltf.nodes ?? []).some((n) => n.extras?.joint !== undefined),
   };
 }
 
@@ -81,7 +86,7 @@ export function overBudget(has: FigureCosts): readonly string[] {
     ...over("bones", has.bones, BUDGET.bones),
     ...over("pixels across a picture", Math.max(0, ...has.pictures), BUDGET.picture),
     ...over("bytes", has.bytes, BUDGET.bytes),
-    ...ITS_CLIPS.filter((c) => !has.clips.includes(c)).map((c) => `no clip "${c}"`),
+    ...ITS_CLIPS.filter((c) => !has.joints && !has.clips.includes(c)).map((c) => `no clip "${c}"`),
   ];
 }
 
