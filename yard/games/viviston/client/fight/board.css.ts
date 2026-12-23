@@ -5,7 +5,7 @@ export const CSS = `
 #hff canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hff-touch { position: fixed; inset: 0; z-index: 1; touch-action: none; cursor: default; }
 .hff-touch[data-hand="open"] { cursor: grab; } .hff-touch[data-hand="shut"] { cursor: grabbing; }
-.hff-tell { position: fixed; z-index: 6; pointer-events: none; max-width: 300px; padding: 10px 14px 12px; background: rgb(12 16 23 / .94); color: var(--game-bone); border: 1px solid rgb(236 229 216 / .22); box-shadow: 0 8px 26px rgb(0 0 0 / .6); font: 400 16px/1.34 var(--font-body); visibility: hidden; }
+.hff-tell { position: fixed; z-index: 6; pointer-events: none; max-width: 300px; padding: 10px 14px 12px; background: var(--game-panel); color: var(--game-bone); border: 1px solid rgb(236 229 216 / .22); box-shadow: 0 8px 26px rgb(0 0 0 / .6); font: 400 16px/1.34 var(--font-body); visibility: hidden; }
 .hff-tell b { display: block; font: 600 19px/1.2 var(--font-display); margin-bottom: 3px; }
 .hff-tell img { float: right; width: 96px; height: 78px; object-fit: contain; margin: -2px -6px 4px 10px; }
 .hff-tell p { margin: 0; } .hff-tell p + p { margin-top: 5px; } .hff-tell .now { color: var(--game-hurt); font-weight: 600; } .hff-tell .next { color: var(--game-ash); }

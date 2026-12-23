@@ -4,7 +4,9 @@
 import { CSS } from "./board.css.ts";
 import { bits } from "../steps/explain.ts";
 import type { Moment } from "../steps/explain.ts";
-import { during, lastBy, means, wordsOn } from "../steps/open.ts";
+import { lastBy } from "../steps/by.ts";
+import { during, means, wordsOn } from "../steps/open.ts";
+import { Shelf } from "../steps/put.ts";
 import type { Told } from "./seam.ts";
 import type { Options, Shown } from "./stage.ts";
 import { Stage } from "./stage.ts";
@@ -22,6 +24,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   touch.dataset["solid"] = "";
   layers.append(host); page.append(touch); document.body.append(note); document.body.append(card);
   let phone = false, said: Told | null = null, moment: Moment | null = null, by = lastBy(), left: number | null = null, pointer = { x: -1, y: -1 };
+  const shelf = new Shelf();
   /** A line of the card, its words that open marked. */
   const line = (name: string, text: string | undefined): readonly HTMLElement[] => {
     if (text === undefined || text === "") return [];
@@ -39,11 +42,11 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   const tell: Options["tell"] = (what) => {
     if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; } return; }
     left = null;
-    const { told, at, art, now } = what;
+    const { told, at, art, now, steps } = what;
     if (said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now || moment !== now || by !== lastBy()) {
       by = lastBy(); moment = now;
       const face = art === null ? [] : [Object.assign(document.createElement("img"), { src: art, alt: "" })];
-      card.replaceChildren(...face, Object.assign(document.createElement("b"), { textContent: told.title }), ...line("words", told.words), ...line("now", told.now), ...line("next", told.next));
+      card.replaceChildren(...face, Object.assign(document.createElement("b"), { textContent: told.title }), ...line("words", told.words), ...line("now", told.now), ...line("next", told.next), shelf.put(steps) ?? "");
       during(card, now);
       // Neither the keys nor a finger rest on a word: what the words mean stands under them.
       if (by !== "mouse") card.append(...wordsOn(card).flatMap((w) => means(w, now) ?? []));
