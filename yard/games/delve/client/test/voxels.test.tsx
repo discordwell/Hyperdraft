@@ -173,6 +173,9 @@ describe("textured cubes (LN471)", () => {
         else expect(n, `${own} in ${ground}`).toBeLessThan(300);
       }
     }
+    // The ground is cut through at the foot of the page, and nothing is laid over the sky before the rock.
+    const { w, h, pixels } = rock({ ...at, ground: "fell" }, false), row = (y: number) => pixels.slice(y*w, y*w+20).filter(Boolean).length;
+    expect([0, 20, at.deep-1, at.deep, h-1].map(row)).toEqual([0, 0, 0, 20, 20]);
   });
 
   it("keeps the entrance lights beside Wren", () => {

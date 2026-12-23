@@ -68,11 +68,10 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   const ch = Math.max(Math.round(cw * shape), need.tall?.(cw) ?? 0), all = n * cw + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
   const ledge = l.bandTop - bar, high = l.stage.h, front = Math.min(ledge - 2 * unit, high + 22 * unit);
   // He lies clear of the slabs, his head whole (2026-12-23, asked for), and of the hole: before it, or right of it where he is too big for that.
-  const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(540, w - 40), right = pitX + pitW + 7 * unit;
-  const under = top + ch + unit, whole = known ? lieIn(fell.enemy, he.height, unit) : NOBODY, beside = need.dig && under + whole.h > front - 72 - 4 * unit;
+  const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(540, w - 40), right = pitX + pitW + 7 * unit, pitY = Math.max(ground + 5 * unit, front - 82), pitH = front - pitY;
+  const under = top + ch + unit, whole = known ? lieIn(fell.enemy, he.height, unit) : NOBODY, beside = need.dig && under + whole.h > pitY - unit;
   const tall = he.height * Math.min(1, (front - under) / Math.max(1, whole.h), beside ? (w - right) / Math.max(1, whole.w) : 1);
   const body = known ? lieIn(fell.enemy, tall, unit) : NOBODY, lieY = Math.round(Math.max(ground, Math.min(front, under + body.h)));
-  const pitY = Math.max(ground + 5 * unit, Math.min(lieY + 3 * unit, front - 72)), pitH = Math.min(92, front - pitY);
   const lieX = beside ? Math.max(he.feet.x, Math.min(right + body.w / 2, w - body.w / 2)) : he.feet.x;
   return {
     room: { w: w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: (h - bar) / unit, k, sill },

@@ -50,26 +50,27 @@ const rocks = cached(6, key => {
       fill(side ? b.x+b.w+1 : b.x-4, y, 3, 2+s%3, tone(stone, s%3 ? 3 : 5));
     }
   }
-  under(r, deep, stone, g.strata[1]![0], pale);
+  under(r, deep, g.strata[1]![0], pale);
   arch(fill, way, pale);
   if (pit !== null) hollow(fill, pit, g.lip, stone, pale);
   return r;
 });
 
 /** The ground below her, course under course and darker as it goes down (2026-12-23, asked for: "so the page ends in the rock and not in a colour"). */
-function under(r: Raster, from: number, upper: string, lower: string, pale: string) {
+function under(r: Raster, from: number, ink: string, pale: string) {
+  const put = (x: number, y: number, w: number, h: number, of: string) => r.fill(x, r.h-y-h, w, h, of);
   for (let j = 0; from+j*B < r.h; j++) for (let i = -1; i*B < r.w; i++) {
-    const seed = noise(i, j, 13), x = i*B+(j%2)*6, y = from+j*B, ink = j === 0 && seed%3 ? upper : lower, dark = -2-j-seed%2;
-    r.fill(x, y, B, B, tone(ink, dark));
-    r.fill(x, y, B, 1, tone(ink, dark+2));
-    r.fill(x, y, 1, B, tone(ink, dark+1));
-    r.fill(x, y+B-1, B, 1, tone(ink, dark-2));
-    r.fill(x+B-1, y, 1, B, tone(ink, dark-2));
+    const seed = noise(i, j, 13), x = i*B+(j%2)*6, y = from+j*B, dark = -2-j-seed%2;
+    put(x, y, B, B, tone(ink, dark));
+    put(x, y, B, 1, tone(ink, dark+2));
+    put(x, y, 1, B, tone(ink, dark+1));
+    put(x, y+B-1, B, 1, tone(ink, dark-2));
+    put(x+B-1, y, 1, B, tone(ink, dark-2));
     for (let n = 0; n < 5; n++) {
       const s = noise(i*7+n, j, 17);
-      r.fill(x+1+s%9, y+2+(s>>4)%8, 1+s%3, 1, tone(ink, dark+(s%2 ? 1 : -1)));
+      put(x+1+s%9, y+2+(s>>4)%8, 1+s%3, 1, tone(ink, dark+(s%2 ? 1 : -1)));
     }
-    if (seed%11 === 0) r.fill(x+3+seed%5, y+4, 3, 2, tone(pale, -4));
+    if (seed%11 === 0) put(x+3+seed%5, y+4, 3, 2, tone(pale, -4));
   }
 }
 
