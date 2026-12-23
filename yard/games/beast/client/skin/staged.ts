@@ -247,4 +247,75 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     moths: [{ at: [0.48, -0.12, 0.3], tall: 0.5, turn: [Math.PI + 0.28, 0, 0.1] }],
     things: [{ name: "stool", at: [-0.3, -0.42, 0], size: 1.3 }, { name: "stool", at: [0.5, -0.42, 0], size: 0.8 }],
   },
+  // A ring that goes round and round, and him sat in the middle of it with nothing to do.
+  buffering: {
+    kind: "desk", eye: { from: [0, 0, 3], to: [0, 0, 0], sees: 25 }, middle: [0.5, 0.5],
+    him: { at: [0, -0.02, 0], size: 0.72, looks: 0.5, stance: { eyes: 0.5, jaw: 0, nod: 0.2, tilt: 0.25, near: [12, 6, 30], far: [-12, -4, 30], stepNear: 1.4, stepFar: 1.4, curl: 1.2 } },
+    things: [{ name: "wheel", at: [0, 0, 0], size: 1.05 }],
+  },
+  // One finger of his, from the edge of the picture, on the shoulder of a thing that looks the other way.
+  over_shoulder: {
+    kind: "scare", tone: 3, eye: { from: [0, 0.1, 2], to: [0, 0.05, 0], sees: 30 }, middle: [0.45, 0.5], burst: [0.62, 0.4],
+    moths: [{ at: [-0.18, 0, 0], tall: 0.85, turn: [-0.5], thrown: 0.1 }],
+    things: [{ name: "taps", at: [0.26, 0.16, 0.25], size: 1 }],
+  },
+  // From straight above: the tray, and everybody round it.
+  free_samples: {
+    kind: "gift", eye: { from: [0, 1.9, 1.5], to: [0, 0, -0.03], sees: 26 }, middle: [0.5, 0.5],
+    moths: [{ at: [-0.52, 0, 0], tall: 0.5, turn: [0.28 + Math.PI / 2, -0.4] }, { at: [0.52, 0, 0], tall: 0.5, turn: [0.28 - Math.PI / 2, -0.4] }, { at: [0, 0, -0.36], tall: 0.5, turn: [0.28, -0.4] }],
+    things: [{ name: "cake_tray", at: [0, 0.1, 0.12], turn: [0.1, 0.25] }],
+  },
+  // From down where the thing is: his hand comes down over it out of nowhere.
+  got_you: {
+    kind: "scare", tone: 2, eye: { from: [0, -0.3, 2], to: [0, 0.02, 0], sees: 33 }, middle: [0.5, 0.5],
+    things: [{ name: "grab", at: [0, 0.16, 0], size: 1.15 }],
+    moths: [{ at: [0.02, -0.22, 0.05], tall: 0.42, turn: [0.28], gasps: true, thrown: 0.3 }],
+  },
+  // From behind them both: his arm round it, and the moon.
+  there_there: {
+    kind: "calm", eye: { from: [0, 0.05, 2.6], to: [0, 0.03, 0], sees: 24 }, middle: [0.5, 0.5],
+    him: { at: [-0.2, -0.1, 0], turn: [Math.PI], stance: { tilt: 0.25, near: [26, -14, 14], far: [-46, 6, -8], curl: 0.6 } },
+    moths: [{ at: [0.36, -0.14, 0.12], tall: 0.6, turn: [Math.PI + 0.28, 0, 0.35], thrown: 0 }],
+  },
+  // Through the beads: he has lost his place.
+  lose_count: {
+    kind: "scare", tone: 1, eye: { from: [0, 0.12, 2.2], to: [0, 0.12, 0], sees: 25 }, middle: [0.5, 0.5],
+    him: { at: [0, -0.04, -0.11], looks: 0.6, stance: { yaw: 0, jaw: 0.2, tilt: 0.15, eyes: 1.3 } },
+    things: [{ name: "abacus", at: [0, 0.08, 0.6], size: 1.75 }],
+  },
+  // Into his open mouth, from very near.
+  shout_out: {
+    kind: "scare", tone: 1, eye: { from: [0, 0.06, 0.92], to: [0, 0.13, 0], sees: 40 }, middle: [0.5, 0.5],
+    him: { at: [0, 0, 0], stance: { yaw: 0, jaw: 1.7, nod: -0.25, eyes: 0.6, near: [40, 16, 22], far: [-40, 16, 22], curl: 0 }, palms: [[0, -0.8, 0], [0, 0.8, 0]] },
+  },
+  // From above: they stand close together on the floor, and his shadow has come over them.
+  cold_spot: {
+    kind: "dread", eye: { from: [0, 2.2, 1.6], to: [0, 0, 0], sees: 26 }, middle: [0.5, 0.5],
+    him: { at: [0, -0.2, -0.2], size: 1.15, turn: [0, -1.1], stance: { yaw: 0, jaw: 0.6, near: [46, 30, 10], far: [-46, 30, 10], curl: 1 }, shade: [0x0c0614, 0x9fe6ff] },
+    moths: [{ at: [-0.26, 0, 0.42], tall: 0.36, turn: [0.6, -0.4] }, { at: [0.26, 0, 0.42], tall: 0.36, turn: [0, -0.4] }, { at: [0, 0, 0.56], tall: 0.36, turn: [0.28, -0.4] }],
+  },
+  // The rope is up: the one who is in looks back at the one who is not.
+  plus_one: {
+    kind: "scare", tone: 2, eye: { from: [0, -0.02, 2.6], to: [0, -0.02, 0], sees: 25 }, middle: [0.5, 0.5], burst: [0.6, 0.4],
+    him: { at: [-0.34, 0, -0.3], turn: [0.7], stance: { jaw: 0.5, near: [44, 18, 16], far: [-26, -18, 14], curl: 0.2 } },
+    moths: [{ at: [0.36, 0.02, 0], tall: 0.5, turn: [-0.3], gasps: true }],
+    things: [{ name: "rope", at: [0.1, -0.12, 0.45], size: 0.85, turn: [0.15] }],
+  },
+  // Very near: his finger and thumb hold the rule along the bars.
+  measure: {
+    kind: "bars", tone: 1, eye: { from: [0.2, 0.1, 1.4], to: [0, 0.05, 0], sees: 34 }, middle: [0.5, 0.5], floor: null,
+    things: [{ name: "bar", at: [-0.36, 0, -0.1] }, { name: "bar", at: [0, 0, -0.1] }, { name: "bar", at: [0.36, 0, -0.1] }, { name: "ruler", at: [0, 0.06, 0.08], size: 1.5, turn: [0, 0, 0.06] }, { name: "grip", at: [-0.36, -0.06, 0.05], size: 0.8 }],
+  },
+  // Head first in the bin: what is seen of him is what is seen of anybody.
+  bargain_bin: {
+    kind: "scare", tone: 1, eye: { from: [0, 0, 3], to: [0, 0, 0], sees: 26 }, middle: [0.5, 0.45],
+    him: { at: [0.23, 0.18, 0.05], size: 0.85, turn: [0.6, 0, Math.PI - 0.15], stance: { stepNear: 0.7, stepFar: -0.6, wide: 1 } },
+    things: [{ name: "bin", at: [0.02, -0.34, 0.1], size: 2 }, { name: "teddy", at: [-0.62, 0.2, 0], size: 0.8, turn: [0.2, 0, 0.7] }, { name: "ticket", at: [0.6, 0.24, 0], size: 0.8, turn: [0.2, 0, -0.6] }],
+  },
+  // From the side: nose to nose.
+  dont_flinch: {
+    kind: "crowd", eye: { from: [0, 0.14, 2], to: [0, 0.14, 0], sees: 26 }, middle: [0.5, 0.5],
+    him: { at: [-0.51, 0, 0.23], turn: [1.35], stance: { yaw: 0, bow: 0.25, nod: -0.2, eyes: 1.5, jaw: 0, near: [20, -20, 10], far: [-20, -20, 10] } },
+    moths: [{ at: [0.4, 0.14, 0.05], tall: 0.7, turn: [-1.1] }],
+  },
 };

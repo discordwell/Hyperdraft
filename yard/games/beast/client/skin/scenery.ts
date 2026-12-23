@@ -4,7 +4,7 @@ import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, steel, 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
 
-const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1);
+const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16);
 
 const { PI } = Math;
 /** A plain board, its sides as flat as card is: a wide one from the kit's own rounded box looks swollen. */
@@ -144,6 +144,37 @@ const BUILDS = {
       p.cord(plum, 15, [side * 44, -10, -6], [side * 66, -34, -10], [side * 86, -84, -14]);
       for (let k = 0; k < 5; k++) p.tuft(k % 2 === 0 ? plum : 0x934387, side * (66 + k * 5), -22 - k * 11, -10, 6, 20, PI + side * -.5);
     }
+  },
+  /** The ring that turns while one waits, its first beads bright and its last ones nearly gone. */
+  wheel: (p) => { for (let k = 0; k < 12; k++) { const a = -k * PI / 6; p.ball(k < 3 ? chalk : k < 6 ? plum : k < 9 ? lilac : sheet, Math.sin(a) * 56, Math.cos(a) * 56, 0, 9.6 - k * .5); } },
+  /** One finger of his held out to the left, the hand behind it, and his arm off to the right. */
+  taps: (p) => {
+    p.ball(grape, 34, 4, -2, 20, 19, 14);
+    p.cord(plum, 7, [28, 10, 4], [10, 16, 6], [-6, 6, 4], [-14, -8, 2]);
+    p.ball(chalk, -14, -9, 2, 7.6); p.ball(lilac, -17, -11, 4, 4, 4, 4);
+    for (let k = 0; k < 3; k++) { p.cord(plum, 6.6, [30, -2 - k * 8, 8], [17, -4 - k * 8, 14], [26, -8 - k * 8, 15]); p.ball(lilac, 17, -4 - k * 8, 19, 4.6, 4, 3); }
+    p.cord(plum, 15, [40, 4, -4], [74, 14, -8], [130, 30, -12]);
+    for (let k = 0; k < 9; k++) for (const [up, turn] of [[14, -1.1], [-13, -2]] as const) p.tuft(k % 2 === 0 ? plum : 0x934387, 48 + k * 8, 6 + up + k * 2.2, -2, 6, 19, turn + PI);
+  },
+  /** His hand from above, open and coming down, a finger on every side. */
+  grab: (p) => {
+    p.ball(plum, 0, 24, -6, 36, 20, 22); p.ball(lilac, 0, 14, 0, 26, 12, 18);
+    for (const [x, top, tip, z] of [[-30, 50, 38, 8], [-14, 31, 25, 24], [14, 31, 25, 24], [30, 50, 38, 8]] as const) {
+      const side = Math.sign(x), out: [number, number, number] = [side * tip, -26, z];
+      p.cord(plum, 9.4, [x, 24, z * .4], [side * top, 12, z], out); p.ball(chalk, ...out, 10);
+    }
+    p.cord(plum, 24, [0, 30, -10], [2, 64, -14], [4, 130, -20]);
+    for (let k = 0; k < 7; k++) for (const side of [-1, 1]) p.tuft(k % 2 === 0 ? plum : 0x934387, side * 24, 48 + k * 9, -10, 8, 24, PI + side * -.5);
+  },
+  /** A velvet rope between its two posts. */
+  rope: (p) => {
+    for (const k of [-1, 1]) { post(p, gilt, k * 60, -10, 0, 3.4, 76); p.ball(gilt, k * 60, 32, 0, 7.4); p.ball(gilt, k * 60, -49, 0, 15, 4.4, 15); }
+    p.cord(red, 5.4, [-60, 22, 0], [-34, 2, 5], [0, -6, 7], [34, 2, 5], [60, 22, 0]);
+  },
+  /** A tray of little cakes, each with a cherry on it. */
+  cake_tray: (p) => {
+    p.box(steel, 0, 0, 0, 84, 4, 50);
+    for (let k = 0; k < 6; k++) { const x = (k % 3 - 1) * 26, z = k < 3 ? -11 : 12; p.shape([pool, gilt, chalk][(k + (k < 3 ? 0 : 1)) % 3]!, new THREE.CylinderGeometry(10, 7.6, 10, 20), x, 7, z); p.ball(cream, x, 14, z, 10.6, 6.4, 10.6); p.ball(red, x, 21, z, 4); }
   },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
