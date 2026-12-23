@@ -748,7 +748,7 @@ def _leave_hand(side: Side, id: str) -> Card:
 
 def _draw(st: State, side: int, n: int) -> None:
     s = st.sides[side]
-    if not s.candles:  # the match is over: nothing comes between the last candle and the end
+    if any(not x.candles for x in st.sides):  # the match is over: nothing comes between the last candle and the end
         return
     for _ in range(min(n, len(s.deck))):
         held = s.deck.pop()

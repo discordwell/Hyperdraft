@@ -336,14 +336,15 @@ export function LastCards() {
   return zone ? <div ref={own} className="t-note" data-forecast="">Takes the last card</div> : null;
 }
 
-/** Says that it is your turn, once, and gets out of the way. */
+/** Says that it is your turn, once, and gets out of the way. It lies on the line between the halves, where a board marks that with `data-seam`. */
 export function Banner({ words }: { words: string | null }) {
-  const [shown, setShown] = useState<{ words: string; n: number } | null>(null);
+  const [shown, setShown] = useState<{ words: string; n: number; seam?: number } | null>(null);
   useEffect(() => {
     if (!words) return;
-    setShown((was) => ({ words, n: (was?.n ?? 0) + 1 }));
+    const seam = document.querySelector('[data-seam]')?.getBoundingClientRect();
+    setShown((was) => ({ words, n: (was?.n ?? 0) + 1, seam: seam && seam.top + seam.height / 2 }));
     const timer = setTimeout(() => setShown(null), 950);
     return () => clearTimeout(timer);
   }, [words]);
-  return shown ? <div className="t-banner" key={shown.n} aria-live="polite"><span>{shown.words}</span></div> : null;
+  return shown ? <div className="t-banner" key={shown.n} style={shown.seam === undefined ? undefined : { bottom: 'auto', height: 2 * shown.seam }} aria-live="polite"><span>{shown.words}</span></div> : null;
 }
