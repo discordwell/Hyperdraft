@@ -3,6 +3,7 @@
 
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../../packages/core/src/index.ts";
+import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -101,7 +102,9 @@ function JarFound(props: { readonly id: string; readonly name: string }) {
 /** A thing she can have: its picture, its name and what it does, all of it the press that takes it. `cost`: what stands under it. */
 export function ThingTile(props: { readonly art: string; readonly name: string; readonly says: string; readonly k: ActionKey | null; readonly moveOn?: string; readonly gone?: boolean; readonly cost?: React.ReactNode; readonly why?: string | undefined }) {
   const store = useStore();
-  const tip = useTipOn({ title: (props.k === null ? undefined : store.nameOf(props.k)) ?? props.name, line: "" }, props.says);
+  // On a phone a hold is how a thing is read, and what the tile itself says may lie below the edge.
+  const words = useForm() === "phone" ? { title: props.name, line: props.says } : { title: (props.k === null ? undefined : store.nameOf(props.k)) ?? props.name, line: "" };
+  const tip = useTipOn(words, props.says);
   return (
     <ActionButton actionKey={props.k} tip={tip} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.why === undefined ? {} : { reason: props.why })} attrs={props.gone === true ? { "data-gone": "" } : {}}>
       <Art artKey={props.art} w={200} h={200} fit="contain" />

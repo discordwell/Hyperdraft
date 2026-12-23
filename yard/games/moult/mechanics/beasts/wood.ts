@@ -184,7 +184,7 @@ export const WOOD: Table<WoodRule> = {
     begins: (a, r) => addBlock(a.es, unit(a.e), r.wears),
   },
   either: {
-    words: { name: "Two blows", says: () => "It shows two blows: one if you end your turn in Shell, the other if you end it Soft." },
+    words: { name: "Two blows", says: () => "One if you end your turn in Shell, the other if you end it Soft." },
     live: true,
     put: (a, r, picked) => (soft(a.es) ? (r.soft[picked] ?? null) : null),
     // The two grow as one.

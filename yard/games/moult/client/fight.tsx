@@ -151,12 +151,17 @@ const MAN = "loy";
 const Misses = () => <span className="display" style={{ background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, padding: "1px 7px", fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>misses</span>;
 const missing = (i: Intent | null): boolean => i !== null && i.chips.some((c) => c.glyph === "hit" && c.n === null);
 
+/** What every part of a move does, with the move's name once, before the first. */
+function allOf(chips: Intent["chips"]): string {
+  const name = /^.*?: /.exec(chips[0]?.tip ?? "")?.[0];
+  return chips.map(({ tip }, k) => (k === 0 || name === undefined || !tip.startsWith(name) ? tip : tip.charAt(name.length).toUpperCase() + tip.slice(name.length + 1))).join(" ");
+}
 /** The blow it makes if she ends the turn the other way: smaller and without its colour, by the one that is coming. */
 function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean; readonly phone: boolean }) {
   const { intent: i, soft } = props;
-  const tip = useTip({ title: soft ? "If you end the turn Soft" : "If you end the turn in Shell", line: i.chips.map((c) => c.tip).join(" ") });
+  const tip = useTip({ title: soft ? "If you end the turn Soft" : "If you end the turn in Shell", line: allOf(i.chips) });
   return (
-    <span {...tip} data-region="other-blow" role="img" aria-label={`${soft ? "Soft" : "In Shell"}: ${i.chips.map((c) => c.tip).join(" ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 7px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, fontSize: props.phone ? "var(--fs-lg)" : 23, lineHeight: 1 }}>
+    <span {...tip} data-region="other-blow" role="img" aria-label={`${soft ? "Soft" : "In Shell"}: ${allOf(i.chips)}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 7px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, fontSize: props.phone ? "var(--fs-lg)" : 23, lineHeight: 1 }}>
       <Glyph name={soft ? "soft" : "guard"} size={props.phone ? 18 : 26} style={PALE} />
       {i.chips.map((c, k) => (
         <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>

@@ -2,9 +2,9 @@
 // turn and held to what her shell can take; Might is core's Grit. The cards say what they do in the names of kinds.ts: a
 // new word is a line there and a line in DOES or COUNTS here.
 
-import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EncSim, EnemyDef, EnemyUid, Game, Json, Mechanic, Op, Subject, UnitRef } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardFace, CardId, CardUid, Effect, EffectCtx, EffectSource, EncSim, EnemyDef, EnemyUid, Game, Json, Mechanic, Op, Subject, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  aboutToAttack, actionDef, activeTriggers, addBlock, applyStatus, attackNow, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fireHook, foeDeals, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp,
+  aboutToAttack, actionDef, activeTriggers, addBlock, applyStatus, attackNow, canPlayCard, changeEnergy, changeStacks, cloneState, computeHit, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fireHook, foeDeals, hesitate, hitFactors, isAttack, isFavor, loseBlock, loseHp, mechHitBonus,
   needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, statusTableOf, targetsOf, toHandOrDiscard, touchable, 
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
@@ -557,6 +557,11 @@ function through(es: EncSim, uid: EnemyUid, n: number, ctx: EffectCtx): void {
   if (still !== null) still.block += shell;
 }
 
+/** What a hit of hers on this foe comes to as things stand: her Might in it, and what the foe has on it. */
+function takes(es: EncSim, foe: EnemyUid, n: number, source: EffectSource, attack: boolean): number {
+  const on = enemyByUid(es, foe);
+  return on === null ? n : computeHit(n + (attack ? mechHitBonus(es, foe, source) : 0), es.enc.player.statuses, on.statuses, attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+}
 /** Shell over what her shell holds now is gone. */
 function trim(es: EncSim, s: Fight): void {
   const over = es.enc.player.block - holdsNow(s);
@@ -1057,9 +1062,9 @@ const mechanic: Mechanic<Fight & Json> = {
   observe: (es, s): Json => ({
     holds: holdsNow(s), shell: es.enc.player.block, soft: soft(es),
     moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), left: ownMoults(es, s), smells: smellers(es), after: Math.min(es.enc.player.block, sum(es, "keeps")) + eyesOf(s, es.enc.player.block) },
-    limbs: limbsOf(s), lost: s.lost, fewer: missing(s), cast: s.cast, stand: s.stand, eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips,
+    limbs: limbsOf(s), lost: s.lost, fewer: missing(s), cast: s.cast, stand: s.stand, eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips.map(({ foe, n, might }) => ({ foe, n: takes(es, foe, n, SELF.source, might === true) })),
     moults: s.moults, moultsNow: s.moultsNow, shedMost: s.shedMost, smelt: s.smelt, halved: s.wedge === 1,
-    decoys: s.decoys.length, held: s.held.map(({ foe, n }) => ({ foe, n })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,
+    decoys: s.decoys.length, held: s.held.map(({ foe, n, card }) => ({ foe, n: takes(es, foe, n, { src: "card", card, attack: true }, true) })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,
     boundless: s.boundless, owed: s.owed, due: s.due, shut: s.shut, chin: s.chin, better: s.better, front: s.front?.foe ?? null, turned: s.turned.map((t) => t.foe), tight: s.tight,
   } satisfies MoultView) as unknown as Json,
   narrate: (view) => {

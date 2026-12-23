@@ -1,7 +1,7 @@
 // The dealer's: five cards over three relics and two jars, five to a row, a price under each, and at the side the two
 // other things to do there, have a card taken out of the deck and go. What cannot be paid for stays in sight, faded.
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useCallback, useState } from "react";
 import type { CardId, FenceView } from "../../../../packages/core/src/index.ts";
 import { onMap } from "../../../../packages/core/src/index.ts";
@@ -38,6 +38,16 @@ export function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[
   return type(card) === "attack" && deck.filter((c) => type(c.card) === "attack").length === 1 ? "It's your last attack." : null;
 }
 
+/** On a phone the goods scroll: a press on one the edge cuts brings it into sight and buys nothing, for its words and its price were not all there to read. */
+export function showFirst(e: MouseEvent<HTMLElement>): void {
+  const all = e.currentTarget, one = (e.target as Element).closest(".m-tile, .m-dealt");
+  if (one === null || all.scrollHeight <= all.clientHeight) return;
+  const a = one.getBoundingClientRect(), b = all.getBoundingClientRect(), slack = a.height / 12;
+  if (a.top >= b.top - slack && a.bottom <= b.bottom + slack) return;
+  e.stopPropagation();
+  one.scrollIntoView({ block: "nearest" });
+}
+
 export function Shop(props: Props) {
   const [taking, setTaking] = useState(false);
   const shut = useCallback(() => setTaking(false), []);
@@ -60,7 +70,7 @@ export function Shop(props: Props) {
         <Page {...props} region="fence" className="m-shop">
           <Beside box={box} act={o.run.act} picture="page/shop-1" whole from={1166} fromPhone={null} />
           <Heading>Shop</Heading>
-          <div className="m-wares">
+          <div className="m-wares" onClickCapture={showFirst}>
           <Deal
               zone="shop"
             fit={{ scale, gap: phone ? 6 : 12 * u, cols: 5 }}

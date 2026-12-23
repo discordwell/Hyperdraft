@@ -18,7 +18,7 @@ ${P} .m-owed s { width: 5px; }
 
 ${P} .m-shop { display: flex; flex-direction: column; }
 ${P} .m-shop > .m-head { display: none; }
-${P} .m-wares { display: block; flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 14px; box-sizing: border-box; }
+${P} .m-wares { display: block; flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth; scroll-padding: 10px; padding: 10px 14px 14px; box-sizing: border-box; }
 ${P} .m-shop .m-deal { position: static; padding: 0; overflow: visible; margin: 0; max-width: none !important; flex-wrap: nowrap; justify-content: space-between; }
 ${P} .m-shop .m-dealt { gap: 5px; }
 ${P} .m-shop .m-price { font-size: 19px; }
