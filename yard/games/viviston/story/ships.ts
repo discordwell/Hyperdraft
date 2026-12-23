@@ -213,7 +213,7 @@ export const HARD = {
     does: "Any hand still on it when the turn ends comes away with a wound, unless it's caught.",
     asks: "Can you fight without holding on?",
     parts: ["goodSilver", "coatHooks", "hatStand"],
-    cell: "She had hold of eleven of the saws, and they'd stopped. She waved with the rest of her.",
+    cell: "She had hold of eleven of the saws, and they'd stopped. With the rest of her she was playing cards.",
   },
   knowYourStation: {
     name: "Rank", act: 2, prisoner: "keepDry",
