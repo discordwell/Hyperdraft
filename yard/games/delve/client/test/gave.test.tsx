@@ -22,7 +22,7 @@ import type { Gave } from "../event.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
-import { givenBy, nightOf } from "../slice.tsx";
+import { givenBy, nightOf, paidBy } from "../slice.tsx";
 import { choiceKey, eventAt } from "./event-at.ts";
 import { script } from "./scripted.ts";
 
@@ -163,6 +163,20 @@ describe("what a step gave to keep", () => {
         expect(givenBy({ before, after }, null), key).toEqual(got);
       }
     }
+  });
+
+  it("is paid for at the trader's with the card given, as the deck held it, and with gold, which go to the honesty box", () => {
+    const paid = (t: string, id = "trader") => stepsFrom(frame(id, { gold: 999 }), (a) => a.t === t).map(({ key, before, after, action }) => ({ key, was: before.inner.run, is: after.inner.run, paid: paidBy({ before, after, action }) }));
+    const trades = paid("tradeCard");
+    expect(trades.length).toBeGreaterThan(0);
+    const left = (was: DelveObs["inner"]["run"], is: DelveObs["inner"]["run"]) => was.deck.filter((c) => is.deck.every((x) => x.uid !== c.uid));
+    for (const { key, was, is, paid } of trades) expect([paid?.card, paid?.crushed], key).toEqual([...left(was, is), false]);
+    expect(new Set(trades.map((x) => x.paid?.gold))).toEqual(new Set([0, 75]));
+    for (const { key, was, is, paid: p } of [...paid("buyCard"), ...paid("buyRelic")]) expect(p, key).toEqual({ card: null, crushed: false, gold: was.gold - is.gold });
+    // The crusher's own goes into the crusher, and its gold into the box.
+    for (const { key, was, is, paid: p } of paid("removeCard")) expect(p, key).toEqual({ card: left(was, is)[0], crushed: true, gold: was.gold - is.gold });
+    // Leaving pays nothing, nor does a card taken anywhere else.
+    for (const { key, paid: p } of [...paid("leaveFence"), ...paid("takeCard", "reward")]) expect(p, key).toBeNull();
   });
 
   it("is the card raised overnight, and nothing of a fight's reward", () => {

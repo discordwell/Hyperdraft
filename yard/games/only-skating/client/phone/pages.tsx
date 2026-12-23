@@ -36,7 +36,7 @@ import { PAGE_CARD, PageCard, cardMost, pickSize } from "../pick.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, WorkAsked, atPump, fixCloser, fixKey, fixName, isWork, lossLine, lossWhere, overPictures, workOf } from "../views.tsx";
+import { FightWon, PlaceBehind, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixKey, fixName, isWork, lossLine, lossWhere, overPictures, workOf } from "../views.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { FitStrip, fitsOf } from "../fit.tsx";
@@ -95,12 +95,12 @@ function Page(props: Props & { readonly region: string; readonly map?: boolean; 
   );
 }
 
-/** A rest just taken: what it healed, in the bar's middle until the next step (bar.tsx's on the desk). */
+/** Health a rest or the way between acts gave back, in the bar's middle until the next step (bar.tsx's on the desk). */
 function Rested(props: { readonly heal: number }) {
-  const tip = useTip({ title: `Rested: ${props.heal} health back`, line: "Your rest healed you." }, { focusable: false });
+  const tip = useTip({ title: `${props.heal} health back`, line: "" }, { focusable: false });
   return (
-    <span {...tip} data-region="rested" role="img" aria-label={`Rested, healed ${props.heal}`} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4, minWidth: PHONE.tap, minHeight: PHONE.tap }}>
-      <Glyph name="rest" size={18} />
+    <span {...tip} data-region="rested" role="img" aria-label={`${props.heal} health back`} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4, minWidth: PHONE.tap, minHeight: PHONE.tap }}>
+      <Glyph name="health" size={18} />
       <span>+{props.heal}</span>
     </span>
   );
@@ -293,7 +293,7 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
       </div>
       {/* On a phone the key is the kinds of stop alone: each kind of trick says itself on a stop's tag and on the fight's
           bar, and its row took a tap's height off a map already too small (looker-screen 1). */}
-      <MapKey map={map} faces={keyFaces(map, 1)} kinds={false} style={{ width: room.w, minHeight: KEY_APART_H, flex: "none", padding: "2px 0" }} />
+      <MapKey map={map} faces={keyFaces(map, 1)} kinds={false} act={props.act} style={{ width: room.w, minHeight: KEY_APART_H, flex: "none", padding: "2px 0" }} />
     </div>
   );
 }
@@ -489,6 +489,7 @@ function PhoneShop(props: Props) {
           <PartsForSale parts={shop.parts} phone onLook={look} />
           <Offered zone={ZONE.shop} size={SMALL} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
           <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
+            <WheelsAtTheCart tall={SMALL.h} style={{ flexShrink: 0 }} />
             <TurnedUp o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} side="row" />
             <Offered zone={ZONE.shop} size={SMALL} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
             {shop.takesOut && <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />}

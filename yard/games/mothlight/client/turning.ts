@@ -11,12 +11,14 @@
 
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { nightOver } from "./asleep.ts";
+import { bump, takeAway } from "./taken.ts";
 
 export type PageForm = "open" | "covered";
 type Spot = { readonly x: number; readonly y: number };
 
-/** How long the parts of a page take, in ms at the plain speed: what is chosen, what falls away, a picture coming over a page or going off one. */
-export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260 } as const;
+/** How long the parts of a page take, in ms at the plain speed: what is chosen, what falls away, a picture coming over a page or going off one, a night slept through, and the last page over the last fight. */
+export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260, sleeps: 900, ends: 900 } as const;
 
 const PIECES = ".shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out)";
 const CHOICES = ".deal-card, .thing";
@@ -25,7 +27,7 @@ const NAMES = ["data-region", "data-zone", "data-control", "data-setting", "data
 
 const moves = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && typeof el.animate === "function";
 
-function copyOf(el: HTMLElement): HTMLElement {
+export function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement;
   // The run bar is the next page's too, with what changed on it.
   copy.querySelector('[data-region="run-bar"]')?.remove();
@@ -40,17 +42,31 @@ function copyOf(el: HTMLElement): HTMLElement {
   return copy;
 }
 
+/** Sends a thing `x`, `y` px on its way: it comes up toward you first, and is small as it gets there. */
+export const fly = (thing: HTMLElement, x: number, y: number, ms: number, small = 0.1): Animation =>
+  thing.animate(
+    [
+      { translate: "0 0", scale: 1, opacity: 1, easing: "cubic-bezier(0.2, 0.8, 0.4, 1)" },
+      { translate: "0 -26px", scale: 1.07, opacity: 1, offset: 0.24, easing: "cubic-bezier(0.6, 0, 0.8, 0.4)" },
+      { translate: `${x}px ${y}px`, scale: small, opacity: 1, offset: 0.92 },
+      { translate: `${x}px ${y}px`, scale: small * 0.4, opacity: 0 },
+    ],
+    { duration: ms, fill: "both" },
+  );
+
 /** Where an element's middle is, in the px `inside` is laid out in. */
-function middle(el: Element, inside: HTMLElement): Spot {
+export function middle(el: Element, inside: HTMLElement): Spot {
   const a = inside.getBoundingClientRect(), r = el.getBoundingClientRect(), k = inside.offsetWidth === 0 ? 1 : a.width / inside.offsetWidth;
   return { x: (r.left + r.width / 2 - a.left) / k, y: (r.top + r.height / 2 - a.top) / k };
 }
+
+const landing = (thing: Element): Element | null => document.querySelector(thing.matches(".thing") ? '[data-region="run-bar"] [data-region="relics"], [data-value-of="deck"]' : '[data-value-of="deck"]');
 
 /** The deck's or the relics' place on the run bar; or, for a page that says so (`data-goes`, "x y" in its own px), the lantern in Pip's hand. */
 function chosenGoes(thing: Element, page: HTMLElement): Spot | null {
   const said = page.dataset["goes"]?.split(" ").map(Number);
   if (said !== undefined) return { x: said[0]!, y: said[1]! };
-  const at = document.querySelector(thing.matches(".thing") ? '[data-region="run-bar"] [data-region="relics"], [data-value-of="deck"]' : '[data-value-of="deck"]');
+  const at = landing(thing);
   return at === null ? null : middle(at, page);
 }
 
@@ -62,6 +78,9 @@ export function fadeAway(el: HTMLElement, home: Element, ms: number): void {
   home.append(copy);
   void copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.then(() => copy.remove(), () => copy.remove());
 }
+
+/** Whether a night went by on it: the light goes down before the next page comes. */
+const sleptIn = (page: HTMLElement): boolean => page.dataset["slept"] !== undefined;
 
 let left: { readonly copy: HTMLElement; readonly form: PageForm; readonly pace: number } | null = null;
 
@@ -87,7 +106,9 @@ function go(under: HTMLElement | null): void {
     if (under !== null) {
       copy.style.zIndex = "0";
       copy.parentElement?.prepend(copy);
-      ends.push(copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: TURNS.comes * pace }));
+      const slept = sleptIn(copy) ? TURNS.sleeps * pace : 0;
+      if (slept > 0) ends.push(nightOver(copy, slept, "left"));
+      ends.push(copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: slept + TURNS.comes * pace }));
     } else ends.push(copy.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 1.1 }], { duration: TURNS.goes * pace, easing: "ease-in", fill: "forwards" }));
   } else {
     const thing = [...copy.querySelectorAll("[data-chosen]")].at(-1) ?? null;
@@ -103,15 +124,9 @@ function go(under: HTMLElement | null): void {
       const words = piece.querySelector(".thing-words"), from = middle(piece.querySelector(".thing-picture") ?? thing!, copy), x = to.x - from.x, y = to.y - from.y;
       if (moves(words)) ends.push(words.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 * pace, fill: "both" }));
       piece.style.zIndex = "1";
-      ends.push(piece.animate(
-        [
-          { translate: "0 0", scale: 1, opacity: 1, easing: "cubic-bezier(0.2, 0.8, 0.4, 1)" },
-          { translate: "0 -26px", scale: 1.07, opacity: 1, offset: 0.24, easing: "cubic-bezier(0.6, 0, 0.8, 0.4)" },
-          { translate: `${x}px ${y}px`, scale: 0.1, opacity: 1, offset: 0.92 },
-          { translate: `${x}px ${y}px`, scale: 0.04, opacity: 0 },
-        ],
-        { duration: TURNS.flies * pace, fill: "both" },
-      ));
+      const way = fly(piece, x, y, TURNS.flies * pace);
+      ends.push(way);
+      if (copy.dataset["goes"] === undefined) void way.finished.then(() => bump(landing(thing!), pace), () => {});
     }
   }
   void Promise.allSettled(ends.map((a) => a.finished)).then(() => copy.remove());
@@ -124,13 +139,36 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     const el = page.current;
     if (el === null) return;
     const { form: into, pace: takes } = now.current;
-    if (into === "covered" && takes > 0 && moves(el) && left !== null) {
-      const waits = left.form === "open" && left.copy.querySelector("[data-chosen]") !== null ? TURNS.waits : 0;
+    const last = el.dataset["region"] === "ending";
+    if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
+      const waits = left === null ? 0 : sleptIn(left.copy) ? TURNS.sleeps : left.form === "open" && left.copy.querySelector("[data-chosen]") !== null ? TURNS.waits : 0;
       go(el);
-      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TURNS.comes * takes, delay: waits * takes, easing: "ease-out", fill: "backwards" });
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: (last ? TURNS.ends : TURNS.comes) * takes, delay: waits * takes, easing: "ease-out", fill: "backwards" });
+      // A page that is not to be seen yet takes no press: a second one, meant for the last page, sailed on from this one.
+      if (waits > 0) {
+        el.style.pointerEvents = "none";
+        const seen = (): void => { el.style.pointerEvents = ""; };
+        void el.animate([{ visibility: "visible" }, { visibility: "visible" }], { duration: waits * takes }).finished.then(seen, seen);
+      }
     }
+    // The pointer lies where the last page left it: what comes up under it is not pointed at until it moves. After a fight
+    // it lay on one prize of three, and the others stood dimmed (filmed 2026-12-23).
+    el.dataset["unmoved"] = "";
+    const moved = (e: PointerEvent) => {
+      if (e.movementX === 0 && e.movementY === 0) return;
+      delete el.dataset["unmoved"];
+      el.removeEventListener("pointermove", moved);
+    };
+    el.addEventListener("pointermove", moved);
     const pressed = (e: Event) => {
       if (!(e.target instanceof Element)) return;
+      if (now.current.form === "covered") {
+        const by = e.target.closest('[data-move-on="take"], [data-at-once]') !== null ? el.querySelector("[data-picked]") ?? e.target : e.target, done = e.target.closest("[data-action-key]");
+        if (done?.matches('[data-control="rest"]') === true) el.dataset["slept"] = "";
+        if (done?.matches('[data-control="bed"]') === true && now.current.pace > 0 && moves(el)) nightOver(el, TURNS.sleeps * now.current.pace, "morning");
+        if (done != null) takeAway(by.closest("[data-action-key]") ?? by, el, now.current.pace);
+        return;
+      }
       const thing = e.target.closest(CHOICES);
       // On a phone a thing is picked first and taken by the button under it: that press leaves it chosen.
       if (thing === null && e.target.closest('[data-move-on="take"]') !== null) return;
@@ -140,6 +178,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     el.addEventListener("click", pressed, true);
     return () => {
       el.removeEventListener("click", pressed, true);
+      el.removeEventListener("pointermove", moved);
       leave(el, now.current.form, now.current.pace);
     };
   }, []);

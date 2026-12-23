@@ -212,7 +212,7 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   });
 
   // Looker-rules finding 6: the cage and the dare stated no trophy's worth (core `Mechanic.relicWorth`), so the run
-  // policy scored all fifteen 0: no run bought one, and Nan's three went by the offer's order (The Biscuit Tin in 40 of 40).
+  // policy scored all fifteen 0: no run bought one, and the opening's three went by the offer's order (The Biscuit Tin in 40 of 40).
   it("finding 6: every trophy states what it is worth a fight, and the run policy weighs it", () => {
     const mods = [pack.rules.mechanics.defining, pack.rules.mechanics.risk!];
     const worth = (k: TrophyKey): number => mods.reduce((n, m) => n + (m.relicWorth?.(pack, trophyId(k)) ?? 0), 0);

@@ -27,7 +27,7 @@
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
 import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, defOf, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
+import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, defOf, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, barsAhead, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -74,7 +74,7 @@ const stateIn = (es: EncSim): CageState | null => {
 
 /** The things the fight writes as it starts: those on the board, every written wave's, and the case's call list or, at the gate, its line. */
 function writtenOf(es: EncSim, waiting: readonly string[]): number {
-  const c = caseDef(es.game.content, es.enc.caseId);
+  const c = caseHere(es);
   // A4 r3: the front gate's chain writes his second form, SCP-3125's part and its five spiders from the start too
   // (gate.ts), so `progress` never falls as they come in, walked away from or not.
   const gate = gateOf(es) === undefined ? 0 : GATE_WRITTEN;

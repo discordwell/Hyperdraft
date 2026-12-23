@@ -84,11 +84,11 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     const obs = s.shell.screen === "game" ? s.shown : null;
     player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
     const over = overNow(store);
-    const turned = on === null ? null : on !== page ? (audio.page?.(on, page, obs) ?? null) : over !== under ? (audio.over?.(under, over, obs) ?? null) : shows !== null && shows !== s.model ? (audio.model?.(shows, s.model) ?? null) : null;
+    const turned = on === null ? null : on !== page ? (audio.page?.(on, page, obs, obs === null ? null : s.model) ?? null) : over !== under ? (audio.over?.(under, over, obs) ?? null) : shows !== null && shows !== s.model ? (audio.model?.(shows, s.model) ?? null) : null;
     on = page;
     under = over;
     shows = s.model;
-    if (turned !== null) player.onPage(turned);
+    for (const a of turned === null ? [] : "sound" in turned ? [turned] : turned) player.onPage(a);
   };
   store.subscribe(follow);
   follow();

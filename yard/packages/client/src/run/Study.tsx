@@ -24,7 +24,7 @@ import { CountPips, Fact, RunScreen, STUDY_K, STUDY_LEAST, faceScaleAt } from ".
 import type { Frame } from "../shared/layout/screens.ts";
 import { spare } from "../shared/layout/screens.ts";
 import { Art } from "../shared/ui/Art.tsx";
-import { DayMark, LookBack } from "./hub/dayoff.tsx";
+import { DayMark, LookBack, useClosed } from "./hub/dayoff.tsx";
 
 /** Where Study's grid was scrolled, by visit (act and day), so the look's scroll carries into the visit it starts. */
 let kept: { readonly visit: string; readonly top: number } = { visit: "", top: 0 };
@@ -73,6 +73,9 @@ function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonl
 export function Study(props: { readonly look?: Observation; readonly frame: Frame }) {
   const snap = useSnap();
   const look = props.look !== undefined;
+  // Regression (a player's log, 2026-12-23): the desk pressed again on the day after showed two full dots beside the
+  // padlock, "as if my two upgrades were still to be spent".
+  const closed = useClosed() !== null;
   const obs = props.look ?? snap.shown;
   const visit = obs === null ? "" : `${obs.run.act}|${obs.run.day}`;
   const grid = useRef<HTMLDivElement>(null);
@@ -120,13 +123,13 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
         <header className="row study-head">
           {/* No heading (the words table, 2026-12-09): the lamp-lit desk says where you are. */}
           {/* Those left and those done this visit: the base economy's count is not the visit's when a relic moves it (screen look 5, defect 2). */}
-          <CountPips on={s.left} of={s.left + done.length} tip={{ page: "t:study", title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to see it large. A second press upgrades it." }} data={{ left: s.left }} />
+          {!closed && <CountPips on={s.left} of={s.left + done.length} tip={{ page: "t:study", title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to see it large. A second press upgrades it." }} data={{ left: s.left }} />}
           <DayMark off="study" taken={!look} />
           <span style={{ flex: 1 }} />
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
         </header>
         <div ref={room} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-          <div className="study-grid" ref={grid} style={{ ["--face-k" as string]: faceK }} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
+          <div className="study-grid" data-closed={closed ? "true" : undefined} ref={grid} style={{ ["--face-k" as string]: faceK }} onScroll={(e) => void (kept = { visit, top: e.currentTarget.scrollTop })}>
             {slots.map(({ uid, up }) => {
               const now = deck.get(uid);
               if (now === undefined) return null;

@@ -30,7 +30,7 @@
 // hand could land, the big noise and Megaphone by the readers in hand): no leaf ever read them.
 
 import type { CardFace, CardId, CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { cardOf, caseDef, defOf, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
+import { cardOf, caseHere, defOf, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, trophyId } from "../../content/keys.ts";
 import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
 import type { CageTrophyKey } from "./words.ts";
@@ -91,7 +91,7 @@ export function cellPay(cell: Pick<Cell, "heads" | "classes">, mixedBag: boolean
  */
 export function roomsBrought(es: EncSim): number {
   const { content } = es.game;
-  const written = caseDef(content, es.enc.caseId).waves;
+  const written = caseHere(es).waves;
   let v = 0;
   const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
   for (const room of s?.brought ?? []) v += room.came.reduce((n, e) => n + FOE_HP * enemyDef(content, e as never).hp + FOE_STANDS, 0) + FOE_STANDS + BAR * room.bars;
@@ -283,7 +283,7 @@ const A_FIGHT = {
 /**
  * What a trophy the cage reads by its id is worth to a run, in health a fight (the leaf's unit), from its rule and the
  * fight above (ask T5-relic-value; T5 r7, looker-rules finding 6: every trophy scored 0, so no run took or bought one by
- * its worth, and Nan's three went by the offer's order). 0 for a relic the cage does not read: the dare's two are the
+ * its worth, and the opening's three went by the offer's order). 0 for a relic the cage does not read: the dare's two are the
  * dare's (`dareRelicWorth`).
  */
 export function cageRelicWorth(game: Game, relic: RelicId): number {
@@ -553,7 +553,7 @@ function faceWorth(game: Game, face: CardFace): number {
   const back = face.effect.reduce((n, o) => n + (o.op === "topdeck" ? o.n : 0), 0);
   // A reader on the card meets the Hype the card's own words before it made (Turn It Up's draw reads its own gain).
   // Each card it may use up from the hand (core `exhaustFromHand`) is a point of the Giveaway's count, three at the most
-  // where he may give away as many as he likes (Jumble Sale).
+  // where he may give away as many as he likes (Down the Chute).
   const gives = face.effect.reduce((n, o) => n + (o.op === "exhaustFromHand" ? Math.min(3, o.n) : 0), 0);
   let v = -back * A_FIGHT.card * FOE_HP * 0.5 + gives * A_FIGHT.perUsed * BAR * A_FIGHT.drawn * A_FIGHT.reader;
   let own = 0;

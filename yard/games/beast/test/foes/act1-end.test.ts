@@ -1,6 +1,7 @@
 // Act 1's things that ask about the end of his turn (mechanics/cage/foes: twin, tapper, old_wing, third_chair; 2026-12-22).
 
 import { describe, expect, it } from "vitest";
+import { HARD_PUSH } from "../../content/hard.ts";
 import type { CageView } from "../../mechanics/cage/words.ts";
 import { cageIn } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
@@ -104,7 +105,7 @@ describe("the Third Chair", () => {
   for (const hard of [false, true]) {
     const n = hard ? 8 : 5;
     it(`rams him for ${n} at once as a door shuts without it, on ${hard ? "Hard" : "Regular"}, Cornered or Starstruck or not`, () => {
-      const f = foeFight(["third_chair", { key: "moth", in: true }], ["duck"], { bars: 4, hard });
+      const f = foeFight(["third_chair", { key: "moth", in: true }], ["duck"], { bars: 4 + (hard ? HARD_PUSH[1] : 0), hard });
       const night = asShown(f);
       expect(night.signs).toEqual([{ foe: f.things[0], kind: "rams", on: { thing: f.things[0] }, n }]);
       // Wheel Round is 4 twice.

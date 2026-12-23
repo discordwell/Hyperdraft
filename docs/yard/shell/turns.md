@@ -10,6 +10,8 @@ be written for it, and `GameClient.turn: false` puts the cut back.
 - The page's clock stands until the page that comes is drawn, so its replay and its stage begin at their beginning, however
   long a slow phone took.
 - `__yard.idle()` is false until the turn is over.
+- In a game that holds a new control for a moment (`GameClient.settleMs`), what his last press brought up takes his next one
+  at once, however late the page came, unless it lies where he pressed or that press was a card of his hand.
 
 ## A turn in the game's own manner
 
@@ -21,6 +23,9 @@ turn: (from, to) => (from === "run" && to === "fight" ? { ms: 420 } : to === "en
 
 `null` is a cut, `undefined` the shell's own. The names: a page's kind (`title`, `newRun`, `run`, `fight`, `reward`, `rest`,
 `ending`), a service's own (`service:shop`), and what lies over a page (`intro`, `over:<panel>`, `drawer:<name>`).
+
+A page that shows one thing after another, as a fight's card and then its trophy, turns between them once its route says
+which part stands there: `route: () => ({ view: "reward", part: "trophy" })` is the page `reward:trophy`.
 
 What it looks like is the game's sheet. While a page turns, both names stand on `<html>`:
 

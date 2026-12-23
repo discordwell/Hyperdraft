@@ -123,6 +123,8 @@ export const ROUNDS = "rounds";
 export const LETS_GO = "lets-go";
 export const RUNS_BACK = "runs-back";
 export const HURLS = "hurls";
+/** The blow that fells a foe with no last act has landed: it goes down under it in one movement (2026-12-23), and its `defeat` beat, which comes later, only takes it off the stage. */
+export const FELLED = "felled";
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**

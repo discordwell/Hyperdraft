@@ -12,6 +12,7 @@ import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { pieceOf } from "../content/kit.ts";
 import { waitingAt } from "../mechanics/course/hard-rooms.ts";
 import { bossFoe, bossName, grewView, waitsView } from "../mechanics/noise/index.ts";
@@ -28,9 +29,11 @@ import type { Built, CourseRun, CourseState, FoeSign } from "../mechanics/types.
 import { eventPage } from "./event.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
-import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, MapHeads, OpenFace, OrePay, RowEvent, Shape } from "./shape.tsx";
+import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent } from "./shape.tsx";
+import { louder } from "./heard.ts";
 import type { Put } from "./rearrange.ts";
 import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
+import { walkOf } from "./walk.tsx";
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
 const STATUSES = statusTableOf(game);
@@ -50,7 +53,7 @@ const REFUSED = "That is no longer possible.";
 
 // ---- the log ---------------------------------------------------------------------------------------------------------
 
-const rowBlock = (e: RowEvent): EventBlock => ({ block: ROW_BLOCK, label: "", children: [e as unknown as GameEvent] }) as unknown as EventBlock;
+const rowBlock = (e: RowEvent | WalkEvent): EventBlock => ({ block: ROW_BLOCK, label: "", children: [e as unknown as GameEvent] }) as unknown as EventBlock;
 const blocksOf = (log: Log<DelveEvent>): readonly EventBlock[] => log as unknown as readonly EventBlock[];
 const isRow = (b: EventBlock): boolean => (b.block as string) === ROW_BLOCK;
 /** The pack's blocks of a step's log: every block but the row's. */
@@ -263,10 +266,17 @@ function rowLine(e: RowEvent, o: DelveObs): string | null {
 
 /**
  * The pack's blocks as a player may see them (judged together: `playerEvents` reads the whole step), then the row's. A
- * step of this engine logs the row after the pack's blocks or alone, so the order is the log's.
+ * step of this engine logs the row after the pack's blocks or alone, so the order is the log's. A stop of the map chosen is
+ * walked to first.
  */
 const shownOf = (log: Log<DelveEvent>, before: DelveObs, after: DelveObs): Log<DelveEvent> =>
-  [...(playerEvents(packBlocks(log), before.inner, after.inner) as readonly EventBlock[]), ...blocksOf(log).filter(isRow)] as unknown as Log<DelveEvent>;
+  [...walked(before, after), ...(playerEvents(packBlocks(log), before.inner, after.inner) as readonly EventBlock[]), ...blocksOf(log).filter(isRow)] as unknown as Log<DelveEvent>;
+
+/** Her walk over the map to the stop a step took her to, before anything there begins (walk.tsx). */
+const walked = (before: DelveObs, after: DelveObs): readonly EventBlock[] => {
+  const walk = walkOf(before, after);
+  return walk === null ? [] : [rowBlock(walk)];
+};
 
 /**
  * The marks of a step for the reader of people's runs (LN25): the pack's own (each fight, its end, the hero's health), and
@@ -607,6 +617,8 @@ export const engine: Engine<Shape> = {
   contentHash: headHash,
   variants: VARIANTS,
   deals: dealTable(game),
+  // The lesson's boards (client/lesson.ts), each opened by its step's name.
+  starts: Object.fromEntries(LESSON_STEPS.map((step) => [lessonStart(step), (of: number): DelveState => ({ inner: lessonBoard(step, of), row: [] })])),
   // A run any earlier build saved goes on, under the variant or the deal it was taken with, where this build still has
   // all it names and can play it on. Until 2026-12-22 a table here listed the hashes of the builds that had been hosted,
   // and a run of any other was refused.
@@ -644,13 +656,16 @@ export const engine: Engine<Shape> = {
   // fixer, 2026-12-09: the lookers' worst finding).
   fold: (v, e) => {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
+    if (e.e === "walk") return v;
     if (e.e === "encounterStarted") {
-      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, moves: _moves, ...rest } = v;
+      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, moves: _moves, loud: _loud, ...rest } = v;
       v = rest;
     }
     // A move lost is none: nobody makes it.
     if (e.e === "intent" && e.actor !== null) v = { ...v, moves: { ...v.moves, [e.actor]: e.hesitate ? "" : e.action } };
     if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
+    const loud = louder(v, e as GameEvent);
+    if (loud !== null) v = { ...v, loud };
     const wall = wallStruckBy(e as GameEvent);
     if (wall !== null) v = { ...v, walls: { turn: turnIn(v), hit: { ...(v.walls?.turn === turnIn(v) ? v.walls.hit : {}), [wall.uid]: wall.how } } };
     if (e.e === "mech" && e.by === COURSE && e.ev === "wallHits" && e.about?.card !== undefined) {

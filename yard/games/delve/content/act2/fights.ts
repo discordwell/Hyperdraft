@@ -163,7 +163,8 @@ export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
 function caseOf(f: ActTwoFight): CaseDef {
   const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }), ...(f.noHole === undefined ? {} : { noHole: f.noHole }) };
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
-  const joins = f.hard ?? (f.slot === "elite" ? [f.sends] : undefined);
+  // Who else comes on Hard (content/second.ts).
+  const joins = f.hard ?? (f.slot === "elite" ? [f.sends] : f.by === undefined && (f.slot === "cold-open" || f.slot === "pool") ? [f.foes[0]!] : undefined);
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,

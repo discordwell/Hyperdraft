@@ -28,10 +28,12 @@
 import type { FigureId, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Floor } from "../fallen.tsx";
+import { signsLaid } from "../one-hand.tsx";
+import type { Feet } from "../one-hand.tsx";
 import type { Placed, ThingStand } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { HUDDLE, cagedSpots, lastRoom, sharesOf } from "../shares.ts";
+import { CAGE_BODY, HUDDLE, cagedSpots, lastRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -57,6 +59,8 @@ export const CAPTION_H = CAPTION_LINES * lineH(CAPTION_PX) + 4;
 export const COUNTS_ROOM = 28;
 export const INTENT_H = 24;
 export const INTENT_ROOM = INTENT_H + 6;
+/** The width the sign of a next move needs: two hits of three ("2×3") is drawn 49 px wide. */
+export const MARK_W = 50;
 /** His plate: health "100/100" at 13 px, the Block shield, a status and "+N" (the shell's phone plate), at least. */
 export const HERO_PLATE = { least: 112, most: 150 } as const;
 /** The open cage's width: its plate's "bars 12 / push 12" and "short 3" at 12 px, at least. */
@@ -77,6 +81,11 @@ const THING_SCALE = 0.9;
 const CAGE_LEAST = 0.5;
 const CAGE_MOST = 1.08;
 const CAGE_PAD = 8;
+/**
+ * How much of the floor's height the signs before the things may take in a one-hand room: all they want but for five
+ * things on the shortest phone, whose signs stand in two rows and the upper one's paper touches the feet behind it.
+ */
+const SIGNS_MOST = 0.4;
 /** His camera on the floor at his left: this share of his height wide, its drawing's height to its width, the share of it clear of him. */
 const CAMERA_SHARE = 0.26;
 const CAMERA_TALL = 88 / 120;
@@ -99,7 +108,8 @@ export type PhoneFightParts = {
   readonly heroColumn: Rect;
   readonly cageColumn: Rect;
   readonly columns: readonly Column[];
-  /** Each thing's intent's room, by uid: over its head, or in the top of its line in a crowd. */
+  /** Each thing's intent's room, by uid: over its head, in the top of its line in a crowd, over the cage for one in it, or
+      over its own line where the cage is too narrow for the signs of all in it. */
   readonly intents: ReadonlyMap<number, Rect>;
   /** Whether the things' lines stand in two rows (a crowd), and the floor the things stand on then. */
   readonly crowded: boolean;
@@ -188,8 +198,8 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const upperTop = plateTop - PLATE_H - ROW_GAP;
   // Late in the room, a spider's push and growing damage stack above its narrow plate.
   const chipRoom = spots.size > 0 && n >= 3 && (to - from + LINE_GAP) / n < LINE.full + LINE_GAP ? 20 : 0;
-  const thingsGround = crowded ? upperTop - UNDER_FEET : ground - chipRoom;
-  const tallest = crowded ? thingsGround - capBottom - 4 : ground - capBottom - INTENT_ROOM;
+  const front = crowded ? upperTop - UNDER_FEET : ground - chipRoom;
+  const tallest = crowded ? front - capBottom - 4 : ground - capBottom - INTENT_ROOM;
   const size = (uid: number): FigureSize => i.sizes.get(uid) ?? { scale: THING_SCALE, reach: LINE.most / 2 / (heroH * THING_SCALE) };
   const styled = (uid: number): number => Math.min(tallest, heroH * size(uid).scale);
   const wants = row.map((uid) => 2 * size(uid).reach * styled(uid) + LINE_GAP);
@@ -197,6 +207,11 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   // figures huddling over them; its lines stand apart from its homes.
   const widths = crowded ? row.map(() => (to - from + LINE_GAP) / n) : sharesOf(to - from + LINE_GAP, wants, CROWD_SHARE, row.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - LINE_GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
+  // Behind their signs in a one-hand room (table.tsx's rule), as far as leaves them the most of the floor.
+  const middles = row.map((uid, k) => ({ uid, x: starts[k]! + widths[k]! / 2 }));
+  const signed = signsLaid(i.oneHand, middles, to + LINE_GAP / 2, true);
+  const thingsGround = front - Math.round(Math.min(signed.deep, SIGNS_MOST * (front - capBottom)));
+  const signs = new Map<number, Feet>(i.oneHand === undefined ? [] : middles.map(({ uid, x }) => [uid, { x: signed.x.get(uid) ?? x, y: front, beside: x }]));
 
   // Each thing's line: under its home in one row; in a crowd, the homes taken in turn to a lower and an upper row (the
   // first, third, fifth below; the second, fourth above), each row's lines sharing the homes' whole width evenly, so
@@ -282,7 +297,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
 
   // The things in the cage, huddled inside its bars (table.tsx's rule), the cage as tall as what stands in it, its top
   // under the room its things' intents take over it (none in a crowd: theirs are in their lines).
-  const cageRoom = cageTo - cageFrom - 2 * CAGE_PAD;
+  const cageRoom = (cageTo - cageFrom) * CAGE_BODY - 2 * CAGE_PAD;
   const cageMost = Math.min(heroH * CAGE_MOST, ground + 2 - capBottom - (crowded ? 4 : INTENT_ROOM));
   const tall = (uid: number): number => Math.min(styled(uid), cageMost - 2 * CAGE_PAD);
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
@@ -301,13 +316,17 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const cageH = Math.round(high);
   const cage: Rect = { x: cageFrom, y: Math.round(ground + 2 - cageH), w: cageW, h: cageH };
   // A caged thing's intent stands over the cage, clear of its bars (the desk's rule), in the cage's column: each its
-  // share of the cage's width, in the order they stand in it. Its line stays under its empty home.
+  // share of the cage's width, in the order they stand in it. Its line stays under its empty home, and where the shares
+  // are too narrow for the signs, each sign stands over its own line, at the same height.
+  const overLines = !crowded && inCage.length > 0 && cageW / inCage.length < MARK_W;
   if (!crowded)
     inCage.forEach((uid, k) => {
       const s = stands.get(thingFigure(uid))!;
       stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 4) } });
       const per = cageW / inCage.length;
-      intents.set(uid, { x: Math.round(cageFrom + k * per + 1), y: Math.max(capBottom + 2, cage.y - 4 - INTENT_H), w: Math.floor(per - 2), h: INTENT_H });
+      const y = Math.max(capBottom + 2, cage.y - 4 - INTENT_H);
+      const line = lines.get(uid)!;
+      intents.set(uid, overLines ? { x: line.x, y, w: line.w, h: INTENT_H } : { x: Math.round(cageFrom + k * per + 1), y, w: Math.floor(per - 2), h: INTENT_H });
     });
   const plate: Rect = { x: cageFrom, y: plateTop, w: cageW, h: PLATE_H };
 
@@ -318,7 +337,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const columns: Column[] = [...spots.keys(), ...row].map((uid) => {
     const line = lines.get(uid)!;
     // In a crowd, or in the cage (its figure and intent in the cage's column), a thing's column is its line.
-    if (spots.has(uid) || crowded || i.stands.get(uid) === "cage") return { id: thingFigure(uid), r: line };
+    if (spots.has(uid) || crowded || (i.stands.get(uid) === "cage" && !overLines)) return { id: thingFigure(uid), r: line };
     const top = intents.get(uid)!.y;
     return { id: thingFigure(uid), r: { x: line.x, y: top, w: line.w, h: line.y + line.h - top } };
   });
@@ -351,6 +370,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     fallen,
     stands,
     lines,
+    signs,
     cells,
     counts,
     dares,

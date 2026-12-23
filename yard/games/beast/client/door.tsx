@@ -4,7 +4,7 @@
 // And the open cage's, with more in it than its bars hold (the coordinator, 2026-12-22): they bow and shake while he can
 // still think better of it, and as it bursts they bow right out, the gate flies off, and they spring back without it.
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { FigureId, Rect, Size } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -56,13 +56,62 @@ const FLIES = { ms: 540, lies: 300 };
 /** How long the bars ring after they gave. */
 const RINGS = 520;
 
-/** The open cage's bars, and what becomes of them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
-export function CageBars(props: { readonly size: Size; readonly tight: boolean; readonly burst: boolean; readonly attrs?: Readonly<Record<string, string>> }) {
+/** A thing in the open cage and where its place in there is, across the stage. */
+export type Inside = { readonly figure: FigureId; readonly x: number };
+
+/** How near its place in the cage a thing is as it comes up against the bars, as a share of the cage's width; how long they ring with it; and when one that never came is let be. */
+const LANDS = { near: 0.16, rings: 340, never: 1600 };
+/** The bars as a thing has come up against them, `ms` ago: a knock the way it ran, to the left, and back. */
+const rung = (ms: number, w: number): string => `translateX(${-0.035 * w * Math.exp(-ms / 90) * Math.cos(ms / 19)}px) rotate(${-0.9 * Math.exp(-ms / 90) * Math.cos(ms / 19)}deg)`;
+
+/** The bars of the cage ring as each thing that runs in comes up against them, where the stage has it (2026-12-23). `onLands` is said as they do, so it is heard then too. */
+function useLandings(inside: readonly Inside[], w: number, onLands: () => void): RefObject<HTMLSpanElement | null> {
+  const el = useRef<HTMLSpanElement>(null);
+  const store = useStore();
+  const moves = useMoves();
+  const known = useRef<ReadonlySet<FigureId> | null>(null);
+  const running = useRef(new Map<FigureId, number>());
+  const now = useRef({ inside, w, onLands });
+  now.current = { inside, w, onLands };
+  useLayoutEffect(() => {
+    const before = known.current;
+    known.current = new Set(inside.map((x) => x.figure));
+    const far = (x: Inside): boolean => {
+      const it = store.stageApi?.probe()?.figures.find((f) => f.id === x.figure);
+      const at = it?.place ?? it?.x;
+      return at !== undefined && Math.abs(at - x.x) > LANDS.near * now.current.w;
+    };
+    for (const f of running.current.keys()) if (!known.current.has(f)) running.current.delete(f);
+    if (before === null || !moves) return;
+    for (const x of inside) if (!before.has(x.figure) && far(x)) running.current.set(x.figure, store.clock.now());
+    if (running.current.size === 0) return;
+    let landed: number | null = null;
+    return run(store.clock, (ms) => {
+      for (const [f, since] of [...running.current]) {
+        const x = now.current.inside.find((i) => i.figure === f);
+        const over = store.clock.now() - since > LANDS.never;
+        if (x !== undefined && !over && far(x)) continue;
+        running.current.delete(f);
+        if (x === undefined || over) continue;
+        landed = ms;
+        now.current.onLands();
+      }
+      const rings = landed !== null && ms - landed < LANDS.rings;
+      if (el.current !== null) el.current.style.transform = rings ? rung(ms - landed!, now.current.w) : "";
+      return rings || running.current.size > 0;
+    });
+  }, [store, moves, inside.map((x) => x.figure).join(" ")]);
+  return el;
+}
+
+/** The open cage's bars, and what becomes of them. `inside`: the things in it; `onLands`: one that ran in has come up against them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
+export function CageBars(props: { readonly size: Size; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly attrs?: Readonly<Record<string, string>> }) {
   const bars = useRef<HTMLSpanElement>(null);
   const gate = useRef<HTMLDivElement>(null);
   const store = useStore();
   const moves = useMoves();
   const { size, tight, burst } = props;
+  const rings = useLandings(props.inside, size.w, props.onLands);
   const to: CageBent = burst ? STANDS.burst : tight ? STANDS.tight : STANDS.whole;
   const now = useRef(size);
   now.current = size;
@@ -114,17 +163,21 @@ export function CageBars(props: { readonly size: Size; readonly tight: boolean; 
   });
   return (
     <>
-      <span ref={bars} {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: size.w, height: size.h, lineHeight: 0, flex: "none", pointerEvents: "none", transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: look.cage(size, to) }} />
+      <span ref={rings} style={{ display: "inline-block", lineHeight: 0, transformOrigin: "50% 100%" }}>
+        <span ref={bars} {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: size.w, height: size.h, lineHeight: 0, flex: "none", pointerEvents: "none", transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: look.cage(size, to) }} />
+      </span>
       {burst && moves && <div ref={gate} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, opacity: 0, lineHeight: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: look.gate({ w: size.w * 0.42, h: size.h * 0.8 }) }} />}
     </>
   );
 }
 
-/** How many of a cell's `of` prices have been counted since it shut, all of them with motion off (`countsAt`); `of` 0 while none is shutting. */
-export function useCounted(of: number): number {
+/** How many of a cell's `of` prices have been counted since it shut, all of them with motion off (`countsAt`); `of` 0 while none is shutting. `onCount`: one more is. */
+export function useCounted(of: number, onCount: (n: number) => void): number {
   const store = useStore();
   const moves = useMoves();
   const [counted, setCounted] = useState<number | null>(null);
+  const said = useRef(onCount);
+  said.current = onCount;
   useLayoutEffect(() => {
     if (of === 0 || !moves) return;
     let now = 0;
@@ -132,7 +185,10 @@ export function useCounted(of: number): number {
     const stop = run(store.clock, (ms) => {
       const was = now;
       while (now < of && ms >= countsAt(now, of)) now++;
-      if (now !== was) setCounted(now);
+      if (now !== was) {
+        setCounted(now);
+        said.current(now);
+      }
       return now < of;
     });
     return () => {
@@ -155,9 +211,9 @@ export function Slammed(props: { readonly size: Size; readonly big: number; read
 /**
  * A shut cell and its tag. One the page saw shut stands in the open cage's place first (`cage`, drawn as `shut`), shaking,
  * and goes with the thing in it (`figure`, whose place is `home` across the stage) to its own (`box`). `onDoor` says where
- * it is, so the open cage is not drawn under it. `big`: how big the slam was (`slamOf`); `of`: how many prices its tag counts.
+ * it is, so the open cage is not drawn under it, and `onHeard` that it is picked up, and set down. `big`: how big the slam was (`slamOf`); `of`: how many prices its tag counts.
  */
-export function CellGoes(props: { readonly figure: FigureId; readonly home: number; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly big: number; readonly of: number; readonly shut: ReactNode; readonly cell: ReactNode; readonly tag: ReactNode }) {
+export function CellGoes(props: { readonly figure: FigureId; readonly home: number; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly big: number; readonly of: number; readonly shut: ReactNode; readonly cell: ReactNode; readonly tag: ReactNode }) {
   const bars = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLDivElement>(null);
@@ -183,6 +239,7 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
       if (shut && (left === 0 || (left < 0.98 && ms > SHAKES.ms))) {
         shut = false;
         setThere(false);
+        if (left > 0) now.current.onHeard("goes");
       }
       // The open cage is there again once this one is out of its way.
       if (!gone && left < 0.55) {
@@ -199,7 +256,10 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
         const stamped = ms < PAYS_AT ? 1 : 1 + 0.5 * Math.max(0, 1 - (ms - PAYS_AT) / 150) ** 2;
         Object.assign(tag.current.style, k === 0 ? { opacity: "", transform: "" } : { opacity: ms < countsAt(0, of) ? "0" : "", transformOrigin: `${box.x + box.w / 2}px ${box.y}px`, transform: `scale(${stamped / wide}, ${stamped / tall})` });
       }
-      if (k === 0) onDoor(null);
+      if (k === 0) {
+        onDoor(null);
+        now.current.onHeard("sits");
+      }
       return k > 0;
     });
     return () => {
