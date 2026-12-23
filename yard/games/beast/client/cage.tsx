@@ -1043,7 +1043,8 @@ export const pricedEnd = (o: EndOffer): boolean => o.costs > 0 || mayBeMore(o);
 function doorSaid(o: EndOffer): string {
   if (o.does === "burst") return `The bars are short, so the cage bursts and ${numberWord(o.out.length)} ${o.out.length === 1 ? "gets" : "get"} out.`;
   if (o.does !== "shut") return "";
-  return o.caught.length === 0 ? "The door shuts on nobody." : `The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.`;
+  const slips = o.slips === 0 ? "" : ` ${o.slips === 1 ? "One slips" : `${numberWord(o.slips).replace(/^./, (c) => c.toUpperCase())} slip`} out of it.`;
+  return o.caught.length === 0 ? `The door shuts on nobody.${slips}` : `The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.${slips}`;
 }
 
 /**

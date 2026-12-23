@@ -79,6 +79,8 @@ export type EndOffer = {
   readonly out: readonly number[];
   /** Those of `caught` and `out` that are loose now and walk into the cage by themselves before the door is judged (the Thing in the Wall). By uid. */
   readonly walksIn: readonly number[];
+  /** How many get out of the door as it shuts, by a rule of their own (mechanics/cage/foes `slips`). */
+  readonly slips: number;
   /** The door clears the room: the fight is won at the press, and nothing hits him first (mechanics/cage/foes `last`). */
   readonly clears: boolean;
   /**
@@ -316,9 +318,11 @@ export type WasCut = { readonly card: number; readonly n: number };
 /**
  * What the page itself makes heard, that no cue tells (audio.ts `modelSound`), the `n`th since it began: a thing that ran in
  * is up against the cage's bars, one more of the prices a cell pays is counted, the `step`th, or a cell shut is carried off
- * to its place or is set down in it (door.tsx; 2026-12-23). `marks`: SCP-3125 lands on his lens (on-lens.tsx).
+ * to its place or is set down in it (door.tsx; 2026-12-23). `marks`: SCP-3125 lands on his lens (on-lens.tsx). `chalks`, `lamps`:
+ * after the run he chalks a cell's door as it lights up, and the lamps come on over the line (lights-up.tsx). `horn` and
+ * `knocks`: on the title he sounds his horn, or knocks on the lens (cover.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | "marks" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | ScriptHeard; readonly step?: number };
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
@@ -403,8 +407,8 @@ export type CageTold = {
    * first-timer 1, 2026-12-17): through the door's beat the plate kept its bars, push and short chip.
    */
   readonly shut?: number;
-  /** The cell a boss's last door shut is carried from the cage to its place (boss-door.ts; 2026-12-23). */
-  readonly carried?: true | undefined;
+  /** The fight is won, and the stillness after its last door is over (last-door.ts; 2026-12-23). */
+  readonly won?: true | undefined;
   /** How many bars went up or came down since the step began, and how much Hype, but for what a door took: the count goes with the sound of it (`cageNow`). */
   readonly bars?: number;
   readonly hype?: number;
@@ -419,6 +423,9 @@ export type CageTold = {
   /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, is `there` as it falls on the empty room and SCP-3125 unfolds in it, and then that `stands`. */
   readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there" | "stands";
   readonly gateAt?: number;
+  /** The Grey Man's coming in (lamps.tsx): the lamps are `out`, stuttering, or `lit` on him; `lampsAt`: when that was told. */
+  readonly lamps?: "out" | "lit";
+  readonly lampsAt?: number;
   /** The last room's script (content/act3/script.ts; 2026-12-23): its turn, which of the turn's lines was told last and when in the replay, and whether what follows it is on; `part`: how far the close is. */
   readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true; readonly part?: ClosePart };
 };
@@ -427,6 +434,8 @@ export type Msg =
   | { readonly t: "drop" }
   /** The close of the last room's script goes on (script-lines.ts `CLOSE`). */
   | { readonly t: "closes"; readonly part: ClosePart }
+  /** The lamps stay on, on the Grey Man (lamps.tsx). */
+  | { readonly t: "lit" }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
@@ -715,6 +724,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   walksOut: "burst",
   noBars: "block",
   stepsOut: "burst",
+  letOut: "burst",
   walksIn: "push",
   rams: "hit",
   cuts: "hit",

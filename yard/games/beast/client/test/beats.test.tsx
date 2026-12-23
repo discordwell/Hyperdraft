@@ -17,12 +17,13 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, COUNTED, thingId } from "../../content/keys.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { foeFight, thingId as keyed } from "../../test/helpers/foe-fight.ts";
+import { AT_THE_DOOR } from "../../content/hard.ts";
 import { blowForce, carries, cues } from "../beats.tsx";
 import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTold, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
-import { ACT_LEAD, CHASE, DOOR, FALLS, FALLS_MS, staying } from "../skin/acts.ts";
+import { ACT_LEAD, CHASE, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, staying } from "../skin/acts.ts";
 import { BURSTS, FLEES } from "../skin/foe-acts.ts";
 import { slamOf } from "../skin/foe-bodies.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
@@ -394,6 +395,25 @@ describe("beast's cue table on the cage", () => {
     for (const key of ["bear", "grey", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
   });
 
+  // Asked for 2026-12-23: "eyes shut, one tells who came"; of several the second and third 3 dB softer, and never more than three.
+  it("brings each kind of body in with its own sound at its own moment, three of a crowd at most, and a boss as ever", () => {
+    const idle = foeFight(["bear"]);
+    const obs = beastObs(observe(game, idle.s)), view = playerView(idle.s);
+    const arrives = (key: string, i: number, from: unknown = null) => ({ e: "arrived", enemy: 20 + i, def: keyed(key), hp: 10, cast: null, from }) as unknown as BeastEvent;
+    const heard = (keys: readonly string[], from: unknown = null) => all(layOut(view, [block("endTurn", ...keys.map((k, i) => arrives(k, i, from)))], obs, obs), "sound").map(({ b, c }) => ({ sound: b.sound, gain: b.gain ?? 0, after: b.after ?? 0, instead: b.instead === true, at: c.at }));
+    const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
+    for (const [key, kind] of Object.entries(kinds)) expect(heard([key]).map((x) => x.sound), key).toEqual([`enters.${kind}`]);
+    expect(heard(["bear"]).map((x) => x.sound)).toEqual(["thing.arrive"]);
+    expect(heard(["director"])).toEqual([]);
+    const crowd = heard(["moth", "bear", "guard", "moth", "chair"]);
+    expect(crowd.map((x) => [x.sound, x.gain])).toEqual([["enters.wings", 0], ["thing.arrive", -3], ["enters.person", -3]]);
+    expect(new Set(crowd.map((x) => x.at)).size, "each as it is seen to come").toBe(3);
+    // By the side door: the door's own sound stays, and the steps are behind it.
+    const [byDoor] = heard(["guard"], AT_THE_DOOR.at);
+    expect(byDoor).toMatchObject({ sound: "enters.person", instead: false });
+    expect(byDoor!.after).toBeGreaterThan(100);
+  });
+
   // Regression (seen on film, 2026-12-23): he stood grinning at 0 health for a second, and then the page of the lost run came.
   it("lays him out for the blow that ends the run, after it is seen and a breath before the page, and for no other", () => {
     const lost = (level: MotionLevel): Played => {
@@ -485,7 +505,7 @@ describe("beast's cue table on the cage", () => {
     const cell = laid.find((c) => eventOf(c)?.e === "defeated")!;
     expect(beatsOf(cell, "defeat")).toEqual([{ beat: "defeat", who: thingFigure(1), how: "fall", weight: "boss", force: 1 }]);
     expect(beatsOf(cell, "hold").some((h) => h.ms >= 500)).toBe(true);
-    expect(all(laid, "sound").map((x) => x.b.sound)).toEqual(["beast.leaps", "door.boss"]);
+    expect(all(laid, "sound").map((x) => x.b.sound)).toEqual(["beast.leaps", "door.boss", "fight.won"]);
     // Regression (G2 r1 p1, the first-timer, 2026-12-17): at motion off the last cell held nothing, and the page cut to
     // the reward as the door shut.
     const off = layOut(view, log, reward, boss, "off").find((c) => eventOf(c)?.e === "defeated")!;
@@ -510,31 +530,40 @@ describe("beast's cue table on the cage", () => {
     }
   });
 
-  // As asked, 2026-12-23: a boss's last door gets more room than any other (boss-door.ts).
-  it("gives a boss's last door a slam of its own, then a second of quiet, and turns the page once his cell is carried off", () => {
+  // As asked, 2026-12-23: the door that wins a fight gets more room than any other, and a boss's the most (last-door.ts).
+  it("tells the door that wins: the slam, a stillness, his thumb up with the win's sound, and only then the page", () => {
     const { view, obs } = handOpen();
     const room = (enemy: string, more: object = {}) => ({ ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy, intent: null }], ...more } }) as unknown as BeastObs;
     const reward = { ...obs, screen: { view: "reward" } } as unknown as BeastObs;
-    const log = [block("endTurn", cage("shut", 1), cage("taken", 6), caged(1)), block("encounterEnd", { e: "encounterEnded", result: "victory", way: "passed", turn: 9 } as never)];
-    const told = (before: BeastObs, level: "lively" | "off" = "lively") => {
-      const laid = layOut(view, log, reward, before, level);
-      const [slam, cut] = [laid.find((c) => eventOf(c)?.e === "defeated")!, laid.find((c) => beatsOf(c, "cut").length > 0)!];
-      const goes = laid.find((c) => c.cue.t === "block" && c.cue.block.block === "encounterEnd" && c.cue.edge === "start")!;
-      const carried = laid.reduce<CageTold | null>((was, c) => toldAfter(was, c), null)?.carried;
-      return { heard: beatsOf(slam, "sound").map((s) => s.sound), stands: goes.at - slam.at, goes: cut.at - goes.at, carried };
+    const won = [block("endTurn", cage("shut", 1), cage("taken", 6), caged(1)), block("encounterEnd", { e: "encounterEnded", result: "victory", way: "passed", turn: 9 } as never)];
+    const told = (before: BeastObs, level: "lively" | "off" = "lively", after = reward) => {
+      const laid = layOut(view, won, after, before, level);
+      const at = (is: (b: Beat) => boolean): number => { const c = laid.find((x) => x.beats.some(is)); return c === undefined ? -1 : c.at + ((c.beats.find(is) as { after?: number }).after ?? 0); };
+      const slam = laid.find((c) => eventOf(c)?.e === "defeated")!;
+      return {
+        door: all(laid, "pose").map((x) => x.b.pose)[0], heard: beatsOf(slam, "sound").map((s) => s.sound), force: beatsOf(slam, "defeat")[0]!.force ?? 0,
+        thumb: at((b) => b.beat === "pose" && b.pose === THUMB) - slam.at, win: at((b) => b.beat === "sound" && b.sound === "fight.won") - slam.at, page: at((b) => b.beat === "cut") - slam.at,
+        wins: all(laid, "sound").filter((x) => x.b.sound === "fight.won").length, won: laid.reduce<CageTold | null>((was, c) => toldAfter(was, c), null)?.won,
+      };
     };
     const plain = told(room("beast_moth"));
-    expect(plain).toMatchObject({ heard: ["door.shut"], goes: 0, carried: undefined });
+    expect(plain).toMatchObject({ door: DOOR_WINS, heard: ["door.shut", "door.quake"], thumb: 400, wins: 1, won: true });
+    expect(plain.force).toBeGreaterThanOrEqual(0.5);
+    expect(plain.win).toBeGreaterThan(plain.thumb);
+    expect(plain.page).toBeGreaterThan(plain.win + 500);
     for (const enemy of ["beast_grey", BOSSES_LATER.enemies.director as string]) {
       const boss = told(room(enemy));
-      expect(boss, enemy).toMatchObject({ heard: ["door.boss"], carried: true });
-      expect(boss.stands, enemy).toBeGreaterThanOrEqual(1500);
-      // The stage walks the longest way there is in 900 ms (director.ts `walkMax`).
-      expect(boss.goes, enemy).toBeGreaterThanOrEqual(900);
-      expect(told(room(enemy), "off").goes, enemy).toBe(0);
+      expect(boss, enemy).toMatchObject({ door: DOOR_WINS, heard: ["door.boss"], force: 1, wins: 1, won: true });
+      expect(boss.thumb, enemy).toBeGreaterThanOrEqual(1000);
+      // His cell is carried off as he has his thumb up: the stage walks the longest way there is in 900 ms (director.ts `walkMax`).
+      expect(boss.page - boss.thumb, enemy).toBeGreaterThanOrEqual(900);
+      expect(boss.page, enemy).toBeGreaterThan(plain.page);
     }
-    // The front gate's fight tells its own end.
-    expect(told(room(BOSSES_LATER.enemies.unlocked as string, { mech: { cage: { gate: { stage: "two" } } } }))).toMatchObject({ heard: ["door.shut"], carried: undefined });
+    // Reduced motion: no thumb and nothing waits for one, and the win is heard.
+    expect(told(room("beast_moth"), "off")).toMatchObject({ thumb: expect.any(Number), wins: 1, page: told(room("beast_moth"), "off").win });
+    // The front gate's fight tells its own end, and a run lost with the door shut has none.
+    expect(told(room(BOSSES_LATER.enemies.unlocked as string, { mech: { cage: { gate: { stage: "two" } } } }))).toMatchObject({ door: DOOR, heard: ["door.shut"], force: 0, wins: 1, won: undefined });
+    expect(told(room("beast_moth"), "lively", { ...obs, screen: { view: "over", result: "lost" } } as unknown as BeastObs)).toMatchObject({ door: DOOR, won: undefined });
   });
 
   it("flies the turn's played cards from played to the discard as the turn ends", () => {

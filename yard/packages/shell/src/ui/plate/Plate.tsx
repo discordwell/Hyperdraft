@@ -67,7 +67,7 @@ export function Plate(props: {
           {p.mark}
         </span>
       )}
-      <Shield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} gap={6 * u} />
+      <Shield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} gap={6 * u} then={p.blockThen} />
       {p.instead?.drawn ?? <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />}
       {(p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} after={p.after?.hp ?? undefined} {...(p.soon === undefined ? {} : { soon: p.soon })} {...(p.part === undefined ? {} : { part: p.part })} />}
     </>

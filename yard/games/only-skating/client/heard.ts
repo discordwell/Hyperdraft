@@ -16,6 +16,7 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, ZONE, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
+import { PACE } from "./pace.ts";
 import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
 import { DIE } from "./skin/below/names.ts";
@@ -403,7 +404,8 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       // What was hers for one fight only goes with the fight.
       return fight || won ? [] : [{ sound: "card.gone" }];
     case "cardUpgraded":
-      return [{ sound: "card.fixed" }];
+      // On its page the card comes to the middle first and is heard as it turns over (closer.tsx).
+      return [{ sound: "card.fixed", after: heldFor(beats) === 0 ? 0 : PACE.short }];
     case "encounterStarted":
       // Into a boss's fight she rolls, and then he takes a step.
       return [{ sound: "board.push" }, ...bossIn(e.case, at)];

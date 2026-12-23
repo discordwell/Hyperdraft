@@ -796,7 +796,7 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
 
 ### The hard two (`a2-hunt`, `a2-road`)
 
-They have no trick of a place. What a turn costs there is the foes' own.
+The Huntsman's has no trick of a place: what a turn costs there is his own.
 
 - **The Huntsman** stands up again when he falls, a landing breaks his aim, and most decks that get here fell him in
   three turns, so his knife seldom came. **His net**, which nothing breaks, hits for 17 where it hit for 8.
@@ -807,6 +807,9 @@ They have no trick of a place. What a turn costs there is the foes' own.
   average, 8 in the middle, 2.6 turns. The road 7, 2, 1, 0, 0, 0 before, on 10 of them; 12, 6, 5, 10, 1, 0 now, 9.6 on
   average for 0.9, 4.0 turns, and never more than 24 in one. With their bites at the act's own, 4 and 6, it was 5.9.
   Block meets all of it.
+- **The road's pit** has a price on noise: "Every sixth trick of a turn wakes a Crawler, and it bites you for 8." It bites as
+  her turn ends and climbs up beside the others, five at most. Block stops the bite. `NOISE` makes it harder
+  (`mechanics/line/spots-hard.ts`). *On the stage:* `eyes` open in the dark, one step a trick.
 
 ## Act 3
 
@@ -1104,22 +1107,27 @@ They have no trick of a place. What a turn costs there is the foes' own.
 
 ### The hard two (`a3-oath`, `a3-private`)
 
-By Act 3 her energy stops being a limit: cards that cost nothing draw others, and a turn ends when she says so. So the
-place of each counts the tricks of a turn. The count stands on the thing itself from before her first card, a turn of
-twenty is allowed, and she sees what it comes to as it ticks. The numbers are in one place (`mechanics/line/spots-hard.ts`),
-and each fight has one that makes it harder.
+By Act 3 her energy stops being a limit, and two cards can be a line far too big for whoever stands there. So the place of
+each has a price on the line itself. It stands on the thing from before her first card, it ticks as she plays, and a turn of
+twenty tricks is allowed. The numbers are in one place (`mechanics/line/spots-hard.ts`).
 
-- **The Oathless.** "Every fifth trick of a turn makes a fist. Each one hits you for 6." The stone hand shuts a finger a
-  trick, and as her turn ends its fists come down on the sword. Block meets them; the landing that wins the fight comes
-  before them. `FIST` makes it harder. *On the stage:* `hand` shuts, `fist` comes down.
-- **Private View.** "A turn's tenth trick bares the mirror. Each one after costs you 2 health." What the guests were asked
-  to see is a mirror. Block does nothing for her here: stopping at ten does. `STARES` makes it harder. *On the stage:*
-  `cloth` slips a little at each trick and falls at the tenth.
-- **Who comes.** Four Oathless, one behind another, and in the Private View three rooms. Whoever steps in hits her as he
-  comes, so a room cleared every turn is no turn without a blow, and whoever comes last begins with the worst he does.
-- **Rows** (ten decks of whole runs at the door on Hard, 3 to 6 tricks a turn, one meeting each, by a player who plays every
-  trick that costs nothing): the Oathless cost 8 health and costs 9, in 4.5 turns for 3.6; the Private View 8 and 5, in 4
-  turns for 4.4. Decks this small hardly meet either rule, which is meant.
+- **The Oathless.** "Every five tricks on your bar make a fist. Each hits you for 4 a turn." The stone hand shuts a finger
+  for each trick on her bar, those the worm holds too, and as her turn ends, landed or ridden, its fists come down. Block
+  meets them; the landing that wins the fight comes before them. **`FIST` makes it harder**: at 6, against knights of
+  110 health who called each other, careful decks lost 47 health a fight, and at 0 they lost 14. *On the stage:* `hand` shuts, `fist` comes down.
+- **Private View.** "The mirror throws back each ×10 you land: you lose 5 health." What the guests were asked to see is a
+  mirror, and it has her line in it. Block does nothing here: landing in two goes does, or riding on. **`STARES` makes it
+  harder.** *On the stage:* `cloth` slips as the line's multiplier grows and is off at ×10.
+- **Why ×10, and no count of tricks.** A line can be far too big with two or three cards in it, so a count of tricks asks
+  nothing of it, and what the line is multiplied by does. A middling deck lands at ×5 to ×9 and pays nothing. At ×5 for 3,
+  with one more foe in each of the later rooms, careful decks lost 33 health a fight.
+- **Who comes.** Four Oathless of 80 health, one behind another, and in the Private View three rooms of two. Whoever steps
+  in hits her as he comes, so a room cleared every turn is no turn without a blow, and whoever comes last begins with the
+  worst he does.
+- **Rows** (ten decks of whole runs at the door on Hard, one meeting each, by a player who plays every trick that costs
+  nothing; health lost on average): the Oathless 7 for three quick decks, 28 for four careful ones, one of them dead, 55 for
+  three small ones, two dead; about 5 turns. The Private View 11, 27 with two dead, and 66 with two dead; about 4 turns, the small ones more.
+  Before either had a rule both cost about 8. The small decks fall to the foes: they have few tricks to pay for.
 
 ## What each room of Act 3 asks
 

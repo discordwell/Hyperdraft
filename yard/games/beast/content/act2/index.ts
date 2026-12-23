@@ -33,7 +33,7 @@ import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
 import { THINGS, waitIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_TWO_STEPS } from "./steps.ts";
-import { atTheDoor, hardWaveOf } from "../hard.ts";
+import { atTheDoor, hardBlowOf, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
 import { saidIn } from "../said.ts";
@@ -100,7 +100,7 @@ export type Piece = {
   /** How many turns each of them waits out before its own order, front first, its next hit over its head (`ThingTwo.waits`). */
   readonly waits?: readonly (0 | 1)[];
   /** On Hard one more stands at its door from turn one, and comes in on turn two: this one, or whom content/hard.ts says. */
-  readonly hardDoor?: true | Foe;
+  readonly hardDoor?: true | Foe | NonEmpty<Foe>;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -147,17 +147,17 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // 2026-12-22: three clerks at once and then Security; on Hard the room ended 6 of the 17 runs that met it, and cost 17
   // health on the same decks. Then two clerks and a third, which was the Filing Room's fight over again a row later. With
   // the rat, what he starts on it he has to finish today, and the clerk cuts for each card he keeps back. It costs 7.
-  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "lab_rat"], then: { things: ["clerk"], via: BACK_OFFICE } },
+  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "lab_rat"], then: { things: ["clerk"], via: BACK_OFFICE }, hardDoor: "clerk" },
   // Four of Lab Four's small things, which go in by twos (mechanics/cage/foes/specimen.ts).
-  { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
+  { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"], hardDoor: true },
   // One hand long: three asleep on the post.
   { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
   // The one clerk who works there, and the rats nobody else knows of. 2026-12-22: he was alone, under the desk, and on 70
   // drafted boards on Hard he cost 1 health and lost all 210 fights. He cuts for each card kept back, and each card played
   // is 2 more push for every swarm till the next turn, so what is enough today is the question from the first card.
-  { key: "a2_department", scene: "a2-department", kind: "odd", things: ["rats", "clerk", "rats"], waits: [1, 0, 1] },
+  { key: "a2_department", scene: "a2-department", kind: "odd", things: ["rats", "clerk", "rats"], waits: [1, 0, 1], hardDoor: "clerk" },
   // Row 5. The last one from Lab Four, alone, after Lab Four.
-  { key: "a2_lab_last", scene: "a2-lab-last", kind: "fight", things: ["vents"] },
+  { key: "a2_lab_last", scene: "a2-lab-last", kind: "fight", things: ["vents"], hardDoor: "specimen" },
   // The Hard rooms (A4 r3, 2026-12-21; LN703, LN729, LN730): three famous SCPs, one before the middle room and two after
   // it, by their own rows (content/map.ts `PLAN.counts.hard.before`).
   // Before it (the bible's day 4, own row 3): SCP-914 and the wrong copy walking out of it. 2026-12-22: on 1:1 it puts out
@@ -172,7 +172,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // Held, four cards at once and none kept: his net holds the rest of the hand, and the clerk cuts for what is left of the
   // four. A guard and a clerk come to hold Ruth, who stands behind him. 2026-12-22: no second guard after them. On Hard it
   // ended 11 of the 64 runs that met it; on the same decks it costs 7 health where it cost 11.
-  { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "clerk"], hardDoor: true, people: [RUTH_BEHIND] },
+  { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "clerk"], hardDoor: ["clerk", "clerk"], people: [RUTH_BEHIND] },
   // The White Room, now or tomorrow: it runs in with tomorrow's first card and wants all the bars then, and the clerk cuts
   // for each card kept back for it. He stands where one of Lab Four's small things did until 2026-12-23, which asked nothing.
   { key: "a2_white_room", scene: "a2-white-room", kind: "middle", things: ["clerk", "white"], hardDoor: "specimen", people: [RUTH_BEHIND] },
@@ -230,6 +230,7 @@ function caseOf(p: Piece): CaseDef {
   const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
     ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 2)),
+    ...hardBlowOf(2, p),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.plain === undefined ? {} : { plain: p.plain.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
@@ -238,7 +239,7 @@ function caseOf(p: Piece): CaseDef {
   };
   const marks = marksOf(p);
   const door = atTheDoor<Foe>(p, "security", (k) => thingOf(k).nerve);
-  const hard = hardWaveOf(door === null ? null : foeId(door));
+  const hard = hardWaveOf(door.map(foeId));
   return {
     id,
     name: s.title,

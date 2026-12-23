@@ -79,7 +79,7 @@ const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", just
 /** The play disc, the word for what it plays on a chip under it: CONTINUE, or NEW RUN where no run is saved, then START. */
 function PlayDisc(props: { readonly words: TipWords; readonly control: string; readonly phone: boolean; readonly onClick: () => void; readonly children: string }) {
   return (
-    <TipButton words={props.words} data-control={props.control} data-move-on={props.control} onClick={props.onClick} style={DISC_BUTTON}>
+    <TipButton words={props.words} data-control={props.control} data-move-on={props.control} data-wheel="" onClick={props.onClick} style={DISC_BUTTON}>
       <DiscFace size={props.phone ? PHONE_DISC : COVER_DISC} mark="play" />
       <span className="display" style={props.phone ? { ...CHIP, height: 26, padding: "0 10px", fontSize: 13 } : CHIP}>
         {props.children}
@@ -96,10 +96,10 @@ const VEIL = "color-mix(in srgb, var(--ground) 86%, transparent)";
 const LEFT: CSSProperties = { textAlign: "left", maxWidth: "none" };
 
 /** The letters of the wall's ON AIR sign (skin/world.ts `paintedWall`). */
-const LETTERS = "#fff5d8";
+export const LETTERS = "#fff5d8";
 const { deep: DARK, light: LAMP } = DEEP_CELLS;
-/** The name on the wall: the sign's letters, their own shade under them, the lamps' light about them. */
-const NAME: CSSProperties = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` };
+/** The name on the wall: the sign's letters, their own shade under them, the lamps' light about them. The ending's line stands so too (wall-line.tsx). */
+export const NAME: CSSProperties = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` };
 /** The most a letter of the name takes across, of its size, in the widest fallback face. */
 const LETTER = 0.72;
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
@@ -259,7 +259,7 @@ export function Cover(props: ViewProps<Shape>) {
         {/* Regression (the facts pass, T7 r10, 2026-12-14): on a page whose clock is held (the frames and facts passes
             open it frozen) the 3D title kept moving on the browser's own frames, so two photographs of one cover
             differed and the contrast read off it was another page's. It stands still there, as at motion off. */}
-        <Broadcast still={store.clock.frozen() || levelOf(snap.shell.settings.motion) === "off"} />
+        <Broadcast still={store.clock.frozen() || levelOf(snap.shell.settings.motion) === "off"} onHeard={(what) => store.send({ kind: "local", msg: { t: "heard", what: what === "blow" ? "horn" : "knocks" } })} />
         <div style={dusk(phone !== null)} />
       </div>
       {asks ? (

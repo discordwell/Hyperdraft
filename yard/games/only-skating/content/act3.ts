@@ -19,7 +19,7 @@ import type { ActionId, NonEmpty, Op } from "../../../packages/core/src/index.ts
 import type { Later, Orders } from "./act1.ts";
 import { LEVY, actPackOf } from "./act1.ts";
 import type { Foe } from "./act2.ts";
-import { block, calls, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
+import { block, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
 import { BAILIFF_OF } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { foe } from "./keys.ts";
@@ -64,13 +64,13 @@ export const FOES3: readonly Foe[] = [
     key: "framer", name: "Picture Framer", hp: 44, data: { party: "keepers" },
     cycle: [move("Straighten It", "club", [hit(9), onLine("collect")]), move("Hang It Up", "club", [hit(13)]), move("Frame It", "reach", [hit(9), onLine("frame")])],
   },
-  // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18, the backswing of
-  // 14; every hit 3 more for each debt she owes. What asks something of a turn here is the hand he stands before
-  // (line/spots-hard.ts), so he has no trick of his own beside it.
+  // sim `oathless`: the offer (Sign Here into her hand), the great swing of 18, the backswing of 14; every hit 3 more for
+  // each debt she owes. He had 110 health there and has 80 here, where four come one behind the other. What asks something
+  // of a turn here is the hand he stands before (line/spots-hard.ts), so he has no trick of his own beside it.
   {
-    key: "oathless", name: "Oathless Knight", hp: 110, data: { party: "turncoats" },
+    key: "oathless", name: "Oathless Knight", hp: 80, data: { party: "turncoats" },
     traits: [{ id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe." }],
-    cycle: [move("Offer the Pen", null, [onDebt("sign"), calls]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })]), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
+    cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })]), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
   },
   // The floor is his fight (mechanics/line/spots-bosses.ts, where his health is as well). What he does in it: he has a man
   // for each of the two cloths, and every second turn he comes for her himself.
@@ -173,11 +173,11 @@ const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromE
  * comes in, so the turn he is met on is the one that has to answer it.
  */
 const LATER3: Readonly<Record<string, readonly Later[]>> = {
-  // Four knights, one behind the other: a cleared room brings the next, and the first calls one with his pen. Each has his
-  // sword half round as he steps in, so somebody hits her at the end of every turn but the last.
+  // Four knights, one behind the other: a cleared room brings the next. Each has his sword half round as he steps in, so
+  // somebody hits her at the end of every turn but the last.
   "a3-oath": [1, 2, 3].map(() => ({ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 1 / 4) })),
   // The guests are out, the gallery's own come for her with their staffs up, and then whoever is to hang her on the wall.
-  "a3-private": [{ foes: ["deep_attendant", "deep_attendant", "deep_attendant"], onIn: glancing(["deep_attendant"], 1 / 2) }, { foes: ["mummer", "framer", "mummer"], opensOn: AT_THEIR_WORST, onIn: glancing(["mummer", "framer"], 1 / 2) }],
+  "a3-private": [{ foes: ["deep_attendant", "deep_attendant"], onIn: glancing(["deep_attendant"], 1 / 2) }, { foes: ["mummer", "framer"], opensOn: AT_THEIR_WORST, onIn: glancing(["mummer", "framer"], 1 / 2) }],
 };
 
 /** What each of a room does first, where it isn't his own order from its start. */

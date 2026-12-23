@@ -11,6 +11,7 @@
 import type { Action, EndingPanel, EndingSlot, GameEvent } from "../../../packages/core/src/index.ts";
 import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
+import { played } from "./played.ts";
 import { endingIn } from "./beats.tsx";
 import type { PartPop } from "./pops.tsx";
 import { poppedAt } from "./pops.tsx";
@@ -20,6 +21,7 @@ import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
+import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
 import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
@@ -129,11 +131,11 @@ export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, p
   const when = { foe: (e.about?.foe as number | undefined) ?? null, replay: d.replay, at: d.at };
   if (e.ev === LINE_EV.spotDone) {
     const own = e.about?.own as unknown as SpotDone | undefined;
-    return { pays: own?.pays ?? [], thing: own?.thing ?? null, to: null, ...when };
+    return { pays: own?.pays ?? [], n: e.n, thing: own?.thing ?? null, to: null, ...when };
   }
   if (e.ev === LINE_EV.spotMoved) {
     const own = e.about?.own as unknown as SpotMoved | undefined;
-    return { pays: [], thing: own?.thing ?? null, to: own?.at ?? 0, ...when };
+    return { pays: [], n: 0, thing: own?.thing ?? null, to: own?.at ?? 0, ...when };
   }
   return paid;
 }
@@ -199,6 +201,19 @@ export function beatenOf(step: { readonly before: { readonly screen: { readonly 
   // Most of them come in last, behind their own people's rooms.
   const enemy = fight?.tier === "boss" ? [fight, ...fight.waves].flatMap((room) => room.enemies).find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy : undefined;
   return enemy === undefined ? null : { enemy: String(enemy), name: game.content.enemies[enemy]!.name };
+}
+
+/**
+ * What a fight's trick pays at a later stop, in the words of the pay ("2 men fewer at the Pay Wagon"), on every page the
+ * fight pays; null where it pays nothing later. Regression (2026-12-23, a fresh player): the trick a run was proudest of
+ * was never seen to pay at all.
+ */
+export function laterOf(step: { readonly before: { readonly screen: SkateObsLike["screen"] }; readonly after: { readonly screen: SkateObsLike["screen"] }; readonly shown: Log<GameEvent> }, local: Pick<Local, "later">): string | null {
+  if (!paysFight(step.after.screen)) return null;
+  if (step.before.screen.view !== "encounter") return paysFight(step.before.screen) ? (local.later ?? null) : null;
+  const pays = flat(step.shown).flatMap((e) => (e.e === "mech" && e.by === LINE && e.ev === LINE_EV.spotDone ? ((e.about?.own as unknown as SpotDone | undefined)?.pays ?? []) : []));
+  const words = pays.filter((p) => p.pays === "tip" || (p.pays === "here" && p.later === true)).map((p) => payOf(p).words);
+  return words.length === 0 ? null : words.join(", ");
 }
 
 /**
@@ -275,9 +290,9 @@ const NO_POPS: readonly PartPop[] = [];
 const kept = (raw: unknown, key: string): unknown => (typeof raw === "object" && raw !== null ? (raw as Readonly<Record<string, unknown>>)[key] : undefined);
 
 /** What a fight paid and who went down in it, as the page that stands says it: a step's page keeps its own until the next one is drawn. */
-const paidNow = (i: { readonly obs: unknown; readonly shown: unknown; readonly local: Local }): { readonly won: number | null; readonly beaten: Beaten | null } => {
+const paidNow = (i: { readonly obs: unknown; readonly shown: unknown; readonly local: Local }): { readonly won: number | null; readonly beaten: Beaten | null; readonly later: string | null } => {
   const of = i.shown === i.obs ? i.local : i.local.was;
-  return { won: of?.won ?? null, beaten: of?.beaten ?? null };
+  return { won: of?.won ?? null, beaten: of?.beaten ?? null, later: of?.later ?? null };
 };
 
 export const slice: Slice<Shape> = {
@@ -308,12 +323,13 @@ export const slice: Slice<Shape> = {
   },
   // A rest taken opens the rest page with what it healed.
   onStep: (step, local) => {
+    if (step.action.t === "play") played();
     // A rest taken: a day off's, or a stop's whose step went straight on into what came next.
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
     const left = leftOf(step);
     const road = roadAfter(step, local.road ?? NEW_ROAD);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), was: { won: local.won ?? null, beaten: local.beaten ?? null }, ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, hindsight: hindsight(step, left, road) };
+    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), later: laterOf(step, local), was: { won: local.won ?? null, beaten: local.beaten ?? null, later: local.later ?? null }, ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, hindsight: hindsight(step, left, road) };
   },
   onCue: (d, local) => {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.
