@@ -5,7 +5,7 @@
 // touches or two turns of the page, where a pass of the pointer was heard with a card in the air, or where a sound came
 // late. With --tape, what the page itself played is written as a file, its music and its limiter in it.
 // On a page served by packages/shell/bin/live.ts, from yard/:
-//   node games/pelagic/client/test/heard.browser.ts --url http://127.0.0.1:4840/ [--more] [--tape FILE.m4a] [--shots DIR]
+//   node games/pelagic/client/test/heard.browser.ts --url http://127.0.0.1:4840/ [--more | --only-more] [--tape FILE.m4a] [--shots DIR]
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -21,13 +21,13 @@ import { enginePlayer } from "../../../../loops/player.ts";
 import { gameRefOf, loadGame, makeBot } from "../../../../packages/sim/src/index.ts";
 import type { PgState, Shape } from "../shape.tsx";
 
-const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:4840/" }, more: { type: "boolean", default: false }, tape: { type: "string" }, shots: { type: "string" } } });
+const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:4840/" }, more: { type: "boolean", default: false }, "only-more": { type: "boolean", default: false }, tape: { type: "string" }, shots: { type: "string" } } });
 
 type Heard = SoundLog & { readonly t: number };
 type Rec = { readonly rate: number; readonly from: number; readonly chunks: Float32Array[] };
 type Win = { __yard: ShellHooks; __heard: Heard[]; __clicks: number[]; __rec: Rec | null };
 
-const browser = await launch(["--autoplay-policy=user-gesture-required"]);
+const browser = await launch(["--autoplay-policy=document-user-activation-required"]);
 const page = await (await browser.newContext({ viewport: { width: 1728, height: 934 } })).newPage();
 let faults = 0;
 const fault = (...a: unknown[]): void => void (faults++, console.log("FAULT", ...a));
@@ -130,11 +130,8 @@ await page.waitForFunction(() => "__yard" in window, null, { timeout: 120_000 })
 await page.evaluate(() => (window as unknown as Win).__yard.ready());
 await page.waitForTimeout(1500);
 
-async function walk(): Promise<void> {
+async function run(): Promise<void> {
   // ---- from the title to the first END TURN ----------------------------------------------------------------------------
-  await page.mouse.move(300, 200);
-  await click("SETTINGS", control("settings"), 700);
-  await click("the drawer's cross", control("drawer-close"), 700);
   await click("NEW RUN", control("new-run"), 700);
   await over("HARD", '[data-setting="difficulty-hard"]');
   await over("REGULAR", '[data-setting="difficulty-regular"]');
@@ -231,61 +228,75 @@ async function walk(): Promise<void> {
     await click("the drawer's cross", control("drawer-close"), 700);
   }
 
-  // ---- the other things her hand does -------------------------------------------------------------------------------------
-  if (o.more) {
-    const open = async (frame: string): Promise<void> => {
-      await mark(`(${frame})`, false);
-      await page.mouse.move(8, 500);
-      await page.evaluate(async (id) => {
-        const y = (window as unknown as Win).__yard;
-        const f = y.frames().find((x) => x.id === id)!;
-        await y.loadSave(f.save);
-        await y.place(f.tags);
-      }, frame);
-      await still(page);
-      await page.waitForTimeout(900);
-    };
-    await open("fight-followers");
-    const fish = '[data-control^="follower:"]';
-    const at = await pointOf(fish);
-    await click("a fish, taken up", fish, 600);
-    await see("fish");
-    const place = (await page.locator('[data-action-key^="order:"]').last().boundingBox())!;
-    await over("a place for it, the fish in hand", { x: place.x + place.width / 2, y: place.y + place.height / 2 });
-    await press("a place for it", 700);
-    await click("UNDO", control("undo"), 700);
-    await over("the fish again", fish);
-    await mark("take up the fish", true);
-    await page.mouse.down();
-    await page.mouse.move(at.x + 420, at.y - 60, { steps: 18 });
-    await page.waitForTimeout(150);
-    await mark("let go of the fish", true);
-    await page.mouse.up();
+}
+
+/** The other things her hand does, each on a page of its own. */
+async function others(): Promise<void> {
+  const open = async (frame: string): Promise<void> => {
+    await mark(`(${frame})`, false);
+    await page.mouse.move(8, 500);
+    await page.evaluate(async (id) => {
+      const y = (window as unknown as Win).__yard;
+      const f = y.frames().find((x) => x.id === id)!;
+      await y.loadSave(f.save);
+      await y.place(f.tags);
+    }, frame);
+    await still(page);
     await page.waitForTimeout(900);
-    await click("the pile", control("pile-unseen"), 700);
-    await click("the drawer's cross", control("drawer-close"), 700);
-    await click("RULES", control("rules"), 1200);
-    await click("the rules' cross", "[data-wiki-close]", 700);
-    await open("shop");
-    await click("a card bought", '[data-action-key^="buyCard:"]:not(:disabled)', 1200);
-    await open("shop-removal");
-    await click("BACK", control("back"), 700);
-    await click("the cleaners", control("removal"), 900);
-    await click("a card practised", '[data-action-key^="mech:fall:practice:"]', 1500);
-    await click("LEAVE", '[data-action-key="leaveFence"]', 1500);
-    await open("rest");
-    await click("REST", '[data-action-key="offDuty:rest"]', 2200);
-    await open("treasure");
-    await click("a keepsake", '[data-action-key^="takeRelic:"]', 1800);
-    await open("unknown");
-    await click("a way", '[data-action-key^="mech:fall:way:"]', 1800);
-    await open("scene-2");
-    await click("CONTINUE", control("scene-continue"), 1500);
-    await open("ending-won");
-    await click("TITLE", control("to-title"), 1500);
-  }
+  };
+  await open("fight-followers");
+  const fish = '[data-control^="follower:"]';
+  await click("a fish, taken up", fish, 600);
+  await see("fish");
+  const place = (await page.locator('[data-action-key^="order:"]').last().boundingBox())!;
+  await over("a place for it, the fish in hand", { x: place.x + place.width / 2, y: place.y + place.height / 2 });
+  await press("a place for it", 700);
+  await click("UNDO", control("undo"), 700);
+  const middle: Point = { x: place.x + place.width / 2, y: place.y + place.height / 2 };
+  const here = await pointOf(fish);
+  await drag("the fish, where it was", fish, { x: here.x + 40, y: here.y + 24 });
+  await drag("the fish, in its place", fish, middle);
+  await over("SETTINGS, the hand empty", control("settings"));
+  await over("the fish in its place", fish);
+  await press("the fish in its place, taken up", 600);
+  await press("it is put down where it was", 700);
+  await open("fight-stones");
+  const pearl = control("stone:glow");
+  const hole = await pointOf(control("stone-0"));
+  await drag("a pearl, nowhere", pearl, { x: hole.x + 500, y: hole.y - 200 });
+  await drag("a pearl, into its stone", pearl, hole);
+  await open("fight-followers");
+  await click("the pile", control("pile-unseen"), 700);
+  await click("the drawer's cross", control("drawer-close"), 700);
+  await click("RULES", control("rules"), 1200);
+  await click("the rules' cross", "[data-wiki-close]", 700);
+  await open("shop");
+  await click("a card bought", '[data-action-key^="buyCard:"]:not(:disabled)', 1200);
+  await open("shop-removal");
+  await click("BACK", control("back"), 700);
+  await click("the cleaners", control("removal"), 900);
+  await click("a card practised", '[data-action-key^="mech:fall:practice:"]', 1500);
+  await click("LEAVE", '[data-action-key="leaveFence"]', 1500);
+  await open("rest");
+  await click("REST", '[data-action-key="offDuty:rest"]', 2200);
+  await open("treasure");
+  await click("a keepsake", '[data-action-key^="takeRelic:"]', 1800);
+  await open("unknown");
+  await click("a way", '[data-action-key^="mech:fall:way:"]', 1800);
+  await open("scene-2");
+  await click("CONTINUE", control("scene-continue"), 1500);
+  await open("ending-won");
+  await click("TITLE", control("to-title"), 1500);
 }
 // What was heard before a step that fails is still told.
+const walk = async (): Promise<void> => {
+  // The first press lets the page sound.
+  await page.mouse.move(300, 200);
+  await click("SETTINGS", control("settings"), 700);
+  await click("the drawer's cross", control("drawer-close"), 700);
+  if (!o["only-more"]) await run();
+  if (o.more || o["only-more"]) await others();
+};
 await walk().catch((e: Error) => fault("the walk stops:", e.message));
 
 // ---- what was heard ----------------------------------------------------------------------------------------------------
