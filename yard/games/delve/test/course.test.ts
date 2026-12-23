@@ -1138,7 +1138,7 @@ describe("the course's words: a card's text from its course data, and the course
     // cards they are, and stands on its block. A4 r2 (LN449, LN456): the edges it counts in the bar's own words (the
     // fixture's bar "raised"), never "worked".
     expect(course.cardText!(fixture, fixture.content.cards[kindId("temper")]!, 1)).toBe(
-      "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 laid or lifting.",
+      "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 when it lifts.",
     );
     expect(courseText(KINDS.prop.course, 1, t)).toBe("Guard 5. From next turn, +1 block and +1 card. Once a fight.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Night things lose their next move and take 10. Once a fight.");
@@ -1188,7 +1188,7 @@ describe("the course's words: a card's text from its course data, and the course
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.
       // 2026-12-22: ore shaken loose is no dig, and is still heard.
       muffle: "The next card gains a level. Digs to its right are silent.",
-      temper: "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 laid or lifting.",
+      temper: "Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 when it lifts.",
       fold: "Wall 10, +5 each turn. Cards beside walls: left adds 5, right hits 5. Noise 1.",
       // 2026-12-23: the ore it shakes loose is said by the tip of its last words, and its noise as every card's.
       lode: "Hit every foe for 3, +3 each turn. Each ore dug hits for 3. Noise 1.",
@@ -1297,9 +1297,9 @@ describe("the course's words: a card's text from its course data, and the course
     const text = (id: string) => course.rules.find((r) => r.id === id)?.text ?? "";
     for (const id of ["course.spike", "course.count", "course.fold-strike", "course.temper-row", "course.first-hand", "course.forge"]) expect([id, text(id).length > 0]).toEqual([id, true]);
     expect(text("course.temper-row")).toMatch(/Temper stands on its block for the fight/);
-    // A4 r2 (LN449, LN456): its steps are the shipped tuning's, and no word "worked". 2026-12-23: one step by its own metal, and once more
+    // A4 r2 (LN449, LN456): its steps are the shipped tuning's, and no word "worked". 2026-12-23: one step by its own metal, and more
     // in each Work it has stood.
-    expect(text("course.temper-row")).toContain("a level at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds as much again: at stone a level, then 2, then 3.");
+    expect(text("course.temper-row")).toContain("a level at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds more: a level at stone or under, 3 at bluesilver, 6 at lake-iron, 12 at roots-metal. So at bluesilver it gives 2, then 5, then 8.");
     for (const r of course.rules) expect([r.id, /\bworked\b/i.test(r.text)]).toEqual([r.id, false]);
     expect(text("course.temper-row")).toMatch(/their lifts add up/);
     expect(text("course.temper-row")).not.toMatch(/one step fewer|lifts nothing/);

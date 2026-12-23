@@ -129,7 +129,9 @@ describe("a keepsake that does nothing for the deck at hand", () => {
 
   it("is one that names a card or a kind the deck has none of; the deck she starts with has a use for every one", () => {
     const run = newRun(game, { seed: seed(1), difficulty: "regular" }).run;
-    expect(ALL.filter((k) => !suits(run, k))).toEqual([]);
+    // What the plan of a run says (wiki/plan.ts `taken`). Regression (2026-12-23): Frost Wedge, which brings its own Cracks, asked for a card that gives them.
+    const suitsStart = keepsakeSuits(game, run);
+    expect(Object.values(game.content.relics).filter((r) => !suitsStart(r.id)).map((r) => r.id)).toEqual([]);
     for (const c of Object.values(run.deck)) (c as { card: string }).card = kindId("brace");
     expect(ALL.filter((k) => suits(run, k))).toEqual([]);
     const one = Object.values(run.deck)[0] as { card: string };
