@@ -240,8 +240,8 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through} ${small}`}</style>;
 }
 
-/** The narrowest card in whose top a price of two and a follower's numbers stand side by side, and the narrowest that has room there for its numbers as large as a wide one's. */
-const [ABREAST, CORNERS] = [154, 90];
+/** The narrowest card in whose top a price of two and a follower's numbers stand side by side, the narrowest that has room there for its numbers as large as a wide one's, and the narrowest that has any beside its price. */
+const [ABREAST, CORNERS, FOOT] = [154, 90, 64];
 /**
  * The names of a hand whose words are kept at `HAND_WORDS`: beside the cost at 18 and then at 16; then on a line of their
  * own under it, at 18, at 16, and at 16 on two. The shell has no title of two lines over 15 (its ui/card/name.ts): it cut
@@ -251,7 +251,12 @@ const [ABREAST, CORNERS] = [154, 90];
  */
 export function Names(props: { readonly w: number; readonly least: number }) {
   // From nine cards on the two prices of a Young one stand one over the other, as on a phone: side by side they ran into its numbers (2026-12-23).
-  const narrow = props.w >= ABREAST ? "" : `[data-hand-card] [data-card-spine] > :is([data-body], [data-pearls]) { z-index: 1; }${props.w < CORNERS ? " [data-hand-card] [data-card-spine] > [data-body] { right: 11px !important; padding: 3px 3px !important; font-size: 14px !important; }" : ""}`;
+  const face = "[data-hand-card] [data-card-spine]", small = "padding: 3px 3px !important; font-size: 14px !important;";
+  // In a hand of eighteen and more, which a deck that draws itself comes to in Act 3, the price and the numbers have no room
+  // beside each other: those stand over the name, or at the foot of a card that has none (2026-12-23, seen with 25 cards: they hid the price).
+  const corner = props.w >= CORNERS ? "" : props.w >= FOOT ? `${face} > [data-body] { right: 11px !important; ${small} }` : `${face} > [data-body] { right: 3px !important; top: auto !important; bottom: 68px !important; ${small} }
+${face}:not(:has([data-card-name])) > [data-body] { bottom: 20px !important; }`;
+  const narrow = props.w >= ABREAST ? "" : `${face} > :is([data-body], [data-pearls]) { z-index: 1; } ${corner}`;
   const prices = props.w < ABREAST ? ":is([data-hand-card], [data-drag-ghost]) [data-cost] { flex-direction: column; align-items: center !important; gap: 1px !important; }" : "";
   // Cards too narrow for names of that size keep the shell's steps.
   if (props.least !== HAND_WORDS) return <style>{prices + narrow}</style>;
