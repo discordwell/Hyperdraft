@@ -35,7 +35,7 @@
 .t-stat[data-change] .t-now { opacity: .55; }
 .t-stat[data-change=good] .t-then { background: var(--t-good); }
 .t-stat[data-change=bad] .t-then { background: var(--t-bad); }
-.t-float { position: fixed; z-index: 55; translate: -50% -50%; max-width: calc(100vw - 16px); width: max-content; text-align: center; font: 800 34px/1 var(--t-display); color: #fff; -webkit-text-stroke: 7px var(--t-bad); paint-order: stroke fill; pointer-events: none; animation: t-float 1.15s cubic-bezier(.15, .7, .3, 1) both; }
+.t-float { position: fixed; z-index: 55; translate: -50% -50%; max-width: calc(100vw - 16px); width: max-content; text-align: center; font: 800 34px/1 var(--t-display); scale: calc(.84 + .56 * var(--much, .3)); /* a great blow says it larger */ color: #fff; -webkit-text-stroke: 7px var(--t-bad); paint-order: stroke fill; pointer-events: none; animation: t-float 1.15s cubic-bezier(.15, .7, .3, 1) both; }
 .t-float[data-way=good] { -webkit-text-stroke-color: var(--t-good); }
 
 /* ---- the hand */
