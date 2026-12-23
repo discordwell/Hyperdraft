@@ -6,7 +6,7 @@ import type { Log } from "../../src/game.ts";
 import { GOES_DOWN } from "../../src/stage/timing.ts";
 import { blowPause } from "../../src/stage/weight.ts";
 import type { Cast, FxEvent } from "./fixture.ts";
-import { act } from "./fixture.ts";
+import { act, sceneOf, view } from "./fixture.ts";
 import { mount } from "./stage-harness.ts";
 
 const CAST: Cast[] = [{ id: "e1", art: "blob", x: 900 }, { id: "e2", art: "blob", x: 1150 }];
@@ -79,8 +79,8 @@ describe("whoever ends the fight", () => {
 /** The last blow of a fight, struck at the last in the row, on a stage whose picture travels, down to `foot` of its height, or stands: read as it runs. */
 function ends(travels: { readonly foot: number; readonly after: number } | null) {
   const m = mount([CAST[0]!, { ...CAST[1]!, x: 1330 }], { motion: "full", prune: false });
-  const d = m.driver.director;
-  d.travels = travels && { ...travels, foot: travels.foot * d.height };
+  const d = m.driver.director, { w: width, h: height } = sceneOf(CAST, view(CAST)).rect;
+  d.travels = travels && { ...travels, foot: travels.foot * height };
   m.play([{ block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: ["e2"], hits: 1, swing: "blow", past: true }, { e: "fell", who: "e2", amount: 12, force: 1 }] }, { e: "count", ms: 2000 }]);
   const landed = () => m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"));
   while (landed() === undefined) m.run(16);
@@ -91,23 +91,23 @@ function ends(travels: { readonly foot: number; readonly after: number } | null)
     const p = d.travelledAt(t) ?? { x: 0, nearer: 1 };
     return (m.look(who, t)!.x - p.x) * p.nearer;
   };
-  return { d, hit, shown };
+  return { d, hit, shown, width };
 }
 
 // Regression (2026-12-23): she and the last one she struck stood half out of the picture's edge as every fight ended.
 describe("the picture that travels with whoever ends the fight", () => {
   it("holds the blow, then has her and the one she felled well inside its edge, and reaches down to the page's foot", () => {
-    const { d, hit, shown } = ends({ foot: 1.25, after: 100 });
+    const { d, hit, shown, width } = ends({ foot: 1.25, after: 100 });
     expect(d.travelledAt(hit + 99)).toBeNull();
     const over = hit + 1400;
     expect(d.travelledAt(over)!.nearer).toBe(1.25);
-    for (const who of ["hero", "e2"]) expect(shown(who, over), who).toBeLessThan(d.width * 0.95);
-    expect(shown("hero", over)).toBeGreaterThan(d.width / 2);
+    for (const who of ["hero", "e2"]) expect(shown(who, over), who).toBeLessThan(width * 0.95);
+    expect(shown("hero", over)).toBeGreaterThan(width / 2);
   });
 
   it("stands where the game does not ask", () => {
-    const { d, hit, shown } = ends(null);
-    expect(shown("hero", hit + 1400)).toBeGreaterThan(d.width * 0.95);
+    const { d, hit, shown, width } = ends(null);
+    expect(shown("hero", hit + 1400)).toBeGreaterThan(width * 0.95);
     for (const t of [hit, hit + 300, hit + 1400]) expect(d.travelledAt(t)).toBeNull();
   });
 });
