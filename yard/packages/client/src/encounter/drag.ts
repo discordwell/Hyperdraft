@@ -159,6 +159,27 @@ export class DragStore {
   lastDropAt = Number.NEGATIVE_INFINITY;
   /** A press that turned into a drag must not also click. */
   swallowClick = false;
+  /** The card of the hand the pointer went down on; null where it went down on one still on its way to its place. */
+  private pressed: CardUid | null | undefined;
+
+  /** The pointer goes down on the card `uid`: until it is let go, a click is this card's or nobody's. */
+  press(uid: CardUid, inPlace: boolean): void {
+    this.pressed = inPlace ? uid : null;
+  }
+
+  /** It is let go, and the click that comes of it is over. */
+  released(): void {
+    this.pressed = undefined;
+  }
+
+  /**
+   * Whether a click on the card `uid` is meant for it. Regression (played through on a loaded machine, 2026-12-23, "Rye
+   * for Low Blow"): the hand closed up between the press and the release, or a card slid in under the pointer, and the
+   * card beside the one pressed was played.
+   */
+  meant(uid: CardUid): boolean {
+    return !this.swallowClick && (this.pressed === undefined || this.pressed === uid);
+  }
 
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
@@ -254,7 +275,7 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
   const face = m.faceOf(s.uid);
   if (options.length === 0) {
     const why = face !== null && "why" in face && face.why !== null ? plainWhy(face.why) : null;
-    store.setStatus(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
+    store.refuse(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
     return "refused";
   }
   let key: string | null = null;
@@ -268,6 +289,22 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
   }
   if (s.from === "clip") store.unstage(s.uid);
   return store.press(key) === null ? "played" : "refused";
+}
+
+/** The pointer goes down on a card of the hand. One still sliding or flying to its place takes no press: false. */
+export function pressCard(store: Store, uid: CardUid, card: Element, arriving: boolean): boolean {
+  const slides = (card.closest(".enc-hand-card")?.getAnimations?.() ?? []).some((a) => "transitionProperty" in a && a.transitionProperty === "left");
+  const drag = dragOf(store);
+  drag.press(uid, !arriving && !slides);
+  const over = () => {
+    window.removeEventListener("pointerup", over, { capture: true });
+    window.removeEventListener("pointercancel", over, { capture: true });
+    // The click comes right after the release.
+    setTimeout(() => drag.released(), 0);
+  };
+  window.addEventListener("pointerup", over, { capture: true });
+  window.addEventListener("pointercancel", over, { capture: true });
+  return !arriving && !slides;
 }
 
 /** Starts watching a press on a card; it becomes a drag once it moves past the threshold. `shown`: the card as it is drawn, where it stands up larger than its place. */

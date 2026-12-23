@@ -17,7 +17,6 @@ import { useState } from "react";
 import type { ActNo, CardFaceView, CardView, FlagId, LogEntry, Observation, RelicId } from "@yard/core";
 import { noirStory } from "@yard/content-noir";
 import { sound } from "../audio/door.ts";
-import { useAir } from "../shared/app/air.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { usePace } from "../shared/app/pace.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
@@ -29,6 +28,7 @@ import { cardLine, cardWords } from "../shared/ui/card/words.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
+import { hisPlaces } from "../shared/layout/his.ts";
 import { phoneFenceShelf, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -68,18 +68,19 @@ function hostLine(act: ActNo, flags: readonly FlagId[]): string {
  */
 export function fenceFaceScale(boxWidth: number): number {
   const wide = boxWidth >= 1280;
-  const room = wide ? boxWidth - 2 * 16 - 220 - 24 - 5 * 16 : boxWidth - 2 * 12 - 5 * 8;
+  const beside = hisPlaces({ w: boxWidth, h: 900 }).column;
+  const room = boxWidth - beside - (wide ? 2 * 16 + 220 + 24 + 5 * 16 : 2 * 12 + 5 * 8);
   return Math.min(wide ? 1.15 + Math.max(0, boxWidth - WIDE.w) / 600 : 1, room / (6 * skin.card.wide.w));
 }
 
 /**
  * A price as the coin and its number, a list price struck before it when cut; hot when you cannot pay it. `asked`: how
- * often he has pressed for it all the same. It shakes with each press, and says what he is short.
+ * often he has pressed for it all the same: then it says what he is short.
  */
 function Price(props: { readonly price: number; readonly list?: number | null; readonly short: number; readonly asked?: number }) {
   const { asked = 0 } = props;
   return (
-    <span key={asked} className="price" data-price={props.price} data-short={props.short > 0 ? props.short : undefined} data-asked={asked > 0 && props.short > 0 ? "true" : undefined}>
+    <span className="price" data-price={props.price} data-short={props.short > 0 ? props.short : undefined}>
       {props.list != null && props.list > props.price && <s>{props.list}</s>}
       <Sym name="coin" size={20} />
       <span>{props.price}</span>
@@ -89,7 +90,7 @@ function Price(props: { readonly price: number; readonly list?: number | null; r
 }
 
 /**
- * A press on what he can't pay for: the price is refused where it stands (`Price` `asked`). It opens no page, as a press
+ * A press on what he can't pay for is refused (ui/No.tsx), and its price says what he is short (`Price` `asked`). It opens no page, as a press
  * on a dead thing does, for he meant to buy; its page is a right click away. It is shut and not disabled, so the pointer
  * and the keys still reach its words, and the press is heard (audio/hand.ts `shut`).
  */
@@ -172,10 +173,9 @@ const SOLD_LANDS = 110;
 /** The cards and relics that an event, or the events in a block, made his. */
 const boughtIn = (x: LogEntry): readonly string[] => ("block" in x ? x.children.flatMap(boughtIn) : x.e === "cardGained" ? [x.def] : x.e === "relic" ? [x.relic] : []);
 
-/** The host behind the counter: their picture (their name its tooltip), their line, your gold and LEAVE (BACK in a look). */
-function Rosa(props: { readonly act: number; readonly gold: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
+/** The host behind the counter: their picture (their name its tooltip), their line and LEAVE (BACK in a look). */
+function Rosa(props: { readonly act: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
   const host = hostOf(props.act);
-  const paying = useAir("purse");
   const bust = useTip({ title: host.name, line: "", page: "t:fence" });
   const leave = useTip({ page: "t:fence", title: "Leave", line: "This ends the day." });
   return (
@@ -191,9 +191,7 @@ function Rosa(props: { readonly act: number; readonly gold: number; readonly lea
         </p>
       )}
       <DayMark off="fence" taken={!props.look} />
-      <div className="rosa-gold" data-gold={props.gold} style={{ marginTop: "auto" }}>
-        <Fact sym="coin" n={props.gold - paying} tone="spot" size={34} tip={{ page: "t:gold", title: `${props.gold} gold`, line: "" }} />
-      </div>
+      <span style={{ marginTop: "auto" }} />
       {props.look ? (
         <LookBack />
       ) : (
@@ -246,12 +244,16 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
     </>
   );
   return (
-    <RunScreen region="fence">
-      <div className="room-pic" data-room={hostOf(act).room}>
-        <Art assetKey={hostOf(act).room} act={act} fit="cover" />
-      </div>
+    <RunScreen
+      region="fence"
+      behind={
+        <div className="room-pic" data-room={hostOf(act).room}>
+          <Art assetKey={hostOf(act).room} act={act} fit="cover" />
+        </div>
+      }
+    >
       <div className="fence-grid">
-        <Rosa act={act} gold={(props.look === undefined ? snap.view?.gold : undefined) ?? gold} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
+        <Rosa act={act} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
         <section className="col fence-shelves" style={{ minWidth: 0 }}>
           <div data-region="fence-cards" className="fence-cards" style={{ gridTemplateColumns: `repeat(${shelf.cols}, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
             {f.cards.map((c, i) => {

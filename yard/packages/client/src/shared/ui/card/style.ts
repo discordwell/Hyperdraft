@@ -20,6 +20,8 @@ export const CARD_CSS = `
   padding: 0 6px; background: var(--band); color: var(--on-band); border: none; border-radius: 0 0 calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);
   min-height: 0; min-width: 0; font-size: var(--fs-xs); cursor: pointer;
 }
+/* A symbol the open step takes (encounter/serves.ts). */
+.sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: #f2d03c; color: #253140; --cut: #f2d03c; border-radius: 3px; }
 div.enc-band { cursor: default; }
 .enc-band-say { visibility: hidden; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); }
 .enc-band:hover .enc-band-say, .enc-band:focus-visible .enc-band-say { visibility: visible; }

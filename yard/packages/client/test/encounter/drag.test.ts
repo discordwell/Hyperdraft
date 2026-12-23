@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { CardUid } from "@yard/core";
-import { AIM_LIFT, drop, hitTest, placeTakes } from "../../src/encounter/drag.ts";
+import { AIM_LIFT, dragOf, drop, hitTest, placeTakes } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -29,7 +29,7 @@ describe("dragging a card", () => {
     expect(hitTest(m, jab, stage.x, stage.y)).toEqual({ zone: "play", target: null });
     const clip = center(m.layout.clip);
     expect(hitTest(m, jab, clip.x, m.layout.clip.y + 20).zone).toBe("spend");
-    expect(hitTest(m, jab, clip.x, m.layout.caseBand.y + 20).zone).toBe("spend");
+    expect(hitTest(m, jab, m.layout.band.x + 20, m.layout.caseBand.y + 20).zone).toBe("spend");
     const end = center(m.layout.endTurn);
     expect(hitTest(m, jab, end.x, end.y)).toEqual({ zone: null, target: null });
   });
@@ -50,7 +50,7 @@ describe("dragging a card", () => {
   // Regression (a player, 2026-12-23): in the Wake a Jab let go on the place that asks for lips was played at the mourner, for 6.
   it("sends a card home from a place it does not fit, a mourner's or a step's", () => {
     const { store } = testStore();
-    store.load(firstTurnSession(noir, "the_wake_for_augie_sloane" as never));
+    store.load(firstTurnSession(noir, "the_wake_for_augie_sloane" as never, { cards: ["jab"] }));
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     const home = { zone: null, target: null };
     const asks = enc(store).enemies.map((e) => ({ uid: e.uid, symbol: e.answer!.symbol! }));
@@ -94,5 +94,24 @@ describe("dragging a card", () => {
     const p = center(m.extras[0]!.box);
     const s = { uid: free.uid, from: "hand" as const, x: p.x, y: p.y, grab: { x: 0, y: 0 }, k: 1, ...hitTest(m, m.playsOf(free.uid), p.x, p.y) };
     expect(drop(store, m, s)).toBe("played");
+  });
+});
+
+// Regression (2026-12-23, played through on a loaded machine: "Rye for Low Blow"): the hand closed up between the press and
+// the release, or a card came in under the pointer, and the card beside the one pressed was played.
+describe("a press on a card of the hand", () => {
+  it("is that card's or nobody's, however the hand moves until it is let go", () => {
+    const { store } = s1();
+    const drag = dragOf(store);
+    const [a, b] = enc(store).hand.map((h) => h.uid) as [CardUid, CardUid];
+    drag.press(a, true);
+    expect([drag.meant(a), drag.meant(b)]).toEqual([true, false]);
+    drag.released();
+    // One still on its way to its place takes no press for its neighbour, nor does that one.
+    drag.press(b, false);
+    expect([drag.meant(a), drag.meant(b)]).toEqual([false, false]);
+    drag.released();
+    // A key's press on a card has no pointer.
+    expect(drag.meant(b)).toBe(true);
   });
 });

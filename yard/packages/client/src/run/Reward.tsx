@@ -15,7 +15,6 @@ import type { CSSProperties } from "react";
 import type { Action, CardFaceView, CardSymbol, Content, Observation, PartView, ThingView } from "@yard/core";
 import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
-import { noirStory } from "@yard/content-noir";
 import { sound } from "../audio/door.ts";
 import { paced } from "../shared/app/pace.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -25,7 +24,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { ClosedStamp } from "../shared/ui/ClosedStamp.tsx";
 import { closedAt } from "../shared/layout/closed.ts";
-import { catalogRow } from "../shared/assets/resolve.ts";
+import { receiptHead } from "../shared/assets/next.ts";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
@@ -41,6 +40,7 @@ import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
 import type { Frame, Size } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
+import { hisPlaces } from "../shared/layout/his.ts";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
 import { Draft } from "./Draft.tsx";
@@ -52,8 +52,7 @@ import { KEEPSAKES_APART, TurnUp } from "./TurnUp.tsx";
 function useReceiptHead(caseName: string): string | null {
   const store = useStore();
   const id = caseNamed(store.game.content, caseName);
-  const head = noirStory.cases.find((c) => c.case === id)?.head ?? null;
-  return head !== null && catalogRow(head) !== null ? head : null;
+  return id === null ? null : receiptHead(id);
 }
 
 /** The exhibits among the flags a fight wrote: each flag the content gives a name (the words table's), with its meaning. */
@@ -250,7 +249,7 @@ export const OFFER_WARE = 16;
 export function rewardFaceScale(boxWidth: number, n: number): number {
   const k = faceScaleAt(boxWidth, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, boxWidth / WIDE.w);
   if (n <= 0) return k;
-  const room = boxWidth >= 1280 ? boxWidth - 2 * 16 - 2 * 24 - 190 : boxWidth - 2 * 12;
+  const room = boxWidth - hisPlaces({ w: boxWidth, h: 900 }).column - (boxWidth >= 1280 ? 2 * 16 + 2 * 24 + 190 : 2 * 12);
   return Math.min(k, Math.floor(((room - (n - 1) * OFFER_GAP - n * OFFER_WARE) / (n * skin.card.wide.w)) * 1000) / 1000);
 }
 
