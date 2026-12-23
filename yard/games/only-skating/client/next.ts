@@ -32,8 +32,8 @@ const storyOf = (act: number): readonly Picture[] => [
 /** What the page's store says of the story: whether it was told here before, and where the page stands (app/store.ts). */
 type Told = { readonly story: boolean; getSnapshot(): { readonly shell: Pick<ShellState, "intro" | "introAt" | "screen"> } };
 let told: Told | null = null;
-/** The title gives its store (cover.tsx): a run opens with the story only for somebody who has not had it. */
-export const storyFrom = (store: Told): void => void (told = store);
+/** The title gives its store (cover.tsx): a run opens with the story only for somebody who has not had it. Null: a page with no title. */
+export const storyFrom = (store: Told | null): void => void (told = store);
 
 /** The pictures of the introduction still before her, in its order: the one that stands there now is the page's own. */
 function storyLeft(before: boolean): readonly Picture[] {

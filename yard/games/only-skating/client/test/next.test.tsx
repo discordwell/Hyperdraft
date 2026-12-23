@@ -44,7 +44,7 @@ describe("the pictures that come next", () => {
       told(false, { intro: true, introAt: 0, screen: "game" });
       expect(firstPictures().story).toEqual(intro.slice(1));
     } finally {
-      told(false, { intro: false, introAt: 0, screen: "title" });
+      storyFrom(null);
     }
   });
 
