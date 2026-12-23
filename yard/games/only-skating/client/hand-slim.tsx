@@ -120,7 +120,7 @@ export function SlimFace(props: Slim) {
           {rows.length > 0 && (
             <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: "2px .4em", maxWidth: room }}>
               {rows.flat().map((m, i) => (
-                <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                <span key={i} {...(m.text?.startsWith("+") === true ? { "data-adds": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
                   {m.glyph !== undefined && <Glyph name={m.glyph} size={18} style={{ width: "1.05em", height: "1.05em" }} />}
                   {m.text}
                 </span>
