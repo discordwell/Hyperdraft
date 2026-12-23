@@ -98,7 +98,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   joins: { title: "Joins", says: (t, foe) => `When your turn ends, two ${foe}s become one ${t.name} with the health of both.` },
   shoal: { title: "Shoal", says: (t, foe) => `Hits ${t.n} harder for each other ${foe}.` },
   cornered: { title: "Cornered", says: () => "At half its health or less, it strikes twice." },
-  asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Bleeding does not wake it. Wakes when it is alone." },
+  asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Bleeding does not wake it. Wakes once nobody else is awake." },
   mends: { title: "Mends", says: () => "Mends what its hits take from you." },
   eats: { title: "Eats Flame", says: (t) => `Each hit that hurts you takes ${t.n} of your Flame and burns with it.` },
   dims: { title: "Puts out Flame", says: () => "As each of your turns starts, half your Flame goes out." },
@@ -606,12 +606,14 @@ const mechanic: Mechanic<Fight & Json> = {
       const gone = es.enc.turn > 1 && es.enc.enemies.some((e) => traitOf(es, e, "dims") !== undefined) ? Math.floor(es.enc.player.statuses.grit / 2) : 0;
       if (gone > 0) changeStacks(es, { unit: "player" }, "grit", -gone);
       Object.assign(s, { plays: 0, last: null, aimed: false, over: null });
+      // Two that slept on side by side gave every turn after for nothing.
+      const still = es.enc.enemies.every((e) => traitOf(es, e, "asleep") !== undefined && own(es, s, e).n === 0);
       for (const e of es.enc.enemies) {
         const mine = own(es, s, e);
         mine.hits = 0;
         mine.from = e.hp;
         mine.n = (traitOf(es, e, "arms") ?? traitOf(es, e, "heavy"))?.n ?? mine.n;
-        if (traitOf(es, e, "asleep") !== undefined && es.enc.enemies.length === 1) mine.n = 1;
+        if (still) mine.n = 1;
       }
       show(es, s);
     },

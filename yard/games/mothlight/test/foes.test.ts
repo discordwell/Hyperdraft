@@ -315,6 +315,16 @@ describe("what your cards do to its blow", () => {
     expect(shown(foes(alone)[0]!)).toBe(0);
     expect(shown(foes(end(alone))[0]!)).toBeGreaterThan(0);
   });
+
+  it("two Effigies wake once nobody else is awake, and not before", () => {
+    const s = fight("2_under", ["flash", "flash", ...FILL, ...FILL], { hp: 200, foes: [100, 5, 100] });
+    const blows = (state: GameState) => foes(state).map((e) => shown(e) > 0);
+    expect(blows(s)).toEqual([false, true, false]);
+    expect(blows(end(s))).toEqual([false, true, false]);
+    const left = play(s, "play:1:e2");
+    expect(blows(left)).toEqual([false, false]);
+    expect(blows(end(left))).toEqual([true, true]);
+  });
 });
 
 describe("what it takes from you", () => {
