@@ -96,7 +96,7 @@ const steps = (): readonly Told[] => [
     asks: "",
     then: ["His end hangs one rung over the floor, and one square is red. Press END TURN, to see it once."],
     good: () => true,
-    answer: "It touched the floor. Now it is put down, and that is how a run is lost. Send them all home before it happens.",
+    answer: "It touched the floor: it is put down, and the run is lost. So let them get on, tip them off until all go home, and keep both ends up.",
   },
 ];
 

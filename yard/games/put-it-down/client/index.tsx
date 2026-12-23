@@ -21,7 +21,7 @@ import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage
 import { faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
 import { audio, cueOf } from "./sound.ts";
-import { TitlePage } from "./title.tsx";
+import { NewRunPage, TitlePage } from "./title.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 const id = env["VITE_YARD_GAME"] ?? "ground";
@@ -81,6 +81,7 @@ export default defineGame<Shape>({
   facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },
   views: {
     title: TitlePage,
+    newRun: NewRunPage,
     run: MapPage,
     fight: FightPage,
     reward: OfferPage,
