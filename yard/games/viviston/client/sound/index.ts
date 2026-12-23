@@ -158,7 +158,7 @@ export const SOUND: GameAudio<Shape> = {
   // The one that plays and those ahead.
   get loopsKept() { return small() ? 3 : 5; },
   bedHand: (it) => { hand = it; },
-  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { ui: 0 } },
+  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { master: 3, ui: 0 } },
   at: (shown): Where => {
     const o = bound(shown);
     return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o) };
