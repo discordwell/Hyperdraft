@@ -30,7 +30,7 @@ export const albatross: Build = (kit) => {
   const girth = line([[15, 20, 15], [21, 25, 23], [22, 26, 26], [19, 24, 25], [14, 18, 19], [9, 10, 10]]);
   trunk.skin(fade(shade, white, 0, 1), 34, 32, (u, v) => { const a = u * TAU, r = (1 - abs(2 * v - 1) ** 3) ** 0.5, g = girth(v); return [mix(-41, 47, v), -36 + 9 * v * v + (cos(a) > 0 ? g.x : g.y) * cos(a) * r, g.z * sin(a) * r]; }, true, (u, v) => 0.74 + 0.4 * cos(u * TAU) - 0.22 * v + 0.1 * sin(u * 44 + v * 9) * sin(v * 38));
   // The sea is pushed up a little all along it.
-  const wash = joint(body, 0, -49.5, 0);
+  const wash = joint(body, 0, -48.2, 0);
   wash.tube(froth, 72, 6, (t) => [2 + 44 * cos(t * TAU), 0.7 * sin(t * TAU * 7), 25 * sin(t * TAU)], (t) => 1.5 * (0.75 + 0.45 * sin(t * TAU * 11)));
   const tail = joint(trunk, 40, -26, 0);
   times(5, (i) => tail.plume(i % 2 ? white : fade(white, soot, 8, 22, "x"), 0.3, [-6, 0, i * 3 - 6, 3.4], [8, 1 + i * 0.4, i * 4 - 8, 4.8], [22 - abs(i - 2) * 2, 0.4 + i * 0.7, i * 5 - 10, 0.5]));

@@ -384,7 +384,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       }
       air.put("dot", x, ground + 0.02 + 0.1 * high, (s.size * 1.25) / (1 + 1.3 * high), (s.size * 0.16) / (1 + 1.3 * high), 0, INK, (0.5 * s.alpha * (1 - s.sunk) * (1 - Math.min(1, Math.max(0, under)))) / (1 + Math.max(0, up)), 0, 0, -2.5);
       // One that hangs high over the water is seen in it small and far off: a pale crescent that the swell pulls about.
-      if (high > 0.02) for (let i = -4; i <= 4; i++) air.put("dot", x + (0.075 * i + 0.012 * Math.sin(time * 1.9 + i * 1.7)) * s.size, ground - (0.02 + 0.005 * i * i + 0.008 * Math.sin(time * 2.3 + i)) * s.size, s.size * 0.15, s.size * 0.026, 0, MOONLIT, 0.3 * s.alpha * Math.min(1, high * 2) * (1 - 0.13 * Math.abs(i)), 1, 0, -2.4);
+      if (high > 0.02) for (let i = -4; i <= 4; i++) air.put("dot", x + (0.075 * i + 0.012 * Math.sin(time * 1.9 + i * 1.7)) * s.size, ground - (0.02 + 0.005 * i * i + 0.008 * Math.sin(time * 2.3 + i)) * s.size, s.size * 0.15, s.size * 0.045, 0, MOONLIT, 0.9 * s.alpha * Math.min(1, high * 2) * (1 - 0.13 * Math.abs(i)), 1, 0, -2.4);
     }
     const ties = [...cast.values()].flatMap((a) => (a.tie !== null && a.group.visible ? [a.tie] : []));
     if (ties.length === 2) join(ties[0]!, ties[1]!);
