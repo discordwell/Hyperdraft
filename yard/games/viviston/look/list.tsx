@@ -101,11 +101,11 @@ export function Rows({ at, items, phone, root, there, near, gone = null, press, 
     <div ref={list} className="lk-list" data-near={near !== null} data-above={top > 4} data-below={far > 4 && top < far - 4} style={{ left: view.x, top: view.y, width: view.w, height: view.h, fontSize: letters, '--named': `${NAMED[phone ? 'phone' : 'desk']}em` } as CSSProperties} onScroll={(e) => scrolls(e.currentTarget.scrollTop)} {...on}>
       <div style={{ height: high }}>
         {items.map((one, i) => {
-          const { x, y, w, h, hand } = at.cells[i] as Cell; if (!there(inHand(one).pictures)) return null;
+          const { x, y, w, h, hand, words } = at.cells[i] as Cell; if (!there(inHand(one).pictures)) return null;
           const seen = small(one, hand, w - 2 * pad), face = one.is === 'part' ? faceOf(one.card) : null, number = phone ? 20 : 32;
           return press(one, { className: 'hf-thing-at lk-cell', style: { left: x, top: y, width: w, height: h } }, (
             <span className="lk-of" {...(near === one.id ? { 'data-near': '' } : {})} {...(gone === one.id ? { 'data-gone': '' } : {})}>
-              <span className="lk-says" style={{ left: pad, right: pad, bottom: hand + air }}><b><Name one={one} /></b><Says one={one} /></span>
+              <span className="lk-says" style={{ left: pad, right: pad, top: h - air - hand - words }}><b><Name one={one} /></b><Says one={one} /></span>
               <span className="lk-shows" style={{ bottom: air - between, height: hand }}>{seen.looks}{face !== null && <span className="lk-number" style={{ left: Math.max(pad / 2, (w - seen.w) / 2 - number * (face.places > 1 ? 1.9 : 0.62)) }}><Grip face={face} size={number} /></span>}</span>
             </span>
           ));

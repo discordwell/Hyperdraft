@@ -7,7 +7,7 @@ import { highIn } from '../client/fit.ts';
 
 /** A place by its upper left corner, in the page's own pixels; those of the list count from its own top. */
 export type Area = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-/** One of them: all that is pressed for it, and how high its words and its picture are. The words of a row end at one height, and its hands stand on one line (asked for so, 2026-12-23). */
+/** One of them: all that is pressed for it, and how high its words and its picture are. The names of a row stand on one line, for by its name one is found, and so do its hands (asked for so, 2026-12-23). */
 export type Cell = Area & { readonly words: number; readonly hand: number };
 /** What is written on one, and how wide its picture is for its height. */
 export type Told = Written & { readonly broad: number };
