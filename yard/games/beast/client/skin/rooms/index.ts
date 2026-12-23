@@ -16,7 +16,9 @@ import { dock } from "./dock.ts";
 import { drains } from "./drains.ts";
 import { filing } from "./filing.ts";
 import { fire_door } from "./fire_door.ts";
+import { flagpole } from "./flagpole.ts";
 import { floodlights } from "./floodlights.ts";
+import { gatehouse } from "./gatehouse.ts";
 import { gold_cell } from "./gold_cell.ts";
 import { goods_lift } from "./goods_lift.ts";
 import { gym } from "./gym.ts";
@@ -24,11 +26,14 @@ import { isolation } from "./isolation.ts";
 import { kennels } from "./kennels.ts";
 import { kitchen } from "./kitchen.ts";
 import { lab, lab_last } from "./lab.ts";
+import { lamp_post } from "./lamp_post.ts";
+import { last_van } from "./last_van.ts";
 import { laundry } from "./laundry.ts";
 import { lengthwise } from "./lengthwise.ts";
 import { levers } from "./levers.ts";
 import { light_well } from "./light_well.ts";
 import { lockers } from "./lockers.ts";
+import { long_legs } from "./long_legs.ts";
 import { meeting } from "./meeting.ts";
 import { mirror } from "./mirror.ts";
 import { next_door } from "./next_door.ts";
@@ -50,6 +55,7 @@ import { swing_doors } from "./swing_doors.ts";
 import { tank_yard } from "./tank.ts";
 import { typing } from "./typing.ts";
 import { ward } from "./ward.ts";
+import { watchtower } from "./watchtower.ts";
 
 export const ROOMS: Readonly<Record<RoomName, Room>> = {
   laundry, boiler: boiler_room, padded, showers, isolation, fire_door, crates, cupboard, gym, lockers, nine,
@@ -60,6 +66,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   quiet, control, ward, radio: radio_room, levers, tank: tank_yard,
   filing, canteen, goods_lift, post_room, clockworks, rot,
   kitchen, service_lift, paper_cell, gold_cell, mirror,
+  lamp_post, long_legs, last_van, flagpole, watchtower, gatehouse,
   old_wing,
   meeting, lab, lab_last, typing, burned,
   floodlights, kennels, storm_drains, dock,
