@@ -49,6 +49,11 @@ export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.m
 /** How a tab's ticket is cut. */
 const SLIP = { corner: 5, notch: 4, bolt: 4 } as const;
 
+type TabProps = CardState & { readonly card: Held; readonly spot: HandSpot; readonly written: TabWriting };
+
+/** A card's tab in the hand, its place empty until its copy has flown there. */
+export const HandTab = (props: TabProps) => <Tab {...props} flying={useFlying(props.card.uid)} />;
+
 /**
  * A hand card's tab, a ticket lying on its side: its cost in a disc, its name, whole, and what it gives played; at its
  * right the stub, in the paint of its carriage, with what that gives. Regressions: (last-train-phone verify r1, zoom.mjs)
@@ -56,13 +61,12 @@ const SLIP = { corner: 5, notch: 4, bolt: 4 } as const;
  * (a player's run on a phone, 2026-12-23) the hand was names and costs, and what a card did took a press on each; (filmed,
  * 2026-12-23) a card dealt lay in its place already as its copy flew there from the pile.
  */
-export function Tab(props: CardState & { readonly card: Held; readonly spot: HandSpot; readonly written: TabWriting }) {
+export function Tab(props: TabProps & { readonly flying?: boolean }) {
   const { card, up } = props;
   const { face } = card;
   const { px, lines, over } = props.written;
   const { w, h } = props.spot;
   const no = !props.playable;
-  const flying = useFlying(face.uid);
   const parts = cardSides(face.text);
   const tear = (parts?.length ?? 0) < 2 ? null : w - TAB_STUB;
   const [plays, couples] = signRows(face.marks ?? []);
@@ -77,7 +81,7 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
   // A tap on a card that can go nowhere opens its sheet to read, and the shell tells no touch of it.
   const refuses = no ? () => sayTouch("refused", { kind: "card", id: String(face.uid), zone: ZONE.hand }) : undefined;
   return (
-    <span onClick={refuses} data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", ...(flying ? { visibility: "hidden" } : {}), "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
+    <span onClick={refuses} data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", ...(props.flying === true ? { visibility: "hidden" } : {}), "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
       <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <path data-glow="" d={out} style={{ fill: "none", stroke: "var(--game-ring)", strokeWidth: 7, strokeLinejoin: "round" }} />
         <path d={out} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: 4, strokeLinejoin: "round" }} />
