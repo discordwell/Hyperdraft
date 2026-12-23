@@ -51,10 +51,13 @@ body { background: none; }
 [data-title-words] :is(h1, h2) { flex: none; width: 520px; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: var(--name) center / contain no-repeat; }
 [data-title-words] p { text-wrap: balance; text-shadow: 0 1px 6px ${p.ink}; }
 [data-title-words="desk"] > * { top: 26% !important; padding-block: 0 !important; justify-content: flex-start !important; }
-[data-title-words="phone"] :is(h1, h2) { width: 232px; }
+[data-title-words="phone"] :is(h1, h2) { width: min(232px, 28vw); }
 [data-title-words="phone"] > * { top: 19% !important; padding-block: 0 !important; justify-content: flex-start !important; align-items: flex-start !important; }
-[data-title-words="phone"] [data-region="title"] { gap: 20px !important; }
-[data-title-words="phone"] [data-region="title"] > :last-child { min-width: 200px !important; }
+[data-title-words="phone"] [data-region="title"] { gap: 12px !important; }
+[data-title-words="phone"] [data-region="title"] > :last-child { flex: none !important; display: grid !important; grid-template-columns: auto auto; width: 184px; min-width: 0 !important; }
+[data-title-words="phone"] [data-region="title"] > :last-child > button { padding-inline: 4px; font-size: 16px; }
+[data-title-words="phone"] [data-region="title"] > :last-child > button:is([data-move-on], [data-control="lesson"]) { grid-column: 1 / -1; font-size: 18px; }
+[data-title-words="phone"] [data-region="goes-on"] { font-size: 14px; }
 [data-region="new-run"] > :is([aria-label="Difficulty"], .row:last-child) { width: 280px; flex-wrap: nowrap; }
 [data-region="new-run"] > :is([aria-label="Difficulty"], .row:last-child) > button { flex: 1; }
 [data-title-words="desk"] [aria-label="Difficulty"] { margin-top: 86px; }

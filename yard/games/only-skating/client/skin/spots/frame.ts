@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { box, cord, egg, mesh, plate, rod, type XY } from '../materials.ts';
 import { across, card, drape, flat, footAt, frameOf, letters, plain, round, shine, written } from '../museum.ts';
+import { PHONE_WIDE } from '../../spots.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
 
@@ -56,6 +57,9 @@ const set: SpotSet = {
       for (const [a, q] of [[.1, 78], [.5, 96], [.9, 78], [1.25, 60]] as const) plate(deck, a === .5 ? P.brass : GOLD, ([[0, -9], [.5, -17], [.86, -9], [1, 3], [.8, 12], [.4, 12], [0, 8]] as XY[]).map(([d, o]): XY => [x(u)+sx*(d*q*Math.cos(a)-o*Math.sin(a)), v+sy*(d*q*Math.sin(a)+o*Math.cos(a))]), 6, 7, 2);
       egg(deck, P.brass, x(u)+sx*10, v+sy*10, 14, 15, 15, 8);
     });
+    // The boss on its upright: whoever is to go through the frame goes by it.
+    const boss = k.pin(e-thick/2, .268, 3.23) as T.Group; plate(boss, OLD, round(0, 0, 90, 24, .93), -8, 6, 2); plate(boss, GOLD, round(0, 0, 80, 24), -2, 5, 2); plate(boss, OLD, round(0, 0, 72, 24), 3, 2, 0);
+    for (const s of [-1, 1]) for (const a of [-.5, 0, .5]) plate(boss, a ? GOLD : P.brass, ([[-9, 78], [-13, 98], [0, 122-Math.abs(a)*22], [13, 98], [9, 78]] as XY[]).map(([p, q]): XY => [p*Math.cos(a)+q*Math.sin(a), s*(q*Math.cos(a)-p*Math.sin(a))]), -6, 6, 1);
     // What it stands on until the hanging: two baulks and a wedge.
     for (const u of [.03, .218, .395]) { box(deck, P.bark, x(u), (top-t-14+walk)/2, -18, 84, top-t-16-walk, 26); box(deck, P.hide, x(u)-12, walk+7, 2, 120, 14, 12); }
     for (const u of [.06, .372]) { const p = k.pin(u, .5-high/1000, 3.1); cord(p, P.iron, [[0, 0, 0], [0, 130, 0]], 3, false); }
@@ -79,9 +83,10 @@ const set: SpotSet = {
     const flashed = canvasUp ? shine(canvasUp, 960, 700, [across(.214), 130, 6], [1, .93, .74], 's=.6*smoothstep(1.,.1,length(q*vec2(.9,.8)));', clock) : null;
 
     // ---- sold: the number on it, the crate it goes in, and whoever is holding up his hand for it ----
+    let crate: T.Group | null = null;
     const paddle = sold ? k.part(k.pin(.7, floor, 3.0)) : null;
     if (paddle) {
-      const c = k.pin(.392, floor, 3.34), w = 268;
+      const c = crate = k.pin(.392, floor, 3.34), w = 268;
       for (let i = 0; i<6; i++) if (i !== 4) { box(c, i%2 ? P.wood : P.maple, -40, 24+i*62, 0, w+(r()-.5)*24, 48, 9, 0, (r()-.5)*.03); for (const s of [-1, 1]) egg(c, P.nickel, -40+s*92, 24+i*62, 6, 3.4); }
       for (const s of [-150, 70]) box(c, P.bark, s, 176, 9, 30, 372, 9); for (let i = 0; i<16; i++) cord(c, P.maple, [[-170+i*17, 334+r()*18, -8], [-160+i*17+r()*20, 372+r()*26, 4], [-176+i*17+r()*40, 340+r()*30, 10]], 1.8, false);
       written(c, 190, 116, [-40, 56, 16], (q) => { q.globalAlpha = .8; letters(q, 'FRAGILE', 95, 30, 46, 170, '#1e1712'); letters(q, 'NOTHING', 95, 84, 46, 170, '#1e1712'); });
@@ -107,6 +112,8 @@ const set: SpotSet = {
       play: sold ? {
         paddle(t, where) { if (!paddle) return; if (where) k.move(paddle.parent as T.Group, { x: where.x+.066, y: where.y }); const q = 1-(1-Math.min(1, t*1.6))**3; paddle.visible = t>0; paddle.position.y = 60+210*q; paddle.rotation.z = .16+.12*Math.sin(t*16)*(1-t); },
       } : { frame: hang },
+      // On a phone her line hangs over the top of it, so the boss sits lower, and the crate stands clear of it.
+      fit(wide) { const phone = wide > PHONE_WIDE; k.move(boss, { x: e-thick/2, y: phone ? .47 : .268 }); if (crate) k.move(crate, { x: phone ? .35 : .392, y: floor }); },
       idle(time) { clock.value = time; glow.material.uniforms['push']!.value = time === 0 ? 1 : .96+.04*Math.sin(time*2.3); },
     };
   },

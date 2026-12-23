@@ -35,6 +35,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
+import { storySince } from "./seam.ts";
 import { runSaid } from "./ran.tsx";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
@@ -48,7 +49,6 @@ import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
 import { turn } from "./turns.ts";
 import { wearTurns } from "./skin/turns.ts";
-import { wearWords } from "./skin/words.ts";
 import { wearBreath } from "./title-breath.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -218,6 +218,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
   nextPictures,
+  storySince: (m) => storySince(m.history?.scenes),
   sent,
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
   forms: ["desk", "phone"],
@@ -238,10 +239,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
  */
 export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
 
-// The page's own sheets, for how one page becomes the next, for the words that matter and for the title's breath; a test draws no page.
+// The page's own sheets, for how one page becomes the next and for the title's breath; a test draws no page.
 if (typeof document !== "undefined") {
   wearTurns(document);
-  wearWords(document);
   wearBreath(document);
 }
 

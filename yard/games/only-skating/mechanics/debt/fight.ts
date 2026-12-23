@@ -229,7 +229,7 @@ export function debtCheck(game: Game): readonly MechFault[] {
   const t = debtTuning(game);
   const path = "tuning.mech.debt";
   const fault = (code: string, at: string, message: string) => out.push({ code, path: at, message });
-  for (const k of ["hp", "hit"] as const) {
+  for (const k of ["hp", "hit", "most"] as const) {
     const xs = t.bailiff[k];
     if (xs.length !== 4 || !xs.every((x) => Number.isInteger(x) && x >= 1)) fault("tuning", `${path}.bailiff.${k}`, `bailiff.${k} is [${xs.join(", ")}]: Acts 1 to 4, each a whole number of 1 or more`);
   }

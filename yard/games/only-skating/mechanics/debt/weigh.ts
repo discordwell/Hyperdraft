@@ -236,7 +236,7 @@ export const onceOf = (id: BlessingId, t: DebtTuning): number => (id === "regrow
 /** A Bailiff's first hit in an act: by act, `perBlessing` more for each blessing she held when she took his debt, the Carver's `manners.cut` times. */
 export function bailiffHit(t: DebtTuning, act: number, heldBefore: number, god: Kind): number {
   const base = t.bailiff.hit[Number(actKey(act)) - 1]!;
-  return base * (1 + t.bailiff.perBlessing * heldBefore) * (god === "spin" ? t.manners.cut : 1);
+  return Math.min(t.bailiff.most[Number(actKey(act)) - 1]!, base * (1 + t.bailiff.perBlessing * heldBefore)) * (god === "spin" ? t.manners.cut : 1);
 }
 
 /** What a fight with a Bailiff costs her, from his first hit (`weigh.through`). */

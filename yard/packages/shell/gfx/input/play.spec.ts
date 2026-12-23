@@ -49,8 +49,11 @@ async function pastPanels(page: Page): Promise<void> {
     // What is drawn over the page, and which screen of it: an introduction of screens goes on a screen at a press.
     const shown = () => page.evaluate(() => `${document.body.getAttribute("data-page-over")}#${document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? ""}`);
     const was = await shown();
+    // A last picture may ask for an act of the run in place of a way on: that is the run's own first step, left for its player.
+    const on = page.locator("[data-move-on]:not([disabled]):not([data-action-key])");
+    if ((await on.count()) === 0 && (await page.locator("[data-move-on][data-action-key]:not([disabled])").count()) > 0) return;
     // The panel is drawn after the page it stands over: its own control is the last that moves on.
-    await page.locator("[data-move-on]:not([disabled])").last().click();
+    await on.last().click();
     // A player's page has no hooks to ask whether it is still (the HE check, 2026-12-09: this threw on every game with
     // an intro): it waits on the page's own marks.
     if (await page.evaluate(() => "__yard" in window)) await still(page);

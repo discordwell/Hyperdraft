@@ -50,6 +50,7 @@ const TABLE: Starter = {
   first: (id) => [
     `games/${id}/content/index.ts: the opening's words, the rule of its own at the foot (the starter's is a cold that climbs), then the cards, the foes and the map`,
     `games/${id}/content/events.ts: what happens on the road, and what each choice costs`,
+    `games/${id}/client/dress.tsx, then views.tsx: its frame, which is a thing of this world and not the starter's strip`,
   ],
 };
 
