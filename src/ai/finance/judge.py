@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+import random
 from pathlib import Path
 from typing import Optional
 
@@ -54,6 +55,11 @@ class Judge:
             return WON - 0.01 * f.turn if f.winner == seat else 0.01 * f.turn - WON
         v = _weigh(f, self.weights, None)
         return v if f.active == seat else -v
+
+
+def moody(judge: Judge, much: float, rng: random.Random) -> Judge:
+    """A judge that holds one thing dearer and another cheaper than ``judge`` does, each by a factor of its own."""
+    return Judge({name: w * math.exp(rng.gauss(0.0, much)) for name, w in judge.weights.items()})
 
 
 def features(f: Floor) -> dict[str, float]:
