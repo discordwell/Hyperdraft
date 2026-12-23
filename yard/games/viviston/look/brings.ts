@@ -7,6 +7,7 @@ import { boxPart } from '../client/her.ts';
 import { calm, her, placeOf } from '../client/her-layer.tsx';
 import { pace } from '../client/move/pace.ts';
 import type { Hauling } from '../client/ship.ts';
+import { sound } from '../client/sound/mouth.ts';
 import { wanted } from './wanted.ts';
 
 /** From where it comes: so far beside its place and so far over her back, in halves of its palm; and how long the board has to be there, ms. */
@@ -21,13 +22,13 @@ export function useSetDown(see: Fight | null, containers: number, phone: boolean
   const [did, setDid] = useState(false);
   useEffect(() => {
     if (box === undefined || did) return; const since = performance.now(); let gone = false, frame = 0, hauling: Hauling | null = null, back: (() => void) | null = null, hurried = false;
-    const stands = (): void => { if (!gone) setUp(NONE); }, home = (): void => { back?.(); back = null; };
+    const stands = (): void => { if (!gone) setUp(NONE); }, /* it is heard as she has its weight, a little less than one that is put there by whoever plays */ heard = (): void => { if (!gone) sound.rack({ gain: -3 }); }, home = (): void => { back?.(); back = null; };
     const hurry = (): void => { hurried = true; home(); hauling?.hurry(); };
     const begins = (): void => {
       if (gone) return; if (hurried || performance.now() - since > WAITS) return stands();
       const at = placeOf(box), ship = her(), lent = at === null || ship?.haul === undefined ? null : (stageNow()?.lends(at.x) ?? null); if (at === null || ship?.haul === undefined || lent === null) { frame = requestAnimationFrame(begins); return; }
       back = lent.back; const { arm, rests, palm } = lent, root = placeOf(`arm:${arm[0]}/${arm[1]}`) ?? at, over = Math.min(at.y, root.y), side = root.x > at.x ? 1 : -1;
-      void ship.haul({ box, from: { x: at.x - side * FROM.x * palm, y: over - FROM.y * palm }, to: null, arm, rests, palm, held: true }).then((h) => { if (h === null || gone) { h?.end(); home(); return stands(); } hauling = h; if (hurried) h.hurry(); void h.stands.then(stands); void h.done.then(home); }, () => { home(); stands(); });
+      void ship.haul({ box, from: { x: at.x - side * FROM.x * palm, y: over - FROM.y * palm }, to: null, arm, rests, palm, held: true }).then((h) => { if (h === null || gone) { h?.end(); home(); return stands(); } hauling = h; if (hurried) h.hurry(); void h.stands.then(() => { heard(); stands(); }); void h.done.then(home); }, () => { home(); stands(); });
     };
     begins(); addEventListener('pointerdown', hurry, true); addEventListener('keydown', hurry, true);
     return () => { gone = true; cancelAnimationFrame(frame); removeEventListener('pointerdown', hurry, true); removeEventListener('keydown', hurry, true); home(); hauling?.end(); };

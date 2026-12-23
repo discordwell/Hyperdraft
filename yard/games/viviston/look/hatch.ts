@@ -4,8 +4,8 @@ import { gold } from '../client/fight/gold.ts';
 import { type Bays, type Room } from './bays.ts';
 
 /** One of the ten: at which rib, 0 at her bow, and whether it is the upper one. `open`: how far it stands open, 0 shut to 1. */
-export type Hatch = { readonly id: string; readonly rib: number; readonly up: 0 | 1; readonly room: Room; open: number };
-export const hatchesOf = (bays: Bays): readonly Hatch[] => bays.at.flatMap(({ storeys }, rib) => storeys.map((room, up): Hatch => ({ id: `hatch:${rib}/${up}`, rib, up: up as 0 | 1, room, open: 0 })));
+export type Hatch = { readonly id: string; readonly rib: number; readonly up: 0 | 1; readonly room: Room; open: number; /** where it was last to be */ meant: number };
+export const hatchesOf = (bays: Bays): readonly Hatch[] => bays.at.flatMap(({ storeys }, rib) => storeys.map((room, up): Hatch => ({ id: `hatch:${rib}/${up}`, rib, up: up as 0 | 1, room, open: 0, meant: 0 })));
 /** The hatch behind which something at this place stands. */
 export const hatchAt = (all: readonly Hatch[], { x, y }: { readonly x: number; readonly y: number }): Hatch | undefined => all.find(({ room }) => Math.abs(room.x - x) <= room.wide / 2 && Math.abs(room.y - y) <= room.high / 2);
 
@@ -14,8 +14,14 @@ export const SLIDES = 0.25, STAYS = 0.75;
 /** A step of so many seconds towards where each is to be; whether any has moved. */
 export function slides(all: readonly Hatch[], to: (h: Hatch) => number, dt: number): boolean {
   let is = false;
-  for (const h of all) { const d = to(h) - h.open; if (d === 0) continue; is = true; h.open = Math.abs(d) <= dt / SLIDES ? to(h) : h.open + (Math.sign(d) * dt) / SLIDES; }
+  for (const h of all) { h.meant = to(h); const d = h.meant - h.open; if (d === 0) continue; is = true; h.open = Math.abs(d) <= dt / SLIDES ? to(h) : h.open + (Math.sign(d) * dt) / SLIDES; }
   return is;
+}
+
+/** How many of them begin to open now, and how many to shut: that is when each is heard (asked for so, 2026-12-23). One that turns round before it is half way is not heard again. */
+export function begin(all: readonly Hatch[], to: (h: Hatch) => number): { readonly opens: number; readonly shuts: number } {
+  const turned = all.map((h) => ({ h, up: to(h) - h.meant }));
+  return { opens: turned.filter(({ h, up }) => up > 0 && h.open < 0.5).length, shuts: turned.filter(({ h, up }) => up < 0 && h.open >= 0.5).length };
 }
 
 /** A container behind a hatch: `room` where it stands, `paint` #rrggbb, how brightly it is lit, and how far it has turned to gold. */

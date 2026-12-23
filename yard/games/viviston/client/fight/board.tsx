@@ -42,7 +42,7 @@ export const putAway = async (): Promise<void> => void (await laid?.stage.putAwa
 
 export function Board(p: BoardProps & Rest) {
   const at = useRef<HTMLDivElement>(null), up = useRef<Mounted | null>(null), now = useRef(p);
-  const [heard] = useState(voice);
+  const [heard] = useState(() => voice({ brief: quick, caught: rules.caught }));
   now.current = p;
   const { box } = p, bar = barOf(box) * box.scale + box.offset.y, phone = isPhone(box);
   useLayoutEffect(() => {
@@ -60,7 +60,7 @@ export function Board(p: BoardProps & Rest) {
   // Her own arms hang under her while she fights with these; she has them back, and is whole, on every other page; where she lies dead, `Her` opens her wounds again at once.
   useEffect(() => {
     bear({ hang: false });
-    return () => { bear({ hang: true, wounds: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 } }); sound.hold(false); sound.blood(null); sound.open(0); sound.creeps(null); };
+    return () => { bear({ hang: true, wounds: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 } }); sound.hold(false); sound.blood(null); sound.open(0); sound.creeps(null); sound.waits(false); };
   }, []);
   useLayoutEffect(() => {
     // The lesson's box hangs lower than the bar it lies on: the ships stand under it, and no word goes behind it (asked for so by the lead, 2026-12-23).
