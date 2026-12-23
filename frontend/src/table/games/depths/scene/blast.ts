@@ -35,6 +35,17 @@ interface Piece extends XY {
   cut: number;
 }
 
+/** Water a hull throws aside as it goes in: to both sides along it, and up off the bow where it is at the surface. */
+interface Wash extends XY {
+  t: number;
+  long: number;
+  /** How heavy, 0 to 1. */
+  k: number;
+  up: boolean;
+  brush: number;
+}
+const WASHES = 1.05;
+
 /** Steel in the light and in shadow, red lead, brass. */
 const STEEL = ['#26363a', '#3f5153', '#556663', '#17252b', '#6d3a2a', '#8a7446'];
 
@@ -175,9 +186,10 @@ export const readyBlasts = (): void => void brushes();
 export class Blasts {
   private blasts: Blast[] = [];
   private pieces: Piece[] = [];
+  private washes: Wash[] = [];
 
   get busy(): boolean {
-    return this.blasts.length > 0 || this.pieces.length > 0;
+    return this.blasts.length > 0 || this.pieces.length > 0 || this.washes.length > 0;
   }
 
   /** `r`: how far it reaches; `dir`: which way the blow went; `torn`: how many pieces come off. */
@@ -185,6 +197,11 @@ export class Blasts {
     this.blasts.push({ x: at.x, y: at.y, t: 0, r, an: Math.random() * 6, dir, up, brush: Math.floor(Math.random() * 3) });
     if (this.blasts.length > 6) this.blasts.shift();
     this.tear(at, torn, r, dir);
+  }
+
+  wash(at: XY, long: number, k: number, up: boolean): void {
+    this.washes.push({ x: at.x, y: at.y, t: 0, long, k, up, brush: Math.floor(Math.random() * 3) });
+    if (this.washes.length > 5) this.washes.shift();
   }
 
   /** Pieces of a hull, thrown the way the blow went. */
@@ -204,11 +221,14 @@ export class Blasts {
   clear(): void {
     this.blasts = [];
     this.pieces = [];
+    this.washes = [];
   }
 
   step(dt: number): void {
     for (const b of this.blasts) b.t += dt;
     this.blasts = this.blasts.filter((b) => b.t < LASTS);
+    for (const w of this.washes) w.t += dt;
+    this.washes = this.washes.filter((w) => w.t < WASHES);
     const slow = Math.exp(-dt * 2.7);
     for (const p of this.pieces) {
       p.x += p.vx * dt;
@@ -259,6 +279,27 @@ export class Blasts {
     if (!this.busy) return;
     const { light, foam, column } = brushes();
     g.save();
+    for (const { x, y, t, long, k, up, brush } of this.washes) {
+      const out = 1 - (1 - t / WASHES) ** 3;
+      const wide = long * (0.3 + 0.24 * k) * (0.55 + 0.75 * out);
+      for (const side of [-1, 1]) {
+        g.save();
+        g.translate(x + side * long * (0.3 + 0.36 * out), y + (up ? 3 : 0));
+        g.scale(side, up ? 0.24 : 0.42);
+        g.globalAlpha = (0.55 + 0.4 * k) * (1 - smooth(0.12, WASHES * 0.95, t));
+        g.drawImage(foam[(brush + (side > 0 ? 1 : 0)) % 3], -wide / 2, -wide / 2, wide, wide);
+        g.restore();
+        if (!up) continue;
+        const h = long * (0.2 + 0.36 * k) * (t < 0.17 ? 1 - (1 - t / 0.17) ** 2.2 : 1 - 0.7 * smooth(0.2, 0.8, t));
+        const w = long * (0.2 + 0.16 * k) * (1 + t * 0.7);
+        g.save();
+        g.translate(x + side * long * (0.42 + 0.06 * out), water + 5);
+        g.rotate(side * 0.42);
+        g.globalAlpha = 0.9 * (1 - smooth(0.2, 0.85, t));
+        g.drawImage(column, -w / 2, -h, w, h);
+        g.restore();
+      }
+    }
     for (const p of this.pieces) {
       g.save();
       g.translate(p.x, p.y);

@@ -110,7 +110,9 @@ export interface Blow {
   sinks: boolean;
 }
 /** Something is heard, now or `after` seconds; `pan` -1 at the left edge, 1 at the right. */
-export type Say = (voice: string, how: { gain?: number; pan?: number; after?: number }) => void;
+/** What the water lets be heard by itself, on the picture where it happens (`sound.ts` has them all). */
+export type Heard = 'tube' | 'launch' | 'rush' | 'runs' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'ping' | 'echo';
+export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number }) => void;
 
 /** What a card does to its targets when it is not a torpedo from a tube. */
 export type How = 'charges' | 'heavy' | 'dive' | 'volley' | 'pressure';
@@ -358,7 +360,8 @@ export class Stage {
   private launched(b: Body, y: number): void {
     const w = this.weight(b.card);
     const z = this.view!.m.phone ? 0.6 : 1;
-    b.vy += (120 + 260 * w) * z;
+    b.vy += (190 + 330 * w) * z;
+    this.blasts.wash({ x: b.x, y: Math.max(y, this.view!.m.water) }, b.long, w, y < this.view!.m.water + 24);
     b.goal = null;
     for (let i = 0; i < 16 + 60 * w; i++) { // off the bow and the stern, and up along the hull
       const side = Math.random() < 0.5 ? -1 : 1;
@@ -749,7 +752,7 @@ export class Stage {
         const [lo, hi] = held.between;
         if (b.ghost) {
           at.x = clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20);
-          at.y = held.depth === null ? pointer.y : held.depth === 0 ? m.water + 3 : m.band[held.depth];
+          at.y = held.depth === null ? pointer.y : (held.depth === 0 ? m.water + 3 : m.band[held.depth]) - (m.phone ? 9 : 20); // it hangs over its place until it is let go
           k = 190;
         } else if (pulls || (held.can.guard && held.pulled)) {
           const a = Math.atan2(pointer.y - at.y, pointer.x - at.x);
@@ -1055,7 +1058,7 @@ export class Stage {
     const near = (b: Body) => (!focus && !ends) || (!ends && focus?.has(b.id)) || b.ghost || b.sinking !== null;
     for (const b of order) if (!near(b)) this.boat(g, b, lightOf(b), view);
     this.dim = mix(this.dim, ends ? 0.6 : ringing ? 0.5 : focus ? 0.4 : 0, 1 - Math.exp(-dt * 7));
-    const dusk = 1 - (1 - this.dim) * (0.8 + 0.2 * smooth(0, 1, this.noon)); // their turn: the light stands lower
+    const dusk = 1 - (1 - this.dim) * (0.72 + 0.28 * smooth(0, 1, this.noon)); // their turn: the light stands lower
     if (dusk > 0.01) {
       g.fillStyle = `rgba(3,14,24,${dusk})`;
       g.fillRect(0, m.water + 3, m.W, m.H);
