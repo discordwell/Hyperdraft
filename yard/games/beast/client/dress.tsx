@@ -353,9 +353,13 @@ function whoSays(l: Line): string {
 }
 
 /** The lines said over the fight now: the room's one line over its first turn, then nothing; the front gate's by its chain. */
-export function captions(m: Pick<Model, "obs" | "shown" | "view">): readonly Said[] {
+export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told">): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
+  // The gate's two great moments are said as they are seen, and not once the step has played to its end.
+  // What he says in his open cell is said there (script-stage.tsx `GateSays`).
+  if (m.told?.gate === "open" || m.told?.gate === "changes") return [];
+  if (m.told?.gate !== undefined) return GATE_BEATS[m.told.gate === "in" ? "part" : "two"]?.[0] ?? [];
   const gate = gateCaptions(o);
   if (gate !== null) return gate;
   return m.view?.encounter?.turn === 1 ? (FIGHT_LINES.get(o.screen.case.id) ?? []) : [];

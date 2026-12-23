@@ -622,6 +622,8 @@ export class Director {
   level: "light" | "lively" = "light";
   /** The stage punches under way: the picture shakes `dx` px toward a blow and `dy` down, and settles. */
   private punches: { readonly t0: number; readonly dx: number; readonly dy: number }[] = [];
+  /** Moves named for a figure the scene has not placed yet, whose cue comes before its scene: each plays as it is placed. */
+  private readonly early = new Map<FigureId, () => void>();
   /** The hit pauses under way: at lively the room's idles hold through them. */
   private pauses: { readonly t0: number; readonly t1: number }[] = [];
   /** How many figures it has placed: each takes the next breath (rig.ts `idleSeed`). */
@@ -668,6 +670,11 @@ export class Director {
       if (f.rides !== undefined) this.ride(f, t, playing);
       else if (f.kind === "fighter") this.put(f, t, playing);
       else this.putExtra(f, t, playing);
+    }
+    for (const [who, play] of [...this.early]) {
+      if (!this.rigs.has(who)) continue;
+      this.early.delete(who);
+      if (!this.snapped) play();
     }
     for (const [who, r] of this.rigs) {
       if (live.has(who) || r.leaveAt !== null) continue;
@@ -1160,10 +1167,15 @@ export class Director {
         this.defeat(b.who, b.how, t, b.by);
         this.jolt(b.who, t, b.force ?? 0);
         return;
-      case "pose":
-        this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as);
-        this.act(b.who, b.pose, t + (b.after ?? 0), b.ms ?? null, b.at ?? [], blows);
+      case "pose": {
+        const play = () => {
+          this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as);
+          this.act(b.who, b.pose, t + (b.after ?? 0), b.ms ?? null, b.at ?? [], blows);
+        };
+        if (this.rigs.has(b.who)) play();
+        else this.early.set(b.who, play);
         return;
+      }
       case "cut":
         this.cutAt(t);
         return;
@@ -2548,6 +2560,7 @@ export class Director {
   snap(): void {
     this.snapped = true;
     this.arrivals.clear();
+    this.early.clear();
     this.strikes.clear();
     this.cut = null;
     this.punches = [];
