@@ -167,6 +167,7 @@ export class RecordingWorld implements AudioWorld {
         return Promise.resolve();
       },
       createGain: () => new Gain("gain"),
+      createBiquadFilter: () => Object.assign(new Node("filter"), { type: "lowpass", Q: new Param(1), frequency: new Param(350) }),
       createDynamicsCompressor: () => Object.assign(new Node("limiter"), { threshold: new Param(0), knee: new Param(0), ratio: new Param(1), attack: new Param(0), release: new Param(0) }),
       createWaveShaper: () => Object.assign(new Node("ceiling"), { curve: null as Float32Array | null }),
       createBuffer: (ch: number, len: number, rate: number) => new Buffer(ch, len, rate, null),
