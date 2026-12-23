@@ -164,7 +164,7 @@ describe("sixtieth", () => {
   const o: Board = { hand: ["palm", "palm", "palm", "palm"], foes: [shoots(shot(0, 4)), shoots(shot(1, 5))], on: { a0: "f1", a1: "f1" }, people: ["sixtieth"] };
   // 2026-12-22, a stranger: her blood fell by 3 at the end of the first turn all the same. What a caught foe still does, one kept still does not.
   it("has a ship do nothing, not by a graze either, the turn a hand lets go of it, and the board says so", () => {
-    const s = press(board({ hand: ["palm"], foes: [{ kind: "greaser", acts: [shot(0, 4), { t: "graze", n: 3, always: true }] }], people: ["sixtieth"], blood: 50 }), "grab:a0:f1", "drop:a0");
+    const s = press(board({ hand: ["palm"], foes: [{ kind: "tick", acts: [shot(0, 4), { t: "graze", n: 3, always: true }] }], people: ["sixtieth"], blood: 50 }), "grab:a0:f1", "drop:a0");
     expect([night(s).blood, wounds(night(s))[0]]).toEqual([50, 0]);
     expect(tell(K, s, "f1").now).toBe("Does nothing this turn.");
   });

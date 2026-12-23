@@ -6,7 +6,7 @@ import { expect, onTestFinished, test } from "vitest";
 import { ENVELOPE_VERSION, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { memoryStore, readSlot, writeSlot } from "../../../packages/shell/src/session/save.ts";
 import { expectOf } from "../../../packages/shell/src/session/session.ts";
-import { type Shape, engine } from "../client/engine.ts";
+import { type Shape, contentOf, engine } from "../client/engine.ts";
 import { profiles } from "../client/streak.ts";
 import { KINDS } from "../content/foes.ts";
 import { book, run } from "../content/index.ts";
@@ -27,11 +27,14 @@ const opened = (state: RunState, hash = old.hash) => {
   return readSlot<Shape>(store, expectOf<Shape>(game));
 };
 
+/** The same with nobody burning her who does not any more (2026-12-23). */
+const unburnt = (state: RunState): RunState => { const s = structuredClone(state) as any; for (const f of s.place.fight?.foes ?? []) f.acts = f.acts.filter((a: any) => a.t !== "graze" || KINDS[f.kind]?.does?.["graze"]); return s; };
+
 test.each(Object.entries(old.saves))("a run saved by an older build stands where it stood, and goes on: %s", (_what, state) => {
   expect(old.hash).not.toBe(engine.contentHash(null));
   const slot = opened(state);
   if (slot.kind !== "ok") throw new Error(slot.kind);
-  if (state.place.at !== ("lifeboat" as string)) expect(slot.envelope.state).toEqual(state);
+  if (state.place.at !== ("lifeboat" as string)) expect(slot.envelope.state).toEqual(unburnt(state));
   let s: RunState = slot.envelope.state, dice = 7;
   for (let i = 0; i < 60 && run.ended(s) === null; i++) {
     const { legal } = run.observe(s);
@@ -126,20 +129,34 @@ const withRows = (): void => {
   onTestFinished(() => void Object.assign(book.numbers, { strikes, hulls }));
 };
 // 2026-12-23: from the second act on every ship may strike harder than it did until then, and have more hull.
+test("a fight saved while its ships still burned her goes on: only the two that burn now still do, and every other act stands", () => {
+  const { hash, saves } = kept("59d0d7c13"), was = (saves["2 fight"]!.place as any).fight;
+  expect(was.foes.map((f: any) => [f.kind, f.acts.some((a: any) => a.t === "graze")])).toEqual([["tick", true], ["bouncer", true]]);
+  const slot = opened(saves["2 fight"]!, hash);
+  if (slot.kind !== "ok") throw new Error(slot.kind);
+  const { fight } = slot.envelope.state.place as any;
+  expect(fight.foes.map((f: any) => f.acts)).toEqual([was.foes[0].acts, was.foes[1].acts.filter((a: any) => a.t !== "graze")]);
+  expect(run.step(slot.envelope.state, "f:end").ok).toBe(true);
+  // A build whose ships have other rules is another build, or nobody would look at the run it finds.
+  expect(contentOf(KINDS)).toBe(engine.contentHash(null));
+  expect(contentOf({ ...KINDS, bouncer: { ...KINDS["bouncer"], text: "Burns." } })).not.toBe(engine.contentHash(null));
+});
 test("a run saved in the second act before ships struck harder there goes on: the fight she stands in keeps its blows, and the next has the new ones", () => {
   const { hash, saves } = kept("59d0d7c13");
   expect(hash).not.toBe(engine.contentHash(null));
-  const open = (state: RunState): RunState => { const slot = opened(state, hash); if (slot.kind !== "ok") throw new Error(slot.kind); expect(slot.envelope.state).toEqual(state); return slot.envelope.state; };
+  const open = (state: RunState): RunState => { const slot = opened(state, hash); if (slot.kind !== "ok") throw new Error(slot.kind); expect(slot.envelope.state).toEqual(unburnt(state)); return slot.envelope.state; };
   const press = (s: RunState, key: string): RunState => { const r = run.step(s, key); if (!r.ok) throw new Error(r.why); return r.state; };
   const fightOf = (s: RunState): any => (s.place.at === "fight" ? s.place.fight : null);
   const before = book.numbers.foeHits.hard;
   withRows();
 
+  // The blows shown as it was saved come as they were shown; those after are what the ships strike with now, by the old measure.
+  const blows = fightOf(saves["2 fight"]!).foes.flatMap((f: any) => { const { n } = KINDS[f.kind]!; return Array.from({ length: n["bays"] ?? 1 }, () => Math.round(Number(n["hit"]) * before)); });
   let s = open({ ...saves["2 fight"]!, place: { ...saves["2 fight"]!.place, fight: { ...fightOf(saves["2 fight"]!), blood: 9999 } } } as RunState), turns = 0;
   for (; turns < 4 && fightOf(s) !== null; turns++) {
     expect(fightOf(s).hits).toBe(before);
     expect(fightOf(s).foes.map((f: any) => f.max)).toEqual(fightOf(saves["2 fight"]!).foes.map((f: any) => f.max));
-    expect(fightOf(s).foes.flatMap((f: any) => f.acts.flatMap((x: any) => (x.t === "shot" ? [x.n] : [])))).toEqual([11, 17]);
+    expect(fightOf(s).foes.flatMap((f: any) => f.acts.flatMap((x: any) => (x.t === "shot" ? [x.n] : [])))).toEqual(turns === 0 ? [11, 17] : blows);
     s = press(s, "f:end");
   }
   expect(turns).toBe(4);
