@@ -1,0 +1,146 @@
+10931 rows. A copy more: worth against all; how far it evens the deck (+ good), points
+== storm {'orchard': np.float64(0.16), 'fen': np.float64(0.43), 'thieves': np.float64(-0.57), 'tent': np.float64(-0.02), 'dawn': np.float64(0.0)}
+  windup                           all  -2.2 +-3.8   evens  +8.0 +-7.0 *
+  ("Monsoon Wyrm's rain", 1)       all  +0.8 +-5.1   evens  +4.9 +-8.6 
+  capelet                          all  -3.1 +-3.2   evens  +3.3 +-5.9 
+  bookdrop                         all  -1.3 +-4.7   evens  +3.0 +-8.0 
+  prismweasel                      all  -2.8 +-3.2   evens  +1.3 +-5.8 
+  ("Sizzle's Health", 4)           all  +0.9 +-5.0   evens  +1.1 +-8.6 
+  ("Skyfork's fork", 1)            all  -4.9 +-5.0   evens  +1.0 +-8.6 
+  pack                             all  -1.3 +-3.8   evens  +0.7 +-7.1 
+  bellows                          all  -0.9 +-4.7   evens  +0.7 +-8.0 
+  slipaway                         all  -1.0 +-3.7   evens  +0.0 +-6.9 
+  indexowl                         all  -1.4 +-3.7   evens  -0.3 +-6.8 
+  deepbreath                       all  +0.4 +-3.7   evens  -0.6 +-7.0 
+  ("Monsoon Wyrm's blow", 8)       all  +0.6 +-3.7   evens  -0.7 +-7.7 
+  workshop                         all  +2.1 +-3.7   evens  -1.5 +-7.0 
+  prism                            all  -1.0 +-3.7   evens  -1.6 +-6.8 
+  firecracker                      all  +4.8 +-3.8   evens  -1.8 +-6.9 
+  sparkwright                      all  +2.6 +-3.7   evens  -1.9 +-7.1 
+  ("Furnace Wyrm's blow", 6)       all  -0.5 +-3.7   evens  -2.5 +-7.6 
+  ("Stormchaser's blow", 2)        all  -1.2 +-4.5   evens  -2.6 +-8.3 
+  undertow                         all  +4.6 +-3.8   evens  -2.7 +-7.1 
+  musketeer                        all  -1.7 +-3.2   evens  -2.9 +-5.9 
+  temper                           all  +2.3 +-3.8   evens  -3.8 +-6.9 
+  ("Furnace Wyrm's Health", 14)    all  -2.5 +-4.5   evens  -4.3 +-8.2 
+== orchard {'storm': np.float64(-0.11), 'fen': np.float64(0.06), 'thieves': np.float64(0.54), 'tent': np.float64(-0.46), 'dawn': np.float64(-0.03)}
+  harvest                          all  +0.7 +-3.7   evens  +5.5 +-6.9 
+  reliefguard                      all  +0.8 +-3.6   evens  +3.3 +-6.8 
+  secondhelping                    all  +0.4 +-3.7   evens  +3.2 +-6.9 
+  mending                          all  +0.2 +-3.6   evens  +2.9 +-7.0 
+  ("Grandroot's Health", 16)       all  -0.9 +-4.4   evens  +2.8 +-8.4 
+  ("Quiet Judge's blow", 6)        all  +0.0 +-5.2   evens  +2.6 +-8.7 
+  ("Twinbough's Health", 8)        all  -1.8 +-3.7   evens  +2.4 +-7.8 
+  ("Nightreader's blow", 3)        all  -3.6 +-4.5   evens  +2.2 +-8.4 
+  holdfast                         all  +1.2 +-3.3   evens  +1.3 +-6.1 
+  halberds                         all  -3.0 +-3.3   evens  +0.5 +-6.1 
+  greenwolf                        all  -2.0 +-3.3   evens  +0.1 +-6.1 
+  ("Threesister's Health", 14)     all  -2.9 +-5.1   evens  +0.0 +-8.7 
+  lamplighter                      all  -3.3 +-3.7   evens  -0.0 +-7.0 
+  ("Threesister's cure", 1)        all  -3.7 +-5.0   evens  -0.7 +-8.6 
+  ("Acornguard's thorns", 3)       all  +1.5 +-3.7   evens  -0.8 +-7.8 
+  spring                           all  +1.0 +-3.6   evens  -0.8 +-6.8 
+  archive                          all  +0.6 +-3.3   evens  -1.4 +-6.1 
+  relight                          all  +2.5 +-3.6   evens  -2.5 +-6.8 
+  doorstone                        all  -1.0 +-3.3   evens  -2.8 +-6.0 
+  dew                              all  -0.8 +-3.7   evens  -4.3 +-6.7 
+  acornguard                       all  +2.8 +-3.6   evens  -4.9 +-6.9 
+== fen {'storm': np.float64(-0.31), 'orchard': np.float64(-0.06), 'thieves': np.float64(0.69), 'tent': np.float64(-0.11), 'dawn': np.float64(-0.2)}
+  lullaby                          all  +0.6 +-3.2   evens  +5.0 +-5.6 
+  ("Mirewyrm's Health", 13)        all  -3.3 +-3.7   evens  +3.2 +-7.4 
+  ("Mirewyrm's blow", 1)           all  -2.8 +-4.5   evens  +2.5 +-8.1 
+  callback                         all  +0.5 +-3.7   evens  +2.2 +-6.6 
+  ("Fenwarden's blow", 5)          all  +2.4 +-5.0   evens  +2.2 +-8.5 
+  bargain                          all  -0.5 +-3.6   evens  +1.3 +-6.4 
+  ("Rustguard's Health", 12)       all  +0.1 +-3.7   evens  +1.3 +-7.4 
+  homesick                         all  +0.1 +-3.2   evens  +1.0 +-5.6 
+  lure                             all  +1.9 +-3.6   evens  +0.6 +-6.5 
+  snuff                            all  +0.0 +-3.2   evens  +0.3 +-5.5 
+  harvest                          all  -1.2 +-3.7   evens  +0.3 +-6.5 
+  candle_eater                     all  -0.5 +-3.3   evens  +0.3 +-5.7 
+  dew                              all  -0.6 +-3.2   evens  +0.0 +-5.6 
+  greenwolf                        all  -0.4 +-3.6   evens  -0.6 +-6.7 
+  secondhelping                    all  +0.6 +-3.6   evens  -0.6 +-6.5 
+  spring                           all  +3.6 +-3.7   evens  -1.1 +-6.7 
+  ("Webmother's blow", 3)          all  -2.6 +-4.4   evens  -1.2 +-8.1 
+  alleyreaper                      all  -1.8 +-3.7   evens  -1.7 +-6.6 
+  ("Fen King's blow", 4)           all  -1.5 +-4.9   evens  -2.2 +-8.3 
+  tangle                           all  -2.1 +-3.7   evens  -2.2 +-6.3 
+  ("Fen King's Health", 16)        all  +2.2 +-4.5   evens  -4.4 +-8.0 
+  wake                             all  -0.1 +-3.7   evens  -4.7 +-6.5 
+== thieves {'storm': np.float64(0.3), 'orchard': np.float64(-0.42), 'fen': np.float64(-0.5), 'tent': np.float64(0.5), 'dawn': np.float64(0.11)}
+  ("Snitch's Health", 5)           all  +2.6 +-3.8   evens  +6.3 +-7.1 
+  wake                             all  +0.6 +-3.6   evens  +5.4 +-6.2 
+  snitch                           all  -3.5 +-3.6   evens  +4.5 +-6.2 
+  ("Count Hush's Health", 15)      all  +2.6 +-3.7   evens  +4.3 +-7.1 
+  ("Coinfang's blow", 5)           all  -1.6 +-4.6   evens  +3.9 +-7.8 
+  bargain                          all  -3.4 +-3.3   evens  +3.0 +-5.6 
+  slipaway                         all  -0.9 +-3.6   evens  +2.7 +-6.2 
+  ("Nobody's Health", 15)          all  +4.0 +-3.8   evens  +2.1 +-7.1 
+  ("Capelet's Health", 6)          all  +4.9 +-3.8   evens  +2.1 +-7.1 
+  eightlet                         all  -0.7 +-3.3   evens  +1.4 +-5.7 
+  ("Moonwing's Health", 10)        all  +3.3 +-4.6   evens  +1.3 +-7.8 
+  ("Maskling's Health", 11)        all  +9.0 +-5.1   evens  +1.2 +-8.2 
+  ("Nobody's blow", 4)             all  -2.9 +-5.2   evens  +1.1 +-8.3 
+  capelet                          all  -0.8 +-5.0   evens  +0.8 +-8.0 
+  ("Maskling's cost", 3)           all  +1.1 +-4.5   evens  +0.8 +-7.8 
+  ("Capelet's cloak", 3)           all  +3.2 +-5.2   evens  +0.1 +-8.3 
+  alleyreaper                      all  -3.0 +-3.4   evens  -0.2 +-5.7 
+  fingers                          all  +3.4 +-3.6   evens  -0.3 +-6.2 
+  ("Dreamthief's blow", 1)         all  +1.3 +-5.1   evens  -0.3 +-8.2 
+  ("Count Hush's blow", 8)         all  -1.8 +-5.2   evens  -0.4 +-8.3 
+  callback                         all  -1.0 +-3.6   evens  -0.7 +-6.2 
+  snuff                            all  +1.8 +-3.4   evens  -0.7 +-5.8 
+  ("Flitter's Health", 5)          all  -3.5 +-3.7   evens  -0.8 +-7.1 
+  moonhouse                        all  +1.3 +-3.4   evens  -0.9 +-5.7 
+  undertow                         all  +2.2 +-3.6   evens  -0.9 +-6.3 
+  homesick                         all  +1.7 +-3.7   evens  -1.1 +-6.3 
+  ("Moonwing's blow", 6)           all  +1.5 +-4.6   evens  -1.6 +-7.9 
+  prismweasel                      all  -4.1 +-5.5   evens  -1.8 +-8.3 
+  lullaby                          all  +2.3 +-3.3   evens  -2.5 +-5.6 
+  ("Coinfang's Health", 11)        all  +3.6 +-3.8   evens  -2.6 +-7.2 
+  lure                             all  +1.9 +-3.5   evens  -4.2 +-6.0 
+  candle_eater                     all  +2.2 +-3.6   evens  -4.7 +-6.2 
+== tent {'storm': np.float64(0.01), 'orchard': np.float64(0.42), 'fen': np.float64(0.09), 'thieves': np.float64(-0.58), 'dawn': np.float64(0.06)}
+  ("Grand Finale's coming", 4)     all  +0.6 +-5.0   evens  +6.7 +-8.7 
+  ("Grand Finale's Health", 14)    all  -1.4 +-4.5   evens  +4.5 +-8.3 
+  alleyreaper                      all  -2.2 +-3.6   evens  +4.1 +-6.7 
+  pack                             all  +0.6 +-3.6   evens  +2.6 +-6.5 
+  sip                              all  -3.0 +-3.7   evens  +1.8 +-6.8 
+  ("Old Ruin's Health", 15)        all  -2.2 +-4.6   evens  +1.3 +-8.3 
+  lullaby                          all  -1.0 +-3.3   evens  +1.1 +-5.9 
+  ("Jack's lesser blow", 5)        all  -0.9 +-4.5   evens  +1.0 +-8.3 
+  snuff                            all  +0.7 +-3.3   evens  +1.0 +-5.8 
+  bargain                          all  +2.1 +-3.7   evens  +0.8 +-6.9 
+  ("Grand Finale's blow", 10)      all  +1.7 +-3.7   evens  +0.5 +-7.7 
+  lure                             all  +2.4 +-3.6   evens  +0.5 +-6.6 
+  ("Jack's Health", 8)             all  -2.1 +-5.0   evens  +0.1 +-8.6 
+  musketeer                        all  +0.0 +-3.3   evens  -0.3 +-6.0 
+  wake                             all  +1.1 +-3.6   evens  -0.5 +-6.6 
+  ("Old Ruin's blow", 10)          all  -3.0 +-5.1   evens  -0.9 +-8.6 
+  temper                           all  +1.5 +-3.6   evens  -1.3 +-6.6 
+  firecracker                      all  +2.1 +-3.7   evens  -1.4 +-6.8 
+  homesick                         all  +1.9 +-3.3   evens  -1.7 +-6.1 
+  ("Cackle's spite", 1)            all  -3.2 +-5.1   evens  -2.0 +-8.6 
+  callback                         all  -3.8 +-3.6   evens  -2.3 +-6.6 
+  ("Jack's blow", 7)               all  +0.5 +-5.1   evens  -3.9 +-8.6 
+  redtent                          all  -2.4 +-3.3   evens  -4.4 +-5.9 
+== dawn {'storm': np.float64(-0.01), 'orchard': np.float64(0.08), 'fen': np.float64(0.57), 'thieves': np.float64(-0.43), 'tent': np.float64(-0.22)}
+  ("Helmbeak's blow", 2)           all  -1.0 +-3.6   evens  +4.7 +-7.5 
+  sunfort                          all  +0.0 +-3.3   evens  +4.2 +-5.7 
+  relight                          all  +4.9 +-3.7   evens  +3.6 +-6.7 
+  lamplighter                      all  -2.2 +-3.3   evens  +2.5 +-5.7 
+  doorstone                        all  -2.2 +-4.6   evens  +2.4 +-7.9 
+  ("Gryphon's landing", 1)         all  -7.2 +-3.7   evens  +0.8 +-7.6 
+  holdfast                         all  -2.0 +-3.6   evens  +0.8 +-6.6 
+  firecracker                      all  +3.1 +-3.7   evens  +0.6 +-6.6 
+  ("Twinblade's landing", 2)       all  +0.2 +-3.7   evens  +0.4 +-7.6 
+  temper                           all  +5.0 +-3.7   evens  +0.3 +-6.8 
+  mending                          all  -1.6 +-3.7   evens  -0.2 +-6.7 
+  musketeer                        all  -1.3 +-3.7   evens  -1.0 +-6.8 
+  archive                          all  +1.3 +-3.8   evens  -1.5 +-6.8 
+  gryphon                          all  -1.9 +-3.7   evens  -1.5 +-6.7 
+  halberds                         all  -0.7 +-3.7   evens  -2.0 +-6.8 
+  reliefguard                      all  -1.1 +-3.7   evens  -2.9 +-6.6 
+  bellows                          all  -1.4 +-3.3   evens  -5.2 +-5.7 
+spread 0.74 (1 = luck)

@@ -28,6 +28,24 @@ IN = {
     "dawn": {"sunfort": 2, "lamplighter": 2, "bellows": 2, "doorstone": 1},
 }
 
+if os.environ.get('SET') == '4':                   # wide: charms work in any deck whatever light they leave; three copies at a time
+    OUT = {
+        "storm": {"indexowl": 2, "windup": 3, "sparkwright": 2, "firecracker": 2, "undertow": 2, "slipaway": 2, "prism": 2, "temper": 2, "pack": 2, "workshop": 2, "deepbreath": 3},
+        "orchard": {"lamplighter": 3, "acornguard": 3, "secondhelping": 3, "harvest": 2, "mending": 2, "dew": 2, "relight": 3, "spring": 3, "reliefguard": 2, "petal": 1},
+        "fen": {"alleyreaper": 2, "greenwolf": 2, "callback": 2, "bargain": 2, "spring": 2, "secondhelping": 3, "harvest": 2, "lure": 2, "wake": 3, "tangle": 3, "munch": 3},
+        "thieves": {"snitch": 3, "candle_eater": 2, "undertow": 2, "lure": 2, "homesick": 2, "wake": 2, "callback": 2, "slipaway": 2, "fingers": 3, "prismweasel": 1, "indexowl": 1, "capelet": 3, "moonhouse": 2, "lullaby": 2},
+        "tent": {"alleyreaper": 2, "firecracker": 3, "temper": 3, "pack": 3, "bargain": 2, "lure": 2, "wake": 2, "callback": 3, "sip": 4, "redtent": 2},
+        "dawn": {"gryphon": 3, "musketeer": 2, "halberds": 2, "reliefguard": 3, "holdfast": 3, "mending": 2, "archive": 3, "relight": 2, "temper": 2, "firecracker": 3},
+    }
+    IN = {
+        "storm": {"musketeer": 3, "capelet": 3, "prismweasel": 3, "lure": 3, "homesick": 3, "snuff": 3, "lullaby": 3, "relight": 3, "spring": 3, "fingers": 3, "holdfast": 3, "rattle": 3, "greenwolf": 3},
+        "orchard": {"archive": 2, "holdfast": 2, "greenwolf": 3, "halberds": 3, "doorstone": 2, "firecracker": 3, "lure": 3, "homesick": 3, "lullaby": 3, "gryphon": 3, "downy": 3, "wake": 3, "snuff": 3, "temper": 3, "undertow": 3, "fingers": 3},
+        "fen": {"dew": 3, "candle_eater": 3, "lullaby": 3, "snuff": 3, "homesick": 3, "relight": 3, "holdfast": 3, "firecracker": 3, "temper": 3, "undertow": 3, "fingers": 3, "mending": 3, "moonhouse": 3},
+        "thieves": {"holdfast": 3, "mending": 3, "reliefguard": 3, "lullaby": 2, "snuff": 3, "firecracker": 3, "temper": 3, "moonhouse": 2, "bargain": 3, "eightlet": 3, "munch": 3, "musketeer": 3, "relight": 3, "sip": 3, "bookdrop": 3, "alleyreaper": 3, "deepbreath": 3, "acornguard": 3},
+        "tent": {"homesick": 3, "lure": 2, "snuff": 3, "lullaby": 3, "sizzle": 3, "flitter": 3, "musketeer": 3, "windup": 3, "undertow": 3, "spring": 3, "relight": 3, "redtent": 2, "bellows": 3, "fingers": 3, "eightlet": 3, "moonhouse": 3, "greenwolf": 3},
+        "dawn": {"sunfort": 3, "lamplighter": 3, "bellows": 3, "lure": 3, "homesick": 3, "lullaby": 3, "spring": 3, "snuff": 3, "undertow": 3, "sparkwright": 3, "wake": 3, "greenwolf": 3},
+    }
+
 
 def _hit(c, n, which=0, part=None):                # how hard an attack strikes; ``part``: the number of what else it does
     def new(a): return replace(a, does=tuple(replace(d, n=n) if i == part else d for i, d in enumerate(a.does))) if part is not None else replace(a, hit=replace(a.hit, base=n) if isinstance(a.hit, C.Per) else n)
@@ -104,4 +122,4 @@ def play(seed, lists, numbers, first, level):
 
 
 for deck, x in DECKS.items():                      # four of a card at most, and what leaves is there
-    assert all(x.get(c, 0) >= n for c, n in OUT[deck].items()) and all(x.get(c, 0) + n <= 4 and c in CARDS for c, n in IN[deck].items()) and not set(OUT[deck]) & set(IN[deck]), deck
+    assert all(x.get(c, 0) >= n for c, n in OUT[deck].items()) and all(x.get(c, 0) + n <= 4 and c in CARDS for c, n in IN[deck].items()), deck

@@ -1,0 +1,8 @@
+type check: exit 0
+ Test Files  46 passed (46)
+      Tests  437 passed | 1 skipped (438)
+   Duration  63.87s (transform 36.88s, setup 43.44s, collect 69.05s, tests 129.65s, environment 97.64s, prepare 29.25s)
+ Test Files  45 passed (45)
+      Tests  498 passed (498)
+   Duration  116.56s (transform 46.05s, setup 82.82s, collect 85.15s, tests 312.30s, environment 147.04s, prepare 59.30s)
+whole output: /tmp/client-tests-quPEE4

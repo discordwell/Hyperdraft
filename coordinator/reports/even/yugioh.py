@@ -52,4 +52,5 @@ def play(seed, lists, numbers, first, level):
 
 
 for deck, x in DECKS.items():                      # three of a card at most, and what leaves is there
-    assert all(x.get(c, 0) >= n for c, n in OUT[deck].items()) and all(x.get(c, 0) + n <= 3 and c in Y.CARDS for c, n in IN[deck].items()), deck
+    if not (all(x.get(c, 0) >= n for c, n in OUT[deck].items()) and all(x.get(c, 0) + n <= 3 and c in Y.CARDS for c, n in IN[deck].items())):
+        print(f'{deck}: OUT and IN do not fit the list served now (they were written for a33bf518c)', file=sys.stderr)

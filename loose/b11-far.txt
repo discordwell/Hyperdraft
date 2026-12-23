@@ -1,0 +1,5 @@
+FAILED tests/table/test_guest.py::test_a_guest_can_have_its_own_line_weighed_beside_ours[yugioh]
+2915 tests dealt:
+971 passed in 147.10s (0:02:27)
+972 passed in 169.69s (0:02:49)
+1 failed, 970 passed, 1 skipped in 459.47s (0:07:39)

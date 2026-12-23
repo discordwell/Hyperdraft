@@ -39,4 +39,4 @@ def measured(core, do):
     with uncollected():
         got = do()
     return got, {"cpu": round(time.process_time() - began, 3), "wall": round(time.monotonic() - wall, 3),
-                 "mb": round((_kb("VmHWM") - was) / 1024, 1), "copies": core.COPIES[0] - copies}
+                 "mb": round((_kb("VmHWM") - was) / 1024, 1), "high": round(_kb("VmHWM") / 1024, 1), "copies": core.COPIES[0] - copies}

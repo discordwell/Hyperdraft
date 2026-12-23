@@ -40,3 +40,4 @@ dawn tent {'halberds': -2, 'doorstone': 1, 'bellows': 1} {} {"Snitch's Health": 
   File "src/ai/kindling/win.py", line 132, in _guesses
 IndexError: tuple index out of range
 
+4858 matches in 1443 s, 10 broke

@@ -21,7 +21,7 @@ try:
         except MemoryError:
             told["died"] = "memory"
             break
-        told["each"].append([len(told["moves"]), labels[i], m["cpu"], m["mb"], m["copies"], m["wall"]])
+        told["each"].append([len(told["moves"]), labels[i], m["cpu"], m["mb"], m["copies"], m["wall"], m["high"]])
         told["moves"].append(act.id)
         assert port.apply(g, act).ok
     o = port.outcome(g)

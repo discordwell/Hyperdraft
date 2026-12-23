@@ -7,9 +7,10 @@ for path in sys.argv[1:]:
         m = json.loads(line)
         matches += 1
         died += "died" in m
-        for n, bot, cpu, mb, copies, wall in m["each"]:
+        for n, bot, cpu, mb, copies, *_ in m["each"]:
             rows.append((cpu, mb, copies, bot, m["seed"], m["decks"], n))
     print(f"{path}: {matches} matches, {len(rows)} decisions, {died} out of memory")
+    print("  highest memory of a process, MB:", max((e[6] for x in open(path) for e in json.loads(x)["each"] if len(e) > 6), default=None))
     for bot in ("hard", "regular"):
         own = [r for r in rows if r[3] == bot]
         if not own:
