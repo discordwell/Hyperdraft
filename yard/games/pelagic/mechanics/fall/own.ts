@@ -264,10 +264,6 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       swimOut(es, s, { e: e.uid });
     },
   },
-  flings: {
-    count: ({ s, own }) => (s.flags[TURNED] === undefined ? { n: s.flags["own.flung"] ?? 0, of: own.at, what: "arms" } : null),
-    later: (own) => `After ${own.at} he is tired of it: he frenzies, and holds nobody back.`,
-  },
   clings: {
     count: ({ s, own }) => (s.flags[TURNED] === undefined ? { n: clung(s).length, of: own.arms, what: "arms" } : null),
     later: () => "When she inks her way out, his eighth arm comes out, and he frenzies.",
@@ -414,14 +410,6 @@ export function ownForm(es: EncSim, s: FallState): string | null {
 export const ownHides = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.hides === true;
 /** Whether a guard hits the hunter back. */
 export const ownBitten = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.bitten === true;
-/** Whether it throws back whoever guards. */
-export function ownFlings(es: EncSim, s: FallState): boolean {
-  const r = ownNow(es, s);
-  if (r?.at.own.word !== "flings" || s.flags[TURNED] !== undefined) return false;
-  s.flags["own.flung"] = (s.flags["own.flung"] ?? 0) + 1;
-  if (s.flags["own.flung"]! >= r.at.own.at) turnsHunt(es, s);
-  return true;
-}
 /** Whether it swallows whole what it sinks next. */
 export function ownKeeps(es: EncSim, s: FallState): boolean {
   const r = ownNow(es, s);
