@@ -1054,8 +1054,8 @@ export class Scene {
         if (b.who === FIG.hero && this.squeezing()) {
           this.boss.hold.squeezed = this.clock;
           const q = ringAt(this, a, MIDDLE);
-          this.wound(a, q.x + 40, q.y - 10, n, true);
-          return;
+          if (n > 0) this.bleeds(a);
+          return lands(this, a, at, { x: q.x, y: q.y, dx: 0, dy: -1 }, n, secs);
         }
         if (b.who === FIG.hero) {
           if (n > 0) this.bleeds(a);
@@ -1731,7 +1731,7 @@ export class Scene {
   /** The lane of the strike that is on its way. A dark hunter shows one, however often it strikes. */
   private coming(): LaneNow | undefined {
     const { blow } = this;
-    if (blow === null) return undefined;
+    if (blow === null || this.squeezing()) return undefined;
     return this.lanes.get(blow.ref) ?? [...this.lanes.values()].find((l) => l.way.lane.foe === blow.foe);
   }
 

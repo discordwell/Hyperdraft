@@ -145,8 +145,9 @@ function goes(s: Scene, a: Actor, l: LaneNow, from: number, to: number, secs: nu
   a.play = { ...a.play, ...by(1) };
 }
 
-/** `n` of `by`'s blow lands on `a`, and is felt for `secs`. */
-export function lands(s: Scene, a: Actor, by: Actor | undefined, l: LaneNow | undefined, n: number, secs: number): void {
+/** `n` of `by`'s blow lands on `a`, and is felt for `secs`: at the end of the way it came down, or `where` it says, where it came down none. */
+export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow | Step | undefined, n: number, secs: number): void {
+  const l = where !== undefined && "way" in where ? where : undefined;
   const now = s.blows;
   const hers = a.side === "hers";
   const her = a.id === FIG.hero;
@@ -155,7 +156,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, l: LaneNow | un
   const on = now.on;
   now.on = null;
   const reached = l === undefined ? null : meets(l, a);
-  const q = reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : along(l!.way.way, reached);
+  const q: Step = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : along(l!.way.way, reached);
   const p = { x: q.x + q.dx * 12, y: q.y + q.dy * 12 };
   const does = by === undefined ? "darts" : strikesOf(by.art);
   // What the blow before it took makes room for it.
