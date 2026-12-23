@@ -16,10 +16,10 @@ const LAST = like('ram', { care: 10 })
 const comes = (from, temper, near = 0) => ({ chase: from, then: { from, near, temper: { nerve: 1, away: 300, ...temper } } })
 export const CAPTAINS = [[
   // ------------------------------------------------ act 1: seven, and each does one thing
-  { id: 'headlong', name: 'Headlong', hull: 10, parts: ['ram'], temper: like('ram', { nerve: 0.5, wish: { meet: 16, facing: 6 } }), far: 2, at: [22, 8, 2], rubble: [...rock(9, 3), ...rock(15, -2)],
+  { id: 'headlong', name: 'Headlong', hull: 10, parts: ['ram'], temper: like('ram', { ram: 20, nerve: 0.5, wish: { meet: 10, facing: 6 } }), far: 2, at: [22, 8, 2], rubble: [...rock(9, 3), ...rock(15, -2)],
     does: 'He comes straight at you, to ram.',
     asks: 'Get out of the way late, so that he goes past and shows his back. Or hit his bow every turn as he comes: it wears, and then your hits go through.',
-    deck: [...n(2, 'grapple', 'tug', 'gun', 'fighters', 'corvette'), ...n(1, 'ahead', 'boat')],
+    deck: [...n(3, 'corvette'), ...n(2, 'grapple', 'tug', 'gun', 'fighters'), 'boat'], // a third Corvette for his Ahead, and less set on the ram: with the Ram's bow whole he cost 3.5 of 12 where he cost 1.8, now 2.1 (23 December, 80 matches each on the same decks)
     again: { now: 'Now a Throttle makes him faster.', parts: ['ram', 'telegraph'], deck: [...n(2, 'grapple', 'tug', 'gun2', 'fighters'), ...n(1, 'corvette', 'corvette2', 'ahead2', 'boat')] } },
   { id: 'fuse', name: 'Long Fuse', hull: 9, parts: ['magazine'], temper: like('salvo', { nerve: 0.3, wish: { beyond: 16 } }), far: 2, at: [8, -8, 0], rubble: [...rock(1, -5), ...rock(11, -5)],
     ...comes(5, like('salvo', { near: 5, pull: 3, care: 7, bite: 13, salvo: 10, alone: 2, ram: 30, wish: { meet: 14 } })),
