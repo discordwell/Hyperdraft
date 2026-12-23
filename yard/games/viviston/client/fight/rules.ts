@@ -316,7 +316,7 @@ export const rules: Rules = {
     }
     if (s.people.some((p) => p.id === "sunny")) {
       const { by, late } = PEOPLE.sunny.fight.n;
-      says.push(f.turn <= by ? { says: `Sunny pays if we win by turn ${by}`, lost: false } : { says: `Bet lost. Sunny takes a container${f.turn <= late ? ` if we don't win by turn ${late}` : ""}`, lost: true });
+      says.push(f.turn <= by ? { says: `Sunny's bet: win by turn ${by}`, lost: false } : { says: `Bet lost. Sunny takes a container${f.turn <= late ? ` if we don't win by turn ${late}` : ""}`, lost: true });
     }
     return says;
   },
