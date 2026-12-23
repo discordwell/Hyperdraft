@@ -96,6 +96,13 @@ const CORNER_W = 260;
 const MARK_LEAST = 88;
 
 /**
+ * The least the board is wide. The marks beside it stop growing at a window's width of this and their own room, 814: one
+ * of the widths the page before the script is drawn at (packages/shell/node/early.ts `gridOf`), so that it reads them right
+ * between two of those.
+ */
+const BOARD_LEAST = 354;
+
+/**
  * The poster on a phone: the place covering the box from its top, its rail on row 0.39; the logo at the top left, beside
  * the shell's corner; the engine on the rail; the two marks along the foot, as on the desk, a tap tall (a tap reads whose
  * they are). Regression (2026-12-22): the marks stood in the top corners, and the shell's buttons covered CowTrans. Then
@@ -122,7 +129,7 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   const pastW = marks === 0 ? 0 : PAST_LINE_W + gap + marks * TAP;
   const under = rail + 2 * GAP;
   // As wide as its widest row; where that stands too tall for the ground under the rail, all the marks leave it, if its words take fewer lines there.
-  const least = Math.min(most, Math.max(320, pastW + 2 * BOARD_PAD, ...rowsW.map((x) => x + 2 * BOARD_PAD)));
+  const least = Math.min(most, Math.max(BOARD_LEAST, pastW + 2 * BOARD_PAD, ...rowsW.map((x) => x + 2 * BOARD_PAD)));
   const laid = (bw: number) => {
     const inner = bw - 2 * BOARD_PAD;
     const lineLines = need.line === "" ? 0 : wrap(need.line, TITLE_LINE_PX, inner).lines;

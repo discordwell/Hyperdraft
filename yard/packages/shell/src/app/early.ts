@@ -318,7 +318,8 @@ const PICTURE_MS = 500;
  */
 export function startScript(root: HTMLElement): void {
   const link = document.querySelector<HTMLLinkElement>(`link[${LATER}]`);
-  if (link === null) return;
+  // The page names it after the title's own script (node/early.ts), so it is read once the page is.
+  if (link === null) return document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", () => startScript(root), { once: true }) : undefined;
   let begun = false;
   const begin = () => {
     if (begun) return;
