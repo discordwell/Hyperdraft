@@ -125,6 +125,9 @@ export function fadeAway(el: HTMLElement, home: Element, ms: number, after = 0, 
   return copy;
 }
 
+/** What the run bar says on some pages only: where you are, on a phone, and the way to the chart. */
+const barSays = (): readonly (Element | null)[] => [".ph-middle", '[data-control="map"]'].map((of) => document.querySelector(`[data-region="run-bar"] ${of}`));
+
 /** The controls in the corner of a page with no run bar: the shell draws them over the page. */
 const corner = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="page-rules"]');
 /** A copy of them from the last press: as the page is left, the shell has taken them off already. */
@@ -156,7 +159,7 @@ type Left = {
   /** No run bar was over it. */
   readonly bare: boolean;
   /** What the run bar said as it was left. */
-  readonly had: { readonly deck: number | null; readonly relics: number | null };
+  readonly had: { readonly deck: number | null; readonly relics: number | null; readonly says: readonly (string | undefined)[] };
 };
 let left: Left | null = null;
 
@@ -221,7 +224,7 @@ function leave(el: HTMLElement, form: PageForm, pace: number): void {
   home.append(copy);
   if (cornerStood !== null) thins(cornerStood, home, TURNS.falls * pace);
   cornerStood = null;
-  left = { copy, dark, form, pace, bare: el.matches(BARE), had: { deck: saidOf("deck"), relics: saidOf("relics") } };
+  left = { copy, dark, form, pace, bare: el.matches(BARE), had: { deck: saidOf("deck"), relics: saidOf("relics"), says: barSays().map((x) => x?.textContent) } };
   // Every part of the next page is in place by then, in the same drawing.
   queueMicrotask(() => { if (left?.copy === copy) go(null); });
 }
@@ -320,6 +323,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     if (takes > 0 && moves(over)) over.animate([{ opacity: 0 }, {}], { duration: TURNS.falls * takes, easing: "ease-in-out" });
     if (left !== null) el.dataset["follows"] = "";
     if (left?.bare === true) document.querySelector('[data-region="run-bar"]')?.setAttribute("data-comes", "");
+    else if (left !== null && takes > 0) for (const [i, x] of barSays().entries()) if (moves(x) && x.textContent !== left.had.says[i]) x.animate([{ opacity: 0 }, {}], { duration: TURNS.falls * takes, easing: "ease-in-out" });
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
       const waits = left === null ? 0 : waitOf(left);
