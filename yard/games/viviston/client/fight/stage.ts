@@ -429,6 +429,8 @@ export class Stage {
     const at = this.o.her.place(`rib:${i}`, level);
     return at ?? { x: this.w * (0.715 - 0.108 * i), y: this.h * 0.655, r: 40 * this.k };
   }
+  /** Where the number of a wound stands: on it, or, where a blow ends on the same strip, beside that. */
+  private woundAt(i: number): Mark { return this.o.her.place(`bleeds:${i}`) ?? this.rib(i); }
   /** Where a thing in her hand hangs over her back: where no other arm crosses it and no hand on a ship is over it, so that it can be found and taken up, and each number is seen to be whose it is (a player read 5, 13, 5 in one column, 2026-12-22). It stays there while that is as good. */
   private berth(v: Fight, id: string, taken: readonly Spot[]): Spot {
     const had = this.berthed.get(id), arms = v.arms.flatMap((a) => { const root = this.roots.get(a.id), on = a.on === null || a.on === id || isWound(a.on) ? undefined : this.pos.get(a.on); return root === undefined || on === undefined ? [] : [[{ x: root, y: this.rib(2).y }, on] as const]; });
@@ -668,7 +670,7 @@ export class Stage {
       let i = 0;
       for (const q of v.things) if (q.home === null) { const p = this.p(q.id), r = this.rib([1, 2, 0, 3, 4][i % 5]!); at.set(q.id, this.going.ids.has(q.id) ? { x: r.x + 40 * this.k, y: r.y - 66 * this.k } : { x: this.w + 200 * this.z, y: p.y - 30 * this.k }); if (this.going.ids.has(q.id)) i++; }
     }
-    for (let r = 0; r < RIBS; r++) { const p = this.o.her.place(`bleeds:${r}`) ?? this.rib(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
+    for (let r = 0; r < RIBS; r++) { const p = this.woundAt(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
     // Her hands: the empty ones hang under her, the others are at what they hold.
     // The first of them has its fingertips clear of the numbers of her blood.
     const across = (seat: number, among: number): number => { const { step } = this.pitch(among), mid = this.w * (this.phone ? 0.47 : this.o.her.rests === true ? 0.51 : 0.48), first = mid - ((among - 1) / 2) * step; if (this.trial) { const { from, to } = this.along(); /* over its own upright, or, where some share one, spread evenly */ if (this.stem(0, 1) !== null && (among <= (this.o.her.roots ?? 0) || seat >= among)) { const stem = this.stem(seat, among); return stem === null ? Infinity : stem.x + STOOD * this.k; } return (from + to) / 2 + (seat - (among - 1) / 2) * step; } return (this.phone ? first : Math.max(first, 352 * this.z)) + seat * step; }, low = this.h - (this.phone ? 74 : 210 * this.k);
@@ -692,7 +694,7 @@ export class Stage {
         const load = this.grab?.hand ?? null, z = this.z;
         if (load === null) return { x: p.x + 14 * z, y: p.y - 40 * z - r };
         // What another hand brings hangs over it with that hand below: where neither lies on a number.
-        const read = [...v.wounds.flatMap((w, i) => { const q = this.rib(i); return w.n > 0 ? [q, { x: q.x + 74 * z, y: q.y + 45 * z }, { x: q.x - 62 * z, y: q.y + 40 * z }] : []; }), ...v.arms.flatMap((a) => (a.id === load || a.on !== null ? [] : [this.p(a.id)]))];
+        const read = [...v.wounds.flatMap((w, i) => { const q = this.woundAt(i); return w.n > 0 ? [q, { x: q.x + 74 * z, y: q.y + 45 * z }, { x: q.x - 62 * z, y: q.y + 40 * z }] : []; }), ...v.arms.flatMap((a) => (a.id === load || a.on !== null ? [] : [this.p(a.id)]))];
         const lies = (q: Spot): number => [q, { x: q.x, y: q.y + 54 * z }].reduce((n, c) => n + read.filter((o) => Math.hypot(o.x - c.x, o.y - c.y) < 48 * z).length, 0);
         const around = [[14, 0], [-60, 0], [70, 0], [14, -50], [-70, -50], [80, -50], [14, -110], [-90, -110], [100, -110]].map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + (y - 92) * z - r }));
         return around.reduce((best, q) => (lies(q) < lies(best) ? q : best));
@@ -722,7 +724,7 @@ export class Stage {
           /* only near it, it goes with the pointer and leans that way */ const w = 1 - 0.7 * Math.max(0, Math.min(1, (this.offPlates(ship, this.mouse) - 60 * this.k) / (REACHES * this.k - 60 * this.k))); return void at.set(a.id, { x: this.mouse.x + (to.x - this.mouse.x) * w, y: this.mouse.y + (to.y - this.mouse.y) * w }); }
         const r = this.reachOf(a.id, m.to as string), dx = this.mouse.x - p.x, dy = Math.max(r * 0.5, this.mouse.y - p.y + r * 0.7), far = Math.hypot(dx, dy) || 1;
         // Between the hands that hold there already, not on one of them.
-        const n = handsOn(v, m.to as string).filter((q) => q !== a).length, held = Array.from({ length: n }, (_, i) => around(i, n)), to = Math.atan2(dy, dx), open = v.wounds.flatMap((w, i) => (w.n > 0 && m.to !== `w${i}` ? [this.rib(i)] : []));
+        const n = handsOn(v, m.to as string).filter((q) => q !== a).length, held = Array.from({ length: n }, (_, i) => around(i, n)), to = Math.atan2(dy, dx), open = v.wounds.flatMap((w, i) => (w.n > 0 && m.to !== `w${i}` ? [this.woundAt(i)] : []));
         const clear = (q: number): boolean => held.every((h) => Math.abs(h - q) > 0.44) && open.every((w) => Math.hypot(p.x + r * Math.cos(q) - w.x, p.y + r * Math.sin(q) - w.y) > 46 * this.z);
         const turn = [to, ...held.flatMap((h) => [h - 0.46, h + 0.46]), ...[0.3, 0.6, 0.9, 1.2].flatMap((q) => [to - q, to + q])].filter(clear).sort((x, y) => Math.abs(x - to) - Math.abs(y - to))[0] ?? to;
         return void at.set(a.id, { x: p.x + r * Math.cos(turn), y: p.y + r * Math.sin(turn) });
@@ -733,12 +735,12 @@ export class Stage {
       if (a.on === null && lies !== null) return void at.set(a.id, { x: slot.x, y: lies.y - this.stature(a) + (this.o.calm ? 0 : 1.5 * this.k * Math.sin((this.now - this.lag) * 1.1 + slot.x)) });
       if (a.on === null) return void at.set(a.id, { x: slot.x, y: hangs + (this.o.calm ? 0 : 4 * this.k * Math.sin((this.now - this.lag) * 1.5 + slot.x)) + (benched(a) ? 16 * this.k : 0) });
       const all = this.abreast(v, a.on), i = all.indexOf(a), other = handOf(v, a.on);
-      if (other !== undefined) { tip(other, deep + 1); const p = at.get(other.id) as Spot; const open = [...v.wounds.flatMap((w, rib) => (w.n > 0 ? [this.rib(rib)] : [])), ...(this.trial ? v.arms.flatMap((q) => (q === a || q.on === null ? [] : [this.onWrist(q) ?? this.p(q.id)])) : [])]; return void at.set(a.id, clearest([[58, 44], [-58, 44], [76, 6], [-76, 6]].map(([x = 0, y = 0]) => ({ x: p.x + x * this.z, y: p.y + (y + 40 * i) * this.z })), open, 46 * this.z)); }
+      if (other !== undefined) { tip(other, deep + 1); const p = at.get(other.id) as Spot; const open = [...v.wounds.flatMap((w, rib) => (w.n > 0 ? [this.woundAt(rib)] : [])), ...(this.trial ? v.arms.flatMap((q) => (q === a || q.on === null ? [] : [this.onWrist(q) ?? this.p(q.id)])) : [])]; return void at.set(a.id, clearest([[58, 44], [-58, 44], [76, 6], [-76, 6]].map(([x = 0, y = 0]) => ({ x: p.x + x * this.z, y: p.y + (y + 40 * i) * this.z })), open, 46 * this.z)); }
       const p = at.get(a.on);
       if (p === undefined) return void at.set(a.id, slot);
       const hung = i === 0 ? this.hung(v, a.on) : null; if (hung !== null && this.guards(v, a)) { /* it lies in the hand: its lower edge between the thumb and the fingers */ const s = (1.12 * this.palm(a.id)) / 150; return void at.set(a.id, { x: p.x - 196 * s, y: p.y + hung.high / 2 + 78 * s }); }
       if (hung !== null) { /* the palm over its upper edge, the fingers before it */ const s = (1.12 * this.palm(a.id)) / 300; return void at.set(a.id, { x: p.x - hung.way * 180 * s, y: p.y - hung.high / 2 - 230 * s }); }
-      const g = this.grip(v, a), by = g === null && this.trial && isWound(a.on) ? this.overWound(a.id, i) : null, r = by?.r ?? g?.number ?? this.reachOf(a.id, a.on), turn = by?.turn ?? g?.turn ?? (/* what lies before a rib and what bleeds there is reached from her back, from above */ this.trial && (isWound(a.on) || (thingOf(v, a.on)?.rib ?? null) !== null) ? -1 : 1) * around(i, all.length), open = v.wounds.flatMap((w, rib) => (w.n > 0 && a.on !== `w${rib}` ? [this.rib(rib)] : [])), others = v.arms.flatMap((q) => (q !== a && q.on !== null && !this.drags(q.id) ? at.get(q.id) ?? [] : [])), hulls = v.foes.flatMap((f) => { const o = at.get(f.id), now = this.p(f.id); return f.id === a.on || o === undefined ? [] : this.numbers(f).map((m) => ({ x: o.x + m.x - now.x, y: o.y + m.y - now.y })); });
+      const g = this.grip(v, a), by = g === null && this.trial && isWound(a.on) ? this.overWound(a.id, i) : null, r = by?.r ?? g?.number ?? this.reachOf(a.id, a.on), turn = by?.turn ?? g?.turn ?? (/* what lies before a rib and what bleeds there is reached from her back, from above */ this.trial && (isWound(a.on) || (thingOf(v, a.on)?.rib ?? null) !== null) ? -1 : 1) * around(i, all.length), open = v.wounds.flatMap((w, rib) => (w.n > 0 && a.on !== `w${rib}` ? [this.woundAt(rib)] : [])), others = v.arms.flatMap((q) => (q !== a && q.on !== null && !this.drags(q.id) ? at.get(q.id) ?? [] : [])), hulls = v.foes.flatMap((f) => { const o = at.get(f.id), now = this.p(f.id); return f.id === a.on || o === undefined ? [] : this.numbers(f).map((m) => ({ x: o.x + m.x - now.x, y: o.y + m.y - now.y })); });
       // Round what it holds, off the numbers of the wounds beside it, of the ships beside it and of the hands on those.
       at.set(a.id, clearest((g === null ? [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2] : [0, 0.25, -0.25, 0.5, -0.5]).map((q) => ({ x: p.x + (g?.at.x ?? 0) + r * Math.cos(turn + q), y: p.y + (g?.at.y ?? 0) + r * Math.sin(turn + q) })), [...open, ...others, ...hulls], (g === null ? 46 : 32) * this.z));
     };
@@ -2217,7 +2219,7 @@ export class Stage {
    * What goes this turn is the arrow at her blood. What it has now, a plus for what comes on top and a minus for what goes stood here, and this turn could not be told from the next (asked for so, 2026-12-23).
    */
   private wound(t: CanvasRenderingContext2D, v: Fight, r: number, end: Tried | null, alpha: number): void {
-    const z = this.z, w = v.wounds[r]!, p = this.rib(r), rest = this.rest ?? end, adds = (it: Tried | null): number => it?.events.reduce((n, e) => n + (e.t === "wound" && e.rib === r ? (e.n ?? 0) : 0), 0) ?? 0, struck = adds(end), was = adds(rest);
+    const z = this.z, w = v.wounds[r]!, p = this.woundAt(r), rest = this.rest ?? end, adds = (it: Tried | null): number => it?.events.reduce((n, e) => n + (e.t === "wound" && e.rib === r ? (e.n ?? 0) : 0), 0) ?? 0, struck = adds(end), was = adds(rest);
     if (end !== null) { if (w.n > 0) this.promised.set(r, end.state.wounds[r]!.n); else this.promised.delete(r); }
     const size = end?.state.wounds[r]!.n ?? this.promised.get(r) ?? w.n, before = rest?.state.wounds[r]!.n ?? size;
     this.grown.delete(r); if (this.grab === null) this.anchors.delete(`grown${r}`);
@@ -2238,7 +2240,7 @@ export class Stage {
     }
     if (w.n > 0) this.drips(t, size, before, p, "shut");
     else if (struck > 0 || was > 0) {
-      const near = [...v.arms.map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...v.wounds.flatMap((q, i) => (i !== r && q.n > 0 ? [this.rib(i)] : []))];
+      const near = [...v.arms.map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...v.wounds.flatMap((q, i) => (i !== r && q.n > 0 ? [this.woundAt(i)] : []))];
       const at = { ...this.put(`grown${r}`, () => clearest([[0, 0], [-44, 0], [44, 0], [-62, 40], [-62, -38], [-14, -46], [38, -44], [-92, 14], [66, -30], [0, 62]].map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })), near, 44 * z)), r: 27 * z };
       this.grown.set(r, at); this.drips(t, size, before, at, "0");
     }
