@@ -2,7 +2,11 @@
 import type { PokemonBoard, Type } from './types';
 
 export const BEAD_MS = 270;
-export const DOWN_MS = 250;
+/** One that slides there by itself; what is played from a hand says when it is down (`t-lands`, always sooner). */
+export const DOWN_MS = 300;
+/** So many cards at once are dealt; the frame lets one after another leave the deck, so far apart. */
+export const DEALT = 3;
+export const DEAL_EVERY_MS = 85;
 
 export interface Came { id: string; type: Type; on: string; from: 'hand' | 'discard' | 'deck' }
 
@@ -23,3 +27,9 @@ export function monCame(was: PokemonBoard, now: PokemonBoard): string[] {
   const had = new Set(standing(was));
   return standing(now).filter((id) => !had.has(id));
 }
+
+/** What comes down on the court: Pokémon that are new there, and one that steps up from the Bench. */
+export const comesDown = (was: PokemonBoard, now: PokemonBoard): string[] => [
+  ...monCame(was, now),
+  ...([[was.you, now.you], [was.foe, now.foe]] as const).flatMap(([a, b]) => (b.active && a.active !== b.active && a.bench.includes(b.active) ? [b.active] : [])),
+];

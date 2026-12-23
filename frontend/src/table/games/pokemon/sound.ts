@@ -5,7 +5,7 @@
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
-import { BEAD_MS, DOWN_MS, energyCame, monCame } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, energyCame } from './arrive';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -128,7 +128,7 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
     case 'ko': return [{ voice: 'fall', pan }];
     case 'prize': return [{ voice: 'prize', after: 0.05 }, ...((b.n ?? 1) > 1 ? [{ voice: 'prize', after: 0.17, gain: 1 }] : [])];
     case 'flip': return [{ voice: 'coin' }, { voice: b.heads ? 'heads' : 'tails', after: 0.56 }];
-    case 'draw': return Array.from({ length: Math.min(b.n ?? 1, 5) }, (_, i) => ({ voice: 'draw', after: i * 0.06, gain: -i }));
+    case 'draw': return Array.from({ length: Math.min(b.n ?? 1, 7) }, (_, i) => ({ voice: (b.n ?? 1) >= DEALT ? 'deal' : 'draw', after: (i * DEAL_EVERY_MS) / 1000, gain: -i * 0.7 }));
     case 'find': case 'recover': case 'look': case 'mulligan': return [{ voice: 'spread' }];
     case 'discard': return [{ voice: 'spread', gain: -3 }];
     case 'nothing': return [{ voice: 'refuse' }];
@@ -136,15 +136,11 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
   }
 }
 
-/** What stands or lies on the court now and did not before, at the moment `Lands.tsx` sets it down. */
+/** What lies on the court now and did not before, at the moment `Lands.tsx` sets it down; that lets a Pokémon be heard itself, when it is down. */
 function arrives({ before, after, step }: Moment<PokemonBoard>): Cue[] {
-  const came = monCame(before, after), became = [after.you, after.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id && !!before.cards[id]?.place && before.cards[id].name !== after.cards[id]?.name);
-  const front = ([s, was]: [PokemonBoard['you'], PokemonBoard['you']]) => (s.active && was.active && s.active !== was.active && !came.includes(s.active) ? [s.active] : []);
-  const stepped = [...front([after.you, before.you]), ...front([after.foe, before.foe])];
+  const became = [after.you, after.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id && !!before.cards[id]?.place && before.cards[id].name !== after.cards[id]?.name);
   return [
     ...energyCame(before, after).slice(0, 5).map((e, i): Cue => ({ voice: 'energy', after: (BEAD_MS + i * 70) / 1000, gain: -i, pan: side(e.on, after) })),
-    ...came.slice(0, 1).map((id): Cue => ({ voice: 'lands', after: DOWN_MS / 1000, gain: after.cards[id]?.place === 'active' ? 0 : -4, pan: side(id, after) })),
-    ...stepped.map((id): Cue => ({ voice: 'lands', after: DOWN_MS / 1000, gain: -1, pan: side(id, after) })),
     ...became.slice(0, 1).map((id): Cue => ({ voice: 'grow', pan: side(id, after) })),
     ...(after.stadium && after.stadium !== before.stadium && step.kind !== 'deal' ? [{ voice: 'stadium' }] : []),
   ];

@@ -44,6 +44,9 @@ export interface Play<B extends Board = Board> {
   by: Grip | null;
   /** It has been let go and the server has not answered yet. */
   sent: boolean;
+  /** What is held goes along with the pointer; or it stays where it lies and is aimed at things. Neither: it is only lifted. */
+  carried: boolean;
+  points: boolean;
   asked: Question;
   aim: Spot | null;
   /** The move that letting go now would make. */
@@ -72,7 +75,7 @@ export interface Play<B extends Board = Board> {
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
   /** Where it was last pressed down. */
   pressedAt: MutableRefObject<{ x: number; y: number }>;
-  /** Where the held card was let go, for it to land from. */
+  /** Where the held card was when the board changed, for it to land from. */
   landed: MutableRefObject<{ id: string; rect: DOMRect } | null>;
 
   /** The cards of a zone ("you.minions"), with ghosts of the ones the previewed move would bring. */

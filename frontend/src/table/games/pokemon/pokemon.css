@@ -1,12 +1,15 @@
 /* A court in the open air, seen from its side. One unit, --u, is a pixel of a 1728 by 894 board and grows and shrinks with the window. */
 .pk { --u: min(calc(100vw / 1728), calc((100dvh - 40px) / 894)); --A: calc(344 * var(--u)); --edge: #1b2b45; --chalk: rgb(255 255 255 / .85); --t-card-w: calc(150 * var(--u)); position: absolute; inset: 0; overflow: clip; color: var(--edge); }
 .pk-place, .pk-place > div, .pk-place svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pk-place { filter: saturate(.82); }
+.pk-place svg { filter: saturate(.82); }
+.pk-place .pk-sky { filter: none; }
 .pk-place::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(255 255 255 / .22), rgb(255 255 255 / .12)); }
 .pk[data-dark] .pk-place::after { background: none; }
 .pk-place > [data-new] { animation: pk-open .8s cubic-bezier(.4, 0, .2, 1) both; }
 .pk-mill { animation: t-spin 26s linear infinite; }
-.pk-sky { animation: pk-sky 80s ease-in-out infinite alternate; will-change: transform; }
+/* About a pixel a second, so it takes two steps a second: moved for every picture it cost five sixths of them (59 a second to 11, 2026-12-23). */
+.pk-sky { animation: pk-sky 90s steps(180) infinite alternate; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .pk-sky { animation: none; } }
 /* The sun stands on the side whose turn it is. */
 .pk-light { position: absolute; inset: 0 auto 0 0; width: 62%; opacity: 0; transition: opacity .55s; pointer-events: none; background: radial-gradient(70% 62% at 34% 58%, rgb(255 246 196 / .62), rgb(255 246 196 / 0)); }
 .pk-light[data-who=foe] { inset: 0 0 0 auto; transform: scaleX(-1); }
@@ -281,6 +284,7 @@
 .pk-pay .pk-bead { --size: 34px; }
 
 .pk-spread { --card: 172; position: absolute; left: 50%; top: calc(384 * var(--u)); z-index: 25; translate: -50% -50%; width: max-content; min-width: calc(700 * var(--u)); max-width: min(calc(1290 * var(--u)), 96vw); max-height: calc(650 * var(--u)); display: flex; flex-direction: column; border-radius: calc(26 * var(--u)); background: rgb(246 250 251 / .97); box-shadow: 0 18px 60px rgb(20 35 60 / .5); animation: t-rise .2s; }
+.pk-spread { animation: pk-spread .24s cubic-bezier(.2, .9, .3, 1) backwards; }
 .pk-spread[data-n=few] { --card: 236; }
 .pk-spread[data-n=many] { --card: 148; }
 .pk-spread[data-n=all] { --card: 118; }
@@ -354,7 +358,20 @@
 .pk-shown[data-kind=nothing] .pk-back { width: 52px; filter: saturate(.5); opacity: .75; }
 .pk-shown[data-kind=nothing] strong { font-size: 20px; }
 
+/* ---- the end: who has lost lies down, one after another; paper falls on who has won; then the page comes up out of the court */
+.pk-stand { transform-origin: 50% 100%; }
+.pk[data-won=true] .pk-mon[data-side=foe] > .pk-stand, .pk[data-won=false] .pk-mon[data-side=you] > .pk-stand { animation: pk-bow .7s .45s cubic-bezier(.5, 0, .8, .5) forwards; }
+.pk[data-won] .pk-spot[data-n='1'] > .pk-mon > .pk-stand { animation-delay: .53s !important; }
+.pk[data-won] .pk-spot:is([data-n='2'], [data-n='3'], [data-n='4']) > .pk-mon > .pk-stand { animation-delay: .61s !important; }
+.pk-paper { position: absolute; inset: 0; z-index: 44; overflow: hidden; pointer-events: none; }
+.pk-paper i { position: absolute; left: calc(var(--x) * 1%); top: -24px; width: 11px; height: 17px; border-radius: 2px; background: var(--colour); animation: pk-paper 2.7s calc(.35s + var(--late) * 1s) cubic-bezier(.3, .2, .7, 1) both; }
+[data-game=pokemon] .t-over { animation: pk-over .46s .9s cubic-bezier(.15, .9, .3, 1) backwards; }
+
 /* ---- the frame, in this game's clothes */
+/* A card that has not come yet is a card already: pale stock with its frame. */
+[data-game=pokemon] :is(.t-seat-face, .t-seat-deck) { background: linear-gradient(rgb(255 255 255 / .55), rgb(255 255 255 / .25)), linear-gradient(160deg, #dbe9f4, #a9c8dd); }
+[data-game=pokemon] .t-seat-face { box-shadow: inset 0 0 0 7px #f5f8f6, 0 10px 30px rgb(20 35 60 / .28); }
+[data-game=pokemon] .t-seat-face > img { position: relative; }
 [data-game=pokemon] .t-announce-card { left: 50%; top: 45%; width: min(250px, 40vw); translate: -50% -54%; }
 [data-game=pokemon] .t-back { aspect-ratio: 63 / 88; background: center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 63 88%22%3E%3Crect width=%2263%22 height=%2288%22 rx=%223.2%22 fill=%22%231c3f86%22/%3E%3Crect x=%223.5%22 y=%223.5%22 width=%2256%22 height=%2281%22 rx=%222%22 fill=%22%232d62b8%22/%3E%3Cpath d=%22M3.5 60C18 50 18 34 31.5 30S52 12 59.5 8v32C48 46 45 60 31.5 64S12 78 3.5 82Z%22 fill=%22%234c86d9%22 opacity=%22.7%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 1 30 0Z%22 fill=%22%23e23c2f%22/%3E%3Cpath d=%22M16.5 44a15 15 0 0 0 30 0Z%22 fill=%22%23f7f5ee%22/%3E%3Cpath d=%22M16.5 44h30%22 stroke=%22%2317274a%22 stroke-width=%223%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%2215%22 fill=%22none%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3Ccircle cx=%2231.5%22 cy=%2244%22 r=%224.6%22 fill=%22%23f7f5ee%22 stroke=%22%2317274a%22 stroke-width=%222.2%22/%3E%3C/svg%3E"); }
 [data-game=pokemon] .t-back .t-face-in { visibility: hidden; }
@@ -516,6 +533,10 @@
   100% { transform: perspective(900px) rotateX(78deg); opacity: 0; filter: saturate(.3); }
 }
 @keyframes pk-sky { from { transform: translateX(-2.5%); } to { transform: translateX(2.5%); } }
+@keyframes pk-spread { from { opacity: 0; transform: translateY(26px) scale(.965); } }
+@keyframes pk-bow { to { transform: perspective(900px) rotateX(64deg); filter: saturate(.35) brightness(.86); } }
+@keyframes pk-paper { 0% { transform: rotate(calc(var(--turn) * 1deg)); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(calc((var(--turn) - 180) * .5px), 104vh) rotate3d(1, .4, .6, calc(var(--turn) * 1deg + 900deg)); opacity: 0; } }
+@keyframes pk-over { from { opacity: 0; transform: perspective(900px) translateY(190px) rotateX(38deg) scale(.8); } }
 @keyframes pk-ow { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes pk-coin-heads { from { transform: translateY(120px) rotateX(-1440deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-500deg) scale(1.15); } to { transform: rotateX(0); } }
 @keyframes pk-coin-tails { from { transform: translateY(120px) rotateX(-1260deg) scale(.5); } 55% { transform: translateY(-70px) rotateX(-320deg) scale(1.15); } to { transform: rotateX(180deg); } }

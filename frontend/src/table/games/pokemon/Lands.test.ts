@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import recorded from '../../recorded/pokemon.json';
 import type { Beat, Step } from '../../types';
-import { energyCame, monCame } from './arrive';
+import { comesDown, energyCame, monCame } from './arrive';
 import sound from './sound';
 import type { PokemonBoard } from './types';
 
@@ -47,7 +47,10 @@ it('has a voice for every cue it gives, and a place for every board', () => {
 // "Start with" and "Put on the Bench" answer a question and are no play of their own: nothing was heard (2026-12-23).
 it('lets whatever comes to the court be heard, however it came', () => {
   const settles = (before: PokemonBoard, after: PokemonBoard, kind: string) => sound.hears({ is: 'beat', step: step([], kind), beat: null, before, after, theirs: false, usual: [] })!.map((c) => c.voice);
-  expect(settles({ ...board, you: { ...board.you, active: null } }, board, 'pick')).toEqual(['lands']);
+  expect(comesDown({ ...board, you: { ...board.you, active: null } }, board)).toEqual([mine]); // `Lands.tsx` says it when it is down
+  const back = { ...board, you: { ...board.you, active: 'other', bench: [mine, ...board.you.bench] } };
+  expect(comesDown(back, board)).toEqual([mine]);
+  expect(comesDown(board, board)).toEqual([]);
   expect(settles(board, withEnergy(board, 'new-energy'), 'pick')).toEqual(['energy']);
   expect(settles(board, board, 'pick')).toEqual([]);
 });
