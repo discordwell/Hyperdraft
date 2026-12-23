@@ -647,7 +647,7 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
       {mark === "exact" && (
         <>
           <Glyph name="exact" size={18} />
-          {!compact && <span style={{ fontSize: 12, fontWeight: 700 }}>Exact</span>}
+          {!compact && <span style={{ fontSize: 16, fontWeight: 700 }}>Exact</span>}
         </>
       )}
       {mark === "runs" && <Glyph name="runs" size={18} />}
@@ -822,7 +822,7 @@ export function ThingLine(props: ThingLineProps) {
   const tip = useTip({ title: x.name, line: frightLine(x) });
   // In a crowded room let the bar use the whole row and put Block with the other chips.
   const compact = props.box.w < (e?.block ? 184 : 160);
-  const chipSize = props.box.w < 100 ? 12 : compact ? 14 : 15;
+  const chipSize = props.box.w < 100 ? 12 : compact ? 14 : 16;
   const shield = e !== null && e.block > 0 && <BlockShield figure={fig} n={e.block} u={0.7} tip={BLOCK_TIP(e.block, block)} />;
   const statuses = Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>).filter(([id, n]) => n !== 0 && id !== CORNERED && STATUS_GLYPH[id] !== undefined);
   // Its own signs, four at most and the rest behind one mark (plate-signs.ts). What the held card makes of it (its forecast,
@@ -846,7 +846,7 @@ export function ThingLine(props: ThingLineProps) {
         {!compact && shield}
         <span className="display" style={{ fontSize: compact ? chipSize : 17, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
           <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>
-          {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: 12 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
+          {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: compact ? 12 : 16 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
         </span>
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
           <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} up={up} />
@@ -1120,7 +1120,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
   if (o.does === "none")
     return (
       <>
-        {o.barsLeft > 0 && <Count glyph="bars" size={15} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />}
+        {o.barsLeft > 0 && <Count glyph="bars" size={16} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />}
         {breaks}
       </>
     );
