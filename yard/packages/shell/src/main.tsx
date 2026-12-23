@@ -201,7 +201,7 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 // opens its page (LN496; ui/Tip.tsx). A page under test is ready once it has the parts.
 // Regression (2026-12-21): the file was asked for when an explanation was first held, so until then a click on a foe, a
 // card or a trophy opened nothing: only the terms' pages are known without it.
-const parts: readonly Later<unknown>[] = [stagePart(game.stage), PANEL].filter((p) => p !== null);
+const parts: readonly Later<unknown>[] = [stagePart(game.stage), game.views.part ?? null, PANEL].filter((p) => p !== null);
 if (hooks) installHooks(store, clock, () => Promise.all([ready, named, ...parts.map((p) => p.want())]).then(() => undefined), audio);
 
 /** He has gone on from the title: its pictures are waited for no more. */

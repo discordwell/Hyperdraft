@@ -82,7 +82,7 @@ import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
 import { KIND_NAME, LINE_UID, LandComes, LandMark, Line, NextIn, SkateMark, Sticker, asksFirst, bibleWord, blockThen, isFlat, landRect, landingAt, landings, lineFace, nextAt, offSign, runsOnTo, skateEnd, speaksOfGrip, written } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
-import { godName } from "./offer.tsx";
+import { godName } from "./gods.ts";
 import { Asks, AsksElsewhere, debtOn } from "./asks.tsx";
 import type { Aside, N, Takes } from "./num.tsx";
 import { knowsPlaying } from "./played.ts";

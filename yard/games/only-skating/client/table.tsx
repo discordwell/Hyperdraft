@@ -34,7 +34,7 @@ import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
-import { godName } from "./offer.tsx";
+import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { STICKER_W } from "./line.tsx";
 import { NARROW, WALL_FOOT, marginOf } from "./margins.ts";

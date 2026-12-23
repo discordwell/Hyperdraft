@@ -435,6 +435,8 @@ export type DealDress = {
 };
 
 export type Views<G extends GameShape> = {
+  /** What some of these are drawn with, where that comes behind the title (app/later.ts); a page one goes to waits for it by `GameClient.needs`. */
+  readonly part?: Later<unknown>;
   /** The shell's own when absent: the game's title and hook, CONTINUE, NEW RUN, SETTINGS. */
   readonly title?: View<G>;
   /** The shell's own when absent: Regular or Hard, and a variant for a game with named tunings. */
