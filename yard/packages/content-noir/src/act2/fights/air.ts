@@ -32,7 +32,7 @@ export const air: Fight = {
     id: AIR, name: "Air", act: 2, tier: "normal", street: false,
     mech: says(`${TANK} energy, and it doesn't refill. Spending cards needs no air. Going up takes a turn.`, `${TANK} energy for the whole dive`, { rule: { id: "tank", energy: TANK, up: FIRST_DECK } }),
     place: { plate: "bg/case/air", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: HOSE_MAN }, says: "Can you hear me, Sloane? Don't answer. It's air." },
+    opening: null,
     people: [],
     enemies: [slot(PIER_DIVER)],
     waves: [wave([slot(PIER_DIVER)], 3), wave([slot(PIER_DIVER)], 5)],
@@ -58,7 +58,7 @@ export const air: Fight = {
   leads: [
     {
       def: { id: leadId("a2_47_air"), act: 2, kind: "pool", title: "Air", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: AIR }, reads: [] },
-      says: "The mayor's divers are after a trunk under Pier Six. I can lend you a suit. I can't lend you much air.",
+      says: "The mayor's divers are after a trunk under Pier Six. I can lend you a suit, but not much air.",
       by: "bust/stevedore",
       story: { channel: "door", circles: ["docks", "river"] },
     },
@@ -66,7 +66,7 @@ export const air: Fight = {
   spot: { district: "narrows", spot: [0.37, 0.73] },
   story: {
     speaker: "bust/stevedore", knows: ["docks", "river"],
-    cracked: ["Two tugs on that wire and I'd have cut it and gone home. You gave me one."],
+    cracked: [],
     hands: {},
   },
 };

@@ -107,7 +107,7 @@ export type EndOffer = {
   readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
   /** What this end does to the Doorman by his own doors (mechanics/cage/gate.ts `doorsAhead`; 2026-12-22); null with nothing. */
   readonly doors: DoorsDo | null;
-  /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
+  /** This end takes the last of his health, so the run ends, never told from a hidden move. */
   readonly endsRun: boolean;
   /** The card SCP-106 takes with him as this end is pressed (mechanics/cage/foes/scp_106.ts), by its name; absent where he takes none. */
   readonly sinks?: { readonly card: number; readonly name: string };

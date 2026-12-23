@@ -19,13 +19,13 @@ import type { ActionKey } from "../../packages/shell/src/engine.ts";
 import { loadShellClient } from "../../packages/shell/node/load.ts";
 import { RunRecord } from "../../packages/shell/src/session/record.ts";
 import { shown } from "../cmd/owner-runs.ts";
-import { loadGame } from "../cmd/check.ts";
+import { loadGame } from "../run/load-game.ts";
 import { buildsFilesBeside, digestsReader, readRuns, servedBuilds } from "../cmd/runs.ts";
 import { runOnBuild } from "../run/on-build.ts";
 import { topOf } from "../run/lanes.ts";
 import { corporaOf, fightsFromMarks, rateText, runsHtml, runsText, sections, shellDigest } from "../run/site-runs.ts";
-import { YARD } from "./toy.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
+import { YARD } from "./git.ts";
 
 const OWNER_LOGS = [
   "r-5dd89281-4974-4a26-ad27-9f13534d77c1.jsonl",

@@ -4,10 +4,11 @@
 // a layer takes the page: the introduction, a drawer, a panel over the page.
 // Then undo's own keys on every machine.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { KeyPress } from "../src/app/keys.ts";
-import { pageTakenBy, routeKey } from "../src/app/keys.ts";
+import { pageTakenBy, routeKey, spendsOnSpace } from "../src/app/keys.ts";
 import { undoKey } from "../src/app/machine.ts";
+import { drags } from "../src/ui/drag.ts";
 import { tiny } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
 
@@ -69,6 +70,20 @@ describe("a key under a layer that takes the page", () => {
     expect(rev(t)).toBe(r + 1);
   });
 
+  // Regression (a player's look, 2026-12-22): E ended the turn while a card was held over a foe, which then went back to
+  // the hand of the next turn.
+  it("changes nothing while a card is in the air, and Escape still goes through", () => {
+    const t = played();
+    const r = rev(t);
+    drags.set({ uid: 1, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, w: 100, h: 140, over: null });
+    for (const k of [press("e"), press("1"), press("Enter"), press("z", { ctrl: true })]) expect(routeKey(t.store, k)).toBe(false);
+    expect(rev(t)).toBe(r);
+    expect(routeKey(t.store, press("Escape"))).toBe(true);
+    drags.set(null);
+    expect(routeKey(t.store, press("e"))).toBe(true);
+    expect(rev(t)).toBe(r + 1);
+  });
+
   it("changes nothing under a drawer, and Escape still closes it", () => {
     const t = played();
     t.store.openDrawer("deck");
@@ -90,6 +105,48 @@ describe("a key under a layer that takes the page", () => {
     expect(routeKey(t.store, press("e"))).toBe(false);
     expect(routeKey(t.store, press("z", { ctrl: true }))).toBe(false);
     expect(rev(t)).toBe(r);
+  });
+});
+
+describe("Space on a card of the hand", () => {
+  /** As much of an element as the router asks: the selectors it, or what stands round it, answers to, and those of what it holds. */
+  class El {
+    readonly is: string;
+    readonly around: El | null;
+    readonly holds: readonly string[];
+    constructor(is: string, around: El | null = null, holds: readonly string[] = []) {
+      this.is = is;
+      this.around = around;
+      this.holds = holds;
+    }
+    closest(q: string): El | null {
+      return this.is === q ? this : (this.around?.closest(q) ?? null);
+    }
+    querySelector(q: string): object | null {
+      return this.holds.includes(q) ? {} : null;
+    }
+  }
+  const [PLAYS, CARD] = ["button[data-action-key]", '[data-card-zone="hand"]'];
+  const at = (key: string, target: El) => Object.assign(press(key), { target: target as unknown as EventTarget });
+
+  // Regression (2026-12-23): in three games that draw their own hand, a card pressed by the mouse and put back was played by
+  // the Space that skips an animation, for the press had left the keys on its button.
+  it("plays none, whichever of the button and the card holds the other", () => {
+    vi.stubGlobal("Element", El);
+    try {
+      for (const target of [new El(PLAYS, null, [CARD]), new El("span", new El(PLAYS, new El(CARD))), new El(CARD, new El(PLAYS, null, [CARD]))]) {
+        const [down, enter] = [at(" ", target), at("Enter", target)];
+        expect([routeKey(played().store, down), down.prevented, spendsOnSpace(down)]).toEqual([true, true, true]);
+        expect(spendsOnSpace(enter)).toBe(false);
+      }
+      // Any other button is its own: END TURN, a card that is only picked up, one of a page of rewards.
+      for (const target of [new El(PLAYS), new El("button", null, [CARD]), new El(PLAYS, null, ['[data-card-zone="reward"]'])]) {
+        const down = at(" ", target);
+        expect([routeKey(played().store, down), down.prevented, spendsOnSpace(down)]).toEqual([false, false, false]);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

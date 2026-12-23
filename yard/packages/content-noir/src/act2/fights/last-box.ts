@@ -42,7 +42,7 @@ export const lastBox: Fight = {
     id: LAST_BOX, name: "The Old Man's Last Box", act: 2, tier: "normal", street: false,
     mech: says("The box opens all in one turn. Fall short and the pins drop, but Jimmy holds one more each time.", "All in one turn", { rule: { id: "pins", step: BOX } }),
     place: { plate: "bg/case/the_old_mans_last_box", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: JIMMY }, says: "Shh. She's telling me about herself." },
+    opening: null,
     people: [],
     enemies: [slot(JIMMY)],
     waves: [wave([slot(HOYT)], 3)],
@@ -59,7 +59,7 @@ export const lastBox: Fight = {
   leads: [
     {
       def: { id: leadId("a2_36_the_old_mans_last_box"), act: 2, kind: "pool", title: "The Old Man's Last Box", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: LAST_BOX }, reads: [] },
-      says: "I opened half the safes in this town, son. The Merchants' went bust with one I never got to.",
+      says: "The Merchants' went bust with the one safe I never got to open, son.",
       by: "bust/drifter",
       story: { channel: "door", circles: ["flats", "precinct"] },
     },
@@ -67,7 +67,7 @@ export const lastBox: Fight = {
   spot: { district: "flats", spot: [0.29, 0.13] },
   story: {
     speaker: "bust/drifter", knows: ["flats", "precinct"],
-    cracked: ["Forty years I wondered. Let's not count it here."],
+    cracked: [],
     hands: {},
   },
 };

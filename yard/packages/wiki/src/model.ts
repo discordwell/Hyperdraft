@@ -5,11 +5,11 @@
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
 import type { ActNo, CardDef, CardSymbol, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, faceSymbols, hasEnergyPool, initialRun, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
+import { answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, faceSymbols, hasEnergyPool, initialRun, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { foldsFrom, spoilerFoe } from "./ask.ts";
 import type { Behaviour, Called } from "./behaviour.ts";
-import { describeEnemy, movesOf } from "./behaviour.ts";
+import { describeEnemy, moveText, sizesOf } from "./behaviour.ts";
 import type { AnyExample, ExampleStyle, ExampleView, ExampleWords } from "./examples.ts";
 import { viewExample } from "./examples.ts";
 import type { CaseFacts, FlagFacts } from "./cases.ts";
@@ -202,8 +202,7 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
 
 function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef, from: number, called: Called | undefined): EnemyFacts {
   const behaviour = describeEnemy(game, def, called);
-  const itc = withVoice({ game, combat: null }, "it");
-  const intents = movesOf(def.pattern).map((act) => ({ name: act.name, text: `${actionText(itc, act, "enemy")}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}${insteadOf(game, null, def.pattern, act, "enemy")}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
+  const intents = sizesOf(game, def.pattern).map((all) => ({ act: all[0]!, all })).map(({ act, all }) => ({ name: act.name, text: `${moveText(game, all)}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}${insteadOf(game, null, def.pattern, act, "enemy")}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
   const hard = initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} });
   const met: CaseTier[] = tiers.size === 0 ? ["normal"] : (["normal", "elite", "boss"] as const).filter((t) => tiers.has(t));
   const byHp = new Map<number, CaseTier[]>();
@@ -244,7 +243,7 @@ function castNames(cast: CastRef | null | undefined): string[] {
 /** Every name a case shows over an enemy (rule 146): its slots' and waves' casts, and those its enemies' and Scene's arrivals give. */
 function castsOfCase(game: Game, c: CaseDef): { name: string; enemy: EnemyId }[] {
   const out: { name: string; enemy: EnemyId }[] = [];
-  for (const slot of [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]) for (const name of castNames(slot.cast)) out.push({ name, enemy: slot.enemy });
+  for (const slot of caseSlots(c)) for (const name of castNames(slot.cast)) out.push({ name, enemy: slot.enemy });
   const actors = [...new Set(caseSlots(c).map((s) => s.enemy))].map((id) => game.content.enemies[id]?.pattern.actions ?? []);
   for (const actions of [...actors, c.scene.pattern?.actions ?? []]) {
     for (const a of actions) for (const op of opsIn(a.effect)) if (op.op === "summon") for (const name of castNames(op.cast)) out.push({ name, enemy: op.enemy });

@@ -9,7 +9,7 @@ import { FIRE_UNANSWERED, JOE_NAMED } from "../act1/flags.ts";
 import { TUESDAY } from "../act1/people.ts";
 import { eliteTake } from "../act1/cases.ts";
 import { BLACK_CANDLE, FOREMAN } from "../act2/people.ts";
-import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, inOrder, later, player, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, inOrder, later, player, says, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
 import { CHORISTER, GRAVES, GUEST_FROM_BELOW, HOLD_THE_NOTE, HOLLOW_MAN, HYMNAL, LAMPLIGHTER, MASKED_GUEST, PENHALLOW, USHER, VAIL } from "./enemies.ts";
 
@@ -92,22 +92,29 @@ export const lamplightersRound: CaseDef = {
 
 const THE_STONE = 0.44;
 
-/** Two of the League's men stand between Augie and the stone, and each thing done there calls another of them in. */
+const THE_FOREMAN = stepKey("the_foreman");
+
+/**
+ * The League's men stand between Augie and the stone, and the paper prints what he does there: hit one of them, and
+ * another who read it comes in; hit nobody, and they set another line of the page he came to pull. Once the foreman is
+ * asked he stops it.
+ */
 export const stopPress: CaseDef = {
   id: STOP_PRESS, name: "Stop the Presses", act: 3, tier: "normal", street: false,
+  mech: says("The paper prints what you do. Hit anybody, and one more of them comes in. Hit nobody, and a step asks 1 more. The foreman can stop it.", "The paper prints what you do", { rule: { id: "headline", foreman: THE_FOREMAN, loud: "SLOANE RUNS WILD", quiet: "NOTHING TO SEE" } }),
   place: { plate: "bg/case/stop_press", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: USHER }, says: "The League has paid for this page, sir. Kindly step back." },
+  opening: null,
   people: [{ who: FOREMAN, at: 0.05 }],
   enemies: [slot(USHER), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  // Nobody watches the clock here: what you do brings them, one as each step fills.
+  // Nobody watches the clock here: who comes read it in the paper, one an edition.
   waves: [wave([slot(USHER)], null), wave([slot(MASKED_GUEST)], null), tenantOut],
   scene: { name: "The Composing Room", pattern: null },
-  // In order, then together: the type is read first, to know which column; then the press and the column are two jobs.
+  // In order, then together: the type is read first, to know which column; then the foreman and the column are two jobs.
   beats: [
-    together(step("the_reversed_type", "Read the type backwards", [symbols(3, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the stone", at: THE_STONE }, startProgress: [{ flag: FIRE_UNANSWERED, amount: 1 }], onFill: [call] })),
+    together(step("the_reversed_type", "Read the type backwards", [symbols(3, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the stone", at: THE_STONE }, startProgress: [{ flag: FIRE_UNANSWERED, amount: 1 }] })),
     together(
-      step("the_foreman", "Ask the foreman", [symbols(2, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: FOREMAN }, onFill: [call] }),
-      step("pull_the_column", "Pull the column", [symbols(3, "lens", "key")], { at: 0.34, pose: "key", subject: { thing: "the stone", at: THE_STONE }, onFill: [call] }),
+      step(THE_FOREMAN, "Ask the foreman", [symbols(2, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: FOREMAN } }),
+      step("pull_the_column", "Pull the column", [symbols(3, "lens", "key")], { at: 0.34, pose: "key", subject: { thing: "the stone", at: THE_STONE } }),
     ),
   ],
   // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; the wire room hears where the act's
@@ -130,7 +137,7 @@ export const ashworthsMirrors: CaseDef = {
   id: ASHWORTHS_MIRRORS, name: "Ashworth's Mirrors", act: 3, tier: "elite", street: false,
   place: ashworthsGate,
   // Story v2 C9: Graves answers the door, waiting in the hall until his wave comes in (rule 184).
-  opening: { who: { by: "enemy", enemy: GRAVES }, says: "Mr. Ashworth is not at home, sir." },
+  opening: null,
   people: [],
   // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
   // one guy who was calling two dudes"), so the one he rang in on turn 1 stands in the room from the start (his turn-2

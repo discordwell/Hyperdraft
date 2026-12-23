@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { variantsOf } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { HARD_PUSH } from "../content/hard.ts";
 import { CAGE_TUNING, cageTuning } from "../mechanics/cage/tuning.ts";
 import { DARE_TUNING, dareTuning } from "../mechanics/dare/tuning.ts";
 import { VARIANT_FILES } from "../variants/index.ts";
@@ -56,7 +57,7 @@ describe("the variants: as decided, and each fork T5 kept open", () => {
   });
 
   it("as decided plays the modules' draft numbers: every fork's first arm, which sets nothing", () => {
-    expect(cageTuning(game)).toEqual(CAGE_TUNING);
+    expect(cageTuning(game)).toEqual({ ...CAGE_TUNING, hardPush: HARD_PUSH });
     expect(dareTuning(game)).toEqual(DARE_TUNING);
     for (const f of forks) expect([f.id, f.arms[0]?.sets]).toEqual([f.id, {}]);
   });

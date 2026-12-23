@@ -66,7 +66,7 @@ function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly
       data-deal={deal?.id ?? ""}
       data-words="rules"
       data-move-on="new-run"
-      aria-label={`${name}: ${deal?.face ?? words.none.line}`}
+      aria-label={[name, deal?.face ?? words.none.line].filter((x) => x !== "").join(": ")}
       onPointerEnter={(e) => (tip.onPointerEnter(e), e.pointerType === "mouse" && setOver(true))}
       onPointerLeave={(e) => (tip.onPointerLeave(e), setOver(false))}
       onFocus={(e) => (tip.onFocus(e), setFocus(e.currentTarget.matches(":focus-visible")))}

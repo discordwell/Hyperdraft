@@ -31,9 +31,9 @@ export const toppleHits = (op: Extract<CourseOp, { readonly op: "topple" }>, t: 
   walls <= 0 ? 0 : walls + (t.toppleWalls === undefined ? stepsAt(op.again, own) : 0);
 
 /**
- * What a card laid next to a wall gives it while a Fold stands, in the Fold's own M (promise 28): `rise` of one and its
- * counted walls, the other walls standing from the `from`th on. With `from` 2 it gives 1, 1, 3, 6, 10 for 0 to 4 of them,
- * and their squares, 1, 1, 4, 9, 16, under `foldShape` "square".
+ * What a card laid next to a wall mends it by, or has it hit for, while a Fold stands, in the Fold's own M (promise 28):
+ * `rise` of one and its counted walls, the other walls standing from the `from`th on. With `from` 2 it gives 1, 1, 3, 6, 10
+ * for 0 to 4 of them, and their squares, 1, 1, 4, 9, 16, under `foldShape` "square".
  */
 export function foldGives(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning): number {
   const k = 1 + Math.max(0, foldCounted(op, c, data) - (op.from - 1));

@@ -45,6 +45,23 @@ export const SLOP = 24;
 /** The same for a card from the hand, which only a deliberate drop lands: the line between two targets side by side is no place of its own. */
 export const SEAM = 4;
 const THRESHOLD = 6;
+/** The mouse's other button, among `buttons`. */
+const RIGHT = 2;
+
+/** Swallows the menu the button now down asks for, on its press or on its release: nothing on the page opens by it. */
+function swallowMenu(): void {
+  const menu = (e: Event) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    done();
+  };
+  const done = () => {
+    window.removeEventListener("contextmenu", menu, { capture: true });
+    window.removeEventListener("pointerdown", done, { capture: true });
+  };
+  window.addEventListener("contextmenu", menu, { capture: true });
+  window.addEventListener("pointerdown", done, { capture: true });
+}
 
 function inside(r: Rect, x: number, y: number, slop: number): boolean {
   return x >= r.x - slop && x <= r.x + r.w + slop && y >= r.y - slop && y <= r.y + r.h + slop;
@@ -140,8 +157,17 @@ function cardInPlace(uid: number, from: string): HTMLElement | null {
   return [...document.querySelectorAll<HTMLElement>(`[data-card-uid="${uid}"]`)].find((el) => el.getAttribute("data-card-zone") === from && el.closest("[data-drag-ghost], [data-drag-back]") === null) ?? null;
 }
 
-/** A card dropped where nothing takes it, flying back from where it was let go. */
-export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number };
+/** Where the lifted card's place stands, at the card's own size however the hand turns it; null where the page has it no more. */
+function placeOf(s: DragState): Rect | null {
+  const el = cardInPlace(s.uid, s.from);
+  if (el === null) return null;
+  const r = designRect(el);
+  const [w, h] = [el.offsetWidth, el.offsetHeight];
+  return { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h };
+}
+
+/** A card dropped where nothing takes it, flying back from where it was let go. `refused`: it was let go on a place, which did not take it. */
+export type DragBack = { readonly uid: number; readonly from: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly id: number; readonly refused: boolean; /** Its place, where it lands: a game shows the card there again once `getBack` holds it no more. */ readonly home: Rect | null };
 
 /** How long a card takes to spring back. */
 export const BACK_MS = 180;
@@ -168,15 +194,15 @@ export class DragStore {
   }
 
   /** The card let go at `s` springs back to its place, and is gone when it lands. */
-  springBack(s: DragState): void {
-    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, id: ++this.backs };
+  springBack(s: DragState, refused = false): void {
+    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h, id: ++this.backs, refused, home: placeOf(s) };
     this.back = back;
     for (const fn of [...this.listeners]) fn();
     setTimeout(() => {
       if (this.back?.id !== back.id) return;
       this.back = null;
       for (const fn of [...this.listeners]) fn();
-    }, BACK_MS + 40);
+    }, BACK_MS);
   }
 }
 
@@ -236,6 +262,8 @@ export function startDrag(opts: {
   readonly away?: boolean;
   /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
   readonly over?: (x: number, y: number) => string | null;
+  /** A card that can go nowhere: where a press would have lifted it this is asked in its place, once, and nothing is lifted. */
+  readonly refuse?: (at: { readonly x: number; readonly y: number }) => void;
   /** The card lifted sprang back with nothing asked of `onDrop`: Escape, or a pointer taken away. */
   readonly onLost?: () => void;
   readonly store?: DragStore;
@@ -269,6 +297,13 @@ export function startDrag(opts: {
   let client = { x: e.clientX, y: e.clientY };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
+    // The other button pressed while a mouse holds a card puts it back, as Escape does. Regression (a player's look,
+    // 2026-12-22): it opened the words of what lay under the card, and the release played it there.
+    if (dragging && ev.pointerType === "mouse" && (ev.buttons & RIGHT) !== 0) {
+      swallowMenu();
+      swallowReleaseClick();
+      return cancel(new Event("lost"));
+    }
     // The button came up outside the window, where no release reached the page: the card is not held any more.
     if (ev.pointerType === "mouse" && ev.buttons === 0) return cancel(new Event("lost"));
     client = { x: ev.clientX, y: ev.clientY };
@@ -284,6 +319,12 @@ export function startDrag(opts: {
       if (row !== null && inRow(ev) && (slidFrom !== null || slides(row, dx, dy))) {
         slidFrom ??= row.scrollLeft;
         row.scrollLeft = slidFrom - dx;
+        return;
+      }
+      if (opts.refuse !== undefined) {
+        stop();
+        swallowReleaseClick();
+        opts.refuse(p);
         return;
       }
       dragging = true;
@@ -336,7 +377,7 @@ export function startDrag(opts: {
     // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
     swallowReleaseClick();
     const held: DragState = { ...s, ...point, ...over(point) };
-    if ((held.over === null && opts.away !== true) || opts.blocked() || opts.onDrop(s.uid, held.over, held) === "none") store.springBack(held);
+    if ((held.over === null && opts.away !== true) || opts.blocked() || opts.onDrop(s.uid, held.over, held) === "none") store.springBack(held, held.over !== null);
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
   const cancel = (event: Event) => {

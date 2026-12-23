@@ -8,15 +8,15 @@
 // a held door's price is core's `loseHp` on the player, which Block does not stop; the Counting Man's count and fork
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
-import type { ActionDef, ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { handToBox, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
 import { remake } from "./made.ts";
-import { cageOps, hidersIn, runRow, thingDataOf } from "./data.ts";
+import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
 import { SIGN, signText } from "./foes/words.ts";
@@ -110,6 +110,35 @@ function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number
   return blowOf(es, e, pattern.actions.find((a) => a.id === id), more);
 }
 
+/** How much harder a thing of this push pushes on Hard in this fight: nothing at the front gate, in a room one hand long, or for one that pushes nothing. */
+export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: number): number {
+  const more = cageTuning(game).hardPush[c.act - 1]!;
+  if (push === 0 || more === 0) return 0;
+  const { gate, oneHand } = caseDataOf(game, c.id);
+  return gate === undefined && oneHand === undefined ? more : 0;
+}
+
+/** A thing's own push in this fight: its data's, and what Hard adds. */
+function pushOn(es: EncSim, push: number): number {
+  const own = Math.round((push * cageTuning(es.game).pushBps) / 10000);
+  return es.run.difficulty === "hard" ? own + hardPushIn(es.game, caseDef(es.game.content, es.enc.caseId), push) : own;
+}
+
+/** What a thing's first move hits for, before anything adds to it. */
+function firstBlow(game: Game, { enemy, opensWith }: Pick<EnemySlot, "enemy" | "opensWith">): number {
+  const { pattern } = enemyDef(game.content, enemy);
+  const first = opensWith?.[0] ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
+  const hits = (pattern.actions.find((a) => a.id === first)?.effect ?? []).flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount * (typeof op.times === "number" ? op.times : 1)] : []));
+  return hits.reduce((n, x) => n + x, 0);
+}
+
+/** What each thing that comes in as the next turn starts first hits him for, as its move says: shown over its dark figure (`CageView.coming`). */
+export function comingBlows(es: EncSim): readonly { readonly enemy: string; readonly hit: number }[] {
+  const next = toldWave(es.enc);
+  if (next === null) return [];
+  return waveSlots(es, next).map((slot) => ({ enemy: slot.enemy, hit: firstBlow(es.game, slot) }));
+}
+
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */
 export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = hidersIn(es.game, es.enc.caseId)): ThingView {
   const d = thingDataOf(es.game, e.enemy) ?? NO_DATA;
@@ -120,7 +149,7 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     enemy: e.enemy,
     nerve: e.maxHp,
     left: e.hp,
-    push: Math.round((d.push * cageTuning(es.game).pushBps) / 10000),
+    push: pushOn(es, d.push),
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,

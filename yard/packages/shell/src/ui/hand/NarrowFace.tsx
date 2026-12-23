@@ -11,7 +11,7 @@ import { useStore } from "../../app/context.tsx";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph } from "../Glyph.tsx";
-import { framePath, useFlying } from "../card/Card.tsx";
+import { CardAlso, framePath, useFlying } from "../card/Card.tsx";
 import { setCardFace } from "../card/faces.ts";
 import { RarityCorner, rarityFrame } from "../card/rarity.tsx";
 
@@ -120,6 +120,8 @@ export function NarrowFace(props: {
         )}
       </div>
       <span {...says} style={{ position: "absolute", left: PAD, top: PAD }}>{cost}</span>
+      {f.also !== undefined && <CardAlso mark={f.also} left={PAD} top={PAD + DISC + 4} />}
+      {f.pinned !== undefined && <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: room + 2 * PAD, pointerEvents: "none" }}>{slots?.pinned?.(f.pinned, h)}</div>}
     </div>
   );
 }

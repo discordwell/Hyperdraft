@@ -1,4 +1,4 @@
-// The pilot learns the game (stage A2; harness/stages/A2.md): a behaviour test for each mechanic action. The actions are
+// The pilot learns the game (stage A2): a behaviour test for each mechanic action. The actions are
 // the cage's end-turn payload (mechanics/cage/index.ts `endTurn`: its menu and `search.seeds`, press and hold; press
 // shuts a door whose bars hold, or lets a short cage burst) and the turn's card plays the plan's promises make choices of
 // (bible/plan.ts): Fright aimed at a thing (promises 1, 3), the noise (2, 4), Duck's calm (4), bars standing (5), A
@@ -7,7 +7,7 @@
 // pilot's choice in both. The run's results/A2/r1/p1/solo.md tables them.
 //
 // The pilots are the measuring player (harness/jobs/ladder.ts `measuringRung`), which every later measure plays by, and
-// the job's pilot (harness/jobs/A2.job.ts: the turn search on the game's run policy). Each position is a fight of the
+// the job's pilot (the turn search on the game's run policy). Each position is a fight of the
 // pack with the hand it names, the rest of the deck in the draw pile, and its things as it sets them.
 
 import { readFileSync } from "node:fs";

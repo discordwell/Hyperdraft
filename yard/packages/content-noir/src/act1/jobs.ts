@@ -20,7 +20,6 @@ export const act1Jobs: Readonly<Record<string, readonly JobId[]>> = {
   smoke_over_tar_street: [EVIDENCE, LESSON],
   rats_in_the_coal_cellar_act1: [NEIGHBOR, LESSON],
   chalk_on_the_water_tower: [EVIDENCE, OLD_FILE],
-  a_clean_pair_of_hands: [EVIDENCE, OLD_FILE],
   coffee_in_the_jungle_act1: [EVIDENCE, LESSON],
   the_ice_house: [EVIDENCE, QUIET_JOB, OLD_FILE],
   cuffed_to_the_witness: [EVIDENCE, RUSH_JOB],

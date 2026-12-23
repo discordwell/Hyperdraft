@@ -18,9 +18,8 @@ import { testDir } from "../../packages/tmp/src/test.ts";
 import type { WatchOptions } from "../cmd/read-runs.ts";
 import { Watch, inCheckout, main, runsIn } from "../cmd/read-runs.ts";
 import "./own-lock.ts";
-import { run as git } from "./stage/scratch.ts";
-import { cloneBesideStranger } from "./stage/stranger.ts";
-import { YARD } from "./toy.ts";
+import { YARD, run as git } from "./git.ts";
+import { cloneBesideStranger } from "./stranger.ts";
 
 const MINUTE = 60_000;
 const T0 = Date.parse("2026-01-02T12:00:00.000Z");

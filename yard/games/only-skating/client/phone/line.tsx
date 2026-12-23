@@ -21,7 +21,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import type { LineChip } from "../line.tsx";
-import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, sumOf, sumWords } from "../line.tsx";
+import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, LINE_LOOK, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, spotEaten, spotLine, sumOf, sumWords } from "../line.tsx";
 import { figure, partsSaid } from "../sum.tsx";
 import type { GlyphName, Kind, LineTurn, LineView, SpotShape } from "../shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, spotGlyph } from "../shape.tsx";
@@ -72,24 +72,21 @@ function Cell(props: { readonly glyph: GlyphName; readonly n: number | string; r
   );
 }
 
-/** The spot: its shape's symbol and the kinds it favours under it, the Ultimate bonus where it stands, struck once eaten. */
+/** The spot: its shape's symbol and the kinds that count here under it, the Ultimate bonus where it stands, struck once eaten. */
 function SpotCell(props: { readonly line: LineView }) {
   const s = props.line.spot;
-  const kinds = s.kinds.map((k) => KIND_NAME[k].many).join(" and ");
-  const ultimate = s.ultimate ? " The second trick of a kind you play in a turn puts one more of that kind on the bar." : "";
+  const eaten = spotEaten(s);
   // The spot's term, its popout what the kinds it favours are for (LN496, LN606; T7 r5, the verifier's finding 3).
-  const tip = usePhoneTermTip(TERM.spot, { title: `This fight's spot: ${SPOT_WORDS[s.shape]}`, line: s.bonus ? `Where this fight is skated. It favours ${kinds}. ${s.kinds.map((k) => KIND_FOR[k]).join(" ")}${ultimate}` : "Where this fight is skated. Its bonus is eaten for this fight." });
+  const tip = usePhoneTermTip(TERM.spot, { title: `This fight's spot: ${SPOT_WORDS[s.shape]}`, line: spotLine(s) });
   return (
-    <span {...tip} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${SPOT_WORDS[s.shape]}${s.bonus ? "" : ", eaten"}`} style={cellLook(LINE_CELL.spot, { opacity: s.bonus ? 1 : 0.45 })}>
+    <span {...tip} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${SPOT_WORDS[s.shape]}${eaten ? ", eaten" : ""}`} style={cellLook(LINE_CELL.spot, { opacity: eaten ? 0.45 : 1 })}>
       <Glyph name={spotGlyph(s.shape)} size={18} />
       {/* A spot of every kind has five marks (the Last Park): two rows of them, inside its cell. */}
       <span style={{ display: "inline-flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 42, gap: 1 }}>
-        {s.kinds.slice(0, 4).map((k) => (
-          <Glyph key={k} name={kindGlyph(k)} size={11} />
-        ))}
+        {s.counts && s.kinds.slice(0, 4).map((k) => <Glyph key={k} name={kindGlyph(k)} size={11} />)}
         {s.ultimate && <Glyph name="ultimate" size={11} />}
       </span>
-      {!s.bonus && <span aria-hidden="true" style={{ position: "absolute", left: 4, right: 4, top: "50%", borderTop: "var(--stroke-base) solid currentColor", transform: "rotate(-30deg)" }} />}
+      {eaten && <span aria-hidden="true" style={{ position: "absolute", left: 4, right: 4, top: "50%", borderTop: "var(--stroke-base) solid currentColor", transform: "rotate(-30deg)" }} />}
     </span>
   );
 }

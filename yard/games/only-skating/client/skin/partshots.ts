@@ -174,6 +174,10 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     k.rod(C.white, [0, 0, -.05], [0, 0, .05], 1.1, 1.1, 56); k.deck(C.black, 1.5, .4, { at: [0, .06, .1] }, C.dark); for (const x of [-.4, .4]) k.wheel(C.black, .13, { at: [x, -.24, .1] });
     k.ring(C.red, 1.06, .15, { at: [0, 0, .12] }); k.box(C.red, 2.06, .23, .1, { at: [0, 0, .3], turn: [0, 0, -45] });
   } },
+  velvet_rope: { ground: 0x3f7d5c, from: [-12, 10], build(k) {
+    for (const s of [-1, 1]) { k.rod(C.brass, [s*1.02, -1.1, 0], [s*1.02, .74, 0], .1); k.rod(C.brass, [s*1.02, -1.22, 0], [s*1.02, -1.06, 0], .4, .32, 40); k.ball(C.gold, .22, { at: [s*1.02, .9, 0] }); k.ring(C.gold, .16, .05, { at: [s*1.02, .56, 0], turn: [90, 0, 0] }); }
+    k.wire(C.red, [[-.96, .5, .06], [-.7, .02, .14], [-.3, -.34, .2], [0, -.42, .22], [.3, -.34, .2], [.7, .02, .14], [.96, .5, .06]], .17);
+  } },
   heavy_wheels: { ground: 0x9c5fc0, from: [-24, 10], build(k) {
     k.box(C.dark, 2.1, .36, .36, { at: [0, 0, 0] }); for (const s of [-1, 1]) { k.wheel(C.slate, .8, { at: [s*.92, 0, 0], turn: [0, s*66, 0] }, C.brass); }
     k.words('10', C.cream, .4, .3, { at: [.12, .02, .24] }, C.dark);

@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Game } from "../../../packages/core/src/index.ts";
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
 import { PROMISES, plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import { CARD_DEFS } from "../mechanics/line/cards.ts";

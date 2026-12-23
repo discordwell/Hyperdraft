@@ -4,7 +4,7 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, CaseId, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
+  LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
   raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
@@ -14,7 +14,7 @@ import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
 import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
-import { AMBUSH_FLAME, BED, choices, wreck } from "../content/road.ts";
+import { AMBUSH_FLAME, BED, SALE, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import { AMBUSH } from "./kinds.ts";
 import type { Room } from "./foes.ts";
@@ -51,6 +51,13 @@ export const bedOf = ({ gold }: Pick<RunState, "gold">, rest: number): { readonl
   return { hp: heals, gold: heals * BED.each };
 };
 const BEDDED = "bed";
+/** What a shop gives for the light in the lantern now; null for one that is out. */
+export const saleOf = (r: Json | null): { readonly lights: number; readonly gold: number } | null => {
+  const lights = litIn(r);
+  return lights === 0 ? null : { lights, gold: lights * SALE.each };
+};
+/** No answer in the dark water goes by it: the Oil Boat has a "sell" of its own. */
+export const SOLD = "sellLight";
 
 const litIn = (r: Json | null): number => (r as Lantern | null)?.lit ?? 0;
 
@@ -142,9 +149,14 @@ function cardGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Cha
   return card;
 }
 
-/** The relic an answer gives, or null when none is left; `pick` tells a wreck's two apart. */
+/**
+ * The relic an answer gives, or null when none is left; `pick` tells a wreck's two apart. Regression (a guest, 2026-12-23,
+ * who had steered for it): a Firefly Jar shown on day 1 was a Wind Chime on day 4, for the run had been shown others since,
+ * or had its one rare of Act 1. So nothing met on the way counts here, and in Act 1 no wreck holds a rare one.
+ */
 function relicGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "relic" }>): RelicId | null {
-  const order = [...relicPool(game, run, ["common", "uncommon", "rare"])].sort(byItemRoll(chartSeed(run.map!), keyAt(run, stop, "relic"), 0, id => id));
+  const { shown: _, ...unshown } = run;
+  const order = [...relicPool(game, unshown, run.act === game.content.acts[0].act ? ["common", "uncommon"] : ["common", "uncommon", "rare"])].sort(byItemRoll(chartSeed(run.map!), keyAt(run, stop, "relic"), 0, id => id));
   return order[change.pick ?? 0] ?? null;
 }
 
@@ -269,7 +281,7 @@ export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapSt
   if (id === null) return null;
   const named = (foes: readonly EnemyId[]): string => list([...new Set(foes)].map((foe) => {
     const n = foes.filter((x) => x === foe).length, { name } = enemyDef(game.content, foe);
-    return n === 1 ? name : `${n} ${name}s`;
+    return n === 1 ? name : `${n} ${pluralOf(name)}`;
   }));
   const then = ((caseDef(game.content, id).mech?.["foes"] as unknown as Room | undefined)?.then ?? []).flatMap((rise) => ("held" in rise ? rise.held : rise));
   return [named(caseDef(game.content, id).enemies.map((slot) => slot.enemy)), ...(then.length === 0 ? [] : [`then ${named(then)}`])].join(", ");
@@ -359,7 +371,7 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
     const { gold, hp } = bedOf(run, restHealOf(game, run)), stop = run.map === undefined ? null : stopAt(run.map);
     const slept = roadIn(r).done.some(d => d.act === run.act && d.stop === stop?.id && d.choice === BEDDED);
     // The bots pay for a whole night, and only for one.
-    return choosingAt(game, run) !== null && hp > 0 && !slept
+    return choosingAt(game, run) !== null && hp > 0 && !slept && economyValue(game, run, "noRest") === 0
       ? [{ payload: BEDDED, name: "A warm bed", price: `${gold} gold`, gives: `heals ${hp}, and the cove's choice is still yours`, leave: { worth: hp >= Math.floor(run.maxHp * 0.25) ? 1 : 0 } }]
       : [];
   }
@@ -380,6 +392,12 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   });
   if (offers.length === 0 || choice.id !== wreck.id) offers.push({ worth: 0, offer: { payload: ON, name: `${choice.name}: Sail on`, price: "nothing", gives: "nothing", forced: true } });
   return offers.sort((a, b) => b.worth - a.worth).map(o => o.offer);
+}
+
+/** At a shop, the light in the lantern for gold. The test players leave it: what a light is worth to a run is not in their sums. */
+function sale(r: Json | null): HubOffer[] {
+  const got = saleOf(r);
+  return got === null ? [] : [{ payload: SOLD, name: "Sell your light", price: "your lantern goes out", gives: `${got.gold} gold, ${SALE.each} for each light`, leave: { worth: 0 } }];
 }
 
 /** The lantern set to a number of fights in a row. */
@@ -439,6 +457,13 @@ export function addCard(sim: Sim, card: CardDef["id"], tier: number): void {
 /** Gives one answer the menu listed: what it does, in the order the page says it. */
 export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const run = sim.state.run;
+  if (payload === SOLD) {
+    const got = saleOf(r);
+    if (got === null || sim.state.screen.screen !== "fence") throw new Error("no light to sell here");
+    gainGold(sim, got.gold);
+    // Nothing keeps it lit: with the Lamplighter's Fee a shop would buy the same light for ever.
+    return { ...lanternTo(r as Lantern, 0), road: { ...roadIn(r), seen: shown(run, r) } };
+  }
   const here = choiceHere(run, r);
   if (here === null && payload === BEDDED && menu(sim.game, run, r).length > 0) {
     const { gold, hp } = bedOf(run, restHealOf(sim.game, run));
@@ -463,7 +488,7 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
 /** What the lantern has shown by now, kept before its light changes. */
 const shown = (run: RunState, r: Json | null): Road["seen"] => ({ act: run.act, row: lightRow(run, r) });
 
-export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at !== undefined && at.screen !== "board" ? [] : menu(game, run, r)), apply, stands };
+export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at?.screen === "fence" ? sale(r) : at !== undefined && at.screen !== "board" ? [] : menu(game, run, r)), apply, stands, atFence: true };
 
 // ---- in the fights ahead -----------------------------------------------------------------------------------------
 
@@ -496,12 +521,16 @@ export function openFight(es: EncSim, waiting: readonly Waiting[]): void {
 export const drawBy = (waiting: readonly Waiting[]): number => waiting.reduce((sum, omen) => sum + (omen.you?.draw ?? 0), 0);
 export const energyBy = (waiting: readonly Waiting[]): number => waiting.reduce((sum, omen) => sum + (omen.you?.energy ?? 0), 0);
 
-/** The road as a fight closes, the lantern's new count known: what waited in it is spent, what was seen is kept, and a beacon's act is drawn into the way. */
-export function closeFight(es: EncSim, r: Json | null, litNow: number): Road {
+/**
+ * The road as a fight closes, the lantern's new count known: what waited in it is spent, what was seen is kept, and a beacon's act is drawn into the way.
+ * `theirs`: under Stolen Light, the Flame of the foe that fell last.
+ */
+export function closeFight(es: EncSim, r: Json | null, litNow: number, theirs = 0): Road {
   const run = es.run;
   const road = roadIn(r);
   const spent = new Set(waitingIn(es, r));
   const omens = road.omens.flatMap(omen => (!spent.has(omen) ? [omen] : typeof omen.fights === "number" && omen.fights > 1 ? [{ ...omen, fights: omen.fights - 1 }] : []));
+  if (theirs > 0) omens.push({ fights: 1, you: { flame: theirs }, from: "Stolen Light", act: run.act });
   const map = run.map;
   const way = map !== undefined && atBeacon(es) && es.enc.outcome === "victory" ? [...road.way.filter(w => w.act !== map.act), { act: map.act, stops: wayOf(map) }] : road.way;
   return { ...road, seen: shown(run, r), omens, way, best: Math.max(road.best, litNow) };

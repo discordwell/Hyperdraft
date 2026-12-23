@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import { modulesOf, rulesOf } from "../../../packages/core/src/index.ts";
-import { figureMisses } from "../../../harness/checks/wiki/term-figures.check.ts";
-import { ruleWords } from "../../../harness/checks/wiki/rule-word.check.ts";
+import { figureMisses } from "../../../packages/wiki/src/term-figures.ts";
+import { ruleWords } from "../../../packages/wiki/src/rule-words.ts";
 import { termsShapeFaults } from "../../../packages/wiki/src/load-terms.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";

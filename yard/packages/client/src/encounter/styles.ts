@@ -142,7 +142,7 @@ export const ENCOUNTER_CSS = `
 }
 .enc-tab-n { font-size: calc(19 * var(--u)); line-height: 1; padding-right: calc(3 * var(--u)); }
 .enc-tab-life { background: var(--chip-harm); color: var(--on-chip-harm); border-color: var(--chip-harm-rim); --cut: var(--chip-harm); --glyph: var(--on-chip-harm); font-size: calc(17 * var(--u)); line-height: 1; padding-right: calc(6 * var(--u)); }
-.enc-tile-mark { position: absolute; right: calc(3 * var(--u)); top: calc(3 * var(--u)); display: inline-flex; }
+.enc-tile-mark { position: absolute; right: calc(-6 * var(--u)); top: calc(-8 * var(--u)); display: inline-flex; padding: calc(1 * var(--u)); background: var(--step-now); color: var(--on-step-now); --cut: var(--step-now); border: calc(1.5 * var(--u)) solid var(--step-ring); border-radius: calc(3 * var(--u)); }
 /* Rule 193 (Her Mark 4c, K4): the kit's piece a step is worked with, in its tile's bottom left corner beside the pips,
    clear of the step's name and its symbol (at the top left it covered the name's first letter at 1024; outside the corner
    the band's edge cut it). */

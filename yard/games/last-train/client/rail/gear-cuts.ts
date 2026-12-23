@@ -36,54 +36,5 @@ export const CUTS = {
   glint: [180, 827, 60, 12],
 } as const;
 
-// Axle height, radius, then the wheel centres from left to right.
-export const TRUCKS: Readonly<Record<string, readonly number[]>> = {
-  car_armour_plate: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_ash_hopper: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_bellows: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_blowdown: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_brace: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_caboose: [370, 41, 131, 245, 529, 643],
-  car_clinkers_rake: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_coal_shovel: [366, 43, 136, 255, 723, 843],
-  car_coal_shovel_attack: [369, 42, 169, 276, 703, 810],
-  car_coupling_rod: [357, 54, 153, 286, 813, 946],
-  car_cowcatcher: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_cut_loose: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_dead_mans_switch: [364, 47, 137, 257, 725, 846],
-  car_dining_car: [379, 43, 129, 260, 682, 814],
-  car_dining_car_attack: [381, 41, 143, 268, 675, 801],
-  car_double_shift: [366, 45, 137, 257, 730, 850],
-  car_empty: [343, 68, 211, 438, 612, 1243, 1416, 1638],
-  car_firebox_blast: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_flywheel: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_headbutt: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_hot_box: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_mail_car: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_open_her_up: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_pressure_valve: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_ram: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_rivet_gun: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_runaway_boiler: [367, 44, 138, 256, 723, 842],
-  car_salvage_crew: [428, 49, 160, 295, 1064, 1199],
-  car_salvage_crew_attack: [425, 51, 160, 296, 1066, 1201],
-  car_scalding_jet: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_semaphore: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_spark_shower: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_steam_hammer: [378, 33, 99, 197, 550, 648],
-  car_steam_hammer_attack: [381, 30, 122, 214, 532, 623],
-  car_stokers_pride: [580, 40, 159, 292, 393, 761, 862, 991],
-  car_whistle_stop: [580, 40, 159, 292, 393, 761, 862, 991],
-  hook_car: [855, 44, 219, 363, 474, 876, 986, 1128],
-  car_flat: [187, 68, 130, 271, 378, 768, 875, 1012],
-};
-
-// Middle and span of the boots in idle, attack and hit.
-export const BOOTS: Readonly<Record<string, readonly [number, number][]>> = {
-  yard_bull: [[423, 405], [409, 467], [413, 303]],
-  rail_gang: [[447, 323], [447, 323], [447, 323]],
-  tie_burner: [[438, 421], [438, 421], [438, 421]],
-  brand_hand: [[325, 183], [401, 484], [335, 236]],
-  brand_inspector: [[326, 183], [402, 484], [336, 236]],
-  committee_man: [[381, 351], [381, 351], [381, 351]],
-};
+// The bare flatcar's wheels: middle and radius. Every painted figure's are in stands.json (art/take_in.py).
+export const FLAT_WHEELS: readonly (readonly [number, number, number])[] = [[130, 187, 68], [271, 187, 68], [378, 187, 68], [768, 187, 68], [875, 187, 68], [1012, 187, 68]];

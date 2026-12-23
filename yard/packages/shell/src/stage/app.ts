@@ -7,8 +7,10 @@
 // back the graphics it took; and never while the clock is held. A frozen page holds every idle at rest.
 
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { again } from "../art/again.ts";
 import type { ArtTable, Clock, FallHow, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
 import { ActorView, depthOf } from "./actors.ts";
+import type { Backdrop } from "./backdrop.ts";
 import { Backdrops, coverRect, shadeTexture } from "./backdrop.ts";
 import { StageDriver } from "./driver.ts";
 import type { Fills, Spot } from "./effects.ts";
@@ -17,7 +19,7 @@ import type { Graphics as CanvasGraphics } from "./graphics.ts";
 import { graphicsOf } from "./graphics.ts";
 import type { StageTokens } from "./light.ts";
 import type { BackdropSource } from "./place.ts";
-import { backdropSource } from "./place.ts";
+import { backdropSource, placeStandIn } from "./place.ts";
 import { shadeStops } from "./shade.ts";
 import type { Camera, Scenery } from "./scenery.ts";
 import { SCENERY_STEP_MS } from "./scenery.ts";
@@ -98,6 +100,8 @@ export class StageApp {
   private backdropShown = "";
   private backdropWant = "";
   private backdropDrawn = false;
+  /** Gives up asking again for the wanted one's picture, which did not come. */
+  private askNoMore = (): void => {};
   private redraw: ReturnType<typeof setTimeout> | null = null;
   private made: { readonly at: string; readonly src: BackdropSource } | null = null;
   private destroyed = false;
@@ -274,6 +278,12 @@ export class StageApp {
     return this.made.src;
   }
 
+  /** What stands in for the scene's backdrop while its picture does not come. */
+  private standIn(): BackdropSource | null {
+    const s = this.scene;
+    return s === null ? null : placeStandIn(this.deps.table, this.deps.art, s.backdrop, { w: Math.round(this.span(s).w), h: Math.round(s.rect.h) });
+  }
+
   private later(): void {
     if (this.redraw !== null) clearTimeout(this.redraw);
     this.redraw = setTimeout(() => {
@@ -284,23 +294,38 @@ export class StageApp {
 
   /**
    * The backdrop the stage shows at `t`: the scene's, except before a cut's swap, when it is still the one before (the
-   * picture changes in the cut's dark).
+   * picture changes in the cut's dark). A picture that does not come is asked for again (art/again.ts), and its stand-in
+   * is the place until it has.
    */
   private wantBackdrop(t: number): void {
     const src = this.source();
     if (src === null || this.driver.director.beforeSwap(t)) return;
-    const key = Backdrops.key(src, this.size.resolution);
-    if (key === this.backdropShown || key === this.backdropWant) return;
-    this.backdropWant = key;
-    void this.track(this.backdrops.load(src, this.size.resolution)).then((b) => {
-      if (b === null || this.destroyed || this.backdropWant !== key) return;
-      this.backdropWant = "";
+    const { resolution } = this.size;
+    const key = Backdrops.key(src, resolution);
+    if (key === this.backdropWant || (key === this.backdropShown && this.backdropWant === "")) return;
+    this.askNoMore();
+    this.backdropWant = key === this.backdropShown ? "" : key;
+    if (this.backdropWant === "") return;
+    const show = (b: Backdrop, as: string): void => {
       this.backdrop.texture = b.texture;
-      this.backdropShown = key;
-      this.backdrops.shown = key;
+      this.backdropShown = as;
+      this.backdrops.shown = as;
       this.backdropDrawn = b.drawn;
       this.fitBackdrop();
-    });
+    };
+    const get = async (): Promise<void> => {
+      const b = await this.backdrops.load(src, resolution);
+      if (this.destroyed || this.backdropWant !== key) return;
+      if (b !== null) {
+        this.backdropWant = "";
+        return show(b, key);
+      }
+      if (src.kind === "picture") this.askNoMore = again(src.url, () => void this.track(get()));
+      const under = this.standIn();
+      const drawn = under === null ? null : await this.backdrops.load(under, resolution);
+      if (under !== null && drawn !== null && !this.destroyed && this.backdropWant === key) show(drawn, Backdrops.key(under, resolution));
+    };
+    void this.track(get());
   }
 
   private fitBackdrop(): void {
@@ -310,7 +335,7 @@ export class StageApp {
     const b = this.deps.table.backdrop(s.backdrop);
     const at = this.span(s);
     const r = coverRect({ w: t.width, h: t.height }, { w: at.w, h: s.rect.h }, this.backdropDrawn, "holds" in b ? b.holds : undefined);
-    this.backdrop.position.set(at.x + r.x, r.y);
+    this.backdrop.position.set(at.x + r.x, r.y - (s.raised ?? 0));
     this.backdrop.setSize(r.w, r.h);
   }
 
@@ -482,7 +507,7 @@ export class StageApp {
     this.wantBackdrop(t);
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      for (const p of v.load(this.deps.art, r.art, r.poses)) void this.track(p);
+      v.load(this.deps.art, r.art, r.poses, r.side === 1 ? "right" : "left", (p) => void this.track(p));
       if (!v.seen) v.awaited = true;
       else if (v.awaited) {
         v.awaited = false;
@@ -577,7 +602,8 @@ export class StageApp {
   destroy(): void {
     this.destroyed = true;
     if (this.redraw !== null) clearTimeout(this.redraw);
-    for (const v of this.views.values()) v.destroyed = true;
+    this.askNoMore();
+    for (const v of this.views.values()) v.leave();
     this.backdrops.destroy();
     this.scenery?.destroy();
     this.graphics.stop();

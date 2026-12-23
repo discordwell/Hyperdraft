@@ -14,6 +14,7 @@ import { cage } from "../../mechanics/cage/index.ts";
 import type { CardInfo, CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { game } from "../../content/index.ts";
+import { terms } from "../../wiki/terms.ts";
 import { act, cageIn, edit, endTurn, fightOf, fixture, flat, frightOf, inHand, play, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
@@ -23,7 +24,7 @@ import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from 
 const BIG = { nerve: 200, push: 5, hit: 6 };
 /** The card a port is made for, used up or not. */
 const card = (usedUp: boolean): CardInfo => ({ uid: 99, kind: "x", usedUp, aimed: false });
-const EACH = "for each card used up this fight";
+const EACH = "for each card used up";
 
 describe("P-giveaway", () => {
   it("its cards are written at the skeleton's shape (content/pool/skeleton.ts)", () => {
@@ -394,16 +395,18 @@ describe("P-giveaway: words and worth", () => {
   it("every reader says its count in the plan's words at both faces, and no other card of the family does", () => {
     for (const k of ["bargain_bin", "bars_house", "warehouse", "bury_tape"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, true]);
     // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time, so it says so, not the readers' "for each".
-    for (const t of [0, 1]) expect([t, text("giveaway", t).includes("each time a card is used up")]).toEqual([t, true]);
+    for (const t of [0, 1]) expect([t, text("giveaway", t).includes("each card used up frightens")]).toEqual([t, true]);
     // 2026-12-22: Gift Card's better face reads the count it makes.
     for (const k of ["give_away", "gift_card", "clear_shelves"]) for (const t of [0, 1]) expect([k, t, text(k, t).includes(EACH)]).toEqual([k, t, k === "gift_card" && t === 1]);
   });
 
-  it("Empty the Warehouse names the kept cards that stay; Biggest Giveaway Ever says when its Fright lands", () => {
-    expect(text("warehouse", 0)).toContain("Use up your hand; Put Up Bars, Duck and Hello, Everybody! stay.");
-    // A3 r2 (judge-true-text TT-2): "for each card used up this fight" read as 3 times the count, each time; it pays 3 each time.
-    expect(text("giveaway", 0)).toContain("This fight, each time a card is used up, frighten every loose thing 3, and 2 now.");
-    expect(text("giveaway", 1)).toContain("each time a card is used up, frighten every loose thing 4");
+  // 2026-12-23, fewer words on a face: the kept cards that stay are in the tip of "Use up".
+  it("Empty the Warehouse's tip names the kept cards that stay; Biggest Giveaway Ever says when its Fright lands", () => {
+    expect(text("warehouse", 0)).toContain("Use up your hand.");
+    expect(terms.terms.find((t) => t.name === "Used up")!.short).toContain("Using up your hand leaves Put Up Bars, Duck and Hello, Everybody! in it.");
+    // A3 r2 (judge-true-text TT-2): "for each card used up" read as 3 times the count, each time; it pays 3 each time.
+    expect(text("giveaway", 0)).toContain("This fight, each card used up frightens every loose thing 3, and 2 now.");
+    expect(text("giveaway", 1)).toContain("each card used up frightens every loose thing 4");
     expect(text("giveaway", 0)).not.toContain(EACH);
   });
 
@@ -426,10 +429,10 @@ describe("P-giveaway: words and worth", () => {
     const want: Readonly<Record<string, string>> = {
       gift_bag: `Each time a card is used up, gain ${t.gift_bag.block} Block.`,
       gaffer: "Each card used up puts up 1 bar more than the last.",
-      donation_box: `When you win a fight, gain ${t.donation_box.money} prize money for each card used up in it.`,
+      donation_box: `Each fight you win pays ${t.donation_box.money} prize money for each card used up.`,
       prize_wheel: "Each time a card is used up, draw a card.",
-      clearance: `A card that counts the cards used up this fight counts each twice. Price: each card you use up from your hand, not by playing it, costs ${t.clearance.price} health, never your last.`,
-      must_go: "Each time you use up a card from your hand or by playing it, the next card you would draw that is not Put Up Bars, Duck or Hello, Everybody! is used up too.",
+      clearance: `Your cards count each card used up twice. Price: using one up unplayed costs ${t.clearance.price} health, never your last.`,
+      must_go: "Each card you use up uses up the next you would draw, never Put Up Bars, Duck or Hello, Everybody!",
     };
     // A trophy with no relic yet is P-trophies' to write; its words are its family's either way.
     for (const [k, w] of Object.entries(want)) {

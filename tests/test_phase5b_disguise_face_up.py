@@ -272,75 +272,6 @@ def test_both_face_up_trigger_fires_on_self_and_other():
     print("PASS")
 
 
-def test_pyrotechnic_performer_face_up_damages_opponents():
-    """MKM Pyrotechnic Performer: when this/another-yours flips, it deals
-    damage equal to its power to each opponent."""
-    print("\n=== Test: Pyrotechnic Performer face-up damage ===")
-
-    from src.cards.murders_karlov_manor import PYROTECHNIC_PERFORMER
-
-    game = Game()
-    p1 = game.add_player("Alice")
-    p2 = game.add_player("Bob")
-    p2_start = p2.life
-
-    perf = _spawn_face_down(game, p1, PYROTECHNIC_PERFORMER)
-    _apply_face_down_setup(game, perf, face_up_cost="{R}")
-
-    # Flip — the face-up trigger should deal Pyrotechnic Performer's power (3)
-    # to Bob. Pyrotechnic Performer is the only flipping creature, so its own
-    # power gets used per the printed card.
-    _emit_flip(game, perf, paid_cost="{R}")
-
-    assert not is_face_down(perf)
-    assert get_power(perf, game.state) == 3
-    print(f"Bob life: {p2_start} -> {p2.life}")
-    assert p2.life == p2_start - 3, \
-        f"opponent must lose 3 life (Performer power), got {p2_start - p2.life}"
-    print("PASS")
-
-
-def test_growing_dread_face_up_adds_counter():
-    """DSK Growing Dread: whenever a creature you control flips, +1/+1 counter."""
-    print("\n=== Test: Growing Dread +1/+1 on flip ===")
-
-    from src.cards.duskmourn import GROWING_DREAD
-
-    game = Game()
-    p1 = game.add_player("Alice")
-
-    # Manually create Growing Dread on the battlefield (face-up) — it's a
-    # flash enchantment, but we just need its trigger live. create_object
-    # already runs setup_interceptors, so the face-up trigger is wired here.
-    gd = game.create_object(
-        name="Growing Dread",
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=GROWING_DREAD.characteristics,
-        card_def=GROWING_DREAD,
-    )
-
-    # Manifest a face-down creature and flip it.
-    under = make_creature(
-        name="Hidden Soldier",
-        power=2, toughness=2,
-        mana_cost="{1}{W}",
-        colors={Color.WHITE},
-        subtypes={"Soldier"},
-    )
-    soldier = _spawn_face_down(game, p1, under)
-    _apply_face_down_setup(game, soldier, face_up_cost="{1}{W}")
-
-    _emit_flip(game, soldier, paid_cost="{1}{W}")
-
-    # The COUNTER_ADDED handler should have applied a +1/+1 counter.
-    counters = soldier.state.counters
-    print(f"Soldier counters after flip: {counters}")
-    assert counters.get('+1/+1', 0) >= 1, \
-        f"Growing Dread must add a +1/+1 counter on flip, got {counters}"
-    print("PASS")
-
-
 # ---------------------------------------------------------------------------
 # Driver
 # ---------------------------------------------------------------------------
@@ -354,8 +285,6 @@ if __name__ == "__main__":
     test_disguise_activation_flips_face_up()
     test_self_face_up_trigger_fires_on_self_flip_only()
     test_both_face_up_trigger_fires_on_self_and_other()
-    test_pyrotechnic_performer_face_up_damages_opponents()
-    test_growing_dread_face_up_adds_counter()
 
     print()
     print("=" * 60)

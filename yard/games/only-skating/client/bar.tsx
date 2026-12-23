@@ -67,12 +67,13 @@ export const placeNow = (o: Pick<Observation, "run">): string | null =>
 
 /**
  * The spot she stands at now and the kinds it helps, from the pack's own spot data (LN616, LN638): a fight's (its line's
- * `spot`, mechanics/types.ts `LineView`); else none. A spot's kinds are its symbols, one drawing a kind (LN617).
+ * `spot`, mechanics/types.ts `LineView`), but not where its own trick has taken their place and nothing of hers reads them; else none. A spot's kinds are its symbols, one drawing a kind (LN617).
  */
 export function spotNow(o: Observation): { readonly name: string; readonly kinds: readonly Kind[] } | null {
   const mech = mechOf(o);
   if (mech === null || o.screen.view !== "encounter") return null;
-  return { name: o.screen.case.name, kinds: mech.line.spot.kinds };
+  const spot = mech.line.spot;
+  return spot.trick !== null && !spot.counts ? null : { name: o.screen.case.name, kinds: spot.kinds };
 }
 
 /** The act and its place, at the bar's left: "ACT 1 Holy Ground"; on a phone the act alone, its place in its words. */

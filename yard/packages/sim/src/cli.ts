@@ -33,8 +33,8 @@
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
 //   --distinct 0|1              a depth's beam keeps one node of each outcome, not the same cards in other orders (T5-search-order; off by default)
 //   --max-steps N               engine steps one decision's search may make before it returns its best plan so far (harness unit ID; unbounded by default)
-//   --ahead L,S,N               each turn's best L lines that leave different things standing are played one turn on, on the same S
-//                               samples, the next turn searched in N steps, and the line whose next turn ends best is played (off by default)
+//   --ahead L,S,N[,T]           each turn's best L lines that leave different things standing are played T turns on (one), on the same S
+//                               samples, each of those turns searched in N steps, and the line whose last turn ends best is played (off by default)
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
@@ -298,8 +298,8 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--ahead": {
         const n = next().split(",").map((x) => int(flag, x));
-        if (n.length !== 3 || n[0]! < 2 || n[1]! < 1 || n[2]! < 1) throw new Error("--ahead needs LINES,SAMPLES,STEPS: 2 lines or more, 1 sample or more, 1 step or more");
-        t2.ahead = { lines: n[0]!, samples: n[1]!, steps: n[2]! };
+        if (n.length < 3 || n.length > 4 || n[0]! < 2 || n.slice(1).some((x) => x < 1)) throw new Error("--ahead needs LINES,SAMPLES,STEPS[,TURNS]: 2 lines or more, 1 or more of each other");
+        t2.ahead = { lines: n[0]!, samples: n[1]!, steps: n[2]!, ...(n[3] === undefined ? {} : { turns: n[3] }) };
         break;
       }
       case "--chance-shrink": {

@@ -108,7 +108,7 @@ function call(def: string, gain: number, rate = 1): Ask[] {
   return own === null ? [] : [{ sound: own.sound, rate: own.rate * rate, gain }];
 }
 
-/** The figure the wick asks grows a note for each fight in a row it was kept through. */
+/** The figure the wick asks grows a note for each fight in a row it was kept through. It goes on from the two notes `wick.catch` has in it, which play no quicker at Fast. */
 const ASKED = ["A5", "D6", "A6"] as const;
 
 function energy(e: Event<"energy">, within: Within, at: At): Ask[] {
@@ -126,7 +126,7 @@ function caught(e: Event<"mech">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
   if (play !== null && flat(play).find((x) => x.e === "mech" && x.ev === "catch") !== e) return [{ sound: "wick.catch" }];
   const lit = Math.min(ASKED.length, at.obs?.lantern.lit ?? 0);
-  return [{ sound: "wick.catch", dip: 5 }, ...ASKED.slice(0, lit).map((n, i): Ask => ({ ...struck(hz(n)), gain: -5 - i, after: 290 + 115 * i }))];
+  return [{ sound: "wick.catch", dip: 5 }, ...ASKED.slice(0, lit).map((n, i): Ask => ({ ...struck(hz(n)), gain: -5 - i, after: 290 + 115 * i, real: true }))];
 }
 
 function status(e: Event<"status">, within: Within): Ask[] {
@@ -152,14 +152,14 @@ function moved(e: Event<"cardMoved">, within: Within): Ask[] {
   return [];
 }
 
-/** A fight won, as the stage tells its end (beats.tsx `endOf`): a keeper's beacon first, then what became of the lantern. */
+/** A fight won, as the stage tells its end (beats.tsx `endOf`): a keeper's beacon first, then, as its sound thins, what became of the lantern. */
 function won(at: At): Ask[] {
   const boss = (fightOf(at.before)?.enemies ?? []).some((x) => weightOf(x.enemy) === "boss");
   const last = at.obs?.lantern.last;
   const lamp = last === "lit" || last === "kept" || last === "given" ? "lantern.kept" : last === "out" ? "lantern.out" : "fight.won";
   if (!boss) return [{ sound: lamp, after: 160, dip: last === "lit" ? 6 : 3 }];
   // After the third the night's end is heard, and nothing over it.
-  return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, gain: -3 } as const])];
+  return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, real: true, gain: -3 } as const])];
 }
 
 function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
@@ -205,7 +205,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "arrived": {
       // A slow frame may bring several of a kind at once, and the shell plays one sound once in 40 ms: each is heard.
       const kin = within[0] === undefined ? [] : flat(within[0]).filter((x) => x.e === "arrived" && x.def === e.def);
-      return call(e.def, -2).map((a) => ({ ...a, after: 45 * Math.max(0, kin.indexOf(e)) }));
+      return call(e.def, -2).map((a) => ({ ...a, after: 45 * Math.max(0, kin.indexOf(e)), real: true }));
     }
     case "defeated": {
       const foe = foeOf(e.enemy, at);

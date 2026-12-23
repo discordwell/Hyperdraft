@@ -1,0 +1,18 @@
+/* ---- the turn on its cord */
+.mg-cord { --c: var(--u, 1px); position: relative; display: flex; align-items: center; justify-content: space-between; width: calc(var(--c) * 286); height: calc(var(--c) * 74); }
+.mg-cord::before { content: ''; position: absolute; left: calc(var(--c) * 8); right: calc(var(--c) * 8); top: 50%; height: calc(var(--c) * 4); margin-top: calc(var(--c) * -2);
+  background: repeating-linear-gradient(115deg, #dcb25c 0 4px, #8a5f2a 4px 6px); box-shadow: 0 0 0 1.4px #21172a; }
+.mg-bead { position: relative; display: grid; justify-items: center; align-items: center; grid-template-rows: 1fr auto 1fr; height: 100%; width: calc(var(--c) * 24); }
+.mg-bead[data-large] { width: calc(var(--c) * 36); }
+.mg-bead-in { grid-row: 2; display: grid; place-items: center; width: calc(var(--c) * 14); height: calc(var(--c) * 14); border-radius: 50%; background: #54405c; box-shadow: 0 0 0 calc(var(--c) * 2) #21172a, 0 0 0 calc(var(--c) * 3.2) #9d7f4a; }
+.mg-bead[data-large] .mg-bead-in { width: calc(var(--c) * 32); height: calc(var(--c) * 32); }
+.mg-bead-in svg { width: 66%; height: 66%; fill: #d8c9b4; }
+.mg-bead[data-on] .mg-bead-in { background: #dcb25c; box-shadow: 0 0 0 calc(var(--c) * 2) #21172a, 0 0 0 calc(var(--c) * 4) #f3e8cc; transform: scale(1.12); }
+.mg-bead[data-on] .mg-bead-in svg { fill: #21172a; }
+.t-table .mg-flag { grid-row: 3; align-self: stretch; justify-self: stretch; min-height: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.t-table .mg-flag:has([data-who=you]), .mg-flag[data-who=you] { grid-row: 1; }
+.t-table .mg-flag > span, i.mg-flag { position: relative; display: block; width: 100%; height: 100%; }
+.mg-flag > span::before, i.mg-flag::before { content: ''; position: absolute; left: 50%; bottom: calc(var(--c) * -1); width: calc(var(--c) * 13); height: calc(var(--c) * 17); background: #b0232f; clip-path: polygon(0 0, 100% 28%, 16% 60%, 16% 100%, 0 100%); opacity: 0; transition: opacity .15s; }
+.mg-flag [data-who=foe]::before, i.mg-flag[data-who=foe]::before { bottom: auto; top: calc(var(--c) * -1); background: #3b5f8a; transform: scaleY(-1); }
+.mg-flag [data-up]::before, i.mg-flag[data-up]::before { opacity: 1; }
+.mg-flag:hover > span:not([data-up])::before { opacity: .45; }

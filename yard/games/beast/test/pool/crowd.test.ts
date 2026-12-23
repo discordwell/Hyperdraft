@@ -319,7 +319,7 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
   it("each is worded from its numbers and the pack's cards, and is worth something to a run", () => {
     expect((["velvet_rope", "name_tags", "collector_shelf", "clown_car"] as const).map((k) => poolRelicText(game, k))).toEqual([
       "A Special Guest pushes half as hard in the cage.",
-      "Each thing that runs into the cage after the first in a turn becomes a Special Guest.",
+      "Each turn, what runs in after the first becomes a Special Guest.",
       "Each Special Guest counts as two more heads in the cage, not one.",
       "Things push a quarter less in the cage. Price: holding the door costs twice as much.",
     ]);
@@ -348,27 +348,27 @@ describe("the Crowd's words, worth and what they grow with", () => {
       "gain 2 Hype for each head in the cage",
       "put up 4 bars for each head in the cage",
       "this fight, what runs in puts up half its push in bars",
-      "this fight, what runs in puts up three quarters of its push in bars",
+      "this fight, what runs in puts up ¾ of its push in bars",
       "frighten it 3 for each head in the cage",
-      "frighten it and every other loose thing of its class 5",
-      "all its Fright lands on the loose thing to its right too, and on past each it brings to its nerve",
-      "every loose thing at half its nerve or more runs into the cage now",
-      "every loose thing at a third of its nerve or more runs into the cage now",
+      "frighten every loose thing of its class 5",
+      "all its Fright also lands on its right, on past each that runs in",
+      "every loose thing at half its nerve or more runs in",
+      "every loose thing at ⅓ of its nerve or more runs in",
     ]);
   });
 
   it("each card says it at both faces, a reader with the count it reads (a floor and its reader may be said as one clause)", () => {
     const says: readonly [KindKey, string, string][] = [
-      ["plus_one", "Frighten a thing 5. Make it a Special Guest.", "Make a thing a Special Guest. Frighten it 5, and 4 more for each Special Guest, loose or caged."],
+      ["plus_one", "Frighten a thing 5. Make it a Special Guest.", "Make a thing a Special Guest. Frighten it 5, +4 for each Special Guest."],
       ["lean_in_hard", "for each head in the cage", "for each head in the cage"],
       ["group_photo", "for each head in the cage", "for each head in the cage"],
       ["packed_house", "for each head in the cage", "for each head in the cage"],
-      ["help_me_out", "what runs in puts up half its push in bars.", "what runs in puts up three quarters of its push in bars."],
-      ["peer_pressure", "Frighten a thing 2, and 3 more for each head in the cage.", "Frighten a thing 2, and 5 more for each head in the cage."],
-      ["bring_friend", "Frighten it and every other loose thing of its class 5.", "Frighten it and every other loose thing of its class 9."],
-      ["domino", "All its Fright lands on the loose thing to its right too, and on past each it brings to its nerve.", "All its Fright lands on the loose thing on each side too, and on past each it brings to its nerve."],
-      ["conga_line", "Frighten every loose thing 5. If that runs one in, do it again. Loud 3.", "Frighten every loose thing 5. If that runs one in, do it again, 3 harder each time. Loud 3."],
-      ["squeeze_in", "Put up as many bars as the push in the cage, and 3 more. Used up. Quiet.", "Put up as many bars as the push in the cage, and 3 more. It is used up the second time you play it. Quiet."],
+      ["help_me_out", "what runs in puts up half its push in bars, +4 now.", "what runs in puts up ¾ of its push in bars, +4 now."],
+      ["peer_pressure", "Frighten a thing 2, +3 for each head in the cage.", "Frighten a thing 2, +5 for each head in the cage."],
+      ["bring_friend", "Frighten every loose thing of its class 5.", "Frighten every loose thing of its class 9."],
+      ["domino", "All its Fright also lands on its right, on past each that runs in.", "All its Fright also lands on both sides, on past each that runs in."],
+      ["conga_line", "Frighten every loose thing 5. If one runs in, do it again. Loud 3.", "Frighten every loose thing 5. If one runs in, do it again, 3 harder each time. Loud 3."],
+      ["squeeze_in", "Put up as many bars as the cage pushes, +3. Used up. Quiet.", "Put up as many bars as the cage pushes, +3. Used up the second time. Quiet."],
     ];
     for (const [k, base, better] of says) expect([k, words(k, 0).includes(base), words(k, 1).includes(better)]).toEqual([k, true, true]);
   });

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.cards import ALL_CARDS
+from mtg_small_cards import CARDS
 from src.decks.deck import Deck, DeckEntry, load_deck, validate_deck
 from src.decks.heuristics import ARCHETYPE_TEMPLATES, analyze_deck_quality, build_heuristic_deck, pick_lands
 from src.decks.heuristics.builder import _build_buckets
@@ -21,7 +21,7 @@ from src.engine.types import CardDefinition, Characteristics, CardType, Color
 
 
 # =============================================================================
-# Per-archetype end-to-end build (against MTG FDN)
+# Per-archetype end-to-end build (against MTG Magic)
 # =============================================================================
 
 
@@ -36,12 +36,12 @@ from src.engine.types import CardDefinition, Characteristics, CardType, Color
     ],
 )
 def test_build_per_archetype_fdn(archetype: str, colors: list[str]) -> None:
-    """Each archetype produces a 60-card valid deck against FDN."""
+    """Each archetype produces a 60-card valid deck against Magic."""
     deck = build_heuristic_deck(
         name=f"{archetype} Test",
         archetype=archetype,
         colors=colors,
-        set_codes=["FDN"],
+        set_codes=["MTG"],
     )
 
     assert isinstance(deck, Deck)
@@ -83,8 +83,7 @@ def test_build_two_color_wu_woe_lci() -> None:
     assert is_valid, errors
 
     # The land slice must include either Plains/Island OR a dual whose
-    # subtypes include both Plains and Island. (FDN/WOE/LCI don't ship
-    # typed duals, so this typically falls back to basics.)
+    # subtypes include both Plains and Island.
     land_names = {e.card_name for e in deck.mainboard if any(
         b in e.card_name for b in ("Plains", "Island", "Swamp", "Mountain", "Forest")
     )}
@@ -109,7 +108,7 @@ def test_build_two_color_wu_loaded_via_load_deck() -> None:
         colors=["W", "U"],
         set_codes=["WOE", "LCI"],
     )
-    loaded = load_deck(ALL_CARDS, deck)
+    loaded = load_deck(CARDS, deck)
     assert len(loaded) == deck.mainboard_count
 
 
@@ -129,8 +128,8 @@ def test_build_custom_set_mix_tmh_lrw_loads() -> None:
     is_valid, errors = validate_deck(deck)
     assert is_valid, errors
 
-    loaded = load_deck(ALL_CARDS, deck)
-    # load_deck falls back to get_sets_for_card for cards not in ALL_CARDS,
+    loaded = load_deck(CARDS, deck)
+    # load_deck falls back to get_sets_for_card for cards not in CARDS,
     # so all 60 should resolve.
     assert len(loaded) == deck.mainboard_count
 
@@ -146,7 +145,7 @@ def test_determinism_same_args_same_output() -> None:
         name="Det",
         archetype="Aggro",
         colors=["R"],
-        set_codes=["FDN"],
+        set_codes=["MTG"],
     )
     a = build_heuristic_deck(**args)
     b = build_heuristic_deck(**args)
@@ -158,10 +157,10 @@ def test_determinism_same_args_same_output() -> None:
 def test_determinism_with_explicit_seed() -> None:
     """Explicit seed is also deterministic."""
     a = build_heuristic_deck(
-        name="Det", archetype="Midrange", colors=["G"], set_codes=["FDN"], seed=42,
+        name="Det", archetype="Midrange", colors=["G"], set_codes=["MTG"], seed=42,
     )
     b = build_heuristic_deck(
-        name="Det", archetype="Midrange", colors=["G"], set_codes=["FDN"], seed=42,
+        name="Det", archetype="Midrange", colors=["G"], set_codes=["MTG"], seed=42,
     )
     assert [(e.card_name, e.quantity) for e in a.mainboard] == [
         (e.card_name, e.quantity) for e in b.mainboard
@@ -175,7 +174,7 @@ def test_determinism_with_explicit_seed() -> None:
 
 def test_pick_lands_mono_color() -> None:
     """Mono-color returns all basics of that color."""
-    pool = resolve_pool(["FDN"])
+    pool = resolve_pool(["MTG"])
     entries = pick_lands(["R"], 24, pool)
     assert sum(e.quantity for e in entries) == 24
     assert {e.card_name for e in entries} == {"Mountain"}
@@ -183,18 +182,17 @@ def test_pick_lands_mono_color() -> None:
 
 def test_pick_lands_two_color() -> None:
     """Two-color returns basics for both colors (and duals if pool has them)."""
-    pool = resolve_pool(["FDN"])
+    pool = resolve_pool(["MTG"])
     entries = pick_lands(["W", "U"], 24, pool)
     total = sum(e.quantity for e in entries)
     assert total == 24
     names = {e.card_name for e in entries}
-    # Without typed duals in FDN, we expect Plains+Island only.
     assert "Plains" in names and "Island" in names
 
 
 def test_pick_lands_three_color_graceful() -> None:
     """3-color request returns ``land_count`` lands without crashing."""
-    pool = resolve_pool(["FDN"])
+    pool = resolve_pool(["MTG"])
     entries = pick_lands(["W", "U", "B"], 24, pool)
     total = sum(e.quantity for e in entries)
     assert total == 24
@@ -202,7 +200,7 @@ def test_pick_lands_three_color_graceful() -> None:
 
 def test_pick_lands_zero_count() -> None:
     """Zero land_count returns no entries."""
-    pool = resolve_pool(["FDN"])
+    pool = resolve_pool(["MTG"])
     entries = pick_lands(["R"], 0, pool)
     assert entries == []
 
@@ -218,10 +216,10 @@ def test_uncastable_cards_excluded() -> None:
         name="Mono-R Test",
         archetype="Aggro",
         colors=["R"],
-        set_codes=["FDN"],
+        set_codes=["MTG"],
     )
     # Walk all mainboard cards; nonland costs should never include W/U/B/G.
-    pool = resolve_pool(["FDN"])
+    pool = resolve_pool(["MTG"])
     for entry in deck.mainboard:
         cd = pool.get(entry.card_name)
         if cd is None:
@@ -264,14 +262,15 @@ def test_analyze_deck_quality_reports_curve_roles_and_flags() -> None:
         name="Metrics Test",
         archetype="Control",
         colors=["W", "U"],
-        set_codes=["FDN"],
+        set_codes=["MTG"],
     )
 
-    metrics = analyze_deck_quality(deck, set_codes=["FDN"])
+    metrics = analyze_deck_quality(deck, set_codes=["MTG"])
 
     assert metrics["deck_name"] == "Metrics Test"
     assert metrics["mainboard_count"] == 60
-    assert metrics["land_count"] == deck.land_count
+    lands = {name for name, card in resolve_pool(["MTG"]).items() if CardType.LAND in card.characteristics.types}
+    assert metrics["land_count"] == sum(e.quantity for e in deck.mainboard if e.card_name in lands)
     assert metrics["nonland_count"] + metrics["land_count"] == 60
     assert metrics["functional_nonland_count"] <= metrics["nonland_count"]
     assert 0 <= metrics["functional_nonland_ratio"] <= 1
@@ -293,7 +292,7 @@ def test_no_nonbasic_exceeds_4_copies() -> None:
         name="Limit Test",
         archetype="Midrange",
         colors=["G"],
-        set_codes=["FDN"],
+        set_codes=["MTG"],
     )
     basic_names = {"Plains", "Island", "Swamp", "Mountain", "Forest"}
     for entry in deck.mainboard:

@@ -21,15 +21,15 @@ The plan of the round that began on 2026-12-22. It sets the direction and the se
 
 ## The road
 
-An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked example `games/beast/content/map.ts`), nine rows and then the beacon, two to four stops a row. Every stop's kind and every way on is seen from the act's start.
+An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked example `games/beast/content/map.ts`), nine rows and then the beacon, two to four stops a row. Every stop's kind and every way on is seen from the act's start. The forks are shared out (`shared`): a stop with one way on is the exception, and seldom two in a row.
 
 | Stop | What it is |
 | --- | --- |
 | Fight | An ordinary fight. Gold is a range. |
 | Hard fight | An elite: a choice of two relics, more gold. Two or three an act, each reachable by more than one way. |
 | Cove | Rest or upgrade a card; before that, a warm bed for gold. |
-| Shop | Five cards, three relics, one card removed for a price that shows once you ask. |
-| Wreck | No fight: a relic of two, or gold. Rare. |
+| Shop | Five cards, three relics, one card removed for a price that shows once you ask. It buys the light in your lantern, 15 gold a light, and the lantern goes out: with six lights and little gold there is a choice there still. |
+| Wreck | No fight: a relic of two, or gold. Rare. What it shows is what it holds, whatever you meet on the way; in Act 1 nothing rare. |
 | Dark water | A question mark. **With the lantern lit, the chart shows what it is.** Behind it: a small choice, or an ambush that pays better. |
 | The beacon | The boss. |
 
@@ -47,13 +47,13 @@ The wick and the lantern want many cards and relics that touch them: some that r
 
 **A middling card has to cost something.** It does when it takes the place of a better one in the hand. A deck that draws itself whole every turn pays nothing for it, so drawing and energy are bought with something: a card burned, a turn's wait, the streak, health. A thin deck and a thick one are both ways to win, and each feels its size.
 
-Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six starting lanterns, three offered a run, each asking for a different deck. Relics change what is worth playing; none is only "+N at the start".
+Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six starting lanterns, three offered a run, each asking for a different deck. Relics change what is worth playing; none is only "+N at the start". Each is good by itself in most decks: what it does with one kind of card comes on top of that. A pair that breaks the game stays as strong as it is and is met far apart: the first act gives one rare card or relic to a run. It also offers no second half of a pair named in `HALVES` (`content/deck-kinds.ts`): before that, somebody who looked for one could hold both halves by the sixth card page in about one run of three.
 
 `yard/tools/pool/check_pool.py` reads the pool and says where it is flat.
 
 ## The foes
 
-A finished deck plays fifteen cards in a turn. A foe asks something of that deck: which card first, how many, in what order, whom to finish. Eight ordinary foes and three hard ones an act, so two runs do not meet the same six. Each move is shown before it lands, and each question has an answer in every plan.
+A finished deck plays fifteen cards in a turn. A foe asks something of that deck: which card first, how many, in what order, whom to finish. Eight ordinary foes and three hard ones an act, so two runs do not meet the same six. Each move is shown before it lands, and each question has an answer in every plan. No two foes of an act's ordinary fights share a rule: of the small ones that come in numbers, a Sprat is braver in company, a Chorister sings back half of the hardest hit it took.
 
 The bosses of Acts 2 and 3 have to stand up to a finished deck: one that wins turn-1 fights should need three turns or more, and be hurt on the way. They do it by changing (what fell comes back as something else; a part that must go first), not with a wall of health alone and never with a limit on what you may do. Act 1's bosses stay as hard as they are. The Buoy King gets up once with 60 health if he falls while you hold exactly 1 energy, so his light is paid for. The Harbour Master hits once with each arm that is up, and each hit on him sends one under, so he asks for many hits or for Block.
 
