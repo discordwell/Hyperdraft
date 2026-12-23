@@ -11,7 +11,7 @@ async function draw(id: string, w: number, h: number, most: number, change: Part
   const small = document.createElement('canvas'); small.width = w; small.height = h;
   const c = small.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.drawImage(r.domElement, 0, 0, w, h);
   let quality = .86, url = small.toDataURL('image/webp', quality);
-  while (url.length*.75 > most && quality > .5) { quality -= .04; url = small.toDataURL('image/webp', quality); }
+  while (url.length*.75 > most && quality > .38) { quality -= .04; url = small.toDataURL('image/webp', quality); }
   return { url, quality };
 }
 Object.assign(window, { __cards: { ids: () => COVERED, draw } });

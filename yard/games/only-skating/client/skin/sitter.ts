@@ -5,10 +5,11 @@ import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { makeCast, type Cast } from './cast.ts';
 import { embodied, stoodAlone } from './figures.ts';
 import { EYES, given } from './given.ts';
-import { buildAt, group } from './materials.ts';
+import { join } from './limbs.ts';
+import { buildAt, group, type Pt } from './materials.ts';
 import type { Step } from './palette.ts';
 import type { Move } from './poses.ts';
-import type { Stance } from './tricks.ts';
+import { TALL, type Stance } from './tricks.ts';
 import type { TrickMark } from './ui.ts';
 
 // Who sits for a picture (cover.ts, stage.ts): one of the cast in the body he has on the stage (bodies.ts), by the same way
@@ -23,12 +24,14 @@ export type Sitter = {
   settle(): void;
   /** A place that goes with a part of him, at that part of the body that is seen, with the axes and the measure of the drawn one's. */
   on(part: string): T.Group;
+  /** Leaves these parts of his body in the picture and no other. */
+  only(parts: readonly string[]): void;
   /** Corners of him as he is seen now, all of him or a part, in the world; none where the drawn one is what is seen. */
   corners(part?: string): readonly T.Vector3[];
 };
 
 /** What the pictures call some of them by, and whom the stage knows them as. */
-const ON_STAGE: Readonly<Record<string, string>> = { hero: 'player', scuff: 'player', levy: 'trooper', greedygut: 'brute' };
+const ON_STAGE: Readonly<Record<string, string>> = { hero: 'player', scuff: 'player', levy: 'trooper', greedygut: 'brute', bailiff: 'rails_bailiff' };
 /** Drawn copies of a bone a part has besides its own: the fingers go with the hand. */
 const partOf = (bone: string): string => /^(curl|thumb)/.test(bone) ? `fist${bone.endsWith('-1') ? '-1' : '1'}` : bone;
 /** Whether the joints of the one whose root this is are no picture's to put anywhere: he moves by himself. */
@@ -45,7 +48,7 @@ export function sitter(key: string, rank = 0, step: Step = 'asked', close = fals
   const alone = stoodAlone(name);
   if (alone) return byItself(key, drawn, alone);
   const body = embodied(name, drawn.root);
-  if (!body) return { root: drawn.root, pose: (...told) => drawn.pose(told[0], told[1], told[2], told[3], told[4]), settle() {}, corners: () => [], on: part => group(drawn.root.getObjectByName(part)!) };
+  if (!body) return { root: drawn.root, pose: (...told) => drawn.pose(told[0], told[1], told[2], told[3], told[4]), settle() {}, only() {}, corners: () => [], on: part => group(drawn.root.getObjectByName(part)!) };
   return posed(drawn, body, gods.length > 0 ? gods : heroGodsOf(name) ?? [], close);
 }
 
@@ -60,7 +63,8 @@ function posed(drawn: Cast, goes: NonNullable<ReturnType<typeof embodied>>, gods
     return { skin, all: Array.from({ length: Math.ceil(count/EVERY) }, (_, i) => ({ i: i*EVERY, part: partOf(holderOf(skin, i*EVERY)) })) };
   });
   const cornersOf = (part?: string): readonly T.Vector3[] => held.flatMap(({ skin, all }) => all.filter(c => part === undefined ? shown(c.part) : c.part === part).map(({ i }) => cornerOf(skin, i, new T.Vector3())));
-  const shown = (part: string): boolean => { const joint = root.getObjectByName(part); return joint === undefined || joint.visible; };
+  let left: readonly string[] | null = null;
+  const shown = (part: string): boolean => { const joint = root.getObjectByName(part); return left === null ? joint === undefined || joint.visible : left.includes(part); };
   const middle = (of: readonly T.Vector3[]) => new T.Box3().setFromPoints([...of]).getCenter(new T.Vector3());
 
   /** Where a drawn joint would be on the body that is seen, by its bone, and how it would be turned from how it is. */
@@ -121,6 +125,7 @@ function posed(drawn: Cast, goes: NonNullable<ReturnType<typeof embodied>>, gods
       if (places.has(part)) { hung = [...hung, { part, on }]; sitter.settle(); }
       return on;
     },
+    only(parts) { left = parts; sitter.settle(); },
     corners: cornersOf,
   };
   SEATED.set(root.getObjectByName('stance')!, { sitter, part: undefined });
@@ -152,6 +157,19 @@ export function herBoard(): T.Mesh | null {
   return new T.Mesh(wood, skin.material);
 }
 
+/** An arm like hers and no more of her, its hand at a place, bent by the way from the shoulder over the elbow. Null where only the drawn one is here. */
+export function herArm(p: T.Object3D, shoulder: Pt, elbow: Pt, hand: Pt): T.Group | null {
+  const who = sitter('player', 0, 'asked', true), { root } = who, from = root.getObjectByName('sleeve1')!.position;
+  if (who.corners().length === 0) return null;
+  const by = (to: Pt): Pt => [from.x+to[0]-shoulder[0], from.y+to[1]-shoulder[1], from.z+to[2]-shoulder[2]];
+  who.only(['sleeve1', 'fore1', 'fist1']);
+  const [sleeve, fore, fist] = ['sleeve1', 'fore1', 'fist1'].map(part => root.getObjectByName(part) as T.Group) as [T.Group, T.Group, T.Group];
+  join(sleeve, from.toArray(), by(elbow)); join(fore, by(elbow), by(hand)); fist.position.set(...by(hand)); root.scale.setScalar(TALL); p.add(root); who.settle();
+  const is = who.on('fist1').getWorldPosition(new T.Vector3());
+  root.position.add(new T.Vector3(...hand).sub(p.worldToLocal(is))); settle(root);
+  return root;
+}
+
 const drawnCorners = (joint: T.Object3D): T.Vector3[] => meshesOf(joint).filter(mesh => !(mesh instanceof T.SkinnedMesh)).flatMap(mesh => { const at = (mesh.geometry as T.BufferGeometry).getAttribute('position'); return Array.from({ length: at.count }, (_, i) => cornerOf(mesh, i, new T.Vector3())); });
 
 const PLAIN: Told = { struck: null, walked: null } as Told;
@@ -168,6 +186,7 @@ function byItself(key: string, drawn: Cast, cast: NonNullable<ReturnType<typeof 
       cast.root.position.y = box.min.y-(FEET_DROP-.53/DRAWN_SHARE)*size;
     },
     settle() { settle(root); },
+    only() {},
     on: part => group(root.getObjectByName(part) ?? root),
     corners: () => [],
   };

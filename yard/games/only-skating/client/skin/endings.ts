@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { Sitter } from './sitter.ts';
 import type { Stage } from './stage.ts';
 import { standBack } from './stage.ts';
 import { P, random } from './palette.ts';
@@ -343,10 +344,11 @@ export function air(s:Stage) {
 
 // Locate the lips in the actual heads, independently of the bank of the
 // bodies. Slightly different turns put one nose just past the other.
-function profile(a:T.Group,yaw:number,tilt:number,z:number) {
-  const face=joint(a,'crown');
-  const parent=face.parent!.getWorldQuaternion(new T.Quaternion());
-  face.quaternion.copy(parent.invert()).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,yaw,tilt,'ZYX')));
+function profile(who:Sitter,yaw:number,tilt:number,z:number) {
+  const a=who.root, head=joint(a,'crown'), face=who.on('crown');
+  const parent=head.parent!.getWorldQuaternion(new T.Quaternion());
+  head.quaternion.copy(parent.invert()).multiply(new T.Quaternion().setFromEuler(new T.Euler(0,yaw,tilt,'ZYX'))).multiply(face.quaternion.clone().invert());
+  who.settle();
   a.position.add(new T.Vector3(0,.67,z).sub(face.localToWorld(point([0,-4.93,6.25]))));
 }
 
@@ -366,19 +368,19 @@ export function kiss(s:Stage) {
   poolOfLight(s.actors,P.ice,0,.65,-3.8,2.54,1.38,.68);
   const she=s.sits('hero',0,true,['spin','grind','flip','hands'],true);
   she.pose('roll',.54);
-  const scuff=she.root, v=s.sits('velvet',0,true,[],true).root;
+  const other=s.sits('velvet',0,true,[],true), scuff=she.root, v=other.root;
   scuff.scale.setScalar(8.2);
   v.scale.setScalar(8.34);
   underSheet(scuff);
   underSheet(v);
   scuff.rotation.y=.72;
   v.rotation.y=-1.39;
-  profile(scuff,1.14,.354,-.06);
+  profile(she,1.14,.354,-.06);
   const light=joint(scuff,'change:flip');
   light.scale.y=.08;
   light.position.z=-.54;
   light.position.y=-.45;
-  profile(v,-1.46,-.245,.06);
+  profile(other,-1.46,-.245,.06);
   embrace(scuff,1,[-.46,-1.7,-.62],[.91,-.68,-.36],1.34);
   embrace(v,-1,[.15,-1.63,-.71],[-1.06,-.38,-.63],-1.83);
   embrace(scuff,-1,[-.76,-1.56,1.19],[.63,-.81,1.13],.92);

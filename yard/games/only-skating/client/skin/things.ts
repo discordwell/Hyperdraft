@@ -3,7 +3,7 @@ import { skull } from './heads.ts';
 import { box, cord, egg, group, loft, plate, ring, rgb, rod, weather, type Pt } from './materials.ts';
 import { P, random } from './palette.ts';
 import { board, wheel } from './props.ts';
-import { herBoard } from './sitter.ts';
+import { herArm, herBoard } from './sitter.ts';
 import { rail } from './world.ts';
 
 /**
@@ -222,6 +222,8 @@ export function gum(p: T.Object3D, hex: number, a: Pt, b: Pt, wide: number, n = 
 
 /** An arm of hers that comes from nowhere: a sleeve from its shoulder by its elbow to a glove. */
 export function arm(p: T.Object3D, a: Pt, b: Pt, c: Pt): T.Group {
+  const own = herArm(p, a, b, c);
+  if (own) return own;
   const g = group(p); rod(g, P.teal, a, b, 5.6, 4.6); egg(g, P.teal, ...b, 4.9); rod(g, P.teal, b, c, 4.6, 3.9); const d = new T.Vector3(...c).sub(new T.Vector3(...b)).normalize(), at = (k: number, x = 0): Pt => [c[0]+d.x*k-d.y*x, c[1]+d.y*k+d.x*x, c[2]+d.z*k];
   rod(g, P.deep, at(-2), at(3), 4.3); egg(g, P.shadow, ...at(6), 4.6, 5, 3.4); for (let i = 0; i < 4; i++) rod(g, P.shadow, at(8, (i-1.5)*2.1), at(15-Math.abs(i-1.4)*1.4, (i-1.5)*3.5), 1.25, .9); rod(g, P.shadow, at(5, 3.6), at(9, 7.6), 1.3, 1); weather(g, 90, -60); return g;
 }

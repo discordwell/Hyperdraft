@@ -29,11 +29,11 @@ function develop(surface: T.Material): void {
   surface.needsUpdate = true;
 }
 
-/** How a picture is lit: the colour of its edge, which way its lens looks, and how much brighter than a fight it is. */
-export type Studio = { readonly rim: number; readonly turn: T.Quaternion; readonly bright?: number };
+/** How a picture is lit: the colour of its edge, which way its lens looks. */
+export type Studio = { readonly rim: number; readonly turn: T.Quaternion };
 
 /** Stands the lamps for the bodies in `actors`; where there is none, there are no lamps. */
-export function inTheLight(renderer: T.WebGLRenderer, actors: T.Scene, { rim, turn, bright = 1 }: Studio): { destroy(): void } {
+export function inTheLight(renderer: T.WebGLRenderer, actors: T.Scene, { rim, turn }: Studio): { destroy(): void } {
   const bodies = seenBodies(actors);
   if (bodies.length === 0) return { destroy() {} };
   const lamp = (color: number, power: number, ...from: readonly [number, number, number]): Lamp => ({ color, power, from: new T.Vector3(...from).applyQuaternion(turn).toArray() });
@@ -69,7 +69,7 @@ export function inTheLight(renderer: T.WebGLRenderer, actors: T.Scene, { rim, tu
   Object.assign(key.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, near: .5, far: 2*radius+4 });
   key.shadow.camera.updateProjectionMatrix();
   renderer.shadowMap.needsUpdate = true;
-  renderer.toneMappingExposure = 1.08*bright;
+  renderer.toneMappingExposure = 1.08;
   return {
     destroy() {
       renderer.shadowMap.enabled = false;
