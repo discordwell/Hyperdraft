@@ -1,7 +1,7 @@
 // The small things: cards, buttons, a page turned, what is found, and a fight beginning.
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
-import { bell, embers, flame, fx, glass, hz, paper, room, slosh, thud, warmth } from "./kit.ts";
+import { bell, bubble, embers, flame, fx, glass, hz, paper, room, slosh, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
 
 /** One button on another: horn, so a dry click with a short hollow note under it, and no ring. */
@@ -208,6 +208,21 @@ export const THINGS = {
     creak(s, 0, 0.32, 92, 0.35);
     slosh(s, 0.2, 0.6, 900, 340, 0.7, 5);
   }),
+  // Pip sets out for the next stop: the oar bites, the boat runs on; and gets there: her side against a post, and the small bell on it.
+  "sail.out": fx("effects", 780, -7, 3, (s) => {
+    creak(s, 0, 0.18, s.vary(112, 0.06), 0.3);
+    slosh(s, 0.05, 0.3, 520, 1050, 0.8, 3);
+    s.burst({ at: 0.16, dur: 0.56, type: "bandpass", freq: 760, to: 430, q: 0.7, attack: 0.16, peak: 0.6 });
+    for (let i = 0; i < 4; i++) bubble(s, 0.24 + i * s.between(0.07, 0.12), s.between(420, 900), 0.1);
+  }),
+  "sail.there": fx("effects", 1100, -7, 3, (s) =>
+    room(s, 0.9, 2200, -11, (d) => {
+      thud(d, 0, 104, 0.12, 0.5);
+      d.modal(0, [{ f: d.vary(248, 0.03), decay: 0.07, amp: 0.6 }, { f: 590, decay: 0.04, amp: 0.3 }]);
+      slosh(d, 0.02, 0.3, 900, 380, 0.35, 2);
+      bell(d, 0.045, hz("A5"), 0.75, 0.24, 2);
+    }),
+  ),
 
   // A fight: the water parts. A hard one, and a keeper, from further down.
   "fight.begins": fx("effects", 1700, -7, 1, (s) =>
