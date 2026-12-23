@@ -7,6 +7,7 @@ import type { Act, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
+import { type Sight, LENS, intoLens, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
  * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
@@ -34,6 +35,8 @@ export interface Cast {
    * where it answers false, a figure whose key changes is built anew, which can take longer than a frame.
    */
   becomes?(key:string): boolean;
+  /** What it sees from now on (sight.ts), told before it is drawn. Without it, it looks as it was built to. */
+  sees?(at:Sight): void;
 }
 
 export interface Cinema {
@@ -50,6 +53,12 @@ export interface Cinema {
   titleHeight?:number;
   turn?:number;
   float?:number;
+  /**
+   * The title's figure knows of the one before it (sight.ts): it looks into the lens. `wheel`: the control its hand goes out
+   * to while that is pointed at or has the keys' focus, by selector. `press`: the move of its own it plays, over `ms`, as it
+   * is pressed itself.
+   */
+  titleSees?:{ readonly wheel:string; readonly press:string; readonly ms:number };
   /** How bright a blow's light is on the hero, 1 when not given: a hero who is much of the picture is lost in a whole one. */
   blow?:number;
 }
@@ -239,7 +248,8 @@ function actor(key: string, style: Cinema) {
     return [across,up] as const;
   }
   const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
-  return { group, root: model.root, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+  const sees = (at:Sight): void => model.sees?.(at);
+  return { group, root: model.root, animate, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -369,11 +379,13 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
   const built = (id:string) => cast.has(id);
+  /** Tells the figure standing as `id` what it sees (sight.ts). */
+  const sees = (id:string, at:Sight) => cast.get(id)?.sees(at);
   /** How far the figure standing as `id` was drawn from its place, across and up in its own units. */
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,look,place,rename,plays,built,stands,body,draw,camera,
+  return {size,look,sees,place,rename,plays,built,stands,body,draw,camera,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
@@ -399,10 +411,45 @@ export function makeTitle(style:Cinema) {
     let frame = 0;
     let scene:ReturnType<typeof world>;
     try { scene = world(canvas,style,"title",true); } catch { return; }
+    const sees = still ? undefined : style.titleSees;
+    const across = () => scene.camera.right*(style.titleX ?? .49), up = style.titleY ?? .02, tall = style.titleHeight ?? 2.55;
+    /** A point of the window from his own middle, in his heights. */
+    const fromHim = (x:number,y:number) => {
+      const box = canvas.getBoundingClientRect();
+      return {
+        x:(((x-box.left)/Math.max(1,box.width)*2-1)*scene.camera.right-across())/tall,
+        y:((1-(y-box.top)/Math.max(1,box.height)*2)*scene.camera.top-up)/tall,
+      };
+    };
+    let came:number | null = null, pressed:number | null = null;
+    const leave = sees === undefined ? undefined : watchSomebody({
+      comes: () => { came = performance.now(); },
+      press: (x,y,on) => {
+        // Only where nothing of the page is under it: what the picture lies in, and no control, card or window over it.
+        if (pressed !== null || !on.contains(canvas)) return;
+        const at = fromHim(x,y);
+        if (Math.hypot(at.x/.5,at.y/.52) <= 1) pressed = performance.now();
+      },
+    });
+    const opened = performance.now();
+    let drawn = 0, points = 0, wheel = {x:0,y:0};
     const draw = (ms:number) => {
       scene.size(fit.current.scale, fit.current.form);
       const time = still ? 0 : ms/1000;
-      const hero = scene.place("hero","hero",scene.camera.right*(style.titleX ?? .49),style.titleY ?? .02,style.titleHeight ?? 2.55,time,0,0,0,1);
+      let act:Act | null = null;
+      if (sees !== undefined) {
+        const on = document.querySelector(`:is(${sees.wheel}):is(:hover,:focus-visible)`)?.getBoundingClientRect();
+        if (on !== undefined) wheel = fromHim(on.x+on.width/2,on.y+on.height/2);
+        const by = Math.min(100,Math.max(0,ms-drawn))/LENS.hand;
+        points = Math.min(1,Math.max(0,points+(on === undefined ? -by : by)));
+        // With his hand out at the wheel he looks at whom he shows it to.
+        const lens = Math.max(points,intoLens(came === null ? null : ms-came));
+        scene.sees("hero",{lens,away:(1-lens)*ownBusiness(ms-opened),points,...wheel});
+        if (pressed !== null && ms-pressed >= sees.ms) pressed = null;
+        if (pressed !== null) act = {name:sees.press,began:pressed,at:Math.max(0,ms-pressed)/sees.ms,to:null,blows:{landed:0,of:0,next:0}};
+      }
+      drawn = ms;
+      const hero = scene.place("hero","hero",across(),up,tall,time,0,0,0,1,1,act);
       hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
       scene.draw(time);
     };
@@ -415,7 +462,7 @@ export function makeTitle(style:Cinema) {
     redraw.current = () => draw(previous);
     const resize = new ResizeObserver(() => draw(previous));
     resize.observe(canvas);
-    return () => { cancelAnimationFrame(frame); resize.disconnect(); redraw.current = () => {}; scene.destroy(); };
+    return () => { cancelAnimationFrame(frame); leave?.(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); };
   },[still]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
   useLayoutEffect(() => { redraw.current(); },[fit.current.scale,fit.current.form]);

@@ -214,10 +214,13 @@ const OWN: Readonly<Record<string, CardAct>> = {
   "act:chase": { motion: "chase", stand: "home", fly: "none" },
   "act:door": { motion: "slam", hand: "door", stand: "door", fly: "bang" },
   "act:falls": { motion: "falls" },
+  "act:rears": { motion: "rears", hand: "air_horn", size: 1.25 },
 };
 export const CHASE = "act:chase";
 export const DOOR = "act:door";
 export const FALLS = "act:falls";
+/** On the title, pressed himself (2026-12-23, as asked): up on his toes with his horn over his head, and how long, in ms. */
+export const REARS = "act:rears", REARS_MS = 900;
 /** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`) and lies through the rest, past the page's turn. */
 export const FALLS_MS = 2400;
 
