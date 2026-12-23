@@ -10,6 +10,7 @@ import type { Footing } from "../keyed.ts";
 import { footingOf } from "../keyed.ts";
 import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
+import { BLOWS } from "./blows.ts";
 import type { Fallen, Falls } from "./falls.ts";
 import { FALLS } from "./falls.ts";
 import { LEGS } from "./legs.ts";
@@ -288,13 +289,19 @@ export function stand(figure: Figure, as: Stands): Cast {
       const stride = steps && goes.at(steps.at, steps.of);
       footfalls(steps);
       // As he stands among the others of his kind; in his blow he is the clip's alone.
-      const stands = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
+      const stands = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0), strikes = swing && BLOWS[swing.by];
       bones.back();
-      show(time, swing ? { at: swing.at, weight: 1 - stands } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: steps.at / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
+      show(time, swing ? { at: swing.at, weight: strikes ? 0 : 1 - stands } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: steps.at / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
       bones.keep();
       bones.turn("crown", Y, look * stands);
       bones.turn("chest", X, bend * stands);
       for (const arm of arms) bones.turn(arm, X, holds * stands);
+      if (swing && strikes) {
+        const { chest, crown, arm } = strikes(swing.at), on = 1 - stands;
+        bones.turn("chest", X, chest * on);
+        bones.turn("crown", X, crown * on);
+        for (const it of arms) bones.turn(it, X, arm * on);
+      }
       over.position.set(0, as.ground, 0);
       over.rotation.z = 0;
       round.rotation.y = THREE.MathUtils.degToRad(front);

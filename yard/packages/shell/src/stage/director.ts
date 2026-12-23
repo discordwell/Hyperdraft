@@ -217,8 +217,8 @@ export type Told = {
   readonly walked: Walked | null;
   /** The strides it is in the middle of: how many are done, of how many, and which way across the stage, 1 to the right. */
   readonly steps?: { readonly at: number; readonly of: number; readonly way: 1 | -1 };
-  /** Its blow: 0 as it winds up to 1 as it lands, and how much of that is still on it afterwards, 1 to 0. */
-  readonly swing?: { readonly at: number; readonly left: number };
+  /** Its blow: 0 as it winds up to 1 as it lands, how much of that is still on it afterwards, 1 to 0, and how it strikes. */
+  readonly swing?: { readonly at: number; readonly left: number; readonly by: Swing };
   /** Its fall: how long it has been falling, and how much of that is left on one that gets up, 1 to 0. */
   readonly felled?: { readonly ms: number; readonly left: number };
 };
@@ -1732,15 +1732,15 @@ export class Director {
     if (falls !== null && r.fellAt !== null) return t < r.fellAt ? null : { felled: { ms: this.reduced ? Number.POSITIVE_INFINITY : t - r.fellAt, left: 1 } };
     if (falls !== null && r.rose !== null && t < r.rose.t + GETS_UP_MS) return { felled: { ms: t - r.rose.fellAt, left: 1 - ease.inOut((t - r.rose.t) / GETS_UP_MS) } };
     if (gait === null || this.reduced) return null;
-    const { walk: w, coil: c } = r;
+    const { walk: w, coil: c } = r, by = r.throws ?? "blow";
     if (w !== null && w.own === true && t >= w.t0 && t < w.t1) {
       const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);
       return { steps: { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? -1 : 1 } };
     }
     if (c === null || t < c.from) return null;
-    if (t < c.blow) return { swing: { at: (t - c.from) / (c.blow - c.from), left: 1 } };
+    if (t < c.blow) return { swing: { at: (t - c.from) / (c.blow - c.from), left: 1, by } };
     const since = t - (r.landed !== null && r.landed.t >= c.blow - 1 ? r.landed.t + r.landed.hs : c.blow);
-    return since >= SWING_LEFT_MS ? null : { swing: { at: 1, left: 1 - Math.max(0, since) / SWING_LEFT_MS } };
+    return since >= SWING_LEFT_MS ? null : { swing: { at: 1, left: 1 - Math.max(0, since) / SWING_LEFT_MS, by } };
   }
 
   /**
@@ -2431,7 +2431,10 @@ export class Director {
       r.lunge.to(t, 80, 0, ease.out);
       r.tilt.to(t, 80, -3 * DEG, ease.out).to(t + 80, 200, 0, ease.out);
       r.slot.to(t + 40, beat.walk - 40, r.side === -1 ? this.width + this.bleed.right + r.height * 0.6 : -this.bleed.left - r.height * 0.6, ease.in);
-      r.walk = { t0: t, t1: t + beat.walk, period: Math.min(b.period, 120), amp: b.amp * s };
+      const gait = this.env.gait?.(who) ?? null;
+      // One on legs of its own turns its back and goes.
+      if (gait !== null) this.stride(r, t, beat.walk, Math.max(2, Math.round(beat.walk / gait.stride)));
+      else r.walk = { t0: t, t1: t + beat.walk, period: Math.min(b.period, 120), amp: b.amp * s };
       r.alpha.to(t + 160, beat.walk - 160, 0, ease.in);
       r.leaveAt = t + beat.walk;
       return;
