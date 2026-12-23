@@ -138,7 +138,7 @@ export function Trader({ id, ghost, spot, lay, z, stood }: { id: string; ghost: 
   const rest = !lined && !table.over && (card.spent || (card.just_came && active && !card.can_attack)) && !ghost;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
   const s = sprite(card.draw, debt), empty = sprite(card.draw);     // it swells about its own middle
-  const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)), spot.most / s.h);
+  const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)), spot.most / s.h, phone ? 2 * (Math.min(spot.x, lay.W - spot.x) - 3 * u) / s.w : Infinity); // on a phone it never swells past the edge
   const w = s.w * scale, h = s.h * scale;
   const foot = (phone ? 14 : 26) * u;
   const step = !lined ? 0 : (who === 'you' ? -1 : 1) * (phone ? 16 : 24) * u;

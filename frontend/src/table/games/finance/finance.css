@@ -165,7 +165,7 @@
 .fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-struck], :focus-visible) { z-index: 24; }
 .fi-body { position: absolute; z-index: var(--z); left: 0; right: 0; top: 0; height: var(--h); animation: fi-sway 5s steps(20) var(--sway) infinite alternate; transform-origin: 50% 160%; pointer-events: none; }
 .fi-trader[data-rest] .fi-body, .t-play[data-holding] .fi-body { animation-play-state: paused; }
-.fi-air { position: absolute; inset: 0; transition: transform .25s, filter .3s; transform-origin: 50% 100%; }
+.fi-air { position: absolute; inset: 0; transition: transform .25s; transform-origin: 50% 100%; }
 .fi-air img { transition: left .3s cubic-bezier(.3, 1.9, .5, 1), top .3s cubic-bezier(.3, 1.9, .5, 1), width .3s cubic-bezier(.3, 1.9, .5, 1), height .3s cubic-bezier(.3, 1.9, .5, 1); }
 .fi-trader:is(:hover, [data-aimed]) .fi-air { transform: scale(1.035); }
 /* It strains at its rope towards the banner it will strike. */
@@ -256,7 +256,7 @@ button.fi-pin { cursor: pointer; }
 .fi-hand .t-thing::after { display: none; }
 .fi-waiting { position: relative; }
 .fi-waiting-air { position: absolute; left: 50%; bottom: calc(86 * var(--u)); display: block; max-width: 94%; height: calc(112 * var(--u)); transform: translateX(-50%); }
-.fi-waiting-air img { object-position: 50% 100%; transition: filter .15s; }
+.fi-waiting-air img { object-position: 50% 100%; }
 .fi-string { position: absolute; left: 50%; bottom: calc(68 * var(--u)); width: 1.5px; height: calc(40 * var(--u)); background: #f3e2bd; }
 .fi-waiting .fi-row { bottom: calc(78 * var(--u)); gap: calc(46 * var(--u)); }
 .fi-waiting :is(.fi-pin, .fi-patch) { width: calc(32 * var(--u)); font-size: calc(18 * var(--u)); border-radius: calc(8 * var(--u)); }
@@ -377,7 +377,7 @@ button.fi-pin { cursor: pointer; }
 /* What was painted on it has gone off on its way: the string has let go of the paper. */
 .fi-papers { position: absolute; inset: 0; z-index: 0; pointer-events: none; } .fi-wrapper { position: absolute; } .fi-wrapper .fi-card-sky .fi-fitted { visibility: hidden; }
 /* What you play goes on from where you let it go: you know what is on it. */
-.t-table:has(.fi[data-mine]) .t-announce-card { display: none; }
+.t-table:has(.fi[data-mine]) .t-announce-card, .t-table:has(.fi[data-mine]) .t-announce-card ~ .t-line { display: none; }
 .t-announce-card .fi-card-sky .fi-fitted { animation: fi-sway 1.9s ease-in-out .4s infinite alternate; }
 /* What an order does has been thrown from it at each of them: no line says so again. */
 @media (prefers-reduced-motion: no-preference) { .t-table[data-game=finance] .t-announce-card ~ .t-line, .t-table:has(.fi[data-beat=hurt]) .t-line:not([data-quiet]) { display: none; } }

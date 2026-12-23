@@ -187,9 +187,9 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   // Where each balloon stood last: its scraps fly from there.
   const stood = useRef(new Map<string, Stood>());
   const [rung, ring] = useState(0);
-  const wasOver = useRef(!!table.over);
+  const wasOver = useRef(!!table.over), out = board.you.capital <= 0 || board.foe.capital <= 0;
   const rows = WHO.map((who) => {
-    const zone = play.zone(`${who}.floor`);
+    const zone = play.zone(`${who}.floor`).filter((c) => !out || !stood.current.size || stood.current.has(c.id)); // nobody comes after the last blow
     return { who, zone, at: spots(lay, who, zone.map((c) => drawn(play.card(c.id)))) };
   });
   useEffect(() => {

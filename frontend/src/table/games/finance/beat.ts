@@ -72,7 +72,7 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
     }
   };
   /** What is played is paid as it is let go, not when all it does is over. */
-  const pays = (cost: unknown) => ({ [`${seat}.cash`]: Math.max(0, n0(board[seat].cash) - n0(cost)) });
+  const pays = () => ({ [`${seat}.cash`]: n0(board[seat].cash) + n0(all.slice(0, all.findIndex((r) => r.what === 'play')).find((r) => r.what === 'cash' && r.seat === seat)?.n) });
   const sideOf = (r: Raw) => (board.cards[r.id ?? ''] as Card | undefined)?.side;
   /** Those of one side who die together burst together, and their Debt is paid together: the events of it that follow this one, or go before it. */
   const falling = (whose: Who, from: number, step: 1 | -1): Raw[] => {
@@ -81,6 +81,8 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
     return row;
   };
   switch (raw.what) {
+    case 'turn': // the light goes over to them, they draw and are paid; and only then do they begin
+      return seat === 'you' ? null : { kind: 'turn', by: seat, says: null, lasts: 0.45, set: { active: seat, 'foe.cash': step.board.foe.cash, 'foe.hand_size': step.board.foe.hand_size, 'foe.library': step.board.foe.library } };
     case 'play': {
       // An order goes to what it is for, and its paper to the discard. (A Trader and a fixture come to stand; gear is put on.)
       const its = step.board.cards[id];
@@ -91,11 +93,11 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       const rate = !(raw.aims as unknown[] | undefined)?.length && all.slice(at + 1).some((r) => r.what === 'rate' || r.what === 'tape'); // the weather is thrown at the weather
       const aims = rate ? ['tape'] : [raw.aims as unknown[], hit].map((ids) => [...new Set((ids ?? []).filter(stands))]).find((ids) => ids.length) ?? [...new Set(seats)];
       const alone = !all.slice(at + 1).some((r) => DOES.test(r.what ?? '')); // else what it does is heard as it gets there
-      return { kind: 'throw', thrown: its.draw, at: aims, alone, lasts: seat === 'you' ? FLIES_MS / OWN : FLIES_MS / THEIRS, set: { ...pays((card ?? its).cost), ...(seat === 'you' && { 'you.hand': board.you.hand.filter((c) => c !== id) }) } };
+      return { kind: 'throw', thrown: its.draw, at: aims, alone, lasts: seat === 'you' ? FLIES_MS / OWN : FLIES_MS / THEIRS, set: { ...pays(), ...(seat === 'you' && { 'you.hand': board.you.hand.filter((c) => c !== id) }) } };
     }
     case 'wear': { // out of the card held up, onto the Trader; its numbers come once it is on
       const worn = (step.board.cards[id] as Card | undefined)?.gear, on = (board.cards[id] as Card | undefined)?.gear ?? [];
-      return !home || !worn || worn.length <= on.length ? null : { kind: 'wear', says: null, lasts: 0.9, set: { [`${id}.gear`]: worn, ...pays((board.cards[step.source ?? ''] ?? step.board.cards[step.source ?? ''])?.cost), ...(seat === 'you' && { 'you.hand': board.you.hand.filter((c) => c !== step.source) }) } };
+      return !home || !worn || worn.length <= on.length ? null : { kind: 'wear', says: null, lasts: 0.9, set: { [`${id}.gear`]: worn, ...pays(), ...(seat === 'you' && { 'you.hand': board.you.hand.filter((c) => c !== step.source) }) } };
     }
     case 'clash': {
       const a = String(raw.attacker), b = String(raw.blocker);
@@ -163,7 +165,7 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       }
       const set = { [`cards.${id}`]: come, [`${seat}.floor`]: [...board[seat].floor, id] };
       if (!played) return { kind: 'come', by: seat, says: `gets ${(now.called ?? now.name).replace(/^their /, '')}`, set };
-      return { kind: 'come', by: seat, down: true, says: null, lasts: comesMs(now.cost ?? 1) / (seat === 'you' ? OWN : THEIRS), set: { ...set, ...pays((card ?? now).cost), ...(seat === 'you' && { 'you.hand': board.you.hand.filter((c) => c !== id) }) } };
+      return { kind: 'come', by: seat, down: true, says: null, lasts: comesMs(now.cost ?? 1) / (seat === 'you' ? OWN : THEIRS), set: { ...set, ...pays(), ...(seat === 'you' && { 'you.hand': board.you.hand.filter((c) => c !== id) }) } };
     }
     case 'leave': {
       if (!home) return null;
