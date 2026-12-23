@@ -43,8 +43,12 @@ const over = (what: string, at: Kept = "turn"): string => ['="reward"', '="endin
 const chart = (to: readonly string[], what: string, at: Kept = "turn"): string => [...CHART].flatMap((page) => to.map((t) => from(page, t, at) + what)).join(",\n");
 const STOPS = ['="run:stop"', '="reward"', '^="service:"'];
 const FIGHT = ['="fight"'];
-/** What of the fight goes its own way, each by a name of its own while the shell takes its picture. */
-const PIECES = { ground: '[data-region="band"]', hand: '[data-zone="hand"]', lever: '[data-region="lever"]' } as const;
+/**
+ * What of the fight goes its own way, each by a name of its own while the shell takes its picture: all that stands over
+ * the land fades, the ground of the hand goes down, and the hand and the lever. The land itself is in no picture, for it
+ * goes on. Regression (a film, 2026-12-23): it faded over itself, and the foe who had just been thrown stood twice.
+ */
+const PIECES = { out: '[data-region="fight"]', ground: '[data-region="band"]', hand: '[data-zone="hand"]', lever: '[data-region="lever"]' } as const;
 
 /** A picture with a hole in it that opens round a place: what comes is seen through it. */
 const opensAt = (x: string, y: string): string => {
@@ -63,7 +67,7 @@ export const TURNS_CSS = `
 ${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`, "goes")} { view-transition-name: lt-${name} }`).join("\n")}
 /* The lever hangs from a point: a picture is taken of what has a size, so it is the whole page's while one is. */
 ${over(` ${PIECES.lever}`, "goes")} { width: 100%; height: 100% }
-${over("::view-transition-old(root)")} { animation: lt-out var(--turn-ms) ease-out both }
+${over("::view-transition-old(root)")} { animation: lt-gone var(--turn-ms) both }
 ${Object.keys(PIECES).map((name) => `${over(`::view-transition-old(lt-${name})`)} { animation: lt-${name} var(--turn-ms) cubic-bezier(.5, 0, .9, .6) both }`).join("\n")}
 /* A card or a fitting that has set off to the bar (going.ts) is not in the picture of the page it was on. */
 html[data-goes-from] [data-took] { view-transition-name: lt-took }

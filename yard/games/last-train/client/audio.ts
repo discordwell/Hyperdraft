@@ -15,10 +15,10 @@ import { HAND, handBus } from "../audio/hand.ts";
 import type { HandSound } from "../audio/hand.ts";
 import { PATCHES } from "../audio/patches.ts";
 import type { TrainSound } from "../audio/patches.ts";
-import { kindOf } from "./going.ts";
+import { kindOf, stoodStill } from "./going.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
-import { hand } from "./touch.ts";
+import { CHART_TURNS, hand } from "./touch.ts";
 
 /** Every sound the game has. */
 export type Sound = TrainSound | HandSound | SharedSound;
@@ -56,7 +56,8 @@ function beatSound(b: Beat): Sound | null {
  */
 function modelSound(from: Model, to: Model): readonly SoundAsk[] {
   const [left, comes] = [kindOf(from), kindOf(to)];
-  if ((left === "stop" && comes === "chart") || (left === "chart" && comes === "stop")) return [CHART_TURNS];
+  if (left === "stop" && comes === "chart") return stoodStill(to) ? [] : [CHART_TURNS];
+  if (left === "chart" && comes === "stop") return [CHART_TURNS];
   if (to.obs?.fight == null) return [];
   const stands = (m: Model): string | null => (m.lesson?.missed === undefined ? (m.lesson?.step ?? null) : `${m.lesson.missed} again`);
   const [was, now] = [stands(from), stands(to)];
@@ -67,11 +68,9 @@ function modelSound(from: Model, to: Model): readonly SoundAsk[] {
   ];
 }
 
-/** The act's chart closes over a stop's page, or opens on one or on a fight: quicker than it is unrolled over the land a fight was won on (beats.tsx `day`). */
-const CHART_TURNS: SoundAsk = { sound: "chart.open" satisfies Sound, rate: 1.25, gain: -4 };
 const CHART: ReadonlySet<PageKind> = new Set(["run", "rest"]);
 const STOPS: ReadonlySet<PageKind> = new Set(["fight", "reward", "service"]);
-const pageSound = (from: PageKind, to: PageKind): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service") ? CHART_TURNS : null);
+const pageSound = (from: PageKind, to: PageKind, m: Model | null): SoundAsk | null => ((CHART.has(from) && STOPS.has(to)) || (CHART.has(to) && from === "service" && (m === null || !stoodStill(m))) ? CHART_TURNS : null);
 
 const shared = sharedAudio<Shape>(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
@@ -86,7 +85,7 @@ export const audio: GameAudio<Shape> = {
   event: eventSound,
   beat: beatSound,
   touch: hers.touch,
-  page: (from, to) => (hers.page(), pageSound(from, to)),
+  page: (from, to, _, m) => (hers.page(), pageSound(from, to, m ?? null)),
   over: hers.over,
   model: (from, to) => [hers.model(from, to) ?? [], modelSound(from, to)].flat(),
 };

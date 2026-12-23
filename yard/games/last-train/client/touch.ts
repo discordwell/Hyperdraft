@@ -20,7 +20,7 @@ import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandSound } from "../audio/hand.ts";
 import type { TrainSound } from "../audio/patches.ts";
 import type { RiderKey } from "../content/riders.ts";
-import { COMES_HEARD, OWED_HEARD, aboardHeard } from "./going.ts";
+import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, aboardHeard } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import { RIDER_TALL } from "./road.tsx";
 import type { Model } from "./shape.tsx";
@@ -37,6 +37,8 @@ const GOES_BACK = ask("hand.latch", { rate: 0.88 });
 const TAKES_BACK = ask("hand.undo");
 const SKIPS = ask("hand.skip");
 const PICTURE = ask("hand.slide");
+/** The act's chart closes over a stop's page, or opens on one or on a fight: quicker than it is unrolled over the land a fight was won on (beats.tsx `day`). */
+export const CHART_TURNS = ask("chart.open", { rate: 1.25, gain: -4 });
 
 /** What the press of each control is heard by, by its action's key or its name: the first that fits. Null: its cue is heard as it lands, or the picture it turns is. */
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
@@ -72,9 +74,10 @@ function pressed(on: Touched): Ask | null {
 export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls", keyed: "lever:keyed" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: ask("hand.grip"), [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
 
-/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, a slip of what is owed is written, a rider lands on the train and says so, the tallest of them lowest. */
+/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, a page that stood still closes on the chart, a slip of what is owed is written, a rider lands on the train and says so, the tallest of them lowest. */
 const MOVED: Readonly<Record<string, Ask>> = {
   [COMES_HEARD]: ask("hand.slide", { gain: -7 }),
+  [CLOSES_HEARD]: CHART_TURNS,
   [OWED_HEARD]: ask("hand.mark"),
   ...Object.fromEntries((Object.keys(RIDER_TALL) as RiderKey[]).flatMap((key) => {
     const [lands, moo] = aboardHeard(key);

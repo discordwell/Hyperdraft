@@ -113,8 +113,6 @@ export function Price(props: { readonly n: number; readonly on: readonly string[
  * their ink the wares he would save for were the ones he could not read.
  */
 const NOT_YET: CSSProperties = { filter: "saturate(0.3)", opacity: 0.78 };
-/** The same for the shell's tile of a thing, over its look for a button that is shut. */
-const NOT_YET_TILE = `[data-offer][data-offer] > button:disabled { border-style: solid; filter: ${NOT_YET.filter}; opacity: ${NOT_YET.opacity} }`;
 
 /** A card offered: the whole card the control that takes it, or drawn dim with no control when it can't be taken. */
 export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean; readonly grown?: number }) {
@@ -850,19 +848,14 @@ export function SoldSlot(props: { readonly w: number; readonly h: number }) {
 
 /**
  * A fitting for sale: its picture, its name and what it does, on one tile that she buys it by. While she can't pay for it
- * the same tile stands there greyed, and says in its tooltip what it costs and what she has. Regressions: its name stood
+ * the same tile stands there dark (kit.tsx), and says in its tooltip what it costs and what she has. Regressions: its name stood
  * alone and Asbestos Gloves, which the Cinder card names, could not be looked up (early slice, verifier r1 finding 8); it
  * shrank to a small picture in a dashed box as she bought the thing beside it (a film, 2026-12-23).
  */
 export function FittingFor(props: { readonly r: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number }; readonly actionKey: ActionKey | null; readonly gold: number; readonly style: CSSProperties & { readonly width: number } }) {
   const { r, actionKey } = props;
   const take = actionKey === null ? { title: `${r.name} costs ${r.price}`, line: `You have ${props.gold}.` } : { title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` };
-  return (
-    <>
-      <style>{NOT_YET_TILE}</style>
-      <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={actionKey} width={props.style.width} take={take} style={props.style} />
-    </>
-  );
+  return <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={actionKey} width={props.style.width} take={take} style={props.style} />;
 }
 
 // ---- the engine shed ---------------------------------------------------------------------------------------------------
