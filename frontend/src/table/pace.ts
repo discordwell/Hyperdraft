@@ -135,7 +135,19 @@ const readAs = (game: Pick<GameModule, 'about'>, id: string, board: Board): stri
   return !card?.name ? [] : [inPart(game, id, board) ? `${card.name}\n${aboutOf(game, card, id, board).announced}` : card.name];
 };
 
-type Reader<B extends Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies'>;
+type Reader<B extends Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves'>;
+
+/** Their last deed took something of yours, or what it brought is still coming down on the table: that is seen before your turn is
+ * called. Steps in which nothing can be seen (a fight that nobody begins) may lie between the two. */
+function restsIn<B extends Board>(steps: readonly Step<B>[], n: number, game: Reader<B>): number {
+  for (let i = n - 1; i > 0 && steps[i].by !== 'you'; i--) {
+    const { board, targets, beats } = steps[i], before = steps[i - 1].board;
+    if (beats.length) return 0; // they have shown it
+    const falls = fallsOn(before, board, targets, game.dies), rests = Math.max(falls === OnYou ? LEFT[OnYou] : 0, game.leaves?.(steps[i], before) ?? 0);
+    if (rests || falls >= OnThem) return rests;
+  }
+  return 0;
+}
 
 /** How `steps[n]` is told after the one before it. */
 export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number, game: Reader<B>, to: Listener): Telling<B> {
@@ -182,8 +194,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   // What the step before has left to look at; one with beats has shown it.
   const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, last.targets, game.dies)) : undefined;
   if (!theirs) {
-    // Their last deed took something of yours: that is seen before your turn is called.
-    const before = step.kind === 'turn' && was === OnYou ? LEFT[OnYou] : 0;
+    const before = step.kind === 'turn' ? restsIn(steps, n, game) : 0;
     return { inside, own, turned, before, stands: inside.length && others(last) ? LEFT[OnThem] : 0, beats };
   }
 
