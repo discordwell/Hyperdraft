@@ -29,5 +29,5 @@ export const steel = (own, { edge }, kind = '') => new T.ShaderMaterial({ lights
       else if(k > 6.5) c = uRun > 0.02 ? ${vec(INK.fire)} : c; // the throat of an engine
       else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, uLine, N, uSun, sun);
       if(k < 2.5) c *= full(vL, 26.0) > 0.22 ? 1.35 : 1.0; // when a gun fires, what lies about it is one tone lighter
-      if(well < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.90 ? ${vec(INK.space)} : piece(vL.xz*0.42 + vL.y*0.2) > 0.985 ? ${vec(INK.fire)} : c*0.34; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
+      if(well < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.90 ? ${vec(INK.space)} : piece(vL.xz*0.42 + vL.y*0.2) > 0.985 ? ${vec(INK.fire)} : c*0.42; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
       gl_FragColor = vec4(c*(1.0 - 0.22*uHush), 1.0); }` })
