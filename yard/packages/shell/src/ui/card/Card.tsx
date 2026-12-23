@@ -95,6 +95,8 @@ export type CardProps = {
    * the words step down to the smallest size first, and the window gives its height after.
    */
   readonly textLeast?: number | undefined;
+  /** Whether that size is kept whatever it costs the picture: its window gives all its height before the words go under it. */
+  readonly wordsFirst?: boolean | undefined;
   /** The size its name is kept at or over, on a row of its own under the cost where it is too long beside it (name.ts `phoneNameSteps`). */
   readonly nameLeast?: number | undefined;
   /** The most its picture's window is tall, in px of the page's design, for a game that draws marks of its own under it; too low for the face's glyph, none. */
@@ -572,7 +574,7 @@ const PICTURE_WORDS = 12;
  *   1. the window whole, the words at the largest of `sizes` they fit at, down to the smallest, or to `least`
  *      (CardProps.textLeast) where a game keeps them that large;
  *   2. the words at that size, and the window lower by a step at a time, down to half, while it still shows a picture
- *      (`GLYPH_WINDOW`);
+ *      (`GLYPH_WINDOW`), and where the game asks for its words first (CardProps.wordsFirst), on down to none;
  *   3. under a `least`, the words smaller by a size at a time down to `PICTURE_WORDS`, each with such a window;
  *   4. the same sizes again, with a window under half that still shows a picture;
  *   5. the picture goes: the words at that size, with a strip of the window or none;
@@ -587,7 +589,7 @@ const PICTURE_WORDS = 12;
  * tries. The answer is the same from whichever step the face is drawn at now. `free`: how much of their box the words
  * leave blank at that fit, in px, for the window to grow into (`tallStep`).
  */
-export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = []): Pick<Fit, "text" | "art"> & { readonly fits: boolean; readonly free: number } {
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false): Pick<Fit, "text" | "art"> & { readonly fits: boolean; readonly free: number } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const all = [...sizes, ...under];
   const last = sizes.length - 1;
@@ -599,6 +601,7 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
   const tries: readonly (readonly [size: number, art: number])[] = [
     ...sizes.slice(0, kept + 1).map((_, i) => [i, 0] as const),
     ...half.slice(1).map((art) => [kept, art] as const),
+    ...(wordsFirst ? steps.slice(half.length).map((art) => [kept, art] as const) : []),
     ...smaller.flatMap((i) => half.map((art) => [i, art] as const)),
     ...[kept, ...smaller].flatMap((i) => pictured.slice(half.length).map((art) => [i, art] as const)),
     ...steps.slice(pictured.length).map((art) => [kept, art] as const),
@@ -773,6 +776,9 @@ export function Card(props: CardProps) {
   const { w, h } = props;
   const narrow = w < NARROW_UNDER;
   const pad = padOf(w);
+  // No strip where the game has nothing to stand in it: the words and the picture have its height.
+  const foot = slots?.band?.(f) ?? null;
+  const band = foot === null ? 0 : narrow ? 26 : 30;
   // A picture alone grows into the room under the words (a glyph is drawn no larger), and on no face with no words of its
   // own: a game that blanks them draws its own marks there.
   const grows = f.art !== null && f.text.trim() !== "";
@@ -797,7 +803,7 @@ export function Card(props: CardProps) {
   const labels = useSnap().shell.settings.labels;
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${props.textLeast ?? 0}|${grows}`;
+  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${props.textLeast ?? 0}|${props.wordsFirst === true}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -815,7 +821,7 @@ export function Card(props: CardProps) {
     let next: Fit = now;
     if (!nameFits(name) && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
-    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, props.textLeast, under);
+    const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, props.textLeast, under, props.wordsFirst);
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
     // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
     if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0 };
@@ -836,7 +842,6 @@ export function Card(props: CardProps) {
   const given = props.spine === true && f.marks !== undefined && marksIn - 2 * pad >= MARK.least ? f.marks : null;
   /** How far in an upgraded face's second line stands: nearer the frame on a narrow one, whose words stand nearer it too. */
   const inset = narrow ? 4 : 5;
-  const band = slots?.band === undefined ? 0 : narrow ? 26 : 30;
   const disc = narrow ? 22 : 26;
   const nameStep = names[now.name]!;
   const textSize = sizeAt(now.text);
@@ -948,9 +953,9 @@ export function Card(props: CardProps) {
               </div>
             </div>
           </div>
-          {slots?.band !== undefined && (
+          {foot !== null && (
             <div className="card-band" style={{ height: band, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
-              {slots.band(f)}
+              {foot}
             </div>
           )}
         </>

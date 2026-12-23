@@ -12,11 +12,11 @@ import { eyeOf, portrait, profile } from "../../skin/profile.ts";
 import { svg } from "../../skin/sea.ts";
 import { partAt } from "./end.ts";
 import type { Fore, Measure, Pt, Step } from "./measure.ts";
-import { FORE, SHUT } from "./measure.ts";
+import { FORE, SHUT, lerp } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
 
-/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that. */
-export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll: number; readonly motion: Motion; readonly light: number; readonly pale: number; readonly glass?: number; readonly dark?: number } & Shown;
+/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that; `shape` how much of it is only its shape against the water, 0 to 1. */
+export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll: number; readonly motion: Motion; readonly light: number; readonly pale: number; readonly glass?: number; readonly dark?: number; readonly shape?: number } & Shown;
 type Shown = {
   /** It is inside another, that is drawn before it: so far from the middle of what that one's drawing names `maw`. */
   readonly within?: { readonly of: string; readonly x: number; readonly y: number };
@@ -35,6 +35,7 @@ type Shown = {
 export type Spot = () => Pt & { readonly rot: number };
 /** One round or long spot of a mark, in the stage's units. */
 export type Dot = Pt & { readonly rx: number; readonly ry: number; readonly rot: number; readonly col: string };
+export type Slice = Pt & { readonly foot: number };
 /** Where the part of an animal its drawing names `tip` is, and how big, where that is a round thing (`userData.r`). */
 export type Tip = Pt & { readonly r: number };
 
@@ -49,6 +50,8 @@ export type Cast = {
   fore(art: string): Fore;
   /** Where a blow at `p` that goes the way (`dx`, `dy`) is on an animal's body, as it was drawn last: the nearest of it there is room on for a mark so large, and clear of those it has. Null where there is no body to find. */
   spot(id: string, p: Pt & Pick<Step, "dx" | "dy">, r: number, taken: readonly Pt[]): Spot | null;
+  /** The middle and the foot of what the water shows of an animal, as it was drawn last, a share `u` of that behind its front. Null where there is no body to find. */
+  slice(id: string, u: number): Slice | null;
   destroy(): void;
 };
 
@@ -212,6 +215,30 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         return { x: x / unit + m.W / 2, y: m.H / 2 - y / unit, rot: Math.atan2(y - to.y, to.x - x) };
       };
     },
+    slice(id, u) {
+      const a = made.get(id);
+      const m = last;
+      if (a === undefined || m === null) return null;
+      a.group.updateMatrixWorld(true);
+      const unit = HIGH / m.H;
+      const pts: Pt[] = [];
+      for (const node of a.skin) {
+        const from = node.geometry.getAttribute("position");
+        for (let i = 0; i < from.count; i += 3) {
+          at.fromBufferAttribute(from, i).applyMatrix4(node.matrixWorld);
+          const p = { x: at.x / unit + m.W / 2, y: m.H / 2 - at.y / unit };
+          if (p.y > 6 && p.y < m.H - 6) pts.push(p);
+        }
+      }
+      if (pts.length === 0) return null;
+      const [l, r] = pts.reduce(([x0, x1], q) => [Math.min(x0, q.x), Math.max(x1, q.x)], [Infinity, -Infinity]);
+      const x = a.group.scale.x * a.flip > 0 ? lerp(r, l, u) : lerp(l, r, u);
+      const near = pts.filter((q) => Math.abs(q.x - x) < Math.max(4, (r - l) * 0.05));
+      if (near.length === 0) return null;
+      // The one in the middle: what floats off it does not count for more than there is of it.
+      const ys = near.map((q) => q.y).sort((p, q) => p - q);
+      return { x, y: ys[ys.length >> 1]!, foot: ys.at(-1)! };
+    },
     size(w, h, ratio) {
       const nw = Math.max(1, Math.round(w * ratio));
       const nh = Math.max(1, Math.round(h * ratio));
@@ -259,7 +286,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         }
         if (x.part !== undefined) {
           for (const [mesh, part] of a.parts) mesh.visible = part === x.part || (x.part === "front" && part === "teeth");
-          a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark);
+          a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark, x.shape);
           renderer.clearDepth();
           renderer.render(a.group, camera);
           for (const [mesh] of a.parts) mesh.visible = true;
@@ -279,7 +306,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         const way = x.f < 0 ? -1 : 1;
         a.group.scale.set(k * way * a.flip, over ? -k : k, k);
         a.group.rotation.set(Math.PI * (over ? x.roll - 1 : x.roll), -way * 0.74 * Math.acos(Math.min(1, Math.abs(x.f))), -x.rot);
-        a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark);
+        a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark, x.shape);
         if (x.apart !== undefined) {
           const { k: far, long, up, flat } = x.apart;
           a.group.updateMatrixWorld(true);
@@ -394,6 +421,7 @@ export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
     marks: () => new Map(),
     fore: () => FORE,
     spot: () => null,
+    slice: () => null,
     size(w, h, ratio) {
       const W = Math.max(1, Math.round(w * ratio));
       const H = Math.max(1, Math.round(h * ratio));
@@ -413,6 +441,7 @@ export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
         drawFlat(g, x, act, 1 - 0.62 * (x.glass ?? 0) * (1 - (x.dark ?? 0)));
         if ((x.dark ?? 0) > 0.05) drawFlat(g, x, act, 0.8 * x.dark!, WATER.gloom);
         if (x.pale > 0.05) drawFlat(g, x, act, 0.6 * x.pale, WATER.pale);
+        if ((x.shape ?? 0) > 0.05) drawFlat(g, x, act, x.shape!, WATER.shape);
         if (x.light < 0.95) drawFlat(g, x, act, (1 - x.light) * 0.8, WATER.shaded);
       }
     },

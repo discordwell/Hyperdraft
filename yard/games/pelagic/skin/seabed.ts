@@ -4,6 +4,7 @@ import { depthOf, plateKind, type Place } from './places.ts'
 import { figure } from './figures.ts'
 import { Joint } from './sculpt.ts'
 import { relief } from './relief.ts'
+import { turns, waterOf } from './waters.ts'
 
 const { exp, sin, max, min } = Math
 const rgb = (ink: string) => new T.Color(ink).convertLinearToSRGB()
@@ -92,7 +93,7 @@ export function mist(distance: number) {
   return T.MathUtils.smoothstep(distance, 2, 32)*.78
 }
 
-function stone(act: Act) {
+function stone(act: Act, own = turns(null)) {
   return new T.ShaderMaterial({
     uniforms: { bounce: { value: rgb(act === 'blue' ? '#aedd88' : '#b8df58') }, fog: { value: rgb(water[act].fog) } },
     vertexShader: `
@@ -100,6 +101,7 @@ function stone(act: Act) {
       uniform vec3 bounce;
       attribute vec4 pigment;
       varying vec3 hue;
+      ${own}
       void main() {
         vec4 view = modelViewMatrix * vec4(position,1.);
         vec3 n = normalize(normalMatrix * normal);
@@ -112,22 +114,24 @@ function stone(act: Act) {
         hue = mix(hue,bounce, light * ${act === 'bottom' ? '.18' : '.86'});
         gl_Position = projectionMatrix * view;
         gl_Position.x = view.x;
+        hue = turned(hue,gl_Position);
       }`,
     fragmentShader: `varying vec3 hue; void main() { gl_FragColor = vec4(hue,1.); }`
   })
 }
 
-function waterLight(ground: boolean) {
+function waterLight(ground: boolean, own = turns(null)) {
   return new T.ShaderMaterial({
     depthWrite: ground,
     vertexShader: `
       attribute vec4 pigment;
       varying vec3 hue;
+      ${own}
       void main() {
         vec4 view = modelViewMatrix*vec4(position,1.);
-        hue = pigment.rgb;
         gl_Position = projectionMatrix*view;
         gl_Position.x = view.x;
+        hue = turned(pigment.rgb,gl_Position);
       }`,
     fragmentShader: `varying vec3 hue; void main() { gl_FragColor = vec4(hue,1.); }`
   })
@@ -177,8 +181,9 @@ function fallen(root: T.Group) {
 export function makeWorld(backdrop: string, title = false) {
   const act = title ? 'blue' : depthOf(backdrop)
   const kind = title ? 'home' : plateKind(backdrop)
-  const root = new T.Group(), solid = stone(act)
-  root.add(surface(act,kind,false,waterLight(false)), surface(act,kind,true,waterLight(true)))
+  const own = turns(title ? null : waterOf(backdrop))
+  const root = new T.Group(), solid = stone(act,own)
+  root.add(surface(act,kind,false,waterLight(false,own)), surface(act,kind,true,waterLight(true,own)))
   const forms = new Map<Joint,number>()
   relief(act,kind,(name,d) => {
     const part = new Joint(false)
