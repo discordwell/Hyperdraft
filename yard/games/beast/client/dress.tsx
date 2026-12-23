@@ -366,7 +366,7 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Par
   const settings = m.shell?.settings;
   if (m.told?.gate === "open" || m.told?.gate === "changes" || m.told?.gate === "free") return [];
   if (gateOf(o)?.stage === "two" && settings !== undefined && settings.speed !== "instant" && levelOf(settings.motion) !== "off") return [];
-  if (m.told?.gate === "in" || m.told?.gate === "there") return GATE_BEATS.part?.[0] ?? [];
+  if (m.told?.gate === "in" || m.told?.gate === "there" || m.told?.gate === "stands") return GATE_BEATS.part?.[0] ?? [];
   const gate = gateCaptions(o);
   // What SCP-3125's part says goes with it, as the door shuts on it (2026-12-23): its last line stood on until its turn had been told.
   if (partIsShut(o, m.view)) return [];

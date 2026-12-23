@@ -47,7 +47,7 @@ import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { BOSS_SLAM, slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
-import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS } from "./room-door.ts";
+import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS } from "./room-door.ts";
 import { BOSS_DOOR, bossRoom } from "./boss-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
@@ -1029,8 +1029,12 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "defeated": {
       const cell = cellOf(cue);
       if (cell !== null) return cell.first ? cellBeats(cell.caught, at, cell.locked) : [];
-      // He has gone in by the door: the light falls, and SCP-3125 unfolds in its room.
-      if (at.level !== "off" && earlier(cue).some((x) => isCage(x, "entered"))) return [{ beat: "sound", sound: "thing.arrive.boss" }, hold(LIGHT_FALLS, at)];
+      // He has gone in by the door: the light falls on the room, which stands empty, and then SCP-3125 unfolds in it with its sound.
+      if (at.level !== "off" && earlier(cue).some((x) => isCage(x, "entered"))) {
+        const after = LIGHT_FALLS + STANDS_EMPTY;
+        const part = earlier(cue).flatMap((x) => (x.e === "arrived" && x.def === BOSSES_LATER.enemies.scp3125 ? [thingFigure(x.enemy as number)] : []));
+        return [{ beat: "sound", sound: "thing.arrive.boss", after }, ...part.map((who) => ({ beat: "pose", who, pose: "unfolds", ms: UNFOLDS, after }) as const), hold(after + UNFOLDS, at)];
+      }
       if (e.enemy === starOf(at)?.uid) return [{ beat: "sound", sound: "star.shuts" }, { beat: "defeat", who: thingFigure(e.enemy as number), how: "flee", weight: "medium", by: roomMove("closesUp") }];
       if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.spider) return fallsApart(e.enemy as number, cue, at);
       // Ruth sits there until the page turns, with every spider gone or in its cell: she and her desk slid off to the right before the ending.

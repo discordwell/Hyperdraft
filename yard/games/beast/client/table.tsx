@@ -229,12 +229,15 @@ function unseen(m: Pick<Model, "obs" | "shown" | "view" | "told">): number | nul
     case "open": return stood(m, unlocked);
     case "goes": return stood(m, scp3125);
     case "in":
-    case "there": return stood(m, door);
+    case "there":
+    case "stands": return stood(m, door);
     default: return null;
   }
 }
 /** Whether the replay has the Beast in SCP-3125's room, which the observation it started from does not know yet. */
-const inTheRoom = (m: Pick<Model, "told">): boolean => m.told?.gate === "in" || m.told?.gate === "there";
+const inTheRoom = (m: Pick<Model, "told">): boolean => unfolding(m) || m.told?.gate === "stands";
+/** Whether SCP-3125 is still to come out in its room, or is coming: it has no plate, no sign and no field yet. */
+export const unfolding = (m: Pick<Model, "told">): boolean => m.told?.gate === "in" || m.told?.gate === "there";
 
 /**
  * Whether the step being replayed wins the fight: the page still draws the fight, and the newest observation is past it
@@ -998,11 +1001,11 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...inLine(t.nth ?? 0), ...(m.told?.gate === "in" && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
         const was = dark.get(t.uid);
         const feet = local(s.feet);
         // The room is set up round it in the light, so it does not walk in.
-        if (m.told?.gate === "in") figures.push({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "bystander", dark: false });
+        if (unfolding(m)) figures.push({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "bystander", dark: false });
         else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }

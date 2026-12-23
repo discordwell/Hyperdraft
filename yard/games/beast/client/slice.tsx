@@ -26,6 +26,9 @@ const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
 const HELD = { videos: '"videos":[{', book: '"book":["' } as const;
 const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost", plans: [], caged: [], left: 0 };
 
+/** What each moment of the front gate's chain gives way to as the next thing is told, later in the replay. */
+const AFTER: { readonly [K in NonNullable<CageTold["gate"]>]?: NonNullable<CageTold["gate"]> } = { changes: "free", in: "there", there: "stands" };
+
 /**
  * Who the cage holds as a replay's cues are delivered (shape.tsx `CageTold`): a thing that runs in is added; a burst
  * lets out everything in the cage; a dare judged is told in order; a thing whose blow lands on him has struck. A door shut is the view's (`cagedOf`), and the newest
@@ -43,7 +46,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   }
   // What shows nothing of its own is told with the line before it (stage/timeline.ts), and is not yet what follows it.
   if (told?.script !== undefined && told.script.over !== true && (d.at ?? 0) > told.script.at) return toldAfter({ ...told, script: { ...told.script, over: true } }, d);
-  if ((told?.gate === "changes" || told?.gate === "in") && (d.at ?? 0) > (told.gateAt ?? 0)) return toldAfter({ ...told, gate: told.gate === "in" ? "there" : "free" }, d);
+  const next = told?.gate === undefined ? undefined : AFTER[told.gate];
+  if (told !== null && next !== undefined && (d.at ?? 0) > (told.gateAt ?? 0)) return toldAfter({ ...told, gate: next, gateAt: d.at ?? 0 }, d);
   if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
     const { strikes, ...was } = told;
     return { ...was, struck: [...(was.struck ?? []), strikes] };
@@ -57,7 +61,8 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
   if (e.ev === "unlocked") return { ...was, gate: "changes", gateAt: d.at ?? 0 };
-  if (e.ev === "entered") return { ...was, gate: "in", gateAt: d.at ?? 0 };
+  // Where nothing moves, nothing holds this cue, and all of it is there at once.
+  if (e.ev === "entered") return { ...was, gate: d.beats?.length === 0 ? "stands" : "in", gateAt: d.at ?? 0 };
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
