@@ -841,8 +841,9 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 484. It has to stand still for a man with a frame, once, for a card worth twice as much.
 - **Changed:** "the card has twice its points for good" would have been a new kind of thing on a card. It is given the
   points it scored in the frame, as the Notched Deck gives them.
-- **Rows:** 4 without, 5 with. Two of twelve have it; three of a player who goes for it whenever he can, for 9 and one of
-  twelve lost.
+- **Rows:** 5 without, 8 with. He looks one turn ahead and this takes two, so he has it in one of twelve, for 25 points on
+  a card. A player who rides whenever Ride on says *Into the frame*, Block or no Block, has it in nine, for 21 health and
+  one of twelve lost: it wants a turn of Block first.
 
 ### 9. Bad News (`a3-blind`, ledges)
 > **Ride on and lose no health in their turn: the Long Mask gives up.**
