@@ -18,7 +18,7 @@ import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, inOrder } from "./deck.tsx";
-import { LINE_W } from "./frame.ts";
+import { LINE_W, byHerCards } from "./frame.ts";
 import type { Model, PgObs } from "./shape.tsx";
 import { ART, THING, moveKey, pageObs } from "./shape.tsx";
 
@@ -130,7 +130,7 @@ export function rowAt(box: DesignBox, view: string): { readonly left: number; re
   const { w, h } = box.size;
   const lay = LAY[box.form === "phone" ? "phone" : "desk"];
   if (box.form === "phone") return { left: w - PHONE.edge - 4 * lay.every, top: h - lay.high - (view === "board" ? PHONE.gap : 2 * PHONE.gap + PHONE.tap), cards: { x: w * 0.68, y: 24 } };
-  return { left: view === "fence" ? 290 : LINE_W + 14, top: h - lay.high - 8, cards: { x: LINE_W / 2, y: h - 34 } };
+  return { left: byHerCards(view) + 8, top: h - lay.high - 8, cards: { x: LINE_W / 2, y: h - 34 } };
 }
 
 export function Stays(props: { readonly m: Model; readonly box: DesignBox }) {

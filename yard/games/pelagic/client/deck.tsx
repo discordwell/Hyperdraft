@@ -29,7 +29,7 @@ import type { DeckCard, DeckView } from "../mechanics/fall/home.ts";
 import { bodyWord } from "../mechanics/fall/observe.ts";
 import { FALL } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
-import { LINE_W } from "./frame.ts";
+import { byHerCards } from "./frame.ts";
 import type { Model, PgObs, Shape, Went } from "./shape.tsx";
 import { ART, THING, moveKey, pageObs, placeOf } from "./shape.tsx";
 
@@ -539,8 +539,6 @@ export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" |
   return back.length + grew.length > 0 ? { back, grew } : act === "travel" ? null : was;
 }
 
-/** Where the note stands on a desk: by her cards, at the foot of the line (line.tsx). */
-const NOTE_AT = { left: LINE_W + 6, bottom: 8 } as const;
 /** How long a card taken is on its way to the deck, in ms (homing.tsx): the note comes after it. */
 const ON_ITS_WAY = 820;
 
@@ -558,7 +556,7 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) 
   const mine = (uids: readonly number[]): CardView[] => uids.flatMap((uid) => o.run.deck.find((c) => c.uid === uid) ?? []);
   const [out, back, grew] = [mine(went.out), mine(went.back), mine(went.grew)];
   if (out.length + back.length + grew.length === 0) return null;
-  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: o.screen.view === "board" ? PHONE.gap : 2 * PHONE.gap + PHONE.tap } : { ...NOTE_AT, transformOrigin: "0 100%" };
+  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: o.screen.view === "board" ? PHONE.gap : 2 * PHONE.gap + PHONE.tap } : { left: byHerCards(o.screen.view), bottom: 8, transformOrigin: "0 100%" };
   const { speed, motion } = props.m.shell.settings;
   const after = (props.m.local.brought?.cards.length ?? 0) > 0 && levelOf(motion) !== "off" ? ON_ITS_WAY * speedFactor[speed] : 250;
   return (
