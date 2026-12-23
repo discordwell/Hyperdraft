@@ -231,9 +231,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_gold: actThing({
     name: "The Thing in Gold", act: 1, height: 0.45, noun: "thing",
     kind: "the thing in gold, a very old wish-granting thing that has to grant whoever asks one wish",
-    look: "A small, hunched, very old thing, about the size of a child, covered all over in thin gold leaf that is flaking off in places, with a round head, two large round dark eyes and a thin mouth, and short thin arms ending in long-fingered hands. It is read by its silhouette: a small hunched gilded figure with large round eyes",
-    idle: `cringing back toward screen-right with its thin gilded arms raised in front of its face, its large round eyes wide and staring toward screen-left, frightened of him; ${LEFT}`,
-    caged: "sitting hunched in the cage with its gilded arms wrapped round its knees, gold leaf flaking onto the cage's floor, sulking",
+    look: "A small, hunched, very old thing, about the size of a child, covered all over in thin gold leaf that is flaking off in places, that has been poured over it and set in runs round its chin. Its round head has no face, only two shallow places where eyes were, filled with gold, and its own thin green-black hands lie flat over them. It is read by its silhouette: a small hunched gilded figure with a round head and its hands over it",
+    idle: `standing quite still with both long hands flat over the front of its head, turned toward screen-left; ${LEFT}`,
+    caged: "standing quite still close behind the bars with its hands over the front of its head",
   }),
   beast_twin: actThing({
     name: "The Same Thing", act: 1, height: 0.95, noun: "thing",
