@@ -6,10 +6,11 @@ import { createPortal } from "react-dom";
 import { cargoIn, cubiclesOf } from "../rules/cubicles.ts";
 import { picture } from "../look/art.ts";
 import { type Crane as Stands, cranes, EDGE, HER, stance } from "../look/cranes.ts";
+import { lasts } from "../look/doors.ts";
 import { FLANK } from "../look/flank.ts";
 import { box as drawn } from "../look/stow.ts";
 import { type Crane, holdOf, inPainting, stoodIn, Works } from "../look/work.ts";
-import { calm, her, under } from "./her-layer.tsx";
+import { bear, calm, her, under } from "./her-layer.tsx";
 import { type Body, partsOf } from "./her.ts";
 import { pace } from "./move/pace.ts";
 import { boxPaint, paintNumber } from "./racks.ts";
@@ -17,8 +18,8 @@ import { dealt } from "./shapes.ts";
 import { sound } from "./sound/mouth.ts";
 
 const still = (): boolean => calm() || pace() === 0;
-/** How long the cranes take to go down behind her back, what one still has to its cubicle, and after how long her doors begin to fall; then the game comes, in ms (asked for so, 2026-12-23). */
-const DOWN = 460, DROPS = 340, FALL = 180, COMES = 1150;
+/** How long the cranes take to go down behind her back, and what one still has to its cubicle; the game comes as the last of her doors falls to, in ms (asked for so, 2026-12-23). */
+const DOWN = 460, DROPS = 340, COMES = 1000 * lasts(true);
 /** So far they go down, in dots of the painting, and so far under the line of her back they are out of sight. */
 const DEEP = 250, BEHIND = 5;
 /** The line of fire: where it is in the painting, and how far its light goes round it. */
@@ -74,26 +75,28 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
       canvas.dataset["cranes"] = "here"; if (flame !== null) flame.dataset["lit"] = "true";
     };
     frame = requestAnimationFrame(draw);
-    return () => { gone = true; cancelAnimationFrame(frame); canvas.remove(); flame?.remove(); void her()?.tell({ sees: null }); void her()?.tell({ stands: {} }); };
+    return () => { gone = true; cancelAnimationFrame(frame); canvas.remove(); flame?.remove(); void her()?.tell({ sees: null }); };
   }, [racks, containers, parts, many]);
+  // Before the next page says how she is there: her doors do not rise again for it, and her containers are where they belong.
+  useLayoutEffect(() => () => { void her()?.tell({ stands: {} }); bear({ open: true, swings: false }); }, []);
   return null;
 }
 
-/** A few small stars, the same ones every time, that drift on very slowly behind her (asked for so, 2026-12-23). */
+/** A few small stars, the same ones every time. They stay where they are, all but one, which goes on so slowly that it is seen at the second look; and none is as bright as her hands (asked for so, 2026-12-23). */
 export function Stars(): ReactNode {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
-    const c = ref.current!, draw = (): void => { const w = innerWidth * 1.12, h = innerHeight, d = Math.min(2, Math.max(1, devicePixelRatio)), r = dealt("stars"), g = c.getContext("2d")!; c.width = w * d; c.height = h * d; for (let i = 0; i < 96; i++) { const x = r() * w * d, y = r() * h * d, s = (0.55 + 0.75 * r() ** 3) * d * Math.max(1, innerWidth / 1500); g.fillStyle = `rgba(251,239,227,${(0.35 + 0.55 * r() ** 2).toFixed(2)})`; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); } };
+    const c = ref.current!, draw = (): void => { const w = innerWidth, h = innerHeight, d = Math.min(2, Math.max(1, devicePixelRatio)), r = dealt("stars"), g = c.getContext("2d")!; c.width = w * d; c.height = h * d; for (let i = 0; i < 84; i++) { const x = r() * w * d, y = r() * h * d, s = (0.55 + 0.7 * r() ** 3) * d * Math.max(1, w / 1500); g.fillStyle = `rgba(236,220,222,${(0.25 + 0.4 * r() ** 2).toFixed(2)})`; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); } };
     draw(); addEventListener("resize", draw); return () => removeEventListener("resize", draw);
   }, []);
-  return createPortal(<canvas ref={ref} className="hf-stars" />, under().sheet);
+  return createPortal(<><canvas ref={ref} className="hf-stars" /><i className="hf-star" /></>, under().sheet);
 }
 
 /** The first press puts all of it away, and then the game comes; a second one, wherever it is, goes in at once (asked for so, 2026-12-23). */
 export function useLeaves(there: boolean): { readonly leaves: boolean; go(what: () => void): void } {
   const [leaves, leave] = useState(false), waits = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (!leaves) return; const now = (): void => { const what = waits.current; waits.current = null; what?.(); }, late = setTimeout(now, COMES); sound.doors(true, { after: FALL });
+    if (!leaves) return; const now = (): void => { const what = waits.current; waits.current = null; what?.(); }, late = setTimeout(now, COMES);
     // The press that began it is over by the next one.
     addEventListener("pointerdown", now, true); addEventListener("keydown", now, true); return () => { clearTimeout(late); removeEventListener("pointerdown", now, true); removeEventListener("keydown", now, true); };
   }, [leaves]);

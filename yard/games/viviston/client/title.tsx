@@ -105,7 +105,7 @@ export function Title({ box, model, send }: Props) {
         ) : (
           <div className="hf-ways">
             {saved && <Way words={TITLE_WORDS.go} control="continue" first {...(waits === null ? {} : { which })} onClick={() => go(() => send({ kind: "continue" }))} />}
-            <span className="hf-new"><small>{TITLE_WORDS.fresh}</small><span>{(["hard", "regular"] as const).map((d) => <Way key={d} words={TITLE_WORDS[d]} control={`new-${d}`} first={!saved && d === "hard"} onClick={() => press(d)} said row={rowOf(model.profile, d).now} />)}</span></span>
+            <span className="hf-new">{!wanted && <small>{TITLE_WORDS.fresh}</small>}<span>{(["hard", "regular"] as const).map((d) => <Way key={d} words={wanted ? TITLE_WORDS.begin[d] : TITLE_WORDS[d]} control={`new-${d}`} first={!saved && d === "hard"} onClick={() => press(d)} said={!wanted} row={rowOf(model.profile, d).now} />)}</span></span>
             <Way words={TITLE_WORDS.wiki} control="wiki" onClick={() => openWiki()} />
           </div>
         )}
