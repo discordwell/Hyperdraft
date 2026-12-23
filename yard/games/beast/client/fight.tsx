@@ -363,7 +363,9 @@ export const plateRowOf = (plate: Rect): Rect => ({ x: plate.x + 6, y: plate.y +
  * over his figure, above a plate whose row of statuses stood empty in every fight.
  */
 export function daresAt(l: Pick<FightLayout, "heroPlate" | "dares">, statuses: number, chips: number): Rect {
-  return dareOnPlate(statuses, chips) ? plateRowOf(l.heroPlate) : l.dares;
+  if (dareOnPlate(statuses, chips)) return plateRowOf(l.heroPlate);
+  // Two stand clear over the plate; each more lifts them by a row. The third stood on his health (seen on film, 2026-12-23).
+  return { ...l.dares, y: l.dares.y - Math.max(0, chips - 2) * 30 };
 }
 const dareOnPlate = (statuses: number, chips: number): boolean => statuses === 0 && chips === 1;
 
