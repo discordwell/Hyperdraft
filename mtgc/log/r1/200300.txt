@@ -1,0 +1,81 @@
+200300 A=mono_red_netde(hard) B=jeskai_control(hard) winner=A by life T11
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Hired Claw, Lightning, Mountain, Mountain, Mountain, Mountain
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Mulligan
+  B untap mulligan: Mulligan
+  B untap mulligan: Keep
+  B untap choice: Consult the Star Charts, Elegant Parlor
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Hired Claw, Lightning, Mountain, Mountain, Mountain, Mountain
+   B 20 life 0L(0up) [] hand 5: Consult, Get Lost, Hallowed, Mistrise, Sunbillow
+  A main : Play Mountain
+  A main : Cast Hired Claw
+-- T2 B's turn
+   A 20 life 1L(0up) [Hired Claw 1/2] hand 5: Burnout, Lightning, Mountain, Mountain, Mountain
+   B 20 life 0L(0up) [] hand 6: Consult, Get Lost, Hallowed, Mistrise, Sunbillow, Sunbillow
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+-- T3 A's turn
+   A 20 life 1L(1up) [Hired Claw 1/2] hand 6: Burnout, Burnout, Lightning, Mountain, Mountain, Mountain
+   B 20 life 1L(0up) [] hand 5: Consult, Get Lost, Mistrise, Sunbillow, Sunbillow
+  A main : Play Mountain
+  A declare attack: Hired Claw → P2
+  A declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+-- T4 B's turn
+   A 20 life 2L(0up) [Hired Claw 2/3t] hand 5: Burnout, Burnout, Lightning, Mountain, Mountain
+   B 17 life 1L(1up) [] hand 6: Consult, Get Lost, Mistrise, No More, Sunbillow, Sunbillow
+  B main : Play Sunbillow Verge
+-- T5 A's turn
+   A 20 life 2L(2up) [Hired Claw 2/3] hand 5: Burnout, Burnout, Lightning, Mountain, Mountain
+   B 17 life 2L(2up) [] hand 5: Consult, Get Lost, Mistrise, No More, Sunbillow
+  A main : Play Mountain
+  A declare attack: Hired Claw → P2
+  B declare respond: Cast Get Lost → Hired Claw
+  A main : Cast Burnout Bashtronaut
+  A main : Cast Burnout Bashtronaut
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Burnout Bashtronaut
+  A main choice explore: Leave Hexing Squelcher on top
+-- T6 B's turn
+   A 20 life 3L(0up) [Burnout 1/1, Burnout 2/2] {Map} hand 3: Lightning, Mountain, Mountain
+   B 16 life 2L(2up) [] hand 4: Consult, Mistrise, No More, Sunbillow
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+-- T7 A's turn
+   A 20 life 3L(3up) [Burnout 1/1, Burnout 2/2] {Map} hand 3: Lightning, Mountain, Mountain
+   B 16 life 3L(2up) [] hand 4: Consult, Mistrise, No More, Sunbillow
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Burnout Bashtronaut
+  A main : Play Mountain
+  A main : Cast Hexing Squelcher
+  A declare attack: Burnout Bashtronaut → P2, Burnout Bashtronaut → P2
+  B end_ste respond: Cast Consult the Star Charts
+  B end_ste target target: Quantum Riddler
+-- T8 B's turn
+   A 20 life 4L(1up) [Burnout 1/1t, Burnout 2/2t, Hexing 2/2] hand 3: Lightning, Mountain, Mountain
+   B 13 life 3L(3up) [] hand 5: Mistrise, No More, Quantum, Sunbillow, The Unagi
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Mistrise Village
+  B main : Cast Quantum Riddler (warp {1}{U})
+-- T9 A's turn
+   A 20 life 4L(4up) [Burnout 1/1, Burnout 2/2, Hexing 2/2] hand 3: Lightning, Mountain, Mountain
+   B 13 life 4L(0up) [] hand 4: Floodfarm, No More, Sunbillow, The Unagi
+  A main : Play Mountain
+  A main : Cast Lightning Strike → P2
+  A declare attack: Burnout Bashtronaut → P2, Burnout Bashtronaut → P2, Hexing Squelcher → P2
+  A declare respond: Activate Burnout Bashtronaut: {2}: This creature gets +1/+0 until end of turn.
+-- T10 B's turn
+   A 20 life 5L(1up) [Burnout 1/1t, Burnout 2/2t, Hexing 2/2t] hand 2: Mountain, Mountain
+   B 4 life 4L(4up) [] hand 4: Floodfarm, No More, Sunbillow, The Unagi
+  B main : Play Floodfarm Verge
+  B main : Cast Quantum Riddler (from exile)
+-- T11 A's turn
+   A 20 life 5L(5up) [Burnout 1/1, Burnout 2/2, Hexing 2/2] hand 2: Mountain, Mountain
+   B 4 life 5L(0up) [Quantum 4/6] hand 5: Floodfarm, Hallowed, No More, Sunbillow, The Unagi
+  A main : Activate Burnout Bashtronaut: {2}: This creature gets +1/+0 until end of turn.
+  A declare attack: Burnout Bashtronaut → P2, Burnout Bashtronaut → P2
+  B declare block: No blocks
+  A declare respond: Activate Burnout Bashtronaut: {2}: This creature gets +1/+0 until end of turn.
+   A 20 life 5L(1up) [Burnout 1/1t, Burnout 2/2t, Hexing 2/2] hand 3: Mountain, Mountain, Mountain
+   B -1 life 5L(0up) [Quantum 4/6] hand 5: Floodfarm, Hallowed, No More, Sunbillow, The Unagi
+200300 A=mono_red_netde(hard) B=jeskai_control(hard) winner=A by life T11

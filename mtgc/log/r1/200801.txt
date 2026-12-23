@@ -1,0 +1,112 @@
+200801 A=jeskai_control(hard) B=sc32_2026_02_0(hard) winner=B by life T14
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Elegant, Floodfarm, Get Lost, Lightning, Meticulous, Stock Up, Sunbillow
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Elegant, Floodfarm, Get Lost, Lightning, Meticulous, Stock Up, Sunbillow
+   B 20 life 0L(0up) [] hand 7: Earthbender, Earthbender, Earthbender, Fecund, Forest, Forest, Forest
+  A main : Play Meticulous Archive
+  A main choice surveil: None
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Elegant, Floodfarm, Get Lost, Lightning, Stock Up, Sunbillow
+   B 20 life 0L(0up) [] hand 8: Earthbender, Earthbender, Earthbender, Fabled, Fecund, Forest, Forest, Forest
+  B main : Play Forest
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Elegant, Floodfarm, Get Lost, Lightning, Plains, Stock Up, Sunbillow
+   B 20 life 1L(1up) [] hand 7: Earthbender, Earthbender, Earthbender, Fabled, Fecund, Forest, Forest
+  A main : Play Sunbillow Verge
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 6: Elegant, Floodfarm, Get Lost, Lightning, Plains, Stock Up
+   B 20 life 1L(1up) [] hand 7: Earthbender, Earthbender, Earthbender, Fabled, Fecund, Forest, Forest
+  B main : Play Fabled Passage
+  B main : Cast Sazh's Chocobo
+  B main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  A end_ste respond: Cast Lightning Helix → Sazh's Chocobo
+-- T5 A's turn
+   A 23 life 2L(2up) [] hand 6: Elegant, Floodfarm, Get Lost, No More, Plains, Stock Up
+   B 20 life 2L(0up) [] hand 6: Earthbender, Earthbender, Earthbender, Fecund, Forest, Forest
+  A main : Play Floodfarm Verge
+  A main : Cast Stock Up
+  A main target target: Day of Judgment, The Unagi of Kyoshi Island
+-- T6 B's turn
+   A 23 life 3L(0up) [] hand 6: Day of, Elegant, Get Lost, No More, Plains, The Unagi
+   B 20 life 2L(2up) [] hand 7: Earthbender, Earthbender, Earthbender, Fecund, Forest, Forest, Sapling
+  B main : Play Forest
+  B main : Cast Earthbender Ascension
+  B main target target: Forest
+  B main choice library_search: Forest
+-- T7 A's turn
+   A 23 life 3L(3up) [] hand 6: Day of, Elegant, Get Lost, No More, Plains, The Unagi
+   B 20 life 3L(0up) [Forest 2/2t] {Earthbender} hand 5: Earthbender, Earthbender, Fecund, Forest, Sapling
+  A main : Cast Stock Up
+  A main target target: Jeskai Revelation, Quantum Riddler
+  A main : Play Elegant Parlor
+  A main choice surveil: Steam Vents
+-- T8 B's turn
+   A 23 life 4L(0up) [] hand 7: Day of, Get Lost, Jeskai, No More, Plains, Quantum, The Unagi
+   B 20 life 3L(3up) [Forest 2/2] {Earthbender} hand 6: Earthbender, Earthbender, Fabled, Fecund, Forest, Sapling
+  B main : Cast Sapling Nursery
+  B main : Play Fabled Passage
+  B main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+-- T9 A's turn
+   A 23 life 4L(4up) [] hand 7: Day of, Get Lost, Jeskai, No More, Plains, Quantum, The Unagi
+   B 20 life 4L(1up) [Forest 2/2t, Treefolk 3/4, Treefolk 3/4] {Earthbender, Sapling} hand 4: Earthbender, Earthbender, Fecund, Forest
+  A main : Play Plains
+  A main : Cast Quantum Riddler
+-- T10 B's turn
+   A 23 life 5L(0up) [Quantum 4/6] hand 7: Day of, Get Lost, Jeskai, Jeskai, No More, Quantum, The Unagi
+   B 20 life 4L(4up) [Forest 2/2, Treefolk 3/4, Treefolk 3/4] {Earthbender, Sapling} hand 4: Earthbender, Earthbender, Fecund, Forest
+  B main : Cast Fecund Greenshell
+  B main : Play Escape Tunnel
+  B main target target: Forest
+  B main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B main target target: Treefolk
+  B declare attack: No attack
+-- T11 A's turn
+   A 23 life 5L(5up) [Quantum 4/6] hand 7: Day of, Get Lost, Jeskai, Jeskai, No More, Quantum, The Unagi
+   B 20 life 5L(0up) [Forest 3/3t, Treefolk 4/5, Treefolk 3/4, Fecund 4/6, Treefolk 3/4, Treefolk 3/4] {Earthbender, Sapling} hand 6: Bristly, Earthbender, Earthbender, Forest, Sapling, Sazh's
+  A main : Cast Day of Judgment
+  B main target target: Treefolk
+-- T12 B's turn
+   A 23 life 5L(1up) [] hand 7: Consult, Get Lost, Jeskai, Jeskai, No More, Quantum, The Unagi
+   B 20 life 6L(6up) [Treefolk 4/5] {Earthbender, Sapling} hand 6: Bristly, Earthbender, Earthbender, Forest, Sapling, Sazh's
+  B main : Cast Earthbender Ascension
+  B main target target: Forest
+  B main choice library_search: Forest
+  B main target target: Treefolk
+  B main : Cast Earthbender Ascension
+  B main target target: Forest
+  B main choice library_search: Forest
+  B main target target: Forest
+  B main : Play Forest
+  B main target target: Treefolk
+  B main : Cast Sazh's Chocobo
+  B declare attack: Treefolk → P1
+-- T13 A's turn
+   A 18 life 5L(5up) [] hand 7: Consult, Get Lost, Jeskai, Jeskai, No More, Quantum, The Unagi
+   B 20 life 8L(0up) [Forest 5/5t, Treefolk 5/6t, Treefolk 4/5, Treefolk 3/4, Treefolk 3/4, Sazh's 0/1] {Earthbender, Sapling, Earthbender, Earthbender} hand 3: Bristly, Forest, Sapling
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+  A main : Cast Get Lost → Treefolk
+  A main : Cast Lightning Helix → Sazh's Chocobo
+-- T14 B's turn
+   A 19 life 6L(0up) [] hand 5: Consult, Jeskai, Jeskai, No More, The Unagi
+   B 20 life 8L(8up) [Forest 5/5, Treefolk 4/5, Treefolk 3/4, Treefolk 3/4] {Earthbender, Sapling, Earthbender, Earthbender, Map, Map} hand 3: Bristly, Forest, Sapling
+  B main : Play Forest
+  B main target <Earthbender> target: Treefolk
+  B main target target: Treefolk
+  B main : Cast Fecund Greenshell
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Treefolk
+  B main choice explore: Leave Earthbender Ascension on top
+  B main : Cast Badgermole Cub
+  B main target target: Forest
+  B declare attack: Treefolk → P1, Treefolk → P1, Forest → P1, Treefolk → P1
+   A -1 life 6L(0up) [] hand 5: Consult, Jeskai, Jeskai, No More, The Unagi
+   B 20 life 8L(1up) [Forest 5/5t, Treefolk 8/9t, Treefolk 6/7t, Forest 1/1t, Treefolk 5/6t, Treefolk 5/6, Fecund 6/8, Badgermole 4/4] {Earthbender, Sapling, Earthbender, Earthbender, Map} hand 2: Bristly, Sapling
+200801 A=jeskai_control(hard) B=sc32_2026_02_0(hard) winner=B by life T14

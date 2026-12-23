@@ -1,0 +1,162 @@
+300102 A=sc32_2026_02_0(hard) B=azorius_simula(hard) winner=B by life T22
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Fecund, Forest, Forest, Forest, Mightform, Sapling, Sazh's
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Fecund, Forest, Forest, Forest, Mightform, Sapling, Sazh's
+   B 20 life 0L(0up) [] hand 7: Day of, Get Lost, Island, No More, Restless, Seam Rip, Three Steps
+  A main : Play Forest
+  A main : Cast Sazh's Chocobo
+-- T2 B's turn
+   A 20 life 1L(0up) [Sazh's 0/1] hand 5: Fecund, Forest, Forest, Mightform, Sapling
+   B 20 life 0L(0up) [] hand 8: Day of, Get Lost, Hallowed, Island, No More, Restless, Seam Rip, Three Steps
+  B main : Play Restless Anchorage
+-- T3 A's turn
+   A 20 life 1L(1up) [Sazh's 0/1] hand 6: Fecund, Forest, Forest, Mightform, Sapling, Sapling
+   B 20 life 1L(0up) [] hand 7: Day of, Get Lost, Hallowed, Island, No More, Seam Rip, Three Steps
+  A main : Play Forest
+  A declare attack: Sazh's Chocobo → P2
+-- T4 B's turn
+   A 20 life 2L(2up) [Sazh's 1/2t] hand 5: Fecund, Forest, Mightform, Sapling, Sapling
+   B 19 life 1L(1up) [] hand 8: Day of, Get Lost, Hallowed, Island, No More, No More, Seam Rip, Three Steps
+  B main : Play Island
+  B main : Cast Seam Rip
+  B main target target: Sazh's Chocobo
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 6: Fabled, Fecund, Forest, Mightform, Sapling, Sapling
+   B 19 life 2L(1up) [] {Seam Rip} hand 6: Day of, Get Lost, Hallowed, No More, No More, Three Steps
+  A main : Play Forest
+-- T6 B's turn
+   A 20 life 3L(3up) [] hand 5: Fabled, Fecund, Mightform, Sapling, Sapling
+   B 19 life 2L(2up) [] {Seam Rip} hand 6: Day of, Get Lost, Hallowed, No More, No More, Three Steps
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Island
+-- T7 A's turn
+   A 20 life 3L(3up) [] hand 6: Fabled, Fecund, Icetill, Mightform, Sapling, Sapling
+   B 19 life 3L(1up) [] {Seam Rip} hand 6: Day of, Get Lost, Hallowed, No More, No More, Three Steps
+  A main : Play Fabled Passage
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main : Cast Icetill Explorer
+  A main : Play Fabled Passage (from graveyard)
+-- T8 B's turn
+   A 20 life 5L(1up) [Icetill 2/4] hand 4: Fecund, Mightform, Sapling, Sapling
+   B 19 life 3L(3up) [] {Seam Rip} hand 6: Day of, Get Lost, Hallowed, No More, No More, Three Steps
+  B main : Play Hallowed Fountain
+  B main choice shockland: Pay 2 life
+  B main : Cast Get Lost → Icetill Explorer
+-- T9 A's turn
+   A 20 life 5L(5up) [] {Map, Map} hand 4: Fecund, Mightform, Sapling, Sapling
+   B 17 life 4L(2up) [] {Seam Rip} hand 5: Day of, No More, No More, Three Steps, Three Steps
+  A main : Cast Sapling Nursery
+  B main respond <Sapling>: Cast No More Lies → Sapling Nursery
+  A main : Play Promising Vein
+-- T10 B's turn
+   A 20 life 6L(2up) [] {Map, Map} hand 3: Fecund, Mightform, Sapling
+   B 17 life 4L(4up) [] {Seam Rip} hand 4: Day of, No More, Three Steps, Three Steps
+-- T11 A's turn
+   A 20 life 6L(6up) [] {Map, Map} hand 3: Fecund, Mightform, Sapling
+   B 17 life 4L(4up) [] {Seam Rip} hand 5: Day of, No More, Three Steps, Three Steps, Ugin Eye
+  A main : Cast Sapling Nursery
+  B main respond <Sapling>: Cast No More Lies → Sapling Nursery
+  A main : Play Fabled Passage
+-- T12 B's turn
+   A 20 life 7L(3up) [] {Map, Map} hand 2: Fecund, Mightform
+   B 17 life 4L(4up) [] {Seam Rip} hand 4: Day of, Three Steps, Three Steps, Ugin Eye
+-- T13 A's turn
+   A 20 life 7L(7up) [] {Map, Map} hand 2: Fecund, Mightform
+   B 17 life 4L(4up) [] {Seam Rip} hand 5: Day of, Get Lost, Three Steps, Three Steps, Ugin Eye
+  A main : Cast Fecund Greenshell
+  B main respond <Fecund>: Cast Three Steps Ahead [modes 1] → Fecund Greenshell
+-- T14 B's turn
+   A 20 life 7L(2up) [] {Map, Map} hand 2: Forest, Mightform
+   B 17 life 4L(4up) [] {Seam Rip} hand 4: Day of, Get Lost, Three Steps, Ugin Eye
+  B main : Play Hallowed Fountain
+  B main choice shockland: Pay 2 life
+  B main : Cast Quantum Riddler (from exile)
+-- T15 A's turn
+   A 20 life 7L(7up) [] {Map, Map} hand 2: Forest, Mightform
+   B 15 life 5L(0up) [Quantum 4/6] {Seam Rip} hand 5: Day of, Get Lost, Plains, Three Steps, Ugin Eye
+  A main : Cast Mightform Harmonizer
+  A main : Play Forest
+  A main target target: Mightform Harmonizer
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Mightform Harmonizer
+  A main choice explore: Leave Fecund Greenshell on top
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Mightform Harmonizer
+  A main choice explore: Leave Fecund Greenshell on top
+-- T16 B's turn
+   A 20 life 8L(2up) [Mightform 6/6] hand 1: Forest
+   B 15 life 5L(5up) [Quantum 4/6] {Seam Rip} hand 5: Day of, Get Lost, Plains, Three Steps, Ugin Eye
+  B main : Play Floodfarm Verge
+  B main : Cast Get Lost → Mightform Harmonizer
+  B main : Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.
+  B declare attack: Restless Anchorage → P1, Quantum Riddler → P1
+-- T17 A's turn
+   A 14 life 8L(8up) [] {Map, Map} hand 1: Forest
+   B 15 life 6L(0up) [Quantum 4/6t] {Seam Rip, Map} hand 4: Day of, Plains, Three Steps, Ugin Eye
+  A main : Play Forest
+  A main : Cast Fecund Greenshell
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Fecund Greenshell
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Fecund Greenshell
+  A main choice explore: Leave Bristly Bill, Spine Sower on top
+-- T18 B's turn
+   A 14 life 9L(2up) [Fecund 5/7] hand 2: Forest, Icetill
+   B 15 life 6L(6up) [Quantum 4/6] {Seam Rip, Map} hand 4: Day of, Plains, Three Steps, Ugin Eye
+  B main : Play Plains
+  B main : Cast Ugin, Eye of the Storms
+  B main target <Ugin Eye> target: Fecund Greenshell
+  B main : Activate Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+  B declare attack: Quantum Riddler → P1
+-- T19 A's turn
+   A 10 life 9L(9up) [] hand 2: Forest, Icetill
+   B 18 life 7L(0up) [Quantum 4/6t] {Seam Rip, Map, Ugin Eye} hand 4: Day of, Get Lost, Meticulous, Three Steps
+  A main : Cast Icetill Explorer
+  A main : Cast Bristly Bill, Spine Sower
+  A main : Play Forest
+  A main target target: Icetill Explorer
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Icetill Explorer
+  A main : Play Promising Vein (from graveyard)
+  A main target target: Icetill Explorer
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Quantum Riddler
+  A main : Activate Bristly Bill, Spine Sower: {3}{G}{G}: Double the number of +1/+1 counters on each creature you control.
+-- T20 B's turn
+   A 10 life 11L(0up) [Icetill 8/10, Bristly 2/2] hand 0: 
+   B 18 life 7L(7up) [Quantum 5/7] {Seam Rip, Map, Ugin Eye} hand 4: Day of, Get Lost, Meticulous, Three Steps
+  B main : Activate Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+  B main : Play Island
+  B main : Cast Marang River Regent
+  B main target target: Bristly Bill, Spine Sower, Icetill Explorer
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Quantum Riddler
+  B main choice explore: Leave Get Lost on top
+  B declare attack: Quantum Riddler → P1
+-- T21 A's turn
+   A 4 life 11L(11up) [] hand 2: Bristly, Icetill
+   B 21 life 8L(1up) [Quantum 6/8t, Marang 6/7] {Seam Rip, Ugin Eye} hand 4: Day of, Get Lost, Meticulous, Three Steps
+  A main : Cast Icetill Explorer
+  A main : Cast Bristly Bill, Spine Sower
+  A main : Play Fabled Passage (from graveyard)
+  A main target target: Bristly Bill, Spine Sower
+  A main : Play Escape Tunnel (from graveyard)
+  A main target target: Bristly Bill, Spine Sower
+  A main : Activate Bristly Bill, Spine Sower: {3}{G}{G}: Double the number of +1/+1 counters on each creature you control.
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Icetill Explorer
+  A main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Icetill Explorer
+-- T22 B's turn
+   A 4 life 13L(1up) [Icetill 4/6, Bristly 6/6] hand 1: Forest
+   B 21 life 8L(8up) [Quantum 6/8, Marang 6/7] {Seam Rip, Ugin Eye} hand 4: Day of, Get Lost, Meticulous, Three Steps
+  B declare attack: Quantum Riddler → P1, Marang River Regent → P1
+  B declare respond: Cast Get Lost → Bristly Bill, Spine Sower
+  B declare respond: Cast Get Lost → Icetill Explorer
+   A -8 life 13L(1up) [] {Map, Map, Map, Map} hand 1: Forest
+   B 21 life 8L(4up) [Quantum 6/8t, Marang 6/7t] {Seam Rip, Ugin Eye} hand 3: Day of, Meticulous, Three Steps
+300102 A=sc32_2026_02_0(hard) B=azorius_simula(hard) winner=B by life T22

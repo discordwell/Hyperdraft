@@ -1,0 +1,106 @@
+300302 A=sc32_2026_02_0(hard) B=azorius_simula(hard) winner=A by life T11
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Badgermole, Earthbender, Icetill, Llanowar, Llanowar, Llanowar, Sazh's
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Vivien Reid
+  B untap mulligan: Mulligan
+  B untap mulligan: Keep
+  B untap choice: Floodfarm Verge
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Badgermole, Earthbender, Forest, Forest, Mightform, Promising
+   B 20 life 0L(0up) [] hand 6: Demolition, Hallowed, Island, Meticulous, Meticulous, Ugin Eye
+  A main : Play Forest
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 5: Badgermole, Earthbender, Forest, Mightform, Promising
+   B 20 life 0L(0up) [] hand 7: Demolition, Hallowed, Island, Meticulous, Meticulous, Quantum, Ugin Eye
+  B main : Play Meticulous Archive
+  B main choice surveil: None
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Badgermole, Earthbender, Forest, Icetill, Mightform, Promising
+   B 20 life 1L(0up) [] hand 6: Demolition, Hallowed, Island, Meticulous, Quantum, Ugin Eye
+  A main : Play Forest
+  A main : Cast Badgermole Cub
+  A main target target: Forest
+-- T4 B's turn
+   A 20 life 1L(0up) [Forest 1/1t, Badgermole 2/2] hand 4: Earthbender, Icetill, Mightform, Promising
+   B 20 life 1L(1up) [] hand 7: Demolition, Hallowed, Island, Meticulous, Quantum, Stock Up, Ugin Eye
+  B main : Play Island
+  B main : Cast Quantum Riddler (warp {1}{U})
+-- T5 A's turn
+   A 20 life 1L(1up) [Forest 1/1, Badgermole 2/2] hand 5: Ba Sing, Earthbender, Icetill, Mightform, Promising
+   B 20 life 2L(0up) [] hand 6: Demolition, Hallowed, Meticulous, No More, Stock Up, Ugin Eye
+  A main : Cast Earthbender Ascension
+  A main target target: Forest
+  A main choice library_search: Forest
+  A main : Play Promising Vein
+  A main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  A main choice library_search: Forest
+  A declare attack: Badgermole Cub → P2
+-- T6 B's turn
+   A 20 life 2L(0up) [Forest 1/1t, Forest 2/2t, Badgermole 2/2t] {Earthbender} hand 3: Ba Sing, Icetill, Mightform
+   B 18 life 2L(2up) [] hand 7: Demolition, Hallowed, Meticulous, No More, Stock Up, Stock Up, Ugin Eye
+  B main : Play Demolition Field
+  B main : Cast Stock Up
+  B main target target: Aang's Iceberg, Island
+-- T7 A's turn
+   A 20 life 2L(2up) [Forest 1/1, Forest 2/2, Badgermole 2/2] {Earthbender} hand 4: Ba Sing, Icetill, Icetill, Mightform
+   B 18 life 3L(0up) [] hand 7: Aang's, Hallowed, Island, Meticulous, No More, Stock Up, Ugin Eye
+  A main : Cast Icetill Explorer
+  A main : Play Promising Vein (from graveyard)
+  A main target target: Forest
+  A main : Play Fabled Passage (from graveyard)
+  A main target target: Badgermole Cub
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Badgermole Cub
+  A main : Cast Icetill Explorer
+  A main : Play Fabled Passage (from graveyard)
+  A main target target: Badgermole Cub
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Badgermole Cub
+  A declare attack: Badgermole Cub → P2
+-- T8 B's turn
+   A 20 life 5L(1up) [Forest 2/2t, Forest 2/2t, Badgermole 6/6t, Icetill 2/4, Icetill 2/4] {Earthbender} hand 2: Ba Sing, Mightform
+   B 12 life 3L(3up) [] hand 7: Aang's, Hallowed, Island, Meticulous, No More, Stock Up, Ugin Eye
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+  B main : Cast Aang's Iceberg
+  B main target target: Badgermole Cub
+-- T9 A's turn
+   A 20 life 5L(5up) [Forest 2/2, Forest 2/2, Icetill 2/4, Icetill 2/4] {Earthbender} hand 2: Ba Sing, Mightform
+   B 12 life 4L(0up) [] {Aang's} hand 6: Island, Meticulous, No More, Stock Up, Three Steps, Ugin Eye
+  A main : Play Forest (from graveyard)
+  A main target target: Icetill Explorer
+  A main : Play Escape Tunnel (from graveyard)
+  A main target target: Icetill Explorer
+  A declare attack: Forest → P2, Forest → P2, Icetill Explorer → P2, Icetill Explorer → P2
+  A main : Cast Fecund Greenshell
+  A main choice shockland: Onto the battlefield, tapped
+  A main target target: Forest
+  A main : Play Fabled Passage (from graveyard)
+  A main target target: Fecund Greenshell
+  A main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  A main choice library_search: Forest
+  A main target target: Icetill Explorer
+-- T10 B's turn
+   A 20 life 9L(2up) [Forest 3/3t, Forest 2/2t, Icetill 6/8t, Icetill 5/7t, Fecund 7/9] {Earthbender} hand 2: Ba Sing, Mightform
+   B 2 life 4L(4up) [] {Aang's} hand 6: Island, Meticulous, No More, Stock Up, Three Steps, Ugin Eye
+  B main : Play Island
+  B main : Cast Quantum Riddler (from exile)
+  A end_ste respond: Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A end_ste choice library_search: Forest
+  A end_ste target target: Fecund Greenshell
+  A end_ste respond: Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A end_ste choice library_search: Forest
+  A end_ste target target: Forest
+-- T11 A's turn
+   A 20 life 9L(9up) [Forest 4/4, Forest 2/2, Icetill 6/8, Icetill 5/7, Fecund 8/10] {Earthbender} hand 2: Ba Sing, Mightform
+   B 2 life 5L(0up) [Quantum 4/6] {Aang's} hand 7: Marang, Meticulous, No More, Stock Up, Three Steps, Three Steps, Ugin Eye
+  A declare attack: Forest → P2, Forest → P2, Icetill Explorer → P2, Icetill Explorer → P2, Fecund Greenshell → P2
+  B declare block: Quantum Riddler blocks Fecund Greenshell
+   A 20 life 9L(9up) [Forest 4/4t, Forest 2/2t, Icetill 6/8t, Icetill 5/7t, Fecund 8/10t] {Earthbender} hand 3: Ba Sing, Fabled, Mightform
+   B -15 life 5L(0up) [] {Aang's} hand 7: Marang, Meticulous, No More, Stock Up, Three Steps, Three Steps, Ugin Eye
+300302 A=sc32_2026_02_0(hard) B=azorius_simula(hard) winner=A by life T11

@@ -1,0 +1,104 @@
+300105 A=simic_ouroboro(hard) B=sc32_2026_02_0(hard) winner=A by life T15
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Botanical, Forest, Forest, Gene Pollinator, Multiversal, Quantum, Quantum
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Botanical, Forest, Forest, Gene Pollinator, Multiversal, Quantum, Quantum
+   B 20 life 0L(0up) [] hand 7: Burst Lightning, Firebending, Iroh's, Spirebluff, Steam Vents, Stormchaser's, Tersa Lightshatter
+  A main : Play Botanical Sanctum
+  A main : Cast Gene Pollinator
+-- T2 B's turn
+   A 20 life 1L(0up) [Gene Pollinator 1/2] hand 5: Forest, Forest, Multiversal, Quantum, Quantum
+   B 20 life 0L(0up) [] hand 8: Burst Lightning, Firebending, Iroh's, Spirebluff, Steam Vents, Steam Vents, Stormchaser's, Tersa Lightshatter
+  B main : Play Spirebluff Canal
+  B main : Cast Firebending Lesson → Gene Pollinator
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Forest, Forest, Formidable, Multiversal, Quantum, Quantum
+   B 20 life 1L(0up) [] hand 6: Burst Lightning, Iroh's, Steam Vents, Steam Vents, Stormchaser's, Tersa Lightshatter
+  A main : Play Forest
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T4 B's turn
+   A 20 life 2L(0up) [] hand 5: Forest, Forest, Formidable, Multiversal, Quantum
+   B 20 life 1L(1up) [] hand 6: Burst Lightning, Iroh's, Steam Vents, Steam Vents, Stormchaser's, Tersa Lightshatter
+  B main : Play Riverpyre Verge
+  B main : Cast Stormchaser's Talent
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 5: Forest, Forest, Formidable, Multiversal, Quantum
+   B 20 life 2L(1up) [Otter 1/1] {Stormchaser's} hand 5: Burst Lightning, Iroh's, Steam Vents, Steam Vents, Tersa Lightshatter
+  A main : Play Willowrush Verge
+  A main : Cast Formidable Speaker
+  A main target target: Multiversal Passage
+  A main choice library_search: Quantum Riddler
+-- T6 B's turn
+   A 20 life 3L(0up) [Formidable 2/4] hand 4: Forest, Forest, Quantum, Quantum
+   B 20 life 2L(2up) [Otter 1/1] {Stormchaser's} hand 5: Burst Lightning, Iroh's, Steam Vents, Steam Vents, Tersa Lightshatter
+  B main : Cast Iroh's Demonstration [modes 2] → Formidable Speaker
+  B main : Play Steam Vents
+  B main choice shockland: Pay 2 life
+  B declare attack: Otter → P1
+  B main : Cast Burnout Bashtronaut
+-- T7 A's turn
+   A 18 life 3L(3up) [] hand 5: Forest, Forest, Keen-Eyed, Quantum, Quantum
+   B 18 life 3L(0up) [Otter 1/1t, Burnout 1/1] {Stormchaser's} hand 3: Burst Lightning, Steam Vents, Tersa Lightshatter
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Willowrush Verge
+  A main : Cast Keen-Eyed Curator
+-- T8 B's turn
+   A 18 life 4L(0up) [Keen-Eyed 3/3] hand 3: Forest, Forest, Quantum
+   B 18 life 3L(3up) [Otter 1/1, Burnout 1/1] {Stormchaser's} hand 3: Burst Lightning, Steam Vents, Tersa Lightshatter
+  B main : Cast Firebending Lesson → Keen-Eyed Curator
+  B main : Cast Burst Lightning → Keen-Eyed Curator
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+  B declare attack: Otter → P1, Burnout Bashtronaut → P1
+-- T9 A's turn
+   A 14 life 4L(4up) [] hand 4: Forest, Forest, Gene Pollinator, Quantum
+   B 18 life 4L(1up) [Otter 1/1t, Burnout 1/1t] {Stormchaser's} hand 1: Tersa Lightshatter
+  A main : Play Forest
+  A main : Cast Quantum Riddler
+-- T10 B's turn
+   A 14 life 5L(0up) [Quantum 4/6] hand 3: Breeding, Forest, Gene Pollinator
+   B 18 life 4L(4up) [Otter 1/1, Burnout 1/1] {Stormchaser's} hand 1: Tersa Lightshatter
+  B main : Activate Stormchaser's Talent: {3}{U}: Level 2
+  B main target target: Iroh's Demonstration
+  B declare attack: Burnout Bashtronaut → P1
+  A declare block: No blocks
+-- T11 A's turn
+   A 13 life 5L(5up) [Quantum 4/6] hand 4: Breeding, Forest, Gene Pollinator, Multiversal
+   B 18 life 4L(0up) [Otter 1/1, Burnout 1/1t] {Stormchaser's} hand 3: Firebending, Iroh's, Tersa Lightshatter
+  A main : Cast Quantum Riddler (from exile)
+  A main : Play Forest
+  A declare attack: Quantum Riddler → P2
+  A main : Cast Gene Pollinator
+-- T12 B's turn
+   A 13 life 6L(0up) [Quantum 4/6t, Quantum 4/6, Gene Pollinator 1/2] hand 3: Breeding, Multiversal, Spider
+   B 14 life 4L(4up) [Otter 1/1, Burnout 1/1] {Stormchaser's} hand 3: Firebending, Iroh's, Tersa Lightshatter
+  B main : Cast Tersa Lightshatter
+  B main choice discard: Steam Vents
+  B main : Play Mountain
+  B main : Cast Firebending Lesson → Gene Pollinator
+  B declare attack: Burnout Bashtronaut → P1
+  A declare block: No blocks
+-- T13 A's turn
+   A 12 life 6L(6up) [Quantum 4/6, Quantum 4/6] hand 4: Botanical, Breeding, Multiversal, Spider
+   B 14 life 5L(1up) [Otter 1/1, Burnout 1/1t, Tersa Lightshatter 3/3] {Stormchaser's} hand 1: Iroh's
+  A main : Cast Quantum Riddler (from exile)
+  A main : Play Breeding Pool
+  A main choice shockland: Pay 2 life
+  A declare attack: Quantum Riddler → P2, Quantum Riddler → P2
+  A main : Cast Spider Manifestation
+-- T14 B's turn
+   A 10 life 7L(0up) [Quantum 4/6t, Quantum 4/6t, Quantum 4/6, Spider 2/2] hand 3: Botanical, Multiversal, Quantum
+   B 6 life 5L(5up) [Otter 1/1, Burnout 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 1: Iroh's
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+  B declare attack: No attack
+-- T15 A's turn
+   A 10 life 7L(7up) [Quantum 4/6, Quantum 4/6, Quantum 4/6, Spider 2/2] hand 3: Botanical, Multiversal, Quantum
+   B 6 life 6L(5up) [Otter 1/1, Burnout 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 1: Iroh's
+  A declare attack: Quantum Riddler → P2, Quantum Riddler → P2, Quantum Riddler → P2
+   A 10 life 7L(7up) [Quantum 4/6t, Quantum 4/6t, Quantum 4/6t, Spider 2/2] hand 4: Botanical, Llanowar, Multiversal, Quantum
+   B -6 life 6L(5up) [Otter 1/1, Burnout 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 1: Iroh's
+300105 A=simic_ouroboro(hard) B=sc32_2026_02_0(hard) winner=A by life T15

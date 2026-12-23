@@ -1,0 +1,92 @@
+300300 A=mono_red_netde(hard) B=azorius_simula(hard) winner=A by life T15
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Hired Claw, Lightning, Mountain, Nova Hellkite, Shock, Soulstone
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Hired Claw, Lightning, Mountain, Nova Hellkite, Shock, Soulstone
+   B 20 life 0L(0up) [] hand 7: Get Lost, No More, Plains, Restless, Stock Up, Stock Up, Ugin Eye
+  A main : Play Mountain
+  A main : Cast Hired Claw
+-- T2 B's turn
+   A 20 life 1L(0up) [Hired Claw 1/2] hand 5: Burst Lightning, Lightning, Nova Hellkite, Shock, Soulstone
+   B 20 life 0L(0up) [] hand 8: Get Lost, No More, Plains, Restless, Seam Rip, Stock Up, Stock Up, Ugin Eye
+  B main : Play Plains
+  B main : Cast Seam Rip
+  B main target target: Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 5: Burst Lightning, Lightning, Nova Hellkite, Shock, Soulstone
+   B 20 life 1L(0up) [] {Seam Rip} hand 6: Get Lost, No More, Restless, Stock Up, Stock Up, Ugin Eye
+  A main : Play Soulstone Sanctuary
+  A main : Cast Hexing Squelcher
+-- T4 B's turn
+   A 20 life 2L(0up) [Hexing 2/2] hand 4: Burst Lightning, Lightning, Nova Hellkite, Shock
+   B 20 life 1L(1up) [] {Seam Rip} hand 7: Get Lost, Marang, No More, Restless, Stock Up, Stock Up, Ugin Eye
+  B main : Play Restless Anchorage
+-- T5 A's turn
+   A 20 life 2L(2up) [Hexing 2/2] hand 4: Burst Lightning, Lightning, Nova Hellkite, Shock
+   B 20 life 2L(1up) [] {Seam Rip} hand 6: Get Lost, Marang, No More, Stock Up, Stock Up, Ugin Eye
+  A declare attack: Hexing Squelcher → P2
+-- T6 B's turn
+   A 20 life 2L(2up) [Hexing 2/2t] hand 5: Burst Lightning, Lightning, Nova Hellkite, Shock, Tersa Lightshatter
+   B 18 life 2L(2up) [] {Seam Rip} hand 6: Get Lost, Marang, No More, Stock Up, Stock Up, Ugin Eye
+-- T7 A's turn
+   A 20 life 2L(2up) [Hexing 2/2] hand 5: Burst Lightning, Lightning, Nova Hellkite, Shock, Tersa Lightshatter
+   B 18 life 2L(2up) [] {Seam Rip} hand 7: Aang's, Get Lost, Marang, No More, Stock Up, Stock Up, Ugin Eye
+  A main : Play Mountain
+  A main : Cast Tersa Lightshatter
+  A main choice discard: Shock, Burst Lightning
+  A declare attack: Hexing Squelcher → P2, Tersa Lightshatter → P2
+  B declare respond: Cast Get Lost → Tersa Lightshatter
+  B declare choice <Get Lost> counter_unless_paid: Pay 2 life
+-- T8 B's turn
+   A 20 life 3L(0up) [Hexing 2/2t] {Map, Map} hand 4: Lightning, Lightning, Mountain, Nova Hellkite
+   B 14 life 2L(2up) [] {Seam Rip} hand 7: Aang's, Get Lost, Marang, No More, Stock Up, Stock Up, Ugin Eye
+-- T9 A's turn
+   A 20 life 3L(3up) [Hexing 2/2] {Map, Map} hand 4: Lightning, Lightning, Mountain, Nova Hellkite
+   B 14 life 2L(2up) [] {Seam Rip} hand 7: Aang's, Get Lost, Marang, No More, Stock Up, Stock Up, Ugin Eye
+  A main : Play Mountain
+  A main : Cast Nova Hellkite (warp {2}{R})
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Hexing Squelcher
+  A main choice explore: Leave Shock on top
+  A declare attack: Hexing Squelcher → P2, Nova Hellkite → P2
+  B declare respond: Cast Get Lost → Hexing Squelcher
+  B declare choice <Get Lost> counter_unless_paid: Pay 2 life
+-- T10 B's turn
+   A 20 life 4L(0up) [] {Map, Map, Map} hand 3: Burnout, Lightning, Lightning
+   B 8 life 2L(2up) [] {Seam Rip} hand 7: Aang's, Hallowed, Marang, No More, Stock Up, Stock Up, Ugin Eye
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+-- T11 A's turn
+   A 20 life 4L(4up) [] {Map, Map, Map} hand 3: Burnout, Lightning, Lightning
+   B 8 life 3L(2up) [] {Seam Rip} hand 6: Aang's, Marang, No More, Stock Up, Stock Up, Ugin Eye
+  A main : Cast Lightning Strike → P2
+  B main respond <Lightning>: Cast No More Lies → Lightning Strike
+  A main : Cast Burnout Bashtronaut
+-- T12 B's turn
+   A 20 life 4L(1up) [Burnout 1/1] {Map, Map, Map} hand 2: Lightning, Shock
+   B 8 life 3L(3up) [] {Seam Rip} hand 5: Aang's, Marang, Stock Up, Stock Up, Ugin Eye
+  B main : Cast Aang's Iceberg
+  B main target target: Burnout Bashtronaut
+  A end_ste respond: Cast Shock → P2
+-- T13 A's turn
+   A 20 life 4L(4up) [] {Map, Map, Map} hand 1: Lightning
+   B 6 life 3L(0up) [] {Seam Rip, Aang's} hand 5: Marang, No More, Stock Up, Stock Up, Ugin Eye
+  A main : Play Mountain
+  A main : Cast Nova Hellkite (from exile)
+  A declare attack: Nova Hellkite → P2
+-- T14 B's turn
+   A 20 life 5L(0up) [Nova Hellkite 4/5t] {Map, Map, Map} hand 1: Lightning
+   B 2 life 3L(3up) [] {Seam Rip, Aang's} hand 5: Marang, No More, Stock Up, Stock Up, Ugin Eye
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Meticulous Archive
+  B main choice surveil: None
+-- T15 A's turn
+   A 20 life 5L(5up) [Nova Hellkite 4/5] {Map, Map, Map} hand 1: Lightning
+   B 2 life 4L(1up) [] {Seam Rip, Aang's} hand 5: Marang, No More, Stock Up, Stock Up, Ugin Eye
+  A declare attack: Nova Hellkite → P2
+  A declare respond: Cast Lightning Strike → P2
+   A 20 life 5L(3up) [Nova Hellkite 4/5t] {Map, Map, Map} hand 1: Nova Hellkite
+   B -5 life 4L(1up) [] {Seam Rip, Aang's} hand 5: Marang, No More, Stock Up, Stock Up, Ugin Eye
+300300 A=mono_red_netde(hard) B=azorius_simula(hard) winner=A by life T15

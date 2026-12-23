@@ -1,0 +1,138 @@
+300104 A=simic_ouroboro(hard) B=azorius_simula(hard) winner=B by life T24
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Breeding, Craterhoof, Forest, Llanowar, Llanowar, Negate, Quantum
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Breeding, Craterhoof, Forest, Llanowar, Llanowar, Negate, Quantum
+   B 20 life 0L(0up) [] hand 7: Aang's, Day of, Hallowed, Island, Island, Marang, No More
+  A main : Play Breeding Pool
+  A main choice shockland: Pay 2 life
+  A main : Cast Llanowar Elves
+-- T2 B's turn
+   A 18 life 1L(0up) [Llanowar 1/1] hand 5: Craterhoof, Forest, Llanowar, Negate, Quantum
+   B 20 life 0L(0up) [] hand 8: Aang's, Day of, Hallowed, Island, Island, Marang, No More, No More
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+-- T3 A's turn
+   A 18 life 1L(1up) [Llanowar 1/1] hand 6: Craterhoof, Forest, Forest, Llanowar, Negate, Quantum
+   B 20 life 1L(0up) [] hand 7: Aang's, Day of, Island, Island, Marang, No More, No More
+  A main : Play Forest
+  A declare attack: Llanowar Elves → P2
+  A main : Cast Llanowar Elves
+-- T4 B's turn
+   A 18 life 2L(1up) [Llanowar 1/1t, Llanowar 1/1] hand 4: Craterhoof, Forest, Negate, Quantum
+   B 19 life 1L(1up) [] hand 8: Aang's, Day of, Island, Island, Marang, No More, No More, No More
+  B main : Play Island
+-- T5 A's turn
+   A 18 life 2L(2up) [Llanowar 1/1, Llanowar 1/1] hand 5: Craterhoof, Forest, Multiversal, Negate, Quantum
+   B 19 life 2L(2up) [] hand 7: Aang's, Day of, Island, Marang, No More, No More, No More
+  A main : Play Multiversal Passage
+  A main choice modal: Island
+  A main choice shockland: Pay 2 life
+  A main : Cast Quantum Riddler
+  B main respond <Quantum>: Cast No More Lies → Quantum Riddler
+-- T6 B's turn
+   A 16 life 3L(0up) [Llanowar 1/1t, Llanowar 1/1t] hand 3: Craterhoof, Forest, Negate
+   B 19 life 2L(2up) [] hand 7: Aang's, Day of, Island, Marang, No More, No More, Seam Rip
+  B main : Play Island
+  B main : Cast Seam Rip
+  B main target target: Llanowar Elves
+-- T7 A's turn
+   A 16 life 3L(3up) [Llanowar 1/1] hand 4: Craterhoof, Forest, Negate, Spider
+   B 19 life 3L(2up) [] {Seam Rip} hand 5: Aang's, Day of, Marang, No More, No More
+  A main : Play Forest
+  A declare attack: Llanowar Elves → P2
+  A main : Cast Spider Manifestation
+-- T8 B's turn
+   A 16 life 4L(2up) [Llanowar 1/1t, Spider 2/2] hand 2: Craterhoof, Negate
+   B 18 life 3L(3up) [] {Seam Rip} hand 5: Aang's, Day of, Marang, No More, No More
+  B main : Play Restless Anchorage
+  B main : Cast Aang's Iceberg
+  B main target target: Spider Manifestation
+-- T9 A's turn
+   A 16 life 4L(4up) [Llanowar 1/1] hand 3: Badgermole, Craterhoof, Negate
+   B 18 life 4L(0up) [] {Seam Rip, Aang's} hand 4: Day of, Marang, No More, No More
+  A main : Cast Badgermole Cub
+  A main target target: Breeding Pool
+  A declare attack: Breeding Pool → P2, Llanowar Elves → P2
+-- T10 B's turn
+   A 16 life 3L(1up) [Breeding 1/1t, Llanowar 1/1t, Badgermole 2/2] hand 2: Craterhoof, Negate
+   B 16 life 4L(4up) [] {Seam Rip, Aang's} hand 4: Day of, Marang, No More, No More
+  B main : Cast Day of Judgment
+  A main choice shockland: Tapped
+-- T11 A's turn
+   A 16 life 4L(4up) [] hand 3: Craterhoof, Negate, Willowrush
+   B 16 life 4L(0up) [] {Seam Rip, Aang's} hand 4: Marang, No More, No More, Seam Rip
+  A main : Play Willowrush Verge
+-- T12 B's turn
+   A 16 life 5L(5up) [] hand 2: Craterhoof, Negate
+   B 16 life 4L(4up) [] {Seam Rip, Aang's} hand 4: Marang, No More, No More, Seam Rip
+  B main : Play Meticulous Archive
+  B main choice surveil: None
+-- T13 A's turn
+   A 16 life 5L(5up) [] hand 2: Craterhoof, Negate
+   B 16 life 5L(4up) [] {Seam Rip, Aang's} hand 4: Marang, No More, No More, Seam Rip
+  A main : Play Willowrush Verge
+-- T14 B's turn
+   A 16 life 6L(6up) [] hand 2: Craterhoof, Negate
+   B 16 life 5L(5up) [] {Seam Rip, Aang's} hand 4: Marang, No More, No More, Seam Rip
+  B main : Cast Stock Up
+  B main target target: Three Steps Ahead, Three Steps Ahead
+-- T15 A's turn
+   A 16 life 6L(6up) [] hand 3: Craterhoof, Negate, Willowrush
+   B 16 life 5L(2up) [] {Seam Rip, Aang's} hand 6: Marang, No More, No More, Seam Rip, Three Steps, Three Steps
+  A main : Play Willowrush Verge
+-- T16 B's turn
+   A 16 life 7L(7up) [] hand 2: Craterhoof, Negate
+   B 16 life 5L(5up) [] {Seam Rip, Aang's} hand 6: Marang, No More, No More, Seam Rip, Three Steps, Three Steps
+  B main : Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.
+  B declare attack: Restless Anchorage → P1
+-- T17 A's turn
+   A 14 life 7L(7up) [] hand 3: Craterhoof, Forest, Negate
+   B 16 life 5L(1up) [] {Seam Rip, Aang's, Map} hand 7: Marang, Marang, No More, No More, Seam Rip, Three Steps, Three Steps
+  A main : Play Forest
+  A main : Cast Craterhoof Behemoth
+  A declare attack: Craterhoof Behemoth → P2
+-- T18 B's turn
+   A 14 life 8L(0up) [Craterhoof 5/5t] hand 1: Negate
+   B 10 life 5L(5up) [] {Seam Rip, Aang's, Map} hand 7: Marang, Marang, No More, No More, Seam Rip, Three Steps, Three Steps
+  B main : Play Meticulous Archive
+  B main choice surveil: None
+  B main : Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.
+  B declare attack: Restless Anchorage → P1
+-- T19 A's turn
+   A 12 life 8L(8up) [Craterhoof 5/5] hand 1: Negate
+   B 10 life 6L(1up) [] {Seam Rip, Aang's, Map, Map} hand 7: Marang, Marang, No More, No More, Seam Rip, Three Steps, Three Steps
+  A declare attack: Craterhoof Behemoth → P2
+-- T20 B's turn
+   A 12 life 8L(8up) [Craterhoof 5/5t] hand 2: Botanical, Negate
+   B 5 life 6L(6up) [] {Seam Rip, Aang's, Map, Map} hand 7: Marang, Marang, No More, No More, Seam Rip, Three Steps, Three Steps
+  B main : Cast Marang River Regent
+  B main target target: Craterhoof Behemoth
+-- T21 A's turn
+   A 12 life 8L(8up) [] hand 3: Botanical, Craterhoof, Negate
+   B 5 life 6L(0up) [Marang 6/7] {Seam Rip, Aang's, Map, Map} hand 7: Marang, No More, No More, Seam Rip, Three Steps, Three Steps, Three Steps
+  A main : Play Botanical Sanctum
+  A main : Cast Craterhoof Behemoth
+  A declare attack: No attack
+-- T22 B's turn
+   A 12 life 9L(0up) [Craterhoof 5/5] hand 2: Llanowar, Negate
+   B 5 life 6L(6up) [Marang 6/7] {Seam Rip, Aang's, Map, Map} hand 7: Marang, No More, No More, Seam Rip, Three Steps, Three Steps, Three Steps
+  B main : Cast Marang River Regent
+  B main target target: Craterhoof Behemoth
+  B declare attack: Marang River Regent → P1
+-- T23 A's turn
+   A 6 life 9L(9up) [] hand 3: Craterhoof, Llanowar, Negate
+   B 5 life 6L(0up) [Marang 6/7t, Marang 6/7] {Seam Rip, Aang's, Map, Map} hand 7: No More, No More, Quantum, Seam Rip, Three Steps, Three Steps, Three Steps
+  A main : Play Forest
+  A main : Cast Craterhoof Behemoth
+  A declare attack: No attack
+-- T24 B's turn
+   A 6 life 10L(2up) [Craterhoof 5/5] hand 2: Llanowar, Negate
+   B 5 life 6L(6up) [Marang 6/7, Marang 6/7] {Seam Rip, Aang's, Map, Map} hand 7: No More, No More, Quantum, Seam Rip, Three Steps, Three Steps, Three Steps
+  B declare attack: Marang River Regent → P1, Marang River Regent → P1
+   A -6 life 10L(2up) [Craterhoof 5/5] hand 2: Llanowar, Negate
+   B 5 life 6L(6up) [Marang 6/7t, Marang 6/7t] {Seam Rip, Aang's, Map, Map} hand 8: Island, No More, No More, Quantum, Seam Rip, Three Steps, Three Steps, Three Steps
+300104 A=simic_ouroboro(hard) B=azorius_simula(hard) winner=B by life T24

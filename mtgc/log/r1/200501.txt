@@ -1,0 +1,92 @@
+200501 A=sc32_2026_02_0(hard) B=jeskai_control(hard) winner=A by life T13
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Fecund, Forest, Forest, Forest, Llanowar, Mightform, Promising
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Fecund, Forest, Forest, Forest, Llanowar, Mightform, Promising
+   B 20 life 0L(0up) [] hand 7: Lightning, Marang, Mountain, Plains, Stock Up, Sunbillow, Thundering
+  A main : Play Forest
+  A main : Cast Llanowar Elves
+-- T2 B's turn
+   A 20 life 1L(0up) [Llanowar 1/1] hand 5: Fecund, Forest, Forest, Mightform, Promising
+   B 20 life 0L(0up) [] hand 8: Floodfarm, Lightning, Marang, Mountain, Plains, Stock Up, Sunbillow, Thundering
+  B main : Play Floodfarm Verge
+-- T3 A's turn
+   A 20 life 1L(1up) [Llanowar 1/1] hand 6: Fecund, Forest, Forest, Forest, Mightform, Promising
+   B 20 life 1L(1up) [] hand 7: Lightning, Marang, Mountain, Plains, Stock Up, Sunbillow, Thundering
+  A main : Play Forest
+  A declare attack: Llanowar Elves → P2
+-- T4 B's turn
+   A 20 life 2L(2up) [Llanowar 1/1t] hand 5: Fecund, Forest, Forest, Mightform, Promising
+   B 19 life 1L(1up) [] hand 8: Lightning, Marang, Mountain, Plains, Spell Snare, Stock Up, Sunbillow, Thundering
+  B main : Play Thundering Falls
+  B main choice surveil: None
+-- T5 A's turn
+   A 20 life 2L(2up) [Llanowar 1/1] hand 6: Bristly, Fecund, Forest, Forest, Mightform, Promising
+   B 19 life 2L(1up) [] hand 7: Lightning, Marang, Mountain, Plains, Spell Snare, Stock Up, Sunbillow
+  A main : Cast Bristly Bill, Spine Sower
+  B main respond <Bristly>: Cast Spell Snare → Bristly Bill, Spine Sower
+  A main : Play Promising Vein
+  A declare attack: Llanowar Elves → P2
+-- T6 B's turn
+   A 20 life 3L(1up) [Llanowar 1/1t] hand 4: Fecund, Forest, Forest, Mightform
+   B 18 life 2L(2up) [] hand 6: Lightning, Marang, Mountain, Plains, Stock Up, Sunbillow
+  B main : Play Sunbillow Verge
+  B main : Cast Stock Up
+  B main target target: Jeskai Revelation, Jeskai Revelation
+-- T7 A's turn
+   A 20 life 3L(3up) [Llanowar 1/1] hand 4: Fecund, Forest, Forest, Mightform
+   B 18 life 3L(0up) [] hand 7: Jeskai, Jeskai, Lightning, Marang, Mountain, Plains, Ultima
+  A main : Play Forest
+  A main : Cast Fecund Greenshell
+-- T8 B's turn
+   A 20 life 4L(0up) [Llanowar 1/1t, Fecund 4/6] hand 4: Badgermole, Escape, Forest, Mightform
+   B 18 life 3L(3up) [] hand 7: Jeskai, Jeskai, Lightning, Marang, Mountain, Plains, Ultima
+  B main : Play Plains
+  B main : Cast Lightning Helix → Llanowar Elves
+-- T9 A's turn
+   A 20 life 4L(4up) [Fecund 4/6] hand 4: Badgermole, Escape, Forest, Mightform
+   B 21 life 4L(2up) [] hand 6: Jeskai, Jeskai, Marang, Mountain, Stock Up, Ultima
+  A main : Cast Mightform Harmonizer
+  A main : Play Escape Tunnel
+  A main target target: Fecund Greenshell
+  A main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Fecund Greenshell
+  A declare attack: Fecund Greenshell → P2
+-- T10 B's turn
+   A 20 life 5L(0up) [Fecund 4/6t, Mightform 4/4] hand 3: Badgermole, Forest, Icetill
+   B 5 life 4L(4up) [] hand 6: Jeskai, Jeskai, Marang, Mountain, Stock Up, Ultima
+  B main : Play Mountain
+  B main : Cast Ultima
+-- T11 A's turn
+   A 20 life 5L(5up) [] hand 3: Badgermole, Forest, Icetill
+   B 5 life 5L(0up) [] hand 5: Jeskai, Jeskai, Lightning, Marang, Stock Up
+  A main : Cast Badgermole Cub
+  A main target target: Forest
+  A main : Cast Sazh's Chocobo
+  A main : Play Forest
+  A main : Cast Icetill Explorer
+  A main : Play Escape Tunnel (from graveyard)
+  A main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+-- T12 B's turn
+   A 20 life 6L(0up) [Forest 1/1t, Badgermole 2/2, Sazh's 3/4, Icetill 2/4] hand 0: 
+   B 5 life 5L(5up) [] hand 5: Jeskai, Jeskai, Lightning, Marang, Stock Up
+  B main : Cast Stock Up
+  B main target target: Meticulous Archive, Quantum Riddler
+  B main : Play Meticulous Archive
+  B main choice surveil: None
+  B main : Cast Lightning Helix → Badgermole Cub
+-- T13 A's turn
+   A 20 life 6L(6up) [Forest 1/1, Sazh's 3/4, Icetill 2/4] hand 0: 
+   B 8 life 6L(0up) [] hand 5: Jeskai, Jeskai, Marang, No More, Quantum
+  A main : Play Escape Tunnel (from graveyard)
+  A main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A declare attack: Forest → P2, Sazh's Chocobo → P2, Icetill Explorer → P2
+   A 20 life 7L(6up) [Forest 1/1t, Sazh's 5/6t, Icetill 2/4t] hand 1: Mightform
+   B 0 life 6L(0up) [] hand 5: Jeskai, Jeskai, Marang, No More, Quantum
+200501 A=sc32_2026_02_0(hard) B=jeskai_control(hard) winner=A by life T13

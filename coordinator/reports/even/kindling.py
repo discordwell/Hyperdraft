@@ -46,6 +46,16 @@ if os.environ.get('SET') == '4':                   # wide: charms work in any de
         "dawn": {"sunfort": 3, "lamplighter": 3, "bellows": 3, "lure": 3, "homesick": 3, "lullaby": 3, "spring": 3, "snuff": 3, "undertow": 3, "sparkwright": 3, "wake": 3, "greenwolf": 3},
     }
 
+if os.environ.get('SET') == '5':                   # narrow: what evened the pairings on Regular, asked of Hard
+    OUT = {
+        "storm": {"sparkwright": 2, "firecracker": 2, "indexowl": 2}, "orchard": {"spring": 2, "relight": 2, "acornguard": 2, "lamplighter": 2}, "fen": {"spring": 2, "lure": 2, "harvest": 2, "secondhelping": 2},
+        "thieves": {"slipaway": 2, "lullaby": 2, "fingers": 2, "homesick": 2}, "tent": {"lure": 2, "temper": 2, "firecracker": 2, "callback": 2}, "dawn": {"temper": 2, "gryphon": 2, "firecracker": 2, "archive": 2},
+    }
+    IN = {
+        "storm": {"lullaby": 2, "spring": 2, "prismweasel": 2}, "orchard": {"lure": 2, "temper": 2, "homesick": 2}, "fen": {"alleyreaper": 2, "temper": 2, "snuff": 2},
+        "thieves": {"firecracker": 3, "lure": 2, "candle_eater": 2}, "tent": {"bellows": 2, "spring": 2, "lullaby": 2, "eightlet": 2}, "dawn": {"lamplighter": 2, "lullaby": 2, "bellows": 2},
+    }
+
 
 def _hit(c, n, which=0, part=None):                # how hard an attack strikes; ``part``: the number of what else it does
     def new(a): return replace(a, does=tuple(replace(d, n=n) if i == part else d for i, d in enumerate(a.does))) if part is not None else replace(a, hit=replace(a.hit, base=n) if isinstance(a.hit, C.Per) else n)

@@ -1,0 +1,133 @@
+300000 A=azorius_simula(hard) B=mono_red_netde(hard) winner=A by life T19
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Demolition, Marang, Restless, Seam Rip, Stock Up, Stock Up, Stock Up
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Demolition, Marang, Restless, Seam Rip, Stock Up, Stock Up, Stock Up
+   B 20 life 0L(0up) [] hand 7: Burnout, Burnout, Mountain, Sear, Soulstone, Soulstone, Sunspine
+  A main : Play Restless Anchorage
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Demolition, Marang, Seam Rip, Stock Up, Stock Up, Stock Up
+   B 20 life 0L(0up) [] hand 8: Burnout, Burnout, Mountain, Mountain, Sear, Soulstone, Soulstone, Sunspine
+  B main : Play Mountain
+  B main : Cast Burnout Bashtronaut
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Demolition, Marang, Meticulous, Seam Rip, Stock Up, Stock Up, Stock Up
+   B 20 life 1L(0up) [Burnout 1/1] hand 6: Burnout, Mountain, Sear, Soulstone, Soulstone, Sunspine
+  A main : Play Meticulous Archive
+  A main choice surveil: None
+  A main : Cast Seam Rip
+  A main target target: Burnout Bashtronaut
+-- T4 B's turn
+   A 20 life 2L(0up) [] {Seam Rip} hand 5: Demolition, Marang, Stock Up, Stock Up, Stock Up
+   B 20 life 1L(1up) [] hand 7: Burnout, Lightning, Mountain, Sear, Soulstone, Soulstone, Sunspine
+  B main : Play Mountain
+  B main : Cast Burnout Bashtronaut
+-- T5 A's turn
+   A 20 life 2L(2up) [] {Seam Rip} hand 6: Demolition, Marang, Meticulous, Stock Up, Stock Up, Stock Up
+   B 20 life 2L(1up) [Burnout 1/1] hand 5: Lightning, Sear, Soulstone, Soulstone, Sunspine
+  A main : Play Demolition Field
+  A main : Cast Stock Up
+  A main target target: Seam Rip, Get Lost
+-- T6 B's turn
+   A 20 life 3L(0up) [] {Seam Rip} hand 6: Get Lost, Marang, Meticulous, Seam Rip, Stock Up, Stock Up
+   B 20 life 2L(2up) [Burnout 1/1] hand 5: Lightning, Sear, Soulstone, Soulstone, Sunspine
+  B main : Play Soulstone Sanctuary
+  B declare attack: Burnout Bashtronaut → P1
+-- T7 A's turn
+   A 19 life 3L(3up) [] {Seam Rip} hand 6: Get Lost, Marang, Meticulous, Seam Rip, Stock Up, Stock Up
+   B 20 life 3L(3up) [Burnout 1/1t] hand 5: Lightning, Lightning, Sear, Soulstone, Sunspine
+  A main : Play Meticulous Archive
+  A main choice surveil: None
+  A main : Cast Seam Rip
+  A main target target: Burnout Bashtronaut
+-- T8 B's turn
+   A 19 life 4L(2up) [] {Seam Rip, Seam Rip} hand 5: Get Lost, Marang, Marang, Stock Up, Stock Up
+   B 20 life 3L(3up) [] hand 5: Lightning, Lightning, Sear, Soulstone, Sunspine
+  B main : Play Soulstone Sanctuary
+  B main : Cast Sunspine Lynx
+  A end_ste respond: Cast Get Lost → Sunspine Lynx
+-- T9 A's turn
+   A 15 life 4L(4up) [] {Seam Rip, Seam Rip} hand 4: Marang, Marang, Stock Up, Stock Up
+   B 18 life 4L(0up) [] {Map, Map} hand 4: Lightning, Lightning, Nova Hellkite, Sear
+  A main : Cast Stock Up
+  A main target target: Ugin, Eye of the Storms, Day of Judgment
+  A main : Play Plains
+-- T10 B's turn
+   A 15 life 5L(2up) [] {Seam Rip, Seam Rip} hand 5: Day of, Marang, Marang, Stock Up, Ugin Eye
+   B 18 life 4L(4up) [] {Map, Map} hand 4: Lightning, Lightning, Nova Hellkite, Sear
+  B main : Cast Hired Claw
+  B main : Cast Nova Hellkite (warp {2}{R})
+  B declare attack: Nova Hellkite → P1
+-- T11 A's turn
+   A 11 life 5L(5up) [] {Seam Rip, Seam Rip} hand 5: Day of, Marang, Marang, Stock Up, Ugin Eye
+   B 18 life 4L(0up) [Hired Claw 1/2] {Map, Map} hand 3: Lightning, Lightning, Sear
+  A main : Cast Quantum Riddler
+  A main : Play Floodfarm Verge
+-- T12 B's turn
+   A 11 life 6L(1up) [Quantum 4/6] {Seam Rip, Seam Rip} hand 5: Day of, Marang, Marang, Stock Up, Ugin Eye
+   B 18 life 4L(4up) [Hired Claw 1/2] {Map, Map} hand 3: Lightning, Lightning, Sear
+  B main : Play Mountain
+  B main : Cast Nova Hellkite (from exile)
+  B main target target_with_callback: Quantum Riddler
+  B declare attack: No attack
+-- T13 A's turn
+   A 11 life 6L(6up) [Quantum 4/6] {Seam Rip, Seam Rip} hand 5: Day of, Marang, Marang, Stock Up, Ugin Eye
+   B 18 life 5L(0up) [Hired Claw 1/2, Nova Hellkite 4/5] {Map, Map} hand 3: Lightning, Lightning, Sear
+  A main : Play Plains
+  A main : Cast Ugin, Eye of the Storms
+  A main target <Ugin Eye> target: Nova Hellkite
+  A main : Activate Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+  A declare attack: No attack
+-- T14 B's turn
+   A 14 life 7L(0up) [Quantum 4/6] {Seam Rip, Seam Rip, Ugin Eye} hand 5: Aang's, Day of, Marang, Marang, Stock Up
+   B 18 life 5L(5up) [Hired Claw 1/2] {Map, Map} hand 3: Lightning, Lightning, Sear
+  B main : Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Soulstone Sanctuary
+  B main : Play Mountain
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Soulstone Sanctuary
+  B declare attack: No attack
+-- T15 A's turn
+   A 14 life 7L(7up) [Quantum 4/6] {Seam Rip, Seam Rip, Ugin Eye} hand 5: Aang's, Day of, Marang, Marang, Stock Up
+   B 18 life 5L(0up) [Soulstone 3/3t, Hired Claw 1/2] hand 5: Burst Lightning, Lightning, Lightning, Mountain, Sear
+  A main : Activate Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+  A main : Play Floodfarm Verge
+  A main : Activate Demolition Field: {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each of you may put a
+  B main choice library_search: Mountain
+  A main choice library_search: Island
+  A main : Cast Marang River Regent
+  A main target target: None
+  A declare attack: Quantum Riddler → P2
+-- T16 B's turn
+   A 17 life 8L(1up) [Quantum 4/6t, Marang 6/7] {Seam Rip, Seam Rip, Ugin Eye} hand 5: Aang's, Aang's, Day of, Marang, Stock Up
+   B 14 life 6L(6up) [Hired Claw 1/2] hand 5: Burst Lightning, Lightning, Lightning, Mountain, Sear
+  B main : Play Mountain
+  B main : Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.
+  B main : Cast Sear → Ugin, Eye of the Storms
+  B declare attack: No attack
+-- T17 A's turn
+   A 17 life 8L(8up) [Quantum 4/6, Marang 6/7] {Seam Rip, Seam Rip, Ugin Eye} hand 5: Aang's, Aang's, Day of, Marang, Stock Up
+   B 14 life 6L(1up) [Soulstone 3/3t, Hired Claw 1/2] hand 4: Burst Lightning, Lightning, Lightning, Shock
+  A main : Activate Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+  A main : Play Demolition Field
+  A main : Activate Demolition Field: {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each of you may put a
+  B main choice library_search: Mountain
+  A main choice library_search: Island
+  A main : Cast Marang River Regent
+  A main target target: None
+  A declare attack: Quantum Riddler → P2, Marang River Regent → P2
+-- T18 B's turn
+   A 20 life 9L(2up) [Quantum 4/6t, Marang 6/7t, Marang 6/7] {Seam Rip, Seam Rip, Ugin Eye} hand 5: Aang's, Aang's, Day of, Plains, Stock Up
+   B 4 life 7L(7up) [Hired Claw 1/2] hand 4: Burst Lightning, Lightning, Lightning, Shock
+  B main : Cast Hired Claw
+  B main : Cast Burst Lightning (kicker {4}) → Ugin, Eye of the Storms
+  B declare attack: No attack
+-- T19 A's turn
+   A 20 life 9L(9up) [Quantum 4/6, Marang 6/7, Marang 6/7] {Seam Rip, Seam Rip, Ugin Eye} hand 5: Aang's, Aang's, Day of, Plains, Stock Up
+   B 4 life 7L(1up) [Hired Claw 1/2, Hired Claw 1/2] hand 3: Lightning, Lightning, Shock
+  A declare attack: Quantum Riddler → P2, Marang River Regent → P2, Marang River Regent → P2
+   A 20 life 9L(9up) [Quantum 4/6t, Marang 6/7t, Marang 6/7t] {Seam Rip, Seam Rip, Ugin Eye} hand 6: Aang's, Aang's, Day of, Plains, Seam Rip, Stock Up
+   B -12 life 7L(1up) [Hired Claw 1/2, Hired Claw 1/2] hand 3: Lightning, Lightning, Shock
+300000 A=azorius_simula(hard) B=mono_red_netde(hard) winner=A by life T19

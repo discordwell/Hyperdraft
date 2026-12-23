@@ -1,0 +1,135 @@
+300202 A=azorius_simula(hard) B=sc32_2026_02_0(hard) winner=A by life T17
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Aang's, Demolition, Floodfarm, Floodfarm, Get Lost, Hallowed, Ugin Eye
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Aang's, Demolition, Floodfarm, Floodfarm, Get Lost, Hallowed, Ugin Eye
+   B 20 life 0L(0up) [] hand 7: Ba Sing, Forest, Forest, Llanowar, Llanowar, Llanowar, Llanowar
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Aang's, Demolition, Floodfarm, Floodfarm, Get Lost, Ugin Eye
+   B 20 life 0L(0up) [] hand 8: Ba Sing, Escape, Forest, Forest, Llanowar, Llanowar, Llanowar, Llanowar
+  B main : Play Forest
+  B main : Cast Llanowar Elves
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Aang's, Demolition, Floodfarm, Floodfarm, Get Lost, Hallowed, Ugin Eye
+   B 20 life 1L(0up) [Llanowar 1/1] hand 6: Ba Sing, Escape, Forest, Llanowar, Llanowar, Llanowar
+  A main : Play Floodfarm Verge
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 6: Aang's, Demolition, Floodfarm, Get Lost, Hallowed, Ugin Eye
+   B 20 life 1L(1up) [Llanowar 1/1] hand 6: Ba Sing, Escape, Forest, Llanowar, Llanowar, Llanowar
+  B main : Play Ba Sing Se
+  B main : Cast Llanowar Elves
+  B main : Cast Llanowar Elves
+  B main : Cast Llanowar Elves
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 6: Aang's, Demolition, Floodfarm, Get Lost, Hallowed, Ugin Eye
+   B 20 life 2L(0up) [Llanowar 1/1t, Llanowar 1/1, Llanowar 1/1, Llanowar 1/1] hand 3: Ba Sing, Escape, Forest
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+-- T6 B's turn
+   A 20 life 3L(0up) [] hand 6: Aang's, Demolition, Floodfarm, Get Lost, Quantum, Ugin Eye
+   B 20 life 2L(2up) [Llanowar 1/1, Llanowar 1/1, Llanowar 1/1, Llanowar 1/1] hand 4: Ba Sing, Bristly, Escape, Forest
+  B main : Cast Bristly Bill, Spine Sower
+  B main : Play Escape Tunnel
+  B main target target: Llanowar Elves
+  B main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B main target target: Llanowar Elves
+  B declare attack: Llanowar Elves → P1, Llanowar Elves → P1, Llanowar Elves → P1, Llanowar Elves → P1
+-- T7 A's turn
+   A 14 life 3L(3up) [] hand 6: Aang's, Demolition, Floodfarm, Get Lost, Quantum, Ugin Eye
+   B 20 life 3L(0up) [Llanowar 3/3t, Llanowar 1/1t, Llanowar 1/1t, Llanowar 1/1t, Bristly 2/2] hand 2: Ba Sing, Forest
+  A main : Play Floodfarm Verge
+  A main : Cast Get Lost → Llanowar Elves
+  A main : Cast Get Lost → Bristly Bill, Spine Sower
+-- T8 B's turn
+   A 14 life 4L(0up) [] hand 4: Aang's, Demolition, Quantum, Ugin Eye
+   B 20 life 3L(3up) [Llanowar 1/1, Llanowar 1/1, Llanowar 1/1] {Map, Map, Map, Map} hand 3: Ba Sing, Forest, Forest
+  B main : Play Ba Sing Se
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Ba Sing Se
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves
+  B main choice explore: Leave Icetill Explorer on top
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves
+  B main choice explore: Leave Icetill Explorer on top
+  B declare attack: Llanowar Elves → P1
+-- T9 A's turn
+   A 11 life 4L(4up) [] hand 4: Aang's, Demolition, Quantum, Ugin Eye
+   B 20 life 3L(0up) [Llanowar 1/1t, Llanowar 1/1t, Llanowar 3/3t, Ba Sing 2/2t] {Map} hand 3: Fabled, Forest, Forest
+  A main : Play Floodfarm Verge
+  A main : Cast Quantum Riddler
+-- T10 B's turn
+   A 11 life 5L(0up) [Quantum 4/6] hand 4: Aang's, Demolition, Restless, Ugin Eye
+   B 20 life 3L(3up) [Llanowar 1/1, Llanowar 1/1, Llanowar 3/3, Ba Sing 2/2] {Map} hand 4: Fabled, Forest, Forest, Icetill
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Ba Sing Se
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Ba Sing Se
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves
+-- T11 A's turn
+   A 11 life 5L(5up) [Quantum 4/6] hand 4: Aang's, Demolition, Restless, Ugin Eye
+   B 20 life 3L(0up) [Llanowar 1/1t, Llanowar 1/1t, Llanowar 3/3t, Ba Sing 6/6t] hand 5: Fabled, Forest, Forest, Forest, Icetill
+  A main : Cast Stock Up
+  A main target target: Quantum Riddler, Marang River Regent
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Restless Anchorage
+  A declare attack: No attack
+-- T12 B's turn
+   A 11 life 6L(0up) [Quantum 4/6] hand 5: Aang's, Demolition, Marang, Meticulous, Ugin Eye
+   B 20 life 3L(3up) [Llanowar 1/1, Llanowar 1/1, Llanowar 3/3, Ba Sing 6/6] hand 6: Fabled, Fabled, Forest, Forest, Forest, Icetill
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Ba Sing Se
+  B declare attack: Llanowar Elves → P1, Llanowar Elves → P1, Ba Sing Se → P1
+  A declare block: Quantum Riddler blocks Llanowar Elves
+-- T13 A's turn
+   A 2 life 6L(6up) [Quantum 4/6] hand 5: Aang's, Demolition, Marang, Meticulous, Ugin Eye
+   B 20 life 3L(0up) [Llanowar 1/1t, Llanowar 3/3, Ba Sing 8/8t] hand 6: Fabled, Fabled, Forest, Forest, Forest, Icetill
+  A main : Play Demolition Field
+  A main : Activate Demolition Field: {2}, {T}, Sacrifice this land: Destroy target nonbasic land an opponent controls. Each of you may put a
+  B main choice library_search: None
+  A main choice library_search: Plains
+  A main : Cast Marang River Regent
+  A main target target: Llanowar Elves
+  A declare attack: Quantum Riddler → P2
+-- T14 B's turn
+   A 2 life 7L(0up) [Quantum 4/6t, Marang 6/7] hand 4: Aang's, Meticulous, Plains, Ugin Eye
+   B 16 life 4L(4up) [Llanowar 1/1] hand 8: Fabled, Fabled, Forest, Forest, Forest, Forest, Icetill, Llanowar
+  B main : Cast Llanowar Elves
+  B main : Cast Icetill Explorer
+  B main : Play Escape Tunnel (from graveyard)
+  B main : Play Forest
+  B main : Activate Escape Tunnel: Target creature with power 2 or less can't be blocked this turn → Icetill Explorer
+-- T15 A's turn
+   A 2 life 7L(7up) [Quantum 4/6, Marang 6/7] hand 4: Aang's, Meticulous, Plains, Ugin Eye
+   B 16 life 5L(1up) [Llanowar 1/1t, Llanowar 1/1, Icetill 2/4] hand 5: Fabled, Fabled, Forest, Forest, Forest
+  A main : Play Meticulous Archive
+  A main choice surveil: None
+  A main : Cast Ugin, Eye of the Storms
+  A main target <Ugin Eye> target: Icetill Explorer
+  A main : Activate Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+  A declare attack: Quantum Riddler → P2, Marang River Regent → P2
+-- T16 B's turn
+   A 5 life 8L(0up) [Quantum 4/6t, Marang 6/7t] {Ugin Eye} hand 4: Aang's, No More, Plains, Three Steps
+   B 6 life 5L(5up) [Llanowar 1/1, Llanowar 1/1] hand 6: Fabled, Fabled, Forest, Forest, Forest, Sapling
+  B main : Cast Sapling Nursery
+  B main : Play Fabled Passage
+  B main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B declare attack: Llanowar Elves → P1, Llanowar Elves → P1
+-- T17 A's turn
+   A 3 life 8L(8up) [Quantum 4/6, Marang 6/7] {Ugin Eye} hand 4: Aang's, No More, Plains, Three Steps
+   B 6 life 6L(1up) [Llanowar 1/1t, Llanowar 1/1t, Treefolk 3/4, Treefolk 3/4] {Sapling} hand 4: Fabled, Forest, Forest, Forest
+  A main : Cast Aang's Iceberg
+  A main target target: Treefolk
+  A main : Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.
+  A declare attack: Quantum Riddler → P2, Restless Anchorage → P2, Marang River Regent → P2
+  B declare block: Treefolk blocks Marang River Regent
+   A 3 life 8L(1up) [Quantum 4/6t, Marang 6/7t] {Ugin Eye, Aang's, Map} hand 4: Marang, No More, Plains, Three Steps
+   B 0 life 6L(1up) [Llanowar 1/1t, Llanowar 1/1t] {Sapling} hand 4: Fabled, Forest, Forest, Forest
+300202 A=azorius_simula(hard) B=sc32_2026_02_0(hard) winner=A by life T17

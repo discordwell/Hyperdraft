@@ -1,0 +1,207 @@
+200001 A=jeskai_control(hard) B=sc32_2026_02_0(hard) winner=A by life T29
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Elegant, Floodfarm, Mistrise, No More, Riverpyre, Steam Vents, Stock Up
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Elegant, Floodfarm, Mistrise, No More, Riverpyre, Steam Vents, Stock Up
+   B 20 life 0L(0up) [] hand 7: Earthbender, Escape, Fabled, Forest, Forest, Forest, Sapling
+  A main : Play Floodfarm Verge
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 6: Elegant, Mistrise, No More, Riverpyre, Steam Vents, Stock Up
+   B 20 life 0L(0up) [] hand 8: Earthbender, Escape, Fabled, Forest, Forest, Forest, Llanowar, Sapling
+  B main : Play Forest
+  B main : Cast Llanowar Elves
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Day of, Elegant, Mistrise, No More, Riverpyre, Steam Vents, Stock Up
+   B 20 life 1L(0up) [Llanowar 1/1] hand 6: Earthbender, Escape, Fabled, Forest, Forest, Sapling
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+-- T4 B's turn
+   A 18 life 2L(2up) [] hand 6: Day of, Elegant, Mistrise, No More, Riverpyre, Stock Up
+   B 20 life 1L(1up) [Llanowar 1/1] hand 7: Earthbender, Escape, Fabled, Forest, Forest, Promising, Sapling
+  B main : Play Forest
+  B main : Cast Earthbender Ascension
+  A main respond <Earthbender>: Cast No More Lies → Earthbender Ascension
+-- T5 A's turn
+   A 18 life 2L(2up) [] hand 6: Day of, Elegant, Mistrise, Riverpyre, Stock Up, The Unagi
+   B 20 life 2L(0up) [Llanowar 1/1t] hand 5: Escape, Fabled, Forest, Promising, Sapling
+  A main : Play Riverpyre Verge
+  A main : Cast Stock Up
+  A main target target: Get Lost, No More Lies
+-- T6 B's turn
+   A 18 life 3L(0up) [] hand 6: Day of, Elegant, Get Lost, Mistrise, No More, The Unagi
+   B 20 life 2L(2up) [Llanowar 1/1] hand 6: Escape, Fabled, Forest, Mightform, Promising, Sapling
+  B main : Play Forest
+  B main : Cast Mightform Harmonizer
+-- T7 A's turn
+   A 18 life 3L(3up) [] hand 6: Day of, Elegant, Get Lost, Mistrise, No More, The Unagi
+   B 20 life 3L(0up) [Llanowar 1/1t, Mightform 4/4] hand 4: Escape, Fabled, Promising, Sapling
+  A main : Play Elegant Parlor
+  A main choice surveil: Floodfarm Verge
+  A main : Cast Get Lost → Mightform Harmonizer
+-- T8 B's turn
+   A 18 life 4L(1up) [] hand 5: Day of, Jeskai, Mistrise, No More, The Unagi
+   B 20 life 3L(3up) [Llanowar 1/1] {Map, Map} hand 5: Escape, Fabled, Promising, Sapling, Sazh's
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves
+  B main : Play Escape Tunnel
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves
+  B main : Cast Sazh's Chocobo
+  B main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B declare attack: Llanowar Elves → P1
+-- T9 A's turn
+   A 17 life 4L(4up) [] hand 6: Day of, Jeskai, Mistrise, No More, Steam Vents, The Unagi
+   B 20 life 4L(0up) [Llanowar 1/1t, Sazh's 1/2] hand 5: Fabled, Forest, Forest, Promising, Sapling
+  A main : Play Mistrise Village
+  A main : Cast Day of Judgment
+-- T10 B's turn
+   A 17 life 5L(1up) [] hand 4: Jeskai, No More, Steam Vents, The Unagi
+   B 20 life 4L(4up) [] hand 5: Fabled, Forest, Forest, Promising, Sapling
+  B main : Cast Sapling Nursery
+  B main : Play Fabled Passage
+  B main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+-- T11 A's turn
+   A 17 life 5L(5up) [] hand 4: Jeskai, No More, Steam Vents, The Unagi
+   B 20 life 5L(1up) [Treefolk 3/4, Treefolk 3/4] {Sapling} hand 4: Fabled, Forest, Forest, Promising
+  A main : Play Steam Vents
+  A main choice shockland: Tapped
+  A main : Cast Lightning Helix → P2
+-- T12 B's turn
+   A 20 life 6L(3up) [] hand 3: Jeskai, No More, The Unagi
+   B 17 life 5L(5up) [Treefolk 3/4, Treefolk 3/4] {Sapling} hand 4: Fabled, Forest, Forest, Promising
+  B main : Play Promising Vein
+  B main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  B main choice library_search: Forest
+  B main : Cast Mightform Harmonizer
+  A main respond <Mightform>: Cast No More Lies → Mightform Harmonizer
+  B declare attack: Treefolk → P1, Treefolk → P1
+-- T13 A's turn
+   A 14 life 6L(6up) [] hand 2: Jeskai, The Unagi
+   B 17 life 6L(0up) [Treefolk 3/4t, Treefolk 3/4t, Treefolk 3/4, Treefolk 3/4] {Sapling} hand 3: Fabled, Forest, Forest
+  A main : Cast Get Lost → Treefolk
+-- T14 B's turn
+   A 14 life 6L(4up) [] hand 2: Jeskai, The Unagi
+   B 17 life 6L(6up) [Treefolk 3/4, Treefolk 3/4, Treefolk 3/4] {Sapling, Map, Map} hand 3: Fabled, Forest, Forest
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Treefolk
+  B main choice explore: Leave Sazh's Chocobo on top
+  B main : Play Fabled Passage
+  B main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Treefolk
+  B declare attack: Treefolk → P1, Treefolk → P1, Treefolk → P1
+  B declare respond: Activate Sapling Nursery: {1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.
+-- T15 A's turn
+   A 4 life 6L(6up) [] hand 2: Jeskai, The Unagi
+   B 17 life 7L(3up) [Treefolk 4/5t, Treefolk 3/4t, Treefolk 3/4t, Treefolk 3/4, Treefolk 3/4] hand 4: Escape, Forest, Forest, Forest
+  A main : Play Floodfarm Verge
+  A main : Cast Jeskai Revelation → Treefolk, Treefolk
+-- T16 B's turn
+   A 8 life 7L(0up) [Monk 1/1, Monk 1/1] hand 3: Day of, Meticulous, The Unagi
+   B 17 life 7L(7up) [Treefolk 4/5, Treefolk 3/4, Treefolk 3/4] hand 5: Badgermole, Escape, Forest, Forest, Forest
+  B main : Play Escape Tunnel
+  B main : Cast Badgermole Cub
+  B main target target: Forest
+  B main : Activate Escape Tunnel: Target creature with power 2 or less can't be blocked this turn → Badgermole Cub
+  B declare attack: Forest → P1, Treefolk → P1, Treefolk → P1, Treefolk → P1
+  A declare block: Monk blocks Treefolk, Monk blocks Treefolk
+-- T17 A's turn
+   A 4 life 7L(7up) [] hand 3: Day of, Meticulous, The Unagi
+   B 17 life 6L(4up) [Forest 1/1t, Treefolk 4/5t, Treefolk 3/4t, Treefolk 3/4t, Badgermole 2/2] hand 3: Forest, Forest, Forest
+  A main : Play Meticulous Archive
+  A main choice surveil: None
+  A main : Cast Day of Judgment
+  A main : Cast Lightning Helix → P2
+-- T18 B's turn
+   A 7 life 8L(1up) [] hand 1: The Unagi
+   B 14 life 7L(7up) [] hand 3: Forest, Forest, Forest
+  B main : Cast Fecund Greenshell
+  B main : Cast Sazh's Chocobo
+  B main : Play Forest
+-- T19 A's turn
+   A 7 life 8L(8up) [] hand 1: The Unagi
+   B 14 life 8L(2up) [Fecund 4/6, Sazh's 1/2] hand 3: Forest, Forest, Mightform
+  A main : Cast Stock Up
+  A main target target: Spell Snare, Day of Judgment
+  A main : Cast Day of Judgment
+-- T20 B's turn
+   A 7 life 8L(1up) [] hand 2: Spell Snare, The Unagi
+   B 14 life 8L(8up) [] hand 3: Forest, Forest, Mightform
+  B main : Cast Mightform Harmonizer
+-- T21 A's turn
+   A 7 life 8L(8up) [] hand 2: Spell Snare, The Unagi
+   B 14 life 8L(4up) [Mightform 4/4] hand 3: Forest, Forest, Promising
+  A main : Cast Stock Up
+  A main target target: Quantum Riddler, Jeskai Revelation
+  A main : Cast Quantum Riddler
+  A main : Play Mistrise Village
+-- T22 B's turn
+   A 7 life 9L(1up) [Quantum 4/6] hand 3: Jeskai, Spell Snare, The Unagi
+   B 14 life 8L(8up) [Mightform 4/4] hand 3: Forest, Forest, Promising
+  B main : Play Ba Sing Se
+  B main target target: Mightform Harmonizer
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Forest
+  B declare attack: Forest → P1, Mightform Harmonizer → P1
+  A declare block: Quantum Riddler blocks Mightform Harmonizer
+-- T23 A's turn
+   A 5 life 9L(9up) [] hand 3: Jeskai, Spell Snare, The Unagi
+   B 14 life 8L(4up) [Forest 2/2t] hand 3: Forest, Forest, Promising
+  A main : Cast Get Lost → Forest
+-- T24 B's turn
+   A 5 life 9L(7up) [] hand 3: Jeskai, Spell Snare, The Unagi
+   B 14 life 9L(9up) [] {Map, Map} hand 3: Forest, Forest, Promising
+  B main : Play Forest
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Forest
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Forest
+  B main choice explore: Leave Sapling Nursery on top
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Forest
+  B main choice explore: Leave Sapling Nursery on top
+  B declare attack: Forest → P1
+  A declare respond: Cast The Unagi of Kyoshi Island
+  A declare block: The Unagi of Kyoshi Island blocks Forest
+-- T25 A's turn
+   A 5 life 9L(9up) [The Unagi 5/5] hand 2: Jeskai, Spell Snare
+   B 14 life 10L(3up) [] hand 3: Fabled, Forest, Promising
+  A main : Cast Quantum Riddler
+  A declare attack: The Unagi of Kyoshi Island → P2
+-- T26 B's turn
+   A 5 life 9L(4up) [The Unagi 5/5t, Quantum 4/6] hand 3: Jeskai, Plains, Spell Snare
+   B 9 life 10L(10up) [] hand 3: Fabled, Forest, Promising
+  B main : Cast Sapling Nursery
+  B main : Play Promising Vein
+  B main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  B main choice library_search: Forest
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Forest
+  B declare attack: No attack
+-- T27 A's turn
+   A 5 life 9L(9up) [The Unagi 5/5, Quantum 4/6] hand 3: Jeskai, Plains, Spell Snare
+   B 9 life 10L(2up) [Forest 2/2, Treefolk 3/4, Treefolk 3/4] {Sapling} hand 2: Fabled, Forest
+  A main : Play Plains
+  A declare attack: No attack
+-- T28 B's turn
+   A 5 life 10L(10up) [The Unagi 5/5, Quantum 4/6] hand 3: Consult, Jeskai, Spell Snare
+   B 9 life 10L(10up) [Forest 2/2, Treefolk 3/4, Treefolk 3/4] {Sapling} hand 2: Fabled, Forest
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Forest
+  B main : Play Ba Sing Se
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Forest
+  B declare attack: Forest → P1, Forest → P1, Treefolk → P1, Treefolk → P1
+  A declare respond: Cast Jeskai Revelation → Forest, Treefolk
+  A declare block: Quantum Riddler blocks Forest, The Unagi of Kyoshi Island blocks Treefolk [block:426b3f6e>913f34a2,33355327>18bc8ec6]
+  B declare respond: Activate Sapling Nursery: {1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.
+  A end_ste respond: Cast Consult the Star Charts
+  A end_ste target target: Jeskai Revelation
+-- T29 A's turn
+   A 9 life 10L(10up) [The Unagi 5/5, Quantum 4/6, Monk 1/1, Monk 1/1] hand 4: Jeskai, Meticulous, No More, Spell Snare
+   B 9 life 10L(0up) [Forest 2/2t, Treefolk 3/4t, Treefolk 3/4] hand 3: Fabled, Forest, Forest
+  A main : Cast Jeskai Revelation → Ba Sing Se, Treefolk
+  A declare attack: The Unagi of Kyoshi Island → P2, Quantum Riddler → P2, Monk → P2, Monk → P2
+   A 13 life 10L(3up) [The Unagi 5/5t, Quantum 4/6t, Monk 1/1t, Monk 1/1t, Monk 1/1, Monk 1/1] hand 6: Floodfarm, Marang, Meticulous, No More, Spell Snare, Ultima
+   B -4 life 9L(0up) [Forest 2/2t, Treefolk 3/4t] hand 4: Ba Sing, Fabled, Forest, Forest
+200001 A=jeskai_control(hard) B=sc32_2026_02_0(hard) winner=A by life T29

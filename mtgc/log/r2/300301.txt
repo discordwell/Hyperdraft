@@ -1,0 +1,118 @@
+300301 A=mono_red_netde(hard) B=sc32_2026_02_0(hard) winner=B by life T18
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Hired Claw, Mountain, Shock, Shock, Soulstone, Sunspine
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Hired Claw, Mountain, Shock, Shock, Soulstone, Sunspine
+   B 20 life 0L(0up) [] hand 7: Firebending, Firebending, Island, Mountain, Quantum, Quantum, Riverpyre
+  A main : Play Mountain
+  A main : Cast Hired Claw
+-- T2 B's turn
+   A 20 life 1L(0up) [Hired Claw 1/2] hand 5: Burst Lightning, Shock, Shock, Soulstone, Sunspine
+   B 20 life 0L(0up) [] hand 8: Firebending, Firebending, Island, Mountain, Nova Hellkite, Quantum, Quantum, Riverpyre
+  B main : Play Riverpyre Verge
+  B main : Cast Firebending Lesson → Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 5: Burst Lightning, Shock, Shock, Soulstone, Sunspine
+   B 20 life 1L(0up) [] hand 6: Firebending, Island, Mountain, Nova Hellkite, Quantum, Quantum
+  A main : Play Soulstone Sanctuary
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 5: Burst Lightning, Shock, Shock, Sunspine, Tersa Lightshatter
+   B 20 life 1L(1up) [] hand 6: Firebending, Island, Mountain, Nova Hellkite, Quantum, Quantum
+  B main : Play Mountain
+  B main : Cast Quantum Riddler (warp {1}{U})
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 5: Burst Lightning, Shock, Shock, Sunspine, Tersa Lightshatter
+   B 20 life 2L(0up) [] hand 6: Burst Lightning, Firebending, Island, Nova Hellkite, Quantum, Stormchaser's
+-- T6 B's turn
+   A 20 life 2L(2up) [] hand 6: Burst Lightning, Nova Hellkite, Shock, Shock, Sunspine, Tersa Lightshatter
+   B 20 life 2L(2up) [] hand 6: Burst Lightning, Firebending, Island, Nova Hellkite, Quantum, Stormchaser's
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Spirebluff Canal
+  B main : Cast Stormchaser's Talent
+-- T7 A's turn
+   A 20 life 2L(2up) [] hand 6: Burst Lightning, Nova Hellkite, Shock, Shock, Sunspine, Tersa Lightshatter
+   B 20 life 3L(0up) [Otter 1/1] {Stormchaser's} hand 5: Burst Lightning, Combustion, Firebending, Island, Nova Hellkite
+-- T8 B's turn
+   A 20 life 2L(2up) [] hand 7: Burst Lightning, Lightning, Nova Hellkite, Shock, Shock, Sunspine, Tersa Lightshatter
+   B 20 life 3L(3up) [Otter 1/1] {Stormchaser's} hand 5: Burst Lightning, Combustion, Firebending, Island, Nova Hellkite
+  B main : Play Island
+  B main : Cast Nova Hellkite (warp {2}{R})
+  B declare attack: Otter → P1, Nova Hellkite → P1
+  A declare respond: Cast Shock → Otter
+  B main : Cast Gran-Gran
+-- T9 A's turn
+   A 16 life 2L(2up) [] hand 6: Burst Lightning, Lightning, Nova Hellkite, Shock, Sunspine, Tersa Lightshatter
+   B 20 life 4L(0up) [Gran-Gran 1/2] {Stormchaser's} hand 3: Burst Lightning, Combustion, Firebending
+  A main : Play Mountain
+  A main : Cast Tersa Lightshatter
+  A main choice discard: Burst Lightning, Shock
+  A declare attack: Tersa Lightshatter → P2
+  B declare block: No blocks
+-- T10 B's turn
+   A 16 life 3L(0up) [Tersa Lightshatter 3/3t] hand 5: Hexing, Lightning, Mountain, Nova Hellkite, Sunspine
+   B 17 life 4L(4up) [Gran-Gran 1/2] {Stormchaser's} hand 3: Burst Lightning, Combustion, Firebending
+  B main : Cast Nova Hellkite (warp {2}{R})
+  B main target target_with_callback: Tersa Lightshatter
+  B main : Cast Firebending Lesson → Tersa Lightshatter
+  B declare attack: Gran-Gran → P1, Nova Hellkite → P1
+  B declare choice discard: Mountain
+-- T11 A's turn
+   A 11 life 3L(3up) [] hand 5: Hexing, Lightning, Mountain, Nova Hellkite, Sunspine
+   B 17 life 4L(0up) [Gran-Gran 1/2t] {Stormchaser's} hand 2: Burst Lightning, Combustion
+  A main : Play Mountain
+  A main : Cast Sunspine Lynx
+-- T12 B's turn
+   A 10 life 4L(0up) [Sunspine 5/4] hand 4: Hexing, Lightning, Mountain, Nova Hellkite
+   B 15 life 4L(4up) [Gran-Gran 1/2] {Stormchaser's} hand 2: Burst Lightning, Combustion
+  B main : Play Spirebluff Canal
+  B main : Cast Combustion Technique → Sunspine Lynx
+  B declare attack: Gran-Gran → P1
+  B declare choice discard: Steam Vents
+-- T13 A's turn
+   A 9 life 4L(4up) [] hand 4: Hexing, Lightning, Mountain, Nova Hellkite
+   B 15 life 5L(2up) [Gran-Gran 1/2t] {Stormchaser's} hand 1: Burst Lightning
+  A main : Play Mountain
+  A main : Cast Nova Hellkite
+  A main target target_with_callback: Gran-Gran
+  A declare attack: No attack
+-- T14 B's turn
+   A 9 life 5L(0up) [Nova Hellkite 4/5] hand 3: Burnout, Hexing, Lightning
+   B 15 life 5L(5up) [Gran-Gran 1/2] {Stormchaser's} hand 1: Burst Lightning
+  B main : Cast Quantum Riddler (from exile)
+  B main : Play Island
+  B declare attack: No attack
+-- T15 A's turn
+   A 9 life 5L(5up) [Nova Hellkite 4/5] hand 3: Burnout, Hexing, Lightning
+   B 15 life 6L(1up) [Gran-Gran 1/2, Quantum 4/6] {Stormchaser's} hand 2: Burst Lightning, Tersa Lightshatter
+  A main : Play Mountain
+  A main : Cast Hexing Squelcher
+  A main : Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.
+  A declare attack: No attack
+-- T16 B's turn
+   A 9 life 5L(0up) [Soulstone 3/3t, Nova Hellkite 4/5, Hexing 2/2] hand 2: Burnout, Lightning
+   B 15 life 6L(6up) [Gran-Gran 1/2, Quantum 4/6] {Stormchaser's} hand 2: Burst Lightning, Tersa Lightshatter
+  B main : Cast Quantum Riddler (from exile)
+  B main : Cast Burst Lightning → Hexing Squelcher
+  B main choice <Burst Lightning> counter_unless_paid: Pay 2 life
+  B declare attack: Gran-Gran → P1, Quantum Riddler → P1
+  B declare choice discard: Gran-Gran
+  A declare block: Nova Hellkite blocks Quantum Riddler
+-- T17 A's turn
+   A 8 life 5L(5up) [Soulstone 3/3, Nova Hellkite 4/5] hand 2: Burnout, Lightning
+   B 13 life 6L(0up) [Gran-Gran 1/2t, Quantum 4/6t, Quantum 4/6] {Stormchaser's} hand 3: Burst Lightning, Tersa Lightshatter, Tersa Lightshatter
+  A main : Play Mountain
+  A main : Cast Burnout Bashtronaut
+  A declare attack: No attack
+-- T18 B's turn
+   A 8 life 6L(5up) [Soulstone 3/3, Nova Hellkite 4/5, Burnout 1/1] hand 1: Lightning
+   B 13 life 6L(6up) [Gran-Gran 1/2, Quantum 4/6, Quantum 4/6] {Stormchaser's} hand 3: Burst Lightning, Tersa Lightshatter, Tersa Lightshatter
+  B main : Cast Burst Lightning (kicker {4}) → P1
+  B declare attack: Quantum Riddler → P1, Quantum Riddler → P1
+  A declare respond: Cast Lightning Strike → Quantum Riddler
+  A declare block: Nova Hellkite blocks Quantum Riddler
+   A 0 life 6L(3up) [Soulstone 3/3, Nova Hellkite 4/5, Burnout 1/1] hand 0: 
+   B 13 life 6L(1up) [Gran-Gran 1/2, Quantum 4/6t] {Stormchaser's} hand 3: Spirebluff, Tersa Lightshatter, Tersa Lightshatter
+300301 A=mono_red_netde(hard) B=sc32_2026_02_0(hard) winner=B by life T18

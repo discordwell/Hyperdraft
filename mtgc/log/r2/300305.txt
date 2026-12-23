@@ -1,0 +1,110 @@
+300305 A=simic_ouroboro(hard) B=sc32_2026_02_0(hard) winner=B by life T14
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Badgermole, Disdainful, Forest, Nature's, Nature's, Spider, Spider
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Quantum Riddler
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Botanical, Botanical, Breeding, Gene Pollinator, Gene Pollinator, Spider
+   B 20 life 0L(0up) [] hand 7: Firebending, Island, Mountain, Multiversal, Nova Hellkite, Steam Vents, Stormchaser's
+  A main : Play Botanical Sanctum
+  A main : Cast Gene Pollinator
+-- T2 B's turn
+   A 20 life 1L(0up) [Gene Pollinator 1/2] hand 4: Botanical, Breeding, Gene Pollinator, Spider
+   B 20 life 0L(0up) [] hand 8: Firebending, Island, Mountain, Multiversal, Nova Hellkite, Nova Hellkite, Steam Vents, Stormchaser's
+  B main : Play Mountain
+  B main : Cast Firebending Lesson → Gene Pollinator
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 5: Botanical, Breeding, Gene Pollinator, Llanowar, Spider
+   B 20 life 1L(0up) [] hand 6: Island, Multiversal, Nova Hellkite, Nova Hellkite, Steam Vents, Stormchaser's
+  A main : Play Botanical Sanctum
+  A main : Cast Gene Pollinator
+  A main : Cast Llanowar Elves
+-- T4 B's turn
+   A 20 life 2L(0up) [Gene Pollinator 1/2, Llanowar 1/1] hand 2: Breeding, Spider
+   B 20 life 1L(1up) [] hand 7: Firebending, Island, Multiversal, Nova Hellkite, Nova Hellkite, Steam Vents, Stormchaser's
+  B main : Play Island
+  B main : Cast Firebending Lesson → Gene Pollinator
+  B main : Cast Stormchaser's Talent
+-- T5 A's turn
+   A 20 life 2L(2up) [Llanowar 1/1] hand 3: Breeding, Breeding, Spider
+   B 20 life 2L(0up) [Otter 1/1] {Stormchaser's} hand 4: Multiversal, Nova Hellkite, Nova Hellkite, Steam Vents
+  A main : Play Breeding Pool
+  A main choice shockland: Tapped
+  A main : Cast Spider Manifestation
+  A declare attack: No attack
+-- T6 B's turn
+   A 20 life 3L(0up) [Llanowar 1/1, Spider 2/2] hand 1: Breeding
+   B 20 life 2L(2up) [Otter 1/1] {Stormchaser's} hand 5: Multiversal, Nova Hellkite, Nova Hellkite, Riverpyre, Steam Vents
+  B main : Play Riverpyre Verge
+  B main : Cast Nova Hellkite (warp {2}{R})
+  B main target target_with_callback: Llanowar Elves
+  B declare attack: Nova Hellkite → P1
+  A declare block: No blocks
+-- T7 A's turn
+   A 16 life 3L(3up) [Spider 2/2] hand 2: Breeding, Willowrush
+   B 20 life 3L(0up) [Otter 1/1] {Stormchaser's} hand 3: Multiversal, Nova Hellkite, Steam Vents
+  A main : Play Breeding Pool
+  A main choice shockland: Tapped
+  A declare attack: Spider Manifestation → P2
+  B declare block: No blocks
+-- T8 B's turn
+   A 16 life 4L(3up) [Spider 2/2t] hand 1: Willowrush
+   B 18 life 3L(3up) [Otter 1/1] {Stormchaser's} hand 4: Burnout, Multiversal, Nova Hellkite, Steam Vents
+  B main : Play Steam Vents
+  B main choice shockland: Pay 2 life
+  B main : Activate Stormchaser's Talent: {3}{U}: Level 2
+  B main target target: Firebending Lesson
+  B declare attack: Otter → P1
+-- T9 A's turn
+   A 15 life 4L(4up) [Spider 2/2] hand 2: Gene Pollinator, Willowrush
+   B 16 life 4L(0up) [Otter 1/1t] {Stormchaser's} hand 4: Burnout, Firebending, Multiversal, Nova Hellkite
+  A main : Play Willowrush Verge
+  A declare attack: Spider Manifestation → P2
+  A main : Cast Gene Pollinator
+-- T10 B's turn
+   A 15 life 5L(4up) [Spider 2/2t, Gene Pollinator 1/2] hand 0: 
+   B 14 life 4L(4up) [Otter 1/1] {Stormchaser's} hand 4: Burnout, Firebending, Multiversal, Nova Hellkite
+  B main : Play Multiversal Passage
+  B main choice modal: Mountain
+  B main choice shockland: Pay 2 life
+  B main : Cast Firebending Lesson → Spider Manifestation
+  B main : Cast Nova Hellkite (warp {2}{R})
+  B main target target_with_callback: Gene Pollinator
+  B declare attack: Otter → P1, Nova Hellkite → P1
+  A declare block: No blocks
+  B main : Cast Burnout Bashtronaut
+-- T11 A's turn
+   A 9 life 5L(5up) [Gene Pollinator 1/2] hand 1: Formidable
+   B 12 life 5L(0up) [Otter 1/1t, Burnout 1/1] {Stormchaser's} hand 1: Steam Vents
+  A main : Cast Formidable Speaker
+  A declare attack: No attack
+-- T12 B's turn
+   A 9 life 5L(2up) [Gene Pollinator 1/2, Formidable 2/4] hand 0: 
+   B 12 life 5L(5up) [Otter 1/1, Burnout 1/1] {Stormchaser's} hand 1: Steam Vents
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+  B main : Cast Nova Hellkite (from exile)
+  B main target target_with_callback: Formidable Speaker
+  B declare attack: Nova Hellkite → P1
+-- T13 A's turn
+   A 5 life 5L(5up) [Gene Pollinator 1/2, Formidable 2/4] hand 0: 
+   B 12 life 6L(0up) [Otter 1/1, Burnout 1/1, Nova Hellkite 4/5t] {Stormchaser's} hand 1: Riverpyre
+  A main : Play Multiversal Passage
+  A main choice modal: Forest
+  A main choice shockland: Tapped
+  A declare attack: Formidable Speaker → P2
+  B declare block: No blocks
+-- T14 B's turn
+   A 5 life 6L(5up) [Gene Pollinator 1/2, Formidable 2/4t] hand 0: 
+   B 10 life 6L(6up) [Otter 1/1, Burnout 1/1, Nova Hellkite 4/5] {Stormchaser's} hand 1: Riverpyre
+  B declare attack: Burnout Bashtronaut → P1, Nova Hellkite → P1
+  A declare block: No blocks
+  B declare respond: Activate Burnout Bashtronaut: {2}: This creature gets +1/+0 until end of turn.
+  B declare respond: Activate Burnout Bashtronaut: {2}: This creature gets +1/+0 until end of turn.
+  B declare respond: Activate Burnout Bashtronaut: {2}: This creature gets +1/+0 until end of turn.
+   A -3 life 6L(5up) [Gene Pollinator 1/2, Formidable 2/4t] hand 0: 
+   B 10 life 6L(0up) [Otter 1/1, Burnout 1/1t, Nova Hellkite 4/5t] {Stormchaser's} hand 2: Gran-Gran, Riverpyre
+300305 A=simic_ouroboro(hard) B=sc32_2026_02_0(hard) winner=B by life T14

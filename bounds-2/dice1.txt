@@ -1,0 +1,26 @@
+6670 0 ['raider', 'horrors'] {'cpu': 1.878, 'wall': 1.883, 'mb': 16.4, 'high': 36.5, 'copies': 231494, 'lines': 8}
+6670 1 ['raider', 'horrors'] {'cpu': 0.806, 'wall': 0.807, 'mb': 10.3, 'high': 30.3, 'copies': 98699, 'lines': 8}
+6670 2 ['raider', 'horrors'] {'cpu': 1.855, 'wall': 1.857, 'mb': 11.3, 'high': 31.4, 'copies': 231349, 'lines': 8}
+6670 3 ['raider', 'horrors'] {'cpu': 2.421, 'wall': 2.422, 'mb': 169.0, 'high': 189.0, 'copies': 181386, 'lines': 1}
+6670 4 ['raider', 'horrors'] {'cpu': 1.157, 'wall': 1.161, 'mb': 10.9, 'high': 30.9, 'copies': 133498, 'lines': 8}
+6670 5 ['raider', 'horrors'] {'cpu': 2.41, 'wall': 2.471, 'mb': 13.9, 'high': 33.9, 'copies': 273921, 'lines': 8}
+6670 6 ['raider', 'horrors'] {'cpu': 2.586, 'wall': 2.586, 'mb': 15.7, 'high': 35.7, 'copies': 314247, 'lines': 8}
+6670 7 ['raider', 'horrors'] {'cpu': 0.907, 'wall': 0.907, 'mb': 10.2, 'high': 30.3, 'copies': 105058, 'lines': 8}
+6670 8 ['raider', 'horrors'] {'cpu': 2.494, 'wall': 2.494, 'mb': 148.1, 'high': 168.1, 'copies': 185653, 'lines': 1}
+6670 9 ['raider', 'horrors'] NOT DONE after 150 s
+7391 0 ['miner', 'raider'] {'cpu': 2.589, 'wall': 2.591, 'mb': 212.7, 'high': 232.7, 'copies': 269355, 'lines': 1}
+7391 1 ['miner', 'raider'] {'cpu': 1.686, 'wall': 1.792, 'mb': 116.3, 'high': 136.3, 'copies': 140722, 'lines': 1}
+7391 2 ['miner', 'raider'] {'cpu': 2.99, 'wall': 2.997, 'mb': 212.5, 'high': 232.6, 'copies': 266223, 'lines': 1}
+7391 3 ['miner', 'raider'] {'cpu': 1.552, 'wall': 1.57, 'mb': 116.7, 'high': 136.8, 'copies': 160252, 'lines': 1}
+7391 4 ['miner', 'raider'] {'cpu': 2.66, 'wall': 2.678, 'mb': 212.8, 'high': 232.8, 'copies': 244779, 'lines': 1}
+7391 5 ['miner', 'raider'] {'cpu': 2.803, 'wall': 2.812, 'mb': 200.0, 'high': 220.1, 'copies': 240905, 'lines': 1}
+7391 6 ['miner', 'raider'] {'cpu': 1.975, 'wall': 1.981, 'mb': 116.8, 'high': 136.8, 'copies': 167325, 'lines': 1}
+7391 7 ['miner', 'raider'] {'cpu': 1.638, 'wall': 1.653, 'mb': 116.6, 'high': 136.7, 'copies': 142968, 'lines': 1}
+7391 8 ['miner', 'raider'] {'cpu': 2.162, 'wall': 2.176, 'mb': 199.4, 'high': 219.4, 'copies': 181815, 'lines': 1}
+7391 9 ['miner', 'raider'] {'cpu': 2.258, 'wall': 2.411, 'mb': 116.8, 'high': 136.9, 'copies': 176092, 'lines': 1}
+2867 0 ['builder', 'miner'] {'cpu': 3.24, 'wall': 3.465, 'mb': 12.4, 'high': 32.5, 'copies': 406904, 'lines': 8}
+2867 1 ['builder', 'miner'] {'cpu': 1.083, 'wall': 1.212, 'mb': 9.5, 'high': 29.5, 'copies': 140104, 'lines': 8}
+2867 2 ['builder', 'miner'] {'cpu': 1.153, 'wall': 1.156, 'mb': 9.2, 'high': 29.2, 'copies': 144567, 'lines': 8}
+2867 3 ['builder', 'miner'] {'cpu': 3.047, 'wall': 3.087, 'mb': 12.3, 'high': 32.4, 'copies': 372798, 'lines': 8}
+2867 4 ['builder', 'miner'] {'cpu': 8.657, 'wall': 8.784, 'mb': 21.2, 'high': 41.3, 'copies': 1160731, 'lines': 8}
+2867 5 ['builder', 'miner'] {'cpu': 1.454, 'wall': 1.461, 'mb': 9.9, 'high': 30.0, 'copies': 193885, 'lines': 8}

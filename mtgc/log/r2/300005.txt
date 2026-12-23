@@ -1,0 +1,95 @@
+300005 A=sc32_2026_02_0(hard) B=simic_ouroboro(hard) winner=B by life T14
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Combustion, Nova Hellkite, Nova Hellkite, Riverpyre, Spirebluff, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Mulligan
+  B untap mulligan: Keep
+  B untap choice: Craterhoof Behemoth
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Combustion, Nova Hellkite, Nova Hellkite, Riverpyre, Spirebluff, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 6: Botanical, Breeding, Formidable, Gene Pollinator, Keen-Eyed, Multiversal
+  A main : Play Spirebluff Canal
+  A main : Cast Stormchaser's Talent
+-- T2 B's turn
+   A 20 life 1L(0up) [Otter 1/1] {Stormchaser's} hand 5: Combustion, Nova Hellkite, Nova Hellkite, Riverpyre, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 7: Botanical, Breeding, Formidable, Gene Pollinator, Keen-Eyed, Multiversal, Ouroboroid
+  B main : Play Botanical Sanctum
+  B main : Cast Gene Pollinator
+-- T3 A's turn
+   A 20 life 1L(1up) [Otter 1/1] {Stormchaser's} hand 6: Combustion, Firebending, Nova Hellkite, Nova Hellkite, Riverpyre, Tersa Lightshatter
+   B 20 life 1L(0up) [Gene Pollinator 1/2] hand 5: Breeding, Formidable, Keen-Eyed, Multiversal, Ouroboroid
+  A main : Cast Firebending Lesson → Gene Pollinator
+  A main : Play Riverpyre Verge
+  A declare attack: Otter → P2
+-- T4 B's turn
+   A 20 life 2L(1up) [Otter 1/1t] {Stormchaser's} hand 4: Combustion, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+   B 18 life 1L(1up) [] hand 6: Breeding, Formidable, Keen-Eyed, Multiversal, Ouroboroid, Ouroboroid
+  B main : Play Breeding Pool
+  B main choice shockland: Pay 2 life
+  B main : Cast Keen-Eyed Curator
+-- T5 A's turn
+   A 20 life 2L(2up) [Otter 1/1] {Stormchaser's} hand 4: Combustion, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+   B 16 life 2L(0up) [Keen-Eyed 3/3] hand 4: Formidable, Multiversal, Ouroboroid, Ouroboroid
+  A main : Cast Combustion Technique → Keen-Eyed Curator
+  A declare attack: Otter → P2
+-- T6 B's turn
+   A 20 life 2L(0up) [Otter 1/1t] {Stormchaser's} hand 4: Burnout, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+   B 14 life 2L(2up) [] hand 5: Forest, Formidable, Multiversal, Ouroboroid, Ouroboroid
+  B main : Play Forest
+  B main : Cast Formidable Speaker
+  B main target target: Multiversal Passage
+  B main choice library_search: Quantum Riddler
+-- T7 A's turn
+   A 20 life 2L(2up) [Otter 1/1] {Stormchaser's} hand 5: Burnout, Nova Hellkite, Nova Hellkite, Quantum, Tersa Lightshatter
+   B 14 life 3L(0up) [Formidable 2/4] hand 3: Ouroboroid, Ouroboroid, Quantum
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A declare attack: No attack
+-- T8 B's turn
+   A 20 life 2L(0up) [Otter 1/1] {Stormchaser's} hand 5: Burnout, Combustion, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+   B 14 life 3L(3up) [Formidable 2/4] hand 3: Ouroboroid, Ouroboroid, Quantum
+  B declare attack: Formidable Speaker → P1
+  A declare block: No blocks
+  B main : Cast Spider Manifestation
+-- T9 A's turn
+   A 18 life 2L(2up) [Otter 1/1] {Stormchaser's} hand 5: Burnout, Combustion, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+   B 14 life 3L(1up) [Formidable 2/4t, Spider 2/2] hand 3: Ouroboroid, Ouroboroid, Quantum
+  A main : Cast Combustion Technique → Formidable Speaker
+  A main : Play Mountain
+  A declare attack: Otter → P2
+  B declare block: No blocks
+  A main : Cast Burnout Bashtronaut
+-- T10 B's turn
+   A 18 life 3L(0up) [Otter 1/1t, Burnout 1/1] {Stormchaser's} hand 3: Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+   B 12 life 3L(3up) [Spider 2/2] hand 4: Botanical, Ouroboroid, Ouroboroid, Quantum
+  B main : Play Botanical Sanctum
+  B main : Cast Ouroboroid
+  B declare attack: No attack
+-- T11 A's turn
+   A 18 life 3L(3up) [Otter 1/1, Burnout 1/1] {Stormchaser's} hand 3: Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+   B 12 life 4L(0up) [Spider 3/3, Ouroboroid 2/4] hand 2: Ouroboroid, Quantum
+  A main : Cast Tersa Lightshatter
+  A main choice discard: Burst Lightning
+  A declare attack: Otter → P2, Burnout Bashtronaut → P2, Tersa Lightshatter → P2
+  B declare block: Ouroboroid blocks Otter, Spider Manifestation blocks Tersa Lightshatter [block:92943a98>46d8dfd0,21ab5f3c>b9cdf5bd]
+-- T12 B's turn
+   A 18 life 3L(0up) [Burnout 1/1t] {Stormchaser's} hand 3: Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+   B 11 life 4L(4up) [Ouroboroid 2/4] hand 3: Nature's, Ouroboroid, Quantum
+  B main : Cast Ouroboroid
+  B declare attack: Ouroboroid → P1
+-- T13 A's turn
+   A 12 life 3L(3up) [Burnout 1/1] {Stormchaser's} hand 3: Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+   B 11 life 4L(0up) [Ouroboroid 6/8t, Ouroboroid 5/7] hand 2: Nature's, Quantum
+  A main : Cast Tersa Lightshatter
+  A main choice discard: Firebending Lesson
+  A declare attack: No attack
+-- T14 B's turn
+   A 12 life 3L(0up) [Burnout 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 3: Combustion, Nova Hellkite, Nova Hellkite
+   B 11 life 4L(4up) [Ouroboroid 6/8, Ouroboroid 5/7] hand 3: Badgermole, Nature's, Quantum
+  B main : Cast Badgermole Cub
+  B main target target: Botanical Sanctum
+  B declare attack: Botanical Sanctum → P1, Ouroboroid → P1, Ouroboroid → P1
+  A declare block: Burnout Bashtronaut blocks Ouroboroid, Tersa Lightshatter blocks Ouroboroid
+   A -5 life 3L(0up) [] {Stormchaser's} hand 3: Combustion, Nova Hellkite, Nova Hellkite
+   B 11 life 3L(1up) [Botanical 17/17t, Ouroboroid 22/24t, Ouroboroid 21/23t, Badgermole 18/18] hand 2: Nature's, Quantum
+300005 A=sc32_2026_02_0(hard) B=simic_ouroboro(hard) winner=B by life T14

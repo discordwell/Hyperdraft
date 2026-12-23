@@ -1,0 +1,77 @@
+200201 A=jeskai_control(hard) B=sc32_2026_02_0(hard) winner=B by life T12
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Lightning, Mistrise, Spell Snare, Stock Up, Stock Up, Sunbillow, Sunbillow
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Lightning, Mistrise, Spell Snare, Stock Up, Stock Up, Sunbillow, Sunbillow
+   B 20 life 0L(0up) [] hand 7: Fecund, Forest, Forest, Llanowar, Mightform, Sapling, Sazh's
+  A main : Play Mistrise Village
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Lightning, Spell Snare, Stock Up, Stock Up, Sunbillow, Sunbillow
+   B 20 life 0L(0up) [] hand 8: Fecund, Forest, Forest, Forest, Llanowar, Mightform, Sapling, Sazh's
+  B main : Play Forest
+  B main : Cast Llanowar Elves
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Lightning, Spell Snare, Stock Up, Stock Up, Sunbillow, Sunbillow
+   B 20 life 1L(0up) [Llanowar 1/1] hand 6: Fecund, Forest, Forest, Mightform, Sapling, Sazh's
+  A main : Play Sunbillow Verge
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 6: Hallowed, Lightning, Spell Snare, Stock Up, Stock Up, Sunbillow
+   B 20 life 1L(1up) [Llanowar 1/1] hand 6: Fecund, Forest, Forest, Mightform, Sapling, Sazh's
+  B main : Play Promising Vein
+  B main : Cast Sazh's Chocobo
+  B main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  B main choice library_search: Forest
+  B declare attack: Llanowar Elves → P1
+-- T5 A's turn
+   A 19 life 2L(2up) [] hand 6: Hallowed, Lightning, Spell Snare, Stock Up, Stock Up, Sunbillow
+   B 20 life 2L(0up) [Llanowar 1/1t, Sazh's 1/2] hand 5: Fecund, Forest, Forest, Mightform, Sapling
+  A main : Play Hallowed Fountain
+  A main choice shockland: Pay 2 life
+  A main : Cast Lightning Helix → Sazh's Chocobo
+-- T6 B's turn
+   A 20 life 3L(1up) [] hand 5: Jeskai, Spell Snare, Stock Up, Stock Up, Sunbillow
+   B 20 life 2L(2up) [Llanowar 1/1] hand 5: Fecund, Forest, Forest, Mightform, Sapling
+  B main : Play Forest
+  B main : Cast Mightform Harmonizer
+-- T7 A's turn
+   A 20 life 3L(3up) [] hand 5: Jeskai, Spell Snare, Stock Up, Stock Up, Sunbillow
+   B 20 life 3L(0up) [Llanowar 1/1t, Mightform 4/4] hand 4: Fecund, Forest, Forest, Sapling
+  A main : Cast Stock Up
+  A main target target: Get Lost, Quantum Riddler
+  A main : Play Sunbillow Verge
+-- T8 B's turn
+   A 20 life 4L(1up) [] hand 6: Get Lost, Jeskai, Lightning, Quantum, Spell Snare, Stock Up
+   B 20 life 3L(3up) [Llanowar 1/1, Mightform 4/4] hand 5: Fecund, Forest, Forest, Forest, Sapling
+  B main : Play Forest
+  B main target target: Mightform Harmonizer
+  B main : Cast Fecund Greenshell
+  B declare attack: Mightform Harmonizer → P1
+-- T9 A's turn
+   A 12 life 4L(4up) [] hand 6: Get Lost, Jeskai, Lightning, Quantum, Spell Snare, Stock Up
+   B 20 life 4L(0up) [Llanowar 1/1t, Mightform 4/4t, Fecund 4/6] hand 4: Fecund, Forest, Forest, Sapling
+  A main : Cast Lightning Helix → Llanowar Elves
+  A main : Cast Get Lost → Fecund Greenshell
+-- T10 B's turn
+   A 15 life 4L(0up) [] hand 5: Jeskai, Jeskai, Quantum, Spell Snare, Stock Up
+   B 20 life 4L(4up) [Mightform 4/4] {Map, Map} hand 5: Fecund, Forest, Forest, Forest, Sapling
+  B main : Play Forest
+  B main target target: Mightform Harmonizer
+  B main : Cast Fecund Greenshell
+  B declare attack: Mightform Harmonizer → P1
+-- T11 A's turn
+   A 7 life 4L(4up) [] hand 5: Jeskai, Jeskai, Quantum, Spell Snare, Stock Up
+   B 20 life 5L(0up) [Mightform 4/4t, Fecund 4/6] {Map, Map} hand 4: Badgermole, Forest, Forest, Sapling
+  A main : Cast Stock Up
+  A main target target: Mountain, Marang River Regent
+  A main : Play Mountain
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T12 B's turn
+   A 7 life 5L(0up) [] hand 6: Consult, Floodfarm, Jeskai, Jeskai, Marang, Spell Snare
+   B 20 life 5L(5up) [Mightform 4/4, Fecund 4/6] {Map, Map} hand 5: Badgermole, Forest, Forest, Sapling, Sazh's
+  B declare attack: Mightform Harmonizer → P1, Fecund Greenshell → P1
+   A -1 life 5L(0up) [] hand 6: Consult, Floodfarm, Jeskai, Jeskai, Marang, Spell Snare
+   B 20 life 5L(5up) [Mightform 4/4t, Fecund 4/6t] {Map, Map} hand 5: Badgermole, Forest, Forest, Sapling, Sazh's
+200201 A=jeskai_control(hard) B=sc32_2026_02_0(hard) winner=B by life T12

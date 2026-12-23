@@ -1,0 +1,2 @@
+kindling desk: "moves": 12, "over": { "won": false, "cause": "The last candle went out: Musketeer fell", "turns": 13, "broke": false }, "pressed": 85, "previews": 14, "preview_ms": { "median": 86, "worst": 136 }, "wrong": {}}
+kindling phone: "moves": 12, "over": { "won": false, "cause": "The last candle went out: Musketeer fell", "turns": 13, "broke": false }, "pressed": 85, "previews": 41, "preview_ms": { "median": 102, "worst": 138 }, "wrong": {}}

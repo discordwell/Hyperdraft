@@ -1,0 +1,143 @@
+200502 A=simic_ouroboro(hard) B=jeskai_control(hard) winner=B by life T22
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Badgermole, Craterhoof, Forest, Forest, Multiversal, Nature's, Quantum
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Badgermole, Craterhoof, Forest, Forest, Multiversal, Nature's, Quantum
+   B 20 life 0L(0up) [] hand 7: Elegant, Lightning, Marang, Quantum, Steam Vents, Stock Up, Thundering
+  A main : Play Multiversal Passage
+  A main choice modal: Forest
+  A main choice shockland: Tapped
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Badgermole, Craterhoof, Forest, Forest, Nature's, Quantum
+   B 20 life 0L(0up) [] hand 8: Elegant, Hallowed, Lightning, Marang, Quantum, Steam Vents, Stock Up, Thundering
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Badgermole, Craterhoof, Forest, Forest, Nature's, Nature's, Quantum
+   B 20 life 1L(0up) [] hand 7: Elegant, Lightning, Marang, Quantum, Steam Vents, Stock Up, Thundering
+  A main : Play Forest
+  A main : Cast Badgermole Cub
+  A main target target: Forest
+-- T4 B's turn
+   A 20 life 1L(0up) [Forest 1/1t, Badgermole 2/2] hand 5: Craterhoof, Forest, Nature's, Nature's, Quantum
+   B 20 life 1L(1up) [] hand 8: Elegant, Lightning, Marang, No More, Quantum, Steam Vents, Stock Up, Thundering
+  B main : Play Steam Vents
+  B main choice shockland: Pay 2 life
+  B main : Cast Lightning Helix → Badgermole Cub
+-- T5 A's turn
+   A 20 life 1L(1up) [Forest 1/1] hand 6: Craterhoof, Forest, Forest, Nature's, Nature's, Quantum
+   B 21 life 2L(0up) [] hand 6: Elegant, Marang, No More, Quantum, Stock Up, Thundering
+  A main : Play Forest
+  A main : Cast Nature's Rhythm (X=1)
+  A main choice library_search: Gene Pollinator
+-- T6 B's turn
+   A 20 life 2L(0up) [Forest 1/1t, Gene Pollinator 1/2] hand 4: Craterhoof, Forest, Nature's, Quantum
+   B 21 life 2L(2up) [] hand 7: Elegant, Marang, No More, Quantum, Steam Vents, Stock Up, Thundering
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Elegant Parlor
+  B main choice surveil: None
+-- T7 A's turn
+   A 20 life 2L(2up) [Forest 1/1, Gene Pollinator 1/2] hand 5: Craterhoof, Forest, Nature's, Quantum, Spider
+   B 21 life 3L(0up) [] hand 6: Marang, No More, No More, Steam Vents, Stock Up, Thundering
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Forest
+  A main : Cast Spider Manifestation
+-- T8 B's turn
+   A 20 life 3L(0up) [Forest 1/1t, Gene Pollinator 1/2t, Spider 2/2] hand 3: Craterhoof, Nature's, Quantum
+   B 21 life 3L(3up) [] hand 7: Jeskai, Marang, No More, No More, Steam Vents, Stock Up, Thundering
+  B main : Cast Stock Up
+  B main target target: Get Lost, Quantum Riddler
+  B main : Play Thundering Falls
+  B main choice surveil: None
+-- T9 A's turn
+   A 20 life 3L(3up) [Forest 1/1, Gene Pollinator 1/2, Spider 2/2] hand 4: Craterhoof, Formidable, Nature's, Quantum
+   B 21 life 4L(0up) [] hand 7: Get Lost, Jeskai, Marang, No More, No More, Quantum, Steam Vents
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Cast Formidable Speaker
+  A main target target: Llanowar Elves
+  A main choice library_search: Marang River Regent
+-- T10 B's turn
+   A 20 life 3L(0up) [Forest 1/1t, Gene Pollinator 1/2t, Spider 2/2t, Formidable 2/4] hand 3: Craterhoof, Marang, Nature's
+   B 21 life 4L(4up) [] hand 7: Get Lost, Jeskai, Marang, No More, No More, Quantum, Steam Vents
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+  B main : Cast Day of Judgment
+-- T11 A's turn
+   A 20 life 4L(4up) [] hand 4: Craterhoof, Gene Pollinator, Marang, Nature's
+   B 21 life 5L(0up) [] hand 6: Get Lost, Jeskai, Marang, No More, No More, Quantum
+  A main : Cast Gene Pollinator
+  A main : Cast Nature's Rhythm (X=1)
+  A main choice library_search: Gene Pollinator
+-- T12 B's turn
+   A 20 life 4L(0up) [Gene Pollinator 1/2, Gene Pollinator 1/2] hand 2: Craterhoof, Marang
+   B 21 life 5L(5up) [] hand 6: Get Lost, Jeskai, Marang, No More, No More, Quantum
+  B main : Play Sunbillow Verge
+  B main : Cast Marang River Regent
+  B main target target: Gene Pollinator, Gene Pollinator
+-- T13 A's turn
+   A 20 life 4L(4up) [] hand 5: Craterhoof, Gene Pollinator, Gene Pollinator, Marang, Willowrush
+   B 21 life 6L(0up) [Marang 6/7] hand 5: Get Lost, Jeskai, No More, No More, Quantum
+  A main : Play Willowrush Verge
+  A main : Cast Gene Pollinator
+  A main : Cast Gene Pollinator
+-- T14 B's turn
+   A 20 life 5L(3up) [Gene Pollinator 1/2, Gene Pollinator 1/2] hand 2: Craterhoof, Marang
+   B 21 life 6L(6up) [Marang 6/7] hand 5: Get Lost, Jeskai, No More, No More, Quantum
+  B main : Cast Quantum Riddler
+  B main : Play Elegant Parlor
+  B main choice surveil: None
+  B declare attack: Marang River Regent → P1
+-- T15 A's turn
+   A 14 life 5L(5up) [Gene Pollinator 1/2, Gene Pollinator 1/2] hand 3: Craterhoof, Marang, Quantum
+   B 21 life 7L(1up) [Marang 6/7t, Quantum 4/6] hand 5: Get Lost, Jeskai, No More, No More, Stock Up
+  A main : Cast Marang River Regent
+  A main target target: Quantum Riddler, Marang River Regent
+-- T16 B's turn
+   A 14 life 5L(0up) [Gene Pollinator 1/2t, Gene Pollinator 1/2t, Marang 6/7] hand 2: Craterhoof, Quantum
+   B 21 life 7L(7up) [] hand 7: Get Lost, Jeskai, Marang, No More, No More, Quantum, Stock Up
+  B main : Cast Marang River Regent
+  B main target target: Gene Pollinator, Marang River Regent
+-- T17 A's turn
+   A 14 life 5L(5up) [Gene Pollinator 1/2] hand 4: Craterhoof, Gene Pollinator, Marang, Quantum
+   B 21 life 7L(1up) [Marang 6/7] hand 7: Get Lost, Jeskai, No More, No More, Quantum, Stock Up, Stock Up
+  A main : Cast Quantum Riddler
+-- T18 B's turn
+   A 14 life 5L(0up) [Gene Pollinator 1/2t, Quantum 4/6] hand 5: Craterhoof, Formidable, Gene Pollinator, Marang, Nature's
+   B 21 life 7L(7up) [Marang 6/7] hand 7: Get Lost, Jeskai, No More, No More, Quantum, Stock Up, Stock Up
+  B main : Cast Quantum Riddler
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+  B main : Cast Get Lost → Quantum Riddler
+  B declare attack: Marang River Regent → P1
+-- T19 A's turn
+   A 8 life 5L(5up) [Gene Pollinator 1/2] {Map, Map} hand 5: Craterhoof, Formidable, Gene Pollinator, Marang, Nature's
+   B 21 life 8L(0up) [Marang 6/7t, Quantum 4/6] hand 6: Jeskai, No More, No More, Stock Up, Stock Up, Stock Up
+  A main : Cast Marang River Regent
+  A main target target: Quantum Riddler, Marang River Regent
+-- T20 B's turn
+   A 8 life 5L(0up) [Gene Pollinator 1/2t, Marang 6/7] {Map, Map} hand 5: Craterhoof, Formidable, Formidable, Gene Pollinator, Nature's
+   B 21 life 8L(8up) [] hand 8: Jeskai, Marang, No More, No More, Quantum, Stock Up, Stock Up, Stock Up
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Cast Marang River Regent
+  B main target target: Gene Pollinator, Marang River Regent
+  B cleanup choice discard: Consult the Star Charts
+-- T21 A's turn
+   A 8 life 5L(5up) [] {Map, Map} hand 7: Craterhoof, Formidable, Formidable, Gene Pollinator, Gene Pollinator, Marang, Nature's
+   B 21 life 8L(0up) [Marang 6/7] hand 7: Get Lost, Jeskai, No More, No More, Stock Up, Stock Up, Stock Up
+  A main : Cast Badgermole Cub
+  A main target target: Willowrush Verge
+  A main : Cast Formidable Speaker
+  A main target target: Gene Pollinator
+  A main choice library_search: Quantum Riddler
+  A main : Cast Gene Pollinator
+-- T22 B's turn
+   A 8 life 4L(0up) [Willowrush 1/1t, Badgermole 2/2, Formidable 2/4, Gene Pollinator 1/2] {Map, Map} hand 5: Craterhoof, Formidable, Marang, Nature's, Quantum
+   B 21 life 8L(8up) [Marang 6/7] hand 7: Get Lost, Jeskai, No More, No More, Stock Up, Stock Up, Stock Up
+  B main : Cast Jeskai Revelation → Badgermole Cub, P1
+  B declare attack: Marang River Regent → P1
+   A -2 life 4L(0up) [Willowrush 1/1t, Formidable 2/4, Gene Pollinator 1/2] {Map, Map} hand 6: Badgermole, Craterhoof, Formidable, Marang, Nature's, Quantum
+   B 25 life 8L(1up) [Marang 6/7t, Monk 1/1, Monk 1/1] hand 9: Get Lost, Lightning, No More, No More, Plains, Stock Up, Stock Up, Stock Up, Ultima
+200502 A=simic_ouroboro(hard) B=jeskai_control(hard) winner=B by life T22

@@ -1,0 +1,78 @@
+300205 A=sc32_2026_02_0(hard) B=simic_ouroboro(hard) winner=B by life T10
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Agna Qel'a, Burnout, Island, Multiversal, Riverpyre, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Agna Qel'a, Burnout, Island, Multiversal, Riverpyre, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 7: Forest, Forest, Forest, Formidable, Gene Pollinator, Llanowar, Multiversal
+  A main : Play Riverpyre Verge
+  A main : Cast Burnout Bashtronaut
+-- T2 B's turn
+   A 20 life 1L(0up) [Burnout 1/1] hand 5: Agna Qel'a, Island, Multiversal, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 8: Badgermole, Forest, Forest, Forest, Formidable, Gene Pollinator, Llanowar, Multiversal
+  B main : Play Forest
+  B main : Cast Gene Pollinator
+-- T3 A's turn
+   A 20 life 1L(1up) [Burnout 1/1] hand 6: Agna Qel'a, Island, Multiversal, Stormchaser's, Stormchaser's, Tersa Lightshatter
+   B 20 life 1L(0up) [Gene Pollinator 1/2] hand 6: Badgermole, Forest, Forest, Formidable, Llanowar, Multiversal
+  A main : Play Island
+  A main : Cast Stormchaser's Talent
+  A main : Cast Stormchaser's Talent
+  A declare attack: Burnout Bashtronaut → P2
+  B declare block: No blocks
+-- T4 B's turn
+   A 20 life 2L(0up) [Burnout 1/1t, Otter 1/1, Otter 1/1] {Stormchaser's, Stormchaser's} hand 3: Agna Qel'a, Multiversal, Tersa Lightshatter
+   B 19 life 1L(1up) [Gene Pollinator 1/2] hand 7: Badgermole, Forest, Forest, Formidable, Formidable, Llanowar, Multiversal
+  B main : Play Forest
+  B main : Cast Badgermole Cub
+  B main target target: Forest
+  B main : Cast Llanowar Elves
+-- T5 A's turn
+   A 20 life 2L(2up) [Burnout 1/1, Otter 1/1, Otter 1/1] {Stormchaser's, Stormchaser's} hand 3: Agna Qel'a, Multiversal, Tersa Lightshatter
+   B 19 life 1L(0up) [Gene Pollinator 1/2t, Forest 1/1t, Badgermole 2/2t, Llanowar 1/1] hand 4: Forest, Formidable, Formidable, Multiversal
+  A main : Play Riverpyre Verge
+  A main : Cast Tersa Lightshatter
+  A main choice discard: Multiversal Passage, Agna Qel'a
+  A declare attack: Burnout Bashtronaut → P2, Tersa Lightshatter → P2
+  B declare block: No blocks
+-- T6 B's turn
+   A 20 life 3L(0up) [Burnout 1/1t, Otter 1/1, Otter 1/1, Tersa Lightshatter 3/3t] {Stormchaser's, Stormchaser's} hand 2: Mountain, Spirebluff
+   B 15 life 1L(1up) [Gene Pollinator 1/2, Forest 1/1, Badgermole 2/2, Llanowar 1/1] hand 5: Forest, Formidable, Formidable, Gene Pollinator, Multiversal
+  B main : Play Multiversal Passage
+  B main choice modal: Island
+  B main choice shockland: Tapped
+  B main : Cast Formidable Speaker
+  B main target target: Forest
+  B main choice library_search: Ouroboroid
+  B main : Cast Ouroboroid
+-- T7 A's turn
+   A 20 life 3L(3up) [Burnout 1/1, Otter 1/1, Otter 1/1, Tersa Lightshatter 3/3] {Stormchaser's, Stormchaser's} hand 2: Mountain, Spirebluff
+   B 15 life 2L(0up) [Gene Pollinator 2/3t, Forest 2/2t, Badgermole 3/3t, Llanowar 2/2t, Formidable 3/5, Ouroboroid 2/4] hand 2: Formidable, Gene Pollinator
+  A main : Play Mountain
+  A main : Activate Stormchaser's Talent: {3}{U}: Level 2
+  A declare attack: No attack
+-- T8 B's turn
+   A 20 life 4L(0up) [Burnout 1/1, Otter 1/1, Otter 1/1, Tersa Lightshatter 3/3] {Stormchaser's, Stormchaser's} hand 2: Combustion, Spirebluff
+   B 15 life 2L(2up) [Gene Pollinator 2/3, Forest 2/2, Badgermole 3/3, Llanowar 2/2, Formidable 3/5, Ouroboroid 2/4] hand 2: Formidable, Gene Pollinator
+  B main : Play Multiversal Passage
+  B main choice modal: Forest
+  B main choice shockland: Pay 2 life
+  B main : Cast Formidable Speaker
+  B main target target: Gene Pollinator
+  B main choice library_search: Ouroboroid
+  B declare attack: Gene Pollinator → P1, Forest → P1, Badgermole Cub → P1, Formidable Speaker → P1, Ouroboroid → P1
+  A declare block: Otter blocks Forest, Tersa Lightshatter blocks Forest, Burnout Bashtronaut blocks Badgermole Cub, Otter blocks Formidable Speaker 
+-- T9 A's turn
+   A 12 life 4L(4up) [] {Stormchaser's, Stormchaser's} hand 2: Combustion, Spirebluff
+   B 13 life 4L(2up) [Gene Pollinator 4/5t, Badgermole 5/5t, Llanowar 4/4t, Formidable 5/7t, Ouroboroid 4/6t, Formidable 4/6] hand 1: Ouroboroid
+  A main : Play Spirebluff Canal
+  A main : Activate Stormchaser's Talent: {3}{U}: Level 2
+-- T10 B's turn
+   A 12 life 5L(0up) [] {Stormchaser's, Stormchaser's} hand 2: Combustion, Island
+   B 13 life 4L(4up) [Gene Pollinator 4/5, Badgermole 5/5, Llanowar 4/4, Formidable 5/7, Ouroboroid 4/6, Formidable 4/6] hand 1: Ouroboroid
+  B declare attack: Gene Pollinator → P1, Badgermole Cub → P1, Llanowar Elves → P1, Formidable Speaker → P1
+   A -22 life 5L(0up) [] {Stormchaser's, Stormchaser's} hand 2: Combustion, Island
+   B 13 life 4L(4up) [Gene Pollinator 8/9t, Badgermole 9/9t, Llanowar 8/8t, Formidable 9/11t, Ouroboroid 8/10, Formidable 8/10] hand 2: Forest, Ouroboroid
+300205 A=sc32_2026_02_0(hard) B=simic_ouroboro(hard) winner=B by life T10

@@ -1,0 +1,77 @@
+200400 A=jeskai_control(hard) B=mono_red_netde(hard) winner=B by life T12
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Floodfarm, Get Lost, Get Lost, Get Lost, Lightning, Meticulous, Stock Up
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Floodfarm, Get Lost, Get Lost, Get Lost, Lightning, Meticulous, Stock Up
+   B 20 life 0L(0up) [] hand 7: Burst Lightning, Lightning, Mountain, Mountain, Mountain, Mountain, Tersa Lightshatter
+  A main : Play Meticulous Archive
+  A main choice surveil: None
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Floodfarm, Get Lost, Get Lost, Get Lost, Lightning, Stock Up
+   B 20 life 0L(0up) [] hand 8: Burst Lightning, Hired Claw, Lightning, Mountain, Mountain, Mountain, Mountain, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Floodfarm, Floodfarm, Get Lost, Get Lost, Get Lost, Lightning, Stock Up
+   B 20 life 1L(0up) [Hired Claw 1/2] hand 6: Burst Lightning, Lightning, Mountain, Mountain, Mountain, Tersa Lightshatter
+  A main : Play Floodfarm Verge
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 6: Floodfarm, Get Lost, Get Lost, Get Lost, Lightning, Stock Up
+   B 20 life 1L(1up) [Hired Claw 1/2] hand 6: Burst Lightning, Lightning, Mountain, Mountain, Mountain, Tersa Lightshatter
+  B main : Play Mountain
+  B declare attack: Hired Claw → P1
+  B declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+  A declare respond: Cast Get Lost → Hired Claw
+-- T5 A's turn
+   A 19 life 2L(2up) [] hand 6: Floodfarm, Get Lost, Get Lost, Lightning, Marang, Stock Up
+   B 20 life 2L(0up) [] {Map, Map} hand 6: Burst Lightning, Lightning, Lightning, Mountain, Mountain, Tersa Lightshatter
+  A main : Play Floodfarm Verge
+  A main : Cast Stock Up
+  A main target target: Day of Judgment, Plains
+-- T6 B's turn
+   A 19 life 3L(0up) [] hand 6: Day of, Get Lost, Get Lost, Lightning, Marang, Plains
+   B 20 life 2L(2up) [] {Map, Map} hand 6: Burst Lightning, Lightning, Lightning, Mountain, Mountain, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Tersa Lightshatter
+  B main choice discard: Mountain, Mountain
+  B declare attack: Tersa Lightshatter → P1
+-- T7 A's turn
+   A 16 life 3L(3up) [] hand 6: Day of, Get Lost, Get Lost, Lightning, Marang, Plains
+   B 20 life 3L(0up) [Tersa Lightshatter 3/3t] {Map, Map} hand 5: Burst Lightning, Lightning, Lightning, Mountain, Shock
+  A main : Play Plains
+  A main : Cast Get Lost → Tersa Lightshatter
+-- T8 B's turn
+   A 16 life 4L(2up) [] hand 5: Day of, Get Lost, Hallowed, Lightning, Marang
+   B 20 life 3L(3up) [] {Map, Map, Map, Map} hand 5: Burst Lightning, Lightning, Lightning, Mountain, Shock
+  B main : Play Mountain
+-- T9 A's turn
+   A 16 life 4L(4up) [] hand 5: Day of, Get Lost, Hallowed, Lightning, Marang
+   B 20 life 4L(4up) [] {Map, Map, Map, Map} hand 5: Burst Lightning, Lightning, Lightning, Mountain, Shock
+  A main : Play Riverpyre Verge
+-- T10 B's turn
+   A 16 life 5L(5up) [] hand 5: Day of, Get Lost, Hallowed, Lightning, Marang
+   B 20 life 4L(4up) [] {Map, Map, Map, Map} hand 5: Burst Lightning, Lightning, Lightning, Mountain, Shock
+  B main : Play Mountain
+  B main : Cast Sunspine Lynx
+  A end_ste respond: Cast Get Lost → Sunspine Lynx
+-- T11 A's turn
+   A 12 life 5L(5up) [] hand 4: Day of, Hallowed, Lightning, Marang
+   B 20 life 5L(1up) [] {Map, Map, Map, Map, Map, Map} hand 4: Burst Lightning, Lightning, Lightning, Shock
+  A main : Play Hallowed Fountain
+  A main choice shockland: Pay 2 life
+  A main : Cast Marang River Regent
+  A main target target: Map, Map
+-- T12 B's turn
+   A 10 life 6L(0up) [Marang 6/7] hand 3: Day of, Lightning, No More
+   B 20 life 5L(5up) [] {Map, Map, Map, Map} hand 4: Burst Lightning, Lightning, Lightning, Shock
+  B main : Cast Lightning Strike → P1
+  B main : Cast Lightning Strike → P1
+  B main : Cast Burst Lightning → P1
+  B main : Play Mountain
+  B main : Cast Shock → P1
+   A 0 life 6L(0up) [Marang 6/7] hand 3: Day of, Lightning, No More
+   B 20 life 6L(0up) [] {Map, Map, Map, Map} hand 0: 
+200400 A=jeskai_control(hard) B=mono_red_netde(hard) winner=B by life T12

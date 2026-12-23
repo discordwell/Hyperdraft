@@ -1,0 +1,135 @@
+200600 A=jeskai_control(hard) B=mono_red_netde(hard) winner=A by life T23
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Consult, Day of, Get Lost, Hallowed, Mountain, Quantum, Sunbillow
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Consult, Day of, Get Lost, Hallowed, Mountain, Quantum, Sunbillow
+   B 20 life 0L(0up) [] hand 7: Hexing, Hired Claw, Mountain, Mountain, Sear, Shock, Tersa Lightshatter
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Consult, Day of, Get Lost, Mountain, Quantum, Sunbillow
+   B 20 life 0L(0up) [] hand 8: Burnout, Hexing, Hired Claw, Mountain, Mountain, Sear, Shock, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Consult, Day of, Get Lost, Get Lost, Mountain, Quantum, Sunbillow
+   B 20 life 1L(0up) [Hired Claw 1/2] hand 6: Burnout, Hexing, Mountain, Sear, Shock, Tersa Lightshatter
+  A main : Play Sunbillow Verge
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T4 B's turn
+   A 20 life 2L(0up) [] hand 6: Consult, Day of, Get Lost, Get Lost, Mountain, Sunbillow
+   B 20 life 1L(1up) [Hired Claw 1/2] hand 6: Burnout, Hexing, Mountain, Sear, Shock, Tersa Lightshatter
+  B main : Play Mountain
+  B declare attack: Hired Claw → P1
+  B declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+-- T5 A's turn
+   A 17 life 2L(2up) [] hand 6: Consult, Day of, Get Lost, Get Lost, Mountain, Sunbillow
+   B 20 life 2L(0up) [Hired Claw 2/3t] hand 6: Burnout, Hexing, Lightning, Sear, Shock, Tersa Lightshatter
+  A main : Play Sunbillow Verge
+  A main : Cast Get Lost → Hired Claw
+-- T6 B's turn
+   A 17 life 3L(1up) [] hand 5: Consult, Day of, Day of, Get Lost, Mountain
+   B 20 life 2L(2up) [] {Map, Map} hand 6: Burnout, Hexing, Lightning, Sear, Shock, Tersa Lightshatter
+  B main : Play Soulstone Sanctuary
+  B main : Cast Tersa Lightshatter
+  B main choice discard: Shock, Burnout Bashtronaut
+  B declare attack: Tersa Lightshatter → P1
+-- T7 A's turn
+   A 14 life 3L(3up) [] hand 5: Consult, Day of, Day of, Get Lost, Mountain
+   B 20 life 3L(0up) [Tersa Lightshatter 3/3t] {Map, Map} hand 5: Burnout, Hexing, Lightning, Mountain, Sear
+  A main : Play Mountain
+  A main : Cast Day of Judgment
+-- T8 B's turn
+   A 14 life 4L(0up) [] hand 4: Consult, Day of, Day of, Get Lost
+   B 20 life 3L(3up) [] {Map, Map} hand 5: Burnout, Hexing, Lightning, Mountain, Sear
+  B main : Play Mountain
+  B main : Cast Hired Claw
+  B main : Cast Burnout Bashtronaut
+  B main : Cast Hexing Squelcher
+-- T9 A's turn
+   A 14 life 4L(4up) [] hand 4: Consult, Day of, Day of, Get Lost
+   B 20 life 4L(0up) [Hired Claw 1/2, Burnout 1/1, Hexing 2/2] {Map, Map} hand 2: Lightning, Sear
+  A main : Cast Day of Judgment
+-- T10 B's turn
+   A 14 life 4L(0up) [] hand 4: Consult, Day of, Get Lost, No More
+   B 20 life 4L(4up) [] {Map, Map} hand 2: Lightning, Sear
+  B main : Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.
+-- T11 A's turn
+   A 14 life 4L(4up) [] hand 4: Consult, Day of, Get Lost, No More
+   B 20 life 3L(0up) [Soulstone 3/3t] {Map, Map} hand 3: Lightning, Sear, Shock
+  A main : Cast Lightning Helix → Soulstone Sanctuary
+-- T12 B's turn
+   A 17 life 4L(2up) [] hand 4: Consult, Day of, Get Lost, No More
+   B 20 life 3L(3up) [] {Map, Map} hand 3: Lightning, Sear, Shock
+  B main : Cast Nova Hellkite (warp {2}{R})
+  A main respond <Nova Hellkite>: Cast No More Lies → Nova Hellkite
+-- T13 A's turn
+   A 17 life 4L(4up) [] hand 3: Consult, Day of, Get Lost
+   B 20 life 3L(0up) [] {Map, Map} hand 3: Lightning, Sear, Shock
+  A main : Play Riverpyre Verge
+  A main : Cast Quantum Riddler (from exile)
+-- T14 B's turn
+   A 17 life 5L(0up) [Quantum 4/6] hand 4: Consult, Day of, Get Lost, Get Lost
+   B 20 life 3L(3up) [] {Map, Map} hand 3: Lightning, Sear, Shock
+  B main : Cast Shock → Quantum Riddler
+  B main : Cast Sear → Quantum Riddler
+-- T15 A's turn
+   A 17 life 5L(5up) [] hand 4: Consult, Day of, Get Lost, Get Lost
+   B 20 life 3L(0up) [] {Map, Map} hand 2: Lightning, Sunspine
+-- T16 B's turn
+   A 17 life 5L(5up) [] hand 5: Consult, Day of, Get Lost, Get Lost, Hallowed
+   B 20 life 3L(3up) [] {Map, Map} hand 2: Lightning, Sunspine
+  B main : Play Mountain
+  B main : Cast Sunspine Lynx
+  A end_ste respond: Cast Consult the Star Charts (kicker {1}{U})
+  A end_ste target target: Marang River Regent, Jeskai Revelation
+-- T17 A's turn
+   A 13 life 5L(5up) [] hand 6: Day of, Get Lost, Get Lost, Hallowed, Jeskai, Marang
+   B 20 life 4L(0up) [Sunspine 5/4] {Map, Map} hand 1: Lightning
+  A main : Play Hallowed Fountain
+  A main choice shockland: Pay 2 life
+  A main : Cast Marang River Regent
+  A main target target: Sunspine Lynx, Map
+-- T18 B's turn
+   A 11 life 6L(0up) [Marang 6/7] hand 5: Day of, Get Lost, Get Lost, Jeskai, Steam Vents
+   B 20 life 4L(4up) [] {Map} hand 2: Lightning, Sunspine
+  B main : Cast Sunspine Lynx
+-- T19 A's turn
+   A 6 life 6L(6up) [Marang 6/7] hand 5: Day of, Get Lost, Get Lost, Jeskai, Steam Vents
+   B 20 life 4L(0up) [Sunspine 5/4] {Map} hand 2: Hired Claw, Lightning
+  A main : Play Steam Vents
+  A main choice shockland: Tapped
+  A main : Cast Get Lost → Sunspine Lynx
+  A declare attack: Marang River Regent → P2
+-- T20 B's turn
+   A 6 life 7L(4up) [Marang 6/7t] hand 4: Day of, Floodfarm, Get Lost, Jeskai
+   B 14 life 4L(4up) [] {Map, Map, Map} hand 2: Hired Claw, Lightning
+  B main : Cast Lightning Strike → P1
+  B main : Cast Burst Lightning → P1
+  B main : Cast Hired Claw
+-- T21 A's turn
+   A 1 life 7L(7up) [Marang 6/7] hand 4: Day of, Floodfarm, Get Lost, Jeskai
+   B 14 life 4L(0up) [Hired Claw 1/2] {Map, Map, Map} hand 0: 
+  A main : Cast Jeskai Revelation → Mountain, Hired Claw
+  A declare attack: Marang River Regent → P2
+-- T22 B's turn
+   A 5 life 7L(0up) [Marang 6/7t, Monk 1/1, Monk 1/1] hand 6: Day of, Floodfarm, Get Lost, Lightning, Stock Up, Sunbillow
+   B 8 life 3L(3up) [] {Map, Map, Map} hand 2: Hexing, Mountain
+  B main : Play Mountain
+  B main : Cast Hexing Squelcher
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Hexing Squelcher
+  B main choice explore: Leave Burnout Bashtronaut on top
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Hexing Squelcher
+  B main choice explore: Leave Burnout Bashtronaut on top
+-- T23 A's turn
+   A 5 life 7L(7up) [Marang 6/7, Monk 1/1, Monk 1/1] hand 6: Day of, Floodfarm, Get Lost, Lightning, Stock Up, Sunbillow
+   B 8 life 4L(0up) [Hexing 4/4] {Map} hand 0: 
+  A main : Cast Jeskai Revelation → Mountain, P2
+  A declare attack: Marang River Regent → P2, Monk → P2, Monk → P2
+  B declare block: Hexing Squelcher blocks Monk
+   A 9 life 7L(0up) [Marang 6/7t, Monk 1/1t, Monk 1/1, Monk 1/1] hand 8: Day of, Floodfarm, Get Lost, Hallowed, Lightning, Riverpyre, Stock Up, Sunbillow
+   B -4 life 3L(0up) [Hexing 4/4] {Map} hand 1: Mountain
+200600 A=jeskai_control(hard) B=mono_red_netde(hard) winner=A by life T23

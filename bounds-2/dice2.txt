@@ -1,0 +1,11 @@
+6349 0 ['miner', 'miner'] {'cpu': 1.345, 'wall': 1.35, 'mb': 24.6, 'high': 44.6, 'copies': 179090, 'lines': 8}
+6349 1 ['miner', 'miner'] {'cpu': 2.028, 'wall': 2.032, 'mb': 96.0, 'high': 116.0, 'copies': 168331, 'lines': 1}
+6349 2 ['miner', 'miner'] {'cpu': 1.495, 'wall': 1.495, 'mb': 78.3, 'high': 98.2, 'copies': 112845, 'lines': 1}
+6349 3 ['miner', 'miner'] {'cpu': 4.983, 'wall': 4.993, 'mb': 340.6, 'high': 360.5, 'copies': 241752, 'lines': 1}
+6349 4 ['miner', 'miner'] {'cpu': 1.489, 'wall': 1.491, 'mb': 24.3, 'high': 44.3, 'copies': 149466, 'lines': 8}
+6349 5 ['miner', 'miner'] {'cpu': 34.632, 'wall': 34.635, 'mb': 190.5, 'high': 210.5, 'copies': 4660047, 'lines': 8}
+6349 6 ['miner', 'miner'] {'cpu': 2.77, 'wall': 2.779, 'mb': 95.9, 'high': 115.9, 'copies': 147795, 'lines': 1}
+6349 7 ['miner', 'miner'] {'cpu': 1.805, 'wall': 1.806, 'mb': 95.4, 'high': 115.4, 'copies': 118408, 'lines': 1}
+6349 8 ['miner', 'miner'] {'cpu': 1.41, 'wall': 1.411, 'mb': 24.9, 'high': 44.9, 'copies': 174665, 'lines': 8}
+6349 9 ['miner', 'miner'] {'cpu': 2.218, 'wall': 2.218, 'mb': 107.1, 'high': 127.1, 'copies': 141862, 'lines': 1}
+3301 0 ['miner', 'miner'] {'cpu': 121.031, 'wall': 123.572, 'mb': 145.5, 'high': 165.5, 'copies': 11395088, 'lines': 8}

@@ -1,0 +1,102 @@
+200402 A=jeskai_control(hard) B=simic_ouroboro(hard) winner=B by life T16
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Consult, Elegant, Get Lost, Get Lost, Hallowed, Jeskai, Ultima
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Consult, Elegant, Get Lost, Get Lost, Hallowed, Jeskai, Ultima
+   B 20 life 0L(0up) [] hand 7: Botanical, Craterhoof, Gene Pollinator, Multiversal, Nature's, Ouroboroid, Quantum
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Consult, Elegant, Get Lost, Get Lost, Jeskai, Ultima
+   B 20 life 0L(0up) [] hand 8: Botanical, Craterhoof, Gene Pollinator, Multiversal, Nature's, Nature's, Ouroboroid, Quantum
+  B main : Play Botanical Sanctum
+  B main : Cast Gene Pollinator
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Consult, Elegant, Get Lost, Get Lost, Jeskai, Jeskai, Ultima
+   B 20 life 1L(0up) [Gene Pollinator 1/2] hand 6: Craterhoof, Multiversal, Nature's, Nature's, Ouroboroid, Quantum
+  A main : Play Elegant Parlor
+  A main choice surveil: None
+-- T4 B's turn
+   A 20 life 2L(1up) [] hand 6: Consult, Get Lost, Get Lost, Jeskai, Jeskai, Ultima
+   B 20 life 1L(1up) [Gene Pollinator 1/2] hand 7: Breeding, Craterhoof, Multiversal, Nature's, Nature's, Ouroboroid, Quantum
+  B main : Play Breeding Pool
+  B main choice shockland: Pay 2 life
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B declare attack: Gene Pollinator → P1
+-- T5 A's turn
+   A 19 life 2L(2up) [] hand 6: Consult, Get Lost, Get Lost, Jeskai, Jeskai, Ultima
+   B 18 life 2L(0up) [Gene Pollinator 1/2t] hand 6: Craterhoof, Multiversal, Nature's, Nature's, Ouroboroid, Spider
+-- T6 B's turn
+   A 19 life 2L(2up) [] hand 7: Consult, Get Lost, Get Lost, Get Lost, Jeskai, Jeskai, Ultima
+   B 18 life 2L(2up) [Gene Pollinator 1/2] hand 6: Craterhoof, Multiversal, Nature's, Nature's, Ouroboroid, Spider
+  B main : Play Multiversal Passage
+  B main choice modal: Forest
+  B main choice shockland: Tapped
+  B declare attack: Gene Pollinator → P1
+  A declare respond: Cast Get Lost → Gene Pollinator
+  B main : Cast Gene Pollinator
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Gene Pollinator
+-- T7 A's turn
+   A 19 life 2L(2up) [] hand 6: Consult, Get Lost, Get Lost, Jeskai, Jeskai, Ultima
+   B 18 life 3L(0up) [Gene Pollinator 1/2] {Map} hand 6: Breeding, Craterhoof, Nature's, Nature's, Ouroboroid, Spider
+-- T8 B's turn
+   A 19 life 2L(2up) [] hand 7: Consult, Get Lost, Get Lost, Jeskai, Jeskai, No More, Ultima
+   B 18 life 3L(3up) [Gene Pollinator 1/2] {Map} hand 6: Breeding, Craterhoof, Nature's, Nature's, Ouroboroid, Spider
+  B main : Play Breeding Pool
+  B main choice shockland: Pay 2 life
+  B main : Cast Ouroboroid
+  A main respond <Ouroboroid>: Cast No More Lies → Ouroboroid
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Gene Pollinator
+  B main choice explore: Leave Llanowar Elves on top
+-- T9 A's turn
+   A 19 life 2L(2up) [] hand 6: Consult, Get Lost, Get Lost, Jeskai, Jeskai, Ultima
+   B 16 life 4L(0up) [Gene Pollinator 2/3t] hand 5: Breeding, Craterhoof, Nature's, Nature's, Spider
+  A main : Play Floodfarm Verge
+  A main : Cast Get Lost → Gene Pollinator
+-- T10 B's turn
+   A 19 life 3L(1up) [] hand 5: Consult, Get Lost, Jeskai, Jeskai, Ultima
+   B 16 life 4L(4up) [] {Map, Map} hand 6: Breeding, Craterhoof, Llanowar, Nature's, Nature's, Spider
+  B main : Play Breeding Pool
+  B main choice shockland: Tapped
+  B main : Cast Spider Manifestation
+  B main : Cast Llanowar Elves
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Spider Manifestation
+  B main choice explore: Leave Quantum Riddler on top
+-- T11 A's turn
+   A 19 life 3L(3up) [] hand 5: Consult, Get Lost, Jeskai, Jeskai, Ultima
+   B 16 life 5L(0up) [Spider 3/3, Llanowar 1/1] {Map} hand 3: Craterhoof, Nature's, Nature's
+  A main : Cast Get Lost → Spider Manifestation
+-- T12 B's turn
+   A 19 life 3L(1up) [] hand 5: Consult, Jeskai, Jeskai, Stock Up, Ultima
+   B 16 life 5L(5up) [Llanowar 1/1] {Map, Map, Map} hand 4: Craterhoof, Nature's, Nature's, Quantum
+  B main : Cast Nature's Rhythm (X=4)
+  B main choice library_search: Ouroboroid
+-- T13 A's turn
+   A 19 life 3L(3up) [] hand 5: Consult, Jeskai, Jeskai, Stock Up, Ultima
+   B 16 life 5L(0up) [Llanowar 2/2t, Ouroboroid 2/4] {Map, Map, Map} hand 3: Craterhoof, Nature's, Quantum
+  A main : Cast Stock Up
+  A main target target: Sunbillow Verge, Quantum Riddler
+  A main : Play Sunbillow Verge
+-- T14 B's turn
+   A 19 life 4L(1up) [] hand 6: Consult, Jeskai, Jeskai, Quantum, Stock Up, Ultima
+   B 16 life 5L(5up) [Llanowar 2/2, Ouroboroid 2/4] {Map, Map, Map} hand 4: Craterhoof, Forest, Nature's, Quantum
+  B main : Play Forest
+  B main : Cast Nature's Rhythm (X=5)
+  B main choice library_search: Ouroboroid
+  B declare attack: Ouroboroid → P1
+-- T15 A's turn
+   A 13 life 4L(4up) [] hand 6: Consult, Jeskai, Jeskai, Quantum, Stock Up, Ultima
+   B 16 life 6L(0up) [Llanowar 6/6t, Ouroboroid 6/8t, Ouroboroid 5/7] {Map, Map, Map} hand 2: Craterhoof, Quantum
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Meticulous Archive
+  A main choice surveil: None
+-- T16 B's turn
+   A 13 life 5L(2up) [] hand 6: Consult, Jeskai, Jeskai, No More, Stock Up, Ultima
+   B 16 life 6L(6up) [Llanowar 6/6, Ouroboroid 6/8, Ouroboroid 5/7] {Map, Map, Map} hand 2: Craterhoof, Quantum
+  B declare attack: Llanowar Elves → P1, Ouroboroid → P1
+   A -31 life 5L(2up) [] hand 6: Consult, Jeskai, Jeskai, No More, Stock Up, Ultima
+   B 16 life 6L(6up) [Llanowar 22/22t, Ouroboroid 22/24t, Ouroboroid 21/23] {Map, Map, Map} hand 3: Craterhoof, Forest, Quantum
+200402 A=jeskai_control(hard) B=simic_ouroboro(hard) winner=B by life T16

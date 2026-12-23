@@ -1,0 +1,66 @@
+200901 A=sc32_2026_02_0(hard) B=jeskai_control(hard) winner=A by life T9
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Bristly, Earthbender, Fecund, Forest, Forest, Promising, Sapling
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Bristly, Earthbender, Fecund, Forest, Forest, Promising, Sapling
+   B 20 life 0L(0up) [] hand 7: Floodfarm, Get Lost, Lightning, Meticulous, Mistrise, Plains, Quantum
+  A main : Play Forest
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 6: Bristly, Earthbender, Fecund, Forest, Promising, Sapling
+   B 20 life 0L(0up) [] hand 8: Floodfarm, Get Lost, Lightning, Meticulous, Mistrise, Mistrise, Plains, Quantum
+  B main : Play Floodfarm Verge
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Bristly, Earthbender, Fecund, Forest, Promising, Promising, Sapling
+   B 20 life 1L(1up) [] hand 7: Get Lost, Lightning, Meticulous, Mistrise, Mistrise, Plains, Quantum
+  A main : Play Forest
+  A main : Cast Bristly Bill, Spine Sower
+-- T4 B's turn
+   A 20 life 2L(0up) [Bristly 2/2] hand 5: Earthbender, Fecund, Promising, Promising, Sapling
+   B 20 life 1L(1up) [] hand 8: Elegant, Get Lost, Lightning, Meticulous, Mistrise, Mistrise, Plains, Quantum
+  B main : Play Elegant Parlor
+  B main choice surveil: Hallowed Fountain
+-- T5 A's turn
+   A 20 life 2L(2up) [Bristly 2/2] hand 6: Ba Sing, Earthbender, Fecund, Promising, Promising, Sapling
+   B 20 life 2L(1up) [] hand 7: Get Lost, Lightning, Meticulous, Mistrise, Mistrise, Plains, Quantum
+  A main : Play Ba Sing Se
+  A main target target: Bristly Bill, Spine Sower
+  A main : Cast Earthbender Ascension
+  A main target target: Ba Sing Se
+  A main choice library_search: Forest
+  A main target target: Bristly Bill, Spine Sower
+  A declare attack: Bristly Bill, Spine Sower → P2
+-- T6 B's turn
+   A 20 life 3L(0up) [Bristly 4/4t, Ba Sing 2/2t] {Earthbender} hand 4: Fecund, Promising, Promising, Sapling
+   B 16 life 2L(2up) [] hand 7: Get Lost, Lightning, Meticulous, Mistrise, Mistrise, Plains, Quantum
+  B main : Play Mistrise Village
+  B main : Cast Get Lost → Bristly Bill, Spine Sower
+-- T7 A's turn
+   A 20 life 3L(3up) [Ba Sing 2/2] {Earthbender, Map, Map} hand 5: Badgermole, Fecund, Promising, Promising, Sapling
+   B 16 life 3L(1up) [] hand 6: Lightning, Lightning, Meticulous, Mistrise, Plains, Quantum
+  A main : Cast Badgermole Cub
+  A main target target: Forest
+  A main : Play Promising Vein
+  A main : Cast Fecund Greenshell
+-- T8 B's turn
+   A 20 life 3L(0up) [Ba Sing 2/2t, Forest 1/1t, Badgermole 2/2, Fecund 4/6] {Earthbender, Map, Map} hand 3: Promising, Sapling, Vivien
+   B 16 life 3L(3up) [] hand 6: Lightning, Lightning, Meticulous, Mistrise, Plains, Quantum
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Sunbillow Verge
+  B main : Cast Lightning Helix → Badgermole Cub
+-- T9 A's turn
+   A 20 life 3L(3up) [Ba Sing 2/2, Forest 1/1, Fecund 4/6] {Earthbender, Map, Map} hand 3: Promising, Sapling, Vivien
+   B 19 life 4L(0up) [] hand 5: Lightning, Marang, Meticulous, Mistrise, Plains
+  A main : Cast Mightform Harmonizer (warp {2}{G})
+  A main : Play Promising Vein
+  A main target <Earthbender> target: Fecund Greenshell
+  A main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  A main choice library_search: Forest
+  A main target <Earthbender> target: Fecund Greenshell
+  A main target target: Ba Sing Se
+  A declare attack: Ba Sing Se → P2, Forest → P2, Fecund Greenshell → P2
+   A 20 life 4L(0up) [Ba Sing 3/3t, Forest 1/1t, Fecund 4/6t] {Earthbender, Map, Map} hand 2: Sapling, Vivien
+   B -1 life 4L(0up) [] hand 5: Lightning, Marang, Meticulous, Mistrise, Plains
+200901 A=sc32_2026_02_0(hard) B=jeskai_control(hard) winner=A by life T9

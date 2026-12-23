@@ -1,0 +1,88 @@
+200102 A=simic_ouroboro(hard) B=jeskai_control(hard) winner=A by life T13
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Breeding, Forest, Gene Pollinator, Llanowar, Multiversal, Nature's, Nature's
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Breeding, Forest, Gene Pollinator, Llanowar, Multiversal, Nature's, Nature's
+   B 20 life 0L(0up) [] hand 7: Consult, Day of, Floodfarm, Mistrise, Spell Snare, Steam Vents, Steam Vents
+  A main : Play Forest
+  A main : Cast Gene Pollinator
+-- T2 B's turn
+   A 20 life 1L(0up) [Gene Pollinator 1/2] hand 5: Breeding, Llanowar, Multiversal, Nature's, Nature's
+   B 20 life 0L(0up) [] hand 8: Consult, Day of, Floodfarm, Lightning, Mistrise, Spell Snare, Steam Vents, Steam Vents
+  B main : Play Floodfarm Verge
+-- T3 A's turn
+   A 20 life 1L(1up) [Gene Pollinator 1/2] hand 6: Breeding, Forest, Llanowar, Multiversal, Nature's, Nature's
+   B 20 life 1L(1up) [] hand 7: Consult, Day of, Lightning, Mistrise, Spell Snare, Steam Vents, Steam Vents
+  A main : Play Forest
+  A declare attack: Gene Pollinator → P2
+  A main : Cast Llanowar Elves
+-- T4 B's turn
+   A 20 life 2L(1up) [Gene Pollinator 1/2t, Llanowar 1/1] hand 4: Breeding, Multiversal, Nature's, Nature's
+   B 19 life 1L(1up) [] hand 8: Consult, Day of, Lightning, Mistrise, Spell Snare, Steam Vents, Steam Vents, Thundering
+  B main : Play Steam Vents
+  B main choice shockland: Pay 2 life
+  B main : Cast Lightning Helix → Gene Pollinator
+-- T5 A's turn
+   A 20 life 2L(2up) [Llanowar 1/1] hand 5: Breeding, Multiversal, Nature's, Nature's, Ouroboroid
+   B 20 life 2L(0up) [] hand 6: Consult, Day of, Mistrise, Spell Snare, Steam Vents, Thundering
+  A main : Play Multiversal Passage
+  A main choice modal: Island
+  A main choice shockland: Pay 2 life
+  A main : Cast Ouroboroid
+-- T6 B's turn
+   A 18 life 3L(0up) [Llanowar 2/2t, Ouroboroid 2/4] hand 3: Breeding, Nature's, Nature's
+   B 20 life 2L(2up) [] hand 6: Consult, Day of, Mistrise, Spell Snare, Steam Vents, Thundering
+  B main : Play Mistrise Village
+  B main : Cast Get Lost → Ouroboroid
+-- T7 A's turn
+   A 18 life 3L(3up) [Llanowar 2/2] {Map, Map} hand 3: Breeding, Nature's, Nature's
+   B 20 life 3L(1up) [] hand 5: Consult, Day of, Spell Snare, Steam Vents, Thundering
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Llanowar Elves
+  A main : Play Forest
+  A main : Cast Nature's Rhythm (X=2)
+  A main choice library_search: Badgermole Cub
+  A main target target: Forest
+-- T8 B's turn
+   A 18 life 3L(0up) [Forest 1/1t, Llanowar 2/2t, Badgermole 2/2] {Map} hand 3: Breeding, Breeding, Nature's
+   B 20 life 3L(3up) [] hand 5: Consult, Day of, Spell Snare, Steam Vents, Thundering
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Thundering Falls
+  B main choice surveil: Elegant Parlor
+-- T9 A's turn
+   A 18 life 3L(3up) [Forest 1/1, Llanowar 2/2, Badgermole 2/2] {Map} hand 4: Breeding, Breeding, Nature's, Quantum
+   B 20 life 4L(1up) [] hand 5: Consult, Day of, Jeskai, Spell Snare, Steam Vents
+  A main : Play Breeding Pool
+  A main choice shockland: Pay 2 life
+  A main : Cast Nature's Rhythm (harmonize) (X=4)
+  A main choice library_search: Ouroboroid
+  A declare attack: Badgermole Cub → P2
+-- T10 B's turn
+   A 16 life 4L(0up) [Forest 2/2t, Llanowar 3/3t, Badgermole 3/3t, Ouroboroid 2/4] {Map} hand 3: Breeding, Nature's, Quantum
+   B 17 life 4L(4up) [] hand 5: Consult, Day of, Jeskai, Spell Snare, Steam Vents
+  B main : Play Steam Vents
+  B main choice shockland: Pay 2 life
+  B main : Cast Quantum Riddler
+-- T11 A's turn
+   A 16 life 4L(4up) [Forest 2/2, Llanowar 3/3, Badgermole 3/3, Ouroboroid 2/4] {Map} hand 4: Breeding, Nature's, Ouroboroid, Quantum
+   B 15 life 5L(0up) [Quantum 4/6] hand 5: Consult, Day of, Jeskai, No More, Spell Snare
+  A main : Play Breeding Pool
+  A main choice shockland: Pay 2 life
+  A main : Cast Ouroboroid
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Ouroboroid
+  A declare attack: Forest → P2, Badgermole Cub → P2, Ouroboroid → P2
+  B declare block: Quantum Riddler blocks Badgermole Cub
+-- T12 B's turn
+   A 14 life 5L(2up) [Forest 7/7t, Llanowar 8/8t, Badgermole 8/8t, Ouroboroid 7/9t, Ouroboroid 6/8] hand 3: Nature's, Quantum, Willowrush
+   B 1 life 5L(5up) [] hand 5: Consult, Day of, Jeskai, No More, Spell Snare
+  B main : Cast Quantum Riddler (from exile)
+-- T13 A's turn
+   A 14 life 5L(5up) [Forest 7/7, Llanowar 8/8, Badgermole 8/8, Ouroboroid 7/9, Ouroboroid 6/8] hand 4: Llanowar, Nature's, Quantum, Willowrush
+   B 1 life 5L(0up) [Quantum 4/6] hand 7: Consult, Day of, Jeskai, Jeskai, No More, Spell Snare, The Unagi
+  A declare attack: Forest → P2, Llanowar Elves → P2
+  B declare block: No blocks
+   A 14 life 5L(5up) [Forest 27/27t, Llanowar 28/28t, Badgermole 28/28, Ouroboroid 27/29, Ouroboroid 26/28] hand 4: Llanowar, Nature's, Quantum, Willowrush
+   B -54 life 5L(0up) [Quantum 4/6] hand 7: Consult, Day of, Jeskai, Jeskai, No More, Spell Snare, The Unagi
+200102 A=simic_ouroboro(hard) B=jeskai_control(hard) winner=A by life T13

@@ -1,0 +1,14 @@
+2160 ['raider', 'compleated'] 10/10 28 ms {'cpu': 1.191, 'wall': 1.194, 'mb': 46.2, 'high': 91.2, 'copies': 80196}
+2443 ['compleated', 'horrors'] 10/10 13 ms {'cpu': 2.647, 'wall': 2.663, 'mb': 342.3, 'high': 388.5, 'copies': 213374}
+2502 ['miner', 'horrors'] 6/10 15 ms {'cpu': 4.767, 'wall': 4.781, 'mb': 28.1, 'high': 75.5, 'copies': 714287}
+2634 ['horrors', 'compleated'] 7/10 26 ms {'cpu': 1.7, 'wall': 1.708, 'mb': 3.7, 'high': 51.3, 'copies': 191946}
+2638 ['horrors', 'horrors'] 6/10 25 ms {'cpu': 1.763, 'wall': 1.769, 'mb': 1.3, 'high': 48.9, 'copies': 223067}
+2771 ['miner', 'miner'] 6/10 25 ms {'cpu': 1.221, 'wall': 1.223, 'mb': 1.2, 'high': 49.1, 'copies': 149027}
+2867 ['builder', 'miner'] 7/10 7 ms {'cpu': 1.256, 'wall': 1.28, 'mb': 1.2, 'high': 55.1, 'copies': 193885}
+3011 ['miner', 'horrors'] 6/10 15 ms {'cpu': 1.379, 'wall': 1.406, 'mb': 1.3, 'high': 61.0, 'copies': 194705}
+3094 ['horrors', 'compleated'] 10/10 2 ms {'cpu': 1.819, 'wall': 1.827, 'mb': 648.1, 'high': 708.3, 'copies': 11077}
+3301 ['miner', 'miner'] 7/10 28 ms {'cpu': 23.236, 'wall': 23.245, 'mb': 60.8, 'high': 121.0, 'copies': 3045487}
+3500 ['compleated', 'horrors'] 10/10 40 ms {'cpu': 1.242, 'wall': 1.252, 'mb': 71.5, 'high': 135.3, 'copies': 113128}
+3512 ['compleated', 'horrors'] 6/10 39 ms {'cpu': 1.483, 'wall': 1.484, 'mb': 1.2, 'high': 65.1, 'copies': 221766}
+3551 ['raider', 'horrors'] 6/10 25 ms {'cpu': 6.133, 'wall': 6.137, 'mb': 47.8, 'high': 111.7, 'copies': 956354}
+3685 ['horrors', 'miner'] 10/10 38 ms {'cpu': 1.531, 'wall': 1.543, 'mb': 79.2, 'high': 143.1, 'copies': 88198}

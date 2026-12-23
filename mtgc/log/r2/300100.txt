@@ -1,0 +1,96 @@
+300100 A=mono_red_netde(hard) B=azorius_simula(hard) winner=A by life T15
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Hired Claw, Lightning, Mountain, Mountain, Mountain, Nova Hellkite, Shock
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Hired Claw, Lightning, Mountain, Mountain, Mountain, Nova Hellkite, Shock
+   B 20 life 0L(0up) [] hand 7: Hallowed, Hallowed, Meticulous, Quantum, Seam Rip, Stock Up, Three Steps
+  A main : Play Mountain
+  A main : Cast Hired Claw
+-- T2 B's turn
+   A 20 life 1L(0up) [Hired Claw 1/2] hand 5: Lightning, Mountain, Mountain, Nova Hellkite, Shock
+   B 20 life 0L(0up) [] hand 8: Hallowed, Hallowed, Meticulous, Quantum, Restless, Seam Rip, Stock Up, Three Steps
+  B main : Play Hallowed Fountain
+  B main choice shockland: Pay 2 life
+  B main : Cast Seam Rip
+  B main target target: Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 5: Lightning, Mountain, Mountain, Nova Hellkite, Shock
+   B 18 life 1L(0up) [] {Seam Rip} hand 6: Hallowed, Meticulous, Quantum, Restless, Stock Up, Three Steps
+  A main : Play Mountain
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 5: Lightning, Mountain, Mountain, Nova Hellkite, Shock
+   B 18 life 1L(1up) [] {Seam Rip} hand 6: Hallowed, Meticulous, Quantum, Restless, Stock Up, Three Steps
+  B main : Play Meticulous Archive
+  B main choice surveil: None
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 5: Lightning, Mountain, Mountain, Nova Hellkite, Shock
+   B 18 life 2L(1up) [] {Seam Rip} hand 6: Hallowed, Quantum, Restless, Restless, Stock Up, Three Steps
+  A main : Play Mountain
+  A main : Cast Nova Hellkite (warp {2}{R})
+  A declare attack: Nova Hellkite → P2
+-- T6 B's turn
+   A 20 life 3L(0up) [] hand 4: Lightning, Mountain, Shock, Shock
+   B 14 life 2L(2up) [] {Seam Rip} hand 7: Hallowed, No More, Quantum, Restless, Restless, Stock Up, Three Steps
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+-- T7 A's turn
+   A 20 life 3L(3up) [] hand 4: Lightning, Mountain, Shock, Shock
+   B 14 life 3L(0up) [] {Seam Rip} hand 6: Get Lost, No More, Restless, Restless, Stock Up, Three Steps
+  A main : Play Mountain
+-- T8 B's turn
+   A 20 life 4L(4up) [] hand 4: Lightning, Mountain, Shock, Shock
+   B 14 life 3L(3up) [] {Seam Rip} hand 6: Get Lost, No More, Restless, Restless, Stock Up, Three Steps
+  B main : Cast Stock Up
+  B main target target: Three Steps Ahead, Three Steps Ahead
+  B main : Play Restless Anchorage
+-- T9 A's turn
+   A 20 life 4L(4up) [] hand 4: Lightning, Mountain, Shock, Shock
+   B 14 life 4L(0up) [] {Seam Rip} hand 7: Day of, Get Lost, No More, Restless, Three Steps, Three Steps, Three Steps
+  A main : Play Mountain
+  A main : Cast Nova Hellkite (from exile)
+  A declare attack: Nova Hellkite → P2
+-- T10 B's turn
+   A 20 life 5L(0up) [Nova Hellkite 4/5t] hand 4: Lightning, Shock, Shock, Soulstone
+   B 10 life 4L(4up) [] {Seam Rip} hand 7: Day of, Get Lost, No More, Restless, Three Steps, Three Steps, Three Steps
+  B main : Play Restless Anchorage
+  B main : Cast Get Lost → Nova Hellkite
+-- T11 A's turn
+   A 20 life 5L(5up) [] {Map, Map} hand 4: Lightning, Shock, Shock, Soulstone
+   B 10 life 5L(2up) [] {Seam Rip} hand 6: Day of, No More, No More, Three Steps, Three Steps, Three Steps
+  A main : Play Soulstone Sanctuary
+  A main : Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Soulstone Sanctuary
+  A main choice explore: Leave Nova Hellkite on top
+-- T12 B's turn
+   A 20 life 5L(1up) [Soulstone 4/4t] {Map} hand 4: Lightning, Mountain, Shock, Shock
+   B 10 life 5L(5up) [] {Seam Rip} hand 6: Day of, No More, No More, Three Steps, Three Steps, Three Steps
+  B main : Cast Quantum Riddler (from exile)
+  B main : Play Demolition Field
+-- T13 A's turn
+   A 20 life 5L(5up) [Soulstone 4/4] {Map} hand 4: Lightning, Mountain, Shock, Shock
+   B 10 life 6L(1up) [Quantum 4/6] {Seam Rip} hand 7: Day of, No More, No More, Quantum, Three Steps, Three Steps, Three Steps
+  A main : Play Mountain
+  A main : Cast Nova Hellkite
+  A main target target_with_callback: Quantum Riddler
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Nova Hellkite
+  A main choice explore: Leave Hexing Squelcher on top
+  A main : Cast Shock → P2
+  A declare attack: Nova Hellkite → P2
+  B declare block: No blocks
+-- T14 B's turn
+   A 20 life 6L(0up) [Soulstone 4/4t, Nova Hellkite 5/6t] hand 2: Lightning, Shock
+   B 3 life 6L(6up) [Quantum 4/6] {Seam Rip} hand 7: Day of, No More, No More, Quantum, Three Steps, Three Steps, Three Steps
+  B main : Cast Quantum Riddler
+  B declare attack: No attack
+  B cleanup choice discard: No More Lies
+-- T15 A's turn
+   A 20 life 6L(6up) [Soulstone 4/4, Nova Hellkite 5/6] hand 2: Lightning, Shock
+   B 3 life 6L(1up) [Quantum 4/6, Quantum 4/6] {Seam Rip} hand 7: Day of, No More, Three Steps, Three Steps, Three Steps, Ugin Eye, Ugin Eye
+  A main : Cast Lightning Strike → P2
+   A 20 life 6L(4up) [Soulstone 4/4, Nova Hellkite 5/6] hand 2: Hexing, Shock
+   B 0 life 6L(1up) [Quantum 4/6, Quantum 4/6] {Seam Rip} hand 7: Day of, No More, Three Steps, Three Steps, Three Steps, Ugin Eye, Ugin Eye
+300100 A=mono_red_netde(hard) B=azorius_simula(hard) winner=A by life T15

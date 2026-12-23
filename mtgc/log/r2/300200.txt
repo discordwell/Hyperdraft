@@ -1,0 +1,72 @@
+300200 A=azorius_simula(hard) B=mono_red_netde(hard) winner=B by life T12
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Get Lost, Get Lost, Plains, Plains, Quantum, Stock Up, Three Steps
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Ugin, Eye of the Storms
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Day of, Floodfarm, Hallowed, Island, Marang, No More
+   B 20 life 0L(0up) [] hand 7: Hexing, Hired Claw, Mountain, Mountain, Sear, Soulstone, Sunspine
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 5: Day of, Floodfarm, Island, Marang, No More
+   B 20 life 0L(0up) [] hand 8: Burnout, Hexing, Hired Claw, Mountain, Mountain, Sear, Soulstone, Sunspine
+  B main : Play Mountain
+  B main : Cast Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Day of, Floodfarm, Island, Marang, No More, No More
+   B 20 life 1L(0up) [Hired Claw 1/2] hand 6: Burnout, Hexing, Mountain, Sear, Soulstone, Sunspine
+  A main : Play Floodfarm Verge
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 5: Day of, Island, Marang, No More, No More
+   B 20 life 1L(1up) [Hired Claw 1/2] hand 7: Burnout, Hexing, Mountain, Sear, Soulstone, Sunspine, Sunspine
+  B main : Play Mountain
+  B main : Cast Hexing Squelcher
+  B declare attack: Hired Claw → P1
+-- T5 A's turn
+   A 18 life 2L(2up) [] hand 6: Day of, Island, Marang, No More, No More, Three Steps
+   B 20 life 2L(0up) [Hired Claw 1/2t, Hexing 2/2] hand 5: Burnout, Sear, Soulstone, Sunspine, Sunspine
+  A main : Play Island
+-- T6 B's turn
+   A 18 life 3L(3up) [] hand 5: Day of, Marang, No More, No More, Three Steps
+   B 20 life 2L(2up) [Hired Claw 1/2, Hexing 2/2] hand 5: Burnout, Sear, Soulstone, Sunspine, Sunspine
+  B main : Play Mountain
+  B declare attack: Hired Claw → P1, Hexing Squelcher → P1
+  B declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+  B main : Cast Burnout Bashtronaut
+-- T7 A's turn
+   A 13 life 3L(3up) [] hand 5: Day of, Marang, No More, No More, Three Steps
+   B 20 life 3L(0up) [Hired Claw 2/3t, Hexing 2/2t, Burnout 1/1] hand 4: Sear, Soulstone, Sunspine, Sunspine
+  A main : Play Floodfarm Verge
+  A main : Cast Day of Judgment
+-- T8 B's turn
+   A 13 life 4L(0up) [] hand 4: Marang, No More, No More, Three Steps
+   B 20 life 3L(3up) [] hand 5: Hired Claw, Sear, Soulstone, Sunspine, Sunspine
+  B main : Play Soulstone Sanctuary
+  B main : Cast Sunspine Lynx
+-- T9 A's turn
+   A 10 life 4L(4up) [] hand 4: Marang, No More, No More, Three Steps
+   B 19 life 4L(0up) [Sunspine 5/4] hand 3: Hired Claw, Sear, Sunspine
+  A main : Play Restless Anchorage
+-- T10 B's turn
+   A 10 life 5L(4up) [] hand 4: Marang, No More, No More, Three Steps
+   B 19 life 4L(4up) [Sunspine 5/4] hand 3: Hired Claw, Sear, Sunspine
+  B main : Cast Sunspine Lynx
+  A main respond <Sunspine>: Cast No More Lies → Sunspine Lynx
+  B declare attack: Sunspine Lynx → P1
+-- T11 A's turn
+   A 5 life 5L(5up) [] hand 3: Marang, No More, Three Steps
+   B 19 life 4L(0up) [Sunspine 5/4t] hand 3: Hired Claw, Sear, Shock
+  A main : Play Demolition Field
+  A main : Cast Marang River Regent
+  A main target target: Sunspine Lynx
+-- T12 B's turn
+   A 5 life 6L(0up) [Marang 6/7] hand 2: No More, Three Steps
+   B 19 life 4L(4up) [] hand 4: Hired Claw, Sear, Shock, Sunspine
+  B main : Cast Sunspine Lynx
+   A 0 life 6L(0up) [Marang 6/7] hand 2: No More, Three Steps
+   B 18 life 4L(0up) [Sunspine 5/4] hand 4: Hired Claw, Mountain, Sear, Shock
+300200 A=azorius_simula(hard) B=mono_red_netde(hard) winner=B by life T12

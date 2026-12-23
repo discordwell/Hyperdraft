@@ -1,0 +1,201 @@
+300304 A=simic_ouroboro(hard) B=azorius_simula(hard) winner=B by life T28
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Forest, Gene Pollinator, Nature's, Nature's, Ouroboroid, Spider, Spider
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Ouroboroid
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Breeding, Disdainful, Keen-Eyed, Multiversal, Multiversal, Nature's
+   B 20 life 0L(0up) [] hand 7: Aang's, Get Lost, Island, Meticulous, Meticulous, No More, Seam Rip
+  A main : Play Breeding Pool
+  A main choice shockland: Tapped
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 5: Disdainful, Keen-Eyed, Multiversal, Multiversal, Nature's
+   B 20 life 0L(0up) [] hand 8: Aang's, Get Lost, Island, Meticulous, Meticulous, No More, Seam Rip, Stock Up
+  B main : Play Meticulous Archive
+  B main choice surveil: None
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Badgermole, Disdainful, Keen-Eyed, Multiversal, Multiversal, Nature's
+   B 20 life 1L(0up) [] hand 7: Aang's, Get Lost, Island, Meticulous, No More, Seam Rip, Stock Up
+  A main : Play Multiversal Passage
+  A main choice modal: Forest
+  A main choice shockland: Pay 2 life
+  A main : Cast Badgermole Cub
+  A main target target: Breeding Pool
+-- T4 B's turn
+   A 18 life 1L(0up) [Breeding 1/1t, Badgermole 2/2] hand 4: Disdainful, Keen-Eyed, Multiversal, Nature's
+   B 20 life 1L(1up) [] hand 8: Aang's, Get Lost, Island, Meticulous, No More, Seam Rip, Stock Up, Stock Up
+  B main : Play Meticulous Archive
+  B main choice surveil: None
+  B main : Cast Seam Rip
+  B main target target: Badgermole Cub
+-- T5 A's turn
+   A 18 life 1L(1up) [Breeding 1/1] hand 5: Disdainful, Keen-Eyed, Llanowar, Multiversal, Nature's
+   B 20 life 2L(0up) [] {Seam Rip} hand 6: Aang's, Get Lost, Island, No More, Stock Up, Stock Up
+  A main : Play Multiversal Passage
+  A main choice modal: Forest
+  A main choice shockland: Pay 2 life
+  A declare attack: Breeding Pool → P2
+  A main : Cast Keen-Eyed Curator
+-- T6 B's turn
+   A 16 life 2L(0up) [Breeding 1/1t, Keen-Eyed 3/3] hand 3: Disdainful, Llanowar, Nature's
+   B 19 life 2L(2up) [] {Seam Rip} hand 6: Aang's, Get Lost, Island, No More, Stock Up, Stock Up
+  B main : Play Island
+  B main : Cast Aang's Iceberg
+  B main target target: Keen-Eyed Curator
+-- T7 A's turn
+   A 16 life 2L(2up) [Breeding 1/1] hand 4: Badgermole, Disdainful, Llanowar, Nature's
+   B 19 life 3L(0up) [] {Seam Rip, Aang's} hand 5: Get Lost, No More, Stock Up, Stock Up, Three Steps
+  A main : Cast Badgermole Cub
+  A main target target: Breeding Pool
+  A declare attack: Breeding Pool → P2
+-- T8 B's turn
+   A 16 life 2L(0up) [Breeding 2/2t, Badgermole 2/2] hand 3: Disdainful, Llanowar, Nature's
+   B 17 life 3L(3up) [] {Seam Rip, Aang's} hand 5: Get Lost, No More, Stock Up, Stock Up, Three Steps
+  B main : Cast Stock Up
+  B main target target: Day of Judgment, Marang River Regent
+  B main : Play Demolition Field
+-- T9 A's turn
+   A 16 life 2L(2up) [Breeding 2/2, Badgermole 2/2] hand 4: Disdainful, Llanowar, Nature's, Quantum
+   B 17 life 4L(1up) [] {Seam Rip, Aang's} hand 6: Day of, Get Lost, Marang, No More, Stock Up, Three Steps
+  A declare attack: Breeding Pool → P2, Badgermole Cub → P2
+  A main : Cast Llanowar Elves
+-- T10 B's turn
+   A 16 life 2L(1up) [Breeding 2/2t, Badgermole 2/2t, Llanowar 1/1] hand 3: Disdainful, Nature's, Quantum
+   B 13 life 4L(4up) [] {Seam Rip, Aang's} hand 6: Day of, Get Lost, Marang, No More, Stock Up, Three Steps
+  B main : Play Floodfarm Verge
+  B main : Cast Day of Judgment
+  A main choice shockland: Tapped
+-- T11 A's turn
+   A 16 life 3L(3up) [] hand 4: Disdainful, Marang, Nature's, Quantum
+   B 13 life 5L(1up) [] {Seam Rip, Aang's} hand 5: Get Lost, Marang, No More, Stock Up, Three Steps
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Botanical Sanctum
+-- T12 B's turn
+   A 16 life 4L(1up) [] hand 3: Disdainful, Marang, Nature's
+   B 13 life 5L(5up) [] {Seam Rip, Aang's} hand 5: Get Lost, Marang, No More, Stock Up, Three Steps
+  B main : Play Floodfarm Verge
+  B main : Cast Marang River Regent
+  B main target target: None
+-- T13 A's turn
+   A 16 life 4L(4up) [] hand 3: Disdainful, Marang, Nature's
+   B 13 life 6L(0up) [Marang 6/7] {Seam Rip, Aang's} hand 4: Get Lost, No More, Stock Up, Three Steps
+  A main : Play Forest
+  A main : Cast Quantum Riddler (from exile)
+-- T14 B's turn
+   A 16 life 5L(0up) [Quantum 4/6] hand 4: Disdainful, Forest, Marang, Nature's
+   B 13 life 6L(6up) [Marang 6/7] {Seam Rip, Aang's} hand 4: Get Lost, No More, Stock Up, Three Steps
+  B main : Cast Stock Up
+  B main target target: Three Steps Ahead, Quantum Riddler
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Plains
+  B main : Cast Get Lost → Quantum Riddler
+  B declare attack: Marang River Regent → P1
+-- T15 A's turn
+   A 10 life 5L(5up) [] {Map, Map} hand 4: Disdainful, Forest, Marang, Nature's
+   B 13 life 7L(0up) [Marang 6/7t] {Seam Rip, Aang's} hand 4: No More, No More, Three Steps, Three Steps
+  A main : Play Forest
+  A main : Cast Marang River Regent
+  A main target target: Aang's Iceberg, Marang River Regent
+-- T16 B's turn
+   A 10 life 6L(0up) [Marang 6/7, Keen-Eyed 3/3] {Map, Map} hand 3: Disdainful, Nature's, Nature's
+   B 13 life 7L(7up) [] {Seam Rip} hand 6: Aang's, Marang, No More, No More, Three Steps, Three Steps
+  B main : Cast Marang River Regent
+  B main target target: Keen-Eyed Curator, Marang River Regent
+-- T17 A's turn
+   A 10 life 6L(6up) [] {Map, Map} hand 5: Disdainful, Keen-Eyed, Marang, Nature's, Nature's
+   B 13 life 7L(1up) [Marang 6/7] {Seam Rip} hand 6: Aang's, Day of, No More, No More, Three Steps, Three Steps
+  A main : Play Forest
+  A main : Cast Marang River Regent
+  A main target target: Marang River Regent, Seam Rip
+  A main target target: Forest
+  A main : Cast Keen-Eyed Curator
+-- T18 B's turn
+   A 10 life 6L(0up) [Forest 1/1t, Marang 6/7, Badgermole 2/2, Keen-Eyed 3/3] {Map, Map} hand 3: Disdainful, Nature's, Nature's
+   B 13 life 7L(7up) [] hand 8: Aang's, Day of, Marang, No More, No More, Seam Rip, Three Steps, Three Steps
+  B main : Cast Marang River Regent
+  B main target target: Keen-Eyed Curator, Marang River Regent
+  B main : Cast Seam Rip
+  B main target target: Badgermole Cub
+-- T19 A's turn
+   A 10 life 6L(6up) [Forest 1/1] {Map, Map} hand 5: Disdainful, Keen-Eyed, Marang, Nature's, Nature's
+   B 13 life 7L(0up) [Marang 6/7] {Seam Rip} hand 7: Aang's, Day of, No More, No More, Quantum, Three Steps, Three Steps
+  A main : Play Breeding Pool
+  A main choice shockland: Tapped
+  A main : Cast Marang River Regent
+  A main target target: Marang River Regent, Seam Rip
+  A main target target: Botanical Sanctum
+  A main : Cast Keen-Eyed Curator
+-- T20 B's turn
+   A 10 life 6L(0up) [Botanical 1/1t, Forest 1/1t, Marang 6/7, Badgermole 2/2, Keen-Eyed 3/3] {Map, Map} hand 3: Disdainful, Nature's, Nature's
+   B 13 life 7L(7up) [] hand 9: Aang's, Day of, Marang, No More, No More, Quantum, Seam Rip, Three Steps, Three Steps
+  B main : Play Floodfarm Verge
+  B main : Cast Marang River Regent
+  B main target target: Keen-Eyed Curator, Marang River Regent
+  B main : Cast Seam Rip
+  B main target target: Badgermole Cub
+-- T21 A's turn
+   A 10 life 6L(6up) [Botanical 1/1, Forest 1/1] {Map, Map} hand 5: Disdainful, Keen-Eyed, Marang, Nature's, Nature's
+   B 13 life 8L(1up) [Marang 6/7] {Seam Rip} hand 7: Aang's, Day of, No More, No More, Quantum, Three Steps, Three Steps
+  A main : Cast Marang River Regent
+  A main target target: Marang River Regent, Seam Rip
+  A main target target: Breeding Pool
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Marang River Regent
+  A main choice explore: Put Nature's Rhythm into your graveyard
+  A main : Cast Badgermole Cub
+  A main target target: Breeding Pool
+-- T22 B's turn
+   A 10 life 4L(0up) [Breeding 1/1t, Botanical 1/1t, Forest 1/1t, Breeding 1/1t, Marang 7/8, Badgermole 2/2, Badgermole 2/2] {Map} hand 4: Disdainful, Keen-Eyed, Nature's, Nature's
+   B 13 life 8L(8up) [] hand 9: Aang's, Day of, Marang, No More, No More, Quantum, Seam Rip, Three Steps, Three Steps
+  B main : Cast Quantum Riddler
+  B main : Play Demolition Field
+  B main : Cast Day of Judgment
+  A main choice shockland: Tapped
+  B cleanup choice discard: Seam Rip
+-- T23 A's turn
+   A 10 life 8L(8up) [] {Map} hand 5: Disdainful, Keen-Eyed, Nature's, Nature's, Spider
+   B 13 life 9L(0up) [] hand 7: Aang's, Day of, Marang, No More, No More, Three Steps, Three Steps
+  A main : Cast Keen-Eyed Curator
+  A main : Cast Nature's Rhythm (harmonize, tapping a creature) (X=5)
+  A main choice library_search: Quantum Riddler
+-- T24 B's turn
+   A 10 life 8L(0up) [Keen-Eyed 3/3t, Quantum 4/6] {Map} hand 5: Disdainful, Multiversal, Nature's, Nature's, Spider
+   B 13 life 9L(9up) [] hand 7: Aang's, Day of, Marang, No More, No More, Three Steps, Three Steps
+  B main : Cast Marang River Regent
+  B main target target: Keen-Eyed Curator, Quantum Riddler
+-- T25 A's turn
+   A 10 life 8L(8up) [] {Map} hand 7: Disdainful, Keen-Eyed, Multiversal, Nature's, Nature's, Quantum, Spider
+   B 13 life 9L(3up) [Marang 6/7] hand 7: Aang's, Day of, No More, No More, Three Steps, Three Steps, Three Steps
+  A main : Cast Quantum Riddler
+  B main respond <Quantum>: Cast Three Steps Ahead [modes 1] → Quantum Riddler
+  A main : Play Multiversal Passage
+  A main choice modal: Forest
+  A main choice shockland: Pay 2 life
+  A main : Cast Spider Manifestation
+  A main : Cast Keen-Eyed Curator
+-- T26 B's turn
+   A 8 life 9L(0up) [Spider 2/2, Keen-Eyed 3/3] {Map} hand 4: Breeding, Disdainful, Nature's, Nature's
+   B 13 life 9L(9up) [Marang 6/7] hand 6: Aang's, Day of, No More, No More, Three Steps, Three Steps
+  B main : Cast Quantum Riddler (from exile)
+  B main : Cast Aang's Iceberg
+  B main target target: Spider Manifestation
+  B declare attack: Marang River Regent → P1
+-- T27 A's turn
+   A 2 life 9L(9up) [Keen-Eyed 3/3] {Map} hand 4: Breeding, Disdainful, Nature's, Nature's
+   B 13 life 9L(1up) [Marang 6/7t, Quantum 4/6] {Aang's} hand 7: Day of, No More, No More, Three Steps, Three Steps, Three Steps, Ugin Eye
+  A main : Cast Nature's Rhythm (X=6)
+  A main choice library_search: Quantum Riddler
+  A main : Play Willowrush Verge
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Quantum Riddler
+  A main choice explore: Leave Formidable Speaker on top
+  A declare attack: No attack
+-- T28 B's turn
+   A 2 life 10L(1up) [Keen-Eyed 3/3, Quantum 5/7] hand 4: Breeding, Disdainful, Nature's, Ouroboroid
+   B 13 life 9L(9up) [Marang 6/7, Quantum 4/6] {Aang's} hand 7: Day of, No More, No More, Three Steps, Three Steps, Three Steps, Ugin Eye
+  B declare attack: Marang River Regent → P1, Quantum Riddler → P1
+  A declare block: Quantum Riddler blocks Marang River Regent
+   A -2 life 10L(1up) [Keen-Eyed 3/3, Quantum 5/7] hand 4: Breeding, Disdainful, Nature's, Ouroboroid
+   B 13 life 9L(9up) [Marang 6/7t, Quantum 4/6t] {Aang's} hand 8: Day of, No More, No More, Stock Up, Three Steps, Three Steps, Three Steps, Ugin Eye
+300304 A=simic_ouroboro(hard) B=azorius_simula(hard) winner=B by life T28

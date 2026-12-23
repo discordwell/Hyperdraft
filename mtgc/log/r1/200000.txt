@@ -1,0 +1,81 @@
+200000 A=jeskai_control(hard) B=mono_red_netde(hard) winner=B by life T12
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Floodfarm, Get Lost, Lightning, Marang, Plains, Quantum, Thundering
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Floodfarm, Get Lost, Lightning, Marang, Plains, Quantum, Thundering
+   B 20 life 0L(0up) [] hand 7: Burnout, Hired Claw, Mountain, Mountain, Mountain, Mountain, Sear
+  A main : Play Floodfarm Verge
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 6: Get Lost, Lightning, Marang, Plains, Quantum, Thundering
+   B 20 life 0L(0up) [] hand 8: Burnout, Hired Claw, Hired Claw, Mountain, Mountain, Mountain, Mountain, Sear
+  B main : Play Mountain
+  B main : Cast Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Get Lost, Lightning, Marang, Plains, Quantum, Quantum, Thundering
+   B 20 life 1L(0up) [Hired Claw 1/2] hand 6: Burnout, Hired Claw, Mountain, Mountain, Mountain, Sear
+  A main : Play Plains
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T4 B's turn
+   A 20 life 2L(0up) [] hand 6: Get Lost, Lightning, Marang, Mistrise, Quantum, Thundering
+   B 20 life 1L(1up) [Hired Claw 1/2] hand 7: Burnout, Hired Claw, Lightning, Mountain, Mountain, Mountain, Sear
+  B main : Play Mountain
+  B main : Cast Hired Claw
+  B declare attack: Hired Claw → P1
+  B main : Cast Burnout Bashtronaut
+-- T5 A's turn
+   A 17 life 2L(2up) [] hand 6: Get Lost, Lightning, Marang, Mistrise, Quantum, Thundering
+   B 20 life 2L(0up) [Hired Claw 1/2t, Hired Claw 1/2, Burnout 1/1] hand 4: Lightning, Mountain, Mountain, Sear
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Thundering Falls
+  A main choice surveil: None
+-- T6 B's turn
+   A 17 life 3L(0up) [] hand 6: Floodfarm, Get Lost, Lightning, Marang, Mistrise, Steam Vents
+   B 20 life 2L(2up) [Hired Claw 1/2, Hired Claw 1/2, Burnout 1/1] hand 4: Lightning, Mountain, Mountain, Sear
+  B main : Play Mountain
+  B declare attack: Hired Claw → P1, Hired Claw → P1, Burnout Bashtronaut → P1
+  B declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+-- T7 A's turn
+   A 11 life 3L(3up) [] hand 6: Floodfarm, Get Lost, Lightning, Marang, Mistrise, Steam Vents
+   B 20 life 3L(1up) [Hired Claw 2/3t, Hired Claw 1/2t, Burnout 1/1t] hand 4: Lightning, Mountain, Sear, Sear
+  A main : Play Floodfarm Verge
+  A main : Cast Lightning Helix → Hired Claw
+-- T8 B's turn
+   A 14 life 4L(2up) [] hand 5: Get Lost, Marang, Mistrise, No More, Steam Vents
+   B 20 life 3L(3up) [Hired Claw 1/2, Burnout 1/1] hand 4: Lightning, Mountain, Sear, Sear
+  B main : Play Soulstone Sanctuary
+  B main : Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.
+  B declare attack: Hired Claw → P1, Burnout Bashtronaut → P1
+  A declare respond: Cast Get Lost → Soulstone Sanctuary
+-- T9 A's turn
+   A 11 life 4L(4up) [] hand 4: Marang, Mistrise, No More, Steam Vents
+   B 20 life 3L(0up) [Hired Claw 1/2t, Burnout 1/1t] {Map, Map} hand 4: Lightning, Mountain, Sear, Sear
+  A main : Play Floodfarm Verge
+  A main : Cast Quantum Riddler (from exile)
+-- T10 B's turn
+   A 11 life 5L(0up) [Quantum 4/6] hand 5: Lightning, Marang, Mistrise, No More, Steam Vents
+   B 20 life 3L(3up) [Hired Claw 1/2, Burnout 1/1] {Map, Map} hand 4: Lightning, Mountain, Sear, Sear
+  B main : Play Mountain
+  B main : Cast Lightning Strike → P1
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Burnout Bashtronaut
+  B main choice explore: Leave Burst Lightning on top
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Burnout Bashtronaut
+  B main choice explore: Leave Burst Lightning on top
+  B declare attack: Burnout Bashtronaut → P1
+  A declare block: No blocks
+-- T11 A's turn
+   A 2 life 5L(5up) [Quantum 4/6] hand 5: Lightning, Marang, Mistrise, No More, Steam Vents
+   B 20 life 4L(0up) [Hired Claw 1/2, Burnout 3/3t] hand 3: Mountain, Sear, Sear
+  A main : Play Mistrise Village
+  A main : Cast Marang River Regent
+  A main target target: Burnout Bashtronaut, Hired Claw
+  A declare attack: Quantum Riddler → P2
+-- T12 B's turn
+   A 2 life 6L(0up) [Quantum 4/6t, Marang 6/7] hand 4: Day of, Lightning, No More, Steam Vents
+   B 16 life 4L(4up) [] hand 5: Burnout, Hired Claw, Mountain, Sear, Sear
+  B main : Cast Burst Lightning → P1
+   A 0 life 6L(0up) [Quantum 4/6t, Marang 6/7] hand 4: Day of, Lightning, No More, Steam Vents
+   B 16 life 4L(3up) [] hand 5: Burnout, Hired Claw, Mountain, Sear, Sear
+200000 A=jeskai_control(hard) B=mono_red_netde(hard) winner=B by life T12

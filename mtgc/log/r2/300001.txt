@@ -1,0 +1,87 @@
+300001 A=sc32_2026_02_0(hard) B=mono_red_netde(hard) winner=B by life T12
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Burst Lightning, Combustion, Combustion, Gran-Gran, Quantum, Riverpyre
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Nova Hellkite
+  B untap mulligan: Mulligan
+  B untap mulligan: Keep
+  B untap choice: Mountain
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Combustion, Firebending, Gran-Gran, Riverpyre, Steam Vents, Stormchaser's
+   B 20 life 0L(0up) [] hand 6: Burst Lightning, Mountain, Mountain, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+  A main : Cast Gran-Gran
+-- T2 B's turn
+   A 18 life 1L(0up) [Gran-Gran 1/2] hand 4: Combustion, Firebending, Riverpyre, Stormchaser's
+   B 20 life 0L(0up) [] hand 7: Burst Lightning, Mountain, Mountain, Mountain, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Burst Lightning → Gran-Gran
+-- T3 A's turn
+   A 18 life 1L(1up) [] hand 5: Burnout, Combustion, Firebending, Riverpyre, Stormchaser's
+   B 20 life 1L(0up) [] hand 5: Mountain, Mountain, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+  A main : Play Riverpyre Verge
+  A main : Cast Burnout Bashtronaut
+-- T4 B's turn
+   A 18 life 2L(1up) [Burnout 1/1] hand 3: Combustion, Firebending, Stormchaser's
+   B 20 life 1L(1up) [] hand 5: Mountain, Mountain, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+  B main : Play Mountain
+-- T5 A's turn
+   A 18 life 2L(2up) [Burnout 1/1] hand 3: Combustion, Firebending, Stormchaser's
+   B 20 life 2L(2up) [] hand 5: Mountain, Mountain, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+  A main : Play Island
+  A main : Cast Stormchaser's Talent
+  A declare attack: Burnout Bashtronaut → P2
+-- T6 B's turn
+   A 18 life 3L(2up) [Burnout 1/1t, Otter 1/1] {Stormchaser's} hand 2: Combustion, Firebending
+   B 19 life 2L(2up) [] hand 5: Mountain, Mountain, Nova Hellkite, Nova Hellkite, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Nova Hellkite (warp {2}{R})
+  B main target target_with_callback: Burnout Bashtronaut
+  B declare attack: Nova Hellkite → P1
+-- T7 A's turn
+   A 14 life 3L(3up) [Otter 1/1] {Stormchaser's} hand 2: Combustion, Firebending
+   B 19 life 3L(0up) [] hand 4: Mountain, Mountain, Nova Hellkite, Tersa Lightshatter
+  A main : Play Spirebluff Canal
+  A declare attack: Otter → P2
+-- T8 B's turn
+   A 14 life 4L(3up) [Otter 1/1t] {Stormchaser's} hand 2: Combustion, Firebending
+   B 18 life 3L(3up) [] hand 4: Mountain, Mountain, Nova Hellkite, Tersa Lightshatter
+  B main : Cast Tersa Lightshatter
+  B main choice discard: Mountain
+  B main : Play Mountain
+  B declare attack: Tersa Lightshatter → P1
+  B main : Cast Burnout Bashtronaut
+  A end_ste respond: Cast Firebending Lesson → Burnout Bashtronaut
+  A end_ste respond: Cast Combustion Technique → Tersa Lightshatter
+-- T9 A's turn
+   A 11 life 4L(4up) [Otter 1/1] {Stormchaser's} hand 1: Tersa Lightshatter
+   B 18 life 4L(0up) [] hand 2: Mountain, Nova Hellkite
+  A main : Cast Tersa Lightshatter
+  A declare attack: Otter → P2, Tersa Lightshatter → P2
+-- T10 B's turn
+   A 11 life 4L(1up) [Otter 1/1t, Tersa Lightshatter 3/3t] {Stormchaser's} hand 0: 
+   B 14 life 4L(4up) [] hand 3: Mountain, Nova Hellkite, Sear
+  B main : Play Mountain
+  B main : Cast Nova Hellkite
+  B main target target_with_callback: Otter
+  B declare attack: Nova Hellkite → P1
+-- T11 A's turn
+   A 7 life 4L(4up) [Tersa Lightshatter 3/3] {Stormchaser's} hand 1: Steam Vents
+   B 14 life 5L(0up) [Nova Hellkite 4/5t] hand 1: Sear
+  A main : Play Steam Vents
+  A main choice shockland: Tapped
+  A main : Activate Stormchaser's Talent: {3}{U}: Level 2
+  A main target target: Combustion Technique
+  A declare attack: Tersa Lightshatter → P2
+-- T12 B's turn
+   A 7 life 5L(0up) [Tersa Lightshatter 3/3t] {Stormchaser's} hand 1: Combustion
+   B 11 life 5L(5up) [Nova Hellkite 4/5] hand 1: Sear
+  B main : Cast Nova Hellkite (from exile)
+  B main target target_with_callback: Tersa Lightshatter
+  B declare attack: Nova Hellkite → P1, Nova Hellkite → P1
+   A -1 life 5L(0up) [Tersa Lightshatter 3/3t] {Stormchaser's} hand 1: Combustion
+   B 11 life 5L(0up) [Nova Hellkite 4/5t, Nova Hellkite 4/5t] hand 2: Burnout, Sear
+300001 A=sc32_2026_02_0(hard) B=mono_red_netde(hard) winner=B by life T12

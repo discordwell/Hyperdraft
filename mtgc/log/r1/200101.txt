@@ -1,0 +1,90 @@
+200101 A=sc32_2026_02_0(hard) B=jeskai_control(hard) winner=A by life T11
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Fabled, Fabled, Fecund, Icetill, Promising, Sapling, Sapling
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Vivien Reid
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Earthbender, Fabled, Forest, Forest, Icetill, Mightform
+   B 20 life 0L(0up) [] hand 7: Lightning, No More, Quantum, Riverpyre, Steam Vents, Sunbillow, The Unagi
+  A main : Play Forest
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 5: Earthbender, Fabled, Forest, Icetill, Mightform
+   B 20 life 0L(0up) [] hand 8: Consult, Lightning, No More, Quantum, Riverpyre, Steam Vents, Sunbillow, The Unagi
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Earthbender, Fabled, Forest, Icetill, Mightform, Sazh's
+   B 20 life 1L(0up) [] hand 7: Consult, Lightning, No More, Quantum, Riverpyre, Sunbillow, The Unagi
+  A main : Play Fabled Passage
+  A main : Cast Sazh's Chocobo
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+-- T4 B's turn
+   A 20 life 2L(0up) [Sazh's 1/2] hand 4: Earthbender, Forest, Icetill, Mightform
+   B 20 life 1L(1up) [] hand 8: Consult, Lightning, Meticulous, No More, Quantum, Riverpyre, Sunbillow, The Unagi
+  B main : Play Sunbillow Verge
+  B main : Cast Quantum Riddler (warp {1}{U})
+-- T5 A's turn
+   A 20 life 2L(2up) [Sazh's 1/2] hand 5: Badgermole, Earthbender, Forest, Icetill, Mightform
+   B 20 life 2L(0up) [] hand 7: Consult, Lightning, Meticulous, No More, Riverpyre, Sunbillow, The Unagi
+  A main : Play Forest
+  A main : Cast Earthbender Ascension
+  A main target target: Forest
+  A main choice library_search: Forest
+  A declare attack: Sazh's Chocobo → P2
+-- T6 B's turn
+   A 20 life 3L(0up) [Sazh's 3/4t, Forest 2/2t] {Earthbender} hand 3: Badgermole, Icetill, Mightform
+   B 17 life 2L(2up) [] hand 7: Consult, Lightning, Meticulous, No More, Riverpyre, Sunbillow, The Unagi
+  B main : Play Meticulous Archive
+  B main choice surveil: None
+  B main : Cast Get Lost → Sazh's Chocobo
+-- T7 A's turn
+   A 20 life 3L(3up) [Forest 2/2] {Earthbender, Map, Map} hand 4: Badgermole, Fecund, Icetill, Mightform
+   B 17 life 3L(0up) [] hand 6: Consult, Lightning, No More, Riverpyre, Sunbillow, The Unagi
+  A main : Cast Icetill Explorer
+  A main : Play Fabled Passage (from graveyard)
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main : Play Fabled Passage (from graveyard)
+  A main target target: Icetill Explorer
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Forest
+  A main : Cast Badgermole Cub
+  A main target target: Forest
+-- T8 B's turn
+   A 20 life 5L(0up) [Forest 4/4t, Icetill 3/5, Badgermole 2/2] {Earthbender, Map, Map} hand 2: Fecund, Mightform
+   B 17 life 3L(3up) [] hand 6: Consult, Lightning, No More, Riverpyre, Sunbillow, The Unagi
+  B main : Play Riverpyre Verge
+  B main : Cast Lightning Helix → Icetill Explorer
+  B main : Cast Lightning Helix → Icetill Explorer
+-- T9 A's turn
+   A 20 life 5L(5up) [Forest 4/4, Badgermole 2/2] {Earthbender, Map, Map} hand 3: Escape, Fecund, Mightform
+   B 23 life 4L(0up) [] hand 4: Consult, No More, Sunbillow, The Unagi
+  A main : Cast Mightform Harmonizer
+  A main : Play Escape Tunnel
+  A main target <Earthbender> target: Forest
+  A main target target: Forest
+  A main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target <Earthbender> target: Forest
+  A main target target: Badgermole Cub
+  A declare attack: Forest → P2, Badgermole Cub → P2
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Mightform Harmonizer
+  A main choice explore: Leave Badgermole Cub on top
+-- T10 B's turn
+   A 20 life 6L(0up) [Forest 5/5t, Badgermole 3/3t, Mightform 5/5] {Earthbender, Map} hand 1: Fecund
+   B 2 life 4L(4up) [] hand 4: Consult, No More, Sunbillow, The Unagi
+  B main : Play Mistrise Village
+  B main : Cast Quantum Riddler (from exile)
+-- T11 A's turn
+   A 20 life 6L(6up) [Forest 5/5, Badgermole 3/3, Mightform 5/5] {Earthbender, Map} hand 2: Badgermole, Fecund
+   B 2 life 5L(0up) [Quantum 4/6] hand 5: Consult, Floodfarm, No More, Sunbillow, The Unagi
+  A declare attack: Forest → P2, Badgermole Cub → P2, Mightform Harmonizer → P2
+  B declare block: Quantum Riddler blocks Mightform Harmonizer
+   A 20 life 6L(6up) [Forest 5/5t, Badgermole 3/3t, Mightform 5/5t] {Earthbender, Map} hand 2: Badgermole, Fecund
+   B -6 life 5L(0up) [Quantum 4/6] hand 5: Consult, Floodfarm, No More, Sunbillow, The Unagi
+200101 A=sc32_2026_02_0(hard) B=jeskai_control(hard) winner=A by life T11

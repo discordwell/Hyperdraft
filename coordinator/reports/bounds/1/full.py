@@ -49,7 +49,7 @@ for k in range(FIRST, FIRST + COUNT):
     for what in WHAT:
         if not (pid := os.fork()):
             resource.setrlimit(resource.RLIMIT_AS, (3 << 30, 3 << 30))
-            signal.setitimer(signal.ITIMER_PROF, 300)
+            signal.setitimer(signal.ITIMER_PROF, 120)
             try:
                 with raising():
                     got = one(k, what)

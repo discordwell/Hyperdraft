@@ -1,0 +1,88 @@
+300004 A=azorius_simula(hard) B=simic_ouroboro(hard) winner=B by life T14
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Floodfarm, Island, No More, Quantum, Seam Rip, Stock Up, Stock Up
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Floodfarm, Island, No More, Quantum, Seam Rip, Stock Up, Stock Up
+   B 20 life 0L(0up) [] hand 7: Badgermole, Badgermole, Breeding, Breeding, Multiversal, Nature's, Willowrush
+  A main : Play Floodfarm Verge
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 6: Island, No More, Quantum, Seam Rip, Stock Up, Stock Up
+   B 20 life 0L(0up) [] hand 8: Badgermole, Badgermole, Breeding, Breeding, Disdainful, Multiversal, Nature's, Willowrush
+  B main : Play Breeding Pool
+  B main choice shockland: Tapped
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Island, No More, Quantum, Restless, Seam Rip, Stock Up, Stock Up
+   B 20 life 1L(0up) [] hand 7: Badgermole, Badgermole, Breeding, Disdainful, Multiversal, Nature's, Willowrush
+  A main : Play Island
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T4 B's turn
+   A 20 life 2L(0up) [] hand 6: Aang's, No More, Restless, Seam Rip, Stock Up, Stock Up
+   B 20 life 1L(1up) [] hand 8: Badgermole, Badgermole, Breeding, Disdainful, Llanowar, Multiversal, Nature's, Willowrush
+  B main : Play Willowrush Verge
+  B main : Cast Badgermole Cub
+  B main target target: Breeding Pool
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 7: Aang's, Get Lost, No More, Restless, Seam Rip, Stock Up, Stock Up
+   B 20 life 1L(0up) [Breeding 1/1t, Badgermole 2/2] hand 6: Badgermole, Breeding, Disdainful, Llanowar, Multiversal, Nature's
+  A main : Play Restless Anchorage
+  A main : Cast Seam Rip
+  A main target target: Badgermole Cub
+-- T6 B's turn
+   A 20 life 3L(1up) [] {Seam Rip} hand 5: Aang's, Get Lost, No More, Stock Up, Stock Up
+   B 20 life 1L(1up) [Breeding 1/1] hand 7: Badgermole, Breeding, Disdainful, Llanowar, Multiversal, Nature's, Spider
+  B main : Play Breeding Pool
+  B main choice shockland: Pay 2 life
+  B main : Cast Badgermole Cub
+  B main target target: Breeding Pool
+  B main : Cast Spider Manifestation
+-- T7 A's turn
+   A 20 life 3L(3up) [] {Seam Rip} hand 5: Aang's, Get Lost, No More, Stock Up, Stock Up
+   B 18 life 1L(0up) [Breeding 1/1t, Breeding 1/1t, Badgermole 2/2, Spider 2/2] hand 4: Disdainful, Llanowar, Multiversal, Nature's
+  A main : Cast Aang's Iceberg
+  A main target target: Spider Manifestation
+-- T8 B's turn
+   A 20 life 3L(0up) [] {Seam Rip, Aang's} hand 5: Get Lost, No More, Quantum, Stock Up, Stock Up
+   B 18 life 1L(1up) [Breeding 1/1, Breeding 1/1, Badgermole 2/2] hand 5: Disdainful, Gene Pollinator, Llanowar, Multiversal, Nature's
+  B main : Play Multiversal Passage
+  B main choice modal: Forest
+  B main choice shockland: Pay 2 life
+  B main : Cast Nature's Rhythm (X=4)
+  B main choice library_search: Ouroboroid
+  B declare attack: Badgermole Cub → P1
+-- T9 A's turn
+   A 17 life 3L(3up) [] {Seam Rip, Aang's} hand 5: Get Lost, No More, Quantum, Stock Up, Stock Up
+   B 16 life 2L(0up) [Breeding 2/2t, Breeding 2/2t, Badgermole 3/3t, Ouroboroid 2/4] hand 3: Disdainful, Gene Pollinator, Llanowar
+  A main : Cast Get Lost → Ouroboroid
+-- T10 B's turn
+   A 17 life 3L(1up) [] {Seam Rip, Aang's} hand 5: Get Lost, No More, Quantum, Stock Up, Stock Up
+   B 16 life 2L(2up) [Breeding 2/2, Breeding 2/2, Badgermole 3/3] {Map, Map} hand 4: Disdainful, Gene Pollinator, Llanowar, Llanowar
+  B main : Cast Gene Pollinator
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub
+  B main : Play Forest
+  B main : Cast Nature's Rhythm (harmonize, tapping a creature) (X=4)
+  B main choice library_search: Ouroboroid
+-- T11 A's turn
+   A 17 life 3L(3up) [] {Seam Rip, Aang's} hand 5: Get Lost, No More, Quantum, Stock Up, Stock Up
+   B 16 life 3L(0up) [Breeding 3/3t, Breeding 3/3t, Badgermole 4/4t, Gene Pollinator 2/3, Ouroboroid 2/4] {Map} hand 3: Disdainful, Llanowar, Llanowar
+  A main : Cast Get Lost → Ouroboroid
+-- T12 B's turn
+   A 17 life 3L(1up) [] {Seam Rip, Aang's} hand 5: Day of, No More, Quantum, Stock Up, Stock Up
+   B 16 life 3L(3up) [Breeding 3/3, Breeding 3/3, Badgermole 4/4, Gene Pollinator 2/3] {Map, Map, Map} hand 4: Disdainful, Keen-Eyed, Llanowar, Llanowar
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub
+  B main choice explore: Leave Negate on top
+  B declare attack: Breeding Pool → P1, Breeding Pool → P1, Badgermole Cub → P1, Gene Pollinator → P1
+  B main : Cast Keen-Eyed Curator
+-- T13 A's turn
+   A 4 life 3L(3up) [] {Seam Rip, Aang's} hand 5: Day of, No More, Quantum, Stock Up, Stock Up
+   B 16 life 3L(0up) [Breeding 3/3t, Breeding 3/3t, Badgermole 5/5t, Gene Pollinator 2/3t, Keen-Eyed 3/3] {Map, Map} hand 3: Disdainful, Llanowar, Llanowar
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T14 B's turn
+   A 4 life 3L(1up) [] {Seam Rip, Aang's} hand 6: Day of, No More, Stock Up, Stock Up, Stock Up, Ugin Eye
+   B 16 life 3L(3up) [Breeding 3/3, Breeding 3/3, Badgermole 5/5, Gene Pollinator 2/3, Keen-Eyed 3/3] {Map, Map} hand 3: Disdainful, Llanowar, Llanowar
+  B declare attack: Breeding Pool → P1, Breeding Pool → P1, Badgermole Cub → P1, Gene Pollinator → P1, Keen-Eyed Curator → P1
+   A -12 life 3L(1up) [] {Seam Rip, Aang's} hand 6: Day of, No More, Stock Up, Stock Up, Stock Up, Ugin Eye
+   B 16 life 3L(3up) [Breeding 3/3t, Breeding 3/3t, Badgermole 5/5t, Gene Pollinator 2/3t, Keen-Eyed 3/3t] {Map, Map} hand 4: Disdainful, Llanowar, Llanowar, Negate
+300004 A=azorius_simula(hard) B=simic_ouroboro(hard) winner=B by life T14

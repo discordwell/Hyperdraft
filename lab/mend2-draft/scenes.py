@@ -48,7 +48,7 @@ def rishkar():
     s = Scene(hand=["Rishkar, Peema Renegade", "Kokusho, the Evening Star"], mine=["Mist-Syndicate Naga", "Fallen Shinobi"], theirs=["Thraben Inspector", "Healer's Hawk", "Cloudgoat Ranger"], colours="GB")
     s.cast("Rishkar, Peema Renegade"); return s.g
 def sailor():
-    s = Scene(hand=["Spectral Sailor"], mine=["Baleful Strix"], theirs=["Healer's Hawk", "Cloudgoat Ranger"], their_lands=2, colours="UB")
+    s = Scene(hand=["Spectral Sailor"], mine=[], theirs=["Thraben Inspector", "Attended Knight"], their_lands=2, colours="UB")
     g = theirs_turn(s); return g
 def glory():
     s = Scene(hand=["Doom Blade"], mine=["Attended Knight", "Baleful Strix"], theirs=["Glorybringer"], their_lands=5, colours="WB")

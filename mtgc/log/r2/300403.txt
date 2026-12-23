@@ -1,0 +1,66 @@
+300403 A=sc32_2026_02_0(hard) B=sc32_2026_02_0(hard) winner=A by life T9
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Burst Lightning, Combustion, Island, Spirebluff, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Burst Lightning, Combustion, Island, Spirebluff, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 7: Badgermole, Earthbender, Fecund, Forest, Forest, Forest, Sapling
+  A main : Play Spirebluff Canal
+  A main : Cast Burnout Bashtronaut
+-- T2 B's turn
+   A 20 life 1L(0up) [Burnout 1/1] hand 5: Burst Lightning, Combustion, Island, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 8: Badgermole, Earthbender, Fecund, Forest, Forest, Forest, Sapling, Sazh's
+  B main : Play Forest
+  B main : Cast Sazh's Chocobo
+-- T3 A's turn
+   A 20 life 1L(1up) [Burnout 1/1] hand 5: Burst Lightning, Combustion, Island, Stormchaser's, Tersa Lightshatter
+   B 20 life 1L(0up) [Sazh's 0/1] hand 6: Badgermole, Earthbender, Fecund, Forest, Forest, Sapling
+  A main : Play Spirebluff Canal
+  A main : Cast Stormchaser's Talent
+  A declare attack: Burnout Bashtronaut → P2
+  B declare block: No blocks
+-- T4 B's turn
+   A 20 life 2L(1up) [Burnout 1/1t, Otter 1/1] {Stormchaser's} hand 4: Burst Lightning, Combustion, Island, Tersa Lightshatter
+   B 19 life 1L(1up) [Sazh's 0/1] hand 6: Badgermole, Earthbender, Fecund, Forest, Forest, Sapling
+  B main : Play Forest
+  B main : Cast Badgermole Cub
+  B main target target: Forest
+  B declare attack: Sazh's Chocobo → P1
+  A declare respond: Cast Burst Lightning → Badgermole Cub
+  A declare block: Otter blocks Sazh's Chocobo
+-- T5 A's turn
+   A 20 life 2L(2up) [Burnout 1/1, Otter 1/1] {Stormchaser's} hand 3: Combustion, Island, Tersa Lightshatter
+   B 19 life 1L(0up) [Forest 1/1t] hand 5: Earthbender, Fecund, Forest, Llanowar, Sapling
+  A main : Play Island
+  A main : Cast Tersa Lightshatter
+  A main choice discard: Island
+  A declare attack: Burnout Bashtronaut → P2, Otter → P2, Tersa Lightshatter → P2
+-- T6 B's turn
+   A 20 life 3L(0up) [Burnout 1/1t, Otter 1/1t, Tersa Lightshatter 3/3t] {Stormchaser's} hand 2: Combustion, Tersa Lightshatter
+   B 14 life 1L(1up) [Forest 1/1] hand 6: Earthbender, Fecund, Forest, Llanowar, Mightform, Sapling
+  B main : Play Forest
+  B main : Cast Earthbender Ascension
+  B main target target: Forest
+  B main choice library_search: Forest
+-- T7 A's turn
+   A 20 life 3L(3up) [Burnout 1/1, Otter 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 2: Combustion, Tersa Lightshatter
+   B 14 life 2L(0up) [Forest 2/2t, Forest 1/1t] {Earthbender} hand 4: Fecund, Llanowar, Mightform, Sapling
+  A main : Cast Nova Hellkite (warp {2}{R})
+  A main target target_with_callback: Forest
+  A declare attack: Burnout Bashtronaut → P2, Otter → P2, Tersa Lightshatter → P2, Nova Hellkite → P2
+-- T8 B's turn
+   A 20 life 3L(0up) [Burnout 1/1t, Otter 1/1t, Tersa Lightshatter 3/3t] {Stormchaser's} hand 2: Combustion, Tersa Lightshatter
+   B 5 life 3L(3up) [Forest 2/2] {Earthbender} hand 5: Fecund, Llanowar, Mightform, Sapling, Vivien
+  B main : Cast Mightform Harmonizer
+-- T9 A's turn
+   A 20 life 3L(3up) [Burnout 1/1, Otter 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 2: Combustion, Tersa Lightshatter
+   B 5 life 3L(0up) [Forest 2/2t, Mightform 4/4] {Earthbender} hand 4: Fecund, Llanowar, Sapling, Vivien
+  A main : Cast Burst Lightning → P2
+  A declare attack: Burnout Bashtronaut → P2, Otter → P2, Tersa Lightshatter → P2
+  B declare block: Mightform Harmonizer blocks Tersa Lightshatter
+  A declare respond: Cast Combustion Technique → Mightform Harmonizer
+   A 20 life 3L(0up) [Burnout 1/1t, Otter 1/1t] {Stormchaser's} hand 1: Tersa Lightshatter
+   B -2 life 3L(0up) [Forest 2/2t] {Earthbender} hand 4: Fecund, Llanowar, Sapling, Vivien
+300403 A=sc32_2026_02_0(hard) B=sc32_2026_02_0(hard) winner=A by life T9

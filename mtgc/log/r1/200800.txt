@@ -1,0 +1,57 @@
+200800 A=jeskai_control(hard) B=mono_red_netde(hard) winner=B by life T8
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Elegant, Floodfarm, Floodfarm, Hallowed, Jeskai, Mistrise, Stock Up
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Mulligan
+  B untap mulligan: Keep
+  B untap choice: Mountain
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Elegant, Floodfarm, Floodfarm, Hallowed, Jeskai, Mistrise, Stock Up
+   B 20 life 0L(0up) [] hand 6: Burnout, Hired Claw, Mountain, Mountain, Sear, Tersa Lightshatter
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Elegant, Floodfarm, Floodfarm, Jeskai, Mistrise, Stock Up
+   B 20 life 0L(0up) [] hand 7: Burnout, Burnout, Hired Claw, Mountain, Mountain, Sear, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Elegant, Floodfarm, Floodfarm, Jeskai, Mistrise, Spell Snare, Stock Up
+   B 20 life 1L(0up) [Hired Claw 1/2] hand 5: Burnout, Burnout, Mountain, Sear, Tersa Lightshatter
+  A main : Play Elegant Parlor
+  A main choice surveil: Steam Vents
+-- T4 B's turn
+   A 20 life 2L(1up) [] hand 6: Floodfarm, Floodfarm, Jeskai, Mistrise, Spell Snare, Stock Up
+   B 20 life 1L(1up) [Hired Claw 1/2] hand 6: Burnout, Burnout, Mountain, Mountain, Sear, Tersa Lightshatter
+  B main : Play Mountain
+  B declare attack: Hired Claw → P1
+  B declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+-- T5 A's turn
+   A 17 life 2L(2up) [] hand 7: Floodfarm, Floodfarm, Jeskai, Mistrise, Quantum, Spell Snare, Stock Up
+   B 20 life 2L(0up) [Hired Claw 2/3t] hand 5: Burnout, Burnout, Mountain, Sear, Tersa Lightshatter
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Floodfarm Verge
+-- T6 B's turn
+   A 17 life 3L(1up) [] hand 6: Floodfarm, Jeskai, Mistrise, Quantum, Spell Snare, Stock Up
+   B 20 life 2L(2up) [Hired Claw 2/3] hand 5: Burnout, Burnout, Mountain, Sear, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Tersa Lightshatter
+  B main choice discard: Burnout Bashtronaut, Burnout Bashtronaut
+  B declare attack: Hired Claw → P1, Tersa Lightshatter → P1
+-- T7 A's turn
+   A 11 life 3L(3up) [] hand 7: Floodfarm, Hallowed, Jeskai, Mistrise, Quantum, Spell Snare, Stock Up
+   B 20 life 3L(0up) [Hired Claw 2/3t, Tersa Lightshatter 3/3t] hand 4: Hired Claw, Sear, Shock, Sunspine
+  A main : Cast Stock Up
+  A main target target: Marang River Regent, Quantum Riddler
+  A main : Play Floodfarm Verge
+-- T8 B's turn
+   A 11 life 4L(1up) [] hand 7: Hallowed, Jeskai, Marang, Mistrise, Quantum, Quantum, Spell Snare
+   B 20 life 3L(3up) [Hired Claw 2/3, Tersa Lightshatter 3/3] hand 4: Hired Claw, Sear, Shock, Sunspine
+  B main : Cast Burst Lightning → P1
+  B main : Cast Shock → P1
+  B main : Cast Hired Claw
+  B declare attack: Hired Claw → P1, Tersa Lightshatter → P1
+   A 0 life 4L(1up) [] hand 7: Hallowed, Jeskai, Marang, Mistrise, Quantum, Quantum, Spell Snare
+   B 20 life 3L(0up) [Hired Claw 2/3t, Tersa Lightshatter 3/3t, Hired Claw 1/2] hand 2: Sear, Sunspine
+200800 A=jeskai_control(hard) B=mono_red_netde(hard) winner=B by life T8

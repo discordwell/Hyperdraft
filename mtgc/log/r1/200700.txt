@@ -1,0 +1,62 @@
+200700 A=mono_red_netde(hard) B=jeskai_control(hard) winner=A by life T9
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Burnout, Hexing, Hired Claw, Lightning, Mountain, Mountain
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Burnout, Hexing, Hired Claw, Lightning, Mountain, Mountain
+   B 20 life 0L(0up) [] hand 7: Consult, Consult, Hallowed, Lightning, Mountain, Quantum, Stock Up
+  A main : Play Mountain
+  A main : Cast Hired Claw
+-- T2 B's turn
+   A 20 life 1L(0up) [Hired Claw 1/2] hand 5: Burnout, Burnout, Hexing, Lightning, Mountain
+   B 20 life 0L(0up) [] hand 8: Consult, Consult, Floodfarm, Hallowed, Lightning, Mountain, Quantum, Stock Up
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+-- T3 A's turn
+   A 20 life 1L(1up) [Hired Claw 1/2] hand 6: Burnout, Burnout, Hexing, Lightning, Mountain, Tersa Lightshatter
+   B 20 life 1L(0up) [] hand 7: Consult, Consult, Floodfarm, Lightning, Mountain, Quantum, Stock Up
+  A main : Play Mountain
+  A declare attack: Hired Claw → P2
+  A declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+-- T4 B's turn
+   A 20 life 2L(0up) [Hired Claw 2/3t] hand 5: Burnout, Burnout, Hexing, Lightning, Tersa Lightshatter
+   B 17 life 1L(1up) [] hand 8: Consult, Consult, Floodfarm, Lightning, Mountain, No More, Quantum, Stock Up
+  B main : Play Mountain
+  B main : Cast Lightning Helix → Hired Claw
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 5: Burnout, Burnout, Hexing, Lightning, Tersa Lightshatter
+   B 20 life 2L(0up) [] hand 6: Consult, Consult, Floodfarm, No More, Quantum, Stock Up
+  A main : Play Mountain
+  A main : Cast Tersa Lightshatter
+  A main choice discard: Burnout Bashtronaut, Burnout Bashtronaut
+  A declare attack: Tersa Lightshatter → P2
+-- T6 B's turn
+   A 20 life 3L(0up) [Tersa Lightshatter 3/3t] hand 4: Burst Lightning, Hexing, Hexing, Lightning
+   B 17 life 2L(2up) [] hand 6: Consult, Consult, Floodfarm, No More, Quantum, Stock Up
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Floodfarm Verge
+-- T7 A's turn
+   A 20 life 3L(3up) [Tersa Lightshatter 3/3] hand 4: Burst Lightning, Hexing, Hexing, Lightning
+   B 17 life 3L(1up) [] hand 6: Consult, Consult, Jeskai, No More, No More, Stock Up
+  A main : Play Mountain
+  A main : Cast Hexing Squelcher
+  A main : Cast Hexing Squelcher
+  A declare attack: Tersa Lightshatter → P2
+-- T8 B's turn
+   A 20 life 4L(0up) [Tersa Lightshatter 3/3t, Hexing 2/2, Hexing 2/2] hand 2: Burst Lightning, Lightning
+   B 14 life 3L(3up) [] hand 6: Consult, Consult, Jeskai, No More, No More, Stock Up
+  B main : Cast Stock Up
+  B main target target: Riverpyre Verge, Get Lost
+  B main : Play Riverpyre Verge
+-- T9 A's turn
+   A 20 life 4L(4up) [Tersa Lightshatter 3/3, Hexing 2/2, Hexing 2/2] hand 2: Burst Lightning, Lightning
+   B 14 life 4L(1up) [] hand 7: Consult, Consult, Floodfarm, Get Lost, Jeskai, No More, No More
+  A main : Cast Lightning Strike → P2
+  A main : Cast Burst Lightning → P2
+  A main : Cast Shock → P2
+  A declare attack: Tersa Lightshatter → P2, Hexing Squelcher → P2, Hexing Squelcher → P2
+   A 20 life 4L(0up) [Tersa Lightshatter 3/3t, Hexing 2/2t, Hexing 2/2t] hand 0: 
+   B 0 life 4L(1up) [] hand 7: Consult, Consult, Floodfarm, Get Lost, Jeskai, No More, No More
+200700 A=mono_red_netde(hard) B=jeskai_control(hard) winner=A by life T9

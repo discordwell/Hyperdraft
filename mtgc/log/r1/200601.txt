@@ -1,0 +1,120 @@
+200601 A=jeskai_control(hard) B=sc32_2026_02_0(hard) winner=B by life T16
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Floodfarm, Hallowed, Hallowed, Jeskai, Mountain, Plains, The Unagi
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Jeskai Revelation
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Day of, Floodfarm, Get Lost, Hallowed, No More, Stock Up
+   B 20 life 0L(0up) [] hand 7: Ba Sing, Earthbender, Fecund, Forest, Forest, Forest, Icetill
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 5: Day of, Floodfarm, Get Lost, No More, Stock Up
+   B 20 life 0L(0up) [] hand 8: Ba Sing, Bristly, Earthbender, Fecund, Forest, Forest, Forest, Icetill
+  B main : Play Ba Sing Se
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Day of, Floodfarm, Get Lost, No More, No More, Stock Up
+   B 20 life 1L(0up) [] hand 7: Bristly, Earthbender, Fecund, Forest, Forest, Forest, Icetill
+  A main : Play Floodfarm Verge
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 5: Day of, Get Lost, No More, No More, Stock Up
+   B 20 life 1L(1up) [] hand 8: Bristly, Earthbender, Fecund, Fecund, Forest, Forest, Forest, Icetill
+  B main : Play Forest
+  B main : Cast Bristly Bill, Spine Sower
+  A main respond <Bristly>: Cast No More Lies → Bristly Bill, Spine Sower
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 5: Day of, Floodfarm, Get Lost, No More, Stock Up
+   B 20 life 2L(0up) [] hand 6: Earthbender, Fecund, Fecund, Forest, Forest, Icetill
+  A main : Play Floodfarm Verge
+  A main : Cast Stock Up
+  A main target target: The Unagi of Kyoshi Island, Thundering Falls
+-- T6 B's turn
+   A 20 life 3L(0up) [] hand 5: Day of, Get Lost, No More, The Unagi, Thundering
+   B 20 life 2L(2up) [] hand 7: Earthbender, Fecund, Fecund, Forest, Forest, Icetill, Llanowar
+  B main : Play Forest
+  B main : Cast Earthbender Ascension
+  B main target target: Ba Sing Se
+  B main choice library_search: Forest
+-- T7 A's turn
+   A 20 life 3L(3up) [] hand 5: Day of, Get Lost, No More, The Unagi, Thundering
+   B 20 life 3L(0up) [Ba Sing 2/2t] {Earthbender} hand 5: Fecund, Fecund, Forest, Icetill, Llanowar
+  A main : Play Thundering Falls
+  A main choice surveil: None
+-- T8 B's turn
+   A 20 life 4L(3up) [] hand 5: Day of, Get Lost, Lightning, No More, The Unagi
+   B 20 life 3L(3up) [Ba Sing 2/2] {Earthbender} hand 5: Fecund, Fecund, Forest, Icetill, Llanowar
+  B main : Cast Badgermole Cub
+  A main respond <Badgermole>: Cast No More Lies → Badgermole Cub
+  B main : Play Forest
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Ba Sing Se
+-- T9 A's turn
+   A 20 life 4L(4up) [] hand 4: Day of, Get Lost, Lightning, The Unagi
+   B 20 life 4L(0up) [Ba Sing 4/4t] {Earthbender} hand 4: Fecund, Fecund, Icetill, Llanowar
+  A main : Play Riverpyre Verge
+  A main : Cast Get Lost → Ba Sing Se
+-- T10 B's turn
+   A 20 life 5L(3up) [] hand 3: Day of, Lightning, The Unagi
+   B 20 life 5L(5up) [] {Earthbender, Map, Map} hand 4: Fecund, Fecund, Icetill, Llanowar
+  B main : Cast Fecund Greenshell
+  B main choice shockland: Into your hand
+  B main : Play Forest
+  B main target target: Fecund Greenshell
+  B main : Cast Llanowar Elves
+  A end_ste respond: Cast Lightning Helix → Llanowar Elves
+-- T11 A's turn
+   A 23 life 5L(5up) [] hand 2: Day of, The Unagi
+   B 20 life 6L(0up) [Fecund 5/7] {Earthbender, Map, Map} hand 3: Fabled, Fecund, Icetill
+  A main : Cast Day of Judgment
+-- T12 B's turn
+   A 23 life 5L(1up) [] hand 2: Stock Up, The Unagi
+   B 20 life 6L(6up) [] {Earthbender, Map, Map} hand 4: Fabled, Fecund, Forest, Icetill
+  B main : Cast Fecund Greenshell
+  B main : Cast Sazh's Chocobo
+  B main : Play Fabled Passage
+  B main target target: Fecund Greenshell
+  B main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B main target target: Sazh's Chocobo
+  B main : Cast Llanowar Elves
+-- T13 A's turn
+   A 23 life 5L(5up) [] hand 2: Stock Up, The Unagi
+   B 20 life 7L(0up) [Fecund 5/7, Sazh's 3/4, Llanowar 1/1] {Earthbender, Map, Map} hand 2: Forest, Icetill
+  A main : Cast Quantum Riddler
+-- T14 B's turn
+   A 23 life 5L(0up) [Quantum 4/6] hand 3: Consult, Stock Up, The Unagi
+   B 20 life 7L(7up) [Fecund 5/7, Sazh's 3/4, Llanowar 1/1] {Earthbender, Map, Map} hand 3: Forest, Icetill, Llanowar
+  B main : Cast Icetill Explorer
+  B main : Play Fabled Passage (from graveyard)
+  B main target target: Fecund Greenshell
+  B main : Play Forest
+  B main target target: Sazh's Chocobo
+  B declare attack: Fecund Greenshell → P1, Sazh's Chocobo → P1
+  A declare block: No blocks
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Ba Sing Se
+  B main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B main target target: Icetill Explorer
+  B main : Cast Sapling Nursery
+-- T15 A's turn
+   A 11 life 5L(5up) [Quantum 4/6] hand 3: Consult, Stock Up, The Unagi
+   B 20 life 8L(0up) [Ba Sing 2/2t, Fecund 6/8t, Sazh's 7/8t, Llanowar 1/1t, Icetill 3/5] {Earthbender, Map, Map, Sapling} hand 1: Llanowar
+  A main : Play Meticulous Archive
+  A main choice surveil: Hallowed Fountain
+  A main : Cast The Unagi of Kyoshi Island
+  A declare attack: No attack
+-- T16 B's turn
+   A 11 life 6L(0up) [Quantum 4/6, The Unagi 5/5] hand 2: Consult, Stock Up
+   B 20 life 8L(8up) [Ba Sing 2/2, Fecund 6/8, Sazh's 7/8, Llanowar 1/1, Icetill 3/5] {Earthbender, Map, Map, Sapling} hand 1: Llanowar
+  B main : Play Forest (from graveyard)
+  B main choice <Icetill> shockland: Into your hand
+  B main target target: Sazh's Chocobo
+  B declare attack: Ba Sing Se → P1, Fecund Greenshell → P1, Sazh's Chocobo → P1, Llanowar Elves → P1, Icetill Explorer → P1
+  A declare block: The Unagi of Kyoshi Island blocks Fecund Greenshell, Quantum Riddler blocks Icetill Explorer [block:b629d9b0>93450c8a,952fea88>4c0
+   A -5 life 6L(0up) [Quantum 4/6] hand 2: Consult, Stock Up
+   B 20 life 9L(9up) [Ba Sing 2/2t, Fecund 8/10t, Sazh's 11/12t, Llanowar 3/3t, Icetill 5/7t, Treefolk 5/6] {Earthbender, Map, Map, Sapling} hand 3: Escape, Llanowar, Llanowar
+200601 A=jeskai_control(hard) B=sc32_2026_02_0(hard) winner=B by life T16

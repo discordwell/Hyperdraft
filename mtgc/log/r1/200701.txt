@@ -1,0 +1,146 @@
+200701 A=sc32_2026_02_0(hard) B=jeskai_control(hard) winner=A by life T19
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Badgermole, Bristly, Fabled, Fecund, Icetill, Mightform, Vivien
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Forest
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Ba Sing, Ba Sing, Forest, Forest, Icetill, Promising
+   B 20 life 0L(0up) [] hand 7: Consult, Marang, No More, Steam Vents, Stock Up, Sunbillow, Thundering
+  A main : Play Ba Sing Se
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 5: Ba Sing, Forest, Forest, Icetill, Promising
+   B 20 life 0L(0up) [] hand 8: Consult, Hallowed, Marang, No More, Steam Vents, Stock Up, Sunbillow, Thundering
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Ba Sing, Forest, Forest, Icetill, Promising, Sazh's
+   B 20 life 1L(0up) [] hand 7: Consult, Marang, No More, Steam Vents, Stock Up, Sunbillow, Thundering
+  A main : Play Promising Vein
+  A main : Cast Sazh's Chocobo
+  A main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  A main choice library_search: Forest
+-- T4 B's turn
+   A 20 life 2L(0up) [Sazh's 1/2] hand 4: Ba Sing, Forest, Forest, Icetill
+   B 20 life 1L(1up) [] hand 8: Consult, Marang, No More, Steam Vents, Steam Vents, Stock Up, Sunbillow, Thundering
+  B main : Play Sunbillow Verge
+-- T5 A's turn
+   A 20 life 2L(2up) [Sazh's 1/2] hand 4: Ba Sing, Forest, Forest, Icetill
+   B 20 life 2L(2up) [] hand 7: Consult, Marang, No More, Steam Vents, Steam Vents, Stock Up, Thundering
+  A main : Play Ba Sing Se
+  A main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  A main target target: Ba Sing Se
+  A declare attack: Sazh's Chocobo → P2
+-- T6 B's turn
+   A 20 life 2L(0up) [Sazh's 2/3t, Ba Sing 2/2t] hand 4: Fecund, Forest, Forest, Icetill
+   B 18 life 2L(2up) [] hand 7: Consult, Marang, No More, Steam Vents, Steam Vents, Stock Up, Thundering
+  B main : Play Thundering Falls
+  B main choice surveil: None
+  B main : Cast Get Lost → Sazh's Chocobo
+-- T7 A's turn
+   A 20 life 2L(2up) [Ba Sing 2/2] {Map, Map} hand 5: Badgermole, Fecund, Forest, Forest, Icetill
+   B 18 life 3L(0up) [] hand 6: Consult, Marang, No More, Steam Vents, Steam Vents, Stock Up
+  A main : Cast Badgermole Cub
+  A main target target: Ba Sing Se
+  A main : Play Forest
+  A main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  A main target target: Ba Sing Se
+-- T8 B's turn
+   A 20 life 3L(0up) [Ba Sing 5/5t, Badgermole 2/2] {Map, Map} hand 3: Fecund, Forest, Icetill
+   B 18 life 3L(3up) [] hand 6: Consult, Marang, No More, Steam Vents, Steam Vents, Stock Up
+  B main : Cast Stock Up
+  B main target target: Quantum Riddler, The Unagi of Kyoshi Island
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+-- T9 A's turn
+   A 20 life 3L(3up) [Ba Sing 5/5, Badgermole 2/2] {Map, Map} hand 4: Fecund, Forest, Icetill, Mightform
+   B 18 life 4L(0up) [] hand 7: Consult, Jeskai, Marang, No More, Quantum, Steam Vents, The Unagi
+  A main : Cast Fecund Greenshell
+  A main choice shockland: Into your hand
+  A main : Play Forest
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub
+  A declare attack: Badgermole Cub → P2
+-- T10 B's turn
+   A 20 life 4L(0up) [Ba Sing 5/5t, Badgermole 2/2t, Fecund 4/6] {Map} hand 4: Escape, Fabled, Icetill, Mightform
+   B 16 life 4L(4up) [] hand 7: Consult, Jeskai, Marang, No More, Quantum, Steam Vents, The Unagi
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Cast Get Lost → Fecund Greenshell
+-- T11 A's turn
+   A 20 life 4L(4up) [Ba Sing 5/5, Badgermole 2/2] {Map, Map, Map} hand 5: Escape, Fabled, Forest, Icetill, Mightform
+   B 16 life 5L(0up) [] hand 6: Consult, Jeskai, Marang, No More, Steam Vents, The Unagi
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Ba Sing Se
+  A main choice explore: Leave Earthbender Ascension on top
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub
+  A main choice explore: Leave Earthbender Ascension on top
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub
+  A main choice explore: Leave Earthbender Ascension on top
+  A declare attack: Ba Sing Se → P2, Badgermole Cub → P2
+  A main : Play Fabled Passage
+-- T12 B's turn
+   A 20 life 5L(2up) [Ba Sing 6/6t, Badgermole 4/4t] hand 4: Escape, Forest, Icetill, Mightform
+   B 6 life 5L(5up) [] hand 6: Consult, Jeskai, Marang, No More, Steam Vents, The Unagi
+  B main : Cast Quantum Riddler (from exile)
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+-- T13 A's turn
+   A 20 life 5L(5up) [Ba Sing 6/6, Badgermole 4/4] hand 4: Escape, Forest, Icetill, Mightform
+   B 6 life 6L(0up) [Quantum 4/6] hand 7: Consult, Jeskai, Marang, No More, Plains, Stock Up, The Unagi
+  A main : Play Escape Tunnel
+  A declare attack: Ba Sing Se → P2, Badgermole Cub → P2
+  B declare block: Quantum Riddler blocks Ba Sing Se
+  A main : Cast Icetill Explorer
+  A main : Activate Escape Tunnel: Target creature with power 2 or less can't be blocked this turn → Icetill Explorer
+  A main : Play Promising Vein (from graveyard)
+-- T14 B's turn
+   A 20 life 6L(2up) [Ba Sing 6/6t, Badgermole 4/4t, Icetill 2/4] hand 3: Earthbender, Forest, Mightform
+   B 2 life 6L(6up) [] hand 7: Consult, Jeskai, Marang, No More, Plains, Stock Up, The Unagi
+  B main : Play Plains
+  B main : Cast Jeskai Revelation → Badgermole Cub, Icetill Explorer
+  B cleanup choice discard: Consult the Star Charts
+-- T15 A's turn
+   A 20 life 6L(6up) [Ba Sing 6/6] hand 4: Badgermole, Earthbender, Forest, Mightform
+   B 6 life 7L(0up) [Monk 1/1, Monk 1/1] hand 7: Consult, Marang, No More, No More, No More, Stock Up, The Unagi
+  A main : Cast Fecund Greenshell
+  A main : Play Forest
+  A main : Cast Badgermole Cub
+  A main target target: Ba Sing Se
+-- T16 B's turn
+   A 20 life 6L(1up) [Ba Sing 1/1t, Ba Sing 6/6t, Fecund 4/6, Badgermole 2/2] hand 3: Earthbender, Fecund, Mightform
+   B 6 life 7L(7up) [Monk 1/1, Monk 1/1] hand 7: Consult, Marang, No More, No More, No More, Stock Up, The Unagi
+  B main : Cast Marang River Regent
+  B main target target: Badgermole Cub, Fecund Greenshell
+  B declare attack: Monk → P1
+-- T17 A's turn
+   A 19 life 6L(6up) [Ba Sing 1/1, Ba Sing 6/6] hand 5: Badgermole, Earthbender, Fecund, Fecund, Mightform
+   B 6 life 7L(1up) [Monk 1/1t, Monk 1/1, Marang 6/7] hand 7: Consult, Lightning, No More, No More, No More, Stock Up, The Unagi
+  A main : Cast Fecund Greenshell
+  A main : Cast Sazh's Chocobo
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main : Cast Badgermole Cub
+  A main target target: Forest
+-- T18 B's turn
+   A 19 life 5L(0up) [Ba Sing 1/1t, Forest 1/1t, Ba Sing 6/6t, Fecund 4/6, Sazh's 1/2, Badgermole 2/2] hand 5: Earthbender, Fecund, Icetill, Mightform, Sapling
+   B 6 life 7L(7up) [Monk 1/1, Monk 1/1, Marang 6/7] hand 7: Consult, Lightning, No More, No More, No More, Stock Up, The Unagi
+  B main : Cast Stock Up
+  B main target target: Quantum Riddler, Get Lost
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Cast Get Lost → Fecund Greenshell
+  B declare attack: Monk → P1
+  A declare block: No blocks
+  B cleanup choice discard: Consult the Star Charts
+-- T19 A's turn
+   A 16 life 5L(5up) [Ba Sing 1/1, Forest 1/1, Ba Sing 6/6, Sazh's 1/2, Badgermole 2/2] {Map, Map} hand 5: Earthbender, Fecund, Icetill, Mightform, Sapling
+   B 6 life 7L(0up) [Monk 1/1t, Monk 1/1, Marang 6/7] hand 7: Consult, Lightning, No More, No More, No More, Spell Snare, The Unagi
+  A main : Cast Earthbender Ascension
+  A main target target: Forest
+  A main choice library_search: Forest
+  A declare attack: Ba Sing Se → P2, Forest → P2, Ba Sing Se → P2, Sazh's Chocobo → P2, Forest → P2, Badgermole Cub → P2
+  B declare block: Marang River Regent blocks Ba Sing Se, Monk blocks Badgermole Cub [block:eb656ce2>61f0e9fb,cedc07a3>0011d646]
+   A 16 life 6L(1up) [Ba Sing 1/1t, Forest 1/1t, Sazh's 2/3t, Forest 2/2t, Badgermole 2/2t] {Map, Map, Earthbender} hand 5: Fecund, Forest, Icetill, Mightform, Sapling
+   B 0 life 7L(0up) [Monk 1/1t, Marang 6/7] hand 7: Consult, Lightning, No More, No More, No More, Spell Snare, The Unagi
+200701 A=sc32_2026_02_0(hard) B=jeskai_control(hard) winner=A by life T19

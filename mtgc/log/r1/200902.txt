@@ -1,0 +1,227 @@
+200902 A=simic_ouroboro(hard) B=jeskai_control(hard) winner=B by life T34
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Gene Pollinator, Gene Pollinator, Llanowar, Multiversal, Ouroboroid, Quantum, Spider
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Forest
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Botanical, Multiversal, Negate, Ouroboroid, Ouroboroid, Willowrush
+   B 20 life 0L(0up) [] hand 7: Consult, Elegant, Jeskai, Lightning, No More, Riverpyre, Ultima
+  A main : Play Botanical Sanctum
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 5: Multiversal, Negate, Ouroboroid, Ouroboroid, Willowrush
+   B 20 life 0L(0up) [] hand 8: Consult, Elegant, Jeskai, Lightning, Mistrise, No More, Riverpyre, Ultima
+  B main : Play Elegant Parlor
+  B main choice surveil: None
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Botanical, Multiversal, Negate, Ouroboroid, Ouroboroid, Willowrush
+   B 20 life 1L(0up) [] hand 7: Consult, Jeskai, Lightning, Mistrise, No More, Riverpyre, Ultima
+  A main : Play Botanical Sanctum
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 5: Multiversal, Negate, Ouroboroid, Ouroboroid, Willowrush
+   B 20 life 1L(1up) [] hand 8: Consult, Get Lost, Jeskai, Lightning, Mistrise, No More, Riverpyre, Ultima
+  B main : Play Riverpyre Verge
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 5: Multiversal, Negate, Ouroboroid, Ouroboroid, Willowrush
+   B 20 life 2L(2up) [] hand 7: Consult, Get Lost, Jeskai, Lightning, Mistrise, No More, Ultima
+  A main : Play Willowrush Verge
+  A main : Cast Llanowar Elves
+  B end_ste respond: Cast Lightning Helix → Llanowar Elves
+-- T6 B's turn
+   A 20 life 3L(2up) [] hand 4: Multiversal, Negate, Ouroboroid, Ouroboroid
+   B 23 life 2L(2up) [] hand 6: Consult, Get Lost, Jeskai, Mistrise, No More, Ultima
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+-- T7 A's turn
+   A 20 life 3L(3up) [] hand 4: Multiversal, Negate, Ouroboroid, Ouroboroid
+   B 23 life 3L(2up) [] hand 6: Consult, Get Lost, Jeskai, Mistrise, No More, Ultima
+  A main : Play Multiversal Passage
+  A main choice modal: Forest
+  A main choice shockland: Pay 2 life
+  A main : Cast Ouroboroid
+  B main respond <Ouroboroid>: Cast No More Lies → Ouroboroid
+-- T8 B's turn
+   A 18 life 4L(0up) [] hand 3: Negate, Ouroboroid, Quantum
+   B 23 life 3L(3up) [] hand 5: Consult, Get Lost, Jeskai, Mistrise, Ultima
+  B main : Play Floodfarm Verge
+-- T9 A's turn
+   A 18 life 4L(4up) [] hand 3: Negate, Ouroboroid, Quantum
+   B 23 life 4L(4up) [] hand 5: Consult, Get Lost, Jeskai, Mistrise, Ultima
+  A main : Cast Badgermole Cub
+  A main target target: Botanical Sanctum
+  A declare attack: Botanical Sanctum → P2
+  B end_ste respond: Cast Consult the Star Charts (kicker {1}{U})
+  B end_ste target target: No More Lies, Jeskai Revelation
+-- T10 B's turn
+   A 18 life 3L(1up) [Botanical 1/1t, Badgermole 2/2] hand 3: Negate, Ouroboroid, Quantum
+   B 22 life 4L(4up) [] hand 6: Get Lost, Jeskai, Jeskai, Mistrise, No More, Ultima
+  B main : Play Mistrise Village
+  B main : Cast Get Lost → Badgermole Cub
+-- T11 A's turn
+   A 18 life 3L(3up) [Botanical 1/1] {Map, Map} hand 4: Forest, Negate, Ouroboroid, Quantum
+   B 22 life 5L(3up) [] hand 5: Elegant, Jeskai, Jeskai, No More, Ultima
+  A main : Play Forest
+  A main : Cast Ouroboroid
+  B main respond <Ouroboroid>: Cast No More Lies → Ouroboroid
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Botanical Sanctum
+  A main choice explore: Leave Quantum Riddler on top
+-- T12 B's turn
+   A 18 life 4L(0up) [Botanical 2/2t] {Map} hand 2: Negate, Quantum
+   B 22 life 5L(5up) [] hand 4: Elegant, Jeskai, Jeskai, Ultima
+  B main : Cast Quantum Riddler
+  B main : Play Elegant Parlor
+  B main choice surveil: None
+-- T13 A's turn
+   A 18 life 4L(4up) [Botanical 2/2] {Map} hand 3: Negate, Quantum, Quantum
+   B 22 life 6L(0up) [Quantum 4/6] hand 4: Jeskai, Jeskai, No More, Ultima
+  A main : Cast Quantum Riddler
+-- T14 B's turn
+   A 18 life 4L(0up) [Botanical 2/2t, Quantum 4/6] {Map} hand 3: Disdainful, Negate, Quantum
+   B 22 life 6L(6up) [Quantum 4/6] hand 4: Jeskai, Jeskai, No More, Ultima
+  B declare attack: No attack
+-- T15 A's turn
+   A 18 life 4L(4up) [Botanical 2/2, Quantum 4/6] {Map} hand 3: Disdainful, Negate, Quantum
+   B 22 life 6L(6up) [Quantum 4/6] hand 5: Day of, Jeskai, Jeskai, No More, Ultima
+  A main : Cast Quantum Riddler
+  B main respond <Quantum>: Cast No More Lies → Quantum Riddler
+  A declare attack: No attack
+-- T16 B's turn
+   A 18 life 4L(0up) [Botanical 2/2t, Quantum 4/6] {Map} hand 3: Disdainful, Negate, Spider
+   B 22 life 6L(6up) [Quantum 4/6] hand 4: Day of, Jeskai, Jeskai, Ultima
+  B main : Play Floodfarm Verge
+  B declare attack: No attack
+-- T17 A's turn
+   A 18 life 4L(4up) [Botanical 2/2, Quantum 4/6] {Map} hand 3: Disdainful, Negate, Spider
+   B 22 life 7L(7up) [Quantum 4/6] hand 4: Day of, Jeskai, Jeskai, Ultima
+  A main : Cast Spider Manifestation
+  A main : Cast Gene Pollinator
+  A declare attack: No attack
+  B end_ste respond: Cast Jeskai Revelation → Quantum Riddler, Spider Manifestation
+  A end_ste respond <Jeskai>: Cast Negate → Jeskai Revelation
+-- T18 B's turn
+   A 18 life 4L(0up) [Botanical 2/2t, Quantum 4/6, Spider 2/2, Gene Pollinator 1/2] {Map} hand 1: Disdainful
+   B 22 life 7L(7up) [Quantum 4/6] hand 3: Day of, Jeskai, Ultima
+  B main : Cast Day of Judgment
+-- T19 A's turn
+   A 18 life 5L(5up) [] {Map} hand 1: Disdainful
+   B 22 life 7L(3up) [] hand 3: Consult, Jeskai, Ultima
+  A main : Cast Formidable Speaker
+  A main target target: Disdainful Stroke
+  A main choice library_search: Quantum Riddler
+  A main : Cast Quantum Riddler (warp {1}{U})
+  B end_ste respond: Cast Consult the Star Charts
+  B end_ste target target: Quantum Riddler
+-- T20 B's turn
+   A 18 life 5L(0up) [Formidable 2/4] {Map} hand 2: Llanowar, Marang
+   B 22 life 7L(7up) [] hand 3: Jeskai, Quantum, Ultima
+  B main : Cast Quantum Riddler
+-- T21 A's turn
+   A 18 life 5L(5up) [Formidable 2/4] {Map} hand 2: Llanowar, Marang
+   B 22 life 7L(2up) [Quantum 4/6] hand 4: Hallowed, Jeskai, Quantum, Ultima
+  A main : Cast Quantum Riddler (from exile)
+  A main : Play Breeding Pool
+  A main choice shockland: Pay 2 life
+  A main : Cast Llanowar Elves
+  A declare attack: No attack
+-- T22 B's turn
+   A 16 life 6L(0up) [Formidable 2/4, Quantum 4/6, Llanowar 1/1] {Map} hand 2: Marang, Spider
+   B 22 life 7L(7up) [Quantum 4/6] hand 4: Hallowed, Jeskai, Quantum, Ultima
+  B main : Play Hallowed Fountain
+  B main choice shockland: Pay 2 life
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Cast Marang River Regent
+  B main target target: Formidable Speaker, Quantum Riddler
+  B declare attack: Quantum Riddler → P1
+-- T23 A's turn
+   A 12 life 6L(6up) [Llanowar 1/1] {Map} hand 4: Formidable, Marang, Quantum, Spider
+   B 20 life 8L(0up) [Quantum 4/6t, Marang 6/7] hand 3: Consult, Jeskai, Ultima
+  A main : Play Multiversal Passage
+  A main choice modal: Forest
+  A main choice shockland: Tapped
+  A main : Cast Marang River Regent
+  A main target target: Quantum Riddler, Marang River Regent
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Marang River Regent
+  A main choice explore: Leave Negate on top
+-- T24 B's turn
+   A 12 life 7L(0up) [Llanowar 1/1t, Marang 7/8] hand 3: Formidable, Quantum, Spider
+   B 20 life 8L(8up) [] hand 5: Consult, Jeskai, Marang, Quantum, Ultima
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Thundering Falls
+  B main choice surveil: None
+  B main : Cast Marang River Regent
+  B main target target: Llanowar Elves, Marang River Regent
+-- T25 A's turn
+   A 12 life 7L(7up) [] hand 5: Formidable, Llanowar, Marang, Quantum, Spider
+   B 20 life 9L(0up) [Marang 6/7] hand 4: Consult, Jeskai, The Unagi, Ultima
+  A main : Cast Marang River Regent
+  A main target target: Marang River Regent
+  A main : Cast Llanowar Elves
+-- T26 B's turn
+   A 12 life 7L(0up) [Marang 6/7, Llanowar 1/1] hand 4: Formidable, Negate, Quantum, Spider
+   B 20 life 9L(9up) [] hand 5: Consult, Jeskai, Marang, The Unagi, Ultima
+  B main : Cast Stock Up
+  B main target target: Lightning Helix, Floodfarm Verge
+  B main : Play Floodfarm Verge
+  B main : Cast Marang River Regent
+  B main target target: Llanowar Elves, Marang River Regent
+-- T27 A's turn
+   A 12 life 7L(7up) [] hand 6: Formidable, Llanowar, Marang, Negate, Quantum, Spider
+   B 20 life 10L(1up) [Marang 6/7] hand 5: Consult, Jeskai, Lightning, The Unagi, Ultima
+  A main : Cast Marang River Regent
+  A main target target: Marang River Regent
+  A main : Cast Llanowar Elves
+-- T28 B's turn
+   A 12 life 7L(0up) [Marang 6/7, Llanowar 1/1] hand 5: Badgermole, Formidable, Negate, Quantum, Spider
+   B 20 life 10L(10up) [] hand 6: Consult, Jeskai, Lightning, Marang, The Unagi, Ultima
+  B main : Cast Marang River Regent
+  B main target target: Llanowar Elves, Marang River Regent
+-- T29 A's turn
+   A 12 life 7L(7up) [] hand 7: Badgermole, Formidable, Llanowar, Marang, Negate, Quantum, Spider
+   B 20 life 10L(4up) [Marang 6/7] hand 6: Consult, Jeskai, Lightning, Spell Snare, The Unagi, Ultima
+  A main : Play Botanical Sanctum
+  A main : Cast Marang River Regent
+  A main target target: Marang River Regent
+  A main : Cast Llanowar Elves
+  B end_ste respond: Cast Consult the Star Charts (kicker {1}{U})
+  B end_ste target target: No More Lies, Get Lost
+-- T30 B's turn
+   A 12 life 8L(0up) [Marang 6/7, Llanowar 1/1] hand 5: Badgermole, Formidable, Negate, Quantum, Spider
+   B 20 life 10L(10up) [] hand 8: Get Lost, Jeskai, Lightning, Marang, No More, Spell Snare, The Unagi, Ultima
+  B main : Cast Marang River Regent
+  B main target target: Llanowar Elves, Marang River Regent
+  B cleanup choice discard: Lightning Helix
+-- T31 A's turn
+   A 12 life 8L(8up) [] hand 7: Badgermole, Formidable, Llanowar, Marang, Negate, Quantum, Spider
+   B 20 life 10L(4up) [Marang 6/7] hand 7: Get Lost, Jeskai, Jeskai, No More, Spell Snare, The Unagi, Ultima
+  A main : Cast Marang River Regent
+  B main respond <Marang>: Cast No More Lies → Marang River Regent
+  A main respond <No More>: Cast Negate → No More Lies
+  B main respond <Negate>: Cast Spell Snare → Negate
+-- T32 B's turn
+   A 12 life 8L(0up) [] hand 6: Badgermole, Craterhoof, Formidable, Llanowar, Quantum, Spider
+   B 20 life 10L(10up) [Marang 6/7] hand 5: Get Lost, Jeskai, Jeskai, The Unagi, Ultima
+  B main : Cast Quantum Riddler (from exile)
+  B main : Cast Quantum Riddler (from exile)
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+  B declare attack: Marang River Regent → P1
+-- T33 A's turn
+   A 6 life 8L(8up) [] hand 7: Badgermole, Craterhoof, Formidable, Llanowar, Quantum, Spider, Willowrush
+   B 20 life 11L(0up) [Marang 6/7t, Quantum 4/6, Quantum 4/6] hand 7: Get Lost, Jeskai, Jeskai, Jeskai, Mountain, The Unagi, Ultima
+  A main : Cast Quantum Riddler
+  A main : Play Willowrush Verge
+  A main : Cast Spider Manifestation
+  A main : Cast Badgermole Cub
+  A main target target: Botanical Sanctum
+-- T34 B's turn
+   A 6 life 8L(0up) [Botanical 1/1t, Quantum 4/6, Spider 2/2, Badgermole 2/2] hand 4: Craterhoof, Forest, Formidable, Llanowar
+   B 20 life 11L(11up) [Marang 6/7, Quantum 4/6, Quantum 4/6] hand 7: Get Lost, Jeskai, Jeskai, Jeskai, Mountain, The Unagi, Ultima
+  B main : Cast Jeskai Revelation → Badgermole Cub, Spider Manifestation
+  B declare attack: Marang River Regent → P1, Quantum Riddler → P1, Quantum Riddler → P1
+  A declare block: Quantum Riddler blocks Quantum Riddler
+  B declare respond: Cast Get Lost → Quantum Riddler
+   A -4 life 8L(0up) [Botanical 1/1t] {Map, Map} hand 5: Badgermole, Craterhoof, Forest, Formidable, Llanowar
+   B 24 life 11L(2up) [Marang 6/7t, Quantum 4/6t, Quantum 4/6t, Monk 1/1, Monk 1/1] hand 8: Get Lost, Jeskai, Jeskai, Mountain, Stock Up, Sunbillow, The Unagi, Ultima
+200902 A=simic_ouroboro(hard) B=jeskai_control(hard) winner=B by life T34

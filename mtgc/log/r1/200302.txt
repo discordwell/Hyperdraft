@@ -1,0 +1,106 @@
+200302 A=simic_ouroboro(hard) B=jeskai_control(hard) winner=A by life T17
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Badgermole, Botanical, Breeding, Breeding, Forest, Nature's, Spider
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Badgermole, Botanical, Breeding, Breeding, Forest, Nature's, Spider
+   B 20 life 0L(0up) [] hand 7: Consult, Floodfarm, Get Lost, Get Lost, Lightning, Mistrise, Plains
+  A main : Play Botanical Sanctum
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 6: Badgermole, Breeding, Breeding, Forest, Nature's, Spider
+   B 20 life 0L(0up) [] hand 8: Consult, Floodfarm, Get Lost, Get Lost, Hallowed, Lightning, Mistrise, Plains
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Badgermole, Breeding, Breeding, Forest, Marang, Nature's, Spider
+   B 20 life 1L(0up) [] hand 7: Consult, Floodfarm, Get Lost, Get Lost, Lightning, Mistrise, Plains
+  A main : Play Forest
+  A main : Cast Spider Manifestation
+-- T4 B's turn
+   A 20 life 2L(0up) [Spider 2/2] hand 5: Badgermole, Breeding, Breeding, Marang, Nature's
+   B 20 life 1L(1up) [] hand 8: Consult, Floodfarm, Get Lost, Get Lost, Jeskai, Lightning, Mistrise, Plains
+  B main : Play Floodfarm Verge
+  B main : Cast Get Lost → Spider Manifestation
+-- T5 A's turn
+   A 20 life 2L(2up) [] {Map, Map} hand 6: Badgermole, Breeding, Breeding, Llanowar, Marang, Nature's
+   B 20 life 2L(0up) [] hand 6: Consult, Get Lost, Jeskai, Lightning, Mistrise, Plains
+  A main : Play Breeding Pool
+  A main choice shockland: Pay 2 life
+  A main : Cast Badgermole Cub
+  A main target target: Breeding Pool
+  A main : Cast Llanowar Elves
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub
+-- T6 B's turn
+   A 18 life 2L(0up) [Breeding 1/1t, Badgermole 2/2, Llanowar 1/1] {Map} hand 4: Botanical, Breeding, Marang, Nature's
+   B 20 life 2L(2up) [] hand 6: Consult, Get Lost, Jeskai, Lightning, Mistrise, Plains
+  B main : Play Mistrise Village
+-- T7 A's turn
+   A 18 life 2L(2up) [Breeding 1/1, Badgermole 2/2, Llanowar 1/1] {Map} hand 4: Botanical, Breeding, Marang, Nature's
+   B 20 life 3L(2up) [] hand 6: Consult, Get Lost, Jeskai, Lightning, No More, Plains
+  A main : Play Forest
+  A main : Cast Nature's Rhythm (X=5)
+  B main respond <Nature's>: Cast No More Lies → Nature's Rhythm
+  A declare attack: Badgermole Cub → P2
+-- T8 B's turn
+   A 18 life 3L(0up) [Breeding 1/1t, Badgermole 2/2t, Llanowar 1/1t] {Map} hand 3: Botanical, Breeding, Marang
+   B 18 life 3L(3up) [] hand 5: Consult, Get Lost, Jeskai, Lightning, Plains
+  B main : Play Floodfarm Verge
+  B main : Cast Get Lost → Badgermole Cub
+-- T9 A's turn
+   A 18 life 3L(3up) [Breeding 1/1, Llanowar 1/1] {Map, Map, Map} hand 3: Botanical, Breeding, Marang
+   B 18 life 4L(2up) [] hand 4: Consult, Jeskai, Lightning, Plains
+  A main : Cast Quantum Riddler
+  A main : Play Breeding Pool
+  A main choice shockland: Pay 2 life
+  A main : Cast Llanowar Elves
+  B end_ste respond: Cast Consult the Star Charts
+  B end_ste target target: Stock Up
+-- T10 B's turn
+   A 16 life 4L(0up) [Breeding 1/1t, Llanowar 1/1t, Quantum 4/6, Llanowar 1/1] {Map, Map, Map} hand 2: Botanical, Marang
+   B 18 life 4L(4up) [] hand 4: Jeskai, Lightning, Plains, Stock Up
+  B main : Cast Stock Up
+  B main target target: Day of Judgment, Jeskai Revelation
+  B main : Play Plains
+  B main : Cast Get Lost → Quantum Riddler
+-- T11 A's turn
+   A 16 life 4L(4up) [Breeding 1/1, Llanowar 1/1, Llanowar 1/1] {Map, Map, Map, Map, Map} hand 2: Botanical, Marang
+   B 18 life 5L(0up) [] hand 4: Day of, Jeskai, Jeskai, Lightning
+  A main : Cast Nature's Rhythm (X=5)
+  A main choice library_search: Ouroboroid
+-- T12 B's turn
+   A 16 life 4L(0up) [Breeding 2/2t, Llanowar 2/2t, Llanowar 2/2t, Ouroboroid 2/4] {Map, Map, Map, Map, Map} hand 2: Botanical, Marang
+   B 18 life 5L(5up) [] hand 4: Day of, Jeskai, Jeskai, Lightning
+  B main : Cast Day of Judgment
+  A main choice shockland: Tapped
+-- T13 A's turn
+   A 16 life 5L(5up) [] {Map, Map, Map, Map, Map} hand 2: Botanical, Marang
+   B 18 life 5L(1up) [] hand 4: Consult, Jeskai, Jeskai, Lightning
+  A main : Play Botanical Sanctum
+  A main : Cast Ouroboroid
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Ouroboroid
+  A main choice explore: Leave Formidable Speaker on top
+-- T14 B's turn
+   A 16 life 6L(0up) [Ouroboroid 4/6] {Map, Map, Map, Map} hand 1: Marang
+   B 18 life 5L(5up) [] hand 4: Consult, Jeskai, Jeskai, Lightning
+  B main : Cast Quantum Riddler
+-- T15 A's turn
+   A 16 life 6L(6up) [Ouroboroid 4/6] {Map, Map, Map, Map} hand 1: Marang
+   B 18 life 5L(0up) [Quantum 4/6] hand 5: Consult, Jeskai, Jeskai, Lightning, The Unagi
+  A main : Cast Marang River Regent
+  A main target target: Quantum Riddler
+  A declare attack: Ouroboroid → P2
+-- T16 B's turn
+   A 16 life 6L(0up) [Ouroboroid 8/10t, Marang 10/11] {Map, Map, Map, Map} hand 1: Formidable
+   B 10 life 5L(5up) [] hand 6: Consult, Jeskai, Jeskai, Lightning, Quantum, The Unagi
+  B main : Cast Quantum Riddler
+  B main : Play Riverpyre Verge
+-- T17 A's turn
+   A 16 life 6L(6up) [Ouroboroid 8/10, Marang 10/11] {Map, Map, Map, Map} hand 2: Formidable, Quantum
+   B 10 life 6L(1up) [Quantum 4/6] hand 6: Consult, Jeskai, Jeskai, Lightning, Quantum, The Unagi
+  A declare attack: Ouroboroid → P2, Marang River Regent → P2
+  B declare block: Quantum Riddler blocks Marang River Regent
+   A 16 life 6L(6up) [Ouroboroid 16/18t, Marang 18/19t] {Map, Map, Map, Map} hand 2: Formidable, Quantum
+   B -6 life 6L(1up) [] hand 6: Consult, Jeskai, Jeskai, Lightning, Quantum, The Unagi
+200302 A=simic_ouroboro(hard) B=jeskai_control(hard) winner=A by life T17

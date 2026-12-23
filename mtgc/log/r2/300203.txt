@@ -1,0 +1,109 @@
+300203 A=sc32_2026_02_0(hard) B=sc32_2026_02_0(hard) winner=A by life T13
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Agna Qel'a, Burst Lightning, Combustion, Gran-Gran, Iroh's, Island, Multiversal
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Agna Qel'a, Burst Lightning, Combustion, Gran-Gran, Iroh's, Island, Multiversal
+   B 20 life 0L(0up) [] hand 7: Bristly, Escape, Fabled, Fabled, Forest, Forest, Llanowar
+  A main : Play Island
+  A main : Cast Gran-Gran
+-- T2 B's turn
+   A 20 life 1L(0up) [Gran-Gran 1/2] hand 5: Agna Qel'a, Burst Lightning, Combustion, Iroh's, Multiversal
+   B 20 life 0L(0up) [] hand 8: Bristly, Earthbender, Escape, Fabled, Fabled, Forest, Forest, Llanowar
+  B main : Play Forest
+  B main : Cast Llanowar Elves
+-- T3 A's turn
+   A 20 life 1L(1up) [Gran-Gran 1/2] hand 6: Agna Qel'a, Burst Lightning, Combustion, Iroh's, Multiversal, Nova Hellkite
+   B 20 life 1L(0up) [Llanowar 1/1] hand 6: Bristly, Earthbender, Escape, Fabled, Fabled, Forest
+  A main : Play Multiversal Passage
+  A main choice modal: Mountain
+  A main choice shockland: Pay 2 life
+  A main : Cast Burst Lightning → Llanowar Elves
+  A declare attack: Gran-Gran → P2
+  A declare choice discard: Iroh's Demonstration
+-- T4 B's turn
+   A 18 life 2L(1up) [Gran-Gran 1/2t] hand 4: Agna Qel'a, Combustion, Nova Hellkite, Nova Hellkite
+   B 19 life 1L(1up) [] hand 7: Bristly, Earthbender, Earthbender, Escape, Fabled, Fabled, Forest
+  B main : Play Forest
+  B main : Cast Bristly Bill, Spine Sower
+-- T5 A's turn
+   A 18 life 2L(2up) [Gran-Gran 1/2] hand 4: Agna Qel'a, Combustion, Nova Hellkite, Nova Hellkite
+   B 19 life 2L(0up) [Bristly 2/2] hand 5: Earthbender, Earthbender, Escape, Fabled, Fabled
+  A main : Play Agna Qel'a
+  A main : Cast Burst Lightning → Bristly Bill, Spine Sower
+  A declare attack: Gran-Gran → P2
+  A declare choice discard: Gran-Gran
+-- T6 B's turn
+   A 18 life 3L(2up) [Gran-Gran 1/2t] hand 3: Combustion, Nova Hellkite, Nova Hellkite
+   B 18 life 2L(2up) [] hand 6: Earthbender, Earthbender, Escape, Fabled, Fabled, Forest
+  B main : Play Forest
+  B main : Cast Earthbender Ascension
+  B main target target: Forest
+  B main choice library_search: Forest
+-- T7 A's turn
+   A 18 life 3L(3up) [Gran-Gran 1/2] hand 3: Combustion, Nova Hellkite, Nova Hellkite
+   B 18 life 3L(0up) [Forest 2/2t] {Earthbender} hand 4: Earthbender, Escape, Fabled, Fabled
+  A main : Cast Combustion Technique → Forest
+  A main : Cast Stormchaser's Talent
+  A declare attack: Gran-Gran → P2
+  A declare choice discard: Mountain
+-- T8 B's turn
+   A 18 life 3L(0up) [Gran-Gran 1/2t, Otter 1/1] {Stormchaser's} hand 2: Nova Hellkite, Nova Hellkite
+   B 17 life 3L(3up) [] {Earthbender} hand 5: Earthbender, Escape, Escape, Fabled, Fabled
+  B main : Cast Earthbender Ascension
+  B main target target: Forest
+  B main choice library_search: Forest
+  B main : Play Fabled Passage
+  B main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B main target <Earthbender> target: Forest
+-- T9 A's turn
+   A 18 life 3L(3up) [Gran-Gran 1/2, Otter 1/1] {Stormchaser's} hand 2: Nova Hellkite, Nova Hellkite
+   B 17 life 4L(1up) [Forest 3/3t] {Earthbender, Earthbender} hand 3: Escape, Escape, Fabled
+  A main : Cast Tersa Lightshatter
+  A main choice discard: None
+  A declare attack: Gran-Gran → P2, Otter → P2, Tersa Lightshatter → P2
+  A declare choice discard: Burnout Bashtronaut
+-- T10 B's turn
+   A 18 life 3L(0up) [Gran-Gran 1/2t, Otter 1/1t, Tersa Lightshatter 3/3t] {Stormchaser's} hand 2: Nova Hellkite, Nova Hellkite
+   B 12 life 4L(4up) [Forest 3/3] {Earthbender, Earthbender} hand 4: Escape, Escape, Fabled, Promising
+  B main : Play Fabled Passage
+  B main target <Earthbender> target: Forest
+  B main target target: Forest
+  B main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B main target <Earthbender> target: Forest
+  B main target target: Forest
+  B declare attack: No attack
+-- T11 A's turn
+   A 18 life 3L(3up) [Gran-Gran 1/2, Otter 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 2: Nova Hellkite, Nova Hellkite
+   B 12 life 5L(5up) [Forest 7/7] {Earthbender, Earthbender} hand 3: Escape, Escape, Promising
+  A main : Play Spirebluff Canal
+  A main : Cast Nova Hellkite (warp {2}{R})
+  A main target target_with_callback: Forest
+  A declare attack: Nova Hellkite → P2
+-- T12 B's turn
+   A 18 life 4L(0up) [Gran-Gran 1/2, Otter 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 1: Nova Hellkite
+   B 8 life 5L(5up) [Forest 7/7] {Earthbender, Earthbender} hand 4: Escape, Escape, Llanowar, Promising
+  B main : Play Escape Tunnel
+  B main target <Earthbender> target: Forest
+  B main target target: Forest
+  B main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B main target <Earthbender> target: Forest
+  B main target target: Forest
+  B declare attack: Forest → P1
+  A declare block: No blocks
+  B main : Cast Llanowar Elves
+-- T13 A's turn
+   A 7 life 4L(4up) [Gran-Gran 1/2, Otter 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 1: Nova Hellkite
+   B 8 life 6L(4up) [Forest 11/11t, Llanowar 1/1] {Earthbender, Earthbender} hand 2: Escape, Promising
+  A main : Cast Nova Hellkite (warp {2}{R})
+  A main target target_with_callback: Llanowar Elves
+  A declare attack: Gran-Gran → P2, Otter → P2, Tersa Lightshatter → P2, Nova Hellkite → P2
+  A declare choice discard: Mountain
+   A 7 life 4L(1up) [Gran-Gran 1/2t, Otter 1/1t, Tersa Lightshatter 3/3t] {Stormchaser's} hand 1: Nova Hellkite
+   B -1 life 6L(4up) [Forest 11/11t] {Earthbender, Earthbender} hand 2: Escape, Promising
+300203 A=sc32_2026_02_0(hard) B=sc32_2026_02_0(hard) winner=A by life T13

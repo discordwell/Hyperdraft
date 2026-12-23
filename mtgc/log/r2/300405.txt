@@ -1,0 +1,109 @@
+300405 A=sc32_2026_02_0(hard) B=simic_ouroboro(hard) winner=B by life T14
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Combustion, Firebending, Iroh's, Quantum, Quantum, Quantum
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Combustion Technique, Combustion Technique
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 5: Burnout, Combustion, Mountain, Stormchaser's, Stormchaser's
+   B 20 life 0L(0up) [] hand 7: Breeding, Forest, Formidable, Llanowar, Marang, Multiversal, Spider
+  A main : Play Mountain
+  A main : Cast Burnout Bashtronaut
+-- T2 B's turn
+   A 20 life 1L(0up) [Burnout 1/1] hand 3: Combustion, Stormchaser's, Stormchaser's
+   B 20 life 0L(0up) [] hand 8: Breeding, Disdainful, Forest, Formidable, Llanowar, Marang, Multiversal, Spider
+  B main : Play Breeding Pool
+  B main choice shockland: Pay 2 life
+  B main : Cast Llanowar Elves
+-- T3 A's turn
+   A 20 life 1L(1up) [Burnout 1/1] hand 4: Burnout, Combustion, Stormchaser's, Stormchaser's
+   B 18 life 1L(0up) [Llanowar 1/1] hand 6: Disdainful, Forest, Formidable, Marang, Multiversal, Spider
+  A declare attack: Burnout Bashtronaut → P2
+  B declare block: No blocks
+  A main : Cast Burnout Bashtronaut
+-- T4 B's turn
+   A 20 life 1L(0up) [Burnout 1/1t, Burnout 1/1] hand 3: Combustion, Stormchaser's, Stormchaser's
+   B 17 life 1L(1up) [Llanowar 1/1] hand 7: Disdainful, Forest, Formidable, Marang, Multiversal, Quantum, Spider
+  B main : Play Forest
+  B main : Cast Spider Manifestation
+  B declare attack: No attack
+-- T5 A's turn
+   A 20 life 1L(1up) [Burnout 1/1, Burnout 1/1] hand 4: Combustion, Steam Vents, Stormchaser's, Stormchaser's
+   B 17 life 2L(0up) [Llanowar 1/1, Spider 2/2] hand 5: Disdainful, Formidable, Marang, Multiversal, Quantum
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+  A main : Cast Combustion Technique → Spider Manifestation
+  A declare attack: Burnout Bashtronaut → P2, Burnout Bashtronaut → P2
+  B declare block: No blocks
+-- T6 B's turn
+   A 18 life 2L(0up) [Burnout 1/1t, Burnout 1/1t] hand 2: Stormchaser's, Stormchaser's
+   B 15 life 2L(2up) [Llanowar 1/1] hand 6: Botanical, Disdainful, Formidable, Marang, Multiversal, Quantum
+  B main : Play Botanical Sanctum
+  B main : Cast Formidable Speaker
+  B main target target: Disdainful Stroke
+  B main choice library_search: Quantum Riddler
+  B declare attack: No attack
+-- T7 A's turn
+   A 18 life 2L(2up) [Burnout 1/1, Burnout 1/1] hand 2: Stormchaser's, Stormchaser's
+   B 15 life 3L(0up) [Llanowar 1/1, Formidable 2/4] hand 4: Marang, Multiversal, Quantum, Quantum
+  A main : Cast Burst Lightning → Llanowar Elves
+  A main : Cast Stormchaser's Talent
+  A declare attack: Burnout Bashtronaut → P2, Burnout Bashtronaut → P2
+  B declare block: No blocks
+-- T8 B's turn
+   A 18 life 2L(0up) [Burnout 1/1t, Burnout 1/1t, Otter 1/1] {Stormchaser's} hand 1: Stormchaser's
+   B 13 life 3L(3up) [Formidable 2/4] hand 4: Marang, Multiversal, Quantum, Quantum
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Play Multiversal Passage
+  B main choice modal: Forest
+  B main choice shockland: Pay 2 life
+  B main : Cast Badgermole Cub
+  B main target target: Botanical Sanctum
+  B declare attack: No attack
+-- T9 A's turn
+   A 18 life 2L(2up) [Burnout 1/1, Burnout 1/1, Otter 1/1] {Stormchaser's} hand 1: Stormchaser's
+   B 11 life 3L(0up) [Botanical 1/1t, Formidable 2/4, Badgermole 2/2] hand 3: Breeding, Marang, Quantum
+  A main : Play Island
+  A main : Cast Stormchaser's Talent
+  A declare attack: No attack
+-- T10 B's turn
+   A 18 life 3L(2up) [Burnout 1/1, Burnout 1/1, Otter 1/1, Otter 1/1] {Stormchaser's, Stormchaser's} hand 0: 
+   B 11 life 3L(3up) [Botanical 1/1, Formidable 2/4, Badgermole 2/2] hand 3: Breeding, Marang, Quantum
+  B main : Play Breeding Pool
+  B main choice shockland: Tapped
+  B main : Cast Ouroboroid
+  B declare attack: No attack
+  B main : Activate Formidable Speaker: {1}, {T}: Untap another target permanent. → Botanical Sanctum
+  B main : Cast Quantum Riddler (warp {1}{U})
+-- T11 A's turn
+   A 18 life 3L(3up) [Burnout 1/1, Burnout 1/1, Otter 1/1, Otter 1/1] {Stormchaser's, Stormchaser's} hand 0: 
+   B 11 life 4L(0up) [Botanical 2/2t, Formidable 3/5t, Badgermole 3/3, Ouroboroid 2/4] hand 3: Forest, Marang, Willowrush
+  A main : Cast Burst Lightning → Botanical Sanctum
+  A declare attack: No attack
+-- T12 B's turn
+   A 18 life 3L(2up) [Burnout 1/1, Burnout 1/1, Otter 1/1, Otter 1/1] {Stormchaser's, Stormchaser's} hand 0: 
+   B 11 life 5L(5up) [Formidable 3/5, Badgermole 3/3, Ouroboroid 2/4] hand 3: Forest, Marang, Willowrush
+  B main : Play Willowrush Verge
+  B main : Cast Marang River Regent
+  B main target target: Burnout Bashtronaut, Burnout Bashtronaut
+  B declare attack: Formidable Speaker → P1, Badgermole Cub → P1
+  A declare block: No blocks
+-- T13 A's turn
+   A 8 life 3L(3up) [Otter 1/1, Otter 1/1] {Stormchaser's, Stormchaser's} hand 3: Burnout, Burnout, Steam Vents
+   B 11 life 6L(0up) [Formidable 5/7t, Badgermole 5/5t, Ouroboroid 4/6, Marang 8/9] hand 2: Forest, Willowrush
+  A main : Play Steam Vents
+  A main choice shockland: Tapped
+  A main : Cast Burnout Bashtronaut
+  A main : Cast Burnout Bashtronaut
+  A declare attack: No attack
+-- T14 B's turn
+   A 8 life 4L(1up) [Otter 1/1, Otter 1/1, Burnout 1/1, Burnout 1/1] {Stormchaser's, Stormchaser's} hand 0: 
+   B 11 life 6L(6up) [Formidable 5/7, Badgermole 5/5, Ouroboroid 4/6, Marang 8/9] hand 2: Forest, Willowrush
+  B declare attack: Formidable Speaker → P1, Badgermole Cub → P1, Ouroboroid → P1, Marang River Regent → P1
+  A declare block: Otter blocks Formidable Speaker, Otter blocks Badgermole Cub, Burnout Bashtronaut blocks Ouroboroid
+   A -4 life 4L(1up) [Burnout 1/1] {Stormchaser's, Stormchaser's} hand 0: 
+   B 11 life 6L(6up) [Formidable 9/11t, Badgermole 9/9t, Ouroboroid 8/10t, Marang 12/13t] hand 3: Forest, Nature's, Willowrush
+300405 A=sc32_2026_02_0(hard) B=simic_ouroboro(hard) winner=B by life T14

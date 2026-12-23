@@ -1,0 +1,93 @@
+300404 A=azorius_simula(hard) B=simic_ouroboro(hard) winner=B by life T14
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Day of, Demolition, Floodfarm, Hallowed, Meticulous, Restless, Seam Rip
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Day of, Demolition, Floodfarm, Hallowed, Meticulous, Restless, Seam Rip
+   B 20 life 0L(0up) [] hand 7: Forest, Gene Pollinator, Llanowar, Negate, Ouroboroid, Spider, Willowrush
+  A main : Play Restless Anchorage
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Day of, Demolition, Floodfarm, Hallowed, Meticulous, Seam Rip
+   B 20 life 0L(0up) [] hand 8: Botanical, Forest, Gene Pollinator, Llanowar, Negate, Ouroboroid, Spider, Willowrush
+  B main : Play Botanical Sanctum
+  B main : Cast Gene Pollinator
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Day of, Demolition, Floodfarm, Hallowed, Meticulous, Restless, Seam Rip
+   B 20 life 1L(0up) [Gene Pollinator 1/2] hand 6: Forest, Llanowar, Negate, Ouroboroid, Spider, Willowrush
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+  A main : Cast Seam Rip
+  A main target target: Gene Pollinator
+-- T4 B's turn
+   A 20 life 2L(0up) [] {Seam Rip} hand 5: Day of, Demolition, Floodfarm, Meticulous, Restless
+   B 20 life 1L(1up) [] hand 7: Forest, Llanowar, Multiversal, Negate, Ouroboroid, Spider, Willowrush
+  B main : Play Willowrush Verge
+  B main : Cast Spider Manifestation
+-- T5 A's turn
+   A 20 life 2L(2up) [] {Seam Rip} hand 6: Day of, Demolition, Floodfarm, Meticulous, Plains, Restless
+   B 20 life 2L(0up) [Spider 2/2] hand 5: Forest, Llanowar, Multiversal, Negate, Ouroboroid
+  A main : Play Meticulous Archive
+  A main choice surveil: Floodfarm Verge
+-- T6 B's turn
+   A 20 life 3L(2up) [] {Seam Rip} hand 5: Day of, Demolition, Floodfarm, Plains, Restless
+   B 20 life 2L(2up) [Spider 2/2] hand 6: Forest, Llanowar, Multiversal, Nature's, Negate, Ouroboroid
+  B main : Play Forest
+  B main : Cast Ouroboroid
+  B main : Cast Llanowar Elves
+-- T7 A's turn
+   A 20 life 3L(3up) [] {Seam Rip} hand 5: Day of, Demolition, Floodfarm, Plains, Restless
+   B 20 life 3L(0up) [Spider 3/3t, Ouroboroid 2/4, Llanowar 2/2] hand 3: Multiversal, Nature's, Negate
+  A main : Play Floodfarm Verge
+  A main : Cast Day of Judgment
+-- T8 B's turn
+   A 20 life 4L(0up) [] {Seam Rip} hand 4: Day of, Demolition, Plains, Restless
+   B 20 life 3L(3up) [] hand 4: Multiversal, Multiversal, Nature's, Negate
+  B main : Play Multiversal Passage
+  B main choice modal: Forest
+  B main choice shockland: Pay 2 life
+  B main : Cast Nature's Rhythm (X=2)
+  B main choice library_search: Badgermole Cub
+  B main target target: Botanical Sanctum
+-- T9 A's turn
+   A 20 life 4L(4up) [] {Seam Rip} hand 4: Day of, Demolition, Plains, Restless
+   B 18 life 3L(0up) [Botanical 1/1t, Badgermole 2/2] hand 2: Multiversal, Negate
+  A main : Play Restless Anchorage
+  A main : Cast Day of Judgment
+-- T10 B's turn
+   A 20 life 5L(0up) [] {Seam Rip} hand 3: Demolition, Island, Plains
+   B 18 life 4L(4up) [] hand 3: Multiversal, Negate, Ouroboroid
+  B main : Play Multiversal Passage
+  B main choice modal: Forest
+  B main choice shockland: Tapped
+  B main : Cast Ouroboroid
+-- T11 A's turn
+   A 20 life 5L(5up) [] {Seam Rip} hand 3: Demolition, Island, Plains
+   B 18 life 5L(0up) [Ouroboroid 2/4] hand 1: Negate
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+  A main : Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.
+  A declare attack: Restless Anchorage → P2
+-- T12 B's turn
+   A 20 life 6L(1up) [] {Seam Rip, Map} hand 3: Demolition, Island, Plains
+   B 16 life 5L(5up) [Ouroboroid 2/4] hand 2: Llanowar, Negate
+  B main : Cast Llanowar Elves
+  B main : Cast Nature's Rhythm (harmonize, tapping a creature) (X=2)
+  B main choice library_search: Badgermole Cub
+  B main target target: Botanical Sanctum
+-- T13 A's turn
+   A 20 life 6L(6up) [] {Seam Rip, Map} hand 3: Demolition, Island, Plains
+   B 16 life 4L(0up) [Botanical 3/3t, Ouroboroid 4/6t, Llanowar 3/3, Badgermole 4/4] hand 1: Negate
+  A main : Play Island
+  A main : Activate Restless Anchorage: {1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Restless Anchorage
+  A main choice explore: Leave No More Lies on top
+  A declare attack: Restless Anchorage → P2
+-- T14 B's turn
+   A 20 life 7L(2up) [] {Seam Rip, Map} hand 3: Demolition, Meticulous, Plains
+   B 13 life 4L(4up) [Botanical 3/3, Ouroboroid 4/6, Llanowar 3/3, Badgermole 4/4] hand 2: Formidable, Negate
+  B declare attack: Botanical Sanctum → P1, Ouroboroid → P1, Llanowar Elves → P1, Badgermole Cub → P1
+   A -10 life 7L(2up) [] {Seam Rip, Map} hand 3: Demolition, Meticulous, Plains
+   B 13 life 4L(4up) [Botanical 7/7t, Ouroboroid 8/10t, Llanowar 7/7t, Badgermole 8/8t] hand 2: Formidable, Negate
+300404 A=azorius_simula(hard) B=simic_ouroboro(hard) winner=B by life T14

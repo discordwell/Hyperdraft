@@ -1,0 +1,70 @@
+200100 A=mono_red_netde(hard) B=jeskai_control(hard) winner=A by life T11
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Hexing, Hired Claw, Mountain, Mountain, Mountain, Sear
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Hexing, Hired Claw, Mountain, Mountain, Mountain, Sear
+   B 20 life 0L(0up) [] hand 7: Get Lost, Jeskai, Meticulous, Spell Snare, Steam Vents, Steam Vents, Thundering
+  A main : Play Mountain
+  A main : Cast Hired Claw
+-- T2 B's turn
+   A 20 life 1L(0up) [Hired Claw 1/2] hand 5: Burst Lightning, Hexing, Mountain, Mountain, Sear
+   B 20 life 0L(0up) [] hand 8: Day of, Get Lost, Jeskai, Meticulous, Spell Snare, Steam Vents, Steam Vents, Thundering
+  B main : Play Meticulous Archive
+  B main choice surveil: None
+-- T3 A's turn
+   A 20 life 1L(1up) [Hired Claw 1/2] hand 5: Burst Lightning, Hexing, Mountain, Mountain, Sear
+   B 20 life 1L(0up) [] hand 7: Day of, Get Lost, Jeskai, Spell Snare, Steam Vents, Steam Vents, Thundering
+  A main : Play Mountain
+  A main : Cast Hired Claw
+  A declare attack: Hired Claw → P2
+-- T4 B's turn
+   A 20 life 2L(1up) [Hired Claw 1/2t, Hired Claw 1/2] hand 4: Burst Lightning, Hexing, Mountain, Sear
+   B 17 life 1L(1up) [] hand 7: Day of, Get Lost, Jeskai, Spell Snare, Steam Vents, Steam Vents, Thundering
+  B main : Play Thundering Falls
+  B main choice surveil: None
+-- T5 A's turn
+   A 20 life 2L(2up) [Hired Claw 1/2, Hired Claw 1/2] hand 4: Burst Lightning, Hexing, Mountain, Sear
+   B 17 life 2L(1up) [] hand 7: Day of, Elegant, Get Lost, Jeskai, Spell Snare, Steam Vents, Steam Vents
+  A main : Play Mountain
+  A main : Cast Hexing Squelcher
+  A declare attack: Hired Claw → P2, Hired Claw → P2
+-- T6 B's turn
+   A 20 life 3L(1up) [Hired Claw 1/2t, Hired Claw 1/2t, Hexing 2/2] hand 3: Burst Lightning, Mountain, Sear
+   B 13 life 2L(2up) [] hand 7: Day of, Elegant, Get Lost, Jeskai, Spell Snare, Steam Vents, Steam Vents
+  B main : Play Elegant Parlor
+  B main choice surveil: None
+  A end_ste respond: Cast Burst Lightning → P2
+-- T7 A's turn
+   A 20 life 3L(3up) [Hired Claw 1/2, Hired Claw 1/2, Hexing 2/2] hand 2: Mountain, Sear
+   B 11 life 3L(2up) [] hand 7: Day of, Get Lost, Jeskai, No More, Spell Snare, Steam Vents, Steam Vents
+  A main : Play Mountain
+  A declare attack: Hired Claw → P2, Hired Claw → P2, Hexing Squelcher → P2
+  A declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+  A declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+-- T8 B's turn
+   A 20 life 4L(0up) [Hired Claw 2/3t, Hired Claw 2/3t, Hexing 2/2t] hand 2: Mountain, Sear
+   B 3 life 3L(3up) [] hand 7: Day of, Get Lost, Jeskai, No More, Spell Snare, Steam Vents, Steam Vents
+  B main : Play Steam Vents
+  B main choice shockland: Pay 2 life
+  B main : Cast Day of Judgment
+-- T9 A's turn
+   A 20 life 4L(4up) [] hand 3: Hexing, Mountain, Sear
+   B 1 life 4L(0up) [] hand 6: Consult, Get Lost, Jeskai, No More, Spell Snare, Steam Vents
+  A main : Play Mountain
+  A main : Cast Hexing Squelcher
+-- T10 B's turn
+   A 20 life 5L(3up) [Hexing 2/2] hand 1: Sear
+   B 1 life 4L(4up) [] hand 6: Consult, Get Lost, Jeskai, No More, Spell Snare, Steam Vents
+  B main : Cast Consult the Star Charts (kicker {1}{U})
+  B main target target: Stock Up, No More Lies
+  B main : Play Steam Vents
+-- T11 A's turn
+   A 20 life 5L(5up) [Hexing 2/2] hand 1: Sear
+   B 1 life 5L(0up) [] hand 7: Get Lost, Jeskai, No More, No More, No More, Spell Snare, Stock Up
+  A declare attack: Hexing Squelcher → P2
+   A 20 life 5L(5up) [Hexing 2/2t] hand 2: Sear, Sunspine
+   B -1 life 5L(0up) [] hand 7: Get Lost, Jeskai, No More, No More, No More, Spell Snare, Stock Up
+200100 A=mono_red_netde(hard) B=jeskai_control(hard) winner=A by life T11

@@ -1,0 +1,53 @@
+200900 A=mono_red_netde(hard) B=jeskai_control(hard) winner=A by life T9
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Mountain, Mountain, Soulstone, Sunspine, Sunspine, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Mountain, Mountain, Soulstone, Sunspine, Sunspine, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 7: Consult, Day of, Floodfarm, Floodfarm, Lightning, Quantum, Sunbillow
+  A main : Play Mountain
+  A main : Cast Burnout Bashtronaut
+-- T2 B's turn
+   A 20 life 1L(0up) [Burnout 1/1] hand 5: Mountain, Soulstone, Sunspine, Sunspine, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 8: Consult, Day of, Floodfarm, Floodfarm, Get Lost, Lightning, Quantum, Sunbillow
+  B main : Play Floodfarm Verge
+-- T3 A's turn
+   A 20 life 1L(1up) [Burnout 1/1] hand 6: Mountain, Mountain, Soulstone, Sunspine, Sunspine, Tersa Lightshatter
+   B 20 life 1L(1up) [] hand 7: Consult, Day of, Floodfarm, Get Lost, Lightning, Quantum, Sunbillow
+  A main : Play Mountain
+  A declare attack: Burnout Bashtronaut → P2
+  A declare respond: Activate Burnout Bashtronaut: {2}: This creature gets +1/+0 until end of turn.
+-- T4 B's turn
+   A 20 life 2L(0up) [Burnout 1/1t] hand 5: Mountain, Soulstone, Sunspine, Sunspine, Tersa Lightshatter
+   B 18 life 1L(1up) [] hand 8: Consult, Day of, Floodfarm, Get Lost, Jeskai, Lightning, Quantum, Sunbillow
+  B main : Play Sunbillow Verge
+-- T5 A's turn
+   A 20 life 2L(2up) [Burnout 1/1] hand 5: Mountain, Soulstone, Sunspine, Sunspine, Tersa Lightshatter
+   B 18 life 2L(2up) [] hand 7: Consult, Day of, Floodfarm, Get Lost, Jeskai, Lightning, Quantum
+  A main : Play Mountain
+  A main : Cast Tersa Lightshatter
+  A main choice discard: None
+  A declare attack: Burnout Bashtronaut → P2, Tersa Lightshatter → P2
+  B declare respond: Cast Get Lost → Tersa Lightshatter
+-- T6 B's turn
+   A 20 life 3L(0up) [Burnout 1/1t] {Map, Map} hand 4: Soulstone, Sunspine, Sunspine, Tersa Lightshatter
+   B 17 life 2L(2up) [] hand 7: Consult, Day of, Floodfarm, Jeskai, Lightning, No More, Quantum
+  B main : Play Floodfarm Verge
+-- T7 A's turn
+   A 20 life 3L(3up) [Burnout 1/1] {Map, Map} hand 4: Soulstone, Sunspine, Sunspine, Tersa Lightshatter
+   B 17 life 3L(3up) [] hand 6: Consult, Day of, Jeskai, Lightning, No More, Quantum
+  A main : Play Mountain
+  A main : Cast Sunspine Lynx
+  A declare attack: Burnout Bashtronaut → P2
+-- T9 A's turn
+   A 20 life 4L(4up) [Burnout 1/1, Sunspine 5/4] {Map, Map} hand 3: Soulstone, Sunspine, Tersa Lightshatter
+   B 12 life 3L(3up) [] hand 7: Consult, Day of, Jeskai, Lightning, No More, Quantum, Quantum
+  A main : Cast Nova Hellkite (warp {2}{R})
+  A main : Play Soulstone Sanctuary
+  A main : Activate Burnout Bashtronaut: {2}: This creature gets +1/+0 until end of turn.
+  A declare attack: Burnout Bashtronaut → P2, Sunspine Lynx → P2, Nova Hellkite → P2
+   A 20 life 5L(0up) [Burnout 1/1t, Sunspine 5/4t] {Map, Map} hand 2: Sunspine, Tersa Lightshatter
+   B -1 life 3L(3up) [] hand 7: Consult, Day of, Jeskai, Lightning, No More, Quantum, Quantum
+200900 A=mono_red_netde(hard) B=jeskai_control(hard) winner=A by life T9

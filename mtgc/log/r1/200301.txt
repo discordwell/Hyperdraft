@@ -1,0 +1,141 @@
+200301 A=sc32_2026_02_0(hard) B=jeskai_control(hard) winner=A by life T19
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Badgermole, Earthbender, Earthbender, Forest, Mightform, Sapling, Sapling
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Forest
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Bristly, Fabled, Forest, Forest, Icetill, Sapling
+   B 20 life 0L(0up) [] hand 7: Floodfarm, Mistrise, No More, Riverpyre, Steam Vents, Stock Up, The Unagi
+  A main : Play Forest
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 5: Bristly, Fabled, Forest, Icetill, Sapling
+   B 20 life 0L(0up) [] hand 8: Consult, Floodfarm, Mistrise, No More, Riverpyre, Steam Vents, Stock Up, The Unagi
+  B main : Play Floodfarm Verge
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Bristly, Escape, Fabled, Forest, Icetill, Sapling
+   B 20 life 1L(1up) [] hand 7: Consult, Mistrise, No More, Riverpyre, Steam Vents, Stock Up, The Unagi
+  A main : Play Forest
+  A main : Cast Bristly Bill, Spine Sower
+-- T4 B's turn
+   A 20 life 2L(0up) [Bristly 2/2] hand 4: Escape, Fabled, Icetill, Sapling
+   B 20 life 1L(1up) [] hand 8: Consult, Mistrise, Mistrise, No More, Riverpyre, Steam Vents, Stock Up, The Unagi
+  B main : Play Steam Vents
+  B main choice shockland: Pay 2 life
+-- T5 A's turn
+   A 20 life 2L(2up) [Bristly 2/2] hand 4: Escape, Fabled, Icetill, Sapling
+   B 18 life 2L(2up) [] hand 7: Consult, Mistrise, Mistrise, No More, Riverpyre, Stock Up, The Unagi
+  A main : Cast Badgermole Cub
+  B main respond <Badgermole>: Cast No More Lies → Badgermole Cub
+  A main : Play Fabled Passage
+  A main target target: Bristly Bill, Spine Sower
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Bristly Bill, Spine Sower
+  A declare attack: Bristly Bill, Spine Sower → P2
+-- T6 B's turn
+   A 20 life 3L(0up) [Bristly 4/4t] hand 3: Escape, Icetill, Sapling
+   B 14 life 2L(2up) [] hand 6: Consult, Mistrise, Mistrise, Riverpyre, Stock Up, The Unagi
+  B main : Play Riverpyre Verge
+  B main : Cast Stock Up
+  B main target target: Day of Judgment, Quantum Riddler
+-- T7 A's turn
+   A 20 life 3L(3up) [Bristly 4/4] hand 4: Escape, Icetill, Sapling, Sapling
+   B 14 life 3L(0up) [] hand 7: Consult, Day of, Mistrise, Mistrise, No More, Quantum, The Unagi
+  A main : Play Escape Tunnel
+  A main target target: Bristly Bill, Spine Sower
+  A main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Bristly Bill, Spine Sower
+  A declare attack: Bristly Bill, Spine Sower → P2
+-- T8 B's turn
+   A 20 life 4L(3up) [Bristly 6/6t] hand 3: Icetill, Sapling, Sapling
+   B 8 life 3L(3up) [] hand 7: Consult, Day of, Mistrise, Mistrise, No More, Quantum, The Unagi
+  B main : Play Plains
+  B main : Cast Day of Judgment
+-- T9 A's turn
+   A 20 life 4L(4up) [] hand 4: Icetill, Mightform, Sapling, Sapling
+   B 8 life 4L(0up) [] hand 6: Consult, Mistrise, Mistrise, No More, Quantum, The Unagi
+  A main : Cast Icetill Explorer
+  A main : Play Fabled Passage (from graveyard)
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main : Play Fabled Passage (from graveyard)
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main : Cast Sapling Nursery
+-- T10 B's turn
+   A 20 life 6L(0up) [Icetill 2/4] {Sapling} hand 2: Mightform, Sapling
+   B 8 life 4L(4up) [] hand 6: Consult, Mistrise, Mistrise, No More, Quantum, The Unagi
+  B main : Play Mistrise Village
+  B main : Cast Quantum Riddler
+-- T11 A's turn
+   A 20 life 6L(6up) [Icetill 2/4] {Sapling} hand 2: Mightform, Sapling
+   B 8 life 5L(0up) [Quantum 4/6] hand 6: Consult, Day of, Meticulous, Mistrise, No More, The Unagi
+  A main : Play Escape Tunnel (from graveyard)
+  A main : Play Fabled Passage (from graveyard)
+  A main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main : Cast Mightform Harmonizer
+  A declare attack: No attack
+  A main : Cast Sapling Nursery
+-- T12 B's turn
+   A 20 life 8L(1up) [Icetill 2/4, Treefolk 3/4, Treefolk 3/4, Treefolk 3/4, Treefolk 3/4, Mightform 4/4] {Sapling, Sapling} hand 1: Forest
+   B 8 life 5L(5up) [Quantum 4/6] hand 6: Consult, Day of, Meticulous, Mistrise, No More, The Unagi
+  B main : Play Floodfarm Verge
+  B main : Cast Day of Judgment
+-- T13 A's turn
+   A 20 life 8L(8up) [] {Sapling, Sapling} hand 1: Forest
+   B 8 life 6L(2up) [] hand 5: Consult, Meticulous, Mistrise, No More, The Unagi
+  A main : Play Forest
+  A main : Cast Sazh's Chocobo
+  B end_ste respond: Cast Consult the Star Charts
+  B end_ste target target: Get Lost
+-- T14 B's turn
+   A 20 life 9L(8up) [Treefolk 3/4, Treefolk 3/4, Sazh's 0/1] {Sapling, Sapling} hand 0: 
+   B 8 life 6L(6up) [] hand 5: Get Lost, Meticulous, Mistrise, No More, The Unagi
+  B main : Play Mistrise Village
+  B main : Cast Get Lost → Treefolk
+-- T15 A's turn
+   A 20 life 9L(9up) [Treefolk 3/4, Sazh's 0/1] {Sapling, Sapling, Map, Map} hand 0: 
+   B 8 life 7L(5up) [] hand 4: Hallowed, Meticulous, No More, The Unagi
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sazh's Chocobo
+  A main choice explore: Leave Fecund Greenshell on top
+  A main : Cast Earthbender Ascension
+  A main target target: Forest
+  A main choice library_search: Forest
+  A declare attack: Forest → P2, Treefolk → P2, Sazh's Chocobo → P2
+  B declare respond: Cast The Unagi of Kyoshi Island
+  B declare block: The Unagi of Kyoshi Island blocks Treefolk
+  A declare respond: Activate Sapling Nursery: {1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.
+  A main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Treefolk
+  A main choice explore: Leave Mightform Harmonizer on top
+-- T16 B's turn
+   A 20 life 9L(1up) [Forest 2/2t, Treefolk 4/5t, Sazh's 2/3t, Treefolk 3/4, Treefolk 3/4] {Sapling, Earthbender} hand 0: 
+   B 4 life 7L(7up) [The Unagi 5/5] hand 3: Hallowed, Meticulous, No More
+  B main : Cast Stock Up
+  B main target target: Day of Judgment, Stock Up
+  B main : Play Hallowed Fountain
+  B main choice shockland: Tapped
+  B main : Cast Day of Judgment
+-- T17 A's turn
+   A 20 life 10L(10up) [Treefolk 3/4] {Sapling, Earthbender} hand 0: 
+   B 4 life 8L(0up) [] hand 3: Meticulous, No More, Stock Up
+  A main : Cast Mightform Harmonizer
+  A declare attack: Treefolk → P2
+-- T18 B's turn
+   A 20 life 10L(6up) [Treefolk 3/4t, Mightform 4/4] {Sapling, Earthbender} hand 0: 
+   B 1 life 8L(8up) [] hand 3: Meticulous, No More, Stock Up
+  B main : Cast Stock Up
+  B main target target: Jeskai Revelation, No More Lies
+-- T19 A's turn
+   A 20 life 10L(10up) [Treefolk 3/4, Mightform 4/4] {Sapling, Earthbender} hand 0: 
+   B 1 life 8L(5up) [] hand 5: Jeskai, Meticulous, No More, No More, Thundering
+  A declare attack: Treefolk → P2, Mightform Harmonizer → P2
+   A 20 life 10L(10up) [Treefolk 3/4t, Mightform 4/4t] {Sapling, Earthbender} hand 1: Sazh's
+   B -6 life 8L(5up) [] hand 5: Jeskai, Meticulous, No More, No More, Thundering
+200301 A=sc32_2026_02_0(hard) B=jeskai_control(hard) winner=A by life T19

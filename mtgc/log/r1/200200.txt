@@ -1,0 +1,58 @@
+200200 A=jeskai_control(hard) B=mono_red_netde(hard) winner=B by life T10
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Consult, Consult, Get Lost, Jeskai, Lightning, Lightning, Quantum
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Mulligan
+  A untap mulligan: Keep
+  A untap choice: Quantum Riddler
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 6: Floodfarm, Floodfarm, Lightning, No More, Quantum, Stock Up
+   B 20 life 0L(0up) [] hand 7: Hexing, Lightning, Mountain, Mountain, Mountain, Shock, Tersa Lightshatter
+  A main : Play Floodfarm Verge
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 5: Floodfarm, Lightning, No More, Quantum, Stock Up
+   B 20 life 0L(0up) [] hand 8: Hexing, Lightning, Mountain, Mountain, Mountain, Mountain, Shock, Tersa Lightshatter
+  B main : Play Mountain
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 5: Floodfarm, Lightning, No More, Quantum, Stock Up
+   B 20 life 1L(1up) [] hand 7: Hexing, Lightning, Mountain, Mountain, Mountain, Shock, Tersa Lightshatter
+  A main : Play Floodfarm Verge
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 5: Jeskai, Lightning, No More, Quantum, Stock Up
+   B 20 life 1L(1up) [] hand 7: Hexing, Lightning, Mountain, Mountain, Mountain, Shock, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Hired Claw
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 5: Jeskai, Lightning, No More, Quantum, Stock Up
+   B 20 life 2L(1up) [Hired Claw 1/2] hand 6: Hexing, Lightning, Mountain, Mountain, Shock, Tersa Lightshatter
+-- T6 B's turn
+   A 20 life 2L(2up) [] hand 6: Day of, Jeskai, Lightning, No More, Quantum, Stock Up
+   B 20 life 2L(2up) [Hired Claw 1/2] hand 6: Hexing, Lightning, Mountain, Mountain, Shock, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Tersa Lightshatter
+  B main choice discard: Shock, Burnout Bashtronaut
+  B declare attack: Hired Claw → P1, Tersa Lightshatter → P1
+-- T8 B's turn
+   A 15 life 2L(2up) [] hand 7: Day of, Jeskai, Jeskai, Lightning, No More, Quantum, Stock Up
+   B 20 life 3L(3up) [Hired Claw 1/2, Tersa Lightshatter 3/3] hand 5: Hexing, Hexing, Hired Claw, Lightning, Mountain
+  B main : Play Mountain
+  B main : Cast Hired Claw
+  B main : Cast Hexing Squelcher
+  B declare attack: Hired Claw → P1, Tersa Lightshatter → P1
+  B main : Cast Burnout Bashtronaut
+-- T9 A's turn
+   A 9 life 2L(2up) [] hand 8: Day of, Hallowed, Jeskai, Jeskai, Lightning, No More, Quantum, Stock Up
+   B 20 life 4L(0up) [Hired Claw 1/2t, Tersa Lightshatter 3/3t, Hired Claw 1/2, Hexing 2/2, Burnout 1/1] hand 2: Hexing, Lightning
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T10 B's turn
+   A 9 life 3L(0up) [] hand 7: Day of, Jeskai, Jeskai, Lightning, No More, Quantum, Stock Up
+   B 20 life 4L(4up) [Hired Claw 1/2, Tersa Lightshatter 3/3, Hired Claw 1/2, Hexing 2/2, Burnout 1/1] hand 2: Hexing, Lightning
+  B declare attack: Hired Claw → P1, Tersa Lightshatter → P1, Hired Claw → P1, Hexing Squelcher → P1, Burnout Bashtronaut → P1
+  B declare respond: Cast Lightning Strike → P1
+  B declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+   A -5 life 3L(0up) [] hand 7: Day of, Jeskai, Jeskai, Lightning, No More, Quantum, Stock Up
+   B 20 life 4L(0up) [Hired Claw 2/3t, Tersa Lightshatter 3/3t, Hired Claw 1/2t, Hexing 2/2t, Burnout 1/1t] hand 2: Hexing, Sunspine
+200200 A=jeskai_control(hard) B=mono_red_netde(hard) winner=B by life T10

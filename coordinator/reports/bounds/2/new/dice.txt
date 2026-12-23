@@ -1,0 +1,7 @@
+6670 0 ['raider', 'horrors'] {'cpu': 1.433, 'wall': 1.438, 'mb': 9.5, 'high': 31.6, 'copies': 134150, 'lines': 8}
+6670 1 ['raider', 'horrors'] {'cpu': 1.6, 'wall': 1.607, 'mb': 8.1, 'high': 30.2, 'copies': 133973, 'lines': 8}
+6670 2 ['raider', 'horrors'] {'cpu': 1.51, 'wall': 1.74, 'mb': 9.0, 'high': 31.1, 'copies': 131225, 'lines': 8}
+6670 3 ['raider', 'horrors'] {'cpu': 1.279, 'wall': 1.332, 'mb': 9.4, 'high': 31.5, 'copies': 132800, 'lines': 8}
+6670 4 ['raider', 'horrors'] {'cpu': 1.772, 'wall': 1.86, 'mb': 8.7, 'high': 30.8, 'copies': 133655, 'lines': 8}
+6670 5 ['raider', 'horrors'] {'cpu': 1.401, 'wall': 1.428, 'mb': 9.9, 'high': 32.0, 'copies': 129010, 'lines': 8}
+6670 6 ['raider', 'horrors'] {'cpu': 1.431, 'wall': 1.443, 'mb': 8.4, 'high': 30.5, 'copies': 131326, 'lines': 8}

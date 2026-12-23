@@ -1,0 +1,99 @@
+300201 A=sc32_2026_02_0(hard) B=mono_red_netde(hard) winner=A by life T15
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Firebending, Firebending, Island, Nova Hellkite, Spirebluff, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Mulligan
+  B untap mulligan: Mulligan
+  B untap mulligan: Keep
+  B untap choice: Tersa Lightshatter, Sunspine Lynx
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Firebending, Firebending, Island, Nova Hellkite, Spirebluff, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 5: Hired Claw, Lightning, Mountain, Sear, Soulstone
+  A main : Play Spirebluff Canal
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 6: Burst Lightning, Firebending, Firebending, Island, Nova Hellkite, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 5: Hired Claw, Lightning, Mountain, Sear, Soulstone
+  B main : Play Mountain
+  B main : Cast Hired Claw
+  A end_ste respond: Cast Firebending Lesson → Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 5: Burst Lightning, Firebending, Island, Nova Hellkite, Tersa Lightshatter
+   B 20 life 1L(0up) [] hand 4: Hexing, Lightning, Sear, Soulstone
+  A main : Play Island
+  A main : Cast Stormchaser's Talent
+-- T4 B's turn
+   A 20 life 2L(1up) [Otter 1/1] {Stormchaser's} hand 4: Burst Lightning, Firebending, Nova Hellkite, Tersa Lightshatter
+   B 20 life 1L(1up) [] hand 4: Hexing, Lightning, Sear, Soulstone
+  B main : Play Mountain
+  B main : Cast Hexing Squelcher
+  A end_ste respond: Cast Firebending Lesson → Hexing Squelcher
+  A end_ste choice <Firebending> counter_unless_paid: Pay 2 life
+-- T5 A's turn
+   A 18 life 2L(2up) [Otter 1/1] {Stormchaser's} hand 3: Burst Lightning, Nova Hellkite, Tersa Lightshatter
+   B 20 life 2L(0up) [] hand 3: Lightning, Sear, Soulstone
+  A main : Play Mountain
+  A main : Cast Tersa Lightshatter
+  A main choice discard: Burst Lightning
+  A declare attack: Otter → P2, Tersa Lightshatter → P2
+-- T6 B's turn
+   A 18 life 3L(0up) [Otter 1/1t, Tersa Lightshatter 3/3t] {Stormchaser's} hand 2: Nova Hellkite, Steam Vents
+   B 16 life 2L(2up) [] hand 3: Lightning, Sear, Soulstone
+  B main : Play Mountain
+  B main : Cast Lightning Strike → Tersa Lightshatter
+-- T7 A's turn
+   A 18 life 3L(3up) [Otter 1/1] {Stormchaser's} hand 3: Nova Hellkite, Quantum, Steam Vents
+   B 16 life 3L(1up) [] hand 2: Sear, Soulstone
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Steam Vents
+  A main choice shockland: Tapped
+  A declare attack: Otter → P2
+-- T8 B's turn
+   A 18 life 4L(1up) [Otter 1/1t] {Stormchaser's} hand 2: Island, Nova Hellkite
+   B 15 life 3L(3up) [] hand 2: Sear, Soulstone
+  B main : Play Soulstone Sanctuary
+  B main : Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.
+-- T9 A's turn
+   A 18 life 4L(4up) [Otter 1/1] {Stormchaser's} hand 3: Island, Nova Hellkite, Tersa Lightshatter
+   B 15 life 3L(0up) [Soulstone 3/3t] hand 2: Burst Lightning, Sear
+  A main : Cast Tersa Lightshatter
+  A main choice discard: Island
+  A main : Play Riverpyre Verge
+  A declare attack: Otter → P2, Tersa Lightshatter → P2
+-- T10 B's turn
+   A 18 life 5L(2up) [Otter 1/1t, Tersa Lightshatter 3/3t] {Stormchaser's} hand 1: Nova Hellkite
+   B 11 life 3L(3up) [Soulstone 3/3] hand 2: Burst Lightning, Sear
+  B main : Cast Sear → Tersa Lightshatter
+  B main : Cast Burnout Bashtronaut
+-- T11 A's turn
+   A 18 life 5L(5up) [Otter 1/1] {Stormchaser's} hand 1: Nova Hellkite
+   B 11 life 3L(1up) [Soulstone 3/3t, Burnout 1/1] hand 1: Burst Lightning
+  A main : Play Steam Vents
+  A main choice shockland: Tapped
+  A main : Cast Nova Hellkite
+  A main target target_with_callback: Burnout Bashtronaut
+  A declare attack: Otter → P2, Nova Hellkite → P2
+  B declare respond: Cast Burst Lightning → Otter
+-- T12 B's turn
+   A 18 life 6L(0up) [Nova Hellkite 4/5t] {Stormchaser's} hand 0: 
+   B 7 life 3L(3up) [Soulstone 3/3] hand 1: Hired Claw
+  B main : Cast Hired Claw
+  B declare attack: Soulstone Sanctuary → P1
+  B declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+-- T13 A's turn
+   A 14 life 6L(6up) [Nova Hellkite 4/5] {Stormchaser's} hand 1: Spirebluff
+   B 7 life 3L(0up) [Soulstone 3/3, Hired Claw 2/3] hand 0: 
+  A main : Cast Quantum Riddler (from exile)
+  A main : Play Spirebluff Canal
+  A declare attack: Nova Hellkite → P2
+-- T14 B's turn
+   A 14 life 7L(1up) [Nova Hellkite 4/5t, Quantum 4/6] {Stormchaser's} hand 2: Island, Nova Hellkite
+   B 3 life 3L(3up) [Soulstone 3/3, Hired Claw 2/3] hand 1: Nova Hellkite
+  B declare attack: No attack
+-- T15 A's turn
+   A 14 life 7L(7up) [Nova Hellkite 4/5, Quantum 4/6] {Stormchaser's} hand 3: Island, Nova Hellkite, Stormchaser's
+   B 3 life 3L(3up) [Soulstone 3/3, Hired Claw 2/3] hand 1: Nova Hellkite
+  A declare attack: Nova Hellkite → P2, Quantum Riddler → P2
+   A 14 life 7L(7up) [Nova Hellkite 4/5t, Quantum 4/6t] {Stormchaser's} hand 3: Island, Nova Hellkite, Stormchaser's
+   B -5 life 3L(3up) [Soulstone 3/3, Hired Claw 2/3] hand 1: Nova Hellkite
+300201 A=sc32_2026_02_0(hard) B=mono_red_netde(hard) winner=A by life T15

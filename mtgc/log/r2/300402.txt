@@ -1,0 +1,127 @@
+300402 A=azorius_simula(hard) B=sc32_2026_02_0(hard) winner=B by life T16
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Aang's, Day of, Demolition, Demolition, Island, Quantum, Restless
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Aang's, Day of, Demolition, Demolition, Island, Quantum, Restless
+   B 20 life 0L(0up) [] hand 7: Badgermole, Fabled, Forest, Forest, Llanowar, Mightform, Promising
+  A main : Play Restless Anchorage
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Aang's, Day of, Demolition, Demolition, Island, Quantum
+   B 20 life 0L(0up) [] hand 8: Badgermole, Fabled, Forest, Forest, Icetill, Llanowar, Mightform, Promising
+  B main : Play Forest
+  B main : Cast Llanowar Elves
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Aang's, Day of, Day of, Demolition, Demolition, Island, Quantum
+   B 20 life 1L(0up) [Llanowar 1/1] hand 6: Badgermole, Fabled, Forest, Icetill, Mightform, Promising
+  A main : Play Island
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T4 B's turn
+   A 20 life 2L(0up) [] hand 6: Aang's, Day of, Day of, Demolition, Demolition, No More
+   B 20 life 1L(1up) [Llanowar 1/1] hand 7: Badgermole, Fabled, Forest, Icetill, Mightform, Promising, Sazh's
+  B main : Cast Badgermole Cub
+  B main target target: Forest
+  B main : Play Forest
+  B main : Cast Sazh's Chocobo
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 7: Aang's, Day of, Day of, Demolition, Demolition, No More, Plains
+   B 20 life 1L(0up) [Forest 1/1t, Llanowar 1/1t, Badgermole 2/2, Sazh's 0/1] hand 4: Fabled, Icetill, Mightform, Promising
+  A main : Play Plains
+  A main : Cast Aang's Iceberg
+  A main target target: Badgermole Cub
+-- T6 B's turn
+   A 20 life 3L(0up) [] {Aang's} hand 5: Day of, Day of, Demolition, Demolition, No More
+   B 20 life 1L(1up) [Forest 1/1, Llanowar 1/1, Sazh's 0/1] hand 5: Earthbender, Fabled, Icetill, Mightform, Promising
+  B main : Cast Earthbender Ascension
+  B main target target: Forest
+  B main choice library_search: Forest
+  B main : Play Promising Vein
+  B main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  B main choice library_search: Forest
+  B declare attack: Sazh's Chocobo → P1
+-- T7 A's turn
+   A 17 life 3L(3up) [] {Aang's} hand 5: Day of, Day of, Demolition, Demolition, No More
+   B 20 life 2L(0up) [Forest 1/1t, Llanowar 1/1t, Forest 2/2t, Sazh's 3/4t] {Earthbender} hand 3: Fabled, Icetill, Mightform
+  A main : Play Demolition Field
+  A main : Cast Day of Judgment
+-- T8 B's turn
+   A 17 life 4L(0up) [] {Aang's} hand 4: Day of, Demolition, No More, Restless
+   B 20 life 4L(4up) [] {Earthbender} hand 4: Escape, Fabled, Icetill, Mightform
+  B main : Cast Icetill Explorer
+  B main : Play Promising Vein (from graveyard)
+  B main target target: Icetill Explorer
+  B main : Play Fabled Passage
+  B main target target: Icetill Explorer
+  B main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  B main choice library_search: Forest
+  B main target target: Icetill Explorer
+  B main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B main target target: Icetill Explorer
+-- T9 A's turn
+   A 17 life 4L(4up) [] {Aang's} hand 4: Day of, Demolition, No More, Restless
+   B 20 life 6L(1up) [Icetill 6/8] {Earthbender} hand 2: Escape, Mightform
+  A main : Play Restless Anchorage
+  A main : Cast Day of Judgment
+-- T10 B's turn
+   A 17 life 5L(0up) [] {Aang's} hand 3: Demolition, Floodfarm, No More
+   B 20 life 6L(6up) [] {Earthbender} hand 3: Earthbender, Escape, Mightform
+  B main : Cast Earthbender Ascension
+  B main target target: Forest
+  B main choice library_search: Forest
+  B main target target: Forest
+  B main : Play Escape Tunnel
+  B main target target: Forest
+  B main : Activate Escape Tunnel: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  B main choice library_search: Forest
+  B main target target: Forest
+  B declare attack: Forest → P1
+-- T11 A's turn
+   A 12 life 5L(5up) [] {Aang's} hand 3: Demolition, Floodfarm, No More
+   B 20 life 7L(2up) [Forest 5/5t] {Earthbender, Earthbender} hand 1: Mightform
+  A main : Cast Quantum Riddler (from exile)
+  A main : Play Floodfarm Verge
+-- T12 B's turn
+   A 12 life 6L(1up) [Quantum 4/6] {Aang's} hand 4: Demolition, Floodfarm, Island, No More
+   B 20 life 7L(7up) [Forest 5/5] {Earthbender, Earthbender} hand 2: Fecund, Mightform
+  B main : Cast Fecund Greenshell
+  B main choice shockland: Onto the battlefield, tapped
+  B main target <Earthbender> target: Fecund Greenshell
+  B main target target: Forest
+-- T13 A's turn
+   A 12 life 6L(6up) [Quantum 4/6] {Aang's} hand 4: Demolition, Floodfarm, Island, No More
+   B 20 life 8L(3up) [Forest 6/6t, Fecund 5/7] {Earthbender, Earthbender} hand 1: Mightform
+  A main : Cast Quantum Riddler
+  A main : Play Floodfarm Verge
+  A declare attack: No attack
+-- T14 B's turn
+   A 12 life 7L(2up) [Quantum 4/6, Quantum 4/6] {Aang's} hand 4: Demolition, Island, No More, No More
+   B 20 life 8L(8up) [Forest 6/6, Fecund 5/7] {Earthbender, Earthbender} hand 1: Mightform
+  B main : Play Forest
+  B main target <Earthbender> target: Fecund Greenshell
+  B main target target: Fecund Greenshell
+  B main : Cast Mightform Harmonizer
+  B declare attack: Forest → P1, Fecund Greenshell → P1
+  A declare block: Quantum Riddler blocks Forest, Quantum Riddler blocks Forest
+  B combat_ target <Earthbender> target: Fecund Greenshell
+  B combat_ target <Earthbender> target: Fecund Greenshell
+  B combat_ target target: Mightform Harmonizer
+-- T15 A's turn
+   A 3 life 7L(7up) [Quantum 4/6] {Aang's} hand 4: Demolition, Island, No More, No More
+   B 20 life 10L(5up) [Fecund 10/12t, Mightform 7/7] {Earthbender, Earthbender} hand 0: 
+  A main : Cast Quantum Riddler
+  A declare attack: No attack
+-- T16 B's turn
+   A 3 life 7L(2up) [Quantum 4/6, Quantum 4/6] {Aang's} hand 5: Demolition, Island, No More, No More, Three Steps
+   B 20 life 10L(10up) [Fecund 10/12, Mightform 7/7] {Earthbender, Earthbender} hand 0: 
+  B main : Play Promising Vein
+  B main target <Earthbender> target: Fecund Greenshell
+  B main target <Earthbender> target: Fecund Greenshell
+  B main target target: Fecund Greenshell
+  B declare attack: Fecund Greenshell → P1, Mightform Harmonizer → P1
+  A declare block: Quantum Riddler blocks Fecund Greenshell, Quantum Riddler blocks Mightform Harmonizer
+   A -13 life 7L(2up) [] {Aang's} hand 5: Demolition, Island, No More, No More, Three Steps
+   B 20 life 11L(11up) [Fecund 12/14t, Mightform 7/7t] {Earthbender, Earthbender} hand 0: 
+300402 A=azorius_simula(hard) B=sc32_2026_02_0(hard) winner=B by life T16

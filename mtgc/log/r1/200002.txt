@@ -1,0 +1,134 @@
+200002 A=jeskai_control(hard) B=simic_ouroboro(hard) winner=B by life T20
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Floodfarm, Quantum, Steam Vents, Steam Vents, Stock Up, Stock Up, Ultima
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Floodfarm, Quantum, Steam Vents, Steam Vents, Stock Up, Stock Up, Ultima
+   B 20 life 0L(0up) [] hand 7: Badgermole, Forest, Keen-Eyed, Nature's, Nature's, Nature's, Willowrush
+  A main : Play Floodfarm Verge
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 6: Quantum, Steam Vents, Steam Vents, Stock Up, Stock Up, Ultima
+   B 20 life 0L(0up) [] hand 8: Badgermole, Forest, Formidable, Keen-Eyed, Nature's, Nature's, Nature's, Willowrush
+  B main : Play Willowrush Verge
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Quantum, Steam Vents, Steam Vents, Stock Up, Stock Up, Stock Up, Ultima
+   B 20 life 1L(1up) [] hand 7: Badgermole, Forest, Formidable, Keen-Eyed, Nature's, Nature's, Nature's
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T4 B's turn
+   A 18 life 2L(0up) [] hand 6: Get Lost, Steam Vents, Stock Up, Stock Up, Stock Up, Ultima
+   B 20 life 1L(1up) [] hand 8: Badgermole, Forest, Formidable, Keen-Eyed, Nature's, Nature's, Nature's, Willowrush
+  B main : Play Forest
+  B main : Cast Badgermole Cub
+  B main target target: Willowrush Verge
+-- T5 A's turn
+   A 18 life 2L(2up) [] hand 6: Get Lost, Steam Vents, Stock Up, Stock Up, Stock Up, Ultima
+   B 20 life 1L(0up) [Willowrush 1/1t, Badgermole 2/2] hand 6: Formidable, Keen-Eyed, Nature's, Nature's, Nature's, Willowrush
+  A main : Play Riverpyre Verge
+  A main : Cast Stock Up
+  A main target target: No More Lies, Jeskai Revelation
+-- T6 B's turn
+   A 18 life 3L(0up) [] hand 7: Get Lost, Jeskai, No More, Steam Vents, Stock Up, Stock Up, Ultima
+   B 20 life 1L(1up) [Willowrush 1/1, Badgermole 2/2] hand 7: Formidable, Keen-Eyed, Nature's, Nature's, Nature's, Ouroboroid, Willowrush
+  B main : Play Willowrush Verge
+  B main : Cast Ouroboroid
+  B declare attack: Badgermole Cub → P1
+-- T7 A's turn
+   A 15 life 3L(3up) [] hand 7: Get Lost, Jeskai, No More, Steam Vents, Stock Up, Stock Up, Ultima
+   B 20 life 2L(0up) [Willowrush 2/2t, Badgermole 3/3t, Ouroboroid 2/4] hand 5: Formidable, Keen-Eyed, Nature's, Nature's, Nature's
+  A main : Play Elegant Parlor
+  A main choice surveil: None
+  A main : Cast Get Lost → Ouroboroid
+-- T8 B's turn
+   A 15 life 4L(1up) [] hand 6: Jeskai, No More, Steam Vents, Stock Up, Stock Up, Ultima
+   B 20 life 2L(2up) [Willowrush 2/2, Badgermole 3/3] {Map, Map} hand 6: Forest, Formidable, Keen-Eyed, Nature's, Nature's, Nature's
+  B main : Play Forest
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub
+  B main choice explore: Leave Quantum Riddler on top
+  B main : Cast Formidable Speaker
+  B main target target: Nature's Rhythm
+  B main choice library_search: Quantum Riddler
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub
+  B main choice explore: Leave Badgermole Cub on top
+  B declare attack: Badgermole Cub → P1
+-- T9 A's turn
+   A 10 life 4L(4up) [] hand 7: Jeskai, No More, No More, Steam Vents, Stock Up, Stock Up, Ultima
+   B 20 life 3L(0up) [Willowrush 2/2t, Badgermole 5/5t, Formidable 2/4] hand 4: Keen-Eyed, Nature's, Nature's, Quantum
+  A main : Cast Stock Up
+  A main target target: Day of Judgment, Lightning Helix
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+  A main : Cast Lightning Helix → Willowrush Verge
+-- T10 B's turn
+   A 11 life 5L(0up) [] hand 6: Day of, Jeskai, No More, No More, Stock Up, Ultima
+   B 20 life 4L(4up) [Badgermole 5/5, Formidable 2/4] hand 4: Keen-Eyed, Nature's, Nature's, Quantum
+  B main : Cast Badgermole Cub
+  B main target target: Willowrush Verge
+  B main : Cast Nature's Rhythm (harmonize, tapping a creature) (X=5)
+  B main choice library_search: Ouroboroid
+  B declare attack: Formidable Speaker → P1
+-- T11 A's turn
+   A 8 life 5L(5up) [] hand 7: Day of, Jeskai, No More, No More, Quantum, Stock Up, Ultima
+   B 20 life 3L(0up) [Badgermole 6/6t, Willowrush 2/2t, Formidable 3/5t, Badgermole 3/3, Ouroboroid 2/4] hand 4: Keen-Eyed, Nature's, Nature's, Quantum
+  A main : Cast Day of Judgment
+-- T12 B's turn
+   A 8 life 5L(1up) [] hand 6: Jeskai, No More, No More, Quantum, Stock Up, Ultima
+   B 20 life 4L(4up) [] hand 5: Keen-Eyed, Nature's, Nature's, Quantum, Spider
+  B main : Cast Spider Manifestation
+  B main : Cast Keen-Eyed Curator
+-- T13 A's turn
+   A 8 life 5L(5up) [] hand 7: Day of, Jeskai, No More, No More, Quantum, Stock Up, Ultima
+   B 20 life 4L(0up) [Spider 2/2, Keen-Eyed 3/3] hand 3: Nature's, Nature's, Quantum
+  A main : Cast Day of Judgment
+-- T14 B's turn
+   A 8 life 5L(1up) [] hand 6: Jeskai, No More, No More, Quantum, Stock Up, Ultima
+   B 20 life 4L(4up) [] hand 4: Nature's, Nature's, Quantum, Willowrush
+  B main : Play Willowrush Verge
+  B main : Cast Quantum Riddler
+-- T15 A's turn
+   A 8 life 5L(5up) [] hand 7: Hallowed, Jeskai, No More, No More, Quantum, Stock Up, Ultima
+   B 20 life 5L(0up) [Quantum 4/6] hand 3: Breeding, Nature's, Nature's
+  A main : Cast Quantum Riddler
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+-- T16 B's turn
+   A 8 life 6L(0up) [Quantum 4/6] hand 6: Jeskai, Mistrise, No More, No More, Stock Up, Ultima
+   B 20 life 5L(5up) [Quantum 4/6] hand 4: Breeding, Nature's, Nature's, Spider
+  B main : Play Breeding Pool
+  B main choice shockland: Pay 2 life
+  B main : Cast Nature's Rhythm (X=4)
+  B main choice library_search: Ouroboroid
+  B declare attack: No attack
+-- T17 A's turn
+   A 8 life 6L(6up) [Quantum 4/6] hand 7: Jeskai, Mistrise, No More, No More, Stock Up, The Unagi, Ultima
+   B 18 life 6L(0up) [Quantum 5/7, Ouroboroid 2/4] hand 2: Nature's, Spider
+  A main : Play Mistrise Village
+  A main : Cast Ultima
+-- T18 B's turn
+   A 8 life 7L(2up) [] hand 5: Jeskai, No More, No More, Stock Up, The Unagi
+   B 18 life 6L(6up) [] hand 2: Nature's, Spider
+  B main : Play Botanical Sanctum
+  B main : Cast Spider Manifestation
+  B main : Cast Nature's Rhythm (harmonize, tapping a creature) (X=2)
+  B main choice library_search: Badgermole Cub
+  B main target target: Botanical Sanctum
+-- T19 A's turn
+   A 8 life 7L(7up) [] hand 5: Jeskai, No More, No More, Stock Up, The Unagi
+   B 18 life 6L(0up) [Botanical 1/1t, Spider 2/2, Badgermole 2/2] hand 1: Nature's
+  A main : Cast Quantum Riddler (from exile)
+  A main : Play Mountain
+  A main : Cast Stock Up
+  A main target target: Get Lost, Jeskai Revelation
+-- T20 B's turn
+   A 8 life 8L(0up) [Quantum 4/6] hand 7: Get Lost, Jeskai, Jeskai, No More, No More, Spell Snare, The Unagi
+   B 18 life 6L(6up) [Botanical 1/1, Spider 2/2, Badgermole 2/2] hand 2: Gene Pollinator, Nature's
+  B main : Cast Nature's Rhythm (X=8)
+  B main choice library_search: Craterhoof Behemoth
+  B declare attack: Spider Manifestation → P1, Badgermole Cub → P1, Craterhoof Behemoth → P1
+  A declare block: Quantum Riddler blocks Badgermole Cub
+   A -7 life 8L(0up) [] hand 7: Get Lost, Jeskai, Jeskai, No More, No More, Spell Snare, The Unagi
+   B 18 life 6L(0up) [Botanical 1/1t, Spider 2/2t, Badgermole 2/2t, Craterhoof 5/5t] hand 1: Gene Pollinator
+200002 A=jeskai_control(hard) B=simic_ouroboro(hard) winner=B by life T20

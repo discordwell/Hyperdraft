@@ -1,0 +1,105 @@
+300401 A=sc32_2026_02_0(hard) B=mono_red_netde(hard) winner=A by life T15
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Iroh's, Nova Hellkite, Quantum, Riverpyre, Steam Vents, Steam Vents
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Burnout, Iroh's, Nova Hellkite, Quantum, Riverpyre, Steam Vents, Steam Vents
+   B 20 life 0L(0up) [] hand 7: Burst Lightning, Hired Claw, Mountain, Mountain, Mountain, Mountain, Shock
+  A main : Play Riverpyre Verge
+  A main : Cast Burnout Bashtronaut
+-- T2 B's turn
+   A 20 life 1L(0up) [Burnout 1/1] hand 5: Iroh's, Nova Hellkite, Quantum, Steam Vents, Steam Vents
+   B 20 life 0L(0up) [] hand 8: Burst Lightning, Hired Claw, Hired Claw, Mountain, Mountain, Mountain, Mountain, Shock
+  B main : Play Mountain
+  B main : Cast Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [Burnout 1/1] hand 6: Iroh's, Nova Hellkite, Quantum, Steam Vents, Steam Vents, Stormchaser's
+   B 20 life 1L(0up) [Hired Claw 1/2] hand 6: Burst Lightning, Hired Claw, Mountain, Mountain, Mountain, Shock
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A declare attack: Burnout Bashtronaut → P2
+  B declare block: No blocks
+-- T4 B's turn
+   A 18 life 2L(0up) [Burnout 1/1t] hand 5: Iroh's, Nova Hellkite, Steam Vents, Steam Vents, Stormchaser's
+   B 19 life 1L(1up) [Hired Claw 1/2] hand 6: Burst Lightning, Hired Claw, Mountain, Mountain, Mountain, Shock
+  B main : Play Mountain
+  B main : Cast Shock → Burnout Bashtronaut
+  B main : Cast Hired Claw
+  B declare attack: Hired Claw → P1
+-- T5 A's turn
+   A 15 life 2L(2up) [] hand 6: Iroh's, Nova Hellkite, Quantum, Steam Vents, Steam Vents, Stormchaser's
+   B 19 life 2L(0up) [Hired Claw 1/2t, Hired Claw 1/2] hand 4: Burst Lightning, Lightning, Mountain, Mountain
+  A main : Play Steam Vents
+  A main choice shockland: Tapped
+  A main : Cast Iroh's Demonstration [modes 2] → Hired Claw
+-- T6 B's turn
+   A 15 life 3L(0up) [] hand 4: Nova Hellkite, Quantum, Steam Vents, Stormchaser's
+   B 19 life 2L(2up) [Hired Claw 1/2] hand 4: Burst Lightning, Lightning, Mountain, Mountain
+  B main : Play Mountain
+  B main : Cast Nova Hellkite (warp {2}{R})
+  B declare attack: Hired Claw → P1, Nova Hellkite → P1
+-- T7 A's turn
+   A 9 life 3L(3up) [] hand 5: Mountain, Nova Hellkite, Quantum, Steam Vents, Stormchaser's
+   B 19 life 3L(0up) [Hired Claw 1/2t] hand 3: Burst Lightning, Lightning, Mountain
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Mountain
+  A main : Cast Burst Lightning → Hired Claw
+  A main : Cast Stormchaser's Talent
+-- T8 B's turn
+   A 9 life 4L(0up) [Otter 1/1] {Stormchaser's} hand 2: Nova Hellkite, Steam Vents
+   B 19 life 3L(3up) [] hand 3: Burst Lightning, Lightning, Mountain
+  B main : Play Mountain
+  B main : Cast Lightning Strike → P1
+  B main : Cast Burst Lightning → P1
+-- T9 A's turn
+   A 4 life 4L(4up) [Otter 1/1] {Stormchaser's} hand 3: Island, Nova Hellkite, Steam Vents
+   B 19 life 4L(1up) [] hand 1: Mountain
+  A main : Play Island
+  A main : Cast Quantum Riddler (from exile)
+  A declare attack: Otter → P2
+-- T10 B's turn
+   A 4 life 5L(0up) [Otter 1/1t, Quantum 4/6] {Stormchaser's} hand 3: Burnout, Nova Hellkite, Steam Vents
+   B 18 life 4L(4up) [] hand 2: Mountain, Mountain
+  B main : Play Mountain
+  B main : Cast Nova Hellkite (from exile)
+  B main target target_with_callback: Otter
+  B declare attack: No attack
+-- T11 A's turn
+   A 4 life 5L(5up) [Quantum 4/6] {Stormchaser's} hand 4: Burnout, Island, Nova Hellkite, Steam Vents
+   B 18 life 5L(0up) [Nova Hellkite 4/5] hand 1: Mountain
+  A main : Cast Quantum Riddler (from exile)
+  A main : Play Island
+  A main : Cast Stormchaser's Talent
+  A declare attack: No attack
+-- T12 B's turn
+   A 4 life 6L(0up) [Quantum 4/6, Quantum 4/6, Otter 1/1] {Stormchaser's, Stormchaser's} hand 3: Burnout, Nova Hellkite, Steam Vents
+   B 18 life 5L(5up) [Nova Hellkite 4/5] hand 2: Mountain, Shock
+  B main : Play Mountain
+  B declare attack: No attack
+-- T13 A's turn
+   A 4 life 6L(6up) [Quantum 4/6, Quantum 4/6, Otter 1/1] {Stormchaser's, Stormchaser's} hand 3: Burnout, Nova Hellkite, Steam Vents
+   B 18 life 6L(6up) [Nova Hellkite 4/5] hand 1: Shock
+  A main : Play Steam Vents
+  A main choice shockland: Tapped
+  A main : Cast Nova Hellkite
+  A main target target_with_callback: Nova Hellkite
+  A declare attack: Quantum Riddler → P2, Quantum Riddler → P2
+  B declare respond: Cast Shock → Quantum Riddler
+  B declare block: Nova Hellkite blocks Quantum Riddler
+  A main : Cast Burnout Bashtronaut
+-- T14 B's turn
+   A 4 life 7L(0up) [Quantum 4/6t, Otter 1/1, Nova Hellkite 4/5, Burnout 1/1] {Stormchaser's, Stormchaser's} hand 1: Stormchaser's
+   B 14 life 6L(6up) [] hand 1: Lightning
+  B main : Cast Lightning Strike → Burnout Bashtronaut
+-- T15 A's turn
+   A 4 life 7L(7up) [Quantum 4/6, Otter 1/1, Nova Hellkite 4/5] {Stormchaser's, Stormchaser's} hand 3: Firebending, Quantum, Stormchaser's
+   B 14 life 6L(4up) [] hand 0: 
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Cast Burst Lightning (kicker {4}) → P2
+  A declare attack: Quantum Riddler → P2, Otter → P2, Nova Hellkite → P2
+   A 4 life 7L(0up) [Quantum 4/6t, Otter 1/1t, Nova Hellkite 4/5t] {Stormchaser's, Stormchaser's} hand 2: Firebending, Stormchaser's
+   B 0 life 6L(4up) [] hand 0: 
+300401 A=sc32_2026_02_0(hard) B=mono_red_netde(hard) winner=A by life T15

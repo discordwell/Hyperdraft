@@ -1,0 +1,64 @@
+300103 A=sc32_2026_02_0(hard) B=sc32_2026_02_0(hard) winner=A by life T7
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Bristly, Earthbender, Fabled, Forest, Forest, Llanowar, Llanowar
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Mulligan
+  B untap mulligan: Keep
+  B untap choice: Nova Hellkite
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Bristly, Earthbender, Fabled, Forest, Forest, Llanowar, Llanowar
+   B 20 life 0L(0up) [] hand 6: Burnout, Burst Lightning, Combustion, Island, Mountain, Tersa Lightshatter
+  A main : Play Forest
+  A main : Cast Llanowar Elves
+-- T2 B's turn
+   A 20 life 1L(0up) [Llanowar 1/1] hand 5: Bristly, Earthbender, Fabled, Forest, Llanowar
+   B 20 life 0L(0up) [] hand 7: Burnout, Burst Lightning, Combustion, Combustion, Island, Mountain, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Burnout Bashtronaut
+-- T3 A's turn
+   A 20 life 1L(1up) [Llanowar 1/1] hand 6: Bristly, Earthbender, Fabled, Forest, Forest, Llanowar
+   B 20 life 1L(0up) [Burnout 1/1] hand 5: Burst Lightning, Combustion, Combustion, Island, Tersa Lightshatter
+  A main : Cast Bristly Bill, Spine Sower
+  A main : Play Forest
+  A main target target: Bristly Bill, Spine Sower
+  A main : Cast Llanowar Elves
+-- T4 B's turn
+   A 20 life 2L(0up) [Llanowar 1/1t, Bristly 3/3, Llanowar 1/1] hand 3: Earthbender, Fabled, Forest
+   B 20 life 1L(1up) [Burnout 1/1] hand 5: Burst Lightning, Combustion, Combustion, Island, Tersa Lightshatter
+  B main : Cast Burst Lightning → Llanowar Elves
+  B main : Play Island
+  B declare attack: Burnout Bashtronaut → P1
+  A declare block: No blocks
+-- T5 A's turn
+   A 19 life 2L(2up) [Llanowar 1/1, Bristly 3/3] hand 4: Earthbender, Fabled, Forest, Promising
+   B 20 life 2L(1up) [Burnout 1/1t] hand 4: Combustion, Combustion, Tersa Lightshatter, Tersa Lightshatter
+  A main : Cast Earthbender Ascension
+  A main target target: Forest
+  A main choice library_search: Forest
+  A main target target: Bristly Bill, Spine Sower
+  A main : Play Fabled Passage
+  A main target target: Bristly Bill, Spine Sower
+  A main : Activate Fabled Passage: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle
+  A main choice library_search: Forest
+  A main target target: Bristly Bill, Spine Sower
+  A declare attack: Bristly Bill, Spine Sower → P2
+-- T6 B's turn
+   A 19 life 3L(1up) [Forest 2/2t, Llanowar 1/1t, Bristly 6/6t] {Earthbender} hand 2: Forest, Promising
+   B 14 life 2L(2up) [Burnout 1/1] hand 4: Combustion, Combustion, Tersa Lightshatter, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Tersa Lightshatter
+  B main choice discard: None
+  B declare attack: Tersa Lightshatter → P1
+-- T7 A's turn
+   A 16 life 3L(3up) [Forest 2/2, Llanowar 1/1, Bristly 6/6] {Earthbender} hand 2: Forest, Promising
+   B 14 life 3L(0up) [Burnout 1/1, Tersa Lightshatter 3/3t] hand 3: Combustion, Combustion, Tersa Lightshatter
+  A main : Play Forest
+  A main target target: Bristly Bill, Spine Sower
+  A main target <Bristly> target: Bristly Bill, Spine Sower
+  A main : Activate Bristly Bill, Spine Sower: {3}{G}{G}: Double the number of +1/+1 counters on each creature you control.
+  A declare attack: Llanowar Elves → P2, Bristly Bill, Spine Sower → P2
+  B declare block: Burnout Bashtronaut blocks Llanowar Elves
+   A 16 life 4L(0up) [Forest 4/4t, Bristly 14/14t] {Earthbender} hand 2: Promising, Sazh's
+   B 0 life 3L(0up) [Tersa Lightshatter 3/3t] hand 3: Combustion, Combustion, Tersa Lightshatter
+300103 A=sc32_2026_02_0(hard) B=sc32_2026_02_0(hard) winner=A by life T7

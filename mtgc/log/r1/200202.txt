@@ -1,0 +1,119 @@
+200202 A=jeskai_control(hard) B=simic_ouroboro(hard) winner=A by life T19
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Day of, Elegant, Floodfarm, Jeskai, Mountain, No More, Quantum
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Day of, Elegant, Floodfarm, Jeskai, Mountain, No More, Quantum
+   B 20 life 0L(0up) [] hand 7: Badgermole, Disdainful, Multiversal, Multiversal, Multiversal, Ouroboroid, Ouroboroid
+  A main : Play Floodfarm Verge
+-- T2 B's turn
+   A 20 life 1L(1up) [] hand 6: Day of, Elegant, Jeskai, Mountain, No More, Quantum
+   B 20 life 0L(0up) [] hand 8: Badgermole, Disdainful, Marang, Multiversal, Multiversal, Multiversal, Ouroboroid, Ouroboroid
+  B main : Play Multiversal Passage
+  B main choice modal: Forest
+  B main choice shockland: Tapped
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Day of, Elegant, Get Lost, Jeskai, Mountain, No More, Quantum
+   B 20 life 1L(0up) [] hand 7: Badgermole, Disdainful, Marang, Multiversal, Multiversal, Ouroboroid, Ouroboroid
+  A main : Play Mountain
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 6: Day of, Elegant, Get Lost, Jeskai, No More, Quantum
+   B 20 life 1L(1up) [] hand 8: Badgermole, Disdainful, Marang, Multiversal, Multiversal, Negate, Ouroboroid, Ouroboroid
+  B main : Play Multiversal Passage
+  B main choice modal: Island
+  B main choice shockland: Pay 2 life
+  B main : Cast Badgermole Cub
+  B main target target: Multiversal Passage
+  A end_ste respond: Cast Get Lost → Badgermole Cub
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 6: Day of, Day of, Elegant, Jeskai, No More, Quantum
+   B 18 life 1L(0up) [Multiversal 1/1t] {Map, Map} hand 6: Disdainful, Marang, Multiversal, Negate, Ouroboroid, Ouroboroid
+  A main : Play Elegant Parlor
+  A main choice surveil: None
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T6 B's turn
+   A 20 life 3L(0up) [] hand 5: Day of, Day of, Jeskai, Lightning, No More
+   B 18 life 1L(1up) [Multiversal 1/1] {Map, Map} hand 7: Disdainful, Formidable, Marang, Multiversal, Negate, Ouroboroid, Ouroboroid
+  B main : Play Multiversal Passage
+  B main choice modal: Forest
+  B main choice shockland: Pay 2 life
+  B main : Cast Formidable Speaker
+  B main target target: Negate
+  B main choice library_search: Quantum Riddler
+-- T7 A's turn
+   A 20 life 3L(3up) [] hand 5: Day of, Day of, Jeskai, Lightning, No More
+   B 16 life 2L(0up) [Multiversal 1/1t, Formidable 2/4] {Map, Map} hand 5: Disdainful, Marang, Ouroboroid, Ouroboroid, Quantum
+  A main : Play Sunbillow Verge
+  A main : Cast Day of Judgment
+  B main choice modal: Forest
+  B main choice shockland: Tapped
+-- T8 B's turn
+   A 20 life 4L(0up) [] hand 4: Day of, Jeskai, Lightning, No More
+   B 16 life 3L(3up) [] {Map, Map} hand 6: Disdainful, Marang, Ouroboroid, Ouroboroid, Ouroboroid, Quantum
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Cast Gene Pollinator
+-- T9 A's turn
+   A 20 life 4L(4up) [] hand 4: Day of, Jeskai, Lightning, No More
+   B 16 life 3L(0up) [Gene Pollinator 1/2] {Map, Map} hand 5: Disdainful, Marang, Ouroboroid, Ouroboroid, Ouroboroid
+  A main : Cast Lightning Helix → Gene Pollinator
+-- T10 B's turn
+   A 23 life 4L(2up) [] hand 4: Day of, Jeskai, No More, Stock Up
+   B 16 life 3L(3up) [] {Map, Map} hand 6: Disdainful, Marang, Nature's, Ouroboroid, Ouroboroid, Ouroboroid
+  B main : Cast Nature's Rhythm (X=1)
+  A main respond <Nature's>: Cast No More Lies → Nature's Rhythm
+-- T11 A's turn
+   A 23 life 4L(4up) [] hand 4: Day of, Floodfarm, Jeskai, Stock Up
+   B 16 life 3L(0up) [] {Map, Map} hand 5: Disdainful, Marang, Ouroboroid, Ouroboroid, Ouroboroid
+  A main : Play Floodfarm Verge
+  A main : Cast Quantum Riddler (from exile)
+-- T12 B's turn
+   A 23 life 5L(0up) [Quantum 4/6] hand 4: Day of, Hallowed, Jeskai, Stock Up
+   B 16 life 3L(3up) [] {Map, Map} hand 6: Disdainful, Marang, Nature's, Ouroboroid, Ouroboroid, Ouroboroid
+  B main : Cast Nature's Rhythm (X=1)
+  B main choice library_search: Gene Pollinator
+-- T13 A's turn
+   A 23 life 5L(5up) [Quantum 4/6] hand 5: Day of, Hallowed, Jeskai, No More, Stock Up
+   B 16 life 3L(0up) [Gene Pollinator 1/2] {Map, Map} hand 5: Disdainful, Marang, Ouroboroid, Ouroboroid, Ouroboroid
+  A main : Cast Stock Up
+  A main target target: Sunbillow Verge, Get Lost
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+  A declare attack: Quantum Riddler → P2
+-- T14 B's turn
+   A 23 life 6L(2up) [Quantum 4/6t] hand 5: Day of, Get Lost, Jeskai, No More, Sunbillow
+   B 12 life 3L(3up) [Gene Pollinator 1/2] {Map, Map} hand 5: Disdainful, Marang, Ouroboroid, Ouroboroid, Ouroboroid
+  B main : Cast Ouroboroid
+  A main respond <Ouroboroid>: Cast No More Lies → Ouroboroid
+-- T15 A's turn
+   A 23 life 6L(6up) [Quantum 4/6] hand 4: Day of, Get Lost, Jeskai, Sunbillow
+   B 12 life 3L(0up) [Gene Pollinator 1/2t] {Map, Map} hand 5: Disdainful, Gene Pollinator, Marang, Ouroboroid, Ouroboroid
+  A main : Play Sunbillow Verge
+  A main : Cast Lightning Helix → Gene Pollinator
+  A declare attack: Quantum Riddler → P2
+-- T16 B's turn
+   A 26 life 7L(5up) [Quantum 4/6t] hand 3: Day of, Get Lost, Jeskai
+   B 8 life 3L(3up) [] {Map, Map} hand 5: Disdainful, Gene Pollinator, Marang, Ouroboroid, Ouroboroid
+  B main : Cast Gene Pollinator
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Gene Pollinator
+  B main : Play Willowrush Verge
+-- T17 A's turn
+   A 26 life 7L(7up) [Quantum 4/6] hand 3: Day of, Get Lost, Jeskai
+   B 8 life 4L(2up) [Gene Pollinator 1/2] {Map} hand 5: Craterhoof, Disdainful, Marang, Ouroboroid, Ouroboroid
+  A main : Cast Jeskai Revelation → Gene Pollinator, P2
+  B main respond <Jeskai>: Cast Disdainful Stroke → Jeskai Revelation
+  A declare attack: Quantum Riddler → P2
+-- T18 B's turn
+   A 26 life 7L(0up) [Quantum 4/6t] hand 3: Day of, Get Lost, Meticulous
+   B 4 life 4L(4up) [Gene Pollinator 1/2] {Map} hand 4: Craterhoof, Marang, Ouroboroid, Ouroboroid
+  B main : Cast Quantum Riddler (from exile)
+  B main : Play Botanical Sanctum
+-- T19 A's turn
+   A 26 life 7L(7up) [Quantum 4/6] hand 3: Day of, Get Lost, Meticulous
+   B 4 life 5L(0up) [Gene Pollinator 1/2t, Quantum 4/6] {Map} hand 5: Craterhoof, Marang, Ouroboroid, Ouroboroid, Spider
+  A main : Cast Get Lost → Quantum Riddler
+  A declare attack: Quantum Riddler → P2
+   A 26 life 7L(5up) [Quantum 4/6t] hand 3: Day of, Meticulous, Spell Snare
+   B 0 life 5L(0up) [Gene Pollinator 1/2t] {Map, Map, Map} hand 5: Craterhoof, Marang, Ouroboroid, Ouroboroid, Spider
+200202 A=jeskai_control(hard) B=simic_ouroboro(hard) winner=A by life T19

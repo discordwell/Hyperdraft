@@ -23,9 +23,19 @@ if __name__=='__main__':
     for _ in range(12):
         p=1/(1+np.exp(-X@t)); H=(X*(p*(1-p))[:,None]).T@X+np.diag(Li); d=np.linalg.solve(H,X.T@(y-p)-Li*t); t+=d
         if abs(d).max()<1e-6: break
-    C=np.linalg.inv(H).diagonal()**.5; print(len(rows),'rows. A copy more: worth against all; how far it evens the deck (+ good), points'); z=[]
+    Cv=np.linalg.inv(H); z=[]; zn=[]; out={}
+    # Cards only ever come for others, so a deck's cards share one unknown nobody can measure: each is told against the mean of its deck's cards.
+    def told(kind,d,k):
+        i=names[kind,d,k]; v=np.zeros(len(N)); v[i]=1
+        if isinstance(k,str):
+            js=[names[q] for q in N if q[0]==kind and q[1]==d and isinstance(q[2],str)]; v[js]-=1/len(js)
+        return float(v@t),float(v@Cv@v)**.5
+    print(len(rows),'rows. A copy more: worth against all; how far it evens the deck (+ good), points')
     for d in D:
-        print('==',d,{e:round(v,2) for e,v in AX[d].items()})
-        for k in sorted((k for k in N if k[0]=='need' and k[1]==d),key=lambda k:-t[names[k]]):
-            i,j=names['all',d,k[2]],names[k]; z.append(t[j]/C[j]); print(f"  {str(k[2]):32} all {25*t[i]:+5.1f} +-{49*C[i]:3.1f}   evens {25*t[j]:+5.1f} +-{49*C[j]:3.1f} {'*' if abs(t[j])>1.96*C[j] else ''}")
-    print('spread %.2f (1 = luck)'%np.std(z))
+        print('==',d,{e:round(float(v),2) for e,v in AX[d].items()}); L_=[]
+        for k in N:
+            if k[0]=='need' and k[1]==d: L_.append((*told('need',d,k[2]),*told('all',d,k[2]),k[2]))
+        for v,e,m,me,c in sorted(L_,key=lambda q:-q[0]):
+            (z if isinstance(c,str) else zn).append(v/e); print(f"  {str(c):32} all {25*m:+5.1f} +-{49*me:3.1f}   evens {25*v:+5.1f} +-{49*e:3.1f} {'*' if abs(v)>1.96*e else ''}{'*' if abs(v)>3*e else ''}")
+    f=lambda x: '%.2f of %d'%((np.mean(np.square(x)))**.5,len(x)) if x else '-'
+    print('spread over its error (1 = luck): cards',f(z),' numbers',f(zn))

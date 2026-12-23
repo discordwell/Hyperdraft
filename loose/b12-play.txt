@@ -1,0 +1,7 @@
+mtg phone: "moves": 60, "over": null, "pressed": 32, "previews": 14, "preview_ms": { "median": 115, "worst": 133 }, "wrong": {}}
+draft desk: "moves": 29, "over": { "won": false, "cause": "life ran out", "turns": 13, "broke": false }, "pressed": 53, "previews": 19, "preview_ms": { "median": 86, "worst": 103 }, "wrong": { "could not be made on the board: cast (Flash back Travel Preparations → their Flickerwisp)": 1, "could not be made on the board: act (Scavenging Ooze: Exile a card → Mulldrifter in their graveyard), its place or target is not on the board": 1 }}
+mtg desk: "moves": 60, "over": null, "pressed": 32, "previews": 11, "preview_ms": { "median": 145, "worst": 180 }, "wrong": {}}
+cats desk: "moves": 12, "over": { "won": false, "cause": "27 points to 18", "turns": 10, "broke": false }, "pressed": 29, "previews": 17, "preview_ms": { "median": 76, "worst": 95 }, "wrong": {}}
+cats phone: "moves": 12, "over": { "won": false, "cause": "27 points to 18", "turns": 10, "broke": false }, "pressed": 29, "previews": 20, "preview_ms": { "median": 90, "worst": 123 }, "wrong": {}}
+yugioh phone: "moves": 36, "over": { "won": false, "cause": "no life points left", "turns": 17, "broke": false }, "pressed": 58, "previews": 39, "preview_ms": { "median": 76, "worst": 99 }, "wrong": {}}
+hearthstone phone: "moves": 25, "over": { "won": false, "cause": "the hero fell", "turns": 13, "broke": false }, "pressed": 110, "previews": 54, "preview_ms": { "median": 92, "worst": 321 }, "wrong": {}}

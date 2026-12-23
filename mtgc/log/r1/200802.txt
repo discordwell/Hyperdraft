@@ -1,0 +1,129 @@
+200802 A=jeskai_control(hard) B=simic_ouroboro(hard) winner=A by life T19
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Jeskai, Jeskai, Lightning, Mistrise, Plains, Stock Up, The Unagi
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Mulligan
+  B untap mulligan: Keep
+  B untap choice: Botanical Sanctum
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Jeskai, Jeskai, Lightning, Mistrise, Plains, Stock Up, The Unagi
+   B 20 life 0L(0up) [] hand 6: Botanical, Breeding, Forest, Forest, Llanowar, Ouroboroid
+  A main : Play Mistrise Village
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Jeskai, Jeskai, Lightning, Plains, Stock Up, The Unagi
+   B 20 life 0L(0up) [] hand 7: Botanical, Breeding, Breeding, Forest, Forest, Llanowar, Ouroboroid
+  B main : Play Botanical Sanctum
+  B main : Cast Llanowar Elves
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Jeskai, Jeskai, Lightning, Plains, Stock Up, The Unagi
+   B 20 life 1L(0up) [Llanowar 1/1] hand 5: Breeding, Breeding, Forest, Forest, Ouroboroid
+  A main : Play Floodfarm Verge
+-- T4 B's turn
+   A 20 life 2L(2up) [] hand 6: Jeskai, Jeskai, Lightning, Plains, Stock Up, The Unagi
+   B 20 life 1L(1up) [Llanowar 1/1] hand 5: Breeding, Breeding, Forest, Forest, Ouroboroid
+  B main : Play Breeding Pool
+  B main choice shockland: Tapped
+  B declare attack: Llanowar Elves → P1
+  B main : Cast Llanowar Elves
+-- T5 A's turn
+   A 19 life 2L(2up) [] hand 6: Jeskai, Jeskai, Lightning, Plains, Stock Up, The Unagi
+   B 20 life 2L(0up) [Llanowar 1/1t, Llanowar 1/1] hand 4: Breeding, Forest, Forest, Ouroboroid
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+  A main : Cast Stock Up
+  A main target target: Quantum Riddler, Get Lost
+-- T6 B's turn
+   A 17 life 3L(0up) [] hand 7: Get Lost, Jeskai, Jeskai, Lightning, Plains, Quantum, The Unagi
+   B 20 life 2L(2up) [Llanowar 1/1, Llanowar 1/1] hand 5: Breeding, Forest, Forest, Ouroboroid, Spider
+  B main : Play Forest
+  B main : Cast Ouroboroid
+  B declare attack: Llanowar Elves → P1
+-- T7 A's turn
+   A 15 life 3L(3up) [] hand 7: Get Lost, Jeskai, Jeskai, Lightning, Plains, Quantum, The Unagi
+   B 20 life 3L(0up) [Llanowar 2/2t, Llanowar 2/2t, Ouroboroid 2/4] hand 3: Breeding, Forest, Spider
+  A main : Play Sunbillow Verge
+  A main : Cast Get Lost → Ouroboroid
+  A main : Cast Lightning Helix → Llanowar Elves
+-- T8 B's turn
+   A 18 life 4L(0up) [] hand 5: Jeskai, Jeskai, Plains, Quantum, The Unagi
+   B 20 life 3L(3up) [Llanowar 2/2] {Map, Map} hand 4: Breeding, Forest, Gene Pollinator, Spider
+  B main : Play Forest
+  B declare attack: Llanowar Elves → P1
+-- T9 A's turn
+   A 16 life 4L(4up) [] hand 5: Jeskai, Jeskai, Plains, Quantum, The Unagi
+   B 20 life 4L(4up) [Llanowar 2/2t] {Map, Map} hand 3: Breeding, Gene Pollinator, Spider
+  A main : Play Plains
+  A main : Cast Quantum Riddler
+-- T10 B's turn
+   A 16 life 5L(0up) [Quantum 4/6] hand 5: Day of, Jeskai, Jeskai, Marang, The Unagi
+   B 20 life 4L(4up) [Llanowar 2/2] {Map, Map} hand 4: Breeding, Gene Pollinator, Marang, Spider
+  B main : Play Breeding Pool
+  B main choice shockland: Pay 2 life
+  B main : Cast Marang River Regent
+  B main target target: Quantum Riddler
+-- T11 A's turn
+   A 16 life 5L(5up) [] hand 6: Day of, Jeskai, Jeskai, Marang, Quantum, The Unagi
+   B 18 life 5L(0up) [Llanowar 2/2t, Marang 6/7] {Map, Map} hand 2: Gene Pollinator, Spider
+  A main : Cast Day of Judgment
+-- T12 B's turn
+   A 16 life 5L(1up) [] hand 6: Consult, Jeskai, Jeskai, Marang, Quantum, The Unagi
+   B 18 life 5L(5up) [] {Map, Map} hand 3: Badgermole, Gene Pollinator, Spider
+  B main : Cast Badgermole Cub
+  B main target target: Botanical Sanctum
+  B main : Cast Spider Manifestation
+  B main : Cast Gene Pollinator
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub
+  B main : Play Forest
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Badgermole Cub
+  B main choice explore: Leave Quantum Riddler on top
+-- T13 A's turn
+   A 16 life 5L(5up) [] hand 6: Consult, Jeskai, Jeskai, Marang, Quantum, The Unagi
+   B 18 life 5L(0up) [Botanical 1/1t, Badgermole 3/3, Spider 2/2, Gene Pollinator 1/2] hand 0: 
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+  A main : Cast Marang River Regent
+  A main target target: Badgermole Cub, Spider Manifestation
+-- T14 B's turn
+   A 14 life 6L(0up) [Marang 6/7] hand 5: Consult, Jeskai, Jeskai, Quantum, The Unagi
+   B 18 life 5L(5up) [Botanical 1/1, Gene Pollinator 1/2] hand 3: Badgermole, Quantum, Spider
+  B main : Cast Quantum Riddler
+  B main : Cast Badgermole Cub
+  B main target target: Breeding Pool
+-- T15 A's turn
+   A 14 life 6L(6up) [Marang 6/7] hand 5: Consult, Jeskai, Jeskai, Quantum, The Unagi
+   B 18 life 4L(0up) [Botanical 1/1t, Breeding 1/1t, Gene Pollinator 1/2t, Quantum 4/6t, Badgermole 2/2] hand 2: Nature's, Spider
+  A main : Cast Quantum Riddler
+  A main : Play Riverpyre Verge
+  A declare attack: Marang River Regent → P2
+-- T16 B's turn
+   A 14 life 7L(2up) [Marang 6/7t, Quantum 4/6] hand 5: Consult, Hallowed, Jeskai, Jeskai, The Unagi
+   B 12 life 4L(4up) [Botanical 1/1, Breeding 1/1, Gene Pollinator 1/2, Quantum 4/6, Badgermole 2/2] hand 2: Nature's, Spider
+  B main : Play Botanical Sanctum
+  B main : Cast Nature's Rhythm (X=8)
+  B main choice library_search: Craterhoof Behemoth
+  B declare attack: Badgermole Cub → P1, Craterhoof Behemoth → P1
+  A declare block: Quantum Riddler blocks Badgermole Cub
+  A end_ste respond: Cast Consult the Star Charts
+  A end_ste target target: Day of Judgment
+-- T17 A's turn
+   A 1 life 7L(7up) [Marang 6/7] hand 5: Day of, Hallowed, Jeskai, Jeskai, The Unagi
+   B 12 life 5L(0up) [Botanical 1/1t, Breeding 1/1t, Gene Pollinator 1/2t, Quantum 4/6t, Badgermole 2/2t, Craterhoof 5/5t] hand 1: Spider
+  A main : Cast Jeskai Revelation → Quantum Riddler, Badgermole Cub
+  A declare attack: Marang River Regent → P2
+-- T18 B's turn
+   A 5 life 7L(0up) [Marang 6/7t, Monk 1/1, Monk 1/1] hand 7: Day of, Hallowed, Jeskai, Jeskai, No More, Quantum, The Unagi
+   B 6 life 5L(5up) [Botanical 1/1, Breeding 1/1, Gene Pollinator 1/2, Craterhoof 5/5] hand 3: Disdainful, Quantum, Spider
+  B main : Cast Quantum Riddler (warp {1}{U})
+  B main : Cast Spider Manifestation
+  B main : Cast Nature's Rhythm (harmonize, tapping a creature) (X=5)
+  B main choice library_search: Ouroboroid
+-- T19 A's turn
+   A 5 life 7L(7up) [Marang 6/7, Monk 1/1, Monk 1/1] hand 7: Day of, Hallowed, Jeskai, Jeskai, No More, Quantum, The Unagi
+   B 6 life 5L(0up) [Botanical 2/2t, Breeding 2/2t, Gene Pollinator 2/3t, Craterhoof 6/6t, Spider 3/3, Ouroboroid 2/4] hand 2: Disdainful, Ouroboroid
+  A main : Cast Jeskai Revelation → Botanical Sanctum, Spider Manifestation
+  A declare attack: Marang River Regent → P2, Monk → P2, Monk → P2
+  B declare block: Ouroboroid blocks Monk
+   A 9 life 7L(0up) [Marang 6/7t, Monk 1/1t, Monk 1/1, Monk 1/1] hand 9: Day of, Elegant, Get Lost, Get Lost, Hallowed, Jeskai, No More, Quantum, The Unagi
+   B -2 life 4L(0up) [Botanical 2/2t, Breeding 2/2t, Gene Pollinator 2/3t, Craterhoof 6/6t, Ouroboroid 2/4] hand 3: Botanical, Disdainful, Ouroboroid
+200802 A=jeskai_control(hard) B=simic_ouroboro(hard) winner=A by life T19

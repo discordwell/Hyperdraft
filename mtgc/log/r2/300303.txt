@@ -1,0 +1,119 @@
+300303 A=sc32_2026_02_0(hard) B=sc32_2026_02_0(hard) winner=B by life T16
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Badgermole, Escape, Fabled, Forest, Forest, Llanowar, Sapling
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Badgermole, Escape, Fabled, Forest, Forest, Llanowar, Sapling
+   B 20 life 0L(0up) [] hand 7: Burst Lightning, Firebending, Island, Island, Mountain, Riverpyre, Stormchaser's
+  A main : Play Forest
+  A main : Cast Llanowar Elves
+-- T2 B's turn
+   A 20 life 1L(0up) [Llanowar 1/1] hand 5: Badgermole, Escape, Fabled, Forest, Sapling
+   B 20 life 0L(0up) [] hand 8: Burst Lightning, Firebending, Island, Island, Mountain, Riverpyre, Steam Vents, Stormchaser's
+  B main : Play Riverpyre Verge
+  B main : Cast Firebending Lesson → Llanowar Elves
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Badgermole, Escape, Fabled, Forest, Promising, Sapling
+   B 20 life 1L(0up) [] hand 6: Burst Lightning, Island, Island, Mountain, Steam Vents, Stormchaser's
+  A main : Play Forest
+  A main : Cast Badgermole Cub
+  A main target target: Forest
+-- T4 B's turn
+   A 20 life 1L(0up) [Forest 1/1t, Badgermole 2/2] hand 4: Escape, Fabled, Promising, Sapling
+   B 20 life 1L(1up) [] hand 6: Burst Lightning, Island, Island, Mountain, Steam Vents, Stormchaser's
+  B main : Play Mountain
+  B main : Cast Burst Lightning → Badgermole Cub
+  B main : Cast Burnout Bashtronaut
+-- T5 A's turn
+   A 20 life 1L(1up) [Forest 1/1] hand 5: Ba Sing, Escape, Fabled, Promising, Sapling
+   B 20 life 2L(0up) [Burnout 1/1] hand 4: Island, Island, Steam Vents, Stormchaser's
+  A main : Play Ba Sing Se
+  A main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  A main target target: Ba Sing Se
+-- T6 B's turn
+   A 20 life 1L(0up) [Forest 1/1t, Ba Sing 2/2t] hand 4: Escape, Fabled, Promising, Sapling
+   B 20 life 2L(2up) [Burnout 1/1] hand 4: Island, Island, Steam Vents, Stormchaser's
+  B main : Play Steam Vents
+  B main choice shockland: Tapped
+  B main : Cast Stormchaser's Talent
+  B declare attack: Burnout Bashtronaut → P1
+  B main : Cast Burnout Bashtronaut
+-- T7 A's turn
+   A 19 life 1L(1up) [Forest 1/1, Ba Sing 2/2] hand 5: Ba Sing, Escape, Fabled, Promising, Sapling
+   B 20 life 3L(0up) [Burnout 1/1t, Otter 1/1, Burnout 1/1] {Stormchaser's} hand 2: Island, Island
+  A main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  A main target target: Ba Sing Se
+  A main : Play Ba Sing Se
+-- T8 B's turn
+   A 19 life 2L(1up) [Forest 1/1t, Ba Sing 4/4t] hand 4: Escape, Fabled, Promising, Sapling
+   B 20 life 3L(3up) [Burnout 1/1, Otter 1/1, Burnout 1/1] {Stormchaser's} hand 2: Island, Island
+  B main : Cast Tersa Lightshatter
+  B main choice discard: Island
+  B main : Play Spirebluff Canal
+  B declare attack: Burnout Bashtronaut → P1, Otter → P1, Burnout Bashtronaut → P1, Tersa Lightshatter → P1
+-- T9 A's turn
+   A 13 life 2L(2up) [Forest 1/1, Ba Sing 4/4] hand 5: Escape, Fabled, Fecund, Promising, Sapling
+   B 20 life 4L(0up) [Burnout 1/1t, Otter 1/1t, Burnout 1/1t, Tersa Lightshatter 3/3t] {Stormchaser's} hand 1: Island
+  A main : Play Promising Vein
+  A main : Cast Fecund Greenshell
+  A main choice shockland: Into your hand
+-- T10 B's turn
+   A 13 life 3L(0up) [Forest 1/1t, Ba Sing 4/4t, Fecund 4/6] hand 4: Escape, Fabled, Forest, Sapling
+   B 20 life 4L(4up) [Burnout 1/1, Otter 1/1, Burnout 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 1: Island
+  B main : Play Island
+  B main : Cast Firebending Lesson (kicker {4}) → Ba Sing Se
+  B declare attack: No attack
+-- T11 A's turn
+   A 13 life 4L(4up) [Forest 1/1, Fecund 4/6] hand 4: Escape, Fabled, Forest, Sapling
+   B 20 life 5L(0up) [Burnout 1/1, Otter 1/1, Burnout 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 0: 
+  A main : Cast Icetill Explorer
+  A main : Play Fabled Passage
+  A main : Play Escape Tunnel
+  A main : Activate Escape Tunnel: Target creature with power 2 or less can't be blocked this turn → Icetill Explorer
+  A declare attack: No attack
+-- T12 B's turn
+   A 13 life 5L(2up) [Forest 1/1t, Fecund 4/6, Icetill 2/4] hand 3: Fecund, Forest, Sapling
+   B 20 life 5L(5up) [Burnout 1/1, Otter 1/1, Burnout 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 0: 
+  B main : Cast Quantum Riddler
+  B declare attack: No attack
+-- T13 A's turn
+   A 13 life 5L(5up) [Forest 1/1, Fecund 4/6, Icetill 2/4] hand 3: Fecund, Forest, Sapling
+   B 20 life 5L(0up) [Burnout 1/1, Otter 1/1, Burnout 1/1, Tersa Lightshatter 3/3, Quantum 4/6] {Stormchaser's} hand 2: Combustion, Firebending
+  A main : Cast Fecund Greenshell
+  A main choice <Fecund> shockland: Into your hand
+  A main choice shockland: Into your hand
+  A main : Play Escape Tunnel (from graveyard)
+  A main : Activate Escape Tunnel: Target creature with power 2 or less can't be blocked this turn → Icetill Explorer
+  A main : Play Escape Tunnel (from graveyard)
+  A main : Activate Escape Tunnel: Target creature with power 2 or less can't be blocked this turn → Forest
+  A declare attack: Icetill Explorer → P2
+-- T14 B's turn
+   A 13 life 5L(1up) [Forest 1/1t, Fecund 4/6, Icetill 2/4t, Fecund 4/6] hand 5: Forest, Forest, Forest, Forest, Sapling
+   B 18 life 5L(5up) [Burnout 1/1, Otter 1/1, Burnout 1/1, Tersa Lightshatter 3/3, Quantum 4/6] {Stormchaser's} hand 2: Combustion, Firebending
+  B main : Cast Iroh's Demonstration [modes 2] → Icetill Explorer
+  B main : Cast Firebending Lesson → Forest
+  B main : Cast Combustion Technique → Fecund Greenshell
+  B declare attack: Burnout Bashtronaut → P1, Otter → P1, Burnout Bashtronaut → P1, Tersa Lightshatter → P1, Quantum Riddler → P1
+  A declare block: Fecund Greenshell blocks Tersa Lightshatter
+-- T15 A's turn
+   A 3 life 6L(6up) [Fecund 4/6] hand 5: Forest, Forest, Forest, Forest, Sapling
+   B 18 life 5L(0up) [Burnout 1/1t, Otter 1/1t, Burnout 1/1t, Quantum 4/6t] {Stormchaser's} hand 0: 
+  A main : Cast Earthbender Ascension
+  A main target target: Fabled Passage
+  A main choice library_search: Forest
+  A main : Play Forest
+  A main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  A main target target: Ba Sing Se
+  A declare attack: No attack
+-- T16 B's turn
+   A 3 life 6L(0up) [Ba Sing 2/2t, Fecund 4/6, Fabled 2/2] {Earthbender} hand 4: Forest, Forest, Forest, Sapling
+   B 18 life 5L(5up) [Burnout 1/1, Otter 1/1, Burnout 1/1, Quantum 4/6] {Stormchaser's} hand 0: 
+  B declare attack: Burnout Bashtronaut → P1, Burnout Bashtronaut → P1, Quantum Riddler → P1
+  A declare block: Fecund Greenshell blocks Quantum Riddler
+  B declare respond: Activate Burnout Bashtronaut: {2}: This creature gets +1/+0 until end of turn.
+  B declare respond: Activate Burnout Bashtronaut: {2}: This creature gets +1/+0 until end of turn.
+   A -5 life 6L(0up) [Ba Sing 2/2t, Fecund 4/6, Fabled 2/2] {Earthbender} hand 4: Forest, Forest, Forest, Sapling
+   B 18 life 5L(1up) [Burnout 1/1t, Otter 1/1, Burnout 1/1t, Quantum 4/6t] {Stormchaser's} hand 2: Mountain, Nova Hellkite
+300303 A=sc32_2026_02_0(hard) B=sc32_2026_02_0(hard) winner=B by life T16

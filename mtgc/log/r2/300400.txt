@@ -1,0 +1,65 @@
+300400 A=azorius_simula(hard) B=mono_red_netde(hard) winner=B by life T10
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Get Lost, Meticulous, Meticulous, Quantum, Stock Up, Three Steps, Three Steps
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Get Lost, Meticulous, Meticulous, Quantum, Stock Up, Three Steps, Three Steps
+   B 20 life 0L(0up) [] hand 7: Hexing, Hired Claw, Hired Claw, Lightning, Mountain, Mountain, Tersa Lightshatter
+  A main : Play Meticulous Archive
+  A main choice surveil: None
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Get Lost, Meticulous, Quantum, Stock Up, Three Steps, Three Steps
+   B 20 life 0L(0up) [] hand 8: Hexing, Hired Claw, Hired Claw, Lightning, Mountain, Mountain, Soulstone, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Get Lost, Meticulous, Quantum, Stock Up, Stock Up, Three Steps, Three Steps
+   B 20 life 1L(0up) [Hired Claw 1/2] hand 6: Hexing, Hired Claw, Lightning, Mountain, Soulstone, Tersa Lightshatter
+  A main : Play Meticulous Archive
+  A main choice surveil: None
+-- T4 B's turn
+   A 20 life 2L(1up) [] hand 6: Get Lost, Quantum, Stock Up, Stock Up, Three Steps, Three Steps
+   B 20 life 1L(1up) [Hired Claw 1/2] hand 7: Hexing, Hired Claw, Lightning, Mountain, Sear, Soulstone, Tersa Lightshatter
+  B main : Play Mountain
+  B main : Cast Hired Claw
+  B declare attack: Hired Claw → P1
+-- T5 A's turn
+   A 17 life 2L(2up) [] hand 6: Get Lost, Quantum, Stock Up, Stock Up, Three Steps, Three Steps
+   B 20 life 2L(1up) [Hired Claw 1/2t, Hired Claw 1/2] hand 5: Hexing, Lightning, Sear, Soulstone, Tersa Lightshatter
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Plains
+-- T6 B's turn
+   A 17 life 3L(1up) [] hand 6: Get Lost, Quantum, Stock Up, Stock Up, Three Steps, Three Steps
+   B 20 life 2L(2up) [Hired Claw 1/2, Hired Claw 1/2] hand 5: Hexing, Lightning, Sear, Soulstone, Tersa Lightshatter
+  B main : Play Soulstone Sanctuary
+  B main : Cast Tersa Lightshatter
+  B main choice discard: Hexing Squelcher
+  B declare attack: Hired Claw → P1, Hired Claw → P1, Tersa Lightshatter → P1
+-- T7 A's turn
+   A 10 life 3L(3up) [] hand 6: Get Lost, Quantum, Stock Up, Stock Up, Three Steps, Three Steps
+   B 20 life 3L(0up) [Hired Claw 1/2t, Hired Claw 1/2t, Tersa Lightshatter 3/3t] hand 4: Lightning, Mountain, Sear, Sunspine
+  A main : Play Restless Anchorage
+  A main : Cast Get Lost → Tersa Lightshatter
+-- T8 B's turn
+   A 10 life 4L(1up) [] hand 5: Quantum, Stock Up, Stock Up, Three Steps, Three Steps
+   B 20 life 3L(3up) [Hired Claw 1/2, Hired Claw 1/2] {Map, Map} hand 4: Lightning, Mountain, Sear, Sunspine
+  B main : Play Mountain
+  B main : Cast Sunspine Lynx
+  B declare attack: Hired Claw → P1, Hired Claw → P1
+-- T9 A's turn
+   A 3 life 4L(4up) [] hand 5: Quantum, Stock Up, Stock Up, Three Steps, Three Steps
+   B 19 life 4L(0up) [Hired Claw 1/2t, Hired Claw 1/2t, Sunspine 5/4] {Map, Map} hand 3: Hexing, Lightning, Sear
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Floodfarm Verge
+  A main : Cast Stock Up
+  A main target target: Quantum Riddler, Aang's Iceberg
+-- T10 B's turn
+   A 3 life 5L(0up) [] hand 6: Aang's, No More, Quantum, Stock Up, Three Steps, Three Steps
+   B 19 life 4L(4up) [Hired Claw 1/2, Hired Claw 1/2, Sunspine 5/4] {Map, Map} hand 3: Hexing, Lightning, Sear
+  B declare attack: Hired Claw → P1, Hired Claw → P1, Sunspine Lynx → P1
+  B declare respond: Cast Lightning Strike → P1
+   A -9 life 5L(0up) [] hand 6: Aang's, No More, Quantum, Stock Up, Three Steps, Three Steps
+   B 19 life 4L(2up) [Hired Claw 1/2t, Hired Claw 1/2t, Sunspine 5/4t] {Map, Map} hand 3: Hexing, Mountain, Sear
+300400 A=azorius_simula(hard) B=mono_red_netde(hard) winner=B by life T10

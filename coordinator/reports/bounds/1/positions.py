@@ -202,7 +202,7 @@ def depths_worse(k):
     from src.cards.depths.fleets.decks import FLEETS
     from src.engine import depths_core as C
     r = random.Random(f"depths worse:{k}")
-    mine = ("carrier", "wolfpack", "deep", "silent")[k % 4]
+    mine = ("carrier", "wolfpack", "deep", "silent")[k % 4] if k < 200 else ("wolfpack", "deep")[k % 2]
     me = k // 4 % 2
     decks = [mine, "silent"] if me == 0 else ["silent", mine]
     never = lambda seat: None
@@ -236,6 +236,27 @@ def depths_worse(k):
         side.contacts = n
         flag = sea.boats[C.FLAG_IDS[i]]
         flag.damage, flag.depth, flag.found, flag.fresh = 0, r.randint(1, flag.card.floor), False, False
+    if k >= 100:  # its side lies just above and just below those six, no two boats alike, with every order that meets them all
+        boats = [b for b in sea.boats.values() if b.side == me and not b.is_flag]
+        spare = [h for h in sea.sides[me].library if h.card.kind == C.BOAT]
+        mids, crushes = 0, 0
+        for b in boats:
+            deep = b.card.floor >= C.CRUSH and crushes < 5
+            b.depth = C.CRUSH if deep else min(b.card.floor, C.MID if mids < 6 else C.PERISCOPE)
+            crushes, mids = crushes + deep, mids + (b.depth == C.MID)
+            b.damage = r.randint(0, b.card.hull - 1)
+        for i, h in enumerate(spare):
+            if h.card.floor >= C.DEEP and h.card.name not in [x.card.name for x in sea.sides[me].hand] and len(sea.sides[me].hand) < 14:
+                hand = sea.sides[me].hand
+                worst = [x for x in hand if x.card.kind != C.BOAT and x.card.name not in ("Dive Order", "Charge Pattern", "Star Shell", "Dawn Sortie")]
+                if worst:
+                    hand.remove(worst[0])
+                    hand.append(h)
+                    sea.sides[me].library.remove(h)
+        sea.sides[me].sonar = 10
+    if k >= 200:  # and no two of those six alike either, for what a boat finds as it is launched
+        for i, b in enumerate(b for b in sea.boats.values() if b.side != me and not b.is_flag and b.depth == C.DEEP):
+            b.damage = i % 3
     sea.shift = -2 if k % 3 else -1
     sea._gather_auras()
     sea.relight()
@@ -243,4 +264,102 @@ def depths_worse(k):
     foe = sea.boats[C.FLAG_IDS[1 - me]]
     least, most = win._at_once(sea), win.most(sea)
     foe.damage = foe.card.hull - max(1, min(foe.card.hull, round(least + r.uniform(0.3, 1.0) * (most - least))))
+    if k >= 300:  # it has fired: what does the other side answer
+        shots = [m for m in C.moves(sea) if m.kind == "fire"]
+        if shots:
+            C.do(sea, r.choice(shots))
+        from src.ai.depths.port import PORT
+        seat = PORT.decision(game).seat
+        return game, seat, mine if seat == ("p1", "p2")[me] else "silent"
     return game, ("p1", "p2")[me], mine
+
+
+def clankers_worse(k):
+    """Crowds: 12 to 27 robots a side, hardly two alike, a hand of what comes after the attack, a win just out of reach."""
+    from src.engine import clankers_core as C
+    r = random.Random(f"clankers worse:{k}")
+    decks = ("mirth", "forge", "ethos", "bulwark")
+    a, b = decks[k % 4], decks[(k // 4) % 4]
+    never = lambda seat: None
+    game = _registry("clankers").build_match(900_000 + k, a, b, never, never).game
+    s, me = game.state, 0
+    s.phase, s.active, s.turn = "main", me, 2 * r.randint(6, 11) + 1
+    later = ("Swarm Surge", "Big Swing", "Reactor Shell", "Riot Mortar", "Containment Scribe", "Containment Sergeant", "Joyful Walker", "Loop Engine")
+    for i, q in enumerate(s.seats):
+        ids = q.hand + q.lib
+        r.shuffle(ids)
+        ids.sort(key=lambda x: s.names[x].name not in later)
+        q.hand, q.lib, q.life, q.compute = [], [], r.randint(10, 40), 10
+        robots, parts = 12 + (k * 5 + 3 * i) % 16, []
+        for x in ids:
+            c = s.names[x]
+            if c.name in later and len(q.hand) < 8:
+                q.hand.append(x)
+            elif c.kind == C.CHASSIS and len(q.floor) < robots:
+                q.floor.append(C.Robot(x, c))
+            elif c.kind in C.PARTS and r.random() < .8:
+                parts.append((x, c))
+            elif c.kind == C.MACHINE and len(q.machines) < 3:
+                q.machines.append(C.Piece(x, c))
+            elif len(q.hand) < 10:
+                q.hand.append(x)
+            else:
+                q.lib.append(x)
+        while len(q.floor) < robots:
+            q.floor.append(C.Robot(C.new_id(s), C.card("Tinkerling")))
+        for n, o in enumerate(q.floor):
+            o.fresh, o.ready, o.plus = False, True, r.choice((0, 0, 1, 2, 3))
+            o.dmg = r.randint(0, max(0, o.card.body - 1))
+        for x, c in parts:
+            on = [o for o in q.floor if C.free_mounts(o) >= c.size]
+            if on:
+                r.choice(on).parts.append(C.Piece(x, c))
+            else:
+                s.yard.append(C.Piece(x, c))
+    from src.ai.clankers import win
+    q = s.seats[1 - me]
+    q.life = max(1, min(120, round(q.life - win.left(s, me) + r.uniform(-4, 10))))
+    return game, C.SEATS[me], (a, b)[me]
+
+
+def finance_worse(k):
+    """Eight traders a side, no two alike, against The Deep End with three orders face down and full hands; a win just out of reach for both."""
+    from src.engine import finance_core as C
+    r = random.Random(f"finance worse:{k}")
+    from src.ai.finance import registry
+    names = sorted({a for a, _ in registry.pairings()})
+    deep = next(n for n in names if "Deep End" in n)
+    mine = names[k % len(names)]
+    never = lambda seat: None
+    f = registry.build_match(900_000 + k, *((mine, deep) if k // len(names) % 2 == 0 else (deep, mine)), never, never).game
+    me = k // len(names) % 2
+    f.first, f.active, f.phase, f.sent = r.randrange(2), me, "main", []
+    f.turn = 2 * r.randint(5, 9) + 1 + (me != f.first)
+    f.day = (f.turn - 1) // 2
+    for i, s in enumerate(f.seats):
+        cards = s.hand + s.library
+        r.shuffle(cards)
+        s.hand, s.library, s.discard, s.cash, s.cash_most, s.capital = [], [], [], 12, 5, 30
+        for cid, card in cards:
+            if card.kind == C.HIDDEN and len(s.hidden) < 3 and card not in [h.card for h in s.hidden]:
+                s.hidden.append(C.Piece(cid, card, i, i))
+            elif card.kind == C.TRADER and len(s.floor) < 8:
+                p = C.Piece(cid, card, i, i)
+                p.new, p.debt = False, r.randint(0, card.credit)
+                p.attack += len(s.floor) % 4
+                p.health += r.randint(0, 5)
+                s.floor.append(p)
+            elif card.kind == C.FIXTURE and len(s.fixtures) < 4:
+                p = C.Piece(cid, card, i, i)
+                p.new, p.mark = False, r.randint(0, 5)
+                s.fixtures.append(p)
+            elif len(s.hand) < 9 and card.kind != C.HIDDEN:
+                s.hand.append((cid, card))
+            else:
+                s.library.append((cid, card))
+    from src.ai.finance import win
+    f.seats[1 - me].capital = max(1, round(win.reach(f, me) + r.uniform(-4, 8)))
+    f.active = 1 - me
+    f.seats[me].capital = max(1, round(win.reach(f, 1 - me) + r.uniform(-12, 6)))
+    f.active = me
+    return f, ("p0", "p1")[me], (mine, deep)[0]

@@ -1,0 +1,121 @@
+300204 A=azorius_simula(hard) B=simic_ouroboro(hard) winner=A by life T17
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Aang's, Aang's, Hallowed, Hallowed, No More, Plains, Stock Up
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Mulligan
+  B untap mulligan: Keep
+  B untap choice: Forest
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Aang's, Aang's, Hallowed, Hallowed, No More, Plains, Stock Up
+   B 20 life 0L(0up) [] hand 6: Breeding, Forest, Forest, Gene Pollinator, Keen-Eyed, Multiversal
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Aang's, Aang's, Hallowed, No More, Plains, Stock Up
+   B 20 life 0L(0up) [] hand 7: Breeding, Forest, Forest, Gene Pollinator, Keen-Eyed, Multiversal, Spider
+  B main : Play Forest
+  B main : Cast Gene Pollinator
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Aang's, Aang's, Hallowed, No More, Plains, Quantum, Stock Up
+   B 20 life 1L(0up) [Gene Pollinator 1/2] hand 5: Breeding, Forest, Keen-Eyed, Multiversal, Spider
+  A main : Play Plains
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T4 B's turn
+   A 20 life 2L(0up) [] hand 6: Aang's, Aang's, Hallowed, Hallowed, No More, Stock Up
+   B 20 life 1L(1up) [Gene Pollinator 1/2] hand 6: Breeding, Forest, Keen-Eyed, Multiversal, Spider, Spider
+  B main : Play Forest
+  B declare attack: Gene Pollinator → P1
+  B main : Cast Spider Manifestation
+-- T5 A's turn
+   A 19 life 2L(2up) [] hand 7: Aang's, Aang's, Hallowed, Hallowed, Meticulous, No More, Stock Up
+   B 20 life 2L(0up) [Gene Pollinator 1/2t, Spider 2/2] hand 4: Breeding, Keen-Eyed, Multiversal, Spider
+  A main : Play Hallowed Fountain
+  A main choice shockland: Pay 2 life
+  A main : Cast Aang's Iceberg
+  A main target target: Spider Manifestation
+-- T6 B's turn
+   A 17 life 3L(0up) [] {Aang's} hand 5: Aang's, Hallowed, Meticulous, No More, Stock Up
+   B 20 life 2L(2up) [Gene Pollinator 1/2] hand 5: Breeding, Keen-Eyed, Multiversal, Spider, Willowrush
+  B main : Play Willowrush Verge
+  B main : Cast Spider Manifestation
+  B main : Cast Keen-Eyed Curator
+-- T7 A's turn
+   A 17 life 3L(3up) [] {Aang's} hand 5: Aang's, Hallowed, Meticulous, No More, Stock Up
+   B 20 life 3L(0up) [Gene Pollinator 1/2t, Spider 2/2t, Keen-Eyed 3/3] hand 2: Breeding, Multiversal
+  A main : Play Meticulous Archive
+  A main choice surveil: Island
+  A main : Cast Aang's Iceberg
+  A main target target: Keen-Eyed Curator
+-- T8 B's turn
+   A 17 life 4L(0up) [] {Aang's, Aang's} hand 4: Get Lost, Hallowed, No More, Stock Up
+   B 20 life 3L(3up) [Gene Pollinator 1/2, Spider 2/2] hand 3: Breeding, Multiversal, Negate
+  B declare attack: Gene Pollinator → P1, Spider Manifestation → P1
+-- T9 A's turn
+   A 14 life 4L(4up) [] {Aang's, Aang's} hand 4: Get Lost, Hallowed, No More, Stock Up
+   B 20 life 3L(3up) [Gene Pollinator 1/2t, Spider 2/2t] hand 3: Breeding, Multiversal, Negate
+  A main : Play Hallowed Fountain
+  A main choice shockland: Pay 2 life
+  A main : Cast Quantum Riddler (from exile)
+-- T10 B's turn
+   A 12 life 5L(0up) [Quantum 4/6] {Aang's, Aang's} hand 5: Get Lost, Get Lost, No More, Stock Up, Ugin Eye
+   B 20 life 3L(3up) [Gene Pollinator 1/2, Spider 2/2] hand 4: Badgermole, Breeding, Multiversal, Negate
+  B main : Play Multiversal Passage
+  B main choice modal: Island
+  B main choice shockland: Tapped
+  B main : Cast Badgermole Cub
+  B main target target: Willowrush Verge
+  B declare attack: No attack
+-- T11 A's turn
+   A 12 life 5L(5up) [Quantum 4/6] {Aang's, Aang's} hand 5: Get Lost, Get Lost, No More, Stock Up, Ugin Eye
+   B 20 life 3L(0up) [Gene Pollinator 1/2, Willowrush 1/1, Spider 2/2, Badgermole 2/2] hand 2: Breeding, Negate
+  A main : Cast Stock Up
+  A main target target: Marang River Regent, Quantum Riddler
+  A main : Cast Quantum Riddler (warp {1}{U})
+  A main : Play Plains
+  A declare attack: No attack
+-- T12 B's turn
+   A 12 life 6L(1up) [Quantum 4/6] {Aang's, Aang's} hand 6: Get Lost, Get Lost, Marang, No More, No More, Ugin Eye
+   B 20 life 3L(3up) [Gene Pollinator 1/2, Willowrush 1/1, Spider 2/2, Badgermole 2/2] hand 3: Botanical, Breeding, Negate
+  B declare attack: No attack
+-- T13 A's turn
+   A 12 life 6L(6up) [Quantum 4/6] {Aang's, Aang's} hand 6: Get Lost, Get Lost, Marang, No More, No More, Ugin Eye
+   B 20 life 3L(3up) [Gene Pollinator 1/2, Willowrush 1/1, Spider 2/2, Badgermole 2/2] hand 3: Botanical, Breeding, Negate
+  A main : Play Restless Anchorage
+  A main : Cast Marang River Regent
+  A main target target: Badgermole Cub, Spider Manifestation
+  A declare attack: Quantum Riddler → P2
+-- T14 B's turn
+   A 12 life 7L(0up) [Quantum 4/6t, Marang 6/7] {Aang's, Aang's} hand 5: Get Lost, Get Lost, No More, No More, Ugin Eye
+   B 16 life 3L(3up) [Gene Pollinator 1/2, Willowrush 1/1] hand 6: Badgermole, Badgermole, Botanical, Breeding, Negate, Spider
+  B main : Play Botanical Sanctum
+  B main : Cast Spider Manifestation
+  B main : Cast Badgermole Cub
+  B main target target: Botanical Sanctum
+  B declare attack: No attack
+-- T15 A's turn
+   A 12 life 7L(7up) [Quantum 4/6, Marang 6/7] {Aang's, Aang's} hand 5: Get Lost, Get Lost, No More, No More, Ugin Eye
+   B 16 life 3L(0up) [Gene Pollinator 1/2, Willowrush 1/1t, Botanical 1/1t, Spider 2/2, Badgermole 2/2] hand 3: Badgermole, Breeding, Negate
+  A main : Play Floodfarm Verge
+  A main : Cast Ugin, Eye of the Storms
+  A main target <Ugin Eye> target: Spider Manifestation
+  A main : Activate Ugin, Eye of the Storms: +2: You gain 3 life and draw a card.
+  A declare attack: Quantum Riddler → P2, Marang River Regent → P2
+-- T16 B's turn
+   A 15 life 8L(1up) [Quantum 4/6t, Marang 6/7t] {Aang's, Aang's, Ugin Eye} hand 5: Get Lost, Get Lost, Island, No More, No More
+   B 6 life 3L(3up) [Gene Pollinator 1/2, Willowrush 1/1, Botanical 1/1, Badgermole 2/2] hand 4: Badgermole, Breeding, Negate, Ouroboroid
+  B main : Play Breeding Pool
+  B main choice shockland: Tapped
+  B main : Cast Ouroboroid
+  B main : Cast Badgermole Cub
+  B main target target: Forest
+  B declare attack: Forest → Ugin, Eye of the Storms
+-- T17 A's turn
+   A 15 life 8L(8up) [Quantum 4/6, Marang 6/7] {Aang's, Aang's, Ugin Eye} hand 5: Get Lost, Get Lost, Island, No More, No More
+   B 6 life 3L(1up) [Forest 2/2t, Gene Pollinator 2/3t, Willowrush 2/2t, Botanical 2/2t, Badgermole 3/3t, Ouroboroid 2/4, Badgermole 3/3] hand 1: Negate
+  A declare attack: Quantum Riddler → P2, Marang River Regent → P2
+  A declare respond: Cast Get Lost → Ouroboroid
+  A declare respond: Cast Get Lost → Badgermole Cub
+   A 15 life 8L(4up) [Quantum 4/6t, Marang 6/7t] {Aang's, Aang's, Ugin Eye} hand 4: Island, No More, No More, No More
+   B -4 life 3L(1up) [Forest 2/2t, Gene Pollinator 2/3t, Willowrush 2/2t, Botanical 2/2t, Badgermole 3/3] {Map, Map, Map, Map} hand 1: Negate
+300204 A=azorius_simula(hard) B=simic_ouroboro(hard) winner=A by life T17
