@@ -35,7 +35,7 @@ import type { HandSlot } from "../table.tsx";
 import { TERM, besideLanes, handRow, layoutFor, slotsOf, statusChips, statusLine, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
 import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
-import { BLOCK_WHY, eatSaid } from "../../mechanics/fall/observe.ts";
+import { BLOCK_WHY, TURNS_AS, eatSaid } from "../../mechanics/fall/observe.ts";
 import { ahead, putAt, sameOrder } from "../turn.tsx";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
@@ -577,7 +577,7 @@ export function Water(props: Props) {
       })}
 
       {/* The kin still to come, each turn's under its number. */}
-      {edge.turns.map((q) => <Comes key={q.turn} at={q} k={k} size={small} />)}
+      {edge.turns.map((q) => <Comes key={q.turn} at={q} till={b.hunter?.own?.later == null ? undefined : TURNS_AS[b.hunter.own.word]} k={k} size={small} />)}
 
       {/* What the second green button does, while the fish is by it: its picture is one for every Act. */}
       {(acting ?? (overAct ? heldFish : undefined))?.act?.does != null && (
@@ -662,9 +662,9 @@ function WillEat(props: { readonly eats: EatView; readonly was: Numbers; readonl
 const eatLine = (e: EatView | null, hunter: number | null): string => (e === null ? "" : ` ${eatSaid(e, hunter).replace(`${e.name} ${e.foe}`, e.name)}`);
 
 /** The turn a group of kin comes on, over the first of them. */
-function Comes(props: { readonly at: Pt & { readonly turn: number; readonly kin: readonly { readonly name: string }[] }; readonly k: number; readonly size: number }) {
+function Comes(props: { readonly at: Pt & { readonly turn: number; readonly kin: readonly { readonly name: string }[] }; /** What stops them for good. */ readonly till: string | undefined; readonly k: number; readonly size: number }) {
   const { at: q } = props;
-  const tip = useTip({ title: `On turn ${q.turn}`, line: `Still to come: ${q.kin.map((x) => x.name).join(", ")}.` });
+  const tip = useTip({ title: `On turn ${q.turn}`, line: `Still to come: ${q.kin.map((x) => x.name).join(", ")}.${props.till === undefined ? "" : ` None come once ${props.till}.`}` });
   return (
     <span {...tip} data-comes-on={q.turn} data-kin={q.kin.length} style={{ transition: "transform .6s", position: "absolute", left: 0, top: 0, transform: placed(q, props.k), pointerEvents: "auto", zIndex: 2 }}>
       <Tag size={props.size} tone="plain">{q.turn}</Tag>

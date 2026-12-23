@@ -754,6 +754,9 @@ export function eatSaid(e: EatView, hunter: number | null): string {
   return `${who} will eat ${e.n} food and ${e.body === null ? `each of its strikes will be ${e.n} stronger` : `be ${bodyWord(e.body)}`}.`;
 }
 
+/** What turns the fight of a boss, as its own rule says: no more kin come after it. */
+export const TURNS_AS: Partial<Readonly<Record<OwnView["word"], string>>> = { sword: "his sword breaks off", mouth: "her light goes out", smallest: "he falls" };
+
 function hunterLines(v: FallView): string[] {
   const h = v.hunter;
   if (h === null) return [];
@@ -767,7 +770,8 @@ function hunterLines(v: FallView): string[] {
   if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each kin still standing.`);
   if (h.dark) out.push("It is dark: its numbers do not show until your floor glows.");
   const first = v.arrivals.find((x) => x.every);
-  if (v.arrivals.length > 0) out.push(`Still to come${h.own?.later == null ? "" : " until then"}: ${v.arrivals.filter((x) => x.every === undefined || x === first).map((x) => `${andList(x.kin)} on turn ${x.turn}${x === first ? " and on every turn after it" : ""}`).join(", ")}.`);
+  const till = h.own?.later == null ? undefined : TURNS_AS[h.own.word];
+  if (v.arrivals.length > 0) out.push(`Still to come${till === undefined ? "" : `, until ${till}`}: ${v.arrivals.filter((x) => x.every === undefined || x === first).map((x) => `${andList(x.kin)} on turn ${x.turn}${x === first ? " and on every turn after it" : ""}`).join(", ")}.`);
   return out;
 }
 
