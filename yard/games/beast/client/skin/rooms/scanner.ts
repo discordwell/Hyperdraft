@@ -9,7 +9,7 @@ import { TAU, dusk } from "./strokes.ts";
 const { deep, light, signal } = ROOM_INKS.scanner;
 
 /** The belt's top; the machine: its middle, half its width; the glass over it. */
-const BELT = 560, BOX = { x: 776, half: 212, top: 410 } as const, GLASS = { x: 776, w: 372, top: 192, h: 200 } as const;
+const BELT = 560, BOX = { x: 860, half: 212, top: 410 } as const, GLASS = { x: 860, w: 372, top: 192, h: 200 } as const;
 
 /** Things as the machine sees them: thin ones pale, thick ones dark, each through the next. */
 function seen(b: Brush, pen: Pen, w: number, h: number): void {

@@ -9,7 +9,7 @@ import { TAU, dusk } from "./strokes.ts";
 const { deep, light, signal } = ROOM_INKS.curtain;
 
 /** The round of light: its middle, how large. The line the curtain hangs on. */
-const SPOT = { x: 140, y: 392, r: 218 } as const, LINE = 96;
+const SPOT = { x: -84, y: 384, r: 204 } as const, LINE = 96;
 const sag = (x: number): number => LINE + 22 * Math.sin(((((x + 1920) % 960) + 960) % 960) / 960 * Math.PI);
 
 /** The curtain, in three pieces that never belonged together, sewn: its folds, its patches, its hem. */
@@ -33,7 +33,7 @@ function cloth(b: Brush, pen: Pen, random: () => number): void {
 /** The chairs, from behind, in their row; one is down. */
 function chairs(b: Brush, pen: Pen): void {
   const ink = "#120a14";
-  for (const [x, down] of [[-1330, 0], [-1130, 0], [-930, 0], [-240, 0], [-60, 0], [390, 1], [760, 0], [960, 0], [1390, 0], [1580, 0]] as const) {
+  for (const [x, down] of [[-1330, 0], [-1130, 0], [-930, 0], [-420, 0], [-230, 0], [390, 1], [760, 0], [960, 0], [1390, 0], [1580, 0]] as const) {
     pen.save(); pen.translate(x, FLOOR + 2); if (down) { pen.translate(20, -34); pen.rotate(1.45); }
     for (const [w, c] of [[17, ink], [8, "#5c4a5c"]] as const) { for (const s of [-1, 1]) b.stroke(c, w, [s * 46, 0], [s * 40, -166]); b.stroke(c, w, [-44, -30], [44, -30]); }
     b.round(-52, -92, 104, 20, 7, ink); b.round(-46, -88, 92, 11, 4, "#7c647c"); b.round(-46, -172, 92, 52, 10, ink); b.round(-40, -166, 80, 40, 7, "#6c566c"); pen.restore();
@@ -45,7 +45,7 @@ function wall(pen: Pen): void {
   cloth(b, pen, random);
   dusk(pen, "22 9 22", { x, y, w: 270, h: 250 }, { top: 0.58, low: 0.3, side: 0.12, most: 0.88 });
   chairs(b, pen);
-  // The light, with the edge a lamp has through a tin; its beam comes down from the left, behind the chairs.
+  // The light, with the edge a lamp has through a tin; its beam comes down from the left.
   pen.save(); pen.globalCompositeOperation = "lighter";
   pen.save(); pen.beginPath(); pen.rect(-1920, 0, 3840, FLOOR); pen.arc(x, y, r, 0, TAU); pen.clip("evenodd");
   b.shape(b.across(-1500, x, `${light}00`, `${light}22`), [-1500, -60], [-1440, -90], [x + 84, y - r + 14], [x - 84, y + r - 14]); pen.restore();

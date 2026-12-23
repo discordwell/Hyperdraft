@@ -38,6 +38,8 @@ function inside(b: Brush, pen: Pen): void {
   for (let k = 0; k <= 9; k++) { const at = l + 4 + k * ((r - l - 8) / 9); if (k > 4 && k < 9) continue; b.rect(at - 6, t, 12, sill - t - 50, ink); b.rect(at - 3, t, 4, sill - t - 50, "#a0a8a8"); }
   b.rect(l, t + 34, r - l, 14, ink); b.rect(l, t + 37, r - l, 5, "#a0a8a8"); b.rect(l, sill - 60, (r - l) * 0.46, 14, ink); b.rect(l, sill - 57, (r - l) * 0.46, 5, "#a0a8a8");
   b.round(x - 46, t + 4, 92, 17, 8, "#ffffff");
+  // As bright as his cage's bars and no brighter.
+  b.rect(l, t, r - l, sill - t, "#5c3c1c48");
 }
 function van(b: Brush, pen: Pen): void {
   const { x, half, top, sill, foot } = VAN, ink = "#14100e";
@@ -66,7 +68,7 @@ function wall(pen: Pen): void {
   yard(b, pen, random);
   dusk(pen, "17 15 14", { x, y: 420, w: 430, h: 300 }, { top: 0.44, low: 0.42, side: 0.12, most: 0.88 });
   van(b, pen);
-  b.glow(x, 370, 420, 330, `${light}30`);
+  b.glow(x, 370, 420, 330, `${light}1c`);
   for (const s of [-1, 1]) b.glow(x + s * (half - 24), sill + 60, 150, 120, `${signal}80`);
   b.rect(-1920, 650, 3840, 58, b.shade(650, FLOOR, `${deep}00`, `${deep}80`));
 }

@@ -9,7 +9,7 @@ import { TAU, dusk } from "./strokes.ts";
 const { deep, light, signal } = ROOM_INKS.night_shift;
 
 /** The pile of cups: the middle of its foot, a cup's size, how many stand in its lowest row, how many rows; the machine by it. */
-const PILE = { x: 700, foot: 566, w: 47, h: 45, n: 10, rows: 9 } as const, MACHINE = { x: 344, foot: 566 } as const;
+const PILE = { x: 700, foot: 566, w: 47, h: 45, n: 9, rows: 8 } as const, MACHINE = { x: 344, foot: 566 } as const;
 
 /** Partition walls of brown wood, and over them the street, by night: a great many windows, not one of them lit. */
 function office(b: Brush, pen: Pen, random: () => number): void {
