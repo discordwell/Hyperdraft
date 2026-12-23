@@ -3,7 +3,7 @@
 // window of them costs what a still one does. A figure is cut limb by limb (profile.ts `limbs`), and moves as the same
 // figure does in a fight. Laid together (`flat`) the pieces are the still drawing.
 
-import { drawn, fineLine, inked, lids, lit, type Stood } from './unknowns/kit.ts'
+import { drawn, fineLine, inked, lids, lightened, lit, type Stood } from './unknowns/kit.ts'
 import { outline } from './palette.ts'
 import { coats, limbs, profile, type Matrix } from './profile.ts'
 import type { At } from './scenes/kit.ts'
@@ -23,7 +23,7 @@ export type Piece = {
   readonly only?: true
   /** The pieces it is made of, laid together under a name (`data-part`) by which the page moves them all about a point. */
   readonly of?: { readonly part: string, readonly about: At, readonly pieces: readonly Piece[] }
-  readonly one?: { readonly stood: Stood, readonly ms: number, readonly from: number, readonly blinks: number, readonly ink?: string | undefined }
+  readonly one?: { readonly stood: Stood, readonly ms: number, readonly from: number, readonly blinks: number, readonly ink?: string | undefined, readonly light?: Light | undefined }
 }
 /** A thing drawn in its own units and put in the picture, that a page may take out of it by its name (`data-own`) and put back. */
 export type Own = { readonly own: string, readonly x: number, readonly y: number, readonly k: number, readonly angle: number, readonly flip: boolean, readonly pieces: readonly Piece[] }
@@ -48,9 +48,11 @@ export function put(x: number, y: number, k: number, angle = 0) {
 }
 /** How long a figure takes over what its limbs do, before it does it again, and how often it blinks. */
 const LIMBS_MS = 7600, BLINK_MS = 5300
-/** One of the cast, alive. `ms`: how long its limbs take over one round; `from`: how far into it the picture opens; `blinks`: how often, or 0 for one that does not; `ink`: a shape in that colour alone. */
-export const alive = (stood: Stood, { ms = LIMBS_MS, from = 0, blinks = BLINK_MS, ink, ways = [] }: { readonly ms?: number, readonly from?: number, readonly blinks?: number, readonly ink?: string, readonly ways?: readonly Way[] } = {}): Piece =>
-  ({ art: drawn(stood,undefined,ink), ways, one: { stood, ms, from, blinks, ink } })
+/** One made of light: its darkest colour and its brightest (unknowns/kit.ts `lightened`). */
+export type Light = readonly [deep: string, bright: string]
+/** One of the cast, alive. `ms`: how long its limbs take over one round; `from`: how far into it the picture opens; `blinks`: how often, or 0 for one that does not; `ink`: a shape in that colour alone; `light`: made of light. */
+export const alive = (stood: Stood, { ms = LIMBS_MS, from = 0, blinks = BLINK_MS, ink, light, ways = [] }: { readonly ms?: number, readonly from?: number, readonly blinks?: number, readonly ink?: string, readonly light?: Light, readonly ways?: readonly Way[] } = {}): Piece =>
+  ({ art: light ? lightened(drawn(stood),...light) : drawn(stood,undefined,ink), ways, one: { stood, ms, from, blinks, ink, light } })
 const inOne = (art: string, ink: string) => art.replace(/(fill|stroke)="(?!none)[^"]*"/g,`$1="${ink}"`)
 
 /** Hanging in the water, carried `x` and `y` to either side of where it is drawn. */
@@ -90,12 +92,12 @@ const meets = (way: readonly Matrix[]) => way[0]!.every((v,i) => Math.abs(v-way.
 export function living(name: string, pieces: readonly (Piece | Own)[], w: number, h: number): string {
   let rules = '', n = 0
   const goes = (way: string, ms: number, from: number, more: string) => `animation:${way} ${ms}ms ${more} both;animation-delay:${-from}ms;`
-  const figure = ({ stood, ms, from, blinks, ink: shape }: NonNullable<Piece['one']>) => {
+  const figure = ({ stood, ms, from, blinks, ink: shape, light }: NonNullable<Piece['one']>) => {
     const { id, act: depth, held, put, k, edge = depth } = stood
     let all = limbs(id,depth,held,round), back = false
     if (!all) return null
     if (!all.every(l => meets(l.way))) [all,back] = [limbs(id,depth,held,thereAndBack)!,true]
-    const eyes = profile(id,depth,false,held).eyes(), ink = shape ?? outline[edge]
+    const eyes = profile(id,depth,false,held).eyes(), ink = shape ?? (light ? lightened(outline[edge],...light) : outline[edge])
     const moved = all.map(l => {
       const own = `${name}-${n++}`
       rules += rule(own,l.way.map(m => `transform:matrix(${m.map(short).join(',')})`))
@@ -107,8 +109,8 @@ export function living(name: string, pieces: readonly (Piece | Own)[], w: number
       moved.map(l => picture(`<g fill="${ink}" stroke="${ink}" stroke-width="${fineLine(k)}">${l.line}</g>`,l.box,l.style)).join('') +
       moved.map(l => {
         const shut = blinks ? eyes.filter(e => l.eyes.includes(e.part)) : []
-        const over = shut.length ? `<div style="${layer}${goes(blink,blinks,from,'linear infinite')}">${picture(inked(edge,() => lids(shut,'shut')),l.box)}</div>` : ''
-        const paint = shape ? inOne(l.paint,shape) : l.paint
+        const over = shut.length ? `<div style="${layer}${goes(blink,blinks,from,'linear infinite')}">${picture(light ? lightened(inked(edge,() => lids(shut,'shut')),...light) : inked(edge,() => lids(shut,'shut')),l.box)}</div>` : ''
+        const paint = shape ? inOne(l.paint,shape) : light ? lightened(l.paint,...light) : l.paint
         return over ? `<div style="${layer}${l.style.replace(/transform-origin:[^;]*;/,'transform-origin:0 0;')}">${picture(paint,l.box)}${over}</div>` : picture(paint,l.box,l.style)
       }).join('') + '</div>'
   }

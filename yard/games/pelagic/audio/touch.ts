@@ -6,10 +6,10 @@
 // is told by its own cue or by what changes on the page, so the press that makes it is not heard beside it.
 
 import type { PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
-import type { Hand, One } from "./cues.ts";
+import type { Hand, Murmur, One } from "./cues.ts";
 
-type Ask = SoundAsk & { readonly sound: Hand | One };
-const ask = (sound: Hand | One, more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
+type Ask = SoundAsk & { readonly sound: Hand | Murmur | One };
+const ask = (sound: Hand | Murmur | One, more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
 
 /** What a page holds beside its kind: what is open over it and what of the turn is set. client/audio.ts reads it off the model. */
 export type Held = {
@@ -56,6 +56,12 @@ const LANDS: readonly (readonly [RegExp, (id: string) => Ask])[] = [
 
 /** What goes home between two hunts says its own sounds as it gets there (client/homing.tsx), as a touch of this name and the sound's. */
 export const HOMING = "homing:";
+
+/** What is heard of a place while she does nothing (client/murmur.ts) is said as a touch of this name and the sound's. It is not her hand's, so nothing of hers waits for it. */
+export const PLACE = "place:";
+/** `<sound>@<rate>`: no two the same. */
+const murmur = (said: string): Ask => ask(said.split("@")[0] as Murmur, { rate: Number(said.split("@")[1] ?? 1) });
+const placed = (what: Touch, on: Touched): Ask | null => (what === "back" && on.id.startsWith(PLACE) ? murmur(on.id.slice(PLACE.length)) : null);
 
 /** A fish is a bigger thing in the hand than a card, and a pearl a smaller one. */
 const heldRate = (on: Touched): Omit<SoundAsk, "sound"> => (on.id.startsWith("follower:") ? FISH : /^stone:/.test(on.id) ? { rate: 1.18 } : {});
@@ -138,6 +144,8 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
   };
   return {
     touch: (what, on) => {
+      const place = placed(what, on);
+      if (place !== null) return place;
       const a = of(what, on);
       if (a !== null) quietUntil = now() + (what === "over" ? SWEEP : AFTER_ONE);
       return a;
