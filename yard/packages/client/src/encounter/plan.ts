@@ -76,8 +76,8 @@ function besides(plan: EndTurnPlan): string[] {
 /** The change of places as a sentence: what you get, and what he has of yours; lying beaten, he gets up with it (core ops/trade.ts). */
 const swapLine = (t: NonNullable<EndTurnPlan["trade"]>, enc: EncounterView): string => `Then you change places: you have ${t.gets}, he ${enc.down?.some((d) => d.uid === t.foe) === true ? "gets up with" : "has"} your ${t.had}.`;
 
-/** Whether somebody lands a blow as the case closes on this end of the turn (core content CaseDef `lastBlows`). */
-export const lastBlows = (plan: EndTurnPlan): boolean => plan.closes && plan.actors.some((a) => a.acts && a.hits > 0);
+/** Whether somebody lands a blow as the case closes on this end of the turn, at you or at whoever you keep: nobody else acts then (core content CaseDef `lastBlows`). */
+export const lastBlows = (plan: EndTurnPlan): boolean => plan.closes && plan.actors.some((a) => a.acts);
 
 /** Whether all that is hidden is moves, which come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the last knock may win the case). */
 const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents");

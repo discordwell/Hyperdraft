@@ -304,7 +304,12 @@ export type EnemyDef = {
    * Beaten, he lies still for your next `after` turns, then stands with this share of his full health, until his part in
    * the case is done (engine/down.ts). Absent: beaten is beaten.
    */
-  readonly getsUp?: { readonly after: number; readonly healthBps: Bps };
+  readonly getsUp?: {
+    readonly after: number;
+    readonly healthBps: Bps;
+    /** On Hard, he is up with your next turn whatever `after` says, for as long as one of these stands (`stands`), or none of them does. */
+    readonly soon?: { readonly who: EnemyId; readonly stands: boolean };
+  };
   /** One of several who are the same man: health any of them loses, and a status any of them gets, all of his kind here lose and get. */
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
@@ -389,6 +394,8 @@ export type StepDef = {
   readonly goals: StepGoals;
   /** Rule 138: happens the moment the step fills, before remaining symbols move on. */
   readonly onFill: Effect;
+  /** On Hard, that in place of `onFill` (as an action's `hardEffect`). */
+  readonly hardOnFill?: Effect;
   /** Rule 141: progress at the start of the encounter for each set flag, capped at the step's size. */
   readonly startProgress: readonly { readonly flag: FlagId; readonly amount: number }[];
   /**
@@ -640,7 +647,10 @@ export type EnemySlot = {
   readonly opensWith?: readonly ActionId[];
   /** The health he has in this room, where it isn't his kind's (only-skating, 2026-12-23: a Bailiff who comes for nobody's debt). */
   readonly hp?: number;
-  /** On Hard, a move of his kind he is at as you walk in: he makes it once on turn 1, where nobody swings (Tuning.firstInWait), and then begins his order. For a move that is no swing. The first wave's only. */
+  /**
+   * On Hard, a move of his kind he makes once before he begins his order: one of the first wave is at it as you walk in,
+   * on turn 1, where nobody swings (Tuning.firstInWait), and one who comes in later comes to make it. For a move that is no swing.
+   */
   readonly hardAtIt?: ActionId;
   /**
    * On Hard, what he does as he comes in with a wave, the first time it comes and after what the wave itself does
