@@ -2,11 +2,13 @@
 // that goes, what a turn is called and how long it takes, and when there is none.
 
 import { describe, expect, it, vi } from "vitest";
-import type { GameClient, Route, ShellState } from "../src/game.ts";
+import type { GameAudio, GameClient, Route, ShellState } from "../src/game.ts";
 import { TURN_MS, installTurns, standing, turnOf } from "../src/app/turn.ts";
 import type { TurnWorld } from "../src/app/turn.ts";
 import { BrowserClock } from "../src/stage/clock.ts";
 import { INERT_MS, Store } from "../src/app/store.ts";
+import { installAudio } from "../src/audio/install.ts";
+import { RecordingWorld } from "../node/audio-world.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { fakeReplayer } from "./fixture/replayer.ts";
@@ -72,6 +74,23 @@ describe("a turn of the page", () => {
     expect([t.drawn.length, t.begun.length]).toEqual([2, 1]);
     await t.gone();
     expect([t.store.turning, t.dressed]).toEqual([null, [`title > newRun ${TURN_MS.page}`, null]]);
+  });
+
+  // Regression (the lead of Delve!, 2026-12-23): the turn was heard at the press, before the page that comes was drawn.
+  it("is heard as the page that comes is drawn, and one that draws nothing does not turn a page alone", async () => {
+    const heard: string[] = [];
+    const audio: GameAudio<TinyShape> = { sounds: {}, beds: {}, bed: () => null, page: (from, to) => (heard.push(`${from} ${to}`), null) };
+    const t = turning({ audio });
+    installAudio(t.store, new RecordingWorld(), () => () => undefined);
+    t.store.openNewRun();
+    expect([t.store.getSnapshot().shell.screen, heard]).toEqual(["newRun", []]);
+    await t.picture();
+    expect([t.drawn, heard]).toEqual([["newRun"], ["title newRun"]]);
+    await t.gone();
+    const alone = turning({ audio }, { alone: true });
+    installAudio(alone.store, new RecordingWorld(), () => () => undefined);
+    alone.store.openNewRun();
+    expect([alone.begun.length, heard]).toEqual([0, ["title newRun", "title newRun"]]);
   });
 
   it("gives way to the next one made under its picture, and is over when the browser gives it up", async () => {
