@@ -208,7 +208,7 @@ export function poured(from: FallView, to: FallView, anew: boolean, laid: Laid):
   if (anew) return [...sources.flatMap((s, i) => (s.rested ? [] : [{ i, colours: s.colours }])), ...(to.stones.colours ?? []).map((c, i) => ({ i: sources.length + i, colours: [c] }))].map(({ i, colours }, nth) => falls(i, colours, nth));
   const isNew = sources.flatMap((s, i) => (s.rested || from.sources.some((x) => x.card === s.card) ? [] : [falls(i, s.colours, 0)]));
   if (isNew.length > 0) return isNew;
-  const water = live.letGo ?? { x: laid.tokens[0]?.x ?? 0, y: 0 };
+  const water = live.springs ?? live.letGo ?? { x: laid.tokens[0]?.x ?? 0, y: 0 };
   return TINTS.flatMap((c) => Array.from({ length: Math.max(0, to.mana[c] - from.mana[c]) }, () => c)).slice(0, 6).map((colour, i) => ({ colour, from: water, ms: MS.comes, after: i * MS.apart }));
 }
 
