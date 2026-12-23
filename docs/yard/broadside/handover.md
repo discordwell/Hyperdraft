@@ -72,7 +72,10 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 ## The run around the fights (since 22 December, 22:15)
 
 - `world-ship/run.md` is the design, and it is decided: three roads, a chart that is dealt and wholly known, a wheel that answers one stop late on it too, districts at work as pay, one kind of stop for each thing that grows. `world-ship/first-stops.md` has twelve stops in full words. Every number stands in `yard/design/broadside/run/table.mjs`; the wiki's plan page will read the same table.
-- The Harbor, the first road, plays from the desk to the first wall by the mouse, in the menu of each toy as "Sail the Harbor", on the branch `broadside/the-road` (merged into the main line when its next round is in): `run/road.mjs` (the rules, plain JSON), `run/README.md` (what a toy brings, `ROAD`), `board/road.js` (the pages). Full Side fills it first. A fresh player won its three fights on Hard with 1 of 12 lights and wanted to sail again, so its Hard is left alone.
+- The Harbor, the first road, plays from the desk to the first wall by the mouse, in the menu of each toy as "Sail the Harbor": `run/road.mjs` (the rules, plain JSON), `run/README.md` (what a toy brings, `ROAD`), `board/road.js` (the pages), `board/chart.js` (the chart).
+- Full Side brings nine plain fights, four hard ones and a drilled form of each of its twelve cards (`fullside/road.mjs`, `fullside/README.md`). Her Shadow brings seventeen fights that are places and sixteen drilled cards. Six Sides brings the fewest fights of its own, and nobody works on it now.
+- `node grid/board/road.check.mjs <toy>` sails the built page through every kind of stop, desk and phone, and then random roads. It was written because one build broke at every stop that is not a fight and no test of the rules could see it. It holds a push back; a time-out on a busy machine is no fault, so run it again alone.
+- Roads two and three (the Cracks, the Last Mile) are designed in `run.md` and wait for the owner's pick.
 - `run.md` stands above the old `run.md` of the closed game, which only the numbers of Spire are still read from.
 
 ## What comes next
