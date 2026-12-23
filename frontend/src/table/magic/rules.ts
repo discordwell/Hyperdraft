@@ -82,7 +82,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
   endMove,
   endWord,
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
-  asking: (board) => board.ask?.source ?? null,
+  asking: (board, on) => ([board.you.creatures, board.you.others, board.you.lands].flat().includes(on) ? null : board.ask?.source ?? null), // your own ground is where it goes: whoever stands there is not meant
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;
     if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;

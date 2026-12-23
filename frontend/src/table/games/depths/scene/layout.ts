@@ -38,8 +38,8 @@ export function measure(W: number, H: number): Metrics {
     return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: clamp(W * 0.43, 140, 230), middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot + 6, purse: { right: 236, top: H - 74 } };
   }
   const water = Math.round(clamp(H * 0.225, 150, 260));
-  const pitch = (H - 112 - water) / 4.52;
-  return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 10 + pitch * (d + (d ? 0.05 : 0))), boat: clamp(Math.min(W * 0.19, H * 0.36), 190, 380), middle: W * 0.545, lead: 36, left: 66, right: W - 22, hand: H - 176, purse: { right: 400, top: H - 108 } };
+  const pitch = (H - 142 - water) / 4.52;
+  return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 10 + pitch * (d + (d ? 0.05 : 0))), boat: clamp(Math.min(W * 0.19, H * 0.36), 190, 380), middle: W * 0.545, lead: 36, left: 66, right: W - 22, hand: H - 206, purse: { right: 400, top: H - 108 } };
 }
 
 /** The light's lower edge on the screen, when it has come to this depth. */

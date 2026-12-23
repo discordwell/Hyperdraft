@@ -13,7 +13,7 @@ import { doesOf, motion, strikeOf, type Mark } from './blows';
 import { INK } from './cloth/dye';
 import { useComings } from './comings';
 import { blaze, rip } from './fire';
-import { SPELL, PULL, cuts, flings, pulls, sewn } from './flights';
+import { SPELL, PULL, cuts, flings, goesHome, pulls, sewn } from './flights';
 import { coloursOf, unravel } from './threads';
 
 export type { Hit };
@@ -78,9 +78,9 @@ const AT_ONCE = { wind: 0, lands: 0, felt: 0 };
 export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: number } }[] }) {
   const { table, el, card, board } = usePlay<MagicBoard>();
   const { beat, beatMs, step, lookingBack } = table, own = useRef<HTMLDivElement>(null), sheet = useRef<HTMLCanvasElement>(null), [drawn, setDrawn] = useState<Drawn[]>([]), count = useRef(0);
-  const before = useRef<{ stack: MagicBoard['stack']; lives: Record<Who, number>; hand: string[]; places: Map<string, { x: number; y: number; w: number; h: number }>; cards: Map<string, HTMLElement> } | null>(null);
+  const before = useRef<{ stack: MagicBoard['stack']; lives: Record<Who, number>; hand: string[]; theirs: number; places: Map<string, { x: number; y: number; w: number; h: number }>; cards: Map<string, HTMLElement> } | null>(null);
   const bits = useRef<Bits | null>(null), there = useRef({ at: 0, from: null as number | null }); // when the last spell is where it goes; one that sweeps the cloth goes over it from there
-  const taken = useRef(false); // out of your hand, in this step
+  const taken = useRef(false), homeward = useRef(0); // out of your hand, and into theirs, in this step
   const stands0 = useRef<string[]>([]), flown = useRef<{ card: HTMLElement; to: { x: number; y: number }; pile: DOMRect | undefined; cut: HTMLElement | null; at: number } | null>(null);
   useEffect(() => {
     bits.current = sheet.current && new Bits(sheet.current);
@@ -150,6 +150,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     const was = before.current, top = was?.stack[0], table = own.current?.parentElement, home = own.current?.getBoundingClientRect();
     flown.current = null;
     taken.current = !!was?.hand.some((id) => board.you.exile.includes(id));
+    homeward.current = was ? board.foe.hand_size - was.theirs : 0;
     if (step?.kind !== 'resolve' || !was || !top || !table || !home || lookingBack) return;
     // One that names nobody ("each opponent loses 2 life") is for whom it took life from.
     const takes = top.targets.length ? [] : (['foe', 'you'] as const).filter((who) => board[who].life < was.lives[who]).map((who) => board[who].id), whom = takes.length ? takes : top.targets;
@@ -203,7 +204,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
   }, [step?.n]);
   useEffect(() => {
     const stack = step?.board.stack ?? [], ids = [...stands.map((s) => s.id), ...stack.map((i) => i.id)];
-    before.current = { stack, lives: { you: step?.board.you.life ?? 0, foe: step?.board.foe.life ?? 0 }, hand: step?.board.you.hand ?? [], places: new Map(ids.flatMap((id) => { const at = box(id); return at ? [[id, at] as const] : []; })), cards: new Map(stack.flatMap(({ id }) => { const lies = el(`thing:${id}`); return lies ? [[id, lies] as const] : []; })) };
+    before.current = { stack, lives: { you: step?.board.you.life ?? 0, foe: step?.board.foe.life ?? 0 }, hand: step?.board.you.hand ?? [], theirs: step?.board.foe.hand_size ?? 0, places: new Map(ids.flatMap((id) => { const at = box(id); return at ? [[id, at] as const] : []; })), cards: new Map(stack.flatMap(({ id }) => { const lies = el(`thing:${id}`); return lies ? [[id, lies] as const] : []; })) };
     stands0.current = stands.map((s) => s.id);
   });
 
@@ -225,7 +226,13 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
         breast?.animate([{ transform: 'none' }, { transform: 'scale(1.12, .94)', offset: 0.35 }, { transform: 'none' }], { duration: 260, delay: PULL.over - 60, easing: 'ease-out', composite: 'add' });
       }
     }
-    if (waits) for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .ty-fig[data-gone=moves]')) for (const a of gone.getAnimations()) a.effect?.updateTiming({ delay: waits });
+    // Whoever is sent back to their hand is seen to go into it. (Into yours, the frame brings the card.)
+    const back = [...document.querySelectorAll<HTMLElement>('.t-moving > :is(.ty-fig, .ty-shield):is([data-gone=leaves], [data-gone=moves])')].filter((rest) => !rest.dataset.flung), cards = [...document.querySelectorAll<HTMLElement>('.ty-backs > .ty-foeback')];
+    if (back.length && back.length <= homeward.current && !lookingBack && !still()) back.forEach((rest, i) => {
+      rest.dataset.flung = '';
+      goesHome(rest, cards[cards.length - back.length + i], waits + i * 80);
+    });
+    if (waits) for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .ty-fig:is([data-gone=leaves], [data-gone=moves]):not([data-flung])')) for (const a of gone.getAnimations()) a.effect?.updateTiming({ delay: waits });
     let nth = 0;
     for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .ty-fig[data-gone=dies]:not([data-unravels])')) {
       gone.dataset.unravels = '';

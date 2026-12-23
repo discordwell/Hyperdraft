@@ -1,14 +1,14 @@
 {
- "commit": "2f281fb6f96ebc5c04110cfa75ee06ab48b17f4d",
+ "commit": "d4608579aa308a4273d6c862f12d5ab0107d18e0",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-23T15:05:58Z",
+ "moved": "2026-12-23T15:33:52Z",
  "news": {
-  "said": "The map and stall live",
-  "at": "2026-12-23T15:05:58Z"
+  "said": "Wide cards for wide digs",
+  "at": "2026-12-23T15:33:52Z"
  }
 }
