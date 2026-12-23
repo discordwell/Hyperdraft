@@ -18,7 +18,7 @@ import { costSaid, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
 import { Burnt } from "../burnt.tsx";
 import { paceOf } from "../pace.ts";
-import { Played } from "../flight.tsx";
+import { Played, standsOf } from "../flight.tsx";
 import { HandFull, LostCard, lostToDark, numbers, stakeOf, stakeTip } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
 import { Loss, Mouth, outcomeOf, wonBy } from "../outcome.tsx";
@@ -98,7 +98,7 @@ function EndTurn({ o, enc, action, l }: { readonly o: MothObs; readonly enc: Enc
   const wick = wickSaid(rule, enc);
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
-    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="ph-end" style={at(l.end)} attrs={l.end.h < 56 ? { "data-tight": "" } : undefined}>
+    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="ph-end" style={at(l.end)} attrs={{ ...(l.end.h < 56 ? { "data-tight": "" } : {}), ...(wick.lit && action !== null ? { "data-lit": "" } : {}) }}>
       <b>End turn</b>
       <span data-region="turn-cost" data-falls={cost.short === "You will fall" ? "" : undefined}>{cost.short}</span>
       <small data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{!wick.lit && !wick.out && ones.length > 1 ? <>{numbers(ones)} <Glyph name="energy" size={12} /> → +{rule!.spark} Flame</> : wick.short}</small>
@@ -250,7 +250,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
           })}
           {lost && <LostCard rect={slots.at(-1)!} over={slots.length} small />}
         </div>
-        <Played played={m.played} o={o} small stands={new Map(hand.hand.map((h, i) => [h.uid, { x: l.hand.x + slots[i]!.x, y: l.hand.y + slots[i]!.y, w: slots[i]!.w, h: slots[i]!.h }]))} lamp={{ x: l.figures[0]!.feet.x + l.figures[0]!.height * 0.42, y: l.figures[0]!.feet.y - l.figures[0]!.height * 0.36 }} pace={paceOf(m)} />
+        <Played played={m.played} small stands={standsOf(hand.hand, slots, l.hand)} lamp={{ x: l.figures[0]!.feet.x + l.figures[0]!.height * 0.42, y: l.figures[0]!.feet.y - l.figures[0]!.height * 0.36 }} pace={paceOf(m)} />
         <Burnt uids={m.burnt} o={o} x={l.piles.x} y={l.bandTop - 46} small />
         <HandFull hand={hand.hand.length} x={l.energy.x + l.energy.w / 2} y={l.piles.y + 5} small />
         <UndoButton style={at(l.undo)} />
