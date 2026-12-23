@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { enter, leave, listen, say, soundsOf, type Cue, type Moment } from './audio';
 import { heardFirst, heardIn } from './heard';
 import { usePlay } from './here';
+import type { Lands } from './kit/motion';
 import { landsAt } from './kit/strike';
 import type { Beat, Board } from './types';
 
@@ -65,7 +66,23 @@ export function Sounds({ covered = false }: { covered?: boolean }) {
   }, [over]);
 
   useHandHeard();
+  useLandingHeard(game.id, (coming ?? step)?.by === 'foe');
   return null;
+}
+
+/** A thing touches the table: the heavier, the louder, and from where it stands. */
+function useLandingHeard(game: string, theirs: boolean): void {
+  const by = useRef(theirs);
+  by.current = theirs;
+  useEffect(() => {
+    const lands = ({ detail: { heavy, x } }: CustomEvent<Lands>) => {
+      const own = soundsOf(game)?.voices;
+      if (own?.play && !own.down) return; // paper on wood is not what its cards are made of
+      say('down', { gain: 7 * heavy - 4, pan: (x / window.innerWidth - 0.5) * 0.8, theirs: by.current });
+    };
+    document.body.addEventListener('t-lands', lands);
+    return () => document.body.removeEventListener('t-lands', lands);
+  }, [game]);
 }
 
 /** What the person's hand does: a card comes under the pointer, is taken up, held over a place that takes it, let go there or put back. */

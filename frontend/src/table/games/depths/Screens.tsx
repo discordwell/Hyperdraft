@@ -6,7 +6,7 @@ import { grainOf, seaOf } from './scene/paint';
 import { Guard, Loss, Plate } from './signs';
 
 const Hull = ({ of, x, y, w, foe = false, dark = false }: { of: string; x: number; y: number; w: number; foe?: boolean; dark?: boolean }) => (
-  <img className="dp-pic-hull" data-dark={dark ? '' : undefined} src={hullUrl(hullOf({ art: `${of}.png` }))} alt="" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, transform: `translate(-50%, -50%)${foe ? ' scaleX(-1)' : ''}` }} />
+  <img className="dp-pic-hull" decoding="sync" data-dark={dark ? '' : undefined} src={hullUrl(hullOf({ art: `${of}.png` }))} alt="" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, transform: `translate(-50%, -50%)${foe ? ' scaleX(-1)' : ''}` }} />
 );
 const At = ({ x, y, children }: { x: number; y: number; children: React.ReactNode }) => <span className="dp-pic-at" style={{ left: `${x}%`, top: `${y}%` }}>{children}</span>;
 
