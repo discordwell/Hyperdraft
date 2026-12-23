@@ -221,7 +221,7 @@
     {
       "id": "course.stone",
       "by": "course",
-      "text": "A stone a foe leaves lies on its block until a card is laid there. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one.",
+      "text": "A stone a foe leaves lies on its block until a card is laid there, or the Mason who left it treads it. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one.",
       "kind": "behaviour",
       "examples": [
         "stone"
