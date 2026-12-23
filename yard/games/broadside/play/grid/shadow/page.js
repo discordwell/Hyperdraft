@@ -109,7 +109,7 @@ function marks(t, future) {
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0]
   if (now.him) captain(t, now.him, turn)
-  ahead(t, future); plan(t, future, idles(t, now)); crossed = signs(t, future, t.seen.ships?.some((q) => q.id === t.held) ? undefined /* it says itself what it does, where it is held */ : remains(t)); stopping(t, future); could(t); meets(t, now, turn); if (now.him) grapples(t, future, breaks(t), { me: t.state.grip > CARDS.grapple.turns, him: t.state.him.grip > CARDS.grapple.turns })
+  ahead(t, future); plan(t, future, idles(t, now)); crossed = signs(t, future, t.seen.ships?.some((q) => q.id === t.held) ? undefined /* it says itself what it does, where it is held */ : remains(t)); stopping(t, future); could(t); meets(t, now, turn); if (now.him) grapples(t, future, breaks(t), { me: !rules.gripped(t.state), him: !rules.gripped(t.state.him) })
   const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'me' && h.bay >= 0 && (h.dmg || h.lost)) shot.set(h.bay, { lost: h.lost || shot.get(h.bay)?.lost })
   const leaves = (c) => ({ ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) })
   const first = early(t); for (const c of [...now.me.bays, now.me.tube]) bay(t, now.me, leaves(c), shot.get(c.bay), HERS, first)

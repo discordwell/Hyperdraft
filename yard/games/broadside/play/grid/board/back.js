@@ -36,7 +36,7 @@ export function answered(rules, turns) {
 /** Leads through them, and begins with the one that `answered` gives. leave(): he is done with it. */
 export function lookBack(t, turns, answer, leave) {
   const { root } = t, esc = t.esc, e = document.createElement('div'); e.className = 'tb-guide back'; root.append(e); root.classList.add('goes-back')
-  let i = 0, run = 0
+  let i = 0, run = 0, before = false // before: the board shows it without her orders
   const list = (who, cls, all) => `<section class="${cls}"><h3>${who}</h3>${all.length ? `<ul>${all.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p>No orders</p>'}</section>`
   function draw(plays = false) {
     const q = turns[i], most = Math.max(...turns.map((n) => n.cost[0]))
@@ -44,12 +44,12 @@ export function lookBack(t, turns, answer, leave) {
     e.querySelector('.turns .on').scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
   const lay = (state, could) => t.begin({ ...state, shown: 1 }, undefined, { ...nobody, open: true, could, his: () => turns[i].next ?? 'his' })
-  /** The turn in which it could be answered stands there as it was before her first order, with whoever could lit; every other one as it was when End turn was pressed. */
-  function show(n) { i = Math.max(0, Math.min(turns.length - 1, n)); run++; const it = i === answer?.n; lay(turns[i][it ? 'began' : 'state'], it ? answer.ways : undefined); draw() }
-  async function play() { const mine = ++run; if (t.busy) return t.skip(); if (i === answer?.n) lay(turns[i].state); draw(true); await t.press('end', true); if (mine === run) { if (i + 1 < turns.length) show(i + 1); else draw() } }
+  /** The turn in which it could be answered stands there as it was before her first order, with whoever could lit, and with her orders when its number is pressed once more; every other one as it was when End turn was pressed. */
+  function show(n, given = false) { i = Math.max(0, Math.min(turns.length - 1, n)); run++; before = i === answer?.n && !given; lay(turns[i][before ? 'began' : 'state'], before ? answer.ways : undefined); draw() }
+  async function play() { const mine = ++run; if (t.busy) return t.skip(); draw(true); if (before) { before = false; lay(turns[i].state); await new Promise((r) => setTimeout(r, turns[i].mine.length ? 700 : 0)) /* what she ordered stands there first */; if (mine !== run) return } await t.press('end', true); if (mine === run) { if (i + 1 < turns.length) show(i + 1); else draw() } }
   const out = () => { run++; removeEventListener('keydown', keys, true); e.remove(); root.classList.remove('goes-back'); leave() }
   const does = { play, out }
-  e.onclick = (ev) => { const b = ev.target.closest('button'); ev.stopPropagation(); if (!b) return; if (b.dataset.go) does[b.dataset.go](); else show(+b.dataset.turn) }
+  e.onclick = (ev) => { const b = ev.target.closest('button'); ev.stopPropagation(); if (!b) return; if (b.dataset.go) does[b.dataset.go](); else { const n = +b.dataset.turn; show(n, n === i && before) } }
   const keys = (ev) => { const to = { ArrowLeft: () => show(i - 1), ArrowRight: () => show(i + 1), Enter: play, ' ': play, Escape: out }[ev.key]; if (!to || ev.metaKey || ev.ctrlKey || ev.altKey) return; ev.preventDefault(); ev.stopImmediatePropagation(); if (!ev.repeat) to() }
   addEventListener('keydown', keys, true); show(answer?.n ?? 0)
 }
