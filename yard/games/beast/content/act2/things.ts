@@ -175,17 +175,20 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // in the cage it pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).
   patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 0, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
   // SCP-106 (LN703), alone: every hit rots bars off the cage. Out of the wall first, then corrosion, a turn his pocket
-  // opens, his pocket dimension and the rot, round and round. 7, 8, none, 14, 9; 2, 3, none, 2 and 4 bars.
+  // opens, his pocket dimension and the rot, round and round. 9, 12, none, 16, 11; 2, 3, none, 2 and 4 bars.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.
   // 2026-12-22, the Hard tuning: kept. 47 arrivals: 81% won, and all 26 at 35 health or more, for 19 health.
   // 2026-12-22, the players' runs: he ended 8 of the 33 that met him. The 14 of his pocket dimension did it: in 18 of the
   // 40 turns it came no play kept its loss to 5. So it is said a whole turn ahead, as the first blows of Act 1 are.
   // At those runs' own doors, four shuffles each, he costs who comes in with 45 health or more 15 where he cost 21, and
   // ends none of 60 fights where he ended 8. Under 45 he ends 15 of 72 where he ended 27.
+  // 2026-12-23, his place behind a card of the hand (mechanics/cage/foes/scp_106.ts): each of his hits 2 more (7, 4 twice,
+  // 14 and 9 before), for the card he is behind frightens him twice and he goes in sooner, after 4.8 turns where it took
+  // 6.5. On 24 doors of real Hard runs at 45 health or more a careful player loses 13 to him, 12 before, and no run.
   scp_106: {
     name: "SCP-106", role: "elite", nerve: 170, push: 30, cls: "keter",
-    opener: [rots("Out of the Wall", "reach", 7, 1, 2)],
-    moves: [rots("Corrode", "reach", 4, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 14, 1, 2)), rots("Rot the Bars", "reach", 9, 1, 4)],
+    opener: [rots("Out of the Wall", "reach", 9, 1, 2)],
+    moves: [rots("Corrode", "reach", 6, 2, 3), ...woundUp("Open the Pocket", rots("Pocket Dimension", "reach", 16, 1, 2)), rots("Rot the Bars", "reach", 11, 1, 4)],
   },
   // O-5 (LN702: the site director, renamed) calls her guard to the lift, then holds him, tells him to stand aside,
   // reaches for the switch and brings the shutters down. Her hits rise by her own rule (mechanics/cage/foes/director.ts).

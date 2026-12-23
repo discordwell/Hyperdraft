@@ -402,6 +402,14 @@ function oldMan(kit: Kit) {
       palm.ball(fold, x * 1.48, 19, 0, 2.4, 2.65, 2.4);
       for (const z of sides) palm.cord(fold, .93, [x * .38, 0, 3.4 * z], [x * .95, 10, 4.4 * z], [x * 1.24, 15, 1.5 * z]);
     }
+    // Behind a card of the hand (2026-12-23; mechanics/cage/foes/scp_106.ts), his near arm is in the wall up to the elbow:
+    // a hole of rot stands open in the air where it goes in.
+    const hole = joint(stain);
+    if (left) {
+      hole.ball(0x9f502e, 0, 0, 0, 8.4, 19, 9);
+      hole.ball(0x421d31, .6, 0, 1.4, 7.2, 17, 9);
+      hole.ball(pit, 1.2, 0, 2.8, 5.8, 14.6, 9);
+    }
     move((t, a) => {
       const low = dive(a), rise = Math.max(0, (a - .31) / .69), sway = sin(t * 2 + s);
       shoulder.position.set(8 + s * 16, 49 * back.scale.y, 1);
@@ -414,6 +422,12 @@ function oldMan(kit: Kit) {
       palm.scale.setScalar(size);
       const sweep = left ? .53 + .65 * rise : -.15 + .39 * low + .45 * rise;
       palm.rotation.set(.27 + (left ? .17 + .18 * sway : 2.81 * (1 - low)), -.21 - .15 * sway, sweep + .12 * sway);
+      const gone = left ? kit.wears('in_wall', t) * (1 - low) : 0;
+      wrist.position.lerp(new THREE.Vector3(elbow.position.x - 6, elbow.position.y + 3, elbow.position.z), gone);
+      palm.scale.multiplyScalar(1 - .999 * gone);
+      hole.visible = gone > .02;
+      hole.position.set(elbow.position.x - 7, elbow.position.y + 2, elbow.position.z);
+      hole.scale.setScalar(Math.max(.01, gone * (1 + .05 * sway)));
       upper.scale.x = upper.scale.z = 1 - .999 * low ** 3;
       upper.visible = low < 1;
       lower.scale.x = lower.scale.z = .44 + .56 * size;

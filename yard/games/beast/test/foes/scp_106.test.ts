@@ -60,9 +60,9 @@ describe("SCP-106", () => {
   // The coordinator, 2026-12-23: the card he goes to next is certain before every play, cards drawn and played out of the
   // row too. So he goes by the row the page draws, and always to the card with the stain on it.
   it("goes to the card shown as next, the one that stands next on the page, whatever is played and drawn", () => {
-    let moved = 0;
+    let [moved, drawn] = [0, 0];
     for (const order of [[2, 0, 1], [4, 3, 0], [1, 2, 4], [3, 4, 2]]) {
-      let f = foeFight(["scp_106"], ["surprise", "duck", "packed_house", "duck", "surprise"], { pile: ["surprise", "duck", "surprise", "duck", "surprise", "duck"] });
+      let f = foeFight(["scp_106"], ["surprise", "duck", "encore", "duck", "surprise"], { pile: ["surprise", "duck", "surprise", "duck", "surprise", "duck"] });
       let row: ReadonlyMap<number, number> = new Map();
       const hand = (x: FoeFight): number[] => { const o = observe(x.game, x.s); return o.screen.view === "encounter" ? o.screen.hand.map((h) => h.uid as unknown as number) : []; };
       row = slotsOf(row, hand(f), null);
@@ -76,10 +76,12 @@ describe("SCP-106", () => {
         const r = step(f.game, f.s, l.action);
         if (!r.ok) throw new Error(r.rejected.reason);
         f = { ...f, s: r.state };
+        drawn += hand(f).filter((c) => !row.has(c)).length;
         row = slotsOf(row, hand(f), card as unknown as number);
         if (card !== at && next !== card) { expect(behind(f)[0]).toBe(next); moved++; }
       }
     }
     expect(moved).toBeGreaterThan(4);
+    expect(drawn).toBeGreaterThan(1);
   });
 });

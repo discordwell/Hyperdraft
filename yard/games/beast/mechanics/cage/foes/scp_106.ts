@@ -1,7 +1,9 @@
 // SCP-106, the Old Man (2026-12-23): he goes through walls, and his wall is the hand. He stands behind one card of it,
 // and playing moves him on, so the order of the cards brings him to the one that is worth most against him.
-// He stands alone for his whole room, and before this little he chose in it mattered: 26 orders of a hundred of the same
-// hand gave him less Fright than the best, 3 less of 34 on the whole.
+// He stands alone for his whole room, and before this little he chose in it mattered. Counted on 24 doors of real Hard runs,
+// each hand played at him in ten random orders and the best one found: 35 orders of a hundred were worse than the best, by
+// 2 Fright of 33. Now 85 are, by 11 of 46. He took the card that caught him for the fight as well, on trial: it changed
+// neither what he costs nor what minding him saves, so he takes none.
 //
 // Its own state (`me.own`), never shown as it stands: `behind`, the card he is behind, by uid; `just`, the last card
 // played; and each card's place in the row, by its uid.

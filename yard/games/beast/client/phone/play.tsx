@@ -63,9 +63,9 @@ import { PhoneSheet, PhoneStyle, box, listedWords, wordsIn } from "./parts.tsx";
 import { holdPress } from "./press.ts";
 import { TAP, lineH } from "./rect.tsx";
 import { sayFor, useSaid } from "./words.tsx";
-import { TIMES } from "../../mechanics/cage/foes/scp_079.ts";
-import type { BarsThen, Signed, SignsProps } from "../signs.tsx";
-import { Due, Machine, Misses, NewBars, ONE_TOO_MANY, clerksIn, cutOf, isOneTooMany, slipRed } from "../signs.tsx";
+import { Fingers, Rot, behindAt } from "../behind.tsx";
+import type { BarsThen, OverAgain, Signed, SignsProps } from "../signs.tsx";
+import { Due, Machine, Misses, NewBars, clerksIn, cutOf, overAgain, overAgainTab, slipRed } from "../signs.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
@@ -102,6 +102,8 @@ export type PhoneFightBits = {
   /** What the turn's end does to the Doorman by his own doors (own-door.tsx), `faint` where only the card held brings it. */
   readonly doors: (DoorsDo & { readonly faint: boolean }) | null;
   readonly barsThen: BarsThen;
+  /** Each hand card's place in the row (fight.tsx `keepPlaces`), the desk's too, so the card that stands next stands next on both. */
+  readonly places: Places;
   /** The things the card held misses whole, by uid. */
   readonly missed: readonly number[];
   /** SCP-914 where it stands loose, and a card of his small, for its booths (signs.tsx `Machine`). */
@@ -689,6 +691,9 @@ export function columnRows(own: Listed, drawn: readonly Listed[], chips: readonl
 
 // ---- the hand ---------------------------------------------------------------------------------------------------------------
 
+/** How big SCP-106's rot and fingers are on a tab, of a card's (behind.tsx). */
+const ROT_U = 0.6;
+
 /** What the next card, face down, is called on its tab at its longest: its width is reckoned by it. */
 const NEXT_NAME = "BUFFERING";
 
@@ -701,10 +706,11 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   const keeps = (b.preview ?? b.shownTurn)?.kept ?? [];
   const ends = (b.preview ?? b.shownTurn)?.signs ?? [];
   const caught = clerksIn(b.cage, b.preview === null ? [] : [b.preview]);
-  // A played card's tab keeps its place until the turn ends, so the tab beside it does not slide under the finger.
+  // Each card's tab stands in its card's place in the row (`places`): a played card's stays empty until the turn ends, so
+  // the tab beside it does not slide under the finger, and a card drawn fills an empty one. A place is as wide as its last name.
   const kept = useRef<{ readonly turn: string; readonly names: Map<number, string> }>({ turn: "", names: new Map() });
   if (kept.current.turn !== b.turnKey) kept.current = { turn: b.turnKey, names: new Map() };
-  for (const h of hand) if (!kept.current.names.has(h.uid)) kept.current.names.set(h.uid, h.name);
+  for (const h of hand) kept.current.names.set(b.places.at.get(h.uid)!, h.name);
   // A hand of one card has two places by turns (fight.tsx `turnOver`), the next card face down in the other; both are as
   // wide as the longer of their names, so neither moves.
   const one = holdsOne(gameAt(o));
@@ -712,7 +718,8 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   if (one) spots.current = turnOver(spots.current, b.turnKey, hand.map((h) => h.uid));
   const next = one && b.cage?.next !== undefined && b.choice === null ? { ...b.cage.next, at: nextPlace(spots.current!) } : null;
   const wide = [NEXT_NAME, ...hand.map((h) => h.name)].reduce((x, y) => (y.length > x.length ? y : x));
-  const order: readonly (readonly [uid: number | null, name: string])[] = one ? Array.from({ length: Math.max(2, ...hand.map((h) => spots.current!.at.get(h.uid)! + 1)) }, (_, i) => [hand.find((h) => spots.current!.at.get(h.uid) === i)?.uid ?? null, wide] as const) : [...kept.current.names.entries()];
+  const order: readonly (readonly [uid: number | null, name: string])[] = one ? Array.from({ length: Math.max(2, ...hand.map((h) => spots.current!.at.get(h.uid)! + 1)) }, (_, i) => [hand.find((h) => spots.current!.at.get(h.uid) === i)?.uid ?? null, wide] as const) : [...kept.current.names.keys()].sort((x, y) => x - y).map((i) => [hand.find((h) => b.places.at.get(h.uid) === i)?.uid ?? null, kept.current.names.get(i)!] as const);
+  const rots = behindAt(b.cage, b.preview);
   const tabs = phoneHandSlots(l, order.map(([, name]) => name));
   // How many tabs stand past the row's right edge (coordinator's choice c: a "+N" mark there says a swipe shows them).
   const [past, setPast] = useState(0);
@@ -732,13 +739,31 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
       <div ref={scroller} onScroll={count} style={{ position: "absolute", inset: 0, overflowX: tabs.scrolls ? "auto" : "visible", overflowY: "hidden", scrollbarWidth: "none" }}>
       <div style={{ position: "relative", width: tabs.scrolls ? tabs.span : "100%", height: "100%" }}>
         {order.map(([uid], i) => {
+          const rot = uid === null || dragged === uid ? undefined : rots.get(uid);
+          const r = tabs.slots[i]!;
+          return rot === undefined || uid === null ? null : (
+            <span key={`under-${uid}`} style={{ ...box(r), pointerEvents: "none", isolation: "isolate" }}>
+              <Rot uid={uid} so={rot} w={r.w} h={r.h} u={ROT_U} turn={i} />
+            </span>
+          );
+        })}
+        {order.map(([uid], i) => {
           if (next?.at === i) return <NextUp key="next" next={next} risks={(b.cage?.push ?? 0) > 0} box={tabs.slots[i]!} small />;
           const h = hand.find((x) => x.uid === uid);
           if (uid === null || h === undefined) return null;
           const chosen = b.choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === h.uid)?.key ?? null);
           const plays = b.choice === null ? playsOf(m.legal, h.uid) : [];
           const says = b.choice === null ? playSays(h, plays, enc, m.obs?.turn ?? null) : choiceSays(h.uid, chosen);
-          return <Tab key={uid} h={h} away={dragged === uid} stays={keeps.includes(uid) ? keeper : null} cut={cutOf(ends, uid)?.n ?? (caught && props.aim !== uid && !deadLine(h).never ? 0 : null)} better={b.cage?.better?.includes(uid) === true} tooMany={isOneTooMany(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} o={o} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} hold={() => props.hold(h)} drag={plays.length > 0 ? props.drag(h) : undefined} />;
+          return <Tab key={uid} h={h} away={dragged === uid} stays={keeps.includes(uid) ? keeper : null} cut={cutOf(ends, uid)?.n ?? (caught && props.aim !== uid && !deadLine(h).never ? 0 : null)} better={b.cage?.better?.includes(uid) === true} again={overAgain(plays.map((k) => m.obs?.turn?.previews[k.key] ?? null))} o={o} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} hold={() => props.hold(h)} drag={plays.length > 0 ? props.drag(h) : undefined} />;
+        })}
+        {order.map(([uid, name], i) => {
+          const rot = uid === null || dragged === uid ? undefined : rots.get(uid);
+          const r = tabs.slots[i]!;
+          return rot === undefined || uid === null ? null : (
+            <span key={`rot-${uid}`} style={{ ...box(r), pointerEvents: "none", isolation: "isolate" }}>
+              <Fingers uid={uid} so={rot} w={r.w} u={ROT_U} name={name} />
+            </span>
+          );
         })}
       </div>
       </div>
@@ -758,8 +783,8 @@ function MoreMark(props: { readonly n: number }) {
 
 /** The mark of a card that playing now makes better, in its tab's corner; the numbers at the tab's foot leave it its room. */
 const BETTER_PX = 14;
-/** The Clerk's slip on a tab, at its foot too, and the one of a card one too many for SCP-079 (signs.tsx `OneTooMany`). */
-const CUT_W = 30, TOO_MANY_W = 26;
+/** The Clerk's slip on a tab, at its foot too, and the one of a card that frightens a thing more than once (signs.tsx `TimesOver`). */
+const CUT_W = 30, AGAIN_W = 26;
 
 /** The paper left over a tab's picture: the name's upper half stands on it, so the name hides less of his face. */
 const TAB_SKY = 10;
@@ -772,7 +797,7 @@ const tabFaceAt = (r: Rect): number => {
 };
 
 /** How long a finger holds a tab before its sheet opens, and how far it may move: the shell's tooltips' own. */
-function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly away: boolean; readonly stays: ReturnType<typeof keeperOf>; /** What the Clerks cut him for it if it is still here as the turn ends; 0, and pale, with all of them in the cage. */ readonly cut: number | null; readonly better: boolean; /** It is one too many for SCP-079 (mechanics/cage/foes/scp_079.ts). */ readonly tooMany: boolean; readonly o: BeastObs; readonly r: Rect; readonly px: number; readonly lines: number; readonly picked: boolean; readonly can: boolean; readonly aims: boolean; readonly chosen: ActionKey | null; readonly says: ReturnType<typeof playSays>; readonly pan: boolean; readonly tap: () => void; readonly hold: () => void; readonly drag: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
+function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly away: boolean; readonly stays: ReturnType<typeof keeperOf>; /** What the Clerks cut him for it if it is still here as the turn ends; 0, and pale, with all of them in the cage. */ readonly cut: number | null; readonly better: boolean; /** It frightens a thing more than once (signs.tsx `overAgain`). */ readonly again: OverAgain | null; readonly o: BeastObs; readonly r: Rect; readonly px: number; readonly lines: number; readonly picked: boolean; readonly can: boolean; readonly aims: boolean; readonly chosen: ActionKey | null; readonly says: ReturnType<typeof playSays>; readonly pan: boolean; readonly tap: () => void; readonly hold: () => void; readonly drag: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
   const { h, r } = props;
   // The hold under way (phone/press.ts): read from the window's pointer events, as a drag takes the tab's own.
   const holding = useRef<(() => void) | null>(null);
@@ -816,7 +841,8 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
   // rather than spill past the tab, and the clamp ends it with an ellipsis: never a glyph cut in two (beast-wiki,
   // 2026-12-20: "Mixed Company" was clipped at 750 by 340 in Chromium where the DIN faces are missing).
   const beside = (props.better ? BETTER_PX + 2 : 0) + (props.stays !== null ? BETTER_PX + 4 : 0);
-  const cutBeside = beside + (props.tooMany ? TOO_MANY_W + 2 : 0);
+  const cutBeside = beside + (props.again !== null ? AGAIN_W + 2 : 0);
+  const again = props.again === null ? null : overAgainTab(props.again);
   const marked = cutBeside + (props.cut !== null ? CUT_W + 2 : 0);
   const body = (
     <>
@@ -835,9 +861,9 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
           {props.cut}
         </span>
       )}
-      {props.tooMany && (
-        <span data-too-many="" data-preview="" role="img" aria-label={ONE_TOO_MANY} className="display" style={{ position: "absolute", right: 1 + beside, bottom: 1, width: TOO_MANY_W, boxSizing: "border-box", textAlign: "center", borderRadius: 3, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.lemon, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
-          ×{TIMES}
+      {again !== null && (
+        <span {...again.attrs} data-preview="" role="img" aria-label={again.label} className="display" style={{ position: "absolute", right: 1 + beside, bottom: 1, width: AGAIN_W, boxSizing: "border-box", textAlign: "center", borderRadius: 3, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.lemon, color: PALETTE.ink, fontSize: 13, lineHeight: "15px" }}>
+          ×{again.times}
         </span>
       )}
       {props.stays !== null && (
