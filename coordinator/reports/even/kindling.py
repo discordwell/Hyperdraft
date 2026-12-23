@@ -36,6 +36,7 @@ def _power(c, when, n):                            # the number of its first pow
     ps = list(c.powers); i = next(i for i, p in enumerate(ps) if p.when == when); ps[i] = replace(ps[i], does=(replace(ps[i].does[0], n=n), *ps[i].does[1:])); return replace(c, powers=tuple(ps))
 def H(deck, card, served, *other): return deck, card, lambda c, n: replace(c, health=n), served, *other
 def A(deck, card, served, *other, which=0, part=None): return deck, card, lambda c, n: _hit(c, n, which, part), served, *other
+def Q(deck, card, served, *other): return deck, card, lambda c, n: replace(c, attacks=(replace(c.attacks[0], cost=n), *c.attacks[1:])), served, *other   # what its attack asks for
 def P(deck, card, when, served, *other): return deck, card, lambda c, n: _power(c, when, n), served, *other
 
 
@@ -52,6 +53,12 @@ _N = {
     "Monsoon Wyrm's blow": A("storm", "monsoon", 6, 8), "Monsoon Wyrm's rain": A("storm", "monsoon", 2, 1, part=0), "Skyfork's fork": A("storm", "skyfork", 2, 1, part=0),
     "Furnace Wyrm's blow": A("storm", "furnace", 5, 6), "Sizzle's Health": H("storm", "sizzle", 3, 4),
     "Rustguard's Health": H("fen", "rustguard", 10, 12), "Fenwarden's blow": A("fen", "fenwarden", 4, 5), "Mirewyrm's Health": H("fen", "mirewyrm", 15, 13), "Fen King's blow": A("fen", "fenking", 5, 4),
+    # From here on the third set: what strikes one deck more than the others (who takes whose candles, /tmp/kineven/look.py).
+    "Maskling's cost": Q("thieves", "maskling", 2, 3), "Coinfang's blow": A("thieves", "coinfang", 4, 5), "Moonwing's blow": A("thieves", "moonwing", 5, 6), "Moonwing's Health": H("thieves", "moonwing", 8, 10),
+    "Jack's lesser blow": A("tent", "jack", 6, 5), "Old Ruin's Health": H("tent", "oldruin", 13, 15), "Grand Finale's Health": H("tent", "finale", 12, 14),
+    "Stormchaser's blow": A("storm", "stormchaser", 3, 2), "Furnace Wyrm's Health": H("storm", "furnace", 12, 14),
+    "Grandroot's Health": H("orchard", "grandroot", 18, 16), "Nightreader's blow": A("orchard", "nightreader", 2, 3),
+    "Mirewyrm's blow": A("fen", "mirewyrm", 2, 1), "Webmother's blow": A("fen", "webmother", 4, 3), "Fen King's Health": H("fen", "fenking", 14, 16),
     "Helmbeak's blow": A("dawn", "helmbeak", 3, 2), "Gryphon's landing": P("dawn", "gryphon", "came", 2, 1), "Twinblade's landing": P("dawn", "twinblade", "came", 3, 2),
 }
 NUMBERS = {k: (CRYSTAL[d], *vals) for k, (d, card, make, *vals) in _N.items()}

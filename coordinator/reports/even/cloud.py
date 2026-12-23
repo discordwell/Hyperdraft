@@ -13,6 +13,14 @@ A deck gets 0 to 8 cards changed, any of OUT for any of IN, so its size stays; a
   --centre PICK.json   the draws are changes of this pick instead of the served lists
   --swaps 2:1,4:3,6:2  how many cards change, and how often  --flip 0.33  how often a number is another one
   --hold NAME,NAME     numbers, cards or whole decks that stay as they are (at the centre)
+The order that worked for Finance (three hours, 2026-12-22):
+  1. GAME.py with some 5 cards out and 4 in for each deck, both copies where a deck holds two (two copies tell four times as much a match as one), and
+     about 10 numbers. A level that plays 100 to 200 matches a minute on four processes; 1,000 --plain matches of it beside the known table.
+  2. The quickest level there is (Regular: 60 matches a second), 14,000 matches in 4 minutes. Its table may be another game's, but six tenths of what a
+     change is worth there held for Hard as well: fit.py --like regular. Cheapest knowledge of all.
+  3. The cloud at the fast level, 2,000 matches; fit.py --hold --worth; what points the wrong way for its deck leaves GAME.py; 2,500 more.
+  4. fit.py --pick. Then the pick alone at Hard on fresh seeds (--plain --centre PICK.json), and fit.py --test on those rows: does what was foretold come true?
+Rows of older trials count too, once written in this form: they gave the table at Hard.
 A row: seed, a, b (the decks of seat 0 and 1), first, w, level, da, db (card: copies more or less than served), num (those changed)."""
 import argparse, importlib.util, itertools, json, multiprocessing as mp, os, random, sys, threading, time
 

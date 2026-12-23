@@ -1,5 +1,5 @@
 """Yu-Gi-Oh! for cloud.py and fit.py. SNAP names the frozen, compiled copy of the game it plays with (~/lab/ygo/even/snap.sh makes one)."""
-import os, random, sys, time
+import os, random, resource, sys, time
 from collections import Counter
 from dataclasses import replace
 sys.path.insert(0, os.path.expanduser('~/lab/ygo/even/snap/') + os.environ.get('SNAP', 'g0'))
@@ -44,6 +44,7 @@ def mind(level, seed):
 
 
 def play(seed, lists, numbers, first, level):
+    resource.setrlimit(resource.RLIMIT_AS, (1 << 30, resource.getrlimit(resource.RLIMIT_AS)[1]))      # a match that never ends breaks and does not eat the machine
     d = Y.new_duel(tuple((tuple(c for c, n in x.items() for _ in range(n)), EXTRA[deck]) for deck, x in lists), seed, first, (0, 1))
     ms = [mind(level or 'hard', seed * 2 + 1 + i) for i in (0, 1)]; t = time.process_time(); k = 0
     while d.over is None and d.turn < 150 and k < 4000: Y.take(d, ms[d.ask.seat](d)); d.log = []; k += 1

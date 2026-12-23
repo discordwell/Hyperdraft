@@ -1,0 +1,1 @@
+let b = await board(); const m = b.you.minions[0]; await click(m); await shot('up'); await click('.hs-hero[data-who=foe] .hs-threat', 900); await shot('on-sword'); console.log('one', await last(), await box('.t-note')); await click('.hs-hero[data-who=foe] .hs-threat', 2500); console.log('two', await last())

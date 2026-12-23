@@ -1,0 +1,42 @@
+orchard tent {'lamplighter': -2, 'doorstone': 2} {'temper': -2, 'bargain': -2, 'musketeer': 2, 'lullaby': 2} {"Coinfang's Health": 11, "Grand Finale's blow": 10, "Monsoon Wyrm's blow": 8, "Coinfang's blow": 5, "Moonwing's blow": 6, "Jack's lesser blow": 5, "Grand Finale's Health": 14, "Stormchaser's blow": 2, "Grandroot's Health": 16, "Gryphon's landing": 1, "Twinblade's landing": 2} ^^^^^^
+  File "$LEAD/reports/even/kindling.py", line 102, in play
+    last = i; C.do(st, move(st))
+                       ^^^^^^^^
+  File "src/ai/kindling/bot.py", line 62, in move
+  File "src/ai/kindling/bot.py", line 75, in sure
+  File "src/ai/kindling/win.py", line 28, in winning
+  File "src/ai/kindling/win.py", line 63, in line
+  File "src/ai/kindling/win.py", line 94, in beats_all
+  File "src/ai/kindling/win.py", line 51, in line
+  File "src/ai/kindling/win.py", line 121, in _able
+  File "src/ai/kindling/win.py", line 132, in _guesses
+IndexError: tuple index out of range
+
+dawn tent {'firecracker': -2, 'sunfort': 2} {} {"Snitch's Health": 5, "Coinfang's Health": 11, "Count Hush's Health": 15, "Nobody's Health": 15, "Acornguard's thorns": 3, "Grand Finale's blow": 10, "Mirewyrm's Health": 13, "Coinfang's blow": 5, "Moonwing's blow": 6, "Furnace Wyrm's Health": 14, "Fen King's Health": 16, "Helmbeak's blow": 2} ^^^^^^
+  File "$LEAD/reports/even/kindling.py", line 102, in play
+    last = i; C.do(st, move(st))
+                       ^^^^^^^^
+  File "src/ai/kindling/bot.py", line 62, in move
+  File "src/ai/kindling/bot.py", line 75, in sure
+  File "src/ai/kindling/win.py", line 28, in winning
+  File "src/ai/kindling/win.py", line 63, in line
+  File "src/ai/kindling/win.py", line 94, in beats_all
+  File "src/ai/kindling/win.py", line 51, in line
+  File "src/ai/kindling/win.py", line 121, in _able
+  File "src/ai/kindling/win.py", line 132, in _guesses
+IndexError: tuple index out of range
+
+dawn tent {'halberds': -2, 'doorstone': 1, 'bellows': 1} {} {"Snitch's Health": 5, "Twinbough's Health": 8, "Mirewyrm's Health": 13, "Maskling's cost": 3, "Old Ruin's Health": 15, "Helmbeak's blow": 2, "Gryphon's landing": 1, "Twinblade's landing": 2} ^^^^^^
+  File "$LEAD/reports/even/kindling.py", line 102, in play
+    last = i; C.do(st, move(st))
+                       ^^^^^^^^
+  File "src/ai/kindling/bot.py", line 62, in move
+  File "src/ai/kindling/bot.py", line 75, in sure
+  File "src/ai/kindling/win.py", line 28, in winning
+  File "src/ai/kindling/win.py", line 63, in line
+  File "src/ai/kindling/win.py", line 94, in beats_all
+  File "src/ai/kindling/win.py", line 51, in line
+  File "src/ai/kindling/win.py", line 121, in _able
+  File "src/ai/kindling/win.py", line 132, in _guesses
+IndexError: tuple index out of range
+

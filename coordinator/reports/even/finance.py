@@ -1,4 +1,5 @@
-"""Finance for cloud.py and fit.py. SNAP names the frozen, compiled copy of the game it plays with (/tmp/fineven/snap.sh makes one)."""
+"""Finance for cloud.py and fit.py. SNAP names the frozen, compiled copy of the game it plays with (/tmp/fineven/snap.sh makes one).
+Snapshot e0 (the one all clouds of 2026-12-22 used) has the lists as they were served before; g2 has the pick in them, so its rows say no changes."""
 import os, random, sys, time
 sys.path.insert(0, '/tmp/fineven/snap/' + os.environ.get('SNAP', 'e0'))
 from dataclasses import replace

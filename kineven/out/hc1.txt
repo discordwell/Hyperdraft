@@ -40,3 +40,4 @@ dawn tent {'holdfast': -2, 'reliefguard': -2, 'gryphon': -2, 'sunfort': 2, 'lamp
   File "src/ai/kindling/win.py", line 132, in _guesses
 IndexError: tuple index out of range
 
+3736 matches in 1443 s, 13 broke

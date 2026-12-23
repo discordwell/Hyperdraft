@@ -1,0 +1,55 @@
+== storm
+  ("Skyfork's fork", 1)              all  -2.3 +-2.6   tilt  +1.2 +-5.3
+  ("Furnace Wyrm's blow", 6)         all  +0.0 +-1.9   tilt  +1.0 +-4.3
+  ("Stormchaser's blow", 2)          all  -0.4 +-2.5   tilt  +0.7 +-5.1
+  ("Sizzle's Health", 4)             all  +1.4 +-2.6   tilt  +0.5 +-5.2
+  ("Monsoon Wyrm's rain", 1)         all  -1.1 +-2.6   tilt  -0.8 +-5.3
+  ("Monsoon Wyrm's blow", 8)         all  +2.3 +-1.9   tilt  -1.1 +-4.3
+  ("Furnace Wyrm's Health", 14)      all  +1.0 +-2.5   tilt  -2.7 +-5.1
+== orchard
+  ("Twinbough's Health", 8)          all  -2.6 +-1.9   tilt  +4.0 +-4.2
+  ("Threesister's cure", 1)          all  -2.5 +-2.6   tilt  +3.8 +-5.2
+  ("Threesister's Health", 14)       all  -2.1 +-2.6   tilt  +0.9 +-5.1
+  ("Acornguard's thorns", 3)         all  +0.3 +-1.9   tilt  +0.7 +-4.3
+  ("Quiet Judge's blow", 6)          all  -0.6 +-2.6   tilt  +0.1 +-5.2
+  ("Grandroot's Health", 16)         all  -1.4 +-2.5   tilt  -1.4 +-5.1
+  ("Nightreader's blow", 3)          all  +2.3 +-2.5   tilt  -1.9 +-5.1
+== fen
+  ("Mirewyrm's blow", 1)             all  -1.5 +-2.5   tilt  +1.6 +-5.1
+  ("Mirewyrm's Health", 13)          all  -0.1 +-1.9   tilt  +0.9 +-4.2
+  ("Fen King's Health", 16)          all  +3.4 +-2.5   tilt  -1.1 +-5.0
+  ("Fen King's blow", 4)             all  -0.6 +-2.5   tilt  -2.6 +-5.2
+  ("Rustguard's Health", 12)         all  +1.5 +-1.9   tilt  -2.7 +-4.2
+  ("Webmother's blow", 3)            all  -2.1 +-2.5   tilt  -3.6 +-5.0
+  ("Fenwarden's blow", 5)            all  -0.4 +-2.6   tilt  -3.7 +-5.2
+== thieves
+  ("Count Hush's Health", 15)        all  +2.4 +-1.9   tilt  +3.8 +-3.7
+  ("Capelet's Health", 6)            all  +1.0 +-1.9   tilt  +3.6 +-3.7
+  ("Coinfang's Health", 11)          all  +5.7 +-1.9   tilt  +2.9 +-3.7
+  ("Coinfang's blow", 5)             all  +2.9 +-2.5   tilt  +2.4 +-4.6
+  ("Moonwing's Health", 10)          all  +1.2 +-2.5   tilt  +2.0 +-4.6
+  ("Count Hush's blow", 8)           all  +3.4 +-2.5   tilt  +1.4 +-4.7
+  ("Maskling's cost", 3)             all  -0.9 +-2.5   tilt  +1.1 +-4.6
+  ("Capelet's cloak", 3)             all  -0.4 +-2.5   tilt  +0.7 +-4.7
+  ("Nobody's blow", 4)               all  +0.1 +-2.6   tilt  +0.5 +-4.7
+  ("Flitter's Health", 5)            all  +1.2 +-1.9   tilt  +0.5 +-3.7
+  ("Maskling's Health", 11)          all  +3.4 +-2.6   tilt  +0.1 +-4.7
+  ("Nobody's Health", 15)            all  +5.0 +-1.8   tilt  -0.8 +-3.7
+  ("Snitch's Health", 5)             all  -0.8 +-1.9   tilt  -1.7 +-3.7
+  ("Dreamthief's blow", 1)           all  -0.1 +-2.5   tilt  -1.7 +-4.7
+  ("Moonwing's blow", 6)             all  +0.9 +-2.5   tilt  -4.8 +-4.6
+== tent
+  ("Grand Finale's coming", 4)       all  +1.4 +-2.6   tilt  +6.0 +-5.2
+  ("Jack's Health", 8)               all  -1.0 +-2.6   tilt  +4.7 +-5.2
+  ("Grand Finale's Health", 14)      all  +0.3 +-2.5   tilt  +1.4 +-5.1
+  ("Grand Finale's blow", 10)        all  +1.7 +-1.9   tilt  +0.5 +-4.2
+  ("Jack's lesser blow", 5)          all  -3.7 +-2.5   tilt  +0.5 +-5.1
+  ("Jack's blow", 7)                 all  +4.1 +-2.6   tilt  -0.8 +-5.3
+  ("Old Ruin's Health", 15)          all  +0.1 +-2.5   tilt  -0.9 +-5.1
+  ("Cackle's spite", 1)              all  -2.6 +-2.6   tilt  -1.2 +-5.2
+  ("Old Ruin's blow", 10)            all  +0.2 +-2.6   tilt  -1.5 +-5.2
+== dawn
+  ("Twinblade's landing", 2)         all  -2.0 +-1.8   tilt  +3.3 +-3.7
+  ("Helmbeak's blow", 2)             all  -4.3 +-1.8   tilt  -1.8 +-3.7
+  ("Gryphon's landing", 1)           all  -9.3 +-1.8   tilt  -2.3 +-3.7
+spread of tilt / its error (1.0 = nothing but luck): 1.14

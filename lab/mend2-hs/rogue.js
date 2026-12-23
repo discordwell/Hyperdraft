@@ -1,0 +1,4 @@
+let b = await board(); const st = by(b, b.you.hearth, 'Quick Hands')
+await click(b.you.power); await click(st, 900); if (size === 'phone') await click(st, 1500); await wait(1200); await shot('power'); console.log(await last(), await box('.hs-pips, .t-reminder'))
+b = await board(); await click(by(b, b.you.hand, 'Coal Thrower')); await click(FIRE, 900); await click(by(b, b.foe.minions, 'Ash Reader'), 900); if (size === 'phone') await click(by(b, b.foe.minions, 'Ash Reader'), 1500); await wait(1200); await shot('burned'); console.log(await last(), await box('.hs-pips, .t-reminder'))
+b = await board(); console.log('tended', b.you.tended, 'burns', b.you.burns_left); await drag(by(b, b.you.hearth, 'Red Cut'), '.hs-hand', 2500); await shot('taken'); console.log(await last(), await box('.hs-pips, .t-reminder')); b = await board(); console.log('tended', b.you.tended, 'burns', b.you.burns_left)

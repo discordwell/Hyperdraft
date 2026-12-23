@@ -1,0 +1,13 @@
+{
+ "decks": {
+  "storm": {
+   "deepbreath": -1,
+   "prismweasel": 1
+  }
+ },
+ "numbers": {
+  "Gryphon's landing": 1,
+  "Count Hush's Health": 15,
+  "Maskling's Health": 11
+ }
+}

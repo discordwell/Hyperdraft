@@ -14,6 +14,7 @@ fast cloud tells what changes do and slower matches of the served lists where th
   --pick OUT.json  search the changes with the worst pairing nearest to even, for several prices of a change; the one of --price is written
   --test ROWS      rows the fit has not seen (the pick played for proof): what was foretold, what was played, and which is nearer
   --price 0.004    what one changed card or number costs, as a share           --most 4  swaps a deck at most
+  --near PICK.json what every single change more would do to the table of this pick, the best first: is there anything left to gain?
   --show PICK.json foretell the table of this pick       --from PICK.json  the search starts there      --ban NAME,NAME  never these"""
 import argparse, json, math, random, sys
 from collections import defaultdict
@@ -22,7 +23,7 @@ from cloud import game, reach
 import numpy as np
 
 q = argparse.ArgumentParser(); q.add_argument('game'); q.add_argument('rows', nargs='+')
-for k, v in dict(main='', like='', beside='', pick='', price=.004, most=4, show='', test='', ban='', seed=1).items(): q.add_argument('--' + k, type=type(v), default=v)
+for k, v in dict(main='', like='', beside='', pick='', price=.004, most=4, show='', near='', test='', ban='', seed=1).items(): q.add_argument('--' + k, type=type(v), default=v)
 q.add_argument('--from', dest='start', default=''); q.add_argument('--hold', action='store_true'); q.add_argument('--worth', action='store_true')
 
 
@@ -186,7 +187,20 @@ if __name__ == '__main__':
         for (a, b, k), (w, n) in sorted(cell.items(), key=lambda x: (D.index(x[0][0]), D.index(x[0][1]))):
             da, db, num = json.loads(k); P, p = fit.table(T, dict(decks={a: da, b: db}, numbers=num)); i = P.index((a, b)); s = 1 / (1 + math.exp(-plain.t[plain.at['pair', a, b]]))
             if n >= 10: print(f'  {a:16}{b:16}served {100 * s:3.0f}   foretold {100 * p[:, i].mean():3.0f} +-{196 * p[:, i].std():<3.0f} played {100 * w / n:3.0f} +-{196 * (w / n * (1 - w / n) / n) ** .5:<3.0f}of {n}')
-    if o.show or not (o.pick or o.test): pick = json.load(open(o.show)) if o.show else dict(decks={}, numbers={}); print('\nThe table with', words(G, pick)); tables(pick)
+    if o.near:
+        start = json.load(open(o.near)); P, p = fit.table(T, start); out = []
+        def value(pick): p = fit.table(T, pick)[1]; off = abs(p - .5); return off.max(1).mean() + .3 * off.mean(), p.mean(0)
+        for d in D:
+            R = reach(G, d); now = start['decks'].get(d, {})
+            for x in R:
+                for y in R:
+                    for n in (1, 2):
+                        z = {**now, x: now.get(x, 0) - n}; z[y] = z.get(y, 0) + n
+                        if x != y and z[x] >= R[x][0] and z[y] <= R[y][1]: out.append((f'{d}: {n} {y} for {x}', *value(dict(decks={**start['decks'], d: {c: k for c, k in z.items() if k}}, numbers=start['numbers']))))
+        for k, (card, *vals) in G.NUMBERS.items(): out += [(f'{k} {v}', *value(dict(decks=start['decks'], numbers={**start['numbers'], k: v}))) for v in vals if v != start['numbers'].get(k, vals[0])]
+        now, mean = value(start); print('\nOne change more (the first number: points nearer to even as a whole; then the first deck\'s share in each pairing)'); print(' ' * 58 + ' '.join(''.join(w[0] for w in a.split())[:2] + ''.join(w[0].lower() for w in b.split())[:2] for a, b in P)); print(f"{'the pick':58}" + ' '.join(f'{100 * v:4.0f}' for v in mean))
+        for name, v, m in sorted(out, key=lambda x: x[1])[:25]: print(f'{100 * (now - v):+5.2f}  {name:50} ' + ' '.join(f'{100 * v:4.0f}' for v in m))
+    if o.show or not (o.pick or o.test or o.near): pick = json.load(open(o.show)) if o.show else dict(decks={}, numbers={}); print('\nThe table with', words(G, pick)); tables(pick)
     if o.pick:
         start = json.load(open(o.start)) if o.start else dict(decks={}, numbers={}); ban = set(filter(None, o.ban.split(',')))
         for price in sorted({.001, .002, .004, .008, .015, o.price}):
