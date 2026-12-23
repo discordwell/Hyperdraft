@@ -7,7 +7,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
-import { BEAD_MS, DOWN_MS, USED_MS, comesDown, energyCame, handCame, usedUp, usesPower, type Came } from './arrive';
+import { BEAD_MS, DOWN_MS, THEN_MS, USED_MS, comesDown, energyCame, handCame, usedUp, usesPower, type Came } from './arrive';
 import { COLOURS } from './signs';
 import { still } from './strikes';
 import type { PokemonBoard, Type } from './types';
@@ -112,6 +112,12 @@ function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: k
     const from = heldUp ?? letGo ?? gone?.getBoundingClientRect(), pile = play.el('zone:you.discard')?.getBoundingClientRect(), court = play.el('zone:board')?.getBoundingClientRect();
     if (!gone || !face || !from?.width || !pile || !court) return;
     gone.style.visibility = 'hidden';
+    if (!heldUp) for (const a of document.getAnimations?.() ?? []) { // the cards it throws away and draws wait until it has shone
+      const of = (a.effect as KeyframeEffect | null)?.target;
+      if ('animationName' in a || 'transitionProperty' in a || a.currentTime || !of?.closest('.t-moving, .pk-hand')) continue;
+      const { delay = 0, fill } = a.effect!.getTiming();
+      a.effect!.updateTiming({ delay: delay + THEN_MS, fill: fill === 'forwards' ? 'forwards' : 'backwards' });
+    }
     const card = document.createElement('div'), a = mid(from), c = mid(pile), b = { x: court.left + court.width / 2, y: court.top + court.height * 0.44 };
     const large = Math.min(230, court.width * 0.42) / from.width, small = pile.width / from.width;
     card.className = 'pk-used';

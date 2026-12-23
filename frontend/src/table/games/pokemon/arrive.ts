@@ -7,6 +7,8 @@ export const BEAD_MS = 270;
 export const DOWN_MS = 300;
 /** An Item or a Supporter is over the court by then, and does what it does; then it goes to the discard pile. */
 export const USED_MS = 170;
+/** What it brings begins so much later than it would. */
+export const THEN_MS = 230;
 /** So many cards at once are dealt; the frame lets one after another leave the deck, so far apart. */
 export const DEALT = 3;
 export const DEAL_EVERY_MS = 85;

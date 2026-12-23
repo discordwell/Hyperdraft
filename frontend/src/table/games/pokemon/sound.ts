@@ -5,7 +5,7 @@
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
-import { BEAD_MS, DEALT, DEAL_EVERY_MS, USED_MS, energyCame, handCame, usedUp, uses, usesPower } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, THEN_MS, USED_MS, energyCame, handCame, usedUp, uses, usesPower } from './arrive';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -111,7 +111,7 @@ const side = (id: string | undefined, b: PokemonBoard): number => (!id ? 0 : id 
 
 const shines = (used: 'Item' | 'Supporter'): Cue => ({ voice: used === 'Item' ? 'item' : 'supporter', after: USED_MS / 1000 });
 /** Cards that leave the deck one after another. */
-const draws = (n: number): Cue[] => Array.from({ length: Math.min(n, 7) }, (_, i) => ({ voice: n >= DEALT ? 'deal' : 'draw', after: (i * DEAL_EVERY_MS) / 1000, gain: -i * 0.7 }));
+const draws = (n: number, later = 0): Cue[] => Array.from({ length: Math.min(n, 7) }, (_, i) => ({ voice: n >= DEALT ? 'deal' : 'draw', after: (later + i * DEAL_EVERY_MS) / 1000, gain: -i * 0.7 }));
 
 /** One thing that happens inside a move. */
 function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
@@ -147,7 +147,7 @@ function arrives({ before, after, step }: Moment<PokemonBoard>): Cue[] {
   return [
     ...(used ? [shines(used)] : []),
     ...(power ? [{ voice: `cast${before.cards[power]?.type ?? 'Colorless'}`, pan: side(power, before) }] : []),
-    ...draws(handCame(before, after, step).filter((c) => c.from !== 'prizes').length),
+    ...draws(handCame(before, after, step).filter((c) => c.from !== 'prizes').length, used ? THEN_MS : 0),
     ...energyCame(before, after).slice(0, 5).map((e, i): Cue => ({ voice: 'energy', after: (BEAD_MS + i * 70) / 1000, gain: -i, pan: side(e.on, after) })),
     ...became.slice(0, 1).map((id): Cue => ({ voice: 'grow', pan: side(id, after) })),
     ...(after.stadium && after.stadium !== before.stadium && step.kind !== 'deal' ? [{ voice: 'stadium' }] : []),
