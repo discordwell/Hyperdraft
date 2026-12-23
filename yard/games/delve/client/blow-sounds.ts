@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -22,6 +22,7 @@ import { IN_HOLE, planOf } from "./plan.ts";
 import type { DelveEvent } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
+import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
 import { LIES } from "./skin/struck.ts";
 
@@ -113,6 +114,19 @@ function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: 
 /** What one does as it falls begins with the blow that fells it, whose beat for it takes no time (beats.tsx `goesDown`): it is heard there, and not again at its fall. */
 const begun = (ms: number, sound: DelveSound, rate: number): readonly Ask[] => (ms > 0 ? [] : [ask(sound, { rate })]);
 
+/** From one armful of the Great Tor's rocks to the next (ms), as its second blow lands after its first. */
+const HAILS_AGAIN = 360;
+/**
+ * The Great Tor's fall, as skin/tor.ts draws it (`FALL`): the blow that ends it, the crack that runs down it and through,
+ * its halves grinding apart, all of it coming down, the last blocks, and then, quiet, the small one that rolls to her
+ * feet and goes out.
+ */
+const TOR_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.broke", { after: 60, rate: 1.4, gain: -7 }), ask("course.broke", { after: TOR_FALL.cracked - 40, rate: 1.1, gain: -3 }),
+  ask("move.drag", { after: TOR_FALL.cracked + 40, rate: 0.6 }), ask("course.toppled", { after: TOR_FALL.parts - 40, rate: 0.7 }), ask("blow.deep", { after: TOR_FALL.parts + 240, rate: 0.7 }),
+  ask("move.roll", { after: TOR_FALL.small - 520, rate: 0.85, gain: -5 }), ask("night.lamp", { after: TOR_FALL.out - 40 }),
+];
+
 /** What a foe does besides striking, by its move's name (foe-looks.ts), as `ms` of it run before what comes of it. */
 const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [ROLLS_INTO]: () => [ask("move.roll")],
@@ -133,7 +147,12 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   // He calls, and nobody is struck: his staff on the slab, and what stirs in the rows.
   [KING_CALLS]: () => [ask("king.staff", { after: 60, rate: 1.1, gain: -3 })],
   [KING_DARKENS]: () => [ask("wind.breath", { rate: 0.7, gain: -2 })],
-  [TOR_GATHERS]: () => [ask("wind.stone", { rate: 0.55 }), ask("course.stood", { after: 260, rate: 0.7 })],
+  // The plates come up before it, and then a boulder rolls in over the grass and knocks home on it (skin/tor.ts).
+  [TOR_GATHERS]: () => [ask("wind.stone", { rate: 0.55 }), ask("course.stood", { after: 260, rate: 0.7 }), ask("move.roll", { after: 300, rate: 0.9 }), ask("body.stone", { after: 740, rate: 0.7 })],
+  // Its shoulder ploughs the meadow from a third of its way up to her, and is there as its blow lands, 480 ms in.
+  [TOR_RAMS]: () => [ask("move.drag", { after: 160, rate: 1.15, gain: 2 })],
+  // Two armfuls of rocks: each up out of its hands, and down on the whole course as the blow lands on her.
+  [TOR_HAILS]: (ms) => [0, HAILS_AGAIN].flatMap((next) => [ask("swing.throw", { after: next + ms * HURLED, rate: 0.6 }), ask("course.broke", { after: next + ms + 20, rate: 1.15, gain: -5 })]),
   // Up in three heaves, each heavier; its own sound comes with the last, whose knock is its weight on its feet (audio/patches.ts, 600 ms in).
   [TOR_RISES]: (ms) => [
     ask("move.dig", { rate: 0.6 }), ask("course.stood", { after: ms * HEAVES.second, rate: 0.6 }),
@@ -178,6 +197,7 @@ function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard
 export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const out: Ask[] = [];
   const own = beats.find((b): b is Extract<Beat, { readonly beat: "own" }> => b.beat === "own");
+  if (own?.move === BOSS_FALLS && !h.off && h.foe(own.who) === "delve_tor") return TOR_FALLS;
   for (const b of beats) {
     if (b.beat === "hit") out.push(...contact(b, h));
     if (b.beat === "defeat" || (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS))) out.push(...fallsAs(b, h));
