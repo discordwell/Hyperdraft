@@ -1,13 +1,14 @@
 // The cards of her hand, for the yard's one hand (packages/shell/src/ui/hand/Hand.tsx): where each may go (play.ts), where
 // those places stand on the page, how they are lit, and what a phone shows of a card. What a held card would do is asked of
 // the engine while it is held (`useCardHeld`), and the water is told it, so every number there is that play's.
+// Not in the yard's hand: a button beside its question. BACK of the spend step is fight.tsx's own.
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designPoint, drags } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
 import type { HandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard as OneCard, Place } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -95,7 +96,7 @@ export function cardsOf(o: { readonly row: readonly HandCard[]; readonly viewOf:
     if (!h.playable) {
       // None on a Silt she can ink with, which is there for that alone, nor on one the card that is up can name.
       const plain = (ink.length > 0 && view.kind === null) || (held !== null && [...held.plays.at.keys(), ...(held.plays.any?.of ?? [])].includes(DROP.card(h.uid)));
-      return { ...card, gives: ink, why: `${sentence(h.why ?? "It can't be played now")}.`, ...(plain ? {} : { over: () => <Shade ink={ink.length > 0} /> }) };
+      return { ...card, gives: ink, why: `${sentence(h.why ?? "It can't be played now")}.`, over: () => (plain ? null : <Shade ink={ink.length > 0} />) };
     }
     const { at, any } = mine?.plays ?? playsOf(view, (key) => listed.has(key));
     return {
@@ -187,31 +188,27 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
   return { w, h, above: place.startsWith("way:") ? way : above };
 };
 
-/** How far a card rises under the pointer, and stands while it is picked (the owner, 2026-12-23: it answers by a small rise, not by a border alone). Its place under it still takes the pointer. */
-const RISE = 8;
+/**
+ * Whether the held card is over a place of its own, where it is drawn small (`heldOver`): there it is its picture and its
+ * name. The yard's hand draws the whole card at that size, its words a blur and its picture gone, but in a game with a
+ * face of its own (`draw`).
+ */
+export const isSmall = (card: CardHeld | null): boolean => card !== null && card.now.over !== null && card.now.over !== DROP.stage;
 
 /**
- * What the shared hand has no word for yet: the places lie under the creatures' numbers, so the water under them lets a
- * press through; a phone's held card over a place is too small for two lines of name and its numbers, which fell out of its
- * foot; and a card on its way home is seen there alone, its place as faint as while it was held.
+ * The layer the places lie on, under the creatures' numbers; over all of the table for a card that takes one of the spent
+ * pile, which lies open there.
  */
-export function HandLook(props: { readonly card: CardHeld | null; readonly phone: boolean }) {
-  const { card, phone } = props;
-  const home = useSyncExternalStore(drags.subscribe, drags.getBack, drags.getBack);
+export const layerOf = (card: CardHeld | null): { readonly layer?: number } => (card !== null && card.view.aims.cards.length > 0 ? {} : { layer: 2 });
+
+/** While a card is held, what lies over its places in the water lets a press through to them. */
+export function PressThrough(props: { readonly card: CardHeld }) {
+  const { view, plays } = props.card;
   // Played on the water, or, where no play takes it, told why there: the press is the hand's, not what swims there's.
-  const table = card !== null && (card.plays.at.has(DROP.stage) || card.plays.any !== undefined || card.plays.at.size === 0);
+  const table = plays.at.has(DROP.stage) || plays.any !== undefined || plays.at.size === 0;
   // Of a card that goes on creatures alone, no press by the edge of a ring opens the words of the creature under it.
-  const under = table ? ['[data-region="water"] *'] : card === null ? [] : namesOf(card.view).map((name) => `[data-figure-of="${name}"]`);
-  return (
-    <style>{`${card === null || card.view.aims.cards.length > 0 ? "" : "[data-hand] > [data-at-once] { z-index: 2 !important; }"}
-${under.length === 0 ? "" : `${under.join(", ")} { pointer-events: none !important; }`}
-${phone ? `[data-drag-over]:not([data-drag-over="${DROP.stage}"]) [data-card-marks] { display: none !important; }` : ""}
-${home === null ? "" : `[data-hand-card="${home.uid}"] { opacity: .35; }`}
-[data-hand-card] { transition: left .16s ease-out; }
-[data-hand-card] > button { transition: translate .12s ease-out; }
-${phone || card?.now.by === "drag" ? "" : `[data-hand-card]:is(:hover, :has([data-selected="true"])) > button { translate: 0 -${RISE}px; }
-[data-hand-card]:hover > button::after { content: ""; position: absolute; inset: 100% 0 -${RISE}px; }`}`}</style>
-  );
+  const under = table ? ['[data-region="water"] *'] : namesOf(view).map((name) => `[data-figure-of="${name}"]`);
+  return under.length === 0 ? null : <style>{`${under.join(", ")} { pointer-events: none !important; }`}</style>;
 }
 
 /**

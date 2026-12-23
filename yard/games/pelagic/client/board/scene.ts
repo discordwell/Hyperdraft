@@ -11,7 +11,7 @@ import { figureOf } from "../../skin/roster.ts";
 import { readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
-import type { Goes } from "../ends.ts";
+import type { Goes } from "../../skin/goes.ts";
 import { HOLDS, LANDS, OWN_END, goesOf } from "../ends.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";

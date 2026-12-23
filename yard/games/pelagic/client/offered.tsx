@@ -3,11 +3,13 @@
 // move). Here is the place, and the move from one place to another, for whatever is offered (looking.tsx, stones.tsx,
 // spent.tsx). A thing offered takes a press where it will stand from the first moment, whatever still moves.
 
+import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { Rect, Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
 import { homes, kinSize } from "./board/stand.ts";
@@ -20,9 +22,10 @@ export const paceOf = (s: Pick<Settings, "motion" | "speed">): number => (levelO
 
 /**
  * Where `n` things of a size stand: in the open water between the food's number and those of the strikes, or the first of the
- * kin that swim as low, on the bed, clear of the lives. Narrower where there is not the room.
+ * kin that swim as low, on the bed, clear of the lives. Narrower where there is not the room. `past`: right of this where
+ * there is.
  */
-export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, size: { readonly w: number; readonly h: number }, n: number, gap: number): readonly Rect[] {
+export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, size: { readonly w: number; readonly h: number }, n: number, gap: number, past = 0): readonly Rect[] {
   const foot = stage.y + stage.h - (u.phone ? 5 : 9);
   const at = homes(b, u);
   const low = b.kin.map((x) => ({ p: at.get(x.uid)!, s: kinSize(x) })).filter(({ p, s }) => stage.y + (p.y + s.h / 2) * u.k > foot - size.h);
@@ -32,7 +35,7 @@ export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Me
   // With no room between them it stands over the kin's side, never over her own.
   const w = Math.min(size.w, Math.max(u.phone ? LEAST.phone : LEAST.desk, Math.floor((free - from - gaps) / n)));
   const all = n * w + gaps;
-  const x0 = Math.max(from, Math.min(free - all, stage.x + stage.w * 0.55 - all / 2));
+  const x0 = Math.max(from, Math.min(free - all, Math.max(past, stage.x + stage.w * 0.55 - all / 2)));
   return Array.from({ length: n }, (_, i) => ({ x: x0 + i * (w + gap), y: foot - size.h, w, h: size.h }));
 }
 /** The narrowest a card is still read at. */
@@ -43,9 +46,10 @@ const STEPS = 12;
 
 /**
  * Moves `el`, which is laid at `home`, from one place to another: along a low arc, as large as each place lets it be.
- * `ease`: "out" where it comes to rest, "in" where it goes into something. `under`: it slips under what it goes to.
+ * `ease`: "out" where it comes to rest, "in" where it goes into something. `under`: it slips under what it goes to; `over`: it comes
+ * out from under where it was.
  */
-export function swim(el: HTMLElement, home: Rect, from: Rect, to: Rect, o: { readonly ms: number; readonly after?: number; readonly ease: "out" | "in"; readonly tilt?: number; readonly under?: boolean }): Animation {
+export function swim(el: HTMLElement, home: Rect, from: Rect, to: Rect, o: { readonly ms: number; readonly after?: number; readonly ease: "out" | "in"; readonly tilt?: number; readonly under?: boolean; readonly over?: boolean }): Animation {
   const [h, a, b] = [mid(home), mid(from), mid(to)];
   const k = (r: Rect): number => Math.min(r.w / home.w, r.h / home.h);
   const rise = Math.min(70, Math.hypot(b.x - a.x, b.y - a.y) * 0.12);
@@ -55,9 +59,25 @@ export function swim(el: HTMLElement, home: Rect, from: Rect, to: Rect, o: { rea
     const x = a.x + (b.x - a.x) * e - h.x;
     const y = a.y + (b.y - a.y) * e - h.y - rise * Math.sin(Math.PI * e);
     const turn = (o.tilt ?? 0) * (o.ease === "out" ? 1 - e : e);
-    return { transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${k(from) + (k(to) - k(from)) * e})`, opacity: o.under === true && t > 0.86 ? (1 - t) / 0.14 : 1 };
+    return { transform: `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${k(from) + (k(to) - k(from)) * e})`, opacity: o.under === true && t > 0.86 ? (1 - t) / 0.14 : o.over === true ? Math.min(1, t * 5) : 1 };
   });
   return el.animate(frames, { duration: o.ms, delay: o.after ?? 0, fill: "both" });
+}
+
+/** The words over what is offered: the room they take, with the water under them. */
+const SAID = { desk: { h: 29, size: 16, gap: 12 }, phone: { h: 24, size: 14, gap: 4 } } as const;
+export const saidRoom = (phone: boolean): number => SAID[phone ? "phone" : "desk"].h + SAID[phone ? "phone" : "desk"].gap;
+
+/** Its words, their middle at `x` and their top at `y`. */
+export function Said(props: { readonly x: number; readonly y: number; readonly phone: boolean; readonly pace: number; readonly tip?: Parameters<typeof useTip>[0]; readonly children: ReactNode }) {
+  const s = SAID[props.phone ? "phone" : "desk"];
+  const tip = useTip(props.tip ?? { title: "", line: "" });
+  return (
+    <div role="status" data-words="prompt" className="display" {...(props.tip === undefined ? {} : tip)} style={{ position: "absolute", left: props.x, top: props.y, height: s.h, transform: "translateX(-50%)", zIndex: "calc(var(--z-live) + 1)", padding: "0 14px", boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 99, fontSize: s.size, lineHeight: `${s.h - 3}px`, whiteSpace: "nowrap", ...(props.tip === undefined ? { pointerEvents: "none" } : {}), ...(props.pace === 0 ? {} : { animation: `pg-said ${comesMs(props.pace)}ms ease-out both` }) }}>
+      <style>{"@keyframes pg-said{from{opacity:0;translate:0 8px}}"}</style>
+      {props.children}
+    </div>
+  );
 }
 
 /** What takes a thing in, or gives one out, gives a little. */

@@ -18,7 +18,7 @@ import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
 import { faceOf } from "./cards.tsx";
-import { apartMs, comesMs, goesMs, landed, nudge, offerPlaces, paceOf, setAway, swim } from "./offered.tsx";
+import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, paceOf, saidRoom, setAway, swim } from "./offered.tsx";
 import type { Model } from "./shape.tsx";
 import { ZONE, mechOf } from "./shape.tsx";
 import { encounterOf } from "./table.tsx";
@@ -58,13 +58,9 @@ const MARK: Readonly<Record<Exclude<To, "hand">, string>> = { draw: `[data-zone=
 const inHand = (uid: number): string => `[data-hand-card="${uid}"]`;
 const find = (sel: string): Element | null => (typeof document === "undefined" ? null : document.querySelector(sel));
 
-/** The words over the cards, and the room they take. */
-const SAID = { desk: { h: 29, size: 16, gap: 12 }, phone: { h: 24, size: 14, gap: 4 } } as const;
-
 /** How large its cards stand and where, `card` a card's size in her hand. */
 export function lookPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, card: { readonly w: number; readonly h: number }, n: number): readonly Rect[] {
-  const s = SAID[u.phone ? "phone" : "desk"];
-  const h = Math.min(u.phone ? 196 : card.h, stage.h - s.h - s.gap - 10);
+  const h = Math.min(u.phone ? 196 : card.h, stage.h - saidRoom(u.phone) - 10);
   return offerPlaces(stage, b, u, { w: u.phone ? Math.round(h * 0.71) : card.w, h }, n, u.phone ? 6 : 12);
 }
 
@@ -100,15 +96,14 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
   }, [id, m.shell.busy]);
   if (look === null && going.length === 0) return null;
   const places = look === null ? [] : placesFor(look);
-  const s = SAID[phone ? "phone" : "desk"];
   const words = look === null ? null : sortWords(LET_GO[look.letGo]);
   return (
     <div ref={root} data-region="look" style={{ display: "contents" }}>
       <style>{`${CSS}${going.filter((g) => g.to === "hand").map((g) => `${inHand(g.card.uid as number)}{opacity:0}`).join("")}`}</style>
       {look !== null && words !== null && (
-        <div key={look.id} role="status" data-words="prompt" className="display" style={{ position: "absolute", left: (places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2, top: places[0]!.y - s.h - s.gap, height: s.h, transform: "translateX(-50%)", zIndex: "calc(var(--z-live) + 1)", padding: "0 14px", boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 99, fontSize: s.size, lineHeight: `${s.h - 3}px`, whiteSpace: "nowrap", pointerEvents: "none", ...(pace === 0 ? {} : { animation: `pg-look-said ${comesMs(pace)}ms ease-out both` }) }}>
+        <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidRoom(phone)} phone={phone} pace={pace}>
           {words.take(look.cards.length)}
-        </div>
+        </Said>
       )}
       {[...going, ...(look === null ? [] : look.cards.map((card, nth) => ({ look: look.id, card, at: places[nth]!, nth, to: null })))].map((x) => (
         <Shown key={`${x.look}:${x.card.uid}`} card={x.card} at={x.at} nth={x.nth} to={x.to} pace={pace} phone={phone} onOver={() => x.to !== null && over(x)} />
@@ -118,7 +113,6 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
 }
 
 const CSS = `
-@keyframes pg-look-said{from{opacity:0;translate:0 8px}}
 @keyframes pg-look-stands{50%{translate:0 -3px}}
 [data-looked]{transition:translate .12s ease-out,scale .12s ease-out;transform-origin:50% 100%}
 [data-looked]:is(:hover,:focus-visible):not(:disabled){translate:0 -3px;scale:var(--read)}

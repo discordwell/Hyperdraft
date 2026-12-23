@@ -1,5 +1,5 @@
 import type { Act } from '../palette.ts'
-import { alive, flat, hangs, moves, still, type Own, type Piece } from '../alive.ts'
+import { alive, flat, hangs, moves, part, still, type Own, type Piece } from '../alive.ts'
 import { at, coat, cos, glow, gradient, inked, ledge, line, lit, oval, path, PI, ring, round, sequence, shape, sin, stand, standHer, stroke, trail, type At } from '../unknowns/kit.ts'
 import { shines, shrimpAt, tooth, wrasseAt } from './cleaners.ts'
 
@@ -66,10 +66,10 @@ export function shopPieces(act: Act, w: number, h: number): readonly (Piece | Ow
       return Math.abs(e.y/h-.6) < .1 ? '' : at(round(e.x),round(e.y),tooth(c.teeth.w*k,c.teeth.l*k*Math.min(1,.34+4.4*e.y/h,e.y < h/2 ? .16+1.3*(2*e.x/w-1)**2 : 1),c.teeth.sharp,e.x > w*.5,i),e.angle)
     }).join('')
     const folds = [70,120,180,250].map((d,i) => path(beside(edge,() => -d),'none',c.maw[2],22-4*i).replace('/>',` opacity="${[.5,.34,.2,.1][i]}"/>`)).join('')
-    /** Its eye goes from who is at its teeth to her and back. */
+    /** Its eye goes where the page turns it (client/shop.tsx `useEyes`). */
     const eye = (at0: number, side: 1 | -1): readonly Piece[] => { const top = y(.098), box = [at0-110,top-110,220,220] as const; return [
       still(at(at0,top,oval(0,6,104,92,line(),.22) + shape(ring(0,0,96,86),coat(...c.skin),6) + shape(ring(0,6,74,66),c.eye[0],5)),box),
-      moves(at(at0,top,oval(side*12,14,46,48,c.eye[1]) + oval(side*16,17,30,33,'#17101f') + oval(side*16-12,4,10,11,'#fcfff5')),box,{ ms: 9200, from: 1500, ease: 'ease-in-out', steps: [{},{ at: .3 },{ at: .34, x: -side*14, y: 6 },{ at: .52, x: -side*14, y: 6 },{ at: .56, x: side*8, y: 12 },{ at: .8, x: side*8, y: 12 },{ at: .84 },{}] }),
+      part('eye',[at0,top],[still(at(at0,top,oval(side*12,14,46,48,c.eye[1]) + oval(side*16,17,30,33,'#17101f') + oval(side*16-12,4,10,11,'#fcfff5')),box)]),
       still(at(at0,top,shape('M-100 2C-88 -104 88 -104 100 2C64 -30 -64 -30 -100 2Z',coat(...c.skin),6) + stroke('M-70 -44Q0 -92 70 -44',line(),4,.3)),box),
     ] }
     const m = w/2, tongue = shape(`M${m-460} ${h+20}C${m-430} ${y(.89)} ${m-200} ${y(.85)} ${m} ${y(.868)}C${m+200} ${y(.85)} ${m+430} ${y(.89)} ${m+460} ${h+20}Z`,coat(...c.tongue),6) + stroke(`M${m} ${y(.884)}Q${m-8} ${y(.93)} ${m} ${h}`,line(),6,.35)
