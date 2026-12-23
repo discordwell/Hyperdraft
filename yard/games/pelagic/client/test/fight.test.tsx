@@ -388,8 +388,8 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
       const { html } = drawn(joined, boxOf(w, h, form));
       expect(html, form).not.toMatch(/New\. New|Rested\. Rested|New: New/);
       expect(html, form).toMatch(/It joined this turn, so it may not strike or eat\./);
-      expect(html, form).toMatch(/aria-label="\d+ cards? still to draw"/);
-      expect(html, form).toMatch(/aria-label="\d+ cards? in the spent pile"/);
+      expect(html, form).toMatch(/aria-label="\d+ cards? still to draw[",]/);
+      expect(html, form).toMatch(/aria-label="(?:[^"]*, )?\d+ cards? in the spent pile[",]/);
     }
   });
 
@@ -399,7 +399,7 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
     const { joined } = withFollower(firstFight());
     for (const { form, sizes } of FORMS) {
       const { html } = drawn(joined, boxOf(sizes[0]![0], sizes[0]![1], form));
-      expect(html, form).toMatch(/aria-label="\d+ cards? on the floor"/);
+      expect(html, form).toMatch(/aria-label="(?:[^"]*, )?\d+ cards? on the floor"/);
       expect(html.toLowerCase(), form).not.toContain("out of the fight");
     }
   });

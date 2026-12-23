@@ -25,6 +25,7 @@ import { boxesOf } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { restOf } from "./board/stand.ts";
 import { faceInHand } from "./cards.tsx";
+import { PHONE_LINE_W } from "./frame.ts";
 import { packOf } from "./gestures.tsx";
 import { inkPlaces } from "./ink.tsx";
 import { meant } from "./meant.ts";
@@ -322,7 +323,7 @@ export function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w:
 
 /** Where it stands, by whom its card may go to: they wait for the next tap. Over her fish at the left; for a card that names one of hers, or rides one, over the hunt; for one that may do both, between the two. */
 export function phonePeekX(l: Pick<FightLayout, "stage">, w: number, view: Pick<HandView, "aims" | "aboard" | "full"> | null): number {
-  if (view === null || view.aims.followers.length + view.aboard.length + view.full.length === 0) return 4;
+  if (view === null || view.aims.followers.length + view.aboard.length + view.full.length === 0) return PHONE_LINE_W + 4;
   return Math.round(l.stage.x + (l.stage.w - w) * (view.aims.foes.length > 0 ? 0.4 : 1)) - 4;
 }
 

@@ -70,10 +70,12 @@ function Hers(props: { readonly hp: number; readonly max: number; readonly top: 
   const tip = useTip(say.tip);
   return (
     <span {...tip} role="img" aria-label={say.label} data-her-health="" style={{ position: "absolute", left: 0, top: props.top, width: W, height: HIGH.each, pointerEvents: "auto" }}>
-      <span style={{ ...PLATE, top: 3, height: HIGH.each - 6, flexWrap: "wrap", alignContent: "center", rowGap: 3 }}>
-        <span aria-hidden="true" style={{ flex: "none", lineHeight: 0, color: "var(--game-hers)" }}><Glyph name="health" size={14} /></span>
-        <span data-value-of={VALUE.hp} style={{ ...NUMBER, fontSize: long(hp, 18) }}>{hp}</span>
-        <span aria-hidden="true" style={{ flex: "none", width: "100%", height: 7, boxSizing: "border-box", borderRadius: 9, overflow: "hidden", background: LIFE_BAR.gone, border: "1.2px solid var(--game-hers)" }}>
+      <span style={{ ...PLATE, top: 3, height: HIGH.each - 6, flexDirection: "column", alignItems: "stretch", gap: 3 }}>
+        <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 2 }}>
+          <span aria-hidden="true" style={{ flex: "none", lineHeight: 0, color: "var(--game-hers)" }}><Glyph name="health" size={14} /></span>
+          <span data-value-of={VALUE.hp} style={{ ...NUMBER, fontSize: long(hp, 18) }}>{hp}</span>
+        </span>
+        <span aria-hidden="true" style={{ flex: "none", height: 7, boxSizing: "border-box", borderRadius: 9, overflow: "hidden", background: LIFE_BAR.gone, border: "1.2px solid var(--game-hers)" }}>
           {/* While curls are on their way it is as full as the number says (homing.tsx `count`). */}
           <span style={{ display: "block", height: "100%", width: `calc(100% * var(--shown, ${hp}) / ${Math.max(1, max)})`, background: "var(--game-hers)", transition: "width 160ms ease-out" }} />
         </span>
