@@ -42,6 +42,8 @@ export type GameTerm = {
    * page's "Block" opened the course's block).
    */
   readonly canonical?: CanonicalId;
+  /** Its meaning has to be learned, so the words on a card's face set it bold; a word that means what it says stands there as the words round it. */
+  readonly learned?: true;
 };
 
 /**

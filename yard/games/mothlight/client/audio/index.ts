@@ -9,7 +9,7 @@ import { weightOf } from "../table.tsx";
 import { takeHand } from "./hand.ts";
 import { fails, failsNow, wingsHeard } from "./hurt.ts";
 import { soundsByItself } from "./itself.ts";
-import { GAIN } from "./mix.ts";
+import { GAIN, byHand } from "./mix.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
@@ -79,7 +79,7 @@ export const audio: GameAudio<Shape> = {
   heard: (page) => (page === "reward" ? { from: 90, to: 900, gain: -4 } : null),
   // What the next pages will play, drawn while this one is looked at, and a keeper's music long before he comes: some seconds' work, done while the first fights are played.
   soon: (_, at) => {
-    if (at.act === null) return [];
+    if (at.act === null) return ["chart.1", "tune.1", "tune.1.half"];
     const n = actOf(at.act);
     return [`sea.${n}`, `chart.${n}`, `tune.${n}`, `tune.${n}.half`, `water.${n}`, `cove.${n}`, `shop.${n}`, `hard.${n}`, `keeper.${n}`, `keeper.${n}.late`, ...(at.boss ? ["lost", ...(n === 3 ? ["home"] : [])] : [])];
   },
@@ -94,7 +94,7 @@ export const audio: GameAudio<Shape> = {
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
   // What the mouse goes over is only just heard; a press, a card taken up and a thing that does not give are felt.
-  touch: (what, on) => {
+  touch: byHand((what, on) => {
     switch (what) {
       case "over":
         // The mouse's way over the cards is pointing.ts's.
@@ -114,7 +114,7 @@ export const audio: GameAudio<Shape> = {
       case "refused":
         return { sound: "touch.no" };
     }
-  },
+  }),
   // A story's pages turn; what opens one has its own.
   over: (from) => (from === null ? null : { sound: "page" }),
 };

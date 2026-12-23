@@ -224,6 +224,8 @@ export type Side = {
   readonly limb?: true;
   /** A foe eats the limb, and a boss two: aimed only where she has so many to spare. */
   readonly fed?: true;
+  /** A foe eats the cast: aimed only at one that has not eaten last turn. */
+  readonly bait?: true;
   readonly moults?: true;
   /** When she moults it comes back to her hand from the discard pile. */
   readonly returns?: true;
