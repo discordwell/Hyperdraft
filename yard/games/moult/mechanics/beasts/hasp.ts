@@ -5,7 +5,7 @@ import {
   actionId, applyStatus, dealHit, defeatEnemies, enemyByUid, enemyDef, enemyMaxHp, heldBy, isFavor, loseBlock, pushEffect, raiseFallen, showMove, takeCard, toDiscard,
 } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
-import { LUNGE, holdsNow } from "../moult.ts";
+import { LUNGE, holdsNow, movesNow } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
 import { BANG, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
 
@@ -27,6 +27,8 @@ export type HaspRule =
   | { readonly is: "young" }
   /** What Shell that holds is left with. */
   | { readonly is: "bangs"; readonly cracks: number }
+  /** The blow it draws back. */
+  | { readonly is: "hair"; readonly on: string }
   /** The suits from the front, and which of them this one has on. */
   | { readonly is: "queues"; readonly suits: readonly string[]; readonly at: number }
   | { readonly is: "knocks"; readonly at: number; readonly falls: number; readonly more: number }
@@ -211,6 +213,19 @@ export const HASP: Table<HaspRule> = {
     },
     acted: (a) => void Object.assign(a.mine, { done: false, in: false, flat: false }),
   },
+  // more: a card of hers has set it off, and it comes down when that card is done. 2026-12-23: a strong hand spent the turn of the great
+  // blow as it liked, and had the beast dead before it fell. A moult is no card.
+  hair: {
+    words: { name: "Hair trigger", says: () => "Once its arm is folded back, the first card you play brings it down." },
+    turn: (a) => void (a.mine.more = 0),
+    card: (a) => void (a.mine.more = 1),
+    settled(a, r) {
+      if (a.mine.more === 0 || shows(a.e) !== r.on || !yourTurn(a.es)) return;
+      say(a, "hair", a.hits(r.on).all, "The arm comes down.");
+      movesNow(a.es, a.e.uid);
+    },
+    marks: (a, r) => (shows(a.e) === r.on || a.order(1) === r.on ? [{ id: "atFirst", name: "Hair trigger", says: `${shows(a.e) === r.on ? "The" : "Next turn the"} first card you play brings the arm down, once the card has done its work.` }] : []),
+  },
   queues: {
     words: { name: "They queue", says: () => "Kill one, and every smaller one gets into the next bigger suit, with full health. Moult, and only the smallest does." },
     fell(a, r) {
@@ -223,7 +238,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down: ${r.falls} on everybody, you too, and ${r.more} more each time.` },
+    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down: ${r.falls} on everybody, you too, and ${r.more} more each time. A cast in front of you does not stop it.` },
     card(a, r) {
       const { es, mine } = a;
       mine.n += mine.in ? 2 : 1;
@@ -235,7 +250,8 @@ export const HASP: Table<HaspRule> = {
       for (const e of [...es.enc.enemies]) dealHit(es, SELF.source, null, unit(e), n, false);
     },
     acted: (a, _r, move) => void (a.mine.in = move === "listens"),
-    marks: ({ mine }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `Play ${cardsTo(mine, r) === 1 ? "one more card" : counted(cardsTo(mine, r), "more card")} and the ceiling comes down: ${r.falls + r.more * mine.more} on everybody, you too. Then it counts again.${mine.in ? " It listens: each card counts for two this turn." : ""}` }],
+    // One who stood behind a cast of 40 took the 29 all the same, and had 14 health left (a hand, 2026-12-23).
+    marks: ({ mine, s }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `Play ${cardsTo(mine, r) === 1 ? "one more card" : counted(cardsTo(mine, r), "more card")} and the ceiling comes down: ${r.falls + r.more * mine.more} on everybody, you too${s.stand === null ? "" : ", past the cast in front of you"}. Then it counts again.${mine.in ? " It listens: each card counts for two this turn." : ""}` }],
   },
   // n: cards it has counted.
   door: {

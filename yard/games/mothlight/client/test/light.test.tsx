@@ -65,6 +65,14 @@ it("gives the stage the fight's own numbers to light by", () => {
   expect(moodOf(client.engine.observe(later), playerView(later).encounter)?.waiting).toBe(1);
 });
 
+// Filmed 2026-12-23: after a reload every figure came into the fight again, as if it had just begun.
+it("knows a fight just begun from one under way, so that whoever is in a run taken up again stands there", () => {
+  const begun = (s: GameState) => moodOf(client.engine.observe(s), playerView(s).encounter)?.begun;
+  const fresh = fight("2_shore", ["beam", "tonight", "fold", "fold", "fold"]);
+  expect(begun(fresh)).toBe(0);
+  for (const key of ["play:2", "endTurn:"]) expect(begun(stepped(fresh, key).state), key).toBe(1);
+});
+
 it("has the act's beacon nearer with every stop toward it, at its foot by the keeper, and the eclipse further on", () => {
   const o = client.engine.observe(stepped(client.engine.newRun({ seed: 7, difficulty: "hard", variant: null }, client.engine.profiles.fresh), "leaveRelic").state);
   const map = o.run.map!, from = (at: (typeof map)["at"]) => nearOf({ ...o, run: { ...o.run, map: { ...map, at } } });
