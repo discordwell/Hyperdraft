@@ -19,9 +19,10 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move, but for a great ship. (+) Is whole again every turn it was not hit |
 | Repair Ship | 1 | 1 seldom | 3 | 2 | Ships within two of it are whole again when the turn ends, burn no fuel, and Bombers have their bombs back: beside it they hit every turn and never come home. (+) Within four |
 | Destroyer | 2 | 1 old | 3 | 3 | 1 to a foe beside it (2 until 23 December: it fought like a Frigate and sent torpedoes besides, and was right in every deck). Every second turn a torpedo straight ahead. (+) Every turn |
-| Minelayer | 1 | 2 seldom | 3 | 1 | Leaves a mine where it was each time it is sent to a new place. (+) One on each side of it |
 
 **Out of the pool since 23 December: the Decoy.** Two of them in a deck of the middle of act 2, against two blank cards, hull margin a match in acts 1, 2 and 3, 48 to 56 matches each: blank 9.5, 2.6, −6.6. A Decoy that his guns go off at and hers fire past: 6.1, 1.8, −5.2. One that his ship swings toward as well: 6.9, 3.0, −6.2. An old run may still hold one, and it does what it did.
+
+**Out of the pool, the shops and what a captain leaves since 23 December: the Minelayer** (1 order, goes 3, hull 1: leaves a mine where it was each time it is sent to a new place; (+) one on each side of it). In 3000 matches it was worth nothing in any deck, and the Mine that is laid three spaces out does its work. Ambush, Mine Belt and Closing In keep theirs, and an old run may still hold one.
 
 ## Ordnance
 
