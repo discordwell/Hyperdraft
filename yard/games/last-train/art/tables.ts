@@ -1,6 +1,6 @@
 // Last-train's art tables: what `pnpm art:catalog --game last-train` paints, `pnpm art:finals --game last-train`
-// finishes and `pnpm yard picture --game last-train --set <table>` hands to the painter (tools/art/catalog.ts, finals.ts and handoff.ts
-// read this module through the game's manifest). The style stage (T6) wrote it for the kept style's sample; the slice
+// finishes and `pnpm yard picture --game last-train --set <table>` hands to the painter (tools/art/catalog.ts and finals.ts read
+// this module through the game's manifest). The style stage (T6) wrote it for the kept style's sample; the slice
 // (T7) gave words to every picture the game draws: each card's car at rest and at work, the three logos, the bosses, the
 // fights' places and the act seams' pictures (LN375, LN374). The colours of each person and beast are the style packet's
 // (`docs/yard/last-train/style/packet-night-line.md`, "Character colours"); a figure's `look` here is its shape. A
