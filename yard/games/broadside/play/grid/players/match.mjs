@@ -74,7 +74,7 @@ export function quick(M, s, keep = 0) {
   const [best] = strikes(M, s); if (best && best.n > 0) for (const k of best.keys) M.act(s, k)
   for (const p of M.ships(s, 1)) if (!p.sent && p.bay === null) { const K = M.shipOf(p.card); if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
   const h = M.him(s), [, o] = M.rel(M.next(s, s.mass), h.x, h.y), bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s.mass), M.next(h, s.mass))
-  if (g?.k > g?.armor) M.act(s, 'fire')
+  if (g?.k > g?.armor && s.orders > keep) M.act(s, 'fire')
   for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { if (M.isOrder(c.id) || s.orders - M.CARDS[c.id].cost < keep) continue; for (const b of bays) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
   return s
 }

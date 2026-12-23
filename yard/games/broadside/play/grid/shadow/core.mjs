@@ -241,8 +241,8 @@ const gunOn = (s, b) => (s.bays[b]?.what === 'gun' ? CARDS[s.bays[b].card] : nul
 export const fullSide = (s, q) => [0, 1, 2].every((i) => gunOn(s, q + i))
 /** What the gun on bay b brings. 0: there is none. */
 export const count = (s, b) => { const K = gunOn(s, b), q = b - (b % 3); return K ? K.brings + (K.alone && [0, 1, 2].every((i) => q + i === b || !s.bays[q + i]) ? K.alone : 0) + (fullSide(s, q) ? RULES.full : 0) : 0 }
-export const canFire = (s) => !s.fire && s.aim !== 1 && !s.over && s.bays.some((c, b) => gunOn(s, b) && !gunOn(s, b).itself)
-export function fire(s) { if (!canFire(s)) return false; s.fire = 1; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
+export const canFire = (s) => !s.fire && s.aim !== 1 && !s.over && s.orders > 0 && s.bays.some((c, b) => gunOn(s, b) && !gunOn(s, b).itself)
+export function fire(s) { if (!canFire(s)) return false; s.fire = 1; s.orders--; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
 
 // ---------------------------------------------------------------- END: her ships work, torpedoes run, they fire, they go, she goes and fires, her bays open, they aim
 /** weigh: only what the board is worth afterwards, for the players that look ahead: nobody aims, draws or says where they go next. */

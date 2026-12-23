@@ -303,7 +303,7 @@ export function makeRoad(table, toy, words) {
     /** After every order. Who holds the run is past a fight as soon as it is over; here its end has still to be seen (`landed`). */
     keep: (fight) => { if (!on || s.place !== 'fight') return; if (!host) { s = R.stands(s, fight); return keep() } const is = host.run(); if (is.place === 'fight') s = is },
     /** The pictures that are wanted first, while the chart is up: what lies at this stop, then what the stops ahead carry. */
-    pics: () => (sheet.hidden ? null : [...[...sheet.querySelectorAll('.has [data-pic]')], ...[...sheet.querySelectorAll('.stop:not(.past) [data-pic]')]].map((e) => e.dataset.pic)),
+    pics: () => { const of = (q) => [...sheet.querySelectorAll(q)].map((e) => e.dataset.pic); return sheet.hidden ? null : [...of('.has [data-pic]'), ...of('.stop:not(.past) [data-pic]'), ...s.deck.map((id) => words.cards?.[id]?.pic ?? id)] }, // and her deck, before it is dealt
     title: () => (on && s.place === 'fight' ? `${s.at > rows() ? endName(s) : `Act ${s.act + 1}, stop ${s.at} of ${rows()}`}, turn` : null),
     /** The fight she is in, order by order, as far as the run has kept it: nothing where that does not come to what stands there now, for these rules may be other ones. */
     had: () => { const all = s.match?.keys?.length ? R.replay(s.match) : []; return all.length && JSON.stringify(all.at(-1).state) === JSON.stringify(s.fight) ? all : [] },

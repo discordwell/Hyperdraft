@@ -57,10 +57,8 @@ const TAIL = [0, 'chaser', -7, 4, 0]
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const HULL = { hard: RULES.lights, regular: 24 }
 
-/** The piece that stands for each part, and where the piece of a bay stands on her: [ahead, across]. On her middle, until each part has a picture that leaves its bay free. */
-const PIECES = { telegraph: 'thruster', bowTugs: 'claw', deck2: 'hangar', bunkers: 'plating', catapult: 'thruster', ram: 'claw', magazine: 'twin', crew: 'turret', gundeck: 'twin', plates: 'plating', rack: 'claw', patrol: 'hangar', escort: 'hangar', rail: 'turret' }, AT = [[3, 0], [1, 0], [-2, 0], [2, 0], [0, 0], [-3, 0]]
 /** Her parts, one at a bay. sits: which part sits at each of the six bays (BAYS), or null; without it they sit in the order she has them. */
-const stood = (parts, sits = parts.slice(0, AT.length)) => sits.flatMap((id, bay) => (id ? [{ id, bay, on: AT[bay], piece: PIECES[id] }] : []))
+const stood = (parts, sits = parts.slice(0, 6)) => sits.flatMap((id, bay) => (id ? [{ id, bay }] : []))
 /** deck: one of DECKS, or in a run what she has by now: { deck, parts, lights: the hull that is left, of: how much there is, next: the harder starts, taken, left: what she left lying }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = has.of ?? HULL[difficulty], foes = [...FOES_OF[lineup], ...(has.next?.includes('tailed') ? [TAIL] : [])]
@@ -89,7 +87,7 @@ const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'hom
 /** No more of hers may be out. (The lead's words, 2026-12-23.) */
 const crowd = (s) => `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][out(s)]} ships are out${out(s) < mayOut(s) ? `, ${mayOut(s)} may be, and these are two` : ''}. One has to come home first.`
 /** Why Fire cannot be ordered, in a few words, or null. */
-const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'fire is held' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : 'Close Guns fire by themselves')
+const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'fire is held' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
 export function refuses(s, id) {
   const list = [], p = s.ships.find((q) => sid(q) === id), c = s.hand.find((q) => q.uid === id), no = (b, why, wide) => { if (why) for (const at of [...outer(s, b), ...(wide ? beside(s, b) : [])]) list.push({ to: { own: at }, why }) }
