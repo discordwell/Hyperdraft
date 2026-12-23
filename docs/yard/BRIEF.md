@@ -5544,3 +5544,12 @@ For every game:
 In HOLD FAST: a hand that holds a container or a wreck may stow it as its act. It stays
 for the next turn with 2 less grip. Blunt weapons take blood at once, blades open a
 wound. In some fights a ship comes later.
+
+**HOLD FAST only: spreading the damage.** It had been written down here for every game;
+the reason holds in this one alone:
+
+> Yeah no chip damage will require a full rebalancing; I'm thinking to spread the damage a bit more as well.
+>
+> Probably should not go in the full every-game harness: spreading damage. The reasoning for this particular game is that it makes the strategy of capturing a ship and using it to block its fellows a little bit weaker. More significantly it makes it actually viable to block with cargo containers [...]
+>
+> I'm asking for this game specifically because how damage is distributed does matter in a way that it doesn't for, say, Beast. For Beast it's basically just a thematic variety. [...] 90% of the time a 10-hit is the same as two 5-hits. Here it's not because if you have another ship it can block one 10-hit but it can't block two 5-hits.

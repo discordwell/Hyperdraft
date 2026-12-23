@@ -116,7 +116,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   thumb_splitter: [
     "Named by fishermen, who should have left it alone. It is a mantis shrimp. The fist goes out so fast that the water behind it boils, and when the water closes again there is a second blow, sometimes worse than the first.",
-    "A little armour is worse than none here, because the fist breaks it and the second blow finds you among the pieces. Wear enough to stand both, though it will be cracked afterwards, or nothing at all.",
+    "A little armour is worse than none here, because the fist breaks it and the second blow finds you among the pieces. Wear enough to stand both, though it will be cracked afterwards, or nothing at all. Once the arm is folded back it does not wait for the evening: the first thing you do brings it down.",
   ],
   queue_1: [
     "Hermit crabs will stand in a line beside an empty shell, in order of size, and when the largest gets into it all the others move up one. In Hasp four men born without plate do it with armour.",
@@ -154,7 +154,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   // ---- the King ----
   vinegaroon: [
     "A whip scorpion has no sting. It has a gland at the root of its tail, and sprays a vinegar that goes through the wax on a shell and into the plate. They are kept about the King’s seams to loosen them.",
-    "Your shell sours as long as the beast is in the room, whether it sprays or not. So it is no use saving plate. Moult while there is something to shed, or kill this one before the others.",
+    "Hit it and it sprays, and the plate you wear that evening is soured: it is worth no more the next day than when it was new. When its tail is up it does so without being hit. Moult on such a day, while there is something to shed, or kill this one before the others.",
   ],
   seam_louse: [
     "The louse that lives in a lobster’s gills gets in when the shell is new and soft, and never needs to come out. The gentlemen of the King’s seams have been there since he last moulted, and have titles.",
@@ -166,15 +166,15 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   doorhead: [
     "In some ants’ nests the door is a soldier. Her head is flat and round and the size of the hole, and she stands in it until a nestmate taps in the right way.",
-    "Shut, she lets nothing past, and what you knock off her grows back. But she must open to strike, and then you can reach whoever is behind her. If you moult she opens at once. It is a hard knock, and a quick way in.",
+    "Shut, she lets nothing past, and what you knock off her grows back. But she must open to strike, and then you can reach whoever is behind her. One hard hit shuts her again, which spares you her three knocks that day and spares whoever is behind her too. They come the day after.",
   ],
   master_gunner: [
     "A pistol shrimp cocks its one great claw and holds it so, and the snap stuns whatever it was pointed at. If the claw is lost, the small one on the other side grows into the gun.",
-    "The King’s gunner is deaf from his. Every day he loads some more, and when it is full he fires. He also fires if anybody moults, with whatever is in it. Set it off early, therefore, and he has to begin again.",
+    "The King’s gunner is deaf from his. Every day he loads some more, and when it is full he fires. He also fires if anybody moults, with whatever is in it. Set it off early, therefore, and he has to begin again. On the day he means to fire he does it dead or alive.",
   ],
   barber_surgeon: [
     "The banded shrimp keeps a stall, waves its long white feelers to show that it is open, and picks lice and dead flesh off its customers.",
-    "He takes an arm off you, very neatly, and you are the better for it. The next day he takes another. When none can be spared he picks up the razor. Moult before that and grow more, though he will cut you for it.",
+    "He takes an arm off you, very neatly, and you are the better for it. The next day he takes another. When none can be spared he picks up the razor. The first plate he finds on you of an evening he sews shut, and your next moult tears the stitches. Make it a small one, or moult before he has threaded the needle.",
   ],
   taster: [
     "There is a creature that lives on the lips of lobsters and nowhere else, and eats what falls when the lobster does. The Taster has sat at the King’s mouth for thirty years on the same terms.",
@@ -182,11 +182,11 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   headsman: [
     "A mantis rocks on its legs like a leaf in the wind, and then it is already holding you. It eats its catch alive and mostly begins at the neck, which is why the King keeps one.",
-    "People who are well get over the blow. The badly hurt do not, if it reaches the flesh, and the longer they stay in the room the less hurt they need to be. Wear thick plate when it has swayed, and be quick.",
+    "People who are well get over the blow. The badly hurt do not, if it reaches the flesh, and the longer they stay in the room the less hurt they need to be. As it sways it cuts whoever in the room is hurt the worst, and that need not be you. Wear thick plate when it has swayed, and be quick.",
   ],
   petitioner: [
     "A fat pale grub that sits in a passage and waves. Whatever comes to eat it snaps at it, misses, and is eaten itself, nearly every time.",
-    "It is mistaken for somebody who wants help. Left alone it does nothing but get fatter. Strike it without killing it, or moult beside it, and it has you by the arm and drinks deeper every day, and no moult takes it off. Leave it until you can kill it at one go.",
+    "It is mistaken for somebody who wants help. Left alone it does nothing but get fatter. Strike it without killing it, moult beside it, or end a day in very thick plate, and it has you by the arm and drinks deeper every day, and no moult takes it off. Leave it until you can kill it at one go.",
   ],
   sir_aubrey: [
     "There is a barnacle that enters a crab at a joint, grows roots all through it, and puts out a bag where the eggs would be. The crab, male or female, cleans the bag and fans it, and never moults again.",
