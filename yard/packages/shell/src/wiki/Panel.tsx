@@ -20,7 +20,7 @@ import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
 import type { Answered } from "./questions.ts";
 import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
-import { actReached, onHard, openPages, pagesNow, showHeld, subscribePages, termPages } from "./pages.ts";
+import { actReached, onHard, openPages, pagesNow, showHeld, stoodNow, subscribePages, termPages } from "./pages.ts";
 import { answerLinks, answerLocal, lineBeside, pagesTyped } from "./search.ts";
 import type { WhyAsk } from "./store.ts";
 import { PLAN_PAGE, questionOf, WHY_PAGE, wiki } from "./store.ts";
@@ -91,6 +91,7 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
   const store = useStore();
   const phone = useForm() === "phone";
   const given = store.game.words.terms;
+  const Index = store.game.wiki?.index;
   const [file, setFile] = useState<AskFile | null | undefined>(undefined);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -147,7 +148,7 @@ export function WikiBody(props: { readonly tap: number; readonly head?: HTMLElem
           naming.length === 0 && (
             <>
               {store.game.wiki?.front !== undefined && <FrontRow {...store.game.wiki.front} tap={tap} onAsk={(msg) => (wiki.close(), store.send({ kind: "local", msg }))} />}
-              <WordsIndex pages={pages} terms={given} tap={tap} />
+              {Index === undefined ? <WordsIndex pages={pages} terms={given} tap={tap} /> : <section data-wiki-page="index"><Index pages={now.ids} stood={stoodNow()} tap={tap} /></section>}
             </>
           )
         ) : (
@@ -498,16 +499,17 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
       </p>
     );
   });
+  const drawn = game.wiki?.page?.(p.id, hard) ?? null;
   return (
     <article data-wiki-page={p.id} data-wiki-kind={p.kind}>
-      <PagePicture page={p} />
+      {drawn?.sign == null ? <PagePicture page={p} /> : <span data-wiki-sign="">{drawn.sign}</span>}
       <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-lg)" }}>{p.title}</h3>
       {p.short !== undefined && (
         <p data-wiki-short="" style={{ margin: "0 0 8px", fontWeight: 700 }}>
           <Words text={p.short} not={own} way="link" />
         </p>
       )}
-      {out}
+      {drawn?.body ?? out}
       <Questions of={p.questions ?? []} own={own} />
       {p.kind === "term" && <Links heading={WIKI_WORDS.makes} ids={p.makes ?? []} byId={props.byId} tap={props.tap} faces />}
       {p.kind === "term" && <Links heading={WIKI_WORDS.reads} ids={p.reads ?? []} byId={props.byId} tap={props.tap} faces />}
