@@ -1218,7 +1218,8 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   contagion: { glyph: "power", bare: true },
   creepGrows: { glyph: "power", bare: true },
   creepGrowsNow: { glyph: "power", bare: true },
-  creepLeft: { glyph: "power", bare: true },
+  // Not the power's mark again: beside its growth's, a narrow face would show two alike.
+  creepLeft: { glyph: "creeped", bare: true },
   doubleTick: { glyph: "power", bare: true },
   barsOnRun: { glyph: "power", bare: true },
   barsUp: { glyph: "power", bare: true },
