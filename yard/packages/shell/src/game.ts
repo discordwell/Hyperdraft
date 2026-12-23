@@ -1841,6 +1841,12 @@ export type GameClient<G extends GameShape> = {
    */
   readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType };
   /**
+   * The screens the story has shown on this device since the introduction, in the story's order, by the new-run page's
+   * model: THE STORY draws them after the introduction's own (as asked, 2026-12-23). Absent, or none yet: the
+   * introduction alone. Read for an introduction of screens (`Intro.screens`).
+   */
+  readonly storySince?: (model: ModelOf<G>) => readonly IntroScreen[];
+  /**
    * The addresses (`ArtTable`) of the pictures the player meets next, nearest first, by what the run shows now (null
    * before one): the scene after this one, the cards of the starter, then of the offers, then the foes of this act, and
    * at the end every other picture of the game. The shell fetches them behind the page, one at a time (art/ahead.ts);

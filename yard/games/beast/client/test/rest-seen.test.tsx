@@ -136,6 +136,17 @@ describe("a heal off a fight", () => {
     const left = engine.observe(boss.save as BeastState);
     expect(route(model).view).toBe("fight");
     for (const m of [model, { ...model, scene: 99 }]) expect([client.views.over(m)?.holds, client.views.over({ ...m, shown: left })?.holds]).toEqual([true, undefined]);
+    // Regression (seen on the clock, 2026-12-23): where the act's close was seen before and is not played, the heal stood at
+    // once over the page he left, with the health he had there. It waits for the act; after a scene it stands at once.
+    const stands = (m: Partial<Model>) => overOf({ ...model, scene: 99, ...m });
+    expect([stands({ seam: null, shown: left }), stands({ seam: null }), stands({ shown: left })]).toEqual([null, "rested", "rested"]);
+    const { run } = engine.observe(state);
+    const b = boxFor({ w: 1024, h: 768 });
+    if (!b.ok) throw new Error("no box");
+    const going = { ...model, scene: 99, shown: left };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(client.views.over(going)!.view as never, { model: going, send: () => {}, box: b.box } as never)));
+    expect(/data-rested-health[\s\S]*?(\d+)\/(\d+)/.exec(html.replace(/<!-- -->/g, ""))?.slice(1)).toEqual([String(run.hp), String(run.maxHp)]);
   });
 
   it("names a Rest only for the Rest room's sleep", () => {
