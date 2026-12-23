@@ -49,7 +49,7 @@ import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
-import type { SpotArrival } from "../mechanics/types.ts";
+import type { Lot, SpotArrival } from "../mechanics/types.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import { SumParts, figure, partsSaid, said, whole, wholeFigure } from "./sum.tsx";
 import { FRAMED_EDGE, KIND_INK } from "./skin.tsx";
@@ -225,6 +225,9 @@ export function blockThen(now: number, then: N | undefined): Pick<PlateModel, "b
   return { blockThen: <Num now={now === 0 ? "" : String(now)} would={written(then)} by={{ to: "over", size: 0.8, gap: 6, ink: "var(--paper)" }} ink={wayInk(now, then, "less", ON_SHIELD)} attrs={now === 0 ? {} : { "data-value-of": valueField.block(FIG.hero) }} /> };
 }
 
+/** How many they are, all these lots together. */
+const heads = (lots: readonly Lot[]): number => lots.flat().reduce((n, x) => n + x.n, 0);
+
 /**
  * Her plate's health with the card she looks at played, where that changes it (a card's own price, a gift's, a place's):
  * what she has steps aside to the left, as every number does (num.tsx).
@@ -247,23 +250,24 @@ export function healthThen(plate: Pick<PlateModel, "hp" | "maxHp">, then: N | un
 }
 
 /** What one who steps in does, by the sign his own kind wears for it (foe-signs.ts `MECH_GLYPH`). */
-const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "shorthanded", rope: "roped", collect: "collect", frame: "framed", fee: "fee", hush: "hush", heckle: "heckled" };
+const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "shorthanded", rope: "roped", collect: "collect", frame: "framed", fee: "fee", hush: "hush", heckle: "heckled", grab: "grabbed" };
 /** Those that say how much, and those that each of several does. */
 const COUNTED_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "collect", "fee"]);
 const EACH_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "fee"]);
 
 /**
  * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
- * them, so she knows it before she spends a huge one on what stands now. `short`, on a phone: how many, and who they are a
- * tap away; three names lay across what each foe is about to do.
+ * them, so she knows it before she spends a huge one on what stands now. Under it, who comes after those: how long the
+ * road is. `short`, on a phone: how many, and who they are a tap away; three names lay across what each foe is about to do.
  */
-export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">; readonly style: CSSProperties; readonly short?: true }) {
-  const { next, nextHits, nextSwing, nextSays, nextNoHit, nextDoes } = props.line;
-  const who = next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
+export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">; readonly style: CSSProperties; readonly short?: true }) {
+  const { next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes } = props.line;
+  const names = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
+  const who = names(next);
   const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
   const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null ? "." : ", and they do nothing the turn they come.";
   const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
-  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}` }));
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(names).join("; then ")}.`}` }));
   if (next.length === 0) return null;
   // What she has to meet first: what they do as they step in, where they do something.
   const first = nextSwing > 0 ? nextSwing : nextDoes !== null ? 0 : (nextHits ?? 0);
@@ -271,7 +275,7 @@ export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits
   const much = nextDoes === null || !COUNTED_DEEDS.has(nextDoes.does) ? 0 : nextDoes.n * (EACH_DEEDS.has(nextDoes.does) ? next.reduce((n, x) => n + x.n, 0) : 1);
   return (
     <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", padding: "4px 8px", background: "var(--ink)", color: "var(--paper)", fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
-      Next in: {props.short === true ? next.reduce((n, x) => n + x.n, 0) : who}
+      Next in: {props.short === true ? `${heads([next])}${nextThen.length === 0 ? "" : `, then ${heads(nextThen)}`}` : who}
       {first > 0 && (
         <span data-next-hits={first} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
           <Glyph name={nextNoHit ? "health" : "hit"} size={size} /> {nextNoHit && props.short !== true ? `−${first}` : first}
@@ -282,6 +286,11 @@ export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits
         <span data-next-does={nextDoes.does} data-n={much} style={{ marginLeft: 8, whiteSpace: "nowrap", opacity: nextDoes.n === 0 ? 0.45 : 1 }}>
           <Glyph name={nextDoes.kind === undefined ? DEED_GLYPH[nextDoes.does] : `no-${nextDoes.kind}`} size={size} />
           {much > 0 && ` ${much}`}
+        </span>
+      )}
+      {props.short !== true && nextThen.length > 0 && (
+        <span data-next-then={nextThen.length} style={{ display: "block", marginTop: 3, fontSize: 16, textAlign: "right", opacity: 0.8 }}>
+          Then {nextThen.length === 1 ? names(nextThen[0]!) : `${nextThen.length} more lots`}
         </span>
       )}
     </span>
@@ -739,7 +748,7 @@ export function tookWords(took: readonly Took[], name: (uid: number) => string):
       const who = name(t.uid);
       const healed = t.healed ?? 0;
       if (t.up !== undefined) return t.twice === true ? `${who} falls, gets back up with ${t.up} and falls again` : `${who} takes ${t.hp + healed}, falls and gets back up with ${t.up}`;
-      if (t.falls) return `${who} takes ${t.hp} and falls`;
+      if (t.falls || t.goes === true) return `${who} takes ${t.hp} and ${t.falls ? "falls" : "is gone"}`;
       if (healed === 0) return `${who} takes ${t.hp}`;
       return t.hp === 0 ? `their turn heals ${who} back up by ${healed}` : `${who} takes ${t.hp + healed}, and their turn heals ${healed} of it`;
     })
@@ -871,13 +880,16 @@ const PULSE = "@keyframes skate-land-ready { 0%, 100% { box-shadow: 0 0 0 0 var(
 export const upAt = (e: Pick<End, "foe" | "took">): number | null => e.took.find((x) => x.uid === e.foe)?.up ?? null;
 
 /** The others an end puts down for good, by what a landing carries on, her Bailiffs' hands or anything else of its step. */
-export const alsoFall = (e: Pick<End, "foe" | "took">): readonly number[] => e.took.filter((t) => t.uid !== e.foe && t.falls && (t.up === undefined || t.twice === true)).map((t) => t.uid);
+export const alsoFall = (e: Pick<End, "foe" | "took">): readonly number[] => e.took.filter((t) => t.uid !== e.foe && (t.goes === true || (t.falls && (t.up === undefined || t.twice === true)))).map((t) => t.uid);
 
 /** What a landing leaves the foe it is landed on at, as it hits (what their turn mends comes after). */
 export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
   const t = e.took.find((x) => x.uid === e.foe);
   return t === undefined ? hp : t.falls ? 0 : Math.max(0, hp - t.hp - (t.healed ?? 0));
 };
+
+/** Whether the foe an end is on is out of the fight with it though he hasn't fallen (`Took.goes`): what he has left says nothing then. */
+export const goesWith = (e: Pick<End, "foe" | "took">): boolean => e.took.some((t) => t.uid === e.foe && t.goes === true);
 
 /** A landing that ends the fight: nobody is left to do anything back. */
 export const ALL_DOWN = "All down";
@@ -931,7 +943,7 @@ export function landRect(f: Pick<FightLayout["foes"][number], "land" | "plate">,
  * follow each other, the nearest first. `KILLS`: one that now fells its foe comes down from higher, and its edge is thicker.
  */
 const LANDS = { after: 120, each: 40, slam: 1.15, kills: 1.35 } as const;
-const fells = (e: End): boolean => e.took.some((t) => t.uid === e.foe && t.falls);
+const fells = (e: End): boolean => goesWith(e) || e.took.some((t) => t.uid === e.foe && t.falls);
 
 export function LandMark(all: LandProps) {
   const { end, nth = 0 } = all;
@@ -985,6 +997,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   /** What a landing the card takes away would have done. */
   const gone: CSSProperties = props.then === null ? { opacity: 0.35 } : {};
   const told = (now: number | null, n: N | null, worse: Worse = "more"): CSSProperties => (now === n ? {} : wouldCome(wayInk(now ?? 0, n ?? 0, worse, ON_PAPER)));
+  const goes = then === null ? goesWith(e) : then.goes === true;
   const sign = (n: N | null): ReactNode => (n === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : n);
   // The words on its top edge, the lowest first; where they have no room for all of them, what all landings share goes first.
   const words = [e.ultimates.length > 0 && "ultimate", e.trick !== undefined && "trick", bestLine(e, then) > 0 && "best"].filter((x) => x !== false);
@@ -1011,7 +1024,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
         ) : (
           <>
             <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />
-            {fits.before && props.foeHp} → <span key={String(row.leaves)} style={told(leavesAt(e, props.foeHp), row.leaves)}>{sign(row.leaves)}</span>
+            {fits.before && props.foeHp} → <span key={`${row.leaves}${goes}`} {...(goes ? { "data-goes": "" } : {})} style={told(leavesAt(e, props.foeHp), row.leaves)}>{goes ? <Glyph name="falls" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} /> : sign(row.leaves)}</span>
             {row.up !== null && (
               <span data-up={upAt(e) ?? undefined} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 2, marginLeft: phone ? 2 : 4, ...told(upAt(e), row.up) }}>
                 <Glyph name="gets_up" size={phone ? 10 : 14} />
@@ -1067,7 +1080,7 @@ export function LandComes(props: { readonly then: EndNumbers | null; readonly re
       </span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: size.leaves }}>
         <Glyph name="health" size={phone ? 11 : 15} />
-        {size.before && foeHp} → <span style={{ color: WOULD_INK }}>{sign(then.leaves)}</span>
+        {size.before && foeHp} → <span style={{ color: WOULD_INK }}>{then.goes === true ? <Glyph name="falls" size={phone ? 11 : 15} /> : sign(then.leaves)}</span>
         {then.up !== null && (
           <>
             <Glyph name="gets_up" size={phone ? 10 : 14} />

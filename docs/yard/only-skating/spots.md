@@ -61,6 +61,9 @@ and one that has been had is dim.
 - *Desk, 1728 by 934:* from x 665, up to 756 wide, y 50 to 104: one line for the place and the pay, and one for the
   sentence at 20 px. The foes' intents begin at y 118, and Next in at x 1420. On a page too narrow for that it takes
   two lines, and hangs left of whoever's intent would be under them.
+- *Next in,* at the page's right edge, has who steps in once the room is cleared with what he does to her as he comes, his
+  hit and the sign of anything else; under it, smaller, whoever comes after those, or how many lots where there are more.
+  On a phone it is how many, "4, then 2".
 - *Phone, 844 by 390:* the middle of the top row, x 334 to 622, y 0 to 46: the sentence at 13 px on two lines, and the
   count and the pays' marks after its last word. The place's name is left out.
 - So **no sentence is longer than 75 characters**. Both were drawn over pictures of real fights, with the longest
@@ -461,52 +464,60 @@ The rows of what a meeting costs were counted on 23 December while a paid Bailif
 average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. The rest have not been counted again.
 
 ### 1. Scouts (`a2-first-scouts`, ramp; an opening fight)
-> **Held? A landing costs you 5 health. Ride on: you drag him for half.**
+> **He has you: a landing costs 5 health. Ride on: you drag him for half.**
 - **On the stage:** she rides the dropped ramp of a landing ship that is nose down in the mud. He is towed down it on
   his stomach with one hand in her jacket, and leaves a `furrow` as wide as he is.
-- **The rule:** all fight, while a Greedygut has hold of her: a landing costs her 5 health with him on her jacket (3 on
+- **The rule:** all fight, and he has hold of her as it opens. While a Greedygut has: a landing costs her 5 health with him on her jacket (3 on
   Regular), and Block doesn't stop it, unless it wins the fight. Or she rides on, with no Grip and no wipe-out for
   tearing loose, and he takes half of what the line would have landed on him for. The line is kept. His Bite still
   comes, and costs what any hit on a ride costs.
 - **Why:** he holds on to what he has caught, whatever it is doing.
 - **Pays:** half a landing, and the whole of it still to come.
-- **There:** a Greedygut (144), then another, who hits her for 13 as he steps in and has hold of her there and then; he
-  bites next.
-- **The turn:** *a flip deck* has 144 on turn 1, which is him to the last point, and the next one gets hold of her
-  instead. *A grind deck* has 82 with 22 Block and he has her. Land 82 again and he is down; or drag him for 41 behind
-  its Block, and next turn land it all on him with something over. *Played,* 254 on turn 2: land and he falls, or drag
-  him for 127, take 19, and land the lot on whoever comes in.
-- **Clears on turn 1:** the first never gets hold of it. The second does.
+- **There:** a Greedygut (144), who ties his bib on first, so that being held is all of turn 1; then he bites. Then
+  another, who hits her for 13 as he steps in and has hold of her there and then; he bites next. Next in has the sign of
+  a hand beside his 13.
+- **The turn:** *a flip deck* has 144 on turn 1, which is him to the last point: 5 health, and the 13 of the next one.
+  *A grind deck* has 82 with 22 Block. Land 82 twice and he is down; or drag him for 41 behind its Block, and next turn
+  land it all on him with something over.
+- **Clears on turn 1:** the first of them, for 5 and 13.
 - **Tried:** 9.1 health today, 9.1 with it there, 9.9 for a player who drags whenever he can. The same fight, another
   way.
 - **Rows:** 4 without, 4 with. In a fight of three turns he drags for nothing but the line he keeps: five of twelve.
 - **What a meeting costs** (48 boards of whole runs on Hard, each by the player who brought it; none, under 5, 5 to 14,
   15 to 35, over 35, dead): 25, 13, 7, 2, 0, 0 before (47 of them); 9, 5, 24, 10, 0, 0 with the price of a landing in his
-  hands and the next one's hold, 8.7 health on average for 2.4, and never more than 23 in one turn. The nine who pay
-  nothing fell one a turn behind their own Block.
+  hands and the next one's hold, 8.7 health on average for 2.4, and never more than 23 in one turn.
+- **Held from the start** (40 boards, later the same day): by who brought them, careful 11.1 health for 6.2, bold 5.4 for
+  6.1, habits 10.8 for 8.3, blind 9.8 for 11.4; three turns as before, and nobody dead. He had her from turn 2, and a
+  strong deck had felled him by then: the room asked nothing of it.
 
 ### 2. The Teeming (`a2-first-swarm`, ramp; an opening fight)
-> **Each landing shuts one of three holes. Shut all three and it's over.**
+> **The hole your landing stops in shuts. Run past them all and none does.**
 - **On the stage:** she rides what is left of a concrete landing with a bite out of it, teeth marks and all. Named
-  first: the `holes`, three places where it sags. The one she lands on goes in like a biscuit. There is a rustle, and
-  then there isn't.
-- **The rule:** the place's own. Three holes. The Crawler she lands on is gone, whatever it had left, and its hole with
-  it: none ever comes up there again, and none is called while there is no hole to come out of. What is over runs on as
-  ever. The third hole ends the fight.
+  first: the `holes`, three places where it sags. The one her landing stops in goes in like a biscuit. There is a
+  rustle, and then there isn't.
+- **The rule:** the place's own. Three holes. A landing runs along the row as ever, past whoever it fells, and the hole
+  it comes to a stop in caves in: the Crawler there is gone, whatever it had left, and none ever comes up there again.
+  An empty hole stops one as well. A landing that has more than all of them take runs past them and shuts none, but the
+  last hole left stops anything. The third hole ends the fight.
 - **Why:** they come up through the ground, and she can bring the ground down on the way they came.
 - **Pays:** the ones who don't come.
-- **There:** three Crawlers (36), who call more; then as many as there are places left, each of whom bites her for 10 as
-  he comes up: whoever clears the three in one landing has 20 coming. The move that eats the spot's bonus bites for 4
-  here, and calls, since there is no bonus to eat.
-- **The turn:** *a flip deck* has 131 and *a grind deck* 245: either clears the three and shuts one place, and two come
-  up. A deck of 40 a turn shuts one place a turn, and it is over on turn 3 with most of them never beaten. So it is
-  where, and not how much.
-- **Clears on turn 1:** 108, one hole, two more. Turn 2 ends it.
-- **Rows:** 2 without, 3 with. The third hole was shut in four fights of twelve, on turn 3; in six by a player who goes
-  for it, for 2.
-- **What a meeting costs** (34 boards of whole runs on Hard as the act opens, each by the player who brought it; none,
-  under 5, 5 to 14, 15 to 35, over 35, dead): 22, 6, 3, 2, 0, 0 before, on 33 of them; 11, 9, 6, 8, 0, 0 with the bite of
-  those who come up. 6.3 health on average for 2.0, 2.4 turns, the dearest 22.
+- **There:** three Crawlers (36), who call more; then as many as there are holes open, twice, each of whom bites her for 7
+  as he comes up (5 on Regular). Next in says both lots. The move that eats the spot's bonus bites for 4 here, and calls,
+  since there is no bonus to eat. A Bailiff who has come for a debt stands in no hole: a landing that stops at him shuts
+  none, and he stays.
+- **On the page:** the landing that shuts one says so on its button, and the Crawler who goes with it has the sign of one
+  who goes down in place of the health he would have had left.
+- **The turn:** *a flip deck* has 131 and *a grind deck* 245: either fells the three and runs past, for 21 as three more
+  come up; for 108 or less it shuts one, and two come up for 14; for next to nothing it shuts one, and the two still
+  there bite for what they show. A deck of 40 a turn fells one and shuts the next, and is through on turn 3. So the
+  strongest deck is asked how little it can do.
+- **Clears on turn 1:** nobody does.
+- **Changed:** any landing shut the hole of whoever it was on, so neither how much nor on whom mattered (a first-time
+  player, 2026-12-23), and one on a Bailiff sent him off with it.
+- **What a meeting costs** (40 boards of whole runs on Hard as the act opens, by who brought them): careful 11.3 health
+  for 8.7, bold 4.3 for 4.2, habits 4.0 for 5.8, blind 6.4 for 3.5; 3.1 turns for 2.6, the dearest turn 15 for 18, and
+  nobody dead. They don't know the holes are there, so they run past them more than a person would. Four strong decks
+  that never hold back paid 2, 3, 15 and 18.
 
 ### 3. The Long Trench (`a2-trench`, ramp)
 > **Ride on two turns running and you're away: the fight is over.**
@@ -1178,8 +1189,8 @@ What each asks, so that nobody builds two of one. A run meets four or five in an
 | It asks | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
 | Ride now? | Boots on the Stair, After the Bell, The Nave, The Closed Bridge | Scouts, The Long Trench, The Crater | Attendants, The Ditch, A Long Way for a Bag |
-| How much, or how many? | The Holy Stair, Sisters on the Stair, The Bell Tower, Fair Shares, The Statue | The Licensed, The Flyover | The Plaza, The Forewarned, First Night, The Stairs of Old |
-| On whom? | Pressed Men | The Teeming, More Licences, The Field Kitchen | More Attendants, Next in Line, Two Bidders |
+| How much, or how many? | The Holy Stair, Sisters on the Stair, The Bell Tower, Fair Shares, The Statue | The Teeming, The Licensed, The Flyover | The Plaza, The Forewarned, First Night, The Stairs of Old |
+| On whom? | Pressed Men | More Licences, The Field Kitchen | More Attendants, Next in Line, Two Bidders |
 | Which kind or which card, and where in the line? | The Wrights' Shrine, Wrights, Wanted, Spoken For | The Floating Man, The Bought, Two Licences, The Larder | The Play, One for the Wall, The Bailiffs |
 | On which turn? | The Morning Bell, Pressed Men Again | Gravy | |
 | What do you hold back? | Wrights at the Bottom | Acquired | Bad News, The Play, Again |

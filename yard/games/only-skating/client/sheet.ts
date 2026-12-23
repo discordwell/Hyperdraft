@@ -98,7 +98,7 @@ button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease
   ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab); }
   ${ROW} > button { transition: scale var(--grab) var(--ride-ease), opacity var(--grab) linear; }
   ${ROW} > button:hover { scale: 1.06; z-index: 1; }
-  ${ROW}:has(> button:hover) > button:not(:hover) { opacity: 0.75; }
+  ${ROW}:has(> button:hover) > button:not(:hover) { filter: brightness(0.72); }
 }
 ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration: 0s; }
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }

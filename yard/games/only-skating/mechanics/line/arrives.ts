@@ -1,8 +1,8 @@
-// What whoever steps into a cleared room of Act 3 does as he comes (spot-verbs.ts `arrives`). A landing clears a room, so a
-// strong line meets nobody's own move; what it does meet is this. It asks for no health: it goes after her hand, her line, her
-// Block or her coin, by the words his kind has for it (foes.ts), and no Block stops it. It is done once the others have had
-// their turn, so it is there in her next one. The sign of who is next in and the landing's words say it from the same answer
-// that does it (docs/yard/only-skating/level.md).
+// What whoever steps into a cleared room does as he comes (spot-verbs.ts `arrives`): most of it in Act 3. A landing clears
+// a room, so a strong line meets nobody's own move; what it does meet is this. It asks for no health: it goes after her hand,
+// her line, her Block, her coin or her jacket, by the words his kind has for it (foes.ts), and no Block stops it. It is done
+// once the others have had their turn, so it is there in her next one. The sign of who is next in and the landing's words say
+// it from the same answer that does it (docs/yard/only-skating/level.md).
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
@@ -47,6 +47,9 @@ export const sawIt = (): SpotArrival => ({ does: "hush", n: 1, asks: "He has see
 /** The crowd's word for a trick like the last one, for her next turn. */
 export const seenBefore = (): SpotArrival => ({ does: "heckle", n: 1, asks: "He has seen it all before: next turn a trick of the same kind as the one before it scores nothing.", says: "Who steps in has seen it before: next turn, two of a kind in a row, and the second scores nothing." });
 
+/** A Greedygut's hand on her jacket (Act 2's Scouts, where he had hit her with the other). */
+export const takesHold = (): SpotArrival => ({ does: "grab", n: 1, asks: "He has hold of you then.", says: "Who steps in has hold of you." });
+
 /** How many tricks of the line are of the same kind as the one before them. */
 export function alikes(s: LineState): number {
   const kinds = s.cards.flatMap((c) => (c.plain ? [] : [mostOn(c.put)]));
@@ -70,6 +73,8 @@ export function arrives(es: EncSim, s: LineState, uid: number, a: SpotArrival): 
       return robs(es, a.n, by);
     case "hush":
       return hush(es, s, by);
+    case "grab":
+      return lineEnemyOp.apply(es, s, "grab", 1, by);
     case "heckle":
       return lineEnemyOp.apply(es, s, "heckle", 1, by);
   }
