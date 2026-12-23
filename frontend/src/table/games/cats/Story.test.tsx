@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { Step } from '../../types';
-import { Story, turningOf } from './Story';
+import { Story, seenIn, turningOf, type Round } from './Story';
 import type { CatsBoard } from './types';
 
 /** How far you are ahead after each round, and the round that is named. */
@@ -39,4 +39,12 @@ it('a finger reads the rounds, and goes back to the one it has read', () => {
   expect(back).not.toHaveBeenCalled();
   fireEvent.click(line());
   expect(back).toHaveBeenCalledTimes(1);
+});
+
+it('tells of a round in which many points were counted out what one saw of it', () => {
+  const round = (who: 'you' | 'foe', swing: number, more: object = {}) => ({ swing, sick: null, counted: { who, cats: ['a', 'b', 'c'], points: 7, came: 'a', side: who, place: 'couch', ...more } }) as unknown as Round;
+  const name = (id: string) => ({ a: 'Mittens' })[id];
+  expect(seenIn(round('foe', -5), name)).toBe('Mittens came to their couch, and 3 cats sat up for 7 points');
+  expect(seenIn(round('you', 7, { came: null }), name)).toBe('3 of your cats sat up for 7 points');
+  expect(seenIn(round('you', -2), name)).toBeNull(); // it went the other way all the same
 });

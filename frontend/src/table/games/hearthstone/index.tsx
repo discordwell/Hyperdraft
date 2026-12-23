@@ -46,7 +46,9 @@ export default defineGame<Hearthstone>({
     '--t-display': "'Nine Fires', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
     '--t-font': "'Nine Fires Text', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
   },
+  drifts: 'floats', // a pane held to the light turns in it; in step with the fire (Face.tsx)
   Board: Table,
+  dealsItself: true,
   Face,
   Picture: DoorWindow,
   DeckFace: DeckWindow,

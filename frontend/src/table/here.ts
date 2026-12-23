@@ -81,8 +81,8 @@ export interface Play<B extends Board = Board> {
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
   /** Where it was last pressed down. */
   pressedAt: MutableRefObject<{ x: number; y: number }>;
-  /** Where the held card was when the board changed, for it to land from. */
-  landed: MutableRefObject<{ id: string; rect: DOMRect } | null>;
+  /** Where the held card was when the board changed, for it to land from. `hidden`: nobody saw it there (it lay in a deck), and it comes with its back up. */
+  landed: MutableRefObject<{ id: string; rect: DOMRect; hidden?: boolean } | null>;
 
   /** The cards of a zone ("you.minions"), with ghosts of the ones the previewed move would bring. */
   zone: (path: string) => Shown[];

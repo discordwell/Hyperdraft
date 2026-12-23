@@ -1,8 +1,9 @@
 /** Cards in stacks by what they cost, as people lay out a deck on a table: the names showing, the curve to be seen. */
-import { useRef, type CSSProperties } from 'react';
-import { Painting } from '../../../kit';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Painting, unpack, unpacked } from '../../../kit';
 import { COLOURS, MagicFace, drawn, frameOf } from '../../../magic';
 import type { PackCard } from './api';
+import { SLICE } from './feel';
 import { useRoom } from './touch';
 
 export const COSTS = ['0–1', '2', '3', '4', '5', '6+'] as const;
@@ -67,6 +68,25 @@ function lay(counts: number[], room: { w: number; h: number }, across: boolean):
   return best;
 }
 
+/** One of them. Under it lies the card itself, with its painting in the same place: it is what flies here out of a pack, and it stays
+ *  for as long as the slice's own picture is not there. */
+function Slice({ name, card, fresh, ghost }: { name: string; card: PackCard; fresh: boolean; ghost: boolean }) {
+  const art = drawn(card.art);
+  const [has, setHas] = useState(() => (unpacked(art, SLICE) ? art : null));
+  useEffect(() => {
+    let on = true;
+    void unpack(art, SLICE).then(() => { if (on) setHas(art); });
+    return () => { on = false; };
+  }, [art]);
+  return (
+    <div className="dr-slice" data-card={name} data-frame={frameOf(card)} data-glide={ghost ? undefined : name} data-fresh={fresh ? '' : undefined}
+      data-ghost={ghost ? '' : undefined} data-bare={has === art ? undefined : ''} role="button" tabIndex={0} aria-label={name}>
+      {has === art && <Painting art={art} width={SLICE} />}
+      <div className="dr-whole" aria-hidden><MagicFace id={name} card={card} size="large" /></div>
+    </div>
+  );
+}
+
 /** What is yours, as slices of the paintings by what they cost: the curve to be seen from across the table. */
 export function Slices({ names, cards, fresh = [], ghost, across }: { names: string[]; cards: Record<string, PackCard>; fresh?: readonly string[]; ghost?: string | null; across: boolean }) {
   const own = useRef<HTMLDivElement>(null);
@@ -81,8 +101,7 @@ export function Slices({ names, cards, fresh = [], ghost, across }: { names: str
           <b className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</b>
           <div>
             {column.map((n) => (
-              <div key={n} className="dr-slice" data-card={n} data-frame={frameOf(cards[n])} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined}
-                data-ghost={n === ghost ? '' : undefined} role="button" tabIndex={0} aria-label={n}><Painting art={drawn(cards[n].art)} width={160} /></div>
+              <Slice key={n} name={n} card={cards[n]} fresh={fresh.includes(n)} ghost={n === ghost} />
             ))}
           </div>
         </div>

@@ -68,6 +68,13 @@
 .hs-will[data-last] { left: -4%; bottom: 96%; width: 108%; height: 108%; } /* the end of somebody is seen at once */
 .hs-will[data-last]::before { content: ''; position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 80 60 / .85), transparent); animation: hs-last .7s ease-in-out infinite alternate; }
 .hs-will[data-went] { animation: hs-goes-in .2s ease-in both; }
+/* While a finger aims, what a minion will have left stands over its upper edge, as large as the end of somebody: at its gem it lay under the finger, and
+   yours under the hand. Let go, it goes down to its gem, where the blow finds it. Yours that strikes keeps it on its own glass: over the edge are their numbers. */
+.hs[data-phone] .hs-minion .hs-will { transition: translate .16s ease-out, scale .16s ease-out; }
+.hs[data-finger] .hs-minion .hs-will { translate: 0 -80cqw; scale: 1.24; transform-origin: 50% 100%; }
+.hs[data-finger] .hs-minion .hs-will[data-last] { scale: 1; }
+.hs[data-finger] .hs-minion[data-aimed] .hs-will { translate: 0 -104cqw; }
+.hs[data-finger] .hs-half:has(.hs-minion[data-aimed]) { z-index: 2; }
 @keyframes hs-foreseen { from { opacity: 0; transform: translateY(40%) scale(.5); } }
 @keyframes hs-goes-in { to { opacity: 0; transform: translateY(100%) scale(.7); } }
 @keyframes hs-counts { 30% { transform: scale(1.32); } }
@@ -192,8 +199,8 @@
 .hs-minion[data-who=foe][data-lit] { --day: 1; }
 /* Fire round every one of yours that can attack: beside those that have just come, light alone does not tell them apart on so bright a window. It
    stays while something else is held, and goes along with the blow. */
-:is(.hs-minion[data-who=you], .hs-fight-mine)::before { content: ''; position: absolute; inset: 4cqw 2cqw 0; background: #ffe9a0; box-shadow: 0 0 0 2cqw #fff6cf, 0 0 6cqw 4cqw rgb(255 152 28), 0 0 11cqw 5cqw rgb(255 104 0 / .5); border-radius: 26cqw 26cqw 0 0; opacity: 0; transition: opacity .3s; }
-.hs[data-phone] .hs-minion[data-who=you]::before { box-shadow: 0 0 0 2.4cqw #fff6cf, 0 0 7cqw 5cqw rgb(255 150 24), 0 0 16cqw 8cqw rgb(255 104 0 / .7); }
+:is(.hs-minion[data-who=you], .hs-fight-mine)::before { content: ''; position: absolute; inset: 4cqw 2cqw 0; background: #ffe9a0; box-shadow: 0 0 0 2.4cqw #fff6cf, 0 0 7cqw 5cqw rgb(255 150 24), 0 0 16cqw 8cqw rgb(255 104 0 / .7); border-radius: 26cqw 26cqw 0 0; opacity: 0; transition: opacity .3s; }
+.hs:not([data-phone]) .hs-row:has(> :nth-child(6)) > .hs-minion[data-who=you]::before { box-shadow: 0 0 0 2cqw #fff6cf, 0 0 6cqw 4cqw rgb(255 152 28), 0 0 11cqw 5cqw rgb(255 104 0 / .5); } /* six stand close, and less of it is seen better */
 :is(.hs-minion[data-who=you][data-thing][data-lit]:not([data-ghost]), .hs-fight-mine)::before { opacity: 1; }
 .hs-minion::after { inset: 0 -1cqw -1cqw !important; border-radius: 22cqw 22cqw 2cqw 2cqw !important; }
 .hs-minion[data-can=use]::after { box-shadow: none; }

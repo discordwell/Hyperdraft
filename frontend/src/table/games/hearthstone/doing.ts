@@ -232,7 +232,7 @@ const DOWN_MS = 850;
 /** For how long the glass of yours that a step of theirs has struck dead still falls, in ms from the step's coming; 0 where none does.
  * What its beats have broken fell while they were shown. */
 export function fallsFor(before: Hearthstone, step: Pick<Step<Hearthstone>, 'kind' | 'source' | 'targets' | 'by' | 'board' | 'beats'>): number {
-  if (step.beats.length) return 0;
+  if (step.beats.length || still()) return 0;
   const slow = slowness(true), { hits, ashes } = doingOf(before, step.board, step, null, false, false, slow);
   const struck = before.you.minions.filter((id) => !step.board.you.minions.includes(id) && !step.board.foe.minions.includes(id) && !ashes.has(id) && hits.has(id));
   return struck.length ? Math.max(...struck.map((id) => hits.get(id)!.at)) + DOWN_MS * slow : 0;
