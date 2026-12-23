@@ -199,6 +199,7 @@ export class Store<G extends GameShape> {
   readonly fx: Effects;
   /** Who the stage says stands in their place (StageProps.onPresent), or null with no stage drawing. */
   private present: ReadonlySet<FigureId> | null = null;
+  private along: ReadonlySet<FigureId> = new Set();
   /** The page the last step that left nothing to undo was taken on (`nothingToUndo`), or null this session. */
   private keptOn: string | null = null;
   /**
@@ -262,12 +263,13 @@ export class Store<G extends GameShape> {
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
     // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
-    const { handMoves } = this.game;
+    const { handMoves, numbers } = this.game;
     this.fx = new Effects(this.replayer, deps.clock, {
       level: () => levelOf(this.settings.motion),
       ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }),
       stands: (who) => figureAt(this.scene, who),
       ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays }),
+      ...(numbers === undefined ? {} : { numbers, page: () => this.pageNow() }),
     });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
@@ -863,6 +865,18 @@ export class Store<G extends GameShape> {
     for (const id of [...this.stoodAt.keys()]) if (next?.has(id) !== true) this.stoodAt.delete(id);
     for (const id of next ?? []) if (!this.stoodAt.has(id)) this.stoodAt.set(id, now);
     this.emit();
+  }
+
+  /** The stage's word on who is on their way from one place in the fight to another. */
+  setAlong(ids: ReadonlySet<FigureId>): void {
+    if (ids.size === this.along.size && [...ids].every((x) => this.along.has(x))) return;
+    this.along = ids;
+    this.emit();
+  }
+
+  /** Who the stage says is on their way there (ui/presence.ts `AlongContext`). */
+  stageAlong(): ReadonlySet<FigureId> {
+    return this.along;
   }
 
   /** Who the stage says stands in their place, or null with no stage drawing. */

@@ -11,6 +11,16 @@ export const ROOM_DOOR: FigureId = "room-door";
 /** How long it takes to open, in ms at Normal: skin/scp_3125.ts swings it, client/beats.tsx holds for it. */
 export const ROOM_OPENS = 1100;
 
+/**
+ * Going in (2026-12-23, asked for so), in ms at Normal, about a second and a half: he goes to the door while its light grows
+ * over the picture, it is full while the room is set up behind it, and it falls as SCP-3125 unfolds there.
+ */
+export const INTO_THE_LIGHT = 1000;
+export const LIGHT_FULL = 160;
+export const LIGHT_FALLS = 560;
+/** SCP-3125 comes out of its corner and unfolds as long as this, from the moment the light begins to fall. */
+export const UNFOLDS = 950;
+
 /** In the Beast's heights: how tall it is drawn, far off by the fence; and how far up the floor of the room (`top` to `ground`) it stands. */
 const AT = { tall: 0.62, up: 0.24, clear: 0.03 };
 
@@ -21,3 +31,6 @@ export function roomDoorAt(o: { readonly right: number; readonly top: number; re
   const x = o.right - (o.reach + AT.clear) * height;
   return { id: ROOM_DOOR, feet: { x, y }, height, intent: { x, y: y - height } };
 }
+
+/** How tall he is in the open door, in its heights. */
+export const IN_THE_DOOR = 0.8;
