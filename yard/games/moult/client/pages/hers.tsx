@@ -14,6 +14,7 @@ import { Initial, Penwork, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { useTipOn } from "./meaning.tsx";
 import { pictureOf } from "./page.tsx";
+import { saidAt } from "./said.tsx";
 import { WRITES } from "./times.ts";
 import { QUILL, tool } from "./tools.ts";
 
@@ -76,22 +77,16 @@ export function Hers(props: { readonly deck: readonly Owned[]; readonly could: O
   );
 }
 
-/** What an explanation leaves free between it and the line it is of, too little for the next line to look out there, and at the window's edge, px; and how high the longest is, in the size of its letters. */
-const AIR = 2, EDGE = 12, LONGEST = 16;
-/** Where what is said of the open line lies: under it on her list, or over it where a long one has no room there, as wide as `w` and in letters of `e` px. The shell would lay it out by the thing pointed at; it goes by these (`SAID_HERE`), told before it comes. Read by offsets, for the leaf may be turning. */
+/** What is said of the open line lies at it on her list, as wide as `w`, in letters of `e` px. Read by offsets, for the leaf may be turning. */
 function useSaidHere(list: RefObject<HTMLElement | null>, of: { readonly x: number; readonly row: number; readonly w: number; readonly pitch: number; readonly e: number } | null): void {
   useLayoutEffect(() => {
     const app = list.current?.closest<HTMLElement>('[data-region="app"]');
     if (of === null || app == null) return;
     let x = of.x, y = of.row * of.pitch;
     for (let el = list.current; el !== null && el !== app; el = el.offsetParent as HTMLElement | null) { x += el.offsetLeft; y += el.offsetTop; }
-    const under = app.offsetHeight - y - of.pitch, up = under < LONGEST * of.e && y > under, px = (n: number): string => `${n.toFixed(1)}px`;
-    const said = { x: px(x), w: px(of.w), top: up ? "auto" : px(y + of.pitch + AIR), foot: up ? px(app.offsetHeight - y + AIR) : "auto", h: px(Math.max(under, y) - EDGE), e: px(of.e) };
-    for (const [key, to] of Object.entries(said)) app.style.setProperty(`--said-${key}`, to);
+    saidAt(app, { x, y, w: of.w, h: of.pitch }, of.e);
   });
 }
-/** For an explanation that has `mark` in it. */
-export const saidHere = (mark: string): string => `.tip:has(${mark}) { left: var(--said-x) !important; top: var(--said-top) !important; bottom: var(--said-foot) !important; width: var(--said-w) !important; max-width: none !important; max-height: var(--said-h) !important; --fs-sm: var(--said-e); }`;
 
 /** What stands beside a name, in the line's height; and how wide the count of it is, in the size of the letters. */
 const BESIDE = 1.26, MANY = 1.9;
