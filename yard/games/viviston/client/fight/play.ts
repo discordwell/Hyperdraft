@@ -126,11 +126,11 @@ const WAITS: ReadonlySet<string> = new Set(["lull", "heart", "grips", "gives"]);
 export type Playing = { readonly ms: number; readonly last: boolean; begun: boolean; /** Whether anything happened. */ to(t: number, stage: Stage, view: Fight): boolean; /** Whatever is left, at once. */ rest(stage: Stage, view: Fight): void };
 /** `leaves`: with these events the last ship is gone, and whose it was. */
 export function play(events: readonly Ev[], leaves: Leaves | null, brief = false): Playing {
-  const { list: told, ms } = beats(events, leaves, brief); let list = told.toSorted((a, b) => a.at - b.at); const own = blows(events), cut = new Map(events.map((e, i) => [e, cuts(events, i)] as const));
+  const { list: told, ms } = beats(events, leaves, brief); let list = told.toSorted((a, b) => a.at - b.at); const own = blows(events), nets: ReadonlySet<Ev> = new Set(events.filter((e) => events.some((q) => netted(q, e)))), cut = new Map(events.map((e, i) => [e, cuts(events, i)] as const));
   let next = 0; const sent = new Set<Beat>();
   return {
     ms, last: events.some((e) => LAST.has(e.t)), begun: false,
-    to(t, stage, view) { if (!this.begun) list = evening(list, ms, stage, view); this.begun = true; const from = next; for (const b of list) if (!sent.has(b) && b.at <= t + Math.min(LEAD, b.winds ?? LEAD)) { sent.add(b); launch(b, t, stage, own, cut); } while (next < list.length && list[next]!.at <= t) { const b = list[next++] as Beat, later = list.slice(next); happen(b, stage, view, later, (later.find((q) => HITS.has(q.e.t))?.at ?? Infinity) - b.at); } return next > from; },
+    to(t, stage, view) { if (!this.begun) list = evening(list, ms, stage, view); this.begun = true; const from = next; for (const b of list) if (!sent.has(b) && b.at <= t + Math.min(LEAD, b.winds ?? LEAD)) { sent.add(b); launch(b, t, stage, own, cut, nets); } while (next < list.length && list[next]!.at <= t) { const b = list[next++] as Beat, later = list.slice(next); happen(b, stage, view, later, (later.find((q) => HITS.has(q.e.t))?.at ?? Infinity) - b.at); } return next > from; },
     rest(stage, view) { while (next < list.length) { const b = list[next++] as Beat; if (!WAITS.has(b.e.t)) happen(b, stage, view, [], null); } },
   };
 }
@@ -148,11 +148,13 @@ function blows(events: readonly Ev[]): ReadonlySet<Ev> {
   for (const e of events) if (e.t === "land" || e.t === "blast") own = false; else if (e.t === "aim" || e.t === "act") own = true; else if (HITS.has(e.t) && own) out.add(e);
   return out;
 }
+/** A throw, and that whoever it was thrown at keeps it. */
+const netted = (thrown: Ev, e: Ev): boolean => thrown.t === "throw" && e.t === "seize" && e.id === thrown.id && e.by === thrown.to;
 /** Which hand of hers a ship goes for: one is cut, or lets go at once of what it held. */
 const cuts = (events: readonly Ev[], i: number): string | null => { const e = events[i], then = events[i + 1]; return (e?.t === "cut" ? e.arm : e?.t === "act" && (then?.t === "letgo" || then?.t === "out") ? then.arm : null) ?? null; };
 /** What has been seen on its way: it needs no mark. */
 const seen = new WeakSet<Ev>();
-function launch({ at, e, struck, rests }: Beat, t: number, s: Stage, own: ReadonlySet<Ev>, cut: ReadonlyMap<Ev, string | null>): void {
+function launch({ at, e, struck, rests }: Beat, t: number, s: Stage, own: ReadonlySet<Ev>, cut: ReadonlyMap<Ev, string | null>, nets: ReadonlySet<Ev>): void {
   const now = Math.max(0, at - t), lead = Math.max(0.12, now / 1000), rib = typeof e.rib === "number" ? e.rib : null, by = e.by ?? "", place = (id: string): Spot => s.at()(id);
   if (own.has(e) && rib !== null && s.pos.has(by)) {
     // What was stopped in part is one blow: it is on its way already, and goes on.
@@ -161,7 +163,7 @@ function launch({ at, e, struck, rests }: Beat, t: number, s: Stage, own: Readon
   }
   if (e.t === "blast" && e.id !== undefined) s.blow(e.id, rib === null ? s.middle : s.rib(rib, true), lead, "self");
   const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && (e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
-  if (e.t === "seize" && e.id !== undefined && s.pos.has(by) && s.takes(by, e.id, lead)) seen.add(e);
+  if (e.t === "seize" && e.id !== undefined && s.pos.has(by) && s.takes(by, e.id, lead, nets.has(e))) seen.add(e);
   if (e.t === "lull") s.shuts(lead);
   if (e.t === "break") s.falls(e.id ?? "", Math.max(0, now / 1000 - (struck === true ? HIT / 1000 : BARE)));
   // Whom she has in her hands strikes whom she wants.
@@ -187,7 +189,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
   /** What it takes off the ship it hits. */
   const harm = (): number => later.find((q) => q.e.t === "hurt" && q.e.id === e.to)?.e.n ?? 0;
   switch (e.t) {
-    case "throw": s.flings(id, e.to ?? "", takes / 1000, harm()); break;
+    case "throw": s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e))); break;
     case "strike": if (s.her.rests === true && e.arm != null) s.flings(e.arm, e.to ?? "", takes / 1000, harm()); /* on trial her fist is drawn back and swung as what she throws is */ else lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
     // One of the hands on it: it has begun to close; and then it has taken its part.

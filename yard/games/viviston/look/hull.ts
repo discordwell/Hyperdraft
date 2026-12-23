@@ -9,7 +9,9 @@ export type Stands = {
   /** How far bow and stern hang down on both sides of a hand, in radians. */ readonly buckled: number;
   /** How plainly its plates have burst there, 0 to 1. */ readonly burst: number;
   /** Its teeth run: how many have gone by, and how fast they are gone, 0 to 1. */ readonly runs?: { readonly teeth: number; readonly fast: number };
-  /** What it sends out is away from it: where the part that meets the rib is, how it is turned against how it is painted, and how the line swings, in dots. */ readonly out?: { readonly at: P; readonly turn: number; readonly swings: number } | null;
+  /** What it sends out is away from it: where the part that meets the rib is, how it is turned against how it is painted, and how the line swings, in dots. */ readonly out?: { readonly at: P; readonly turn: number; readonly swings: number; /** How much of it is left to be seen. */ readonly seen?: number } | null;
+  /** How much it has gathered, 0 to 1. */ readonly grown?: number;
+  /** What it has of ours: where its middle is, if not where such a thing hangs, how it is turned, and how large it is drawn. */ readonly load?: { readonly at: P | null; readonly turn: number; readonly size: number; draw(g: G): void } | null;
   /** It is about to go off: how white it is, 0 to 1. */ readonly white?: number;
   /** How far the dark has it, 0 to 1, from its stern to its bow. */ readonly dark?: number;
 };
@@ -21,12 +23,15 @@ const WIDE = 0.17;
 const TORN = { thick: 158, x: 240, y: 159, wide: 0.74, high: 0.88 } as const;
 export const turnedBy = ([x, y]: P, a: number): P => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 
-function whole(g: G, art: Art, { made, tanks, mid }: Ship, { open, runs, out, white = 0 }: Stands): void {
+function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, out, white = 0, grown, load }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art(name), x, y);
+  const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
+  // A net and a hold have it behind them; a hook goes over it.
+  const on = made.t === 'tool' && load?.at == null; if (!on) loaded(load?.at ?? hangs?.at ?? mid);
   switch (made.t) {
     case 'whole': {
-      const on = made.strikes === null ? 0 : tanks !== undefined ? open : clamp((open - 0.35) / 0.3), was = g.globalAlpha; if (on < 1 || tanks !== undefined) part(made.rest); if (made.strikes === null) return;
-      if (on > 0) { g.globalAlpha = was * on; part(made.strikes); }
+      const far = made.strikes === null ? 0 : tanks !== undefined ? open : clamp((open - 0.35) / 0.3), was = g.globalAlpha; if (far < 1 || tanks !== undefined) part(made.rest); if (made.strikes === null) return;
+      if (far > 0) { g.globalAlpha = was * far; part(made.strikes); }
       // Its own light on itself, again and again, until it is white.
       if (white > 0.01) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { g.globalAlpha = was * clamp(white * 4 - i); if (g.globalAlpha > 0) part(made.strikes); } g.globalCompositeOperation = 'source-over'; }
       g.globalAlpha = was; return;
@@ -43,14 +48,16 @@ function whole(g: G, art: Art, { made, tanks, mid }: Ship, { open, runs, out, wh
       g.restore(); return;
     }
     case 'tool': {
-      const { eye, bite } = made, turn = out?.turn ?? 0, [bx, by] = turnedBy([bite[0] - eye[0], bite[1] - eye[1]], turn), at: P = out ? [out.at[0] - bx, out.at[1] - by] : made.rest;
-      if (made.line !== null) {
+      const { eye, bite, strands } = made, turn = out?.turn ?? 0, big = made.grows === true ? 1 + 0.24 * (grown ?? 0) : 1, from = ([x, y]: P): P => turnedBy([(x - eye[0]) * big, (y - eye[1]) * big], turn), [bx, by] = from(bite), at: P = out ? [out.at[0] - bx, out.at[1] - by] : made.rest;
+      if (made.line !== null && out) for (const [[fx, fy], eyelet] of strands) {
         // Link after link from the tool back to the hull, which hides where it ends.
-        const [fx, fy] = made.foot, im = art(made.line), dx = fx - at[0], dy = fy - at[1], long = Math.hypot(dx, dy), n = Math.ceil((long - 24) / im.width), swing = out?.swings ?? 0;
-        const on = (u: number): P => { const s = swing * Math.sin(u * Math.PI * 2) * (1 - u) ; return [at[0] + dx * u - (dy / long) * s, at[1] + dy * u + (dx / long) * s]; };
-        for (let i = n - 1; i >= 0; i--) { const [x0, y0] = on((24 + i * im.width) / Math.max(1, long)), [x1, y1] = on((24 + (i + 1) * im.width) / Math.max(1, long)); g.save(); g.translate(x0, y0); g.rotate(Math.atan2(y1 - y0, x1 - x0)); g.drawImage(im, 0, -im.height / 2, im.width + 0.6, im.height); g.restore(); }
+        const [hx, hy] = from(eyelet), x0 = at[0] + hx, y0 = at[1] + hy, im = art(made.line), dx = fx - x0, dy = fy - y0, long = Math.hypot(dx, dy); if (long < 24) continue; const n = Math.ceil((long - 24) / im.width), swing = Math.min(out.swings, 0.12 * long);
+        const along = (u: number): P => { const s = swing * Math.sin(u * Math.PI * 2) * (1 - u); return [x0 + dx * u - (dy / long) * s, y0 + dy * u + (dx / long) * s]; };
+        for (let i = n - 1; i >= 0; i--) { const [ax, ay] = along((24 + i * im.width) / long), [zx, zy] = along((24 + (i + 1) * im.width) / long); g.save(); g.translate(ax, ay); g.rotate(Math.atan2(zy - ay, zx - ax)); g.drawImage(im, 0, -im.height / 2, im.width + 0.6, im.height); g.restore(); }
       }
-      g.save(); g.translate(at[0], at[1]); g.rotate(turn); part(made.tool, -eye[0], -eye[1]); g.restore(); part(made.hull); return;
+      const was = g.globalAlpha, tool = (): void => { g.save(); g.globalAlpha = was * (out?.seen ?? 1); g.translate(at[0], at[1]); g.rotate(turn); g.scale(big, big); part(made.tool, -eye[0], -eye[1]); g.restore(); };
+      if (!on || load == null) { tool(); part(made.hull); return; }
+      const [hx, hy] = from(hangs?.at ?? eye); part(made.hull); loaded([at[0] + hx, at[1] + hy]); tool(); return;
     }
     case 'jaws': {
       const [x, y] = made.hinge;
@@ -95,7 +102,7 @@ export function paintHalf(g: G, art: Art, s: Ship, torn: Torn, side: 'bow' | 'st
 /** One of the plates that fly off, its middle at 0,0. */
 export function paintPlate(g: G, art: Art, n: number, long: number): void { const [x, y, w, h] = PLATES[n % PLATES.length]!, k = long / w; g.drawImage(art('torn'), x, y, w, h, -long / 2, (-h * k) / 2, long, h * k); }
 /** Where the middle of what is left of it lies in the whole, and how long that is. */
-export const leftOf = (s: Ship): { readonly mid: P; readonly w: number } => (typeof s.left === 'string' ? { mid: s.mid, w: s.w } : { mid: [s.left.x / 2, s.mid[1]], w: s.left.x * 1.12 });
+export const leftOf = (s: Ship): { readonly mid: P; readonly w: number } => { if (typeof s.left === 'string') return { mid: s.mid, w: s.w }; const from = Math.min(0, s.bow[0]); return { mid: [(from + s.left.x) / 2, s.mid[1]], w: (s.left.x - from) * 1.12 }; };
 /** What is left of it, its middle at 0,0 and `long` from end to end. */
 export function paintWreck(g: G, art: Art, s: Ship, long: number): void {
   g.save(); if (typeof s.left === 'string') { const im = art(s.left), k = long / im.width; g.scale(k, k); g.drawImage(im, -im.width / 2, -im.height / 2); } else { const { mid, w } = leftOf(s), k = long / w; g.scale(k, k); g.translate(-mid[0], -mid[1]); paintHalf(g, art, s, s.left, 'bow'); } g.restore();
