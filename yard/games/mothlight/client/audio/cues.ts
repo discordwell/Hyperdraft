@@ -266,7 +266,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "cardGained":
       return taken({ sound: "card.draw" }, { sound: JUNK.has(e.def) ? "card.shadow" : "card.gain" }, at);
     case "cardUpgraded":
-      return at.before?.screen.view === "study" ? taken({ sound: "card.better" }, { sound: "card.stow" }, at) : [{ sound: "card.better" }];
+      return at.before?.screen.view === "study" && landsAt(at) !== null ? taken({ sound: "card.better" }, { sound: "card.stow" }, at) : [{ sound: "card.better" }];
     case "cardRemoved":
       // A fight's own cards go with the fight, unheard.
       return fightOf(at.before) === null ? taken({ sound: "card.draw" }, { sound: "card.gone", after: -60 }, at) : [];
