@@ -51,6 +51,59 @@ function pretender() {
     banded([[40,90],[-30,190],[-120,220],[-150,150]],46,16,4) + eye(200,-60,78,[.24,.06],p.lemon) + shape('M150 -130L120 -240L190 -150ZM230 -140L260 -240L270 -120Z',coat(bar)) + stroke('M296 76Q340 56 366 34',line(),14)
 }
 
+const plum = '#d482c2', dark = '#a4559a', rider = { back: plum, light: '#f0cfe6', dark, cup: p.pearl }
+/** The paper shell from the side, its mouth to the right. */
+const paper = () => shape('M150 -40C120 -190 -20 -270 -160 -240C-320 -200 -390 -40 -340 120C-290 270 -120 330 30 290C160 250 230 140 240 40Q190 20 150 -40Z',coat(p.paper,'#c9b3cc')) +
+  stroke('M-120 10Q-60 -120 100 -110M-130 0Q-120 -160 -30 -226M-146 0Q-190 -120 -170 -230M-156 10Q-260 -80 -300 -140M-156 24Q-270 0 -350 20M-150 40Q-250 90 -310 180M-136 50Q-180 160 -200 260M-120 50Q-90 170 -60 292M-104 46Q0 140 80 270M-96 34Q60 90 180 170','#a98bb8',12,.8) + oval(-126,20,40,36,'#c9b3cc') + oval(-126,20,18,16,line())
+const sails = () => shape('M0 40C-40 -40 -190 -60 -230 -190C-250 -320 -100 -370 -10 -260C70 -380 240 -330 220 -190C190 -60 50 -40 30 40Z',coat(p.drift,'#a78cc4')) + stroke('M0 20Q-20 -120 -130 -240M10 20Q30 -120 120 -240M-10 -30Q-90 -90 -170 -150M20 -30Q90 -90 170 -150',p.rose,16)
+
+/** A shell sawn down the middle, round `cx`,`cy`: it grows threefold with each turn, and its mouth, `far` from the middle, lies 40 degrees below the right. `on(a,k)` is the point at angle `a` back from there, `k` of the way out. */
+function sawn(cx: number, cy: number, far: number) {
+  const on = (a: number, k: number): At => { const r = far*k*3**((40-a)/360), t = a*Math.PI/180; return [round(cx+r*Math.cos(t)),round(cy+r*Math.sin(t))] }
+  const arc = (a: number, b: number, k: number, n = 12) => Array.from({ length: n+1 },(_,i) => on(a+(b-a)*i/n,k))
+  const room = (a: number, step: number, color: string, w: number) => { const q = (b: number, k: number) => on(b,k).join(' ')
+    return path(`M${q(a,.36)}Q${q(a+step*.8,.6)} ${q(a,.85)}Q${q(a+step/2,.88)} ${q(a+step,.85)}Q${q(a+step*1.8,.6)} ${q(a+step,.36)}Q${q(a+step/2,.35)} ${q(a,.36)}Z`,color,line(),w) }
+  return { on, arc, room }
+}
+const run = (points: readonly At[]) => 'M'+points.map(q => q.join(' ')).join('L')+'Z'
+
+const alarm = '#76c4f4', scarlet = '#b3253f'
+/** The alarm jelly from right above; its lamps are brightest where it is bitten, at the right. */
+const wheel = () => at(0,0,`<defs><g id="lap">${shape('M-90 -190C-114 -290 -72 -360 0 -366C72 -360 114 -290 90 -190Z',coat(scarlet,'#7a1836'))}</g></defs>` + Array.from({ length: 12 },(_,i) => `<use href="#lap" transform="rotate(${i*30})"/>`).join('') + shape(ring(0,0,240),coat('#d8506a','#9c2040')) +
+  Array.from({ length: 12 },(_,i) => { const a = (i*30+15)*Math.PI/180, x = 234*Math.cos(a), y = 234*Math.sin(a), r = 33+9*Math.cos(a); return glow(x,y,r*3,r*3,alarm) + oval(x,y,r+11,r+11,line()) + oval(x,y,r,r,alarm) + oval(x-r*.25,y-r*.3,r*.4,r*.34,p.foam) }).join('') +
+  shape(ring(0,0,146),coat('#e58a9c',scarlet),10) + path(ring(-46,-34,48)+ring(46,-34,48)+ring(46,46,48)+ring(-46,46,48),p.red) + oval(-62,-80,40,20,p.foam,.7))
+
+const heart = (k = 1, color: string = p.red) => at(0,-60,oval(0,0,100,100,'#f0c4ee',.6) + shape('M0 74C-90 10 -84 -66 -36 -66Q-8 -66 0 -34Q8 -66 36 -66C84 -66 90 10 0 74Z',color,10) + oval(-30,-36,14,11,'#ffb0a8'),0,k)
+const beads = (xs: readonly number[]) => path(xs.map(x => ring(x,round(150-x*x/800),15)).join(''),p.red)
+const threads = (d: string) => stroke(d,line(),32) + stroke(d,'#e3cdf2',15)
+/** The immortal jelly as a child again. */
+const fresh = () => threads([-120,-84,-48,-12,24,60,96,126].map((x,i) => `M${x} 130q${-30+i*3} 90 ${10+(i%3)*10} 150t${-20+i*4} 90`).join('')) +
+  shape('M-150 130C-180 -60 -140 -260 0 -260S180 -60 150 130Q0 170 -150 130Z',coat(p.drift,'#a690d0')) + heart(1.1) + shape('M-160 104Q0 150 160 104L156 150Q0 194 -156 150Z',p.cream,10) + beads([-126,-90,-54,-18,18,54,90,126])
+/** The same one at the end of its days. */
+const spent = () => threads([-110,-66,-22,22,66,110].map((x,i) => `M${x} 120q${i%2 ? 14 : -10} 90 ${i%2 ? -6 : 10} ${150+20*(i%3)}`).join('')) +
+  shape('M-150 130C-210 40 -190 -60 -130 -120C-110 -190 -20 -160 20 -190C90 -190 110 -110 140 -80C200 -10 190 80 150 130Q0 170 -150 130Z',coat('#b9b3c2',p.dusk)) + stroke('M-120 -90Q-60 -70 -40 -120M70 -150Q60 -90 120 -60',p.dusk,14) + at(4,40,heart(.8,'#9a4a5c')) + shape('M-160 104Q0 150 160 104L156 150Q0 194 -156 150Z','#d8cfc0',10) + beads([-116,-58,0,58,116])
+
+/** The mauve stinger, warts and all. */
+const stinger = () => ([[[-90,90],[-220,150],[-300,90],[-400,140]],[[90,90],[220,150],[320,100],[430,160]],[[-60,110],[-150,240],[-230,260],[-290,360]],[[60,110],[150,240],[240,270],[300,370]]] as const).map(q => limb(q,25,11,'#e999d6',12)).join('') +
+  shape('M-90 90Q-130 200 -60 250Q-110 310 -40 390Q-10 310 0 250Q20 320 60 380Q100 300 60 250Q130 190 90 90Z',coat('#edc7e3','#cc78bc')) + shape('M-200 80C-230 -90 -130 -210 0 -210S230 -90 200 80Q100 130 0 116Q-100 130 -200 80Z',coat('#e7a5d3','#b565a8')) +
+  ([[-130,-60,32],[-60,-150,26],[40,-120,32],[130,-70,30],[-24,-40,28],[90,26,28],[-96,40,26]] as const).map(([x,y,r],i) => oval(x,y,r+8,r+8,dark) + oval(x,y,r,r,i%2 ? p.core : '#c874ba') + oval(x-r*.3,y-r*.35,r*.3,r*.2,p.foam)).join('')
+const bump = (x: number, y: number, r: number, turn: number) => at(x,y,shape('M-100 30C-116 -130 116 -130 100 30Z',coat('#e0454f','#f2a090'),14) + oval(-34,-46,26,17,'#ffd0c0'),turn,r/100)
+
+const flag = '#b0344c'
+/** The nettle's bell, its open end to the left. */
+const cup = () => { const d = 'M-150 -210C60 -230 230 -120 230 0S60 230 -150 210Q-190 100 -170 0T-150 -210Z'
+  return shape(d,coat('#f0e785','#c98a4a')) + path('M-150 -200Q90 -190 214 -40Q80 -130 -164 -140ZM-170 -70Q100 -80 230 0Q100 -20 -172 -20ZM-172 40Q100 40 222 50Q100 110 -170 90ZM-160 150Q60 160 170 120Q60 206 -150 204Z',flag) + shape(d,'none') }
+/** A frill streaming away to the left, `n` waves of it, `w` each. */
+function frill(x: number, y: number, n: number, w: number, h: number, color: string) {
+  let there = '', back = ''
+  for (let i=0; i<n; i++) { const k = h*(1-i/n*.6)*(i%2 ? -1 : 1); there += `q${-w/4} ${-round(k)} ${-w/2} 0`; back = `q${w/4} ${round(k*1.3)} ${w/2} 0`+back }
+  return shape(`M${x} ${y}${there}l-30 ${round(h*.5)}l30 ${round(h*.5)}${back}Z`,coat(color,'#cdbd9c'),12)
+}
+
+/** An arm of the lion's mane, coming towards us. */
+const lock = (points: readonly At[], r0: number, r1: number, color: string) => limb(points,r0,r1,coat(color,'#7d2b3c'),12) + faint(path(band(points,r0*.3,r1*.3,-1.2),p.foam),.3)
+const mane = () => at(0,0,`<defs><g id="lobe">${shape('M-90 -120C-120 -250 -50 -300 0 -250C50 -300 120 -250 90 -120Z',coat('#be513f','#833937'))}</g></defs>` + [0,1,2,3,4,5,6,7].map(i => `<use href="#lobe" transform="rotate(${i*45})"/>`).join('') + shape(ring(0,0,180),coat('#d0604a','#833937')) + stroke('M0 -30V-140M22 -22L100 -100M30 0H140M22 22L100 100M0 30V140M-22 22L-100 100M-30 0H-140M-22 -22L-100 -100','#833937',20))
+
 export const shots: Scenes = {
   // Plop. Something had been lying there, and squeezes out from under him.
   flapjack_octopus: () => scene(['#a99ad8','#7d6bb4','#5b4a90'],inked('sparks',() => ground(560,'#8f79b8','#4b3a74') +
@@ -82,4 +135,47 @@ export const shots: Scenes = {
   },
   // Nose to nose with the real one, and hoping.
   mimic_octopus: () => scene(['#cfeef0','#8fd0dc','#5aa3bd'],ground(700,'#e9dfb4','#c4b27c') + at(560,420,pretender()) + animal('rockfish','blue',1280,470,640,0,true) + at(1099,462,shape('M-60 4Q0 -14 60 -8Q56 -62 0 -62T-60 4Z','#866984',10),-6)),
+  // She rides a jelly bareback, and what comes down goes up again.
+  argonaut: () => scene(['#7cc7a4','#3f7f9c','#3b3f80'],beams(1000,1000,7) + stroke('M1106 330Q1170 300 1196 256M1320 356Q1340 310 1330 264',p.foam,16) + at(700,640,
+    stroke('M-270 130Q-330 210 -290 330M-90 150Q-140 230 -100 340M90 150Q40 230 90 340M270 130Q230 210 290 330','#d8b2e6',44) +
+    shape('M-460 130C-460 -60 -230 -130 0 -130S460 -60 460 130Q370 190 280 130Q190 194 94 138Q0 194 -94 138Q-190 194 -280 130Q-370 190 -460 130Z',coat('#e6b8dc','#a887c9')) + cord('M150 -100Q270 0 260 140','#f6f8e2',18) +
+    at(-70,-214,at(196,-110,sails(),14,.8) + at(0,0,paper(),0,.8) + arm([[180,60],[300,130],[290,220],[210,230]],38,14,-1,rider) +
+      shape('M60 -140C150 -190 260 -150 280 -60C290 40 230 110 140 120C50 90 10 -80 60 -140Z',coat(plum,dark)) + startled(190,-44,62,.2,-.3) +
+      arm([[240,56],[380,110],[510,70],[580,-30],[530,-90]],40,10,-1,rider) + arm([[256,0],[390,10],[480,-80],[470,-180],[410,-180]],40,10,-1,rider)),-6,.93) +
+    animal('fry','blue',1250,170,340,-152)),
+  // One room for each night, and a light in every one of them.
+  nautilus: () => {
+    const { on, arc, room } = sawn(600,316,540), first = 118, step = 32, [x,y] = on(first+step*.4,.6)
+    const rooms = Array.from({ length: 13 },(_,i) => room(first+i*step,step,i ? ['#ffcf6a','#f7b252','#ffe19a'][i%3]! : '#fffbe0',Math.max(6,13-i*.6))).reverse().join('')
+    return scene(['#4f8a78','#3f4c7c','#251f4a'],glow(560,360,900,600,'#ffcf6a',.55) + shape(run([...arc(16,400,1,48),on(400,.3)]),coat(p.cream,'#d2b48e')) +
+      path([60,88,116,144,172,200,228,256,284,312,340,368].map(a => run([on(a,.99),on(a+14,.99),on(a+20,.86),on(a+12,.86)])).join(''),'#b3334a') + path(run([...arc(20,first+step*.7,.86),...arc(first+step*.7,20,.36)]),'#8a4636',line(),12) + rooms + shape(ring(600,316,30),p.cream,8) +
+      limb([[960,560],[800,640],[640,620],[x+40,y+10]],30,15,coat('#e6c9a6','#c48f6c')) + glow(x,y,170,170,p.foam) + oval(x,y,26,26,p.foam) + at(980,520,
+      ([[[60,10],[230,-120],[360,-230],[440,-330]],[[80,20],[260,-60],[420,-130],[540,-210]],[[80,40],[280,20],[450,-20],[590,-60]],[[80,60],[280,90],[440,110],[590,90]],[[60,80],[220,160],[380,220],[500,260]]] as const).map(q => limb(q,36,12,coat('#e6c9a6','#c48f6c'),12)).join('') +
+      shape('M-150 -40C-130 -190 40 -240 170 -130C190 -80 170 -40 130 -20C150 60 90 130 -10 140C-110 130 -170 60 -150 -40Z',coat('#d98a4d','#b95a3a')) + freckles([[-60,-120],[0,-160],[60,-130],[-100,-60],[110,-110],[-20,-90]],22,p.cream,.9) + startled(26,20,74,-.24,.06)))
+  },
+  // It rang, and somebody came.
+  alarm_jelly: () => scene(['#1c4a42','#0f2f2c','#08201f'],glow(520,400,800,600,alarm,.5) + limb([[330,560],[160,640],[60,560],[-60,620]],46,22,coat(scarlet,'#7a1836')) + stroke('M250 610h0M170 632h0M96 590h0M30 566h0','#e58a9c',22) + at(520,400,wheel()) +
+    shape('M1700 -80H1260C1090 -60 960 30 930 150C1000 236 1120 276 1250 296C1370 316 1450 366 1470 436C1450 526 1340 582 1190 610C1090 630 1010 650 966 704C1100 860 1400 880 1700 860Z',coat('#46557c','#222a45')) + stroke('M960 140Q1010 40 1140 0M1010 706Q1090 780 1240 806',alarm,16,.6) +
+    path('M960 178L984 300L1050 232ZM1070 240L1110 372L1172 272ZM1192 278L1244 400L1300 302ZM1322 312L1374 414L1414 348ZM990 686L1030 560L1080 642ZM1104 630L1144 512L1196 612ZM1214 606L1262 496L1310 582ZM1330 572L1376 480L1416 532Z',p.foam,line(),10) + lidded(1196,142,70,[-.3,.3],'#3a476c',.34,-20,p.glow) +
+    at(1046,436,shape('M-190 -20C-120 -90 0 -110 110 -70L250 -150L230 -20L260 110L110 60C0 100 -110 90 -190 40L-120 10Z',coat('#7f9a8c','#dfe6d2')) + shape('M10 -86L90 -170L110 -70Z',coat('#7f9a8c')) + oval(-56,-34,50,50,line()) + oval(-56,-34,40,40,p.foam) + oval(-36,-34,15,15,p.pupil),0,.84)),
+  // Down it goes, old and tired; and up it comes.
+  immortal_jelly: () => scene(['#7d76a6','#a88fa0','#c9a184'],inked('sparks',() => glow(1130,330,760,620,'#fff0b4') + ground(690,'#a58fa8','#6d5878') +
+    stroke('M500 470Q560 500 590 560M806 560Q820 500 860 460',p.foam,18) + at(350,320,spent(),-20,.86) +
+    at(690,656,shape('M-170 20C-170 -70 -90 -110 0 -110S170 -70 170 20Z',coat(p.drift,'#a690d0')) + at(0,-6,heart(.66)) + shape('M-190 0Q0 50 190 0L180 44Q0 90 -180 44Z',p.cream,10) + path([-140,-84,-28,28,84,140].map(x => ring(x,round(46-x*x/1000),13)).join(''),p.red)) +
+    at(1140,340,fresh(),20,1.14))),
+  // Under the storm hangs a lamp, and someone has been at it with his nose.
+  mauve_stinger: () => scene(['#6f9a80','#3f7068','#1f4448'],glow(1050,440,760,520,'#ffb8ec',.85) + at(560,560,
+      bump(-200,-222,108,-20) + bump(-34,-124,132,38) + shape('M-760 -300C-420 -330 -120 -230 -20 -90Q40 0 -30 80Q-120 160 -260 170L-420 220Q-560 300 -760 330Z',coat('#8f9a86','#e6e4cc')) + stroke('M-60 96Q-180 60 -330 110',line(),16) +
+      oval(-330,-96,86,86,line()) + oval(-330,-96,72,72,p.foam) + oval(-294,-114,28,28,p.pupil) + stroke('M-430 -206Q-350 -230 -270 -196',line(),18),-6,1.1) + at(1060,390,stinger(),-6,1.16) +
+    path('M0 -10H1600V150L1470 190L1330 120L1190 184L1040 96L900 180L760 128L600 190L440 116L290 180L140 128L0 180Z','#4a5068') + stroke('M0 180L140 128L290 180L440 116L600 190L760 128L900 180L1040 96L1190 184L1330 120L1470 190L1600 150','#d8efe2',18)),
+  // Four small ones, each with a sting in its mouth.
+  sea_nettle: () => scene(['#f8e29a','#dccb80','#8fae8a'],beams(900,900,6) + frill(1040,250,9,240,70,'#dbd0b6') + frill(1040,440,9,240,84,'#f5f3e0') +
+    ([[560,176,'#e5d53d','#f6ee9c',240],[410,330,'#7cc2f0','#dcecf0',340],[590,484,'#d982b0','#f0cfe0',450],[420,640,'#6fb59a','#d3ead8',550]] as const).map(([x,y,c,b,to]) => cord(`M1070 ${to}Q${(x+1070)/2} ${(y+to)/2+50} ${x-80} ${y+8}Q${x-140} ${y+4} ${x-176} ${y+34}`,flag,18) + path(burst(x-180,y+40,7,52,22,.3),p.foam,line(),9) + at(x,y,small(c,b) + stroke('M20 -50L74 -34',line(),14),0,1,true)).join('') + at(1220,390,cup(),0,1.3)),
+  // Not a fin does he move.
+  lions_mane: () => {
+    const arms = [[4,-1,'#d98a4d'],[11,1,flag],[36,1,'#e3b759'],[47,-1,'#d98a4d'],[58,1,'#e0b188'],[70,-1,flag],[84,1,'#d98a4d']] as const
+    const way = (deg: number, k: number): At[] => [120,360,640,980,1500].map((r,i) => { const a = deg*Math.PI/180, w = [0,34,-44,60,-60][i]!*k; return [round(260+r*Math.cos(a)-w*Math.sin(a)),round(170+r*Math.sin(a)+w*Math.cos(a))] })
+    return scene(['#3f6f5c','#26484a','#152a33'],glow(260,170,900,640,'#ffa24d',.9) + arms.map(([a,k,c],i) => i%2 ? lock(way(a,k),20,78,c) : limb(way(a,k),20,78,coat(c,'#7d2b3c'),12)).join('') + at(250,160,mane(),10,.86) +
+      at(1080,512,small('#7cc2f0','#e4f0f0') + oval(54,-14,42,42,line()) + oval(54,-14,34,34,p.foam) + oval(66,-22,12,12,p.pupil) + shape('M-20 10Q20 60 60 34Q40 0 -20 10Z',coat('#5b9ccf'),10),0,1.2,true) + lock([[380,300],[620,590],[980,716],[1700,690]],30,90,'#e0b188'))
+  },
 }
