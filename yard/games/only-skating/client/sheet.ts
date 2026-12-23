@@ -3,7 +3,7 @@
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
-import { DESK_EDGE, TOP_LINE } from "./margins.ts";
+import { DESK_EDGE, UNDER_SIGN } from "./margins.ts";
 import { CURVE } from "./pace.ts";
 import { STICKERS } from "./stickers.ts";
 import { TURNS } from "./turns.ts";
@@ -159,8 +159,8 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 @keyframes skate-peels { 0%, 42% { opacity: 0.5; } 100% { opacity: 0; } }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
 [data-region="fight"] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
-/* The lesson's words hang over her side of a desk and end before the foes begin: a tall man's signs stand at the page's top. */
-[data-region="lesson"][data-form="desk"] { top: ${TOP_LINE}px; left: ${DESK_EDGE}; transform: none; max-width: 41%; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 4px 6px 8px 16px; }
+/* The lesson's words hang under the place's sign on her side of a desk and end before the foes begin: a tall man's signs stand at the page's top. */
+[data-region="lesson"][data-form="desk"] { top: ${UNDER_SIGN}px; left: ${DESK_EDGE}; transform: none; max-width: 41%; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 4px 6px 8px 16px; }
 [data-region="lesson"][data-form="desk"] > p { order: 1; flex: 1 0 100%; }
 /* A stroke of the brush on the stone, dark where it has run out. */
 [data-region="fight"] .plate [data-hp-bar] { height: var(--foe-bar) !important; border: none !important; border-radius: 0 !important; background: var(--game-night) !important; clip-path: polygon(0 14%, 1.5% 0, 60% 6%, 98% 0, 100% 24%, 99.2% 86%, 97% 100%, 40% 93%, 1% 100%, 0.4% 72%); }

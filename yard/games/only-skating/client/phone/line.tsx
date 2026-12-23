@@ -22,7 +22,7 @@ import type { Gets, LineChip } from "../line.tsx";
 import { Stuck, stuckLook } from "../line.tsx";
 import { KIND_INK } from "../skin.tsx";
 import { Taking } from "../num.tsx";
-import { addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, SPOT_WORDS, favours, noSum, spotMarks, landingAt, landings, spotEaten, showsTricks, spotLine, sumOf, sumWords, timesLook, written } from "../line.tsx";
+import { addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, noSum, landingAt, landings, showsTricks, sumOf, sumWords, timesLook, written } from "../line.tsx";
 import type { Aside, N } from "../num.tsx";
 import { Num, UNSURE, wayInk, wouldCome } from "../num.tsx";
 import type { Numbers } from "../would.ts";
@@ -80,24 +80,6 @@ function Cell(props: { readonly glyph: GlyphName; readonly n: number | string; r
         <Num now={typeof props.n === "number" ? figure(props.n) : props.n} would={written(props.then)} ink={wayInk(typeof props.n === "number" ? props.n : 0, props.then)} by={BESIDE} attrs={{ "data-value-of": typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf }} />
       </span>
       {props.children}
-    </span>
-  );
-}
-
-/** What the place favours as a cell (../line.tsx `SpotSign`), after what is hers: a spot of every kind has five marks (the Last Park), in two rows. */
-export function SpotCell(props: { readonly line: LineView }) {
-  const s = props.line.spot;
-  const eaten = spotEaten(s);
-  // The spot's term, its popout what the kinds it favours are for (LN496, LN606; T7 r5, the verifier's finding 3).
-  const tip = usePhoneTermTip(TERM.spot, { title: `This fight's spot: ${SPOT_WORDS[s.shape]}`, line: spotLine(s) });
-  if (!favours(s)) return null;
-  const marks = spotMarks(s);
-  return (
-    <span {...tip} data-spot={s.shape} role="img" aria-label={`This fight's spot: ${SPOT_WORDS[s.shape]}${eaten ? ", eaten" : ""}`} style={cellLook(LINE_CELL.spot, { alignSelf: "flex-end", opacity: eaten ? 0.45 : 1 })}>
-      <span style={{ display: "inline-flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 42, gap: 1 }}>
-        {marks.map((g) => <Glyph key={g} name={g} size={marks.length === 1 ? COUNT.glyph : marks.length === 2 ? 17 : 13} />)}
-      </span>
-      {eaten && <span aria-hidden="true" style={{ position: "absolute", left: 4, right: 4, top: "64%", borderTop: "var(--stroke) solid currentColor", transform: "rotate(-30deg)" }} />}
     </span>
   );
 }

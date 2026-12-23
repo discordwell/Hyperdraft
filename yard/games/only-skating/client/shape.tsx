@@ -34,7 +34,7 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotPay, SpotShape } from "../mechanics/types.ts";
+import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotMark, SpotPay, SpotShape } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Chance } from "./chance.ts";
@@ -114,8 +114,8 @@ export type End = {
   readonly name: string;
   /** The line's words for it: the landing's items and what it lets go, or the ride's whole price (LN502). */
   readonly words: string;
-  /** The spot's trick, where this end does it: its name, and what comes of it. */
-  readonly trick?: { readonly name: string; readonly says: string };
+  /** The spot's trick, where this end does it: its name, what comes of it, the place's thing, what it does where that has a number of its own, and what it pays where that differs from one doing of it to the next. */
+  readonly trick?: { readonly name: string; readonly says: string; readonly thing: string; readonly mark?: SpotMark; readonly pays?: readonly SpotPay[] };
   /** A landing: what it deals before any foe's Block (`LandPrice.landing.deals`), or what each of them gets of one on the spot's thing; null for a ride or a skate. */
   readonly deals: number | null;
   /** A landing: each kind it lands four or more of, an Ultimate (LN509), in `KINDS` order. */
@@ -574,15 +574,19 @@ export const GLYPHS = [
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
   "worm", "put_by", "stamped", "chip",
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
-  "seen", "fat", "gets_up", "falls", "long",
+  "seen", "fat", "gets_up", "falls",
   // intents, by the parties' wants (packet section 4) and their acts
-  "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "hook", "plate",
+  "whistle", "armour", "mend", "cue", "fee", "net", "sign", "heave", "aim", "collect", "plate",
   // what a place has standing on a foe: wet through, at the front of a queue, and what the Long Mask has told her
   "wet", "first", "letter",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
   "scout",
-  // a hit by the party's want, each titled "Hit": the Levy's blade, with a coin under it where it takes coin; a polish the broom, the penance the bell
-  "bayonet", "bayonet_coin", "broom_hit", "bell_hit",
+  // a hit that takes coin too, and one for every trick she played
+  "hit_coin", "penance",
+  // what a place's rule does, on its sign (spot-sign.tsx): he doesn't hit her, it hits them, the fight is over, nobody else comes, no trick goes here
+  "spares", "strikes", "over", "nobody", "no-trick",
+  // the line that cannot land yet
+  "no-land", "no-ride",
   // the map: each kind of stop, and each spot's shape
   "fight", "hard", "stash", "shop", "boss", "stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor",
 ] as const;

@@ -55,15 +55,14 @@ export const placeNow = (o: Pick<Observation, "run">): string | null =>
   isUnder(o) ? "The Undercity" : actPlace(o.run.act);
 
 /** The act and its place: one over the other on the kerb. */
-export function ActPlace(props: { readonly act: number; readonly place: string | null; /** What stands beside its name. */ readonly beside?: ReactNode; readonly style?: CSSProperties }) {
+export function ActPlace(props: { readonly act: number; readonly place: string | null; readonly style?: CSSProperties }) {
   const place = props.place;
   // The act's term, its page on a click (LN496; looker-rules 1: the act on the bar opened nothing).
   const tip = useTermTip(TERM.act, { title: `Act ${props.act}${place === null ? "" : `: ${place}`}`, line: "Each act ends on its boss." });
   return (
     <span {...tip} data-region="act" role="img" aria-label={`Act ${props.act}${place === null ? "" : `, ${place}`}`} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", flex: "none", whiteSpace: "nowrap", fontSize: 18, lineHeight: 1.16, letterSpacing: "0.04em", textShadow: "0 1px 2px var(--game-night)", ...props.style }}>
-      <span className="display" style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--game-brass, var(--hot))" }}>
+      <span className="display" style={{ color: "var(--game-brass, var(--hot))" }}>
         ACT {props.act}
-        {props.beside}
       </span>
       {place !== null && <span className="display">{place}</span>}
     </span>

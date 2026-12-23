@@ -94,7 +94,7 @@ function HerPlate(props: { readonly plate: PlateModel; readonly then: N | undefi
 }
 
 /** The kerb of a fight: what stands on it but the line, what the crowd and her board say, and the foes. */
-export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; readonly l: FightLayout; readonly plate: PlateModel; readonly hpThen: N | undefined; readonly name: string; /** What is said on the iron after the line. */ readonly signs: ReactNode; /** What the place favours: beside its name, or after the line on a page with no room to say that. */ readonly spot: ReactNode; readonly said: number }) {
+export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; readonly l: FightLayout; readonly plate: PlateModel; readonly hpThen: N | undefined; readonly name: string; /** What is said on the iron after the line. */ readonly signs: ReactNode; readonly said: number }) {
   useBarStands();
   const { o, l, plate } = props, W = props.box.size.w, m = props.model, { iron, stone, y } = l.kerb;
   const radio = useRadio(), phone = useForm() === "phone", of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone), { s, form } = of;
@@ -107,9 +107,8 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + stone, ...radio, ["--radio-w" as string]: `${Math.round((phone ? 50 : 66) * (s.sign / 38))}px` }}>
       <KerbStone iron={iron} stone={stone} joint={l.hero.plate.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
-      {named && <ActPlace act={o.run.act} place={placeNow(o)} beside={props.spot} style={{ position: "absolute", left: s.edge, top: 0, height: iron, justifyContent: "center" }} />}
+      {named && <ActPlace act={o.run.act} place={placeNow(o)} style={{ position: "absolute", left: s.edge, top: 0, height: iron, justifyContent: "center" }} />}
       <div style={{ position: "absolute", left: after, width: W - after - s.edge, top: 0, height: iron, display: "flex", alignItems: "center", gap: phone ? 0 : 10 }}>
-        {!named && props.spot}
         {props.signs}
         <span style={{ flex: 1 }} />
         <span className="display" style={{ display: "contents" }}>

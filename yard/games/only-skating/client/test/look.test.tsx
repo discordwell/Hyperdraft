@@ -210,7 +210,7 @@ describe("the glyphs", () => {
   });
 
   it("draws the shell's own defaults, the four kinds and a card of none, and the look's name for Hands", () => {
-    for (const name of ["unread", "left", "waits", "spin", "flip", "grind", "hands", "grab", "plain"]) expect(glyphs[name], name).toBeDefined();
+    for (const name of ["unread", "left", "spin", "flip", "grind", "hands", "grab", "plain"]) expect(glyphs[name], name).toBeDefined();
     expect(glyphs["grab"]!.svg).toBe(glyphs["hands"]!.svg);
   });
 
