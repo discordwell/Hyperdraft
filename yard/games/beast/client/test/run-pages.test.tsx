@@ -29,7 +29,7 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import { CLIMBS, WALK_PAST, behindCount, behindOf, behindTip, doorsNote, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
 import { RUTH_HELD, atAct, gameAt, packRun, gameOf } from "../acts.ts";
-import { DRESS, FIGHT_CLOSES } from "../dress.tsx";
+import { DRESS } from "../dress.tsx";
 import { gestures } from "../gestures.tsx";
 import {
   BLOCK_W,
@@ -1139,20 +1139,10 @@ describe("the pages between fights", () => {
     expect(aheadNow({ ...obsOf(board), ahead: 14, screen: { view: "over", result: "won", ending: [] } } as never)).toBe(0);
   });
 
-  // Regression (the looker-rules, T7 r1 p1, 2026-12-11): no fight's way out was ever on the screen.
-  it("says the way out of the fight just won over its reward page", () => {
-    const won = PAGES.get("card")!;
-    const last = won.run.lastEncounter!;
-    expect(last.result).toBe("victory");
-    const close = FIGHT_CLOSES.get(last.case as string);
-    expect(close, last.case).toBeDefined();
-    const markup = renderPage(won);
-    // Said whole, in one line by its speaker: cut in two captions, its first half read as a line of its own (the cold read).
-    const said = /<p data-story-line[^>]*>[\s\S]*?<\/p>/.exec(markup)?.[0] ?? "";
-    expect(said.replace(/<[^>]*>/g, "")).toContain(html(close!.map((l) => l.text).join(" ")));
-    // A speaker's story marks no term: its "cell" and "door" are the story's (beast-wiki verify r1, 2026-12-20).
-    expect(said).not.toContain("data-term");
-    expect(markup).toContain("data-story-line");
+  // 2026-12-23, the coordinator: "NO LINE BEFORE OR AFTER A FIGHT."
+  it("says no line of the story over the page after a fight", () => {
+    expect(PAGES.get("card")!.run.lastEncounter!.result).toBe("victory");
+    expect(renderPage(PAGES.get("card")!)).not.toContain("data-story-line");
   });
 
   it("gives every legal action of a card reward a control, and skip its own button", () => {

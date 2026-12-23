@@ -64,7 +64,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { behindCount, byFlags, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
-import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
+import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, TAG_ABOVE } from "./skin.tsx";
 import { aheadLine } from "./cage.tsx";
 import type { FaceMark, PictureAt } from "./fight.tsx";
@@ -935,11 +935,6 @@ export function rewardSize(n: number, room: { readonly w: number; readonly h: nu
 function Reward(props: Dressed) {
   const parts = rewardParts(props.model);
   const o = pageObs(props.model);
-  // The room's way out, said over the reward page as the video's captions (the looker-rules, T7 r1 p1, 2026-12-11: no
-  // fight's close reached the screen). G2: not over a boss's trophies (core rewards.ts offers them first), only over its
-  // card reward after them: the Counting Man's close, his room's heading and three trophies held about 40 words against
-  // the reward page's 30.
-  const close = o?.screen.view === "reward" && o.screen.choice.choice === "bossRelic" ? null : closing(o);
   const head = rewardHeading(o);
   const opening = o?.screen.view === "reward" && o.screen.opening === true;
   const shut = shutInOf(o);
@@ -951,7 +946,6 @@ function Reward(props: Dressed) {
         const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - cellH });
         return (
         <>
-          {close !== null && <StoryLine line={close} />}
           {opening && <NanPicture {...nanSize(room)} />}
           {head !== null && <Heading glyph={head.glyph} words={head.words} />}
           {o?.paid !== undefined && <CellsPaid paid={o.paid} />}

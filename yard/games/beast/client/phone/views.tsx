@@ -23,7 +23,7 @@ import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
-import { closing, placeOf, route as dressRoute } from "../dress.tsx";
+import { placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
 import { PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
 import type { Tray } from "../trays.tsx";
@@ -363,7 +363,7 @@ function PhoneOffer(props: { readonly offer: Offer; readonly r: Rect; readonly o
 
 /**
  * The reward on a phone: the heading over the cards offered (a tap on one opens its sheet with TAKE), or the trophies a
- * row each (its picture, its name and words, TAKE); in the column, what the cells paid, the room's way out, Nan's
+ * row each (its picture, its name and words, TAKE); in the column, what the cells paid, Nan's
  * picture on the opening reward, and the way on at its foot.
  */
 export function PhoneReward(props: Dressed) {
@@ -377,20 +377,17 @@ export function PhoneReward(props: Dressed) {
         {null}
       </PhonePage>
     );
-  const close = o.screen.view === "reward" && o.screen.choice.choice === "bossRelic" ? null : closing(o);
   const head = rewardHeading(o);
   const opening = o.screen.view === "reward" && o.screen.opening === true;
-  const story = close === null ? null : `${close.by} ${close.text}`;
   const shut = shutInOf(o);
   const taken = bonusTaken(m);
-  const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
+  const l = phoneRewardLayout(props.box.size, { cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
       {head !== null && rectOf(l, "heading") !== null && <PhoneHeading glyph={head.glyph} words={head.words} r={rectOf(l, "heading")!} />}
       {rectOf(l, "bag") !== null && <BagLine o={o} by={1} said style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />}
       {o.paid !== undefined && rectOf(l, "paid") !== null && <PhonePaid paid={o.paid} r={rectOf(l, "paid")!} />}
-      {close !== null && rectOf(l, "story") !== null && <PhoneStory line={close} r={rectOf(l, "story")!} />}
       {opening && rectOf(l, "nan") !== null && (
         <div style={{ ...box(rectOf(l, "nan")!), display: "flex" }}>
           <NanPicture w={rectOf(l, "nan")!.w} h={rectOf(l, "nan")!.h} />
@@ -535,7 +532,7 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
   );
 }
 
-/** The room's way out, said in the column (views.tsx `StoryLine`), at 13 px or 12; it scrolls where it is longer. */
+/** A line of the story (views.tsx `StoryLine`), at 13 px or 12; it scrolls where it is longer. */
 function PhoneStory(props: { readonly line: { readonly by: string; readonly text: string }; readonly r: Rect }) {
   const px = rectPx(props.r);
   return (
