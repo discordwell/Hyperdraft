@@ -12,7 +12,7 @@ const STAGES = { Basic: 0, 'Stage 1': 1, 'Stage 2': 2 };
 interface Heap { id: string; n: number; ghost: boolean; picked: boolean; card: Card | undefined }
 
 export function PokemonHand() {
-  const { zone, card, aimed, raised, hold, bind, board, table: { moves, step: last } } = usePlay<PokemonBoard>();
+  const { zone, card, raised, hold, bind, board, table: { moves, step: last } } = usePlay<PokemonBoard>();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, card: 0 });
   useLayoutEffect(() => {
@@ -32,7 +32,7 @@ export function PokemonHand() {
   const boards = useRef({ was: board, now: board });
   if (boards.current.now !== board) boards.current = { was: boards.current.now, now: board };
   const own = new Set(handCame(boards.current.was, board, last).filter((c) => c.from !== 'deck').map((c) => c.id)); // `Lands.tsx` brings them
-  const all = zone('you.hand'), shown = aimed ? all : all.filter((c) => !c.ghost); // what a move will bring is seen while one looks at it, and then it comes
+  const shown = zone('you.hand');
   const heaps = useMemo(() => {
     const by = new Map<string, Heap>();
     const named = new Set(moves.flatMap((m) => (m.source === null ? m.targets : [m.source, ...m.targets]))); // of cards alike, a move names one
