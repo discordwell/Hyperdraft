@@ -480,7 +480,10 @@ function arm(k: number, grown: number): string {
     sides[0]!.push([x - ((by_ - ay) / far) * wide, y + ((bx - ax) / far) * wide]);
     sides[1]!.push([x + ((by_ - ay) / far) * wide, y - ((bx - ax) / far) * wide]);
   }
-  return `M${[...sides[0]!, ...sides[1]!.reverse()].map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}Z`;
+  // Round through the middle of every two points, so that no corner is left on it.
+  const all = [...sides[0]!, ...sides[1]!.reverse()];
+  const between = all.map(([x, y], i): string => { const [ax, ay] = all[(i + 1) % all.length]!; return `${n((x + ax) / 2)} ${n((y + ay) / 2)}`; });
+  return `M${between.at(-1)}${all.map(([x, y], i) => `Q${n(x)} ${n(y)} ${between[i]}`).join("")}Z`;
 }
 
 /**
@@ -880,13 +883,13 @@ function presentIn(key: string): { readonly people: readonly string[]; readonly 
   return { people: IN_SCENES.map((c) => c.who).filter((p) => by.has(p) && !heard(p, id, whens(p))), voice: [...by].some((p) => heard(p, id, whens(p))) };
 }
 
-/** The day SCP-3125 first sits on his lens: the Offices' control room (packet, "It keeps its place"). */
-const LENS_FROM = { act: 2, day: 10 } as const;
+/** The day SCP-3125 first sits on his lens: Act 2's first (the coordinator, 2026-12-23: "from Act 2 on"). */
+const LENS_FROM = { act: 2, day: 1 } as const;
 /** An act's days and the page that closes it, and the days it sits there: until the gate, the last act's boss. */
 const DAYS = 13;
 const LENS_DAYS = DAYS - LENS_FROM.day + 12;
 
-/** How far SCP-3125 has come on his lens by a day of an act: 0 in the Offices' control room, a little more every day, 1 at the gate; null before. */
+/** How far SCP-3125 has come on his lens by a day of an act: 0 on its first day, a little more every day, 1 at the gate; null before. */
 export function lensGrown(act: number, day: number): number | null {
   const days = (act - LENS_FROM.act) * DAYS + day - LENS_FROM.day;
   return days < 0 ? null : Math.min(1, days / LENS_DAYS);
@@ -894,8 +897,8 @@ export function lensGrown(act: number, day: number): number | null {
 
 /**
  * Where SCP-3125 is in a story picture (packet "The last boss and the ending", "It keeps its place"): on his lens from
- * the Offices' control room on (a2-late, day 10 of Act 2) in every shot, standing in the yard at the gate (a3-boss),
- * small under a cage in the ending (a3-end); before the control room, in no shot.
+ * Act 2 on in every shot, standing in the yard at the gate (a3-boss), small under a cage in the ending (a3-end); in Act 1,
+ * in no shot.
  */
 export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged" | null {
   if (scene === undefined) return null;

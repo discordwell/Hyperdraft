@@ -592,10 +592,10 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(at("scene/a3-boss")).toMatch(/data-who="villain"><g data-who-drawn="villain"/);
   });
 
-  // Packet "The last boss and the ending": no shot before the control room; then on his lens in every shot; standing in
+  // Packet "The last boss and the ending": no shot of Act 1; from Act 2 on (the coordinator, 2026-12-23) on his lens in every shot; standing in
   // the yard at the gate; small under a cage once beaten. It wears no ink line and no colour of its own.
   it("puts SCP-3125 where the packet puts it, with no line and no colour of its own", () => {
-    for (const key of ["scene/a1-late", "scene/a1-shut-out", "scene/a2-open", "scene/a2-mid", "scene/a2-home"]) expect(smudges(at(key)), key).toEqual([]);
+    for (const key of ["scene/a1-late", "scene/a1-shut-out"]) expect(smudges(at(key)), key).toEqual([]);
     for (const key of ["scene/a2-late", "scene/a2-close", "scene/a3-open", "scene/a3-home", "scene/a3-room"]) expect(smudges(at(key)), key).toEqual(["smudge-lens"]);
     expect(smudges(at("scene/a3-boss"))).toEqual(["smudge-gate"]);
     expect(smudges(at("scene/a3-end"))).toEqual(["smudge-caged"]);
