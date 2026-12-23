@@ -87,7 +87,12 @@ function placeFor(key: string, was: Before, obs: Observation): string {
   const card = goods?.kind === 'part' ? obs.deck.find((c) => !had.has(c.uid)) : obs.deck.find((c) => had.has(c.uid) && (had.get(c.uid)!.level !== c.level || had.get(c.uid)!.way !== c.way));
   return goods?.kind === 'person' ? personPart(goods.id) : goods?.kind !== 'blood' && card !== undefined ? cardPart(card.uid) : 'rib:3';
 }
-const image = (src: string): HTMLImageElement => Object.assign(new Image(), { src, draggable: false });
+const image = (src: string, round = false): HTMLImageElement => { const im = Object.assign(new Image(), { src, draggable: false }); if (round) im.dataset['round'] = 'true'; return im; };
+/** The rib that a part of hers is nearest to: that stays in its place when the part is gone. */
+function ribBy(part: string): string {
+  const at = placeOf(part); if (at === null) return 'rib:3';
+  const far = (i: number): number => { const q = placeOf(`rib:${i}`); return q === null ? Infinity : Math.hypot(q.x - at.x, q.y - at.y); }; return `rib:${[0, 1, 2, 3, 4].reduce((a, b) => (far(b) < far(a) ? b : a))}`;
+}
 
 /** A container of hers as her hand takes it. */
 const boxOf = (i: number, racks: number): Errand['loads'][number] => ({ id: `box:${i}`, from: placeOf(`box:${i}`), el: image(url(`box-${paintNumber(boxPaint(i, racks))}`)), wide: null });
@@ -123,30 +128,30 @@ function usePull(crew: RefObject<Crew | null>, obs: Observation | null, page: Po
 }
 /** Her arms on this page, and the containers that are paid and that no hand has taken yet. */
 function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: ReturnType<typeof lies>) {
-  const host = useRef<HTMLDivElement>(null), crew = useRef<Crew | null>(null), [owed, setOwed] = useState(0), arms = obs?.arms.length ?? 0;
+  const host = useRef<HTMLDivElement>(null), crew = useRef<Crew | null>(null), due = useRef<(() => Errand)[]>([]), [owed, setOwed] = useState(0), arms = obs?.arms.length ?? 0;
   useEffect(() => { if (host.current === null) return; const mine = (crew.current = new Crew(host.current, whale.arms, { calm: calm(), pace })); return () => { mine.dispose(); crew.current = null; }; }, []);
   useEffect(() => crew.current?.lies(arms, box, stand), [arms, box, stand.x, stand.y, stand.w]);
   useLayoutEffect(() => {
     if (obs === null || page === null) return;
-    const dock = `${obs.act}:${obs.chart.at}`, was = before?.dock === dock ? before : null, errands: Errand[] = []; let paid = obs.containers;
+    const dock = `${obs.act}:${obs.chart.at}`, was = before?.dock === dock ? before : null; let paid = obs.containers;
     for (const key of was === null ? [] : keysOf(page)) {
       if (isDone(was!.page, key) && !isDone(page, key)) crew.current?.recalls(key);
       if (isDone(was!.page, key) || !isDone(page, key)) continue;
       const at = document.querySelector(`.lk-hand[data-of="${CSS.escape(key)}"]`)?.getBoundingClientRect(), held = was!.held.get(key); if (at === undefined || held === undefined) continue;
       const deal = was!.page.deals.find((d) => d.key === key), n = deal?.price ?? was!.page.home.price, part = placeFor(key, was!, obs), first = paid; paid += n;
       // What stays here comes out of her too, before the containers it costs.
-      const stays = key !== 'home' ? undefined : was!.obs.deck.find((c) => !obs.deck.some((q) => q.uid === c.uid)), looks = stays === undefined ? null : pictureOf(stays);
-      errands.push({
+      const stays = key !== 'home' ? undefined : was!.obs.deck.find((c) => !obs.deck.some((q) => q.uid === c.uid)), looks = stays === undefined ? null : pictureOf(stays), rib = stays === undefined ? 'rib:3' : ribBy(cardPart(stays.uid));
+      due.current.push(() => ({
         id: key, held, wrist: { x: at.left + at.width * WRIST, y: at.bottom }, bay: { x: at.left, y: at.top, w: at.width, h: at.height }, scale: box.scale, glow: deal?.goods.kind === 'blood' ? 'blood' : 'skin', brings: deal !== undefined && deal.goods.kind !== 'surgery',
-        loads: [...(looks === null ? [] : [{ id: cardPart(stays!.uid), from: placeOf(cardPart(stays!.uid)) ?? placeOf('rib:3'), el: image(looks), wide: at.height * 0.42 }]), ...Array.from({ length: n }, (_, i) => boxOf(first + i, obs.racks.all))],
+        loads: [...(looks === null ? [] : [{ id: cardPart(stays!.uid), from: placeOf(rib), el: image(looks.src, looks.round), wide: at.height * 0.5 }]), ...Array.from({ length: n }, (_, i) => boxOf(first + i, obs.racks.all))],
         to: () => placeOf(part), taken: () => setOwed((x) => x - n),
-      });
+      }));
       if (n > 0) setOwed((x) => x + n);
     }
-    // Her arms are there a moment after the page is: whoever comes back to a dock with something paid waits for them.
-    if (errands.length > 0) queueMicrotask(() => { for (const e of errands) if (crew.current !== null) crew.current.sends(e); else e.taken(); });
     before = { dock, obs, page, held: new Map([...document.querySelectorAll<HTMLElement>('.lk-hand')].flatMap((el) => { const held = el.querySelector<HTMLElement>('.lk-held'); return held === null ? [] : [[el.dataset['of']!, held] as const]; })) };
   }, [obs, page]);
+  // She has her place on this page, and her arms are there, only when it is drawn: whoever comes back to a dock with something paid waits for that.
+  useEffect(() => { if (due.current.length === 0) return; const frame = requestAnimationFrame(() => { for (const errand of due.current.splice(0)) crew.current?.sends(errand()); }); return () => cancelAnimationFrame(frame); }, [obs, page]);
   const lifted = usePull(crew, obs, page);
   // The page is drawn larger or smaller than the window: her arms are reckoned in the window's pixels.
   const layer = <div ref={host} className="lk-crew" style={{ width: innerWidth, height: innerHeight, transform: `scale(${1 / box.scale}) translate(${-box.offset.x}px, ${-box.offset.y}px)` }} />;

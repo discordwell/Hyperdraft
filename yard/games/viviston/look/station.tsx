@@ -46,7 +46,7 @@ function Holds({ high, skin, id, src, round = false }: Of & { readonly id: strin
 }
 /** A part that is held out: painted hand and all, or its own picture in a hand. */
 export function PartHeld({ card, high, skin }: Of & { readonly card: CardOffer }) {
-  const own = partIn(card.id); if (own === null) { const cut = painted(`find/${card.id}`), old = partPicture(card); return cut === null && old === null ? <Held pinch={pinched(high)}><Fingers high={high} skin={skin} front={false} /></Held> : <Holds high={high} skin={skin} id={card.id} src={cut ?? old!.url} round={cut === null && old!.shows} />; }
+  const own = partIn(card.id); if (own === null) { const by = pictureOf(card); return by === null ? <Held pinch={pinched(high)}><Fingers high={high} skin={skin} front={false} /></Held> : <Holds high={high} skin={skin} id={card.id} {...by} />; }
   const { hand, src } = own, s = high / (hand.wrist.y + 8), reach = 176 * s;
   return (
     <Held pinch={pinched(high)}>
@@ -55,8 +55,8 @@ export function PartHeld({ card, high, skin }: Of & { readonly card: CardOffer }
     </Held>
   );
 }
-/** The picture of a part of hers, as she hands it over. */
-export const pictureOf = (card: Pick<CardOffer, 'id' | 'way'>): string | null => painted(`find/${card.id}`) ?? partPicture(card)?.url ?? null;
+/** A part by itself: cut free, or its old picture, whose ground is taken away. */
+export function pictureOf(card: Pick<CardOffer, 'id' | 'way'>): { readonly src: string; readonly round: boolean } | null { const cut = painted(`find/${card.id}`), old = partPicture(card); return cut !== null ? { src: cut, round: false } : old === null ? null : { src: old.url, round: old.shows }; }
 
 /** Somebody who comes up out of the station, as far as the chest. */
 export function Comes({ id, high }: { readonly id: string; readonly high: number }) {
