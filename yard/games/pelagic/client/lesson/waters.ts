@@ -147,6 +147,8 @@ export const misses = (over: string | null): void => void (missed = over);
 export type Move = { readonly take: { readonly follower: number } | "card"; readonly to: "strike" | "guard" | "food" | "water" | "maren" };
 type Taught = Step<Water> & { /** It goes on in the water, and in the turn, the step before it left. */ readonly goesOn?: true; /** More of the hunt comes as it begins. */ readonly comes?: true; /** What is heard as it goes on. */ readonly heard?: string; /** What is to be done next, for as long as the page points at it; "end": END TURN. */ move(now: Water): Move | "end" | null };
 
+const WITH_INK = /^(order|play|mech:fall:ink):/;
+
 const steps = (): readonly Taught[] => {
   const { strike, guard, feed, cards, ink } = dive();
   const bosun = fallOf(strike).followers[0]!.id;
@@ -169,8 +171,9 @@ const steps = (): readonly Taught[] => {
       state: guard,
       moves: /^order:/,
       also: /^order:/,
-      given: (w) => sent(w, "sg"),
-      asks: guards,
+      // END TURN is open from the start: what it does to her is on it, and seen when it is pressed.
+      given: () => true,
+      asks: "",
       // Said for as long as the strike would reach her.
       then: [(w) => (sent(w, "g") ? "" : guards())],
       good: lives,
@@ -208,12 +211,12 @@ const steps = (): readonly Taught[] => {
       comes: true,
       heard: "kin.comes",
       state: ink,
-      moves: /^(order|play|mech:fall:ink):/,
-      also: /^order:/,
-      // The source laid, nothing stops the squids; inked, everyone she has is just enough.
-      given: (w) => fallOf(w).hand.length === 0 && (!inked(w) || winsOf(w.obs.turn?.outcome ?? null, UID.hunter)),
-      asks: (w) => (inked(w) ? "" : by(missed === "Ink" ? "Nothing stopped them. Drag the card to Maren as ink." : "Drag the card to Maren as ink: its light stops every squid.")),
-      then: [""],
+      moves: WITH_INK,
+      also: WITH_INK,
+      // Without ink nothing stops the squids; inked, everyone she has is just enough.
+      given: (w) => !inked(w) || winsOf(w.obs.turn?.outcome ?? null, UID.hunter),
+      asks: "",
+      then: [(w) => (inked(w) ? "" : by(missed === "Ink" ? "Nothing stopped them. Drag the card to Maren as ink." : "Drag the card to Maren as ink: its light stops every squid."))],
       good: beaten,
       answer: "",
       move: (w) => {

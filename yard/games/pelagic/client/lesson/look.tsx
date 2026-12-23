@@ -45,8 +45,10 @@ ${over === "Ink" ? "" : '[data-region="refused"] { visibility: hidden; }'}
 body:has([data-region="lesson"][data-waits="end"]) [data-control="end-turn"]:not(:disabled) { outline: none; }
 @keyframes pg-lesson-goes { 0%, 90%, 100% { opacity: 0; transform: scale(.4); } 25%, 55% { opacity: 1; transform: none; } }
 @keyframes pg-lesson-comes { from { translate: 0 90%; } }
+@keyframes pg-lesson-pressed { from { opacity: 0; } }
 ${still ? "" : `[data-hand-card] { animation: pg-lesson-comes .42s cubic-bezier(.2, .8, .3, 1) backwards; }
 [data-hand-card] ~ [data-hand-card] { animation-delay: 80ms; }
+[data-hollow] { animation: pg-lesson-pressed .3s .16s ease-out backwards; }
 [data-region="fight"]:not([data-lost]) [data-shore] { transition: opacity .5s ease-out; }
 [data-region="fight"]:not([data-lost], [data-won], [data-swims]) > :not([data-region="band"], [data-in-water]), [data-region="fight"]:not([data-lost]) [data-region="water"] { transition: opacity .3s ease-out; }`}
 ${leaves ? '[data-region="water"] > * { opacity: 0 !important; transition: opacity .2s linear !important; }' : ""}
@@ -74,8 +76,8 @@ export function useFirst(m: Model): void {
 /** How long what came of a turn is looked at before it goes on: to the next water, on in the same one, or back after a wrong move. */
 const SEEN_MS = { on: 250, stays: 120, wrong: 100 };
 
-/** Goes on by itself: she swims on; the hunt goes on where it is; or, after a wrong move, all goes back to how it stood. */
-function useTide(said: Said): void {
+/** Goes on by itself: she swims on; the hunt goes on where it is; or, after a wrong move, all goes back to how it stood. `still`: everyone is where they belong at once. */
+function useTide(said: Said, still: boolean): void {
   useEffect(() => {
     const on = said.buttons.find((b) => b.is === "on");
     if (said.good === null || on === undefined) return;
@@ -83,15 +85,15 @@ function useTide(said: Said): void {
     const next = good ? waters()[at + 1] : undefined;
     const t = setTimeout(() => {
       misses(good ? null : over);
-      if (!good) live.anew();
+      if (!good || (still && next?.goesOn !== true)) live.anew();
       else if (next?.goesOn !== true) live.onward();
-      else if (next.comes === true) live.more();
+      else if (next.comes === true && !still) live.more();
       on.go();
       const heard = !good ? "ui.undo" : next?.goesOn === true ? next.heard : "ui.down";
       if (heard !== undefined) sayTouch("back", { kind: "control", id: `${HOMING}${heard}` });
     }, !good ? SEEN_MS.wrong : next?.goesOn === true ? SEEN_MS.stays : SEEN_MS.on);
     return () => clearTimeout(t);
-  }, [said]);
+  }, [said, still]);
 }
 
 /** Where a move goes: the place itself, not where a finger that carries a fish there is; and of the whole water the clear middle of it. */
@@ -124,14 +126,14 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
   const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
   const plays = m.shell.busy || quiet;
   const still = levelOf(m.shell.settings.motion) === "off";
-  useTide(said);
+  useTide(said, still);
   // Over, or skipped: she swims on to where the run is. Its first water is this one's like, and no other: from the first of
   // the lesson, or into any other water, everyone comes in as in any hunt.
   const store = useStore();
-  const here = useRef({ at: said.at, sea: "" });
-  here.current = { at: said.at, sea: seaOf(m.obs) };
+  const here = useRef({ at: said.at, sea: "", still });
+  here.current = { at: said.at, sea: seaOf(m.obs), still };
   useLayoutEffect(() => () => {
-    if (here.current.at > 0 && seaOf(store.obs() as Model["obs"]) === here.current.sea) return live.onward();
+    if (here.current.at > 0 && !here.current.still && seaOf(store.obs() as Model["obs"]) === here.current.sea) return live.onward();
     dives();
     live.anew();
   }, []);

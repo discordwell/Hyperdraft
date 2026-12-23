@@ -812,8 +812,9 @@ export class Scene {
     return false;
   }
 
-  /** Whether each figure of the board stands near its place; a hunter that is beaten lies in its own. */
+  /** Whether each figure of the board stands near its place; a hunter that is beaten lies in its own. Where Maren has fallen nobody goes back to his: the page stood 2.5 s longer for her own, who had come to her (2026-12-23). */
   placed(): boolean {
+    if (this.actor(FIG.hero)?.end != null) return true;
     for (const a of this.actors.values()) if (!a.gone && !a.out && a.end === null && Math.hypot(a.x - a.goal.x, a.y - a.goal.y) > 26) return false;
     return true;
   }

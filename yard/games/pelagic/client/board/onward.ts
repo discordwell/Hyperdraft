@@ -26,10 +26,17 @@ export const unwritten = (b: Board): Board => ({ ...b, lanes: [], verdict: null,
 
 const late = (from: number) => (t: number): number => 1 - (1 - clamp((t - from) / (1 - from))) ** 3;
 
+/** The dark of a turn that would kill her lies over all the water: it lifts where she is, and none of it goes by with what she leaves. */
+const lit = (was: Scene): void => void Object.assign(was.mood, { dusk: 0, hold: 0 });
+
 /** She sets out from `was`, and everyone of the board that `s` is laid for with her. */
 export function setsOut(s: Scene, was: Scene): void {
   if (was.way !== null) was.way = null;
   s.way = { was, at: s.clock };
+  Object.assign(s.mood, { dusk: was.mood.dusk, hold: was.mood.hold });
+  // Left in the middle of a turn: what would strike there lets go of her.
+  if (was.board.lanes.length > 0) was.set(unwritten(was.board));
+  lit(was);
   const { m } = s;
   const secs = WAY.comes + WAY.in;
   for (const a of s.actors.values()) {
@@ -73,6 +80,7 @@ export function comeIn(s: Scene, had: ReadonlySet<string>): void {
 export function stepOnward(s: Scene, dt: number): void {
   if (s.way === null) return;
   s.way.was.step(dt);
+  lit(s.way.was);
   const t = s.clock - s.way.at;
   if (t > WAY.secs) return void (s.way = null);
   // What drifts in the water goes by as fast as that does.
