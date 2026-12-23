@@ -104,6 +104,9 @@ export function makeCards({ R }) {
   }
   const draw = (id, w, h) => picture(PICTURES[id], w, h, CARD)
   /** She herself from above, as she is now: list: her parts, [{ id, bay }]. Bow to the right, or upright: ahead. She fills the picture */
-  const above = (list, w, h, upright = false) => picture([0, 72, (a) => a.her({ parts: list, turn: upright ? -PI / 2 : 0 })], w, h, { at: [0.5, 0.5], wide: 0.98, high: 0.98 })
+  const above = (list, w, h, upright = false) => {
+    const turn = upright ? -PI / 2 : 0, cv = picture([0, 72, (a) => a.her({ parts: list, turn })], w, h, { at: [0.5, 0.5], wide: 0.98, high: 0.98 })
+    cv.bays = BAYS.map(({ x, s }) => { const p = V(x, 12, s * 36).applyAxisAngle(V(0, 1, 0), -turn).project(set.cam); return [(1 + p.x) / 2, (1 - p.y) / 2] }); return cv // where on the picture each bay lies, in parts of its width and height: her page puts names and presses there
+  }
   return { draw, above, ids: () => Object.keys(PICTURES) }
 }
