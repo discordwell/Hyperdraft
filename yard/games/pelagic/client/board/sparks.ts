@@ -4,11 +4,12 @@
 
 import { subjectOf } from "../../skin/cast.ts";
 import { FIG } from "../shape.tsx";
-import type { Board, Fish, Hunter, Kin } from "./board.ts";
+import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import type { Board, Fish, Hunter, Kin, Lane } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
-import { struckAt } from "./stand.ts";
+import { byHunter, struckAt } from "./stand.ts";
 
 /** The teeth round one of hers that strikes: how many, how far they stand out, and how far they have shut on it. */
 export type Bite = Moving & { n: number; open: number; shut: number };
@@ -16,6 +17,8 @@ export type Bite = Moving & { n: number; open: number; shut: number };
 export type Beam = Moving & { open: number; cross: number };
 /** One of hers the Fangtooth counts: its shape, how far that stands in each of its strikes, and how bright the thread from it is lit as it is counted. */
 export type Seen = Moving & { readonly art: string; open: number; lit: number };
+/** The Pram Bug's long hook, out of the strike that reaches Maren: where it points, how far it has got there, and how far it is shut on whom it takes. */
+export type Hook = Moving & { who: FigureId | null; x: number; y: number; way: number; shut: number };
 export type SparksNow = {
   readonly bites: Map<number, Bite>;
   /** Whom they have shut on, as far as the replay has told, and when. */
@@ -27,8 +30,9 @@ export type SparksNow = {
   glare: Moving & { hides: number };
   /** Whom of hers the Fangtooth has before its eyes, by their ids, in the order they came. */
   readonly crowd: Map<number, Seen>;
+  hook: Hook;
 };
-export const newSparks = (): SparksNow => ({ bites: new Map(), bitten: new Map(), jet: { v: {}, at: null, ink: 0, soon: 0 }, beams: new Map(), glare: { v: {}, hides: 0 }, crowd: new Map() });
+export const newSparks = (): SparksNow => ({ bites: new Map(), bitten: new Map(), jet: { v: {}, at: null, ink: 0, soon: 0 }, beams: new Map(), glare: { v: {}, hides: 0 }, crowd: new Map(), hook: { v: {}, who: null, x: 0, y: 0, way: 0, shut: 0 } });
 
 const wordOf = (h: Pick<Hunter, "own"> | null): string | undefined => h?.own?.word;
 /** One that cuts whoever strikes it, by as many as strike. */
@@ -50,6 +54,12 @@ export function crowdOf(b: Pick<Board, "fish" | "ghosts" | "hunter">): readonly 
   const all = [...b.fish.filter((f) => f.dies !== "now" && f.dies !== "end" && !f.leaves), ...b.ghosts.filter((x) => !x.goes)];
   return all.map(({ id, art }) => ({ id, art })).slice(0, b.hunter!.own!.will);
 }
+
+/** One that makes a Pram of her smallest for the first strike of its that gets to her; and how many Prams it pushes at once (content/foes.ts `most`). */
+export const takesPrams = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "barrels";
+export const PRAMS = 2;
+/** The strike of its that takes somebody by the plan: the first that gets to Maren. */
+export const taker = (b: Pick<Board, "lanes">): Lane | undefined => b.lanes.find((l) => byHunter(l.ref) && l.comes && l.reaches > 0);
 
 /** One that nobody finds while so many of its kin shine before it; whether that is so now; and whether that kin shines. */
 export const behindLights = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "lights";
@@ -89,6 +99,19 @@ export function stepSparks(s: Scene, dt: number): void {
     follow(q, "cross", hidden ? 1 : 0, 6, dt);
     if (!on && q.open < 0.03) now.beams.delete(uid);
   }
+  // It has hold of that one till it has come over: then the hook goes back for another.
+  const goes = takesPrams(b.hunter) ? b.fish.find((f) => f.goes === "over" && s.actor(f.fig)?.gone === false) : undefined;
+  const prey = goes === undefined ? undefined : s.actor(goes.fig);
+  if (prey !== undefined) {
+    if (now.hook.who === null) Object.assign(now.hook, { x: prey.x, y: prey.y });
+    now.hook.who = prey.id;
+    follow(now.hook, "x", prey.x, 13, dt);
+    follow(now.hook, "y", prey.y, 13, dt);
+  }
+  const taken = prey !== undefined && s.past.dead.has(prey.id);
+  follow(now.hook, "way", prey === undefined ? 0 : taken || s.calm ? 1 : 0.94 + 0.04 * Math.sin(s.clock * 2.2), prey === undefined ? 9 : 7, dt);
+  follow(now.hook, "shut", taken ? 1 : 0, taken ? 30 : 8, dt);
+  if (prey === undefined && now.hook.way < 0.04) now.hook.who = null;
   const seen = crowdOf(b);
   for (const f of seen) if (!now.crowd.has(f.id)) now.crowd.set(f.id, { v: {}, art: f.art, open: 0, lit: 0 });
   for (const [id, q] of now.crowd) {

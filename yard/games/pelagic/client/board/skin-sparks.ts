@@ -10,10 +10,11 @@ import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 import type { Pt } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
+import { redEyes } from "./skin-own.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER, dots } from "./skin-paint.ts";
 import type { Bite } from "./sparks.ts";
-import { farOff, glareAt } from "./sparks.ts";
+import { PRAMS, farOff, glareAt, takesPrams, taker } from "./sparks.ts";
 import { byHunter, den, fishSize, hunterSize, hunterTag } from "./stand.ts";
 
 /** One long tooth, its point at (x, y), standing back from there the way `rot` points. */
@@ -269,10 +270,120 @@ function counted(g: G, s: Scene, act: Act): void {
   }
 }
 
+const BUG = { shell: "#c4e2e4", shade: "#8fb2c9", claw: "#f0596a", light: "#ffb0ae" } as const;
+
+/** The Pram Bug's hook: out of the end of the strike that gets to Maren, round her, and over the smallest of hers. */
+function hook(g: G, s: Scene): void {
+  const { hook: q } = s.sparks;
+  const lane = taker(s.board);
+  const l = lane === undefined ? undefined : s.lanes.get(lane.ref);
+  if (q.who === null || q.way < 0.03 || l === undefined) return;
+  const from = l.way.way.pts.at(-1)!;
+  const under = q.y > s.m.maren.y + 40;
+  const size = s.actor(q.who);
+  // It stops over that one's back, or before it, and the claws go round it.
+  const T = { x: q.x + (size?.w ?? 60) * 0.3, y: q.y + (under ? -0.44 : -0.46) * (size?.h ?? 50) - 6 };
+  const mid = { x: lerp(from.x, T.x, 0.5), y: under ? Math.max(from.y, T.y) + 34 : Math.min(from.y, T.y) - 150 };
+  const at = (u: number): Pt => ({ x: (1 - u) ** 2 * from.x + 2 * u * (1 - u) * mid.x + u * u * T.x, y: (1 - u) ** 2 * from.y + 2 * u * (1 - u) * mid.y + u * u * T.y });
+  const way = clamp(q.way);
+  const joints = [0, 0.36, 0.72, 1].map((u) => at(u * way));
+  g.save();
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  // Jointed, as its legs are.
+  for (const [col, more] of [[C.ink, 5], [BUG.shell, 0], [BUG.shade, -8]] as const) {
+    g.strokeStyle = col;
+    for (let i = 0; i < 3; i++) {
+      g.lineWidth = Math.max(1.6, 15 - 2.6 * i + more);
+      g.beginPath();
+      g.moveTo(joints[i]!.x, joints[i]!.y + (more < 0 ? 3 : 0));
+      g.lineTo(joints[i + 1]!.x, joints[i + 1]!.y + (more < 0 ? 3 : 0));
+      g.stroke();
+    }
+  }
+  for (const p of joints.slice(1, 3)) {
+    g.fillStyle = BUG.shade;
+    g.strokeStyle = C.ink;
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.arc(p.x, p.y, 7.6, 0, TAU);
+    g.fill();
+    g.stroke();
+  }
+  // Two claws at the end of it, that open and close on nothing till they have somebody.
+  const E = joints[3]!;
+  const before = joints[2]!;
+  const waits = s.calm ? 0.5 : 0.5 + 0.5 * Math.sin(s.clock * 4.4);
+  const gape = lerp(0.62 + 0.22 * waits, 0.16, clamp(q.shut));
+  g.translate(E.x, E.y);
+  g.rotate(Math.atan2(E.y - before.y, E.x - before.x) * 0.35 + (Math.PI / 2 + 0.5) * 0.65);
+  const long = clamp((size?.h ?? 50) * 0.72, 34, 62);
+  for (const side of [1, -1]) {
+    g.save();
+    g.rotate(side * gape);
+    for (const [col, w] of [[C.ink, 15], [BUG.claw, 10], [BUG.light, 3]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.quadraticCurveTo(long * 0.62, side * long * 0.2, long, -side * long * 0.3);
+      g.stroke();
+    }
+    g.restore();
+  }
+  g.restore();
+}
+
+/** The two Prams it can push at once, beside it: a barrel each, empty, or with whoever is its Pram now looking out; the next one it would fill is pale. */
+function prams(g: G, s: Scene, H: Actor, act: Act): void {
+  const stand = s.board.kin.filter((k) => k.glass && !s.past.dead.has(k.fig) && s.actor(k.fig)?.gone !== true).map((k) => k.art);
+  const soon = s.board.fish.filter((f) => f.goes === "over").map((f) => ({ art: f.art, over: s.past.dead.has(f.fig) }));
+  const all = [...stand.map((art) => ({ art, over: true })), ...soon];
+  const lair = den(s.board, s.m);
+  const x = Math.min(s.m.W - 38, lair.x + H.size.w * 0.5 + 40);
+  g.save();
+  g.globalAlpha *= clamp(H.fade) * (1 - clamp(H.dead));
+  for (let i = 0; i < PRAMS; i++) {
+    const q = all[i];
+    const [w, h] = [27, 26];
+    g.save();
+    g.translate(x, lair.y - 62 + 74 * i + (s.calm ? 0 : 2 * Math.sin(s.clock * 1.4 + i)));
+    g.rotate(0.12 * (i === 0 ? 1 : -1));
+    g.lineCap = "round";
+    const round = new Path2D();
+    round.moveTo(-w, -h);
+    round.quadraticCurveTo(-w - 7, 0, -w, h);
+    round.ellipse(0, h, w, 8, 0, Math.PI, 0, true);
+    round.quadraticCurveTo(w + 7, 0, w, -h);
+    round.ellipse(0, -h, w, 8, 0, 0, Math.PI, true);
+    if (q !== undefined) {
+      g.globalAlpha *= q.over ? 1 : 0.55 + (s.calm ? 0 : 0.2 * Math.sin(s.clock * 4));
+      g.fillStyle = q.over ? "rgba(36,29,58,.82)" : "rgba(36,29,58,.4)";
+      g.fill(round);
+      const size = fishSize(q);
+      const k = Math.min((w * 1.7) / size.w, (h * 1.5) / size.h);
+      drawFlat(g, { art: q.art, x: 0, y: 0, h: size.h * k, rot: 0, f: -1, roll: 0 }, act, 0.9, WATER.clear);
+      redEyes(g, { x: 0, y: 0, rot: 0, f: -1, w: 56, h: 50 }, s.clock + i, q.over ? 1 : 0.7);
+    }
+    if (q?.over !== true) g.setLineDash([6, 7]);
+    for (const [col, lw] of [[C.ink, 6], [WATER.clear, 2.8]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = lw;
+      g.stroke(round);
+      g.beginPath();
+      g.ellipse(0, -h, w, 8, 0, 0, TAU);
+      g.stroke();
+    }
+    g.restore();
+  }
+  g.restore();
+}
+
 /** In the water behind everything. */
-export function paintSparksWater(g: G, s: Scene): void {
+export function paintSparksWater(g: G, s: Scene, act: Act): void {
   const H = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
   if (H !== undefined && s.sparks.crowd.size > 0) looks(g, s, H);
+  if (H !== undefined && takesPrams(s.board.hunter)) prams(g, s, H, act);
 }
 
 /** Under the animals. */
@@ -299,6 +410,7 @@ export function paintSparksUnder(g: G, s: Scene, act: Act): void {
 export function paintSparksOver(g: G, s: Scene): void {
   const me = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
   if (me !== undefined) dazzled(g, s, me);
+  hook(g, s);
   for (const [id, q] of s.sparks.bites) {
     const a = s.actor(FIG.follower(id));
     if (a !== undefined && !a.gone) jaw(g, a, q, s.clock, s.calm);

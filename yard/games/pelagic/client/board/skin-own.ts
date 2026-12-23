@@ -126,7 +126,7 @@ function wake(g: G, a: Actor, m: Measure, clock: number): void {
 }
 
 /** The eyes of whoever lives in a skin: they look out of the dark of it. `at`: its body's middle. */
-function redEyes(g: G, a: { readonly x: number; readonly y: number; readonly rot: number; readonly f: number; readonly w: number; readonly h: number }, clock: number, alpha: number): void {
+export function redEyes(g: G, a: { readonly x: number; readonly y: number; readonly rot: number; readonly f: number; readonly w: number; readonly h: number }, clock: number, alpha: number): void {
   if (alpha < 0.03) return;
   const r = clamp(Math.min(a.w, a.h) * 0.12, 5.5, 11);
   g.save();

@@ -130,7 +130,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
 
   paintOwnUnder(g, s, act);
-  paintSparksWater(g, s);
+  paintSparksWater(g, s, act);
 
   // Her ink, gathered behind her before it goes out.
   if (s.pool !== null) {
