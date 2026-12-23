@@ -10,7 +10,7 @@ import { Bench } from './Bench';
 import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
 import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
 import { isBlow, setsOut, styleOf, timesOf, type Blow, type Clock as Times } from './beat';
-import { foresee } from './foresee';
+import { foresee, NOTHING } from './foresee';
 import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { fetchForMatch, fetchPrograms } from './pictures';
@@ -125,7 +125,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   useCrowd(table);
   const { zone, hold, by, preview, bind } = play;
   const happening = !!table.beat || (!!table.coming && table.beats.length > 0);
-  const seen = useMemo(() => foresee(board, preview as Preview | null), [board, preview]);
+  const done = !!table.over && !table.lookingBack, seen = useMemo(() => (done ? NOTHING : foresee(board, preview as Preview | null)), [done, board, preview]);
 
   const on = (who: Who) => (board === now ? zone(`${who}.robots`) : board[who].robots.map((id) => ({ id, ghost: false })));
   const you = on('you'), foe = on('foe');

@@ -10,10 +10,11 @@ import type { BoardProps } from '../../module';
 import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
+import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
 import { Aims, Asked, Buried, Uses, drawn, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { InAir, clockOf, useFelt, useForetold } from '../../magic/clock';
-import { useHeldUp } from '../../magic/held';
+import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, type Going } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
 import { upright } from './flights';
 import { doesOf } from './blows';
@@ -376,17 +377,39 @@ function Banners({ lanes, fight, shown, short, bare }: { lanes: Lane[]; fight: C
 
 const nth = (n: number) => ['1st', '2nd', '3rd'][n - 1] ?? `${n}th`;
 
-/** Where one of theirs is held up in this moment. It is asked before the page is drawn anew. */
-function heldUp(id: string, l: Layout): string | null {
-  const face = document.querySelector<HTMLElement>(`.t-announce-card[data-card="${CSS.escape(id)}"] .t-announce-face`), home = document.querySelector('.ty')?.getBoundingClientRect(), r = face && upright(face);
-  return r?.width && home ? `translate(${u((r.left + r.width / 2 - home.left) / l.u - 80)}, ${u((r.top + r.height / 2 - home.top) / l.u - 109)}) scale(${(r.width / l.u / 160).toFixed(3)})` : null;
+/** Where one of theirs is held up, where it is bound, and what its face is doing. */
+interface Read { at: string; goal: Point | null; stirs: Going[] }
+/** As it is in this moment: it is asked before the page is drawn anew. */
+function heldUp(id: string, l: Layout): Read | null {
+  const box = document.querySelector<HTMLElement>(`.t-announce-card[data-card="${CSS.escape(id)}"]`), face = box?.querySelector<HTMLElement>('.t-announce-face'), home = document.querySelector('.ty')?.getBoundingClientRect();
+  if (!box || !face || !home) return null;
+  const r = upright(face);
+  if (!r.width) return null;
+  return { at: `translate(${u((r.left + r.width / 2 - home.left) / l.u - 80)}, ${u((r.top + r.height / 2 - home.top) / l.u - 109)}) scale(${(r.width / l.u / 160).toFixed(3)})`, goal: boundFor(box), stirs: goingsOf(face) };
 }
 
 /** Spells and abilities on their way; of several, in which order they will happen. */
 function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] }) {
-  const { board, table, card } = usePlay<MagicBoard>(), asks = table.yours || table.lookingBack;
-  // One of theirs stays where it was read, and goes to its place or at its victim from there. When it is for you to answer it, it lies before you.
-  const read = useRef(new Map<string, string | null>());
+  const { board, table, card, el } = usePlay<MagicBoard>(), asks = table.yours || table.lookingBack;
+  // One of theirs goes on from where it was read, and into its place or at its victim from there. When it is for you to answer it, it lies before you.
+  const read = useRef(new Map<string, Read | null>()), hung = useRef(new Map<string, Animation>());
+  useLayoutEffect(() => {
+    for (const { id } of board.stack) {
+      const lies = el(`thing:${id}`), up = read.current.get(id), goes = hung.current.get(id);
+      if (!lies || still() || typeof lies.animate !== 'function') continue;
+      if (up?.goal && !goes) {
+        hung.current.set(id, goesOn(lies, up.goal, { board, el }));
+        takesOver(lies.querySelector('.ty-face'), up.stirs);
+      } else if (!up && goes) { // now it is asked: from where it is it comes before you
+        const was = lies.getBoundingClientRect();
+        goes.cancel();
+        lies.querySelector('.ty-face')?.getAnimations().forEach((a) => a.cancel());
+        const is = lies.getBoundingClientRect(), k = is.width / lies.offsetWidth;
+        lies.animate([{ transform: `translate(${(was.left - is.left) / k}px, ${(was.top - is.top) / k}px)` }, { transform: 'translate(0, 0)' }], { duration: 350, easing: 'cubic-bezier(.2, .8, .25, 1)', composite: 'add' });
+        hung.current.delete(id);
+      }
+    }
+  });
   for (const it of board.stack) {
     if (asks) read.current.set(it.id, null);
     else if (!read.current.has(it.id)) read.current.set(it.id, it.by === 'foe' && it.kind === 'spell' ? heldUp(it.id, l) : null);
@@ -405,7 +428,7 @@ function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] 
         const c = it.card ? card(it.card) : undefined, k = spot.k * [1, 0.88, 0.8, 0.74][Math.min(3, i)], { does, n } = doesOf(it, c);
         return (
           <Thing key={it.id} id={it.id} className="ty-item" data-by={it.by} data-next={i ? undefined : ''} label={it.name}
-            style={{ zIndex: 20 - i, transform: read.current.get(it.id) ?? `translate(${u(first + i * step - 80)}, ${u(spot.y - 109)}) scale(${k.toFixed(3)}) rotate(${[-1.5, 1.2, 2.6, 3.5][Math.min(3, i)]}deg)` }}>
+            style={{ zIndex: 20 - i, transform: read.current.get(it.id)?.at ?? `translate(${u(first + i * step - 80)}, ${u(spot.y - 109)}) scale(${k.toFixed(3)}) rotate(${[-1.5, 1.2, 2.6, 3.5][Math.min(3, i)]}deg)` }}>
             <Face id={it.id} card={c} size="unit" />
             {stack.length > 1 && <span className="ty-nth">{nth(i + 1)}</span>}
             {it.kind !== 'spell' && <span className="ty-ability">{withSigns(it.text.replace(/ ?\([^)]*\)/g, ''))}</span>}

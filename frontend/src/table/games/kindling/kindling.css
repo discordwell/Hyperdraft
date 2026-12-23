@@ -275,7 +275,6 @@
 .kin-tools .t-controls .t-button { flex: 1; align-items: flex-end; padding: 0 0 calc(4 * var(--u)); background: none; color: #2b2f4a; box-shadow: none; font: 400 calc(20 * var(--u))/1.1 var(--t-display); filter: none; }
 .kin-tools .t-undo:only-child { flex: 0 0 50%; } /* alone it stands under its spool as it does beside the other */
 .kin-tools .t-undo span { display: none; }
-.kin-tools .t-undo small { display: none; }
 .kin-tools .t-controls .t-button:hover { transform: translateY(-2px); }
 .kin-tool-pictures { position: absolute; inset: 0; display: grid; grid-template: 100% / 1fr 1fr; justify-items: center; align-items: end; padding-bottom: calc(30 * var(--u)); pointer-events: none; filter: drop-shadow(0 5px 5px #2a224055); }
 .kin-spool { height: 68%; max-height: calc(70 * var(--u)); overflow: visible; }

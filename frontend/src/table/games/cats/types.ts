@@ -11,16 +11,15 @@ export type Part = [string, number];
 
 export interface CatCard {
   name: string;
-  /** `cat` has a number and a breed; `head` is the head of a house; `place` is one of its three places, its points or the hedge. */
-  kind: 'cat' | 'head' | 'place';
+  /** `cat` has a number and a breed; `head` is the head of a house; `place` is one of its three places, its points or the hedge; `sign` is one of the table. */
+  kind: 'cat' | 'head' | 'place' | 'sign';
   key: string;
   text: string;
-  short: string;
+  /** Of a cat and a head: `text` with a sign before the words it stands for, "{plate:+4}4 points" (Marks.tsx). */
+  says?: string;
   number: number;
   breed: Breed;
   breed_text: string;
-  /** The same in a few words, for the label of a cat that fights. */
-  breed_short: string;
   flavor: string;
   [key: string]: unknown;
 }

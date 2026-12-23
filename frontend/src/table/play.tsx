@@ -13,7 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { flushSync } from 'react-dom';
 import { Here, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
 import type { GameModule } from './module';
-import { PRESS_MS, dataset, useReading } from './reading';
+import { PRESS_MS, besideRead, dataset, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
@@ -46,6 +46,7 @@ const AWAY = { hand: 40, table: 20 };
 const AWAY_HIGH = 100;
 const UPWARD = 2.2; // how far a finger may go aside for each pixel up and still lift a card out of the hand
 const TWICE_MS = 350; // two clicks closer than this are one act
+const PULLED = 12; // px a finger goes that takes along the card it holds open to be read: more than one lying still wanders
 const BESIDE = 'Choose what it goes for, or put it back';
 
 /** Where a finger came down in the hand, on which card, and its way from there. */
@@ -65,6 +66,8 @@ interface Press {
   hand: boolean;
   at: number;
   told?: boolean;
+  /** It began on the shade of what was read: it may read the next one or pull it along, and let go it does nothing. */
+  reads?: boolean;
   way: Way;
 }
 /** Whether a finger went from the first point to the last without a turn: no point lies off the line between them. */
@@ -463,6 +466,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const live = useRef(now);
   live.current = now;
 
+  /** One the log names may be gone from the board. */
+  const isCard = useCallback((id: string) => id in live.current.board.cards || live.current.table.steps.some((s) => id in s.board.cards), []);
+
   const pick = useCallback((id: string, how: Grip, at: { x: number; y: number } | null) => {
     const next = takenUp(live.current.moves, id);
     const slot = at && readAt.current?.id === id ? el(thing(id))?.closest('[data-hand]')?.getBoundingClientRect() : undefined;
@@ -691,6 +697,15 @@ export function PlayProvider({ game, table, children, strip, over }: {
         setMark(before.mark);
       });
     };
+    /** Read, and then pulled: the sheet closes and the card comes along. */
+    const along = (e: PointerEvent) => {
+      if (!opened || Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) <= PULLED) return;
+      const { press } = opened;
+      opened = null;
+      if (!usable(press.id)) return;
+      pressed.current = { ...press, pulled: true };
+      flushSync(() => pick(press.id!, 'drag', { x: press.x, y: press.y }));
+    };
     const usable = (id: string | null) =>
       id !== null && live.current.table.yours && !live.current.sent
       && live.current.moves.some((m) => m.source === id && m.why_not === null);
@@ -706,8 +721,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (e.pointerId !== acting.current && !e.isPrimary) return;
         drop(); // nothing else is down: it was let go where the page did not see it
       }
-      const target = e.target as Element;
-      const touch = e.pointerType !== 'mouse';
+      const touch = e.pointerType !== 'mouse', beside = besideRead(e), target = beside ?? (e.target as Element);
+      if (!mount.contains(target)) return;
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       pressedAt.current = { x: e.clientX, y: e.clientY };
       if (e.button !== 0) return;
@@ -717,7 +732,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       acting.current = e.pointerId;
       opened = null;
       const id = dataset(target, 'thing');
-      const press: Press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, at: e.timeStamp, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
+      const press: Press = pressed.current = { id, target, x: e.clientX, y: e.clientY, touch, slid: false, hand: dataset(target, 'hand') !== null, reads: beside !== null, at: e.timeStamp, way: { from: id, points: [{ x: e.clientX, y: e.clientY }] } };
       // A touch keeps its element until it ends; the element under it is asked for by point instead.
       if (touch && target.hasPointerCapture?.(e.pointerId)) target.releasePointerCapture(e.pointerId);
       clearTimeout(timer);
@@ -725,7 +740,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (press.hand && !live.current.hold) setRaised(id);
         // On a slow page the finger may have moved long ago and the page hears of it only with its next picture.
         timer = setTimeout(() => requestAnimationFrame(() => {
-          if (id === null || pressed.current !== press || press.pulled) return;
+          if (id === null || !isCard(id) || pressed.current !== press || press.pulled) return;
           pressed.current = null;
           opened = { press, before: live.current };
           drop();
@@ -782,6 +797,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const touch = e.pointerType !== 'mouse';
       pointer.current = { x: e.clientX, y: e.clientY, touch };
       if (opened && Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) > SLACK) belated(e);
+      along(e);
       const s = live.current;
       pull(e.clientX, e.clientY);
       if (live.current.by !== null && !s.ways && !s.sent && (live.current.by === 'drag' || !touch)) {
@@ -825,7 +841,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         } else drop();
         return;
       }
-      if (!was) return;
+      if (!was || was.reads) return;
       const target = was.slid ? document.elementFromPoint(e.clientX, e.clientY) : was.target;
       const out = !was.hand || dataset(target, 'hand') === null; // else it slid along the hand, and was let go in it
       const early = s.table.page!.turn === 'you' && !s.table.lookingBack && (!s.table.yours || s.sent);
@@ -896,7 +912,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (spot && live.current.asked.spots.has(spot)) setAim(spot);
     };
 
-    mount.addEventListener('pointerdown', down);
+    const table = mount.closest('.t-table') ?? mount; // with what is read, which lies over the board
+    table.addEventListener('pointerdown', down as EventListener);
     mount.addEventListener('focusin', focus);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -905,14 +922,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
     pull(pointer.current.x, pointer.current.y); // pulled before the last move had come back: it comes along now
     return () => {
       clearTimeout(timer);
-      mount.removeEventListener('pointerdown', down);
+      table.removeEventListener('pointerdown', down as EventListener);
       mount.removeEventListener('focusin', focus);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('keydown', key);
     };
-  }, [mount, game, drop, give, pick, tap, keep, gather, laysOn, lay, note, look, spotAt, athome, refusedUnder]);
+  }, [mount, game, drop, give, pick, tap, keep, gather, laysOn, lay, note, look, isCard, spotAt, athome, refusedUnder]);
 
   // A card that asks for a target only once it is there ("when it enters, exile a creature") was let go on one already.
   useEffect(() => {
@@ -930,7 +947,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (put && s.hold === put.hold && !s.sent && !pointer.current.touch) setAim(spotAt(pointer.current.x, pointer.current.y, false));
   }, [put, spotAt]);
 
-  useReading({ parts: [mount, panels], live, pointer, setLooking, setRaised, drop });
+  useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop });
 
   const root = useCallback((el: HTMLElement | null) => {
     bind('root')(el);
