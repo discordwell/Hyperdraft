@@ -321,6 +321,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     const past = rest.find((x) => x.ev === "strike");
     if (c.kin !== null) put(first!.on + 1, own(lv, "land", who, { to: FIG.foe(c.kin), n: c.dealt }, past === undefined ? k : k * 0.6), ...(c.back > 0 ? [own(lv, "land", FIG.foe(c.kin), { to: who, n: c.back }, 0)] : []));
     if (c.hunter !== null) put((past ?? first!).on + 1, own(lv, "land", who, { to: FIG.foe(c.hunter), n: c.past }, k));
+    if (c.cut !== null) put(rest.at(-1)!.on, own(lv, "hurt", who, { to: FIG.foe(c.hunter!), n: c.cut }, k));
   }
 
   const chain = links(kids, told);
