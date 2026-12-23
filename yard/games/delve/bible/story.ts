@@ -164,7 +164,7 @@ const act1: Scene[] = [
   fight("a1.rock", 1, 2, "The Lone Rock", n("There's a rock in the field that wasn't there yesterday."), n("It falls apart into good square stone."),
     { optional: { name: "Haul the stone home", pays: [{ kind: "card" }] } }),
   { key: "a1.rocks", act: 1, day: 3, slot: "follow-up", follows: "a1.rock", title: "More Rocks", fight: true, names: { people: ["trader"], ...HOUSE },
-    opening: n("Three more rocks stand in the field, all facing your house."), close: n("They are three heaps of stone now. Tansy will buy some of that."),
+    opening: n("Three more rocks stand in the field, all facing your house."), close: n("They are three heaps of stone now."),
     optional: { name: "Sell her the stone", pays: [{ kind: "gold", amount: 25 }] } },
   // The fight the owner played as Three Wolves keeps its name (story 12); the flock is who the wolves came for.
   fight("a1.flock", 1, 2, "Three Wolves", n("Wolves have come up out of the hole after the wild sheep."), n("The sheep follow you home."),
@@ -191,7 +191,7 @@ const act1: Scene[] = [
   // 5.3 (LN53): the dark's answer where a player sees it work before he needs it.
   find("a1.seam", 1, 8, "A Lampstone Seam", n("Lampstone glows in a seam, and two rocks sit frozen half out of the wall beside it."), n("You chip the lampstone out, and the rocks don't move."),
     { optional: { name: "Take the whole seam", pays: [{ kind: "card" }] } }),
-  fight("a1.mule", 1, 9, "Tansy's Mule", n("Tansy's mule ran off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
+  fight("a1.mule", 1, 9, "The Cornered Mule", n("A mule ran off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
     { names: { people: ["trader"] }, optional: { name: "Lead it home", pays: [{ kind: "gold", amount: 20 }] } }),
 ];
 

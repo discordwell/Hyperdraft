@@ -818,7 +818,7 @@ export const GLYPHS = [
   "spread", "reveal",
   // What a Work does with a card left in the hand (2026-12-22): it stays for next turn, or fires from there
   "kept", "fires",
-  // Tansy's stall (2026-12-22): one card for another, where a ware for gold has its price
+  // A stall (2026-12-22): one card for another, where a ware for gold has its price
   "trade",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
@@ -940,6 +940,10 @@ export const RUN_ART = "bg/run";
  * under this key and stands in for in the packet's palette when it is missing (art.tsx).
  */
 export const HOUSE_ART = "bg/house";
+
+/** 2026-12-23: the art keys of the stone crusher beside the trader's cart (skin/stall.ts `crusher`): with a card going into it, and once it has had its one card of the visit. */
+export const CRUSHER_ART = "stall/crusher";
+export const CRUSHER_SPENT_ART = "stall/crusher-spent";
 
 /** G2: a keepsake's picture on the run bar and where one is offered (the shell's `ThingOffer` reads `relic/<id>`). */
 export const keepsakeArt = (relic: string): string => `relic/${relic}`;

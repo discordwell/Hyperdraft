@@ -82,7 +82,7 @@ export function foundNow(o: DelveObs, change: Change | null = null): ReturnType<
   return handAhead(playedGame(o.inner), { deck: Object.fromEntries(cards.map((card, i) => [i, { card }])), relics: relics.map((r) => r.relic), act: actAhead(o) });
 }
 
-/** Whether a card can be taken or given up on this page: an offer of cards, Tansy's stall, an event that deals in cards, a fire to burn one in. */
+/** Whether a card can be taken or given up on this page: an offer of cards, a stall, an event that deals in cards, a fire to burn one in. */
 export function dealsInCards(o: DelveObs): boolean {
   const s = o.inner.screen;
   if (s.view === "reward") return s.choice?.choice === "card" && s.choice.options.length > 0;

@@ -29,14 +29,14 @@ import { OfferedPair } from "../pair.tsx";
 import { Peekable } from "../peek.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, keepsakeArt } from "../shape.tsx";
-import { RestYard } from "../skin/theatre.tsx";
+import { RestYard, RoadsideStall } from "../skin/theatre.tsx";
 import { FireOut, LIST_LINE, NIGHT_LINE, NightChoice, NightKept, NightPick, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import type { Change } from "../event.ts";
 import { changes } from "../found.tsx";
 import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
-import { AddsGold, DARK, OPEN_REMOVAL, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, takeOutCosts, useCame, useLift, useOver, useTrading } from "../stall.tsx";
+import { AddsGold, Crusher, DARK, OPEN_REMOVAL, StallTakeOut, TradeWare, lightOf, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
 import { SHAKE_CSS, shake } from "../refused.tsx";
 import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
@@ -48,7 +48,7 @@ import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView, Gave } from "../event.ts";
 import { Given } from "../gave.tsx";
-import { DarkHere, Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -433,7 +433,7 @@ export function PhoneReward(props: Props) {
 const shift = (r: Rect, room: Rect): Rect => ({ x: r.x - room.x, y: r.y - room.y, w: r.w, h: r.h });
 
 /**
- * A keepsake she sells, on a phone (the lane's `KeepsakeWare`): the whole of it the button that buys it, its picture,
+ * A keepsake for sale, on a phone (the lane's `KeepsakeWare`): the whole of it the button that buys it, its picture,
  * and its name and what it does at 12 px in it at rest (a finger has no hover to read a tooltip by); its price under it.
  * Out of the gold's reach, dimmed, its price in the removal's rose; bought, faded under the keepsake's glyph.
  */
@@ -467,7 +467,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   );
 }
 
-/** A card of the pack on a phone: its name, its metal and its rim. A finger drags it across onto one of hers; up and down, the pack scrolls. */
+/** A card of the pack on a phone: its name, its metal and its rim. A finger drags it across onto a ware; up and down, the pack scrolls. */
 function PackTab(props: { readonly change?: Change | undefined; readonly c: PackCard; readonly o: DelveObs; readonly held: boolean; readonly lit: boolean; readonly picked: boolean; readonly shakes: number; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
   const { card, uid } = props.c;
   const f = faceOf(card, uid, props.o.inner);
@@ -501,43 +501,13 @@ function PackTab(props: { readonly change?: Change | undefined; readonly c: Pack
   );
 }
 
-/** Where a card of the pack is dragged to leave the deck, on a phone, and a press opens the deck to pick one: its glyph, its words and its price. */
-function PhoneTakeOut(props: { readonly s: Stall; readonly held: PackCard | null; readonly r: Rect; readonly open: () => void }) {
-  const { s, held } = props;
-  const price = s.fence.removalPrice;
-  const over = useOver() === DROP.takeOut;
-  const line = removalLine(s.removal, price, s.gold);
-  const tip = useTip({ title: "Take a card out", line, ...whyMore(s.removal === "short", line, "Take a card out") }, { focusable: false });
-  const as = held === null ? "rest" : s.takeOut(held.uid) === null ? "dark" : "lit";
-  const ink = wareInk(s.removal === "used" ? "sold" : s.removal === "short" ? "short" : "open");
-  return (
-    <span data-removal={s.removal} data-lit={as} style={at(props.r)}>
-      <TakeOutPress s={s} tip={tip} open={props.open} style={{ width: "100%", height: "100%", ...OUT_TILE, color: "var(--on-paper)", ...ink.paper("dashed", "var(--hot)"), ...lightOf(as, over) }}>
-        <span style={ink.picture}>
-          <Glyph name="out" size={30} />
-        </span>
-        <span style={ink.words}>Take a card out</span>
-        {s.removal !== "used" && (
-          <span {...takeOutCosts(s)} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 16 }}>
-            <Glyph name="gold" size={16} />
-            <span>{price}</span>
-          </span>
-        )}
-      </TakeOutPress>
-    </span>
-  );
-}
-
-/** The take-out tile's box on a phone, and the card's that went there. */
-const OUT_TILE: CSSProperties = { boxSizing: "border-box", padding: 4, display: "flex", flexDirection: "column", gap: 10, alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 12, lineHeight: 1.25, border: "var(--stroke) dashed var(--hot)" };
-
-/** Her own shelf's caption on a phone, at rest over it: where they come from, in the words the desk's tooltip says. */
-export const OWN_CAPTION = "Only at Tansy's: no fight gives these.";
+/** The caption of the two for gold on a phone, at rest over them: where they come from, in the words the desk's tooltip says. */
+export const OWN_CAPTION = "Only at a stall: no fight gives these.";
 
 /**
- * The trader on a phone (stall.tsx has what she trades and why; ADDENDUM-12, LN538, LN541): her shelf across the room,
- * scrolling where it is wider, what she trades first; Wren's pack in the column, a tab a card, each dragged across onto
- * one of hers or onto the take-out tile at the far left; and Leave under it.
+ * The trader on a phone (stall.tsx has what is traded and why; ADDENDUM-12, LN538, LN541): the cart's shelf across the
+ * room, its wares scrolling where they are wider, those traded for first; Wren's pack in the column, a tab a card, each
+ * dragged across onto a ware or onto the crusher at the far left; and Leave under it.
  */
 export function PhoneTrader(props: Props) {
   const o = pageObs(props.model);
@@ -554,32 +524,34 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const lift = useLift(props, s, o.inner);
   const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const gone = s.removal === "used" ? (props.model.removed ?? null) : null;
   const l = phoneTraderLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, pack: s.pack.length, line: t.line ?? "", leftover: s.rest.length });
   const shop = rectOf(l, "shop")!;
   const pack = rectOf(l, "pack")!;
   const line = rectOf(l, "line");
   const wares = { first: l.wares.filter((w) => w.group === "first"), own: l.wares.filter((w) => w.group === "own"), keepsake: l.wares.filter((w) => w.group === "keepsake") };
   const placed = (ware: WareAt): CSSProperties => ({ position: "absolute", left: ware.r.x - shop.x, top: ware.r.y - shop.y });
-  // No card of the pack pays for her own two or a keepsake: out of the light while one is held.
+  // No card of the pack pays for the two for gold or a keepsake: out of the light while one is held.
   const unlit = held === null ? {} : DARK;
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
-  // The card lifted is drawn over the finger, so hers is seen under it.
+  // The card lifted is drawn over the finger, so the ware is seen under it.
   const overTab = (t: Rect): Rect => ({ x: t.x + t.w / 2 - TAB_GHOST.w / 2, y: t.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h });
   return (
     <PhonePage {...props} region="fence">
       <style>{SHAKE_CSS}</style>
+      <div style={{ position: "absolute", left: 0, top: BAR_H, width: props.box.size.w, height: props.box.size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
+        <RoadsideStall place={placeOfAct(o.inner.run.act)} cart={l.cart} />
+      </div>
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
           {line !== null && (
-            <h2 className="display" style={{ ...at(shift(line, shop)), width: "max-content", zIndex: 1, margin: 0, background: "var(--back)", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
+            <h2 className="display" style={{ ...at(shift(line, shop)), width: "max-content", zIndex: 1, margin: 0, ...ON_TAG, padding: "0 6px", fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
               {t.line}
             </h2>
           )}
           {l.caption !== null && (
-            <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", textAlign: "center" }}>
+            <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", textAlign: "center", ...ON_TAG, padding: 0 }}>
               {OWN_CAPTION}
             </span>
           )}
@@ -612,7 +584,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
             <PackTab key={c.uid} c={c} o={o} held={held?.uid === c.uid} lift={lift(c.uid, overTab)} {...t.mine(c.uid)} lit={came.has(c.uid) || t.mine(c.uid).lit} />
           ))}
         </div>
-        {gone === null ? <PhoneTakeOut s={s} held={held} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} /> : <PhoneGone r={rectOf(l, "take out")!} uid={gone.uid as unknown as number} name={gone.name} />}
+        <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o.inner} r={rectOf(l, "take out")!} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
         {s.leave !== null && (
           <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP }}>
             Leave
@@ -624,17 +596,6 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
       {t.pair}
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o.inner).face, names)))(s.pack.find((x) => x.uid === uid))} />
     </PhonePage>
-  );
-}
-
-/** The card the trader just took out, on a phone: its name by the removal's glyph, in the take-out tile's place. */
-function PhoneGone(props: { readonly r: Rect; readonly uid: number; readonly name: string }) {
-  const tip = useTip(goneWords(props.name), { focusable: false });
-  return (
-    <span {...tip} role="img" aria-label={`${props.name} is out of your deck`} data-removed={String(props.uid)} data-gone-row="" style={{ ...at(props.r), ...OUT_TILE, borderRadius: "var(--radius-card)" }}>
-      <Glyph name="out" size={30} />
-      <span>{props.name}</span>
-    </span>
   );
 }
 

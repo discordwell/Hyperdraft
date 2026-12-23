@@ -170,7 +170,7 @@ describe("what each stop shows and does (LN28, LN46)", () => {
 
   it("the trader sells cards and removes one for gold: gold has a use (LN28)", () => {
     expect(rules.kinds["door"]!.does).toEqual({ does: "fence" });
-    expect(rules.kinds["door"]!.word).toBe("Trader");
+    expect(rules.kinds["door"]!.word).toBe("Stall");
   });
 
   // ADDENDUM 10 item 7 (2026-12-19): the boss's row waits on the map with the boss its one stop (content/map.ts `waits`);

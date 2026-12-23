@@ -42,7 +42,8 @@ import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, pho
 import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
-import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine, traderLine } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
+import { STALL_WHYS } from "./stall-whys.ts";
 import { choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
 import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
@@ -755,7 +756,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
     }
   });
 
-  it("opens the deck only on a press of the tile, and Back, a finger's size, shuts it with nothing taken", () => {
+  it("opens the deck only on a press of the crusher, and Back, a finger's size, shuts it with nothing taken", () => {
     const st = rich(frame(FRAME.trader), 999);
     for (const s of PHONES) {
       const shut = onPhone(st, s).markup;
@@ -796,7 +797,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
   });
 
   // 2026-12-22: under the pack, a finger on its way to the tile scrolled the pack, and the card was never lifted.
-  it("stands the take-out tile across from the pack, a finger's size, with its price and why no card may go", () => {
+  it("stands the crusher across from the pack, a finger's size, with its price and why no card may go", () => {
     for (const [gold, stock] of [[999, "open"], [40, "short"]] as const)
       for (const s of PHONES) {
         const st = rich(frame(FRAME.trader), gold);
@@ -1100,9 +1101,9 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
 
   // Regression (verify-r1, blocking): her line, drawn in the display face's capitals, was measured in the body face: it
   // took a line more than its room in WebKit.
-  it("gives her line the room it takes in the face it is drawn in, over her cards", () => {
+  it("gives why a card trades for nothing the room it takes in the face it is drawn in, over the cards", () => {
     for (const s of PHONES)
-      for (const line of [traderLine(true, true, true)!, traderLine(false, true, true)!, traderLine(false, false, true)!]) {
+      for (const line of STALL_WHYS) {
         const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, pack: 11, line, leftover: 0 });
         const r = l.parts.find((p) => p.name === "line")!.r;
         expect(wrap(line, 12, r.w, "display").lines, `${at(s)} "${line}"`).toBe(1);

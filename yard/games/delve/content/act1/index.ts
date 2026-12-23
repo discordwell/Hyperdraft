@@ -62,13 +62,13 @@ const MULE = personId("delve_mule");
 /**
  * The people of the act's fights, each in the picture and never in the fight: Marl (the story's surveyor; art id
  * `surveyor`), cornered at the back of his old tunnel; the tinker up his tree; the wild sheep the wolves came for; and
- * Tansy's mule, cornered down Wren's tunnel. Each is a figure of its own for the art plan.
+ * a mule, cornered down Wren's tunnel. Each is a figure of its own for the art plan.
  */
 export const PEOPLE: readonly PersonDef[] = [
   { id: MARL, name: "Marl" },
   { id: TINKER, name: "The tinker" },
   { id: FLOCK, name: "The wild sheep" },
-  { id: MULE, name: "Tansy's mule" },
+  { id: MULE, name: "The mule" },
 ];
 
 const at = (who: PersonDef["id"], mark: Mark): Person => ({ who, at: mark });

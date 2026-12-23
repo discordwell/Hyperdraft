@@ -1,5 +1,5 @@
 // The cards the page after this one offers, their pictures drawn before it opens (skin/stills.ts): a reward's while the
-// Work that wins it is still played, Tansy's while the map is open, a few milliseconds of a frame at most.
+// Work that wins it is still played, a stall's while the map is open, a few milliseconds of a frame at most.
 //
 // Reported 2026-12-22: a new player on a slow machine met three offered cards as their signs, beside starting cards that
 // had their pictures.
@@ -20,7 +20,7 @@ import { CARD } from "./views.tsx";
 export type Offered = { readonly card: string; readonly w: number };
 type Box = { readonly size: Size; readonly form?: DesignBox["form"] | undefined };
 
-/** The cards a reward's or Tansy's page offers, in the order they stand there; none on any other. */
+/** The cards a reward's or a stall's page offers, in the order they stand there; none on any other. */
 export function offeredOn(o: DelveObs, box: Box): readonly Offered[] {
   const phone = box.form === "phone", s = o.inner.screen;
   if (s.view === "reward" && s.choice?.choice === "card") {

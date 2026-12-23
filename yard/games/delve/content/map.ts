@@ -44,8 +44,9 @@ export const MAP: MapRules = {
     // (content/events.ts), two or three choices, each with a price or a gamble. Keld's bench, which stood here and gave a
     // card for nothing, is one of the pool. The kind keeps its id and weight, so every seed's map and every save's stands.
     bench: { does: { does: "event", says: EVENT_SAYS }, word: "Event", weight: 1 },
-    // Tansy at the door: trade, and a card removed, which is what gold buys (LN28: gold had no use).
-    door: { does: { does: "fence" }, word: "Trader", weight: 1 },
+    // A stall by the road that nobody stands at (2026-12-23, as asked: a place and not a person): a card for a card, and
+    // what gold buys, a card taken out of the deck among it (LN28: gold had no use).
+    door: { does: { does: "fence" }, word: "Stall", weight: 1 },
     // The spine's fights, each a row of one every path runs through: the act's cold open and its middle fight.
     // A4 (2026-12-18): each act has three cold opens, a run meets one (the run's own, `run.coldOpen`).
     open: { does: { does: "fight", tier: "normal", cases: COLD_OPENS.flat() }, word: "Fight", weight: 0 },

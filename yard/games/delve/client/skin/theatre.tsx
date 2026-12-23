@@ -14,7 +14,8 @@ import { drawFigure, flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
 import { FightStage } from "./stage.ts";
-import { chamber, entrance, herPlace, homeyard, titleHero } from "./world.ts";
+import type { CartAt } from "./stall.ts";
+import { chamber, entrance, homeyard, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
 
 /**
@@ -36,22 +37,23 @@ function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number, fo
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the reward room, Tansy's door, and the house at night. */
+/** The scenes painted whole behind a page: the title's mine entrance, the reward room, the stall by the road, and the house at night. */
 type Scene = "title" | "reward" | "trader" | "rest";
 
 /**
- * A scene as wide as its page's shape; `clear`, the share of the width a page's own things take, for the trader's, and the
- * `place` of the act she is met in. The rest's: the share free at its left, at its right the forge's (`right`), and its act's `place`.
+ * A scene as wide as its page's shape, in the `place` of its act: the trader's with its `cart` where the page's wares
+ * stand, the rest's with the share free at its left (`clear`) and at its right the forge's (`right`).
  */
-function sceneRaster(scene: Scene, w: number, h: number, clear: number, right: number, place: Place) {
+function sceneRaster(scene: Scene, w: number, h: number, clear: number, right: number, place: Place, cart?: CartAt) {
   if (scene === "title") return entrance(w, h);
   if (scene === "reward") return chamber(w, h);
   if (scene === "rest") return homeyard(place, w, h, Math.floor(w*clear), Math.floor(w*right));
-  return herPlace(place, w, h, Math.max(0, Math.floor(w*(1-clear)/2)));
+  if (cart === undefined) throw new Error("the stall has no cart");
+  return roadside(place, w, h, cart);
 }
 
-function Scenery({ scene, clear = 0, right = 0, place = "fell", wears }: { scene: Scene; clear?: number; right?: number; place?: Place; wears?: CSSProperties }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+function Scenery({ scene, clear = 0, right = 0, place = "fell", cart, wears }: { scene: Scene; clear?: number; right?: number; place?: Place; cart?: CartAt | undefined; wears?: CSSProperties }) {
+  const canvas = useRef<HTMLCanvasElement>(null), stands = cart === undefined ? "" : JSON.stringify(cart);
   const form = useForm();
   useLayoutEffect(() => {
     const el = canvas.current!;
@@ -66,7 +68,7 @@ function Scenery({ scene, clear = 0, right = 0, place = "fell", wears }: { scene
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      const world = sceneRaster(scene, Math.round(168*w/h), 168, clear, right, place);
+      const world = sceneRaster(scene, Math.round(168*w/h), 168, clear, right, place, stands === "" ? undefined : JSON.parse(stands) as CartAt);
       stamp(surface(world), 0, 0, w, h);
       if (scene === "title") drawFigure(stamp, "hero", "idle", w*titleHero.x, h*titleHero.y, h*titleHero.height, h/168);
     }
@@ -74,7 +76,7 @@ function Scenery({ scene, clear = 0, right = 0, place = "fell", wears }: { scene
     const resize = new ResizeObserver(paint);
     resize.observe(el);
     return () => resize.disconnect();
-  }, [scene, clear, right, place, form]);
+  }, [scene, clear, right, place, stands, form]);
   return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated", ...wears }} />;
 }
 
@@ -88,7 +90,7 @@ export function Descent() {
 }
 
 /** A scene under a page's own things, in none of their room. */
-function Behind({ scene, ...rest }: { readonly scene: Scene; readonly clear?: number; readonly right?: number; readonly place?: Place }) {
+function Behind({ scene, ...rest }: { readonly scene: Scene; readonly clear?: number; readonly right?: number; readonly place?: Place; readonly cart?: CartAt }) {
   return <div data-behind="" data-place={rest.place} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={scene} {...rest} /></div>;
 }
 
@@ -160,11 +162,8 @@ function Digging(props: OpenRoom) {
   </div>;
 }
 
-/**
- * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves (world.ts `herPlace`): the house's door at night in
- * Act 1, and the act's own hall further down. `clear`: the share of the page's width between the door's side and the same at the right.
- */
-export function TraderRoom(props: { readonly place: Place; readonly clear: number }) {
+/** The trader's stall by the road (world.ts `roadside`; 2026-12-23), on the act's own ground, its cart where the page's wares stand on it. Nobody is there. */
+export function RoadsideStall(props: { readonly place: Place; readonly cart: CartAt }) {
   return <Behind scene="trader" {...props} />;
 }
 

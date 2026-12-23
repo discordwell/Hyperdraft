@@ -11,6 +11,8 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
+import { ROWS } from "../skin/digs.ts";
+import { CRUSHER, type CartAt } from "../skin/stall.ts";
 import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST, SHEET_FACE_LEAST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 
@@ -561,24 +563,24 @@ export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonl
 
 // ---- the trader -----------------------------------------------------------------------------------------------------
 
-/** The room over the trader's wares: her line and her own shelf's caption at 12 px. */
+/** The room over the trader's wares: why nothing trades, and the caption of the two for gold, at 12 px. */
 export const WARE_CAP = lineH(12) + 2;
 /** A ware's price under it: the gold glyph and the number at 16 px (views.tsx `WarePrice`) and the gap over them. */
 export const WARE_PRICE = 26;
-/** The gap between the trader's groups of wares (her first shelf, her own, her keepsakes) along her shelf. */
+/** The gap between the trader's groups of wares (those traded for, the two for gold, the keepsakes) along the shelf. */
 export const WARE_GROUP_GAP = 18;
-/** A keepsake she sells is a fifth wider than a card: its picture, its name and its words at 12 px stand in it at rest. */
+/** A keepsake for sale is a fifth wider than a card: its picture, its name and its words at 12 px stand in it at rest. */
 export const KEEPSAKE_WIDER = 1.2;
 /** A keepsake's picture in its ware on a phone. */
 export const KEEPSAKE_PIC = 40;
 
-/** What the trader's page holds on a phone: her wares by group, the cards of Wren's pack, her line, and the ways on. */
+/** What the trader's page holds on a phone: the wares by group, the cards of Wren's pack, why nothing trades, and the ways on. */
 export type TraderNeeds = {
   readonly first: number;
   readonly own: number;
   readonly keepsakes: number;
   readonly pack: number;
-  /** Tansy's line (stall.tsx `traderLine`), or "" for none. */
+  /** Why nothing trades for the card just tried (stall.tsx `lineOf`), or "" for none. */
   readonly line: string;
   readonly leftover: number;
 };
@@ -587,20 +589,20 @@ export type TraderNeeds = {
 export const PACK_TAB_H = TAP;
 export const PACK_TAB_GAP = 4;
 /**
- * The ware at the room's edge is cut through, so her shelf says it goes on (2026-12-22: 720 wide showed three whole cards
+ * The ware at the room's edge is cut through, so the shelf says it goes on (2026-12-22: 720 wide showed three whole cards
  * and no fourth): at least `shown` of it in sight, and at least `hidden` of it not, or it reads as whole.
  */
 export const SHELF_CUT = { shown: 22, hidden: 12 } as const;
-/** How wide the take-out tile is on a phone. */
-export const TAKE_OUT_W = 72;
+/** How wide the crusher is on a phone. */
+export const TAKE_OUT_W = 90;
 
-/** One of her wares on a phone: which shelf it stands on, its place on the shelf (page px, the shelf unscrolled) and its price's. */
+/** A ware on a phone: which shelf it stands on, its place on the shelf (page px, the shelf unscrolled) and its price's. */
 export type WareAt = { readonly group: "first" | "own" | "keepsake"; readonly r: Rect; readonly price: Rect };
 
 type ShelfRow = { readonly w: number; readonly laid: readonly { readonly group: WareAt["group"]; readonly x: number; readonly w: number }[]; readonly caption: { readonly x: number; readonly w: number } | null; readonly span: number };
 const keepsakeW = (w: number): number => Math.round(w * KEEPSAKE_WIDER);
 
-/** Her wares in one row from 0, each card `w` wide, `gap` between two of a group. */
+/** The wares in one row from 0, each card `w` wide, `gap` between two of a group. */
 function shelfRow(need: TraderNeeds, w: number, gap: number): ShelfRow {
   const laid: { readonly group: WareAt["group"]; readonly x: number; readonly w: number }[] = [];
   let x = 0;
@@ -625,7 +627,7 @@ const saysItGoesOn = (row: ShelfRow, room: number): boolean => {
   return cut === undefined || (room - cut.x >= SHELF_CUT.shown && cut.x + cut.w - room >= SHELF_CUT.hidden);
 };
 
-/** Her row for a room this wide: the widest cards, `most` at most, that leave a ware cut at its edge; where no width does, their gaps wider. */
+/** The row for a room this wide: the widest cards, `most` at most, that leave a ware cut at its edge; where no width does, their gaps wider. */
 function shelfFor(need: TraderNeeds, most: number, room: number): ShelfRow {
   for (let gap = GAP; gap <= 4 * GAP; gap++)
     for (let w = most; w >= READ_FACE_LEAST; w--) {
@@ -636,15 +638,15 @@ function shelfFor(need: TraderNeeds, most: number, room: number): ShelfRow {
 }
 
 /**
- * The trader on a phone: her shelf across the room, one row, the cards she trades under her line, her own two under
- * their caption and her keepsakes, each with its price under it (ADDENDUM-12; LN538, LN541). In the column Wren's pack, a
- * tab a card, scrolling up and down, where a finger drags a card across onto one of hers (2026-12-22), and Leave under it.
- * The take-out tile stands at the far left, always in sight: under the pack a finger's way to it was the pack's scroll.
+ * The trader on a phone: the cart's shelf across the room, one row, the cards that are traded for, the two for gold under
+ * their caption and the keepsakes, each with its price on the shelf's board (ADDENDUM-12; LN538, LN541). In the column
+ * Wren's pack, a tab a card, scrolling up and down, where a finger drags a card across onto a ware (2026-12-22), and Leave
+ * under it. The crusher stands at the far left, always in sight: under the pack a finger's way to it was the pack's scroll.
  * Cards stand at the read face (12 px rules); a keepsake a fifth wider, its words in it. A shelf
- * wider than the room scrolls across (`shelfScrolls`), what she trades first, a ware cut through at its edge (`SHELF_CUT`). `wares` holds every ware's place, the parts
+ * wider than the room scrolls across (`shelfScrolls`), what is traded for first, a ware cut through at its edge (`SHELF_CUT`). `wares` holds every ware's place, the parts
  * only those the room shows unscrolled.
  */
-export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; readonly packScrolls: boolean } {
+export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; readonly packScrolls: boolean; /** The cart as skin/stall.ts paints it on the page under its bar. */ readonly cart: CartAt } {
   const col = column(size);
   const ways = wayParts(col, [...Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`), "leave"]);
   const parts: Part[] = [...ways.parts];
@@ -663,7 +665,11 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   const shelfScrolls = span > c.w + 0.5;
   const x0 = shelfScrolls ? c.x : Math.round(c.x + (c.w - span) / 2);
   const wares: WareAt[] = laid.map((l) => ({ group: l.group, r: { x: x0 + l.x, y: top + WARE_CAP, w: l.w, h: face.h }, price: { x: x0 + l.x, y: top + WARE_CAP + face.h, w: l.w, h: WARE_PRICE } }));
-  parts.push(part("take out", "control", { x: all.x, y: top + WARE_CAP, w: TAKE_OUT_W, h: face.h }, { px: 12 }), part("shop", "area", c));
+  const tall = Math.round((TAKE_OUT_W * CRUSHER.h) / CRUSHER.w);
+  // The crusher stands on the ground the cart's wheels do, its price on its slab.
+  const board = top + WARE_CAP + face.h;
+  const ground = Math.min(size.h - FOOT - 12, board + WARE_PRICE + 22);
+  parts.push(part("take out", "control", { x: all.x, y: ground - tall, w: TAKE_OUT_W, h: tall }, { px: 16 }), part("shop", "area", c));
   const shown = (r: Rect) => r.x + r.w <= c.x + c.w + 0.5;
   const count = { first: 0, own: 0, keepsake: 0 };
   for (const ware of wares) {
@@ -674,9 +680,12 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   }
   const cap = caption === null ? null : { x: x0 + caption.x, y: top, w: caption.w, h: WARE_CAP };
   if (cap !== null && shown(cap)) parts.push(part("own caption", "words", cap, { in: "shop", px: 12 }));
-  // Her line stands over what she trades, as her own shelf's caption does over it.
+  // Why nothing trades stands over what is traded for, as the caption of the two for gold does over them.
   if (need.line !== "") parts.push(part("line", "words", { x: x0, y: top, w: Math.min(c.w, laid.reduce((end, l) => (l.group === "first" ? l.x + l.w : end), 0)), h: WARE_CAP }, { in: "shop", px: 12 }));
-  return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, packScrolls: need.pack > fit };
+  const cell = (size.h - BAR_H) / ROWS;
+  const up = (y: number): number => Math.round((size.h - y) / cell);
+  const cart: CartAt = { from: Math.round((c.x + 2) / cell), to: Math.round((c.x + c.w - 6) / cell), shelves: [up(board)], board: Math.round(WARE_PRICE / cell), roof: up(BAR_H + 3), hem: up(top - 1), ground: up(ground) };
+  return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, packScrolls: need.pack > fit, cart };
 }
 
 /**

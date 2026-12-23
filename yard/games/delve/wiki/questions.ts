@@ -399,24 +399,26 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "u:run.trader": [
     {
       id: "shop-gives",
-      q: "What does the Trader give me?",
-      a: "A card of hers for a card of yours of the same rarity. It comes at the tier of the card you give. A starting card pays for a common, with gold on top. For gold she sells keepsakes and cards no fight gives, and takes a card out of your deck.",
+      q: "What does a stall give me?",
+      a: "One of its cards for a card of yours of the same rarity. It comes at the tier of the card you give. A starting card pays for a common, with gold on top. For gold you get keepsakes and cards no fight gives, or put a card of yours through its crusher, out of your deck.",
       also: [
         "What does the shop give?",
         "What does a shop sell?",
         "What can I buy at the shop?",
-        "What do I get at the Trader?",
+        "What do I get at a stall?",
+        "What does the trader give me?",
         "How do I pay for a card at the shop?",
         "How do I trade a card?",
         "How does trading work?",
-        "What does Tansy want for a card?",
-        "How do I trade with Tansy?",
+        "What does a card at a stall cost?",
+        "How do I trade at a stall?",
+        "What does the stone crusher do?",
       ],
     },
     {
       id: "lose-a-card",
       q: "How do I get rid of a card?",
-      a: "Drag it onto a card of the Trader's of the same rarity, or press both, and hers takes its place in your deck. To have one card fewer, pay the Trader gold to take it out, or burn it at a Rest.",
+      a: "Drag it onto a card at a stall of the same rarity, or press both, and that one takes its place in your deck. To have one card fewer, pay gold to put it through a stall's crusher, or burn it at a Rest.",
       also: [
         "How do I remove a card from my deck?",
         "How do I take a card out of my deck?",

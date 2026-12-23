@@ -179,7 +179,7 @@ describe("the run panel's health, deck, lights and keepsakes (ADDENDUM 10 item 6
     const sources = [
       ...(eco.eliteRelicOffer > 0 ? ["hard fights"] : []),
       ...(Object.values(game.content.relics).some((r) => r.rarity === "boss") ? ["bosses"] : []),
-      ...(eco.fence.relics > 0 ? ["the Trader"] : []),
+      ...(eco.fence.relics > 0 ? ["stalls"] : []),
       ...(EVENTS.some((e) => e.choices.some((c) => [...givesOf(c), ...(betOf(c) ?? []).flatMap((x) => x.gets)].some((x) => x.k === "keepsake"))) ? ["events"] : []),
     ];
     expect(sources.length).toBe(4);

@@ -946,7 +946,7 @@ describe("a keepsake offered", () => {
 
 describe("the trader's page", () => {
   // A4 r4 fixer (2026-12-20; LN34, B5.21-words): her page at rest holds the service page's budget (facts.tsx
-  // `budgets.service`) whatever her line says. Her second shelf (ADDENDUM-12) set "Only at Tansy's", three keepsakes and
+  // `budgets.service`) whatever it says. The second shelf (ADDENDUM-12) set its caption, three keepsakes and
   // her removal beside the line, and the graphics loop's frame `trader` held 32 words of 30.
   it("keeps its words at rest inside the service page's budget, with her removal in reach, used or out of reach", () => {
     const s = frame(FRAME.trader);
@@ -958,7 +958,7 @@ describe("the trader's page", () => {
     const over: string[] = [];
     for (const [name, at] of [["in reach", s], ["used", used], ["out of reach", short]] as const) {
       const page = pageOf(storeOf(at));
-      expect(drawn(page), name).toContain("Drag your card onto hers, or press both.");
+      expect(drawn(page), name).toContain("Only at a stall");
       const words = wordsAtRest(page);
       if (words.length > facts.budgets.service!) over.push(`${name} (${words.length}): ${words.join(" ").replaceAll("&#x27;", "'")}`);
     }

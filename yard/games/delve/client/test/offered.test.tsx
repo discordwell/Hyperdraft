@@ -41,7 +41,7 @@ describe("the cards offered next", () => {
     expect(wantedOn(obs!, DESK).map((c) => c.card)).toEqual([...offered, ...new Set(obs!.inner.run.deck.map((c) => c.card))]);
   });
 
-  it("are Tansy's while the map is open, and no other stop is opened to look", () => {
+  it("are a stall's while the map is open, and no other stop is opened to look", () => {
     const s = save("run-elite"), map = s.inner.run.map!;
     const next = map.stops.filter((x) => (map.at === null ? x.row === 0 : map.stops.find((y) => y.id === map.at)!.to.includes(x.id)));
     /** The run with every way on from here a stop that does this. */

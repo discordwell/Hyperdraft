@@ -27,7 +27,6 @@ import client from "../index.tsx";
 import { Stats } from "../stats.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "../shape.tsx";
-import { HOSTS } from "../views.tsx";
 import { obsOf, toLastAct } from "./deep-run.ts";
 import { script } from "./scripted.ts";
 
@@ -197,15 +196,15 @@ describe("the run bar's numbers", () => {
     expect(gold.attrs["data-tip-line"]).toBe(GOLD_LINE);
   });
 
-  // A4 r4 fixer (2026-12-20; L102, LN443): the gold's tooltip and Tansy's said she sells cards and takes one out. She
+  // A4 r4 fixer (2026-12-20; L102, LN443): the gold's tooltip said the trader sells cards and takes one out. The stall
   // sells keepsakes too (economy `fence.relics`), and since A4 r3 an event's choice may cost gold (content/events.ts:
-  // Keld's Bench, the Tinker, the well, Tansy's Cups). What the words say gold buys is read off the pack itself.
+  // Keld's Bench, the Tinker, the well, the cups). What the words say gold buys is read off the pack itself.
   it("says everything the run's gold buys: the trader's cards and keepsakes, her removal, and the events that cost gold", () => {
     const eco = game.content.economy;
     const priced = EVENTS.filter((e) => e.choices.some((c) => c.pays.some((x) => x.k === "gold" && x.n < 0))).map((e) => e.name);
     expect(priced.length).toBeGreaterThan(0);
     const wants = [...(eco.fence.cards > 0 ? ["card"] : []), ...(eco.fence.relics > 0 ? ["keepsake"] : []), "out of your deck"];
-    for (const [who, line] of [["the gold", GOLD_LINE], ["Tansy", HOSTS.trader.line]] as const) for (const w of wants) expect(line, `${who}: ${w}`).toContain(w);
+    for (const w of wants) expect(GOLD_LINE).toContain(w);
     expect(GOLD_LINE, priced.join(", ")).toMatch(/\bevents?\b/);
   });
 });

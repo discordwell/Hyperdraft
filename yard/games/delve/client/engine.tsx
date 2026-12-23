@@ -545,7 +545,7 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
 
 /**
  * The pages behind the ways on from here that offer cards as they open, each stepped only when it is called: their
- * pictures are drawn before the player goes (offered.tsx). Of the map's stops only Tansy's does, and a reward's choice
+ * pictures are drawn before the player goes (offered.tsx). Of the map's stops only a stall does, and a reward's choice
  * may go straight on to hers. Nothing is saved or recorded.
  */
 export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {

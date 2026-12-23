@@ -1,4 +1,4 @@
-// Wren's deck opened to take a card out of it (the shell's `TakeOut`): over the trader's page for Tansy's removal, and over
+// Wren's deck opened to take a card out of it (the shell's `TakeOut`): over the trader's page for the crusher, and over
 // the bunk's for a card on the fire. A card is picked first and stands large, and one button takes it; a card the engine
 // never takes (core run/fence.ts `removableAt`) stands dim and says why.
 
@@ -23,7 +23,7 @@ import { SmallCard, SMALL_LAYOUT } from "./views.tsx";
 /** What each of the two says: over the deck, under the card picked, and on the button that takes it. */
 export const TAKE_OUT_WORDS = {
   // The button stands with a price of three figures in a phone's column, or the deck beside it moves as a card is picked.
-  trader: { ask: "Pick the card Tansy takes out.", gone: "It's out of your deck for good.", take: "Take out" },
+  trader: { ask: "Pick the card that goes in.", gone: "It's out of your deck for good.", take: "Take out" },
   burn: { ask: "Pick the card you burn.", gone: "It's out of your deck for good.", take: "Burn it" },
 } as const satisfies Readonly<Record<string, TakeOutWords>>;
 
@@ -47,7 +47,7 @@ export function eachForFire(o: DelveObs, out: readonly (Going & { readonly key: 
   return [...out, ...o.inner.run.deck.flatMap((card) => (listed.has(kind(card)) ? [] : (listed.add(kind(card)), [{ card, key: null }])))];
 }
 
-/** The gold a removal costs, as her wares' prices are drawn. */
+/** The gold a removal costs, as the wares' prices are drawn. */
 export const GoldPrice = (props: { readonly n: number }) => (
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap" }}>
     <Glyph name="gold" size={18} />
@@ -55,10 +55,10 @@ export const GoldPrice = (props: { readonly n: number }) => (
   </span>
 );
 
-/** What the price on her removal's offer claims (page.ts `Says`): each card's removal behind it costs that much gold. */
+/** What the price on the crusher's offer claims (page.ts `Says`): each card's removal behind it costs that much gold. */
 export const removalCosts = (keys: readonly ActionKey[], price: number): Readonly<Record<string, string>> => (keys.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: price, on: keys as unknown as readonly string[] }));
 
-/** The opened deck's words: the skin's ink for them is a card back's, too close to her night scene seen through the ground. */
+/** The opened deck's words: the skin's ink for them is a card back's, too close to the night scene seen through the ground. */
 const ON_DECK = { display: "contents", "--on-back": "var(--paper)" } as CSSProperties;
 
 export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly words: TakeOutWords; readonly price: ReactNode; readonly zone: string; readonly top: number; readonly first?: number | null; readonly onBack: () => void }) {

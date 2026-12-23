@@ -34,7 +34,7 @@
 //   orchard, and at the burrow's end.
 // - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
 //   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). Once the dark has drawn in it does both.
-//   In Marl's old diggings, and where Tansy's mule is cornered.
+//   In Marl's old diggings, and where the mule is cornered.
 
 import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
