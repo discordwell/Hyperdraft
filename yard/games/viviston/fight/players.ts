@@ -7,7 +7,7 @@
 
 import type { Known } from "./engine.ts";
 import { can, copy, Fight, guess, heldBy, holds, RULES, step } from "./engine.ts";
-import type { Arm, Foe, State } from "./types.ts";
+import type { Arm, Foe, Hooks, State } from "./types.ts";
 
 // ---------------------------------------------------------------------------
 // What a position is worth.
@@ -92,7 +92,8 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
     const fast = f.caught(x) ? 1 : pull > 0 ? Math.min(0.8, (0.8 * g) / pull) ** 2 : 0;
     v -= w.foe + x.hull * hull + x.most * w.shot * (1 - fast) + 3 * x.has.length;
     if (fast < 1) for (const act of x.acts) if (act.in === 1 && act.n !== undefined) v -= act.n * w.soon;
-    if (fast < 1) for (const act of x.acts) if (act.rib === null && act.n !== undefined && (act.in ?? 0) <= 0 && f.drawnTo(x) === null) v -= act.n * w.blind;
+    // Some strike though they are caught.
+    for (const act of x.acts) if ((fast < 1 || act.always === true) && act.rib === null && act.n !== undefined && (act.in ?? 0) <= 0 && f.drawnTo(x) === null) v -= act.n * w.blind;
     v += Math.min(more * w.grip, x.hull * 0.6) * hull;
   }
   return v;
@@ -126,12 +127,14 @@ function dusk(k: Known, s: State): number {
   const slept = f.s.over === null && !s.arms.some((a) => a.acted) && s.arms.some((a) => a.on === null && !a.limp && a.stuck === null && a.out <= 0) && all(f.s) >= all(s);
   return value(k, f.s) - (slept ? WORTH.idle : 0);
 }
-/** Whether some hand has words for letting go: then a drop may be the best thing to do. */
-const answersDrops = (f: Fight): boolean => f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));
+/** Whether somebody aboard has words for this moment, or this question. */
+const crewHas = (k: Known, s: State, ...hooks: readonly (keyof Hooks)[]): boolean => s.people.some((p) => hooks.every((h) => k.people.get(p.id)?.on[h] !== undefined));
+/** Whether some hand, or somebody aboard, has words for letting go: then a drop may be the best thing to do. */
+const answersDrops = (k: Known, f: Fight): boolean => crewHas(k, f.s, "letGo") || f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));
 /** Whether a hand has words for throwing a foe that it has just taken hold of. */
 const throwsAtOnce = (f: Fight, a: Arm): boolean => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.again !== undefined && d.on.flies !== undefined);
 /** Whether somebody aboard has words for what begins to drift: then what a hand lets go of may go to another, which can throw it this turn. */
-const answersDrift = (k: Known, s: State): boolean => s.people.some((p) => k.people.get(p.id)?.on.drifts !== undefined);
+const answersDrift = (k: Known, s: State): boolean => crewHas(k, s, "drifts");
 /** Otherwise taking an act back is worth no look. */
 const idle = (f: Fight, key: string, answers: boolean, handsOn: boolean): boolean => {
   const a = !answers && key.startsWith("drop:") ? f.hand(key.slice(5)) : undefined;
@@ -160,7 +163,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   const bare = comes.flatMap((n, r) => (n > 0 && f.front(r) === undefined ? [r] : [])).sort((p, q) => (comes[q] ?? 0) - (comes[p] ?? 0));
   const out: string[][] = [];
   const crated = new Set<string>();
-  const answers = answersDrops(f), handsOn = answersDrift(k, s);
+  const answers = answersDrops(k, f), handsOn = answersDrift(k, s);
   for (const key of f.keys()) {
     const [verb, who = "", to = ""] = key.split(":");
     if (key === "end" || twins.has(who) || idle(f, key, answers, handsOn)) continue;
@@ -204,6 +207,9 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     const { gang, need } = lay(x, a);
     if (need <= 0) for (const g of s.foes) if (g !== x) out.push([...gang, `throw:${x.id}:${g.id}`]);
   }
+  // Somebody aboard has any ship thrown, caught or not: the weakest hand will do.
+  const least = crewHas(k, s, "flies", "again") ? free.reduce<Arm | undefined>((p, q) => (p !== undefined && f.power(p) <= f.power(q) ? p : q), undefined) : undefined;
+  if (least) for (const x of s.foes) if (f.can(`grab:${least.id}:${x.id}`)) for (const g of s.foes) if (g !== x) out.push([`grab:${least.id}:${x.id}`, `throw:${x.id}:${g.id}`]);
   if (free.length > 1) for (const x of s.foes) {
     if (f.caught(x)) continue;
     const { gang, need } = lay(x);
@@ -220,6 +226,8 @@ const waits = (s: State): number => s.arms.reduce((n, a) => n + (a.waits === nul
 function greedy(k: Known, from: Turn, most = 16): Turn {
   let at = from;
   let best = from;
+  // With somebody aboard who answers a turn on which nothing was done, the first act costs that, and all the others are free.
+  const still = from.keys.length === 0 && crewHas(k, from.s, "ends");
   // What each move brought when it was last tried. It is tried again only when it may still be the best.
   let had = new Map<string, number>();
   while (at.keys.length < most && !at.shows && at.s.over === null) {
@@ -246,7 +254,7 @@ function greedy(k: Known, from: Turn, most = 16): Turn {
       if (top === null || v > top.v) top = t;
       if (waits(t.s) > waits(at.s) && (off === null || v > off.v)) off = t;
     }
-    if (top !== null && top.v > at.v + 0.01) at = top;
+    if (top !== null && (top.v > at.v + 0.01 || (still && at === from))) at = top;
     else if (off !== null) at = off;
     else break;
     // Once something waits, every other act may be worth more than it was.
@@ -265,7 +273,7 @@ function wander(k: Known, from: Turn, long: number, d: Roll): Turn {
   for (let i = 0; i < long && !shows && s.over === null; i++) {
     const by = new Map<string, string[]>();
     const f = new Fight(k, s);
-    const answers = answersDrops(f), handsOn = answersDrift(k, s);
+    const answers = answersDrops(k, f), handsOn = answersDrift(k, s);
     for (const key of f.keys()) {
       const verb = key.slice(0, key.indexOf(":"));
       if (key === "end" || idle(f, key, answers, handsOn)) continue;

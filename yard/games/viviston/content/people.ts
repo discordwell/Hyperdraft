@@ -116,10 +116,12 @@ export const PEOPLE = {
   lunt: {
     tier: "plain", looks: "fan",
     fight: rule({
-      n: { x: 1 }, text: "You see what the ships will do next turn, too.",
-      // Who is the strongest is settled as a turn begins: a foe she has caught does not get away because another was hurt.
-      on: { foresees: () => true, turn: (c) => c.note("lunt", "on", c.strongest()?.id ?? "") },
-      asks: { text: "The ship with the most hull has {x} more pull.", on: { pull: (c, _a, n, p, f) => (f.id === (c.noted("lunt", "on") ?? c.strongest()?.id) ? p + n.x : p) } },
+      n: { x: 2 }, text: "The first hand on each ship has {x:times} its grip there.",
+      on: {
+        grab: (c, a, _n, id) => { const f = c.foe(id); if (f && f.memo["heard"] === undefined) c.memo(f, "heard", a.id); },
+        // Asked of a hand that is not there yet: as if it were the first.
+        power: (c, a, n, g, on) => { const f = c.foe(on); return f && (f.memo["heard"] ?? c.holders(f.id)[0]?.id ?? a.id) === a.id ? g * n.x : g; },
+      },
     }),
   },
   bashir: {
@@ -227,12 +229,12 @@ export const PEOPLE = {
   lucian: {
     tier: "plain", looks: "tongue",
     fight: rule({
-      n: {}, text: "The first ship you grab in a fight carries your name that turn: every other ship strikes it, not you.",
+      n: {}, text: "The first ship you grab in a fight carries your name while that hand holds it: every other ship strikes it, not you.",
       on: {
-        grab: (c, _a, _n, id) => { const f = c.foe(id); if (f && isFirst(c, "lucian", 0, id)) c.memo(f, "named", c.s.turn); },
+        grab: (c, a, _n, id) => { if (c.foe(id) && c.noted("lucian", "named") === undefined) c.note("lucian", "named", `${a.id}:${id}`); },
         blanks: (c, _a, _n, _rib, x, by) => {
-          const f = c.foe(by) && c.s.foes.find((g) => g.memo["named"] === c.s.turn && g.id !== by);
-          if (!f) return false;
+          const [hand, id = ""] = String(c.noted("lucian", "named") ?? "").split(":"), f = c.foe(id);
+          if (!f || by === id || !c.foe(by) || !c.holders(id).some((a) => a.id === hand)) return false;
           c.hurt(f, x, by);
           return true;
         },
@@ -338,20 +340,13 @@ export const PEOPLE = {
   norm: {
     tier: "plain", looks: "engine",
     fight: rule({
-      n: {}, text: "A ship hit by a throw is shoved into the next one, which loses as much.",
+      n: {}, text: "A ship hit by a throw is shoved into all the others: each loses as much.",
       on: {
-        // Who stands next is asked while the ship that was hit is still there.
-        anyHurt: (c, _a, _n, f, x, by) => {
-          if (by === "qnorm") return;
-          const next = c.nextFoe(f.id);
-          c.note("norm", f.id, `${x}:${(next?.id === by ? c.nextFoe(by) : next)?.id ?? ""}`);
-        },
+        // `now.threw` tells what a ship lost by this throw from what it lost before.
+        anyHurt: (c, _a, _n, f, x, by) => { if (by !== "qnorm") c.note("norm", f.id, `${c.s.now.threw}:${x}`); },
         threw: (c, _a, _n, t) => {
-          for (const id of t.hit) {
-            const [x, next = ""] = String(c.noted("norm", id) ?? "").split(":"), f = c.foe(next);
-            c.note("norm", id, "");
-            if (f && f.id !== id && f.id !== t.id) c.hurt(f, Number(x), "qnorm");
-          }
+          const [throws, x] = String(c.noted("norm", t.to) ?? "").split(":");
+          if (t.hit.includes(t.to) && throws === `${c.s.now.threw}`) for (const f of [...c.s.foes]) if (f.id !== t.id && !t.hit.includes(f.id)) c.hurt(f, Number(x), "qnorm");
         },
       },
     }),
