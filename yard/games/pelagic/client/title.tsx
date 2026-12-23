@@ -77,6 +77,8 @@ body { background: none; }
 [data-bubble] { position: relative; flex: none; box-sizing: border-box; overflow: hidden; border: 3px solid ${p.foam}; border-radius: 50%; outline: 3px solid var(--ink); background: color-mix(in srgb, ${p.glass} 30%, transparent); transition: scale 150ms cubic-bezier(.3,1.5,.5,1); }
 [data-bubble]::after { content: ""; position: absolute; left: 14%; top: 12%; width: 26%; height: 15%; border-radius: 50%; background: #fff; opacity: .75; rotate: -38deg; }
 [data-control="story"]:is(:hover, :focus-visible) [data-bubble] { scale: 1.08; }
+/* It is in RULES, where one who looks for it finds it. On the title nobody knew what it was (a stranger, 2026-12-23). */
+[data-region="page-rules"] [data-control="plan"] { display: none; }
 body:has([data-region="new-run"] [data-control="story"]) [data-region="page-rules"] [data-control="story"] { display: none; }
 [data-title-words] :is([data-control="continue"]:not([data-control="new-run"] ~ *), [data-control="new-run"]:not([data-control="continue"] ~ *), [data-control="start"]) { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 `;

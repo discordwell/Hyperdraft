@@ -20,6 +20,7 @@ import { Water } from "../../test/helpers/water.ts";
 import { TERM } from "../../content/term-ids.ts";
 import { RunBar } from "../bar.tsx";
 import { KEEPSAKE_DRAWER } from "../drawers.ts";
+import { GangDrawer } from "../gang.tsx";
 import { layerOf, mapRows } from "../grid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, THING, VALUE } from "../shape.tsx";
@@ -51,7 +52,7 @@ function modelOf(s: GameState): Model {
     shown: null,
     view: null,
     legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
-    local: { hand: null, arms: [], laid: 0, act: null, pick: null, scene: null, removal: false, kept: null, went: null },
+    local: { hand: null, arms: [], laid: 0, act: null, pick: null, scene: null, removal: false, kept: null, went: null, asked: [], asks: null, stirs: null },
     shell: { drawer: null, settings: { motion: "off" } } as unknown as ShellState,
   };
 }
@@ -315,6 +316,17 @@ describe("the ending", () => {
       expect(tagsWith(html, { "data-stop-been": "next" })).toHaveLength(0);
       expect(gangOfHers(o).length).toBeGreaterThan(0);
       expect(html.match(/<span data-by="way"/g)).toHaveLength(gangOfHers(o).length);
+    }
+  });
+
+  it("opens THE GANG from its picture, where every one of the deck is seen and nothing is asked of it any more", () => {
+    for (const [ending, states] of [[won, WON], [lost, LOST]] as const) {
+      const m = { ...ending, obs: engine.observe({ inner: states[states.length - 1]!, draft: null, spending: false }) };
+      expect(tagsWith(drawn(DESK, createElement(views.ending!, { model: m, box: DESK, send })), { "data-control": "gang" })).toHaveLength(1);
+      const gang = drawn(DESK, createElement(GangDrawer, { model: m, box: DESK, send }));
+      expect(gang).toContain("data-deck-card=");
+      expect(gang).not.toContain("data-moves=");
+      expect(tagsWith(gang, { "data-words": "least" })).toHaveLength(0);
     }
   });
 

@@ -236,7 +236,7 @@ describe("the page", () => {
     expect(turned("title", "run")?.sound).toBe("ui.slope");
   });
 
-  const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), home: "11 12", undo: 1 };
+  const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, asks: null, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), home: "11 12", undo: 1 };
   const change = (more: Partial<Held>, was: Partial<Held> = {}) => changed({ ...HELD, ...was }, { ...HELD, ...more })?.sound ?? null;
 
   test("a drawer opens and closes, and the shop's list", () => {
