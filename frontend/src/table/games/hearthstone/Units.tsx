@@ -67,24 +67,33 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
 }
 
 /** What stands against a hero, at that hero: how much it can deal in the turn to come (or still, in its own), beside it what a
- * card lying open in the enemy's fire adds, and a skull when that is enough. Pointed at or touched, it says so in words. */
+ * card lying open in the enemy's fire adds, and a skull when that is enough. */
 function Threat({ who, side }: { who: Who; side: Side }) {
-  const { preview, board, card, hold, standing, bind, note } = usePlay<Hearthstone>();
+  const { preview, board, card, hold, standing, bind } = usePlay<Hearthstone>();
   const fire = (s: Side) => s.threat_from_their_hearth ?? 0, all = (s: Side) => s.threat + fire(s);
   const will = preview?.board[who] as Side | undefined, then = will && typeof all(will) === 'number' ? will : side;
   if (board.phase !== 'main' || (!all(side) && !all(then))) return null;
-  const kills = all(then) >= Number(then.life) + Number(then.armor), by = then.threat_from_their_hearth_by, from = `with ${(by && card(by)?.name) || 'a card'} from their fire`;
-  const says = `${who === 'you' ? 'They' : 'You'} can deal ${then.threat || !fire(then) ? `${then.threat} with what is in play${fire(then) ? `, and ${fire(then)} more ${from}` : ''}` : `${fire(then)} ${from}`}`;
-  const at = `threat:${who}`, own = !hold && standing(side.hero) !== 'spot'; // else what is touched here is the hero
+  const kills = all(then) >= Number(then.life) + Number(then.armor);
+  const own = !hold && standing(side.hero) !== 'spot'; // else what is touched here is the hero
+  const { name, text } = dealing(then, who, board.active === who, kills, (id) => card(id)?.name ?? 'a card', board[who === 'you' ? 'foe' : 'you'].power);
   return (
-    <span ref={bind(at)} className="hs-threat" aria-label={says} data-own-touch={own ? '' : undefined} data-kills={kills ? '' : undefined}
-      data-change={all(then) === all(side) ? undefined : (all(then) < all(side)) === (who === 'you') ? 'good' : 'bad'}
-      onPointerEnter={(e) => own && e.pointerType === 'mouse' && note(says, at)} onPointerLeave={(e) => own && e.pointerType === 'mouse' && note(null)}
-      onPointerDown={() => own && note(says, at)}>
+    <span ref={bind(`threat:${who}`)} className="hs-threat" aria-label={name} data-say={own ? text : undefined} data-own-touch={own ? '' : undefined} data-kills={kills ? '' : undefined}
+      data-change={all(then) === all(side) ? undefined : (all(then) < all(side)) === (who === 'you') ? 'good' : 'bad'}>
       {(then.threat > 0 || !fire(then)) && <><Mark sign={kills ? 'skull' : 'sword'} /><b>{then.threat}</b></>}
       {fire(then) > 0 && <i><Mark sign={kills && !then.threat ? 'skull' : 'flame'} /><b>+{fire(then)}</b></i>}
     </span>
   );
+}
+
+/** What the sword at a hero says, taken apart: `next`: in the turn that comes and not in the one that is on. */
+export function dealing(side: Side, who: Who, next: boolean, kills: boolean, name: (id: string) => string, power: string): { name: string; text: string } {
+  const fire = side.threat_from_their_hearth ?? 0, by = Number(side.threat_by_power) || 0, there = side.threat - by, theirs = who === 'you';
+  const parts = [there > 0 && [there, 'with what is in play'], by > 0 && [by, `with the hero power (${name(power)})`], fire > 0 && [fire, `with ${name(side.threat_from_their_hearth_by ?? '')} from their fire`]].filter((p) => p !== false);
+  const sum = parts.map(([n, how], i) => `${parts.length > 1 ? `${n} ` : ''}${i || parts.length > 1 ? how : String(how)[0].toUpperCase() + String(how).slice(1)}`).join(', ');
+  return {
+    name: `${theirs ? 'They' : 'You'} can deal ${side.threat + fire} ${next ? 'next turn' : 'this turn'}`,
+    text: `${sum || 'Nothing in play can reach the hero'}. ${kills ? `That is enough to kill ${theirs ? 'you' : 'them'}.` : `Cards in ${theirs ? 'their' : 'your'} hand are not counted.`}`,
+  };
 }
 
 export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layout }) {

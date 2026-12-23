@@ -41,8 +41,10 @@ export interface Side {
   power_used: boolean;
   life: number;
   armor: number;
-  /** The most that what stands on the other side can deal to this hero in that side's turn, now or next. */
+  /** The most that what stands on the other side and its hero power can deal to this hero in that side's turn, now or next. */
   threat: number;
+  /** So much of it the other side's hero power brings. */
+  threat_by_power?: number;
   /** Yours only: how much more they can deal in that turn with one card that lies face up in their hearth, and which. */
   threat_from_their_hearth?: number;
   threat_from_their_hearth_by?: string | null;
