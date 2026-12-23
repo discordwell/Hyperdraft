@@ -315,7 +315,7 @@ const act2: Scene[] = [
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "The Dome", fight: false,
     names: { people: ["boss-2", "boss-3"] },
     lines: [
-      say("mentor", "That's Lord Alabaster's dome. The Deep End's in there, with everything else he's taken.", { when: "at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains; the camp wanders off across the craters, and Nibs has come along, with a door on four wheels of his own" }),
+      say("mentor", "The Deep End's in there, with everything else Lord Alabaster has taken.", { when: "at the end of the old highway: a dome as big as a city with a blue sky inside it, and lifted squares and craters going in on their chains; the camp wanders off across the craters, and Nibs has come along, with a door on four wheels of his own" }),
     ],
   },
 
