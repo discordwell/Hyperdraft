@@ -158,6 +158,8 @@ for (const [form, width, height] of SIZES) {
     // What is said of the thing under the pointer goes first.
     for (let i = 0; i < 2 && (await page.locator("[data-bed]").count()) > 0; i++) await page.keyboard.press("Escape").then(() => page.waitForTimeout(100));
     if ((await page.locator("[data-bed]").count()) !== 0) fault("Escape does not shut it");
+    // While the browser takes its picture of the page that goes the shell takes no press (packages/shell/src/app/turn.ts).
+    await still(page);
     await press(await on('[data-control="settings"]'));
     await page.locator("[data-bed]").waitFor();
     await page.waitForTimeout(400);

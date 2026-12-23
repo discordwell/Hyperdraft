@@ -28,7 +28,8 @@ function opened(form: "desk" | "phone", set: Partial<Settings> = {}): { readonly
   let said: ReturnType<typeof useSettings> | null = null;
   const Page = () => ((said = useSettings()), createElement(client.views.settings!, { box: b.box, model: store.getSnapshot().model, send: sendOf(store) }));
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page))));
-  return { html, ...said! };
+  // Its sheet of styles names the same marks.
+  return { html: html.replace(/<style>[\s\S]*?<\/style>/g, ""), ...said! };
 }
 const marks = (html: string, name: string): readonly string[] => [...html.matchAll(new RegExp(`data-${name}="([^"]+)"`, "g"))].map((m) => m[1]!);
 
