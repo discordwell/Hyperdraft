@@ -7,6 +7,7 @@
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
+import { FIG } from "../shape.tsx";
 import { drawFlat } from "./cast.ts";
 import type { Tip } from "./cast.ts";
 import type { Measure, Pt } from "./measure.ts";
@@ -286,6 +287,30 @@ function sleeps(g: G, s: Scene, H: Actor): void {
 /** Where Maren is bitten, of her size: all over the round of her mantle, none in the row of another or by her eyes, so that no two of them are a face. */
 const BITTEN = [[-0.21, -0.35], [-0.07, -0.25], [-0.25, -0.18], [-0.11, -0.43], [-0.14, -0.15], [-0.03, -0.36], [-0.28, -0.28], [-0.15, -0.27]] as const;
 
+/** Where the `i`th hole in one of hers is, from the middle of it. */
+const holeIn = (a: Actor, i: number): Pt => ({ x: (((i * 0.618 + 0.3) % 1) * 2 - 1) * 0.24 * a.w, y: (((i * 0.382 + 0.55) % 1) * 2 - 1) * 0.17 * a.h });
+
+/** The holes the plan has them bite in `a`, over the `had` it wears: a pale round each, not cut yet. */
+function toBite(g: G, a: Actor, had: number, n: number, open: number): void {
+  g.save();
+  g.globalAlpha = clamp(a.fade) * open;
+  g.translate(a.x, a.y);
+  g.rotate(a.rot);
+  g.scale(a.f, 1);
+  for (let i = had; i < Math.min(8, had + n); i++) {
+    const { x, y } = holeIn(a, i);
+    for (const [col, w] of [[C.ink, 5.5], [LOSS, 2.6]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.setLineDash([5, 3.6]);
+      g.beginPath();
+      g.arc(x, y, 9, 0, TAU);
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
 /** The clean round holes the small sharks have left in somebody. */
 function holed(g: G, a: Actor, n: number): void {
   g.save();
@@ -294,7 +319,7 @@ function holed(g: G, a: Actor, n: number): void {
   g.rotate(a.rot);
   g.scale(a.f, 1);
   for (let i = 0; i < Math.min(8, n); i++) {
-    const [x, y] = a.id === "hero" ? [BITTEN[i]![0] * a.w, BITTEN[i]![1] * a.h] : [(((i * 0.618 + 0.3) % 1) * 2 - 1) * 0.24 * a.w, (((i * 0.382 + 0.55) % 1) * 2 - 1) * 0.17 * a.h];
+    const [x, y] = a.id === "hero" ? [BITTEN[i]![0] * a.w, BITTEN[i]![1] * a.h] : [holeIn(a, i).x, holeIn(a, i).y];
     const r = a.id === "hero" ? 6.5 + 3 * dice(i, 5) : 7;
     for (const [col, by, dy] of [[C.ink, 1.3, 0], [LOSS, 1, 0], [DOOM, 0.78, -0.14 * r]] as const) {
       g.fillStyle = col;
@@ -313,6 +338,14 @@ export function paintOwnOver(g: G, s: Scene, act: Act): void {
   for (const [id, n] of s.holes) {
     const a = s.actor(id);
     if (a !== undefined && !a.gone && a.fade > 0.1) holed(g, a, n);
+  }
+  const due = new Map<number, number>();
+  for (const l of s.lanes.values()) {
+    const a = l.prey === null || l.nip < 0.03 || !l.live ? undefined : s.actor(FIG.follower(l.prey));
+    if (a === undefined || a.gone) continue;
+    const had = (s.holes.get(a.id) ?? 0) + (due.get(l.prey!) ?? 0);
+    toBite(g, a, had, l.way.lane.lands, clamp(l.nip));
+    due.set(l.prey!, (due.get(l.prey!) ?? 0) + l.way.lane.lands);
   }
   for (const a of s.actors.values()) if (a.haunt > 0.03 && !a.gone) redEyes(g, a, s.clock + a.seed, clamp(a.haunt) * clamp(a.fade) * (1 - 0.8 * clamp(a.dead)));
   if (H === undefined || h === null || H.gone) return;

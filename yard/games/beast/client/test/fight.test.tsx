@@ -13,7 +13,7 @@ import type { ActionId, CaseId, EnemyId, GameEvent, GameState } from "../../../.
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
+import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import type { ActionKey, DesignBox, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";

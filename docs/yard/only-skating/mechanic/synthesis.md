@@ -270,7 +270,7 @@ symbols are drawn from the pack, so a ramp is never drawn under spin's arrow.
   with.
 - **The rails' Bailiffs** (LN633). Two sit on the rails on every run, on Velvet's account, as the story has them. They
   are weak and grow fast (LN621): 20 health at the park's scale, a hit of 3 that doubles each turn they stand. They let
-  no debt go. The Bailiffs for Scuff's own debts come in after them, one a turn. So a landing always has a foe that is not
+  no debt go. The Bailiffs for Scuff's own debts stand beside them, four as it opens and one more a turn. So a landing always has a foe that is not
   Velvet, and the owner's words (the Bailiffs who come are for what she owes) hold for the feat.
 - **Hit again,** the Receiver stands up out of her shadow at full health: the true last boss, a normal boss fight in
   the same encounter, and the hardest foe of the run (LN601).
@@ -354,7 +354,7 @@ the god asks while he stands there, and from then on he fights for you.
 | | The rule | Where |
 |---|---|---|
 | **The gift** | works at once, for good | `blessings.ts` |
-| **Who comes** | the oldest debt's Bailiff as a fight opens, and one more at each of her turns' ends, until each stands who is owed for | `fight.ts` |
+| **Who comes** | as a fight opens, as many of those she owes for as the act's number, the oldest debts' first: one in Act 1, two in Act 2, three in Act 3, four at the Last Park. One more walks in at each of her turns' ends | `fight.ts` |
 | **What he does** | he hits for little at first and doubles each turn he stands, "kind of weak, but they scale very quickly" (LN621), in his god's manner (2.8). The one a fight opens with shows his hit on turn 1 and swings from turn 2: "Taking unavoidable T1 damage feels bad" (the owner, 12-21). His first hit is larger for each gift she held when she took his: the second is dear, the seventh is a storm | `bailiff.ts` |
 | **Knocked out** | he is gone for that fight, and back in the next | `fight.ts` |
 | **Paid** | her landing holds his god's feat (2.6) while he stands. The gods say "yeah, consequences are for other people." and he crosses to her side for the run | `feats.ts`, `fight.ts` |
@@ -364,11 +364,16 @@ the god asks while he stands there, and from then on he fights for you.
 
 The numbers stand in `mechanics/debt/tuning.ts` and nowhere else; the offer, the wiki and the rules read them there.
 
-**Holding four.** Two paid in Act 1 stand behind her. One or two of Act 2's are still after her, and ask for a 4x4. Each fight
-asks whether to finish it fast, before the second of them walks in, or to ride on for the 4x4 and turn him.
+**Holding four.** Two paid in Act 1 stand behind her. One or two of Act 2's are still after her, and ask for a 4x4. Both stand
+there as each fight opens, and it asks whether to finish it before they swing or to ride on for the 4x4 and turn them.
 
 **Holding eight.** Up to eight of them, on both sides. The last two are taken at the pump room and come at the park. A deck
-that cannot land a Groove meets four to six there, one a turn; one that can has as many hitting beside her.
+that cannot land a Groove meets four to six there, four of them at once; one that can has as many hitting beside her.
+
+**Why as many as the act's number.** With one at the door every gift taken blindly won 50 runs of 100 on Hard and none 35,
+at any health and any hit of his that was tried, with Block no help against him, and with a third of each landing his: a
+fight of the later acts is over in three turns, and he alone is paid, blocked or felled in them. Two small ones at the door
+fell with the room. Two or three large ones do not (2026-12-23).
 
 **What counts gifts.** The Dark God's Wheels (a tenth on every landing) and Cracked Deck (one on every trick) read each
 gift held, as the owner named them (LN603). Pay Them Back reads the debts a feat has paid. The Crossed Ledger sends the
@@ -748,7 +753,7 @@ Two modules, the game's own: `line` (defining, `secondWay: false`) and `debt` (r
 - **`hub`** with `leave`: the offer of two at the stash, each Rest and the pump room, by the stop the run stands on
   (the pack's `hub.ts` does this already; ask `T3-hub-at-stop` asks the harness to confirm it). `worth` is the
   module's weighing of each blessing against leaving it (`weigh.ts`).
-- **In a fight.** `init`, as it opens and before the first intents, brings the oldest debt's Bailiff in with `addEnemy`;
+- **In a fight.** `init`, as it opens and before the first intents, brings the Bailiffs at the door in with `addEnemy`, the oldest debts' first;
   the next comes at each of her turns' ends. His hits carry his god's flag. `hooks.turnEnd` hears `landed`, runs the
   function of 2.6 on its bar, lets go each debt it says, turns his Bailiff, and then has each of hers hit.
 - **The rails' Bailiffs and the Receiver** are the Last Park's own foes, in its case.
@@ -876,8 +881,8 @@ Shared core:
 The deal's:
 
 43. A blessing works from the moment she takes it, for good.
-44. A debt's Bailiff comes to her next fight and every fight after until the debt goes, one a turn, the oldest debt's
-    first. Landing the feat led by his god's kind while he stands pays it, and from then on he fights for her: each time
+44. A debt's Bailiff comes to her next fight and every fight after until the debt goes: as many as the act's number stand
+    there as a fight opens, the oldest debts' first, and one more walks in each turn. Landing the feat led by his god's kind while he stands pays it, and from then on he fights for her: each time
     she lands he hits too, harder for each trick of his god's kind she has landed in that fight.
 45. His first hit is larger for each blessing she held when she took his, never falls on a fight's first turn, and
     doubles each turn after it. Knocked out, he is gone for that fight and the debt stands.
@@ -1016,7 +1021,7 @@ beside the part that is built. The kinds of example:
 | 29 | each spot's bonus on a planted turn; the Ultimate bonus on the second trick of a kind |
 | 30 to 32 | Velvet clamped at 1 by any landing; *Hit* always on the menu at 1; `skate` listed only when the fact holds, and listed when the 8x4 itself lets the last two debts go |
 | 37 to 42 | a fight won on turn 2 and on turn 12 pays the same; no status with a turn count in the content; the soft-lock plants of 4.3; `progress` over a mend and an arrival; a boss felled on turn 1; the Forewarned's intent hidden on a ride and shown after a landing |
-| 43 to 48 | a gift works in the fight after it is taken; the Bailiffs one a turn, the oldest debt first; his doubling hit; his turning at the feat, and what he hits for after each landing; a fight that takes nothing for a debt |
+| 43 to 48 | a gift works in the fight after it is taken; as many Bailiffs at the door as the act's number, the oldest debts' first, and one more a turn; his doubling hit; his turning at the feat, and what he hits for after each landing; a fight that takes nothing for a debt |
 
 **The deliberate breaks T4 catches** (its gate asks every one): a `debt` write of the line's state in an offer; one in
 a cleared room's say; a reader that counts its own symbol; a card that counts a plain card; a foe status with a turn

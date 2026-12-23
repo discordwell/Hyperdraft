@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { HUNTER_SPECS } from "../../content/foes.ts";
 import { FIGHTS } from "../../content/keys.ts";
 import { payloadText } from "../../mechanics/types.ts";
 import type { Given } from "../../test/helpers/water.ts";
@@ -95,7 +96,7 @@ describe("a hunter's own rule on the page", () => {
     expect(seen.at(-1)!.was).toMatchObject({ verdict: "wins", hunter: { leaves: true, dies: false, own: { then: 15 } } });
   });
 
-  it("a guard the Pram Bug will sink stands opposite the turn after, as the Barrel the page showed", () => {
+  it("a guard the Pram Bug will sink stands opposite the turn after, as the Pram the page showed", () => {
     let over = 0;
     for (const { was, now } of turns({ hunt: "a2-phronima", floor: ["rockfish", "krill", "goatfish"], health: 80 }, 5, (ids) => ids.slice(0, 1), { kind: "g", guards: "h" })) for (const f of was.fish) if (f.goes === "over") {
       over++;
@@ -170,11 +171,12 @@ describe("a hunter's own rule on the page", () => {
     expect([last.was.verdict, last.was.maren.after < last.was.maren.hp]).toEqual(["wins", true]);
   });
 
-  it("a Waver that waves says what it will be, and is that", () => {
+  it("a Waver strikes every turn, says what it will be once it has, and is that", () => {
     let seen = 0;
-    for (const { was, now } of turns({ hunt: "a3-wavers", floor: FLOOR, health: 80 }, 4, none)) for (const k of was.kin) if (k.does === "grow") {
+    for (const { was, now } of turns({ hunt: "a3-wavers", floor: FLOOR, health: 80 }, 4, none)) for (const k of was.kin) if (was.turn > 1 && now !== null) {
       seen++;
-      expect(now!.kin.find((x) => x.uid === k.uid)!.plate).toMatchObject({ power: k.then!.power, toughness: k.then!.toughness });
+      expect([k.does, k.then?.power]).toEqual(["strike", k.plate.power + 1]);
+      expect(now.kin.find((x) => x.uid === k.uid)!.plate).toMatchObject({ power: k.then!.power, toughness: k.then!.toughness });
     }
     expect(seen).toBeGreaterThan(1);
   });
@@ -202,8 +204,10 @@ describe("a hunter's own rule on the page", () => {
 
   it("whoever strikes Auntie Glim is in her mouth the turn after, and all are out again in the turn her light is said to go out", () => {
     let turn = 0;
+    const glim = HUNTER_SPECS["boss-2"]!.own!;
+    if (glim.word !== "mouth") throw new Error("no mouth");
     // Two strike first, and leave her light a little; the third puts it out.
-    const [went, , out] = ((t) => [t[0]!, t[1]!, t.at(-1)!])(turns({ hunt: "boss-2", floor: ["grouper^2", "rockfish^1", "squat-lobster^5"], health: 69 }, 2, (ids) => (turn++ === 0 ? ids.slice(0, 2) : ids.slice(0, 1))));
+    const [went, , out] = ((t) => [t[0]!, t[1]!, t.at(-1)!])(turns({ hunt: "boss-2", floor: ["grouper^2", "rockfish^1", "squat-lobster^5"], health: glim.at + 2 }, 2, (ids) => (turn++ === 0 ? ids.slice(0, 2) : ids.slice(0, 1))));
     const mouth = (b: Board) => (b.hunter!.fate?.word === "mouth" ? b.hunter!.fate : null)!;
     const sent = went.was.fish.filter((f) => f.order.kind === "s");
     expect([mouth(went.was).enters, mouth(went.was).opens, sent.map((f) => f.goes)]).toEqual([sent.map((f) => f.id), false, ["in", "in"]]);

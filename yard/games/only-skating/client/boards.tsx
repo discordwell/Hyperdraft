@@ -185,7 +185,7 @@ const MOVES = `
 .board svg { display: block; width: 100%; height: auto; overflow: visible; transition: transform 160ms cubic-bezier(.3,1.5,.5,1), filter 160ms; filter: drop-shadow(0 5px 5px rgba(0,0,0,.55)); }
 .board[data-held] svg { transform: perspective(700px) rotateX(-20deg) translateY(-7px); filter: drop-shadow(0 16px 9px rgba(0,0,0,.6)); }
 .board[data-held] .board-wheel { animation: board-spin 130ms linear infinite; }
-.board .board-name { font-size: clamp(19px, 6.4cqi, 32px); line-height: 1.1; margin-top: clamp(5px, 2.6cqi, 14px); }
+.board .board-name { font-size: clamp(17px, 6.4cqi, 32px); line-height: 1.1; margin-top: clamp(5px, 2.6cqi, 14px); }
 .board .board-says { font-size: clamp(14px, 4cqi, 20px); line-height: 1.36; margin-top: clamp(2px, 1cqi, 5px); text-wrap: pretty; }
 @keyframes board-spin { to { transform: translateX(10px); } }
 @media (prefers-reduced-motion: reduce) { .board[data-held] .board-wheel { animation: none; } .board svg { transition: none; } }

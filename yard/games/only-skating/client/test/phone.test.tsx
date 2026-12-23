@@ -35,7 +35,7 @@ import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, SET, kindGlyph, readHub 
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, placeIn, spanOf } from "../table.tsx";
 
-/** The press floor on a phone, and the measure's own step (harness/checks/screen/phone.ts PRESS_STEP). */
+/** The press floor on a phone. */
 const PRESS = LIMITS["screen.phone-press"].value as number;
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= w + 0.5 && r.y + r.h <= h + 0.5;
@@ -111,6 +111,19 @@ describe("the fight's layout on a phone", () => {
         const l = phoneLayoutOf(box, foes.map((enemy, i) => ({ uid: i + 1, enemy })), place);
         const xs = l.foes.map((f) => f.intent.x).sort((a, b) => a - b);
         for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!, `intents ${i} and ${i + 1} of ${foes.length}, ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.tap);
+      }
+    });
+
+  for (const [w, h] of SIZES)
+    it(`keeps seven foes' plates even and apart at ${w}x${h}, each intent a row above or below its neighbours' (the Last Park with four debts owed)`, () => {
+      const l = phoneLayoutOf(phoneBox(w, h), ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_spin", "bailiff_flip", "bailiff_grind"].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park");
+      const foes = [...l.foes].sort((a, b) => a.intent.x - b.intent.x);
+      const widths = foes.map((f) => f.plate.w);
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+      for (let i = 1; i < foes.length; i++) {
+        expect(meet(foes[i]!.plate, foes[i - 1]!.plate), `plates ${i} and ${i + 1}`).toBe(false);
+        // A joined row is drawn 21 high.
+        expect(Math.abs(foes[i]!.intent.y - foes[i - 1]!.intent.y), `intents ${i} and ${i + 1}`).toBeGreaterThanOrEqual(21);
       }
     });
 

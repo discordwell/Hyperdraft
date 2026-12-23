@@ -104,7 +104,7 @@ export function fire(): string {
   return p.svg();
 }
 
-/** The harbour cat on the quay, one of Pip's feathers in her mouth. */
+/** The harbour cat on the quay, a feather in her mouth. */
 export function cat(): string {
   const p = new Paint(N, 520, 17), hot = { x: 318, y: 560, r: 420 };
   p.sky({ x: 640, y: 214, r: 128, dark: 0.92 }, 0.55);

@@ -133,6 +133,9 @@ export function sizePlaced(es: EncSim): void {
   es.enc.enemies = es.enc.enemies.map((e) => (placed(e) && godOf(es.game.content.enemies[e.enemy]) !== null ? { ...e, hp, maxHp: hp } : e));
 }
 
+/** How many of the Bailiffs she owes for stand there as a fight of this act opens: the act's number, so a debt left unpaid weighs more in each act. */
+export const atTheDoor = (game: Game, act: number): number => debtTuning(game).bailiff.door[actAt(act)]!;
+
 /** What a Bailiff who is still standing hits for the turn after the hit he shows; null for any other foe. */
 export function hitAfter(es: EncSim, e: EnemyState): number | null {
   const s = debtOf(es);
