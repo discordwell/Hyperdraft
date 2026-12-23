@@ -1,0 +1,23 @@
+
+ RUN  v2.1.9 ~/wt/slide/frontend
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/table/Match.test.tsx > a match in the page > what is foreseen stays foreseen until the blow makes it true > through letting go, a slow answer and the wind-up
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/Match.test.tsx (112 tests | 105 skipped) 4663ms
+   ✓ a match in the page > what is foreseen stays foreseen until the blow makes it true > through letting go, a slow answer and the wind-up 792ms
+   ✓ a match in the page > what is foreseen stays foreseen until the blow makes it true > through two blows in one move, to the last of them 986ms
+   ✓ a match in the page > what is foreseen stays foreseen until the blow makes it true > through their answer to a spell, until it does what it was to do 462ms
+   ✓ a match in the page > what is foreseen stays foreseen until the blow makes it true > through a blow that ends the match 480ms
+   ✓ a match in the page > what is foreseen stays foreseen until the blow makes it true > and is not there again when the move is taken back 537ms
+   ✓ a match in the page > what is foreseen stays foreseen until the blow makes it true > a skull stays on who will die until the fall 1167ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed | 105 skipped (112)
+   Start at  12:48:37
+   Duration  10.03s (transform 2.74s, setup 169ms, collect 3.04s, tests 4.66s, environment 288ms, prepare 239ms)
+

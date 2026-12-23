@@ -70,7 +70,7 @@ let n = 0, s = null, kinds = new Set()
 for (; n < Number(count); n++) {
   s = await mine(); if (!s) { tell('the turn never came back'); break } if (s.over) break
   await wait(420)
-  const rank = (m) => (m.kind === 'attack' ? 0 : /^toss|^stop|^hold|^swap|put_back|mulligan/.test(m.kind) ? 10 : /end|pass|done|keep/.test(m.kind) ? 9 : 2) + ((n * 7 + m.id.length * 3) % 5) / 5
+  const rank = (m) => (m.kind === 'attack' ? 0 : /^Do not choose/.test(m.label) ? 11 : /^toss|^stop|^hold|^swap|put_back|mulligan/.test(m.kind) ? 10 : /end|pass|done|keep/.test(m.kind) ? 9 : 2) + ((n * 7 + m.id.length * 3) % 5) / 5
   const m = [...s.moves].sort((a, b) => rank(a) - rank(b))[0]; const fresh = !kinds.has(m.kind + m.targets.length); kinds.add(m.kind + m.targets.length)
   if (!reel && (fresh || n % 8 === 3)) { const ids = [...new Set(s.moves.filter((o) => !/^(toss|mark|stop|swap)$/.test(o.kind)).map((o) => o.source ?? (o.targets.length === 1 && !o.placement ? o.targets[0] : null)).filter(Boolean))].filter((i) => !s.moves.some((o) => o.kind === 'mana' && o.source === i)).slice(0, 12); if (await press(ids, s.last)) continue; if (!touch) await page.mouse.move(4, 400); await wait(250) }
   const name = `play-${game}-${size}-${String(n).padStart(2, '0')}-${m.kind}`

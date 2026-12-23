@@ -1,0 +1,42 @@
+#!/bin/bash
+# scn.sh <tag> scene...   films scenes in slow motion, each to a sheet in ./shots
+T=$1; shift; cd ~/wt/mend2-kindling; mkdir -p shots; export PORT=${PORT:-8397}; A="node /tmp/kin6/web/act.mjs"; S="$HOME/venv/bin/python /tmp/kin6/web/sheet.py"; K=${K:-5}
+for s in "$@"; do case $s in
+ blow) $A desk 920002 $T slow=$K drag="Twinblade>Nobody" go=blow,1600 up=0 cut=1; $S shots/$T-blow 60 --cols 6 --w 330;;
+ small) $A desk 920004 $T slow=$K drag="Emberchick>Stormchaser" go=small,1600 up=0 cut=1; $S shots/$T-small 60 --cols 6 --w 330;;
+ kill) $A desk 920006 $T slow=$K drag="Stormchaser>Fenwarden" go=kill,2600 up=0 cut=1; $S shots/$T-kill 80 --cols 6 --w 330;;
+ feed) $A desk 920008 $T slow=$K drag="Petal#2>Gatepaw" go=feed,1500 up=0 cut=1; $S shots/$T-feed 60 --cols 6 --w 330;;
+ grow) $A desk 920008 $T hover=Gatepaw tap=.kin-step-in@.5,.12 wait=600 slow=$K go=grow,1800 tap=.kin-step-in@.5,.12 cut=1; $S shots/$T-grow 70 --cols 6 --w 330;;
+ candle) $A desk 920010 $T slow=$K drag="Stormchaser>place:front_foe" go=candle,1800 up=0 cut=1; $S shots/$T-candle 60 --cols 6 --w 330;;
+ win) $A desk 920012 $T slow=$K drag="Stormchaser>Fenwarden" go=win,9000 up=0 cut=1; $S shots/$T-win 220 --cols 6 --w 330;;
+ lose) $A desk 920014 $T slow=$K go=lose,12000 tap=.t-end cut=1; $S shots/$T-lose 300 --cols 6 --w 330;;
+ turn) $A desk 920004 $T slow=$K go=turn,6000 tap=.t-end cut=1; $S shots/$T-turn 170 --cols 6 --w 330;;
+ pturn) $A phone 920006 $T slow=$K go=pturn,6000 tap=.t-end cut=1; $S shots/$T-pturn 200 --cols 8 --w 200;;
+ zero) $A desk 920018 $T slow=$K drag="Windup>Stormchaser" go=zero,1400 up=0 cut=1; $S shots/$T-zero 60 --cols 6 --w 330;;
+ temper) $A desk 920018 $T slow=$K drag="Temper>Windup" go=temper,1800 up=0 cut=1; $S shots/$T-temper 70 --cols 6 --w 330;;
+ cracker) $A desk 920018 $T slow=$K drag="Firecracker>Stormchaser" go=cracker,2200 up=0 cut=1; $S shots/$T-cracker 80 --cols 6 --w 330;;
+ aside) $A desk 920022 $T shot=as0 hover=Sizzle shot=as1 hover=Emberwing drag='Temper>Downy' shot=as2 up=0;;
+ paside) $A phone 920022 $T shot=pas0 drag='Temper>Downy' shot=pas2 up=0;;
+ theirs) $A desk 920024 $T slow=$K go=theirs,7200 tap=.t-end cut=1; $S shots/$T-theirs 75 --from 4600 --cols 6 --w 330;;
+ aim) $A desk 920006 $T drag='Stormchaser>Fenwarden' shot=aim up=0; $A phone 920006 $T drag='Stormchaser>Fenwarden' shot=paim up=0;;
+ spit) $A desk 920026 $T slow=$K drag='Temper>Sizzle' go=spit,1600 up=0 cut=1; $S shots/$T-spit 45 --from 200 --cols 6 --w 330;;
+ fork) $A desk 920028 $T drag='Skyfork>Musketeer' up=1 slow=$K go=fork,2200 tap=Sizzle cut=1; $S shots/$T-fork 60 --from 200 --cols 6 --w 330;;
+ home) $A desk 920030 $T slow=$K go=home,11500 tap=.t-end cut=1; $S shots/$T-home 45 --from 8300 --cols 6 --w 330;;
+ take) $A desk 920020 $T drag="The Archive>860,250" slow=$K go=ask,2200 up=0 cut=1 slow=1 wait=800 slow=$K go=take,1200 tap=".kin-take@.5,.5" cut=1; $S shots/$T-ask 90 --cols 6 --w 330; $S shots/$T-take 60 --cols 6 --w 330;;
+ ptake) $A phone 920020 $T drag="The Archive>190,330" slow=$K go=pask,2200 up=0 cut=1 slow=1 wait=800 shot=ptook tap=".kin-take@.5,.5" slow=$K go=ptake,1200 tap=".kin-take@.5,.5" cut=1; $S shots/$T-pask 110 --cols 8 --w 200; $S shots/$T-ptake 60 --cols 8 --w 200;;
+ pcracker) $A phone 920018 $T slow=$K drag="Firecracker>Stormchaser" go=pcracker,2200 up=0 cut=1; $S shots/$T-pcracker 110 --cols 8 --w 200;;
+ fkill) PACE=fast $A desk 920006 $T slow=$K drag="Stormchaser>Fenwarden" go=fkill,2000 up=0 cut=1; $S shots/$T-fkill 60 --cols 6 --w 330;;
+ rest) $A desk 920006 $T wait=1500 shot=rest; $A phone 920006 $T wait=1500 shot=prest;;
+ open) DECKS=storm,fen $A desk 7 $T slow=$K drag="Bookdrop>place:front" go=open,6000 up=0 cut=1; $S shots/$T-open 170 --cols 6 --w 330;;
+ popen) DECKS=storm,fen $A phone 7 $T slow=$K drag="Bookdrop>place:front" go=popen,6000 up=0 cut=1; $S shots/$T-popen 200 --cols 8 --w 200;;
+ long) node /tmp/kin6/web/start.mjs desk $T 9000; $S shots/$T-start 250 --cols 6 --w 330;;
+ lay) $A desk 920016 $T slow=$K drag="Emberchick>place:front" go=lay,1300 up=0 cut=1; $S shots/$T-lay 50 --cols 6 --w 330;;
+ bench) $A desk 920004 $T slow=$K drag="Musketeer>place:bench" go=bench,1300 up=0 cut=1; $S shots/$T-bench 50 --cols 6 --w 330;;
+ psmall) $A phone 920004 $T slow=$K drag="Emberchick>Stormchaser" go=psmall,1600 up=0 cut=1; $S shots/$T-psmall 80 --cols 8 --w 200;;
+ pkill) $A phone 920006 $T slow=$K drag="Stormchaser>Fenwarden" go=pkill,2600 up=0 cut=1; $S shots/$T-pkill 110 --cols 8 --w 200;;
+ start) node /tmp/kin6/web/start.mjs desk $T; for x in door:200 deck:80 start:200; do $S shots/$T-${x%:*} ${x#*:} --cols 6 --w 330; done;;
+ pstart) node /tmp/kin6/web/start.mjs phone $T; for x in pdoor:200 pdeck:80 pstart:200; do $S shots/$T-${x%:*} ${x#*:} --cols 8 --w 200; done;;
+ pgrow) $A phone 920008 $T tap=Gatepaw tap=.kin-step-in@.5,.12 wait=600 slow=$K go=pgrow,1800 tap=.kin-step-in@.5,.12 cut=1; $S shots/$T-pgrow 80 --cols 8 --w 200;;
+esac
+ case $s in theirs) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 25 --from 4700 --to 5150 --crop 0,.15,.5,.75 --cols 5 --w 400; $S shots/$T-$s 40 --from 2700 --to 3600 --crop 0,.1,1,.95 --cols 5 --w 400;; cracker) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 30 --from 200 --to 1000 --crop .3,.2,.85,.85 --cols 6 --w 330;; lay|feed) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 25 --from 0 --to 620 --crop .02,.2,.5,.95 --cols 6 --w 330;; blow|small|kill|candle) mkdir -p shots/$T-$s-near; cp shots/$T-$s/*.jpg shots/$T-$s-near/; $S shots/$T-$s-near 45 --from 300 --to 1100 --crop .22,.15,.88,.8 --cols 4 --w 500;; esac
+done; rm -rf shots/$T-*-near
