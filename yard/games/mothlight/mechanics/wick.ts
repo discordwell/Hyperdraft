@@ -247,7 +247,7 @@ function answer(es: EncSim, s: Fight): void {
 function catches(es: EncSim, s: Fight, n: number): void {
   for (let k = 0; k < n; k++) {
     s.caught += 1;
-    emitMech(es, WICK, "catch", s.caught, () => "The wick catches.");
+    emitMech(es, WICK, "catch", s.caught, () => "You come to 1 energy.");
     later(es, s, { ev: "catch", n: s.caught });
   }
 }
@@ -319,8 +319,7 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   },
   bleed: (es, _s, _n, ctx) => void (ctx.target !== null && bleed(es, { unit: "enemy", uid: ctx.target })),
   bleedAll: (es) => foes(es).forEach((uid) => bleed(es, { unit: "enemy", uid })),
-  give: (es, _s, _n, ctx) => give(es, ctx.target === null ? [] : [ctx.target], ctx),
-  giveAll: (es, _s, _n, ctx) => give(es, foes(es), ctx),
+  giveAll: (es, _s, n, ctx) => give(es, foes(es), n, ctx),
   spread(es, _s, _n, ctx) {
     if (ctx.target === null || enemyByUid(es, ctx.target) === null) return;
     const has = marksOn(es, { unit: "enemy", uid: ctx.target });
@@ -343,11 +342,11 @@ function choose(es: EncSim, s: Fight, n: number, must: boolean): void {
   beginModuleChoice(es, { id: WICK, ev: must ? "burn" : "burnUpTo" }, n, must);
 }
 
-function give(es: EncSim, to: readonly EnemyUid[], ctx: EffectCtx): void {
+function give(es: EncSim, to: readonly EnemyUid[], times: number, ctx: EffectCtx): void {
   const has = marksOn(es, PLAYER);
   if (to.length === 0) return;
   for (const [id, n] of has) changeStacks(es, PLAYER, id, -n);
-  for (const uid of to) for (const [id, n] of has) applyStatus(es, { unit: "enemy", uid }, id, n, ctx);
+  for (const uid of to) for (const [id, n] of has) applyStatus(es, { unit: "enemy", uid }, id, times * n, ctx);
 }
 
 /** The end of a card's words: where it happens twice, they begin again, on the same foe or the one with the most health. */
