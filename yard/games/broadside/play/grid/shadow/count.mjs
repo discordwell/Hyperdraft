@@ -2,6 +2,7 @@
 //   node grid/shadow/count.mjs fights [who=looks,park] [fight=channel,old] [act=1] [deck=first] [seeds=8]     what each fight costs her of 12 with this deck, how long it lasts, and how whoever is gone went
 //   node grid/shadow/count.mjs runs   [who=looks] [plan=any] [seeds=8]     whole runs: how many are won, what each kind of stop costs, where the others end
 //   node grid/shadow/count.mjs cards  [who=looks] [cards=tug,mine] [fight=...] [seeds=6] [copies=2]     each card: the same fights with it and without it, how often it is laid and how often it does something
+//   node grid/shadow/count.mjs pairs  [act=1] [plain=charge] [fight=...] [seeds=1] [more=4] [top=12]     every two cards or parts together, in the middle deck of an act: ../players/pairs.mjs
 //   node grid/shadow/count.mjs wide   [fight=...] [seeds=8] [by=1,2,4]     is the search wide enough? the same fights with every step of it so many times as wide
 //   node grid/shadow/count.mjs hows   '[{"care":12},{"care":24}]' [fight=...] [seeds=8]     the same fights, each {} another way to look: what turn() takes. Short: one line each, against the first
 // Also: from=1 (first seed), cores=4, add=tug,tug and less=gun (to the deck), how={"care":20} (what turn() takes), out=file (a line of JSON for each fight or run, written as it ends)
@@ -14,21 +15,31 @@ import { sailor } from '../../run/sailor.mjs'
 import { G } from '../players/game.mjs'
 import { player } from '../players/who.mjs'
 import { answers, pool } from '../players/pool.mjs'
+import { census } from '../players/pairs.mjs'
 
 const LONG = 25 // turns after which a fight has stalled
 const { CARDS, FOES } = G, base = (id) => CARDS[id]?.of ?? id
 /** Which of the ways to win a hit was: by its card or by what flew. */
 const WAY = (by, ships) => (ships.has(by) ? 'ships' : by === 'torpedo' || by === 'mine' || /^s\d/.test(by) ? 'torpedoes' : CARDS[by]?.count || CARDS[by]?.gun ? 'guns' : 'other')
-/** One fight to its end: { won, left, turns, went: { crushed, ships, torpedoes, guns, ... } in the sizes of the foes that are gone, laid: { card: times }, did: { card: times }, lost: { card: times } }. */
-export function fight(s, who, how) {
-  const before = s.lights, went = {}, laid = {}, did = {}, lost = {}, take = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n }, play = player(who, how); let ms = 0, longest = 0, most = 0, turns = 0, first = 0
+/** A turn in words: which cards, on which side or at what, where each kind of ship was sent, the wheel, fire. Two turns with the same words did the same thing. */
+function doing(s, keys) {
+  const ship = new Map((s.ships ?? []).map((p) => [`s${p.id}`, p.kind])), what = (id) => (id[0] === 'f' ? s.foes.find((f) => G.fid(f) === id)?.kind : id[0] === 'c' ? 'place' : id[0] === 'b' ? 'home' : 'torpedo') ?? id
+  return keys.filter((k) => k !== 'end').map((k) => { const [w, a, b] = k.split(':'); return w === 'card' ? `${s.hand.find((c) => c.uid === a)?.id}${/^\d$/.test(b) ? '' : `>${what(b)}`}` : w === 'send' ? `${ship.get(a) ?? 'new'}>${what(b)}` : k }).sort().join(' ')
+}
+/** The share of turns that did what the turn before did, and did something. */
+export const again = (l) => { let n = 0, same = 0; for (const { acts } of l) for (let i = 1; i < acts.length; i++) { n++; if (acts[i] && acts[i] === acts[i - 1]) same++ } return n ? same / n : 0 }
+/** One fight to its end: { won, left, turns, went: { crushed, ships, torpedoes, guns, ... } in the sizes of the foes that are gone, laid: { card: times }, did: { card: times }, lost: { card: times }, acts: what each turn did, in words that are the same when the turn is }. */
+export function fight(s, who, how, tell = null) {
+  const before = s.lights, went = {}, laid = {}, did = {}, lost = {}, acts = [], idle = new Map(), take = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n }, play = player(who, how); let ms = 0, still = 0, longest = 0, most = 0, turns = 0, first = 0
   while (!s.over && turns < LONG) {
-    const t = performance.now(), keys = [...play(s), 'end'], d = performance.now() - t; ms += d; longest = Math.max(longest, d); turns++; most = Math.max(most, s.ships?.length ?? 0)
+    const t = performance.now(), keys = [...play(s), 'end'], d = performance.now() - t; ms += d; longest = Math.max(longest, d); turns++; most = Math.max(most, s.ships?.length ?? 0); acts.push(doing(s, keys)); const stirred = new Set(), stood = s
+    tell?.push(`${s.turn}. she has ${s.lights}; ${s.foes.map((f) => `${f.kind} ${G.sizeOf(f)}${f.aims ? '!' : ''}`).join(', ')}; ${(s.ships ?? []).map((p) => p.kind).join(', ') || 'nothing out'}\n   ${acts.at(-1) || 'nothing'}`)
     for (const key of keys) {
       const [what, a] = key.split(':'), card = what === 'card' && s.hand.find((c) => c.uid === a)?.id; if (card) take(laid, card)
       const kinds = new Map((s.ships ?? []).map((p) => [`s${p.id}`, p.card ?? p.kind])), size = new Map(s.foes.map((f) => [G.fid(f), FOES[f.kind].size])), hits = {}, { state, events } = R.step(s, key)
       for (const p of state.ships ?? []) kinds.set(`s${p.id}`, p.card ?? p.kind)
       for (const e of events) {
+        if (['go', 'shot'].includes(e.t)) stirred.add(e.id); if (tell && (e.t === 'gone' || (e.t === 'hit' && (e.dmg || e.to === 'me')))) tell.push(`     ${e.t === 'gone' ? `${size.has(e.id) ? s.foes.find((f) => G.fid(f) === e.id).kind : kinds.get(e.id) ?? 'a torpedo'}: ${e.why}` : `${e.to === 'me' ? 'she' : 'a foe'} is hit by ${e.by}: ${e.n ?? e.dmg}`}`)
         if (e.t === 'work' && kinds.has(e.id)) take(did, kinds.get(e.id))
         if (e.t === 'hit' && e.to !== 'me' && e.n) { const w = WAY(e.by, kinds); ((hits[e.to] ??= {})[w] = (hits[e.to][w] ?? 0) + e.n); if (CARDS[e.by]) take(did, e.by); else if (e.by === 'torpedo') take(did, 'torpedo') }
         if (e.t === 'gone' && size.has(e.id)) { if (e.why === 'destroyed') { const h = hits[e.id] ?? { other: 1 }, all = Object.values(h).reduce((x, y) => x + y, 0); for (const w in h) take(went, w, (size.get(e.id) * h[w]) / all); if (Object.keys(h).length > 1) take(went, 'together', 0.0001) } else take(went, e.why === 'taken' ? 'ships' : e.why, size.get(e.id)) }
@@ -36,14 +47,16 @@ export function fight(s, who, how) {
       }
       s = state; if (s.over) break
     }
+    for (const f of stood.foes) if (FOES[f.kind].go) { const k = stirred.has(G.fid(f)) ? 0 : (idle.get(f.id) ?? 0) + 1; idle.set(f.id, k); still = Math.max(still, k) }
     if (turns === 1) first = before - s.lights
   }
-  return { won: s.over === 'won', stalled: !s.over, before, left: s.over === 'won' ? s.lights : 0, turns, went, laid, did, lost, ms, longest, most, first, state: s }
+  return { won: s.over === 'won', stalled: !s.over, before, left: s.over === 'won' ? s.lights : 0, turns, went, laid, did, lost, acts, still, ms, longest, most, first, state: s }
 }
 const slim = ({ state, ...r }) => r
 
 const JOBS = {
   fight: ({ who, how, lineup, deck, parts = [], lights, of, at, act, seed }) => slim(fight(R.start(seed, lineup, 'hard', { deck, parts, lights, of, at, act }), who, how)),
+  pair({ tell, ...j }) { const out = tell ? [`${tell}:`] : null, r = fight(R.start(j.seed, j.lineup, 'hard', { deck: j.deck, parts: j.parts, act: j.act, at: j.at }), j.who, j.how, out); return { won: r.won, cost: r.before - r.left, turns: r.turns, still: r.still, same: again([r]), tell: out?.join('\n') } },
   run({ who, how, plan, seed }) {
     const W = road(R), sails = sailor(W, R, plan), stops = []; let s = W.start(seed)
     while (!s.end) { if (s.place !== 'fight') { s = sails(s); continue } const { at, fighting, hull } = s, act = s.act + 1, { kind } = W.stopAt(s), f = fight(s.fight, who, how); stops.push({ act, at, kind, id: fighting, had: hull, deck: s.deck.length, parts: s.parts.length, ...slim(f) }); if (f.stalled) { return { seed, plan, end: 'stalled', stops } } s = W.stands(s, f.state, true) }
@@ -57,7 +70,7 @@ const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0), pc
 const added = (l, k) => { const o = {}; for (const r of l) for (const q in r[k]) o[q] = (o[q] ?? 0) + r[k][q]; return o }
 /** By which way most of what is gone went, in every won fight: the way a fight was won. */
 const ways = (l) => { const o = {}; for (const r of l) if (r.won) { const w = Object.entries(r.went).filter(([k]) => k !== 'together').sort((a, b) => b[1] - a[1])[0]; if (w) o[w[0]] = (o[w[0]] ?? 0) + 1 } const n = Object.values(o).reduce((a, b) => a + b, 0); return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pc(v, n)}`).join(', ') }
-const row = (l) => `costs ${f1(mean(l.map(cost))).padStart(4)}, lost ${String(pc(l.filter((r) => !r.won).length, l.length)).padStart(3)}, ${f1(mean(l.map((r) => r.turns)))} turns, first turn ${f1(mean(l.map((r) => r.first)))}${l.some((r) => r.stalled) ? `, ${l.filter((r) => r.stalled).length} never end` : ''}; won by ${ways(l)}`
+const row = (l) => `costs ${f1(mean(l.map(cost))).padStart(4)}, lost ${String(pc(l.filter((r) => !r.won).length, l.length)).padStart(3)}, ${f1(mean(l.map((r) => r.turns)))} turns, first turn ${f1(mean(l.map((r) => r.first)))}${l.some((r) => r.stalled) ? `, ${l.filter((r) => r.stalled).length} never end` : ''}; won by ${ways(l)}; ${pc(again(l), 1)} of 100 turns like the one before`
 
 if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const [what, ...words] = process.argv.slice(2), hows = words.filter((q) => q[0] === '[').map((q) => JSON.parse(q))[0], rest = words.filter((q) => q[0] !== '['), o = { who: 'looks', seeds: what === 'cards' ? 6 : 8, from: 1, cores: 4, copies: 2, plan: 'any', by: '1,2,4', ...Object.fromEntries(rest.map((q) => [q.slice(0, q.indexOf('=')), q.slice(q.indexOf('=') + 1)])) }, list = (q) => (q ?? '').split(',').filter(Boolean), how = o.how ? JSON.parse(o.how) : {}
@@ -87,5 +100,9 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     const cards = list(o.cards).length ? list(o.cards) : Object.keys(R.ROAD.cards), jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => [null, ...cards].map((c) => ({ job: 'fight', who: o.who, how, lineup, deck: c ? [...first, ...Array(+o.copies).fill(c)] : first, c, seed })))), out = await go(jobs), of = (c) => out.filter((_, i) => jobs[i].c === c), none = of(null)
     console.log(`Without any: ${row(none)}`)
     for (const { c, d, e, l } of cards.map((c) => { const l = of(c), d = l.map((r, i) => cost(none[i]) - cost(r)), m = mean(d); return { c, l, d: m, e: Math.sqrt(mean(d.map((x) => (x - m) ** 2)) / d.length) } }).sort((a, b) => b.d - a.d)) console.log(`${c.padEnd(11)} saves ${f1(d).padStart(5)} of 12 (${f1(e)} either way), laid ${f1(mean(l.map((r) => r.laid[c] ?? 0)))} times, did something ${f1(mean(l.map((r) => r.did[c] ?? 0)))} times, never in ${pc(l.filter((r) => !r.laid[c]).length, l.length)} of 100 fights`)
-  } else console.log('fights, runs, cards or wide: see the first lines of this file')
+  } else if (what === 'pairs') {
+    const act = +(o.act ?? 1), middle = R.DECKS[`act${act}`] ?? first, plain = o.plain ?? first[0], things = [...Object.keys(R.ROAD.cards).map((id) => ({ id, what: 'card' })), ...Object.keys(R.ROAD.parts).map((id) => ({ id, what: 'part' }))].filter((q) => !o.cards || list(o.cards).includes(q.id)), part = (id) => things.find((q) => q.id === id)?.what === 'part'
+    const job = (a, b, lineup, seed) => { const two = [a ?? plain, b ?? plain]; return { job: 'pair', who: o.who, how, lineup, act, deck: [...middle, ...two.map((id) => (part(id) ? plain : id))], parts: two.filter(part), seed } }
+    await census({ things, job, play: (jobs) => pool(fileURLToPath(import.meta.url), jobs, +o.cores) }, { fights: wants.length ? fights : fights.slice(0, 4), seeds: +(rest.some((q) => q.startsWith('seeds')) ? o.seeds : 1), more: +(o.more ?? 4), top: +(o.top ?? 12) }); console.log(`(${Math.round((Date.now() - t0) / 1000)} s)`)
+  } else console.log('fights, runs, cards, pairs or wide: see the first lines of this file')
 }
