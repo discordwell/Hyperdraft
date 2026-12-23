@@ -437,4 +437,4 @@ table.scene.cast(false)
 const untaught = () => (options.refresher && !seen() && !/fight|wall|look/.test(location.hash) ? options.refresher : null)
 if (!host) untaught()?.(table, true)
 /** In the shell the first page comes first, whatever was pressed on it meanwhile: the picture that stood there until now is this one, and she goes from it into the run. */
-else setTimeout(() => table.front(rules.start(2, 'match.headlong') /* the first captain, far off, and he comes at her */, () => { table.goesOn = () => { delete table.goesOn /* once */; table.goes(untaught()) }; host.stands(); if (!host.front()) table.goesOn() }))
+else setTimeout(() => table.front(rules.start(2, 'match.carrier') /* what one goes against: title.js puts him near */, () => { table.goesOn = () => { delete table.goesOn /* once */; table.goes(untaught()) }; host.stands(); if (!host.front()) table.goesOn() }))
