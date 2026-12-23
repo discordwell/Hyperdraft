@@ -129,7 +129,7 @@ function Guest({ id, size, named }: { readonly id: string; readonly size: number
 /** Even rows of them, `most` beside one another; so many that their names have no room in these `rows` say them when they are pointed at. In one row over her raised hands a name has one line (`wide`). */
 function Guests({ people, phone, most, rows, wide: line }: { readonly people: Observation['people']; readonly phone: boolean; readonly most: number; readonly rows: number; readonly wide: number }) {
   const n = people.length, named = n <= rows * most, k = phone ? 0.56 : 1, size = (n <= most ? 64 : 48) * k, wide = named ? line : 64 * k; if (n === 0) return null;
-  return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${Math.min(n, named ? most : rows > 1 ? 5 : 10)}, ${wide}px)`, marginLeft: (size - wide) / 2 }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
+  return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${Math.min(n, named ? most : rows > 1 ? 5 : 10)}, ${wide}px)`, marginLeft: /* a long name keeps off the edge of a phone */ Math.max((size - wide) / 2, phone ? -7 : -Infinity) }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
 }
 
 /** The city she has come to, behind her and her arms: its quarters come on from the heart out. */

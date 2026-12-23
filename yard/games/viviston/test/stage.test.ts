@@ -127,6 +127,20 @@ test("a turn of which no picture was drawn leaves the board at its end, and it g
   stage.dispose();
 });
 
+test("the turn that wins the fight ends with the last break, though the page after it is no fight", async () => {
+  // The board got nothing to go by then, and the last ship, a boss too, broke like any other (2026-12-23).
+  for (const [rank, why] of [["fight", "last"], ["boss", "boss"]] as const) {
+    const stage = up(), told: Ev[] = [], s = { ...board({ hand: ["palm:9"], foes: [{ kind: "picket", hull: 3, acts: [] }], on: { a0: "f1" }, turn: 2 }), rank }, done = step(K, s, "end"), see = s as unknown as Fight; let t = 0;
+    expect((done.events as readonly Ev[]).some((e) => e.t === "won")).toBe(true);
+    stage.show({ see, next: see, played: null, clock: () => null, legal: new Set(keys(K, s)) }); await opens(stage); frame?.(16);
+    (stage as unknown as { o: { say: (e: Ev) => void } }).o.say = (e) => void told.push(e);
+    stage.show({ see, next: null, played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
+    for (; t < 6000; t += 16) frame?.(1000 + t);
+    expect(told.flatMap((e) => (e.t === "break" ? [e.why] : []))).toEqual([why]);
+    stage.dispose();
+  }
+});
+
 test("a ship that fires twice, nobody knows where, has two marks at two places", async () => {
   const stage = up();
   const s = step(K, board({ hand: ["palm"], foes: ["seenAndNotHeard"] }), "end").state, foe = s.foes[0]!;
@@ -2036,13 +2050,13 @@ test("a boss comes after a moment of nothing, is there with all that is written 
     stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
     await opens(stage);
     let now = 1000; const runs = (ms: number): void => { for (const end = now + ms * pace; now < end; ) frame?.((now += 16)); }, off = (): number => Math.abs((seen.pos.get("f1") as Spot).y - (seen.home.get("f1") as Spot).y);
-    const there = (): void => { expect([off() < 12, ...has("50", "8"), written.filter((q) => q.s === "9").length], what).toEqual([true, true, true, 2]); expect(said.filter((t) => t !== "touch"), what).toEqual(cut === 200 ? ["hushed", "shadows", "pushes"] : ["hushed", "shadows", "beats", "pushes"]); };
+    const there = (): void => { expect([off() < 12, ...has("50", "8"), written.filter((q) => q.s === "9").length], what).toEqual([true, true, true, 2]); expect(said.filter((t) => t !== "touch"), what).toEqual(cut === 200 ? ["hushed", "shadows", "pushes"] : ["hushed", "shadows", "beats", "pushes", ...(cut === null ? ["snaps"] : [])]); };
     runs(100);
     expect([seen.p("f1").y < 0, ...has("50", "9", "8", name)], what).toEqual([true, false, false, true, false]);
     if (cut === null) {
       // Nothing is written of it while it comes, and its name never stands larger than any ship's.
       runs(1700); expect([seen.p("f1").y > 0, ...has("50", "9", name)], what).toEqual([true, false, false, false]);
-      runs(1000); const names = written.filter((q) => q.s === name); expect([names.length, names.every((q) => q.w < 200)], what).toEqual([phone ? 0 : names.length || 1, true]);
+      runs(2900); const names = written.filter((q) => q.s === name); expect([names.length, names.every((q) => q.w < 200)], what).toEqual([phone ? 0 : names.length || 1, true]);
     } else {
       runs(cut); const hand = { ...seen.p("a0") };
       stage.hurry(); stage.down(hand); stage.move({ x: hand.x + 30, y: hand.y - 60 }); frame?.((now += 16));
@@ -2157,4 +2171,16 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
   } finally { rests = painted = whole = false; heel = null; }
   expect([...wrong]).toEqual([]);
   expect(notes).toBeGreaterThan(200);
+});
+
+// They stood over her raised hands, with what was done to them, until the next page (2026-12-23).
+test("when the last ship of the run has broken its windows fall with it, held or not, before the page changes", async () => {
+  const s = { ...board({ hand: ["palm:9", "palm:9"], foes: [{ kind: "everythingInItsPlace", hull: 5 }, "station", "station"], on: { a0: "f1", a1: "f2" }, city: 9, lights: 9, turn: 5 }), act: 3, rank: "boss" } as State, done = step(K, s, "end"), at = (q: State): Fight => q as unknown as Fight;
+  const stage = up(1728, 934, false, false), seen = stage as unknown as { hulls: unknown; o: { her: { loosens?: () => null } } }, fell: string[] = []; expect(done.state.over).toBe("won");
+  seen.o.her.loosens = () => null; seen.hulls = { draw: () => undefined, gun: () => null, breaks: (id: string) => void fell.push(id), size: () => undefined, dispose: () => undefined };
+  await lies(stage, s);
+  let t = 0; stage.show({ see: at(s), next: at(done.state), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
+  for (; t < 8000 && stage.busy; t += 16) frame?.(5000 + t);
+  expect(fell).toEqual(["f1", "f2", "f3"]);
+  stage.dispose();
 });
