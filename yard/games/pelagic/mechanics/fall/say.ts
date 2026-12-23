@@ -14,7 +14,7 @@ import type { Cause, Colour, FallState, FightDeed, Follower, Gives, How, Keyword
 import { fallRunOf } from "../state.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { cardByUid, faceAt, idOf } from "./data.ts";
-import { borrowed, byId, foodNeeded, has, hunterOf, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
+import { borrowed, byId, foodNeeded, has, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -466,10 +466,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
   }
 }
 
-/** The hunter by its own name, for a boss's own rule. */
+/** The hunter by its own name, for a boss's own rule: also as it falls, for what felled it may be the rule itself. */
 function hunterName(es: EncSim): string {
-  const e = hunterOf(es);
-  return e === null ? "The hunter" : enemyDef(es.game.content, e.enemy).name;
+  const e = es.enc.enemies.find((x) => !isKin(es, x));
+  return e === undefined ? "The hunter" : enemyDef(es.game.content, e.enemy).name;
 }
 
 /** What a card has grown for the rest of the run, and the body it joins with from now on. */
