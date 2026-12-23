@@ -5,6 +5,7 @@ import { Light } from './light.js'
 import { sound } from './sound.js'
 import { Plumes, STANDS } from './plume.js'
 import { BLOT, BOATS, body, chips, clamp, COLD, CRACK, FLOE, ice, LANE, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, SLUSH, smooth, sunAt, WAKE, WARM } from './hulls.js'
+import { side as flank } from '../her/line.js' // how wide she is there, from her middle
 import { calm } from '../her/weight.js'
 import * as blows from './blows.js'
 import * as boom from './boom.js'
@@ -43,8 +44,6 @@ function put(p, o = {}) {
   p.going = o.run ?? 0; p.dark = o.dark ?? (p.it.dead ? 1 : 0); p.warm = o.warm ?? 0; p.gone = o.gone ?? 0; p.scale.setScalar(p.k * (o.grow ?? 1)); return p
 }
 const at = (p, x, y, z) => { p.updateMatrixWorld(true); return p.sway.localToWorld(V(x, y, z)) }
-/** how wide she is there, from her middle: a round stern, a straight side, a bow that runs out */
-const flank = (x) => (x > 174 || x < -178 ? -1 : 58 * Math.sqrt(clamp((x + 178) / 20)) * Math.max(0, 1 - clamp((x - 69) / 105) ** 2.1) ** 0.9)
 const local = (p, x, z) => { const c = Math.cos(p.rotation.y), n = Math.sin(p.rotation.y), a = x - p.position.x, b = z - p.position.z; return [a * c - b * n, a * n + b * c] }
 
 // ---------------------------------------------------------------- the motions: each gives { len, f(t), end }

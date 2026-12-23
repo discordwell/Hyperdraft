@@ -1,6 +1,7 @@
 // look.js: what she and the ice under the board are made of, seen from the table. One low sun, a blue hour, and lamps.
 // The page in ../../awe/organ is her true size; here one unit is twenty metres and a pipe is five points wide, so only what is read from up there is left.
 import * as T from 'three'
+import { BESIDE } from '../her/line.js'
 import { ready, RING, RINGED } from '../her/ring.js'
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
@@ -56,8 +57,8 @@ const COMMON = /* glsl */`
   float morning(vec3 w){ return uNight <= 0.0 ? 0.0 : smoothstep(-uMorn.w, uMorn.w, dot(w.xz, uMorn.xy) + w.y*3.35 - uMorn.z); } // what stands high has it first
   vec3 seat(vec3 v){ float c = cos(uEye.z), n = sin(uEye.z); return vec3(v.x*c - v.z*n, v.y, v.x*n + v.z*c); } // a direction said from where the table is looked at
   float burst(float t){ return t < 0.0 ? 0.0 : (1.0 - exp(-t*45.0))*(exp(-t*4.2) + 0.10*exp(-t*0.9)); }
-  // how far a place on the ice is from her side: a round body and a bow that runs out, melted into one line without a corner
-  float beside(vec2 q){ vec2 b = abs(q - vec2(-54.0, 0.0)) - vec2(82.0, 24.0); float body = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - 32.0, t = clamp((q.x - 40.0)/126.0, 0.0, 1.0), bow = length(q - vec2(40.0 + 126.0*t, 0.0)) - mix(54.0, 5.0, pow(t, 1.7)), h = clamp(0.5 + 0.5*(bow - body)/40.0, 0.0, 1.0); return mix(bow, body, h) - 40.0*h*(1.0 - h); }
+  // how far a place on the ice is from her side: ../her/line.js
+  ${BESIDE}
   float grain(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(0.06711056, 0.00583715)))) + hash(p*0.71) - 1.0; } // two throws of noise, one step of the screen wide each: a slow fall of light has no edges then
   // the light of her guns on a point of her own frame
   float full(vec3 q, float reach){ float s = 0.0; for(int i = 0; i < ${SHOTS}; i++){ if(i >= uShots) break; float t = uShot[i]; if(t < 0.0 || t > 6.0) continue; vec2 g = uGun[i], d = q.xz - g; float on = g.y == 0.0 ? 1.0 : smoothstep(-46.0, -4.0, d.y*sign(g.y)); s += on*burst(t)/(1.0 + (dot(d, d) + q.y*q.y*0.3)/(reach*reach)); } return s; }
@@ -218,7 +219,7 @@ export function ice() {
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
     fragmentShader: /* glsl */`varying vec3 vP; ${LIT_F}${COMMON}${RINGED}
       void main(){ vec2 p = vP.xz; vec2 e0 = p - uEye.xy; float far = length(vec2(dot(e0, vec2(cos(uEye.z), sin(uEye.z)))*0.8, dot(e0, vec2(-sin(uEye.z), cos(uEye.z)))))*434.0/uEye.w; vec3 q = (uInv*vec4(vP, 1.0)).xyz; float off = beside(q.xz);
-        off -= (1.0 - smoothstep(0.0, 0.25, uClose))*8.4*smoothstep(-142.0, -128.0, q.x)*smoothstep(126.0, 104.0, q.x); /* from the foot of the wall under her quay: body.js */ vec4 ring = ringed(vP, 4.5 - off, smoothstep(mix(uPress.y, uPress.x, smoothstep(-24.0, 24.0, q.z)), -4.0, off)); float light = ring.g*5.4;
+        vec4 ring = ringed(vP, 4.5 - off, smoothstep(mix(uPress.y, uPress.x, smoothstep(-24.0, 24.0, q.z)), -4.0, off)); float light = ring.g*5.4;
         vec2 way = (uInv*vec4(uSun, 0.0)).xz/uSun.y*110.0 + 1e-4, a0 = (vec2(-200.0, -90.0) - q.xz)/way, b0 = (vec2(200.0, 90.0) - q.xz)/way, in0 = min(a0, b0), out0 = max(a0, b0); bool over = min(out0.x, out0.y) >= max(max(in0.x, in0.y), 0.0) && max(in0.x, in0.y) <= 1.0; /* her shadow is asked for only where the way to the sun goes over her: it is a third of what the ice costs */
         float sun = mix(1.0, sunOn(over ? 1 : -1), uCast)*(0.55 + 0.45*shade(vP));
         vec3 col = ring.rgb*(vec3(1.0, 0.86, 0.76)*0.34*sun*(1.0 - 0.75*uHush) + vec3(0.15, 0.21, 0.33)*(1.0 - 0.30*uHush));
