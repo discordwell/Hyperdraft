@@ -215,7 +215,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
         {road.length > 1 && (
           <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
             {([["var(--hot)", 24, 0.36, 0, 0], ["var(--hot)", 9, 0.85, 0, 2], ["var(--paper)", 3, 1, 0, 3], ["var(--paper)", 2, 0.8, 8, 3], ["var(--paper)", 2, 0.8, -8, 3]] as const).map(([stroke, wide, seen, side, winds], n) => (
-              <path key={n} data-road="" pathLength={1} d={road.slice(1).map((id, i) => thread(chart.way(road[i]!, id), side * less, winds * less, n)).join("").replace(/(?<=.)M/g, "L")} fill="none" stroke={stroke} strokeWidth={wide * less} opacity={seen} strokeLinecap="round" strokeLinejoin="round" />
+              <path key={n} data-road="" pathLength={1} d={road.slice(1).map((id, i) => thread(chart.way(road[i]!, id), side * less, winds * less, n)).join("").replace(/(?<=.)M/g, "L") + (her === null ? "" : `L${her.x} ${her.y}`)} fill="none" stroke={stroke} strokeWidth={wide * less} opacity={seen} strokeLinecap="round" strokeLinejoin="round" />
             ))}
           </svg>
         )}

@@ -151,7 +151,9 @@ export function Fell(props: { readonly by: Beater | null; readonly gang: readonl
   const roomy = (right: boolean): boolean => (right ? view.x + view.w - her.x : her.x - view.x) >= off + beater * 0.45;
   const away = was === undefined || Math.abs(was.x - her.x) < 12 ? her.x < view.x + view.w / 2 : was.x < her.x;
   const right = roomy(away) ? away : !away;
-  const hangs = { x: her.x + (right ? off : -off), y: Math.max(view.y + beater / 2 + 8, Math.min(view.y + view.h - beater * 0.8, her.y - beater * 0.16)) };
+  // Where it has to hang on the side the way came from, it hangs over the way.
+  const over = right === away ? 0.16 : 0.66;
+  const hangs = { x: her.x + (right ? off : -off), y: Math.max(view.y + beater / 2 + 8, Math.min(view.y + view.h - beater * 0.8, her.y - beater * over)) };
   const its: Rect = { x: hangs.x - beater * 0.5, y: hangs.y - beater * 0.36, w: beater, h: beater * 0.72 };
   const taken = [...(by === null ? [] : [its]), ...props.keep.map((r) => ({ ...r, x: view.x + r.x, y: view.y + r.y }))];
   const free = (p: Point): boolean =>
