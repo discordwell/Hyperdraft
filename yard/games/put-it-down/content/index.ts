@@ -1,0 +1,47 @@
+// An innkeeper goes down to her cellar with a broom. The run is a Book for packages/run: what stands in it the game has,
+// and what does not it has not (packages/run/README.md lists the parts). The fight stands behind `door` (../fight).
+
+import type { Book } from "../../../packages/run/src/index.ts";
+import { rows, runOf } from "../../../packages/run/src/index.ts";
+import { CARDS } from "../fight/cards.ts";
+import { door } from "../fight/door.ts";
+import { GROUPS } from "../fight/foes.ts";
+import { ARTIFACTS } from "./artifacts.ts";
+import { EVENTS } from "./events.ts";
+import { words } from "./words.ts";
+
+/** The run's opening, a screen: the game's sentence, and what lies ahead. */
+export const OPENING = ["Two movers carry a grand piano up forty floors because the lift is broken, and on every floor somebody wants it put down.", "You have a broom, some pots nobody will miss, and until the lamps are lit."];
+
+export type Mine = { readonly gold: true };
+
+export const book: Book<Mine> = {
+  tongue: words, cards: CARDS, groups: GROUPS, door,
+  starter: ["broom", "broom", "broom", "feet", "feet", "feet", "feet", "pot", "pot", "pot"],
+  // The way down: a fight first, a shop on every way, a rest before the last.
+  map: rows({
+    rows: 7, ends: [2, 3], wide: [2, 3], ways: { apart: 2, fork: 2, join: 1 }, whole: { 0: "fight", 6: "rest" }, across: [{ kind: "shop", from: 2, to: 4 }],
+    others: { fight: { weight: 4 }, unknown: { weight: 4 }, hard: { weight: 2, from: 3 }, find: { weight: 1, from: 2 } },
+    promises: [{ kinds: ["fight", "hard"], least: 2, most: 4 }, { kinds: ["unknown"], least: 1, most: 3 }], once: ["shop", "hard", "find"], forks: "differ",
+  }),
+  numbers: {
+    acts: 1, health: 30,
+    // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
+    rules: { offer: 3, energy: 3, cards: 5, stride: 0, strike: 0 },
+    foeHits: { regular: 1, hard: 2.2 },
+  },
+  gold: { start: 40, won: { fight: [14, 20], hard: [26, 34], boss: [0, 0] } },
+  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1] },
+  shop: {
+    price: { card: { common: 28, uncommon: 42, rare: 70 }, artifact: 75, vary: 0.1, sale: 0.5 },
+    shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1 }, removal: { price: 25, more: 15 },
+  },
+  artifacts: ARTIFACTS, prizes: { find: 1, hard: true, instead: [{ v: "gold", n: 40 }] },
+  rest: [{ id: "sit", does: [{ v: "mend", share: 0.35 }] }, { id: "mend", does: [{ v: "upgrade", n: 1 }] }],
+  events: EVENTS, unknown: { event: 5, fight: 1 },
+};
+
+export const game = { content: book, rules: runOf(book) };
+
+/** What the rules' panel in the page and the wiki beside it say. */
+export { ask } from "../wiki/pages.ts";

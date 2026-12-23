@@ -1,0 +1,45 @@
+# What this game does its own way
+
+**His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets these
+words, with `key.png` beside them, and nothing else of this page:
+
+> Two movers carry a grand piano up forty floors because the lift is broken, and on every floor somebody wants it put down.
+
+**The world, chosen by the lead (12-23):** a forty-floor block of flats from the 1970s in a hot port city, its stair open to the air on the outside, so
+every floor is somebody's own and every picture has sky and height in it.
+
+**Its one tension, in a sentence a player would say:**
+
+(written when the heart is picked. Four toys are being built: `yard/design/put-it-down/TOY.md`)
+
+**What only this game does:** The hand is the piano's own keys: a card is a white key, the black keys on it are its cost, one that cannot be paid
+lies pressed down, one that is played sinks and sounds its note. A card is made better by tuning it: one hears the sour note come right, and it
+stays right for the run. What a knock does to the deck is a stuck key. What people give the movers ("since you are going up anyway") stands on the
+lid, seen in every fight, and weighs. It pays in the hours of a day, not in money. A lost run ends in the flat of whoever got the piano,
+where it stands with their things on it; and it stays there: the next run passes that floor and sees it. The first boss is the lift, which is
+broken and opens all the same. The last is the woman on forty who ordered it: the only one the movers want to put it down for, and it is never quite
+the right spot.
+
+**What it leaves to others:** gold. Damage that is only shared out over a body (Pelagic). Noise that wakes something (Delve!). A cage that may burst
+(Beast). A shell left standing (Moult). Water, lights and thread (Mothlight). A strip on top, a row of rectangles, three cards over SKIP. A
+heart near death. Killing anybody.
+
+**The fight that was picked,** in two lines, and by whom:
+
+(when the four toys are there)
+
+| | The stand-in | Here, and why in this world |
+|---|---|---|
+| What does, in this world, what a strip, a hand, a reward page and a lost page do | a strip on top, a row of cards, three cards over SKIP, a line and a button | The number painted on the stair's wall says the floor. The hand is the keyboard. The deck is in the piano stool. What a floor gives lies on the closed lid, and what is not taken stays on their floor. A lost page is the piano in their flat |
+| What a won fight gives | three cards, take one or none; gold | Somebody shows a grip, or lends a hand: two keys or three, one or none. No money |
+| What you spend, and where it comes from | gold, from fights | The day. It begins at seven in the morning with all there will be, and every turn of a fight and every stop takes some of it. When the morning is gone people come home, and every floor has one more of them |
+| What is for sale, and how much of it | five cards and an artifact, at one stop | An open door: somebody who wants company. What is on her table costs minutes, for as long as one sits there |
+| How you get rid of a card | paid for at the shop, dearer each time | The tuner takes a stuck or a spare key out, for minutes |
+| How an artifact comes | a hard fight, a stop of its own, an event's price | "Since you are going up anyway": somebody puts a thing on the lid. It helps, and it weighs |
+| What a hard fight has that nothing else does | an artifact, better odds | A floor where they are all of one mind, and one thing on the lid afterwards |
+| What makes a card better | a rest, in place of health | Tuning, for minutes |
+| What you can lose, and what is lost for good | health, one bar | (with the heart) |
+| How you get it back | a rest, 35% | A floor where nobody is home: the only place to put it down and mean nothing by it. For minutes, as many as one likes |
+| What the opening promises, and what the last page says of it, won and lost | an inn that opens at dusk | Forty floors. Lost: it stays on this one. Won: it is put down |
+| What the road lets you choose | one of two or three stops, all seen ahead but the unknown | The building itself, thirteen floors to an act, a front stair and a back stair and the galleries between them |
+| How a turn is played, what the ground is, what is known before it ends, what stays | (the starter's squares and broom) | (with the heart) |

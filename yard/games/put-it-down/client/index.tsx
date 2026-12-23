@@ -1,0 +1,100 @@
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
+// The game as the shell takes it: its rules, its look, its pages, and which page the run is on. Its id, title and hook
+// are the manifest's, which the build hands in.
+
+import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game.ts";
+import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
+import { WAY_BACK } from "../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { OPENING } from "../content/index.ts";
+import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
+import { playOf } from "../fight/board.tsx";
+import { CARDS } from "../fight/cards.ts";
+import { terms } from "../wiki/terms.ts";
+import { art, stage } from "./art.tsx";
+import type { Model, Shape } from "./engine.ts";
+import { FIGHT, engine } from "./engine.ts";
+import { FightPage } from "./fight.tsx";
+import { glyphs } from "./glyphs.tsx";
+import { lesson } from "./lesson.ts";
+import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapOf, pileOf } from "./pages.tsx";
+import { faceOf, uidOf } from "./parts.tsx";
+import { skins } from "./skin.tsx";
+
+const env = import.meta.env as Readonly<Record<string, string | undefined>>;
+const id = env["VITE_YARD_GAME"] ?? "ground";
+
+function route({ obs, view }: Model): Route {
+  const page = obs?.page;
+  if (page === undefined || view === null) return { view: "run" };
+  if ("ask" in page) return page.ask === "offer" ? { view: "reward" } : { view: "service", service: "pick" };
+  return page.at === "chart" ? { view: "run" } : page.at === "fight" ? { view: "fight" } : page.at === "end" ? { view: "ending" } : page.at === "rest" ? { view: "rest" } : { view: "service", service: page.at };
+}
+
+/** What a hand does on the page for an action: a card dragged to its place, a pick out of the deck, a press. */
+function gesture(at: string): Gesture {
+  const play = at.startsWith(FIGHT) ? playOf(at.slice(FIGHT.length)) : null;
+  if (play !== null) return { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` };
+  const press = `[data-action-key="${at}"]`;
+  if (at.startsWith("pick:")) return { kind: "click", at: press, via: [`[data-control="${TAKE_OUT.pick(uidOf(at.slice(5)))}"]`] };
+  return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
+}
+
+export default defineGame<Shape>({
+  id,
+  ns: namespaceOf(id),
+  words: {
+    title: env["VITE_YARD_TITLE"] ?? "Ground",
+    hook: env["VITE_YARD_HOOK"] ?? null,
+    intro: { who: OPENING[0]!, doing: OPENING[1]!, screens: [{ picture: "panel/opening", lines: OPENING }] },
+    drawers: { deck: "Deck", map: WAY.name, draw: "Draw pile", gone: "Discard pile" },
+    keywords: {},
+    terms,
+    kinds: KINDS,
+    hard: "Every hit on you is harder.",
+  },
+  engine,
+  fillsWindow: true,
+  skin: skins,
+  glyphs,
+  art,
+  stage,
+  audio: sharedAudio<Shape>({}),
+  lesson,
+  hooks: null,
+  upgradesOf: ({ id: card, tier }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1)] : []),
+  wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
+  runSaid: (obs, end) => ((page) => ({ where: null, by: "at" in page && page.at === "fight" ? { name: GROUP_NAMES[page.group] ?? page.group, foe: null } : null }))((end?.before ?? obs).page),
+  slice: {
+    init: () => ({ up: null }),
+    model: (i): Model => ({ obs: i.shown ?? i.obs, view: i.view, legal: new Set<string>(i.legal.map((l) => l.key)), local: i.local, shell: i.shell }),
+    update: (_local, msg) => msg,
+    onStep: () => ({ up: null }),
+    cancel: (local) => (local.up === null ? null : { up: null }),
+  },
+  // The fight's moments stand as long as they say; everything else is there at once.
+  cues: { panels: () => [], beats: (cue) => (cue.t === "event" && cue.event.e === "moment" ? [{ beat: "hold", ms: cue.event.shown.ms }] : []) },
+  gestures: (l) => gesture(l.key),
+  frames: { scripted: () => [], vocabulary: [], place: () => undefined },
+  facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },
+  views: {
+    title: TitlePage,
+    run: MapPage,
+    fight: FightPage,
+    reward: OfferPage,
+    rest: RestPage,
+    services: { pick: PickPage, shop: ShopPage, event: EventPage, seam: SeamPage },
+    ending: EndPage,
+    drawers: { deck: DeckDrawer, map: MapDrawer, draw: pileOf("draw"), gone: pileOf("gone") },
+    route,
+    layer: (m) => ((map) => ({ passed: [], open: [], ...(map === undefined ? {} : { map }) }))(mapOf(m)),
+    over: () => null,
+    stage: () => null,
+    keys(e, m, send) {
+      if (e.key.toLowerCase() !== "e" || !m.legal.has(`${FIGHT}end`)) return false;
+      send({ kind: "act", key: `${FIGHT}end` as ActionKey });
+      return true;
+    },
+  },
+});

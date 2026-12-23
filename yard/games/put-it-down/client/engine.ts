@@ -1,0 +1,161 @@
+// The run's rules as the shell reads them: it keeps the state, takes actions by key and draws what `observe` lets a
+// player see. A step's log ends with `now`, the page's numbers as they are then; before it come the fight's moments, each
+// shown as long as it says. Needs no page, so a recorded run is replayed through it in Node.
+
+import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
+import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
+import type { Act, FightAct, Observation, RunEvent, RunState } from "../../../packages/run/src/index.ts";
+import { SCHEMA, carried, printOf } from "../../../packages/run/src/index.ts";
+import type { Mine } from "../content/index.ts";
+import { book, game } from "../content/index.ts";
+import { EVENTS } from "../content/events.ts";
+import { GROUP_NAMES, RESTS, STOPS, words } from "../content/words.ts";
+import type { Fight, Shown } from "../fight/door.ts";
+import { door } from "../fight/door.ts";
+import { FOES } from "../fight/foes.ts";
+
+const run = game.rules;
+
+/** What moves while a step plays: the run bar's numbers, and the fight as the board shows it. */
+export type View = { readonly health: number; readonly healthMax: number; readonly gold: number; readonly moment: Shown | null };
+export type PageEvent =
+  | Exclude<RunEvent<Mine>, { readonly e: "fight" }>
+  | { readonly e: "moment"; readonly shown: Shown }
+  | { readonly e: "now"; readonly view: View; readonly reveals: boolean };
+
+export type Local = { /** The card of the hand that is picked up. */ readonly up: number | null };
+export type Model = {
+  /** The page being shown: while a step plays, the one it began on. */
+  readonly obs: Observation<Mine> | null;
+  readonly view: View | null;
+  readonly legal: ReadonlySet<string>;
+  readonly local: Local;
+  readonly shell: ShellState;
+};
+export type Shape = {
+  readonly state: RunState<Mine>;
+  readonly obs: Observation<Mine>;
+  readonly action: Act<Mine>;
+  readonly event: PageEvent;
+  readonly view: View;
+  readonly profile: { readonly runs: number };
+  readonly model: Model;
+  readonly local: Local;
+  readonly msg: Local;
+  readonly place: string;
+};
+
+/** What the keys of a fight's acts start with; the rest is the fight's own key. */
+export const FIGHT = "f:";
+
+const CONTENT = printOf(book, run, FOES);
+
+function present(s: RunState<Mine>): View {
+  const moment = s.place.at === "fight" && s.asks.length === 0 ? { fight: door.see(s.place.fight as Fight) as Fight, hits: [], ms: 0 } : null;
+  return { health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: s.gold, moment };
+}
+
+export const cardName = (id: string, level: number): string => `${words.name(id)}${"+".repeat(level)}`;
+const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<PageEvent>): x is PageEvent => "e" in x);
+
+/** What an action is called, for a reader of the screen and for a control that says nothing else. */
+function said(o: Observation<Mine>, a: Act<Mine>): string {
+  const { page } = o;
+  switch (a.do) {
+    case "go":
+      return STOPS[o.chart.stops.find((x) => x.id === a.stop)?.kind ?? "fight"].name;
+    case "take":
+      return `Take ${words.name(a.card)}`;
+    case "hold":
+      return `Take ${words.name(a.artifact)}`;
+    case "pass":
+    case "decline":
+      return "Take none";
+    case "pick": {
+      const card = o.deck.find((c) => c.uid === a.uid);
+      return card === undefined ? "" : cardName(card.id, card.level);
+    }
+    case "buy":
+      return `Buy ${words.name(a.id)}`;
+    case "remove":
+      return "Take a card out";
+    case "rest":
+      return RESTS[a.id] ?? a.id;
+    case "choose":
+      return "at" in page && page.at === "event" ? (EVENTS[page.id]?.named[a.id] ?? a.id) : a.id;
+    case "back":
+      return "Back";
+    case "leave":
+    case "on":
+      return "Go on";
+    case "fight":
+      return (a.fight as FightAct).text;
+  }
+}
+
+function told(e: PageEvent): string | null {
+  switch (e.e) {
+    case "gold":
+      return e.n < 0 ? `You pay ${-e.n} gold.` : `You get ${e.n} gold.`;
+    case "health":
+      return e.n < 0 ? `You lose ${-e.n} health.` : `You get ${e.n} health back.`;
+    case "card":
+      return `${cardName(e.id, e.level)} is ${{ added: "in your deck", removed: "out of your deck", upgraded: "better" }[e.what]}.`;
+    case "artifact":
+      return `You have ${words.name(e.id)}.`;
+    case "fightBegun":
+      return `A fight: ${GROUP_NAMES[e.group]}.`;
+    case "fightWon":
+      return "You won the fight.";
+    default:
+      return null;
+  }
+}
+
+export const engine: Engine<Shape> = {
+  schema: SCHEMA,
+  contentHash: (variant) => (variant === null ? CONTENT : null),
+  // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
+  migrateSave: (saved) => carried(book, run, saved),
+  variants: [],
+  variantOf: () => null,
+  newRun: ({ seed, difficulty }) => run.newRun({ seed, difficulty }),
+  observe: (s) => run.observe(s),
+  legal: (o) => o.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
+  step(s, key) {
+    const action = run.legal(s).find((a) => a.key === key);
+    const r = run.step(s, key);
+    if (action === undefined || !r.ok) return { ok: false, reason: r.ok ? `no ${key} here` : r.why };
+    const log = r.events.map((e): PageEvent => (e.e === "fight" ? { e: "moment", shown: e.event as Shown } : e));
+    return { ok: true, state: r.state, action, log: [...log, { e: "now", view: present(r.state), reveals: r.reveals }] };
+  },
+  present,
+  fold: (v, e) => (e.e === "now" ? e.view : e.e === "moment" ? { ...v, health: door.health(e.shown.fight).you, moment: e.shown } : v),
+  differ: (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? null : "the page's numbers are not the run's"),
+  shown: (log) => log,
+  name(o, key) {
+    const act = o.legal.find((a) => a.key === key);
+    return act === undefined ? "" : said(o, act);
+  },
+  narrate: (log) => eventsOf(log).flatMap((e) => told(e) ?? []),
+  own: (a) => !(a.do === "fight" && (a.fight as FightAct).kind === "end"),
+  undoable: (_a, log) => eventsOf(log).every((e) => e.e !== "end" && !(e.e === "now" && e.reveals)),
+  ended(log) {
+    const end = eventsOf(log).find((e) => e.e === "end");
+    return end?.e === "end" ? (end.won ? "won" : "lost") : null;
+  },
+  closesChunk: (log) => eventsOf(log).some((e) => e.e === "fightWon" || e.e === "end"),
+  marks: (log, _before, after) =>
+    eventsOf(log).flatMap((e): RunMark[] => {
+      if (e.e === "fightBegun") return [{ t: "fight", id: e.group, name: GROUP_NAMES[e.group] ?? e.group, hp: after.health }];
+      if (e.e === "fightWon") return [{ t: "fought", result: "won", hp: after.health, turns: e.turns }];
+      return e.e === "end" && !e.won ? [{ t: "fought", result: "lost", hp: 0, turns: 0 }] : [];
+    }),
+  seedIfOver: (s) => (run.ended(s) === null ? null : s.dice.seed),
+  profiles: {
+    fresh: { runs: 0 },
+    parse: (raw) => ({ runs: Number((raw as { readonly runs?: unknown } | null)?.runs) || 0 }),
+    started: (p) => p,
+    afterRun: (p) => ({ runs: p.runs + 1 }),
+  },
+};

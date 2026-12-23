@@ -1,0 +1,11 @@
+{
+  "id": "put-it-down",
+  "title": "Put It Down",
+  "hook": "Two movers carry a grand piano up forty floors because the lift is broken, and on every floor somebody wants it put down.",
+  "pack": {
+    "module": "yard/games/put-it-down/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/games/put-it-down/client/index.tsx",
+  "rules": "own"
+}
