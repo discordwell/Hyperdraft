@@ -10,7 +10,7 @@ export const FINGERS_FARROW: Witness = {
   face: "bust/fingers_farrow",
   says: "He had it all up his sleeve.",
   last: "Nobody ever asks about the other sleeve.",
-  exactly: "What you hold that draws more still draws more. Cards and relics that only give energy are out of the run.",
+  exactly: "No card is played twice in a turn: one that comes back to your hand can still be spent. What you hold that draws more still draws more. Cards and relics that only give energy are out of the run.",
   deal: {
     name: "Fingers Farrow",
     face: "You draw ten cards as a case starts, and three a turn after that. They all cost nothing.",

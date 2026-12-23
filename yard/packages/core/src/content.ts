@@ -1656,7 +1656,7 @@ export type DealRules = {
   readonly thrownIsGone?: true;
   /** So many cards as a case starts and so many at each later turn, before what anything you hold adds. */
   readonly draws?: { readonly first: number; readonly later: number };
-  /** Every card costs nothing to play. */
+  /** Every card costs nothing to play, and none is played twice in a turn: one that comes back can be spent, and is played again next turn. */
   readonly playsFree?: true;
   /** Your Drunk is never less than this in a case, however it is brought down. */
   readonly drunkAtLeast?: number;
