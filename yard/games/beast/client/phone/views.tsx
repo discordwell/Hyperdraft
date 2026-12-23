@@ -432,20 +432,21 @@ export function PhoneReward(props: Dressed) {
  * in the same finger's row, what a Hard fight or a floor's boss paid on top (the desk's `CellsPaid` draws it at its row's
  * end; LN540). Regression (beast-wiki mend r2, 2026-12-20, after the lane's A4 r2 joined this branch): the phone drew
  * the cells' pay alone, so after a Hard fight the money rose by more than the page said.
- * The row says two cells' squares, what up to four cells paid, or how many paid (`PAID_ROW`), so the pay itself always
- * stands in the column. Regression (2026-12-21): three cells' squares were wider than the column, which cut the first
- * cell's mark and the whole of the pay.
+ * The row says so many cells' squares, what so many paid, or how many paid (`PAID_ROW`, fewer where the sum stands beside
+ * them), so the pay itself always stands in the column. Regression (2026-12-21): three cells' squares were wider than the
+ * column, which cut the first cell's mark and the whole of the pay. Regression (played by finger, 2026-12-23): two cells'
+ * squares and a bonus ran under the sum, whose + lay on their last numbers.
  */
-const PAID_ROW = { squares: 2, pays: 4 } as const;
+const PAID_ROW = { alone: { squares: 2, pays: 4 }, summed: { squares: 1, pays: 3 } } as const;
 function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readonly r: Rect }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
   const n = p.cells.length;
-  const short = n > PAID_ROW.squares;
-  // One part past the cells is said by its name; more than one, each by its mark, their names a tap away. All the purse
-  // gained stands beside them, the largest number there is, as on a desk (end-screen.tsx).
+  // Each part past the cells by its mark and its number, its name a tap away. All the purse gained stands beside them, the
+  // largest number there is, as on a desk (end-screen.tsx).
   const parts = paidParts(p);
-  const one = parts.length === 1;
+  const most = parts.length === 0 ? PAID_ROW.alone : PAID_ROW.summed;
+  const short = n > most.squares;
   const all = (field: string, pay: number) => (
     <span style={{ flex: "none", color: CHALK, fontSize: parts.length > 2 ? 17 : 22, lineHeight: 1 }}>
       +<span data-value-of={field}>{pay}</span>
@@ -454,8 +455,8 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
   const cells = (
     <>
       {short && <Glyph name="shut" size={14} />}
-      {n > PAID_ROW.pays && <span data-paid-cells={n}>×{n}</span>}
-      {(n > PAID_ROW.pays ? [] : p.cells).map((c, i) => (
+      {n > most.pays && <span data-paid-cells={n}>×{n}</span>}
+      {(n > most.pays ? [] : p.cells).map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           {i > 0 && <span style={{ marginRight: short ? 2 : 4 }}>+</span>}
           {!short && <Glyph name="shut" size={14} />}
@@ -466,7 +467,7 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
       {parts.length === 0 ? all(VALUE.paid, p.pay) : <span data-value-of={VALUE.paid}>{p.pay}</span>}
     </>
   );
-  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: short ? 3 : 5 } as const;
+  const row = { display: "flex", alignItems: "center", justifyContent: "center", gap: !short ? 5 : parts.length === 0 ? 3 : 2 } as const;
   return (
     <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ ...box(props.r), ...SLAB, ...row, ...(parts.length === 0 ? {} : { gap: 6 }), fontSize: 13, whiteSpace: "nowrap", overflow: "hidden" }}>
       {parts.length === 0 ? (
@@ -475,12 +476,12 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
         <>
           <span style={{ display: "grid", justifyItems: "end", minWidth: 0, lineHeight: "18px" }}>
           <span style={row}>{cells}</span>
-          <span style={{ ...row, gap: one ? 4 : 3, maxWidth: "100%" }}>
+          <span style={{ ...row, gap: 4 }}>
             {parts.map((x) => (
-              <span key={x.field} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: one ? 4 : 1, minWidth: 0 }}>
-                {one ? <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{x.short}</span> : <Glyph name={x.glyph} size={13} />}
+              <span key={x.field} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+                <Glyph name={x.glyph} size={13} />
                 <span>
-                  {x.n < 0 ? "−" : one ? "+" : ""}
+                  {x.n < 0 ? "−" : parts.length > 2 ? "" : "+"}
                   <span data-value-of={x.field}>{Math.abs(x.n)}</span>
                 </span>
               </span>
