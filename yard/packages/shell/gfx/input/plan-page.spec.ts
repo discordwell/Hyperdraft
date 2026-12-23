@@ -83,3 +83,24 @@ test("what stands over a list is of what he has found in it, along the way he ha
   const none = await settled(page);
   expect(none).toMatchObject({ shown: false, rows: [], top });
 });
+
+test("what a way pays in all is of the way he has set", async ({ page }) => {
+  const got = await page.goto(`${SUBPATH}plan.html`);
+  test.skip(got?.ok() !== true, "the game has no page to plan a run from");
+  const paid = page.locator(".pl-paid");
+  test.skip((await paid.count()) === 0, "no stop of this game pays anything a number can say");
+  const ways = page.locator(".pl-view:not([hidden]) [data-way]");
+  const said = new Map<string, string>();
+  for (const way of await ways.all()) {
+    await way.click();
+    await expect(way).toHaveAttribute("aria-pressed", "true");
+    said.set((await way.textContent())!, (await paid.textContent())!);
+  }
+  await expect(paid).toBeVisible();
+  for (const says of said.values()) expect(says).toMatch(/^Pays (?:up to )?\d+/);
+  if (said.size > 1) expect(new Set(said.values()).size, [...said.values()].join(" | ")).toBeGreaterThan(1);
+  // The way he set last is the one said, and pressed on again it says what it said.
+  const [name, says] = [...said][0]!;
+  await ways.filter({ hasText: name }).first().click();
+  await expect(paid).toHaveText(says);
+});

@@ -42,7 +42,7 @@ const family = (id: FamilyMark["id"], n: number): FamilyMark => ({ id, name: id,
 /** The Doorman late in his fight: his keys and doors, what his bag check and two bursts gave him, and three marks of the player's cards. */
 function lateDoorman() {
   const { enemy, thing } = alone(doorman);
-  const mark = (id: keyof typeof MARK_GLYPH, n: number | null) => ({ id, name: id, n, tip: `${id} says this.` });
+  const mark = (id: keyof typeof MARK_GLYPH, n: number) => ({ id, name: id, n, tip: `${id} says this.` });
   const x: CageThing = { ...thing!, out: 2, marks: [mark("doors", 2), mark("keys", 3), mark("spooked", 2)], family: [family("creeped", 2), family("jittery", 3)] };
   return { thing: x, enemy: { ...enemy, statuses: { ...enemy.statuses, [BAG]: 4, [CORNERED]: 2 } } };
 }
