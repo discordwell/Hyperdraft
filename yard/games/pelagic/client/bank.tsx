@@ -5,14 +5,14 @@
 import { useMemo } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
-import { DEEP } from "./later.tsx";
+import { DRAWINGS } from "./later.tsx";
 import { depthOf } from "./shape.tsx";
 
 /** Under all that lies in the element round it, `w` by `h` as it is drawn and as large as that element is. `open`: it comes in over the page's left edge. */
 export function Bank(props: { readonly o: Observation; readonly w: number; readonly h: number; readonly open: boolean }) {
   const { o, w, h, open } = props;
   const act = depthOf(o);
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   const art = useMemo(() => it?.bank(act, w, h, open) ?? "", [it, act, w, h, open]);
   return <span aria-hidden="true" data-bank="" style={{ position: "absolute", inset: 0, zIndex: -1, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: art }} />;
 }

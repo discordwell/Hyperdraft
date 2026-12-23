@@ -20,7 +20,7 @@
 // adds them beside this stage (LN381): a test that names a card, a foe or a number reads it from the pack.
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
-import type { Brought } from "./homing.tsx";
+import type { Brought } from "./brought.ts";
 import type { Told as ToldSoFar } from "./told.ts";
 import type { Turned } from "./turned.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";

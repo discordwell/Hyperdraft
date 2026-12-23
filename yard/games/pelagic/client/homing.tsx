@@ -8,8 +8,7 @@
 // said at once.
 
 import { useEffect, useLayoutEffect } from "react";
-import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Clock, Committed, MotionLevel } from "../../../packages/shell/src/game.ts";
+import type { Clock, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -17,52 +16,10 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import type { One } from "../audio/cues.ts";
 import { HOMING } from "../audio/touch.ts";
-import { offeredAs } from "./deck.tsx";
-import { DEEP } from "./later.tsx";
+import type { Brought } from "./brought.ts";
+import { DRAWINGS } from "./later.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
-
-// ---- what a step brought ---------------------------------------------------------------------------------------------------
-
-/**
- * What a step between two hunts changed of what she holds, or the catch a hunt that is over has paid (`hunt`). `cards`: each
- * with the offer it was taken from, where it was one. `lost` and `got`: health, each by itself, since a step can do both.
- */
-export type Brought = {
-  readonly cards: readonly { readonly uid: number; readonly offer: { readonly uid: number; readonly from: string } | null }[];
-  readonly bettered: readonly number[];
-  readonly gone: readonly number[];
-  readonly relics: readonly string[];
-  readonly gold: number;
-  readonly lost: number;
-  readonly got: number;
-  /** The hunt it won, whose catch comes out of the one that was beaten (`comesOut`). */
-  readonly hunt?: true;
-};
-
-/** Every change of her health in a step's log. */
-const healthIn = (log: readonly unknown[]): readonly number[] =>
-  (log as readonly (GameEvent | { readonly children: readonly unknown[] })[]).flatMap((x) => ("children" in x ? healthIn(x.children) : x.e === "hp" && x.unit.unit === "player" ? [x.delta] : []));
-
-/** What a step brought, or null where it changed nothing she holds; of a hunt only what winning it paid. */
-export function broughtBy({ before, after, shown }: Pick<Committed<Shape>, "before" | "after" | "shown">): Brought | null {
-  const gold = after.run.gold - before.run.gold;
-  if (before.screen.view === "encounter") return after.screen.view === "reward" && gold > 0 ? { cards: [], bettered: [], gone: [], relics: [], gold, lost: 0, got: 0, hunt: true } : null;
-  const had = new Map(before.run.deck.map((c) => [c.uid as number, c]));
-  const has = new Set(after.run.deck.map((c) => c.uid as number));
-  const held = new Set(before.run.relics.map((r) => r.relic as string));
-  const health = healthIn(shown);
-  const b: Brought = {
-    cards: after.run.deck.flatMap((c) => (had.has(c.uid) ? [] : [{ uid: c.uid as number, offer: offeredAs(before, c.card) }])),
-    bettered: after.run.deck.flatMap((c) => ((had.get(c.uid)?.tier ?? c.tier) < c.tier ? [c.uid as number] : [])),
-    gone: [...had.keys()].filter((uid) => !has.has(uid)),
-    relics: after.run.relics.flatMap((r) => (held.has(r.relic) ? [] : [r.relic as string])),
-    gold,
-    lost: health.reduce((n, d) => n + Math.max(0, -d), 0),
-    got: health.reduce((n, d) => n + Math.max(0, d), 0),
-  };
-  return b.cards.length + b.bettered.length + b.gone.length + b.relics.length + b.lost + b.got === 0 && b.gold === 0 ? null : b;
-}
 
 // ---- what is under way -----------------------------------------------------------------------------------------------------
 
@@ -535,7 +492,7 @@ function practised(g: Going, pair: Element): ((at: number) => void) | null {
   const [from, to] = [ring.x - w * 0.86, ring.x + w * 0.8];
   const dark = hung(g, "", { x: ring.x, y: ring.y, w: 1.7 * h, h: 1.2 * h }, 2);
   dark.el.style.background = "radial-gradient(closest-side, var(--ink) 30%, transparent)";
-  const it = DEEP.now().it;
+  const it = DRAWINGS.now().it;
   const half = (near: boolean): Carried => hung(g, it?.hoopArt(g.act, 100 * (ring.rx / ring.ry), 100, near, 9) ?? "", { x: ring.x, y: ring.y, w: 2 * (ring.rx + 0.09 * ring.ry), h: 2 * 1.09 * ring.ry });
   const far = half(false);
   const film = hung(g, "", { x: ring.x, y: ring.y, w: 10, h: h * 1.02 });
