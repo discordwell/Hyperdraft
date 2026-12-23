@@ -1,6 +1,6 @@
 // The row's examples (unit examples-row, A1): the course's laying, firing, standing, Guard and the face. Owed, by id:
 // work-order, width, next-empty, tier-stacks (played twice: two lifts on one card, then the next Work back at its own
-// tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, face-dig, face-too-soft, face-covered, draw,
+// tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, behind, face-dig, face-too-soft, face-covered, draw,
 // found-draw (A3 r1, B12), draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from
 // a second shuffle's order), used-up, hand-stays, hand-fires, sand, stone, frozen, snap, snap-walled. Which rule each plays is bible/rules.json's.
 //
@@ -318,6 +318,29 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
           seen("blocks.1.stands", null),
         ],
       },
+    ],
+  },
+
+  // ---- course.behind -----------------------------------------------------------------------------------------------
+  {
+    id: "behind",
+    title: "On Hard, from the third turn on, half of a blow comes from behind Wren: her Guard meets it, her wall takes the other half, and until then the wall took it all",
+    teaches: [],
+    // The Stair Watch alone in the caves: a Strike of 20, another, Hold the Stair, and a Strike of 24.
+    setup: fight(11, [card("Wall", "wall", 4), card("Brace", "brace")], { difficulty: "hard", act: 2 }),
+    script: [
+      { expect: [seen("behind.boards", 2)] },
+      // Turn 1: 20 on the wall.
+      work("{Wall}@0"),
+      { expect: [{ check: "hp", is: 70 }, seen("behind.boards", 1)] },
+      // Turn 2: 20 on the wall again.
+      work(""),
+      { expect: [{ check: "hp", is: 70 }, seen("behind.boards", 0)] },
+      // Turn 3: he holds the stair.
+      work(""),
+      // Turn 4: 12 of the 24 come from behind, 6 of them on her Guard; the other 12 are the wall's.
+      work("{Brace}@2"),
+      { expect: [{ check: "hp", is: 64 }, events("fired:4@0/Wall", "mended:24@0/Wall", "fired:1@2/Brace", "walled:12@0/Wall", "behind:12", "sign:1@0")] },
     ],
   },
 

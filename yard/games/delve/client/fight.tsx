@@ -53,7 +53,7 @@ import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, 
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
-import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -1334,10 +1334,10 @@ export function Fight(props: Props) {
     const foe = course?.foes.find((x) => x.uid === uid);
     return `${foe?.says ?? ""} ${foe?.has ?? ""}`.trim();
   };
-  /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted). */
+  /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted), and what of its blow comes from behind her. */
   const readNow = (e: (typeof foes)[number]): (typeof foes)[number] => {
     const counted = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number))?.counted;
-    return counted === undefined ? e : { ...e, intent: counted, ...(e.moves === undefined ? {} : { moves: movesWith(e.moves, counted.name) }) };
+    return { ...e, intent: bothSides(counted ?? e.intent, course), ...(counted === undefined || e.moves === undefined ? {} : { moves: movesWith(e.moves, counted.name) }) };
   };
   /** A foe's plate as the page shows it now, and its Guard. */
   const plateNow = (e: (typeof foes)[number]) => {
@@ -1349,7 +1349,7 @@ export function Fight(props: Props) {
     const seen = lamp ? (o.turn?.after.foes.find((x) => x.uid === uid)?.seen ?? null) : null;
     const shown = foePlate(readNow(e), now, e.enemy === VILLAIN, guard, asksOf(uid));
     // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
-    return { guard, plate: stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) } };
+    return { guard, plate: stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(bothSides(seen, course), false, e.justIn) } };
   };
   const plates = foes.map(plateNow);
   // How each foe's marks stand over its head, so none lies over its neighbour's nor over the rim's.
