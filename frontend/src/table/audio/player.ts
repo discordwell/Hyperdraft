@@ -70,7 +70,9 @@ export async function drawVoice(name: string, voice: Voice, take: number): Promi
 export async function drawRoom(name: string, room: Room): Promise<Drawn | null> {
   const tail = room.tail ?? TAIL;
   const ctx = new OfflineAudioContext(2, Math.ceil(ROOM_RATE * (room.seconds + tail)), ROOM_RATE);
-  room.draw(new Synth(ctx, seedOf(name, 0), room.seconds, tail));
+  const synth = new Synth(ctx, seedOf(name, 0), room.seconds, tail);
+  room.draw(synth);
+  await synth.finish(breather());
   const buffer: Named = await ctx.startRendering();
   const round = Math.round(room.seconds * ROOM_RATE);
   const sides = [0, 1].map((c) => buffer.getChannelData(c));
