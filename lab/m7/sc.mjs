@@ -96,3 +96,8 @@ Object.assign(SCENES, {
   fullb: { d: S(MINE5, [...THEIRS5, 'Swamp', 'Swamp', 'Swamp'], ['Swamp'], { their_hand: ['Doom Blade'], colours: 'WB' }), decks: ['WB', 'WR'], film: ['btn', '^End turn'] },
   mfull: { lay: { you: { hand: ['Forest'], board: [...N(4, 'Forest'), 'Llanowar Elves', 'Badgermole Cub', 'Gene Pollinator', 'Quantum Riddler', 'Ouroboroid'], library: N(12, 'Forest') }, foe: { hand: ['Nova Hellkite', 'Mountain'], library: N(12, 'Mountain'), board: ['Hired Claw', 'Sunspine Lynx', 'Hexing Squelcher', 'Tersa Lightshatter', 'Hired Claw', ...N(5, 'Mountain')] }, wants: ['Nova Hellkite'], decks: [GO, RE] }, film: ['btn', '^End turn'] },
 });
+Object.assign(SCENES, { fullask: { d: S(MINE5, [...THEIRS5, 'Plains', 'Plains', 'Plains'], ['Swords to Plowshares'], { their_hand: ['Flickerwisp'], colours: 'WB' }), decks: ['WB', 'WR'], film: ['btn', '^End turn'] } });
+Object.assign(SCENES, {
+  hulk: { d: S(['Attended Knight', 'Blade Splicer'], ['Reflector Mage', 'Serendib Efreet'], ['Verdurous Gearhulk', 'Forest'], { colours: 'WG' }), film: ['drag', 'Verdurous Gearhulk', 'place:home'] },
+  held: { d: S(['Attended Knight'], ['Reflector Mage'], ['Forest', 'Doom Blade'], { colours: 'WB' }), film: ['drag', 'Forest', 'place:home'] },
+});

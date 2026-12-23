@@ -15,7 +15,14 @@ await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { t
 await (size === 'phone' ? page.touchscreen.tap(3, SIZES[size].height - 3) : page.mouse.click(3, SIZES[size].height - 3)); await page.keyboard.press('Escape')
 const f = await film(page, `shots/${name}`, { width: size === 'phone' ? 390 : Number(process.env.WIDE ?? 1100) })
 await page.evaluate(() => { window.__beats = []; let was = ''; const look = () => { const s = document.querySelector('.cats-score[data-who=you] .cats-plate')?.getAttribute('aria-label') + ' | ' + document.querySelector('.cats-score[data-who=foe] .cats-plate')?.getAttribute('aria-label'); if (s !== was) { was = s; window.__beats.push([Math.round(performance.timeOrigin + performance.now()), s]) } requestAnimationFrame(look) }; look() })
-f.mark('comes'); let_go(); await wait(Number(secs) * 1000)
+f.mark('comes'); let_go()
+if (process.env.FAST) { // a card is taken up as soon as the first of them is counted
+  const was = await page.evaluate(() => document.querySelector('.cats-score[data-who=you] .cats-plate').textContent + document.querySelector('.cats-score[data-who=you] .cats-plate').getAttribute('aria-label'))
+  await page.waitForFunction(() => document.querySelector('.cats-brings'), null, { polling: 16, timeout: 9000 }); const b = await page.locator('.cats-thing[data-where=hand]').nth(1).boundingBox()
+  f.mark('takes'); await page.mouse.move(b.x + b.width / 2, b.y + 50); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2 + 10, b.y - 60, { steps: 4 }); await page.evaluate(() => window.__beats.push([Math.round(performance.timeOrigin + performance.now()), 'TAKEN chips ' + document.querySelectorAll('.cats-brings').length])); await wait(120)
+  await page.evaluate(() => window.__beats.push([Math.round(performance.timeOrigin + performance.now()), 'then chips ' + document.querySelectorAll('.cats-brings').length + ' sits ' + document.querySelectorAll('.cats-thing[data-where=house]').length + ' held ' + !!document.querySelector('.t-held-card')]))
+}
+await wait(Number(secs) * 1000)
 const t0 = (await page.evaluate(() => window.__beats)); const out = await f.end(); console.log(JSON.stringify(out)); console.log(t0.map(([t, s]) => `${t - t0[0][0]} ${s}`).join('\n'))
 await page.screenshot({ path: `shots/${name}.png` })
 for (const p of await problems()) console.log(p); await close()

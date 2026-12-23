@@ -52,9 +52,9 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
   const last = step.board.phase === 'over' && step.beats[step.beats.length - 1] === raw ? 1.7 : 0; // the last cat of a match comes down, and there is a breath before anybody has won
   const bare = { kind: b.kind, set: b.set }; // whom it names, and who wins, is left out: the frame would give it more time for one than for another (`fallsOn`), and a fight is as long whoever wins it
   const i = step.beats.indexOf(raw as Beat), next = step.beats[i + 1] as CatBeat | undefined;
-  /** It lasts so many ms at the common pace, as pace.ts reckons (`tellingOf`): what falls on you in a move of theirs has more of that, unless it is only on its way to something that does, and the second of a kind has less. */
+  /** It lasts so many ms at the common pace, as pace.ts reckons (`tellingOf`): in a move of theirs what falls on you has more of that, unless it is only on its way to something that does, and the second of a kind has less. */
   const forMs = (ms: number) => {
-    const onYou = (/^(lies|moves)$/.test(b.kind) && step.board.cards[b.cat ?? '']?.owner === 'you') || (b.side === 'you' && next?.side !== 'you');
+    const mine = (l: CatBeat | undefined) => board.cards[l?.cat ?? '']?.owner === 'you', falls = (l: CatBeat | undefined) => l?.side === 'you' || mine(l), onYou = falls(b) && !(falls(next) && !(b.kind === 'moves' && mine(b)));
     let nth = 0;
     while (step.beats[i - 1 - nth]?.kind === b.kind) nth++;
     return Math.max(1.01, lastsFor(ms, theirs && !onYou, nth));

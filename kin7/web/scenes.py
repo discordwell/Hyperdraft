@@ -95,6 +95,13 @@ SCENES = {
     920044: lambda: scene(("monsoon", (E, E, R, R), 0), ("fenwarden", (L, M), 0), bench=["sizzle"], foe_bench=["mossling", "munch", "eightlet"], hand=["temper"], decks=("storm", "fen")),
     # A vast one walks to the front.
     920040: lambda: scene(("downy", (E,), 0), ("stormchaser", (E, R), 0), bench=[("twinblade", (E, E, S, S), 0), "musketeer"], foe_bench=["sizzle"], hand=["slipaway", "temper"], decks=("dawn", "storm")),
+    # The one they fed on the bench walks to the front, under a pointer that lies there since your blow.
+    920060: lambda: scene(("emberchick", (E,)), ("bookdrop", (), 0), bench=["downy"], foe_bench=[("sizzle", (E,), 0)], hand=["mending", "musketeer"], foe_hand=["sizzle", "sizzle", "slipaway"], decks=("dawn", "storm")),
+    # Two of yours change places by hand.
+    920062: lambda: scene(("skyfork", (E, R), 0), ("fenwarden", (L, M), 2), bench=["bookdrop", ("sizzle", (E,), 0)], foe_bench=["mossling"], hand=["temper", "mending"], foe_hand=["sizzle"], decks=("storm", "fen")),
+    # They play Temper; they play Bellows.
+    920064: lambda: scene(("musketeer", (S,), 0), ("skyfork", (E, E), 0), bench=["downy"], foe_bench=["bookdrop"], hand=["mending", "downy"], foe_hand=["temper"], decks=("dawn", "storm")),
+    920066: lambda: scene(("musketeer", (S,), 0), ("skyfork", (E, E), 0), bench=["downy"], foe_bench=["bookdrop", "sizzle"], hand=["mending", "downy"], foe_hand=["bellows", "sizzle", "deepbreath", "bookdrop"], decks=("dawn", "storm")),
     920036: lambda: places(scene(("sizzle", (E,), 0), ("stormchaser", (E, R), 0), bench=["bookdrop"], foe_bench=["sizzle"], hand=["temper"], foe_hand=["relight"], foe_ghosts=["munch"], candles=(5, 3), decks=("dawn", "storm")), "relight"),
 }
 

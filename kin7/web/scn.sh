@@ -1,6 +1,7 @@
 #!/bin/bash
 # scn.sh <tag> scene...   films scenes in slow motion, each to a sheet in ./shots
 T=$1; shift; cd ~/wt/mend2-kindling; mkdir -p shots; export PORT=${PORT:-8411}; A="node /tmp/kin7/web/act.mjs"; S="$HOME/venv/bin/python /tmp/kin7/web/sheet.py"; K=${K:-5}
+DBG='(() => { const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) }; return { t: Math.round(performance.now()), card: [...document.querySelectorAll(".t-announce-card, .t-announce-face, .t-announce-words")].map(r), things: Object.fromEntries([...document.querySelectorAll("[data-thing]")].filter((e) => !e.closest("[data-hand]")).map((e) => [e.dataset.thing, r(e)])) } })()'
 for s in "$@"; do case $s in
  blow) $A desk 920002 $T slow=$K drag="Twinblade>Nobody" go=blow,1600 up=0 cut=1; $S shots/$T-blow 60 --cols 6 --w 330;;
  small) $A desk 920004 $T slow=$K drag="Emberchick>Stormchaser" go=small,1600 up=0 cut=1; $S shots/$T-small 60 --cols 6 --w 330;;
@@ -41,6 +42,14 @@ for s in "$@"; do case $s in
  wfall) $A desk 920056 $T slow=$K drag="Stormchaser>The Clockwright" go=wfall,3600 up=0 cut=1; $S shots/$T-wfall 110 --cols 6 --w 400;;
  pwright) $A phone 920052 $T wait=600 shot=phand slow=$K go=pwright,5000 tap=.t-end cut=1; $S shots/$T-pwright 160 --from 400 --cols 10 --w 190;;
  pwfall) $A phone 920056 $T wait=600 shot=pwf slow=$K drag="Stormchaser>The Clockwright" go=pwfall,2400 up=0 cut=1; $S shots/$T-pwfall 100 --cols 10 --w 190;;
+ swaps) DECKS=dawn,storm $A desk 920060 $T slow=$K drag="Emberchick>Bookdrop" go=swaps,9000 up=0 cut=1 log=9; $S shots/$T-swaps 150 --from 600 --cols 8 --w 300;;
+ pswaps) DECKS=dawn,storm $A phone 920060 $T slow=$K drag="Emberchick>Bookdrop" go=pswaps,9000 up=0 cut=1; $S shots/$T-pswaps 200 --from 600 --cols 10 --w 170;;
+ myswap) DECKS=storm,fen $A desk 920062 $T slow=$K drag="Sizzle>Skyfork" go=myswap,2600 up=0 cut=1 log=3; $S shots/$T-myswap 70 --cols 8 --w 300;;
+ dbg) for q in 920064 920066; do DECKS=dawn,storm $A desk $q $T slow=4 tap=.t-end wait=3600 eval="$DBG" wait=1200 eval="$DBG" wait=1200 eval="$DBG" log=3; done;;
+ temps) DECKS=dawn,storm $A desk 920064 $T slow=$K go=temps,6000 tap=.t-end cut=1 log=6; $S shots/$T-temps 110 --from 500 --cols 8 --w 300;;
+ ptemps) DECKS=dawn,storm $A phone 920064 $T slow=$K go=ptemps,6000 tap=.t-end cut=1; $S shots/$T-ptemps 130 --from 500 --cols 10 --w 170;;
+ bell) DECKS=dawn,storm $A desk 920066 $T slow=$K go=bell,10000 tap=.t-end cut=1 log=9; $S shots/$T-bell 180 --from 500 --cols 8 --w 300;;
+ pbell) DECKS=dawn,storm $A phone 920066 $T slow=$K go=pbell,10000 tap=.t-end cut=1; $S shots/$T-pbell 230 --from 500 --cols 10 --w 170;;
  long) node /tmp/kin7/web/start.mjs desk $T 9000; $S shots/$T-start 250 --cols 6 --w 330;;
  hang) $A desk 920032 $T slow=$K drag="The Red Tent>place:place" go=hang,1500 up=0 cut=1; $S shots/$T-hang 50 --cols 6 --w 330;;
  phang) $A phone 920032 $T slow=$K drag="The Red Tent>place:place" go=phang,1500 up=0 cut=1; $S shots/$T-phang 70 --cols 8 --w 200;;

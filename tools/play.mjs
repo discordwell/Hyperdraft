@@ -107,6 +107,7 @@ for (; n < Number(count); n++) {
   if (way === 'panel') tell(`only in the frame's panel: ${m.kind}`)
   for (let i = 0; i < 20 && (await now()).last === s.last; i++) await wait(100)
   const laid = page.locator('.t-controls .t-end[data-lays]:not([aria-disabled])'); if ((await now()).last === s.last && await laid.count()) { await laid.click(); await wait(900) } // laid out first, and the big button makes it
+  const stop = page.locator('.t-controls .t-end:not([aria-disabled])').filter({ hasText: /^Done$/ }); if ((await now()).last === s.last && to.length && await stop.count()) { await stop.click(); await wait(900) } // aimed at one of up to two: the big button makes it without the second
   if ((await now()).last === s.last) { tell(`could not be made on the board: ${m.kind} (${m.label})${from === null && m.source ? ', its card is not on the board' : ''}${to.includes(null) ? ', its place or target is not on the board' : ''}`); await shot(name + '-stuck'); if (process.env.WHY) console.log(m.label, JSON.stringify({ from, to, last }), last && await page.evaluate((p) => document.elementsFromPoint(p.x, p.y).map((e) => e.className).slice(0, 5).join(' < '), last))
     await page.keyboard.press('Escape'); await page.evaluate(async ([i, move, last]) => { await fetch(`/api/table/${i}/move`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ move, at: last }) }) }, [id, m.id, s.last]); await page.reload(); await page.waitForSelector('.t-play') }
   await wait(120); if (n % 10 === 5) await shot(name + '-after')
