@@ -14,7 +14,7 @@ import { foesAhead } from "../ahead.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
 import { namesOf } from "../keeper.tsx";
-import { COMES, risen, risesIn } from "../skin/rise.ts";
+import { COMES, makeRises, risen, risesIn } from "../skin/rise.ts";
 import { encounterOf } from "../table.tsx";
 
 const keepers = Object.values(game.content.cases).filter((c) => c.tier === "boss");
@@ -118,6 +118,33 @@ describe("the way up", () => {
       expect([art, Math.abs(last.under) + Math.abs(last.aside) + Math.abs(last.turn) < 0.06]).toEqual([art, true]);
       expect(risen(art, 3 * COMES.up)).toBeNull();
     }
+  });
+});
+
+describe("the dark it comes out of", () => {
+  it("lies on over the fight's own clock beginning again, and goes as it comes up; its plate waits until it stands", () => {
+    const r = makeRises();
+    r.awaits(5000);
+    // The fight's page has its stage begin at 0, 40 ms after the word.
+    r.moved(-5040);
+    expect(r.dark(0)).toBeGreaterThan(0.8);
+    r.rises("e1", COMES.dark - 40);
+    expect(r.there(COMES.dark + 100, "e1")).toBe(false);
+    expect(r.dark(COMES.dark + 2 * COMES.up)).toBe(0);
+    expect(r.there(COMES.dark + COMES.up, "e1") && r.there(0, "hero")).toBe(true);
+    expect(r.moving(COMES.dark + COMES.all)).toBe(true);
+    expect(r.moving(COMES.dark + 3 * COMES.up)).toBe(false);
+  });
+
+  it("is no more once the replay is over, or was gone past", () => {
+    const r = makeRises();
+    r.awaits(0);
+    r.settle();
+    expect([r.dark(10), r.moving(10)]).toEqual([0, false]);
+    r.awaits(0);
+    r.rises("e1", 900);
+    r.done();
+    expect([r.dark(1000), r.at(1000, "e1", "enemy/moth_1_boss"), r.moving(1000)]).toEqual([0, null, false]);
   });
 });
 
