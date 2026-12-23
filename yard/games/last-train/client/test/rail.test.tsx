@@ -10,6 +10,7 @@ import { HARD, RUN } from "../rail/parts.ts";
 import { Ride } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
 import { Travel } from "../rail/travel.ts";
+import { Trip } from "../rail/trip.ts";
 import { ART } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 
@@ -32,6 +33,26 @@ function highball(fps: number, cars: number, see: (t: Travel, ride: Ride) => voi
   }
   return travel;
 }
+
+describe("the land under a train that goes to a new page's place", () => {
+  // Regression (a film on a slow machine, 2026-12-23): it went by a clock of its own, and the train hung in the sky over its rails.
+  it("is as far on its way as the engine is, however few frames are drawn, and stays there", () => {
+    const [low, high] = [{ y: 560, height: 180 }, { y: 100, height: 60 }];
+    const trip = new Trip();
+    trip.aim({ rail: 560, scale: 1, land: 1 }, null, low, true);
+    expect(trip.value(low)).toEqual({ rail: 560, scale: 1, land: 1 });
+    trip.aim({ rail: 100, scale: 0.4, land: 0.8 }, low, high, false);
+    for (const u of [0, 0.31, 0.9]) {
+      const at = trip.value({ y: 560 - 460 * u, height: 180 - 120 * u });
+      expect(at.rail).toBeCloseTo(560 - 460 * u, 6);
+      expect(at.scale).toBeCloseTo(1 - 0.6 * u, 6);
+      expect(at.land).toBeCloseTo(1 - 0.2 * u, 6);
+    }
+    expect(trip.value(high)).toEqual({ rail: 100, scale: 0.4, land: 0.8 });
+    // A knock that moves her once she is there moves no land.
+    expect(trip.value({ y: 104, height: 60 })).toEqual({ rail: 100, scale: 0.4, land: 0.8 });
+  });
+});
 
 describe("how fast the train goes", () => {
   it("gathers speed at a highball, holds it and settles back to its cruise", () => {

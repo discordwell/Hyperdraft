@@ -124,16 +124,13 @@ describe("AGAIN in a tab left open", () => {
     }
   });
 
-  it("is taken back by THE STATEMENT and by TITLE, while the page still asks", async () => {
-    for (const leave of [(s: Store) => s.dismissRoom9(), (s: Store) => s.toTitle()]) {
-      const { site, page } = await lostOnA();
-      site.live = undefined;
-      page.store.again();
-      leave(page.store);
-      const { screen } = page.store.getSnapshot();
-      await pass(WAIT_MS);
-      expect(page.store.getSnapshot().screen).toBe(screen);
-    }
+  it("is taken back by TITLE, while the page still asks", async () => {
+    const { site, page } = await lostOnA();
+    site.live = undefined;
+    page.store.again();
+    page.store.toTitle();
+    await pass(WAIT_MS);
+    expect(page.store.getSnapshot().screen).toBe("title");
   });
 });
 

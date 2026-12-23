@@ -63,7 +63,7 @@ describe("what the map promises", () => {
         expect(got.card, says).toBe(/a card/.test(says));
         const some = /(a|two) relics?\b/.exec(says);
         expect(got.relics, says).toBe(some === null ? 0 : NUMBER[some[1]!]);
-        const range = /(\d+) to (\d+) gold/.exec(says);
+        const range = /(\d+) to (\d+) pearls/.exec(says);
         if (range !== null) expect(got.gold >= Number(range[1]) && got.gold <= Number(range[2]), `${got.gold}: ${says}`).toBe(true);
         else expect(got.gold > 0, `${got.gold}: ${says}`).toBe(false);
       });

@@ -45,7 +45,7 @@ export const tideCards: CardDef[] = [
     "A foe loses its next move. Draw $1. Costs 1 less for each thing set for next turn."], { burns: true, less: () => ({ by: just(lines) }) }),
   card("still", "Dead Calm", "rare", 3, () => [block(9), pause("allEnemies"), feeds(3), does("calm")],
     // Three of them in a deck, and the foes of the last act never moved (a guest, 2026-12-23): what is held back comes harder.
-    "Gain $0. No foe moves this turn, and each gains $2~bare. Your hand and your Block stay for your next turn.", { burns: true, stays: (up) => up === 1 }),
+    "Gain $0. No foe moves this turn, and each gains $2~bare. Your hand and Block stay.", { burns: true, stays: (up) => up === 1 }),
   card("spring", "Spring Tide", "rare", 0, () => [draw(2), does("spring")],
     "Draw $0. Everything set for next turn happens now, and again next turn.", {
     burns: true, stays: (up) => up === 1,

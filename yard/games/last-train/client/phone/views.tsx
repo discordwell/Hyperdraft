@@ -16,7 +16,7 @@ import { game } from "../../content/index.ts";
 import type { BerthItem } from "../chart.tsx";
 import { BERTH_LATER, BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { OPEN_REMOVAL, OfferedCard, Paid, PaidFittings, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, copyOf, foundAt, offerUnder, payWords, fittingsOf, saidAt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
+import { OPEN_REMOVAL, OfferedCard, Paid, PaidFittings, Plain, Price, FittingFor, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, copyOf, foundAt, offerUnder, payWords, fittingsOf, saidAt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
 import type { Shape, Won } from "../shape.tsx";
 import { ZONE, pageObs } from "../shape.tsx";
 import { KINDS } from "../words.tsx";
@@ -298,7 +298,7 @@ export function PhoneShop(props: Props) {
               const k = r.sold ? null : key("buyRelic", (a) => a["relic"] === r.relic);
               return (
                 <div key={r.relic} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none", width: CRATE_RELIC_W }}>
-                  {r.sold ? <SoldSlot w={CRATE_RELIC_W} h={L.face.h} /> : k === null ? <RelicDim width={CRATE_RELIC_W} name={r.name} text={r.text} relic={r.relic} why={{ title: `${r.name} costs ${r.price}`, line: `You have ${o.run.gold}.` }} least={L.face.h} /> : <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={k} width={CRATE_RELIC_W} take={{ title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} style={{ width: CRATE_RELIC_W, minHeight: L.face.h }} />}
+                  {r.sold ? <SoldSlot w={CRATE_RELIC_W} h={L.face.h} /> : <FittingFor r={r} actionKey={k} gold={o.run.gold} style={{ width: CRATE_RELIC_W, minHeight: L.face.h }} />}
                   {!r.sold && (
                     <CratePrice n={r.price} h={L.priceH} on={k} />
                   )}

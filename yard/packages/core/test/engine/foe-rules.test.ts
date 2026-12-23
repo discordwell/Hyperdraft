@@ -85,6 +85,28 @@ describe("a module's rules for its foes", () => {
     expect([hits(still).length, did]).toEqual([0, []]);
   });
 
+  it("moves again before the next foe while a module says so, each time the next move of its order, and shows the one after", () => {
+    const moves = (times: number) => {
+      let left = times;
+      const es = fight({ again: (_es, _s, uid) => uid === es.enc.enemies[0]!.uid && left-- > 0 }, { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }] });
+      const [first, second] = es.enc.enemies.map((e) => e.uid);
+      const order = enemyDef(es.game.content, E.dummy).pattern;
+      const did: string[] = [];
+      runEnemyTurn(es, (_es, who, at) => void (at === "runs" && who.actor === "enemy" && did.push(who.uid === first ? "first" : "second")));
+      return { did, second: second !== undefined, taken: es.enc.enemies[0]!.cursor.taken, order: order.actions.length };
+    };
+    const [once, twice, thrice] = [moves(0), moves(1), moves(2)];
+    expect([once.did, twice.did, thrice.did]).toEqual([["first", "second"], ["first", "first", "second"], ["first", "first", "first", "second"]]);
+    expect([twice.taken - once.taken, thrice.taken - once.taken], "its order goes on by a move each time").toEqual([1, 2]);
+  });
+
+  it("does not move again once it has fallen, or the fight is over", () => {
+    let asked = 0;
+    const es = fight({ acted: (sim, _s, uid) => defeatEnemies(sim, [uid], "killed"), again: () => (asked++, true) });
+    runEnemyTurn(es);
+    expect(asked).toBe(0);
+  });
+
   // Regression (a test player on Mothlight, 2026-12-23): Whalebone's Flame felled a foe that had just struck, and the game's next rule for it broke the run.
   it("a foe that one module's rule fells after its move is no longer there for the next module's", () => {
     const asked: string[] = [];

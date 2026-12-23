@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { GROUND, INK, RUN, ramp, stageInk } from "../skin.tsx";
 import { courseStone, room, section } from "../skin/rooms.ts";
-import { chamber, entrance, titleHero } from "../skin/world.ts";
+import { rock } from "../skin/rock.ts";
+import { entrance, titleHero } from "../skin/world.ts";
 import { Sheet, partitions } from "../skin/batch.ts";
 import { figure, onGrid } from "../skin/cast.ts";
 import { Model, Raster } from "../skin/voxels.ts";
@@ -50,11 +51,10 @@ describe("textured cubes (LN471)", () => {
       expect(first.pixels.every(Boolean)).toBe(true);
       expect(room(place, 288, 84).pixels).toEqual(first.pixels);
     }
-    for (const [r, stands] of [[entrance(224,168), INK.brass], [chamber(224,168,"fell"), INK.oak], [chamber(224,168,"salt"), INK.brass], [chamber(224,168,"hall"), INK.brass]] as const) {
-      expect(r.pixels.every(Boolean)).toBe(true);
-      expect(r.pixels).toContain(INK.lamp);
-      expect(r.pixels).toContain(stands);
-    }
+    const r = entrance(224,168);
+    expect(r.pixels.every(Boolean)).toBe(true);
+    expect(r.pixels).toContain(INK.lamp);
+    expect(r.pixels).toContain(INK.brass);
   });
 
   it("varies the rock between adjacent blocks without changing its seam or status", () => {
@@ -164,16 +164,21 @@ describe("textured cubes (LN471)", () => {
 
   // Found 2026-12-23: after a fight on the meadow one stood in the blue rock of Act 2, between the pillars of Act 3.
   it("shows the room after a fight in the rock of its own act", () => {
-    const inks = (p: "fell" | "salt" | "hall") => chamber(224,168,p).pixels;
-    const has = (pixels: readonly (string | null)[], ink: string) => { const r = ramp(ink); return pixels.filter(v => v !== null && r.includes(v)).length; };
-    expect(has(inks("fell"), INK.folk)).toBeGreaterThan(1000);
-    expect(has(inks("fell"), INK.tile)).toBe(0);
-    expect(has(inks("salt"), INK.slate)).toBeGreaterThan(1000);
-    expect(has(inks("hall"), GROUND.hall.top)).toBeGreaterThan(1000);
-    expect(has(inks("hall"), INK.slate)).toBeLessThan(has(inks("salt"), INK.slate)/4);
+    const at = { w: 288, h: 173, from: 80, foot: 70, beds: [], way: { x: 240, y: 26, w: 30, h: 42 }, pit: null, lamp: { x: 40, y: 40 }, deep: 136 };
+    const has = (ground: "fell" | "salt" | "hall", ink: string) => { const r = ramp(ink); return rock({ ...at, ground }, false).pixels.filter(v => v !== null && r.includes(v)).length; };
+    for (const own of ["fell", "salt", "hall"] as const) {
+      for (const ground of ["fell", "salt", "hall"] as const) {
+        const n = has(ground, GROUND[own].strata[0]![0]);
+        if (ground === own) expect(n, own).toBeGreaterThan(3000);
+        else expect(n, `${own} in ${ground}`).toBeLessThan(300);
+      }
+    }
+    // The ground is cut through at the foot of the page, and nothing is laid over the sky before the rock.
+    const { w, h, pixels } = rock({ ...at, ground: "fell" }, false), row = (y: number) => pixels.slice(y*w, y*w+20).filter(Boolean).length;
+    expect([0, 20, at.deep-1, at.deep, h-1].map(row)).toEqual([0, 0, 0, 20, 20]);
   });
 
-  it("keeps the entrance lights beside Wren and the reward pillars outside the five upgrade tiles", () => {
+  it("keeps the entrance lights beside Wren", () => {
     for (const [w,h] of [[1024,768],[1440,900]] as const) {
       const title = entrance(Math.round(168*w/h),168);
       const hero = onGrid("hero","idle",Math.round(168*titleHero.height));
@@ -182,12 +187,6 @@ describe("textured cubes (LN471)", () => {
       expect(lamps.some(x=>x<left)).toBe(true);
       expect(lamps.some(x=>x>left+hero.w)).toBe(true);
       expect(lamps.filter(x=>x>=left-1 && x<=left+hero.w+1)).toEqual([]);
-      const reward = chamber(Math.round(168*w/(h-36)),168,"salt");
-      const margin = (w-(5*150+4*10+4))*reward.w/(2*w);
-      const posts = reward.pixels.flatMap((ink,i) =>
-        ramp(INK.tile).includes(ink) || ink===INK.lamp ? [i%reward.w] : []);
-      expect(posts.length).toBeGreaterThan(20);
-      expect(posts.every(x=>x<margin || x>reward.w-margin-1)).toBe(true);
     }
   });
 

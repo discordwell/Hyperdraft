@@ -9,6 +9,8 @@
 
 import { newRunLayout, titleLayout } from "./front.ts";
 
+import { FIG } from "./shape.tsx";
+
 /** How long each takes, in ms at Normal. */
 export const TURNS = { won: 420, opens: 420, /** As long as the stage takes to roll her on (stage/director.ts `roll`). */ rolls: 700, leaves: 420, cab: 320 } as const;
 
@@ -62,14 +64,20 @@ function car(): void {
   root.setProperty("--box-k", (app.getBoundingClientRect().width / size.w).toFixed(4));
 }
 
-const from = (page: string, to: string): string => `html[data-turn-from="${page}"][data-turn-to${to}]`;
-const over = (what: string): string => ['="reward"', '="ending"'].map((to) => from("fight", to) + what).join(", ");
+/** Both ends of a turn as they stand on the page's root (the shell's turn.ts): while the page that goes is kept, for its pieces' names, and from then on. */
+type Kept = "goes" | "turn";
+const from = (page: string, to: string, at: Kept): string => `html[data-${at}-from="${page}"][data-${at}-to${to}]`;
+const over = (what: string, at: Kept = "turn"): string => ['="reward"', '="ending"'].map((to) => from("fight", to, at) + what).join(", ");
 /** The chart going, on each page it is on, to each page of `to`. */
-const chart = (to: readonly string[], what: string): string => [...CHART].flatMap((page) => to.map((t) => from(page, t) + what)).join(",\n");
+const chart = (to: readonly string[], what: string, at: Kept = "turn"): string => [...CHART].flatMap((page) => to.map((t) => from(page, t, at) + what)).join(",\n");
 const STOPS = ['="run:stop"', '="reward"', '^="service:"'];
 const FIGHT = ['="fight"'];
-/** What of the fight goes its own way, each by a name of its own while the shell takes its picture. */
-const PIECES = { ground: '[data-region="band"]', hand: '[data-zone="hand"]', lever: '[data-region="lever"]' } as const;
+/**
+ * What of the fight goes its own way, each by a name of its own while the shell takes its picture: all that stands over
+ * the land fades, the ground of the hand goes down, and the hand and the lever. The land itself is in no picture, for it
+ * goes on. Regression (a film, 2026-12-23): it faded over itself, and the foe who had just been thrown stood twice.
+ */
+const PIECES = { out: '[data-region="fight"]', ground: '[data-region="band"]', hand: '[data-zone="hand"]', lever: '[data-region="lever"]' } as const;
 
 /** A picture with a hole in it that opens round a place: what comes is seen through it. */
 const opensAt = (x: string, y: string): string => {
@@ -79,8 +87,8 @@ const opensAt = (x: string, y: string): string => {
 
 /** Between the title and the new-run page: the browser's picture of each piece that goes, and the page that comes. */
 const ROLL = "cubic-bezier(.65, 0, .35, 1)";
-const goes = (a: string, b: string, what: string): string => `html[data-goes-from="${a}"][data-goes-to="${b}"] ${what}`;
-const on = (a: string, b: string, what: string): string => from(a, `="${b}"`) + what;
+const goes = (a: string, b: string, what: string): string => `${from(a, `="${b}"`, "goes")} ${what}`;
+const on = (a: string, b: string, what: string): string => from(a, `="${b}"`, "turn") + what;
 const boxed = (v: string): string => `calc(var(${v}) * var(--box-k, 1))`;
 const FRONT_CSS = `
 @keyframes lt-on { to { transform: translate(${boxed("--car-dx")}, ${boxed("--car-dy")}) scale(var(--car-k, 1)) } }
@@ -105,7 +113,7 @@ ${[...FRONT].map((page) => `html[data-turn-from="${page}"]:not([data-turn-to="ti
 html[data-turn-from="intro"]:not([data-turn-to="newRun"])::view-transition-old(root) { transform-origin: 38% 45%; animation: lt-aboard var(--turn-ms) cubic-bezier(.5, 0, .8, .7) both }
 `;
 
-const CSS = `
+export const TURNS_CSS = `
 @property --hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes lt-out { 20%, to { opacity: 0 } }
 @keyframes lt-gone { from, to { opacity: 0 } }
@@ -113,16 +121,22 @@ const CSS = `
 @keyframes lt-ground { 60%, to { translate: 0 105% } }
 @keyframes lt-hand { 50%, to { translate: 0 110% } }
 @keyframes lt-lever { 65%, to { translate: 10% 60% } }
+@keyframes lt-late { from, 70% { opacity: 0 } }
 @keyframes lt-hole { from { --hole: 0px } to { --hole: 130vmax } }
-${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`)} { view-transition-name: lt-${name} }`).join("\n")}
+${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`, "goes")} { view-transition-name: lt-${name} }`).join("\n")}
 /* The lever hangs from a point: a picture is taken of what has a size, so it is the whole page's while one is. */
-${over(` ${PIECES.lever}`)} { width: 100%; height: 100% }
-${over("::view-transition-old(root)")} { animation: lt-out var(--turn-ms) ease-out both }
+${over(` ${PIECES.lever}`, "goes")} { width: 100%; height: 100% }
+${over("::view-transition-old(root)")} { animation: lt-gone var(--turn-ms) both }
 ${Object.keys(PIECES).map((name) => `${over(`::view-transition-old(lt-${name})`)} { animation: lt-${name} var(--turn-ms) cubic-bezier(.5, 0, .9, .6) both }`).join("\n")}
+/* A card or a fitting that has set off to the bar (going.ts) is not in the picture of the page it was on. */
+html[data-goes-from] [data-took] { view-transition-name: lt-took }
+::view-transition-old(lt-took) { animation: lt-gone var(--turn-ms) both }
 ${chart(STOPS, "::view-transition-old(root)")} ${opensAt("var(--she-x, 50%)", "var(--she-y, 50%)")}
-${chart(FIGHT, ' [data-part="chart"]')} { view-transition-name: lt-chart }
+${chart(FIGHT, ' [data-part="chart"]', "goes")} { view-transition-name: lt-chart }
+/* Her plate comes once her train, which grows from the strip, is over it. */
+${chart(FIGHT, ` [data-plate-of="${FIG.hero}"]`)} { animation: lt-late var(--turn-ms) ease-out both }
 ${chart(FIGHT, "::view-transition-old(root)")} { animation: lt-gone var(--turn-ms) both }
 ${chart(FIGHT, "::view-transition-old(lt-chart)")} ${opensAt("var(--she-in-x, 50%)", "var(--she-in-y, 50%)")}
 ${FRONT_CSS}`;
 
-if (typeof document !== "undefined") document.head.append(Object.assign(document.createElement("style"), { id: "last-train-turns", textContent: CSS }));
+if (typeof document !== "undefined") document.head.append(Object.assign(document.createElement("style"), { id: "last-train-turns", textContent: TURNS_CSS }));

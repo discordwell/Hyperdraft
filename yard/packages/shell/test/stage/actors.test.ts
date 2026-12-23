@@ -66,8 +66,8 @@ describe("the mesh", () => {
   });
 });
 
-describe("a figure drawn far smaller than it is painted", () => {
-  // Regression: a cow painted 454 px tall stood 84 px tall in her cab, and with no smaller copies of her picture her outline broke into dashes.
+describe("a figure drawn far smaller than it is drawn", () => {
+  // Regression: a cow drawn 454 px tall stood 84 px tall in her cab, and with no smaller copies of her picture her outline broke into dashes.
   it("is drawn from the nearest smaller copy of its picture, whose pixels are blended", () => {
     const { source } = withSmallerCopies(new Texture({ source: new TextureSource({ width: 640, height: 454 }) }));
     expect(source.autoGenerateMipmaps).toBe(true);

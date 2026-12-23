@@ -42,18 +42,23 @@ function onStart(run: View<Shape>): View<Shape> {
 }
 
 /**
- * A fight opens on its foes, drawn: nothing of it is played until every one of them stands in his place, and a boss has
- * said the line he comes with (a press goes on from the line, never from a foe not yet there). Regression (two players'
- * looks, 2026-12-21): foes stood on the board as bare plates for up to five seconds, and the Devil had lost a fifth of
- * his health before he was seen at all.
+ * A fight opens on its foes. The hand is dealt as they ride in; but nothing is done to them until every one stands in his
+ * place, drawn: not by a train that starts loaded, nor while a boss says the line he comes with (a press goes on from the
+ * line, never from a foe not yet there). Regressions: foes stood on the board as bare plates for up to five seconds, and
+ * the Devil had lost a fifth of his health before he was seen at all (two players' looks, 2026-12-21); every fight's hand
+ * waited for its foes, 2.9 s from the press, and no press hurried it (a film, 2026-12-23).
  */
 function fightWaits(m: Model, at: Waiting): boolean {
+  // The shot that wins it is seen, however he hurries (shape.tsx `Local.near`): the page lets it go as soon as it is drawn (fight.tsx).
+  if (m.near === true) return true;
   const v = m.view?.inner.encounter ?? null;
   const enc = encounterOf(pageObs(m));
   if (v === null || enc === null || v.turn !== 0 || v.enemies.length === 0 || v.enemies.length < foesOf(enc, m.brief).length) return false;
+  const line = lineHold(enc.case.id as string);
+  if (line === 0 && Object.keys(m.view!.cars).length === 0) return false;
   const stood = v.enemies.map((e) => at.stood(FIG.foe(e.uid as number)));
   if (stood.some((ms) => ms === null)) return true;
-  return !at.hurried && Math.min(...stood.map((ms) => ms!)) < lineHold(enc.case.id as string);
+  return !at.hurried && Math.min(...stood.map((ms) => ms!)) < line;
 }
 
 /** The figures the next fight may stand: this act's foes, the train and what the deck couples on it. Asked for between fights, and never while the opening's paintings may still be on their way. */

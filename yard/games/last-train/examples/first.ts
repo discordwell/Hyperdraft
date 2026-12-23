@@ -45,16 +45,14 @@ const DROVERS = FOES.drover.hp;
 /** What each of the Drovers' first moves hits for as its turn comes: its number and the Strength each move before it gave. */
 const DROVE = FOES.drover.cycle.map((m, i) => m.does.reduce((n, d) => n + ("hit" in d ? d.hit : 0), 0) + FOES.drover.cycle.slice(0, i).reduce((n, before) => n + (before.grow ?? 0), 0));
 const GANG = FOES.rail_gang.hp;
+const ONE = FOES.model_one.hp;
 const TOWN = FOES.company_town.hp;
 const MODEL = FOES.company_town.data.town!.hp;
 const RATTLE_BLOCK = 8;
 /** A Rattled foe's hit. */
 const quarterOff = (hit: number): number => Math.floor((hit * 3) / 4);
-/** How much bigger the Town's second model is. */
-const STEP = FOES.company_town.data.town!.step;
-/** The Town once it has paid for its first model out of its own health, and for its second. */
+/** The Town once it has paid for its first model out of its own health. */
 const TOWN_BUILT = TOWN - MODEL;
-const TOWN_BUILT_2 = TOWN_BUILT - MODEL - STEP;
 
 export const FIRST_EXAMPLES: readonly ModuleExample[] = [
   {
@@ -63,8 +61,8 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     setup: fightOf("a2_town", { Town: 1, Model: 2 }, [c("Butt1", "headbutt"), ...many("Brace", "brace", 4), c("Butt2", "headbutt"), c("Powder", "powder_car"), ...many("Spare", "brace", 3)]),
     script: [
-      end("{Butt1}@1"),
-      // The laid Headbutt hit the Town, alone in the room. Its first model came, and the turn's pass hits that.
+      end("{Butt1}@1,{Brace1}@2"),
+      // The Brace at the back meets the Town's shells. The laid Headbutt hit the Town, alone in the room. Its first model came, and the turn's pass hits that.
       { expect: [hpOf("Town", TOWN_BUILT - 2), hpOf("Model", MODEL - 2)] },
       play("Butt2", "Town"),
       { expect: [hpOf("Town", TOWN_BUILT - 2 - 6), hpOf("Model", MODEL - 2)] },
@@ -146,31 +144,31 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
     id: "alight-twice",
     title: `Kerosene sets the Headbutt carriage alight: it activates twice in the next pass, the second a repeat, and burns up as that turn ends for ${T.burnUp} damage to every foe`,
     teaches: [],
-    // The Company Town touches no carriage before its third move; its models take the carriage's hits.
-    setup: fightOf("a2_town", { Town: 1, Model: 2, Second: 3 }, [c("Butt", "headbutt"), ...many("Brace", "brace", 4), c("Kerosene", "kerosene"), ...many("Spare", "brace", 14)]),
+    // Model One hits Daisy and nothing else.
+    setup: fightOf("a2_model", { One: 1 }, [c("Butt", "headbutt"), ...many("Brace", "brace", 4), c("Kerosene", "kerosene"), ...many("Spare", "brace", 14)]),
     script: [
       end("{Butt}@1"),
       play("Kerosene"),
-      { expect: [events("light:2@0/Butt"), seen("flatcars.0.alight", 2), hpOf("Town", TOWN_BUILT - 2), hpOf("Model", MODEL - 2)] },
+      { expect: [events("light:2@0/Butt"), seen("flatcars.0.alight", 2), hpOf("One", ONE - 4)] },
       end(),
-      { expect: [events("build:2", ...acts("Butt", 1, 2), ...acts("Butt", 1, 2, [], 1), "run:1"), seen("repeats", 1), seen("flatcars.0.alight", 1), hpOf("Model", MODEL - 6)] },
+      { expect: [events(...acts("Butt", 1, 2), ...acts("Butt", 1, 2, [], 1), "run:1"), seen("repeats", 1), seen("flatcars.0.alight", 1), hpOf("One", ONE - 8)] },
       end(),
-      { expect: [events("burnUp:0@0/Butt", "run:0"), seen("flatcars.0.card", null), hpOf("Town", TOWN_BUILT_2 - 2 - T.burnUp), hpOf("Model", MODEL - 6 - T.burnUp), hpOf("Second", MODEL + STEP - T.burnUp)] },
+      { expect: [events("burnUp:0@0/Butt", "run:0"), seen("flatcars.0.card", null), hpOf("One", ONE - 8 - T.burnUp)] },
     ],
   },
   {
     id: "cows-climb",
     title: "Two cows aboard the Cowhand carriage climb onto the Headbutt carriage when Cut Loose takes theirs, and the Headbutt hits for 2 more",
     teaches: [],
-    setup: fightOf("a2_town", { Town: 1, Model: 2 }, [c("Butt", "headbutt"), c("Cowhand", "cowhand"), ...many("Brace", "brace", 3), c("Cut", "cut_loose"), ...many("Spare", "brace", 14)]),
+    setup: fightOf("a2_model", { One: 1 }, [c("Butt", "headbutt"), c("Cowhand", "cowhand"), ...many("Brace", "brace", 3), c("Cut", "cut_loose"), ...many("Spare", "brace", 14)]),
     script: [
       end("{Butt}@1,{Cowhand}@2"),
-      // Each activation of the Cowhand's hits, then takes a cow aboard: 2 at the Town, then 3 at its model.
-      { expect: [seen("flatcars.1.cows", 2), seen("flatcars.1.chip", "Deal 4 damage. Then a cow climbs aboard this carriage."), hpOf("Town", TOWN_BUILT - 2 - 2), hpOf("Model", MODEL - 2 - 3)] },
+      // Each activation of the Cowhand's hits, then takes a cow aboard: 2 as the turn ends, then 3 in the pass.
+      { expect: [seen("flatcars.1.cows", 2), seen("flatcars.1.chip", "Deal 4 damage. Then a cow climbs aboard this carriage."), hpOf("One", ONE - 2 - 2 - 2 - 3)] },
       play("Cut"),
       { expect: [events("uncouple:0@1/Cowhand", "cows:2@0/Butt"), seen("flatcars.0.cows", 2), seen("flatcars.0.chip", "Deal 4 damage.")] },
       end(),
-      { expect: [hpOf("Model", MODEL - 2 - 3 - 4)] },
+      { expect: [hpOf("One", ONE - 2 - 2 - 2 - 3 - 4)] },
     ],
   },
   {

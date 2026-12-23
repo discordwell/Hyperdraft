@@ -422,6 +422,13 @@ const kitOf = (g: Game, state: GameState): Pick<DelveObs, "kit"> => {
   return kit === undefined ? {} : { kit };
 };
 
+/** On the reward of a fight won, which fight it was and the last foe it names: its room stays, and one lies in it (slabs.tsx). */
+const wonOf = (g: Game, state: GameState): Pick<DelveObs, "won"> => {
+  const last = state.screen.screen === "reward" ? state.run.lastEncounter : null;
+  if (last === null || last.result !== "victory") return {};
+  return { won: { fight: last.case, last: g.content.cases[last.case]?.enemies.at(-1)?.enemy ?? null } };
+};
+
 /** The event the run stands at (event.ts), on the board while it does. */
 const eventOf = (g: Game, s: DelveState): Pick<DelveObs, "event"> => {
   const event = eventPage(g, s.inner);
@@ -643,7 +650,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
+    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
     seen.set(o, { state: s, ifs: new Map() });
     return o;
   },
