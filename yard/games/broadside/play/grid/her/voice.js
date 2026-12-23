@@ -6,7 +6,7 @@ import { ROUND, singer } from './sings.js'
 
 let A = null, told = null, on = false, made = {}, last = {} // told: the second it is, where the clock of the context does not say so (play/_bench/sound.mjs)
 let master, sets, bed, page, acts, act = 0, set = [1, 1] // sets: before everything else, how loud whoever plays has made all that is heard but the bed, and the bed: `set`, 1 is as it was made. acts: two of them, so that what is cut off dies in the one while the next begins in the other
-const now = () => told ?? A.currentTime, r = Math.random, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const now = () => told ?? A?.currentTime ?? 0, r = Math.random, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.connect(to); return g }
 
 // ---------------------------------------------------------------- the steel, and the one level of everything
@@ -139,6 +139,12 @@ export const voice = {
     else if (what === 'falls') { play('clank', { k: 0.14, rate: 0.72, wet: 0.2, onto: page }); play('laid', { at: 0.05, k: 0.07, rate: 0.9, wet: 0.2, onto: page }) }
     else if (what === 'seam') play('seam', { k: 0.17, rate: 0.24 / sec, wet: 0.06, onto: page })
     else if (what === 'cools') { let at = 0; later(3, (i) => { play('grain', { at, k: 0.13 / (1 + 0.6 * i), rate: 1.3 - 0.12 * i, wet: 0.1, onto: page }); at += 0.05 + 0.045 * i + 0.02 * r() }) }
+  },
+  /** The whole refit of a card, by the seconds the picture has (board/weld.js). It gives back what hushes it, for whoever presses on. */
+  welds({ cut, falls, arc, done }) {
+    if (!A) return; const was = new Set(page.live)
+    for (const [at, what, sec] of [[cut, 'cut', falls - cut], [falls, 'falls'], [arc, 'seam', done - arc], [done, 'cools']]) wait(at, () => voice.refit(what, sec))
+    const its = [...page.live].filter((q) => !was.has(q)); return () => { for (const q of its) q.stop(now() + 0.04) }
   },
   /** A captain comes in and crosses before her, in so many seconds: his engines, which are not hers, grow and pass, his own strokes in them. who: his name */
   enters(who = '', sec = 1.5) { const { n, rate } = stroked(who); play('drives', { k: 0.55, rate: rate * 1.9 / sec, p: -0.6, wet: 0.5 }); later(n, (i) => play('stroke', { at: sec * (0.12 + 0.62 * i / n), k: 0.34 + 0.12 * i, rate, p: -0.7 + 1.2 * i / n, wet: 0.5 })); play('groan', { at: sec * 0.7, k: 0.12, rate: 0.75, low: 1300, p: 0.4, wet: 0.9 }) },

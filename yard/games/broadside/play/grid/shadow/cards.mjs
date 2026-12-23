@@ -78,7 +78,7 @@ export const PARTS = {
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
   ram: { hits: 7, less: 2 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. less: so much armor her bow is short of, in a match
   magazine: { bays: [0, 3], hits: 2 }, // bays: a Torpedo lies in each when a fight begins, whatever the deck is. hits: on every torpedo of hers
-  bowTugs: { cost: 1 }, // once a fight the wheel answers this turn, for so many orders
+  bowTugs: { cost: 2 }, // once a fight the wheel answers this turn, for so many orders
   telegraph: { slow: 1, fast: 4 },
   crew: {}, // a bay that was hit can be used the same turn
   // Six more, so that each captain has one that is like him (the lead, 2026-12-23: twelve or more over three acts). What they bring out or lay ready is no card of her deck.
