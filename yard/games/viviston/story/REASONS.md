@@ -164,7 +164,7 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | A Deserted Ship (`tableLaid`) | A ship of the Court whose crew has deserted to the city, with everything left as it was. |
 | A Bitaxi Captain (`dinner`) | A Bitaxi captain writes that she would rather talk than fight: her people want the mirrors' light, not our blood. |
 | The Fair Exchange (`fairExchange`) | Another ship built like us, with too few people left to work her heart. |
-| Ten Deserters (`directions`) | Ten young deserters who closed the city's mirrors for the siege, and can open them again. |
+| Ten Deserters (`directions`) | Ten young Bitaxi who closed the city's mirrors for the siege, and can open them again. |
 | The School Ship (`school`) | A school ship of the Court with a dead engine; the children have never seen a body that was chosen. |
 | The Pilot (`pilot`) | A pilot of Viviston's who has never been near anything with arms that size. |
 | Nine Hundred Men's Pay (`wages`) | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. |
