@@ -1,7 +1,7 @@
 {
   "id": "broadside",
   "title": "Ponderous",
-  "hook": "You command a spaceship too heavy to turn in time, so you send out fighters, small ships and torpedoes to hold them where she will be.",
+  "hook": "You command a heavy spaceship that turns one turn late, against captains who command one like it.",
   "pack": { "module": "yard/games/broadside/content/index.ts", "export": "run" },
   "rules": "own",
   "client": "yard/games/broadside/client/index.tsx"
