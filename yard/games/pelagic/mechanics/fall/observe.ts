@@ -15,7 +15,7 @@ import type { Goes, Room } from "./ahead.ts";
 import { ahead, roomFor } from "./ahead.ts";
 import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, kinBlocks, strikesOn, turnText } from "./block.ts";
-import { cardOf, caseOf, faceAt, foeOf, idOf, keepsakeWords, wholeCost } from "./data.ts";
+import { cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
@@ -285,6 +285,8 @@ export type FallView = {
   readonly fall: number;
   /** Food her side dropped this turn. */
   readonly putDown: number;
+  /** Food in the fall that a keepsake of hers will Vent as her turn ends (Kettle). */
+  readonly simmers: number;
   /** Strikes at Maren that will miss. */
   readonly misses: number;
   readonly handLimit: number;
@@ -748,6 +750,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     aside: s.aside.map((x) => ({ card: x.card, name: named(x.card), turn: x.turn })),
     fall: s.fall,
     putDown: s.ledger.turn.mydropped,
+    simmers: simmers(es, s),
     misses: s.flags["turn.miss"] ?? 0,
     handLimit: handLimit(game, es.run),
     hunter: hunterView(es, s),
@@ -787,6 +790,9 @@ export function fallView(es: EncSim, s: FallState): FallView {
     look: es.enc.pending?.choice.choice !== "scryPlace" || s.looks[0] === undefined ? null : { letGo: s.looks[0].spend ? "spent" : "bottom" },
   };
 }
+
+/** Kettle Vents the food that fell this turn: what fell since is burnt before what lay there. */
+const simmers = (es: EncSim, s: FallState): number => (keepsakesHeld(es.game, es.run).some(({ keepsake }) => keepsake.rule.some((line) => line.includes("vent(fell)"))) ? Math.min(s.ledger.turn.fell, s.fall) : 0);
 
 export function fallObserve(es: EncSim, s: FallState): Json {
   return fallView(es, s) as unknown as Json;
