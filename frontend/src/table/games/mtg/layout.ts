@@ -43,6 +43,8 @@ export interface Row {
   /** While there is room for it they stand as large as this, but no higher than so many units. */
   few?: number;
   tall?: number;
+  /** From, to, when there are more than find room. */
+  crowd?: [number, number];
 }
 
 function desk(w: number, h: number): Layout {
@@ -56,7 +58,7 @@ function desk(w: number, h: number): Layout {
     piles: { foe: { y: 22, w: 62 }, you: { y: H - 372, w: 62 } },
     backs: { x: mid, y: 0, w: 50 },
     row: { foe: { x0: mid - 440, x1: mid + 440, y: 262, rise: 108, k: 0.93, few: 1.3, tall: 240 }, you: { x0: mid - 446, x1: mid + 446, y: H - 281, rise: 116, k: 1, few: 1.45, tall: H - 281 - 348 } },
-    aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 166, rise: 0, k: 0.5 } },
+    aside: { foe: { x0: mid - 440, x1: mid + 440, y: 164, rise: 0, k: 0.54 }, you: { x0: mid - 460, x1: mid + 460, y: H - 166, rise: 0, k: 0.5, crowd: [58, W - 326] } },
     lane: { from: mid - 505, to: mid + 505, most: 330, top: 200, foot: H - 238, foe: 396, you: H - 282, k: 0.88, few: 1.2, tall: 214, short: [290, 520, 474] },
     wide: { x0: 262, x1: W - 184, steps: 66, foot: 596, free: 240, few: 1.45 },
     stack: { x: mid, y: 414, k: 0.86 },
@@ -134,7 +136,8 @@ export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }:
 
 /** One rank while they are large in it; two when that leaves them larger. */
 export function rows(list: Body[], row: Row, step: number): [string, Spot][] {
-  const one = line(list, row, 10, step);
+  let one = line(list, row, 10, step);
+  if (row.crowd && one.k < row.k) one = line(list, { ...row, x0: row.crowd[0], x1: row.crowd[1] }, 10, step);
   if (list.length < 4 || !row.rise || one.k > row.k * 0.72) return one.spots;
   const tall = [...list].sort((a, b) => b.h - a.h || list.indexOf(a) - list.indexOf(b)), half = Math.floor(list.length / 2), back = new Set(tall.slice(0, half));
   const far = line(list.filter((b) => back.has(b)), { ...row, x0: row.x0 + 20, x1: row.x1 - 20, y: row.y - row.rise, k: row.k * 0.74 }, 8, 0);

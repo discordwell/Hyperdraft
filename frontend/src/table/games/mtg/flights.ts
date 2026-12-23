@@ -121,6 +121,26 @@ export function pulls(rest: HTMLElement, to: DOMRect): void {
   ], { duration: over, fill: 'forwards' }).onfinish = () => rest.remove();
 }
 
+/** How long one that is sent home is on its way, ms. */
+export const HOME = 480;
+/** It is plucked off the cloth and gone into the hand it belongs to, where a card more lies from then on. `after`: nothing before that. */
+export function goesHome(rest: HTMLElement, card: HTMLElement, after: number): void {
+  for (const a of rest.getAnimations()) {
+    a.onfinish = a.oncancel = null;
+    a.cancel();
+  }
+  const r = rest.getBoundingClientRect(), to = card.getBoundingClientRect(), small = to.width / r.width, plucked = 0.24, way = { dx: to.left + to.width / 2 - r.left - r.width / 2, dy: to.top + to.height / 2 - r.top - r.height / 2, high: 26 };
+  rest.style.zIndex = '45';
+  rest.animate([
+    { transform: 'none', easing: 'cubic-bezier(.2,.8,.3,1)' },
+    ...Array.from({ length: PARTS + 1 }, (_, i): Keyframe => {
+      const t = i / PARTS, [x, y] = at(way, t);
+      return { offset: plucked + (1 - plucked) * t, transform: `translate(${x}px, ${y - 16 * (1 - t)}px) rotate(${(way.dx < 0 ? -1 : 1) * (4 + 10 * t)}deg) scale(${1.07 + (small - 1.07) * t ** 1.3})` };
+    }),
+  ], { duration: HOME, delay: after, fill: 'forwards' }).onfinish = () => rest.remove();
+  card.animate([{ opacity: 0, offset: 0 }, { opacity: 0, translate: '0 18%', offset: 0.99 }, { opacity: 1, translate: '0 18%', offset: 1 }], { duration: after + HOME }).onfinish = () => card.animate([{ translate: '0 18%' }, { translate: '0 0' }], { duration: 160, easing: 'ease-out' });
+}
+
 /** What a spell counters is cut in two where it lies, and its halves fall apart. */
 export function cuts(rest: HTMLElement, after: number): void {
   for (const a of rest.getAnimations()) {

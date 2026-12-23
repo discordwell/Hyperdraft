@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abreast, layout, line, outside, type Body } from './layout';
+import { abreast, layout, line, outside, rows, type Body } from './layout';
 
 const l = layout(1728, 894), wide = l.wide!, body = (id: string, w = 190, h = 190): Body => ({ ids: [id], w, h, tag: 90 });
 const besides = (n: number, banners: { x: number; w: number }[]) => {
@@ -19,6 +19,11 @@ describe('a fight at a desk is no smaller than the peace before it', () => {
     const banners = abreast(l, [250, 250]);
     for (const [, { x, k }] of besides(3, banners)!) expect(Math.abs(x - l.W / 2) - (190 * k) / 2).toBeGreaterThan(250);
     expect(besides(7, abreast(l, [250, 250, 250]))).toBeNull();
+  });
+  it('twelve who stay behind a fight can all be read, and stand clear of the buttons', () => {
+    const spots = rows(Array.from({ length: 12 }, (_, i) => body(`c${i}`)), l.aside.you, 0).map(([, s]) => s.x);
+    for (const [i, x] of spots.slice(1).entries()) expect(x - spots[i]).toBeGreaterThanOrEqual(90);
+    expect(spots[11] + 45).toBeLessThan(l.W - 316);
   });
   it('the head of one that flies stays on the board, in the back rank too', () => {
     for (const h of [120, 234, 260]) for (const [, { y, k }] of line([{ ...body('bat', 100, h + 28), air: 28 }], { ...l.row.foe, y: l.row.foe.y - l.row.foe.rise }, 8, 0).spots) expect(y - 28 - h * k).toBeGreaterThanOrEqual(8);
