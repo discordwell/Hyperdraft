@@ -106,7 +106,7 @@ describe("a night at the bunk", () => {
       expect([r.run.gold, r.run.hp]).toEqual([s.run.gold, s.run.hp]);
       spent(r);
     }
-    expect(all.some((n) => s.run.deck[n.uid as never]!.card === raised.card && like(n.uid).length === 1), "a copy at another tier stays").toBe(true);
+    expect(all.some((n) => s.run.deck[n.uid as never]!.card === raised.card && like(n.uid).length === 1), "a copy at another level stays").toBe(true);
   });
 
   it("by the fire, leaves a deck's last attack in it", () => {

@@ -6,6 +6,9 @@ import type { CardFace } from "../../game.ts";
 
 const faces = new WeakMap<Element, CardFace>();
 
+/** What a face says, as one text: the first thing (`CardFace.first`) and what goes on from it or stands under it. */
+export const wordsOf = ({ first = "", text }: Pick<CardFace, "first" | "text">): string => (first === "" || text === "" ? first + text : `${first}${/^[a-z]/.test(text) ? " " : ". "}${text}`).trim();
+
 /** Registers the face an element draws; null forgets it. */
 export function setCardFace(el: Element, face: CardFace | null): void {
   if (face === null) faces.delete(el);

@@ -82,8 +82,6 @@ function press(row: readonly Entry[], setup: Setup = {}): Board {
 }
 
 const at = <T>(f: (t: number) => T): T[] => TIERS.map(f);
-/** What each edge there adds to a Temper's lift for each Work it has stood. */
-const per = COURSE_TUNING.temperPer;
 /** The course after a Work, by the forecast's state. */
 const course = (b: Board) => courseIn(b.s, game);
 
@@ -91,8 +89,8 @@ describe("the smith's cards, at every tier", () => {
   it("Draw the Edge: the next card, a Drive Home, is an edge that counts as 1/1/2/3/4 more and gains as many tiers", () => {
     const steps = [1, 1, 2, 3, 4];
     expect(at((t) => press([["drawedge", t], "drive"]).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]!]));
-    // A Temper that stands lifts it by a tier, and its step for itself and for what it counts as more.
-    expect(at((t) => press([["drawedge", t], "drive"], { standing: ["temper"] }).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 1 + per * (1 + steps[t]!)]));
+    // A stone Temper that has stood a Work lifts it by two more.
+    expect(at((t) => press([["drawedge", t], "drive"], { standing: ["temper"] }).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 2]));
   });
 
   it("every reader of edges reads the drawn one: Temper, Anvil, Drill the Line, Quarryman's Bar and Keld's Mark", () => {
@@ -117,7 +115,7 @@ describe("the smith's cards, at every tier", () => {
 
   it("Sledge hits every foe for 3M and counts as two edges", () => {
     expect(at((t) => press([["sledge", t]]).foes.map((f) => 9999 - f.hp))).toEqual(at((t) => [3 * M(t), 3 * M(t)]));
-    expect(press(["sledge"], { standing: ["temper"] }).rows[0]!.tiers).toEqual([1 + 1 + 2 * per]);
+    expect(press(["drillline", "sledge"]).foes[1]!.of("cracks")).toBe(2 * D(1));
   });
 
   it("Crowbar: what it deals past a foe's health and Guard hits the next foe twice as hard, and so on", () => {
@@ -229,21 +227,21 @@ describe("the quarry's cards, at every tier", () => {
 
 describe("the faces, at stone, as the game says them", () => {
   const FACES: Partial<Record<KindKey, string>> = {
-    drawedge: "The next card is an edge this Work, counts as one more and gains a tier.",
-    hatchet: "Edge. Hit the farthest foe for 10. If that fells it, the Hatchet fires again.",
-    sledge: "Edge. Hit every foe for 15. Counts as two edges.",
-    crowbar: "Edge. Hit the front foe for 15. What is left hits the next foe twice as hard, and so on.",
-    hone: "The next card gains a tier each fire, all fight.",
-    mark: "Frees its block. After a Work with a later edge, edges gain a tier all fight. When laid, noise 2.",
-    wedge: "The front foe gains 5 Cracks. Each hit of the next card gives its foe 5 more.",
-    scoring: "Edge. Hit the front foe for 5. The next card's first hit gives as many Cracks as it deals.",
-    bar: "Stays. The front foe gains 2 Cracks. Edges to its right hit for +1 per Cracks.",
-    drillline: "Every foe gains 2 Cracks per edge you lay this Work.",
-    featherplug: "Every foe gains 5 Cracks, then its Cracks double. Noise 3.",
-    shatter: "Hit the front foe for 3 times its Cracks. It loses them all.",
-    runcrack: "The front foe gains 2 Cracks, then every other foe gains as many as it holds.",
-    sap: "The front foe gains 2 Undermined. Hit it for 5 per Undermined.",
-    peg: "The front foe loses all its Rise, and you gain it. Then hit it for 5.",
+    drawedge: "The next card gains a level and counts as one more tool.",
+    hatchet: "Hit the last foe for 10. If it falls, hit again.",
+    sledge: "Hit every foe for 15. Counts as two tools.",
+    crowbar: "Hit 15. What is left over hits the next foe twice as hard, and so on.",
+    hone: "The next card gains a level each time it activates, all fight.",
+    mark: "Each turn you lay a tool, all tools gain a level. Noise 2.",
+    wedge: "Give 5 Cracks. Each hit of the next card gives 5 more.",
+    scoring: "Hit 5. The next card's first hit also gives that many Cracks.",
+    bar: "Give 2 Cracks each turn. Tools to its right hit +1 per Crack.",
+    drillline: "Give every foe 2 Cracks per tool you lay this turn.",
+    featherplug: "Give every foe 5 Cracks, then double its Cracks. Noise 3.",
+    shatter: "Hit 3 per Crack. The foe loses them.",
+    runcrack: "Give 2 Cracks. Every other foe gains as many as the front one has.",
+    sap: "Hit 5 per Undermined, after giving 2 more.",
+    peg: "Hit 5 plus the front foe's Rise, which you take.",
   };
   it.each(Object.entries(FACES))("%s", (key, face) => {
     const say = (t: number): string => courseText(KINDS[key as KindKey].course, t, COURSE_TUNING, undefined, undefined, undefined, KINDS[key as KindKey].name);

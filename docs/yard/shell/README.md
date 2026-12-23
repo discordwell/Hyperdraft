@@ -11,10 +11,11 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A first lesson, before a first run | one of `lesson`, `boards` and `coached` | [wiki.md](wiki.md) |
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
-| A picture for a phone held upright | `cover` | `src/app/Upright.tsx` |
+| A picture for a phone held upright; its page before the script has come, for a scene that rules alone lay in any window | `cover`, `cover.early` | `src/app/Upright.tsx` |
 | A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |
 | A new-run page on the game's own ground | `views.newRun`, with the shell's parts on it | [pages.md](pages.md) |
-| A hand of cards: a look at one, the places it can go, played by a drag, two clicks or a number key | `<Hand>`, its cards and every way each can go now | [pages.md](pages.md) |
+| A hand of cards laid evenly: the one pointed at stands whole beside the others and stays under the pointer while cards come and go; played by a drag, two clicks or a number key on every place it can go | `<Hand>`, its cards and every way each can go now | [pages.md](pages.md) |
+| The same manners in a hand the game draws itself | `useRow`, `goAside` and `raise` | [pages.md](pages.md) |
 | A hand whose cards glide, grow under the pointer, make way and fly whole, and a played card that goes to whom it acts on | nothing, or `handMoves`; `data-flies` round a card whose face is drawn beside it | [pages.md](pages.md) |
 | Numbers that count to what a step made of them | nothing, or `counts`; `data-value-waits` round one that is to wait for its moment | [pages.md](pages.md) |
 | A hand that is read from a chair, its pictures kept | `roomyRow` and `textLeast` | [pages.md](pages.md) |

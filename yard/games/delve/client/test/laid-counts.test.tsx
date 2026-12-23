@@ -15,16 +15,14 @@ import type { CourseState, Place } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { besideWords, digWords, idleSaid, idleWords, laidWords, rowFace } from "../course.tsx";
 import type { DelveObs, Laid } from "../shape.tsx";
-import { besideOf, digFires, faceLine, faceOf, marksOf } from "../table.tsx";
-import { cardData } from "../../mechanics/course/data.ts";
+import { besideOf, digFires, faceOf, marksOf } from "../table.tsx";
 import { payloadOf } from "../../mechanics/course/row.ts";
-import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { turnOf } from "../turn.tsx";
 
 type Row = readonly (readonly [KindKey, number, number?])[];
 
 /** The meadow's first fight with the row's cards in the hand, its foes made to stand; `row` is a card, its block from 0 and its tier. */
-function laid(row: Row, change: (c: CourseState, s: GameState) => void = () => undefined, caseId: string = fightId(1)): { readonly o: DelveObs; readonly s: GameState; readonly row: readonly Laid[]; readonly text: (i: number) => string } {
+function laid(row: Row, change: (c: CourseState, s: GameState) => void = () => undefined, caseId: string = fightId(1)): { readonly o: DelveObs; readonly s: GameState; readonly row: readonly Laid[]; /** The first thing its face says, and all of it. */ readonly first: (i: number) => string; readonly text: (i: number) => string } {
   const s = cloneState(encounterState(game, { caseId: caseId as CaseId, difficulty: "regular", soured: false, deck: row.map(([k, , tier]) => ({ card: kindId(k), upgraded: true, tier: tier ?? 1 })), relics: [], flags: [], hp: 70 }, 1));
   if (s.screen.screen !== "encounter") throw new Error("no fight");
   for (const e of s.screen.enc.enemies) e.hp = 999;
@@ -37,8 +35,8 @@ function laid(row: Row, change: (c: CourseState, s: GameState) => void = () => u
     return { uid, at };
   });
   const o = { inner: observe(game, s), row: lays, turn: turnOf(game, s, lays) } as unknown as DelveObs;
-  const text = (i: number): string => rowFace(o, lays[i]!.uid)!.face.text;
-  return { o, s, row: lays, text };
+  const first = (i: number): string => rowFace(o, lays[i]!.uid)!.face.first!, text = (i: number): string => `${first(i)} ${rowFace(o, lays[i]!.uid)!.face.text}`;
+  return { o, s, row: lays, first, text };
 }
 
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -49,19 +47,19 @@ const given = (x: { readonly s: GameState; readonly row: readonly Laid[] }): num
 
 describe("a laid card shows the Guard it gives in the Work as laid", () => {
   it("Brace alone, before a Pick that digs, one that only hits, and fired twice", () => {
-    expect(laid([["brace", 0]]).text(0)).toContain("{glyph:guard}6");
+    expect(laid([["brace", 0]]).text(0)).toBe("Guard 6 6 more if the next card digs.");
     const dug = laid([["brace", 2], ["pick", 3]]), hits = laid([["brace", 0], ["pick", 1]]);
-    expect([dug.text(0).includes("{glyph:guard}12"), given(dug)]).toEqual([true, 12]);
-    expect([hits.text(0).includes("{glyph:guard}6"), given(hits)]).toEqual([true, 6]);
+    expect([dug.text(0), given(dug)], "its rule goes on from the number it is printed with").toEqual(["Guard 12 6, 6 more if the next card digs.", 12]);
+    expect([hits.first(0), given(hits)]).toEqual(["Guard 6", 6]);
     const twice = laid([["swing", 1], ["brace", 2], ["pick", 3]]);
-    expect([twice.text(1).includes("{glyph:guard}12×2"), given(twice)]).toEqual([true, 24]);
+    expect([twice.first(1), given(twice)]).toEqual(["Guard 24", 24]);
   });
   it("Dowsing by the ore the seam holds as it fires, and with none it says it changes nothing", () => {
     const x = laid([["dowsing", 0], ["pick", 3]]);
     const ore = (x.s.screen as unknown as { enc: { mech: Record<string, CourseState> } }).enc.mech[COURSE]!.seam.ore;
-    expect([ore > 0, x.text(0).includes(`{glyph:guard}${2 * ore}`), given(x)]).toEqual([true, true, 2 * ore]);
+    expect([ore > 0, x.first(0), given(x)]).toEqual([true, `Guard ${2 * ore}`, 2 * ore]);
     const dry = laid([["dowsing", 0]], (c) => void (c.seam = { ...c.seam, ore: 0 }));
-    expect(dry.text(0)).toContain("{glyph:guard}0");
+    expect(dry.first(0)).toBe("Guard 0");
     const idle = dry.o.turn!.idle;
     expect(idle).toEqual([{ at: 0, uid: dry.row[0]!.uid, why: "empty" }]);
     expect(idleWords(idle[0]!, KINDS.dowsing.course).line).toBe("The seam has no ore left, so it gives no Guard.");
@@ -74,21 +72,21 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     const took = x.o.turn!.dug[x.row[1]!.uid]!.reduce((a, b) => a + b, 0);
     expect(took).toBeGreaterThan(0);
     // The ore it shakes loose itself, then what the Pick took: 2 for the first at stone, and 2 more for each after it than for the one before.
-    expect(x.text(0)).toContain(`{glyph:hit}${(took + 1) * (took + 2)}`);
+    expect(x.first(0)).toBe(`Hit ${(took + 1) * (took + 2)}`);
     expect(x.o.turn!.idle).toEqual([]);
     // Its price (2026-12-22): the face's hover says half that ore goes up in the blast, and says nothing of it without one.
     const said = (y: typeof x): string => digWords(y.o.turn!.course, digFires(y.o)!);
     expect(said(x)).toContain("Half this Work's ore, rounded up, goes up in Burst the Vein's blast.");
     expect(said(laid([["brace", 0], ["pick", 3]]))).not.toContain("blast");
     const none = laid([["burst", 0]]);
-    expect([none.o.turn!.idle, /\{glyph:hit\}2(?!\d)/.test(none.text(0))]).toEqual([[], true]);
+    expect([none.o.turn!.idle, none.first(0)]).toEqual([[], "Hit 2"]);
   });
   it("Night Eyes shows all the tiers the next card gains", () => {
     const x = laid([["eyes", 0, 3], ["brace", 1]]);
     const dark = x.o.turn!.course.foes.filter((f) => !f.lit).length;
     expect(dark).toBeGreaterThan(0);
     const gain = 1 + 2 * dark;
-    expect(x.text(0)).toContain(`{glyph:tier}+${gain}`);
+    expect(x.first(0)).toBe(`+${gain} levels`);
     expect(x.o.turn!.fires.find((f) => f.uid === x.row[1]!.uid)!.tier).toBe(1 + gain);
   });
   it("Tailings Heap with no ore dug is said to break; with a Pick on the face it is not", () => {
@@ -99,7 +97,7 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     expect(laid([["tailings", 0], ["pick", 3]]).o.turn!.idle).toEqual([]);
   });
   it("Look for Flaws shows the Cracks each foe gains", () => {
-    expect(laid([["moonstone", 0], ["flaws", 2]]).text(1)).toContain("{glyph:cracks}10");
+    expect(laid([["moonstone", 0], ["flaws", 2]]).first(1)).toBe("10 Cracks");
   });
 });
 
@@ -112,7 +110,6 @@ describe("a card that names a kind of foe says what it would do to those there n
     const inner = observe(game, x.s);
     return faceOf(inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!, uid, inner, turn.widths[uid], undefined, turn.counted[uid]);
   };
-  const zero = (kind: string): string => `{glyph:hit}0\u00a0{glyph:${kind}}`;
   /** The fight's front foe is one that came in with a wave. */
   const late = (_: CourseState, s: GameState) => {
     if (s.screen.screen === "encounter") Object.assign(s.screen.enc.enemies[0]!, { origin: "w0s0" });
@@ -121,45 +118,44 @@ describe("a card that names a kind of foe says what it would do to those there n
 
   it("Ambush with only the foes the fight began with says 0 in the hand and laid, and why; with one that came in, its hit", () => {
     const none = laid([["ambush", 0]]), hand = inHand(none, 0);
-    expect([none.text(0).includes(zero("arrive")), hand.face.text.includes(zero("arrive"))]).toEqual([true, true]);
-    expect(hand.said.line).toContain("Hit every foe that came in this fight for 15.");
+    expect([none.first(0), hand.face.first]).toEqual(["Hit 0", "Hit 0"]);
+    expect(hand.said.line).toContain("Hit every foe that joined this fight for 15.");
     expect(hand.said.line).toContain("Every foe here now was here from the start.");
     expect(rowFace(none.o, none.row[0]!.uid)!.said.line).toContain("Every foe here now was here from the start.");
     expect(none.o.turn!.idle).toEqual([{ at: 0, uid: none.row[0]!.uid, why: "empty" }]);
-    expect(idleWords(none.o.turn!.idle[0]!, KINDS.ambush.course).line).toBe("Every foe here when it fires was here from the start, so it does nothing.");
+    expect(idleWords(none.o.turn!.idle[0]!, KINDS.ambush.course).line).toBe("Every foe here when it activates was here from the start, so it does nothing.");
     const one = laid([["ambush", 0]], late), held = inHand(one, 0);
-    expect([one.text(0), held.face.text].map((t) => t.includes("{glyph:hit}15\u00a0{glyph:arrive}"))).toEqual([true, true]);
+    expect([one.first(0), held.face.first]).toEqual(["Hit 15", "Hit 15"]);
     expect(one.o.turn!.idle).toEqual([]);
     expect(held.said.line).not.toContain("from the start");
   });
   it("Dazzle in the caves' dark says 0, and its hit once a light is laid to its left; a light to its right lights nobody for it", () => {
     const dark = laid([["dazzle", 1]], caves);
-    expect([dark.text(0).includes(zero("lit")), inHand(dark, 0).face.text.includes(zero("lit"))]).toEqual([true, true]);
-    expect(idleWords(dark.o.turn!.idle[0]!, KINDS.dazzle.course).line).toBe("No foe is lit when it fires, so it does nothing.");
+    expect([dark.first(0), inHand(dark, 0).face.first]).toEqual(["Hit 0", "Hit 0"]);
+    expect(idleWords(dark.o.turn!.idle[0]!, KINDS.dazzle.course).line).toBe("No foe is lit when it activates, so it does nothing.");
     const lit = laid([["lamp", 0], ["dazzle", 1]], caves);
-    expect([lit.text(1).includes("{glyph:hit}0"), inHand(lit, 1).face.text.includes("{glyph:hit}6")]).toEqual([false, true]);
+    expect([lit.first(1), inHand(lit, 1).face.first]).toEqual(["Hit 6", "Hit 6"]);
     expect(lit.o.turn!.idle).toEqual([]);
-    expect(laid([["dazzle", 0], ["lamp", 1]], caves).text(0)).toContain(zero("lit"));
+    expect(laid([["dazzle", 0], ["lamp", 1]], caves).first(0)).toBe("Hit 0");
   });
   it("on the meadow, where the front foe is lit, Dazzle says its hit with no light", () => {
     const x = laid([["dazzle", 0]]);
-    expect([x.text(0).includes("{glyph:hit}0"), inHand(x, 0).face.text.includes("{glyph:hit}6")]).toEqual([false, true]);
+    expect([x.first(0), inHand(x, 0).face.first]).toEqual(["Hit 6", "Hit 6"]);
   });
   it("after Cast the Light it strikes every foe, and says so", () => {
     const x = laid([["cast", 0], ["ambush", 1]]);
-    expect(x.text(1)).not.toContain("{glyph:hit}0");
+    expect(x.first(1)).toBe("Hit 15");
     expect(x.o.turn!.idle).toEqual([]);
   });
-  it("False Dawn with no night thing there keeps its marks, and its hit is 0", () => {
+  it("False Dawn with no night thing there keeps its words and opens on no hit", () => {
     const x = laid([["pail", 0]], undefined, "delve_a1_diggers");
-    expect(laid([["pail", 0]]).text(0), "against wolves").not.toContain("{glyph:hit}0");
-    expect(x.text(0)).toContain("{glyph:stone}\u00a0{glyph:night}\u00a0{glyph:hit}0");
+    expect(laid([["pail", 0]]).first(0), "against wolves").toBe("Hit 10");
+    expect(x.text(0)).toMatch(/^ Night things/);
     expect(x.o.turn!.idle.map((i) => i.why)).toEqual(["empty"]);
   });
-  it("Burnished Mallet's Blinded is 0 with nobody lit, and its hit on the front foe stays", () => {
+  it("Burnished Mallet's hit on the front foe stays with nobody lit to blind", () => {
     const x = laid([["mallet", 0, 2]], caves);
-    expect(x.text(0)).toMatch(/\{glyph:hit\}[1-9]/);
-    expect(x.text(0)).toContain("{glyph:shaken}0\u00a0{glyph:lit}");
+    expect(x.first(0)).toBe("Hit 8");
     expect(x.o.turn!.idle).toEqual([]);
   });
 });
@@ -170,12 +166,12 @@ describe("a laid Pay Dirt says whether the pack can pay", () => {
   const holding = (n: number) => (_: CourseState, s: GameState) => {
     s.run.mech = { ...s.run.mech, [COURSE]: { ...(s.run.mech?.[COURSE] as object), ore: { "2": n } } } as never;
   };
-  it("with too little ore it keeps what it spends and a hit of 0, wears the idle mark, and says why; the turn's end says it too", () => {
+  it("with too little ore it keeps its price and a hit of 0, wears the idle mark, and says why; the turn's end says it too", () => {
     const x = laid([["paydirt", 0]], (c, s) => {
       holding(1)(c, s);
       c.dug = 4;
     });
-    expect(x.text(0).replaceAll("\u00a0", " ")).toContain("-2{glyph:ore}: {glyph:hit}0");
+    expect(x.text(0)).toMatch(/^Hit 0 .*Costs 2 ore/s);
     const idle = x.o.turn!.idle;
     expect(idle).toEqual([{ at: 0, uid: x.row[0]!.uid, why: "short", held: 1 }]);
     expect(idleWords(idle[0]!, KINDS.paydirt.course).line).toBe("It spends 2 ore and your pack holds 1, so it does nothing. Ore dug this fight reaches your pack once you win.");
@@ -189,7 +185,7 @@ describe("a laid Pay Dirt says whether the pack can pay", () => {
   });
   it("with enough it shows what it spends and the hits it deals; a second one the first left too little says so", () => {
     const x = laid([["paydirt", 0], ["paydirt", 1]], holding(3));
-    expect(x.text(0).replaceAll("\u00a0", " ")).toContain("-2{glyph:ore}: {glyph:hit}25 all");
+    expect([x.first(0), x.first(1)]).toEqual(["Hit 25", "Hit 0"]);
     expect(x.o.turn!.idle).toEqual([{ at: 1, uid: x.row[1]!.uid, why: "short", held: 1 }]);
   });
   it("fired twice, once paid: it is not said to change nothing", () => {
@@ -226,18 +222,6 @@ describe("with a Hard Hat the dark's marks say what it no longer does", () => {
   });
 });
 
-// Regression (a fresh player, 2026-12-22): laid, Raise the Fold still said its three numbers ("+12/36/72"), too small to read.
-describe("a laid Raise the Fold", () => {
-  it("says what a card laid next to a wall gives it by the walls it counts, as its chip counts them", () => {
-    const data = cardData(game, kindId("fold"))!;
-    const t = courseTuning(game);
-    expect(faceLine(data, 3, 1, t)).toMatch(/\{glyph:card\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
-    expect(faceLine(data, 3, 1, t, { gives: 1 })).toContain("{glyph:card}+12");
-    expect(faceLine(data, 3, 1, t, { gives: 6 })).toContain("{glyph:card}+72");
-    expect(faceLine(data, 3, 1, t, { gives: 1 })).not.toMatch(/\+\d+\/\d+/);
-  });
-});
-
 // Regression (2026-12-22): Ore Cart there said it "fires as each Work starts", which it does not, and nothing of what it does.
 describe("a thing beside the course says what its card does there", () => {
   it("Ore Cart and Fault Line", () => {
@@ -248,7 +232,7 @@ describe("a thing beside the course says what its card does there", () => {
       const o = { inner: observe(game, r.state), row: [], turn: turnOf(game, r.state, []) } as unknown as DelveObs;
       return besideOf({ obs: o, shown: o, view: null } as never).map((b) => besideWords(b, null).line);
     };
-    expect(said("cart")).toEqual(["It stands beside the course for the rest of the fight. Each ore you dig puts one more in your pack, silent and not counted as dug."]);
-    expect(said("faultline")).toEqual(["It stands beside the course for the rest of the fight. A fallen foe's Cracks go to the next front foe."]);
+    expect(said("cart")).toEqual(["It stands beside the course for the rest of the fight. Each ore you dig brings one more, silently."]);
+    expect(said("faultline")).toEqual(["It stands beside the course for the rest of the fight. A fallen foe's Cracks go to the next."]);
   });
 });

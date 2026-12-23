@@ -129,7 +129,9 @@ describe("a keepsake that does nothing for the deck at hand", () => {
 
   it("is one that names a card or a kind the deck has none of; the deck she starts with has a use for every one", () => {
     const run = newRun(game, { seed: seed(1), difficulty: "regular" }).run;
-    expect(ALL.filter((k) => !suits(run, k))).toEqual([]);
+    // What the plan of a run says (wiki/plan.ts `taken`). Regression (2026-12-23): Frost Wedge, which brings its own Cracks, asked for a card that gives them.
+    const suitsStart = keepsakeSuits(game, run);
+    expect(Object.values(game.content.relics).filter((r) => !suitsStart(r.id)).map((r) => r.id)).toEqual([]);
     for (const c of Object.values(run.deck)) (c as { card: string }).card = kindId("brace");
     expect(ALL.filter((k) => suits(run, k))).toEqual([]);
     const one = Object.values(run.deck)[0] as { card: string };
@@ -193,7 +195,7 @@ describe("what a keepsake asks of a run is worked out once", () => {
 // The owner, 2026-12-22 (BRIEF 5.104), of gifts with drawbacks: "it would be nice to be able to avoid taking them if we desire".
 describe("an event and a dug hole, which give a keepsake before it is read", () => {
   /** What a keepsake's words say where it costs something. */
-  const COSTS = /\brings\b|makes \d+ noise|noise level|levels higher|wakes one thing more|no longer|join(s)? your deck|Every foe gains Rise|prices are .* as high/;
+  const COSTS = /makes \d+ noise|for \d+ noise|sizes? bigger|one more thing wakes|no longer|join(s)? your deck|Every foe gains Rise|prices are .* as high/;
 
   it("never give one with a price of its own; a hard fight, where it is read and may be left, still offers each", () => {
     const below = (Object.keys(KEEPSAKE_WORDS) as CourseKeepsake[]).filter((k) => game.content.relics[keepsakeId(k) as never] !== undefined && (game.content.relics[keepsakeId(k) as never] as { readonly rarity: string }).rarity !== "boss");

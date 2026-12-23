@@ -10,7 +10,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Finger, Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, handOfTabs, hold, opened, pressable, revision, tap } from "./finger.ts";
+import { ACT_MS, cardsUp, fightWhere, finger, handOfTabs, hold, opened, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -304,7 +304,7 @@ for (const size of SIZES) {
       const f = await finger(page, browserName);
       // Tap and tap: the word's tap picks the card up (no words open, no wiki), the foe's plays it.
       await tap(f, w!);
-      await expect.poll(() => page.locator(`[data-card-uid="${w!.uid}"][data-selected="true"]`).count()).toBe(1);
+      await expect.poll(() => cardsUp(page)).toEqual([w!.uid]);
       expect(await chain(page)).toEqual([]);
       expect(await wikiPage(page)).toBeNull();
       const foe = await centreOf(page, '[data-control="aim-at"]');

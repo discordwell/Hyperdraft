@@ -3,6 +3,7 @@
 // line, and the way back to the other games where the site that serves the build names one. Regression (2026-12-22): the
 // first thing a phone showed of every game was three words on a bare ground, with no name, no picture and no way out.
 
+import type { GameClient, GameShape } from "../game.ts";
 import { useStore } from "./context.tsx";
 import { useViewport } from "./viewport.ts";
 import { resolveArt } from "../art/resolve.ts";
@@ -33,13 +34,16 @@ function Turning() {
 /** The ground's shade the name and the words stand on, at the page's head and foot, whatever its height. */
 const SHADE = `linear-gradient(to bottom, var(--ground), transparent 30%), linear-gradient(to top, var(--ground) ${UPRIGHT_WORDS}px, transparent ${UPRIGHT_WORDS + 90}px)`;
 
-/** The game's picture filling the page (game.ts `GameClient.cover`). */
+/** The game's picture filling the page (game.ts `GameClient.cover`). Its own scene asks nothing of the window here, so it is drawn where there is none (early-draw.tsx `uprightOf`). */
 function Cover() {
+  const { cover } = useStore().game;
+  if (cover === undefined) return null;
+  return "scene" in cover ? <cover.scene /> : <Pictured cover={cover} />;
+}
+
+function Pictured({ cover }: { readonly cover: Extract<GameClient<GameShape>["cover"], { readonly ground: string }> }) {
   const { game } = useStore();
   const { w, h } = useViewport();
-  const { cover } = game;
-  if (cover === undefined) return null;
-  if ("scene" in cover) return <cover.scene />;
   const figure = cover.figure === undefined ? null : (game.art.figure(cover.figure, "idle") ?? resolveArt(game.art, cover.figure, { w, h: w }).url);
   return (
     <>
