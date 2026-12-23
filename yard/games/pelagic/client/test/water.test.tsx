@@ -428,6 +428,19 @@ describe("where everyone stands", () => {
     expect(pairs).toBeGreaterThan(4);
   });
 
+  it("stands those that strike from the top in the order they were sent, wherever each was let go", () => {
+    // The lead, 2026-12-23, after five wrong guesses of a stranger's at who strikes first: "so it is seen without MATH".
+    const w = new Water({ hunt: "a1-shark", floor: ["grouper", "wreckfish", "krill", "moray", "rockfish"] });
+    const ids = w.s.followers.map((f) => f.id);
+    for (const order of [[0, 1], [1, 0], [2, 1, 0], [1, 2, 0], [3, 0, 4, 1], [4, 3, 2, 1, 0]]) for (const y of [0.05, 0.5, 0.95]) {
+      const orders = order.map((i) => ({ follower: ids[i]!, kind: "s" as const }));
+      const { b, u } = at(modelOf({ inner: w.state, draft: { orders, spend: [] }, spending: false }));
+      const put = attackers(b.fish.filter((f) => f.order.kind === "s"), new Map(ids.map((id, i) => [id, { x: 0.2 + 0.15 * i, y: i % 2 === 0 ? y : 1 - y, side: 1 as const, at: i }])), u, null, new Map(), 2);
+      const ys = order.map((i) => put.get(ids[i]!)!.y);
+      for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!, `${order.join()} let go at ${y}`).toBeGreaterThan(20);
+    }
+  });
+
   // Regression (a stranger's play, 2026-12-23): "the ball's number plate lies over Maren's face", and one let go over her lay
   // on the places her ink's cards go to, or its numbers did.
   it("leaves the ink's places free of up to three that strike, and Maren's face of every guard's numbers", () => {
@@ -586,6 +599,19 @@ describe("where everyone stands", () => {
     for (const q of turns.flatMap((t) => [t, spread(t, 1), spread(t, 3)])) {
       const f = boardOf(modelOf(q))!.food;
       expect(f.parts.reduce((sum, x) => sum + x.n, 0)).toBe(f.after - f.now);
+    }
+  });
+
+  it("counts the turns under the hunter's life: a bead for each up to its frenzy, and from there what it has grown", () => {
+    // Two strangers, 2026-12-23, read the three stages with their turns that stood here as its strengths.
+    const w = new Water({ hunt: "a1-shark" });
+    for (const turn of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      expect(w.es.enc.turn).toBe(turn);
+      const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+      const row = /<span[^>]*data-region="turns".*?data-frenzy="".*?<\/svg>(?:<\/span>)?(?:<span>\+\d+<\/span>)?/s.exec(htmlOf(store.getSnapshot().model, store))![0];
+      const last = Number(/data-last="(\d+)"/.exec(row)![1]);
+      expect([row.match(/data-bead=/g)!.length, /data-bead="(\d+)" data-now/.exec(row)?.[1] ?? null, /\+(\d+)/.exec(row)?.[1] ?? null], `turn ${turn}`).toEqual([last - 1, turn < last ? String(turn) : null, turn > last ? String(turn - last) : null]);
+      w.end();
     }
   });
 

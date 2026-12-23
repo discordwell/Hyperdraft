@@ -103,7 +103,7 @@ export function lifeBox(m: Measure, o: { readonly moves: boolean; readonly doubt
   return { w: base + more, h: Math.round(size * 1.5), more };
 }
 
-/** The row of the hunter's three stages: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life; `top`: there at the top of the water, over a hunter whose rule is told by what hangs under it (stand.ts `hangs`). */
+/** The row of its hunt's turns: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life; `top`: there at the top of the water, over a hunter whose rule is told by what hangs under it (stand.ts `hangs`). */
 export function stagesAt(m: Measure, top = false): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } {
   const size = letter(m, 16, 11.5);
   const wide = size * 11.7;
