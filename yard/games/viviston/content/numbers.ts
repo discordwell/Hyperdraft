@@ -7,7 +7,7 @@ export const NUMBERS: Numbers = {
   start: { blood: 70, racks: 16, containers: 9, lights: 40, arms: 5 },
   rules: { shown: 0, eat: 1, strip: 1, heal: 1, price: 0, grown: 3, feasts: 0, bothWays: 0, foeHits: 1, foeHull: 1 },
   foeHits: { hard: 1.3, regular: 0.6 },
-  // For what the people and parts of that day add in acts 2 and 3; the first act stays as it was (asked for so, 2026-12-23).
+  // For what the people and parts of that day add in acts 2 and 3; the first act stays as it was, and so does every way out (asked for so, 2026-12-23).
   strikes: [1, 1.2, 1.3],
   hulls: [1, 1.2, 1.2],
   mend: { hard: 0.5, regular: 0.5 },

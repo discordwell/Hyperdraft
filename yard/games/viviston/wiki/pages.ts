@@ -10,7 +10,7 @@ import { RULES as LAW } from "../fight/engine.ts";
 import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
 import { BEGIN_MORE, WORDS } from "./fight.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
-import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, actsOf, besideLast, book, calledBy, exactOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
+import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, actsOf, besideLast, book, calledBy, endOf, exactOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
 import { STORIES } from "./signals.ts";
 import type { Rule, Shelf } from "./words.ts";
 import { BEGINS, FOLLOWS_SAY, HANDS_BY, PARTS_SAY, QUESTIONS, RULES, SHIPS_SAY, STOPS_SAY, STOP_LINES } from "./words.ts";
@@ -44,7 +44,7 @@ export const RULE_LIST: readonly Rule[] = [
   ...RULES({
     start: numbers.start, eat: numbers.eat, strip: numbers.rules.strip, heal: numbers.heal, feed: numbers.feed, mend: numbers.mend.hard, dark: numbers.dark, softer: 1 - numbers.foeHits.regular / numbers.foeHits.hard,
     crate: LAW.crate, shows: numbers.shows, weight: [numbers.weight.common, numbers.weight.uncommon, numbers.weight.rare], furthered: numbers.furthered, acts: ACTS, relights: numbers.relights, lifeboat: numbers.lifeboat, grown: numbers.rules.grown,
-    arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, home: numbers.port.home, starters: book.starter.length, outset: [...new Set(book.starter)].map((id) => `${nameOf(id)} ×${startsWith(id)}`).join(", "), strikes: numbers.strikes, hulls: numbers.hulls, siege: SIEGE.map(({ lights, harder }) => ({ lights, harder })),
+    arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, home: numbers.port.home, starters: book.starter.length, outset: [...new Set(book.starter)].map((id) => `${nameOf(id)} ×${startsWith(id)}`).join(", "), ends: ACTS.map((_, i) => endOf(i + 1)), strikes: numbers.strikes, hulls: numbers.hulls, siege: SIEGE.map(({ lights, harder }) => ({ lights, harder })),
   }),
 ];
 /** The words of the fight, and how a fight can begin: rules too, under headings of their own. */

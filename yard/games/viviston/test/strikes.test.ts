@@ -1,11 +1,11 @@
-// Two rows of content/numbers.ts, `strikes` and `hulls`, make every ship of an act strike harder and have more hull (asked for
-// so, 2026-12-23): the numbers on the ship, what a fight takes, and what the chart says it will take. Tried here with rows of
-// the test's own, whatever stands in the game's.
+// Two rows of content/numbers.ts, `strikes` and `hulls`, make every ship of an act strike harder and have more hull, but not at
+// the way out (asked for so, 2026-12-23): the numbers on the ship, what a fight takes, and what the chart says it will take.
+// Tried here with rows of the test's own, whatever stands in the game's.
 
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { KINDS } from "../content/foes.ts";
 import { book } from "../content/index.ts";
 import { DICE, costOf, leftOf } from "../fight/cost.ts";
-import { KINDS } from "../content/foes.ts";
 import type { Door } from "../fight/door.ts";
 import { meetingOf } from "../rules/reckon.ts";
 import type { Difficulty } from "../rules/types.ts";
@@ -16,6 +16,7 @@ const { strikes, hulls } = book.numbers;
 beforeAll(() => void Object.assign(book.numbers, { strikes: [1, 1.5, 2], hulls: [1, 1.2, 1.4] }));
 afterAll(() => void Object.assign(book.numbers, { strikes, hulls }));
 const meets = (group: string, act: number, difficulty: Difficulty = "hard") => ({ ...meetingOf(book, { ...begin(3, difficulty), act }, book.groups[group]!.rank, group), blood: 9999, bloodMax: 9999 });
+const more = (group: string, row: readonly number[], act: number): number => (book.groups[group]!.rank === "boss" ? 1 : row[act - 1]!);
 /** The shots on the ships as the fight begins. */
 const shots = (group: string, act: number, difficulty: Difficulty): number[] => door.start({ ...meets(group, act, difficulty), seed: 1 }).foes.flatMap((f) => f.acts.flatMap((a) => (a.t === "shot" ? [a.n ?? 0] : [])));
 
@@ -24,7 +25,7 @@ test("the same ships strike harder in a later act, by the same share on both dif
   for (const group of Object.keys(book.groups)) for (const difficulty of ["hard", "regular"] as const) {
     const first = shots(group, 1, difficulty);
     for (const act of [2, 3]) {
-      const now = shots(group, act, difficulty), share = book.numbers.strikes[act - 1]! / book.numbers.strikes[0]!;
+      const now = shots(group, act, difficulty), share = more(group, book.numbers.strikes, act);
       expect(now.length, group).toBe(first.length);
       // Each number is rounded by itself.
       for (const [i, n] of now.entries()) { expect(Math.abs(n - first[i]! * share), `${group}, act ${act}, ${difficulty}: ${first[i]} and ${n}`).toBeLessThanOrEqual(0.5 + share / 2); held++; }
@@ -38,15 +39,15 @@ test("the same ships have more hull in a later act, those that are called in the
     const most = (act: number): number[] => { let s = door.start({ ...meets(group, act), seed: 1 }); for (let i = 0; i < 2 && s.over === null; i++) s = door.step(s, door.read(s, "end")!).state; return s.foes.map((f) => f.max); };
     const first = door.start({ ...meets(group, 1), seed: 1 }).foes.map((f) => [f.kind, f.hull]);
     for (const act of [2, 3]) {
-      const share = book.numbers.hulls[act - 1]! / book.numbers.hulls[0]!, now = door.start({ ...meets(group, act), seed: 1 }).foes;
+      const share = more(group, book.numbers.hulls, act), now = door.start({ ...meets(group, act), seed: 1 }).foes;
       expect(now.map((f) => [f.kind, f.hull]), group).toEqual(first.map(([kind, hull]) => [kind, Math.round(Number(hull) * share)]));
-      expect(most(act).every((n) => Object.values(KINDS).some((k) => Math.round(k.hull * book.numbers.hulls[act - 1]!) === n)), group).toBe(true);
+      expect(most(act).every((n) => Object.values(KINDS).some((k) => Math.round(k.hull * share) === n)), group).toBe(true);
     }
   }
 });
 
 test("what nobody stops takes that much more blood, and the chart says so before", () => {
-  const groups = Object.keys(book.groups).filter((g) => book.groups[g]!.act === 1 && shots(g, 1, "hard").length > 0);
+  const groups = Object.keys(book.groups).filter((g) => book.groups[g]!.act === 1 && book.groups[g]!.rank !== "boss" && shots(g, 1, "hard").length > 0);
   // Of all of them together: a blow that goes through one container more can leave a ship less to do.
   const paid = (act: number): number => groups.reduce((n, g) => {
     let s = door.start({ ...meets(g, act), containers: 0, seed: 1 });
