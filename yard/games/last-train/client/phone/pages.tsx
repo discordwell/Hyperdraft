@@ -176,41 +176,28 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
 
 // ---- the reward ------------------------------------------------------------------------------------------------------
 
-/** The reward's heading ("Rustlers: beaten") at 18 px, and what the fight paid in a row under it, a tap tall each. */
+/** The heading of a page of what a fight paid ("Rustlers: beaten") at 18 px. */
 export const REWARD_HEAD_PX = 18;
-export const PAID = { w: 72, h: TAP } as const;
 
 /**
- * The reward on a phone: the heading and what the fight paid over the cards offered, in the content's column (fittings
- * have a page of their own, find.tsx); SKIP at the head of the right column. A Berth's row, where
- * one waits, stands under the offer in the same column, which scrolls down to it.
+ * What a fight paid on a phone, on the land it was won on with the line's row at `rail`: what leaves it (SKIP, LEAVE) at the
+ * head of the right column, the page's words under it, and the cards offered in a row on the ground at the left, the
+ * Berth's after them where one waits. The row scrolls sideways where it is wider than the page. Regression (the owner's
+ * phone, 2026-12-23): the Berth's row stood under the offer and was cut by the window's foot.
  */
-export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly paid: number; readonly skip: boolean; readonly berth: number; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly skip: Rect | null; readonly setBox: Rect } {
+export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly skip: boolean; readonly berth: number; readonly rail: number }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly row: Rect; readonly scrolls: boolean; readonly skip: Rect | null; readonly words: Rect } {
   const f = phoneFrame(size);
   const { way: skip, words } = phonePrizeWay(f.column, need.skip);
-  // What rides on a berth just filled, in the column: under the cards it was cut by the window's foot at
-  // 750 by 340 (2026-12-22).
-  const set = need.set ?? "";
-  const setBox: Rect = { ...words, h: Math.min(words.h, wrap(set, 13, words.w).lines * lineH(13)) };
-  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), ...(skip === null ? [] : [part("skip", "control", skip, { px: WAY_PX })]), ...(set === "" ? [] : [part("what rides", "words", setBox, { px: 13 })])];
-  const head: Rect = { x: f.content.x, y: f.content.y, w: f.content.w, h: lineH(REWARD_HEAD_PX) };
-  parts.push(part("heading", "words", head, { in: "content", px: REWARD_HEAD_PX }));
-  let y = head.y + head.h + 2;
-  if (need.paid > 0) {
-    for (let i = 0; i < need.paid; i++) parts.push(part(`paid ${i + 1}`, "explain", { x: f.content.x + i * (PAID.w + GAP), y, w: PAID.w, h: PAID.h }, { in: "content", px: 16 }));
-    y += PAID.h + 2;
+  const { face, span } = phoneFaces(Math.max(1, need.cards), { w: f.content.w, h: size.h - FOOT - GAP - need.rail });
+  const row: Rect = { x: f.content.x, y: size.h - FOOT - face.h, w: f.content.w, h: face.h };
+  const scrolls = need.berth > 0 || span > row.w + 0.5;
+  const parts: Part[] = [part("bar", "area", f.bar), part("row", "area", row), ...(skip === null ? [] : [part("skip", "control", skip, { px: WAY_PX })]), part("words", "area", words)];
+  const x0 = scrolls ? row.x : row.x + (row.w - span) / 2;
+  for (let i = 0; i < need.cards; i++) {
+    const r: Rect = { x: x0 + i * (face.w + GAP), y: row.y, w: face.w, h: face.h };
+    if (r.x + r.w <= row.x + row.w + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "row" }));
   }
-  const room = { w: f.content.w, h: f.content.y + f.content.h - y };
-  const row = phoneFaces(Math.max(1, need.cards), room);
-  if (need.cards > 0) {
-    const x0 = row.scrolls ? f.content.x : f.content.x + (f.content.w - row.span) / 2;
-    for (let i = 0; i < need.cards; i++) {
-      const r: Rect = { x: x0 + i * (row.face.w + GAP), y, w: row.face.w, h: row.face.h };
-      if (r.x + r.w <= f.content.x + f.content.w + 0.5 && r.y + r.h <= f.content.y + f.content.h + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "content" }));
-    }
-  }
-  const berth = phoneFaces(Math.max(1, need.berth), { w: f.content.w, h: PHONE_FACE.h });
-  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, berthFace: berth.face, berthScrolls: berth.scrolls, skip, setBox };
+  return { size, parts, frame: f, face, row, scrolls, skip, words };
 }
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------

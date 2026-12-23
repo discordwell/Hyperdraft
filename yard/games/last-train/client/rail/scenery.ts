@@ -281,7 +281,6 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         wide.settle();
         lost.clear();
         bearing.clear();
-        marks.clear();
       }
       plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, figure(FIG.engine));
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
