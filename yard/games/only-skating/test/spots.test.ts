@@ -169,6 +169,13 @@ describe("The Field Kitchen", () => {
   it("cannot be done on an empty line", () => {
     expect(viewOf(lineFor(S, 0)).thing).toBeNull();
   });
+  // Regression (`players`, 2026-12-23, whole runs on Hard): with the Crawlers down only the pots were left to land on, and
+  // a line that had grown cost 230 health at 63: every way out of the turn killed her.
+  it("costs her ten at most, however long the line has grown", () => {
+    const after = endTurn(game, lineFor(S, 4600), "thing").state;
+    expect(S.run.hp - after.run.hp).toBe(10);
+    expect(viewOf(lineFor(S, 4600)).thing!.landing.trick!.says).toBe("Over go the pots: you lose 10 health, and he's in the open.");
+  });
   it("gives a tip: the act's next hard fight has one more part to pick from, once", () => {
     let over = endTurn(game, unhurt(lineFor(S, 288)), "thing").state;
     for (const n of [300, 300]) over = endTurn(game, lineFor(over, n), `land:${first(over)}`).state;

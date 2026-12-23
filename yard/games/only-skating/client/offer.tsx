@@ -340,7 +340,7 @@ function readBlessing(view: HubView, id: BlessingId, p: Pick<OfferProps, "gods" 
   const already = p.gods.owed.length;
   const asWords = priceWords(price, already);
   const more = held === 0 ? "" : ` ${HELD_RULE}`;
-  return { def, gives: view.gives ?? def.says, price, asWords, words: `${asWords}${more}`, close: `${hisWords(def.god)}${more}${already === 0 ? "" : ` ${featsOf(p.act).includes("hatTrick") ? ONCE_RULE : TWICE_RULE}`}` };
+  return { def, gives: view.gives ?? def.says, price, asWords, words: `${asWords}${more}`, close: `${hisWords(price)}${more}${already === 0 ? "" : ` ${featsOf(p.act).includes("hatTrick") ? ONCE_RULE : TWICE_RULE}`}` };
 }
 
 /** A god's mark and name, in the gods' ink. */

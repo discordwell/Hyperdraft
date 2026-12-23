@@ -109,8 +109,12 @@ const nip = (hard: boolean): number => (hard ? 10 : 7);
 const fine = (hard: boolean): number => (hard ? 4 : 3);
 const page = (hard: boolean): number => (hard ? 5 : 3);
 const letter = (hard: boolean): number => (hard ? 4 : 3);
-/** What of a landing on the pots comes down on her: a tenth of what each of them gets of it. */
-const onHer = (each: number): number => Math.floor(each / 10);
+/**
+ * What of a landing on the pots comes down on her: a tenth of what each of them gets of it, and no more than ten. With
+ * nobody else left to land on, a line that had grown past ten times her health could only kill her, and so could riding
+ * on (`players`, 2026-12-23: 230 health at 63, 439 at 60).
+ */
+const onHer = (each: number): number => Math.min(10, Math.floor(each / 10));
 /** A Greedygut at his dinner. */
 const BIB_UP = actionId("brute_2");
 
@@ -390,7 +394,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-pots": {
     says: "He's behind the pots. Land on them: they fall on the Crawlers, and on you.",
-    rule: "While the pots stand a Greedygut eats and does nothing else, and no landing reaches him, nor runs on to him from a Crawler. Land on them, once: whoever stands in front of them takes half the landing, a tenth of that comes off your health, and there is nothing left for him to hide behind.",
+    rule: "While the pots stand a Greedygut eats and does nothing else, and no landing reaches him, nor runs on to him from a Crawler. Land on them, once: whoever stands in front of them takes half the landing, a tenth of that comes off your health, ten at most, and there is nothing left for him to hide behind.",
     name: "Over go the pots",
     thing: "pots",
     allFight: true,

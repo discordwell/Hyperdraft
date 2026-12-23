@@ -20,7 +20,7 @@ import { parties, story } from "../bible/story.ts";
 import { SPOT_KINDS, act1, sceneOf, spotOf } from "../content/act1.ts";
 import { act2 } from "../content/act2.ts";
 import { act3 } from "../content/act3.ts";
-import { BAILIFF_OF, DOUBLES, bailiffDefs } from "../content/gods.ts";
+import { BAILIFF_OF, bailiffDefs, doubles } from "../content/gods.ts";
 import type { ActPack, FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "../content/keys.ts";
 import { LEVEL, REGULAR } from "../content/level.ts";
@@ -225,7 +225,7 @@ describe("the gods' Bailiffs (2.8; content/gods.ts)", () => {
     for (const [i, d] of defs.entries()) {
       const k = KINDS[i]!;
       expect(opsOf(d).filter(attacks).map((o) => (o.op === "attack" ? o.flags : null)), d.id).toEqual([[dueFlag(k)]]);
-      expect(d.traits?.map((t) => t.says), d.id).toEqual([`${MANNER[k]} ${DOUBLES}`]);
+      expect(d.traits?.map((t) => t.says), d.id).toEqual([`${MANNER[k]} ${doubles(k)}`]);
     }
   });
 
