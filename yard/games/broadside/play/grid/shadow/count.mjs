@@ -34,8 +34,8 @@ import { answer, captain, looking } from '../players/captain.mjs'
 const LONG = 40 // turns after which a fight has stalled
 /** What she has in the middle of an act, out of runs that were won (23 December): the decks in which pairs are tried. */
 const MIDDLE = {
-  2: { deck: ['corvette', 'corvette', 'boat', 'torpedo', 'torpedo', 'torpedo', 'gun', 'gun', 'gun', 'fighters2', 'fighters2', 'bombers2', 'frigate', 'lead'], parts: ['catapult', 'rail'] },
-  3: { deck: ['corvette', 'corvette', 'torpedo', 'torpedo', 'torpedo', 'gun', 'gun', 'gun', 'fighters2', 'fighters2', 'bombers2', 'frigate', 'frigate', 'lead', 'destroyer', 'again2', 'long2'], parts: ['catapult', 'escort', 'magazine'] },
+  2: { deck: ['corvette2', 'corvette2', 'destroyer', 'fighters2', 'fighters2', 'frigate', 'gun', 'gun', 'gun', 'lead', 'lead', 'torpedo', 'torpedo', 'torpedo'], parts: ['catapult'] },
+  3: { deck: ['corvette2', 'corvette2', 'destroyer2', 'destroyer2', 'fighters2', 'fighters2', 'frigate', 'gun', 'gun', 'gun', 'lead', 'lead', 'slow', 'seal2', 'torpedo', 'torpedo', 'torpedo'], parts: ['catapult', 'rail', 'patrol'] },
 }
 const { CARDS, FOES, PARTS } = G, base = (id) => CARDS[id]?.of ?? id
 /** Which of the ways to win a hit was: by its card or by what flew. */
