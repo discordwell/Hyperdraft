@@ -16,11 +16,11 @@ const ROOMS = [
   ["The Shield-bearer", "Stone Hound"],
 ] as const;
 
-/** The ordinary rooms, each with who comes: one more of the foe at its front, but for A Mender at the Wall. */
+/** The ordinary rooms, each with the foe at its front: one more of it comes. */
 const ORDINARY = [
   ["Out of the Lake", "Lake Eel"], ["Crawlers", "Crawler"], ["The Shell-Beast", "Coiled Shell-Beast"],
   ["The Still Lake", "Lake Eel"], ["Glow Moss", "Crawler"], ["The Horn-blower", "Stair Watch"], ["The Ravine", "Ravine Climber"], ["Lake-iron", "Lake Eel"], ["The Scaffold", "Stair Watch"],
-  ["The Miners", "King's Miner"], ["A Mender at the Wall", "Stone Hound"], ["Lamp-eaters", "Lamp-eater"], ["The Menders' Yard", "King's Miner"], ["The Horn Hall", "King's Miner"],
+  ["The Miners", "King's Miner"], ["A Mender at the Wall", "King's Miner"], ["Lamp-eaters", "Lamp-eater"], ["The Menders' Yard", "King's Miner"], ["The Horn Hall", "King's Miner"],
   ["A Dry Fountain", "King's Miner"], ["The King's Gate", "King's Miner"],
 ] as const;
 const ALL = [...ROOMS, ...ORDINARY];

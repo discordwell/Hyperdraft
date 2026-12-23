@@ -53,8 +53,6 @@ export type Act3Fight = {
   readonly then?: readonly Act3Key[];
   /** The turn that wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). */
   readonly by?: number;
-  /** On Hard, who joins the first from turn two (content/second.ts). Absent: one more of the foe at its front, or in a hard room of who its noise wakes. */
-  readonly hard?: readonly Act3Key[];
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
   readonly gives?: Piece;
   /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
@@ -69,9 +67,7 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // A Miner in front of a Mender, who gets him up again (2026-12-22, the foes' design: a Mender alone asks nothing).
   // 2026-12-22: the Mender sits turn one out. His Hammer came on turn two with the pick under her thickest wall, and no row
   // met both: 15 of the 35 health the room took on Hard went there, and 5 of 18 fights were lost.
-  // 2026-12-23: on Hard a Stone Hound joins them and no second Miner, who took up the pick as the first fell: his pick
-  // then struck in every Work, and four of thirteen runs lost more than 45 health here.
-  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"], turnOne: { 1: "waits" }, hard: ["hound"] },
+  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"], turnOne: { 1: "waits" } },
   // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in
   // order, one light a turn bought the whole fight and nobody lost any health in it). Together they strike half as hard
   // (mechanics/course/foes/hungry.ts).
@@ -146,12 +142,12 @@ function caseOf(f: Act3Fight): CaseDef {
   const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }) };
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain) };
   // Who else comes on Hard (content/second.ts).
-  const joins = f.hard ?? (f.kind === "elite" ? [HALL_SENDS.plain] : f.kind === "normal" && f.by === undefined && f.slot !== "middle" ? [f.foes[0]!] : []);
+  const more = f.kind === "elite" ? HALL_SENDS.plain : f.kind === "normal" && f.by === undefined && f.slot !== "middle" ? f.foes[0]! : null;
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: f.kind === "boss" ? BOSS_SAYS.king : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins))] }),
+    opening: f.kind === "boss" ? BOSS_SAYS.king : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(more === null ? {} : { hardWaves: [second(act3Slots([more]))] }),
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,
