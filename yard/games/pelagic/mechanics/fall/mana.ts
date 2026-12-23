@@ -15,6 +15,15 @@ import { fallTuning } from "./tuning.ts";
 import { SHUT, WAITS, gives } from "./verbs/ground.ts";
 import { MORE_MANA, NEXT_FREE } from "./verbs/index.ts";
 
+/** How many sources she may lay on her first turn and on each after it: what she holds and who is with her adds to both. */
+export function laysEach(es: EncSim, s: FallState): { readonly first: number; readonly later: number } {
+  const { first, later } = fallTuning(es.game).lays;
+  const more = keepsakeStatic(es, s, "lays") + floorSum(es, s, "lays");
+  return { first: first + more, later: later + more };
+}
+/** How many she may lay now: none from the end of a turn of hers until the next has begun. */
+export const laysNow = (s: FallState): number => (s.flags[SHUT] === 1 ? 0 : s.lays);
+
 /** The turn's start: every source stands ready, the pool is what they and the stones give, with what waited for it, and she may lay again. */
 export function refillMana(es: EncSim, s: FallState): void {
   s.mana = { glow: 0, drift: 0, heat: 0, any: (s.flags[WAITS] ?? 0) + (s.flags[MORE_MANA] ?? 0) };
@@ -25,9 +34,9 @@ export function refillMana(es: EncSim, s: FallState): void {
     gives(s, x);
   }
   for (const c of s.stones.colours ?? []) s.mana[c] += 1;
-  const { first, later } = fallTuning(es.game).lays;
+  const each = laysEach(es, s);
   // What a keepsake gave as the fight opened is for the first turn.
-  s.lays = (es.enc.turn <= 1 ? first + s.lays : later) + keepsakeStatic(es, s, "lays") + floorSum(es, s, "lays");
+  s.lays = es.enc.turn <= 1 ? each.first + s.lays : each.later;
 }
 
 /** Unspent mana is gone, but for what her followers hold for her. */

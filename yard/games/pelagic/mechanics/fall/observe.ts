@@ -22,7 +22,7 @@ import type { OwnView } from "./own.ts";
 import { countWhat, floorNow, ownBack, ownBrings, ownShown, swordOf } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
-import { CAST, costFree, costNow, eachRise, manaNow, nextFree } from "./mana.ts";
+import { CAST, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree } from "./mana.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { TWIN, cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
@@ -193,7 +193,7 @@ export type HunterView = {
 type FollowerNumbers = Pick<FollowerView, "printed" | "now" | "plate" | "growth" | "sword" | "pump" | "damage" | "holes" | "slimed" | "stung" | "strikes" | "young">;
 type KinNumbers = Pick<KinView, "printed" | "now" | "plate" | "growth" | "damage" | "stung" | "dazzled">;
 /** The numbers of a fight at one moment of a step (stand.ts): followers by id, kin by uid. */
-export type Stand = Pick<FallView, "sources" | "mana" | "manaNow" | "fall"> & {
+export type Stand = Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "fall"> & {
   readonly followers: Readonly<Record<string, FollowerNumbers>>;
   readonly kin: Readonly<Record<string, KinNumbers>>;
   readonly hunter: Pick<HunterView, "growth" | "stung" | "dazzled"> | null;
@@ -272,8 +272,10 @@ export type FallView = {
   readonly hand: readonly HandView[];
   /** Her laid sources. `rested`: it has nothing to give now. One of two colours gives its mana as a cost takes it, and is unrested till then. */
   readonly sources: readonly { readonly card: number; readonly name: string; readonly colours: readonly Colour[]; readonly rested: boolean }[];
-  /** Sources she may still lay this turn. */
+  /** Sources she may still lay this turn; none once it has ended. */
   readonly lays: number;
+  /** How many her first turn lets her lay, and each after it. */
+  readonly laysEach: { readonly first: number; readonly later: number };
   /** Her mana stones: how many, their colours once chosen, and whether they wait to be, before anything else. */
   readonly stones: { readonly n: number; readonly colours: readonly Colour[] | null; readonly wait: boolean };
   readonly mana: ManaPool;
@@ -701,9 +703,10 @@ function packOf(told: readonly Told[]): readonly PackView[] {
   return [...goes].map(([foe, at]) => ({ foe, ...at }));
 }
 
-/** Her sources and what she may spend. */
-const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "mana" | "manaNow"> => ({
+/** Her sources, how many more she may lay, and what she may spend. */
+const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "lays" | "mana" | "manaNow"> => ({
   sources: s.sources.map((x) => ({ card: x.card, name: cardNamed(es, x.card), colours: [...x.colours], rested: x.rested })),
+  lays: laysNow(s),
   mana: { ...s.mana },
   manaNow: manaNow(s),
 });
@@ -744,7 +747,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     places: t.floor,
     hand: es.enc.piles.hand.flatMap((h) => handView(es, s, h.uid) ?? []),
     ...purseOf(es, s),
-    lays: s.lays,
+    laysEach: laysEach(es, s),
     stones: { n: s.stones.n, colours: s.stones.colours, wait: s.stones.n > 0 && s.stones.colours === null },
     ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe", drift: `a 0/${t.ink.ghost} ghost joins you`, heat: `each kin takes ${t.ink.kin} and the hunter ${t.ink.hunter}` } },
     kept: s.kept.map((k) => {

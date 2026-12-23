@@ -31,6 +31,7 @@ import { inkPlaces } from "./ink.tsx";
 import { meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
 import { armsOut, colourAt, giveInk, inkOf, keyNow, namesOf, playsOf, takesPlace } from "./play.ts";
+import { laysLine } from "./pool.tsx";
 import type { FightLayout, Model, Now, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
@@ -107,7 +108,8 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     if (!h.playable) {
       // None on a Silt she can ink with, which is there for that alone, nor on one the card that is up can name.
       const plain = (ink.length > 0 && view.kind === null) || (held !== null && [...held.plays.at.keys(), ...(held.plays.any?.of ?? [])].includes(DROP.card(h.uid)));
-      return { ...card, gives: ink, why: `${sentence(h.why ?? "It can't be played now")}.`, over: () => (plain || !shut ? null : <Shade ink={ink.length > 0} />) };
+      const why = view.kind === "source" && fall.lays === 0 ? laysLine(fall) : `${sentence(h.why ?? "It can't be played now")}.`;
+      return { ...card, gives: ink, why, over: () => (plain || !shut ? null : <Shade ink={ink.length > 0} />) };
     }
     const { at, any } = mine?.plays ?? playsOf(view, (key) => listed.has(key));
     return {

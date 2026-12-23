@@ -41,6 +41,13 @@ function useNumbersGiveWay(): void {
   }, []);
 }
 
+/**
+ * The marked words of a card in the row take no pointer: they are drawn anew as the card comes up, and the browser then
+ * tells of no leaving one that is gone, so the box of a card left long ago opened over the next (2026-12-23, seen by
+ * explains.browser.ts). Those of the card that is up answer in their place.
+ */
+export const ROW_WORDS = "[data-hand-card] [data-aside] [data-keyword] { pointer-events: none; }";
+
 /** `rect`: where it stands on the page; `row`: where the hand does. Drawn with a key of its card, in the yard's own box for it. */
 function Raised(props: { readonly card: OneCard; readonly on: CardState; readonly rect: Rect; readonly row: Rect; readonly backdrop: string; readonly pace: number }) {
   const { card, on, rect, row, pace } = props;
