@@ -15,7 +15,7 @@ import type { CardInDeck, CardOffer, Place, RunState, StopKind } from "../rules/
 import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
 import { anySignal, buried, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
-import { BESIDE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
+import { BESIDE, LATE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
 import { BEGIN_RULES, ENTRIES, PART_IDS, RULE_LIST, STOPS, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import { RULES as LAW } from "../fight/engine.ts";
 import { EXAMPLE, RIBS } from "../wiki/fight.ts";
@@ -369,6 +369,12 @@ describe("the odds", () => {
       for (let i = 0; i < charts; i++) { const { stops } = drawChart(loose(900 + i), book, a + 1), near = gentle(stops, a + 1), n = stops.filter((x) => x.kind === "fight" && near.has(x.id)).length; met[n] = (met[n] ?? 0) + 1; }
       met.forEach((n, i) => expect(Math.abs(n / charts - (often[i] ?? 0)), `act ${a + 1}, ${i} of them`).toBeLessThan(0.18));
     });
+  });
+
+  it("know how seldom a group that stands late is met", () => {
+    const met = new Map<string, number>(), of = (late: boolean): number => { const all = Object.entries(book.groups).filter(([, g]) => g.act === 1 && g.rank === "fight" && !g.soft && (g.late !== undefined) === late); return all.reduce((n, [id]) => n + (met.get(id) ?? 0), 0) / all.length; };
+    for (let seed = 1; seed <= 600; seed++) for (const { group } of drawChart(loose(seed), book, 1).stops) if (group !== null) met.set(group, (met.get(group) ?? 0) + 1);
+    expect(Math.abs(of(true) / of(false) - LATE)).toBeLessThan(0.12);
   });
 
   it("has a way through every chart that takes no fewer days than the shortest", () => {
