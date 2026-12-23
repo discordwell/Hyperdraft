@@ -194,18 +194,24 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   s.anchorAt = childStart;
   layoutEntries(b.children, [...within, b.block], own, s);
   let end = Math.max(s.t, s.busyUntil);
-  const natural = end - childStart;
+  // A fight that begins in this block (a boss's, as the reward before his day is taken) has its own time: the cap is for what comes before it.
+  const fight = s.cues.findIndex((c, i) => i >= first && c.cue.t === "block" && c.cue.block === "encounterStart" && c.cue.edge === "start");
+  const until = fight === -1 ? s.cues.length : fight;
+  const natural = (fight === -1 ? end : s.cues[fight]!.at) - childStart;
   // The cap (an enemy turn's budget, SPEC §8.6) holds the step-outs laid inside it on top of the rest.
   const cap = bt.cap === null ? null : bt.cap + (s.stepped - steppedBefore);
   if (cap !== null && natural > cap) {
     const f = cap / natural;
     for (let i = first; i < s.cues.length; i++) {
       const c = s.cues[i]!;
-      c.at = childStart + (c.at - childStart) * f;
-      c.dur *= f;
+      if (i >= until) c.at -= natural - cap;
+      else {
+        c.at = childStart + (c.at - childStart) * f;
+        c.dur *= f;
+      }
     }
     if (s.closes !== null && s.closes.at > childStart) s.closes = { ...s.closes, at: childStart + (s.closes.at - childStart) * f };
-    end = childStart + cap;
+    end -= natural - cap;
   }
   end = Math.max(end + bt.tail, start + bt.min);
   s.t = end;

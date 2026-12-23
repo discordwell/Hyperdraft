@@ -4,7 +4,7 @@
 
 export const HUB_CSS = `
 .hub { position: absolute; inset: 0; background: var(--ink); color: var(--paper); overflow: hidden; }
-.hub > [data-region="run-bar"] { position: absolute; left: 0; right: 0; top: 0; z-index: 5; }
+.hub > [data-region="run-bar"] { z-index: 5; }
 .hub-pic { position: absolute; overflow: hidden; }
 .hub-pic > img { display: block; width: 100%; height: 100%; object-fit: fill; }
 .hub-backdrop { position: absolute; inset: -40px; overflow: hidden; filter: blur(26px) brightness(0.38) saturate(0.8); pointer-events: none; }
@@ -48,6 +48,20 @@ export const HUB_CSS = `
 [data-form="phone"] [data-region="calendar-big"] .cal-thumb { height: 44px; min-width: 44px; }
 [data-form="phone"] [data-region="calendar-big"] .cal-day > .cal-thumb { min-height: 44px; }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
+/* A night ends (Dawn.tsx): the lamp goes out, grey comes up at the window, and the light over the room after it. */
+.dawn, .dawn > span { position: absolute; inset: 0; pointer-events: none; }
+.dawn > span { animation: calc(var(--dawn) * var(--pace)) linear both; }
+.dawn > .dawn-room, .dawn > .dawn-pool, .dawn > .dawn-glass { background: var(--night); mix-blend-mode: multiply; }
+.dawn > .dawn-room { mask-image: radial-gradient(ellipse 36% 46% at 20% 70%, transparent 0%, transparent 25%, black 100%); animation-name: dawn-room; }
+.dawn > .dawn-pool { mask-image: radial-gradient(ellipse 36% 46% at 20% 70%, black 0%, black 25%, transparent 100%); animation-name: dawn-pool; }
+.dawn > .dawn-lamp { background: radial-gradient(ellipse 34% 40% at 20% 68%, var(--lamplight) 0%, color-mix(in srgb, var(--lamplight) 45%, transparent) 45%, transparent 100%); mix-blend-mode: soft-light; animation-name: dawn-lamp; }
+.dawn > .dawn-glass { inset: auto; animation-name: dawn-glass; }
+.dawn > .dawn-grey { inset: auto; background: var(--first-light); animation-name: dawn-grey; }
+@keyframes dawn-room { 0%, 36% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dawn-pool { 0%, 24% { opacity: 0; } 34% { opacity: 0.9; } 40% { opacity: 0.9; } 100% { opacity: 0; } }
+@keyframes dawn-lamp { 0%, 24% { opacity: 1; } 34%, 100% { opacity: 0; } }
+@keyframes dawn-glass { 0%, 26% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes dawn-grey { 0%, 26% { opacity: 0; } 55% { opacity: 0.6; } 100% { opacity: 0; } }
 .mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }
 .mini-pin[data-elite="true"] { box-shadow: 0 0 0 2px var(--mark); }
 /* A lead that came today: its pin falls onto the wall map from the hand that pins it, one after another, and rings once. */
@@ -94,7 +108,7 @@ export const HUB_CSS = `
 .alive-flow > span { position: absolute; opacity: 0; animation: alive-flow 4.4s linear calc(var(--nth) * -2.2s) infinite; }
 @keyframes alive-flow { from { transform: translate(-0.8%, 3.6%); } 50% { opacity: 1; } to { transform: translate(0.8%, 0); } }
 .alive-puff { position: absolute; aspect-ratio: 1; margin: -6% 0 0 -6%; border-radius: 50%; opacity: 0; animation: alive-puff 10s linear infinite; }
-@keyframes alive-puff { from { opacity: 0; transform: scale(0.12); } 14% { opacity: 0.55; } 55% { opacity: 0.28; } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.3, 1); } }
+@keyframes alive-puff { from { opacity: 0; transform: scale(0.3, 0.5); } 22% { opacity: 0.34; } 60% { opacity: 0.24; } to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.7, 1.2); } }
 .alive-rain { position: absolute; inset: 0 -12%; transform: skewX(-11deg); }
 .alive-rain svg { position: absolute; left: 0; top: 0; width: 100%; height: 200%; animation: alive-rain calc(900ms + var(--nth) * 330ms) linear infinite; }
 .alive-rain path { fill: none; stroke-width: 1.3; vector-effect: non-scaling-stroke; opacity: calc(0.42 - var(--nth) * 0.16); }
@@ -187,7 +201,11 @@ export const HUB_CSS = `
 /* A day off looked at before it is taken (the owner, 2026-12-06): Study, the Fence or Rest over the place. */
 /* One page laid over another (Laid.tsx). */
 .laid { position: absolute; inset: 0; overflow: hidden; z-index: var(--z-flight); }
+/* Whatever stands over such pages is above them, though each is above the place under it. */
+.laid-pages { position: absolute; inset: 0; isolation: isolate; }
 .laid[data-laid="comes"] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+.laid[data-laid="fades"] { pointer-events: none; animation: sheet-fades calc(200ms * var(--pace)) linear forwards; }
+@keyframes sheet-fades { to { opacity: 0; } }
 .laid[data-laid="leaves"] { pointer-events: none; animation: sheet-leaves calc(160ms * var(--pace)) var(--ease-in) forwards; }
 @keyframes sheet-leaves { to { translate: 100% 0; } }
 .dayoff-look { position: absolute; inset: 0; background: var(--ink); }
@@ -218,7 +236,7 @@ export const HUB_CSS = `
 /* The close scene and the walk home (§1.4, §11). */
 .close-scene { position: absolute; inset: 0; cursor: pointer; }
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
-.close-slip { position: absolute; top: 36px; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+.close-slip { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
 .close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
 .close-speech { display: flex; gap: 22px; align-items: flex-start; }
 .close-speech .who, .at-glass .who { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
@@ -296,7 +314,9 @@ export const HUB_CSS = `
 /* Each page slides over the one before it as the opening's do, and its painting comes a little closer for as long as it stands. */
 .cutscene[data-over] { pointer-events: none; }
 .cutscene .act-card { animation: none; }
-.cutscene .act-word { animation-delay: calc(200ms * var(--pace)); }
+/* The next act is a larger thing than the next page: it is seen to come, and its number after it. */
+.cutscene[data-region="act-beat"] .laid[data-laid="comes"] { animation-duration: calc(480ms * var(--pace)); animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1); }
+.cutscene .act-word { animation-delay: calc(420ms * var(--pace)); }
 .closer { position: absolute; inset: 0; animation: closer calc(6s * min(1, var(--pace) * 9)) linear forwards; }
 @keyframes closer { to { scale: 1.02; } }
 .cutscene .heal-over { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; justify-content: center; }
@@ -329,8 +349,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller, .at-the-door { animation: from-the-door calc(200ms * var(--pace)) var(--ease-out) backwards; }
 .caller { animation-delay: calc(160ms * var(--pace)); }
 @keyframes from-the-door { from { translate: -100vw 0; } }
-.caller { position: absolute; inset: 36px 0 0; display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
-.caller-room[data-there] { top: 36px; }
+.caller { position: absolute; inset: 0 0 0 var(--his-column); display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
 .caller-room[data-there] img { filter: brightness(0.85); object-position: 50% 0 !important; }
 .caller-room[data-there]::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, var(--ink) 85%); }
 .caller[data-there] { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 14px; padding: 24px 48px 36px; }
@@ -387,13 +406,12 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .door-tag .door-thing-sign { right: -2px; bottom: -2px; padding: 1px; }
 [data-form="phone"] .door-tag-price { flex: none; font-size: var(--fs-lg); }
 [data-form="phone"] .door-good .door-thing { height: 96px; }
-[data-form="phone"] .caller { inset: 44px 0 0; gap: 20px; padding: 10px 16px; align-items: flex-start; }
+[data-form="phone"] .caller { inset: 0 0 0 var(--his-column); gap: 20px; padding: 10px 16px; align-items: flex-start; }
 [data-form="phone"] .caller-who { flex: 0 0 200px; gap: 6px; }
 [data-form="phone"] .caller-face { width: 96px; height: 96px; }
 [data-form="phone"] .caller-who p { font-size: var(--fs-md); }
 [data-form="phone"] .caller-ways { gap: 8px; flex: 1 1 auto; }
 [data-form="phone"] .caller-way { padding: 6px 12px; gap: 0; min-height: 44px; }
-[data-form="phone"] .caller-room[data-there] { top: 44px; }
 [data-form="phone"] .caller[data-there] { padding: 8px 12px 10px; gap: 6px; align-items: stretch; }
 [data-form="phone"] .caller[data-there] .caller-who, [data-form="phone"] .caller[data-there] .caller-ways { flex: 0 0 auto; }
 [data-form="phone"] .caller-room[data-there="dark"]::after { inset: 38% 0 0; }
@@ -401,10 +419,9 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 
 /* The shop and the days off as rooms (§5). */
 [data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }
-.room-pic { position: absolute; inset: 0; z-index: -1; }
+.room-pic { position: absolute; inset: 0; }
 .room-pic img { filter: brightness(0.55); }
 [data-region="fence"] .price { background: var(--ink); padding: 2px 8px; }
-[data-region="fence"] .rosa-gold { background: var(--ink); padding: 2px 8px; align-self: flex-start; }
 .fence-rosa .host-line { font-family: var(--font-body); font-style: italic; background: var(--paper); color: var(--on-paper); padding: 8px 12px; border: 2px solid var(--ink); transform: rotate(-1deg); }
 .rest-scene { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); overflow: hidden; }
 .rest-scene > .hub-pic { inset: 0; transform: scale(1.7); transform-origin: 100% 88%; filter: brightness(0.6); container-type: size; }
@@ -412,11 +429,9 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 @keyframes to-the-cot { from { transform: none; filter: none; } }
 .falls-dark { position: absolute; inset: 0; animation: falls-dark calc(var(--falls) * var(--pace)) linear; }
 @keyframes falls-dark { from { opacity: 0; } }
-/* A day off's night, and its light turning to morning. */
-.night { animation: night calc(var(--turns) * var(--pace)) ease-in-out calc(var(--comes) * var(--pace)) both; }
-.night::after { content: ""; position: absolute; inset: 0; mix-blend-mode: soft-light; background: linear-gradient(200deg, var(--spot), color-mix(in srgb, var(--spot) 35%, transparent)); animation: morning calc(var(--turns) * var(--pace)) ease-in calc(var(--comes) * var(--pace)) both; }
-@keyframes night { from { filter: brightness(0.62) saturate(0.8); } to { filter: brightness(1.12); } }
-@keyframes morning { from { opacity: 0; } to { opacity: 0.8; } }
+/* A day off's night: its light sinks at its end, and the office comes out of that dark (Dawn.tsx). */
+.night { animation: night calc(var(--turns) * var(--pace)) ease-in calc(var(--comes) * var(--pace)) both; }
+@keyframes night { from, 55% { filter: none; } to { filter: brightness(0.6) saturate(0.85); } }
 .night-heal { position: absolute; left: 0; right: 0; bottom: 6%; display: flex; justify-content: center; }
 .heal-large { flex: 0 1 640px !important; padding: 12px 22px; background: var(--ink); color: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: 34px; }
 .rest-scene .line { position: absolute; left: 50%; bottom: 10%; transform: translateX(-50%); background: var(--paper); color: var(--on-paper); font-family: var(--font-body); font-style: italic; font-size: var(--fs-lg); padding: 10px 18px; border: var(--stroke) solid var(--ink); max-width: 70%; display: flex; gap: 18px; align-items: center; }

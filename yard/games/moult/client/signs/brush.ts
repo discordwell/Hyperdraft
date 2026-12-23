@@ -7,6 +7,7 @@
 export const PAINTS = {
   blue: "#34569c", blue2: "#213a70", green: "#7a9468", green2: "#557048", ochre: "#d9a441", ochre2: "#ad7629", umber: "#8d5a34", umber2: "#683d20",
   slate: "#94a2ab", slate2: "#6d7c87", bone: "#f1e2c0", bone2: "#d4bb8b", red: "#b03d24", red2: "#82281a", ink: "#2a1c13",
+  oyster: "#42586d", oyster2: "#26364a", pearl: "#f7f5f0", pearl2: "#b4c1cf", spark: "#ffffff",
 } as const;
 export type Paint = keyof typeof PAINTS;
 type Pt = readonly [number, number];
@@ -67,7 +68,7 @@ function flat(paint: Paint, p: readonly Piece[]): string {
   const xs = p.map((s) => s[0][0]), ys = p.map((s) => s[0][1]), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
   const short = (long: number, part: number, most: number): number => (long < 26 ? 1 : 1 - Math.min(most, long * part) / long);
   const sx = short(w, 0.13, 7.5), sy = short(h, 0.07, 4.5), d = `${run(p)}Z`;
-  if (paint === "bone" || paint === "ink" || (sx === 1 && sy === 1)) return `<path d="${d}" fill="${PAINTS[paint]}" stroke="none"/>`;
+  if (paint === "bone" || paint === "pearl" || paint === "oyster2" || paint === "ink" || (sx === 1 && sy === 1)) return `<path d="${d}" fill="${PAINTS[paint]}" stroke="none"/>`;
   return `<path d="${d}" fill="${PAINTS.bone}" stroke="none"/><path d="${d}" fill="${PAINTS[paint]}" stroke="none" transform="matrix(${sx.toFixed(3)} 0 0 ${sy.toFixed(3)} ${n(x * (1 - sx))} ${n(y * (1 - sy))})"/>`;
 }
 const shape = (paint: Paint, p: readonly Piece[]): string => `${flat(paint, p)}<path d="${nib(p, true, NIB)}" fill-rule="evenodd"/>`;
@@ -102,6 +103,8 @@ export const dot = (paint: Paint, x: number, y: number, rx: number, ry = rx): st
 export const l = (...p: number[]): string => `<path d="${nib(through(p, false), false, NIB * 0.8)}" style="stroke-width:calc(.3px*var(--e,8))"/>`;
 export const L = (wide: number, ...p: number[]): string => `<path d="${nib(through(p, false), false, wide * 0.27)}" stroke-width="${n(wide * 0.55)}"/>`;
 export const z = (paint: Paint, wide: number, ...p: number[]): string => `<path d="${nib(through(p, false), false, wide * 0.27)}" fill="${PAINTS[paint]}" stroke="${PAINTS[paint]}" stroke-width="${n(wide * 0.5)}"/>`;
+/** One stroke alone, the way `z` draws it, for a page that gives it its colour. */
+export const stroke = (wide: number, ...p: number[]): string => nib(through(p, false), false, wide * 0.27);
 /** The same on the other side of the middle, and both; moved, turned about 0, 0 by degrees and made larger. */
 export const over = (s: string): string => `<g transform="matrix(-1 0 0 1 96 0)">${s}</g>`;
 export const both = (s: string): string => s + over(s);

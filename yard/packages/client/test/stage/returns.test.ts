@@ -90,7 +90,9 @@ describe("the second pass's leftovers", () => {
       // He is up in the step's own painting's right-facing twin before he faces left.
       const shown = new Set<string>();
       for (let t = 300; t <= settled + 50; t += FRAME) shown.add(look(d, "augie", t).pose);
-      expect([...shown], pose).toEqual(["stagger", pose.slice(0, -".left".length), pose]);
+      // At a door he waits with his eyes on it, and puts his shoulder or his foot to it only as a symbol lands.
+      const waits = pose.replace(/^(boot|force)(?=\.)/, "look");
+      expect([...shown], pose).toEqual(["stagger", waits.slice(0, -".left".length), waits]);
       // His head moves a few pixels a frame all the way (the cut into the stagger is a cut by design).
       expect(headStep(d, "augie", views.get("augie")!, 300 + FRAME, settled + 100), pose).toBeLessThan(12);
     }
@@ -115,5 +117,18 @@ describe("the second pass's leftovers", () => {
       // And comes home a few pixels a frame.
       expect(headStep(d, 1, views.get(1)!, 400, 800), id).toBeLessThan(12);
     }
+  });
+
+  // Regression (the fight filmed, 2026-12-23): one whose blow is painted stood still and then had struck, for only a blow
+  // done by the joints had a wind-up.
+  it("draws a man back for a blow that is painted, until it lands", () => {
+    const { d, views } = stage("goon", "minion", "idle");
+    d.blowAt = 240;
+    d.actStart(1, 0);
+    const winds = (t: number) => views.get(1)!.stance(d.rigs.get(1)!, look(d, 1, t), () => true)!.winds;
+    expect(winds(120)).toMatchObject({ pose: "attack" });
+    expect(winds(230)!.at).toBeGreaterThan(winds(120)!.at);
+    d.hit("augie", 4, 0, 1, 240, 300);
+    expect(winds(241)).toBeNull();
   });
 });

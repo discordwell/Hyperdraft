@@ -18,6 +18,8 @@ export type PartShot = {
   readonly lean?: number;
   /** How much of the round it fills. */
   readonly fill?: number;
+  /** Seen straight from the front through a window so wide and so high about its middle, with nothing fitted: a length of something that goes on past both ends. */
+  readonly frame?: readonly [number, number];
   /** The light that edges it from behind, where it is not the war's rose: a thing that stands by a lamp has the lamp's. */
   readonly edge?: At;
   readonly build: (k: Kit) => void;
@@ -215,11 +217,19 @@ export function drawPart(renderer: T.WebGLRenderer, shot: PartShot, size: number
  * its pictures lie over each other.
  */
 export function drawCutout(renderer: T.WebGLRenderer, shot: PartShot, wide: number, by: PartShot = shot): void {
+  if (shot.frame !== undefined) return drawLength(renderer, shot, shot.frame, wide);
   const frame = stand(by), box = new T.Box2().setFromPoints([...frame.pts]), size = box.getSize(new T.Vector2()), mid = box.getCenter(new T.Vector2());
   const { scene } = shot === by ? frame : stand(shot), { lens } = frame, e = lens.projectionMatrix;
   e.premultiply(new T.Matrix4().makeScale(1.96/size.x, 1.96/size.y, 1)); e.elements[8] = e.elements[8]!+1.96/size.x*mid.x; e.elements[9] = e.elements[9]!+1.96/size.y*mid.y; lens.projectionMatrixInverse.copy(e).invert();
   // What gives its own light is painted in the film's own numbers (`glow`), so nothing is to turn them over again on the way out.
   renderer.outputColorSpace = T.LinearSRGBColorSpace;
   renderer.setSize(wide, Math.round(wide*size.y/size.x), false); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, lens);
+  drop(scene);
+}
+/** A length of something, its window's edges on the canvas's (`PartShot.frame`). */
+function drawLength(renderer: T.WebGLRenderer, shot: PartShot, [w, h]: readonly [number, number], wide: number): void {
+  const { scene } = stand(shot), lens = new T.OrthographicCamera(-w/2, w/2, h/2, -h/2, .1, 60); lens.position.set(0, 0, 9);
+  renderer.outputColorSpace = T.LinearSRGBColorSpace;
+  renderer.setSize(wide, Math.round(wide*h/w), false); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, lens);
   drop(scene);
 }

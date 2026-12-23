@@ -47,7 +47,7 @@ export function cellsOf(o: Observation | null, legal: readonly Legal<Shape>[]): 
       }
       case "offDuty":
         if (a.what === "rest") return [{ key: l.key, kind: "rest", glyph: "rest", n: board.restHeals, tip: { title: `Rest: heal ${board.restHeals}`, line: "A quiet cell to sleep in." } }];
-        return [{ key: l.key, kind: "find", glyph: a.what === "fence" ? "gold" : "upgrade", n: null, tip: a.what === "fence" ? { title: "A find: goods", line: "Cards to buy with gold." } : { title: "A find: a lesson", line: "Make cards of your deck better." } }];
+        return [{ key: l.key, kind: "find", glyph: a.what === "fence" ? "gold" : "upgrade", n: null, tip: a.what === "fence" ? { title: "A find: goods", line: "Cards to buy with pearls." } : { title: "A find: a lesson", line: "Make cards of your deck better." } }];
       case "walkBeat":
         return [{ key: l.key, kind: "on", glyph: "dig", n: null, tip: { title: "Dig on", line: "Down to the next row." } }];
       default:

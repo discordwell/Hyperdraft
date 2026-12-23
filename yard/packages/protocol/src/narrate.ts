@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, statusKit, statusNameIn, statusSaid } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -623,7 +623,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`Drunk ${e.after}.`);
         break;
       case "answered":
-        lines.push(e.card === null ? `You pay ${n.unit({ unit: "enemy", uid: e.enemy })} ${e.gold} ${moneyWord(w)}: this turn it does nothing.` : `You answer ${n.unit({ unit: "enemy", uid: e.enemy })} with ${n.card(e.card)}: this turn it does nothing.`);
+        lines.push(e.card === null ? `You pay ${n.unit({ unit: "enemy", uid: e.enemy })} ${sumSaid(w, e.gold)}: this turn it does nothing.` : `You answer ${n.unit({ unit: "enemy", uid: e.enemy })} with ${n.card(e.card)}: this turn it does nothing.`);
         break;
       case "spendLimit":
         lines.push(`Spend limit ${e.delta > 0 ? "+" : ""}${e.delta} this ${e.lasts}.`);
@@ -725,7 +725,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // A gain of nothing is not told (ask beast T4-money-words: a fight that pays no gold said "+0 gold" every time; the
         // maintainer's ruling 20: words that say something happened when nothing did are a lie). The money by the
         // game's word (Words.money).
-        if (e.delta !== 0) lines.push(`${e.delta > 0 ? "+" : ""}${e.delta} ${moneyWord(w)}, ${e.after} in all.`);
+        if (e.delta !== 0) lines.push(`${e.delta > 0 ? "+" : ""}${sumSaid(w, e.delta)}, ${e.after} in all.`);
         break;
       case "flag": {
         // Players saw only the flag's id (tier 2 pilot 1, missing information 4).

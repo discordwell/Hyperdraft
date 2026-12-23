@@ -11,7 +11,7 @@ const at = (hard: boolean) => PARK_LEVEL[hard ? "hard" : "regular"];
 
 export const SPOTS4: Readonly<Record<string, SpotRow>> = {
   "a4-park": {
-    says: "Put the Receiver down and it hits you with every card you have out.",
+    says: "The Receiver gets up and hits you with every card you have out.",
     rule: (hard) => `It stands up ${numberWord(at(hard).parts.length)} times, and no landing reaches it before your next turn. Each time, and when you bring it out of her, it hits you with the cards of that landing, which it keeps for a turn, and with those still in your hand: ${at(hard).card} health for each, and Block doesn't stop it.`,
     name: "It keeps them",
     thing: "receiver",

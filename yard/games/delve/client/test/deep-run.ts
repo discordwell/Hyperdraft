@@ -9,7 +9,7 @@ import type { ActionKey, Legal } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { oreOf } from "../../mechanics/course/forge.ts";
 import type { DelveObs, Shape } from "../shape.tsx";
-import { once } from "./once.ts";
+import { once } from "../../../../packages/tmp/src/once.ts";
 
 /** The pack's observation as the client's engine gives it off the row: the row empty, no turn, every action wrapped. */
 export function obsOf(s: GameState): DelveObs {

@@ -4,6 +4,7 @@
 
 import * as T from 'three';
 import { box, cord, egg, loft, plate, ring, rod, type Pt } from '../materials.ts';
+import { round } from '../museum.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
 import { bags, halo, push, sheet, wire, words, type Clock, type Group } from '../front-parts.ts';
@@ -79,6 +80,8 @@ const set: SpotSet = {
         words(g, P.deep, text, s*-8, 0, 5, 26, r, .16);
         for (const q of [-1, 1]) egg(g, P.nickel, s*(-w/2+34)+q*9, q*10, 5, 3.4);
       });
+      // Under them the round white one with the bar across, as it stands where a town ends: from here on nothing holds.
+      const off = new T.Group(); off.position.set(2, 156, 18); post.add(off); plate(off, P.deep, round(0, 0, 84, 22), -6, 5, 0); plate(off, P.linen, round(0, 0, 80, 22), -1, 4, 0); box(off, P.tomb, 0, 0, 3, 154, 20, 2, 0, .76); for (const s of [-1, 1]) box(off, P.iron, 0, s*30, -10, 34, 8, 8);
       // A helmet on it, for whoever that was; and a sentry's periscope over the bank.
       loft(post, P.fern, [[506, 46, 40], [514, 40, 34], [534, 32, 28], [548, 12, 10]], 1, 0, 0, 10).rotation.z = .12;
     }

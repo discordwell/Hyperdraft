@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { box, egg, loft, plate, rod, type Paint } from '../materials.ts';
 import { across, flat, footAt, letters, plain, shine, written } from '../museum.ts';
+import { PHONE_WIDE } from '../../spots.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
 
@@ -58,6 +59,8 @@ const set: SpotSet = {
     loft(heap, P.hide, [[-14, 262, 90], [70, 190, 70], [160, 110, 48], [250, 56, 30], [high, 26, 16]], 1, .06, 0, 10);
     for (let i = 0; i<82; i++) { const v = r()**1.25, s = (1-v)**1.12*252+20, a = (r()*2-1)*s; letter(heap, a, v*(high-10)-4, 26+(1-Math.abs(a)/s)*70*(1-v*.6)+r()*8, 48+r()*26, (r()-.5)*1.5-a*.0016, HEAP[i%5]!, i%4 === 0); }
     for (let i = 0; i<9; i++) letter(slot, -110+i*28, -30-r()*66, 26+r()*16, 46, (r()-.5)*1.8, HEAP[i%5]!, i%3 === 0);
+    // One too big for the slot, stuck in it for good, sealed.
+    const stuck = new T.Group(); stuck.position.set(6, -34, 94); stuck.rotation.set(-.12, 0, .04); slot.add(stuck); box(stuck, plain(0xb3a681), 0, 0, 0, 232, 146, 5, 1); for (const s of [-1, 1]) box(stuck, plain(0x8f8464), s*56, 34, 3, 134, 2.6, 1, 0, s*.57); plate(stuck, plain(0x7c2c34), [[-13, -9], [-15, 5], [-4, 14], [9, 12], [15, 1], [8, -12]], 3, 2, 0);
     // Two sacks nobody has opened.
     for (const [a, s, t] of [[-196, 1, .12], [206, .9, -.16]] as const) { const g = new T.Group(); heap.add(g); g.position.set(a, -8, 88); g.scale.setScalar(s); g.rotation.z = t; loft(g, P.khaki, [[0, 40, 30], [14, 54, 38], [78, 50, 36], [120, 24, 18], [132, 13, 11], [150, 26, 18]], .9, .05, 0, 9); loft(g, P.scrap, [[126, 15, 13], [136, 15, 13]], 1, 0, 0, 7); box(g, P.linen, 0, 66, 40, 40, 24, 2, 0, .1); }
 
@@ -88,6 +91,8 @@ const set: SpotSet = {
           post.rotation.set(.7*Math.sin(t*15)*(1-t), .5*side, .7*side);
         },
       },
+      // Out from under her line on a phone.
+      fit(wide) { k.move(slot, { x: .398, y: wide > PHONE_WIDE ? .345 : .265 }); },
       idle(time) { clock.value = time; flap.rotation.x = -.86+(time === 0 ? 0 : .02*Math.sin(time*2.1)); },
     };
   },

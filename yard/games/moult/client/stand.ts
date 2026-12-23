@@ -20,6 +20,12 @@ export function placesAfter(was: Places, now: readonly number[], stand: boolean)
   return cards.length === now.length && cards.every((u, i) => u === now[i]) ? kept : now;
 }
 
+/** The places of a hand that is being dealt: those of the cards to come are there before them, so that nobody moves as they come. `all`: the hand once it is dealt. */
+export function withComing(stands: Places, cards: readonly number[], all: readonly number[]): Places {
+  const has = new Set(cards), here = all.filter((u) => has.has(u));
+  return all.length > cards.length && here.length === cards.length && here.every((u, i) => u === cards[i]) ? all.map((u) => (has.has(u) ? u : null)) : stands;
+}
+
 function overHand(): boolean {
   if (inputKind() !== "mouse") return inputKind() === "touch";
   const at = quiet.at(), row = document.querySelector('[data-zone="hand"]')?.getBoundingClientRect();

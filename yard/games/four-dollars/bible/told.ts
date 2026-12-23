@@ -39,7 +39,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a1.jungle": {
     opening: { by: "tuesday", text: "That redhead you're after slept at my fire. The boys won't want a cop there." },
     lines: [],
-    close: { by: "tuesday", text: "She drew a mark on my pillar, and it ain't one of ours." },
+    close: { by: "tuesday", text: "She left these. And a mark on my pillar that ain't one of ours." },
   },
   "a1.wine-cellar": {
     opening: { by: "housekeeper", text: "Mr. Ashworth's maid went down to the cellar and hasn't come back up." },
