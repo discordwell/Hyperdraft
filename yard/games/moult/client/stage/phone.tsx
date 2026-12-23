@@ -5,10 +5,14 @@
 // piles), herself, the foes; the hand along the foot, UNDO and END TURN under the right thumb. A card picked up stands
 // whole over her own figure, so no foe is ever under it. A press on a card spends nothing: the next one, on the card, the
 // table or a foe, plays it. What a pointer learns by pointing, a finger learns by holding.
+//
+// Held upright, from the top: the foes, her Shell and Moult beside herself, the hand in two rows, and energy, UNDO and
+// END TURN along the foot. The shell gives an upright window no page yet ("Turn the phone."), so nobody sees this one.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
+import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import type { CardState } from "../../../../packages/shell/src/ui/hand/Hand.tsx";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
@@ -31,32 +35,66 @@ const EDGE = 6;
 const TAP = PHONE.tap;
 /** A foe's plate, one row of health and one of marks, and the room its intent takes over its head. */
 const PLATE_H = 50;
+/** The same where the page is narrow and the health's bar goes under its number. */
+const PLATE_TALL = 60;
 const INTENT_H = 30;
 
-/** UNDO over END TURN, each a thumb high. */
+/** UNDO over END TURN, each a thumb high; and the row her energy and her piles stand in. */
 const END_H = 2 * TAP + 6;
+const COUNTERS_H = 50;
+/** Her Shell, her limbs and the moult's control: as tall as they need, and the least they can do with. */
+const SHELL_H = 158, SHELL_LEAST = 136;
 
-/** The page's parts for a box: those of the fight's `Layout`, and where the card picked up stands. */
-function partsOf({ w: W, h: H }: DesignBox["size"]) {
-  const top = PHONE.bar + 4, handH = Math.round(Math.max(82, Math.min(104, H * 0.26)));
-  const her = 146, end = 108, hero = Math.round(Math.max(142, W * 0.205));
-  const hand: Rect = { x: EDGE + her + 8, y: H - handH - EDGE, w: W - her - end - 4 * 8 - EDGE, h: handH };
-  const plates = Math.min(hand.y, H - EDGE - END_H) - 5 - PLATE_H, feet = plates - 3;
-  const field: Rect = { x: hand.x, y: PHONE.bar, w: W - hand.x, h: plates + PLATE_H + 3 - PHONE.bar };
+/** Where the page's parts stand: those of the fight's `Layout`, and where the card picked up is read (`hero`, over herself). */
+type Parts = {
+  readonly upright: boolean;
+  readonly health: Rect; readonly shell: Rect; readonly counters: Rect; readonly end: Rect; readonly jars: Rect; readonly hand: Rect;
+  readonly hero: Rect; /** The line under her feet. */ readonly stands: number;
+  /** All the foes' ground, from under the bar to their plates' feet, and the line under theirs. */ readonly foes: Rect; readonly feet: number;
+  /** Where a card for the table is let go. */ readonly field: Rect;
+};
+
+const clamp = (n: number, lo: number, hi: number): number => Math.round(Math.max(lo, Math.min(hi, n)));
+
+function partsOf({ w: W, h: H }: DesignBox["size"]): Parts {
+  return H > W ? upright(W, H) : sideways(W, H);
+}
+
+function sideways(W: number, H: number): Parts {
+  const top = PHONE.bar + 4, her = 146, end = 108, hero = clamp(W * 0.205, 142, 200), x = EDGE + her + 8;
+  const handH = clamp(H * 0.26, 82, 104), hand: Rect = { x, y: H - handH - EDGE, w: W - her - end - 4 * 8 - EDGE, h: handH };
+  const foot = Math.min(hand.y, H - EDGE - END_H) - 5, feet = foot - PLATE_H - 3, counters = H - EDGE - COUNTERS_H;
+  const shell = Math.min(SHELL_H, counters - 4 - top - PLATE_H - 4);
   return {
-    top, hand, plates, feet, field,
-    her: { x: EDGE, y: top, w: her, h: H - top - EDGE },
-    hero: { x: hand.x, y: top, w: hero, h: plates + PLATE_H - top },
-    foes: { x: hand.x + hero + 4, y: top, w: W - EDGE - hand.x - hero - 4, h: feet - top },
+    upright: false, hand, feet, stands: feet,
+    health: { x: EDGE, y: top, w: her, h: PLATE_H },
+    shell: { x: EDGE, y: counters - 4 - shell, w: her, h: shell },
+    counters: { x: EDGE, y: counters, w: her, h: COUNTERS_H },
     end: { x: W - EDGE - end, y: H - EDGE - Math.max(END_H, handH), w: end, h: Math.max(END_H, handH) },
+    hero: { x, y: top, w: hero, h: foot - top },
+    jars: { x, y: foot - PLATE_H - 1, w: Math.min(hero, 3 * TAP + 8), h: PLATE_H },
+    foes: { x: x + hero + 4, y: top, w: W - EDGE - x - hero - 4, h: foot - top },
+    field: { x, y: PHONE.bar, w: W - x, h: foot + 3 - PHONE.bar },
   };
 }
 
-/** Her energy and her piles at the column's foot, and over them her Shell, her limbs and the moult's control. */
-const COUNTERS_H = 50;
-const SHELL_H = 158;
-
-const shellH = (H: number): number => Math.min(SHELL_H, H - PHONE.bar - 4 - EDGE - COUNTERS_H - 8 - PLATE_H);
+/** Held upright, from the top: the foes across the page, what is hers beside herself, the hand in two rows, and at the foot her energy, UNDO and END TURN. */
+function upright(W: number, H: number): Parts {
+  const top = PHONE.bar + 4, w = W - 2 * EDGE, her = 160, card = clamp(H * 0.123, 82, 104);
+  const strip = H - EDGE - COUNTERS_H, hand: Rect = { x: EDGE, y: strip - 8 - 2 * card - 6, w, h: 2 * card + 6 };
+  const block = clamp(H * 0.245, PLATE_H + 4 + SHELL_LEAST, PLATE_H + 4 + SHELL_H), y = hand.y - 8 - block, x = EDGE + her + 6;
+  const hero: Rect = { x, y, w: W - EDGE - x, h: block }, feet = y - 6 - PLATE_TALL - 3;
+  return {
+    upright: true, hand, feet, hero, stands: y + block - PLATE_H - 4,
+    health: { x: EDGE, y, w: her, h: PLATE_H },
+    shell: { x: EDGE, y: y + PLATE_H + 4, w: her, h: block - PLATE_H - 4 },
+    counters: { x: EDGE, y: strip, w: 146, h: COUNTERS_H },
+    end: { x: EDGE + 146 + 6, y: strip, w: w - 152, h: COUNTERS_H },
+    jars: { x: x + hero.w - 3 * TAP - 8, y: y + block - PLATE_H, w: 3 * TAP + 8, h: PLATE_H },
+    foes: { x: EDGE, y: top, w, h: y - 6 - top },
+    field: { x: 0, y: PHONE.bar, w: W, h: y - 4 - PHONE.bar },
+  };
+}
 
 /** The fight's layout on a phone. `began`: the foes the fight began with, each of whom keeps its place. */
 export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: readonly Foe[]): Layout {
@@ -65,7 +103,8 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   const start = began.map((x) => alive.find((e) => e.uid === x.uid) ?? x);
   const all = [...start, ...alive.filter((e) => !start.some((x) => x.uid === e.uid))];
   const row = all.length <= 5 ? all : alive;
-  const most = p.feet - PHONE.bar - INTENT_H - 4, she = Math.round(most * 0.88);
+  // Upright the page is narrow, and what is as wide as it is high is small there anyway: no foe stands higher than on its side.
+  const most = Math.min(210, p.feet - PHONE.bar - INTENT_H - 4), she = Math.round(p.upright ? p.stands - p.hero.y - 8 : most * 0.88);
   const sized = row.map((e) => {
     const hangs = beastOf(e.enemy).hangs;
     const height = Math.min(hangs === undefined ? most : most / (1.03 + hangs), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
@@ -83,27 +122,27 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     const left = Math.max(x, Math.min(x + slot - plate, feet - plate / 2));
     placed.set(e.uid, {
       id: `e${e.uid}`, feet: { x: Math.round(feet), y: p.feet }, height: Math.round(height), before, behind,
-      plate: { x: Math.round(left), y: p.plates, w: Math.round(plate), h: PLATE_H },
+      plate: { x: Math.round(left), y: p.feet + 3, w: Math.round(plate), h: PLATE_H },
       intent: { x: Math.round(left + plate / 2), y: Math.round(Math.max(PHONE.bar + INTENT_H + 2, p.feet - height - 6)) },
     });
     x += slot + gap;
   });
-  const heroX = Math.round(p.hero.x + p.hero.w * 0.54), jars = p.hero;
-  const cast = (from: number): Rect => ({ x: Math.round(from), y: p.feet - 26, w: 56, h: 26 });
+  const heroX = Math.round(p.hero.x + p.hero.w * (p.upright ? 0.46 : 0.54));
+  const cast = (from: number): Rect => ({ x: Math.round(from), y: p.stands - 26, w: 56, h: 26 });
   return {
     bar: { x: 0, y: 0, w: W, h: PHONE.bar },
     window: { x: 0, y: PHONE.bar, w: W, h: H - PHONE.bar },
     stage: { x: 0, y: PHONE.bar, w: W, h: H - PHONE.bar },
-    bandTop: p.plates + PLATE_H + 2,
+    bandTop: p.hand.y - 3,
     hand: p.hand,
     ground: p.field,
     figures: [
-      { id: "player", feet: { x: heroX, y: p.feet }, height: she, before: she * 0.4, behind: she * 0.4, plate: { x: p.her.x, y: p.her.y, w: p.her.w, h: PLATE_H }, intent: { x: heroX, y: p.feet - she } },
+      { id: "player", feet: { x: heroX, y: p.stands }, height: she, before: she * 0.4, behind: she * 0.4, plate: p.health, intent: { x: heroX, y: p.stands - she } },
       ...foes.map((e) => placed.get(e.uid as unknown as number)!),
     ],
-    shell: { x: p.her.x, y: H - EDGE - COUNTERS_H - 4 - shellH(H), w: p.her.w, h: shellH(H) },
-    counters: { x: p.her.x, y: H - EDGE - COUNTERS_H, w: p.her.w, h: COUNTERS_H },
-    rack: { x: jars.x, y: p.plates - 1, w: Math.min(jars.w, 3 * TAP + 8), h: PLATE_H },
+    shell: p.shell,
+    counters: p.counters,
+    rack: p.jars,
     cast: { lies: cast(p.hero.x), stands: cast(p.hero.x + p.hero.w - 56) },
   };
 }
@@ -111,10 +150,14 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
 /** The three places for jars, side by side. */
 export const phoneJars = (rack: Rect): readonly Rect[] => [0, 1, 2].map((i) => ({ x: Math.round(rack.x + 1 + (i * (rack.w - 2)) / 3), y: rack.y + 1, w: Math.floor((rack.w - 6) / 3), h: rack.h - 2 }));
 
-/** The hand's places: side by side always, and never narrower than a thumb. */
+/** The hand's places: side by side always, and never narrower than a thumb; in a hand of two rows, five to a row, and few cards in the lower one. */
 export function phoneSpots(n: number, { w: room, h }: Rect): readonly HandSpot[] {
-  const gap = n <= 6 ? 6 : 3, w = Math.min(84, Math.floor((room - gap * (n - 1)) / Math.max(1, n))), x0 = (room - (w + gap) * n + gap) / 2;
-  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * (w + gap)), y: 0, w, h, narrow: true, inSight: w }));
+  const two = h > 2 * 80, high = two ? (h - 6) / 2 : h, above = two && n > 5 ? Math.ceil(n / 2) : 0;
+  const line = (of: number, y: number): readonly HandSpot[] => {
+    const gap = of <= 6 ? 6 : 3, w = Math.min(84, Math.floor((room - gap * (of - 1)) / Math.max(1, of))), x0 = (room - (w + gap) * of + gap) / 2;
+    return Array.from({ length: of }, (_, i) => ({ x: Math.round(x0 + i * (w + gap)), y, w, h: high, narrow: true, inSight: w }));
+  };
+  return [...line(above, 0), ...line(n - above, two ? high + 6 : 0)];
 }
 
 /** Under this width the shell's narrow face leaves a card's name out (NarrowFace.tsx), and ours writes it small. */
@@ -150,7 +193,7 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
   const own: CSSProperties = { pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" };
   if (props.jar && card.tip !== undefined)
     return (
-      <span className="tip" data-peek="" aria-hidden="true" style={{ ...own, position: "absolute", left: r.x, width: r.w, bottom: props.box.size.h - p.plates + 12, boxSizing: "border-box", padding: "7px 10px 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", fontSize: 14, lineHeight: 1.25 }}>
+      <span className="tip" data-peek="" aria-hidden="true" style={{ ...own, position: "absolute", left: r.x, width: r.w, bottom: props.box.size.h - p.jars.y + 12, boxSizing: "border-box", padding: "7px 10px 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", fontSize: 14, lineHeight: 1.25 }}>
         <b className="display" style={{ display: "block", fontSize: 17 }}>{card.tip.title}</b>
         {card.tip.line}
         {state.up && <b style={{ display: "block", marginTop: 4, color: "var(--focus)" }}>{foot}</b>}
@@ -162,6 +205,8 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
         <Card face={{ ...card.face, uid: -1 }} w={LOOK_W} h={Math.round((r.h * LOOK_W) / r.w)} zone="peek" playable={state.playable} selected={false} kindWord={false} textLeast={15} />
       </span>
       {foot !== null && <span data-region="waits" className="display" style={{ position: "absolute", left: 0, right: 0, bottom: -2, padding: "3px 6px 4px", background: state.up ? "var(--focus)" : "var(--paper)", color: "var(--ink)", fontSize: 15, lineHeight: 1.1, textAlign: "center" }}>{foot}</span>}
+      {/* It says to press again, so a press on it is one. */}
+      {state.up && card.answer != null && <ActionButton actionKey={card.answer} tip={null} control="again" style={{ position: "absolute", inset: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", pointerEvents: "auto" }}>{null}</ActionButton>}
     </span>
   );
 }
@@ -186,42 +231,43 @@ ${F} [data-intent-of] { flex-wrap: wrap; justify-content: center; gap: 2px !impo
 ${F} [data-intent-of][style*="outline"] { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px var(--paper) !important; }
 ${F} span:has(> [data-region="other-blow"]) { left: 50% !important; bottom: auto !important; top: calc(100% + 3px) !important; translate: -50% 0 !important; }
 ${F} [data-region="other-blow"] { padding: 1px 5px !important; font-size: 15px !important; }
-${F} [data-region="moult"] { gap: 5px !important; padding: 5px 7px 7px !important; height: ${shellH(props.box.size.h)}px !important; box-sizing: border-box; justify-content: space-between; }
+${F} [data-region="moult"] { gap: 5px !important; padding: 5px 7px 7px !important; height: ${p.shell.h}px !important; box-sizing: border-box; justify-content: space-between; }
 ${F} [data-region="shell"] .display { font-size: 34px !important; }
 ${F} [data-region="shell"] .display > span[style*="fs-lg"] { font-size: 16px !important; }
 ${F} [data-region="shell"] > span:first-child > span:first-child { font-size: 15px !important; }
 ${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)) { display: none; }
 ${F} [data-control="moult"] { min-height: 48px !important; padding: 2px 8px !important; }
 ${F} [data-control="moult"] .display { font-size: 21px !important; }
-${F} [data-region="band"] > .col { flex-direction: row; align-items: center; padding: 0 !important; }
+${F} [data-region="band"] > .col { flex-direction: row; align-items: center; padding: 0 3px !important; }
 ${F} [data-region="band"] > .col > span { min-height: 46px; min-width: 44px; gap: 3px !important; justify-content: center; }
-${F} [data-region="band"] > .col > span:first-child { font-size: 28px !important; }
+${F} [data-region="band"] > .col > span:first-child { font-size: 26px !important; }
 ${F} [data-region="band"] > .col > span:first-child > span:last-child { align-self: center !important; padding: 4px 0 0 !important; font-size: 16px !important; }
 ${F} [data-region="band"] > .col > span:not(:first-child) { font-size: 18px !important; }
 ${F} [data-region="band"] > .col [data-glyph], ${F} [data-region="band"] > .col svg { width: 18px !important; height: 18px !important; }
-${F} [data-region="band"] > .row { right: ${EDGE}px !important; bottom: ${EDGE}px !important; width: ${p.end.w}px; height: ${p.end.h}px; flex-direction: column; align-items: stretch !important; gap: 6px !important; }
+${F} [data-region="band"] > .row { right: ${EDGE}px !important; bottom: ${EDGE}px !important; width: ${p.end.w}px; height: ${p.end.h}px; flex-direction: ${p.upright ? "row" : "column"}; align-items: stretch !important; gap: 6px !important; }
 ${F} [data-region="band"] > .row > button { min-width: 0 !important; min-height: ${TAP}px !important; flex: 1; font-size: 18px !important; padding: 2px 4px !important; }
-${F} [data-region="band"] > .row > [data-control="undo"] { flex-direction: row !important; gap: 6px !important; font-size: 15px !important; }
+${F} [data-region="band"] > .row > [data-control="undo"] { ${p.upright ? "flex: 0 0 78px !important; " : ""}flex-direction: row !important; gap: 6px !important; font-size: 15px !important; }
 ${F} [data-region="band"] > .row > [data-control="give"] { width: auto !important; }
-${F} [data-region="choice"] { right: auto !important; bottom: auto !important; left: ${p.hero.x}px; top: ${p.top}px; width: ${p.hero.w}px !important; padding: 7px 9px 9px !important; font-size: 16px !important; }
+${F} [data-region="choice"] { right: auto !important; bottom: auto !important; left: ${p.hero.x}px; top: ${p.hero.y}px; width: ${p.hero.w}px !important; padding: 7px 9px 9px !important; font-size: 16px !important; }
 ${F} [data-region="did"] { font-size: 15px !important; padding: 2px 9px 4px !important; }
 ${F} [data-region="cast"] { gap: 3px !important; }
 ${F} [data-region="cast"] .display { font-size: 18px !important; }
-${F} [data-region="in-play"] { left: ${p.hero.x}px !important; top: ${p.top}px !important; max-width: ${p.hero.w}px !important; }
-${F} [data-region="orders"] { left: ${p.foes.x}px !important; translate: none !important; top: ${p.top}px !important; padding: 3px 10px 5px !important; max-width: ${Math.min(190, Math.round(p.foes.w * 0.34))}px; box-sizing: border-box; }
+${F} [data-region="in-play"] { left: ${p.hero.x}px !important; top: ${p.hero.y}px !important; max-width: ${p.hero.w}px !important; }
+${F} [data-region="orders"] { left: ${p.foes.x}px !important; translate: none !important; top: ${p.foes.y}px !important; padding: 3px 10px 5px !important; max-width: ${Math.min(190, Math.round(p.foes.w * 0.34))}px; box-sizing: border-box; }
 ${F} [data-region="orders"] > span:first-child { font-size: 19px !important; }
 ${F} [data-region="orders"] > span:not(:first-child) { font-size: 13px !important; margin: 0 !important; }
 ${F} [data-region="says"] { font-size: 16px !important; max-width: 210px !important; padding: 5px 11px 7px !important; }
 ${F} [data-phone-card] .card-window { position: absolute !important; right: -2px; top: -28px; width: 22px !important; height: 22px; min-height: 0 !important; overflow: visible !important; color: inherit; }
 ${F} [data-phone-card] .card-window > :is(svg, [data-glyph]) { position: static !important; translate: none !important; width: 20px !important; height: 20px !important; filter: none !important; }
 ${F} [data-phone-card] .card:not([data-card-kind="attack"]) .card-window { color: ${INK.flake} !important; }
-${F} [data-phone-card] .card-cost { font-size: 20px !important; margin: -12px 0 0 -4px; }
+${F} [data-phone-card] .card > span:has(> .card-cost) { left: 0 !important; top: -3px !important; line-height: 0; }
+${F} [data-phone-card] .card-cost { font-size: 20px !important; line-height: 1 !important; margin: 0; }
 ${F} [data-phone-card] .card > div { top: 26px !important; justify-content: space-evenly; gap: 0 !important; }
 ${F} [data-phone-card]:has(> span) .card > div { justify-content: flex-end; }
 ${F} [data-phone-card] [data-card-name] { line-height: 1.03 !important; }
 ${F} [data-phone-card][data-cant] .card-cost { text-decoration: line-through; text-decoration-color: var(--hot); text-decoration-thickness: 3px; }
-[data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] { left: ${p.hero.x}px !important; top: ${p.top}px !important; width: ${p.hero.w}px; box-sizing: border-box; max-height: ${p.her.h}px !important; --fs-sm: 14px; --lh-body: 1.22; }
-[data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] :is([data-tip-wiki], [data-tip-terms]) { display: none; }
+[data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] { left: ${p.hero.x}px !important; top: ${p.hero.y}px !important; width: ${p.hero.w}px; box-sizing: border-box; max-height: ${props.box.size.h - p.hero.y - EDGE}px !important; --fs-sm: 14px; --lh-body: 1.22; }
+[data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] :is([data-tip-wiki], [data-tip-terms]) { display: none !important; }
 `}</style>
   );
 }
