@@ -196,7 +196,7 @@ const beatsHer = (before: Shape["obs"], after: Shape["obs"]): boolean => before.
  * fight it is the newest, so what the fight pays comes in while he still falls; and what is taken on that page has gone with
  * the press, whatever the step has still to play: its cards stood grey for a third of a second where health came with them.
  */
-function shownOf({ local, shown, obs }: Parameters<Slice<Shape>["model"]>[0]): LtObs | null {
+function shownOf({ local, shown, obs }: Parameters<NonNullable<Slice<Shape>["turned"]>>[0]): LtObs | null {
   const view = shown?.inner.screen.view;
   return view === "reward" || (view === "encounter" && local.land !== undefined && obs?.inner.screen.view === "reward") ? null : shown;
 }
@@ -219,6 +219,7 @@ const AGAIN: Lesson = { done: [], again: true };
 export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), ...lessonShown(i), shell: i.shell }),
+  turned: (i) => shownOf(i) === null,
   update: (local, msg, obs) => {
     switch (msg.t) {
       case "aim":
