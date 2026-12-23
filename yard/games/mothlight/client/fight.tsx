@@ -2,6 +2,7 @@
 // page says which cards it holds and where each can go: the open sea, or a foe.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -145,6 +146,28 @@ export function endingOf(m: Props["model"], enc: EncounterView, goes: readonly s
   return { ...said, glows: then === null && turnSaid(here).wick.lit, would: said.cost.short !== now.cost.short || said.wick.short !== now.wick.short };
 }
 
+/** A press on End turn while it says what the card held would leave: it lays the card back, and the turn goes on. */
+export const laysBack = (says: Pick<Ending, "would">, drop: () => void) => (e: Pick<MouseEvent, "preventDefault" | "stopPropagation">): void => {
+  if (!says.would) return;
+  e.preventDefault();
+  e.stopPropagation();
+  drop();
+};
+
+/**
+ * What ends the turn, whose words follow the card held (`goes`) until the pointer or the keys are on it: from there they
+ * are the turn's as it is. A finger comes without either: its press lays the card back first, and the words are true.
+ * From film, 2026-12-23: at 7 health a Cocoon was lifted, End turn said "−5 health", and its press ended the run by 11.
+ */
+export function Ends(props: { readonly m: Props["model"]; readonly enc: EncounterView; readonly goes: readonly string[]; readonly drop: () => void; readonly children: (says: Ending) => ReactNode }) {
+  const [on, setOn] = useState(false), says = endingOf(props.m, props.enc, on ? [] : props.goes), off = () => setOn(false);
+  return (
+    <span style={{ display: "contents" }} onPointerEnter={(e) => setOn(e.pointerType !== "touch")} onPointerLeave={off} onFocus={(e) => setOn(e.target.matches(":focus-visible"))} onBlur={off} onClickCapture={laysBack(says, props.drop)}>
+      {props.children(says)}
+    </span>
+  );
+}
+
 function EndTurn({ says: { cost, wick, glows, would }, action, dress }: { readonly says: Ending; readonly action: ActionKey | null; readonly dress: Dress | null }) {
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
@@ -248,7 +271,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
               <b>Done</b>
             </ActionButton>
-          ) : choice !== null ? null : <EndTurn says={endingOf(m, enc, goes)} action={end} dress={dress} />}
+          ) : choice !== null ? null : <Ends m={m} enc={enc} goes={goes} drop={() => send({ kind: "local", msg: { t: "drop" } })}>{(says) => <EndTurn says={says} action={end} dress={dress} />}</Ends>}
         </div>
       </div>
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}

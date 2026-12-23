@@ -61,6 +61,7 @@ function planted(): C {
 // nothing unclaimed, is held in sweep-sample.test.tsx on that file's reading, so the suite draws the whole sweep once.
 describe("the claims on this client's scripted frames", () => {
   it("are read beside the sweep's own pages", () => {
+    script(); // Hands the client the run's one script, so the sweep makes none of its own.
     const kinds = [Object.keys(game.content.cards)[0]!];
     const with_ = sweep(client, game, { kinds });
     const none = sweep({ ...client, frames: { ...client.frames, scripted: () => [] } }, game, { kinds });
