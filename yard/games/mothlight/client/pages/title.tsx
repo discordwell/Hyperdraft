@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
@@ -71,6 +72,7 @@ export function Title({ box, model, send }: Props) {
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
       {going.words.title}
+      <GoesOn going={going} />
     </TipButton>
   );
   return (

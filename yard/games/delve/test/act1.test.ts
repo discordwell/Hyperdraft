@@ -137,6 +137,13 @@ describe("act one on the run's map", () => {
     });
   }
 
+  // 2026-12-23: as a first fight the wolves took 32 of 70 health from a person's habits on Hard, the two others 8 and 10.
+  it("opens no run on Hard on the wolves, and Regular's on all three", () => {
+    const opens = (difficulty: "regular" | "hard") => new Set(Array.from({ length: 60 }, (_, i) => newRun(base, { seed: seed(1 + i), difficulty }).run.coldOpen));
+    expect(opens("regular")).toEqual(new Set(ACT_ONE.coldOpens));
+    expect(opens("hard")).toEqual(new Set(ACT_ONE.coldOpens.filter((c) => c !== IDS.wolves)));
+  });
+
   it("ends every whole run for random and greedy play on both difficulties", () => {
     const g = joined(true);
     for (const bot of ["random", "greedy"] as const)

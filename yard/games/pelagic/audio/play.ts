@@ -58,6 +58,7 @@ export function pelagicAudio<G extends GameShape>({ at, held }: Read<G>, beds: R
     beat: (b) => (ends(b), heard(cueOfBeat(b))),
     bedHand: (h) => void (music = h),
     touch: hers.touch,
+    blow: { sound: "strike.mid" },
     page: (from, to) => (hers.acted(), turned(from, to)),
     over: overTurned,
     model: (from, to) => {
