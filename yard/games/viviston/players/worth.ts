@@ -21,6 +21,7 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 import { book, run } from "../content/index.ts";
 import { type Die, loose, pick } from "../rules/dice.ts";
 import { harderAt } from "../rules/siege.ts";
+import { mayRefuse } from "../rules/stock.ts";
 import type { Difficulty, RunState } from "../rules/types.ts";
 import { HABITS } from "./captain.ts";
 import type { Fighter } from "./fighter.ts";
@@ -45,7 +46,7 @@ export function careless(choice: (s: RunState) => string, d: Die, shown: Shown[]
       return ask.ask === "wrecks" ? choice({ ...s, asks: [{ ...ask, wrecks: ask.wrecks.map((w, j) => (j === i ? { ...w, parts: [] } : w)) }, ...s.asks.slice(1)] }) : "none";
     }
     if (ask?.ask === "aboard") {
-      const who = pick(d, [...ask.who, null]);
+      const who = pick(d, mayRefuse(book, ask) ? [...ask.who, null] : ask.who);
       shown.push({ what: "person", from: ask.who, took: who });
       return who === null ? "nobody" : `yes:${who}`;
     }

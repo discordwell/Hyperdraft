@@ -111,20 +111,20 @@ function Asker({ id, k, name, was, says, does, costs }: { /** Null: the light, a
   );
 }
 
-/** Whoever would come aboard, all of them at once, and nobody beside them, as large as they are. (Asked for by the lead, 2026-12-22.) */
+/** Whoever would come aboard, all of them at once, and beside them, where all may be left, nobody, as large as they are. (Asked for by the lead, 2026-12-22.) */
 export function AboardPage(props: Props) {
   const page = askOf(props, "aboard");
   if (page === null) return null;
-  const { who, from } = page, { nobody } = ABOARD;
+  const { who, from } = page, { nobody } = ABOARD, refuse = props.model.legal.has("nobody"), n = who.length + (refuse ? 1 : 0);
   return (
     <Page {...props} at="aboard" place={from === "lifeboat" ? "lifeboat" : "aboard"} without="her" bare>
-      <header className="hf-asked"><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length)}</p></header>
-      <div className="hf-askers" data-n={who.length + 1} style={{ "--n": who.length + 1 } as CSSProperties}>
+      <header className="hf-asked"><h1>{ABOARD.title[from]}</h1><p>{ABOARD.under(from, who.length, refuse)}</p></header>
+      <div className="hf-askers" data-n={n} style={{ "--n": n } as CSSProperties}>
         {who.map((id) => {
           const { gives, asks } = linesOf(id), says = personSays(id);
           return <Asker key={id} id={id} k={`yes:${id}`} name={nameOf(id)} was={says?.was ?? ""} says={says?.aboard ?? ""} does={gives} costs={asks ?? ABOARD.nothing} />;
         })}
-        <Asker id={null} k="nobody" name={nobody.name} was={nobody.was} says={nobody.says[from]} does={ABOARD.nothing} costs={ABOARD.nothing} />
+        {refuse && <Asker id={null} k="nobody" name={nobody.name} was={nobody.was} says={nobody.says[from]} does={ABOARD.nothing} costs={ABOARD.nothing} />}
       </div>
     </Page>
   );

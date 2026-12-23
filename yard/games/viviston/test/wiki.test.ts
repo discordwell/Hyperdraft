@@ -14,7 +14,7 @@ import { rulesOf } from "../rules/reckon.ts";
 import type { CardInDeck, CardOffer, Place, RunState, StopKind } from "../rules/types.ts";
 import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
-import { anySignal, buried, layGraveyard, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
+import { anySignal, buried, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
 import { BESIDE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
 import { BEGIN_RULES, ENTRIES, PART_IDS, RULE_LIST, STOPS, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import { RULES as LAW } from "../fight/engine.ts";
@@ -305,13 +305,16 @@ describe("the odds", () => {
       };
       route.forEach((steps, i) => {
         s.act = i + 1;
-        let made: { kind: StopKind; group: string | null }[] | null = null;
+        s.been = [];
+        let made: { id: string; kind: StopKind; group: string | null }[] | null = null;
         while (made === null) {
           const { stops } = drawChart(die(s.dice, "chart"), book, s.act), left = stops.slice(1), beside = new Set(stops[0]?.lanes.map((l) => l.to));
+          s.chart = { ...s.chart, stops };
           const way = [...steps.map((x) => x.kind), "boss" as const].map((kind, j) => { const fits = left.filter((x) => x.kind === kind && (j > 0 || beside.has(x.id))); const one = fits[Math.floor(d() * fits.length)]; return one && left.splice(left.indexOf(one), 1)[0]; });
-          if (way.every((x) => x !== undefined)) made = way as { kind: StopKind; group: string | null }[];
+          if (way.every((x) => x !== undefined)) made = way as { id: string; kind: StopKind; group: string | null }[];
         }
-        for (const { kind, group } of made) {
+        for (const { id: stop, kind, group } of made) {
+          s.been.push(stop);
           if (kind === "fight" || kind === "hard" || (kind === "boss" && s.act < numbers.acts)) {
             for (const w of layWrecks(book, s, (book.groups[group ?? ""]?.foes ?? []).map((foe) => ({ foe, parts: book.foes[foe]?.parts ?? [] })), kind, rulesOf(book, s).shown)) for (const c of w.parts) note(c.id);
             const who = kind === "fight" ? null : lockedIn(book, group ?? "");
@@ -319,7 +322,7 @@ describe("the odds", () => {
           } else if (kind === "port") for (const { goods, price } of layPort(book, s)) note(goods.kind === "part" ? goods.card.id : goods.kind === "person" ? goods.id : null, price <= means.containers);
           else if (kind === "quiet") for (const c of show(book, s, die(s.dice, "quiet"), shownAt(book, "quiet", "grown", null), rulesOf(book, s).grown)) note(c.id);
           else if (kind === "graveyard") for (const t of layGraveyard(book, s)) note(t.card?.id ?? null, t.hands <= numbers.start.arms);
-          else if (kind === "lifeboat") for (let j = 0; j < numbers.lifeboat; j++) note(somebody(book, s));
+          else if (kind === "lifeboat") for (const who of layLifeboat(book, s)) note(who);
           else if (kind === "signal") {
             const id = anySignal(book, s);
             if (id !== null) s.shown.signals.push(id);
@@ -579,7 +582,7 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     const there = go(s, `go:${id}`), [ask] = there.asks;
     if (ask?.ask !== "aboard") return expect.fail("nobody asks");
     expect(new Set(ask.who).size).toBe(book.numbers.lifeboat);
-    for (const key of ["nobody", `yes:${ask.who[0]}`]) for (const who of ask.who) expect(go(there, key).shown.people).toContain(who);
+    for (const key of ask.who.map((id) => `yes:${id}`)) for (const who of ask.who) expect(go(there, key).shown.people).toContain(who);
   },
   "say-no": () => {
     const { s } = before("lifeboat"), there: RunState = { ...s, asks: [{ ask: "aboard", who: ["tam"], from: "hard", deal: null }] };

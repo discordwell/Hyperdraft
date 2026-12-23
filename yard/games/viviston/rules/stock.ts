@@ -3,7 +3,7 @@
 
 import type { Book, Range } from "./book.ts";
 import { type Die, die, pick, some, whole } from "./dice.ts";
-import type { CardOffer, Deal, DealKind, Family, Goods, Rank, RunState, Shown, Thing, Wreck } from "./types.ts";
+import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Rank, RunState, Shown, Thing, Wreck } from "./types.ts";
 
 const SHOWN: readonly Shown[] = ["common", "uncommon", "rare"];
 export const isShown = (r: string | undefined): r is Shown => (SHOWN as readonly (string | undefined)[]).includes(r);
@@ -59,16 +59,38 @@ export function layWrecks(book: Book, s: RunState, held: readonly { readonly foe
 /** How many parts a wreck shows after such a fight. A ship that stands in no group and comes only when it is called shows what one does after a plain fight. */
 const showsOn = (book: Book, foe: string, rank: Rank): number => book.numbers.shows[Object.values(book.groups).some((g) => g.foes.includes(foe)) ? rank : "fight"];
 
-/** Somebody this run has not met, or null when it has met everybody. */
-export function somebody(book: Book, s: RunState): string | null {
-  const pool = strangers(book, s);
+/** Whoever asks nothing in return for being aboard. */
+export function costless(book: Pick<Book, "people">, id: string): boolean {
+  const p = book.people[id];
+  return (p?.fight ?? p?.run)?.asks === undefined;
+}
+/** Whether all who ask may be left. In a lifeboat one can be taken who costs nothing, and one is: only an older build's may be without. (Asked for so, 2026-12-23.) */
+export const mayRefuse = (book: Pick<Book, "people">, ask: { readonly who: readonly string[]; readonly from: Asker }): boolean => ask.from !== "lifeboat" || !ask.who.some((id) => costless(book, id));
+/** The lifeboats of this run that nobody has been laid in yet. */
+const unlaid = (book: Book, s: RunState): number =>
+  (book.numbers.acts - s.act) * book.numbers.stops.lifeboat + s.chart.stops.filter((x) => x.kind === "lifeboat" && !s.been.includes(x.id) && s.told.lifeboats[x.id] === undefined).length;
+
+/** Who may come of all this run has not met: those who cost nothing are kept back while there are only as many as lifeboats still to come. */
+export const mayCome = (book: Pick<Book, "people">, unmet: readonly string[], ahead: number): string[] =>
+  unmet.filter((id) => costless(book, id)).length > ahead ? [...unmet] : unmet.filter((id) => !costless(book, id));
+
+const meet = (s: RunState, d: Die, pool: readonly string[]): string | null => {
   if (pool.length === 0) return null;
-  const id = pick(die(s.dice, "people"), pool);
+  const id = pick(d, pool);
   s.shown.people.push(id);
   return id;
+};
+/** Somebody this run has not met, or null when there is nobody left who may come. */
+export const somebody = (book: Book, s: RunState): string | null => meet(s, die(s.dice, "people"), mayCome(book, strangers(book, s), unlaid(book, s)));
+/**
+ * All who sit in a lifeboat, in any order; nobody, once the run has met everybody. One of them at least costs nothing to have aboard,
+ * always, so that one can be taken every time. (Asked for so, 2026-12-23.)
+ */
+export function layLifeboat(book: Book, s: RunState): string[] {
+  const d = die(s.dice, "people"), one = meet(s, d, strangers(book, s).filter((id) => costless(book, id)));
+  const others = Array.from({ length: book.numbers.lifeboat - (one === null ? 0 : 1) }, () => somebody(book, s));
+  return some(d, [one, ...others].filter((id) => id !== null), book.numbers.lifeboat);
 }
-/** All who sit in a lifeboat; nobody, once the run has met everybody. */
-export const layLifeboat = (book: Book, s: RunState): string[] => Array.from({ length: book.numbers.lifeboat }, () => somebody(book, s)).filter((id) => id !== null);
 export const strangers = (book: Book, s: RunState): string[] => Object.keys(book.people).filter((id) => book.people[id]?.tier === "plain" && !s.shown.people.includes(id));
 
 /** A signal this run has not shown, of those for the act she is in and those that `wait` their turn among them; null when none is left. */
