@@ -10,11 +10,13 @@ export type Way = {
   /** How high the box is. All else is measured by it. */ readonly high: number;
   /** The middle of the box is no lower than this while it swings over: something stands in between. */ readonly over?: number;
   /** Where the hand is before it comes, and where it goes afterwards: its place at rest, or over the next box. */ readonly before: Spot; readonly after: Spot;
+  /** It goes in where it stands: so far down, and in so many seconds. */ readonly sinks?: { readonly deep: number; readonly long: number };
 };
 export type Posed = {
   readonly box: Spot & { readonly turn: number };
   /** The middle of the upper edge of the box as the hand has it, or where it is on its way there. */ readonly hand: Spot;
   /** 0 before it leaves the floor, 1 on its way, 0 again where it stands: so far it has come out towards us. */ readonly up: number;
+  /** How much of its way it has behind it, how far it has gone in where it stands, and how much of the hand is on it, 0 to 1. */ readonly on: number; readonly sunk: number; readonly near: number;
   /** The box stands where it is to stand; and the hand is home. */ readonly stands: boolean; readonly done: boolean;
 };
 
@@ -40,24 +42,24 @@ const line = (from: Spot, over: readonly Spot[], to: Spot, round: number): Line 
 };
 /** The way of the box itself, and how long it takes. */
 function swing({ from, to, high, over = Infinity }: Way): { readonly line: Line; readonly takes: number } {
-  const across = Math.abs(to.x - from.x), top = Math.min(from.out.y, to.out.y, over), up = across < 0.2 * high ? [] : [{ x: from.x, y: top }, { x: to.x, y: top }], way = line(from, up, to, 1.6 * high);
+  const across = Math.abs(to.x - from.x), top = Math.min(from.out.y, to.out.y, over), up = across < 0.2 * high ? [] : [{ x: from.x, y: top }, { x: to.x, y: top }], /* a long way is a bow, and goes round no corner */ way = line(from, up, to, Math.max(1.6 * high, 0.5 * Math.min(across, Math.abs(to.y - from.y))));
   return { line: way, takes: LEAST + (ACROSS * across + HEIGHT * Math.max(0, way.long - across)) / high };
 }
 /** How many seconds it takes: until the box stands, and until the hand is home. */
-export function lasts(way: Way): { readonly stands: number; readonly all: number } { const stands = COMES + TAKES + swing(way).takes + SETS; return { stands, all: stands + GOES }; }
+export function lasts(way: Way): { readonly stands: number; readonly all: number } { const stands = COMES + TAKES + swing(way).takes + (way.sinks?.long ?? SETS); return { stands, all: stands + GOES }; }
 
 export function lift(way: Way, t: number): Posed {
   const { from, to, high, before, after } = way, { line: path, takes } = swing(way), edge = (p: Spot): Spot => ({ x: p.x, y: p.y - high / 2 }), comes = (hand: Spot, box: End, u: number): Spot => { const goal = edge(box), way = line(hand, [{ x: goal.x, y: Math.min(hand.y, edge(box.out).y) }], goal, 1.4 * high); return at(way, way.long * eased(u)); };
-  const taken = COMES, leaves = COMES + TAKES, lands = leaves + takes, free = lands + SETS, still = (p: Spot): Posed['box'] => ({ x: p.x, y: p.y, turn: 0 });
-  if (t < taken) return { box: still(from), hand: comes(before, from, t / COMES), up: 0, stands: false, done: false };
+  const taken = COMES, leaves = COMES + TAKES, lands = leaves + takes, sets = way.sinks?.long ?? SETS, deep = way.sinks?.deep ?? 0, free = lands + sets, stood = { ...to, y: to.y + deep }, still = (p: Spot): Posed['box'] => ({ x: p.x, y: p.y, turn: 0 });
+  if (t < taken) return { box: still(from), hand: comes(before, from, t / COMES), up: 0, on: 0, sunk: 0, near: eased(t / COMES), stands: false, done: false };
   // The hand has it, and pulls before the box moves.
-  if (t < leaves) { const u = (t - taken) / TAKES, p = edge(from); return { box: still(from), hand: { x: p.x, y: p.y - GIVES * high * u * u }, up: 0, stands: false, done: false }; }
+  if (t < leaves) { const u = (t - taken) / TAKES, p = edge(from); return { box: still(from), hand: { x: p.x, y: p.y - GIVES * high * u * u }, up: 0, on: 0, sunk: 0, near: 1, stands: false, done: false }; }
   if (t < lands) {
     const on = (s: number): Spot => at(path, path.long * eased((s - leaves) / takes)), dt = 0.03, p = on(t), pull = (on(t + dt).x - 2 * p.x + on(t - dt).x) / (dt * dt) / high, turn = Math.max(-MOST, Math.min(MOST, pull * SWINGS)), since = t - leaves;
     // Its weight comes on the hand: the arm sinks under it, and springs back.
     const sinks = 1.3 * GIVES * high * Math.exp(-5 * since) * Math.sin(13 * since), gap = GIVES * high * Math.exp(-14 * since), y = Math.min(p.y + sinks, Math.max(from.y, p.y)), up = Math.min(1, since / 0.16, (lands - t) / 0.16);
-    return { box: { x: p.x, y, turn }, hand: { x: p.x + (high / 2) * Math.sin(turn), y: y - (high / 2) * Math.cos(turn) - gap }, up, stands: false, done: false };
+    return { box: { x: p.x, y, turn }, hand: { x: p.x + (high / 2) * Math.sin(turn), y: y - (high / 2) * Math.cos(turn) - gap }, up, on: eased((t - leaves) / takes), sunk: 0, near: 1, stands: false, done: false };
   }
-  if (t < free) { const u = (t - lands) / SETS, p = edge(to); return { box: still(to), hand: { x: p.x, y: p.y + 0.6 * GIVES * high * Math.sin(Math.PI * u) }, up: 0, stands: true, done: false }; }
-  const u = (t - free) / GOES; return { box: still(to), hand: comes(after, to, 1 - u), up: 0, stands: true, done: u >= 1 };
+  if (t < free) { const u = (t - lands) / sets, down = deep * eased(u), p = edge(to); return { box: { x: to.x, y: to.y + down, turn: 0 }, hand: { x: p.x, y: p.y + down + 0.6 * GIVES * high * Math.sin(Math.PI * u) }, up: 0, on: 1, sunk: u, near: 1, stands: true, done: false }; }
+  const u = (t - free) / GOES; return { box: still(stood), hand: comes(after, stood, 1 - u), up: 0, on: 1, sunk: 1, near: eased(1 - u), stands: true, done: /* `lasts` adds the same seconds up in another order */ u >= 1 - 1e-9 };
 }

@@ -45,6 +45,7 @@ import { body } from "./ship.ts";
 import type { Moored } from "./ships.ts";
 import { HULL, moor } from "./ships.ts";
 import { sound } from "./sound/mouth.ts";
+import { type Painted, painted, paintings } from "../look/corrigan.ts";
 import { paintBehind } from "./spine-ground.ts";
 import { HAND, SPINE_CSS } from "./spine.ts";
 import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
@@ -66,7 +67,11 @@ function lies(ring: At, her: At, w: number): string {
 function Ground({ box, act, seed, place, head }: { readonly box: DesignBox; readonly act: number; readonly seed: string; readonly place: Place; /** Where the act's name stands. */ readonly head: At | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const key = [act, seed, innerWidth, innerHeight, devicePixelRatio, box.scale, box.offset.x, box.offset.y].join();
-  useLayoutEffect(() => { if (canvas.current !== null) paintBehind(canvas.current, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } }); }, [key]);
+  useLayoutEffect(() => {
+    const c = canvas.current; if (c === null) return; let gone = false; const paint = (by: Painted | null): void => paintBehind(c, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } }, by);
+    // The orbits do not wait for the paintings.
+    paint(painted()); if (painted() === null) void paintings().then((by) => { if (!gone) paint(by); }); return () => { gone = true; };
+  }, [key]);
   return createPortal(<div className="pl-ground"><canvas ref={canvas} /></div>, under().sheet);
 }
 /** The two ends of a way as one name. */
