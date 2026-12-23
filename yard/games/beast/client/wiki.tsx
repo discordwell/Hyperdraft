@@ -136,7 +136,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     id: "free",
     says: (s) => {
       const n = freeNow(presentedHand(s.model)?.hand ?? []);
-      return `All ${n} cards are free to play. ${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} one, then the thing to frighten.`;
+      return `All ${n} cards are free to play. ${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} one, then what lights up.`;
     },
     at: AIMED_CARD,
     clear: FIGHT,
@@ -156,7 +156,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
   },
   {
     id: "run",
-    says: () => "Fill a thing's bar, and it runs into your cage.",
+    says: () => "Frighten a thing until it breaks, and it runs into your cage.",
     at: CAGE,
     clear: FIGHT,
     done: (s) => doorDone(s.model) || (cageSeen(s.model)?.door.heads ?? 0) > 0,

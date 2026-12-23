@@ -18,6 +18,7 @@ import { PHONE } from "../../theme/css.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
+import { useNamePx } from "../plate/PlateParts.tsx";
 import type { Hover, TipWords } from "../Tip.tsx";
 import { ACTING, holdOnRightClick, tips as tipStore, useTip } from "../Tip.tsx";
 import { InWord, TermWord, useCardPart, wordOnPage } from "../Words.tsx";
@@ -36,6 +37,7 @@ import { RARITY_WORDS, RarityCorner, marked, rarityCornerRoom, rarityFrame } fro
 import type { NameStep } from "./name.ts";
 import { NAME_INK, NAME_LINE, keptNameSteps, nameBox, nameSteps, phoneNameSteps, syllables } from "./name.ts";
 import { installCardCss } from "./style.ts";
+import { TALL_STEPS } from "./tall.ts";
 
 installCardCss();
 
@@ -348,12 +350,12 @@ export type NamesOnFace = "under" | "after";
 /**
  * A glyph in rules text, sized in the text's own em so the face's fit measures it at every size it tries; with Names on,
  * its name is written under it, as a chip's is (ask T7-shell-words: the glyphs on a card's face took no name where the
- * intents' and statuses' did), never under `NAME_PX`; where that does not fit, after it, as a word of the text.
+ * intents' and statuses' did), never under `NAME_PX`, nor a desk's under the look's own least (`plate.named`); where that does not fit, after it, as a word of the text.
  * Regression (ask T7-names-card-size, the second game's slice, 2026-12-10): a name was 0.62 em of the fitted text, 6.82
  * px on an 11 px face, under the screen checks' floor of 8 px at 1024 by 768 and 1440 by 900.
  */
 function TextGlyph(props: { readonly name: string; readonly size: number; readonly labels: NamesOnFace | null }) {
-  const title = useGlyphTitle(props.name);
+  const title = useGlyphTitle(props.name), namePx = useNamePx();
   const glyph = <Glyph name={props.name} size={Math.round(props.size * 1.15)} style={{ verticalAlign: "-0.2em", width: "1.15em", height: "1.15em" }} />;
   if (props.labels === null) return glyph;
   if (props.labels === "after")
@@ -368,7 +370,7 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "top", lineHeight: 1, padding: "0 0.15em" }}>
       {glyph}
-      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${NAME_PX}px)`, whiteSpace: "nowrap" }}>
+      <span className="small" data-label-of={props.name} style={{ fontSize: `max(0.62em, ${Math.max(NAME_PX, namePx(0))}px)`, whiteSpace: "nowrap" }}>
         {title}
       </span>
     </span>
@@ -493,14 +495,6 @@ export function windowHeight(artW: number, h: number, pad: number, step: number,
 /** The width a picture window's height is read from: its own, and no more than a 3 by 4 face's of this height. */
 const windowAcross = (artW: number, h: number, pad: number): number => Math.min(artW, h * FACE_ASPECT - 2 * pad);
 
-/**
- * The heights a whole picture window is drawn at, as shares of its width: half of it, and taller by these few steps into
- * the height a short text leaves free under it, so the cards of a hand stand at a few heights and never each at its own.
- * A card's height is its own, never its row's least: one long text would hold the whole hand down, and the pictures would
- * jump when it is played. A painting is drawn round its middle, and past 0.78 some of a game's 105 lost their subject.
- * (2026-12-22, that game's lead: its hand's pictures were 112 by 56 at the desk, over as much as 70 px of blank.)
- */
-export const TALL_STEPS = [0.5, 0.57, 0.64, 0.71, 0.78] as const;
 /** The blank a taller window leaves the words, over and under them together, in px. */
 export const WORDS_AIR = 8;
 /**
@@ -799,24 +793,27 @@ export function Card(props: CardProps) {
   const sizeAt = (step: number): number => sizes[step] ?? under[step - sizes.length] ?? sizes[sizes.length - 1]!;
   const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
   const labels = useSnap().shell.settings.labels;
-  // With Names on a face writes its signs' names too, and keeps the shell's sizes.
-  const kept = phone || labels ? null : (slots?.reads?.(f, w, h) ?? null);
+  // With Names on a face writes its signs' names too, and keeps the shell's sizes. On a phone it keeps those too, but what
+  // the game's words leave to the mark over its picture they leave to it there as well.
+  const read = labels || (phone && slots?.over === undefined) ? null : (slots?.reads?.(f, w, h) ?? null);
+  const kept = phone ? null : read;
   // The size its words are kept at is one of them, whatever it is.
   const sizes: readonly number[] = phone ? PHONE_TEXT_SIZES : kept === null ? TEXT_SIZES : [...TEXT_SIZES.filter((n) => n > kept.words), kept.words, ...TEXT_SIZES.filter((n) => n < kept.words)];
+  const title = kept?.title ?? f.title;
   const textLeast = kept === null ? props.textLeast : Math.max(kept.words, props.textLeast ?? 0);
   const wordsFirst = props.wordsFirst === true || kept !== null;
   const startPx = Math.max(textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
-  const words = f.title.trim().includes(" ");
+  const words = title.trim().includes(" ");
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
   const names = nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.title}|${f.upgraded}|${f.text}|${kept?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
+  const fitKey = `${title}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${wordsFirst}|${band}|${grows}`;
   const now = fit.key === fitKey ? fit.fit : start;
-  const rules = now.whole === true ? f.text : (kept?.text ?? f.text);
+  const rules = now.whole === true ? f.text : (read?.text ?? f.text);
   const artW = w - 2 * pad;
   const fitted = now.tall > 0 ? tallWindow(artW, h, pad, now.tall) : windowHeight(artW, h, pad, now.art, windowLeast);
   const most = props.windowMost ?? fitted;
@@ -945,7 +942,7 @@ export function Card(props: CardProps) {
               {cost}
               <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%", ...(f.upgraded ? { paddingLeft: 3 } : {}) } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
                 <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
-                  <TitleWords title={f.title} step={nameStep} plus={f.upgraded && nameStep.wrap} />
+                  <TitleWords title={title} step={nameStep} plus={f.upgraded && nameStep.wrap} />
                 </span>
                 {f.upgraded && !nameStep.wrap && (
                   <span data-plus="true" style={{ flex: "none" }}>

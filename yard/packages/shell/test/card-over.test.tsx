@@ -3,7 +3,9 @@
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import type { CardFace } from "../src/game.ts";
+import { BoxContext } from "../src/app/box.ts";
+import type { CardFace, CardSlots } from "../src/game.ts";
+import { boxOf } from "../src/layout/screens.ts";
 import { SAYS } from "../src/page.ts";
 import { Card } from "../src/ui/card/Card.tsx";
 import { tiny } from "./fixture/game.tsx";
@@ -45,12 +47,22 @@ describe("a game's mark over a card's picture", () => {
     expect([bar(html).includes("loud"), picture(html).includes("loud")]).toEqual([true, false]);
   });
 
-  it("may say what the face's words leave out", () => {
-    const shorter = { ...skin, card: { ...skin.card, reads: (f: CardFace) => ({ name: 14, words: 14, text: f.text.replace(" Loud 2.", "") }) } };
-    const { store: said } = testStore({ game: { ...tiny, skin: { skins: [shorter], pick: () => shorter } } });
-    const html = render(said, createElement(Card, { face: { ...face, text: "Deal 9 damage. Loud 2." }, w: 152, h: 212 }));
-    expect(html.split('class="card-text"')[1]).toMatch(/>Deal 9 damage\.</);
-    expect(picture(html)).toContain("loud");
+  const reads = (f: CardFace) => ({ name: 14, words: 14, text: f.text.replace(" Loud 2.", "") });
+  const wordsOf = (card: CardSlots, phone: boolean): string => {
+    const own = { ...tiny.skin.skins[0]!, card };
+    const { store: said } = testStore({ game: { ...tiny, skin: { skins: [own], pick: () => own } } });
+    const r = boxOf(phone ? { w: 844, h: 390 } : { w: 1440, h: 900 }, ["desk", "phone"]);
+    if (!r.ok) throw new Error("no box");
+    const html = render(said, createElement(BoxContext.Provider, { value: r.box }, createElement(Card, { face: { ...face, text: "Deal 9 damage. Loud 2." }, w: 152, h: 212 })));
+    return html.split('class="card-text"')[1]!;
+  };
+
+  it("may say what the face's words leave out, on a phone too", () => {
+    for (const phone of [false, true]) expect(wordsOf({ ...skin.card, reads }, phone)).toMatch(/>Deal 9 damage\.</);
+  });
+
+  it("leaves a phone's words whole where the game has no mark to say them", () => {
+    expect(wordsOf({ reads }, true)).toContain("Loud 2.");
   });
 
   // Regression (2026-12-23): a card with no cost to carry it dropped what its press says it does.

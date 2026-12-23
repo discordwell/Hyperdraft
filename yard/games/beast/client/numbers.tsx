@@ -2,7 +2,7 @@
 // scare of 3 and a shout of 20 were the same small figure, gone after 400 ms. The shell says when one lands and how much
 // (packages/shell/src/stage/fx/numbers.ts); this says how large it is, where it stands, and draws it.
 
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { FigureId, Rect } from "../../../packages/shell/src/game.ts";
 import type { NumberDrawn, NumberLook, NumberOf, NumberSaid } from "../../../packages/shell/src/stage/fx/numbers.ts";
 import { placeIn } from "../../../packages/shell/src/stage/fx/fx.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -24,10 +24,16 @@ export function numberPx(of: NumberOf, n: number, his: number): number {
   return Math.max(LEAST, (of === "guard" || of === "heal" ? Math.min(GAINED, px) : px) * (his / HIS));
 }
 
-const signed = (of: NumberOf, n: number): string => (of === "hit" || of === "blocked" ? `-${n}` : `+${n}`);
+/** On a thing a blow and what comes back are its Fright, on him his health. */
+const isFright = (who: FigureId, of: NumberOf): boolean => who !== HERO && (of === "hit" || of === "heal");
+/**
+ * As asked, 2026-12-23: what flies off a frightened thing is the Fright it got, "+5", and only he loses health with a
+ * minus. A white "-5" rose over a pair that went up from 0/8. A thing that calms down has its pair go down, so it is "-4".
+ */
+const signed = (who: FigureId, of: NumberOf, n: number): string => (of === "blocked" || of === (isFright(who, of) ? "heal" : "hit") ? `-${n}` : `+${n}`);
 const shielded = (of: NumberOf): boolean => of === "blocked" || of === "guard";
 /** How wide a number is for each px it is written large: its signs as the display face sets them, Block's shield before them. */
-const wideOf = (of: NumberOf, n: number): number => 0.56 * signed(of, n).length + (shielded(of) ? 0.95 : 0) + 0.1;
+const wideOf = (of: NumberOf, n: number): number => 0.56 * `+${n}`.length + (shielded(of) ? 0.95 : 0) + 0.1;
 /** The box a number of this size stands in. */
 export const boxOf = (of: NumberOf, n: number, px: number): { readonly w: number; readonly h: number } => ({ w: px * wideOf(of, n), h: px * 0.9 });
 
@@ -82,12 +88,12 @@ function place(said: NumberSaid, taken: readonly Rect[]): Rect | null {
 
 // ---- its picture --------------------------------------------------------------------------------------------------
 
-/** White in the one ink line as everything of his show is written; what Block took stands behind its shield in the pool's blue, and what comes back is green. */
+/** White in the one ink line as everything of his show is written; a thing's Fright is its strip's pink; what Block took stands behind its shield in the pool's blue, and what comes back is green. */
 function Draw(props: NumberDrawn) {
   const px = props.h / 0.9;
   const on = Math.min(1, props.age / MS.slams), out = Math.min(1, Math.max(0, props.left / MS.goes));
   const line = Math.max(2, px * 0.09);
-  const ink = props.of === "hit" ? "var(--paper, #FAFAF2)" : props.of === "heal" ? "#BFF0CF" : "#C9F4FB";
+  const ink = isFright(props.who, props.of) ? "var(--hp-fright)" : props.of === "hit" ? "var(--paper, #FAFAF2)" : props.of === "heal" ? "#BFF0CF" : "#C9F4FB";
   return (
     <span
       className="display"
@@ -98,7 +104,7 @@ function Draw(props: NumberDrawn) {
       }}
     >
       {shielded(props.of) && <Glyph name="block" size={Math.round(px * 0.8)} />}
-      {signed(props.of, props.n)}
+      {signed(props.who, props.of, props.n)}
     </span>
   );
 }

@@ -656,15 +656,11 @@ export const VALUE = {
   /** The prize money on a one-hand room's sign (one-hand.tsx). */
   rungPays: "rung-pays",
   offerCards: "offer-cards",
-  /** A thing's Fright (panic included), its nerve, its panic, what it pushes with, and how many times it got out (its Cornered). */
+  /** A thing's Fright (what is past its break included), what it breaks at, what it pushes with, and how many times it got out (its Cornered). */
   fright: (fig: FigureId) => `fright:${fig}`,
   nerve: (fig: FigureId) => `nerve:${fig}`,
-  frightLeft: (fig: FigureId) => `fright-left:${fig}`,
-  panic: (fig: FigureId) => `panic:${fig}`,
-  /** Only on a play preview. A gain is the change, a calm shows the amount kept. */
+  /** Only on a play preview. */
   frightAfter: (fig: FigureId) => `fright-after:${fig}`,
-  panicAdded: (fig: FigureId) => `panic-added:${fig}`,
-  panicAfter: (fig: FigureId) => `panic-after:${fig}`,
   thingPush: (fig: FigureId) => `push:${fig}`,
   out: (fig: FigureId) => `out:${fig}`,
   /** An end of the turn, by its payload: the health it takes in all (`EndOffer.costs`), the things it lets out, the bars what got out breaks. */
@@ -709,7 +705,7 @@ export const GLYPHS = [
   // 2026-12-22: the end that takes the last of his health
   "runEnds",
   // a thing: its nerve, its panic, its class, running in, a pick (Last One In, A Hundred Days)
-  "nerve", "target", "exact", "oneShort", "panic", "safe", "euclid", "keter", "runs", "pick", "loose",
+  "into", "exact", "oneShort", "safe", "euclid", "keter", "runs", "pick", "loose",
   // a thing's marks and statuses: Cornered, Spooked, Starstruck, a prize, Hiding, the Counting Man's count, the chassis's
   "cornered", "spooked", "starstruck", "gift", "asleep", "hiding", "counted", "shaken", "exposed", "bleeding",
   // the cards' own marks on a thing: Creeped Out, Jittery, On Camera, Special Guest

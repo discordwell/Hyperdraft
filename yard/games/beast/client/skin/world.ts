@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { paintedTexture } from "../../../../packages/shell/src/cinema/painted-texture.ts";
-import { PLACES, brush, placeInks, randomSource } from "./brush.ts";
+import { PLACES, brush, placeInks, randomSource, roomNamed } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { afraid, failing } from "./fear.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
+import { makeRoom, standingWall, vertex } from "./room.ts";
+import { ROOMS } from "./rooms/index.ts";
 import { PASSER, lampAt, openingOf, passerAt, passerPath, type OnWall } from "./lives.ts";
 
 /**
@@ -61,7 +63,9 @@ export function paintedWall(backdrop: string, sign: Sign, k: number): HTMLCanvas
   canvas.height = Math.round(1080 * k);
   const paint = canvas.getContext("2d")!;
   byTheWall(paint, k);
-  paintWall(paint, backdrop, sign);
+  const room = roomNamed(backdrop);
+  if (room === null) paintWall(paint, backdrop, sign);
+  else ROOMS[room].wall(paint);
   return canvas;
 }
 
@@ -200,9 +204,6 @@ function paintWall(paint: CanvasRenderingContext2D, backdrop: string, sign: Sign
   glow(0, 686, 1780, 135, light + "39");
 }
 
-/** How much wider than its painting the wall stands. */
-const SEEN_PAST = 1.25;
-
 function cyclorama(backdrop: string, title: boolean) {
   const texture = wallTexture((paint) => paintWall(paint, backdrop, title ? "on air" : "place"));
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -289,16 +290,6 @@ function wallLives(backdrop: string, title: boolean, plane: THREE.PlaneGeometry)
   };
 }
 
-const vertex = `
-  varying vec2 tex;
-  varying vec3 point;
-  void main(){
-    tex = uv;
-    vec4 world = modelMatrix * vec4(position, 1.);
-    point = world.xyz;
-    gl_Position = projectionMatrix * viewMatrix * world;
-  }`;
-
 const deck = `
   varying vec3 point;
   uniform vec3 lightTint, signalTint;
@@ -353,20 +344,14 @@ const shafts = `
 
 export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number, mood?: Readonly<Record<string, number>>, scenery?: Readonly<Record<string, string | number>>): void } {
   if (backdrop === CONTAINMENT) return containment(wallTexture);
+  const room = roomNamed(backdrop);
+  if (room !== null) return makeRoom(ROOMS[room], wallTexture);
   const root = new THREE.Group();
   const palette = placeInks(backdrop);
   const clock = { value: 0 };
   const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
   const plane = new THREE.PlaneGeometry();
-  const painted = cyclorama(backdrop, title);
-  // A phone on its side sees past the wall's painted ends, where it goes on as their mirror. Regression (2026-12-23): it ended
-  // 16 px short of the window at both sides, in black.
-  painted.wrapS = THREE.MirroredRepeatWrapping;
-  painted.repeat.x = SEEN_PAST;
-  painted.offset.x = (1 - SEEN_PAST) / 2;
-  const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: painted }));
-  wall.position.z = -5.8;
-  wall.scale.set(38.4 * SEEN_PAST, 10.8, 1);
+  const wall = standingWall(plane, cyclorama(backdrop, title));
   const floor = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { ...uniforms, reflection: { value: wall.material.map } }, vertexShader: vertex, fragmentShader: deck }));
   floor.rotation.x = -Math.PI / 2;
   // It goes on past the stage's foot, for a page that shows more of it (the shell's `StageScene.below`), and ends short of the lens.

@@ -35,24 +35,21 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "ran-in-alone",
       q: "Why did a thing run into the cage when I didn't aim at it?",
-      a: "A thing you didn't aim at runs into the cage when other Fright fills its nerve: a card's Loud, a card that frightens every loose thing, or its Creeped Out. A few things run in with another, and each says so on it.",
+      a: "A thing you didn't aim at runs into the cage when other Fright breaks it: a card's Loud, a card that frightens every loose thing, or its Creeped Out. A few things run in with another, and each says so on it.",
       also: ["Why did it run in on its own?", "Why did the other one go in the cage?"],
     },
-  ],
-  "t:nerve": [
     {
       id: "break-exact",
-      q: "How do I break a thing without terrifying it?",
-      a: "Bring its Fright to exactly its nerve, and it runs into the cage with no panic. A card aimed at it shows a tick, Exact break, when it would land right there.",
+      q: "How do I break a thing without extra push?",
+      a: "Bring its Fright to exactly the number it breaks at. The gate at the end of its Fright lights up while a card is held over it that would land right there.",
       also: [
         "How do I break an enemy without terrifying it?",
-        "How do I break something without panic?",
+        "How do I break a thing without terrifying it?",
         "How do I get an exact break?",
         "What is an exact break?",
-        "What does the tick on a thing mean?",
+        "What does the gate on a thing mean?",
         "How do I catch a thing without scaring it too much?",
-        "How do I stop a thing from panicking?",
-        "How do I cage it with no panic?",
+        "How do I cage it with no extra push?",
       ],
     },
     {
@@ -64,22 +61,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "nerve-numbers",
       q: "What do the numbers under a thing mean?",
-      a: `The first number under a thing is its Fright and the second is its nerve: at ${SOME_FRIGHT}/${exampleNerve} it takes ${exampleNerve - SOME_FRIGHT} more Fright to break. The number by the target is the Fright it still needs, and the number by the small box is its push in the cage.`,
-      also: [`What does 0/${exampleNerve} mean?`, "What is the bar under a thing?", "How much Fright does it still need?"],
+      a: `The first number under a thing is its Fright and the second is where it breaks: at ${SOME_FRIGHT}/${exampleNerve} it takes ${exampleNerve - SOME_FRIGHT} more. The number by the arrow at a wall is its push in the cage.`,
+      also: [`What does 0/${exampleNerve} mean?`, "What is the strip under a thing?", "How much Fright does it still need?"],
     },
   ],
   "t:panic": [
     {
       id: "past-nerve",
-      q: "Is Fright past a thing's nerve wasted?",
-      a: "No, it is worse than wasted. Each point past its nerve is panic, and pushes the bars one harder until you calm the cage.",
+      q: "Is Fright past what a thing breaks at wasted?",
+      a: "No, it is worse than wasted. Each point past it is extra push: the bars need one more until you calm the cage.",
       also: ["What happens if I give a thing too much Fright?", "Is overkill wasted?", "What if I scare it too much?", "What happens when I terrify a thing?", "Why does it push harder than its number?"],
     },
     {
       id: "loud-in-cage",
       q: "Does a loud card frighten what is already in the cage?",
-      a: "Yes. Loud lands on everything not shut in, so noise made after a break adds panic in the cage, and noise made before it adds none.",
-      also: ["Does Loud hit things in the cage?", "Why does the thing in my cage keep panicking?", "Does noise add panic?", "Should I play loud cards before or after I catch something?"],
+      a: "Yes. Loud lands on everything not shut in, so noise made after a break adds extra push in the cage, and noise made before it adds none.",
+      also: ["Does Loud hit things in the cage?", "Why does the thing in my cage push harder?", "Does noise add extra push?", "Should I play loud cards before or after I catch something?"],
     },
   ],
   "t:bag": [
@@ -122,7 +119,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "bars-needed",
       q: "How many bars do I need?",
-      a: "You need as many bars as the push in the cage when your turn ends. That is the push of each thing in it, and 1 more for each point of panic.",
+      a: "You need as many bars as the push in the cage when your turn ends. That is the push of each thing in it, and 1 more for each Fright past what it breaks at.",
       also: ["How many bars are enough?", "How do I know if the cage will hold?"],
     },
     {
@@ -134,7 +131,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "bars-short",
       q: "What happens if I don't have enough bars?",
-      a: `If the bars are short as your turn ends, you choose. Hold the door and lose ${doorPrice} health for each bar short, and it shuts. Or let the cage burst, and everything in it gets out at ${burstShare} its nerve and hits harder.`,
+      a: `If the bars are short as your turn ends, you choose. Hold the door and lose ${doorPrice} health for each bar short, and it shuts. Or let the cage burst, and everything in it gets out at ${burstShare} the Fright it breaks at and hits harder.`,
       also: ["What if the bars are short?", "What if the push is more than my bars?"],
     },
   ],
@@ -180,7 +177,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "quiet-or-loud",
       q: "Is a quiet card better than a loud one?",
-      a: "They do different things. While everything is loose, a loud card's Loud frightens all of it. Once something is in the cage, Loud adds panic there, and a quiet card adds none.",
+      a: "They do different things. While everything is loose, a loud card's Loud frightens all of it. Once something is in the cage, Loud adds extra push there, and a quiet card adds none.",
       also: ["Should I play loud or quiet cards?", "When should I play a quiet card?"],
     },
   ],
@@ -196,13 +193,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "calm-stays",
       q: "Does calming a thing let it out of the cage?",
-      a: "No. A calm takes off panic alone, so the thing stays in the cage with its nerve full.",
+      a: "No. A calm takes off extra push alone, so the thing stays broken, and in the cage.",
       also: ["Will Duck let a thing out?", "Can a calm free a thing?", "Does it leave the cage if I calm it?"],
     },
     {
       id: "when-calm",
       q: "When should I calm the cage?",
-      a: "A calm takes off the panic that is there as you play it, and a loud card after it adds panic again. Each point of panic you take off is one bar less to put up.",
+      a: "A calm takes off the extra push that is there as you play it, and a loud card after it adds more. Each point you take off is one bar less to put up.",
       also: ["Is calming the cage worth it?", `When do I play ${cardName("duck")}?`],
     },
   ],
@@ -349,7 +346,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hard-differs",
       q: "What is different on Hard?",
-      a: `On Hard, each boss and each Hard fight's big thing has at least ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it. ${hardMore.join(" ")}`,
+      a: `On Hard, each boss and each Hard fight's big thing takes at least ${hardNerve} more Fright to break. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it. ${hardMore.join(" ")}`,
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
   ],
