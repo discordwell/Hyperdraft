@@ -1,7 +1,8 @@
 // The title: the name, the ways to begin and to go on, under Hard and Regular one line of what each changes, and nothing
 // told (own.md; the lead, 2026-12-23). Once a captain looks ahead by them, the lines are "He looks as far ahead as you do."
 // and "He looks one turn ahead." Plain until there is a picture for it. It is drawn in Node too, before the script has
-// come, so nothing here reads the window while it renders.
+// come, so nothing here reads the window while it renders. No orange on black, here or anywhere in the game: what is pressed
+// first has the pale blue white of the page's own first button (the owner, by the lead, 2026-12-23).
 
 import { useState } from "react";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
@@ -20,7 +21,7 @@ const CSS = `
 .sa-title .sa-go{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
 .sa-title button{text-transform:none;letter-spacing:normal;font:700 clamp(18px,2.8vh,24px)/1.1 var(--font-display);padding:12px 20px;text-align:left;display:grid;gap:3px;align-content:start}
 .sa-title button small{font:500 14px/1.25 var(--font-body)}
-.sa-title .sa-first{background:var(--game-amber);color:var(--game-dark);border-color:var(--game-amber)}
+.sa-title .sa-first{background:var(--game-first);color:var(--game-dark);border-color:var(--game-white)}
 .sa-title .sa-say{font-size:15px}
 `;
 
