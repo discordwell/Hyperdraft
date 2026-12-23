@@ -46,3 +46,11 @@ What said No by a shake before: the shop's price and the catch (6 px, 240 ms), a
 Now: shop.tsx NO (teeth meet 100, open 250, her arm back 228; parts `mouth`, `reach-1`, `reach-2`, `hers` in skin/stops/shop.ts); carried.ts for all else (10 px out, home past it by 3, three threads of current, 260 ms; a card let go: along its way home, 240 ms); a fish: pushed 24 px toward Maren once, bubbles the same way (live.ts carries). Motion off: nothing moves, the words and the red stay.
 Stones' words: offered.tsx saidEnd (they end 14 px before the first kin that swims as high).
 Played at 1728x934 with the mouse: Nip, then a source while the Nip fish was still under way: both go through; a card too dear comes back with "1 mana short." On 844x390 by touch: Nip lands on the dived hunter.
+
+## 12:30 to 13:10 UTC: the shell's refusal, bar 10, 5, 4
+- The shell now shakes every refused thing (ui/refused.ts). Ours listens to `yard-refuses`: carried.ts `answers` (preventDefault, says why itself), shop.tsx in the capture phase. Filmed at the cleaners and on UNDO; client/test/refused.browser.ts seeks the animations, so a slow machine tells the truth. Landed 1ac5b0ffbe.
+- Bar 10: KeepsakeForSale's tip opens by no pointer on a desk (`hovers: phone`).
+- Bar 5: client/board/numbers.ts `makeRoom`; scene.tells() is the one way a number comes up. Film pr (scene b5: four strikers on the Snake Mackerel). Landed 27d093479f.
+- Bar 4: hand.tsx `meant`: the hand's `rule` is what the card's own marked words mean, three at most, with its number; everyday words left to their own marks (EVERYDAY).
+- ~/wt/works-land is a link to ~/wt/works: never check anything out there. Never edit a file while filming: the page reloads and the camera hangs (re.sh).
+- /tmp/land.txt is written by another lane too: use a name of my own.

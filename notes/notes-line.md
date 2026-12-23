@@ -27,3 +27,5 @@ Times
 
 12:28 `1fe68415f8`: what is said of a thing on the line stands beside it; long catch numbers fit.
 The checks deck.browser and homing.browser (phone) of 12:20 to 12:35 ran in an older copy than the page, which by then had "nobody stays home but whom she sends": run them in the page's own commit.
+13:00 A stranger with the shop's still alone: 175 first, "sure"; 32 second; LEAVE "sure"; the net was a cage or lantern to it, and what can be pressed on the line was a guess.
+13:03 The camera (5892) and the page (5891) are stopped. Nothing of mine is unlanded; deck.browser is with choices (board 12:56 and 13:03).

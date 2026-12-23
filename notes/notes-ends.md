@@ -20,3 +20,9 @@ Next: bosses' longer ends (Broadbill one long furrow, Glim's light out and the w
 - client/hers.tsx (new): Fell (Maren lying, who beat her, Gang), Gang (her whole deck of followers down the road, places by placesRound), used by slope.tsx `ended` and ended.tsx Won. skin/her-lies.ts her drawing, ART.fell(act). PgObs.hunts = run.closed.length.
 - ended.tsx: one line (endingSaid) at the lower left, TITLE and NEW RUN in END TURN's band. No Strip, no heart, no catch, no LastRuns (the title has them).
 - To do: film the motion (k-boss1 = dies to Gloves at END TURN), phone 844x390, MOTION off, fast click, tests run.test look.test, land, a still into ~/coordinator/stills/ends.jpg, board line; then the suite's result ~/play/ends/suite.log.
+## 13:00 bar 7 landed: bf24309f2b
+- sand of a beaten hunter in the bed's colour: e8f35c1c3f (bedIn in skin/shore.ts).
+- a boss's way in: Scene.dusks (dark from the page's first frame), Board.nears, sameHunt, Scene.leaps (a press moves the loom as far as the replay), fight.tsx LOOMS (controls), live.floor (sand). Test looms.test.tsx "finds her on her way down".
+- tools: ~/play/ends/gate.sh BOSS MS STEP 1426 801 "times" (map -> boss), gates.ts makes gate-*.json; gate-plain (hard fight at 768 242).
+- suite2 (a58c4d9c6e): 630 of 631, promised.test timed out on a crowded worker.
+- NEXT: from a boss's death to the next act; o-first / o-second2 stills.
