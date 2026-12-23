@@ -356,24 +356,18 @@ function fresh(was: Element, now: Element): readonly HTMLElement[] {
  * The card comes to the middle of the page as what it was, goes through a hoop of the den's yard and is on the other side of
  * it what it is now; what is new on it lights, piece by piece, and it goes home.
  */
-function practised(g: Going, pair: Element, at: number): void {
+function practised(g: Going, pair: Element): ((at: number) => void) | null {
   const [old, up] = pair.querySelectorAll<HTMLElement>(".card");
-  if (old === undefined || up === undefined) return;
+  const lies = old === undefined ? null : boxOf(g.app, old);
+  if (old === undefined || up === undefined || lies === null) return null;
   const [W, H] = [g.app.offsetWidth, g.app.offsetHeight];
-  const lies = boxOf(g.app, old);
-  if (lies === null) return;
   const phone = g.app.dataset["form"] === "phone";
   const size = ((phone ? 0.62 : 0.47) * H) / lies.h;
   const [w, h] = [lies.w * size, lies.h * size];
   const ring = { x: W / 2, y: H * (phone ? 0.53 : 0.52), rx: h * 0.15, ry: h * 0.62 };
   const [from, to] = [ring.x - w * 0.86, ring.x + w * 0.8];
-  const [comes, through, reads] = [260, 370, 470];
-  const [t1, t2, t3] = [at + comes, at + comes + through, at + comes + through + reads];
-
   const dark = hung(g, "", { x: ring.x, y: ring.y, w: 1.7 * h, h: 1.2 * h }, 2);
   dark.el.style.background = "radial-gradient(closest-side, var(--ink) 30%, transparent)";
-  g.parts.push({ at, ms: t3 + 300 - at, draw: (k) => { const t = k * (t3 + 300 - at); dark.to(ring.x, ring.y, 2, 0, 0.82 * Math.min(1, t / 240, Math.max(0, (t3 + 300 - at - t) / 300))); }, end: () => dark.el.remove() });
-
   const it = DEEP.now().it;
   const half = (near: boolean): Carried => hung(g, it?.hoopArt(g.act, 100 * (ring.rx / ring.ry), 100, near, 9) ?? "", { x: ring.x, y: ring.y, w: 2 * (ring.rx + 0.09 * ring.ry), h: 2 * 1.09 * ring.ry });
   const far = half(false);
@@ -385,38 +379,44 @@ function practised(g: Going, pair: Element, at: number): void {
   g.layer.appendChild(film.el);
   const near = half(true);
   away(g, old);
-  b.el.style.visibility = "hidden";
+  b.el.style.display = "none";
   const news = fresh(a.el, b.el);
   for (const n of news) Object.assign(n.style, { display: "inline-block", willChange: "transform" });
-  film.to(ring.x, ring.y, 1, 0, 0);
+  for (const o of [film, dark, far, near]) o.to(ring.x, ring.y, 1, 0, 0);
 
-  // The hoop swings in, stands while the card goes through, and swings up and off.
-  const hoop = (x: number, y: number, turn: number, seen: number): void => [far, near].forEach((o) => o.to(x, y, 1, turn, seen));
-  g.parts.push(
-    { at, ms: comes, draw: (k) => hoop(ring.x + 60 * (1 - slowed(k)), ring.y - 40 * (1 - slowed(k)), 14 * (1 - slowed(k)), Math.min(1, k * 1.8)) },
-    { at: t1, ms: through, draw: (k) => hoop(ring.x + 5 * Math.sin(Math.PI * 3 * k) * (1 - k), ring.y, 2.4 * Math.sin(Math.PI * 3 * k), 1) },
-    { at: t2, ms: 360, draw: (k) => hoop(ring.x - 30 * k, ring.y - 90 * k * k, -10 * k, 1 - k), end: () => [far, near].forEach((o) => o.el.remove()) },
-  );
-  // It is held up by both of its faces, and the hoop's plane is where the one ends and the other begins.
-  const at0 = { x: a.x, y: a.y };
-  const cut = (x: number): void => {
-    const left = Math.max(-0.1, Math.min(1.1, (ring.x - x) / w + 0.5)) * 100;
-    a.el.style.clipPath = `inset(-5% ${100 - left}% -5% -5%)`;
-    b.el.style.clipPath = `inset(-5% -5% -5% ${left}%)`;
+  return (at) => {
+    const [comes, through, reads] = [260, 370, 470];
+    const [t1, t2, t3] = [at + comes, at + comes + through, at + comes + through + reads];
+    const lasts = t3 + 300 - at;
+    g.parts.push({ at, ms: lasts, draw: (k) => dark.to(ring.x, ring.y, 2, 0, 0.82 * Math.min(1, (k * lasts) / 240, ((1 - k) * lasts) / 300)), end: () => dark.el.remove() });
+    // The hoop swings in, stands while the card goes through, and swings up and off.
+    const hoop = (x: number, y: number, turn: number, seen: number): void => [far, near].forEach((o) => o.to(x, y, 1, turn, seen));
+    g.parts.push(
+      { at, ms: comes, draw: (k) => hoop(ring.x + 60 * (1 - slowed(k)), ring.y - 40 * (1 - slowed(k)), 14 * (1 - slowed(k)), Math.min(1, k * 1.8)) },
+      { at: t1, ms: through, draw: (k) => hoop(ring.x + 5 * Math.sin(Math.PI * 3 * k) * (1 - k), ring.y, 2.4 * Math.sin(Math.PI * 3 * k), 1) },
+      { at: t2, ms: 360, draw: (k) => hoop(ring.x - 30 * k, ring.y - 90 * k * k, -10 * k, 1 - k), end: () => [far, near].forEach((o) => o.el.remove()) },
+    );
+    // It is held up by both of its faces, and the hoop's plane is where the one ends and the other begins.
+    const at0 = { x: a.x, y: a.y };
+    const cut = (x: number): void => {
+      const left = Math.max(-0.1, Math.min(1.1, (ring.x - x) / w + 0.5)) * 100;
+      a.el.style.clipPath = `inset(-5% ${100 - left}% -5% -5%)`;
+      b.el.style.clipPath = `inset(-5% -5% -5% ${left}%)`;
+    };
+    g.parts.push(
+      { at, ms: comes, draw: (k) => { const q = both(k); a.to(lerp(at0.x, from, q), lerp(at0.y, ring.y, q) - 26 * Math.sin(Math.PI * q), lerp(1, size, slowed(k)), -5 * Math.sin(Math.PI * k)); } },
+      { at: t1, ms: 0, end: () => (say("card.through"), (b.el.style.display = "")) },
+      { at: t1, ms: through, draw: (k) => { const x = lerp(from, to, both(k)); const y = ring.y - 8 * Math.sin(Math.PI * k); const s = size * (1 + 0.04 * Math.sin(Math.PI * k)); a.to(x, y, s); b.to(x, y, s); cut(x); film.to(ring.x, ring.y, 1, 0, Math.abs(x - ring.x) < w / 2 ? 0.95 : 0); }, end: () => (a.el.remove(), film.el.remove(), (b.el.style.clipPath = "none")) },
+    );
+    for (const k of [0.32, 0.45, 0.58, 0.7]) g.parts.push({ at: t1 + through * k, ms: 0, end: () => bubbles(g, g.t, { x: ring.x, y: ring.y }, 5, h * 0.42, k) });
+    // It is better: the card springs, and each thing that is new on it after it.
+    g.parts.push({ at: t2, ms: 0, end: () => (say("card.better"), rings(g, g.t, { x: to, y: ring.y }, h * 0.8, 0.9), bubbles(g, g.t, { x: to, y: ring.y + h * 0.3 }, 12, w * 0.6)) });
+    g.parts.push({ at: t2, ms: reads, draw: (k) => { const spring = Math.exp(-5 * k) * Math.sin(k * 19); b.to(to + 10 * k, ring.y - 6 * k, size * (1 + 0.1 * spring), 2.4 * spring); b.el.style.filter = `drop-shadow(0 0 ${26 * (1 - k) + 6}px var(--game-glow))`; } });
+    news.forEach((n, i) =>
+      g.parts.push({ at: t2 + 40 + i * 70, ms: 420, draw: (k) => { const s = 1 + 0.5 * Math.exp(-3 * k) * Math.sin(Math.PI * Math.min(1, k * 1.6)); n.style.transform = `scale(${s})`; n.style.filter = `drop-shadow(0 0 ${9 * (1 - k)}px var(--game-glow))`; } }),
+    );
+    home(g, b, t3, () => ({ x: to + 10, y: ring.y - 6, size }), deckMark(g), (mark) => (say("card.home"), lands(g, mark)));
   };
-  g.parts.push(
-    { at, ms: comes, draw: (k) => { const q = both(k); a.to(lerp(at0.x, from, q), lerp(at0.y, ring.y, q) - 26 * Math.sin(Math.PI * q), lerp(1, size, slowed(k)), -5 * Math.sin(Math.PI * k)); } },
-    { at: t1, ms: 0, end: () => (say("card.through"), (b.el.style.visibility = "visible")) },
-    { at: t1, ms: through, draw: (k) => { const x = lerp(from, to, both(k)); const y = ring.y - 8 * Math.sin(Math.PI * k); const s = size * (1 + 0.04 * Math.sin(Math.PI * k)); a.to(x, y, s); b.to(x, y, s); cut(x); film.to(ring.x, ring.y, 1, 0, Math.abs(x - ring.x) < w / 2 ? 0.95 : 0); }, end: () => (a.el.remove(), film.el.remove(), (b.el.style.clipPath = "none")) },
-  );
-  for (const k of [0.32, 0.45, 0.58, 0.7]) g.parts.push({ at: t1 + through * k, ms: 0, end: () => bubbles(g, g.t, { x: ring.x, y: ring.y }, 5, h * 0.42, k) });
-  // It is better: the card springs, and each thing that is new on it after it.
-  g.parts.push({ at: t2, ms: 0, end: () => (say("card.better"), rings(g, g.t, { x: to, y: ring.y }, h * 0.8, 0.9), bubbles(g, g.t, { x: to, y: ring.y + h * 0.3 }, 12, w * 0.6)) });
-  g.parts.push({ at: t2, ms: reads, draw: (k) => { const spring = Math.exp(-5 * k) * Math.sin(k * 19); b.to(to + 10 * k, ring.y - 6 * k, size * (1 + 0.1 * spring), 2.4 * spring); b.el.style.filter = `drop-shadow(0 0 ${26 * (1 - k) + 6}px var(--game-glow))`; } });
-  news.forEach((n, i) =>
-    g.parts.push({ at: t2 + 40 + i * 70, ms: 420, draw: (k) => { const s = 1 + 0.5 * Math.exp(-3 * k) * Math.sin(Math.PI * Math.min(1, k * 1.6)); n.style.transform = `scale(${s})`; n.style.filter = `drop-shadow(0 0 ${9 * (1 - k)}px var(--game-glow))`; } }),
-  );
-  home(g, b, t3, () => ({ x: to + 10, y: ring.y - 6, size }), deckMark(g), (mark) => (say("card.home"), lands(g, mark)));
 }
 
 // ---- the whole of a step ----------------------------------------------------------------------------------------------------
@@ -439,7 +439,6 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
   const g: Going = { app, layer, rules, act, parts: [], t: 0, rate, owed: {}, put: [] };
 
   const pay = (thing: Box | null): { readonly at: number; readonly push: Point } => (b.gold < 0 && thing !== null ? paid(g, -b.gold, thing) : { at: 0, push: { x: 0, y: -8 } });
-  let next = 0;
   const things = (): readonly { readonly el: Element; readonly goes: (c: Carried, at: number, push: Point) => void }[] => [
     ...b.cards.flatMap(({ offer }) => {
       const el = offer === null ? null : app.querySelector(`[data-card-uid="${offer.uid}"][data-card-zone="${offer.from}"]`);
@@ -463,17 +462,23 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
   const all = things();
   const pair = b.bettered.length === 0 ? null : app.querySelector(`[data-pair="${b.bettered[0]}"]`);
   const first = all[0]?.el ?? pair?.querySelector(".card") ?? null;
-  const { at, push } = pay(first === null ? null : boxOf(app, first));
-  for (const { el, goes } of all) {
+  const lay = first === null ? null : boxOf(app, first);
+  const carried = all.flatMap(({ el, goes }) => {
     const c = copied(g, el, el.matches(".card") ? 1 : 3);
-    if (c === null) continue;
+    if (c === null) return [];
     away(g, el);
     // It gives a little under the press, and is held until it is paid for.
     g.parts.push({ at: 0, ms: 130, draw: (k) => c.to(c.x, c.y, 1 - 0.045 * Math.sin(Math.PI * k)) });
-    goes(c, at + next, push);
-    next += 90;
-  }
-  if (pair !== null) practised(g, pair, at === 0 ? 0 : at - 120);
+    return [{ c, goes }];
+  });
+  const better = pair === null ? null : practised(g, pair);
+  if (carried.length === 0 && better === null) return g;
+  // The page after it is there by now, and whoever is on it.
+  g.parts.push({ at: 0, ms: 0, end: () => {
+    const { at, push } = pay(lay);
+    carried.forEach(({ c, goes }, i) => goes(c, at + 90 * i, push));
+    better?.(Math.max(0, at - 120));
+  } });
   return g;
 }
 
