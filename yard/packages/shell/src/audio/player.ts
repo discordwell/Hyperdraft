@@ -33,10 +33,14 @@ export type AudioWorld = {
   element(files: readonly string[]): HTMLMediaElement | null;
   /** Resolves when the page waits for none of its pictures: a track's file, megabytes long, is asked for then. Absent: at once. */
   calm?(): Promise<void>;
+  /** Resolves when the page has a moment to spare, and soon in any case: a sound nobody has asked for yet is drawn then. Absent: at once. */
+  rest?(): Promise<void>;
 };
 
 /** The longest a track waits for the page's pictures, in ms. */
 const LONGEST_HUSH = 20_000;
+/** The longest the next sound to be drawn ahead waits for the page to rest, in ms. */
+const LONGEST_WAIT = 250;
 
 /** A drawing rendered offline in the browser. */
 async function offline(draw: (ctx: BaseAudioContext) => void | Promise<void>, seconds: number, channels: number, rate: number): Promise<AudioBuffer> {
@@ -94,6 +98,7 @@ export function browserWorld(): AudioWorld {
       return el;
     },
     calm: () => Promise.race([quiet(), new Promise<void>((go) => setTimeout(go, LONGEST_HUSH))]),
+    rest: () => new Promise((go) => void (typeof requestIdleCallback === "undefined" ? setTimeout(go, 30) : requestIdleCallback(() => go(), { timeout: LONGEST_WAIT }))),
   };
 }
 
@@ -169,6 +174,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly mix: Mix;
   private settings: Settings;
   private ctx: AudioContext | null = null;
+  /** The context made before the press that starts it (`GameAudio.early`). */
+  private made: AudioContext | null = null;
   private buses: Buses | null = null;
   private readonly takes = new Map<string, Promise<readonly (AudioBuffer | null)[]>>();
   private readonly drawn = new Map<string, readonly (AudioBuffer | null)[]>();
@@ -225,7 +232,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     }
     let ctx: AudioContext;
     try {
-      ctx = this.world.context();
+      ctx = this.made ?? this.world.context();
     } catch (e) {
       this.noteError(`no audio context: ${String(e)}`);
       return;
@@ -275,10 +282,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       touch(m);
     }
     this.layBeds();
-    // Every take drawn now, one at a time, so the first hit is not late.
-    void (async () => {
-      for (const id of Object.keys(this.audio.sounds)) await this.takesOf(id);
-    })();
+    // Every take drawn now, one sound at a time as the page has a moment for it, so the first hit is not late.
+    void this.drawTakes(Object.keys(this.audio.sounds), () => true);
   }
 
   setSettings(s: Settings): void {
@@ -321,15 +326,38 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.layBeds();
   }
 
-  /** `GameAudio.early`: the page's loops, then the interface's sounds, while nobody has pressed anything yet. */
+  /** Draws these sounds one after another, each when the page has a moment to spare, for as long as `on` says. */
+  private async drawTakes(ids: readonly string[], on: () => boolean): Promise<void> {
+    for (const id of ids) {
+      if (this.takes.has(id)) continue;
+      await this.world.rest?.();
+      if (!on()) return;
+      await this.takesOf(id);
+    }
+  }
+
+  /**
+   * `GameAudio.early`: what sound comes out of, the page's loops, then the interface's sounds, while nobody has pressed
+   * anything yet. The browser asks the machine for its sound as the first context is made, and the page stands still until
+   * the answer comes: on the press, whatever it did froze under the player's hand (a game's first card, 2026-12-23).
+   */
   private async drawEarly(): Promise<void> {
     if (this.audio.early !== true || !this.settings.sound) return;
     await this.world.calm?.();
+    await this.world.rest?.();
+    if (this.ctx === null && this.made === null)
+      try {
+        this.made = this.world.context();
+        // A browser that lets a page sound before any press would have it run from here on.
+        if (this.made.state === "running") void this.made.suspend();
+      } catch {
+        // The press makes it, and says what is wrong.
+      }
     for (const id of this.wanted) {
       const bed: AudioBed | undefined = this.audio.beds[id];
       if (this.ctx === null && bed !== undefined && !("files" in bed)) await this.loopOf(id, bed).done;
     }
-    for (const [id, s] of Object.entries(this.audio.sounds)) if (this.ctx === null && s.bus === "ui") await this.takesOf(id);
+    await this.drawTakes(Object.entries(this.audio.sounds).flatMap(([id, s]) => (s.bus === "ui" ? [id] : [])), () => this.ctx === null);
   }
 
   /**

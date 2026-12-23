@@ -512,7 +512,7 @@ describe("the beds a page plays", () => {
     expect(beds(p.world, BEDS.sea)).toHaveLength(1);
   });
 
-  it("are drawn before the first press for a game that asks so, once no picture is awaited, and make no context", async () => {
+  it("are drawn before the first press for a game that asks so, once no picture is awaited, with the one context they are then heard through", async () => {
     let still: () => void = () => undefined;
     const drawn: DrawnBed[] = [];
     class Busy extends RecordingWorld {
@@ -530,11 +530,12 @@ describe("the beds a page plays", () => {
       still();
       await flush();
       expect(drawn).toEqual(early ? [BEDS.sea, BEDS.music] : []);
-      expect([p.world.takes.length, p.world.contexts, p.world.started.length]).toEqual([early ? 1 : 0, 0, 0]);
+      expect([p.world.takes.length, p.world.contexts, p.world.started.length]).toEqual([early ? 1 : 0, early ? 1 : 0, 0]);
       p.press();
       await flush();
       expect(drawn).toEqual([BEDS.sea, BEDS.music]);
       expect(p.world.bedsHeard()).toEqual([BEDS.sea, BEDS.music]);
+      expect(p.world.contexts).toBe(1);
     }
   });
 
@@ -546,6 +547,28 @@ describe("the beds a page plays", () => {
     const folded = foldTail(buffer(2, 14, 1, 1), 10, (c, l, r) => buffer(c, l, r));
     expect(folded.length).toBe(10);
     expect([...folded.getChannelData(1)]).toEqual([2, 2, 2, 2, 1, 1, 1, 1, 1, 1]);
+  });
+});
+
+describe("the sounds a game has", () => {
+  // Regression (2026-12-23): some hundred of them were drawn back to back from the first press on, under the first things a player did.
+  it("are drawn one after another as the page rests, and one that is asked for before its turn at once", async () => {
+    const rests: (() => void)[] = [];
+    class Slow extends RecordingWorld {
+      rest = (): Promise<void> => new Promise((go) => void rests.push(go));
+    }
+    const p = page(table({ sounds: { page: SOUNDS.page, blow: SOUNDS.blow } }), struck, new Slow());
+    const drawn = () => p.world.takes.map((d) => ("sound" in d ? d.sound : null));
+    p.press();
+    await flush();
+    expect(drawn()).toEqual([]);
+    rests.shift()!();
+    await flush();
+    expect(new Set(drawn())).toEqual(new Set([SOUNDS.page]));
+    p.store.newRun("regular");
+    await flush();
+    await p.play(p.hit());
+    expect(takes(p.world, SOUNDS.blow)).toHaveLength(1);
   });
 });
 
