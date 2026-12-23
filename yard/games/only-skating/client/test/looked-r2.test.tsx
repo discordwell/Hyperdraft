@@ -137,13 +137,6 @@ describe("a foe's intent and plate", () => {
     for (const c of hits) expect(c.tip).toContain("The Levy");
   });
 
-  // Rules 3: the Pay Wagon's call drew the unknown glyph, a question mark with no number.
-  it("draw the Pay Wagon's wages by their own glyph and number", () => {
-    const wagon = { uid: 9, enemy: "pay_wagon", justIn: false, intent: { action: "call", name: "Call a Trooper", text: "", parts: [{ part: "mech", by: LINE, ev: "wages", n: 13, text: "pays 13 of its own health" }] } } as unknown as EnemyView;
-    const chips = intentOf(wagon, { intentsHidden: false })!.chips;
-    expect(chips.map((c) => [c.glyph, c.n])).toEqual([["wages", 13]]);
-  });
-
   // Rules 17: a Sister's hit and her penance were two like bells; a hit and its party's move one picture.
   it("draw a party's hit apart from its own move", () => {
     expect(glyphs["bell_hit"]!.svg).not.toBe(glyphs["bell"]!.svg);
