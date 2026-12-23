@@ -313,6 +313,8 @@ export type Rig = {
   art: string;
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   dark: boolean;
+  /** With no keyline round it (`StageFigure.bare`). */
+  bare: boolean;
   /** The pose it stands in at rest: the first of its poses. */
   rest: string;
   /** Every pose it has, its idle first (StageTable.poses). */
@@ -521,6 +523,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     kind,
     art: "",
     dark: false,
+    bare: false,
     rest: "idle",
     poses: ["idle"],
     pictured: new Set(),
@@ -863,6 +866,7 @@ export class Director {
     const changed = r.art !== f.art;
     r.side = f.faces === "right" ? 1 : -1;
     r.dark = f.dark;
+    r.bare = f.bare === true;
     r.lifts = f.lifts ?? {};
     if (!changed && r.weight === f.weight) return;
     r.art = f.art;

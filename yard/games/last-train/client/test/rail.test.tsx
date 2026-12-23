@@ -116,6 +116,27 @@ describe("how fast the train goes", () => {
     expect(saved.way).toBe(0);
   });
 
+  // Regression (a look at a won run's page, 2026-12-23): she slid into the last field on locked wheels.
+  it("rolls in on turning wheels: as far along the line as she comes nearer, slower and slower, and then she stands", () => {
+    const travel = new Travel();
+    travel.arrives(1500, 1000);
+    const from = travel.way;
+    let pace = Number.POSITIVE_INFINITY;
+    for (let t = 0; t < 990; t += 16) {
+      travel.step(16);
+      expect(travel.way - from + travel.left).toBeCloseTo(1500, 6);
+      if (t > 0) expect(travel.pace).toBeLessThanOrEqual(pace + 1e-9);
+      pace = travel.pace;
+    }
+    for (let t = 0; t < 200; t += 16) travel.step(16);
+    expect([travel.left, travel.pace, travel.stands]).toEqual([0, 0, true]);
+    expect(travel.way - from).toBeCloseTo(1500, 6);
+    // Where nothing moves she stands there at once.
+    const there = new Travel();
+    there.arrives(1500, 0);
+    expect([there.left, there.stands]).toEqual([0, true]);
+  });
+
   it("runs quicker while the turn's cars fire, and settles by itself where nothing says they are done", () => {
     const travel = new Travel();
     travel.car();

@@ -33,7 +33,7 @@ describe("Act 3's foes", () => {
     hound: { at: "alongside", hard: ["116", "pack 2", "pack 6, +2", "pack 2, +3"], regular: ["99", "pack 2", "pack 6, +2", "pack 2, +3"] },
     night_rider: { at: "ahead", hard: ["142", "hit 10, +2", "block 8", "hit 25, +3"], regular: ["121", "hit 9, +2", "block 8", "hit 21, +3"] },
     night_herd: { at: "ahead", hard: ["50", "drag 1", "block 6", "block 3"], regular: ["43", "drag 1", "block 6", "block 3"] },
-    vulture: { at: "alongside", hard: ["118", "block 6", "again", "hit 9, +1", "hit 8x2", "hook", "hit 28, +2"], regular: ["100", "block 6", "again", "hit 8, +1", "hit 7x2", "hook", "hit 24, +2"] },
+    vulture: { at: "alongside", hard: ["118", "block 6", "again", "hit 9, +1", "hit 8x2", "hook:blocker", "hit 28, +2"], regular: ["100", "block 6", "again", "hit 8, +1", "hit 7x2", "hook:blocker", "hit 24, +2"] },
     mail_engine: { at: "alongside", hard: ["168", "hit 10, +1", "hit 30, +1"], regular: ["143", "hit 9, +1", "hit 26, +1"] },
     gun_car: { at: "alongside", hard: ["108", "hit 4x3", "hit 6x2, block 6"], regular: ["92", "hit 3x3", "hit 5x2, block 6"] },
     mail_van: { at: "alongside", hard: ["100", "freeze:third", "every foe +2, with no press, block 6"], regular: ["85", "freeze:third", "every foe +2, with no press, block 6"] },
@@ -41,7 +41,7 @@ describe("Act 3's foes", () => {
     trestle_foreman: { at: "ahead", hard: ["260", "hit 19, +3", "drag 1, hit 14, +3", "hit 25, +3"], regular: ["221", "hit 16, +3", "drag 1, hit 12, +3", "hit 21, +3"] },
     sawyer: { at: "ahead", hard: ["102", "cut", "hit 10, +1"], regular: ["87", "cut", "hit 9, +1"] },
     hangmans_widow: { at: "alongside", hard: ["330", "hit 19, +3", "block 12, hit 16, +3", "hit 27, +3"], regular: ["281", "hit 16, +3", "block 12, hit 14, +3", "hit 23, +3"] },
-    her_hook: { at: "alongside", hard: ["70", "hook", "hit 8, +1"], regular: ["60", "hook", "hit 7, +1"] },
+    her_hook: { at: "alongside", hard: ["70", "hook:rear", "hit 8, +1"], regular: ["60", "hook:rear", "hit 7, +1"] },
     devil: { at: "alongside", hard: ["440", "hit 42, +3", "drag 1", "pull, hit 44, +3", "block 20"], regular: ["330", "hit 29, +3", "drag 1", "pull, hit 31, +3", "block 20"] },
     devil_aboard: { at: "aboard", hard: ["670", "hit 34, +4", "again", "block 20", "kick 32, hit 19x2, +4", "drag 1", "kick 32, hit 33, +4"], regular: ["503", "hit 24, +4", "again", "block 20", "kick 22, hit 13x2, +4", "drag 1", "kick 22, hit 23, +4"] },
   });
@@ -61,6 +61,20 @@ describe("Act 3's foes", () => {
 
   it("hides the Drovers' move until something hits them that turn, and nobody else's", () => {
     expect(Object.keys(ACT3_FOES).filter((k) => foeData(k as keyof typeof ACT3_FOES).smoke === true)).toEqual(["drover"]);
+  });
+
+  // Two great blows in one turn, or two carriages gone in one, would be no question but a wall.
+  it("the Vultures take turn about: one great blow a turn at most and one bag, and each bird's blow the turn after its bag", () => {
+    let s = braces("a3_birds", "hard");
+    const moves = Array.from({ length: 10 }, () => {
+      const now = shown(s).map(([, name]) => name);
+      s = turnOn(edit(s, (es) => void (es.run.hp = 900), game));
+      return now;
+    });
+    for (const now of moves) for (const one of ["Doggy Bag", "Main Course"]) expect(now.filter((m) => m === one).length).toBeLessThan(2);
+    const [bags, blows] = ["Doggy Bag", "Main Course"].map((one) => moves.flatMap((now, t) => now.flatMap((m, bird) => (m === one ? [[bird, t]] : [])))) as [number[][], number[][]];
+    expect(bags.length).toBeGreaterThan(5);
+    expect(blows).toEqual(bags.map(([bird, t]) => [bird, t! + 1]).filter(([, t]) => t! < moves.length));
   });
 
   it("puts nothing on top of a boss's own health on Hard", () => {
@@ -159,6 +173,8 @@ const SLOW: Line = { lays: ["coal_shovel@1", "steam_hammer@2", "headbutt@5", "co
 type Asks = { readonly fight: FightKey; readonly asks: string; readonly deck: readonly CardKey[]; readonly answers: Line; readonly not: Line; readonly notDeck?: readonly CardKey[]; /** 1: with every card upgraded, where the plain ones would not see the fight out. */ readonly tier?: 0 | 1 };
 /** Two cheap ones laid first, at the back, for whoever climbs on there. */
 const SEATS: Line = { lays: ["headbutt@6", "brace@5", "steam_hammer@2", "coal_shovel@1", "steam_hammer@4", "coal_shovel@3"], aTurn: 2, plays: HITS };
+/** The Hammers at the back, behind one small carriage and what stands with it. */
+const BEHIND = ["headbutt@2", "coal_shovel@3", "steam_hammer@4", "coal_shovel@5", "steam_hammer@6"] as const;
 /** Six carriages, the good ones in the middle. */
 const WHOLE: Line = { ...PAIRS, lays: [...PAIRS.lays, ...TAIL] };
 const ASKS: readonly Asks[] = [
@@ -203,9 +219,9 @@ const ASKS: readonly Asks[] = [
     not: { lays: [], plays: ["steam_hammer", ...HITS] },
   },
   {
-    fight: "a3_birds", asks: "Each in turn carries off your back carriage, and holds it till it falls: what rides last?", deck: GUNS,
-    answers: { ...PAIRS, lays: [...PAIRS.lays, ...TAIL] },
-    not: { ...PAIRS, lays: ["headbutt@1", "brace@2", "coal_shovel@3", "steam_hammer@4", "coal_shovel@5", "steam_hammer@6"] },
+    fight: "a3_birds", asks: "Each in turn carries off the carriage that gained you the most Block, or the back one if none did: what do you let it take?", deck: GUNS,
+    answers: { ...PAIRS, lays: ["brace@1", ...BEHIND] },
+    not: { ...PAIRS, lays: ["headbutt@1", ...BEHIND] },
   },
   {
     fight: "a3_mail", asks: "The post makes all three stronger, and the one that hits three times the most of all: which goes first?", deck: GUNS,

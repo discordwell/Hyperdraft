@@ -20,7 +20,7 @@ export const SIGN_SAYS = {
   guard: { title: "Block", line: "It gains the number beside it in Block." },
   drag: { title: "Drag", line: "It adds the number beside it to your Drag." },
   board: { title: "Climbs aboard", line: "It climbs aboard one of your carriages, which then sits out." },
-  hook: { title: "Hooks a carriage", line: "It takes your back carriage off the train and holds it." },
+  hook: { title: "Hooks a carriage", line: "It takes one of your carriages off the train and holds it." },
   pull: { title: "Destroys your hardest hitter", line: "It destroys the carriage that hit hardest in your last pass." },
   light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass, and burns up as that turn ends." },
   build: { title: "Builds a model", line: "It builds a model out of its own health, and hits you and your back carriage for the number beside it." },

@@ -18,7 +18,7 @@
   "ash_blanket": {
    "name": "Ash Blanket",
    "paint": "bone",
-   "card": "An old-fashioned iron bed, painted bone white, seen from the side and a little from above, with round knobs on its posts, and over it a thick quilt of bone-white squares, tucked in smooth and tight, falling in one big soft shape that fills most of the picture. Tucked up in it in a row, their tops on one long white pillow, lie three hot cinders: rough many-sided lumps of dark slate-grey clinker with thin bright lemon-white cracks glowing in them, no faces, no eyes, only lumps. The smallest, at the end, wears a little white nightcap with a bobble. A thread of pale smoke goes up from under the quilt's edge, as quiet as a snore. The picture is nearly all white against an iron-blue night of far chimneys and steam, soft and out of focus, with a pale halo round the bed and only two or three sparks.",
+   "card": "Where we see it from: straight from above, as one looks down at a sleeper from the foot of a lamp post. One thick quilt, bone white, stitched in big soft squares, fills the picture from edge to edge; the bed it lies on stands on the deck of a carriage, a little aslant, its pillow toward the right. Just right of the middle, in one slanting row on the big white pillow, lie three hot cinders side by side, each as large as a loaf: three round black lumps of coal with lemon-white cracks. Somebody has tucked them in: the quilt is drawn up over all three together and folded back once, neatly, as one does under a chin. The lumps have no faces. They are going to sleep. In the first the cracks have gone dark, and one thread of smoke stands over it; the second still glimmers; only the third is still bright. Nobody else is in the picture. Made as small as a stamp it still reads as three black lumps in a row on a white pillow, with a great white quilt drawn up to them. It is the middle of an iron-blue night and as quiet as snow: a high pale moon shines from the upper left, the tops of the quilt's squares are bone white and the seams between them soft blue. In the lower corners, past the edge of the bed, one sees the planks of the deck and beside them the sleepers of the track running by, dark and blurred. One distance, an arm and a half above the pillow, and no horizon. This is a second take, which has one thing otherwise: only the pillow end of the bed is in the picture, twice as near, so that the three cinders fill its middle, and a corner of the quilt has been turned back over the brightest one.",
    "car": "A blanket car: a flatcar carrying an old-fashioned iron bed standing lengthwise, its head end toward screen-right, tall round-knobbed posts at the head and shorter ones at the foot. A thick quilt of plain squares is tucked tight over it and hangs to the planks on the near side, and at the head end three rough lumps of dark slate-grey clinker, with thin lemon-white cracks glowing in them, lie in a row on a long pillow with the quilt drawn up under them; the smallest wears a little nightcap with a bobble. They are lumps, with no faces. Its head posts rise about as high above the deck as the flatcar itself is from its wheels to its deck, and it takes up three quarters of the deck's length. The bedstead, the quilt, the pillow and the nightcap are all bone white, the colour of the cars that guard the train, with soft pale grey only in the folds.",
    "work": "the quilt thrown up off the bed and standing taut in the air at the foot end, toward screen-left, one tall broad square like a shield wall, two lemon-white glints on its face; the three lumps bounced up a little above the bare white mattress, glowing brighter, the nightcap in the air over the smallest"
   },
@@ -83,6 +83,7 @@
    "name": "Blowdown",
    "paint": "ash",
    "coat": "band",
+   "card": "Where we see it from: from above the boiler, hanging in the smoke right over the running locomotive and looking straight down on it. The locomotive runs up the picture, seen from the top: one dark slate back down the middle, narrow, with the round mouth of its stack, two shining domes and the bell on it like buttons on a coat. Low at its foot both blow-off taps have been thrown open, and steam bursts out flat over the ground to both sides at once, two huge soft smoke lilac fans with thick curled edges like feathers, so wide that they fill the picture to left and right. The engine has grown two white wings. Up between them, straight at us, flies the one hot cinder it has coughed out: a black lump with lemon-white cracks, just right of the middle, so near that it is as large as a dome. Nobody is in the picture. Made as small as a stamp it still reads as a great pair of pale wings with a narrow dark body, and one glowing lump coming up at us. Light comes only from below: the firebox shines out between the wheels, lemon-white, and lights both wings from their roots, so that they are brightest beside the engine and fade to lilac at their tips. Between the feathers one sees a little of the ground a long way down, bottle-green, with the sleepers as fine as the teeth of a comb. No sky, no horizon.",
    "car": "A blowdown car: a flatcar carrying a small round boiler drum with a round pressure gauge on its side and a short stack on top, and a long pale steel blowdown pipe angled up off its front with a valve at its end.",
    "work": "the blowdown valve thrown open and a puff of pale blue steam blowing from the top of the drum"
   },
@@ -234,6 +235,7 @@
    "name": "Cut Loose",
    "paint": "bone",
    "coat": "band",
+   "card": "Where we see it from: from the front edge of the carriage that is left behind, over the coupling, looking after the train. Two giant shear blades, bone white with pale steel edges, reach into the picture from the lower right, so near that their handles are outside it; they stand wide open in the middle like the beak of a great bird, and whoever holds them is not to be seen. They have just cut. Between their points hangs what is left of the coupling: one short thick iron link cut clean through, its cut face bright, a few sparks falling from it, and a hand's breadth of nothing behind it. From there the empty rails run away from us, straight to the horizon, and there, just left of the middle and already small, goes the rest of the train without us, seen from behind: the last car's square back with one round tail lamp, and a tuft of steam over it. Nobody is in the picture. Made as small as a stamp it still reads as two white blades wide open like a beak, and between them, tiny, a train that has gone. It is a clear, hard iron-blue night with a small white moon straight overhead and hardly any steam: rails, blades and the edge of the deck under us are edged in white, their shadows fall straight down, and the flat ground on both sides is empty, blue and without an end. Near is an arm's length, far is a mile, and the mile is growing.",
    "car": "A shears car: a flatcar carrying a giant pair of pale steel shears lying open in an X above its deck, their two round handles ringed in deep plum.",
    "work": "the shears snapped shut, blades together, a sharp lemon-white flash at their tips"
   },
@@ -352,7 +354,7 @@
   "hay_wagon": {
    "name": "Hay Wagon",
    "paint": "pink",
-   "card": "A farm wagon with a load of hay, side-on: a long wagon with deep sides of pale strawberry-milk pink boards, on two stout wheels of the same pink, and heaped on it one smooth loaf of pale greenish hay that hangs over at both ends. Out of the hay at the left comes the calm head of a black-and-white cow, chewing a wisp of it, her eyes half closed. And out of the hay at the right, much too far away, come the round rump, the hanging tail and the two hind legs, down to the ground, of a black-and-white cow. It is two cows, or it is one very long one. The load of hay with a head at one end and a tail at the other is the whole picture, four fifths of its height. Behind it the bottle-green night of the reference, blurred to soft shapes, with a pale halo of light close round it and a few small slanting lemon-white sparks.",
+   "card": "Where we see it from: from in front and low, our chin on the front board of a hay wagon, looking up its whole length. A black-and-white cow looks straight over that board at us. Her face is huge, just left of the middle, from the lower edge of the picture to three quarters of its height: broad pink nose, half-closed eyes, a bunch of hay across her mouth, her jaw pushed to one side as she chews. The board under her chin is pale strawberry-milk pink. Behind her ears begins the hay, and it runs back from there, higher and higher and farther and farther, like a white road over a hill, for much longer than any wagon is. At its far end, right of the middle, small against the sky, one tail with a tuft stands up out of the hay and waves. It is hers. There are no legs, no second cow and no driver to be seen. Made as small as a stamp it still reads as one big chewing face, a hill of hay, and one tiny tail waving on top of it. It is the hour before sunrise on the plain: the sky is a clear cold blue with a last breath of violet overhead, and thin white mist stands in the grass to both sides, so that no ground is to be seen. The light is soft and has no direction, there is no moon and nothing glows; only the hay is pale lime where it is thin. The nose is near enough to touch, the tail is as far as a barn.",
    "car": "A hay car: a flatcar carrying a farm wagon with a load of hay: a long wagon with deep sides of broad boards, on low stout wheels, and heaped on it one smooth loaf of pale greenish hay, as high again as its sides and longer than it, hanging over at both ends like a thatched roof. Out of the front end of the load, toward screen-left, one neat round bite has been eaten, just as wide as a cow's head. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up three quarters of the deck's length. The wagon's boards and its wheels are freshly painted a pale milky pink, the pink of strawberry milk, very light and a little cool even in its shadows, the colour of the cars that carry cows; the hay is pale, cool and a little green.",
    "work": "the whole load of hay has bounced up off the wagon in one piece and leans out over its front end toward screen-left like a wall, big soft tufts of pale hay flying up all round its edge, bright lemon-white light in the gap under it, and the wagon's front wheels lifted a little off the planks"
   },
@@ -486,6 +488,7 @@
    "name": "Open Her Up",
    "paint": "ash",
    "coat": "band",
+   "card": "Where we see it from: from between the rails, lying on the sleepers, very low, as the locomotive comes straight at us. The front of the black locomotive fills the middle of the picture almost to its top, and it leans over us: the slanting iron bars of its cowcatcher near enough to count, the great round boiler front above them, and right in the middle of it the lamp, wide open, one disc of lemon-white light as large as a cartwheel. The two rails run out from under us on both sides and meet beneath it, bright as knives. Out of the side of the cab, just right of the boiler, Daisy leans as far as she can, her mouth shut, her eyes narrow slits, both ears and the lemon-yellow ear tag blown flat back by the speed. From the stack a flat torn banner of smoke, soft smoke lilac, full of glowing cinders, goes straight back over the roof. Nobody else is in the picture. Made as small as a stamp it still reads as one blazing lamp in a round black face, two rails, and a cow's head with flying ears beside it. The lamp is the light. It burns out the middle, throws every sleeper's shadow toward us in long black bars and leaves the edges of the picture in the deepest bottle green, where only a lime line shows the ridge. Sleepers and gravel in the nearest corner are blurred with speed. The engine is ten paces off, and there will not be a second look.",
    "car": "A throttle car: a flatcar carrying a low valve chest with a big spoked wheel on its side and a short pale steel throttle pipe angled up from it, capped with a round lid.",
    "work": "the throttle thrown wide, its pipe raised high, lemon-white sparkles round it"
   },
@@ -510,6 +513,11 @@
    "car": "A tankard car: a flatcar carrying one giant stoneware tankard, taller than it is wide and a little narrower at the top, with thick walls, a pale steel hoop round its foot and one huge round handle at its back, toward screen-right. Over its rim stands a thick smooth head of pale foam, like a cushion, with one fat drip of it down the near side, and on the foam, dead straight, sits a giant railway porter's cap of deep slate blue, flat and round, with a short shiny peak toward screen-left and one plain pale steel button. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle half of the deck's length. The tankard and its handle are bone white, the colour of the cars that guard the train; the foam is white.",
    "work": "the tankard has foamed over: one great smooth wave of white foam has burst out over its front rim and stands on the deck before it, toward screen-left, as high and as solid as a shield, with a lemon-white glint on it, and the cap has jumped up a little into the air, still perfectly straight"
   },
+  "powder_car": {
+   "name": "Powder Car",
+   "paint": "azure",
+   "card": "Where we see it from: as near as a finger to the burning end of a fuse, our eye at the height of the deck of a running carriage. What is near is sharp, and all behind it goes softly out of focus. The fuse is a cow's tail of thick cream rope, and the tuft of hair at its end has caught fire. Left of the middle, just below half the height of the picture, that burning tuft is huge: a ragged ball of lemon-white flame with pale blue tips, as large as a head, three sparks jumping off it toward us. From it the rope runs away from us to the right in one long slack curve, thinner and softer all the way, up to one small keg of bright glossy azure blue staves with pale steel hoops at the other end of the deck. On the keg two of the Devil's imps sit side by side in their coats and horned hats, small and blurred, their legs dangling: one is yawning, the other looks at the soles of his boots. Neither has noticed. Made as small as a stamp it still reads as a ball of fire in front, a rope, and a little blue keg with two hats on it. There is no moon, and the only light is the fuse. It lies lemon-white on the planks beside it, runs along the rope and dies before it gets to the keg, which stands in dull green dusk. Behind there is just one low black-green ridge under a bottle-green sky, going by. From a finger's breadth to ten paces."
+  },
   "pressure_cooker": {
    "name": "Pressure Cooker",
    "paint": "bone",
@@ -528,7 +536,7 @@
   "raise_the_steaks": {
    "name": "Raise the Steaks",
    "paint": "jade",
-   "card": "A black-and-white cow, side-on, facing left, stands on four tall stacks of giant poker chips, one stack under each hoof: thick round chips of bright jade green with broad bone-white blocks round their edges, five to a stack, as high as her legs are long. One stack leans a little. Somebody has gone on raising her, and she has let him: she is chewing, her eyes half closed, and looks no different for being up there. One more chip lies on the ground beside her, waiting its turn. The cow is plain and dark at the top, the four bright stacks stand under her like stilts, and together they fill four fifths of the picture's height. Nobody else is in the picture. Behind it the iron-blue night of the reference, blurred to soft shapes, with a pale halo of light close round it and a few small slanting lemon-white sparks.",
+   "card": "Where we see it from: from the top of the card table, our cheek on the cloth, looking steeply up between four stacks of chips. The stacks are thick round chips in bright jade green with bone-white edges, piled one on the other as high as chimneys; they stand to our left and right, two near and two behind, lean toward each other and are not steady. On the top edge of each, high over us, stands one cloven hoof. From the hooves four black-and-white legs go up into the dark, a pink udder hangs far above between them, and very high, right of the middle at the top of the picture, a cow's chin and nostrils look out against the moon, a stalk of hay in the corner of the mouth, quite calm. One chip has slipped out of the nearest stack and is falling toward us, on edge. No face but hers is there, and no hand. Made as small as a stamp it still reads as four green towers, a hoof on each, and a cow's chin over the top against the moon. A big pale moon stands straight behind her head in an iron-blue night, so that chin, ears and belly are dark blue shapes with one bright edge, and the light comes down between the stacks in one shaft and lies on the cloth before us. The stacks catch it on their inner sides; outside they are in shade. A hand's breadth to the first chip, a church tower to her chin.",
    "car": "A poker car: a flatcar carrying four stacks of giant poker chips, close together in a row along the deck, each stack of a different height, the highest second from the front, toward screen-left. The chips are thick and round, each as deep as a mattress, plain on top, with broad bone-white blocks round their edges, and the top chip of the highest stack lies a little askew. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The chips are all freshly painted a bright jade green, a cool bluish green, the colour of the cars that bring cards, but for the bone-white blocks on their edges.",
    "work": "the stacks have all jumped at once, as if somebody had struck the table: a gap of bright lemon-white light has opened between every chip and the one below it, the whole row leans toward screen-left, and the three top chips have flown up off it in a rising curve"
   },
@@ -712,7 +720,7 @@
   "straw_cow": {
    "name": "Straw Cow",
    "paint": "bone",
-   "card": "A cow made of straw by somebody who had only been told about cows, side-on, facing left, large: for a body one big square bale sewn up in bone white sacking, with three dark slate patches, tufts of pale cream straw at its seams, on four broomsticks. Its head is a small stuffed sack with two buttons for eyes and the pale steel handlebars of a bicycle for horns; its tail is a broom, standing up, bristles in the air; and for an udder it has a blown-up white rubber glove, fingers down. Three big slate arrows are stuck in its side, and it does not mind them at all. The square body and the broom are one plain shape, four fifths of the picture's height. Behind it the violet dusk of the reference, blurred to soft shapes, with a pale halo of light close round it and a few small slanting lemon-white sparks.",
+   "card": "Where we see it from: from close behind the decoy, crouching on the deck in its cover, looking out past it at those who shoot. Large and dark right of the middle, from the foot of the picture almost to its top, stands the back of a cow that is not one: a big belly of straw in a bone white sack with slate patches sewn on for spots, straw coming out at the seams, a stable broom tied on with its bristles up for a tail, two more brooms for hind legs. It has a stout stick behind to hold it up, and it holds. Four arrows have hit its other side: only their feathers and half their shafts stick up over its back against the sky. Three small imps in horned hats and long coats stand far off in the pale grass, left of the middle, in a row, their bows up. They have just shot again: three thin arrows hang in the air on their way to us, and all three will hit the straw cow. Nobody else is in the picture. Made as small as a stamp it still reads as a fat dark patched rump with a broom for a tail, arrows over it, and three little bowmen far away. The sun has just gone down behind the bowmen and left a violet dusk: all the light, rose and very pale, comes from there and from the front, low over the grass, so that they are thin black strokes and the straw cow is one big shape in plum shade with a bright rim of straw. The near things are an arm's length away, the bowmen a long shot, and the plain between is empty.",
    "car": "A dummy car: a flatcar carrying a cow made of straw by somebody who had only been told about cows: for a body one big square bale sewn up in sacking, with two dark slate patches and tufts of pale cream straw at its seams, on four short thick broomsticks set in a long slate footboard. Toward screen-left is its head, a small stuffed sack with two buttons for eyes and a bicycle's pale steel handlebars for horns; at the back its tail is a broom, standing up, bristles in the air; and under its belly hangs a blown-up white rubber glove, fingers down. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle half of the deck's length. The sacking of the body and the head is all bone white, the colour of the cars that guard the train, but for the patches.",
    "work": "it has taken the hit, all of it: a big slate cannonball has gone into the bale up to its middle and stays there, the sacking bulging round it, one fat burst of pale cream straw flies up out of the top seam, the handlebars are knocked crooked, and the rubber glove has blown up to twice its size, its fingers spread"
   },
@@ -772,6 +780,7 @@
    "name": "Whistle Stop",
    "paint": "azure",
    "coat": "band",
+   "card": "Where we see it from: from below, our back against the roof of the carriage, looking straight up at a steam whistle against the sky. Three steam pipes, bright glossy azure blue with pale steel caps and slots, stand side by side as tall as church towers: from the foot of the picture they run up and lean together, the middle one the highest, and at the top all three blow at once, three hard white plumes that flatten against the upper edge. In the middle of the picture, before the foot of the pipes, stand four small imps, no higher than the bolts of the flange, bent double, both hands pressed to their long ears, their eyes screwed shut, their coats blown flat. Their four horned hats have gone straight up and hang in the air beside the pipes at four different heights. Nobody else is in the picture. Made as small as a stamp it still reads as three blue towers blowing white, and tiny people under them holding their ears. It is early in the evening: the sky behind the pipes is a clear deep violet with the first four or five stars, and rose low down between their feet. The steam is so white that it lights the pipes from above and leaves their feet, and the small people there, in plum shade. No ground, no country: roof, whistle, sky. This is a second take, which has one thing otherwise: we stand among the imps: one of them is large at the lower left, seen from behind with his hands on his ears, and the pipes tower over him.",
    "car": "A whistle car: a flatcar carrying three tall whistle chimes of different heights side by side on one long slate base.",
    "work": "a puff of pale blue steam blowing from the chime at the back"
   },
@@ -1533,6 +1542,98 @@
   }
  },
  "panels": {
+  "a1_close": {
+   "act": 1,
+   "scene": "Where we see it from: down in the ditch beside the railway, among tall dead grass, looking up and along the line after a train that has gone on without us. In front, large and dark, filling the right half of the picture and running out of it at the right edge and the foot, lies the wreck of the Hangman's black locomotive, on its side: its round boiler front with the smashed lamp turned to us, two big spoked wheels standing up in the air and still, a bent iron cowcatcher, one last thin thread of steam. Out of the wreck the lattice arm of its crane sticks up aslant, and from its end, right of the middle and clear against the bright sky, hangs the great pale steel hook, empty. From the lower left the railway bank climbs out of the ditch, and the two rails run away from us in one long curve to a point on the horizon, a third of the way across the picture and two fifths of the way down. There, small, sharp and whole, goes the other train, away from us into the last light: three cars and a locomotive with a wide stack, no longer altogether than a sixth of the picture's width, two lit windows in the last car, one long low plume of steam lying back over it. Beside its cab, as close as a neighbour, rides one tall thin rider in a wide hat on a black horse, a small dark shape one can still know at once. Neither of them looks back. Over them the whole upper left of the picture is empty sky. No other people and no animals are in the picture, and nothing here is gruesome: it is a broken machine in the grass. It is the last light of day: a deep violet sky overhead that pales to a clear cold blue and one narrow strip of rose along the horizon, and far ahead the faint blue-white shine of furnaces. All the light is out there with the train; the ditch is in slate and plum shade, with one pale edge along the wheels, the hook and the tips of the grass. Very near and very far, and nothing in between but rails.",
+   "cast": [
+    {
+     "file": "raw/char.hangman.idle.png",
+     "who": "the Hangman's black locomotive, here wrecked and with nobody on it"
+    },
+    {
+     "file": "raw/char.hook_car.idle.png",
+     "who": "its crane car with the great hook"
+    },
+    {
+     "file": "char.engine.idle.png",
+     "who": "Daisy's locomotive, here very small and far off"
+    },
+    {
+     "file": "char.devil_rider.idle.png",
+     "who": "the Devil on his black horse, here very small and far off"
+    }
+   ]
+  },
+  "a1_mid": {
+   "act": 1,
+   "scene": "Where we see it from: inside the open cab of the running locomotive, close behind Daisy's shoulder, looking past her and down at the man who rides beside the line. The right third of the picture, from its top to its foot, is the back of Daisy's head and neck, so near that the frame cuts her on two sides: brown and white hide in deep shade, one small horn, one ear laid back toward us, and hanging from that ear, as large as a man's hand, her lemon-yellow ear tag, the brightest thing in the shade. Past her cheek only the end of her muzzle shows, turned left and down to him, shut and unmoved. A dark slate iron post at the left edge and the rolled edge of the cab's roof along the very top frame the view like a window. Out there, below us and left of the middle, alone in the full light, rides the Devil: a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and white hair. We look down on him from a little in front, so that his face and shoulders are large and his boots small. His huge charcoal-black horse canters under him, all neck, ears and flying mane. He has taken off his wide dark hat and holds it far out to one side in greeting; two short bone horns stand in his hair; and his face is lifted straight up to us with a small polite smile. His face is two fifths of the way across the picture and two fifths of the way down it, and nothing stands above it. Under the horse the ground runs away: pale dust, tufts of dead grass and the ends of the sleepers, drawn out into long soft streaks that all stream to the right. The upper left, over his head, is only the far plain, one low line of stockyard fence and the sky. The lowest quarter of the picture is streaming ground and Daisy's dark neck, and nothing else. It is dusk: a violet sky that glows rose low over the plain, no moon. That glow comes from the left and falls on him alone; everything near us in the cab is deep plum and slate shade with one thin rose edge. Two distances, very near and well below, and air between them. This is a second take, which has one thing otherwise: the eye is lower in the cab, so that the edge of the iron footplate crosses the foot of the picture, he rides nearer, and his lifted face is half as large again.",
+   "cast": [
+    {
+     "file": "sheet.player.png",
+     "who": "Daisy, a brown-and-white dairy cow with a lemon-yellow ear tag"
+    },
+    {
+     "file": "char.villain.idle.png",
+     "who": "the Devil, a very tall gentleman"
+    },
+    {
+     "file": "char.devil_rider.idle.png",
+     "who": "how he sits on his huge black horse"
+    },
+    {
+     "file": "char.engine.idle.png",
+     "who": "the locomotive in whose open cab we stand"
+    }
+   ]
+  },
+  "a2_deal": {
+   "act": 2,
+   "scene": "Where we see it from: lying on the ground beside the railway, at the very end of a contract, looking along the whole length of it. The contract is one strip of bare pale paper. It begins at our nose: at the foot of the picture it is so near and so wide that it fills the middle half of the width and runs out of the frame, and from there it narrows and runs away from us over the slag beside the rails, over every bump, like a road, up to the people at its other end. The paper is blank. In the middle of the picture, a little above half its height, it shows the only two things that are on it, side by side: one long straight empty ink line, where somebody is to put her name, and beside the line one raspberry-pink wax seal as big as a dinner plate, with a short ribbon. At the far end, right of the middle and between one eighth and one half of the way down the picture, sits the Devil on his huge black horse, whole and small, a third of the picture's height with his hat: a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and white hair, two short bone horns through his wide dark hat. The other end of the paper hangs over his arm. He bows a little from the saddle toward the cab and holds out a pen, handle first, his arm quite straight. To the right of him, cut by the right edge, stands the cab end of the locomotive on its rails, seen from behind and from the side, as high as he is. Daisy leans her head and neck out of it. She has not looked at the pen: her eyes have followed the paper all the way along the ground to its end, and so she looks straight at us. The upper left quarter of the picture is only night and steam, and nothing at all stands on the paper in the lowest third of the picture. It is night on the slag flats: iron-blue sky full of white steam, two chimneys and one furnace mouth burning blue-white, very far off and low at the left, behind them all. The paper is the brightest thing there is; it lights the chin of whoever is near it, and the ground on both sides of it is blue and dull. From a finger's breadth away to a stone's throw, all of it sharp.",
+   "cast": [
+    {
+     "file": "char.villain.idle.png",
+     "who": "the Devil, a very tall gentleman"
+    },
+    {
+     "file": "char.devil_rider.idle.png",
+     "who": "how he sits on his huge black horse"
+    },
+    {
+     "file": "sheet.player.png",
+     "who": "Daisy, a brown-and-white dairy cow with a lemon-yellow ear tag"
+    },
+    {
+     "file": "char.engine.idle.png",
+     "who": "the locomotive with its open cab and its tender"
+    }
+   ]
+  },
+  "a2_mid": {
+   "act": 2,
+   "scene": "Where we see it from: high up on the jib of a works crane, looking straight down, as a bird does. There is no horizon and no sky: everything is seen from exactly above. The train runs level across the upper half of the picture, its engine to the left. From the left edge come the dark round of the locomotive's stack, seen into from above with white steam pouring out of it, the back of its boiler, and the curved roof of its cab; out from under the edge of that roof, a quarter of the way across, Daisy has put her brown-and-white head, seen from above, her muzzle and her lemon-yellow ear tag turned back toward him. Behind the tender follow two open flatcars, and they are the middle of the picture: on their planks stands the herd, six cows side by side and close together, nothing of them to be seen but broad backs, black and white, dun and grey, with their ears, horns and tails, all calm. Between the cars and over the couplings white steam blows across in thick soft rolls and hides a part of them. Below the train, right of the middle, alone on the bare ground, its middle three fifths of the way across the picture and three fifths of the way down, is one thing, and it is large: a wide, round, very dark hat with a raspberry-pink band and two short bone horns through it, as wide as a cow is long. Under it one sees a little of white shirtsleeves and of one long hand on the reins, and before and behind it the neck, the ears and the broad back of a black horse at a canter, heading left as the train does. The hat is tilted toward the cows: he is counting them. No face is to be seen. The lower left of the picture and its lowest quarter are nothing but flat pale slag with the long shadows of the crane's lattice lying across it. It is deep night in the steelworks: iron-blue ground, and somewhere outside the picture at the left an open furnace whose blue-white light comes in flat, so that every back, every horn and the hat throw one long clean shadow to the right. One distance for everything: far down.",
+   "cast": [
+    {
+     "file": "char.herd.idle.png",
+     "who": "three cows of the herd"
+    },
+    {
+     "file": "sheet.player.png",
+     "who": "Daisy, a brown-and-white dairy cow with a lemon-yellow ear tag"
+    },
+    {
+     "file": "char.engine.idle.png",
+     "who": "the locomotive with its tender"
+    },
+    {
+     "file": "char.devil_rider.idle.png",
+     "who": "the Devil on his huge black horse"
+    },
+    {
+     "file": "char.villain.idle.png",
+     "who": "the Devil's wide dark hat and his clothes"
+    }
+   ]
+  },
   "act3_open": {
    "act": 3,
    "scene": "Side-on and from a little below, a long slate-blue steam locomotive with raspberry-pink driving wheels thunders toward screen-left across a tall wooden trestle bridge high over a canyon of violet rock, sparks streaming back from its stack. The trestle behind it is on fire: tall lemon-white flames with pale lime edges climb its timbers at the right of the picture. A huge lime-green full moon hangs below the bridge, down in the canyon, shining up through the trestle's timbers. The night sky is a deep bottle green, with pale rose and lemon first light along a far rim. Beside the engine, galloping in the air level with its footplate and as tall as the engine itself, an enormous gentleman on an enormous charcoal horse rides toward screen-left, one long arm reaching out for the footplate; he wears a new long black frock coat of deep charcoal slate open over a raspberry-pink waistcoat, its tails flying, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate, facing forward, not looking at him. Far off in the green smoke, enormous dark riders on horseback, as tall as hills.",
@@ -1586,7 +1687,6 @@
    "card.governor": "53b3164ae35b",
    "card.gravy_train": "01649abddf2c",
    "card.greener_grass": "7f9d01304431",
-   "card.hay_wagon": "62befb9a0c10",
    "card.herd_instinct": "c76dd05dd835",
    "card.high_steaks": "90ec0abf1e4a",
    "card.holy_cow": "8df9f4ab4a78",
@@ -1602,7 +1702,6 @@
    "card.perpetual_mootion": "92d0812bddb0",
    "card.porter": "e35e7358bf55",
    "card.pressure_cooker": "20cd14059ede",
-   "card.raise_the_steaks": "3113f878c532",
    "card.rattle_the_rails": "c7292a238319",
    "card.return_ticket": "adc43ea35842",
    "card.rolling_blaze": "beb7ae57c69e",
@@ -1619,7 +1718,6 @@
    "card.stampede": "e1e97ef868b1",
    "card.steam_whistle": "3f70617c641b",
    "card.stock_pen": "f909b442404e",
-   "card.straw_cow": "398ed0b2ee7c",
    "card.ticket_punch": "b8030080b0c8",
    "card.till_the_cows_come_home": "6fc052c28397",
    "card.train_robbery": "511f5284bd69",
@@ -1936,8 +2034,10 @@
    "relic.turnstile": "3b39ed183db8"
   },
   "place": {
+   "card.ash_blanket": "ee9e38d112e7",
    "card.axle_grease": "1c57e37a1542",
    "card.bellows": "920cbb063def",
+   "card.blowdown": "f42f2376088b",
    "card.brace": "40ad7b72b4cf",
    "card.branding_iron": "8bb682759a41",
    "card.bull_bar": "14fc3b1dd004",
@@ -1947,10 +2047,12 @@
    "card.cow_pie": "4a5d182dc710",
    "card.cowcatcher": "780f7e55c03e",
    "card.cowhand": "7add70cbac92",
+   "card.cut_loose": "33b7f6f37163",
    "card.full_freight": "fcff22939032",
    "card.get_off_my_train": "567c8e848039",
    "card.graze": "84141d7d9bd3",
    "card.handful_of_coal": "31ab3adccca1",
+   "card.hay_wagon": "210537c6d09c",
    "card.headbutt": "f80a5a344dae",
    "card.hot_box": "38ef4a1a6b28",
    "card.hot_lunch": "fc7648aba4e6",
@@ -1958,15 +2060,20 @@
    "card.mail_car": "b3b4f80f9647",
    "card.milk_run": "d4bb74ea7cd7",
    "card.moving_violation": "9d0124413ffc",
+   "card.open_her_up": "3597c678d76b",
+   "card.powder_car": "c46a92a07e83",
    "card.pressure_valve": "a96b217d716c",
+   "card.raise_the_steaks": "192bf207c4bc",
    "card.ratchet": "24779ec0f1cc",
    "card.rivet_gun": "759549d31464",
    "card.sand_the_rails": "214422b37407",
    "card.scalding_jet": "9cfb2845069b",
    "card.steam_curtain": "d47728c8ba05",
+   "card.straw_cow": "c4ff523d08fe",
    "card.switchback": "5ffd2ecb2216",
    "card.trip_hammer": "debb5544f42c",
    "card.well_done": "f16707f05d0e",
+   "card.whistle_stop": "546fb8ca019d",
    "char.car_brace.attack": "f36fd304a620",
    "char.car_brace.idle": "ede12806225e",
    "char.car_full_freight.attack": "4faf118b17d8",
@@ -1989,6 +2096,10 @@
    "char.yard_bull.attack": "ad3a2781a1d4",
    "char.yard_bull.hit": "204189da14ff",
    "char.yard_bull.idle": "5c84376b2aec",
+   "panel.a1_close": "1341bea3e221",
+   "panel.a1_mid": "4ad7c822c6b7",
+   "panel.a2_deal": "294cb0241093",
+   "panel.a2_mid": "64051372e495",
    "relic.salvage_hook": "b6dbc1bef60c"
   }
  },

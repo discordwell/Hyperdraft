@@ -11,20 +11,24 @@ import type { CSSProperties, ReactNode } from "react";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { CardDrawn, CardMark } from "../../../packages/shell/src/game.ts";
+import type { CardDrawn } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { CardAlso, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { RarityCorner } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
+import { SINKS } from "./cardwords.ts";
+import type { Gives, Sign } from "./gives.ts";
+import { givesOf } from "./gives.ts";
 import { Count } from "./kit.tsx";
-import { MORE } from "./shape.tsx";
+import { textW } from "./phone/rect.tsx";
 import { cardSides } from "./sides.ts";
+import { hangs, subjectOf } from "./subjects.ts";
 import { paintOf } from "./table.tsx";
 
-/** Under this height a phone's narrow ticket writes its name beside its cost, in px. */
-const LOW = 100;
+/** Under this height a phone's narrow ticket writes its name beside its cost, in px; and under `row`, what it gives played and laid side by side. */
+const LOW = { name: 100, row: 72 } as const;
 /** How a ticket is cut, by its width: its corners' and notches' halves, the disc its cost stands in, the room at its words' sides, its name's largest size. */
 type Cut = { readonly corner: number; readonly notch: number; readonly disc: number; readonly side: number; readonly name: number };
 const CUTS: readonly (Cut & { readonly from: number })[] = [
@@ -33,6 +37,7 @@ const CUTS: readonly (Cut & { readonly from: number })[] = [
   { from: 0, corner: 6.5, notch: 6, disc: 26, side: 7, name: 17 },
 ];
 const PHONE_CUT: Cut = { corner: 6, notch: 5, disc: 23, side: 7, name: 16 };
+const LOW_CUT: Cut = { ...PHONE_CUT, corner: 5, disc: 19, name: 13.5 };
 export const cutOf = (w: number, phone: boolean): Cut => (phone ? PHONE_CUT : CUTS.find((c) => w >= c.from)!);
 
 /** The holes along the line it tears at: how far apart, and half of one. */
@@ -65,36 +70,63 @@ export function wordsAt(high: (px: number) => number, all: number, most: number,
 
 const round = (r: number, x: number, y: number): string => `A${r} ${r} 0 0 0 ${x} ${y}`;
 
+/**
+ * The corners of a ticket folded over, how far each goes in (`px`) and how far down its point was: PLAY's, on its left, and
+ * its carriage's; null for one that lies flat. A half whose words say more than its signs do has its corner folded, so that
+ * its paper's back is seen, and one with nothing more to say lies flat. The owner, 2026-12-23, of what stood there for it:
+ * "never three dots".
+ */
+export type Folds = { readonly px: number; readonly play: number | null; readonly couple: number | null };
+const FLAT: Folds = { px: 0, play: null, couple: null };
+/** How far a corner folds in, px: seen at arm's length, and over none of the signs. */
+export const FOLD = { desk: 16, phone: 10 } as const;
+/** The way round a lower left corner, from the foot up: folded over, or bitten. */
+const lowerLeft = (h: number, corner: number, px: number, folded: number | null): string => (folded === null ? `H${corner}${round(corner, 0, h - corner)}` : `H${px}V${folded}L0 ${folded - px}`);
+
 /** A ticket's outline: a round bite at each corner, and `tear` down it a half round out of both edges. */
-export function ticketPath(w: number, h: number, corner: number, notch: number, tear: number | null): string {
-  const [right, left] = tear === null ? ["", ""] : [`V${tear - notch}${round(notch, w, tear + notch)}`, `V${tear + notch}${round(notch, 0, tear - notch)}`];
-  return `M${corner} 0H${w - corner}${round(corner, w, corner)}${right}V${h - corner}${round(corner, w - corner, h)}H${corner}${round(corner, 0, h - corner)}${left}V${corner}${round(corner, corner, 0)}Z`;
+export function ticketPath(w: number, h: number, corner: number, notch: number, tear: number | null, folds: Folds = FLAT): string {
+  const right = tear === null ? "" : `V${tear - notch}${round(notch, w, tear + notch)}`;
+  const left = tear === null ? "" : `V${tear + notch}${folds.play === null ? round(notch, 0, tear - notch) : `${round(notch, notch, tear)}${lowerLeft(h, corner, folds.px, tear)}`}`;
+  return `M${corner} 0H${w - corner}${round(corner, w, corner)}${right}V${h - corner}${round(corner, w - corner, h)}${lowerLeft(h, corner, folds.px, tear === null ? folds.play : folds.couple)}${left}V${corner}${round(corner, corner, 0)}Z`;
 }
 
 /** One lying on its side, as a phone's hand holds them: it tears from top to foot, `tear` along it. */
-export function slipPath(w: number, h: number, corner: number, notch: number, tear: number | null): string {
+export function slipPath(w: number, h: number, corner: number, notch: number, tear: number | null, folds: Folds = FLAT): string {
   const [top, foot] = tear === null ? ["", ""] : [`H${tear - notch}${round(notch, tear + notch, 0)}`, `H${tear + notch}${round(notch, tear - notch, h)}`];
-  return `M${corner} 0${top}H${w - corner}${round(corner, w, corner)}V${h - corner}${round(corner, w - corner, h)}${foot}H${corner}${round(corner, 0, h - corner)}V${corner}${round(corner, corner, 0)}Z`;
+  const right = folds.couple === null ? `V${h - corner}${round(corner, w - corner, h)}` : `V${h - folds.px}L${w - folds.px} ${h}`;
+  return `M${corner} 0${top}H${w - corner}${round(corner, w, corner)}${right}${foot}${lowerLeft(h, corner, folds.px, folds.play)}V${corner}${round(corner, corner, 0)}Z`;
 }
 
 /** The same, its head burnt off: a ragged edge, the same for every one. */
-export function burntPath(w: number, h: number, corner: number, deep: number): string {
+export function burntPath(w: number, h: number, corner: number, deep: number, folds: Folds = FLAT): string {
   const n = Math.round(w / (deep * 0.87));
   const at = (i: number): number => {
     const x = Math.sin((i + 3) * 91.7) * 9301.13;
     return x - Math.floor(x);
   };
   const edge = Array.from({ length: n + 1 }, (_, i) => `L${((w * i) / n).toFixed(1)} ${(deep * (0.15 + 0.85 * at(i))).toFixed(1)}`).join("");
-  return `M${w} ${h - corner}${round(corner, w - corner, h)}H${corner}${round(corner, 0, h - corner)}${edge}Z`;
+  return `M${w} ${h - corner}${round(corner, w - corner, h)}${lowerLeft(h, corner, folds.px, folds.play)}${edge}Z`;
 }
 
-/** The holes a ticket tears at, along a line `long` that stands `tear` across it: from side to side, or (`down`) from top to foot. */
-export function holesPath(long: number, tear: number, notch: number, phone: boolean, down = false): string {
+/** The paper turned over at each folded corner, its back up. `w`: where the carriage's corner is the lower right one, as on a slip. */
+export function Folded(props: { readonly folds: Folds; readonly w?: number }) {
+  const { px, play, couple } = props.folds;
+  const flap = (y: number | null, x: number, to: 1 | -1) => y !== null && <path data-fold="" d={`M${x} ${y - px}L${x + to * px} ${y}V${y - px}Z`} style={{ strokeWidth: px * 0.16, strokeLinejoin: "round" }} />;
+  return (
+    <>
+      {flap(play, 0, 1)}
+      {flap(couple, props.w ?? 0, props.w === undefined ? 1 : -1)}
+    </>
+  );
+}
+
+/** The holes a ticket tears at, along a line `long` that stands `tear` across it: from side to side, or (`down`) from top to foot. None in its first `off` px, where a corner is folded away. */
+export function holesPath(long: number, tear: number, notch: number, phone: boolean, down = false, off = 0): string {
   const { apart, r } = phone ? HOLES.phone : HOLES.desk;
   const n = Math.floor((long - 2 * notch - 6) / apart);
   const from = (long - (n - 1) * apart) / 2;
   const at = (along: number): string => (down ? `${tear - r} ${along.toFixed(2)}` : `${(along - r).toFixed(2)} ${tear}`);
-  return Array.from({ length: n }, (_, i) => `M${at(from + i * apart)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`).join("");
+  return Array.from({ length: n }, (_, i) => from + i * apart).filter((along) => along - r > off).map((along) => `M${at(along)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`).join("");
 }
 
 /** A bolt's head in a corner, its slot turned as the corner is. */
@@ -123,30 +155,34 @@ export function Behind(props: { readonly w: number; readonly h: number; readonly
 
 export const RIM: Readonly<Record<string, string>> = { uncommon: "var(--game-rarity-uncommon)", rare: "var(--game-rarity-rare)" };
 
-/** Signs for the sentences, in a hand too full for them: what a part gives, a sign and its number each. */
-export function Signs(props: { readonly row: readonly CardMark[]; readonly px: number }) {
+/** The dashes round what is only foretold, as ahead.tsx draws them, round letters of `px`: the room inside them, and none taken above or below. */
+const ringLine = (px: number): number => Math.max(1.25, px * 0.08);
+const RING_PAD = 0.2;
+export const ringOf = (px: number): CSSProperties => ({ border: `${ringLine(px)}px dashed currentColor`, borderRadius: px * 0.42, marginBlock: -ringLine(px) });
+/** The room `signs` take side by side; an arrow is as wide as two figures. */
+const signsWide = (signs: readonly Sign[], px: number): number => signs.reduce((w, s) => w + (s.glyph === undefined ? 0 : px * 0.92) + textW(s.text?.replace("→", "··").length ?? 0, px, "digits") + (s.waits === true ? 2 * (ringLine(px) + px * RING_PAD) : 0), Math.max(0, signs.length - 1) * px * 0.36);
+/** What stands whole in `room` of what a half gives: its signs, the first of them, or none. What is left out is told by its fold. */
+export function standsIn(half: Gives, room: number, px: number): Gives {
+  const less = (n: number): Gives => (n >= half.signs.length ? half : { signs: half.signs.slice(0, n), more: true });
+  return [less(2), less(1)].find((g) => signsWide(g.signs, px) <= room) ?? less(0);
+}
+
+/** Signs for the sentences, in a hand too full for them: a sign and its number each, and in dashes one that waits for something. */
+export function Signs(props: { readonly signs: readonly Sign[]; readonly px: number }) {
+  const { signs, px } = props;
   return (
-    <span data-card-marks="" className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: props.px * 0.36, fontSize: props.px, lineHeight: 1 }}>
-      {props.row.map((m, i) => (
-        <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: props.px * 0.12 }}>
-          {m.glyph !== undefined && <Glyph name={m.glyph} size={props.px * 0.8} />}
-          {m.text}
+    <span data-card-marks="" className="display" style={{ display: "flex", justifyContent: "center", alignItems: "center", columnGap: px * 0.36, minHeight: px, fontSize: px, lineHeight: 1 }}>
+      {signs.map((s, i) => (
+        <span key={i} data-waits={s.waits} style={{ display: "inline-flex", alignItems: "center", gap: px * 0.12, ...(s.waits === true ? { ...ringOf(px), padding: `0 ${px * RING_PAD}px` } : {}) }}>
+          {s.glyph !== undefined && <Glyph name={s.glyph} size={px * 0.8} />}
+          {s.text}
         </span>
       ))}
     </span>
   );
 }
 
-/** What a card gives played, and coupled: the shell's rows, the second begun by the sign of coupling (shape.tsx `marksIn`), which the stub says itself. A Cinder gives nothing and has no signs. */
-export function signRows(marks: readonly (readonly CardMark[])[]): readonly [readonly CardMark[], readonly CardMark[]] {
-  if (marks.length === 0) return [[], []];
-  const more: readonly CardMark[] = [MORE];
-  const alone = marks.length === 1 && marks[0]![0]?.glyph === "couple" && marks[0]!.length > 1;
-  const [play, couple] = alone ? [undefined, marks[0]] : marks;
-  return [play ?? more, couple?.slice(1) ?? more];
-}
-
-type Fit = { readonly words: number; readonly name: number; readonly lines: number; readonly tear: number | null; /** How far down the painting goes. */ readonly foot: number };
+type Fit = { readonly words: number; readonly name: number; readonly lines: number; readonly tear: number | null; /** How far down the painting goes. */ readonly foot: number; /** Where the name ends, across. */ readonly ends: number };
 /** What a face was fitted to once, by all that decides it: a hand laid again, or a deck opened, measures nothing twice. */
 const FITTED = new Map<string, Fit>();
 
@@ -169,6 +205,9 @@ export const HowMany = createContext(1);
 /** The hand before the turn is hers. Each ticket carries the mark itself, and so does the copy of it that flies (the shell copies the element). */
 export const HandRests = createContext(false);
 
+/** How a painting that begins under its window's upper edge comes up out of the ticket's ground. */
+const SKY = "linear-gradient(transparent, black 16px)";
+
 /** How far a ticket's outline reaches out of it, px. */
 const NEXT_EDGE = 4;
 
@@ -180,7 +219,9 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const slots = useStore().skin.card;
   const phone = useForm() === "phone";
   const fonts = useFontsIn();
-  const cut = cutOf(w, phone);
+  // Held over a place among many numbers on a phone (held.ts `HELD`), it is a head and one row.
+  const low = narrow && phone && h < LOW.row;
+  const cut = low ? LOW_CUT : cutOf(w, phone);
   // What the next ticket leaves in sight of a covered one: its outline reaches over its own edge.
   const seen = props.inSight < w ? props.inSight - NEXT_EDGE : w;
   const parts = cardSides(face.text);
@@ -191,7 +232,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const drawn = useDesignBox()?.scale ?? 1;
   const sizes = wordSizes(w, h, phone, drawn);
   // Held over a foe on a phone it is as low as it can be: its cost beside its name, as on a whole one.
-  const column = narrow && !(phone && h < LOW);
+  const column = narrow && !(phone && h < LOW.name);
   const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, w, h, phone);
   const inPlace = face.was?.inPlace === true;
   // A cost that is another, written in its place: the disc it had, small, and the one it has now.
@@ -199,7 +240,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const room = column ? seen - (phone ? 6 : 9) : nameWide(cut, w, face.rarity) - (dearer ? cut.disc : 0);
   const key = [face.title, face.text, face.was?.text ?? "", inPlace ? face.was!.cost : "", w, h, narrow ? props.inSight : "", foot, fonts, phone, sizes.read.at(-1)].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);
-  const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null, foot: h / 2 });
+  const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null, foot: h / 2, ends: w });
   const name = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -227,23 +268,27 @@ export function TicketFace(props: CardDrawn): ReactNode {
       el.style.fontSize = `${words}px`;
     }
     const stub = el.querySelector<HTMLElement>('[data-side="1"]');
-    const got: Fit = { words, ...named, tear: stub === null || el.offsetHeight === 0 ? null : Math.round(all - el.offsetHeight + stub.offsetTop), foot: all - el.offsetHeight };
+    const got: Fit = { words, ...named, tear: stub === null || el.offsetHeight === 0 ? null : Math.round(all - el.offsetHeight + stub.offsetTop), foot: all - el.offsetHeight, ends: title === null ? w : title.offsetLeft + title.offsetWidth };
     if (fonts && el.offsetHeight > 0) FITTED.set(key, got);
     if (fit === null || fit.key !== key || JSON.stringify(fit.fit) !== JSON.stringify(got)) setFit({ key, fit: got });
   });
   const { corner, notch, disc, side } = cut;
-  const tear = one ? null : now.tear;
+  const tear = one || low ? null : now.tear;
   const deep = phone ? 7 : 14;
-  const out = burnt ? burntPath(w, h, corner, deep) : ticketPath(w, h, corner, notch, tear);
-  const holes = tear === null ? "" : holesPath(w, tear, notch, phone);
   const line = phone ? 1.6 : 2.6;
   const paint = burnt ? "ash" : (paintOf(face.id ?? null) ?? "bone");
   const no = !props.playable;
   const rests = useContext(HandRests);
   // Only in the hand is anything paid: a price anywhere else only says what the card will cost.
   const price = props.zone !== "hand" && props.zone !== "peek" ? undefined : priceOf(no, rests);
-  const rows = narrow ? signRows(face.marks ?? []) : null;
-  const signs = phone ? 15 : 25;
+  const signs = low ? 14 : phone ? 15 : 25;
+  const fold = phone ? FOLD.phone : FOLD.desk;
+  const halves = narrow ? givesOf(face.text).map((half) => standsIn(half, (low && !one ? seen / 2 : seen) - fold - 3, signs)) : null;
+  // One that has sunk in the hand's rack is folded where it comes out of it.
+  const under = h - (inHand && (no || rests) ? SINKS : 0);
+  const folds: Folds = { px: fold, play: halves?.[0]?.more === true ? (tear ?? under) : null, couple: !one && halves?.[1]?.more === true ? under : null };
+  const out = burnt ? burntPath(w, h, corner, deep, folds) : low ? slipPath(w, h, corner, notch, null, folds) : ticketPath(w, h, corner, notch, tear, folds);
+  const holes = tear === null ? "" : holesPath(w, tear, notch, phone, false, folds.play === null ? 0 : fold);
   const title = `${face.title}${face.upgraded ? "+" : ""}`;
   const cost = face.cost !== null && (
     <span className="card-cost display" {...(props.says === null ? {} : saysAttrs(props.says))} data-playable={no ? "false" : "true"} data-price={price} data-new={face.was !== undefined && face.was.cost !== face.cost ? "" : undefined} aria-label={`costs ${face.cost}${no ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: disc * 0.62 }}>
@@ -257,21 +302,27 @@ export function TicketFace(props: CardDrawn): ReactNode {
       {cost}
     </span>
   );
+  // The painting hangs by where the name lies on it: over it at its foot on a covered ticket, else at its top.
+  const subject = subjectOf(face.id);
+  const nameHigh = now.lines * now.name * NAME_LINE;
+  const headHigh = Math.max(disc, nameHigh) + 2 * (phone ? 3 : 5);
+  const hung = subject === null || now.foot <= 0 ? null : hangs(subject, w, now.foot, column ? { from: 0, to: now.foot - nameHigh - 6 } : { from: Math.min(now.foot, (headHigh + nameHigh) / 2 - 2), to: now.foot }, column ? w : now.ends - 12);
   const bolt = phone ? 5 : Math.max(5.5, corner * 0.88);
   const many = useContext(HowMany);
   const rarity = slots?.rarity === undefined ? <RarityCorner rarity={face.rarity} w={w} radius={0} words={!phone && !narrow} /> : slots.rarity(face);
   return (
     <span data-ticket={one ? "one" : "two"} data-no={no ? "" : undefined} data-rest={rests && props.zone === "hand" ? "" : undefined} data-lit={props.selected ? "" : undefined} data-narrow={narrow ? "" : undefined} data-burnt={burnt ? "" : undefined} style={{ position: "absolute", inset: 0, display: "block", "--stock": `var(--game-stock-${paint})`, "--side": `${side}px` } as CSSProperties}>
-      <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+      {/* Its outline and its light reach over its neighbour, whose pointer that is. */}
+      <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
         <path data-glow="" d={out} style={{ fill: "none", stroke: "var(--game-ring)", strokeWidth: phone ? 7 : 11, strokeLinejoin: "round" }} />
         <path d={out} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: phone ? 4.4 : 6.4, strokeLinejoin: "round" }} />
       </svg>
       <span style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", clipPath: `path(evenodd, "${out}${holes}")` }}>
         <span className="card-window" style={{ position: "relative", display: "block", flex: "1 1 0", minHeight: 0, overflow: "hidden", border: "none", borderRadius: 0 }}>
-          {face.art !== null ? <Art artKey={face.art} w={Math.round(Math.max(w, h * 0.8))} h={Math.round(Math.max(w, h * 0.8) / 2)} fit="cover" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : face.glyph !== null && <Glyph name={face.glyph} size={Math.min(w * 0.4, 64)} />}
+          {face.art !== null ? <Art artKey={face.art} w={Math.round(Math.max(w, h * 0.8))} h={Math.round(Math.max(w, h * 0.8) / 2)} fit="cover" style={{ position: "absolute", ...(hung === null ? { inset: 0, width: "100%", height: "100%" } : { left: hung.x, top: hung.y, width: hung.w, height: hung.h, maxWidth: "none", ...(hung.y > 0 ? { maskImage: SKY, WebkitMaskImage: SKY } : {}) }) }} /> : face.glyph !== null && <Glyph name={face.glyph} size={Math.min(w * 0.4, 64)} />}
           <span data-shade="" aria-hidden="true" />
           {rarity}
-          <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: seen } : {}), display: "flex", ...(column ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px 5px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
+          <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: seen } : {}), display: "flex", ...(column ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px 5px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (low ? 2 : phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
             <span style={{ flex: "none", display: "inline-flex", ...(column ? { paddingLeft: 2 } : {}) }}>{costs}</span>
             {(!narrow || props.inSight >= 56) && (
               <span ref={name} data-card-name="true" className="display" style={{ minWidth: 0, maxWidth: room, fontSize: now.name, lineHeight: NAME_LINE, textWrap: now.lines > 1 ? "balance" : "nowrap", ...(column ? { alignSelf: "center", textAlign: "center" } : {}) }}>
@@ -281,19 +332,21 @@ export function TicketFace(props: CardDrawn): ReactNode {
             )}
           </span>
         </span>
-        {rows === null ? (
+        {halves === null ? (
           <div ref={text} className="card-text" data-words="rules" data-fit-text={now.words} style={{ position: "relative", flex: "none", fontSize: now.words }}>
             {parts === null ? <div data-side="one">{face.text.trim() !== "" && <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={inPlace} />}</div> : <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={inPlace} />}
           </div>
         ) : (
-          <div ref={text} className="card-text" style={{ position: "relative", flex: "none", "--covered": `${w - seen}px` } as CSSProperties}>
-            {!burnt && <div data-side="0"><Signs row={rows[0]} px={signs} /></div>}
-            {!one && <div data-side="1"><Signs row={rows[1]} px={signs} /></div>}
+          <div ref={text} className="card-text" style={{ position: "relative", flex: "none", ...(low ? { display: "flex" } : {}), "--covered": `${w - seen}px` } as CSSProperties}>
+            {(burnt ? [] : one ? [halves[0]!] : halves).map((half, i) => (
+              <div key={i} data-side={i} style={{ ...(low ? { flex: "1 1 0", minWidth: 0, padding: "2px 3px 3px" } : {}), ...(!half.more ? {} : low && i === 1 ? { paddingRight: fold } : { paddingLeft: fold }) }}><Signs signs={half.signs} px={signs} /></div>
+            ))}
           </div>
         )}
         {foot > 0 && <span data-foot="" style={{ flex: "none", height: foot, background: parts?.length === 1 ? "var(--ground)" : "var(--stub)" }} />}
         <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
           <path data-rim="" d={out} style={{ fill: "none", stroke: RIM[face.rarity] ?? "var(--card-frame)", strokeWidth: line * 2 }} />
+          <Folded folds={folds} {...(low ? { w } : {})} />
         </svg>
       </span>
       <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
