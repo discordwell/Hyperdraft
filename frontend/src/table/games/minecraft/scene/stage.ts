@@ -65,6 +65,8 @@ const HOLD = 65; // the picture of the contact stands still
 const BACK = 270;
 const LAST_HOLD = 170; // the last blow of all stands longer
 const MEETS = [170, 460] as const; // ms from the start, whatever the beat
+const BRIGHT = (much: number) => [1.6, 1.6, 1.6, much]; // what is made shines when it is hit
+const SORE = (much: number) => [1.5, 0.1, 0.08, much]; // and who lives goes red
 const GIVES = 320; // who is hit gives way and comes back
 const LIFTS = 120; // taken up, until it is at the pointer
 const DROPS = 210; // let go by the pointer, until it stands
@@ -721,7 +723,8 @@ export class Stage {
       }
       const since = t - l.hurt;
       const swells = l.act?.blow === 'blast' && l.act.to && Math.floor((t - l.act.at) / 60) % 2;
-      const flash = swells ? 0.6 : since >= 0 && since < HOLD + 70 ? (0.5 + l.force * 0.4) * Math.min(1, 1 - (since - HOLD) / 70) : 0;
+      const sore = 1 - Math.max(0, since - HOLD) / (a.as === 'thing' ? 70 : 240);
+      const flash = swells ? BRIGHT(0.6) : since < 0 || sore <= 0 ? undefined : a.as === 'thing' ? BRIGHT(0.32 * sore) : SORE((0.5 + l.force * 0.35) * sore);
       if (since >= 0 && since < HOLD + GIVES && !quiet) { // the picture stands for a moment, and then it gives way
         const k = Math.max(0, (since - HOLD) / GIVES);
         const gives = Math.sin(Math.sqrt(k) * Math.PI) * (a.as === 'thing' ? 0.35 : 1);
