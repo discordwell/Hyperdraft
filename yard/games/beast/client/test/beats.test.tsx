@@ -678,6 +678,21 @@ describe("beast's cue table on the cage", () => {
     expect(beatsOf(laid.find((c) => eventOf(c) === log[0]!.children[0])!, "status")).toEqual([{ beat: "status", who: thingFigure(b), glyph: "cornered", delta: 2 }]);
   });
 
+  // Regression (the last fight, filmed whole, 2026-12-23): with things Creeped Out in the cage, what each got back was told one by
+  // one before the cage opened, two seconds of it for five.
+  it("tells what each thing let out got back as the cage opens, also where its Creeped Out halves in between", () => {
+    const { view, obs, things } = handOpen();
+    const a = things[0]!, b = a + 1;
+    const halves = (foe: number): BeastEvent => cage("dread:halved", 5, foe);
+    const log = [block("endTurn", heal(b, 6), status(b, CORNERED, 1), halves(b), heal(a, 4), status(a, CORNERED, 2), halves(a), cage("burst", 2))];
+    const laid = layOut(view, log, obs, obs);
+    const burst = cageCue(laid, "burst");
+    expect(burst.at).toBe(0);
+    expect(beatsOf(burst, "heal").map((x) => [x.who, x.amount]).sort()).toEqual([[thingFigure(a), 4], [thingFigure(b), 6]].sort());
+    expect(beatsOf(burst, "status").map((x) => x.who).sort()).toEqual([thingFigure(a), thingFigure(b)].sort());
+    expect(laid.filter((c) => c.seq < burst.seq).flatMap((c) => c.beats)).toEqual([]);
+  });
+
   it("holds nothing for a status lost", () => {
     const { view, obs, things } = handOpen();
     const log = [block("turnStart", { e: "turnStarted", turn: 3 } as BeastEvent, status(things[0]!, CORNERED, -1))];

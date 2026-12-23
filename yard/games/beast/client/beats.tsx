@@ -764,15 +764,21 @@ const corneredOf = (e: BeastEvent): e is Of<"status"> & { readonly unit: OnThing
  * it is the end of the turn's rule for a thing left loose, not the burst's.
  */
 function burstParts(list: readonly BeastEvent[], burstAt: number): readonly BeastEvent[] {
+  const about = (e: BeastEvent | undefined): number | null => (e !== undefined && isCage(e) && !isCage(e, "burst") ? foeOf(e) : null);
   let j = burstAt;
   while (j > 0) {
-    const e = list[j - 1]!;
-    const prev = list[j - 2];
-    if (healOf(e)) j--;
-    else if (corneredOf(e) && prev !== undefined && healOf(prev) && prev.unit.uid === e.unit.uid) j -= 2;
+    // What else is told of a thing as it is let out comes after its Cornered. Regression (the last fight, filmed whole,
+    // 2026-12-23): Creeped Out, which halves there, ended the look back, so what five got back was told before the cage opened.
+    const uid = about(list[j - 1]);
+    let k = j;
+    while (uid !== null && about(list[k - 1]) === uid) k--;
+    const e = list[k - 1], prev = list[k - 2];
+    if (e === undefined) break;
+    if (uid === null && healOf(e)) j--;
+    else if (corneredOf(e) && (uid === null || e.unit.uid === uid) && prev !== undefined && healOf(prev) && prev.unit.uid === e.unit.uid) j = k - 2;
     else break;
   }
-  return list.slice(j, burstAt);
+  return list.slice(j, burstAt).filter((e) => healOf(e) || corneredOf(e));
 }
 
 /** Whether a cue's event is a burst's own, shown on the burst's cue so the stamp lands as the thing comes out. */
