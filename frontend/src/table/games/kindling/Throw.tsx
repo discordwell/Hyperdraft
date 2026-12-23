@@ -127,10 +127,10 @@ const RAYS = `${Array.from({ length: 18 }, (_, i) => {
   return `${i ? 'L' : 'M'}${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`;
 }).join('')}Z`;
 
-/** What a blow took, on the star that was held against it while it was aimed: it stands in the wound, and then it is knocked off and falls on the cloth. */
-export function Wound({ n, x, y, size, d, floor }: { n: number; x: number; y: number; size: number; d: number; floor: number }) {
+/** What a blow took, on the star that was held against it while it was aimed. It is there for `ms` and then it is gone, before what comes next. */
+export function Wound({ n, x, y, size, ms }: { n: number; x: number; y: number; size: number; ms: number }) {
   return (
-    <span className="kin-wound" style={{ left: px(x), top: px(y), '--s': px(size), '--x': px(d * size * 0.75), '--down': px(Math.max(size * 0.3, floor - y - size * 0.25)), '--r': `${(d * 24).toFixed(0)}deg` } as CSSProperties}>
+    <span className="kin-wound" style={{ left: px(x), top: px(y), '--s': px(size), animationDuration: `${ms.toFixed(0)}ms` } as CSSProperties}>
       <Burst /><b>{n}</b>
     </span>
   );

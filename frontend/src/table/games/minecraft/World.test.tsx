@@ -43,11 +43,15 @@ const page: Page = {
   ],
 };
 
-async function open(page: Page) {
+function show(page: Page) {
   vi.mocked(loadGame).mockResolvedValue(minecraft as never);
   markIntro('minecraft');
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify(page)));
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+}
+
+async function open(page: Page) {
+  show(page);
   await screen.findByLabelText('Craft: Torch');
   await waitFor(() => expect(document.querySelector('[data-thing="torch"]')?.getAttribute('data-can')).toBe('use'));
 }
@@ -68,6 +72,16 @@ it('a monster that a torch keeps out lights that torch, and no other', async () 
   for (const type of ['pointerdown', 'pointerup']) fireEvent(card, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1 }));
   await screen.findByText('Too bright'); // on what is read of it, and not a second time beside it
   await waitFor(() => expect(lit()).toEqual(['torch2']));
+});
+
+it('who struck last comes out of its lane to the last page, number and all, and is not there a second time', async () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, side: 'you' as const, lane: 'forest', attack: 5, health: 7, max_health: 7, keywords: [], says: '', text: '' };
+  const board: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n ? l : { ...l, you: { ...l.you, mobs: ['g', 'w'] } })), foe: { ...world.foe, health: 0, bed: null }, cards: { ...world.cards, g: golem, w: { ...golem, name: 'Wolf Pack' } } };
+  const strike = { ...page.steps[0], n: 1, by: 'you' as const, kind: 'strike', label: 'Iron Golem strikes their base', source: 'g', board };
+  show({ ...page, last: 1, steps: [{ ...page.steps[0], board }, strike], turn: null, ask: null, moves: [], over: { won: true, cause: 'health', turns: 1 } } as unknown as Page);
+  await waitFor(() => expect(document.querySelector('.mc-end')).not.toBeNull(), { timeout: 3000 });
+  expect(document.querySelectorAll('.mc-end img')).toHaveLength(0);
+  expect([...document.querySelectorAll<HTMLElement>('.mc-body[data-out]')].map((e) => e.dataset.thing)).toEqual(['g']);
 });
 
 it('says of a thing that it is gone when it was destroyed, the Bed too, and not when it went back to a hand', () => {
