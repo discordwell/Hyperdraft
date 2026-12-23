@@ -14,7 +14,7 @@ import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { usePace } from "./lively.ts";
 import type { Shape } from "./shape.tsx";
 import { INK as I, tone } from "./skin.tsx";
-import { BLOCKS, REACH, benchOf, block, drawer, lever, peg, pegAt, pegFoot, scrap, underHoles, type Bench, type BlockIs, type Cells, type Groove } from "./skin/bench.ts";
+import { BLOCKS, REACH, WORD, benchOf, block, drawer, lever, peg, pegAt, pegFoot, scrap, underHoles, type Bench, type BlockIs, type Cells, type Groove } from "./skin/bench.ts";
 import { Workbench } from "./skin/theatre.tsx";
 import type { Raster } from "./skin/voxels.ts";
 
@@ -61,12 +61,12 @@ function Choice({ row, i, style, children }: { readonly row: SettingRow; readonl
 
 /** A peg in one of a row's holes. */
 function Pegs({ b, row, at }: { readonly b: Bench; readonly row: SettingRow; readonly at: Cells }) {
-  const n = row.options.length, on = Math.max(0, row.options.findIndex((o) => o.v === row.value)), r = peg("");
+  const n = row.options.length, on = Math.max(0, row.options.findIndex((o) => o.v === row.value)), r = peg(""), pace = usePace();
   return (
     <div role="radiogroup" aria-label={row.title} data-bench={row.id} style={px(b, at)} onKeyDown={arrows}>
       <Title row={row} />
       {row.options.map((o, i) => <Choice key={o.v} row={row} i={i} style={{ left: `${100*i/n}%`, width: `${100/n}%`, top: 5*b.unit, bottom: 0, paddingTop: (underHoles-5)*b.unit }} />)}
-      <Thing b={b} r={r} x={pegAt(at, n, on)-at.x-3} foot={pegFoot(at)-at.y} />
+      <Thing b={b} r={r} x={pegAt(at, n, on)-at.x-3} foot={pegFoot(at)-at.y} style={{ transition: pace === 0 ? "none" : `left ${SLIDE*pace}ms steps(4,end)` }} />
     </div>
   );
 }
@@ -177,7 +177,7 @@ export function SettingsBench({ box }: ViewProps<Shape>) {
 }
 
 const CSS = `
-.bench{position:absolute;inset:0;z-index:var(--z-dialog);isolation:isolate;overflow:hidden;outline:none;color:${I.coal};user-select:none;-webkit-user-select:none}
+.bench{position:absolute;inset:0;z-index:var(--z-dialog);isolation:isolate;overflow:hidden;outline:none;color:${WORD};user-select:none;-webkit-user-select:none}
 .bench button{appearance:none;font:inherit;color:inherit;background:none;border:0;border-radius:0;margin:0;padding:0;min-width:0;min-height:0;text-transform:none;letter-spacing:0;cursor:pointer}
 .bench [role=radio][aria-checked]{outline:none}
 .bench button:is([data-setting],[data-control]):focus-visible{outline:3px solid var(--focus);outline-offset:0}
@@ -201,6 +201,6 @@ const CSS = `
 .bench[data-phone] [role=radio] span{padding:3px 5px}
 .bench-drawer small{position:relative;font-size:var(--note);line-height:1.1;font-weight:600;max-width:78%;text-align:center;text-wrap:balance}
 @media (hover:hover){.bench-drawer:hover{translate:0 4px}}
-.bench .bench-close{position:absolute;right:12px;top:10px;width:52px;height:52px;font-size:26px;background:${I.work};color:${I.text}}
+.bench .bench-close{position:absolute;right:12px;top:10px;width:52px;height:52px;font-size:26px;background:${I.work};color:${WORD}}
 .bench[data-phone] .bench-close{top:3px;right:8px;width:44px;height:44px;font-size:20px}
 `;

@@ -71,6 +71,10 @@ function hand(r: Raster) {
   };
 }
 
+/** The darkest step of the wood a word is burnt into: `WORD` on it stands 4.9 to 1. */
+const LEAST = -1;
+export const WORD = I.soot;
+
 /** The bench with nothing on it that moves: its planks lit by her lamp, the grooves and the holes empty. */
 export const benchTop = cached(3, key => {
   const b = JSON.parse(key) as Bench, r = new Raster(b.w, b.h), { put, box } = hand(r), { top, front, lamp } = b, foot = top.y+top.h;
@@ -85,7 +89,7 @@ export const benchTop = cached(3, key => {
       const far = Math.hypot(x-lamp.x-5,(y-lamp.foot+9)*1.5)+noise(x>>1,y>>1,9)%9, end = x === butt;
       const grain = noise((x+p*31)>>3,y,20+p)%6 === 0 ? -1 : noise((x+p*17)>>4,y,30)%9 === 0 ? 1 : 0;
       const lit = far < 26 ? 3 : far < 58 ? 2 : far < 110 ? 1 : 0;
-      put(x,y,1,1,into === 0 || end ? tone(I.oak,-4) : tone(I.wood,lit+grain+[0,-1,0,1,-1][p]!+(into === 1 ? 1 : 0)));
+      put(x,y,1,1,into === 0 || end ? tone(I.oak,-4) : tone(I.wood,Math.max(LEAST,lit+grain+[0,-1,0,1,-1][p]!+(into === 1 ? 1 : 0))));
     }
     if (into === 4 || y === (b.joints[p+1] ?? foot)-5) for (const x of [butt-3,butt+3]) put(x,y,1,1,tone(I.oak,-5));
   }
@@ -234,7 +238,7 @@ export const lever = cached(4, key => {
 /** A drawer's front with its two knobs. */
 export const drawer = cached(8, key => {
   const [w, h] = JSON.parse(key) as [number, number], r = new Raster(w, h), { put, box } = hand(r);
-  for (let y=0;y<h;y++) for (let x=0;x<w;x++) put(x,y,1,1,tone(I.wood,-1+(noise((x+w)>>3,y,7)%6 === 0 ? -1 : noise(x>>4,y,8)%8 === 0 ? 1 : 0)));
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++) put(x,y,1,1,tone(I.wood,noise((x+w)>>3,y,7)%6 === 0 ? LEAST : noise(x>>4,y,8)%8 === 0 ? 1 : 0));
   put(0,0,w,1,tone(I.wood,3)); put(0,0,1,h,tone(I.wood,2)); put(0,h-1,w,1,tone(I.oak,-5)); put(w-1,0,1,h,tone(I.oak,-4));
   for (const x of [3,w-7]) { put(x,Math.round(h/2)+1,5,3,tone(I.oak,-3)); box(x,Math.round(h/2)+2,0,4,4,3,I.brass,"steel",1); }
   return r;
