@@ -93,11 +93,19 @@ describe("what a story page names stays in its picture", () => {
       }
   });
 
+  it("keeps SCP-3125's mark on his lens off his raised hand and off everybody at the end of Act 2", () => {
+    for (const size of STORY) {
+      const [x, y, k] = /data-smudge="smudge-lens" transform="translate\((\S+) (\S+)\) scale\((\S+)\)"/.exec(art.standIn("scene/a2-close")(size))!.slice(1).map(Number) as [number, number, number];
+      const over = Object.entries(PAGE_KEPT["scene/a2-close"]!).filter(([, [x0, y0, x1, y1]]) => x < x1 && x + 200 * k > x0 && y < y1 && y + 200 * k > y0);
+      expect(over, `${size.w} by ${size.h}`).toEqual([]);
+    }
+  });
+
   it("carries a painting on past its edge where what must stay stands too near it", () => {
-    // The camera's hand touches the top of the painting: the ceiling goes on over it.
-    const page = art.standIn(ART.intro(3))(STORY[0]!);
-    expect(page).toContain('data-carried-on="over"');
-    expect(page).not.toContain('data-carried-on="under"');
+    // From Ruth to the lens on his wall is wider than a phone's frame has it: the ceiling goes on over it and the floor under it.
+    const page = art.standIn(ART.intro(1))(STORY[3]!);
+    for (const side of ["over", "under"]) expect(page).toContain(`data-carried-on="${side}"`);
+    for (const side of ["left", "right"]) expect(page).not.toContain(`data-carried-on="${side}"`);
     // Each strip ends on a whole pixel of the frame, past the one the painting's edge falls in. Regression (2026-12-23):
     // ended inside a pixel, it showed a thin line down each side of the lost run's ending.
     let carried = 0;
