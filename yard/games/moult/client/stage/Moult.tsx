@@ -33,7 +33,7 @@ export type Climb = { readonly then: EncounterView | null; readonly hit: { reado
 export function climbWords(v: MoultView, { then, hit, ends }: Climb): string {
   if (v.moult.why !== null) return v.moult.why;
   const after = v.moult.after > 0 ? `, ${v.moult.after} Shell back at once` : "";
-  const gives = `${v.shell} Shell off${v.old > 0 ? `, ${v.old} of it still on from last turn and counted double` : ""}: ${v.moult.might} Might, 1 for every ${TUNING.per}${after}.${v.idle > 0 ? ` ${v.idle} of it gives none this turn.` : ""} Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
+  const gives = `${v.shell} Shell off${v.old > 0 ? `, ${v.old < v.shell ? `${v.old} of it ` : ""}counted double because it was on last turn` : ""}: ${v.moult.might} Might, 1 for every ${TUNING.per}${after}.${v.idle > 0 ? ` ${v.idle} of it gives none this turn.` : ""} Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
   if (then === null) return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}`;
   const turned = then.enemies.filter((e) => v.moult.smells.includes(e.uid));
   // What each of them does then stands over it while this is pointed at, as it will land.
@@ -143,9 +143,9 @@ function OneCast(props: { readonly n: number; readonly glyph: string; readonly s
 
 /** The two blues of the bar as they are on her: what is still on from last turn is deep and edged with gold, what she has put on since is pale and its edge drawn; and what a card pointed at would add is paler still. */
 const BLUES = { old: { background: INK.sky, boxShadow: `inset 0 0 0 1.5px ${INK.horn}` }, new: { background: "#a9c3e4", boxShadow: `inset 0 0 0 1px ${INK.line}` }, adds: { background: "#a9c3e466", boxShadow: `inset 0 0 0 1px ${INK.line}88` } } as const;
-const PAYS_CSS = `@keyframes m-pays { 30% { transform: scale(1.7); } } .m-pays { transform-origin: 0 80%; animation: m-pays ${HARDENS.ms + 250}ms ease-out; }`;
+const PAYS_CSS = `@keyframes m-pays { 30% { transform: scale(1.7); } } .m-pays { transform-origin: 0 80%; animation: m-pays ${HARDENS.ms + 250}ms ease-out; } @keyframes m-twice { 0%, 60% { opacity: 0; } } .m-twice { animation: m-twice ${HARDENS.blue}ms ease-out; }`;
 /** Her Shell against what it holds: the number, and one bar as long as the shell is large, marked at every 5. */
-export function ShellGauge(props: { readonly view: MoultView; readonly shell: number; readonly field: string; readonly peek: MoultView | null; readonly adds: number | null; readonly hardens: boolean; readonly style?: CSSProperties }) {
+export function ShellGauge(props: { readonly view: MoultView; readonly shell: number; readonly field: string; readonly peek: MoultView | null; readonly adds: number | null; readonly hardens: boolean; readonly phone: boolean; readonly style?: CSSProperties }) {
   const { view: v, shell } = props;
   const holds = props.peek?.holds ?? v.holds;
   // As she climbs out it runs down with her, and is not gone before her.
@@ -153,6 +153,7 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
   const shown = props.peek?.shell ?? Math.max(shell, left ?? 0), old = Math.min(((props.peek ?? v) as { readonly old?: number }).old ?? shown, shown);
   const part = (n: number): string => `${holds === 0 ? 0 : Math.min(100, (100 * n) / holds)}%`, quick = "width var(--t-fast) ease-out";
   const every = (100 * 5) / Math.max(5, holds), marks = `repeating-linear-gradient(90deg, transparent 0 calc(${every}% - 1px), var(--line) calc(${every}% - 1px) ${every}%)`;
+  const twice = props.peek === null && shown > 0 ? Math.max(0, old - v.idle) : 0, tall = props.phone ? 15 : 18;
   const tip = useTip({ title: `Shell ${shell} of ${v.holds}`, line: said("moult.shell") });
   return (
     <span {...tip} data-region="shell" data-tip-clear="" role="img" aria-label={`Shell ${shell} of ${v.holds}`} style={{ display: "flex", flexDirection: "column", gap: 3, ...props.style }}>
@@ -164,11 +165,13 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
           <span style={{ opacity: holds > v.holds ? 1 : 0.65, fontSize: "var(--fs-lg)", ...(holds > v.holds ? { color: "var(--focus)" } : {}) }}> of {holds}</span>
         </span>
       </span>
-      <span aria-hidden="true" style={{ position: "relative", height: 10, borderRadius: 3, overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
+      <span aria-hidden="true" style={{ position: "relative", height: tall, borderRadius: 3, overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
         {props.adds !== null && props.peek === null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: part(props.adds), ...BLUES.adds }} />}
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: part(shown), ...BLUES.new, ...(shown === 0 ? { boxShadow: "none" } : {}), transition: quick }} />
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: part(old), ...BLUES.old, ...(old === 0 ? { boxShadow: "none" } : {}), transition: props.hardens ? `width ${HARDENS.blue}ms ease-in-out` : quick }} />
         <span style={{ position: "absolute", inset: 0, backgroundImage: marks }} />
+        {/* What the old part of it is worth, on that part (a player learned it by luck in the fourth turn, 2026-12-23); beside it where it is too short to hold the words. */}
+        {twice > 0 && <span className={["display", ...(props.hardens ? ["m-twice"] : [])].join(" ")} data-twice={twice} style={{ position: "absolute", top: 0, bottom: 0, display: "flex", alignItems: "center", fontSize: tall - 2, lineHeight: 1, ...(old / holds < 0.15 ? { left: part(old), paddingLeft: 3, color: INK.line } : { left: 0, width: part(old), justifyContent: "center", color: INK.vellum }) }}>&times;2</span>}
       </span>
     </span>
   );
@@ -181,7 +184,7 @@ export function Shelled(props: Parameters<typeof MoultControl>[0] & { readonly s
   return (
     <div data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 8, padding: 8 }}>
       <style>{PAYS_CSS}</style>
-      <ShellGauge view={v} shell={props.shell} field={props.field} peek={peek} adds={props.adds} hardens={props.hardens} />
+      <ShellGauge view={v} shell={props.shell} field={props.field} peek={peek} adds={props.adds} hardens={props.hardens} phone={props.phone} />
       <Limbs v={v} />
       <MoultControl view={v} climb={props.climb} legal={props.legal} onPeek={props.onPeek} phone={props.phone} hardens={props.hardens} />
     </div>

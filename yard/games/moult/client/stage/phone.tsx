@@ -200,15 +200,14 @@ export const phoneJars = (rack: Rect): readonly Rect[] => [0, 1, 2].map((i) => (
 /** The most entries in one row: with more a name has no room. Two rows reach a little into the margins over and under the hand's own height, so that each holds an initial and a name of two lines. */
 const ONE_ROW = 6, REACH = { up: 5, down: 2, between: 4 } as const;
 /** How wide each of the hand's places has to be, in a row so high: with its sum's sign, or without. */
-export type Needs = (h: number, sign: boolean) => readonly number[];
+export type Needs = (h: number) => readonly number[];
 /** The hand's places: side by side, and never smaller than a thumb; with more than one row holds, in two, few cards in the lower one. Alike, but for a card whose name or sum needs more: it takes that from those that have it to spare. */
 export function phoneSpots(n: number, { w: room, h }: Rect, needs: Needs = () => []): readonly HandSpot[] {
   const tall = h > 2 * 80, high = tall ? (h - 6) / 2 : (h + REACH.up + REACH.down - REACH.between) / 2;
   /** The hand with so many in its upper row, each column as wide as the cards in it need. */
   const inRows = (above: number, high: number, gap: number, most: number) => {
-    const free = room - gap * (above - 1), [signed, bare] = [true, false].map((sign) => ((of) => Array.from({ length: above }, (_, i) => Math.max(TAP, of[i] ?? 0, of[i + above] ?? 0)))(needs(high, sign))) as [number[], number[]];
-    const sum = (of: readonly number[]): number => of.reduce((x, w) => x + w, 0), wide = sum(signed) <= free ? signed : bare;
-    return { above, high, gap, free, fits: sum(bare) <= free, w: shareOut(free, wide, TAP).map((x, i) => Math.floor(Math.max(Math.min(x, wide[i]!), Math.min(most, x)))) };
+    const free = room - gap * (above - 1), of = needs(high), wide = Array.from({ length: above }, (_, i) => Math.max(TAP, of[i] ?? 0, of[i + above] ?? 0));
+    return { above, high, gap, free, fits: wide.reduce((x, w) => x + w, 0) <= free, w: shareOut(free, wide, TAP).map((x, i) => Math.floor(Math.max(Math.min(x, wide[i]!), Math.min(most, x)))) };
   };
   const one = inRows(n, tall ? high : h, 10, 110), { above, w, gap, free, high: deep } = n <= (tall ? 5 : ONE_ROW) && (one.fits || n < 4) ? one : inRows(Math.ceil(n / 2), high, 7, 150), two = above < n;
   const x0 = two ? 0 : (free - w.reduce((x, y) => x + y, 0)) / 2, at = w.map((_, i) => Math.round(x0 + w.slice(0, i).reduce((x, y) => x + y + gap, 0))), from = tall ? (two ? 0 : deep + 6) : two ? -REACH.up : 0;

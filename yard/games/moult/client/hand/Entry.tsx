@@ -19,7 +19,7 @@ import { Penwork, Slip, nameOf } from "../pages/entry.tsx";
 import { INTO_HAND } from "../pages/times.ts";
 import { saysMore } from "./figures.ts";
 import type { Form, Measure, SlipLaid } from "./lay.ts";
-import { BESIDE_X, CLOSE_INITIAL, CLOSE_X, HEAD, LINE, NAME_PX, NAME_X, WORDS_X, closeName, footPx, linesOf, longName, nameAt, nameNeeds, slipPad, wordsFrom, wordsIn } from "./lay.ts";
+import { BESIDE_X, CLOSE_INITIAL, CLOSE_X, HEAD, LINE, NAME_PX, NAME_X, WORDS_X, closeName, footPx, linesOf, longName, nameAt, nameNeeds, wordsFrom } from "./lay.ts";
 import { forget, measure } from "./measure.ts";
 
 const { initial, fillet } = MANNER.book;
@@ -35,20 +35,12 @@ export function useMeasure(): Measure {
 /** The least a sign is painted at (signs/signs.ts). */
 const PAINTED = 18;
 const signAt = (size: number): number => Math.max(PAINTED, Math.round(size * 1.02));
-const markWide = (m: CardMark, size: number, glyph: boolean, measure: Measure): number => (glyph && m.glyph !== undefined ? signAt(size) + 2 : 0) + (m.text === undefined ? 0 : measure(m.text, size, "pen"));
-/** The dots of a card that says more, with the gap before them. */
-const moreWide = (size: number): number => size * 1.05;
-/** The figures that stand whole in `wide`, at `size`: the second goes before the first is touched, then the sign, then the dots, never the number. */
-function Figure(props: { readonly face: CardFace; readonly wide: number; readonly size: number; readonly measure: Measure }) {
-  const { size, wide } = props, sign = signAt(size), says = saysMore(props.face.text), all = (props.face.marks?.[0] ?? []).slice(0, 2);
-  const fits = (ms: readonly CardMark[], glyph = true, more = says): boolean => ms.reduce((n, m) => n + markWide(m, size, glyph, props.measure), size * 0.4 * (ms.length - 1)) + (more ? moreWide(size) : 0) <= wide;
-  const shown = fits(all) ? all : all.slice(0, 1), signs = shown[0]?.text === undefined || fits(shown), more = says && fits(shown, signs);
-  return (
-    <span className="h-figure" data-card-marks="" style={{ fontSize: px(size), gap: px(size * 0.4) }}>
-      {shown.map((m, i) => <span key={i}>{signs && m.glyph !== undefined && <Glyph name={m.glyph} size={sign} />}{m.text}</span>)}
-      {more && <span className="h-more" aria-hidden="true" />}
-    </span>
-  );
+const markWide = (m: CardMark, size: number, measure: Measure): number => (m.glyph !== undefined ? signAt(size) + 2 : 0) + (m.text === undefined ? 0 : measure(m.text, size, "pen"));
+/** The sum of a card that has no room for its words, if it is all they say: of any other it would be a part of them, and they are there whole or not at all. */
+const sumOf = (face: CardFace): CardMark | undefined => (saysMore(face.text) ? undefined : face.marks?.[0]?.[0]);
+function Figure(props: { readonly of: CardMark; readonly size: number }) {
+  const { of, size } = props;
+  return <span className="h-figure" data-card-marks="" style={{ fontSize: px(size) }}>{of.glyph !== undefined && <Glyph name={of.glyph} size={signAt(size)} />}{of.text}</span>;
 }
 
 /** A picture in ink alone, and over it as it is painted. */
@@ -104,14 +96,14 @@ export function useCard(face: CardFace) {
 /** A card in its place in the row. */
 export function Entry(props: EntryProps): ReactNode {
   const { face, w, h, written, measure: m } = props, { flying, ...card } = useCard(face), name = nameOf(face);
-  const inside = written.form === "long" ? longIn(name, face, w, written, m) : written.form === "close" ? closeIn(name, face, w, h, written, m) : besideIn(name, w, h, written.form === "rows" ? BESIDE.desk : h < 70 ? BESIDE.low : BESIDE.phone, m);
+  const sum = sumOf(face), inside = written.form === "long" ? longIn(name, face, w, written, m) : written.form === "close" ? closeIn(name, face, w, h, written, m) : besideIn(name, w, h, written.form === "rows" ? BESIDE.desk : h < 70 ? BESIDE.low : BESIDE.phone, m);
   return (
     <span {...card} className="h-entry" data-card-zone="hand" data-form={written.form} data-paint={props.paint ? "on" : "off"} data-cut={props.cut === true ? "" : undefined} style={{ width: w, height: h, ...(flying ? { visibility: "hidden" } : {}) }}>
       <span className="h-cut" style={{ height: px(inside.foot + 8) }}><Slip /></span>
       {inside.bar !== null && <Bar face={face} {...inside.bar} />}
       <Letter face={face} size={inside.initial} says={props.says} paint={props.paint} />
-      {inside.figure !== null && <span style={{ position: "absolute", ...inside.figure.at }}><Figure face={face} wide={inside.figure.wide} size={inside.figure.size} measure={m} /></span>}
-      <b className="h-name" data-card-name="true" style={inside.name}>{name}</b>
+      {inside.figure !== null && sum !== undefined && <span style={{ position: "absolute", ...inside.figure.at }}><Figure of={sum} size={inside.figure.size} /></span>}
+      <b className="h-name" data-card-name="true" style={inside.name}>{inside.named ?? name}</b>
       {inside.mini !== null && <Mini face={face} style={inside.mini} />}
       {inside.words !== null && <span className="h-words" data-words="rules" style={inside.words}><RulesText text={face.text} size={13} tips was={face.was?.text} /></span>}
     </span>
@@ -119,9 +111,9 @@ export function Entry(props: EntryProps): ReactNode {
 }
 
 type Inside = {
-  readonly initial: number; readonly name: CSSProperties; readonly mini: CSSProperties | null; readonly words: CSSProperties | null;
+  readonly initial: number; readonly name: CSSProperties; /** Its name with its breaks, where it has any. */ readonly named?: string; readonly mini: CSSProperties | null; readonly words: CSSProperties | null;
   readonly bar: { readonly top: number; readonly h: number; readonly left: number; readonly k: number } | null;
-  readonly figure: { readonly at: CSSProperties; readonly wide: number; readonly size: number } | null;
+  /** Where its sum stands, if it is written. */ readonly figure: { readonly at: CSSProperties; readonly size: number } | null;
   /** Where it ends. */ readonly foot: number;
 };
 
@@ -137,13 +129,13 @@ function longIn(name: string, face: CardFace, w: number, { px: size, mini }: Ext
 }
 
 function closeIn(name: string, face: CardFace, w: number, h: number, { px: size, head, whole }: Extract<Form, { form: "close" }>, m: Measure): Inside {
-  const initial = head.beside ? CLOSE_INITIAL : 2 * LINE - 4, left = head.beside ? BESIDE_X : CLOSE_X, wide = w - CLOSE_X, from = wordsFrom(head) * LINE, foot = h - 14;
-  const under = from + (whole ? linesOf(face.text, size, wide, "book", m) : 1) * LINE + (whole ? 9 : 6), drawn = foot - under >= (whole ? 2 : 1) * LINE, end = drawn ? foot : under - 6;
+  const initial = head.beside ? CLOSE_INITIAL : 2 * LINE - 4, left = head.beside ? BESIDE_X : CLOSE_X, wide = w - CLOSE_X, from = wordsFrom(head) * LINE, foot = h - 14, named = closeName(name, w, head, m);
+  const under = from + (whole ? linesOf(face.text, size, wide, "book", m) : sumOf(face) === undefined ? 0 : 1) * LINE + (whole ? 9 : 6), drawn = foot - under >= 2 * LINE, end = drawn ? foot : under - 6;
   return {
-    initial, foot: end + 6,
-    name: { left, width: w - left, fontSize: px(closeName(name, w, head, m).px), ...(head.beside ? { top: 0, height: CLOSE_INITIAL } : { top: HEAD * LINE + 1, lineHeight: px(LINE), alignItems: "flex-start" }) },
+    initial, foot: end + 6, named: named.text,
+    name: { left, width: w - left, fontSize: px(named.px), ...(head.beside ? { top: 0, height: CLOSE_INITIAL } : { top: HEAD * LINE + 1, lineHeight: px(LINE), alignItems: "flex-start" }) },
     words: whole ? { left: CLOSE_X, width: wide, top: from + 3, fontSize: px(size), lineHeight: px(LINE) } : null,
-    figure: whole ? null : { at: { left: CLOSE_X, top: from + 2, height: LINE, display: "flex", alignItems: "center" }, wide, size: 20 },
+    figure: whole ? null : { at: { left: CLOSE_X, top: from + 2, height: LINE, display: "flex", alignItems: "center" }, size: 20 },
     mini: drawn ? { left: CLOSE_X, width: wide, top: under, height: foot - under } : null,
     bar: { left: -7, top: initial, h: end + 6 - initial, k: 0.46 },
   };
@@ -158,31 +150,31 @@ const BESIDE = {
 function besideIn(name: string, w: number, h: number, by: (typeof BESIDE)[keyof typeof BESIDE], m: Measure): Inside {
   const { initial } = by, of = nameAt(name, w, 2, by.name, m), top = initial + by.under, under = top + Math.max(2, of.lines) * of.px * 1.04;
   return {
-    initial, foot: h - 4, words: null, bar: null,
-    figure: { at: { left: initial + 5, top: 0, height: initial, display: "flex", alignItems: "center" }, wide: w - initial - 5, size: by.sum },
+    initial, foot: Math.max(h - 4, under), words: null, bar: null,
+    figure: { at: { left: initial + 5, top: 0, height: initial, display: "flex", alignItems: "center" }, size: by.sum },
     name: { left: 0, width: w, top, fontSize: px(of.px), lineHeight: 1.02, alignItems: "flex-start" },
     mini: h - under < 22 ? null : { left: 0, width: w, top: under + 3, height: h - under - 5 },
   };
 }
 
-/** The narrowest a phone's card stands in: its name on two lines, and beside its initial its first figure, with its sign where there is room for all of them. */
-export function phoneNeeds(face: CardFace, h: number, sign: boolean, measure: Measure): number {
-  const by = h < 70 ? BESIDE.low : BESIDE.phone, first = face.marks?.[0]?.[0];
-  return Math.max(nameNeeds(nameOf(face), by.name.at(-1)!, measure) + 1, Math.ceil(by.initial + 5 + (first === undefined ? 0 : markWide(first, by.sum, sign || first.text === undefined, measure)) + (saysMore(face.text) ? moreWide(by.sum) : 0)));
+/** The narrowest a phone's card stands in: its name on two lines, and its sum beside its initial. */
+export function phoneNeeds(face: CardFace, h: number, measure: Measure): number {
+  const by = h < 70 ? BESIDE.low : BESIDE.phone, sum = sumOf(face);
+  return Math.max(nameNeeds(nameOf(face), by.name.at(-1)!, measure) + 1, Math.ceil(by.initial + 5 + (sum === undefined ? 0 : markWide(sum, by.sum, measure))));
 }
 
 /** A card taken up: whole, on a piece of the leaf cut out by hand. */
 export function EntrySlip(props: { readonly face: CardFace; readonly laid: SlipLaid; readonly paint: boolean; readonly foot?: ReactNode; /** Its foot is a word one can press. */ readonly press?: boolean; readonly zone?: string }): ReactNode {
-  const { face, laid: l } = props, { flying: _, ...card } = useCard(face), pad = slipPad(l.px), x = wordsIn(l.px), wide = l.w - 2 * pad;
+  const { face, laid: l } = props, { flying: _, ...card } = useCard(face), { pad, inset: x } = l, wide = l.w - 2 * pad, words = l.close ? l.head : l.head + l.mini;
   return (
     <span {...card} className="h-entry h-slip" data-card-zone={props.zone ?? "peek"} data-paint={props.paint ? "on" : "off"} style={{ width: l.w, height: l.h }}>
       <Slip />
       <span style={{ position: "absolute", left: pad, top: pad, width: wide, height: l.h - 2 * pad }}>
-        <Bar face={face} left={-l.px * 0.42} top={l.initial} h={l.head + l.mini + l.words - l.initial} k={l.px / 24} />
+        <Bar face={face} top={l.initial} {...(l.close ? { left: -7, h: l.head + l.mini + l.words + 3 - l.initial, k: 0.46 } : { left: -l.px * 0.42, h: l.head + l.mini + l.words - l.initial, k: l.px / 24 })} />
         <Letter face={face} size={l.initial} paint={props.paint} />
-        <b className="h-name" data-card-name="true" style={{ left: l.initial + l.px * 0.5, right: 0, top: 0, height: l.initial, fontSize: px(l.name) }}>{nameOf(face)}</b>
-        {l.mini > 0 && <Mini face={face} style={{ left: x, right: 0, top: l.head, height: l.mini - l.line * 0.35 }} />}
-        <span className="h-words" data-words="rules" style={{ left: x, right: 0, top: l.head + l.mini, fontSize: px(l.px), lineHeight: px(l.line) }}><RulesText text={face.text} size={l.px} tips={false} was={face.was?.text} /></span>
+        <b className="h-name" data-card-name="true" style={{ left: l.initial + l.px * 0.5, right: 0, top: 0, height: Math.max(l.initial, l.head - l.px * 0.45), fontSize: px(l.name) }}>{nameOf(face)}</b>
+        {l.mini > 0 && <Mini face={face} style={{ left: x, right: 0, top: l.close ? l.head + l.words + l.line * 0.35 : l.head, height: l.mini - l.line * 0.35 }} />}
+        <span className="h-words" data-words="rules" style={{ left: x, right: 0, top: words, fontSize: px(l.px), lineHeight: px(l.line) }}><RulesText text={face.text} size={l.px} tips={false} was={face.was?.text} /></span>
         {props.foot !== undefined && <span className="h-foot" data-region="waits" data-press={props.press === true ? "" : undefined} style={{ left: x, right: 0, bottom: 0, fontSize: px(footPx(l.px)), lineHeight: px(l.line) }}>{props.foot}</span>}
       </span>
     </span>
@@ -244,7 +236,6 @@ ${WRITTEN}
 .h-figure [data-sign][data-sign] { display: inline; transition: opacity ${PAINTS_MS}ms ease-out; }
 [data-paint="on"] .h-figure [data-sign="ink"], [data-paint="off"] .h-figure [data-sign="paint"] { opacity: 0; }
 /* It says more than this. */
-.h-more { width: .72em; height: .17em; margin-left: -.12em; align-self: flex-end; margin-bottom: .22em; background: radial-gradient(circle closest-side, currentcolor 92%, transparent) 0 0 / 33.33% 100%; }
 .h-mini { box-sizing: border-box; border: 1.5px solid ${INK.iron}; overflow: hidden; }
 .h-mini > span { position: absolute; inset: 0; }
 .h-mini > .h-ink { filter: url(#m-inked); }
