@@ -236,115 +236,123 @@
   "made": true
  },
  "foe/picket": {
-  "w": 880,
-  "h": 652,
-  "people": "drawn",
-  "web": true,
+  "w": 784,
+  "h": 658,
+  "top": 0.0383,
+  "painted": true,
   "gun": [
-   0.555,
-   0.48
+   0.346,
+   0.501
   ]
  },
  "foe/greaser": {
-  "w": 880,
-  "h": 444,
-  "people": "drawn",
-  "web": true,
+  "w": 784,
+  "h": 474,
+  "top": 0.0435,
+  "painted": true,
   "gun": [
-   0.48,
-   0.55
+   0.0924,
+   0.8952
   ]
  },
  "foe/bailiff": {
-  "w": 1000,
-  "h": 584,
-  "people": "hollow",
+  "w": 784,
+  "h": 558,
+  "top": 0.0423,
+  "painted": true,
   "gun": [
-   0.12,
-   0.39
+   0.0885,
+   0.9074
   ]
  },
  "foe/tagalong": {
-  "w": 1000,
-  "h": 480,
-  "people": "drawn",
+  "w": 784,
+  "h": 584,
+  "top": 0.0487,
+  "painted": true,
   "gun": [
-   0.09,
-   0.78
+   0.124,
+   0.177
   ]
  },
  "foe/bumboat": {
-  "w": 1000,
-  "h": 628,
-  "people": "hollow",
+  "w": 784,
+  "h": 562,
+  "top": 0.0478,
+  "painted": true,
   "gun": [
-   0.3,
-   0.62
+   0.099,
+   0.795
   ]
  },
  "foe/wrecker": {
-  "w": 976,
-  "h": 660,
-  "people": "hollow",
+  "w": 784,
+  "h": 544,
+  "top": 0.0453,
+  "painted": true,
   "gun": [
-   0.47,
-   0.5
+   0.0668,
+   0.9071
   ]
  },
  "foe/limpet": {
-  "w": 992,
-  "h": 648,
-  "people": "hollow",
+  "w": 784,
+  "h": 546,
+  "top": 0.0492,
+  "painted": true,
   "gun": [
-   0.55,
-   0.45
+   0.0656,
+   0.8067
   ]
  },
  "foe/fireship": {
-  "w": 976,
-  "h": 656,
-  "people": "drawn",
+  "w": 784,
+  "h": 550,
+  "top": 0.0484,
+  "painted": true,
   "gun": [
-   0.17,
-   0.5
+   0.0668,
+   0.908
   ]
  },
  "foe/usualChannels": {
-  "w": 880,
-  "h": 648,
-  "people": "drawn",
-  "web": true,
+  "w": 1008,
+  "h": 572,
+  "top": 0.0479,
+  "painted": true,
   "gun": [
-   0.51,
-   0.57
+   0.545,
+   0.6
   ]
  },
  "foe/seenAndNotHeard": {
-  "w": 1000,
-  "h": 488,
-  "people": "drawn",
+  "w": 784,
+  "h": 566,
+  "top": 0.0478,
+  "painted": true,
   "gun": [
-   0.5,
-   0.5
+   0.0745,
+   0.9085
   ]
  },
  "foe/ifEveryoneDidThat": {
-  "w": 880,
-  "h": 564,
-  "people": "drawn",
-  "web": true,
+  "w": 784,
+  "h": 560,
+  "top": 0.0487,
+  "painted": true,
   "gun": [
-   0.7,
-   0.365
+   0.0732,
+   0.9076
   ]
  },
  "foe/handsToYourself": {
-  "w": 644,
-  "h": 996,
-  "people": "drawn",
+  "w": 784,
+  "h": 546,
+  "top": 0.0466,
+  "painted": true,
   "gun": [
-   0.5,
-   0.47
+   0.0694,
+   0.9056
   ]
  },
  "hand/maw-open": {
@@ -600,107 +608,83 @@
   "made": true
  },
  "foe/boom": {
-  "w": 1000,
-  "h": 452,
-  "people": "poured",
+  "w": 784,
+  "h": 548,
+  "top": 0.0477,
+  "painted": true,
   "gun": [
-   0.22,
-   0.42
+   0.1549,
+   0.8986
   ]
  },
  "foe/bosun": {
-  "w": 1000,
-  "h": 508,
-  "people": "poured",
+  "w": 784,
+  "h": 550,
+  "top": 0.0484,
+  "painted": true,
   "gun": [
-   0.5,
-   0.38
+   0.265,
+   0.485
   ]
  },
  "foe/cutter": {
-  "w": 1000,
-  "h": 468,
-  "people": "poured",
+  "w": 784,
+  "h": 556,
+  "top": 0.0445,
+  "painted": true,
   "gun": [
-   0.45,
-   0.56
+   0.0668,
+   0.9089
   ]
  },
  "foe/kettle": {
-  "w": 796,
-  "h": 804,
-  "people": "poured",
+  "w": 784,
+  "h": 580,
+  "top": 0.0493,
+  "painted": true,
   "gun": [
-   0.36,
-   0.42
+   0.0719,
+   0.9018
   ]
  },
  "foe/loft": {
-  "w": 624,
-  "h": 1000,
-  "people": "poured",
+  "w": 784,
+  "h": 640,
+  "top": 0.0496,
+  "painted": true,
   "gun": [
-   0.6,
-   0.36
+   0.0668,
+   0.8989
   ]
  },
  "foe/pigeon": {
-  "w": 1000,
-  "h": 524,
-  "people": "poured",
+  "w": 610,
+  "h": 468,
+  "top": 0.0443,
+  "stand": true,
   "gun": [
-   0.38,
-   0.55
+   0.1022,
+   0.2487
   ]
  },
  "foe/bouncer": {
-  "w": 1000,
-  "h": 500,
-  "people": "poured",
+  "w": 784,
+  "h": 560,
+  "top": 0.0494,
+  "painted": true,
   "gun": [
-   0.2,
-   0.62
+   0.0668,
+   0.838
   ]
  },
  "foe/tick": {
-  "w": 1000,
-  "h": 548,
-  "people": "hollow",
+  "w": 784,
+  "h": 554,
+  "top": 0.0469,
+  "painted": true,
   "gun": [
-   0.21,
-   0.44
-  ],
-  "marks": [
-   [
-    0.405,
-    0.46,
-    0.022
-   ],
-   [
-    0.445,
-    0.485,
-    0.034
-   ],
-   [
-    0.505,
-    0.5,
-    0.04
-   ],
-   [
-    0.6,
-    0.455,
-    0.062
-   ],
-   [
-    0.72,
-    0.385,
-    0.066
-   ],
-   [
-    0.865,
-    0.32,
-    0.094
-   ]
+   0.27,
+   0.64
   ]
  },
  "foe/pressBoat": {
@@ -734,30 +718,33 @@
   ]
  },
  "foe/hospital": {
-  "w": 888,
-  "h": 720,
-  "people": "still",
+  "w": 784,
+  "h": 556,
+  "top": 0.0478,
+  "painted": true,
   "gun": [
-   0.5,
-   0.5
+   0.0668,
+   0.9089
   ]
  },
  "foe/relief": {
-  "w": 1000,
-  "h": 292,
-  "people": "still",
+  "w": 784,
+  "h": 552,
+  "top": 0.048,
+  "painted": true,
   "gun": [
-   0.5,
-   0.5
+   0.0694,
+   0.9065
   ]
  },
  "foe/blockship": {
-  "w": 908,
-  "h": 708,
-  "people": "poured",
+  "w": 784,
+  "h": 538,
+  "top": 0.049,
+  "painted": true,
   "gun": [
-   0.5,
-   0.5
+   0.315,
+   0.86
   ]
  },
  "foe/ram": {
@@ -781,23 +768,23 @@
   ]
  },
  "foe/lighter": {
-  "w": 880,
-  "h": 480,
-  "people": "hollow",
-  "web": true,
+  "w": 784,
+  "h": 548,
+  "top": 0.0455,
+  "painted": true,
   "gun": [
-   0.5,
-   0.5
+   0.0694,
+   0.7143
   ]
  },
  "foe/clerk": {
-  "w": 880,
-  "h": 296,
-  "people": "drawn",
-  "web": true,
+  "w": 606,
+  "h": 576,
+  "top": 0.0499,
+  "stand": true,
   "gun": [
-   0.5,
-   0.5
+   0.4406,
+   0.4306
   ]
  },
  "foe/porter": {
@@ -851,19 +838,13 @@
   ]
  },
  "foe/turretA": {
-  "w": 1000,
-  "h": 464,
-  "people": "poured",
+  "w": 784,
+  "h": 664,
+  "top": 0.0492,
+  "painted": true,
   "gun": [
-   0.525,
-   0.22
-  ],
-  "marks": [
-   [
-    0.525,
-    0.21,
-    0.115
-   ]
+   0.034,
+   0.342
   ]
  },
  "foe/turretB": {
@@ -897,39 +878,13 @@
   ]
  },
  "foe/knowYourStation": {
-  "w": 1000,
-  "h": 400,
-  "people": "poured",
+  "w": 784,
+  "h": 554,
+  "top": 0.0456,
+  "painted": true,
   "gun": [
-   0.79,
-   0.11
-  ],
-  "marks": [
-   [
-    0.125,
-    0.675,
-    0.024
-   ],
-   [
-    0.215,
-    0.58,
-    0.02
-   ],
-   [
-    0.345,
-    0.468,
-    0.028
-   ],
-   [
-    0.525,
-    0.318,
-    0.034
-   ],
-   [
-    0.79,
-    0.11,
-    0.045
-   ]
+   0.245,
+   0.5
   ]
  },
  "foe/thankYouForWaiting": {

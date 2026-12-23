@@ -30,7 +30,7 @@ if (q.get("her") !== "0") { ship = createShip($("her"), { quality: "high", still
 let played: { n: number; key: string; events: readonly Ev[] } | null = null, began: number | null = null, before = see;
 const board = mount($("layers"), $("page"), {
   rules: q.has("real") ? rules : toy, calm: q.has("still"), say: () => undefined, ...(q.has("real") ? { speak, said: new Set<string>() } : {}), city: painted("sky/viviston-far"),
-  her: { coming: () => document.querySelector<HTMLElement>("canvas[data-her]")?.dataset["her"] === "coming", place: (id) => { const p = ship?.place(id); return p === undefined || p.r === 0 ? null : p; }, wound: (r, how) => ship?.wound(r, how), hit: (at, how) => ship?.hit(at, how), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), paint: (id) => ship?.paint(id) ?? null, under: (x) => ship?.under(x) ?? null, lifted: (ids) => { lifted = ids; void ship?.set(parts()); } },
+  her: { coming: () => document.querySelector<HTMLElement>("canvas[data-her]")?.dataset["her"] === "coming", place: (id) => { const p = ship?.place(id); return p === undefined || p.r === 0 ? null : p; }, wound: (r, how) => ship?.wound(r, how), hit: (at, how) => ship?.hit(at, how), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), paint: (id) => ship?.paint(id) ?? null, canvas: () => document.querySelector("canvas[data-her]"), under: (x) => ship?.under(x) ?? null, lifted: (ids) => { lifted = ids; void ship?.set(parts()); } },
   act(key) {
     before = see;
     const events = game.act(key), ms = lasts(events);

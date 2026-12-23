@@ -2,7 +2,11 @@
 // of the rules; what would come of a drag is the fight itself, stepped on a copy.
 
 import type { Arms, Reach, Spot } from "./arms-types.ts";
+import type { People } from "../../content/peoples.ts";
+import { peopleOf } from "../../content/peoples.ts";
+import type { Touch } from "../../ship-painted/shield.ts";
 import { makeArms } from "./arms.ts";
+import { Aura } from "./aura.ts";
 import { pace } from "../../ship/watch.ts";
 import { ready } from "../../ship-painted/ahead.ts";
 import { painted } from "../art.ts";
@@ -58,6 +62,8 @@ export type Her = {
   boxes(): readonly string[];
   /** The colour one of them is painted, once she is built. */
   paint(box: string): string | null;
+  /** The canvas she is drawn on: her shield is held round what is on it. */
+  canvas?(): HTMLCanvasElement | null;
   /** These of them are not on her back any more. */
   lifted(boxes: readonly string[]): void;
 };
@@ -175,6 +181,7 @@ export class Stage {
   private refusal: (Line & Refusal & { readonly spot?: Spot }) | null = null; /** Since when it stands there. */ private refusedAt = 0; private rested: Spot | null = null;
   private readonly vista: HTMLImageElement | null;
 
+  private readonly aura: Aura;
   private readonly host: HTMLElement;
   private readonly o: Options;
   constructor(host: HTMLElement, o: Options) {
@@ -182,6 +189,7 @@ export class Stage {
     this.vista = o.city == null ? null : Object.assign(new Image(), { src: o.city });
     const canvas = (name: string): HTMLCanvasElement => { const c = document.createElement("canvas"); c.className = name; host.append(c); return c; };
     this.back = canvas("hff-back");
+    this.aura = new Aura(() => o.her.canvas?.() ?? null);
     this.hulls = makeHulls(host);
     this.arms = makeArms(host);
     this.top = canvas("hff-top");
@@ -214,6 +222,7 @@ export class Stage {
     if (s.played !== null && s.played.n > this.played) {
       this.played = s.played.n;
       for (const e of s.played.events) if (e.t === "call" && e.id != null && e.by != null) this.sent.set(e.id, { by: this.o.rules.who(foeOf(was.see, e.by)?.kind ?? ""), turn: (s.next ?? s.see).turn });
+      for (const e of s.played.events) if (e.t === "lob" && e.id != null && e.by != null) this.shooters.set(e.id, peopleOf(foeOf(was.see, e.by)?.kind ?? ""));
       for (const e of s.played.events) if (e.t === "drops" && e.id != null && e.by != null) this.dropped.set(e.by, { what: e.id, turn: (s.next ?? s.see).turn });
       const to = s.next ?? s.see, less = s.played.events.filter((e) => e.t === "room" && (e.n ?? 0) < 0);
       if (s.played.key === "end") this.short = less.length === 0 ? null : { turn: to.turn, n: less.reduce((n, e) => n - (e.n ?? 0), 0), by: [...new Set(less.map((e) => this.o.rules.took(to, String(e.by ?? ""))))].filter((q) => q !== "").join(", ") };
@@ -1149,11 +1158,26 @@ export class Stage {
     }
     // The one pointed at comes on top.
     const top = this.onto;
-    this.hulls.draw(list.sort((a, b) => Number(a.id === top) - Number(b.id === top)), this.now, calm);
+    this.hulls.draw(list.sort((a, b) => Number(a.id === top) - Number(b.id === top)), this.now, calm, v.things.flatMap((q) => (q.kind !== "shell" ? [] : [{ at: this.p(q.id), way: this.points(q), long: 36 * z, by: this.shooters.get(q.id) ?? "melk", alpha: (1 - this.homing(q.id) ** 4) * (about !== null && !about.has(q.id) ? 0.5 : 1) }])));
   }
-  /** Of the playing turn: a ship fires, a ship breaks. */
-  /** A ship lets go of what it fires. Whether that is seen to fly; where it is not, a line says from where to where it went. */
-  fires(id: string, at: Spot, n: number): boolean { this.hulls?.fires(id, at, n); const by = this.view === null ? undefined : foeOf(this.view, id); return !this.o.calm && by !== undefined && !DRAWN.has(by.kind) && this.hulls?.there?.(by.kind) === true; }
+  /** Whose each slug is. */
+  private readonly shooters = new Map<string, People>();
+  /** A slug points where it goes: into her, while nobody has it; in a hand of hers, at them. */
+  private points(q: Thing): number { const p = this.p(q.id), to = typeof q.land === "number" && this.view !== null && handsOn(this.view, q.id).length === 0 ? this.rib(q.land) : { x: p.x + 40, y: p.y - 100 }; return Math.atan2(to.y - p.y, to.x - p.x); }
+  /** Of the playing turn: a ship lets go of what it fires, and that is where it goes in `lasts` seconds: it comes to her shield, and crawls through it in the last stretch. `stops`: it does not get through.
+   *  Whether that is seen; where it is not, a line says from where to where it went. */
+  fires(id: string, to: Spot, n: number, lasts: number, stops = false): boolean {
+    const from = this.hulls?.gun(id) ?? this.p(id), skin = this.aura.skin(from, to)?.at ?? null, by = this.view === null ? undefined : foeOf(this.view, id), at = stops && skin !== null ? skin : to;
+    this.hulls?.fires(id, at, n, skin, lasts); if (this.o.calm || by === undefined || DRAWN.has(by.kind) || this.hulls?.there?.(by.kind) !== true) return false;
+    if (lasts > 0) this.aura.struck(stops ? "stops" : "closes", from, to, peopleOf(by.kind), 1, this.now + lasts * (stops ? 0.95 : 0.7)); return true;
+  }
+  /** What is thrown at a ship, or fired at it by another, goes slowly through its shield too. */
+  enters(id: string, from: Spot, by: string | null, after: number): void { const f = by === null || this.view === null ? undefined : foeOf(this.view, by); if (!this.o.calm) this.hulls?.struck?.(id, from, "closes", f === undefined ? "ours" : peopleOf(f.kind), 1, after); }
+  /** The two shields rub, hers and that of a ship beside her, and burn along her flank. Whether that is seen. */
+  rubs(id: string): boolean {
+    const f = this.view === null ? undefined : foeOf(this.view, id), p = this.p(id), x = Math.max(this.rib(4).x, Math.min(this.rib(0).x, p.x)), to = { x, y: this.rib(2).y }; if (f === undefined || this.o.calm || this.hulls?.struck?.(id, to, "rubs", "ours", 0.75, 0) !== true) return false;
+    this.aura.struck("rubs", { x, y: p.y }, to, peopleOf(f.kind), 1, this.now); return true;
+  }
   breaks(id: string, into: string | null): void { this.hulls?.breaks(id, into); }
   private thing(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D, q: Thing, end: Fight | null, alpha: number): void {
     const v = this.view as Fight, p = this.p(q.id), j = this.jitter(q.id), z = this.z, held = handsOn(v, q.id).length > 0, stowed = q.home !== null, drifts = !held && q.left !== null && (q.land === undefined || q.land === null);
@@ -1167,7 +1191,7 @@ export class Stage {
     if (hers) { const r = 96 * z, c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, "rgba(255,210,122,.85)"); c.addColorStop(0.5, "rgba(255,190,92,.35)"); c.addColorStop(1, "rgba(255,190,92,0)"); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
     if (stowed && this.berths.has(q.id)) { /* she carries it herself */ }
     else if (q.kind === "crate") box(g, this.paint(q.id), stowed ? 50 * this.k : 98 * z);
-    else if (q.kind === "shell") shell(g, 27 * z, this.now);
+    else if (q.kind === "shell") { if (this.hulls === null) shell(g, 27 * z, this.now); }
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
     g.restore();
@@ -1375,7 +1399,9 @@ export class Stage {
     const list = [...v.arms].sort((a, b) => Number(this.grab?.hand === a.id) - Number(this.grab?.hand === b.id));
     // Between two bodies of hers there is nothing they could grow out of.
     this.stood ||= this.o.her.under(this.rib(2).x) !== null;
-    this.arms.draw(this.stood && this.o.her.under(this.rib(2).x) === null ? [] : list.map(reach), this.now, calm);
+    const away = this.stood && this.o.her.under(this.rib(2).x) === null, bow = this.rib(0), stern = this.rib(4); if (!away) this.aura.look(`${Math.round(this.w)} ${Math.round(this.h)} ${this.away}`, bow, stern, this.now);
+    const mine = away ? null : this.aura.drawn(bow, stern, [...(this.hulls?.slugs?.() ?? []), ...v.things.flatMap((q): Touch[] => { if (q.kind !== "shell" || typeof q.land !== "number" || handsOn(v, q.id).length > 0) return []; const p = this.p(q.id), way = this.points(q); return [{ at: { x: p.x + Math.cos(way) * 26 * z, y: p.y + Math.sin(way) * 26 * z }, way, size: 25 * z, hand: false, in: 0.30, hard: 0.6 }]; })], this.now);
+    this.arms.draw(away ? [] : list.map(reach), this.now, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
     // What it was told to do waits for the next turn: where it will go, and that it is not there yet. Where this turn's end is the fight's, there is none.
     for (const a of this.o.rules.over(v) === null ? v.arms : []) {
       const m = a.waits == null ? null : moveOf(a.waits), to = m === null ? null : this.spot(m), p = this.p(a.id);

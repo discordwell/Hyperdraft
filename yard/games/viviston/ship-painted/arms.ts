@@ -17,8 +17,6 @@ export const createArms = (canvas: HTMLCanvasElement): Arms & Kept => {
       if (!sheet.turn([...arms, ...round], false, calm)) return;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
       limbs.draw(arms, now, calm, sheet.w, sheet.h, round, shields);
-      // A hand in a shield is seen through it.
-      shields.draw(round, calm ? 3 : now, sheet.w, sheet.h);
     },
     size(w, h, dpr) { sheet.size(w, h, dpr); },
     ready(looks) { return limbs.ready(looks); },

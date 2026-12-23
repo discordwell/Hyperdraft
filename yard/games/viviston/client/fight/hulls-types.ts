@@ -1,7 +1,8 @@
 // What a drawing of the enemy ships and their wrecks is told, sixty times a second. Places are in CSS pixels of the
 // canvas, which lies over the shots and under her arms. Numbers, rings and lines are the board's.
 
-import type { Shield } from "../../ship-painted/shield.ts";
+import type { People } from "../../content/peoples.ts";
+import type { Blow, Shield, Touch, Whose } from "../../ship-painted/shield.ts";
 import type { Spot } from "./arms-types.ts";
 
 /** One ship, or the piece of one that is left. */
@@ -39,14 +40,19 @@ export type Hull = {
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
   readonly alpha: number;
 };
+/** Something they fired and did not get in with yet: the way it points (an angle, y down), half how long it is, whose it is. */
+export type Slug = { readonly at: Spot; readonly way: number; readonly long: number; readonly by: People; readonly alpha: number };
 export type Hulls = {
-  draw(hulls: readonly Hull[], now: number, calm: boolean): void;
-  /** It fires at a place: what flies there, and what that does to the ship. */
-  fires(id: string, at: Spot, n: number): void;
+  /** `slugs`: what they fired that hangs in her shield, or is in a hand of hers. */
+  draw(hulls: readonly Hull[], now: number, calm: boolean, slugs?: readonly Slug[]): void;
+  /** It fires at a place. `skin`: where that comes to her shield; from there it crawls. `lasts`: seconds until it is where it goes. */
+  fires(id: string, at: Spot, n: number, skin?: Spot | null, lasts?: number): void;
   /** It breaks; the piece that is `wreck` in the next `draw` is one of its own. Null: nothing is left. */
   breaks(id: string, wreck: string | null): void;
-  /** Something fast comes at it from there, 0 to 1 hard, and is at its shield in `after` seconds. Turned away it slides off; `through`: it did harm. */
-  struck?(id: string, from: Spot, hard: number, through: boolean, after: number): void;
+  /** Something comes to its shield from there in `after` seconds, or rubs along it: hard, 0 to 1, and whose it is. Whether it has a shield that can show it. */
+  struck?(id: string, from: Spot, what: Blow["what"], by: Whose, hard: number, after: number): boolean;
+  /** What they fired and what crawls through her shield now. */
+  slugs?(): readonly (Touch & { readonly by: Whose })[];
   /** The shields they have in the last picture. They are drawn over her arms, so that a hand in one is seen through it. */
   shields?(): readonly Shield[];
   /** Where it fires from, in the last picture; null: it has not been drawn. */
