@@ -7,7 +7,7 @@
 
 import type { ActionDef, EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { actionDef, computeHit, enemyByUid, enemyDef, foeDeals, hitFactors, intentHidden, statusTableOf } from "../../../../packages/core/src/index.ts";
-import { DUES, hitAfter } from "../debt/bailiff.ts";
+import { DUES, hitAfter, waitsFor } from "../debt/bailiff.ts";
 import type { LineState, LineView } from "../types.ts";
 import { FOE_STATUS } from "./foes.ts";
 import { interestOn } from "./park.ts";
@@ -59,10 +59,12 @@ export function growing(es: EncSim, s: LineState): LineView["grows"] {
     const deals = (n: number, wears: Readonly<Record<string, number>>): number =>
       computeHit(foeDeals(es, { src: "enemy", enemy: e.uid }, n), wears as EnemyState["statuses"], es.enc.player.statuses, true, kit.factors, kit.table);
     const dues = hitAfter(es, e);
+    // One who waits while others have their turns shows the hit of his own; the one after it is a round away.
+    if (dues?.every === false && waitsFor(es, e) > 0) return [];
     const interest = interestOn(es, s, e.uid);
-    const every = dues !== null || interest > 0;
-    const later = dues !== null ? { ...now, [DUES]: Math.max(0, dues - base) } : interest > 0 ? { ...now, [FOE_STATUS.interest]: (now[FOE_STATUS.interest] ?? 0) + interest } : now;
-    const next = every ? base : (hitOf(nextOf(es, e, shown)) ?? base);
+    const every = dues?.every ?? interest > 0;
+    const later = dues !== null ? { ...now, [DUES]: Math.max(0, dues.hit - base) } : interest > 0 ? { ...now, [FOE_STATUS.interest]: (now[FOE_STATUS.interest] ?? 0) + interest } : now;
+    const next = dues !== null || interest > 0 ? base : (hitOf(nextOf(es, e, shown)) ?? base);
     const to = deals(next, later);
     return to > deals(base, now) ? [{ uid: e.uid as number, to, every }] : [];
   });

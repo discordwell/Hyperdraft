@@ -355,7 +355,7 @@ the god asks while he stands there, and from then on he fights for you.
 |---|---|---|
 | **The gift** | works at once, for good | `blessings.ts` |
 | **Who comes** | as a fight opens, as many of those she owes for as the act's number, the oldest debts' first: one in Act 1, two in Act 2, three in Act 3, four at the Last Park. One more walks in at each of her turns' ends | `fight.ts` |
-| **What he does** | he hits for little at first and doubles each turn he stands, "kind of weak, but they scale very quickly" (LN621), in his god's manner (2.8). The one a fight opens with shows his hit on turn 1 and swings from turn 2: "Taking unavoidable T1 damage feels bad" (the owner, 12-21). His first hit is larger for each gift she held when she took his: the second is dear, the seventh is a storm | `bailiff.ts` |
+| **What he does** | he hits for little at first and doubles each turn he stands, "kind of weak, but they scale very quickly" (LN621), in his god's manner (2.8). Those a fight opens with show their hits on turn 1 and swing from turn 2: "Taking unavoidable T1 damage feels bad" (the owner, 12-21). **They take turns,** one a turn, the hardest hitter at the door first and whoever walks in after them; whoever has had his goes to the back. The sign over each shows how many turns he waits and the hit that comes then, doubled for every turn he stood. One knocked out leaves his turn empty. His first hit is larger for each gift she held when she took his: the second is dear, the seventh is a storm | `bailiff.ts` |
 | **Knocked out** | he is gone for that fight, and back in the next | `fight.ts` |
 | **Paid** | her landing holds his god's feat (2.6) while he stands. The gods say "yeah, consequences are for other people." and he crosses to her side for the run | `feats.ts`, `fight.ts` |
 | **On her side** | after each landing he hits the foe she landed on, or the one with the most health where that one fell, for so much by the act for each trick of his god's kind she has landed in that fight: next to nothing at her first landing, more at each after it, so her own deck still does it | `bailiff.ts` `yoursHits` |
@@ -374,6 +374,10 @@ that cannot land a Groove meets four to six there, four of them at once; one tha
 at any health and any hit of his that was tried, with Block no help against him, and with a third of each landing his: a
 fight of the later acts is over in three turns, and he alone is paid, blocked or felled in them. Two small ones at the door
 fell with the room. Two or three large ones do not (2026-12-23).
+
+**Why they take turns.** All of them hit on turn 2 at first, 40 to 120 between them, and doubled together: every turn that
+took 40 health or more in 138 meetings was theirs, and half the lost runs that began a fight with 60 or more ended in one.
+One a turn asks a question each turn instead: fell the one whose turn is next, block him, or ride on and pay him (2026-12-23).
 
 **What counts gifts.** The Dark God's Wheels (a tenth on every landing) and Cracked Deck (one on every trick) read each
 gift held, as the owner named them (LN603). Pay Them Back reads the debts a feat has paid. The Crossed Ledger sends the
@@ -882,10 +886,10 @@ The deal's:
 
 43. A blessing works from the moment she takes it, for good.
 44. A debt's Bailiff comes to her next fight and every fight after until the debt goes: as many as the act's number stand
-    there as a fight opens, the oldest debts' first, and one more walks in each turn. Landing the feat led by his god's kind while he stands pays it, and from then on he fights for her: each time
+    there as a fight opens, the oldest debts' first, and one more walks in each turn. They take turns: one of them hits a turn, on the turn his sign has shown. Landing the feat led by his god's kind while he stands pays it, and from then on he fights for her: each time
     she lands he hits too, harder for each trick of his god's kind she has landed in that fight.
 45. His first hit is larger for each blessing she held when she took his, never falls on a fight's first turn, and
-    doubles each turn after it. Knocked out, he is gone for that fight and the debt stands.
+    doubles each turn he stands after it, his turn or not. Knocked out, he is gone for that fight and the debt stands.
 46. A debt a feat has paid is paid for the run; a fight takes nothing for one she still owes.
 47. A blessing once taken cannot be handed back.
 48. A flip is spent in place of the symbol it saves and goes no other way; Block stops the closing-in hit; Grip lasts

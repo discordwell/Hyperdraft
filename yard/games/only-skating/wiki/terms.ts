@@ -504,7 +504,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Bailiff",
       kind: "term",
       forms: ["Bailiff", "Bailiffs"],
-      short: "He comes for a debt in every fight until it is paid, and his hit doubles each turn he stands. Land the feat the gods ask while he stands and he fights for you: every time you land, he hits too.",
+      short: "He comes for a debt in every fight until it is paid, his hit doubles each turn he stands, and several take turns. Land the feat the gods ask while he stands and he fights for you: every time you land, he hits too.",
       rules: only("debt.bailiff", "debt.pay", "debt.manners"),
     },
     {

@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import type { ActNo, Game, GameState, HubActs, Json, MapState, MapStop, Mechanic, RunState, StopKind } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, SCHEMA, cardId, caseId, contentHash, hubOffers, initialRun, legalAction, makeMap, newRun, observe, rowOf, seed, step, stopId } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel, runChoice } from "../../../packages/sim/src/index.ts";
-import { gods } from "../bible/story.ts";
 import { STARTER } from "../content/keys.ts";
 import { blessingDef, blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { Answer } from "../mechanics/debt/hub.ts";
@@ -134,9 +133,9 @@ function offerStandsOnlyThere(game: Game): void {
       const def = blessingDef(idOf(o.payload));
       expect(twelve.has(def.id)).toBe(true);
       expect(o.name).toBe(def.name);
-      // The price is on it: the feat his god asks here, and in the next act.
-      expect(o.price).toContain(`A debt to ${gods[def.god].name}. ${askWords(def.god, 1)}`);
-      expect(o.price).toContain("In Act 2, land 4");
+      // The price is on it: the feat his god asks here, and the Bailiff who comes until it is landed.
+      expect(o.price).toContain(askWords(def.god, 1));
+      expect(o.price).toContain("Until then his Bailiff is in every fight");
       expect(o.gives).toBe(def.says);
     }
   }
@@ -446,13 +445,16 @@ describe("the gate's check on a planted pack", () => {
 
 /**
  * One run of the pack played by a player to its end: at each offer place, the blessings shown as she first stands there,
- * and those the player took, by act. Read from the plays themselves, so it holds whatever `run.close` records.
+ * and those the player took, by act. Read from the plays themselves, so it holds whatever `run.close` records. Null once
+ * the time is past `until`: a run is played without a pause, so the test's own timeout could never end it (2026-12-23: one
+ * ate a core for six hours).
  */
-function offersOfRun(pack: Game, spec: Parameters<typeof makeBot>[1], n: number): { act: number; shown: number; taken: number }[] {
+function offersOfRun(pack: Game, spec: Parameters<typeof makeBot>[1], n: number, until: number): { act: number; shown: number; taken: number }[] | null {
   const bot = makeBot(pack, spec);
   let s = newRun(pack, { seed: seed(n), difficulty: "regular" });
   const out = new Map<string, { act: number; shown: number; taken: number }>();
   for (let k = 0; k < 40_000 && s.screen.screen !== "over"; k++) {
+    if (Date.now() > until) return null;
     const place = offerPlace(pack, s.run);
     const at = place === null ? null : `${s.run.act}/${place.stop}`;
     if (at !== null && !out.has(at)) {
@@ -475,18 +477,21 @@ describe("what the harness's players answer, over whole runs", () => {
   // it prices the starter's Hat Trick at about one fight in nine and leaves every offer of these seeds, where the
   // searching player lets an Act 1 debt go in most fights its Bailiff stands in. The lookahead's rollouts, which the
   // census's strongest player answers the offer with, still weigh it. Finding 4 of run/results/T5/r7/p1/triage.md, open.
-  it("promise 24's run (LN323, LN345): over 20 dev seeds the lookahead takes fewer blessings than it is shown and more than none, and the run policy fewer than it is shown", { tags: ["sweep"], timeout: 3_600_000 }, async () => {
+  it("promise 24's run (LN323, LN345): over as many of 20 dev seeds as four minutes hold, the lookahead takes fewer blessings than it is shown and more than none, and the run policy fewer than it is shown", { tags: ["sweep"], timeout: 600_000 }, async () => {
     const pack = await loadPack();
     const seeds = Array.from({ length: 20 }, (_, i) => 1000 + i);
     for (const [name, spec] of [
       ["the run policy", { bot: "t2" }],
       ["the lookahead", { bot: "p4", lookahead: { kinds: ["hub"] } }],
     ] as const) {
-      const offers = seeds.flatMap((n) => offersOfRun(pack, spec as Parameters<typeof makeBot>[1], n));
+      const until = Date.now() + 240_000;
+      const runs = seeds.map((n) => offersOfRun(pack, spec as Parameters<typeof makeBot>[1], n, until)).filter((r) => r !== null);
+      expect(runs.length, `${name}: whole runs in four minutes`).toBeGreaterThan(0);
+      const offers = runs.flat();
       const shown = offers.reduce((a, o) => a + o.shown, 0);
       const taken = offers.reduce((a, o) => a + o.taken, 0);
       const byAct = [1, 2, 3, 4].map((act) => offers.filter((o) => o.act === act).reduce((a, o) => a + o.taken, 0));
-      console.log(`${name}: ${offers.length} offers, ${taken} of ${shown} blessings taken; taken by act ${byAct.join(", ")}`);
+      console.log(`${name}: ${runs.length} runs, ${offers.length} offers, ${taken} of ${shown} blessings taken; taken by act ${byAct.join(", ")}`);
       if (name === "the lookahead") expect.soft(taken, name).toBeGreaterThan(0);
       expect.soft(taken, name).toBeLessThan(shown);
     }

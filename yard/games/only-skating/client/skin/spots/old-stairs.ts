@@ -2,6 +2,7 @@
 // low wall that ran down beside them with every name still in it. She rides the wall.
 
 import * as T from 'three';
+import { vault } from '../deeps.ts';
 import { box, cord, egg, loft, mesh, plate, rod, type Pt, type XY } from '../materials.ts';
 import { across, flat, footAt, letters, mixed, plain, ropes, round, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
@@ -12,7 +13,7 @@ const NAMES = [['WHEELS', '900'], ['KIT', '212'], ['VELVET', '720'], ['OLD NED',
 
 const set: SpotSet = {
   ground: 'street',
-  skyline: { at: [20, 20], without: ['future:plinth-fields'] },
+  skyline: { far: vault },
   build(k) {
     const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), clock = { value: 0 }, street = k.back(0);
 
