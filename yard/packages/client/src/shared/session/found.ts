@@ -1,9 +1,11 @@
 // What he found out in a case (content-noir story/found.ts), in the order he found it: the steps each action filled are
 // kept in the journal, so an undo takes them back and a reload keeps them. The band shows the last (encounter/Found.tsx),
-// the receipt the case's (run/FoundList.tsx) and the casebook the run's.
+// the receipt the case's (run/FoundList.tsx) and the casebook the run's, with what was only spoken and what changes a
+// later case (run/drawers/Casebook.tsx).
 
-import type { ActNo, CaseId, EncounterView, EventBlock, LogEntry, StepKey } from "@yard/core";
-import { foundIn } from "@yard/content-noir";
+import type { ActNo, CaseId, Content, EncounterView, EventBlock, FlagId, LogEntry, StepKey } from "@yard/core";
+import { foundIn, heard } from "@yard/content-noir";
+import { known } from "../ui/flags.ts";
 import type { JournalEntry } from "./journal.ts";
 
 /** The steps an action filled, and the case they are in. */
@@ -45,19 +47,57 @@ export function findingsOf(enc: EncounterView, order: readonly StepKey[]): Findi
   const before = [...steps, ...(enc.optional === null ? [] : [enc.optional])].filter((s) => s.filled && !order.includes(s.key) && !("over" in s && s.over === true) && !("life" in s && s.life?.lost === true)).map((s) => s.key);
   const told = [...before, ...order];
   const answers = told.map((k) => foundIn(enc.case.id, k)).filter((x): x is string => x !== null);
-  const open = steps.filter((s) => !told.includes(s.key) && foundIn(enc.case.id, s.key) !== null);
+  // Of steps any one of which was enough, the others are no questions left.
+  const open = enc.beats.filter((b) => b.any !== true).flatMap((b) => b.steps).filter((s) => !told.includes(s.key) && foundIn(enc.case.id, s.key) !== null);
   return [...answers.map((text) => ({ text })), ...open.map((s) => ({ asked: s.name }))];
 }
 
-/** Everything the run found out, day by day, oldest first. */
-export function foundByDay(journal: readonly JournalEntry[]): { readonly act: ActNo; readonly day: number; readonly texts: readonly string[] }[] {
-  const days: { act: ActNo; day: number; texts: string[] }[] = [];
-  for (const e of journal) {
-    const texts = (e.filled?.steps ?? []).map((k) => foundIn(e.filled!.case, k)).filter((x): x is string => x !== null);
-    if (texts.length === 0) continue;
-    const last = days.at(-1);
-    if (last !== undefined && last.act === e.act && last.day === e.day) last.texts.push(...texts);
-    else days.push({ act: e.act, day: e.day, texts });
-  }
-  return days;
+/** The flags these events set, first to last. */
+export function flagsIn(events: readonly EventBlock[]): FlagId[] {
+  const out: FlagId[] = [];
+  const walk = (entries: readonly LogEntry[]): void => {
+    for (const x of entries) {
+      if ("block" in x) walk(x.children);
+      else if (x.e === "flag") out.push(x.flag);
+    }
+  };
+  walk(events);
+  return out;
 }
+
+/** A day of the casebook. `day` null: what an older save knows and has no day for. */
+export type NoteDay = { readonly day: { readonly act: ActNo; readonly day: number } | null; readonly notes: readonly string[] };
+
+/**
+ * Everything the run found out, the newest day first and each day in order: what the cases' steps told him, what was
+ * said as they closed, and what he learned that still changes a later case. A line stands once, on its first day.
+ */
+export function casebook(journal: readonly JournalEntry[], run: { readonly act: ActNo; readonly flags: readonly FlagId[]; readonly flagMeanings: Readonly<Record<string, string>> }, content: Content): NoteDay[] {
+  const days: { day: NoteDay["day"]; notes: string[] }[] = [];
+  const written = new Set<string>();
+  const write = (day: NoteDay["day"], text: string): void => {
+    if (written.has(text)) return;
+    written.add(text);
+    const last = days.at(-1);
+    if (last !== undefined && last.day?.act === day?.act && last.day?.day === day?.day) last.notes.push(text);
+    else days.push({ day, notes: [text] });
+  };
+  const holds = new Set(known(content, run));
+  const says = (flag: FlagId): string => run.flagMeanings[flag] ?? flag;
+  const dated = new Set(journal.flatMap((e) => e.flags ?? []));
+  for (const flag of holds) if (!dated.has(flag)) write(null, says(flag));
+  for (const e of journal) {
+    const today = { act: e.act, day: e.day };
+    for (const k of e.filled?.steps ?? []) {
+      const text = foundIn(e.filled!.case, k);
+      if (text !== null) write(today, text);
+    }
+    const told = heard[(e.told?.scene?.lines ?? []).join(" ")];
+    if (told !== undefined) write(today, told);
+    for (const flag of e.flags ?? []) if (holds.has(flag)) write(today, says(flag));
+  }
+  return days.reverse();
+}
+
+/** The casebook's lines he has not looked at: they are marked there, and the red number on its tab is how many. */
+export const unread = (days: readonly NoteDay[], read: ReadonlySet<string>): ReadonlySet<string> => new Set(days.flatMap((d) => d.notes).filter((n) => !read.has(n)));

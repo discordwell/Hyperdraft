@@ -33,6 +33,7 @@ import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
 import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
+import { whoComes } from "./WayChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
 import { at, marksRoom, plateAt } from "./place.ts";
@@ -68,7 +69,7 @@ function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedV
   // At the bar's end, beside the plate; against the screen's right edge it hangs before the plate instead.
   const right = props.plate.x + props.plate.w + 6 * u + w <= m.layout.backdrop.w - 8;
   return (
-    <span data-clear-tag={props.then.then} style={{ position: "absolute", top: -5 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1, display: "inline-flex", padding: 3 * u, borderRadius: 8 * u, background: "var(--aim-tag)", boxShadow: "var(--shadow-hard)" }}>
+    <span data-clear-tag={props.then.then} data-door-brings={props.then.comes.length === 0 ? undefined : whoComes(props.then.comes)} style={{ position: "absolute", top: -5 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1, display: "inline-flex", padding: 3 * u, borderRadius: 8 * u, background: "var(--aim-tag)", boxShadow: "var(--shadow-hard)" }}>
       <IntentChip chip={aimChip(props.then)} u={u * 0.82} act={m.act} reduced={props.reduced} />
       {/* act1-tuned: the blow passes the case and sets a flag (IfClearedView.text); the clue beside it, the chip's tooltip says it. */}
       {clearedFlags(props.then).length > 0 && (

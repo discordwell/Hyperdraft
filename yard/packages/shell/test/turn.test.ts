@@ -48,7 +48,8 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
     },
     dress: (t) => void dressed.push(t === null ? null : `${t.from} > ${t.to} ${t.ms}`),
   };
-  const atOnce = installTurns(store, clock, world);
+  const marks: boolean[] = [];
+  const atOnce = installTurns(store, clock, world, (on) => void marks.push(on));
   const drawn: string[] = [];
   const draw = () => {
     const s = standing(store.game.views, store.page.getSnapshot());
@@ -56,7 +57,7 @@ function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly spe
   };
   if (opts.alone !== true) store.page.subscribe(draw);
   const on = (): string => ((s) => s.over ?? s.page)(standing(store.game.views, store.page.getSnapshot()));
-  return { store, atOnce, clock, begun, dressed, late, drawn, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
+  return { store, atOnce, clock, marks, begun, dressed, late, drawn, on, change: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), settled()), seen: () => (begun.at(-1)!.drawn(), settled()), picture: () => (begun.at(-1)!.change(), begun.at(-1)!.changed(), begun.at(-1)!.drawn(), settled()), gone: (failed?: boolean) => (begun.at(-1)!.gone(failed), settled()) };
 }
 
 describe("a turn of the page", () => {
@@ -179,6 +180,53 @@ describe("a turn of the page", () => {
     still.store.setSettings({ motion: "reduced" });
     still.store.openNewRun();
     expect([still.begun.length, still.on()]).toEqual([0, "newRun"]);
+  });
+});
+
+// Regression (2026-12-23, filmed by somebody who had no part in the game): after START the page was a bare one that said the
+// fight was loading, for 0.7 seconds, and for more than 3.5 when the story was clicked through.
+describe("a page that needs what is not here yet", () => {
+  /** A game whose new-run page needs one part: on its way until it is given, as a part's promise is (app/later.ts). */
+  function needy() {
+    const part = owed();
+    let here = false;
+    const asked: string[] = [];
+    const t = turning({ needs: (page) => (asked.push(page), page === "newRun" && !here ? part.promise : null) });
+    return { ...t, asked, come: (lost = false) => ((here = true), lost ? part.fail() : part.keep(), settled()) };
+  }
+
+  it("comes when that is here: until then the page before it stands, no press on it goes anywhere, and the page's clock stands", async () => {
+    const t = needy();
+    t.store.openNewRun();
+    expect([t.on(), t.store.turning, t.store.waits, t.marks, t.clock.stands, t.begun.length]).toEqual(["title", "goes", true, [true], 1, 0]);
+    // Whatever changes meanwhile is drawn with the page that comes.
+    t.store.setSettings({ labels: true });
+    expect([t.on(), t.drawn]).toEqual(["title", []]);
+    await t.come();
+    expect([t.store.waits, t.marks, t.begun.length, t.on()]).toEqual([false, [true, false], 1, "title"]);
+    await t.picture();
+    await t.gone();
+    expect([t.on(), t.store.turning, t.clock.stands, t.dressed[0]]).toEqual(["newRun", null, 0, `title > newRun ${TURN_MS.page}`]);
+  });
+
+  it("comes all the same when that was given up on, and where the page changes with no turn", async () => {
+    const lost = needy();
+    lost.store.openNewRun();
+    await lost.come(true);
+    expect([lost.store.waits, lost.begun.length]).toEqual([false, 1]);
+    const cut = needy();
+    cut.atOnce(() => cut.store.openNewRun());
+    expect([cut.on(), cut.store.waits]).toEqual(["title", true]);
+    await cut.come();
+    expect([cut.store.waits, cut.clock.stands, cut.store.getSnapshot().shell.screen]).toEqual([false, 1, "newRun"]);
+  });
+
+  it("is the newest page he went to: one he turned back from meanwhile never comes", async () => {
+    const t = needy();
+    t.store.openNewRun();
+    t.store.toTitle();
+    await t.come();
+    expect([t.on(), t.store.turning, t.begun.length, t.clock.stands]).toEqual(["title", null, 0, 0]);
   });
 });
 

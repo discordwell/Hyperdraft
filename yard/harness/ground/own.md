@@ -19,7 +19,7 @@ words, with `key.png` beside them, and nothing else of this page:
 
 **The fight that was picked,** in two lines, and by whom:
 
-(what one does in it, and what it costs. The first six rows are answered before the pool.)
+(as somebody said it who had never seen it and had played its first floor: what one does in it, and how one loses. The first six rows are answered before the pool.)
 
 | | The stand-in | Here, and why in this world |
 |---|---|---|

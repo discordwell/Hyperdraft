@@ -15,6 +15,10 @@ be written for it, and `GameClient.turn: false` puts the cut back.
   comes as the picture changes: with a `cut` beat, else at the end of the step. In a fight that goes on every move is there
   at once, for the next card is played in the middle of the last one's blow. A page that lists whatever else is legal needs
   no rule of its own for it.
+- After a step that is not the player's own (END TURN, a stop of the map), what commits holds still for 300 ms, so that a press
+  meant for the turn that played does not land in the next one. The moment counts from when the page it led to came, or from
+  the press that last hurried it, and a mouse that came from elsewhere, a card and a drawer are taken in it, as they are while
+  the step plays. A control a game draws without its `data-action-key` meanwhile is still known by its `data-control`.
 - In a game that holds a new control for a moment (`GameClient.settleMs`), what his last press brought up takes his next one
   at once, however late the page came, unless it lies where he pressed or that press was a card of his hand.
 

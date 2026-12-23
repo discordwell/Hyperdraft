@@ -3,12 +3,12 @@
 // order, then the other unseen cards sorted by name under ORDER UNKNOWN.
 
 import { useEffect, useRef, useState } from "react";
-import type { CardSymbol, CardType, CardView, LeadView, RunView } from "@yard/core";
+import type { CardSymbol, CardType, CardView } from "@yard/core";
 import { TURN_RULE } from "@yard/protocol";
 import type { Told } from "@yard/content-noir";
 import { noirStory, witnessOf } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
-import { inCasebook, known, plainLine } from "../../shared/ui/flags.ts";
+import { plainLine } from "../../shared/ui/flags.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { usePace } from "../../shared/app/pace.ts";
 import { useFrameNow } from "../../shared/layout/phone.ts";
@@ -20,9 +20,8 @@ import { RelicTile } from "../../shared/ui/RelicTile.tsx";
 import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
-import { Face, SpeakerFace, StoryLines, useHold } from "../hub/parts.tsx";
-import { useCardWords } from "../LeadCard.tsx";
-import { FoundInRun } from "../FoundList.tsx";
+import { SpeakerFace, StoryLines, useHold } from "../hub/parts.tsx";
+import { Casebook } from "./Casebook.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 
 type Sort = "symbol" | "type" | "cost";
@@ -137,50 +136,7 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
         </Drawer>
       );
     case "casebook":
-      return (
-        <Drawer title={`CASEBOOK ${inCasebook(store.game.content, obs.run) || ""}`} kind="casebook" wide>
-          {/* On its left page what he learned, on its right what happened. */}
-          <div className="casebook-pages" style={{ display: "flex", gap: 36, alignItems: "flex-start" }}>
-          <div style={{ flex: "1 1 0", minWidth: 0 }}>
-          {/* The open leads, each as its card says it (BUILD-WORDS W5: the same speech, never a longer one). */}
-          {obs.screen.view === "board" && obs.screen.leads.length > 0 && (
-            <div className="col" data-casebook-leads="true" style={{ gap: 12, marginBottom: 18 }}>
-              {obs.screen.leads.map((l) => (
-                <CasebookLead key={l.lead} lead={l} act={act} />
-              ))}
-            </div>
-          )}
-          {obs.run.promises !== undefined && (
-            <div className="col" data-casebook-promises="true" style={{ gap: 12, marginBottom: 18 }}>
-              {obs.run.promises.map((p, i) => (
-                <Promised key={i} promise={p} act={act} />
-              ))}
-            </div>
-          )}
-          {known(store.game.content, obs.run).length === 0 ? obs.run.promises === undefined && (
-            <p className="serif">
-              <Words text="Nothing yet. When you learn something that changes a later case, it goes here." />
-            </p>
-          ) : (
-            // Room for a number of two figures: a long run's casebook goes past nine.
-            <ol className="type" style={{ margin: 0, paddingLeft: "2.4em", display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-              {[...known(store.game.content, obs.run)].reverse().map((f) => (
-                <li key={f} data-flag={f}>
-                  {obs.run.flagMeanings[f] ?? f}
-                </li>
-              ))}
-            </ol>
-          )}
-          <FoundInRun journal={snap.journal} />
-          </div>
-          {snap.journal.length > 0 && (
-            <div data-casebook-log="true" style={{ flex: "1.3 1 0", minWidth: 0 }}>
-              <LogLines />
-            </div>
-          )}
-          </div>
-        </Drawer>
-      );
+      return <Casebook obs={obs} />;
     case "log":
       return <Log />;
     case "notebook":
@@ -261,50 +217,6 @@ function LogLines() {
  * dismissed was gone). Each day the journal kept a telling for: its close scene (who spoke, the how, and under a rule
  * the what handed on) and the passages that reached the office, oldest first, opened at the newest.
  */
-/** An open lead in the Casebook: its title, and its card's one speech beside the face that says it (VOICE rule 1). */
-function CasebookLead(props: { readonly lead: LeadView; readonly act: number }) {
-  const words = useCardWords(props.lead.lead);
-  return (
-    <div data-casebook-lead={props.lead.lead} className="col" style={{ gap: 4 }}>
-      <h3 style={{ fontSize: "var(--fs-lg)" }}>{props.lead.title}</h3>
-      {words.says.length > 0 && (
-        <div className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
-          {words.corner !== null && <SpeakerFace speaker={words.corner} act={props.act} className="face notebook-face" />}
-          <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-            {words.says.join(" ")}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * Somebody's promise: who made it, what you answered, what he said would come of it, and whether it has. Kept in the
- * Casebook after it is kept (a player's log, 2026-12-22: 60 gold to Rosa on day 3, and nothing said so afterwards).
- */
-function Promised(props: { readonly promise: NonNullable<RunView["promises"]>[number]; readonly act: number }) {
-  const { name, by, label, says, open, came } = props.promise;
-  return (
-    <div data-promise={open ? "open" : "kept"} className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
-      <Face art={by} act={props.act} className="face notebook-face" />
-      <div className="col" style={{ gap: 4, flex: 1, opacity: open ? 1 : 0.75 }}>
-        <h3 style={{ fontSize: "var(--fs-lg)" }}>
-          {name} · {open ? "OPEN" : "KEPT"}
-        </h3>
-        <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-          {/[.!?]"?$/.test(label) ? label : `${label}.`} {says}
-        </p>
-        {came.map((c) => (
-          <p key={`${c.act}-${c.day}`} className="type" data-promise-came={`${c.act}-${c.day}`} style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-            Act {c.act}, day {c.day}: {[c.pays === "" ? "" : `you paid ${c.pays}`, c.gets].filter((x) => x !== "").join(", and ")}.
-          </p>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function Notebook(props: { readonly act: number }) {
   const snap = useSnap();
   const end = useRef<HTMLDivElement>(null);

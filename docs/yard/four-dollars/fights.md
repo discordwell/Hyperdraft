@@ -1133,7 +1133,7 @@ The department store, the street windows · plate `district/lantern_row`
 
 *The mannequins only move when you're not looking.*
 
-- **Says:** "They come a step nearer every turn. Each lens you spend holds one of them still, and a scry holds them all, the one in the doorway too."
+- **Says:** "They step nearer every turn. Each lens you spend holds one still; a scry holds all, the doorway too."
 - **Who:** three mannequins in evening clothes, 80 each, *get up*. One stands in the doorway on T2, and every other turn after it: 12, and the open step asks 2 more (*answer: lens*); between that he hits for 5. The other two are two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
 - **Asks:** *The night gate*, key or boot 6, then *Through Housewares*, boot or lips 6. No lens: a lens only holds them.
 - **Pays:** 16 to 28 gold and a card.
@@ -1652,7 +1652,7 @@ The Gilded Bell needs a roof. *"You'd own a piece of the noise, honey."*
 #### Friday Money
 The desk sergeant has kept an envelope since your captain's trial. It has your name on it. *"Every Friday, Augie. I never knew what to do with yours."*
 - **Take the envelope:** 80 gold, and a Signed Statement in your deck.
-- **Give it to a family in the book:** a stranger owes you one, a favor at random.
+- **Give it back to a family that paid it:** a stranger owes you one, a favor at random.
 - **Burn it on his desk:** upgrade a card.
 - **The doubt:** it is the most anybody will give you in Act 1. **Wrong:** this and the Captain's pen in the same act. That is two papers with your name on them at the last boss.
 

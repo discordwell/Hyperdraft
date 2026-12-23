@@ -95,7 +95,7 @@ export function useDeckNow(m: Pick<Model, "obs" | "shown">, o: BeastObs): BeastO
 
 /**
  * The card he takes of those a fight gave comes up out of its row and flies to his deck in the bar, which jumps as it
- * lands; the others sink back. `host` holds the row (`data-zone`), or is it. Regression (filmed for the coordinator,
+ * lands; the others sink back and go dark. `host` holds the row (`data-zone`), or is it. Regression (filmed for the coordinator,
  * 2026-12-23): it went grey with the others, and all of them swung away with the page.
  */
 export function useCardComes(host: RefObject<HTMLElement | null>, stop: Stop | null): void {
@@ -111,7 +111,7 @@ export function useCardComes(host: RefObject<HTMLElement | null>, stop: Stop | n
     if (deck !== null) hands.takes(deck);
     return (t) => {
       const sinks = ease(t, 0, 200), up = ease(t, 0, out), u = ease(t, out, lands);
-      for (const x of cards) if (x !== card) { x.style.opacity = String(1 - 0.7 * sinks); x.style.transform = `translateY(${10 * sinks}px) scale(${1 - 0.04 * sinks})`; }
+      for (const x of cards) if (x !== card) { x.style.filter = `brightness(${1 - 0.72 * sinks})`; x.style.transform = `translateY(${10 * sinks}px) scale(${1 - 0.04 * sinks})`; }
       const far = to === null ? { x: 0, y: -from.y - from.h } : { x: to.x - from.x, y: to.y - from.y };
       card.style.visibility = t < lands ? "visible" : "hidden";
       card.style.transform = `translate(${far.x * u}px, ${far.y * u - 14 * up * (1 - u) - leap(t, out, lands, 46)}px) scale(${(1 + 0.05 * up) * (1 - u) + (26 / from.h) * u}) rotate(${8 * Math.sin(Math.PI * u)}deg)`;

@@ -1,5 +1,5 @@
 // A fight's odd rule in words (fights.md section 2, rule 2): its line stands large on a slip under the case's file through the
-// first turn, in which nobody swings, and its short form stays by END TURN for the whole fight. Both are the case's own data
+// first turn, in which nobody swings, and its short form stands by END TURN from the second on. Both are the case's own data
 // (mechanics case/rooms/rule.ts `Says`), so the numbers in them are the rule's.
 
 import type { EndTurnPlan, PayingView, Sym } from "@yard/core";
@@ -11,10 +11,11 @@ import { Sym as Mark } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, PayCoin } from "../run/parts.tsx";
 import { paced } from "../shared/app/pace.ts";
-import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
+import { CHIP_H, PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import { thingsOf, waysListed } from "./pays.ts";
+import { placeWays, standSpec } from "./ways.ts";
 import { lastBlows } from "./plan.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
@@ -22,11 +23,13 @@ const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefi
 /** Where the slip lies, once out: under the file or, where that is over somebody's face, beside it; in the page's pixels from the file's corner. */
 type Lies = { readonly beside: boolean; readonly x: number; readonly y: number; readonly w: number };
 
-/** The narrowest slip under the file that comes over nobody's face, short of the first man's intent; else one beside it, as tall as the file; where none is clear, the one that covers least of them. */
+/** The narrowest slip under the file that comes over nobody's face and nobody's signs; else one beside it, as tall as the file; where none is clear, the one that covers least of them. */
 function lies(m: EncounterModel, letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): Lies {
   const { u, band, backdrop, augie, chips, phone } = m.layout;
   const stands = (feet: { readonly x: number }, up: number, h: number): Rect => faceBox(feet.x, up, h);
   const him = speakerHead(m, { who: { by: "augie" } });
+  const tell = m.enc.scene.tell;
+  const waiting = tell === null ? [] : m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
   const faces = [
     // Standing, whatever he does this moment: the slip stays where it came out.
     stands(augie.feet, augie.feet.y - augie.height, augie.height),
@@ -34,6 +37,8 @@ function lies(m: EncounterModel, letters: number, size: number, file: { readonly
     ...m.extras.map((e) => stands(e.feet, e.box.y, e.box.h)),
     ...m.layout.enemyFeet.map((f, i) => stands(f, m.layout.floor - m.layout.enemyDrawn[i]!, m.layout.enemyDrawn[i]!)),
     ...chips.map((c) => chipBox(c, u)),
+    // And who comes next, over the heads that wait: at Lindauer's that sign lay on the rule's own words (2026-12-23).
+    ...(waiting.length === 0 ? [] : placeWays(m, [standSpec(m, waiting, null, 1)]).map((s): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u }))),
   ];
   const covers = (l: Lies): number => {
     const [x, y] = [band.x + l.x, band.y + l.y];
@@ -125,7 +130,10 @@ function PotNow(props: { readonly m: EncounterModel; readonly pot: Pot }) {
   );
 }
 
-/** The short form, one line in the spend clip, over END TURN; the whole line is under the pointer. */
+/**
+ * The short form, one line in the spend clip, over END TURN; the whole line is under the pointer. It comes as the slip with
+ * the whole line goes back, so the rule stands once on a page; one that counts something this turn is there from the first.
+ */
 export function SaysShort(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const says = saysOf(props.m);
   // How many of something are left this turn (a room rule's `left`), as pips.
@@ -133,6 +141,7 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   const left = now?.left;
   const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
   if (says === null || says.short === "") return null;
+  if (props.m.enc.turn <= 1 && left === undefined && now?.pot === undefined && (now?.dead ?? []).length === 0) return null;
   // A long one is set smaller, then in the narrow face of the labels, and keeps to its line, cut short where even those
   // do not fit (its tip has it whole): on two lines it pushed what the spend does under END TURN. (0.53 and 0.4: the
   // width of a letter in each face, in ems.)

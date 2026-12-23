@@ -61,7 +61,7 @@ function lastKicks(a: At): void {
 function found(a: At): void {
   const { es, s, mine } = a, first = s.beasts.sham;
   mine.done = true;
-  mine.in = first === null ? pick(es, "sham", [true, false]) : !first;
+  mine.in = first === null ? (s.beasts.guess ?? pick(es, "sham", [true, false])) : !first;
   s.beasts.sham ??= mine.in;
   say(a, mine.in ? "sham" : "real", 1, mine.in ? "The claw is empty." : "The claw is real.");
 }
@@ -122,7 +122,7 @@ export const HASP: Table<HaspRule> = {
   },
   // in: it has lost its head; n: turns it still walks; at: whom it walks into.
   walks: {
-    words: { name: "Goes on without its head", says: (r) => `Killed, it walks on for ${r.turns} turns, or for 1 if no other foe is left, and kicks whoever it walks into. Nothing hurts it then.` },
+    words: { name: "Goes on without its head", says: (r) => `Killed, it walks on for ${r.turns} turns, kicks whoever it walks into, and cannot be hurt. With no other foe left, it walks for 1.` },
     live: true,
     put: (a) => (!a.mine.in ? null : intoWhom(a) === null ? "kicks" : "blunders"),
     open: (a) => !a.mine.in,
@@ -163,8 +163,8 @@ export const HASP: Table<HaspRule> = {
     // There is no scaring anybody with an empty claw she has seen into.
     put: (a, r, picked) => (a.mine.done && a.mine.in && picked !== r.kicks ? r.kicks : null),
     size: (a, r, move, n) => (move === r.on && a.mine.done && a.mine.in ? r.n : n),
-    // The forecast is told no more than she is: it reads the whole blow.
-    acts: (a, r) => void (shows(a.e) === r.on && !a.mine.done && a.es.run.ahead !== true && found(a)),
+    // The forecast is told no more than she is: it reads the whole blow, where it is not asked for one truth or the other.
+    acts: (a, r) => void (shows(a.e) === r.on && !a.mine.done && (a.es.run.ahead !== true || a.s.beasts.guess !== undefined) && found(a)),
     hurt: (a, r, hit) => void (hit !== null && hit.amount >= r.tells && !a.mine.done && found(a)),
     marks: ({ mine }) => (mine.done ? [mine.in ? { id: "shamClaw", name: "A sham", says: "There is nothing in it, so it kicks." } : { id: "realClaw", name: "Real", says: "There is something in it." }] : []),
     worth: (a) => (a.mine.done ? (a.mine.in ? -5 : 2) : 0),
@@ -223,7 +223,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down on everybody, you and all foes, for ${r.falls}, and ${r.more} more each time.` },
+    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down: ${r.falls} on everybody, you too, and ${r.more} more each time.` },
     card(a, r) {
       const { es, mine } = a;
       mine.n += mine.in ? 2 : 1;
@@ -235,7 +235,7 @@ export const HASP: Table<HaspRule> = {
       for (const e of [...es.enc.enemies]) dealHit(es, SELF.source, null, unit(e), n, false);
     },
     acted: (a, _r, move) => void (a.mine.in = move === "listens"),
-    marks: ({ mine }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `Play ${counted(cardsTo(mine, r), "more card")} and the ceiling comes down: ${r.falls + r.more * mine.more} on everybody, you too. Then it counts again.${mine.in ? " It listens: each card counts for two this turn." : ""}` }],
+    marks: ({ mine }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `Play ${cardsTo(mine, r) === 1 ? "one more card" : counted(cardsTo(mine, r), "more card")} and the ceiling comes down: ${r.falls + r.more * mine.more} on everybody, you too. Then it counts again.${mine.in ? " It listens: each card counts for two this turn." : ""}` }],
   },
   // n: cards it has counted.
   door: {
@@ -303,7 +303,7 @@ const stillTakes = (a: At): number => (shows(a.e) === "climbs" ? 1 : 0);
 /** It gets into the next suit, and is as good as new. */
 function movesUp(a: At, r: Extract<HaspRule, { readonly is: "queues" }>, e: EnemyState): void {
   const at = r.suits.indexOf(e.enemy) - 1, suit = r.suits[at]! as EnemyId, hp = enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, suit));
-  becomes(a.es, e, suit, hp);
+  becomes(a.es, e, suit, hp, r.is);
   say({ es: a.es, e }, "movesUp", at, "Gets into the next suit.");
 }
 
@@ -373,6 +373,7 @@ export const HASP_DEEDS = {
       if (now > 0) {
         Object.assign(s, { cast: 0, stand: null, roped: 0 });
         a.mine.more += 1;
+        say(a, "takesCast", now, null);
         say(a, "robbed", 2, "Takes your cast.");
       } else if (top !== undefined) {
         takeCard(es, top, a.e.uid);

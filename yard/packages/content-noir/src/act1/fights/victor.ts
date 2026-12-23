@@ -24,7 +24,7 @@ export const victor: Fight = {
     id: CASE, name: "Three Minutes with Victor", act: 1, tier: "elite", street: false,
     // He is a bear on any day: half of him at the least.
     grows: { ...GETS_READY, healthBps: [5000, 10000] },
-    mech: says(`The bear hugs for ${HUG.base}, and twice your Block.`, `Hug: ${HUG.base} + 2 x your Block`),
+    mech: says(`Block the bear's paw, not his hug: ${HUG.base}, and twice your Block.`, `Hug: ${HUG.base} + 2 x your Block`),
     place: { plate: "bg/case/three_minutes_with_victor", mirror: false, ways: [] },
     opening: null,
     people: [{ who: BIXBY, at: 0.08 }],

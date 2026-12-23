@@ -7,7 +7,7 @@
 // the middle of the painted strip, and the type on a tag at the window's foot.
 // In both, Junk tears its bottom edge, crosses out its cost and has no spend
 // band. The text is the observation's, untouched; each word the wiki defines
-// prints in small caps and opens its explanation (../Words.tsx).
+// prints bold and opens its explanation (../Words.tsx).
 //
 // owner 2026-12-02, BRIEF §5: a card is played for its effect or spent for its
 // symbols; a few premium cards do both.
@@ -462,7 +462,8 @@ export function Card(props: CardProps) {
           </div>
         )}
         <div style={{ position: "relative", height: artH, flex: "none", marginBottom: bar ? (artH === 0 ? 1 : 6) : 0 }}>
-          <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0 }}>
+          {/* Bare board until its picture has come: the card's own paper there was a white box. */}
+          <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0, background: "var(--form-under)" }}>
             <div style={{ position: "absolute", inset: 0 }}>
               <Art assetKey={`card/${f.card}`} act={props.act} within={props.trueSize === true ? { w, h: artH } : undefined} />
             </div>

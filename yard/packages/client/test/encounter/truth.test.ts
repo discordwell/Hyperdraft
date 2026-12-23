@@ -111,10 +111,14 @@ function innerOf(markup: string, attr: string): string | null {
   return markup.slice(start);
 }
 
-/** The symbols the clip draws as held for a later beat and as lost, each as the page draws it ("wild" for a wild). */
+/** The order symbols are said in (rule 1), a wild last. */
+const ORDER = ["boot", "lens", "lips", "key", "book", "wild"];
+const inOrder = (syms: readonly string[]): readonly string[] => [...syms].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+
+/** The symbols the clip draws as held for a later beat, and those it strikes, on the cards that show them and beside them ("wild" for a wild). */
 function drawnPools(markup: string): { readonly held: readonly string[]; readonly lost: readonly string[] } {
-  const syms = (inner: string | null): string[] => (inner === null ? [] : [...inner.matchAll(/data-pool-symbol="([a-z]+)"/g)].map((m) => m[1]!));
-  return { held: syms(innerOf(markup, "data-held=")), lost: syms(innerOf(markup, "data-lost=")) };
+  const syms = (inner: string | null, mark: string): string[] => (inner === null ? [] : [...inner.matchAll(new RegExp(`${mark}="([a-z]+)"`, "g"))].map((m) => m[1]!));
+  return { held: syms(innerOf(markup, "data-held="), "data-pool-symbol"), lost: inOrder(syms(markup, "data-struck-symbol")) };
 }
 
 /** What the end of turn held for a later beat and lost (rule 28), as the events of the player's end of turn say. */
@@ -130,8 +134,7 @@ function landedPools(events: readonly EventBlock[], heldBefore: { readonly symbo
     }
   };
   walk(events);
-  const order = ["boot", "lens", "lips", "key", "book", "wild"];
-  return { held, lost: lost.sort((a, b) => order.indexOf(a) - order.indexOf(b)) };
+  return { held, lost: inOrder(lost) };
 }
 
 /** The heart tag's visible text, or "" for none. */

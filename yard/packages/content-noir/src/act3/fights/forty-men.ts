@@ -26,7 +26,7 @@ const people: readonly EnemyDef[] = [
 export const fortyMen: Fight = {
   kase: {
     id: CASE, name: "Forty Men at the Pay Window", act: 3, tier: "normal", street: false,
-    mech: says(`2 symbols pay a man, or 1 if he's down. ${GOLD} gold is 1, once a turn. As you draw, each man on his feet wets a card: no symbols on it this turn.`, "Each man standing wets a card", { gold: { price: GOLD, onceATurn: true }, rule: { id: "wet_hands", who: MINER } }),
+    mech: says(`2 symbols pay a man, or 1 if he's down. $${GOLD} is 1, once a turn. As you draw, each man on his feet wets a card: no symbols on it this turn.`, "Each man standing wets a card", { gold: { price: GOLD, onceATurn: true }, rule: { id: "wet_hands", who: MINER } }),
     place: { plate: "bg/case/forty_men_at_the_pay_window", mirror: false, ways: [] },
     opening: null,
     people: [],

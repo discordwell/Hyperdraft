@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useViewport } from "../../../../packages/shell/src/app/viewport.ts";
+import { game } from "../../content/index.ts";
 import { usePainting } from "../book/Painting.tsx";
 import { INK } from "../inks.ts";
 import { standIn, tallOf } from "../stage/outline.ts";
@@ -52,9 +53,13 @@ function penned(key: string, cut: HTMLCanvasElement): string {
   return url;
 }
 
+const restOf = (foe: string): string => `foe/${foe.replaceAll("_", "-")}/rest`;
+/** The bosses of an act that are painted, one of whom a run meets. */
+export const bossesOf = (act: number): readonly Stands[] => Object.values(game.content.cases).filter((c) => c.act === act && c.tier === "boss").flatMap((c) => painted("foe", restOf(c.enemies[0]!.enemy)));
+
 /** A beast, painted or in outline. */
 export function beast(foe: string): Stands {
-  const key = `foe/${foe.replaceAll("_", "-")}/rest`, [pic] = painted("foe", key);
+  const key = restOf(foe), [pic] = painted("foe", key);
   if (pic !== undefined) return { ...pic, tall: pic.tall * tallOf(foe) };
   const { canvas, w, h } = standIn(key);
   return { of: "foe", url: penned(key, canvas), tall: tallOf(foe), wide: w / h, drawn: true };

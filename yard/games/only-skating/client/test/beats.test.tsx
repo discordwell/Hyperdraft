@@ -22,7 +22,7 @@ import { heldOf } from "../../mechanics/line/fit.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
-import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
+import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE } from "../shape.tsx";
 import { PACE } from "../pace.ts";
@@ -213,6 +213,11 @@ describe("a landing", () => {
     expect(beatsOf([quiet], "hold")).toEqual([{ beat: "hold", ms: 300, press: "ends" }]);
     expect(cut.at).toBe(quiet.at + 300);
     expect(only(beatsOf(laid, "attack"), "attacks").past).toBe(true);
+    // Regression (2026-12-23): her hand and the line went off on the blow's own frame, while the eye was on the blow. They stay as long as it is held.
+    const ends = endingIn(hit.beats)!, held = blowPause(only(beatsOf([hit], "hit"), "blows"));
+    expect(ends.how).toBe("won");
+    expect(ends.after).toBeGreaterThanOrEqual(held / only(beatsOf([hit], "pace"), "paces").rate);
+    expect(ends.after).toBeLessThan((cut.at - hit.at) / 2);
     // One that leaves somebody standing does none of it, and neither does a page with motion off.
     const goesOn = take(lineOfThree().state, "endTurn:land:1").laid;
     expect(beatsOf(goesOn, "pace")).toEqual([]);
@@ -365,6 +370,19 @@ describe("a ride and their turn", () => {
     expect(cut.at - blow.at).toBeLessThanOrEqual(1500);
   });
 
+  // Regression (seen on film, 2026-12-23): she did what the place asks and died of the ride it asks for: the page took the
+  // trick for the fight's end, and hand, iron and signs were gone two seconds before anybody hit her.
+  it("ends on the blow that ends her, not on the place's trick she did on the same ride", () => {
+    const s = edit(game, plays(boots(), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie", "ollie", "ollie"]).state, (es) => {
+      es.run.hp = 1;
+    });
+    const { laid } = take(s, "endTurn:ride");
+    expect(laid.some((c) => isMech(c, LINE, LINE_EV.spotDone))).toBe(true);
+    const ends = laid.filter((c) => endingIn(c.beats) !== null);
+    expect(ends.map((c) => endingIn(c.beats)!.how)).toEqual(["lost"]);
+    expect(beatsOf(ends, "hit").map((b) => b.who)).toEqual([FIG.hero]);
+  });
+
   it("stamps a Grip spent covering their turn", () => {
     const one = edit(game, plays(boots(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]).state, (es) => {
       lineIn(game, es.state).grip = 1;
@@ -427,7 +445,6 @@ describe("the gods' moments", () => {
   it("hold for a Bailiff come in, and stamp a debt opened", () => {
     expect(debtCue(DEBT_EV.bailiff)).toEqual([{ beat: "hold", ms: HOLD.bailiff }]);
     expect(debtCue(DEBT_EV.owed)).toEqual([{ beat: "status", who: FIG.hero, glyph: "debt", delta: 1 }]);
-    expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen, press: "ends" }]);
   });
 
   it("hold every one of the game's own moments to one look at a number with motion off, but the gods' lines", () => {
@@ -436,7 +453,6 @@ describe("the gods' moments", () => {
     expect(only(ride.laid.filter((c) => isMech(c, LINE, LINE_EV.rode)), "rides").beats).toEqual([{ beat: "hold", ms: READ_MS }]);
     expect(debtCue(DEBT_EV.bailiff, "off")).toEqual([{ beat: "hold", ms: READ_MS }]);
     expect(debtCue(DEBT_EV.letGo, "off")).toEqual([{ beat: "hold", ms: HOLD.letGo, press: "ends" }]);
-    expect(debtCue(DEBT_EV.seen, "off")).toEqual([{ beat: "hold", ms: HOLD.seen, press: "ends" }]);
   });
 });
 

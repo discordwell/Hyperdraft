@@ -8,18 +8,6 @@ export const cornerStyle = `.left-corner { display: flex; gap: 8px; }
 // on stand in the dark half, the first of them lit. The words' case is set here as in skin/pages.ts, for the title stands
 // before the script that adds those rules has come (packages/shell/src/app/early.ts).
 export const harbourStyle = `
-.title-still { position: absolute; inset: 0; transition: opacity 400ms ease-in-out, visibility 400ms; }
-.title-still[data-gone] { opacity: 0; visibility: hidden; }
-.title-still img { position: absolute; }
-.title-still .title-sky { inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* Pip hovers as over the sea itself: as high, as fast and with the same lean (skin/show.ts, skin/pip.ts). */
-.harbour:not([data-still]) .title-pip { animation: title-hovers 1745ms infinite; }
-@keyframes title-hovers {
-  0% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1); }
-  25% { translate: 0 -1.75%; rotate: 1.26deg; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  75% { translate: 0 1.75%; rotate: -1.26deg; animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0); }
-  100% { translate: 0 0; rotate: 0deg; }
-}
 .title-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
 .title-side { position: absolute; left: max(26px, calc(118 * var(--u))); top: 0; bottom: 0; width: max(240px, 36%); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: max(12px, calc(44 * var(--u))); padding-bottom: calc(40 * var(--u)); }
 /* After another page it comes once that one's own line is gone (turning.ts). */
@@ -35,3 +23,19 @@ export const harbourStyle = `
 .harbour nav button.first:hover { background: #ffe0a4; }
 body [data-loading] i { background: #ffcf78 !important; }
 ${cornerStyle}`;
+
+/** The sea in a picture, with Pip hovering over it, until the sea itself is drawn: the title's, and the page a run is set out from (pages/title.tsx). */
+export const stillStyle = `
+.title-still { position: absolute; inset: 0; transition: opacity 400ms ease-in-out, visibility 400ms; }
+.title-still[data-gone] { opacity: 0; visibility: hidden; }
+.title-still img { position: absolute; }
+.title-still .title-sky { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Pip hovers as over the sea itself: as high, as fast and with the same lean (skin/show.ts, skin/pip.ts). */
+.title-still:not([data-held]) .title-pip { animation: title-hovers 1745ms infinite; }
+@keyframes title-hovers {
+  0% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1); }
+  25% { translate: 0 -1.75%; rotate: 1.26deg; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  75% { translate: 0 1.75%; rotate: -1.26deg; animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0); }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+`;

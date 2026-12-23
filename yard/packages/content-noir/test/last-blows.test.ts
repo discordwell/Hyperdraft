@@ -17,7 +17,7 @@ const G = gameWith({
   cases: [{ ...caseOf("lb", { enemies: [BITER, POST], steps: [{ key: "one", goals: [symbolsGoal(1, "key")] as never }] }), lastBlows: true }],
 });
 const DECK = ["lb_key", "lb_fill", "lb_guard", "lb_heavy", "lb_still", ...Array<string>(6).fill("lb_guard")];
-const begin = (difficulty: "hard" | "regular" = "hard", hp = 50): GameState => edit(start(G, { case: "lb", deck: DECK }), (s) => { s.run.difficulty = difficulty; s.run.hp = hp; });
+const begin = (difficulty: "hard" | "regular" = "hard", hp = 50): GameState => edit(start(G, { case: "lb", deck: DECK, difficulty }), (s) => { s.run.hp = hp; });
 const planOf = (s: GameState, ...cards: number[]) => endTurnPlan(G, s, spendPayload(cards.map(cardUid), false))!;
 const closed = (s: GameState): boolean => s.screen.screen !== "encounter";
 
@@ -41,9 +41,9 @@ describe("a last blow on Hard", () => {
 
   it("is told as his own when the man before him shows none", () => {
     const g = gameWith({ cards: [KEY], cases: [{ ...caseOf("lb", { enemies: [POST, BITER], steps: [{ key: "one", goals: [symbolsGoal(1, "key")] as never }] }), lastBlows: true }] });
-    const s = edit(start(g, { case: "lb", deck: ["lb_key"] }), (x) => { x.run.difficulty = "hard"; });
+    const s = start(g, { case: "lb", deck: ["lb_key"], difficulty: "hard" });
     // The page tells who swings by the place of his block in the row (client shared/timeline/actor.ts).
-    const acts = (l: readonly LogEntry[]): boolean[] => l.flatMap((e) => (!("block" in e) ? [] : e.block === "enemyAct" ? [flatEvents(e.children).some((x) => x.e === "hit")] : acts(e.children)));
+    const acts = (l: readonly LogEntry[]): boolean[] => l.flatMap((e) => (!("block" in e) ? [] : e.block === "enemyAct" ? [flatEvents([e]).some((x) => x.e === "hit")] : acts(e.children)));
     expect(acts(act(g, s, { t: "endTurn", payload: spendPayload([cardUid(1)], false) }).events)).toEqual([false, true]);
   });
 

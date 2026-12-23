@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { ahead } from "../shared/assets/ahead.ts";
 import { fileAt } from "../shared/assets/carried.ts";
+import { again, bytes } from "../shared/assets/retry.ts";
 import { FALL_LANDS_MS } from "../shared/theme/weight.ts";
 import type { Act, Head, Joint, Mesh, Pose, Slow, Strike, Turn } from "./body-file.ts";
 import { JOINTS, unpack } from "./body-file.ts";
@@ -100,7 +101,7 @@ export function bodyState(file: string): "ready" | "coming" | "none" {
 export function loadBody(file: string, feet: Feet): Promise<Body | null> {
   let p = asked.get(file);
   if (p === undefined) {
-    const get = () => tried(() => fetchBody(file, feet)).catch((e: unknown) => (console.error(`no body for ${file}:`, e), null));
+    const get = () => fetchBody(file, feet).catch((e: unknown) => (console.error(`no body for ${file}:`, e), null));
     if (!MADE.has(file)) p = Promise.resolve(null);
     else if (isRest(file)) {
       p = ahead.hold(get());
@@ -124,28 +125,10 @@ export function loadBody(file: string, feet: Feet): Promise<Body | null> {
  */
 export const loadFolds = (file: string): Promise<unknown> => ahead.settled().then(() => loadRelief(file));
 
-/** A body whose file the server does not have. */
-class Gone extends Error {}
-
-/** Asks again, twice, for what a bad line lost: until his body comes he is an outline in the dark. */
-async function tried<T>(go: () => Promise<T>): Promise<T> {
-  for (const ms of [1500, 6000]) {
-    try {
-      return await go();
-    } catch (e) {
-      if (e instanceof Gone) throw e;
-      await new Promise((r) => setTimeout(r, ms));
-    }
-  }
-  return go();
-}
-
+/** Until it has come he is an outline in the dark. */
 async function fetchBody(file: string, feet: Feet): Promise<Body> {
-  // Whether the server has him at all is the mesh's to say, so it is heard first whichever fails first.
-  const [bin, sheet] = await Promise.allSettled([fetch(fileAt(`bodies/${file}.bin`)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Gone(file)))), new THREE.TextureLoader().loadAsync(fileAt(`bodies/${file}.webp`)), isRest(file) ? null : loadRelief(file)]);
-  if (bin.status === "rejected") throw bin.reason;
-  if (sheet.status === "rejected") throw sheet.reason;
-  return bodyWith(await unpack(bin.value), sheet.value, feet);
+  const [bin, sheet] = await Promise.all([bytes(fileAt(`bodies/${file}.bin`)), again(() => new THREE.TextureLoader().loadAsync(fileAt(`bodies/${file}.webp`))), isRest(file) ? null : loadRelief(file)]);
+  return bodyWith(await unpack(bin), sheet, feet);
 }
 
 /** A body from its file's two halves, read. */

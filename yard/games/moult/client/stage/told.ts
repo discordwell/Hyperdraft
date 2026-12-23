@@ -9,6 +9,11 @@ import type { Does } from "./blows.ts";
 import { blowOf } from "./blows.ts";
 import type { Blow } from "./blows.ts";
 import { beastOf, moveOf } from "./beasts.ts";
+import type { Coming } from "./times.ts";
+import { COMES, HARD } from "./times.ts";
+
+export type { Coming } from "./times.ts";
+export { COMES, HARD, HARDENS, LANDS } from "./times.ts";
 
 /** What a card's words do, once for each. */
 const known = new Map<string, Blow>();
@@ -45,20 +50,10 @@ export function readMove(word: string): Move | null {
 export const moveBlow = (m: Move): Blow => moveOf(m.foe, m.move, m.hits, m.most);
 export const cardWord = (card: string): string => `blow:${card}`;
 
-/** A fight opens, ms at normal speed from the first frame of its page: the leaf before it is all but over, and they set out, she from the left and they from the right, and stand there; each step she takes sets down at its share of the way. */
-export const COMES = { from: 240, ms: 450, steps: 3 } as const;
-/** How the foes of a fight come on, ms at normal speed from the first frame of its page: they set out, and are there; in so many steps; and the hand is dealt. */
-export type Coming = { readonly from: number; readonly ms: number; readonly steps?: number; readonly deals: number; /** So hard each step comes down. */ readonly heavy: number };
 /** A great foe lets her stand there alone first, and comes in two heavy steps, each down at 0.36 and at 0.86 of the way (`LANDS`); as he stands, his name is written into the upper border, and is there so long. */
 export const GREAT = { from: 900, ms: 900, steps: 2, deals: 2500, heavy: 1, named: 1330, names: 1200 } as const;
-/** A hard fight has a little of that. */
-export const HARD: Coming = { from: 420, ms: 600, steps: 3, deals: 1000, heavy: 0.4 };
 const ANY: Coming = { from: COMES.from, ms: COMES.ms, deals: COMES.from + COMES.ms, heavy: 0 };
 export const comingOf = (ranks: readonly string[]): Coming => (ranks.includes("boss") ? GREAT : ranks.includes("heavy") ? HARD : ANY);
-/** When a step of `n` is down, a share of the way: it stands on it for the rest of its time. */
-export const LANDS = (k: number, n: number, heavy: number): number => (k + (heavy > 0 ? 0.72 : 0.86)) / n;
-/** Her turn begins, and the Shell she put on since the last one hardens, ms at normal speed: its blue from below upward, its gold after it. */
-export const HARDENS = { ms: 350, blue: 270, gold: 90 } as const;
 /** The Vinegaroon is hit and sprays, ms at normal speed: the hit is felt, the tail goes up, and it is on her. */
 export const SQUIRTS = { waits: 40, up: 110, flies: 150, ms: 560 } as const;
 /** The moult, ms at normal speed, the first of a fight and every one after it: her figure and its sounds are one timing. */
@@ -93,12 +88,6 @@ export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";
 
 /** Her shell on a nail until her turn ends: how long it goes up, swings there and comes down on her, ms; shares of her height: how far behind her, how far under the picture's top its nail is, how large it hangs there. */
 export const HANGS = { up: 320, swings: 1100, down: 240, back: 0.74, under: 0.07, large: 0.58 } as const;
-/**
- * Her casts, from her own place, shares of her height. Shed, it stays on its feet and she puts it behind her (`lies`), a
- * step before her place herself (`ahead`). Stood up by a card it is before her (`stands`), and she a step back (`back`).
- * With one of each she is `between` them, so far back.
- */
-export const CAST_AT = { lies: -0.57, ahead: 0.31, stands: 0.36, back: 0.28, between: 0.08 } as const;
 /**
  * In the Ant-lion's pit she stands on its slope: how far down she is, and what that is on the page, shares of her height
  * (how high over its bottom, how much nearer the jaws, how deep her feet are in the sand).

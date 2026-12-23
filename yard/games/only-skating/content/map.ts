@@ -15,7 +15,7 @@
 // - row 8 (story 11): Rests and Shops, and every road can rest before the boss.
 //
 // Home and the scenes of rows 6 and 10 are `scenes`, each played as the run comes to the next row of stops, whatever
-// stop it then takes. The act's opening and closing cutscenes, and Act 1's intro and call, are not the map's.
+// stop it then takes; Act 1's home alone waits for the gods' first offer (`AT_THE_OFFER`). The act's opening and closing cutscenes, and Act 1's intro and call, are not the map's.
 //
 // The kinds, in the story's words (story 6.2): Fight and Hard fight, each named on the page with its party and its
 // spot's shape before it is chosen (the case's `marks`, LN361); Stash, one of three unlike things (`STASH`); Rest,
@@ -34,7 +34,7 @@ import { HERO, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import type { StopKey } from "./keys.ts";
-import { FIGHTS, FIGHT_KEYS, UNDER_DOOR, fight, part } from "./keys.ts";
+import { FIGHTS, FIGHT_KEYS, FIRST_OFFER_SCENE, UNDER_DOOR, fight, part } from "./keys.ts";
 
 // ---- rows ------------------------------------------------------------------------------------------------------------
 
@@ -167,14 +167,14 @@ const MAP_SLOTS = ["office", "midpoint", "late"] as const;
 const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot));
 
 /**
- * Velvet, at home in Act 1: she plays as the stash opens, over the first three parts and the gods' first two gifts.
+ * Velvet, at home in Act 1: she plays over the gods' first offer of a run, wherever it stands (mechanics/debt/hub.ts `opens`).
  * Regression (2026-12-23, a fresh player who took every gift): the scene came with the map, so "Whatever you get off her,
  * you pay for" was said after they had bought two.
  */
-export const AT_THE_STASH = "a1-home";
+const AT_THE_OFFER = sceneOf(FIRST_OFFER_SCENE);
 
 /** Each played as the run comes to the next row of stops, whatever stop it then takes; in act and row order. */
-export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), panels: panelsOf(s) })).filter((s) => s.panels.length > 0).sort((a, b) => a.act - b.act || a.row - b.row);
+export const SCENES: readonly RowScene[] = SCENE_SOURCES.filter((s) => s !== AT_THE_OFFER).map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), panels: panelsOf(s) })).filter((s) => s.panels.length > 0).sort((a, b) => a.act - b.act || a.row - b.row);
 
 // ---- the seams between acts ----------------------------------------------------------------------------------------
 
@@ -238,7 +238,11 @@ export const MAP: MapRules = {
     from: { hard: 4, again: 2, stash: 1, rest: 1, shop: 1 },
   },
   scenes: SCENES,
+  stopScenes: { [AT_THE_OFFER.key]: panelsOf(AT_THE_OFFER) },
   caseRows: OWN_ROWS,
+  // Two runs one after the other do not open with the same fights: none of the last one's first three stands on the first
+  // three rows of the next.
+  unlikeLast: 3,
   follows: FOLLOWS,
   // Every act's page holds a hard fight or three, each reached by more than one road, so a road can choose one (LN325:
   // a part stands behind a hard fight; B5.24-harder-offered). Synthesis 8 asks two or three an act (LN552); Act 3 holds

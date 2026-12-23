@@ -34,7 +34,7 @@ import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { ON_BOARD, applyHub, hubOffers, hubStarts, settingOffers, settleRun, stopActHere, stopOffers } from "../mechanic.ts";
-import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, onMap, openStops, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
+import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, onMap, openStops, playHubScenes, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
 
@@ -90,6 +90,7 @@ export function startDay(sim: Sim): void {
     // After what the step that ended the day before still shows (a stop's own way out).
     if (scenes.length > 0) map.scenes = [...(map.scenes ?? []), ...scenes.map((x) => x.scene)];
     for (const x of rowScenes(game, run.act, run.day - 1)) playSceneAct(sim, x);
+    playHubScenes(sim);
     const next = openStops(game, run);
     sim.log.close();
     state.screen = { screen: "board" };
