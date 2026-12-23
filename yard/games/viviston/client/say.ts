@@ -28,8 +28,6 @@ export const wasOf = (id: string): string | null => (PEOPLE as Readonly<Record<s
 
 /** The painting of the way from this act into the next. */
 export const wayOf = (obs: Observation): string => `log/${obs.act === 1 ? "toTheRing" : "toTheRoads"}`;
-/** The painting of how a run ended. */
-export const endOf = (obs: Observation, won: boolean): string => `log/${won ? (obs.lights > 0 ? "wonLit" : "wonDark") : ([, "lostInTheLanes", "lostInTheRing", "lostInTheRoads"] as const)[obs.act] ?? "lostInTheRoads"}`;
 /** Whether this step leads to the last ship: it is shown over the page before its fight, with the one rule that is only there. */
 export const meetsLast = (events: readonly PageEvent[], now: Observation): boolean => now.act === now.acts && events.some((e) => e.e === "fightBegun" && e.rank === "boss");
 

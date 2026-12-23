@@ -5,16 +5,22 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import type { Borne } from "./bears.ts";
+import { Bears } from "./bears.ts";
+import { pictureGoes, takeOver } from "./first/first.tsx";
 import type { Body } from "./her.ts";
 import { partsOf, withMaybe } from "./her.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
+import { breath, inSlices } from "../ship/slices.ts";
 import type { Her as Living, Mark, Part, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
 /** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, her, and those of her hands that come before her. */
 export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement; readonly front: HTMLElement } {
   let at = document.getElementById("hf-under");
+  // The build drew it into the page's first picture (`first/first.tsx`).
+  if (at !== null && at.parentElement !== document.body) takeOver(at);
   if (at === null) {
     at = document.createElement("div");
     at.id = "hf-under";
@@ -57,6 +63,9 @@ const nearer = (box: DesignBox, view: Stand, far = 0): Stand => {
 export const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 let ship: Living | null = null;
 let seen = "";
+const bears = new Bears();
+/** Says what stays true of her until somebody says otherwise. */
+export const bear = (what: Borne): void => bears.say(what);
 /** The heights of the window between which she is seen. */
 let shown: readonly [top: number, bottom: number] = [0, Infinity];
 function theShip(): Living | null {
@@ -64,6 +73,7 @@ function theShip(): Living | null {
   try {
     ship = made.make(under().her, { still: calm(), quality: innerHeight < 500 || new URLSearchParams(location.search).has("low") ? "low" : "high" });
     (globalThis as { her?: Living }).her = ship;
+    bears.made(ship);
   } catch (e) {
     console.warn("she cannot be drawn here", e);
   }
@@ -81,8 +91,17 @@ export function afterHer(what: () => void): void { if (onHerWay === null) what()
 function stands(): void { onHerWay?.(); onHerWay = null; for (const what of waiting.splice(0)) idle(what); }
 /** A moment in which the page has nothing else to do. */
 export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
-/** She is made when the page she is on has been seen: what makes her holds the page up. */
-const seenFirst = (what: () => void): (() => void) => { let later = 0; const frame = requestAnimationFrame(() => { later = window.setTimeout(what); }); return () => { cancelAnimationFrame(frame); clearTimeout(later); }; };
+/** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. The page after it goes on where this one left off. */
+let pieces: Generator<void, void> | null = null;
+const seenFirst = (steps: readonly (() => void)[]): (() => void) => {
+  let on = true;
+  const go = async (): Promise<void> => {
+    await inSlices((pieces ??= made.preparing()), () => on);
+    for (const step of steps) { await breath(); if (!on) return; step(); }
+  };
+  const frame = requestAnimationFrame(() => void go());
+  return () => { on = false; cancelAnimationFrame(frame); };
+};
 
 let told = "";
 let growing = false;
@@ -99,6 +118,7 @@ function show(parts: Part[]): void {
   void it.tell({ parts }).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
     growing = false;
     under().her.dataset["here"] = "true";
+    pictureGoes();
     stands();
     const later = next;
     next = null;
@@ -154,11 +174,11 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
       standAt(box, it !== null && preview ? nearer(box, view, far) : view);
       show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
     };
-    if (ship === null) return seenFirst(put);
+    if (ship === null) return seenFirst([theShip, () => standAt(box, view), put]);
     const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
   }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
-  useEffect(() => { if (!away) void theShip()?.tell({ dead: dead ? "lies" : null }); }, [dead, away]);
+  useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
   // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
   const part = maybe !== null ? withMaybe(body, maybe).look : lit;
   useEffect(() => {
@@ -177,7 +197,7 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     return () => { cancelAnimationFrame(frame); style.setProperty("--lit", "0"); };
   }, [part, away, preview, view.band === undefined, box]);
   const open = wounds.join();
-  useEffect(() => { if (!away) void ship?.tell({ wounds: { ...wounds } }); }, [open, away]);
+  useEffect(() => { if (!away) bear({ wounds: { ...wounds } }); }, [open, away]);
   return null;
 }
 

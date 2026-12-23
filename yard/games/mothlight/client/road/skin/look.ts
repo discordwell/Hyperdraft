@@ -48,6 +48,15 @@ export const roadStyle = `
 @property --open{syntax:"<length>";inherits:false;initial-value:0px}
 .asleep{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at var(--lamp),transparent calc(var(--open)*.2),${night(0.6)} calc(var(--open)*.6),${night(0.985)} var(--open))}
 .road-flare{position:absolute;width:260px;height:260px;border-radius:50%;opacity:0;pointer-events:none;background:radial-gradient(circle,${warm(0.95)},${warm(0.35)} 40%,transparent 68%)}
+.road-stays{position:absolute;border-radius:50%;pointer-events:none}
+.road-stays[data-is="dark"]{background:radial-gradient(circle,${night(0.9)},${night(0.74)} 34%,${night(0.3)} 62%,transparent 72%)}
+.road-stays[data-is="lit"]{background:radial-gradient(circle,${warm(0.5)},${warm(0.2)} 38%,transparent 70%)}
+.road-picture canvas.road-out{inset:auto;object-fit:fill;-webkit-mask:linear-gradient(90deg,#000 78%,transparent);mask:linear-gradient(90deg,#000 78%,transparent)}
+.road-answers[data-given]>:not([data-given]),.ph-dark[data-given] :is(.ph-dark-gives,.ph-dark-asks)>:not([data-given]){transition:opacity .16s;opacity:0!important;pointer-events:none}
+:is(.road-answers,.ph-dark-asks)>[data-given]{opacity:1!important;border:1px solid ${CHART.warm};background:${night(0.9)}}
+[data-given]>:not([data-given]) :is(.card,[data-art^="relic/"]),[data-given]>[data-given] :is(.card,[data-art^="relic/"]){visibility:hidden}
+.road-lifts{position:absolute;inset:0;background:${night(0.9)};opacity:0;animation:road-lifts .2s}
+@keyframes road-lifts{from{opacity:1}}
 @keyframes road-late{from{opacity:0;visibility:hidden;transform:translateY(-10px)}}
 @keyframes road-kindle{from{opacity:0;transform:scale(.3)}}
 @keyframes road-sweep{from{transform:rotate(-196deg)}to{transform:rotate(-20deg)}}

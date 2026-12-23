@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import { her, placeOf, under } from "./her-layer.tsx";
+import { bear, her, placeOf, under } from "./her-layer.tsx";
 import { body } from "./ship.ts";
 
 /** `edge`: how far down the window she is seen on this page. */
@@ -20,7 +20,7 @@ export function Holding({ arms: kinds, edge }: { readonly arms: readonly string[
       frame = requestAnimationFrame(draw);
       const ship = her();
       if (ship === null) return;
-      if (!folded) { void ship.tell({ hang: false }); folded = true; }
+      if (!folded) { bear({ hang: false }); folded = true; }
       const [w, h] = [innerWidth, innerHeight];
       if (size !== `${w}x${h}`) { size = `${w}x${h}`; arms.size(w, h, Math.min(2, devicePixelRatio)); }
       const roots = kinds.flatMap((kind, i) => { const at = placeOf(`arm:${i}`); return at === null ? [] : [{ i, kind, x: at.x, y: at.y }]; });
@@ -37,7 +37,7 @@ export function Holding({ arms: kinds, edge }: { readonly arms: readonly string[
       }), t / 1000, calm);
     };
     frame = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(frame); arms.dispose(); host.replaceChildren(); void her()?.tell({ hang: true }); };
+    return () => { cancelAnimationFrame(frame); arms.dispose(); host.replaceChildren(); bear({ hang: true }); };
   }, [kinds.join(), edge]);
   return null;
 }

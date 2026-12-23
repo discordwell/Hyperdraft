@@ -7,7 +7,7 @@ import type { Mark } from "./marks.ts";
 import type { Fight, Foe } from "./seam.ts";
 
 /** Where the board has things, and how large. */
-export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where its number stands. */ mark(f: Foe): Spot; r(id: string): number; rib(n: number): Spot; /** Where something stands that is in front of a rib. */ front(n: number): Spot };
+export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where it stands what it burns. */ burns(f: Foe): Spot; r(id: string): number; rib(n: number): Spot; /** Where something stands that is in front of a rib. */ front(n: number): Spot };
 /** Drawn here, and not by the painted ships. */
 export const DRAWN: ReadonlySet<string> = new Set(["cable", "station", "everythingInItsPlace"]);
 
@@ -106,7 +106,7 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): vo
 /** `by`: who has just called it. `n`: what it burns off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (2026-12-22). */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null): void {
   const { z } = e, p = e.p(f.id), r = e.r(f.id);
-  if (n > 0) { const m = e.mark(f); write(t, `burns ${n}`, m.x + 10 * z, m.y + 37 * z, phone ? 11 : 17 * z, "#ff9384", "center", "sans", 700); }
+  if (n > 0) { const m = e.burns(f); write(t, `burns ${n}`, m.x, m.y, phone ? 11 : 17 * z, "#ff9384", "center", "sans", 700); }
   // No hand gets there: said under its name, on a phone in the place of the name, and where something with a number lies there at the top of its ring (asked for so by the lead, 2026-12-22).
   if (far !== null && f.kind !== "station") { const size = phone ? 11 : 15 * z, top = name === ""; write(t, phone ? far.replace(/ (gets there|this turn)$/, "") : far, p.x, top ? Math.max(phone ? 43 : 76 * z, p.y - r - 15 * z) : p.y + r + (phone ? 14 : by === null ? 51 * z : 71 * z), size, "#aebccb", "center", "sans", 400); }
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
