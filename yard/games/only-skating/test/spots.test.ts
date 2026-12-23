@@ -55,7 +55,7 @@ describe("a room's hardest blows", () => {
     expect(turns(spotFight("a2-air"), 4)).toEqual([["Pass It On", "Pass It On"], ["Lash Out", "Pass It On"], ["Pass It On", "Lash Out"], ["Lash Out", "Pass It On"]]);
   });
   it("don't leave the turns before them free: who steps in swings as he comes, and the sign says it from the first turn", () => {
-    for (const [key, swing] of [["a2-gravy", 13], ["a2-larder", 13], ["a2-bowl", 13], ["a2-trench", 22], ["a2-air", 11]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
+    for (const [key, swing] of [["a2-gravy", 13], ["a2-larder", 13], ["a2-bowl", 13], ["a2-trench", 22], ["a2-air", 11], ["a2-seal", 13], ["a2-debt", 11], ["a2-fees", 11], ["a2-rubble", 12]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
   });
 });
 

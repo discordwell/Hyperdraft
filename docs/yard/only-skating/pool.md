@@ -15,7 +15,7 @@ I played on Hard with the mouse before I chose: Act 1 twice, and Act 2 to its th
 
 | What I wished for | What answers it |
 |---|---|
-| A first pick that is a plan | Slam Section, Energy Drink, Hung Up, Show Off, Getting Warmer, Primo |
+| A first pick that is a plan | Slam Section, Energy Drink, Hung Up, Show Off, Getting Warmer |
 | Coin that does something in a fight. I died with 162 unspent | Energy Drink, Put Money on It, Hush Money, Bail Money, The Strongbox |
 | A use for the cards I could not pay for | Show Off, Blindside, Curl Up, Call It a Night, Not Yet |
 | A use for the three Ollies | Razor Tail, Locals Only, Wood Chipper, Stencil |
@@ -116,7 +116,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Primo** | flip | uncommon | 0, a flip, +2 | Lose 1 health for each other flip on the bar. This is back in your hand. | two flips | One more? |  |
+| **Primo** | flip | rare | 0, a flip, +2 | Lose 1 health for each other flip on the bar. This is back in your hand. | two flips | One more? |  |
 | **Getting Warmer** | none | common | Style, 1 | When you land, your next line starts with 3 points for each landing this fight. | 5 points | Each landing makes the next one bigger. |  |
 | **Barricade** | grind | common | 1, a grind, +3 | Gain 6 Block for each foe standing. | Ride: gain it again. | A wall as wide as the room. | `foes` |
 | **Call It a Night** | none | common | 0, joins no line | Discard your hand to draw that many more cards and gain 1 more energy next turn. | 1 more card and 1 more energy for each card | Gives up this turn for the next. | the price in hand |

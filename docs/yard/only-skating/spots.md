@@ -522,7 +522,7 @@ in the drain says nothing about them:
 - **Why:** the licence is a paper in his hand, and whoever has it may charge the others.
 - **Pays:** for the rest of the act no Privateer charges her for riding, and each new one
   she meets gives her 15 coin as he comes in, starting with this fight's second.
-- **There:** a Privateer (120) and a Front Trooper (72), then a Privateer, as now.
+- **There:** a Privateer (120) and a Front Trooper (72), then a Privateer, who hits her for 13 as he steps in.
 - **The turn:** *a grind deck* has 261 and *a spin deck* 205, and both clear the room. To take the licence they have to
   keep it under 120 and spend it on the man they wanted gone, with his Trooper still up. A weak deck only has to aim.
 - **Clears on turn 1:** 192, or a licence. The act may have two more fights with Privateers in them, and the map shows
@@ -530,6 +530,8 @@ in the drain says nothing about them:
 - **Played:** 1.5 health for it, a little more than nothing without.
 - **Rows:** 4 without, 5 with. Taken in three of twelve by a player who doesn't look for it; for one who takes it
   whatever else is there, 15.
+- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 42, 9, 16, 2, 0, 0
+  before; 29, 9, 25, 6, 0, 0 with the blow as he steps in, 5.1 health on average for 2.5, and the dearest 26.
 
 ### 5. More Licences (`a2-bigger`, rail; comes back after The Licensed)
 > **He reads for two turns, then hits twice. Land on him: he starts again.**
@@ -593,7 +595,7 @@ in the drain says nothing about them:
 - **Rows:** 6 without, 4 with. Done twice in twelve.
 - **What a meeting costs** (as Gravy's, 67 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 38, 12, 9, 7, 0, 1
   before; 31, 15, 14, 6, 0, 1 with turn and turn about and the blow as he steps in, 4.9 health on average for 4.1. Never
-  more than 22 of it in one turn. The dead one came with 17 health.
+  more than 23 of it in one turn. The dead one came with 17 health.
 
 ### 8. The Bought (`a2-debt`, ramp; comes back after The Floating Man)
 > **End your turn on his trick and he doesn't hit. Three times and he's out.**
@@ -605,7 +607,7 @@ in the drain says nothing about them:
   owes nothing he leaves 40 coin.
 - **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.
-- **There:** two of the Bought (112), then one more, as now.
+- **There:** two of the Bought (112), then one more, who hits her for 11 as he steps in.
 - **The turn:** *a hands deck* has 115, and can end on a spin or a flip for nothing, on hands for 97, on a grind for 82.
   *A spin deck* has 253, which clears both, so to play it has to not. It is a game of three turns in a fight that wants
   to be two.
@@ -613,6 +615,8 @@ in the drain says nothing about them:
 - **Tried:** 9.3 health today, 5.9 with the game there, 7.0 for a player who plays it every time. 3.6 turns, then 4.4.
 - **Rows:** 8 without, 3 with. The game is its own Block: a turn that ends on his trick is a turn he doesn't hit. He
   spells it out once in twelve; a player who goes for it, in six, for 5.
+- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 45, 10, 10, 3, 0, 1
+  before; 33, 15, 16, 4, 0, 1 with the blow as he steps in, 3.9 health on average for 2.4. The dead one owed the gods.
 
 ### 9. Gravy (`a2-gravy`, rail)
 > **Every eighth card you play: 80 to each of them, 12 to you.**
@@ -645,8 +649,8 @@ in the drain says nothing about them:
   or ridden. Neither Privateer may touch her or charge her that turn. The first time, 25 coin.
 - **Why:** each man's licence is good for his own side of the road, and she is on neither.
 - **Pays:** that.
-- **There:** two Privateers (120), then a Front Trooper (72), who needs no licence. They were to have 160 here, and
-  have what they have anywhere: no fight gets harder by more health on who is there.
+- **There:** two Privateers (120), then a Front Trooper (72), who needs no licence and hits her for 11 as he steps in.
+  They were to have 160 here, and have what they have anywhere: no fight gets harder by more health on who is there.
 - **The turn:** *a spin deck* has 262, dead level as it lies, and one of them is down. *A hands deck* has 111 with four
   hands up and one of something else: level is a card it leaves out, or an odd one it puts in. A deck of one kind has to
   own a second.
@@ -654,6 +658,9 @@ in the drain says nothing about them:
 - **Counted:** level by itself 20 times in 100, can be 61, for an eighth of the landing.
 - **Tried:** 10.9 health today; 3.6 with this, 6.9 once they have 40 more health each. 3.3 turns, then 4.6.
 - **Rows:** 4 without, 1 with. It pays its coin in three of twelve, on turn 1, whether he goes for it or not.
+- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 39, 16, 5, 6, 1, 2
+  before; 32, 13, 13, 8, 1, 2 with the blow as he steps in, 5.6 health on average for 3.8. The one over 35 owed the gods, and
+  the dead came with 17 and 33.
 
 ### 11. The Larder (`a2-larder`, ledges)
 > **Land tricks all of one kind: a shelf falls on him, and he stops to eat.**
@@ -708,13 +715,15 @@ in the drain says nothing about them:
   time you ride on in a fight, nobody closes in, and the foe in front does nothing.* Without its second half it saved 2
   health a fight, which is no part.
 - **There:** a Crater Attendant (128) and two Crawlers (36), who call one more a turn; then three Crawlers, if she fells
-  them all.
+  them all, who bite her for 4 each as they come in.
 - **The turn:** two steps, then three, then the last: three turns under his 13, 15 and 21. *A flip deck* has 187 and *a
   grind deck* 166, and either fells him now, and that is an ordinary fight with an ordinary card. To wait, the grind
   deck puts up Block and lands on nobody who eats. The flip deck has to spend three turns being careful, and isn't.
 - **Clears on turn 1:** 200, and is through in two turns. The rope is for whoever waits.
 - **Rows:** 6 without, 5 with. He never takes the rope; a player who waits for it every time has it in ten of twelve,
   for 13.
+- **What a meeting costs** (as Gravy's, 52 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 29, 15, 7, 1, 0, 0
+  before; 20, 14, 15, 3, 0, 0 with the bites as they come in, 4.3 health on average for 1.8, and the dearest 27.
 
 ### 14. The Flyover (`a2-gap`, gap)
 > **Land for 90 to 120 and nobody follows you over. More is too far.**
