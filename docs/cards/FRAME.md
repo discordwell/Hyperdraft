@@ -48,7 +48,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | `<Hand />` | `you.hand` in a fan that fits. Give it a width; `--t-card-w` sizes the cards. |
 | `<Controls />` | Undo and End turn. **Stand it by your hand.** Without it the frame puts one in the corner. |
 | `<MoveButton move={m}>` | A move that is neither: "Pass", "Draw a card". Resting on it previews it. |
-| `<Pile of="you.graveyard" label="Your graveyard" />` | Count and top card, read by pointing at it, opened by a tap. With a number (`you.library`) it only counts; pointing at it says how many are left, and your module's `emptyDeck` ("Every draw from an empty deck costs 1 life"). |
+| `<Pile of="you.graveyard" label="Your graveyard" />` | Count and top card, read by pointing at it, opened by a tap. With a number (`you.library`) it only counts; pointing at it says how many are left, and your module's `emptyDeck` ("Every draw from an empty deck costs 1 life"). Open, it is a panel beside the pile (see Panels). |
 | `<CardFace name art cost left right />`, `<Painting art width />` | A plain face (painting full, `--t-frame` colours it) and a picture: `art` is a path under `/api/pic/`, such as `card/depths/submarine_fleet/x.png`. |
 | `<Arrow from={id} to={id} />` | A lasting line between two things: who blocks whom, what a spell on the stack is aimed at. `good` makes it green. |
 | `<Choice moves>`, `<Sheet>` | Pick one of these moves, as cards or words; a panel. |
@@ -70,6 +70,14 @@ What the module says:
 - `plain`: words of `terms` that the first two pages explain and the table shows. They are told only when somebody touches them in a card held open.
 
 On an element: `data-small` holds a large thing up with its picture all the same (a shadow that will be somebody), `data-small="no"` never; `data-says="name"` is `says` for this one; `data-asks` on a question of yours keeps the strip off it.
+
+## Panels
+
+What opens over the board (an open pile, `<Sheet>`) is made of the same stuff as the strip a card's words are on. Both have the class **`t-stuff`**: your `games/<id>/read.css` says there what it is, its ground, edge, corners and the colour of its letters; `.t-read-words` and `.t-sheet.t-stuff` add only their room, and what is larger on something as large as a table (a plank, a lead bar, a screw).
+
+- `.t-sheet` never scrolls, `.t-sheet-body` in it does: what you draw on `::before` and `::after` of the sheet stays where it is.
+- **An open pile** (`<Pile>`, or your own `<Sheet from="zone:you.graveyard" lies={n}>` with `.t-sheet-cards` in it) stands beside its pile and never over it, its cards as large as there is room for (`kit/tray.ts`), at most `--t-lie-w`. It comes out of the pile and goes back into it. `data-of` has the pile's key, for one that is theirs. `--lean` on each card (-1 to 1) is how crooked it lies, if your cards are laid down by hand.
+- It is off the page the moment it is closed; what goes back into the pile is a picture (`.t-goes`).
 
 ## What moves by itself
 

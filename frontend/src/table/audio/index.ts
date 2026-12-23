@@ -72,7 +72,7 @@ function begin(): void {
 }
 
 const PRESSES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const;
-/** What gives way under a press and says so; a card or a thing on the board has sounds of its own. */
+/** What gives way under a press and says so; a card or a thing on the board has sounds of its own, and so has a pile that opens. */
 const GIVES = ':is(.shelf, .t-table) :is(a, button, label)';
 /** What a pointer may come onto outside a hand. */
 const LIES = '.t-seat-deck';
@@ -90,7 +90,7 @@ export function listen(): void {
   const at = (e: Event, what: string) => (e.target instanceof Element ? e.target.closest(what) : null);
   window.addEventListener('click', (e) => {
     const on = at(e, GIVES);
-    if (on && !at(e, '[data-thing]')) say(on.getAttribute('aria-disabled') === 'true' ? 'refuse' : 'press');
+    if (on && !at(e, '[data-thing], .t-pile[data-look]')) say(on.getAttribute('aria-disabled') === 'true' ? 'refuse' : 'press');
   }, true);
   window.addEventListener('pointerover', (e) => {
     const on = at(e, LIES);
