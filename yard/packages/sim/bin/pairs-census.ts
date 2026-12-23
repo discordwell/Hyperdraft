@@ -307,6 +307,13 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const more = await play("more", some.map((t): Unit => ({ pair: t.pair, jobs: tries(t.pair, BOTH, [1, 2], quitOf(t.pair)) })));
   const second = standOut(some.map((t, i) => ({ pair: t.pair, on: perBoard(more[i]!).map((fs, k) => [...t.on[k]!, ...fs]) })), sizes.second).map((t) => t.pair);
 
+  // Fights on long boards are left once a quarter of the health is gone since the pair stood. One of the players searches
+  // wider than the others, and each a step narrower where a turn is dear.
+  const longJobs = (things: readonly string[], boards: readonly Board[], whos: readonly Who[]): FightJob[] =>
+    boards.flatMap((board) => whos.map((who): FightJob => {
+      const fast = who === "quick" ? (dear ? true : undefined) : dear ? "thin" : true;
+      return { things, board, who, ...(fast === undefined ? {} : { fast }), ...(board.long > 1 ? { let: 0.25 } : {}) };
+    }));
   // Those that stood out: on the two boards and a third, by two players.
   const third = bySlow.find((w) => !screens.some((x) => x.board.case === w.board.case))?.board;
   const at2 = [...screens.map((x) => x.board).flatMap((b) => [0, 1].map((k): Board => ({ ...b, seed: seedOf(20 + k) }))), ...(third === undefined ? [] : [{ ...third, seed: seedOf(20) }])].map((b): Board => ({ ...b, turns: 12, dealt: true }));
@@ -424,9 +431,6 @@ const shareOf = (hits: readonly number[], boards: readonly Board[], start: boole
   const of = boards.flatMap((b, n) => ((b.base === "start") === start ? [n] : []));
   return { did: of.filter((n) => hits.includes(n)).length, of: of.length };
 };
-
-/** Fights on long boards are left once a quarter of the health is gone since the pair stood. One of the players searches wider. */
-const longJobs = (things: readonly string[], boards: readonly Board[], whos: readonly Who[]): FightJob[] => boards.flatMap((board) => whos.map((who): FightJob => ({ things, board, who, ...(who === "quick" ? {} : { fast: true }), ...(board.long > 1 ? { let: 0.25 } : {}) })));
 
 const total = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0);
 const strength = (x: Read): number => x.start + x.once;
