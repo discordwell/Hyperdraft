@@ -6,6 +6,7 @@ import { COMING } from "./comes.ts";
 import { DEEDS } from "./deeds.ts";
 import { LIGHT } from "./light.ts";
 import { MUSIC } from "./music.ts";
+import { SONGS } from "./places.ts";
 import { SEA } from "./sea.ts";
 import { THINGS } from "./things.ts";
 import { CHORDS, TUNES } from "./tune.ts";
@@ -16,6 +17,6 @@ const all = { ...THINGS, ...LIGHT, ...BLOWS, ...CHORDS, ...VOICES, ...COMING, ..
 export type SoundName = keyof typeof all;
 export const SOUNDS: Readonly<Record<SoundName, AudioSound>> = all;
 
-const loops = { ...SEA, ...TUNES, ...MUSIC, wings: FAILING };
+const loops = { ...SEA, ...SONGS, ...TUNES, ...MUSIC, wings: FAILING };
 export type BedName = keyof typeof loops;
 export const BEDS: Readonly<Record<string, Extract<AudioBed, { readonly seconds: number }>>> = loops;

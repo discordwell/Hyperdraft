@@ -367,21 +367,36 @@ describe("the beds", () => {
     for (const score of Object.values(SCORES)) for (const [, note] of Object.values(score).flat()) expect(["D", "E", "G", "A", "C"]).toContain(String(note).replace(/\d/, ""));
   });
 
-  it("lay the act's own sea under every page, the choir over the second's but where its keeper is, and a keeper's music in two parts", () => {
+  /** The page and where the run stands, for each place that has a tune of its own. */
+  const places = (act: number) => {
+    const over = (result: string) => audio.at!({ run: { act }, road: { choice: null }, screen: { view: "over", result } } as never);
+    const night = (choice: unknown) => audio.at!({ run: { act }, road: { choice }, screen: { view: "board" } } as never), at = { act, boss: false };
+    return { title: audio.bed("title", { act: null, boss: false }), chart: audio.bed("run", night(null)), water: audio.bed("run", night({})), fight: inFight(Object.values(game.content.cases).find((c) => c.act === act && c.tier === "normal")!.id, act).beds, keeper: under("fight", act, 1), cove: audio.bed("rest", at), shop: audio.bed("service", { ...at, who: "shop" }), lost: audio.bed("ending", over("lost")), won: audio.bed("ending", over("won")) } as Readonly<Record<string, readonly string[]>>;
+  };
+
+  // The listener's check, 2026-12-23: a chart, a shop and a last page were the same surf with a few notes on it.
+  it("every place has a tune of its own over the act's sea, none shorter than a minute and a half", () => {
     for (const act of [1, 2, 3]) {
-      for (const page of ["run", "fight", "reward", "service", "rest", "ending"] as const) expect(under(page, act)).toContain(`sea.${act}`);
-      const night = act === 2 ? ["sea.2", "hymn"] : [`sea.${act}`];
-      expect(under("ending", act)).toEqual(night);
-      expect(under("fight", act)).toEqual(night);
-      expect(under("rest", act)).toEqual([...night, "cove", "near"]);
-      // Lying at something in the dark water, on the page the chart has too.
-      expect(audio.bed("run", { act, boss: false, part: 0 })).toEqual([...night, "near"]);
-      expect(under("fight", act, 1)).toEqual([`sea.${act}`, `keeper.${act}`]);
-      expect(under("fight", act, 2)).toEqual([`sea.${act}`, `keeper.${act}`, `keeper.${act}.late`]);
+      const all = Object.entries(places(act)), tunes = all.map(([, beds]) => beds[1]);
+      expect(new Set(tunes).size).toBe(all.length);
+      for (const [place, beds] of all) {
+        expect([place, beds.length, beds[0]]).toEqual([place, 2, place === "title" ? "sea.1" : `sea.${act}`]);
+        for (const b of beds) expect([b, (audio.beds[b] as { seconds: number }).seconds >= 90]).toEqual([b, true]);
+      }
     }
-    const over = (result: string) => audio.at!({ run: { act: 3 }, screen: { view: "over", result } } as never);
-    expect([over("won"), over("lost")].map((at) => audio.bed("ending", at))).toEqual([["sea.3", "ferry"], ["sea.3"]]);
-    for (const b of [1, 2, 3].map((n) => `keeper.${n}`)) expect(audio.beds[`${b}.late`]).toMatchObject({ layerOf: b, seconds: (audio.beds[b] as { seconds: number }).seconds });
+  });
+
+  it("a place one comes back to goes on where it was, and a layer is as long as what it lies on", () => {
+    for (const act of [1, 2, 3]) for (const place of ["chart", "shop", "cove", "water"]) expect(audio.beds[`${place}.${act}`]).toMatchObject({ layerOf: `sea.${act}` });
+    for (const [name, b] of Object.entries(audio.beds)) if ("layerOf" in b && b.layerOf !== undefined) expect([name, ((audio.beds[b.layerOf] as { seconds: number }).seconds / (b as { seconds: number }).seconds) % 1]).toEqual([name, 0]);
+  });
+
+  it("a keeper's music is in two parts, and a fight just won has the sea alone", () => {
+    for (const act of [1, 2, 3]) {
+      expect(under("fight", act, 2)).toEqual([`sea.${act}`, `keeper.${act}`, `keeper.${act}.late`]);
+      expect(audio.beds[`keeper.${act}.late`]).toMatchObject({ layerOf: `keeper.${act}` });
+      expect(under("fight", act)).toEqual([`sea.${act}`]);
+    }
   });
 
   it("the second part waits for the Whale's Heart to be under half its health, not for a Rib", () => {
