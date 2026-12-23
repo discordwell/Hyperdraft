@@ -711,9 +711,11 @@ export function World({ board }: BoardProps<McBoard>) {
   }, [stage, carry, id, strikes, over, pointer, places, sent, figure]);
 
   // the world comes closer to whom the last blow has felled
-  const last = (table.beat?.last ? table.beat.targets?.[0] : table.over && !table.lookingBack && SIDES.map((s) => board[s]).find((s) => s.health <= 0 || s.oil >= s.oil_limit)?.id) || null;
-  const falls = last ? view.actors.find((a) => a.id === last)?.at : undefined;
-  const near = falls && places.cam.project(falls);
+  const last = useRef<{ who: Who; at: P3 } | null>(null);
+  const fallen = table.lookingBack ? undefined : SIDES.find((s) => board[s].health <= 0 || board[s].oil >= board[s].oil_limit);
+  if (!fallen) last.current = null;
+  else if (table.beat?.last && !last.current) last.current = { who: fallen, at: view.actors.find((a) => a.id === board[fallen].id)!.at };
+  const near = last.current && places.cam.project(last.current.at);
   const question = wanted(board);
   const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
   return (

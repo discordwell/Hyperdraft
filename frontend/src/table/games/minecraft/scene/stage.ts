@@ -299,7 +299,7 @@ export class Stage {
     ids.forEach((id, i) => {
       const l = this.live.get(id);
       if (!l) return;
-      l.born = now() + 160 + i * 190;
+      l.born = now() + 300 + i * 190; // once the page has been turned
       this.lands(l.a, l.born + COMES * LANDS);
     });
     this.wake(1400);
@@ -734,6 +734,7 @@ export class Stage {
         up *= 1 - k;
       }
       const joy = l.cheers === undefined ? -1 : (t - l.cheers) / 340;
+      if (joy >= 0 && how === 'sit') how = 'stand';
       if (joy >= 0 && joy < 4 && !calm()) up += Math.abs(Math.sin(joy * Math.PI)) * (0.42 - a.weight * 0.16);
       const hand = this.held?.id === id ? this.held : null;
       if (hand) {
