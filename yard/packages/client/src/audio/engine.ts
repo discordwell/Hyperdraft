@@ -6,7 +6,7 @@
 
 import type { Settings, Volumes } from "../shared/session/save.ts";
 import { ahead } from "../shared/assets/ahead.ts";
-import { AGAIN_MS, bytes } from "../shared/assets/retry.ts";
+import { AGAIN_MS, again, bytes } from "../shared/assets/retry.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import type { AirId } from "./airs.ts";
 import type { BedId, Beds } from "./beds.ts";
@@ -362,7 +362,7 @@ export class AudioEngine {
     this.format = probe.canPlayType(BED_TYPES.webm) !== "" ? "webm" : "m4a";
     void ctx.resume();
     void this.takes
-      .open(async () => (await import("./patches.ts")).PATCHES)
+      .open(async () => (await again(() => import("./patches.ts"))).PATCHES)
       .then(() => this.takes.all(OFTEN))
       .catch((e: unknown) => this.noteError(`sounds: ${String(e)}`));
     void audioIndex().then((j) => {
@@ -422,7 +422,7 @@ export class AudioEngine {
   air(id: AirId): Promise<AudioBuffer | null> {
     let p = this.airs.get(id);
     this.airs.delete(id);
-    p ??= import("./airs.ts").then((m) => m.drawAir((channels, length, rate) => new OfflineAudioContext(channels, length, rate), id)).catch((e: unknown) => {
+    p ??= again(() => import("./airs.ts")).then((m) => m.drawAir((channels, length, rate) => new OfflineAudioContext(channels, length, rate), id)).catch((e: unknown) => {
       this.noteError(`${id}: ${String(e)}`);
       return null;
     });

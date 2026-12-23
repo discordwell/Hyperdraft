@@ -95,8 +95,8 @@ function facesOf(page: Document): Map<string, string> {
 /** Every typeface of the page is asked for again too. The browser never does that for one of a sheet, so a copy of it is asked for, and the page writes with the copy. */
 export function watchFaces(page: Document): void {
   const times = new Map<string, number>();
-  page.fonts.addEventListener("loadingerror", (e) => {
-    for (const face of e.fontfaces) {
+  const failed = (faces: Iterable<FontFace>): void => {
+    for (const face of faces) {
       const { family, style, weight, unicodeRange } = face;
       const kind = kindOf({ family, style, weight, range: unicodeRange });
       const src = facesOf(page).get(kind);
@@ -110,5 +110,8 @@ export function watchFaces(page: Document): void {
         return copy.load().catch(() => {});
       });
     }
-  });
+  };
+  // The first of them is asked for by the page itself, before this script has come.
+  failed([...page.fonts].filter((f) => f.status === "error"));
+  page.fonts.addEventListener("loadingerror", (e) => failed(e.fontfaces));
 }
