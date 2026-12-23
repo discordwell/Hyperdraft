@@ -222,7 +222,7 @@ const act1: Scene[] = [
   hard("a1-crossing", 1, 4, "Right of Whey", { follows: "a1-desk" }),
   // The riders: each stands by the line at a Pick-up, beside another, and the train slows for one of the two. The one it
   // passed has caught it up by the act's second. A rider calls out once, as the train slows, where who she is can't be seen.
-  stop("a1-next", 1, 2, "Lot Nine Hundred and Five", say("runner", "You were right in front of me in the line! Wait for me!"), { meets: meet(["runner", "runner"]) }),
+  stop("a1-next", 1, 2, "Lot Nine Hundred and Five", say("runner", "Wait for me!"), { meets: meet(["runner", "runner"]) }),
   stop("a1-pair", 1, 3, "Two Old Milkers", say("elder", "Is this the train out, dear?"), { meets: meet(["elder", "elder"]) }),
   stop("a1-line", 1, 2, "A Cow on the Line", say("stoker", "There's a cow on the line.")),
   // The Unknown stops of the act, each with two ways to answer it (content/events/act1.ts).
