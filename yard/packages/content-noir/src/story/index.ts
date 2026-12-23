@@ -32,4 +32,5 @@ export { tell, arrivalShow, howOf, pictureOf, canTell, caseStory, leadStory } fr
 export { cardWords, leadFace, sceneThatTold } from "./card.ts";
 export type { CardWords } from "./card.ts";
 export { found, foundIn } from "./found.ts";
+export { nameOf } from "./names.ts";
 export type * from "./types.ts";

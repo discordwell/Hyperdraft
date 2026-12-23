@@ -294,6 +294,30 @@ describe("a Rewrite a wave brings as it comes in", () => {
   });
 });
 
+describe("a man who goes for the case", () => {
+  /** What his chip draws on turn 1, its words, and what the step's own tile says is coming. */
+  async function goes(kase: string, action: string) {
+    const { firstTurnSession } = await import("../../src/shared/hooks/fixtures.ts");
+    const { comingRewrites } = await import("../../src/encounter/band.ts");
+    const o = firstTurnSession(noir, kase as never).obs();
+    if (o.screen.view !== "encounter") throw new Error("not an encounter");
+    const e = o.screen; const him = e.enemies.find((x) => x.intent?.action === action)!;
+    const chip = intentChips(him.intent!, { actor: him.statuses, you: e.statuses, meter: e.meter, steps: e.beats.flatMap((b) => b.steps) }).find((c) => c.sym === "rewrite")!;
+    return { n: chip.n, takes: chip.takes, line: chip.tip.line, tile: [...comingRewrites({ enc: e }, [him.intent], null).values()] };
+  }
+  it("says how many more the step will ask, on him and on the step", async () => {
+    expect(await goes("coffee_in_the_jungle_act3", "answers_for_tuesday")).toMatchObject({ n: "+2", tile: [2] });
+  });
+  it("says what will come off the step, with nothing on the step's tile while nothing stands there", async () => {
+    expect(await goes("the_raid_wagon_act2", "strikes_it_out")).toMatchObject({ n: "−2", line: expect.stringMatching(/^2 come off ".+"\.$/), tile: [null] });
+    expect(await goes("glass_plates", "puts_the_light_on")).toMatchObject({ n: "all", line: expect.stringMatching(/^Everything on ".+" comes off\.$/), tile: [null] });
+  });
+  it("draws the symbols the step will take where he turns it round, and no number", async () => {
+    const { n, takes, tile } = await goes("the_funhouse", "turns_the_glass_round");
+    expect({ n, takes: [...takes!].sort(), tile }).toEqual({ n: null, takes: ["book", "boot", "lips"], tile: [null] });
+  });
+});
+
 // Her Mark 4b (K5; rule 60): the flood's Scene. Rising hurts you, drawn as the water's hit, and each kind it names that
 // stands in the water, drawn as the water's glyph with that kind's face and what lands; a kind with none standing gets no
 // chip (nothing lands on nobody). Draining takes boxes off the red track, drawn as its advance with a minus.

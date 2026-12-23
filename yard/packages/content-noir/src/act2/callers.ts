@@ -31,7 +31,7 @@ const caller = (c: Omit<CallerDef, "act">): CallerDef => ({ act: 2, ...c });
 
 export const act2Callers: readonly CallerDef[] = [
   caller({
-    id: "after_the_ragman", name: "The Morning After the Ragman", by: "bust/dot", at: "dayoff/dot_doorway", on: { act: 2, day: 1 },
+    id: "after_the_ragman", name: "Dot in the Doorway", by: "bust/dot", at: "dayoff/dot_doorway", on: { act: 2, day: 1 },
     ways: [
       way("sleep", "Sleep till noon", [], [{ heal: "all" }]),
       way("files", "Let Dot go through the files", [], [{ favors: [MRS_ABERNATHY, CAPTAIN_TOOMEY, EMIL_OSTROW, JUDGE_BIRDSALL, LT_STRAND] }]),

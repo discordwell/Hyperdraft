@@ -5,6 +5,7 @@
 
 import type { UnitRef } from "@yard/core";
 import type { BlockCueTable, Delivered, EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
+import { homecomings } from "../shared/timeline/durations.ts";
 import type { Director, Who } from "./director.ts";
 
 export type StageCue = (dir: Director, t: number, dur: number) => void;
@@ -23,7 +24,11 @@ function attackerOf(d: Delivered): Who | null {
 
 export const stageEventCues: EventCueTable<StageCue | null> = {
   // A card leaving the hand to resolve: Augie takes its pose (§8.2). Card flights are the effects overlay's.
-  cardMoved: (e) => (e.from === "hand" && e.to === "resolving" ? (dir, t) => dir.playCard(e.card, t) : null),
+  cardMoved: (e) => {
+    const { by, card } = e;
+    if (e.to === "taken" && by !== undefined) return (dir, t, dur) => dir.takesCard(by, t, dur);
+    return e.from === "hand" && e.to === "resolving" ? (dir, t) => dir.playCard(card, t) : null;
+  },
   shuffled: null,
   mech: null,
   paired: null,
@@ -57,14 +62,12 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
     return (dir, t) => dir.triggered(enemy, t);
   },
   intent: null,
-  spent: (e) => (dir, t) => dir.spent(e.cards, t),
-  answered: (e) => {
-    const card = e.card;
-    return card === null ? null : (dir, t) => dir.spent([card], t);
-  },
+  spent: () => (dir, t) => dir.spent(t),
+  answered: (e) => (e.card === null ? null : (dir, t) => dir.answered(t)),
   hunch: null,
   floor: null,
-  placed: null,
+  // He sets out for the step as its first symbol leaves (encounter/model.ts `augieOf`), and works as each comes home.
+  placed: (e) => (e.optional ? null : (dir, t, dur) => dir.placed(homecomings(e.n, dur).map((x) => t + x.home))),
   unplaced: null,
   symbolsLost: null,
   held: null,

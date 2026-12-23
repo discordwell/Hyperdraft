@@ -194,6 +194,7 @@ export const HUB_CSS = `
 .close-slip { position: absolute; top: 36px; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
 .close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
 .close-speech { display: flex; gap: 22px; align-items: flex-start; }
+.close-speech .who, .at-glass .who { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
 .close-card[data-short="true"] .close-speech { justify-content: center; align-items: center; }
 .close-card[data-short="true"] .bust { width: 120px; height: 120px; }
@@ -264,10 +265,8 @@ export const HUB_CSS = `
 .prologue .panel-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); text-align: left; }
 
 /* The cutscenes between acts (rule 186, K1): built from the opening's player, on the same near-black. */
-.cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 12px 16px; }
-/* Each painting comes up out of the one before it, and comes a little closer for as long as it stands. */
-.cutscene-pic[data-comes="true"] { animation: comes-up calc(240ms * var(--pace)) linear; }
-@keyframes comes-up { from { opacity: 0; } }
+.cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; }
+/* Each page slides over the one before it as the opening's do, and its painting comes a little closer for as long as it stands. */
 .closer { position: absolute; inset: 0; animation: closer calc(6s * min(1, var(--pace) * 9)) linear forwards; }
 @keyframes closer { to { scale: 1.02; } }
 .cutscene .heal-over { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; justify-content: center; }

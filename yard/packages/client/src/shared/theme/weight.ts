@@ -28,6 +28,7 @@ const BY_ID: Readonly<Record<string, Weight>> = {
   mayor_hale: "boss",
   pale_crawler_act2: "small",
   diver: "heavy",
+  augie_diver: "heavy",
   // Act 3's (Her Mark 4c, W13): Graves is the butler's weight, a big man in service; Ashworth and his Reflection bosses.
   graves: "heavy",
   ashworth: "boss",

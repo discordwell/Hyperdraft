@@ -7,7 +7,6 @@ import type { CardUid } from "@yard/core";
 import { RECORD_NOTICE } from "@yard/protocol";
 import type { SymbolName } from "../../shared/theme/symbols.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
-import { CHIP_H } from "../../shared/layout/encounter.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import type { EncounterModel } from "../../encounter/model.ts";
@@ -44,12 +43,9 @@ const PANEL_W = 380;
 function panelRect(m: EncounterModel): Rect {
   const l = m.layout;
   if (l.phone === true) {
-    // The phone's margin is a press wide (encounter-phone.ts): the words stand at the top right instead, under the bar and
-    // over the foes and their chips, clear of Augie.
-    const x = Math.max(l.midStage.x, l.backdrop.w * 0.4);
-    const y = l.runBar.y + l.runBar.h + 6;
-    const chipsTop = Math.min(...l.chips.map((c) => c.foot - CHIP_H * l.u), l.floor - l.figureH);
-    return { x, y, w: l.backdrop.w - 8 - x, h: Math.max(96, chipsTop - 6 - y) };
+    // The room between Augie and the first of the foes, under the band and the sign at the door.
+    const y = l.caseBand.y + l.caseBand.h + 4;
+    return { x: l.backdrop.w * 0.22, y, w: l.backdrop.w * 0.36, h: l.bottom.y - 4 - y };
   }
   const mid = l.midStage;
   return { x: mid.x + 12 * l.u, y: mid.y + 12 * l.u, w: Math.min(PANEL_W * l.u, mid.w - 24 * l.u), h: mid.h - 24 * l.u };

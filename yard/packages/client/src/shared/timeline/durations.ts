@@ -15,6 +15,8 @@ import type { Actor, BeatKind, EventOf, MarkKind } from "./cue.ts";
 export const SYMBOL_UP = 80;
 export const SYMBOL_FLIGHT = 400;
 export const SYMBOL_EVERY = 90;
+/** The last of its flight, in which it is pressed into its ring. */
+export const SYMBOL_PRESS = 60;
 /** The breath between the last symbol's landing and the stamp on its step. */
 export const BREATH = 80;
 /** A stamp comes down. */
@@ -25,6 +27,11 @@ export const HAND_OUT_EVERY = 35;
 export const QUIET = 300;
 export const FILE = 240;
 export const CLOSED_HOLD = 700;
+/** When each of `n` symbols leaves for its ring and when it is home, from the start of a `placed` that lasts `dur`. */
+export function homecomings(n: number, dur: number): readonly { readonly away: number; readonly home: number }[] {
+  const k = dur / (SYMBOL_FLIGHT + SYMBOL_EVERY * Math.max(0, n - 1));
+  return Array.from({ length: n }, (_, i) => ({ away: k * SYMBOL_EVERY * i, home: k * (SYMBOL_EVERY * i + SYMBOL_FLIGHT) }));
+}
 /** How long after `encounterEnded` the stamp lands on the file. */
 export const CLOSED_AT = QUIET + FILE + STAMP;
 /** A played card from where it is let go into Augie's hand, and out of it to its pile. */
@@ -135,19 +142,20 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   keptOut: () => fixed(350),
   moved: () => fixed(350),
   // He falls, and lies there while the game goes on; with more blows of the same deed to come, it goes on at once.
-  defeated: (e, c) => (e.how === "fled" ? fixed(350) : c.weight?.(e.enemy) === "boss" ? fixed(BOSS_DOWN) : { dur: 1080, gap: goesOn(c.blow) ? 60 : FALL_LANDS_MS, runsOn: true }),
+  defeated: (e, c) => (e.how === "fled" ? { dur: 350, gap: 90, runsOn: true } : c.weight?.(e.enemy) === "boss" ? fixed(BOSS_DOWN) : { dur: 1080, gap: goesOn(c.blow) ? 60 : FALL_LANDS_MS, runsOn: true }),
   triggered: () => fixed(250),
   // Bubbles flip together: an intent right after another starts with it.
   intent: (_e, c) => ({ dur: 150, gap: 150, attach: c.prev?.e === "intent" }),
   spent: () => fixed(SYMBOL_UP),
-  hunch: () => fixed(400),
-  floor: () => fixed(350),
+  // His own symbols come out of his notebook, the first on its way before the slip that says so has gone.
+  hunch: () => ({ dur: 400, gap: 160, runsOn: true }),
+  floor: () => ({ dur: 400, gap: 160, runsOn: true }),
   placed: (e) => {
     const lands = SYMBOL_FLIGHT + SYMBOL_EVERY * Math.max(0, e.n - 1);
     return { dur: lands, gap: lands + BREATH };
   },
   unplaced: () => fixed(0),
-  symbolsLost: () => fixed(300),
+  symbolsLost: () => ({ dur: 300, gap: 120, runsOn: true }),
   held: () => fixed(300),
   stepFilled: () => ({ dur: 500, gap: 260, runsOn: true }),
   rewritten: () => fixed(600),
@@ -162,7 +170,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   gold: () => fixed(300),
   answered: () => fixed(400),
   // "900, not blocking": the casebook line types itself while the replay goes on.
-  flag: () => ({ dur: 900, gap: 0 }),
+  flag: () => ({ dur: 900, gap: 0, runsOn: true }),
   relic: () => fixed(600),
   // Rules 190-192 (Her Mark 4c, K4): a piece flies into the kit's slot as a relic flies to the shelf; a refused find's
   // gold follows as its own event.

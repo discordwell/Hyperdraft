@@ -32,4 +32,4 @@ export function flecks(count: number, seed: number, { box = [0,0,frame.w,frame.h
 
 /** Bubbles that leave `x`, `y` one after another and go up out of sight, each `up` px in its own time. */
 export const rising = (art: (x: number, y: number, r: number) => string, all: readonly (readonly [x: number, y: number, r: number])[], { up = 420, ms = 6200 }: { up?: number, ms?: number } = {}): readonly Piece[] =>
-  all.map(([x,y,r],i) => moves(art(x,y,r),[x-r-6,y-r-6,2*r+12,2*r+12],{ ms: ms-90*r, from: (ms-90*r)*(i*.37%1), steps: [{ y: .45*up, x: -6, seen: 0, size: .6 },{ at: .12, y: .32*up, x: 7, seen: 1, size: .8 },{ at: .4, y: 0, x: -8 , seen: 1 },{ at: .7, y: -.3*up, x: 8, seen: 1 },{ at: 1, y: -.62*up, x: -4, seen: 0, size: 1.1 }] }))
+  all.map(([x,y,r],i) => moves(art(x,y,r),[x-r-6,y-r-6,2*r+12,2*r+12],{ ms: ms-90*r, from: (ms-90*r)*(i*.37%1), about: [x,y], steps: [{ y: .45*up, x: -6, seen: 0, size: .6 },{ at: .12, y: .32*up, x: 7, seen: 1, size: .8 },{ at: .4, y: 0, x: -8 , seen: 1 },{ at: .7, y: -.3*up, x: 8, seen: 1 },{ at: 1, y: -.62*up, x: -4, seen: 0, size: 1.1 }] }))

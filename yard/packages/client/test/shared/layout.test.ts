@@ -46,6 +46,22 @@ function noOverlaps(rs: Record<string, Rect>): string[] {
 const BREATH = skin.motion.breathScale;
 
 describe("the encounter layout", () => {
+  it("seats one over the floor where his seat is, under the menu, his chip and his plate still his own", () => {
+    for (const [w, h, under] of [[1440, 900, "menu"], [1280, 720, "menu"], [1728, 934, "menu"], [844, 390, "edge"]] as const) {
+      const f = frameOf({ w, h });
+      if (!f.ok) throw new Error("frame");
+      const counts = { heights: [0.7], tallest: 1, hand: 5, spendSlots: 2, augie: STAGE.detectiveX };
+      const [stood, l] = [encounterLayout(f.frame, counts), encounterLayout(f.frame, { ...counts, seats: [{ x: 0.65, lift: 0.3 }] })];
+      const at = `${w}x${h}`;
+      const [feet, head] = [l.enemyFeet[0]!, l.enemyFeet[0]!.y - l.enemyHeights[0]!];
+      expect(feet.x / l.picture.w, at).toBeCloseTo(0.65, 6);
+      expect(Math.abs(l.floor - feet.y - 0.3 * l.picture.h), at).toBeLessThan(16);
+      expect(head, at).toBeGreaterThan(under === "menu" ? l.runBar.y + l.runBar.h : 0);
+      expect(l.enemyHeights[0]! / stood.enemyHeights[0]!, at).toBeGreaterThan(0.75);
+      expect([l.chips[0]!.over, l.enemyPlates[0]!.y, l.augie], at).toEqual([feet.x, stood.enemyPlates[0]!.y, stood.augie]);
+    }
+  });
+
   it("keeps every region apart at every size and count", () => {
     const problems: string[] = [];
     for (const [w, h] of [

@@ -24,6 +24,7 @@ import { tips } from "../shared/ui/Tip.tsx";
 import { plainWhy } from "./why.ts";
 import { answerKey, answerTakes } from "./answer.ts";
 import { optionalTakes } from "./optional.ts";
+import { paced } from "../shared/app/pace.ts";
 
 /** Where a dragged card would go: played, into the pitch tray, there with the optional step first (CaseBand.tsx), or to the enemy whose move it answers (AnswerSlot.tsx). */
 export type Zone = "play" | "spend" | "optional" | "answer";
@@ -34,8 +35,10 @@ export type DragState = {
   /** The pointer, in design pixels. */
   readonly x: number;
   readonly y: number;
-  /** Where on the card it was grabbed, so the card does not jump to the pointer. */
+  /** Where on the card, at its own size, it was grabbed, so the card does not jump to the pointer. */
   readonly grab: { readonly x: number; readonly y: number };
+  /** How large it was drawn as it was taken. */
+  readonly k: number;
   readonly zone: Zone | null;
   /** The enemy under the pointer that the card can be played on, or whose answer slot it is over. */
   readonly target: number | null;
@@ -120,7 +123,10 @@ export function parkedAt(m: EncounterModel, s: DragState, options: readonly Play
 }
 
 /** A card dropped where nothing takes it, flying back from where it was let go (ui-v2 D15: "a card dropped on them springs back"). */
-export type DragBack = { readonly uid: CardUid; readonly from: "hand" | "clip"; readonly x: number; readonly y: number; readonly id: number };
+export type DragBack = { readonly uid: CardUid; readonly from: "hand" | "clip"; readonly x: number; readonly y: number; readonly id: number; /** As it was let go. */ readonly drawn: DrawnCard | null };
+
+/** A carried card as it is drawn: its box unturned, how it leans, and the spot it is held by. */
+export type DrawnCard = { readonly r: Rect; readonly rot: number; readonly k: number; readonly grab: { readonly x: number; readonly y: number } };
 
 /** How long a card takes to spring back. */
 export const BACK_MS = 180;
@@ -135,6 +141,10 @@ export class DragStore {
   /** How far the card has gone since its edge was last heard. */
   private swept = 0;
   private readonly listeners = new Set<() => void>();
+  /** The carried card as the page draws it now (DragLayer.tsx). */
+  drawn: DrawnCard | null = null;
+  /** The card let go over what takes it: it goes from there into his hand (fx/fx.ts `play`) and is not seen in its slot again. */
+  private thrown: { readonly uid: CardUid; readonly drawn: DrawnCard } | null = null;
   /** The clock time of the last drop, for END TURN's quiet window. */
   lastDropAt = Number.NEGATIVE_INFINITY;
   /** A press that turned into a drag must not also click. */
@@ -148,6 +158,24 @@ export class DragStore {
   get = (): DragState | null => this.state;
 
   getBack = (): DragBack | null => this.back;
+
+  /** Whether a card of the hand is in the air: carried, springing back, or let go and not yet gone from the hand. */
+  holds(uid: CardUid): boolean {
+    return this.state?.uid === uid || this.back?.uid === uid || this.thrown?.uid === uid;
+  }
+
+  throws(uid: CardUid): void {
+    this.thrown = this.drawn === null ? null : { uid, drawn: this.drawn };
+  }
+
+  /** Where the card `uid` was let go, and the throw is over; null when it was not thrown. */
+  caught(uid: CardUid | null): DrawnCard | null {
+    const was = this.thrown;
+    if (was === null) return null;
+    this.thrown = null;
+    for (const fn of this.listeners) fn();
+    return was.uid === uid ? was.drawn : null;
+  }
 
   set(s: DragState | null): void {
     this.heard(s);
@@ -171,15 +199,16 @@ export class DragStore {
 
   /** The card let go at `s` springs back to its place, and is gone when it lands. */
   springBack(s: DragState): void {
-    sound("back", { inMs: BACK_MS * 0.7 });
-    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, id: ++this.backs };
+    const ms = paced(BACK_MS);
+    sound("back", { inMs: ms * 0.7 });
+    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, id: ++this.backs, drawn: this.drawn };
     this.back = back;
     for (const fn of this.listeners) fn();
     setTimeout(() => {
       if (this.back?.id !== back.id) return;
       this.back = null;
       for (const fn of this.listeners) fn();
-    }, BACK_MS + 40);
+    }, ms + 40);
   }
 }
 
@@ -231,12 +260,13 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
   return store.press(key) === null ? "played" : "refused";
 }
 
-/** Starts watching a press on a card; it becomes a drag once it moves past the threshold. */
-export function startPress(store: Store, model: () => EncounterModel | null, uid: CardUid, from: "hand" | "clip", e: PointerEvent, cardRect: Rect): void {
+/** Starts watching a press on a card; it becomes a drag once it moves past the threshold. `shown`: the card as it is drawn, where it stands up larger than its place. */
+export function startPress(store: Store, model: () => EncounterModel | null, uid: CardUid, from: "hand" | "clip", e: PointerEvent, cardRect: Rect, shown: Rect = cardRect): void {
   if (e.button !== 0 || e.isPrimary === false || store.interceptsInput()) return;
   const dragStore = dragOf(store);
   const start = designPoint(e.clientX, e.clientY);
-  const grab = { x: start.x - cardRect.x, y: start.y - cardRect.y };
+  const k = shown.w / cardRect.w;
+  const grab = { x: (start.x - shown.x) / k, y: (start.y - shown.y) / k };
   let dragging = false;
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
@@ -244,7 +274,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     const m = model();
     if (m === null) return;
     const hit = under(m, uid, client);
-    dragStore.set({ uid, from, x: p.x, y: p.y, grab, zone: hit.zone, target: hit.target });
+    dragStore.set({ uid, from, x: p.x, y: p.y, grab, k, zone: hit.zone, target: hit.target });
   };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
@@ -291,16 +321,19 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     if (ev.pointerId !== e.pointerId) return;
     stop();
     const s = dragStore.get();
+    if (dragging) dragStore.throws(uid);
     dragStore.set(null);
     if (!dragging || s === null) return;
     dragStore.swallowClick = true;
     setTimeout(() => (dragStore.swallowClick = false), 0);
     dragStore.lastDropAt = store.clock.now();
     const m = model();
-    if (m === null || store.interceptsInput()) return;
+    if (m === null || store.interceptsInput()) return void dragStore.caught(null);
     const point = designPoint(ev.clientX, ev.clientY);
     const released = { ...s, ...point, ...under(m, uid, { x: ev.clientX, y: ev.clientY }) };
-    if (drop(store, m, released) === "none") dragStore.springBack(released);
+    const went = drop(store, m, released);
+    if (went !== "played") dragStore.caught(null);
+    if (went === "none") dragStore.springBack(released);
   };
   /** The drag is taken away (a turned phone, a hidden page, a lost pointer): the card springs back, nothing drops. */
   const cancel = (event: Event) => {

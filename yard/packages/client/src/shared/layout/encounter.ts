@@ -33,7 +33,7 @@
 import type { AugiePose, Mark } from "@yard/core";
 import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right, spare } from "./screens.ts";
-import { STAGE, markLift, standAt } from "./stand.ts";
+import { STAGE, markLift, seatAt, standAt } from "./stand.ts";
 import { skin } from "../theme/skin.ts";
 import { phoneEncounterLayout } from "./encounter-phone.ts";
 
@@ -45,6 +45,8 @@ export type EncounterCounts = {
    * `heightShare`: Big Sal 1.2, the Peacoat 1.5, a rat 0.4).
    */
   readonly heights: readonly number[];
+  /** Where an enemy who sits over the floor has his seat, in the order of `heights`; null for one who stands on it. */
+  readonly seats?: readonly (Mark | null)[];
   /** The tallest share among every enemy the case can bring (layout/figures.ts `tallestOfCase`), so a fight keeps one scale. */
   readonly tallest: number;
   readonly hand: number;
@@ -577,7 +579,9 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const tallest = Math.max(1, c.tallest, ...c.heights);
   const base = Math.min(ruling, feetY - ceiling);
   const figureH = tallest <= 1 ? base : Math.min(base, Math.max(bigRoom / tallest, BIG_SHRINK * ruling));
-  const enemyHeights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
+  const heights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
+  const seats = heights.map((h, i) => (c.seats?.[i] ? seatAt(picture, c.seats[i], h, bottom(runBar) + GAP) : null));
+  const enemyHeights = heights.map((h, i) => seats[i]?.height ?? h);
 
   // Enemies across the right; Augie at his spot, smaller where it stands raised. On the fight line the row's first
   // enemy stands clear of his reach in his pose, and of its own toward him (screen look 3, defect 8); a raised spot
@@ -586,10 +590,10 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const augieX = spot.x;
   const augieH = figureH * spot.scale;
   const clear = markLift(c.augie) > 0 ? 0 : (augieX + AUGIE_AHEAD[c.pose ?? "idle"] * W_ * (augieH / ((STAGE.feet - STAGE.head) * unit)) + ENEMY_AHEAD * figureH * Math.max(1, c.heights[0] ?? 1) * Math.min(1, c.rowK ?? 1) + ROW_CLEAR * u) / W_;
-  const shares = enemyCentres(c.heights.length, clear, c.near);
+  const shares = enemyCentres(c.heights.length, clear, c.near).map((at, i) => (seats[i] ? seats[i].x / W_ : at));
   const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
-  const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
+  const enemyFeet = shares.map((s, i) => ({ x: s * W_, y: seats[i]?.y ?? feetY }));
   // A plate keeps its readable minimum while its slot allows it; in the rows the retuning's later rooms bring (rule 185,
   // 2026-12-05: up to nine where rats swarm, day 9 on), it takes its slot, so no two plates lie on each other.
   const minPlate = x(N.minPlate, W.minPlate);
@@ -600,7 +604,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const enemyDrawn = enemyHeights.map((h) => h * Math.min(1, c.rowK ?? 1));
   const heads = enemyFeet.map((p, i) => {
     const h = enemyDrawn[i]!;
-    return feetY - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, feetY - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
+    return p.y - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, p.y - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
   });
 
   // The Scene's chips stand in the lane, in the gap between Augie's reach and the first enemy's slot; when his spot
@@ -631,7 +635,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     const over = enemyFeet[i]!.x;
     const base = { x: sp.from, w: sp.to - sp.from, over };
     // Over the head clear of its breathing: an idle rises by the skin's breath at its top.
-    const top = feetY - enemyDrawn[i]! * (1 + skin.motion.breathScale);
+    const top = enemyFeet[i]!.y - enemyDrawn[i]! * (1 + skin.motion.breathScale);
     if (head === null || head === undefined) return { ...base, foot: Math.max(laneFoot, top - GAP), align: "centre" };
     const beside: ChipSlot = { ...base, foot: laneFoot, align: sp.to <= head.x + 1e-9 ? "end" : "start" };
     const foot = top - GAP;

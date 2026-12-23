@@ -44,7 +44,7 @@ const TAG = { x: 0.1, y: 0.56, w: 0.8, h: 0.13 } as const;
 export function DoorTag(props: { readonly door: DoorView; readonly at: Rect; readonly gold: number; readonly act: number; readonly onOpen: () => void }) {
   const { name, gets, price } = props.door;
   const short = price - props.gold;
-  const tip = useTip({ title: `${name}, at the door`, line: `${capital(gets)}, for ${price} gold. Today only.${short > 0 ? ` You need ${short} more.` : ""}`, page: "t:gold" });
+  const tip = useTip({ title: `${name}, at the door`, line: `${price} gold: ${gets}. Today only.${short > 0 ? ` You need ${short} more.` : ""}`, page: "t:gold" });
   const r = props.at;
   return (
     <button type="button" {...tip} className="door-tag on-paper" data-control="door" data-pick-up={props.door.key ?? undefined} data-short={short > 0 ? "true" : undefined} aria-label={`${name}, at the door: ${gets}, for ${price} gold`} style={{ left: r.x + TAG.x * r.w, top: r.y + TAG.y * r.h, width: TAG.w * r.w, height: TAG.h * r.h }} onClick={props.onOpen}>

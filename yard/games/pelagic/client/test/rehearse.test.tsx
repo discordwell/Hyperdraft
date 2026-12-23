@@ -19,7 +19,6 @@ import type { Measure } from "../board/measure.ts";
 import { measureOf } from "../board/measure.ts";
 import { homeward, metIn, runOf, scoreOf, swellsOf } from "../board/rehearse.ts";
 import { Scene } from "../board/scene.ts";
-import { races } from "../board/sparks.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
@@ -191,8 +190,7 @@ describe("the turn as it plays", () => {
         const eaters = b.fish.filter((f) => f.order.kind === "e" && f.ate > 0);
         const meals = eaters.map((f) => ({ f, a: scene.actor(f.fig)!, meal: scene.pearls.filter((p) => p.of === f.fig) }));
         // What drops only as the turn plays (a Wreckfish that grows up as it eats) is not on the floor yet.
-        // And of what is, a hunt whose kin are quicker has its part before them.
-        const lies = scene.pearls.length - (races(b.hunter) ? b.kin.reduce((n, k) => n + k.ate, 0) : 0);
+        const lies = scene.pearls.length;
         expect(meals.reduce((n, q) => n + q.meal.length, 0)).toBe(Math.min(lies, meals.reduce((n, q) => n + q.f.ate, 0)));
         for (const { f, meal } of meals) {
           scene.play({ beat: "own", move: "eat", who: f.fig, n: f.ate, ms: 210 }, 0.21);
@@ -227,12 +225,12 @@ describe("the turn as it plays", () => {
     const scene = new Scene(b, u, new Map());
     scene.settle();
     scene.set({ ...b, playing: true, planning: false });
-    scene.play({ beat: "defeat", who: FIG.hero, how: "fall", weight: "heavy" }, 0.5);
+    scene.play({ beat: "own", move: "lost", who: FIG.hero, ms: 2800 }, 2.8);
     const her = scene.actor(FIG.hero)!;
     let low = her.y;
     for (let t = 0; t < 2.6; t += 0.016) {
       scene.step(0.016);
-      expect(her.y).toBeGreaterThan(low - 6);
+      expect(her.y).toBeGreaterThan(low - 20);
       low = Math.max(low, her.y);
     }
     expect(low).toBeGreaterThan(u.maren.y + 80);
