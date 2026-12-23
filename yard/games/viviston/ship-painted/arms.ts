@@ -8,8 +8,10 @@ import { HANDS, Limbs } from "./limb.ts";
 import { Shields } from "./shield.ts";
 
 export { HANDS };
+/** What their canvas is asked for with. */
+export const CONTEXT: WebGLContextAttributes = { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: "high-performance" };
 export const createArms = (canvas: HTMLCanvasElement): Arms & Kept & { over(her: () => HTMLCanvasElement | null): void } => {
-  const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: "high-performance" });
+  const gl = canvas.getContext("webgl2", CONTEXT);
   if (gl === null) throw new Error("no WebGL 2 here");
   const ground = new Ground(gl, canvas), limbs = new Limbs(gl, new Pictures(gl, grid(gl, 3, 3)), ground), shields = new Shields(gl), sheet = new Sheet(canvas);
   void limbs.ready(["plain"]); let seen = 0;

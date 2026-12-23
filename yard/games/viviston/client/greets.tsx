@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import type { Arms, Reach } from "./fight/arms-types.ts";
 import type { Clear, Room, Root, Said } from "./greets.ts";
 import { Hands } from "./greets.ts";
-import { afterHer, calm as still, her, idle, placeOf, under } from "./her-layer.tsx";
+import { afterHer, bear, calm as still, her, idle, placeOf, under } from "./her-layer.tsx";
 import { pace as turning } from "./move/pace.ts";
 import { body } from "./ship.ts";
 import { sound } from "./sound/mouth.ts";
@@ -69,7 +69,7 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       const ship = her();
       if (ship === null) return;
       // Told before she is seen: these are her arms here. Their paint is asked for after what she herself is made of.
-      if (!folded) { folded = true; void ship.tell({ hang: false }); afterHer(() => { if (!gone) void ahead({ hands: ["plain"], foes: [] }).then(() => idle(() => { if (!gone) arms = body.arms(host); })); }); }
+      if (!folded) { folded = true; bear({ hang: false }); afterHer(() => { if (!gone) void ahead({ hands: ["plain"], foes: [] }).then(() => idle(() => { if (!gone) arms = body.arms(host); })); }); }
       if (ship.coming() || arms === null) return;
       const [w, h, dots] = [innerWidth, innerHeight, Math.min(pace.ratio(), 2)], as = `${w}x${h}x${dots}`;
       if (size !== as) { size = as; arms.size(w, h, dots); read(); }
@@ -114,7 +114,7 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       cancelAnimationFrame(frame);
       removeEventListener("pointermove", move); removeEventListener("pointerdown", press, true); removeEventListener("pointerup", lift, true); removeEventListener("pointercancel", lift, true); document.documentElement.removeEventListener("pointerleave", away);
       if (told.box !== "") void her()?.tell({ handled: { box: told.box, out: 0, roll: 0 } });
-      fades(); arms?.dispose(); void her()?.tell({ hang: true });
+      fades(); arms?.dispose(); bear({ hang: true });
     };
   }, [kinds.join(), long, racks]);
   return null;

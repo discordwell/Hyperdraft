@@ -11,8 +11,9 @@ export const firstCards: CardDef[] = [
   card("fold", "Cocoon", "starter", 1, (up) => (up ? [block(6), when(sparked, block(6))] : [block(6)]),
     ["Gain $0.",
     "Gain $0. With 1 energy left, gain #1.0 more."]),
-  card("dust", "Wing Dust", "starter", 0, (up) => [block(2), draw(1 + up)],
-    "Gain $0. Draw $1.", { burns: true }),
+  // It cost nothing and was played at once 136 times of 140: held until 1 energy is left it now gives a second card (readings, 2026-12-23).
+  card("dust", "Wing Dust", "starter", 0, (up) => [draw(1 + up), when(sparked, draw(1))],
+    "Draw $0. With 1 energy left, draw another.", { burns: true }),
   card("firefly", "Firefly", "special", 0, () => [hit(scale(own("brighter"), 4))],
     "Deal $0.", { burns: true, fleeting: true }),
   { type: "junk", id: cardKey("shadow"), name: "Shadow", rarity: "special", leaves: "encounter" },
