@@ -22,6 +22,17 @@ export function foundSoFar(band: Band, order: readonly StepKey[]): readonly Told
   return tiles.flatMap((t) => (t.found === null ? [] : [{ key: t.key, text: t.found }])).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
 }
 
+/**
+ * How far right of the band's corner the strip is empty: up to the first intent that rises into it (a big head's), and
+ * the band's tune over the dance floor (Tune.tsx).
+ */
+export function strip(m: EncounterModel): Rect {
+  const l = m.layout;
+  const now = (m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly tune?: unknown } | null | undefined;
+  const right = Math.min(l.backdrop.x + l.backdrop.w, ...l.chips.map((c) => chipBox(c, l.u)).filter((c) => c.y < l.band.y + l.band.h).map((c) => c.x), ...(now?.tune === undefined || l.phone === true ? [] : [l.backdrop.x + l.backdrop.w * 0.6 - 160 * l.u]));
+  return { ...l.band, w: right - 8 * l.u - l.band.x };
+}
+
 /** Its letters, its widest and the least it needs beside the band, its one line where it hangs under it, its margins and how far it reaches under the band's edge, in parts of the screen's u. */
 const SLIP = { letters: 21, wide: 230, least: 170, line: 420, tall: 32, pad: 12, under: 12 } as const;
 /** Of the stamp's time: when the slip before is gone, and when the new one starts out, the stamp having landed. */
