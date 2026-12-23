@@ -1,4 +1,5 @@
-# Another body for her, in one go: python look/body/make.py <name> <frame.png> [<what lies over it.png> ...]
+# Another body for her, in one go: python look/body/make.py <name> <frame.png> [--shut <the same without openings.png>] [<what lies over it.png> ...]
+# `--shut` is where the leaves of her hatches are cut from (`look/hatch.ts`): `look/art/bays-<name>-shut.webp`. Without it the one that is there stays.
 # Out of her painted frame and the numbers that came with it, `look/body/<name>.json`: `look/art/bays-<name>.webp` and `look/body/<name>.ts`. Nothing else in the game knows a number of her.
 # The frame has clear holes, or is painted on pure green. The numbers are in points of the frame, a rectangle by its left, top, right and bottom, in any order:
 #   size    may be left out: how large the frame was when the numbers were taken. Then a larger painting of the same frame does as well
@@ -66,7 +67,9 @@ def scaled(given, n):
 
 def main():
     body = sys.argv[1]; given = json.loads((LOOK / 'body' / f'{body}.json').read_text()); frame = keyed(sys.argv[2])
-    for path in sys.argv[3:]: frame = laid(frame, Image.open(path))
+    rest = sys.argv[3:]; closed = keyed(rest.pop(rest.index('--shut') + 1)).resize(frame.size, Image.LANCZOS) if '--shut' in rest else None
+    for path in rest:
+        if path != '--shut': frame = laid(frame, Image.open(path))
     if 'size' in given:
         n = frame.width / given['size'][0]
         if abs(frame.height / given['size'][1] - n) > 0.01: sys.exit(f"the numbers are for a frame of {given['size']}, here is one of {frame.size}")
@@ -103,10 +106,12 @@ def main():
         for q in all_:
             if not solid[min(high - 1, q['y'] + inward), q['x']]: print(f"root {name} at {q['x']}, {q['y']}: she is not there")
     picture.save(LOOK / 'art' / f'bays-{body}.webp', quality=88, method=6, alpha_quality=95)
+    shut = LOOK / 'art' / f'bays-{body}-shut.webp'
+    if closed is not None: closed.crop((l, t, r, b)).convert('RGB').resize((WIDE, high), Image.LANCZOS).save(shut, quality=88, method=6)
     say = lambda v: '[' + ', '.join(map(say, v)) + ']' if isinstance(v, (list, tuple)) else '{ ' + ', '.join(f'{k}: {say(q)}' for k, q in v.items()) + ' }' if isinstance(v, dict) else f"'{v}'" if isinstance(v, str) else f'{v:g}'
     row = lambda name, all_: f'  {name}: [],\n' if not all_ else f'  {name}: [\n' + ''.join(f'    {say(q)},\n' for q in all_) + '  ],\n'
     (LOOK / 'body' / f'{body}.ts').write_text("// Written by make.py out of her painted frame and its numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Painted = {\n"
-        + f"  picture: 'bays-{body}', w: {WIDE}, h: {high}, across: {given['across']},\n  back: {say(back)},\n" + row('columns', columns) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
+        + f"  picture: 'bays-{body}',{f' shut: {chr(39)}bays-{body}-shut{chr(39)},' if shut.exists() else ''} w: {WIDE}, h: {high}, across: {given['across']},\n  back: {say(back)},\n" + row('columns', columns) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
         + f"  hatch: {say(room(given['hatch']))},\n" + '  eyes: {\n  ' + ''.join(row(k, panes[k]).replace('\n  ', '\n    ') for k in panes).rstrip(' ') + '  },\n' + f"  tones: {say(tones)},\n}};\n")
     print(f'{WIDE} by {high} dots, {len(above)} roots above and {len(below)} below')
 

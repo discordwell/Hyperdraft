@@ -4,7 +4,7 @@
 
 import type { Her, Told } from "./ship.ts";
 
-export type Borne = Pick<Told, "wounds" | "dead" | "hang" | "racks">;
+export type Borne = Pick<Told, "wounds" | "dead" | "hang" | "racks" | "open">;
 /** What a page says of her wounds, rib by rib: of the closed ones too. Regression (2026-12-23): a page with none said nothing, and the ship of the next run stood on the title with the wounds of the last. */
 export const allRibs = (wounds: readonly number[]): Readonly<Record<number, number>> => Object.fromEntries([0, 1, 2, 3, 4].map((rib) => [rib, wounds[rib] ?? 0]));
 export class Bears {

@@ -14,6 +14,7 @@ export type Flank = {
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
   /** her hide where an arm leaves her, and her skin from its elbow on: each arm goes from the one to the other (asked for so, 2026-12-23). Left out, an arm is as it is painted */ tones?: Tones; /** the strip along her middle, where the pieces of her parts stand */ strip?: Colour;
   /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;
+  /** she with no opening, a file of `art/`: the hatches of her bays are cut from it. Left out, her bays have none */ shut?: string;
   /** what is taken in goes in here */ hatch?: Room; /** the panes she looks out of */ eyes?: Painted['eyes'];
 };
 /** Painted bare. Ten openings, and every other rib between them is a lane. */
@@ -28,7 +29,7 @@ export const BARE: Flank = {
 };
 /** Her hold open to us and to the sky behind her: five columns of two places, and arms above and below. All its numbers came with its painting (`body/make.py`). */
 const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body.columns.map((c) => c.low), floor = Math.max(...low.map((r) => r.y + r.high / 2)), top = Math.min(...body.columns.map(({ high }) => high.y - high.high / 2)); return {
-  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes,
+  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes, ...(body.shut === undefined ? {} : { shut: body.shut }),
   hold: { x: Math.min(...low.map((r) => r.x - r.wide / 2)), floor, across: 5, up: 4, w: bays.box.wide, h: (floor - top) / 4 },
   skin: [0.32, 0.21, 0.36],
   tones: body.tones, strip: body.tones.strip,
