@@ -11,7 +11,9 @@ export const DOCK_CSS = `
 .hf-berth { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; }
 .hf-passes { position: absolute; left: 0; background: 0 100% / contain no-repeat; animation: hf-passes linear infinite; } @keyframes hf-passes { from { transform: translateX(-8vw); } to { transform: translateX(104vw); } }
 .hf-station[data-still="true"] .hf-passes { animation: none; transform: translateX(var(--at)); }
-.hf-collars { position: absolute; inset: calc(-1 * var(--bar)) 0 0; pointer-events: none; } .hf-collars > * { position: absolute; max-width: none; } .hf-laid { mask-image: linear-gradient(210deg, transparent 8%, #000 34%); filter: brightness(.86) saturate(1.15); }
+.hf-collars { position: absolute; inset: 0; pointer-events: none; } .hf-collars > * { position: absolute; max-width: none; }
+/* What is asked stands over their arms. */ .hf:not([data-page="port"]) .hf-collars::after { content: ""; position: absolute; left: 50%; top: 0; width: min(100%, 860px); height: 172px; transform: translateX(-50%); background: radial-gradient(50% 62% at 50% 50%, #070b0dd9 30%, transparent); } .hf[data-form="phone"]:not([data-page="port"]) .hf-collars::after { height: 92px; }
+ .hf-laid { mask-image: linear-gradient(210deg, transparent 8%, #000 34%); filter: brightness(.86) saturate(1.15); }
 .hf-corner-head { position: absolute; left: 48px; top: 12px; font-size: 40px; text-shadow: 0 1px 3px #0b1217, 0 2px 16px #0b1217; }
 
 .hf-port { left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; } .hf-port > .hf-choice { width: var(--slip-w); height: var(--slip-h); } .hf-port > .hf-choice:is(:hover, :focus-within) { z-index: 2; } .hf-port > .hf-choice:has([data-gone="true"]) { z-index: 3; }
@@ -26,7 +28,7 @@ export const DOCK_CSS = `
 .hf-price { flex: none; } .hf-price > span { display: flex; gap: 5px; } .hf-price[data-poor="true"] { color: var(--game-hurt); } .hf-price[data-poor="true"] > span { opacity: .45; }
 .hf-paid { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; color: #c9d2d3; } .hf-paid b { font-family: var(--font-display); font-size: 19px; } .hf-paid small { color: #93a1a4; font-size: 15px; }
 /* She has what was in it; the craft backs out of the port and goes past us, to its own side. */
-.hf-craft[data-gone="true"] { animation: hf-undocks 1.25s calc(.12s * var(--pace, 1)) both; } .hf-craft[data-gone="true"] .hf-goods { visibility: hidden; } .hf-craft[data-lies="left"] { --out: -1; }
+.hf-craft[data-gone="true"] { animation: hf-undocks calc(1.25s * var(--pace, 1)) calc(.12s * var(--pace, 1)) both; } .hf-craft[data-gone="true"] .hf-goods { visibility: hidden; } .hf-craft[data-lies="left"] { --out: -1; }
 @keyframes hf-undocks { 0% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 32% { transform: translate(calc(var(--out, 1) * 6px), 10px) scale(1.09); animation-timing-function: cubic-bezier(.6, 0, .9, .6); } 99% { transform: translate(calc(var(--out, 1) * 100vw), 34vh) scale(1.5); visibility: visible; } to { transform: translate(calc(var(--out, 1) * 100vw), 34vh) scale(1.5); visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .hf-station .hf-passes { animation: none; transform: translateX(var(--at)); } .hf .hf-craft[data-gone="true"] { display: none; } }
 

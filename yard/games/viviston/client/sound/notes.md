@@ -39,6 +39,7 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.knocks()` | Her wrist is struck aside, and what it was about to do waits a turn |
 | `sound.deep(harm)` | A blow of 15 or more has driven all of her down: she rings with it for two seconds |
 | `sound.leaves()`, `sound.rack()`, `sound.tumble()`, `sound.burst(harm)` | A container out of its rack; onto it; thrown; it bursts |
+| `sound.undocks(ms)` | A craft pushes off from the station she holds, so many ms from now: a low knock in the collar, a scrape |
 | `sound.eat()`, `sound.grow()` | She eats a wreck; a part joins, or grows further, or another arm does |
 | `sound.aboard()`, `sound.home()` | Somebody comes aboard; somebody goes home |
 | `sound.through()`, `sound.stops()`, `sound.burn()` | Shields: a hand goes slowly through one; something fast stops at one; hers and theirs rub at the end of a turn |

@@ -29,8 +29,9 @@ function halves(which: "back" | "front", { x, y, w }: Stand, map: (x: number, y:
   });
 }
 
-/** What is behind her. `deck`: the height of the station's deck on the page. */
-export function Station({ box, stand, deck, phone }: { readonly box: DesignBox; readonly stand: Stand; readonly deck: number; readonly phone: boolean }): ReactNode {
+/** What is behind her. Its deck is at one height on every page of a dock: she may lie higher or lower, and the station stands. */
+export function Station({ box, stand }: { readonly box: DesignBox; readonly stand: Stand }): ReactNode {
+  const phone = box.form === "phone", deck = phone ? 82 : box.size.h * 0.285 - 22;
   const still = useMemo(() => new URLSearchParams(location.search).has("still"), []);
   const on = (x: number, y: number): readonly [number, number] => [x * box.scale + box.offset.x, y * box.scale + box.offset.y];
   const [cx, dy] = on(stand.x, deck);

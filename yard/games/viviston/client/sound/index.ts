@@ -152,6 +152,7 @@ function placeOf(o: Observation): Place {
   if (p.ask === "home") return "port";
   if (p.ask === "further") return p.price > 0 ? "port" : "quiet";
   if (p.ask === "parts" && p.from === "grow") return "quiet";
+  if (p.ask === "room") { const at = o.chart.stops.find((x) => x.id === o.chart.at)?.kind; if (at === "port" || at === "quiet") return at; }
   return `chart.${n}`;
 }
 

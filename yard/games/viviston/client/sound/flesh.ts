@@ -143,6 +143,8 @@ export function presses(b: Bench, take: number, g: AudioNode): void {
 // ---------------------------------------------------------------------------
 // Her sounds.
 
+/** Where in `undocks` the push comes, in s. */
+export const PUSH = 0.06;
 export const FLESH = {
   /** One breath, in and out. It takes a while: there is a great deal of it. */
   breath: {
@@ -353,6 +355,19 @@ export const FLESH = {
         thud(b, at, 170 - i * 8, 96, 0.07, 0.42, out);
         strike(b, at, 0.22, { freq: 250 + i * 20 + take * 14, ratios: BAR, ring: 0.07, secs: 0.12, hard: 0.35 }, out);
       }
+    },
+  },
+  /** A craft pushes off from the station she holds: the collar takes the push, its lip scrapes along the bone and is off, and the collar swings back. */
+  undocks: {
+    bus: "effects", takes: 2, ms: 1500, level: -6,
+    draw: (b, take, out) => {
+      thud(b, PUSH, 92, 43, 0.4, 0.95, out);
+      strike(b, PUSH + 0.004, 0.24, { freq: 112 + take * 11, ratios: BAR, ring: 0.28, secs: 0.45, hard: 0.15 }, out);
+      const rim = b.filter("peaking", 240, 2, out, 5), off = take === 0 ? 0.5 : 0.6;
+      // In jerks: it holds, and slips.
+      gust(b, [[PUSH + 0.05, 0], [PUSH + 0.12, 0.55], [PUSH + 0.26, 0.2], [PUSH + 0.36, 0.5], [PUSH + off, 0]], "bandpass", [[PUSH, 430], [PUSH + off, 240]], 1.3, rim);
+      stretch(b, PUSH + 0.05, off, [[0, 320 + take * 24], [off, 180]], [[0, 70], [off * 0.5, 38], [off, 10]], 0.36, rim);
+      thud(b, PUSH + off + 0.14, 124, 68, 0.18, 0.32, out);
     },
   },
   /** She throws: the back, the shoulder, the wrist; and once it has left her hand there is nothing to hear. */
