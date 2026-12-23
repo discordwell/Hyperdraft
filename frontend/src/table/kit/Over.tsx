@@ -203,11 +203,12 @@ export function Arrow({ from, to, good }: { from: string; to: string; good?: boo
 }
 
 /** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it. */
-function standClear(box: HTMLElement, about: DOMRect[]) {
+export function standClear(box: HTMLElement, about: DOMRect[]) {
   const comes = (box.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime })); // measured as it will stand, not on its way there
   for (const { a } of comes) a.currentTime = 1e5;
   Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
-  const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()); // its words may be wider than it is, or hang out of its face
+  const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width); // its words may be wider than it is, or hang out of its face, or a game hides them
+  if (!parts.length) parts.push(own);
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
   const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top };
   const strip = box.closest('.t-table')?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
