@@ -49,7 +49,7 @@ import { aside, beside } from "./marks.ts";
 import { shows, torn as tornLoose } from "./shows.ts";
 import { behind, DRAWN, grazes, hooked, longship, moorings, moved, near, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
-import { asNow, carries, END, known, leads, learnt, line, stays } from "./teach.ts";
+import { asNow, carries, END, known, leads, learnt, line, saw, stays } from "./teach.ts";
 import { takes } from "./taken.ts";
 import type { News } from "./left.ts";
 import { counts, reads } from "./left.ts";
@@ -126,6 +126,8 @@ export type Shown = {
   readonly played: { readonly n: number; readonly key: string; readonly events: readonly Ev[] } | null;
   readonly clock: () => number | null;
   readonly legal: ReadonlySet<string>;
+  /** Of the run. */
+  readonly act?: number;
 };
 export type Fx =
   | { readonly k: "say"; x: number; y: number; /** It stands so far from the middle of this ship, or of this rib of hers, and goes with it. */ readonly of?: { readonly id: string; readonly x: number; readonly y: number; /** And goes off that way. */ readonly way: Spot }; readonly text: string; /** How large it is written; 38 if nobody says. */ readonly px?: number; readonly color: string; readonly from: number; readonly life: number; /** It is still read when the turn it came in is over, and as long however fast that plays: by the clock on the wall, from this second of it on. */ readonly stays?: true; readonly since?: number }
@@ -392,7 +394,7 @@ export class Stage {
     if (entry.over(this.now)) this.entry = null;
   }
   private outside(id: string, p: Spot): Spot { return id[0] === "a" ? (this.trial ? /* on trial her hands lie on her back, and there they come and go */ { x: p.x - 34 * this.k, y: p.y + 16 * this.k } : { x: p.x, y: this.rib(2).y + 80 * this.k }) : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
-  dispose(): void { this.gone = true; this.golds = {}; this.gilds(); if (this.eyed !== "") this.o.her.tell({ sees: null }); cancelAnimationFrame(this.frame); this.arms.dispose(); this.hulls?.dispose(); this.host.replaceChildren(); }
+  dispose(): void { this.gone = true; if (this.said !== null && this.said.turn !== null) learnt(this.said.what); this.golds = {}; this.gilds(); if (this.eyed !== "") this.o.her.tell({ sees: null }); cancelAnimationFrame(this.frame); this.arms.dispose(); this.hulls?.dispose(); this.host.replaceChildren(); }
   size(w: number, h: number, bar: number, phone: boolean): void {
     this.w = w; this.h = h; this.bar = bar; this.phone = phone;
     this.k = Math.min(w / 1728, h / 934); this.z = this.k * (phone ? 1.42 : 1);
@@ -2800,13 +2802,13 @@ export class Stage {
     if (this.busy || this.legible < 1 || this.cleared !== null || s.see.over !== null) { this.o.note(null); return; }
     if (this.refusal !== null) { this.speak(v, this.refusal); return; }
     // The line about what is new. It goes for good when it is pressed away, or when what it is about has passed.
-    const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))), crates(v) < this.cargo);
+    const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))), crates(v) < this.cargo, s.act);
     if (this.said !== null && this.grab === null && !stays(this.said, now, v.turn)) { learnt(this.said.what); this.said = null; }
     this.said = this.said !== null ? asNow(this.said, now) : now === null || known(now.what) ? null : { ...now, turn: null };
     // Beside a piece that is still under way it would run along.
     if (this.said === null || this.grab !== null || this.hot !== null || this.sails(this.said.at)) this.o.note(null);
     else if (this.speak(v, this.said, true)) {
-      this.said = { ...this.said, turn: this.said.turn ?? v.turn };
+      this.said = { ...this.said, turn: this.said.turn ?? v.turn }; saw(this.said.what);
       // Among several hands and things it is this one that is meant (asked for so by the lead, 2026-12-22).
       const { at } = this.said, p = handOf(v, at) !== undefined || thingOf(v, at) !== undefined ? this.p(at) : null;
       if (p !== null) { t.save(); t.strokeStyle = C.lamp; t.lineWidth = 3.4 * this.z; t.beginPath(); const lifted = this.hung(v, at); /* round what she holds up it is close, off its hand's number (asked for so, 2026-12-23) */ if (lifted !== null) t.roundRect(p.x - lifted.wide / 2 - 10 * this.z, p.y - lifted.high / 2 - 10 * this.z, lifted.wide + 20 * this.z, lifted.high + 20 * this.z, 12 * this.z); else t.arc(p.x, p.y, (handOf(v, at) !== undefined ? 27 : 56) * this.z, 0, 7); t.stroke(); t.restore(); }

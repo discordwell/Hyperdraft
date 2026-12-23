@@ -204,7 +204,7 @@ test("a turn that begins with a caught ship or with full hands says what they ar
 test("that a full hand can go over to something else is said once, when no empty one is left to act", async () => {
   vi.resetModules();
   const { line, learnt, known } = await import("../client/fight/teach.ts");
-  for (const what of ["caught", "slips", "half", "box", "scrape", "fling", "wound", "wound2", "wound3", "cover", "cover2", "cover3", "front", "idle"]) learnt(what);
+  for (const what of ["caught", "slips", "half", "box", "scrape", "fling", "wound", "cover", "front", "idle"]) learnt(what);
   const s = board({ hand: ["palm:3", "palm:5", "palm:5"], foes: [{ kind: "picket", hull: 90, pull: 20, acts: [] }], crates: 2, on: { a0: "f1", a1: "f1" }, turn: 2 }), said = (x: State) => line(mid(x), rules, null);
   // One is empty: that one is for it.
   expect(said(s)).toBe(null);
@@ -219,7 +219,7 @@ test("that a full hand can go over to something else is said once, when no empty
   expect(known("full")).toBe(false);
 });
 
-test("where a shot comes to an open rib, a container is said to stop it: until one has, again when she has lost blood", () => {
+test("where a shot comes to an open rib, a container is said to stop it, once", () => {
   for (const what of ["fling", "full", "half", "slips", "caught", "wound"]) learnt(what);
   const at = (blood: number, n = 9, more: object = {}): Fight => board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], blood, turn: 1, ...more }) as unknown as Fight;
   const said = { what: "cover", at: "w1", text: "This bay is struck for 9. A container held in front of it takes 7 of it." };
@@ -229,20 +229,40 @@ test("where a shot comes to an open rib, a container is said to stop it: until o
   expect(line(at(70, 9, { crates: 0 }), rules, null)?.what).not.toBe("cover");
   expect(line(at(70, 9, { on: { a0: "f1", a1: "f1" } }), rules, null)?.what).not.toBe("cover");
   learnt("cover");
-  expect(line(at(70), rules, null)).toBe(null);
-  expect(line(at(50), rules, null)?.what).toBe("cover2");
-  // It is as it says: with the container there, 2 of the 9 get through. Then it is never said again.
+  // Never again, however little blood is left (asked for so, 2026-12-23).
+  for (const blood of [70, 50, 20]) expect(line(at(blood), rules, null)).toBe(null);
+  // It is as it says: with the container there, 2 of the 9 get through.
   const s = at(50) as unknown as State, taken = ((x: State): State => (x.things.find((q) => q.id === "c1")?.rib === 1 ? x : step(K, x, "put:c1:1").state))(step(K, s, "grab:a0:c1").state);
   expect(rules.ends(taken as unknown as Fight).events.filter((e) => e.t === "wound").map((e) => [e.rib, e.n])).toEqual([[1, 2]]);
-  line(taken as unknown as Fight, rules, null);
-  expect(["cover", "cover2", "cover3"].every(known)).toBe(true);
-  expect(line(at(20), rules, null)).toBe(null);
+});
+
+test("whoever has a container before a shot already is not told that one stops it", async () => {
+  vi.resetModules(); const { known: heard, line: says } = await import("../client/fight/teach.ts");
+  const s = board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 1 }] }], turn: 1 }), up = step(K, s, "grab:a0:c1").state;
+  says((up.things.find((q) => q.id === "c1")?.rib === 1 ? up : step(K, up, "put:c1:1").state) as unknown as Fight, rules, null); expect(heard("cover")).toBe(true);
+});
+
+test("a note that stands there has been seen, also by one who goes away in the middle of it: it comes in no later run (asked for so, 2026-12-23)", async () => {
+  const kept = new Map<string, string>(); vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+  try {
+    vi.resetModules(); const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }], wounds: { 2: 13 }, turn: 3 }) as unknown as Fight, first = await import("../client/fight/teach.ts");
+    expect(first.line(s, rules, null)?.what).toBe("wound"); first.saw("wound");
+    // While it stands it stands on.
+    expect(first.line(s, rules, null)?.what).toBe("wound");
+    vi.resetModules(); const { line: next } = await import("../client/fight/teach.ts"); expect(next(s, rules, null)?.what).not.toBe("wound");
+  } finally { vi.unstubAllGlobals(); }
+});
+
+test("after the first act of a run no note comes but of how a great ship is broken that is met there for the first time (asked for so, 2026-12-23)", async () => {
+  vi.resetModules(); const { line: says } = await import("../client/fight/teach.ts"), at = (s: State, act: number) => says(s as unknown as Fight, rules, null, new Map(), false, act)?.what ?? null;
+  const wounded = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 1 }] }], crates: 3, wounds: { 2: 13 }, turn: 3 }), last = board({ hand: ["palm"], foes: ["everythingInItsPlace", "station"], city: 9, lights: 9, turn: 1 });
+  expect([1, 2, 3].map((act) => at(wounded, act))).toEqual(["wound", null, null]); expect(at(last, 3)).toBe("ship");
 });
 
 test("that a dark city makes their blows larger is said once, by a ship that strikes, and it is what the rules do", async () => {
   vi.resetModules();
   const { line, learnt } = await import("../client/fight/teach.ts");
-  for (const what of ["cover", "cover2", "cover3"]) learnt(what);
+  learnt("cover");
   const at = (lights: number, more: object = {}): State => board({ hand: ["palm"], foes: ["picket"], lights, turn: 2, ...more }), said = (s: State) => line(s as unknown as Fight, rules, null), blow = (s: State): number => (step(K, s, "end").state.foes[0]?.acts[0]?.n ?? 0);
   expect(said(at(31))).toBe(null);
   expect(said(at(30))).toEqual({ what: "harder", at: "f1", text: "The darker the city, the harder they strike: every blow is 1 larger now." });
@@ -283,10 +303,10 @@ test("a part whose gift is for a hand says first where it goes, and over a ship 
   for (const card of ["palm:4", "growingPains+metal", "mother+own"]) expect(over(card), card).toMatch(/^Holds: \d+ of 20$/);
 });
 
-test("an open wound is said to bleed on until a hand holds it: until one has, again when she has lost blood", async () => {
+test("an open wound is said to bleed on until a hand holds it, once", async () => {
   // Nothing has been said yet.
   vi.resetModules();
-  const { known: heard, learnt: past, line: says } = await import("../client/fight/teach.ts");
+  const { learnt: past, line: says } = await import("../client/fight/teach.ts");
   const at = (blood: number, wounds: Readonly<Record<number, number>>, more: object = {}): State => board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }], wounds, blood, turn: 3, ...more }), said = (s: State) => says(s as unknown as Fight, rules, null);
   // Of two it is the worse one.
   expect(said(at(70, { 0: 4, 2: 13 }))).toEqual({ what: "wound", at: "w2", text: "Bleeds 13 a turn, less the grip of a hand on it." });
@@ -295,20 +315,11 @@ test("an open wound is said to bleed on until a hand holds it: until one has, ag
   expect(said(at(70, { 2: 13 }, struck))).toBe(null);
   expect(said(at(70, { 0: 4, 2: 13 }, struck))).toEqual({ what: "wound", at: "w0", text: "Bleeds 4 a turn, less the grip of a hand on it." });
   past("wound");
-  expect(said(at(70, { 2: 13 }))?.what).not.toBe("wound2");
-  const s = at(50, { 2: 13 });
-  expect(said(s)).toEqual({ what: "wound2", at: "w2", text: "Bleeds 13 every turn. A hand that holds it closes it by its grip, turn after turn." });
-  // A scratch, or no hand that is free for it, and there is nothing to say.
-  expect(said(at(50, { 2: 3 }))?.what).not.toBe("wound2");
-  expect(said(at(50, { 2: 13 }, { on: { a0: "f1", a1: "f1" } }))?.what).not.toBe("wound2");
-  past("wound2");
-  expect(said(s)?.what).not.toBe("wound3");
-  expect(said(at(30, { 2: 13 }))?.what).toBe("wound3");
-  // It is as it says, and once a hand has been on a wound it is not said again.
+  // Never again, however little blood is left (asked for so, 2026-12-23).
+  for (const blood of [70, 50, 30]) expect(said(at(blood, { 2: 13 }))?.what).not.toBe("wound");
+  // It is as it says.
   const held = step(K, at(30, { 2: 13 }), "grab:a0:w2").state, next = step(K, held, "end").state;
   expect([next.blood, next.wounds[2]?.n]).toEqual([20, 10]);
-  said(held);
-  expect(["wound", "wound2", "wound3"].every(heard)).toBe(true);
 });
 
 test("a container taken from her back stands where a shot comes, and before its own rib when one comes there or nowhere", () => {
