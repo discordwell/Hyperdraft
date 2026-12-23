@@ -180,9 +180,10 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   gone: null,
   // The ones asleep in the cage, up at once.
   woken: "thing.found",
-  paid: "cash.register",
-  paidMixed: "cash.double",
-  paidRungs: "cash.register",
+  // What the cells pay is heard behind the win, by its beats (client/beats.tsx `PAYS`).
+  paid: null,
+  paidMixed: null,
+  paidRungs: null,
   // A card word that did nothing: a dud.
   idle: "ui.dud",
   // The trophies that gain Hype are the crowd as any Hype is; the ones that change the noise each have their own.
@@ -330,7 +331,8 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
     case "gold":
-      return e.delta > 0 ? "coins.in" : e.delta < 0 ? "coins.out" : null;
+      // Money that comes in is heard by its beat (client/beats.tsx `PAYS`): behind the till, where a fight paid it.
+      return e.delta < 0 ? "coins.out" : null;
     default:
       return null;
   }

@@ -429,6 +429,8 @@ describe("the rules as they are played", () => {
       expect(acts(laid, "rolls"), card).toEqual([{ who: chair, at: [next], answers: [next], waits: true }]);
       const cue = (test: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.findIndex((c) => c.beats.some(test));
       expect(cue((b) => b.beat === "pose" && b.pose === "rolls"), card).toBe(cue((b) => b.beat === "hit" && b.who === chair));
+      // Regression (2026-12-23): a scare that rolled on was his own blow no more, and he went to the chair and scared it without a sound.
+      if (at !== null) expect(cue((b) => b.beat === "sound" && b.sound === "beast.honk"), card).toBe(cue((b) => b.beat === "hit" && b.who === chair));
     }
   });
 

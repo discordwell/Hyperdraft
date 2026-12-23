@@ -180,8 +180,8 @@ describe("the cue table", () => {
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
     // These are the page's own (client/audio.ts `modelSound`).
     for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits"] as const) played.add(s);
-    // His horn is on the contact of his scare (client/beats.tsx).
-    played.add("beast.honk");
+    // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
+    for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
 
