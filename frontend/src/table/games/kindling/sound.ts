@@ -239,7 +239,7 @@ const voices: Record<string, Voice> = {
     tines(s, ['A5', 'E5'], 0.03, 0.09, 0.5, 0.4);
   }, 2),
   /** One of yours: the same, and the room is darker by it. */
-  hurt: v(1300, -1, (s) => s.hall(0.75, 900, -11, () => {
+  hurt: v(1000, -1, (s) => s.hall(0.75, 900, -11, () => {
     thud(s, 0, 98, 0.34);
     pinched(s, 0.01, 1.3);
     struck(s, { at: 0.012, f: note('Bb3'), ring: 0.5, peak: 0.35, dull: 1.5 });
