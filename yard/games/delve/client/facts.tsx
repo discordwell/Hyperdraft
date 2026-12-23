@@ -48,8 +48,8 @@ export const PEEK_TAG = "peek";
 /** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
 export const CREDITS_TAG = "credits";
 
-/** The pool piece the event screen's frame shows (`FRAME.piece`): its fight, and the line the pack opens it on (core `Line.narrated`). */
-export const PIECE: { readonly case: CaseId; readonly says: string } = { case: fightId(4), says: game.content.cases[fightId(4)]!.opening!.says };
+/** The fight `FRAME.piece` shows as it opens, under its room's name and with nothing said (content/told.ts). */
+export const PIECE: CaseId = fightId(4);
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -863,12 +863,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push(FRAME.credits, shown(s), [CREDITS_TAG]);
   });
 
-  // G2 (2026-12-12): a pool piece's fight under its opening line (screens.json Event: "the pool pieces of section 7,
-  // each with a way in"): its first turn, as it opens. A4 (2026-12-18) wrote the pieces' lines into the pack.
+  // G2 (2026-12-12): a pool piece's fight on its first turn, as it opens; since 2026-12-23 with nothing said over it.
   moment("a pool piece's opening", () => {
-    const c = game.content.cases[PIECE.case];
-    if (c === undefined) throw new Missed(`the piece's fight ${PIECE.case} is not the pack's`);
-    if (c.opening === null) throw new Missed(`the pack gives ${c.id} no opening line`);
+    const c = game.content.cases[PIECE];
+    if (c === undefined) throw new Missed(`the piece's fight ${PIECE} is not the pack's`);
     push(FRAME.piece, enter(c, { variant }));
   });
 
@@ -1060,9 +1058,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     }
   });
 
+  const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act);
+  // A hard room on Hard: its second foe waits past the light, with his name and his turn over him.
+  moment("a hard room's second foe", () => push("fight-second", enter(cases.find((c) => c.hardWaves !== undefined)!, { variant, difficulty: "hard" })));
+
   // Every fight of the pack, by act: its first turn. The wiring check holds each to a frame tagged with its id; the
   // staging question reads these.
-  const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act);
   for (const c of cases) moment(`fight ${c.id}`, () => push(`encounter-${c.id}`, enter(c, { variant }), [STAGING_TAG]));
   return { frames: out, missed };
 }

@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, createLog, gameForRun, newRun, observe, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -31,7 +31,6 @@ import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
-import { PIECE } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
@@ -59,6 +58,7 @@ import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
 import { nextFace } from "../peek.tsx";
+import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
@@ -1563,30 +1563,27 @@ describe("a card's peek on the fight's page (G2; L118, L143)", () => {
   });
 });
 
-describe("a fight's opening line (G2: the Event screen; LN46)", () => {
-  it("opens any fight whose stage holds a line with its name, from the run page as from a boss's reward", () => {
+describe("a fight's opening (G2: the Event screen; LN46)", () => {
+  // 2026-12-23, as asked: a fight says nothing as it opens, and its room's name stays.
+  it("opens any fight with its room's name, whether its stage holds a line or none", () => {
     const fight = engine.observe(startFight(1, "regular"));
     const board = engine.observe(scripted("run"));
     expect(board.inner.screen.view).toBe("board");
     const enc = fight.inner.screen;
     if (enc.view !== "encounter") throw new Error("no fight");
+    const held = enc.stage.line;
+    expect(held).toBeNull();
     const said: DelveObs = { ...fight, inner: { ...fight.inner, screen: { ...enc, stage: { ...enc.stage, line: { who: { by: "narrator" } as never, name: "Marl", says: "Your pick breaks into an old tunnel." } } } } };
     expect(openingOf({ before: board, after: said, shown: [] })).toEqual({ over: null, title: enc.case.name });
-    // With no line, a fight chosen on the run page opens with nothing over it, as before.
-    const bare: DelveObs = { ...fight, inner: { ...fight.inner, screen: { ...enc, stage: { ...enc.stage, line: null } } } };
-    expect(openingOf({ before: board, after: bare, shown: [] })).toBeNull();
+    expect(openingOf({ before: board, after: fight, shown: [] })).toEqual({ over: null, title: enc.case.name });
   });
 
   // The G2 gate (screen.dress at every size): the King's opening, 12 words, read 14 with his name inside the caption.
   it("captions the line alone, its speaker on a tab over it, inside the caption's words", () => {
-    // ADDENDUM 10 item 7 (2026-12-19): the boss is gone to from the run page, its one stop.
-    const s = scripted(FRAME.bossWay);
-    const boss = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel")!;
-    const r = engine.step(s, boss.key);
-    if (!r.ok) throw new Error(r.reason);
-    const enc = engine.observe(r.state).inner.screen;
+    const s = masonSpeaks(scripted(FRAME.bossWay));
+    const enc = engine.observe(s).inner.screen;
     if (enc.view !== "encounter" || enc.stage.line === null) throw new Error("no boss line");
-    const page = pageOf(storeOf(r.state));
+    const page = pageOf(storeOf(s));
     const by = page.indexOf("data-stage-by");
     expect(by).toBeGreaterThan(0);
     expect(page.slice(by, page.indexOf("</span>", by))).toContain(enc.stage.line.name);
@@ -1667,7 +1664,7 @@ describe("a fight's opening line (G2: the Event screen; LN46)", () => {
   }
 
   it("stands a boss's line where no figure stands, at every size of the grid", () => {
-    const withLine = ["salt-mason", "encounter-delve_fight_14", "encounter-delve_fight_20", "encounter-delve_fight_7", FRAME.piece];
+    const withLine = ["salt-mason", "encounter-delve_fight_14", "encounter-delve_fight_20"];
     expect(withLine.flatMap((id) => lineClear(id))).toEqual([]);
   });
 
@@ -1675,31 +1672,12 @@ describe("a fight's opening line (G2: the Event screen; LN46)", () => {
     expect(lineClear("encounter-delve_fight_20", "1024x768")).toEqual([]);
   });
 
-  // G2 verifier, finding 1: on `piece-opening` the tab read "Wren" over "Your pick breaks into a cave, and a bear wakes
-  // up.", the narrator's line (bible/story.ts `n(...)`), since the core's line has a speaker and the hero's stood in.
-  it("captions a pool piece's narrated line with no speaker's tab, and keeps the hero's own spoken line hers", () => {
-    const piece = scripted(FRAME.piece);
-    const lineOf = (s: DelveState) => {
-      const e = engine.observe(s).inner.screen;
-      return e.view === "encounter" ? e.stage.line : null;
-    };
-    expect(lineOf(piece)?.narrated).toBe(true);
-    const page = pageOf(storeOf(piece));
-    expect(page).toContain("data-stage-line");
-    expect(page).not.toContain("data-stage-by");
-    const at = page.indexOf("data-caption");
-    expect(page.slice(at, page.indexOf("</p>", at)).replaceAll("&#x27;", "'")).toContain(PIECE.says);
-    // The Great Tor's opening is the hero's too, and said by her: it keeps her tab.
-    const tor = Object.values(game.content.cases).find((c) => c.opening?.who.by === "augie" && c.opening.narrated !== true);
-    if (tor === undefined) throw new Error("no fight opens on the hero's line");
-    const inner = newRun(game, { seed: seed(1), difficulty: "regular" });
-    inner.run.act = tor.act;
-    startEncounter({ game, state: inner, log: createLog(false) }, { caseId: tor.id, soured: false, street: null });
-    const said: DelveState = { inner, row: [] };
-    expect(lineOf(said)?.narrated).toBeUndefined();
-    const hers = pageOf(storeOf(said));
-    const by = hers.indexOf("data-stage-by");
-    expect(by).toBeGreaterThan(0);
-    expect(hers.slice(by, hers.indexOf("</span>", by))).toContain(engine.observe(said).inner.words?.hero ?? "Wren");
+  // 2026-12-23, as asked: nothing stands over a fight but its room's name. The Great Tor is a rock and says nothing; the
+  // King says one line, under his own name.
+  it("draws no line over a fight that says nothing, the Great Tor's too, and the King's under his name", () => {
+    for (const id of [FRAME.piece, "encounter-delve_fight_7"]) expect(pageOf(storeOf(scripted(id))), id).not.toContain("data-stage-line");
+    const king = pageOf(storeOf(scripted("encounter-delve_fight_20")));
+    expect(king).toContain("data-stage-line");
+    expect(king.slice(king.indexOf("data-stage-by"))).toMatch(/^[^<]*>The King</);
   });
 });

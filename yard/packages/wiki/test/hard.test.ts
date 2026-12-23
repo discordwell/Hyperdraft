@@ -51,7 +51,7 @@ describe("the page a run is planned from", () => {
     const at = html.indexOf('id="on-hard"');
     expect(at).toBeGreaterThan(0);
     const said = words(html.slice(at, html.indexOf("</article>", at)));
-    for (const line of ["The map and every chance on this page are the same as on Regular.", "Your deck also holds Rubble.", "After a fight you heal 12 in Act 1, 8 in Act 2 and 6 in Act 3, not 18.", "After a boss you heal nine tenths of the health you have lost, not all of it."]) expect(said).toContain(line);
+    for (const line of ["The map and every chance on this page are the same as on Regular.", "Your deck also holds Rubble.", "After a fight you heal 12 in Act 1, 8 in Act 2 and 6 in Act 3, not 18.", "bring in one more foe, as each fight's own page says.", "After a boss you heal nine tenths of the health you have lost, not all of it."]) expect(said).toContain(line);
     const taken = html.indexOf('class="pl-taken"');
     expect(html.slice(taken, html.indexOf("</p>", taken))).toContain('<a href="#on-hard">');
     expect(taken).toBeLessThan(html.indexOf('class="pl-view"'));

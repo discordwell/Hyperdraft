@@ -12,7 +12,8 @@ import type { AudioProbe, SoundLog, SoundOutcome } from "../page.ts";
 import { RATE, dbToGain, levelTake } from "./level.ts";
 import type { Asked, Mix } from "./pick.ts";
 import { quiet } from "../art/coming.ts";
-import { mixOf } from "./pick.ts";
+import { givingWay, mixOf } from "./pick.ts";
+import { REACH, ceilingCurve, evenGain } from "./ceiling.ts";
 
 /** A bed drawn in the page. */
 export type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
@@ -109,6 +110,13 @@ const LOG_MAX = 5_000;
 const LOOPS_KEPT = 5;
 /** A dip: how fast the beds sink under a blow, how long they stay, how slowly they come back (time constants, s). */
 const DIP = { down: 0.015, hold: 0.12, up: 0.4 } as const;
+/**
+ * The same sound asked for again this soon after itself, at the same pitch, is one of a burst (coins, points, ticks): each
+ * stands `step` dB under the one before it, down to `most`, so a burst is no louder than two of them.
+ */
+const BURST = { within: 0.12, step: 3, most: 9 } as const;
+/** How fast a sound cut short dies away (a time constant, s), and how long it is left to: a wave cut dead clicks. */
+const CUT = { fade: 0.012, over: 0.07 } as const;
 /** How fast a tune comes in at its own beginning, and how fast one stops for a sound that wants to be alone, s. */
 const TUNE = { in: 0.25, stop: 0.5 } as const;
 
@@ -119,6 +127,8 @@ type Buses = { readonly master: GainNode; readonly music: GainNode; readonly eff
  * stands once it is in.
  */
 type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number } | null; level: number };
+/** One sound playing: which, at what pitch, when it began, and the gain it dies away by. */
+type Voice = { readonly src: AudioBufferSourceNode; readonly gain: GainNode; readonly sound: string; readonly rate: number; readonly at: number };
 /** A drawn loop: its buffer once drawn, or why it could not be. */
 type Loop = { buffer: AudioBuffer | null; error: string | null; readonly done: Promise<void> };
 
@@ -152,7 +162,9 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly drawn = new Map<string, readonly (AudioBuffer | null)[]>();
   private readonly turn = new Map<string, number>();
   private readonly started = new Map<string, number>();
-  private readonly sounding = new Set<AudioBufferSourceNode>();
+  private readonly sounding = new Set<Voice>();
+  /** How deep the beds stand under a blow and until when, so a light blow right after a heavy one lifts them no sooner. */
+  private dipped = { dB: 0, until: 0 };
   private wanted: readonly string[] = [];
   private soon: readonly string[] = [];
   /** Whether a loop is being drawn ahead of its page. */
@@ -203,7 +215,16 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     limiter.ratio.value = 20;
     limiter.attack.value = 0.002;
     limiter.release.value = 0.12;
-    limiter.connect(ctx.destination);
+    // The browser's limiter raises everything a little and lets a loud sum through over full scale: 6 dB over it came out
+    // 0.4 to 1.3 dB over, clipped (measured in two engines, 2026-12-23). Its gain is taken off again, and what still
+    // stands over the ceiling is bent under it, never cut.
+    const even = ctx.createGain();
+    even.gain.value = evenGain(this.mix.truePeak, limiter.ratio.value) / REACH;
+    const ceiling = ctx.createWaveShaper();
+    ceiling.curve = ceilingCurve(this.mix.truePeak);
+    limiter.connect(even);
+    even.connect(ceiling);
+    ceiling.connect(ctx.destination);
     const gain = (to: AudioNode) => {
       const g = ctx.createGain();
       g.connect(to);
@@ -535,7 +556,12 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       this.lastSnap = d.replay;
       if (!this.mix.ringOn) this.skip();
     }
-    for (const a of asked) this.ask(a, d, lateMs, pace);
+    for (const a of givingWay(asked, d.beats, this.mix, (sound) => (this.audio.sounds[sound] as AudioSound | undefined)?.bus === "effects")) this.ask(a, d, lateMs, pace);
+  }
+
+  /** The player's own hand on the page: the sound its table gives the touch (game.ts `GameAudio.touch`). */
+  onTouch(a: SoundAsk): void {
+    this.ask({ ...a, from: "touch" }, { snap: false, replay: -1, seq: -1 }, LEAD * 1000, 1);
   }
 
   /** The page turned: the sound its table gives the turn (game.ts `GameAudio.page`). */
@@ -570,33 +596,46 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.turn.set(a.sound, k + 1);
     const src = ctx.createBufferSource();
     src.buffer = live[k % live.length]!;
-    if (a.rate !== undefined) src.playbackRate.value = a.rate;
-    if (a.gain === undefined) src.connect(this.buses![s.bus]);
-    else {
-      const g = ctx.createGain();
-      g.gain.value = dbToGain(a.gain);
-      src.connect(g);
-      g.connect(this.buses![s.bus]);
-    }
-    if (a.dip !== undefined) {
-      const dip = this.buses!.dip.gain;
-      dip.cancelScheduledValues(at);
-      dip.setTargetAtTime(dbToGain(-a.dip), at, DIP.down);
-      dip.setTargetAtTime(1, at + DIP.hold, DIP.up);
-    }
+    const rate = a.rate ?? 1;
+    src.playbackRate.value = rate;
+    const same = [...this.sounding].filter((v) => v.sound === a.sound);
+    if (same.length >= this.mix.voices) this.cut(same[0]!, at);
+    const burst = same.filter((v) => v.rate === rate && Math.abs(at - v.at) < BURST.within).length;
+    const gain = ctx.createGain();
+    gain.gain.value = dbToGain((a.gain ?? 0) - Math.min(BURST.most, BURST.step * burst));
+    src.connect(gain);
+    gain.connect(this.buses![s.bus]);
+    if (a.dip !== undefined && a.dip > 0) this.sink(a.dip, at);
     if (a.alone !== undefined) this.leaveAlone(at + a.alone / 1000);
-    this.sounding.add(src);
-    src.onended = () => this.sounding.delete(src);
+    const voice: Voice = { src, gain, sound: a.sound, rate, at };
+    this.sounding.add(voice);
+    src.onended = () => this.sounding.delete(voice);
     src.start(at);
     return "played";
+  }
+
+  /** The beds sink `dB` at `at`, and come back. */
+  private sink(dB: number, at: number): void {
+    const deep = at < this.dipped.until ? Math.max(dB, this.dipped.dB) : dB;
+    this.dipped = { dB: deep, until: at + DIP.hold };
+    const dip = this.buses!.dip.gain;
+    dip.cancelScheduledValues(at);
+    dip.setTargetAtTime(dbToGain(-deep), at, DIP.down);
+    dip.setTargetAtTime(1, at + DIP.hold, DIP.up);
+  }
+
+  /** A sound dies away from `at`, too fast to hear it end and too slowly to click. */
+  private cut(v: Voice, at: number): void {
+    v.gain.gain.setTargetAtTime(0, at, CUT.fade);
+    v.src.stop(at + CUT.over);
+    this.sounding.delete(v);
   }
 
   /** A skip: what sounds stops at once. */
   skip(): void {
     const ctx = this.ctx;
     if (ctx === null) return;
-    for (const src of this.sounding) src.stop(ctx.currentTime + 0.02);
-    this.sounding.clear();
+    for (const v of [...this.sounding]) this.cut(v, ctx.currentTime);
   }
 
   // -------------------------------------------------------------------------

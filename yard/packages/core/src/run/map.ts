@@ -40,7 +40,7 @@ import { everGiven, isLastAct, openPrize, panelsOf, rewardCards } from "./reward
 import { economyValue } from "./economy.ts";
 import { idivCeil, mulBps } from "../math.ts";
 import type { HubOffer, ModulePay } from "../mechanic.ts";
-import { applyHub, hubOffers, modulesOf, stopOffers, stopSays } from "../mechanic.ts";
+import { applyHub, hubOffers, modulesOf, setOut, stopOffers, stopSays } from "../mechanic.ts";
 import { andList, article, orList } from "../text/grammar.ts";
 import { thingSaid } from "../text/things.ts";
 
@@ -881,6 +881,7 @@ export function travel(sim: Sim, stop: StopId): void {
   if (s === undefined) throw new Error(`no path to ${stop}`);
   map.at = s.id;
   map.taken.push(s.id);
+  setOut(sim, s);
   for (const o of rowOf(map, s.row)) {
     if (o.id === s.id) continue;
     map.passed.push(o.id);
