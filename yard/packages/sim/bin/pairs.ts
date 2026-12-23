@@ -10,6 +10,7 @@
 //   --out FILE       the fights, a line for each pair in each round, written as they are played. A stopped command goes on
 //                    where it was
 //   --page FILE      the two lists, for the game's builders
+//   --beside FILE,.. the same census on other shuffles, ended: the page says of each pair in how many of them it was found
 //   --shuffles N     other shuffles with another number (default 0): the same command on others says how sure a list is
 //   --rows FILE,...  rows of bin/play-build.ts on the game: the health a run comes to a hard fight with is read from them
 //                    (without: four fifths of it)
@@ -41,7 +42,7 @@ const HOSTED = "origin/main";
 
 class Say extends Error {}
 
-const TAKES = ["game", "commit", "out", "page", "shuffles", "rows", "workers", "show", "case", "base", "who", "turns", "long"];
+const TAKES = ["game", "commit", "out", "page", "shuffles", "beside", "rows", "workers", "show", "case", "base", "who", "turns", "long"];
 type Args = Readonly<Record<string, string>>;
 
 function argsOf(argv: readonly string[]): Args {
@@ -79,7 +80,7 @@ function buildOf(a: Args, game: string): Build {
 }
 
 function openPool(a: Args, game: string, build: Build): Pool {
-  const manifest = [build.yard, YARD].map((y) => join(y, "games", game, "game.json")).find(existsSync);
+  const manifest = manifestOf(build.yard, game);
   if (manifest === undefined) throw new Say(`the build has no game '${game}'`);
   const { pack } = JSON.parse(readFileSync(manifest, "utf8")) as { pack: { module: string; export: string } };
   const table = join("games", game, "players/run-policy.json");
@@ -103,6 +104,21 @@ type Row =
   | { readonly v: 1; readonly row: "census"; readonly game: string; readonly commit: string; readonly pairs: string; readonly shuffles: number }
   | { readonly v: 1; readonly row: "unit"; readonly round: string; readonly key: string; readonly pair: readonly string[]; readonly fights: readonly Fight[] }
   | { readonly v: 1; readonly row: "done"; readonly seconds: number; readonly result: CensusResult };
+
+/** The results of the ended censuses of `--beside`. */
+function besideOf(a: Args, build: Build): CensusResult[] {
+  return (a["beside"]?.split(",") ?? []).map((f) => {
+    const rows = readFileSync(f, "utf8").trim().split("\n");
+    const head = JSON.parse(rows[0]!) as Row;
+    const last = JSON.parse(rows.at(-1)!) as Row;
+    if (head.row !== "census" || head.commit !== build.commit) throw new Say(`${f} is no census of ${build.commit}`);
+    if (last.row !== "done") throw new Say(`${f} has not ended`);
+    return last.result;
+  });
+}
+
+const manifestOf = (yard: string, game: string): string | undefined => [yard, YARD].map((y) => join(y, "games", game, "game.json")).find(existsSync);
+const titleOf = (build: Build, game: string): string => (JSON.parse(readFileSync(manifestOf(build.yard, game)!, "utf8")) as { title: string }).title;
 
 const unitKey = (round: string, u: Unit): string => `${round}/${u.pair.join("+")}/${createHash("sha256").update(JSON.stringify(u.jobs)).digest("hex").slice(0, 12)}`;
 
@@ -134,6 +150,7 @@ async function run(a: Args): Promise<void> {
     });
   }
   const say = (line: string): void => console.error(`${Math.round((performance.now() - began) / 1000)} s: ${line}`);
+  const beside = besideOf(a, build);
   const pool = openPool(a, game, build);
   try {
     const cases = await pool.open();
@@ -158,7 +175,7 @@ async function run(a: Args): Promise<void> {
     const result = await census({ things, cases, usual, health, salt: shuffles, say }, play);
     const seconds = Math.round((performance.now() - began) / 1000);
     appendFileSync(out, `${JSON.stringify({ v: 1, row: "done", seconds, result } satisfies Row)}\n`);
-    const text = page({ game, commit: build.commit, things, cases, result, seconds, workers: count(a, "workers", capacity(), 1) });
+    const text = page({ title: titleOf(build, game), commit: build.commit, things, cases, result, seconds, workers: count(a, "workers", capacity(), 1), beside });
     if (a["page"] !== undefined) writeFileSync(resolve(a["page"]), text);
     else console.log(text);
     say("done");

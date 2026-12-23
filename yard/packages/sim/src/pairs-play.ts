@@ -61,8 +61,8 @@ export type FightJob = {
   readonly rote?: Rote;
   /** Keep what was done each turn. */
   readonly watch?: true;
-  /** The narrowest search, for the first round. */
-  readonly fast?: true;
+  /** A narrow search, for the first round; "thin" is the narrowest, for a game whose turns are dear. */
+  readonly fast?: true | "thin";
   /** Leave the fight after this turn if by then as much health is lost, or more, and no more is taken from the foe. */
   readonly quit?: { readonly turn: number; readonly lost: number; readonly dealt: number };
   /** Leave the fight when this share of the most health is gone since the end of the third turn: it is no lock. */
@@ -257,7 +257,8 @@ function started(game: Game): GameState {
 const QUICK: T2Params = { ...T2_DEFAULTS, beam: 4, maxNodes: 24, chanceSamples: 0, habitSamples: 1, maxSteps: 300 };
 /** The same, to whom a foe's health is worth a quarter: it would rather keep the foe from acting than hit it. */
 const PATIENT: T2Params = { ...QUICK, weights: { ...EVAL_WEIGHTS, enemyHp: EVAL_WEIGHTS.enemyHp / 4, enemyAlive: EVAL_WEIGHTS.enemyAlive / 4 } };
-const fastOf = (p: T2Params): T2Params => ({ ...p, beam: 3, maxNodes: 10, maxSteps: 140 });
+const fastOf = (p: T2Params, fast: FightJob["fast"]): T2Params =>
+  fast === undefined ? p : fast === "thin" ? { ...p, beam: 2, maxNodes: 4, maxSteps: 40 } : { ...p, beam: 3, maxNodes: 10, maxSteps: 140 };
 /** Moves in one turn after which it is ended: a turn that never ends is told by its plays. */
 const MOST_MOVES = 60;
 
@@ -277,7 +278,7 @@ class Player {
     this.game = game;
     this.job = job;
     const params = job.who === "patient" ? PATIENT : QUICK;
-    this.params = job.fast === true ? fastOf(params) : params;
+    this.params = fastOf(params, job.fast);
     this.cards = new Set(job.things.flatMap((k) => cardIn(k)?.id ?? []));
   }
 
