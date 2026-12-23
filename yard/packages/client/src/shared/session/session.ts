@@ -7,7 +7,7 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in a lesson and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
+import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, StepKey, TuningName, View } from "@yard/core";
 
 import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
@@ -16,6 +16,8 @@ import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
 import { previewAction } from "../preview/preview.ts";
+import type { Filled } from "./found.ts";
+import { filledIn, filledLately, findingsOf } from "./found.ts";
 import type { JournalEntry } from "./journal.ts";
 import { toldAtOnce } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
@@ -256,6 +258,11 @@ export class Session {
     return cases.includes(caseId) ? def.title : null;
   }
 
+  /** The steps filled so far in the case the run is in, or has just closed, in the order they filled. */
+  filled(id: CaseId): readonly StepKey[] {
+    return filledLately(this.journal, id);
+  }
+
   /** Whether the current case was reached by walking the beat (rule 111). */
   walked(): boolean {
     const i = this.journal.findLastIndex((e) => e.followed !== undefined || e.t === "walkBeat" || e.told !== undefined);
@@ -348,7 +355,11 @@ export class Session {
     const title = this.caseTitle(before, leadNow) ?? this.caseTitle(after, leadNow);
     const lines = narrate(r.events, before, after, { turns: "rule", content: this.game.content, caseName: (id) => this.leadTitle(leadNow, id as CaseId) });
     const found = receiptOf(r.events, before, after);
-    const receipt = found === null || title === null ? found : { ...found, caseName: title };
+    const steps = filledIn(r.events);
+    const at = before.screen.view === "encounter" ? before.screen : after.screen.view === "encounter" ? after.screen : null;
+    const filled: Filled | null = at === null || steps.length === 0 ? null : { case: at.case.id, steps };
+    const findings = found === null || before.screen.view !== "encounter" ? [] : findingsOf(before.screen, [...this.filled(before.screen.case.id), ...steps]);
+    const receipt = found === null ? null : { ...found, ...(title === null ? {} : { caseName: title }), ...(findings.length === 0 ? {} : { findings }) };
     const told = toldOf(noirStory, this.game.content, { before, after, action: legal.action, events: r.events, last: r.state.run.lastEncounter });
     const action = legal.action;
     const lead = action.t === "follow" && before.screen.view === "board" ? before.screen.leads.find((l) => l.lead === action.lead) : undefined;
@@ -366,6 +377,7 @@ export class Session {
       ...(receipt !== null ? { closeHeal: receipt.heal } : {}),
       ...(told !== null ? { told: told.told, ...(told.place !== null ? { place: told.place } : {}), ...(told.dayOff === true ? { dayOff: true } : {}) } : {}),
       ...(lead !== undefined ? { followed: { lead: lead.lead, pays: lead.pays } } : {}),
+      ...(filled !== null ? { filled } : {}),
     };
     const undoable = isUndoable(this.game, legal.action, r.events);
     if (undoable) this.undoStack.push({ state: this.state, obs: before, journal: this.journal.length, receipt: this.receipt, guideAt: this.guideAt });

@@ -1,6 +1,7 @@
 // What the player can meet next, as pictures to fetch ahead (ahead.ts), nearest first: from the title the first scene, then
-// the starter's cards and the opening pictures, then the city; in a fight its later places and people and the way home; on
-// the board every lead, and the fight behind each.
+// the starter's cards and the opening pictures, then the city; in a fight its later places and people, what its close
+// shows and the way home, and once it is won the cards it offers; on the board every lead, the fight behind each, and the
+// night.
 
 import type { ActNo, CaseDef, CaseId, Content, EncounterView, Game, Seed } from "@yard/core";
 import { bossesOf, casesOfBoss, enemiesOfCase, newRun, observe } from "@yard/core";
@@ -24,8 +25,11 @@ export type Here = {
   readonly lesson: boolean;
   readonly prologue: unknown;
   readonly act: ActNo;
+  /** The fight on the screen, or null on any other page. */
   readonly encounter: EncounterView | null;
   readonly deck: readonly string[];
+  /** The pictures of what a won fight offers, known while its last blow still plays: `card/<id>` and `relic/<id>`. */
+  readonly offered: readonly string[];
   readonly leads: readonly string[];
   /** The lead whose card is turned up over the map, or null. */
   readonly reading: string | null;
@@ -130,6 +134,15 @@ function actEnd(content: Content, act: ActNo, caseId: string): string[] {
   return [here.closing, here.ending, content.acts[at + 1]?.opening].flatMap((slots) => (slots ?? []).flatMap((slot) => slot.map((p) => p.panel.replace(".", "/"))));
 }
 
+/** What a case's close can show in front: its pictures, however it is closed. */
+function closeKeys(id: string): string[] {
+  const p = noirStory.cases.find((c) => c.case === id)?.picture;
+  return p === undefined ? [] : [p.cracked, p.passed, ...(p.when ?? []).map((w) => w.then)].filter((k) => k !== undefined);
+}
+
+/** The picture each kind of day off is closed on. */
+const nights = (act: ActNo): string[] => noirStory.daysOff.filter((d) => d.act === act).flatMap((d) => [d.picture, ...(d.pictureWhen ?? []).map((w) => w.then)]).filter((k) => k !== undefined);
+
 /** The panels of a run's opening, with whoever speaks on them. */
 const opening = (): string[] => noirStory.intro.flatMap((p) => [p.panel, ...[p.by, p.then?.by].filter((b) => b?.startsWith("bust/") === true)]) as string[];
 
@@ -181,7 +194,10 @@ export function nextFrom(game: Game, here: Here): Next {
       const then = first.view === "encounter" ? [placeOf(first), ...whoStands(first).who] : [];
       return { now: who, near: [...inHand(here.deck), ...light], soon: [], far: [...scene.later, ...then, ...opening()] };
     }
-    return { now: who, near: [...inHand(here.deck), ...light], soon: [], far: [...intro, ...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act), ...cards(here.deck)] };
+    const close = closeKeys(here.encounter.case.id);
+    // Its last blow plays, and the page after it is what he takes: a card with no picture yet was an empty frame.
+    if (here.offered.length > 0) return { now: [], near: [...here.offered, ...close], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act)] };
+    return { now: who, near: [...inHand(here.deck), ...light], soon: [], far: [...intro, ...scene.later, ...close, ...evening, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act), ...cards(here.deck)] };
   }
   const leads = here.leads.map((l) => ({ id: l, ...leadKeys(content, l) }));
   // Each lead's fight, the one he is reading about first: its place and whoever stands in it are here before he goes.
@@ -189,9 +205,9 @@ export function nextFrom(game: Game, here: Here): Next {
   const shop = here.act === 1 ? ["shop/pawnshop", "bust/sorkin"] : ["shop/gilded_bell", "bust/rosa"];
   return {
     now: [],
-    near: [...home(here.act), ...leads.flatMap((l) => l.card)],
+    near: [...here.offered, ...home(here.act), ...leads.flatMap((l) => l.card)],
     soon: scenes.flatMap((s) => s.opens),
-    far: [...evening, ...shop, "duty/study", ...scenes.flatMap((s) => s.later), ...inHand(here.deck), ...cards(here.deck)],
+    far: [...evening, ...shop, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...inHand(here.deck), ...cards(here.deck)],
   };
 }
 
