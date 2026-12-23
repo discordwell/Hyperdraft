@@ -295,7 +295,7 @@ export function NightPick(props: AsListed & { readonly pick: RaisedCard; readonl
           {strip === undefined ? <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="sit" tips kindWord={false} /> : <Strip card={c} o={props.o.inner} alike={pick.alike} />}
         </UiButton>
       </Peekable>
-      {strip === undefined && <Alike n={pick.alike} hangs />}
+      {strip === undefined && <Alike n={pick.alike} hangs="under" />}
     </span>
   );
 }
@@ -329,7 +329,7 @@ export function NightKept(props: AsListed & { readonly kept: KeptCard; readonly 
           )}
         </span>
       </Peekable>
-      {strip === undefined && <Alike n={alike} hangs />}
+      {strip === undefined && <Alike n={alike} hangs="under" />}
     </span>
   );
 }
@@ -566,7 +566,7 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept
           </div>
           <ScrollMore list={list} name="night-list" bare />
         </div>
-        <div data-night-pane={String(at.card.uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", justifyContent: "center", gap: 26 }}>
+        <div data-night-pane={String(at.card.uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", gap: 14, paddingTop: 6 }}>
           <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2, textAlign: "center" }}>
             {LIST_LINE}
           </h2>

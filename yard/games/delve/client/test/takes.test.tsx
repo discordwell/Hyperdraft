@@ -13,11 +13,12 @@ class Subject extends Scene {
   override ridge(): this { return this; }
 }
 const EMPTY = "#FF00FF", SKY = new Set([EMPTY, tone(EMPTY, 1)]);
-/** A full hand's window at the desk, one of a card two blocks wide, a card's tallest, and a phone's block. */
+/** A full hand's window at the desk, one of a card two blocks wide, a card's tallest, a phone's block and the narrowest there is. */
 const WINDOWS: Readonly<Record<string, Window>> = {
   hand: { w: 154, h: 48, tall: 41, under: 3 },
   wide: { w: 340, h: 80, tall: 73, under: 3 },
   tall: { w: 154, h: 120, tall: 77, under: 17 },
+  block: { w: 64, h: 64, tall: 64, under: 0 },
   phone: { w: 64, h: 90, tall: 90, under: 0 },
 };
 
@@ -26,7 +27,7 @@ function black(take: Take, window: Window): readonly boolean[] {
   const { scene, eye } = framed(take, window.w, window.h);
   const s = new Subject();
   scene(s);
-  const parts = seen(s, window === WINDOWS["phone"] ? { ...eye, high: eye.high*1.4 } : eye, window, [EMPTY, EMPTY, EMPTY, EMPTY]);
+  const parts = seen(s, window.w === 64 ? { ...eye, high: eye.high*1.4 } : eye, window, [EMPTY, EMPTY, EMPTY, EMPTY]);
   for (;;) {
     const next = parts.next();
     if (next.done) return next.value.pixels.map((ink) => !SKY.has(ink));

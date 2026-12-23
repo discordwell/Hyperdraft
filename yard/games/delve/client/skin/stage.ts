@@ -340,8 +340,8 @@ export class FightStage {
       if (b.beat === "own" && b.move === ROW_LANDS) this.rowLands = t;
       if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, FALLS.ms);
       if (b.beat === "own" && b.move === LAST_BLOW) endMusic();
-      // One that strikes back as it falls comes to her where she stands at home.
-      if (b.beat === "own" && (b.move === LAST_BLOW || b.move === BOSS_FALLS) && !d.beats.some(x => runOf(x) !== null)) actor.wins();
+      // One that strikes back as it falls comes to her there, beside it (2026-12-23: she walked home under it, and its last number hung over the stage).
+      if (b.beat === "own" && (b.move === LAST_BLOW || b.move === BOSS_FALLS)) actor.wins();
       const hangs = hangsFor(b);
       if (hangs !== null) actor.said(t, t+hangs);
       if (b.beat === "own" && b.move === FIGHT_WON) this.flares = t+(b.n ?? 0);

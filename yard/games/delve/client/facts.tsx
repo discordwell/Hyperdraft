@@ -732,23 +732,19 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fell-discard", s, ["drawer:discard"]);
   });
 
-  // A row of the map with one way on, on Hard (LN42): the act's middle fight and its bunk's
-  // row before the boss stand alone, so the run goes straight on from the reward before the fight (core run/days.ts
-  // `startDay`; LN117 (2)), and the reward names the fight and what it pays. The forge's raises are taken on
-  // each reward first, since a raise left to take keeps the run page open (the forge is something to do). The way is
-  // fought by `walkOut`; each page is drawn with her own health.
+  // The rewards of an act on Hard (LN42), the way fought by `walkOut`, the forge's raises taken on each reward first, and
+  // each page drawn with her own health.
   //
   // T7 r11 fixer (2026-12-11, looker-screen 2, 3): the rewards the run meets to the act's end are frames too: the reward
   // after a plain fight chosen on the map, which says what it paid; and the reward of the act's last fight, at the act's end. A1 r2
   // (2026-12-12): the harder way is taken on each row that offers it until one has shown its keepsakes, then plain ways, and a reward
   // is a frame for each of these it shows; the run goes on into the next act when the first has not shown them all.
-  // ADDENDUM 10 item 7 (2026-12-19): the boss waits on the map, its one stop (content/map.ts `waits`), so the run page
-  // before it is a frame in place of the reward whose choice went straight into it.
-  moment("a row with one way on, on Hard, and the act's rewards after it", () => {
+  // ADDENDUM 10 item 7 (2026-12-19): the boss waits on the map, its one stop (content/map.ts `waits`), and that is a frame.
+  moment("the act's rewards, on Hard, to the next act", () => {
     const start = firstFight("hard");
     const own = { hp: start.inner.run.hp, maxHp: start.inner.run.maxHp };
     const shown = (x: S): S => withHealth(x, { hp: Math.min(own.maxHp, Math.max(1, own.hp - 20)), maxHp: own.maxHp });
-    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardKeepsake, FRAME.rewardPaid, FRAME.bossWay, FRAME.bossKeepsakes, FRAME.rewardActEnd];
+    const wanted: string[] = [FRAME.rewardKeepsake, FRAME.rewardPaid, FRAME.bossWay, FRAME.bossKeepsakes, FRAME.rewardActEnd];
     const got = new Set<string>();
     let s = withHealth(start, TOUGH);
     for (let i = 0; i < 200 && wanted.some((w) => !got.has(w)) && s.inner.screen.screen !== "over"; i++) {
@@ -774,10 +770,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         const o = look(s);
         const next = o.next ?? null;
         // A reward is a frame for each thing it shows: what the fight paid, and the fight its choice opens.
-        const ids = [...(o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [next.act !== null ? FRAME.rewardActEnd : FRAME.rewardOneWay])];
+        const ids = [...(o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [FRAME.rewardActEnd])];
         for (const id of ids) {
           if (got.has(id)) continue;
-          push(id, id === FRAME.rewardOneWay ? withHealth(s, own) : shown(s));
+          push(id, shown(s));
           got.add(id);
           if (id === FRAME.rewardPaid) push(FRAME.rewardWaits, withWaits(shown(s), WOLF_WAITS));
           // The act's seam: the step from the act's last reward goes on into the next act, with nothing played over it.

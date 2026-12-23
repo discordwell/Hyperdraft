@@ -20,7 +20,7 @@
 // credits, then the title.
 
 import type { CSSProperties, ComponentType, ReactNode } from "react";
-import { createElement, memo, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, memo, useMemo, useState } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -28,16 +28,16 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
 import { Descent, Garden, firstStyle, minePhoneStyle, mineStyle, nameStyle, newRunStyle } from "./skin/theatre.tsx";
-import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { CardsLevel } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { DealOffer, OneDeal, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { Card, OFFERS, Still, pixelsOf } from "./card.tsx";
-import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { Card, OFFERS, pixelsOf } from "./card.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -55,13 +55,13 @@ import { TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { BELT, FRAMED, WALL } from "./frame/asked.ts";
 import { Herself, hersIn } from "./frame/herself.tsx";
-import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
+import { TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, isRockWhole } from "./hillmap.tsx";
 import { rockOf, useDrawnAhead, useFirstPictures } from "./offered.tsx";
@@ -75,15 +75,15 @@ import { kingAsked, kingStartOf, leaveKing } from "./king.ts";
 import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } from "./climb.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
-import { BOARD, BOARD_ROUND, stoneOn } from "./blocks.ts";
+import { BOARD, stoneOn } from "./blocks.ts";
 import { ACTS } from "./skin/lastdig.ts";
 import { stopOf } from "./skin/wayside.ts";
-import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, Shape } from "./shape.tsx";
+import type { DelveObs, ForgePlace, GlyphName, Model, Next, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
+import { Deck, DiscardPile, DrawPile } from "./deck.tsx";
 import { Trader } from "./stall.tsx";
 import { useLively, usePace } from "./lively.ts";
-import { BLOW, Raising, StruckSheet, raisingIn, struck, useStone } from "./raise.tsx";
-import type { Stone } from "./raise.tsx";
+import { BLOW, raisingIn, useStone } from "./raise.tsx";
 import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
 import { comesUp } from "./stall-moves.tsx";
@@ -93,10 +93,11 @@ import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
-import type { EventChoiceView, EventPage as EventView } from "./event.ts";
+import type { EventChoiceView } from "./event.ts";
 import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
 import { DARK_DOES, HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { useListed } from "./listed.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SettingsBench } from "./bench.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader, inFrame } from "./phone/views.tsx";
@@ -143,22 +144,6 @@ export function OfferedCard(props: { readonly takes?: readonly string[]; readonl
       <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
         <Card face={f.face} w={at.w} h={at.h} zone={ZONE.reward} tips kindWord={false} textLeast={at.w === OFFERED.laid ? OFFERED.words : undefined} />
       </ActionButton>
-    </Peekable>
-  );
-}
-
-/**
- * A card of the deck, in the drawer, with its next tier on its peek. A drawer marks no card as come in after a shuffle,
- * nor any other difference that no longer matters to play (B5.15-shuffle-marks): the drawer's cards are drawn alike.
- */
-function DeckCard(props: { readonly card: CardView; readonly o: Observation }) {
-  const f = faceOf(props.card, props.card.uid, props.o);
-  const tip = useSaid(f.said);
-  return (
-    <Peekable card={props.card} uid={props.card.uid as unknown as number} o={props.o} w={CARD.w} h={CARD.h}>
-      <span {...tip} style={{ display: "inline-flex" }}>
-        <Card face={f.face} w={CARD.w} h={CARD.h} zone={ZONE.deck} tips kindWord={false} />
-      </span>
     </Peekable>
   );
 }
@@ -412,35 +397,18 @@ export const healedWords = (n: number, full: number, heals: NonNullable<DelveObs
   `Each fight you win${heals.byAct ? " in this act" : ""} gives back ${heals.n} health, up to your full ${full}.${n > heals.n ? ` Your cards and keepsakes gave ${n - heals.n} more.` : ""}`;
 
 /**
- * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: the act's end, the act's last
- * fight by name, any other as the next fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8: "Salt-Eels starts as
- * soon as you take a card or skip" read as a broken sentence, and it was the only word that Act 1 was over). T7 r11
- * fixer (2026-12-11, looker-screen 3): as whole sentences the reward before the Great Tor held 46 words at rest and the
- * one at the act's end 49, against the reward's own 30 (facts.tsx `budgets`), and the act's end said two heals in a row;
- * the heal the act's end gives back is now a mark by the health glyph beside these words (`NextFight`).
+ * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: that the act is over, or the
+ * run's first fight by name (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8). T7 r11 fixer (2026-12-11, looker-screen
+ * 3): as whole sentences the reward at the act's end held 49 words at rest, against the reward's own 30 (facts.tsx
+ * `budgets`), and said two heals in a row; the heal the act's end gives back is a mark by the health glyph beside these
+ * words (`NextFight`).
  */
-export function nextWords(next: Next): string {
-  if (next.act !== null) return `Act ${actWord(next.act - 1)} is over.`;
-  // The act's boss is "Next:" too, marked by the boss's tag beside it (`NextFight`). Regression (G2 r2,
-  // looker-first-timer F3): "Last fight: The Great Tor" under "You won the fight." read as the fight just won.
-  if (next.boss) return `Next: ${next.name}`;
-  // LN117 (2026-12-11, the maintainer): a fight the run goes straight on to, with no run page between, is named here,
-  // in few words, and its tags and tooltip say the rest.
-  return `Next: ${next.name}`;
-}
+export const nextWords = (next: Next): string => (next.act === null ? `Next: ${next.name}` : `Act ${actWord(next.act - 1)} is over.`);
 
-/** The tooltip of that line: when the next fight starts, what the act's end gives back, whether it is a harder fight, and the ore it pays, as its way on the run page says it. */
+/** The tooltip of that line: when the next fight starts, and what the act's end gives back. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
-  const when = "starts as soon as you take a card or skip";
-  if (next.act !== null) {
-    const heal = next.heal ?? 0;
-    return { title: `Act ${actWord(next.act)}`, line: `It ${when}${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
-  }
-  // A rest the run comes to on the way (the bunk's row before a boss) is said with the fight it leads to (A1 r2, LN162).
-  const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health.` : "";
-  if (next.boss) return { title: next.name, line: `The last fight of this act. It ${when}.${rest}` };
-  const pays = next.pay === undefined ? "" : ` Win it for ${next.pay.says} on top of what you dig.`;
-  return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} ${when}.${rest}${pays}` };
+  const heal = next.heal ?? 0;
+  return { title: next.act === null ? next.name : `Act ${actWord(next.act)}`, line: `It starts as soon as you take a card or skip${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
 }
 
 /** What a plain fight chosen on the map paid, as its reward's tooltip says it. At rest the reward draws the ore's number by its glyph (`Gain`). */
@@ -451,9 +419,6 @@ export const wonGoldWords = (n: number): string => `The fight paid ${n} gold.`;
 
 /** The ore a fight won dug, as its mark on the reward says it. */
 export const dugWords = (n: number, metal: number): string => `You dug ${n} ${metalName(metal)} ore in the fight.`;
-
-/** The word on the tag beside the act's boss a reward's choice opens: the map's word for its stop. */
-const BOSS_TAG = "Boss";
 
 /**
  * Something the reward gives, drawn as the run bar draws what it counts: the glyph (ore in its metal's ink) and "+N", with
@@ -473,7 +438,7 @@ export function Gain(props: { readonly glyph: GlyphName; readonly n: number; rea
   );
 }
 
-/** The reward's line for the fight its choice opens at once, with the tags the run page would have marked its way with, and the act's end's heal. */
+/** The reward's line for the fight its choice opens at once, and the act's end's heal. */
 export function NextFight(props: { readonly next: Next; readonly px?: number }) {
   const tip = useTip(nextTip(props.next));
   const heal = props.next.heal ?? 0;
@@ -482,13 +447,6 @@ export function NextFight(props: { readonly next: Next; readonly px?: number }) 
   return (
     <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: props.px ?? "var(--fs-md)", lineHeight: props.px === undefined ? `${NEXT_H}px` : 1.3, textAlign: "center" }}>
       <span>{nextWords(props.next)}</span>
-      {props.next.boss && props.next.act === null && (
-        <Tag glyph="boss" ring="var(--hot)" attrs={{ "data-boss-next": "" }}>
-          {BOSS_TAG}
-        </Tag>
-      )}
-      {props.next.harder === true && <HarderTag />}
-      {props.next.pay !== undefined && <OreTag pay={props.next.pay} />}
       {heal > 0 && <Gain glyph="health" n={heal} size={20} font="var(--fs-md)" says={nextTip(props.next)} attrs={{ "data-act-heal": String(heal) }} quiet={phone} />}
     </span>
   );
@@ -506,11 +464,7 @@ export const OPENING_RULE = "Work activates cards from left to right. Put a pick
 /** The run page's line under the place's name: what the player does here, and why. */
 export const RUN_LINE = "Choose your way down to the king.";
 
-/**
- * The forge's line. A1 r2 (2026-12-12, LN162): no reward's choice opens the next fight at once while the forge has a
- * raise to offer, since the map keeps its run page open for it (core run/days.ts `startDay`), so the forge's warning
- * that the next fight comes first went with the lead board's forced day.
- */
+/** The forge's line. */
 export const FORGE_LINE = "Raise a card with ore.";
 
 /** The height of the forge's own line over its tiles, the gap under it included. */
@@ -1152,73 +1106,6 @@ function Ending(props: Props) {
   );
 }
 
-/** The deck drawer: every card the run holds, as the fight draws it (its width and its tier on its face). */
-function Deck(props: Props) {
-  const o = props.model.obs;
-  if (o === null) return null;
-  return (
-    <>
-      <RunDeal />
-      <CardList cards={o.inner.run.deck} o={o.inner} />
-    </>
-  );
-}
-
-/**
- * A drawer's cards, two to a row; a line when it holds none. They scroll in the drawer's own box, whose strip says more
- * is below (the shell's ScrollMore). Regression (delve-wiki, 2026-12-21; chromium at 932 by 430, Names on, the deck
- * opened in a fight): in a box of their own inside the drawer's, the drawer's box never overflowed while a card's words
- * crossed its foot, and ScrollMore's room at the foot flipped every render (React's error 185): the page went blank.
- * On a desk that box of their own cut a card across its middle over an empty band, with nothing to say the list went
- * on (the owner's fresh player at 1728 by 934, 2026-12-22).
- */
-function CardList(props: { readonly cards: readonly CardView[]; readonly o: Observation; readonly none?: string }) {
-  if (props.cards.length === 0 && props.none !== undefined)
-    return (
-      <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
-        {props.none}
-      </p>
-    );
-  return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${CARD.w}px)`, gap: 8, marginTop: 8, justifyContent: "center", paddingBottom: 4 }}>
-      {props.cards.map((c) => (
-        <DeckCard key={c.uid} card={c} o={props.o} />
-      ))}
-    </div>
-  );
-}
-
-/** The order a pile's cards are shown in: by name, then tier, so the draw pile's order is never read from it. */
-const byName = (a: CardView, b: CardView): number => a.name.localeCompare(b.name) || a.tier - b.tier;
-
-/**
- * The cards in the draw pile, by name: the deck less the hand, the discard pile and what is out of the fight (the pack
- * shows the draw pile as a count; T7 r6 fixer, 2026-12-09, looker-first-timer F10). Empty off a fight.
- */
-export function drawPileOf(o: Observation): readonly CardView[] {
-  const e = o.screen.view === "encounter" ? o.screen : null;
-  if (e === null) return [];
-  const away = new Set<unknown>([...e.hand.map((h) => h.uid), ...e.discard.map((c) => c.uid), ...e.exhausted.map((c) => c.uid)]);
-  return o.run.deck.filter((c) => !away.has(c.uid)).sort(byName);
-}
-
-/** The discard pile's cards, by name; empty off a fight. */
-export function discardOf(o: Observation): readonly CardView[] {
-  return o.screen.view === "encounter" ? [...o.screen.discard].sort(byName) : [];
-}
-
-/** The draw pile's drawer: its cards, in no order a draw could be read from. */
-function DrawPile(props: Props) {
-  const o = props.model.obs;
-  return o === null ? null : <CardList cards={drawPileOf(o.inner)} o={o.inner} none="No cards are left to draw." />;
-}
-
-/** The discard pile's drawer. */
-function DiscardPile(props: Props) {
-  const o = props.model.obs;
-  return o === null ? null : <CardList cards={discardOf(o.inner)} o={o.inner} none="No cards are in the discard pile." />;
-}
-
 // ---- a rest, the trader, and what the run plays over a page ------------------------------------------------------
 
 /** A card drawn small: one of a night's list, or one taken out of the deck. */
@@ -1260,7 +1147,7 @@ export function SmallCard(props: { readonly layout: { readonly w: number; readon
 export function CardForGold(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly size: Size; readonly stock: Stock }) {
   const { size, stock } = props;
   const f = faceOf(props.face, props.uid, props.o);
-  const tip = useSaid({ title: f.said.title, line: `${props.line} ${f.said.line}`, ...whyMore(stock === "short", props.line, `Buy ${f.said.title}`) });
+  const tip = useListed({ title: f.said.title, line: `${props.line} ${f.said.line}`, ...whyMore(stock === "short", props.line, `Buy ${f.said.title}`) });
   const phone = useForm() === "phone";
   // A phone's trader lays her cards out at the room's read face (phone/views.tsx), its words at their own sizes; the
   // desk's shelves draw a card's layout at their size.

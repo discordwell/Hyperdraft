@@ -50,12 +50,16 @@ export class Scene {
   readonly halos: Halo[] = [];
   readonly shadows: Shadow[] = [];
 
-  /** Wren, her place at `at`, as `pose` differs from how she stands; or `only` her arms. */
-  her(pose: Partial<Body>, hands: Partial<Hands> = {}, { only, at = [0,0,0] }: { readonly only?: "arms"; readonly at?: V3 } = {}): this {
-    const m = new Model();
+  /** Wren, her place at `at`, as `pose` differs from how she stands; or `only` her arms; or her shadow on a rock behind her, `shade` times as large as she is. */
+  her(pose: Partial<Body>, hands: Partial<Hands> = {}, { only, at = [0,0,0], shade }: { readonly only?: "arms"; readonly at?: V3; readonly shade?: number } = {}): this {
+    const m = new Model(), from = this.blocks.length;
     wren(m, { ...REST, ...pose }, { lead: null, off: null, ...hands }, only);
     // She is built looking at the viewer, the foe at her model's left.
     for (const b of m.blocks()) this.lay({ ...b, middle: past(at, [5-b.middle[0], b.middle[1], b.middle[2]-3.5], 1), axes: b.axes.map(([x,y,z]) => [-x,y,z]) as unknown as Axes });
+    if (shade !== undefined) {
+      const dark = this.blocks.splice(from).map((b): Block => ({ ...b, ink: I.coal, grain: "rock", light: -4 }));
+      return this.put(dark, at, [[1,0,0],[0,1,0],[0,0,1]], shade, at);
+    }
     return only === undefined ? this.shadow(at[0]+(pose.x ?? 0), at[2], 22) : this;
   }
 

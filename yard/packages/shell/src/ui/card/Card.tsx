@@ -726,8 +726,8 @@ function wordsAt(text: HTMLElement, px: number): Worded | null {
     for (const broken of [false, true]) {
       text.toggleAttribute("data-broken", broken);
       if (!broken && !goesOn(text)) continue;
-      // The first thing is read in one look, so it stands on one line.
-      const lines = words.querySelector(".card-first")?.getClientRects().length ?? 1;
+      // The first thing is read in one look, so it stands on one line, or on those a game has set it on.
+      const said = words.querySelector(".card-first"), lines = (said?.getClientRects().length ?? 1) - (said?.textContent?.match(/\n/g)?.length ?? 0);
       if ((lines > 1 && step !== steps.at(-1)) || text.scrollWidth > text.clientWidth || wordsPast(text, "across") > WORDS_PAST_FIT) break;
       return { px, first, broken, tall: words.offsetHeight };
     }
@@ -981,7 +981,7 @@ export function Card(props: CardProps) {
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = title.trim().includes(" ");
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
-  const names = nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name) : nameSteps(narrow, words);
+  const names = nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name, kept.whole) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   /** Its words stand under `first`, with no signs among them, and its window has what they leave (`WORDED`). */
   const worded = f.first !== undefined, wordsLeast = textLeast ?? (phone ? Math.max(PHONE.rules, Math.min(WORDED.phone.most, Math.round(h / WORDED.phone.perPx))) : TEXT_SIZES.at(-1)!);

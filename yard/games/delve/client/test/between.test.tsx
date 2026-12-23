@@ -399,7 +399,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       return withOre({ ...s, inner: { ...s.inner, run: { ...s.inner.run, deck: Object.fromEntries(kinds.map((card, i) => [i + 1, { ...one, card, tier: 1, uid: i + 1 }])) } } } as unknown as DelveState, { "2": 99 });
     };
     // Cards with dig on; the same with three rows of tiles; a keepsake; cards under the next fight's line, no raise in reach.
-    const pages = [frame("reward"), many(frame("reward")), frame("reward-keepsake"), frame(FRAME.rewardOneWay)];
+    const pages = [frame("reward"), many(frame("reward")), frame("reward-keepsake"), frame(FRAME.rewardActEnd)];
     expect(new Set(pages.map((s) => (engine.observe(s).next ?? null) === null)).size, "one names the next fight and one does not").toBe(2);
     for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720], [1024, 768]] as const) {
       const tops = pages.map((s) => forgeTopOf(pageOf(storeOf(s), boxOf(w, h))));
@@ -675,17 +675,17 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   });
 
   // Regression (the page looked at by hand at 1728 by 934, 2026-12-22): the count sat on the card's lower corner, over the last number on Brace.
-  it("hangs a listed card's count under its frame, over nothing the card says", () => {
+  it("hangs a listed card's count from its frame, over nothing the card says", () => {
     const store = bunk();
     store.send({ kind: "local", msg: { t: "night", open: "sit" } });
     const counts = tagsWithAttr(pageOf(store), "data-alike");
     expect(counts.length).toBeGreaterThan(0);
     for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
-    // At the fire (2026-12-23, seen on a phone) it is how many burn, and stands over the picture's lower edge.
+    // At the fire it is how many burn, and hangs over the card's top.
     store.send({ kind: "local", msg: openNight("burn") });
     const burns = tagsWithAttr(pageOf(store), "data-alike");
     expect(burns.length).toBeGreaterThan(0);
-    for (const t of burns) expect(t).toMatch(/[";]bottom:44%/);
+    for (const t of burns) expect(t).toMatch(/[";]bottom:calc\(100% - 1px\)/);
   });
 
   // 2026-12-23, the coordinator: the page is the place itself, "clear with the words covered", and "the roofs whole on the phone".
@@ -1132,18 +1132,23 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     expect(peeks(pageOf(storeOf(s)))).toBe(cards.length + forgeTiles(o, o.legal).length);
   });
 
-  it("on the trader: each card she trades or sells, and each card of the pack", () => {
+  it("on the trader: each card she trades or sells, and each kind of card in the pack", () => {
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
     // Her opened deck's cards are the shell's to raise (ui/TakeOut.tsx).
-    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + o.inner.run.deck.length);
+    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + new Set(o.inner.run.deck.map((c) => `${c.card}:${c.tier}`)).size);
   });
 
-  it("in the deck's drawer: every card of the deck", () => {
+  it("in the deck's drawer: every kind of card in the deck", () => {
     const store = storeOf(frame("run"));
     const deck = viewOf(store, client.views.drawers[DRAWER.deck]!);
-    expect(peeks(deck)).toBe(engine.observe(frame("run")).inner.run.deck.length);
+    const held = engine.observe(frame("run")).inner.run.deck, kinds = new Set(held.map((c) => `${c.card}:${c.tier}`));
+    expect(peeks(deck)).toBe(kinds.size);
+    // Those just alike stand once, with how many there are.
+    const more = [...deck.matchAll(/data-alike="(\d+)"/g)].map((m) => Number(m[1]) - 1);
+    expect(more.length).toBeGreaterThan(0);
+    expect(more.reduce((n, x) => n + x, kinds.size)).toBe(held.length);
   });
 });
 

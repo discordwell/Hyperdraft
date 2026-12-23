@@ -167,7 +167,9 @@ function Block(props: {
   const sand = b.sand === undefined || props.covered ? null : b.sand;
   const rows: readonly Listed[] = !phone ? props.signs : [...props.signs, ...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...(sand === null ? [] : [{ glyph: "tier", n: sand, ...sandWords(sand) }]), ...(seamHere === null ? [] : [{ glyph: "seam", n: course.seam.ore, title: seamHere.title, line: seamHere.line }]), ...builtListed(built), ...props.listed];
   // Its page in the wiki: the card that stands on it, else the block's.
-  const tip = useSaid(listedWords(phone && props.covered ? { title: props.coveredBy ?? words.title, line: "" } : words, rows), { focusable: false, page: standing === undefined ? "t:block" : cardPage(standing.card) });
+  // Where its own line says its frost, no row under it says the same again (2026-12-23).
+  const says = b.rime && s === null && words === rest && !props.covered;
+  const tip = useSaid(listedWords(phone && props.covered ? { title: props.coveredBy ?? words.title, line: "" } : words, says ? rows.filter((x) => x.glyph !== "frozen") : rows), { focusable: false, page: standing === undefined ? "t:block" : cardPage(standing.card) });
   // Under a laid card on a phone the block is no anchor of its own: the card covers it whole, so no finger reached it, and
   // the card's words list what the block's would (Course `coveredListed`; delve-merge, 2026-12-20, the phone checks).
   const under = phone && props.covered;
