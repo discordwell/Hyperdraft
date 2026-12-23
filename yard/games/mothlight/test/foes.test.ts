@@ -912,6 +912,13 @@ describe("a second wave", () => {
     }
   });
 
+  // One, two or three cards a turn, always the number that left the Organist at Rest, held a fight still for fifty turns (2026-12-23).
+  it("strikes with every move of a foe whose move your cards choose", () => {
+    const chosen = Object.values(built.content.enemies).filter((e) => (e.mech?.["foes"] as readonly { is: string }[] | undefined)?.some((t) => t.is === "dial"));
+    expect(chosen.map((e) => e.name).sort()).toEqual(["Bottlecap", "Star Dial", "The Organist"]);
+    for (const e of chosen) for (const a of e.pattern.actions) expect(JSON.stringify(a), `${e.name}: ${a.name}`).toContain('"op":"attack"');
+  });
+
   // Rest was told of the Organist, and a guest's Sea Wall felled the one before him as the turn ended: he came with Bass, for 37 (2026-12-22).
   it("says of one that turns with each card what it comes with on the next, and what if your turn's end brings it", () => {
     const eels = down(play(down(fight("2_organ", Array.from({ length: 20 }, () => "flash"), { hp: 500 })), "play:1:e1", "endTurn:"));
