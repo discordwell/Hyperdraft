@@ -8,7 +8,7 @@ import type { CardKey } from "../content/keys.ts";
 import { STARTER, fight } from "../content/keys.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
-import { lineFor, spotFight, standing, trickNow, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
+import { lineFor, spotFight, standing, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
 const uids = (s: GameState): number[] => standing(s).map((e) => e.uid);
 const wordsOf = (s: GameState, foe = uids(s)[0]!): string => viewOf(s).lands.find((l) => l.foe === foe)!.words;
@@ -98,13 +98,12 @@ it("A Long Way for a Bag: each of the two takes 10 coin and no health", () => {
   expect([next.run.gold, next.run.hp]).toEqual([80, 999]);
 });
 
-it("The Stairs of Old: what stays of her line is swept up after a landing short of the number, and not after one over it", () => {
-  const S = edit(game, unhurt(spotFight("a3-famous", { parts: ["bolts"] })), (es) => void (trickNow(es.state)!.n = 9000));
-  const line = (each: number): GameState => tricksFor(S, [[each, "spin"], [each, "grind"]]);
-  const stays = (s: GameState): number => lineIn(game, clear(s)).cards.length;
-  expect([does(line(2000)), does(line(3000))]).toEqual([["polish", 1], ["polish", 0]]);
-  expect([wordsOf(line(2000)).includes("sweeps up"), wordsOf(line(3000)).includes("sweeps up")]).toEqual([true, false]);
-  expect([stays(line(2000)), stays(line(3000))]).toEqual([0, 1]);
+it("The Stairs of Old: has seen it before, so in her next turn a trick like the one before it scores nothing", () => {
+  const s = lineFor(unhurt(spotFight("a3-famous")), 9000);
+  expect(does(s)).toEqual(["heckle", 1]);
+  expect(wordsOf(s)).toContain("Who steps in has seen it before");
+  const next = clear(s);
+  expect([viewOf(s).marks.heckled, viewOf(next).marks.heckled, viewOf(endTurn(game, next, "ride").state).marks.heckled]).toEqual([false, true, false]);
 });
 
 it("The Ditch: a landing goes no further than the one she lands on", () => {

@@ -213,7 +213,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return;
       case "heckle":
         s.heckled = true;
-        emitMech(es, LINE, FOE_EV.heckled, 1, () => `${foeName(es, by)} has seen it before: next turn a trick of the same kind as the one before it scores nothing.`);
+        emitMech(es, LINE, FOE_EV.heckled, 1, () => `${foeName(es, by)} has seen it before: next turn a trick of the same kind as the one before it scores nothing.`, by === null ? undefined : { foe: by });
         return;
       case "frame":
         if (by !== null) frame(es, s, by);
@@ -469,14 +469,6 @@ export function robs(es: EncSim, k: number, by: EnemyUid): void {
   takeCoin(es, k, (took) => `${foeName(es, by)} takes ${took} coin.`, by);
 }
 
-/** What stayed in the line as she landed goes, with what it had on the bar. */
-export function sweepStayed(es: EncSim, s: LineState, by: EnemyUid): void {
-  const kept = s.cards.filter((c) => c.kept === true);
-  if (kept.length === 0) return;
-  s.cards = s.cards.filter((c) => c.kept !== true);
-  offLine(es, s, kept, by);
-}
-
 /**
  * Polish and the Receiver's reach: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
  * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. In the last fight a trick the crowd called goes
@@ -491,18 +483,13 @@ export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null)
     taken.push(c);
     s.cards.splice(s.cards.indexOf(c), 1);
   }
-  if (taken.length > 0) offLine(es, s, taken, by);
-}
-
-/** The points and symbols of cards already out of the line go with them. */
-function offLine(es: EncSim, s: LineState, taken: readonly LineCard[], by: EnemyUid | null): void {
+  if (taken.length === 0) return;
   for (const c of taken) {
-    if (c.plain) s.plainPoints = Math.max(0, s.plainPoints - c.points);
-    else s.trickPoints = Math.max(0, s.trickPoints - c.points);
+    s.trickPoints = Math.max(0, s.trickPoints - c.points);
     for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - c.put[kind]);
   }
   const names = taken.map((c) => cardName(es, c.uid)).join(" and ");
-  emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`, by === null ? undefined : { foe: by });
+  emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`);
 }
 
 /** The framer takes the best trick of a riding line that no one has in a frame: it scores only when she lands on him, or once he falls. */

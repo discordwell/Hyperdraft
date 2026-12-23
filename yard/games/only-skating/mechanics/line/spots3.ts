@@ -9,9 +9,8 @@ import { letGo } from "../debt/fight.ts";
 import { debtOf, debtsOwed } from "../state.ts";
 import type { Kind, LineCard, LineState, SpotPay } from "../types.ts";
 import { KINDS } from "../types.ts";
-import { alikes, cuts, hangsBest, ropesOff, sawIt, sweeps, takesBlock, takesCoin } from "./arrives.ts";
+import { alikes, cuts, hangsBest, ropesOff, sawIt, seenBefore, takesBlock, takesCoin } from "./arrives.ts";
 import { rideTrickOf } from "./bar.ts";
-import { staysNow } from "./effects.ts";
 import { FOE_EV, polish } from "./foes.ts";
 import { wouldHit } from "./grows.ts";
 import { carryOrder, landingOf } from "./landing.ts";
@@ -55,13 +54,8 @@ const ledge = (hard: boolean): number => (hard ? 2 : 1);
 const THIRD = 3;
 const third = (hard: boolean): number => (hard ? 4 : 3);
 
-/** The health a landing on the stairs costs that is no bigger than the number on the wall. */
-const steps = (hard: boolean): number => (hard ? 3 : 2);
-/** What whoever steps in makes of the number on the wall: half as much again. */
-const topped = (n: number): number => Math.ceil(n * 1.5);
-function tops({ es, now }: SpotAt): void {
-  if (theirs(es).some((uid) => justIn(es, uid))) now.n = topped(now.n);
-}
+/** Twelve steps down cost her so much health, until she has landed more than she ever did. */
+const steps = (hard: boolean): number => (hard ? 6 : 4);
 
 /** What comes down the Ditch hits her for so much, whoever it takes. */
 const flood = (hard: boolean): number => (hard ? 20 : 14);
@@ -470,34 +464,20 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es }) => (theirs(es).length === 1 ? 0.6 : 0),
   },
   "a3-famous": {
-    says: (h) => `Beat the number on the wall and it goes up. Fall short: ${steps(h)} health.`,
-    rule: (h) => `The number begins at your biggest landing at any ordinary fight of this run, and every bigger one here takes its place. Whoever steps in tops it by half. The first of them pays a Fix, for one of the cards you did it with. A landing that doesn't beat it costs you ${steps(h)} health, unless it wins the fight, and whoever steps in after it sweeps up what stayed of your line.`,
+    says: (h) => `Land your biggest ever here. Every landing till then costs you ${steps(h)} health.`,
+    rule: (h) => `Once in the fight, land for more than your biggest landing at any ordinary fight of this run. It pays a Fix, for one of the cards you did it with. It is twelve steps down: until you have, each landing costs you ${steps(h)} health, unless it wins the fight. Whoever steps in has seen it all before: in your next turn a trick of the same kind as the one before it scores nothing.`,
     name: "A new number",
     thing: "wall",
     pays: [{ pays: "fix" }],
     allFight: true,
-    again: true,
-    arrives: (at, landing) => sweeps((landing?.deals ?? landsFor(at)) > at.now.n ? 0 : staysNow(at.es, at.s).cards.size, "He sweeps up what stays of your line, unless the landing beat the number on the wall."),
+    arrives: seenBefore,
     opens: ({ s, now }) => void (now.n = s.record?.best ?? 0),
-    swings: (at, landing) => {
-      const stands = Math.max(at.now.n, landing?.deals ?? landsFor(at));
-      return { n: 0, says: stands === 0 ? "" : `Who steps in tops the number: ${number(topped(stands))} to beat.` };
-    },
-    ended: (at, end) => {
-      if (end.t === "land") tops(at);
-    },
-    landCosts: ({ es, now }, landing) => (landing.deals <= now.n ? { n: steps(isHard(es)), says: `Twelve steps down: you lose ${steps(isHard(es))} health.` } : null),
+    landCosts: ({ es, now }, landing) => (now.state === "open" && landing.deals <= now.n ? { n: steps(isHard(es)), says: `Twelve steps down: you lose ${steps(isHard(es))} health.` } : null),
     does: ({ es, s, now }, end) => {
       if (end.t !== "land" || end.landing.deals <= now.n) return null;
-      if (now.on.length > 0) return { n: end.landing.deals, step: true, says: `${number(end.landing.deals)} goes up on the wall.` };
       const fixable = new Set(upgradable(es.game, es.run).map((c) => c.uid as number));
       const with_ = [...new Set(s.cards.map((c) => c.uid))].filter((uid) => fixable.has(uid));
       return { n: end.landing.deals, says: `${number(end.landing.deals)} goes up by your name.`, pays: [{ pays: "fix", ...(with_.length === 0 ? {} : { of: with_ }) }] };
-    },
-    did: (at, _, did) => {
-      at.now.n = did.n;
-      at.now.on = [1];
-      tops(at);
     },
     note: ({ now }) => (now.n === 0 ? null : `${number(now.n)} to beat`),
     at: () => 0,

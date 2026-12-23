@@ -794,7 +794,6 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return kind === undefined ? [] : [stamp(HERO, `no-${kind}`)];
     }
     case FOE_EV.polished:
-      return [...stepsUp(e, cue, at), hold(HOLD.line, at.level)];
     case FOE_EV.eaten:
     case FOE_EV.freed:
       return [hold(HOLD.line, at.level)];

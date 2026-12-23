@@ -328,7 +328,7 @@ export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly 
  * for nothing as the line stands; the kind of trick or the card it is about; what it goes by, and what a landing now would bring,
  * a sentence each.
  */
-export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "polish"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly asks: string; readonly says: string };
+export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly asks: string; readonly says: string };
 
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
 export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string };

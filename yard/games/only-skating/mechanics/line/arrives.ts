@@ -9,7 +9,7 @@ import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Kind, LineCard, LineState, SpotArrival } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { mostOn } from "./bar.ts";
-import { cardName, hang, hush, lineEnemyOp, robs, rope, sweepStayed } from "./foes.ts";
+import { cardName, hang, hush, lineEnemyOp, robs, rope } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${numberWord(n)} cards`);
@@ -44,8 +44,8 @@ export const takesCoin = (n: number): SpotArrival => ({ does: "fee", n, asks: `E
 /** The first trick of her next turn, for nothing. */
 export const sawIt = (): SpotArrival => ({ does: "hush", n: 1, asks: "He has seen your next trick: the first of your next turn scores nothing.", says: "Who steps in has seen it coming: your next turn's first trick scores nothing." });
 
-/** What stayed of her line. */
-export const sweeps = (n: number, asks: string): SpotArrival => ({ does: "polish", n, asks, says: n === 0 ? "" : "Who steps in sweeps up what stays of your line." });
+/** The crowd's word for a trick like the last one, for her next turn. */
+export const seenBefore = (): SpotArrival => ({ does: "heckle", n: 1, asks: "He has seen it all before: next turn a trick of the same kind as the one before it scores nothing.", says: "Who steps in has seen it before: next turn, two of a kind in a row, and the second scores nothing." });
 
 /** How many tricks of the line are of the same kind as the one before them. */
 export function alikes(s: LineState): number {
@@ -70,7 +70,7 @@ export function arrives(es: EncSim, s: LineState, uid: number, a: SpotArrival): 
       return robs(es, a.n, by);
     case "hush":
       return hush(es, s, by);
-    case "polish":
-      return sweepStayed(es, s, by);
+    case "heckle":
+      return lineEnemyOp.apply(es, s, "heckle", 1, by);
   }
 }
