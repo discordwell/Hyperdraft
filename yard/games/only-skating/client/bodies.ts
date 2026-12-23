@@ -28,7 +28,8 @@ type ByItself = {
 };
 /**
  * One that the figure drawn in code poses, unseen, by the names of its joints (the shell's cinema/figure/follow.ts), as she
- * is through every trick of hers. `keeps`: what of that figure is still seen, her board.
+ * is through every trick of hers. `keeps`: what of that figure is still seen, by what its name begins with: what a god has
+ * changed on her (skin/changes.ts).
  */
 type Posed = { readonly posed: true; readonly keeps: readonly string[] };
 export type Body = (ByItself | Posed) & {
@@ -53,6 +54,8 @@ export const BODIES = {
   trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, strikes: { blow: "lunge", club: "butt", fist: "butt" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
   bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
+  // Scuff, on a board of her own file's.
+  scuff: { posed: true, keeps: [] },
 } as const satisfies Readonly<Record<string, Body>>;
 export type BodyId = keyof typeof BODIES;
 
@@ -74,8 +77,9 @@ export type Wears = {
 /** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
 const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
 const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.56 }, crest: 1.1, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
-/** Whose body each foe has, and she (`player`) once she has one. */
+/** Whose body each foe has, and she (`player`). */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
+  player: { body: "scuff", tall: 1 },
   brute: { body: "brute", tall: 0.966 },
   trooper: { body: "trooper", tall: 0.98 },
   unpaid: { body: "trooper", tall: 0.98 },
