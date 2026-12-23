@@ -797,7 +797,7 @@ const ultimateWords = (ks: readonly Kind[]): string => capitalize(andList(ks.map
  * question mark where a move of theirs is hidden, after what is sure whatever he does (`own`).
  */
 function harmOf(a: End["after"], hp: number | null, own = 0): { readonly sign: GlyphName; readonly says: string; readonly pays?: true } {
-  if (a === null) return own === 0 ? { sign: "unknown", says: "" } : { sign: "health", says: `−${own} − ?` };
+  if (a === null) return own === 0 ? { sign: "health", says: "−?" } : { sign: "health", says: `−${own} − ?` };
   if (a.bail !== undefined) return { sign: "health", says: `0 → ${a.bail}`, pays: true };
   if (hp !== null && hp > 0 && a.takes >= hp) return { sign: "health", says: `${hp} → 0` };
   if (a.takes === 0) return { sign: a.blocked > 0 ? "guard" : "health", says: "0" };
