@@ -190,7 +190,7 @@ let read = null
 function fires(t, v) {
   const b = root.querySelector('[data-key="fire"]'); if (!b) return
   const say = (text, cls = '') => { const k = b.querySelector('kbd'); b.className = `fire ${cls}`; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: text }), k) }
-  if (!v.me.fires && !rules.legal(t.state).some((k) => k.key === 'fire')) return say('Fire')
+  if (!v.me.fires && !rules.legal(t.state).some((k) => k.key === 'fire')) return say(`Fire<small>${v.me.silent ?? ''}</small>`)
   if (read?.state !== t.state) read = { state: t.state, turn: coming(rules, v.me.fires ? t.state : rules.step(t.state, 'fire').state, 1).turns[0] }
   const { turn } = read, guns = v.me.bays.filter((c) => c.n).length, goes = new Set(turn.events.filter((e) => e.t === 'gun').map((e) => e.bay)).size, whole = new Set(v.foes.map((q) => q.id)), met = new Set(turn.shots.filter((s) => s.guns).flatMap((s) => s.hits.map((h) => h.to)))
   const breaks = turn.gone.filter((e) => e.why === 'destroyed' && whole.has(e.id) && met.has(e.id)).map((e) => name(v.foes.find((q) => q.id === e.id)))
