@@ -64,7 +64,7 @@ function storeOf(state: GameState): Store<Shape> {
 }
 
 function boxAt(w: number, h: number): DesignBox {
-  const b = boxFor({ w, h });
+  const b = h < 500 ? boxFor({ w, h }, "phone") : boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box as DesignBox;
 }
@@ -127,6 +127,38 @@ const BLOCK: readonly BlockCell[] = [
   { heads: 2, kinds: ["beast_moth", "beast_chair"], classes: ["safe", "safe"], days: 4, hundred: false },
   { heads: 1, kinds: ["beast_guard"], classes: ["euclid"], days: 103, hundred: true },
 ];
+
+describe("a page that leaves", () => {
+  /** The first room, as he goes into it. */
+  const fight = (() => {
+    let s = newRun(game, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE });
+    for (let i = 0; i < 9 && obsOf(s).screen.view !== "encounter"; i++) {
+      const r = step(gameForRun(game, s.run), s, obsOf(s).legal[0]!.action);
+      if (!r.ok) throw new Error("the way in was refused");
+      s = r.state;
+    }
+    return s;
+  })();
+  const { run, rest, reward, services } = viewsOf(null);
+
+  // Regression (2026-12-23, filmed): as he went into a fight, the fight's actions stood over the plan as buttons, eleven
+  // reading PLAY and one ENDTURN. The run's page is on the choice's board here: one with a way on has the same view.
+  it.each([
+    ["the plan", "choice", run],
+    ["the Rest room", "choice", rest],
+    ["the reward", "card", reward],
+    ["the shop", "fence", services["fence"]],
+    ["Ruth's page", "study", services["study"]],
+  ] as const)("%s has none of the next page's actions on it, on a desk and on a phone", (_, at, View) => {
+    const next = modelOf(obsOf(fight));
+    expect(next.legal.map((l) => l.action.t)).toEqual(expect.arrayContaining(["play", "endTurn"]));
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) {
+      const markup = renderView(fight, View, { ...next, shown: obsOf(PAGES.get(at)!) }, w, h);
+      expect(markup.length).toBeGreaterThan(1000);
+      expect(next.legal.filter((l) => markup.includes(`data-action-key="${l.key}"`)).map((l) => l.key)).toEqual([]);
+    }
+  });
+});
 
 describe("a boss's trophies (screens.json 'Boss relic choice': one of three from the boss's own room, or none)", () => {
   /** A reward page offering the boss's three trophies, after the act's boss: the core's own queue with a boss's relic choice at its head. */

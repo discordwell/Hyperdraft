@@ -3,6 +3,8 @@
 // table cuts them (VOICE.md, the act card; BUILD-WORDS W3). And a beat's wordless panel (core `beatOpened.panel`, the
 // Ball's rupture), full bleed, no words.
 
+import { useEffect } from "react";
+import { sound } from "../audio/door.ts";
 import type { ActCard as Card, BeatPanel } from "../shared/app/store.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { STAGE } from "../shared/layout/stand.ts";
@@ -13,14 +15,15 @@ const ORDINAL = ["", "ONE", "TWO", "THREE"] as const;
 
 export function ActCard(props: { readonly card: Card }) {
   const c = props.card;
+  useEffect(() => sound("place"), [c.act]);
   return (
-    <div data-region="act-card" data-act-card={c.act} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", overflow: "hidden", background: "var(--ink)", pointerEvents: "none", containerType: "size" }}>
+    <div data-region="act-card" data-act-card={c.act} className="act-card" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", overflow: "hidden", background: "var(--ink)", pointerEvents: "none", containerType: "size" }}>
       {/* Full bleed at its own shape: its sides cut on a screen narrower than 16:9, its top and foot on a wider one. */}
       <WholePicture bg={`bg/act/${c.act}`} act={c.act} figures={[{ who: "augie", pose: "idle", x: 0.66 }]} style={{ width: `max(100cqw, ${100 / STAGE.aspect}cqh)`, left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}>
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "26%", background: "linear-gradient(to bottom, transparent, var(--ink))" }} />
       </WholePicture>
       <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "clamp(400px, 40%, 560px)", padding: "72px 48px", gap: 12, justifyContent: "center", background: "linear-gradient(to right, var(--ink) 70%, transparent)" }}>
-        <h1 style={{ fontSize: "calc(var(--fs-title) * 1.4)", lineHeight: 0.9, margin: 0, letterSpacing: "0.06em" }}>ACT {ORDINAL[c.act] ?? c.act}</h1>
+        <h1 className="act-word" style={{ fontSize: "calc(var(--fs-title) * 1.4)", lineHeight: 0.9, margin: 0, letterSpacing: "0.06em" }}>ACT {ORDINAL[c.act] ?? c.act}</h1>
       </div>
     </div>
   );

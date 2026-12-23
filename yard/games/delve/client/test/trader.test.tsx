@@ -15,6 +15,7 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { skinCss } from "../../../../packages/shell/src/theme/css.ts";
+import { blockCss } from "../blocks.ts";
 import { CARD_CSS } from "../../../../packages/shell/src/ui/card/style.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
@@ -714,7 +715,7 @@ describe("taking a card out for gold (LN539)", () => {
 // on each of her pages is measured off its markup against what it stands on (test/legible.ts: the shell's stylesheets,
 // every fill and opacity composited, her scene's inks behind words with no fill of their own), held to WCAG AA.
 describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () => {
-  const css = skinCss(voxel) + CARD_CSS;
+  const css = skinCss(voxel) + CARD_CSS + blockCss();
   /** Every ink of her scene at `w` by `h`, in any act. */
   const behindAt = (w: number, h: number): string[] => [...new Set(ACTS.flatMap((place) => sceneAt(w, h, place).r.pixels))];
   const read = (store: Store<Shape>, w = 1440, h = 900) => wordsOn(pageOf(store, w, h), css, behindAt(w, h));

@@ -171,6 +171,8 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   // Her lamp is the brightest; the rooms behind her keep a little of theirs, and each tunnel's end has light on it.
   seats.forEach((s, i) => {
     if (dug(i)) r.lamp(mid(s), s.y + s.h * 0.6, DEEP - 3, Math.max(s.w, s.h) * (i === hill.at ? 1 : 0.66));
+    // Hers stands beside her (`wrenIn`), and lights the room as it flickers.
+    if (i === hill.at) r.lives("light", s.x + 7, s.y + 1, 0, 10, 14, 1);
   });
   hill.ways.forEach((o, i) => {
     const l = lines[i]!, to = seats[o.to]!;
@@ -190,6 +192,10 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
       if (mouth !== undefined && x + 6 > mouth.x && x < mouth.x + mouth.w) continue;
       r.box(x, top - 2, -1, 6, 4, DEEP + 20, I.turf, "leaf", 1, seed);
       r.box(x + (seed % 4), top - 4, -1, 3, 4, 2, I.turf, "leaf", -2, seed);
+      if (seed % 6 === 1) {
+        for (const [b, high] of [3, 6, 4].entries()) r.box(x + 2 * b, top + 1, 4, 2, high, 2, I.turfLit, "leaf", -2, seed);
+        r.lives("tuft", x, top + 2, 4, 6, 6, 2);
+      }
     }
     if (mouth !== undefined) {
       for (const side of [0, 1]) for (let i = 0; i < 2; i++) r.box(mouth.x + (side ? 2 * B - i : i - 7), top + 1 + i * 4, -1, 7, 4, 8, I.stone, "rock", -i, i + side);

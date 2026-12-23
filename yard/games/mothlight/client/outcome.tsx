@@ -38,6 +38,8 @@ export function readFrom<T extends object>(obs: T, state: GameState): T {
   return obs;
 }
 
+export const stateOf = (obs: object): GameState | undefined => states.get(obs);
+
 const flat = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
 const unseen = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMoved" && (e.from === "unseen" || e.to === "revealed"));
 

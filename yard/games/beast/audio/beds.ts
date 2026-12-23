@@ -18,7 +18,7 @@ export type BedId = "cell" | "deep-cells" | "offices" | "yard" | "boss" | "gate"
 /** A bed as beast pins it: the report's facts, the page and file it comes from, how it is cut, and where it plays. */
 export type BeastBed = {
   readonly id: BedId;
-  /** The built files' name: `<file>.webm`, `<file>.m4a`. */
+  /** The built files' name: `<file>.webm`, `<file>.m4a`. It says how the bed is made, so a machine that has it as it was makes it anew by itself, and one that has it does nothing. */
   readonly file: string;
   readonly title: string;
   readonly author: string;
@@ -35,8 +35,8 @@ export type BeastBed = {
   readonly seconds: number;
   /** The OpenGameArt page and the exact file link it lists. */
   readonly page: { readonly site: "oga"; readonly page: string; readonly file: string };
-  /** Played as published, its leading and trailing silence cut. */
-  readonly cut: { readonly kind: "track" };
+  /** Its leading and trailing silence cut; a fight's is evened too (`EVEN`). */
+  readonly cut: { readonly kind: "track"; readonly even?: number };
   readonly channels: 2;
   /** Where it plays and why it was chosen, in a line. */
   readonly plays: string;
@@ -44,9 +44,17 @@ export type BeastBed = {
 
 const oga = (slug: string, file: string): BeastBed["page"] => ({ site: "oga", page: `https://opengameart.org/content/${slug}`, file: `https://opengameart.org/sites/default/files/${file}` });
 
+/**
+ * How far a swell of a fight's bed may stand over the rest of it, dB: under his blows and theirs, never over them. Act 1's
+ * rose 11 over, right on a guard's hit, and lay under hearing for half its length (2026-12-23). The files are named by it.
+ */
+const EVEN = 4;
+const HOME: ReadonlySet<BedId> = new Set(["cell", "ending"]);
+
 function bed(id: BedId, slug: string, file: string, facts: { readonly title: string; readonly author: string; readonly sha256: string; readonly seconds: number }, plays: string): BeastBed {
   const page = oga(slug, file);
-  return { id, file: id, ...facts, licence: "CC0", evidence: page.page, source: page.file, bus: "music", page, cut: { kind: "track" }, channels: 2, plays };
+  const even = HOME.has(id) ? null : EVEN;
+  return { id, file: even === null ? id : `${id}-even${even}`, ...facts, licence: "CC0", evidence: page.page, source: page.file, bus: "music", page, cut: even === null ? { kind: "track" } : { kind: "track", even }, channels: 2, plays };
 }
 
 export const BEDS: readonly BeastBed[] = [

@@ -5,6 +5,7 @@
 
 import type { ActNo, ActionType, LeadId, LeadView } from "@yard/core";
 import type { Told } from "@yard/content-noir";
+import type { Filled } from "./found.ts";
 
 export type JournalEntry = {
   readonly key: string;
@@ -39,8 +40,12 @@ export type JournalEntry = {
   readonly told?: Told;
   /** The picture the told close scene stands on (the closed case's place, a day off's building), or absent. */
   readonly place?: string;
+  /** What it told was a day off. */
+  readonly dayOff?: true;
   /** A followed lead and what it paid as the board showed it: the case card's opening and pays read them (§7). */
   readonly followed?: { readonly lead: LeadId; readonly pays: LeadView["pays"] };
+  /** The steps it filled, first to last: what he found out is read from them (found.ts). Absent where it filled none, and in older saves. */
+  readonly filled?: Filled;
 };
 
 /**
@@ -51,14 +56,11 @@ export function toldAtOnce(journal: readonly JournalEntry[]): boolean {
   return journal.findLast((e) => e.told !== undefined)?.closeHeal !== undefined;
 }
 
-/** The actions a day off's day ends on: Rest itself, Study's and the shop's. */
-const DAY_OFF_ENDS: ReadonlySet<ActionType> = new Set<ActionType>(["offDuty", "upgrade", "finishStudy", "buyCard", "buyRelic", "removeCard", "leaveFence"]);
-
 /**
  * Whether the newest telling's close is a day off's: a picture with no words, after which there is no walk home, the
  * day going straight to the next morning in the office (BUILD-WORDS W4; first-run.new.md 41 and 98).
  */
 export function toldDayOff(journal: readonly JournalEntry[]): boolean {
   const told = journal.findLast((e) => e.told !== undefined);
-  return told !== undefined && DAY_OFF_ENDS.has(told.t);
+  return told?.dayOff === true;
 }

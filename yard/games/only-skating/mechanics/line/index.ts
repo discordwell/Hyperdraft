@@ -17,7 +17,7 @@ import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { getUp } from "./habits.ts";
-import { spotAttack, spotCame, spotGone, spotShows, spotTraits } from "./spots.ts";
+import { spotActed, spotAttack, spotCame, spotGone, spotKeepsBlock, spotShows, spotTraits } from "./spots.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
@@ -34,7 +34,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   secondWay: false,
   // Its own state; foes' health (a landing, through `dealHit`), arrivals (the Receiver), statuses (a foe's hit sized by
   // the line's rules), Block (grinds, parts), the hand and piles (a seized trick), coin (a fee, the
-  // strongbox, loot), energy (a wipe-out), her health (Blood In, what Dead Hang held).
+  // loot), energy (a wipe-out), her health (Blood In, what Dead Hang held).
   writes: [LINE, "enemies", "arrivals", "statuses", "block", "hand", "piles", "gold", "energy", "hp"],
   tuning: LINE_TUNING,
   get rules() {
@@ -76,6 +76,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   hitWords: lineHitWords,
   foes: {
     came: spotCame,
+    acted: spotActed,
     move: spotShows,
     attack: spotAttack,
     traits: spotTraits,
@@ -92,6 +93,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   afterHit: lineAfterHit,
   draw: lineDraw,
   keepsBlock: lineKeepsBlock,
+  foesKeepBlock: spotKeepsBlock,
   intentHidden: lineIntentHidden,
   progress: lineProgress,
   value: lineValue,

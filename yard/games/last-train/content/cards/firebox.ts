@@ -39,8 +39,9 @@ export const FIREBOX_CARDS = {
       [{ do: "if", when: { count: "heat", least: 8 }, then: [{ do: "spend", n: "all" }, { do: "hit", n: 7, per: "took" }] }],
     ],
   },
+  // 1 energy, not 2, since 2026-12-23: at 2 it beat two Steam Hammers only above 10 Heat, and was played one turn in thirty that it could be.
   firebox_blast: {
-    name: "Firebox Blast", rarity: "uncommon", cost: [2, 2], paint: "azure", route: "firebox",
+    name: "Firebox Blast", rarity: "uncommon", cost: [1, 1], paint: "azure", route: "firebox",
     played: [[{ do: "spend", n: "all" }, { do: "hit", n: 5, per: "took" }], [{ do: "spend", n: "all" }, { do: "hit", n: 7, per: "took" }]],
     coupled: [[{ do: "spend", n: "half" }, { do: "hit", n: 5, per: "took" }], [{ do: "spend", n: "half" }, { do: "hit", n: 7, per: "took" }]],
   },
@@ -125,8 +126,8 @@ export const FIREBOX_CARDS = {
       [{ do: "on", hears: "lost", who: "self", then: [{ do: "spend", n: "all" }, { do: "hit", n: 6, per: "took", to: "all" }] }],
     ],
     own: {
-      played: "Spend all your Heat. Deal {hit} damage to every foe for each. Set your train alight.",
-      coupled: "When it's destroyed, spend all your Heat. Deal {hit} damage to every foe for each.",
+      played: "Spend all your Heat. Each deals {hit} damage to every foe. Set your train alight.",
+      coupled: "When this carriage is destroyed, spend all your Heat. Each deals {hit} damage to every foe.",
     },
   },
 } satisfies CardRows;

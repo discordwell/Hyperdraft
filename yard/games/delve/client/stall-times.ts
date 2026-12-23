@@ -5,6 +5,7 @@
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, MotionLevel } from "../../../packages/shell/src/game.ts";
 import type { DelveSound } from "../audio/cues.ts";
+import { paysAt } from "./place-times.ts";
 import type { DelveObs } from "./shape.tsx";
 
 /** A card given for a ware: to the honesty box's slot, and down through it. */
@@ -30,7 +31,8 @@ type Handed = Extract<GameEvent, { readonly e: "cardGained" | "cardRemoved" | "r
 export function handedBeats(e: Handed, at: { readonly obs: DelveObs | null; readonly before?: DelveObs | null; readonly level?: MotionLevel }): readonly Beat[] {
   const heard = (sound: DelveSound, after: number): readonly Beat[] => [{ beat: "sound", sound, ...(after === 0 ? {} : { after }) }];
   const [was, is] = [at.before?.inner.screen, at.obs?.inner.screen];
-  const stall = was?.view === "fence" && is?.view === "fence" ? { crushed: is.removalUsed && !was.removalUsed } : null;
+  // At an event's place what is paid goes the same way (places.tsx).
+  const stall = was?.view === "fence" && is?.view === "fence" ? { crushed: is.removalUsed && !was.removalUsed } : paysAt(at.before?.event, at.obs?.event) ? { crushed: false } : null;
   const waits = (ms: number): number => (stall === null || at.level === "off" ? 0 : ms);
   switch (e.e) {
     case "cardGained":

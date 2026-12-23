@@ -5,7 +5,7 @@ import * as T from 'three';
 import { box, cord, egg, loft, plate, rod } from '../materials.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
-import { below, halo, push, sheet, type Clock, type Group } from '../front-parts.ts';
+import { bank, below, halo, push, sheet, type Clock, type Group } from '../front-parts.ts';
 
 const set: SpotSet = {
   ground: 'none',
@@ -54,17 +54,33 @@ const set: SpotSet = {
     const crowd = Array.from({ length: 5 }, (_, i) => {
       const g = k.part(k.back(-2.4+i*.55)) as Group; for (let j = 0; j<8; j++) { const c = -1150+j*300+i*61+r()*90, h = (c>60 ? -196 : -262)-r()*150-i*12, s = 8+r()*6, lean = (r()-.5)*.5; if (c>-520 && c<60 && h>-300) continue; for (const q of [-1, 1]) { egg(g, i%2 ? 0x8f8c4c : 0x9a9a78, c+q*s*1.9, h+q*lean*s, 0, s, s*.74, 4); egg(g, 0x050505, c+q*s*1.9+1, h+q*lean*s, 4, s*.24, s*.6, 2); } } return g;
     });
+    // The far edge of the pit is lost in what comes up out of it.
+    bank(k.back(-6), 6400, 420, [0, 40, 0], clock, '.055,.075,.085', 1.6);
     const glow = halo(k.pin(.375, .7, .4), 760, [0, 0, 0], '.34,.4,.13', clock, .32), breath = sheet(k.pin(.37, .66, 1.2), 1300, 360, [0, 0, 0], clock, false, 'float n=puff(st*vec2(3.,1.4)-vec2(time*.05,time*.09)); c=vec3(.16,.2,.16)*(1.+n); a=.36*n*smoothstep(0.,.3,st.y)*(1.-smoothstep(.4,1.,st.y))*(1.-smoothstep(.6,1.,abs(q.x)));');
+    // The other side, where the road goes on: a bend of it with its lamp still lit, a telephone box, and whoever lives there not at home.
+    const over = k.pin(.79, .5, -1.3) as Group, R = 0x8f342b, lit = new T.MeshBasicMaterial({ color: 0xd49a45 });
+    plate(over, P.shadow, [[-372, -30], [-330, -26], [900, -18], [900, -330], [380, -250], [120, -178], [-60, -190], [-170, -120], [-262, -112], [-318, -66]], -160, 170, 0); plate(over, P.steel, [[-366, -32], [900, -20], [900, -28], [-358, -41]], 11, 3, 0);
+    for (let i = 0; i<9; i++) { const a = -350+i*44+r()*16, l = 60+r()*90; cord(over, P.hide, [[a, -50-i*9, 6], [a-10, -80-i*12, 14], [a+8, -90-i*12-l, 10]], 3.4); }
+    for (const a of [-250, -90, 90, 270, 450]) box(over, P.chalk, a, -24, 14, 70, 4, 4);
+    const lean = new T.Group(); over.add(lean); lean.position.set(-236, -30, 0); lean.rotation.z = .13; loft(lean, P.iron, [[0, 15, 15], [34, 12, 12], [40, 8, 8], [300, 6, 6]], 1, 0, 0, 8); cord(lean, P.iron, [[0, 296, 0], [-10, 330, 0], [-46, 344, 0], [-82, 332, 0]], 5.4); loft(lean, P.iron, [[300, 34, 24, -86, 0], [318, 22, 16, -86, 0], [334, 8, 8, -86, 0]], 1, 0, 0, 9); box(lean, lit, -86, 298, 0, 54, 6, 38);
+    halo(over, 330, [-366, 252, 40], '1.,.7,.3', clock, .5); sheet(over, 300, 300, [-366, 116, 30], clock, true, 'float w=.16+.74*(1.-st.y); c=vec3(1.,.72,.34); a=.3*(1.-smoothstep(w*.5,w,abs(q.x)))*st.y*smoothstep(0.,.2,st.y);');
+    const box_ = new T.Group(); over.add(box_); box_.position.set(-40, -26, -10); box_.rotation.set(0, .5, -.05); box(box_, R, 0, 8, 0, 96, 16, 96); box(box_, lit, 0, 108, 0, 74, 180, 74); box(box_, R, 0, 208, 0, 94, 26, 94); loft(box_, R, [[220, 44, 44], [232, 38, 38], [240, 20, 20]], .5, 0, 0, 8); box(box_, P.wax, 0, 209, 48, 66, 11, 2);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) box(box_, R, a*41, 106, b*41, 13, 190, 13); for (let i = 1; i<5; i++) for (const [w, d] of [[84, 4], [4, 84]] as const) for (const q of [-1, 1]) box(box_, R, w === 4 ? q*40 : 0, 16+i*37, w === 4 ? 0 : q*40, w, 5, d); for (const a of [-14, 14]) box(box_, R, a, 106, 40, 4, 184, 4); box(box_, P.deep, 6, 118, 10, 34, 54, 20); cord(box_, P.deep, [[18, 100, 34], [26, 54, 40], [14, 40, 42], [20, 66, 42]], 2.4);
+    halo(over, 250, [-40, 90, 70], '1.,.62,.24', clock, .34);
+    // Two houses with one window lit between them, and the wires that went across.
+    for (const [a, w, h] of [[210, 210, 330], [430, 240, 410], [660, 260, 300]] as const) { box(over, P.dusk, a, h/2-26, -130, w, h, 60); plate(over, P.dusk, [[a-w*.56, h-28], [a+w*.56, h-28], [a+w*.2, h+70], [a-w*.2, h+70]], -160, 90, 0); box(over, P.dusk, a+w*.3, h+70, -120, 34, 90, 34); for (const q of [-.24, .24]) for (const v of [.36, .74]) { const on = a === 430 && q<0 && v>.5; box(over, on ? lit : P.deep, a+w*q, h*v-26, -98, 46, 62, 4); box(over, P.shadow, a+w*q, h*v-26, -95, 4, 62, 4); box(over, P.shadow, a+w*q, h*v-26, -95, 46, 4, 4); } }
+    for (const h of [0, 26]) cord(over, P.deep, [[330, 330+h, -60], [60, 262+h, -40], [-260, 288+h, -10], [-620, 380+h, 20]], 2.6);
     // The two ends of the road, as far as they got: tarmac hanging by its iron.
     const edge = k.pin(1.0, .5, 1.2) as Group; plate(edge, P.shadow, [[-70, -20], [-30, 34], [40, 52], [260, 60], [260, -260], [60, -220], [0, -120]], -120, 160, 0); for (let i = 0; i<5; i++) cord(edge, P.hide, [[-40+i*14, -10-i*24, 40], [-96+i*12, -30-i*30, 44], [-110+i*18, -80-i*30, 40]], 4); for (const c of [60, 170]) box(edge, P.chalk, c, 50, 44, 60, 5, 4, 0, .08);
     const post = k.pin(.985, .3, 1.3) as Group; rod(post, P.nickel, [20, -240, 0], [6, 60, 0], 7); plate(post, P.sulphur, [[6, 130], [76, 60], [6, -10], [-64, 60]], 6, 5, 1); box(post, P.deep, 6, 78, 13, 12, 52, 3); egg(post, P.deep, 6, 32, 13, 7);
 
-    let next = 2.2, shut = -1;
-    return { play: {}, idle(time) {
+    // Half asleep, till there is noise up there: a trick opens them a little further, and at the last of them they stare.
+    let next = 2.2, shut = -1, heard = 0;
+    return { play: { eyes(t) { heard = t; } }, idle(time) {
       clock.value = time; push(glow, 1); push(breath, 1); if (time === 0) { next = 2.2; shut = -1; }
       if (time>next) { shut = next; next = time+3.4+(Math.sin(time*7.3)+1)*2.4; }
       const since = time-shut, down = shut<0 ? 0 : since<.14 ? since/.14 : since<.3 ? 1 : Math.max(0, 1-(since-.3)/.2);
-      eyes.forEach((e) => push(e, down));
+      eyes.forEach((e) => push(e, Math.max(down, .5*(1-heard))));
       crowd.forEach((g, i) => { g.visible = time === 0 || Math.sin(time*(.7+i*.13)+i*2.1)<.94; });
     } };
   },

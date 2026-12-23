@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CaseDef, CaseStepDef, Game, Goal, RunState, StepDef, StepGrowth, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
-import { beatenHere, enemyByUid, lifeLeft, lying, progressSteps, rewrittenTo, stepSize, stepStart } from "@yard/core";
+import { beatenHere, enemyByUid, lifeLeft, lying, progressSteps, rewrittenTo, stepAt, stepSize, stepStart } from "@yard/core";
 import { settle } from "./steps.ts";
 
 /**
@@ -52,27 +52,27 @@ export function defeatDoneKeys(es: EncSim): StepKey[] {
 
 /**
  * Rules 44-45, 142: replaces an unfilled step's def, keeping its key and its
- * progress up to the new step's size; a filled step is left alone. `own`
- * resolves through the acting enemy's ownStep. Emits `rewritten`.
+ * progress up to the new step's size, less what a growth takes off it; a
+ * filled step is left alone. Emits `unplaced` and `rewritten`.
  */
 export function rewriteStep(es: EncSim, ref: StepRef, rewrite: StepDef | StepGrowth, actor: EnemyUid | null): void {
-  const key = resolveStepRef(es, ref, actor);
+  const key = stepAt(es.enc, ref, actor);
   if (key === null) return;
   const s = progressSteps(es.enc.progress).find((x) => x.key === key);
   // Rule 45: a Rewrite aimed at a filled step does nothing.
   if (s === undefined || s.filled) return;
   const to = rewrittenTo(es, key, rewrite, actor);
   if (to === null) return;
+  const back = "grow" in rewrite ? Math.min(rewrite.back ?? 0, s.placed) : 0;
+  if (back > 0) {
+    s.placed -= back;
+    es.log.emit({ e: "unplaced", step: s.key, n: back, after: s.placed });
+  }
+  // Symbols taken off it leave the step itself as it was.
+  if ("grow" in rewrite && rewrite.grow === 0 && rewrite.turned === undefined && rewrite.orDefeat === undefined) return;
   s.def = to;
   s.placed = Math.min(s.placed, stepSize(to) ?? 0);
   es.log.emit({ e: "rewritten", step: s.key, to, placed: s.placed });
   // A rewritten step of the open beat that is already complete fills now (rules 35, 40).
   settle(es);
-}
-
-/** Rule 142: "its case's step" is the step the case names for the acting enemy. Null when there is none. */
-function resolveStepRef(es: EncSim, ref: StepRef, actor: EnemyUid | null): StepKey | null {
-  if (ref.step === "key") return ref.key;
-  if (actor === null) return null;
-  return enemyByUid(es, actor)?.ownStep ?? null;
 }

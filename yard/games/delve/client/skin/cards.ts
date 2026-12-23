@@ -167,7 +167,7 @@ export function forge(scale = 1) {
   return m.project(false,scale);
 }
 
-/** The forge's hammer by itself, its head up. */
+/** The forge's hammer by itself, its head up (raise.tsx). */
 export function hammer() {
   const m = new Model();
   m.joint(0,0,0, () => tool(m,"hammer"));

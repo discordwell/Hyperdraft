@@ -664,6 +664,8 @@ export type EncounterState = {
   timesPlayed?: Readonly<Record<string, number>>;
   /** The cards spent last turn, in the order spent (the `takeBack` operation). Absent for none. */
   spentLast?: readonly CardUid[];
+  /** How much of last turn's spend limit was left and is kept for this one (the `roomCarry` rule), as the turn goes over. Absent for none. */
+  roomLeft?: number;
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
   /** The health the attack being made on you has taken so far; absent outside an enemy's move. */

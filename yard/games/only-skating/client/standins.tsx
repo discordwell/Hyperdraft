@@ -22,6 +22,7 @@ import { game } from "../content/index.ts";
 import type { PartyId, StandIn } from "./shape.tsx";
 import { FIGURE_INKS as P } from "./skin.tsx";
 import { symbols } from "./skin/flat.ts";
+import { HAND } from "./skin/hand.ts";
 
 // ---- the kit --------------------------------------------------------------------------------------------------------
 
@@ -867,6 +868,7 @@ const PERSON_W = 220;
 const FIGURES: Readonly<Record<string, FigureSpec>> = {
   // ---- the Levy (conscripts) ----
   trooper: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(LEVY({ h: 192 }), p, PERSON_W / 2)) },
+  unpaid: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(LEVY({ h: 192 }), p, PERSON_W / 2)) },
   sergeant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person({ ...LEVY({ h: 205, extra: stripes }), holdBack: orderPaper }, p, PERSON_W / 2)) },
   front_trooper: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(LEVY({ h: 192, extra: blanket }), p, PERSON_W / 2)) },
   deep_trooper: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person({ ...LEVY({ h: 186, hold: crutch }), arms: { idle: [20, -10], attack: [70, -30] } }, p, PERSON_W / 2)) },
@@ -1153,12 +1155,21 @@ function introRoad(): string {
 }
 
 /**
- * A word scrawled in chalk across a picture `w` by `h` (DON'T on the gods' gift, offer.tsx): lettering that is the
- * picture's, drawn into it, so no reader takes it for words on the page. Regression (T7 r5, the cold read: the gift's
- * DON'T read as words, three readers of three would cut it, and ran into the tile's words, "DON'Tthe Kick More").
+ * DON'T, written across the foot of a gods' gift `px` across, over the fingers that hold it out (offer.tsx), in the hand
+ * the opening's page warns her in (skin/hand.ts): lettering that is the picture's, drawn into it, so no reader takes it
+ * for words on the page. Regression (T7 r5, the cold read: the gift's DON'T read as words, three readers of three would
+ * cut it, and ran into the tile's words, "DON'Tthe Kick More").
  */
-export function scrawl(text: string, w: number, h: number): string {
-  return pictureSvg(w, h, `<text x="${n(w * 0.12)}" y="${n(h * 0.74)}" transform="rotate(-9 ${n(w * 0.12)} ${n(h * 0.74)})" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" letter-spacing="1" font-size="${n(h * 0.2)}" fill="${P.chalk}" opacity="0.85">${text.replace(/'/g, "&#39;")}</text>`);
+export function dont(px: number): string {
+  let x = 0;
+  const letters = [..."DON'T"].map((ch, i) => {
+    const [advance, d] = HAND[ch]!, at = x;
+    x += advance + 5;
+    return `<path d="${d}" transform="translate(${at} ${[1, 3, 0, 1, -1][i]!})"/>`;
+  });
+  const k = (px * 0.82) / x;
+  const word = (ink: string, width: number, more = ""): string => `<g fill="none" stroke="${ink}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${more}>${letters.join("")}</g>`;
+  return pictureSvg(px, px, `<g transform="translate(${n(px * 0.1)} ${n(px * 0.96 - 45 * k)}) rotate(-7) scale(${n(k)}) skewX(-9)">${word(P.key, 15, ' opacity="0.9"')}${word(P.uv, 10, ' opacity="0.7"')}${word(P.chalk, 6)}</g>`);
 }
 
 /** A card's picture: Scuff doing the trick's kind over the act's inks. */

@@ -45,6 +45,7 @@ import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { PlayAfter } from "./targeting.ts";
 import type { PennantState } from "./pulp.tsx";
+import { ClipFace } from "./ClipFace.tsx";
 import { PennantArt } from "./pulp.tsx";
 
 const KINDS: readonly SymId[] = ["boot", "lens", "lips", "key", "book"];
@@ -205,7 +206,6 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
   const { m, uid, r } = props;
   const face = m.faceOf(uid)!;
   const tip = useTip({ ...cardWords(face), line: `Spent for ${face.symbols.length === 0 ? "1 wild" : face.symbols.join(", ")} when you end your turn. Press to return it to your hand.` }, { reduced: props.reduced });
-  const band = Math.round(r.h * 0.36);
   return (
     <button
       type="button"
@@ -225,14 +225,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       }}
       style={at(r, { zIndex: 3, padding: 0, visibility: props.hidden ? "hidden" : "visible", touchAction: "none", ...({ "--cut": "var(--band)" } as object) })}
     >
-      <span style={{ position: "absolute", left: 3, right: 3, top: 3, bottom: band, overflow: "hidden", borderRadius: 2 }}>
-        <Art assetKey={`card/${face.card}`} act={m.act} within={{ w: r.w - 6, h: r.h - band }} />
-      </span>
-      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "var(--band)", color: "var(--on-band)" }}>
-        {face.symbols.map((s, k) => (
-          <Sym key={k} name={CARD_SYMBOL[s]} size={Math.max(12, Math.min(band - 4, r.w / Math.max(1, face.symbols.length) - 2))} />
-        ))}
-      </span>
+      <ClipFace face={face} symbols={face.symbols} act={m.act} w={r.w} h={r.h} />
     </button>
   );
 }
@@ -428,7 +421,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {enc.floorOff && staged.length + enc.bothSpends.length >= 2 ? (
-          <Part tip={{ page: "t:floor", title: "No wild for a bad hand", line: "Your spend already put something on the case this turn." }} reduced={reduced} family="hurt" u={u} attrs={{ "data-floor-off": "true" }}>
+          <Part tip={{ page: "t:floor", title: "No free wild this turn", line: "You get one when nothing you spend fits a step. Something already went on the case this turn." }} reduced={reduced} family="hurt" u={u} attrs={{ "data-floor-off": "true" }}>
             <PoolSyms pool={{ symbols: [], wilds: 1 }} size={sym} struck />
           </Part>
         ) : floorLands > 0 ? (

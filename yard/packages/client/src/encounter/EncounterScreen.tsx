@@ -5,11 +5,13 @@
 // named (a cold open, a boss, a street case walked to) shows its name over the
 // first frame for a moment as the hand is dealt (BUILD-WORDS W3: no case card).
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { CaseName as Named } from "../shared/app/store.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import { RunBar } from "../shared/ui/RunBar.tsx";
+import { tips } from "../shared/ui/Tip.tsx";
 import type { StageScene } from "../stage/scene.ts";
 import { roomIntentOf, sceneOf } from "../stage/scene.ts";
 import { StageCanvas } from "../stage/StageCanvas.tsx";
@@ -45,14 +47,17 @@ import type { ScreenPlan } from "./plan.ts";
 import { heartOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
-import { SaysLine } from "./Says.tsx";
 import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
 import { aimOf, clearTags, hpCuts, playAfter, sentOff, statusGhosts } from "./targeting.ts";
 import { WayChips, sceneIntent } from "./WayChips.tsx";
+import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
+
+/** A foe on the page: his figure, his plate and his chips. */
+const FOES = "[data-enemy-hit], [data-enemy-uid], [data-intent-of]";
 
 export function EncounterScreen(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -60,21 +65,29 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const fx = fxOf(store);
   const drag = dragOf(store);
   const spendingKey = useSyncExternalStore(fx.subscribe, fx.getSpendingKey, fx.getSpendingKey);
+  const placing = useSyncExternalStore(fx.subscribe, fx.getPlacing, fx.getPlacing);
+  const ending = useSyncExternalStore(fx.subscribe, fx.getEnding, fx.getEnding);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   // A card springing back (DragLayer) hides its hand slot until it lands.
   useSyncExternalStore(drag.subscribe, drag.getBack, drag.getBack);
   const [reduced] = useState(() => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
+  const reducedMotion = motionLevel(snap.settings.motion, reduced) === "off";
   const away = useMemo(() => new Set(spendingKey === "" ? [] : spendingKey.split(",").map(Number)), [spendingKey]);
   // The row's scale as the stage drew it (stage/fit.ts), so what stands by the figures stands by them as drawn.
   const fit = stageFit(store);
   const rowK = useSyncExternalStore(fit.subscribe, fit.get, fit.get);
-  const m = encounterModel(snap, props.frame, store.game.content, away, rowK);
+  const m = encounterModel(snap, props.frame, store.game.content, away, rowK, placing);
   const session = store.currentSession();
   if (m !== null) {
-    fx.setScene(m.enc, m.faceOf, m.playPoint, m.playBehind);
+    fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
   }
   const settled = m !== null && m.live && !snap.busy;
+  // Nobody's words open over a deed as it is played.
+  useEffect(() => {
+    tips.hush(snap.busy ? FOES : null);
+    return () => tips.hush(null);
+  }, [snap.busy]);
   // The plan of ending the turn now with the staged spend (core's endTurnPlan): the chips, the arrival's chips, the
   // ghost pips and END TURN read it once the screen is settled (while a replay runs the chips are the intents it
   // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.
@@ -97,7 +110,6 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const after = settled ? playAfter(session, playKey) : null;
   // A dragged card that names a target stands lifted in its place over the stage (AimLayer's line runs from it).
   const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend, handPlaces(store).of(m)) : null;
-  const reducedMotion = motionLevel(snap.settings.motion, reduced) === "off";
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
     () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent, intents: snap.intents })),
@@ -106,7 +118,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
   return (
-    <div data-region="encounter" className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="encounter" data-ends={ending ?? undefined} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
       <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} form={props.frame.form} scene={scene} />
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
@@ -114,38 +126,58 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* On a phone the bar stands over the strip's chips and their tap pads, which reach up into it (verify r1: a
           waiting foe's chip took the taps meant for Deck and Log, the case band's took Relics'). */}
       <RunBar fight compact={m.layout.phone === true} style={at(m.layout.runBar, m.layout.phone === true ? { zIndex: "var(--z-preview)" } : undefined)} />
-      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, sceneIntent(m, plan, snap.intents), snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
-      <InPlayRail m={m} />
-      <Favors m={m} />
-      <Standers m={m} reduced={reducedMotion} />
-      <FaceUp m={m} />
-      <OnHim m={m} />
+      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [sceneIntent(m, plan, snap.intents), ...comingMoves(m, plan, snap.intents)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
+      <Leaves by="left">
+        <InPlayRail m={m} />
+        <Favors m={m} />
+      </Leaves>
+      <Leaves by="top">
+        <Standers m={m} reduced={reducedMotion} />
+        <FaceUp m={m} />
+        <OnHim m={m} />
+      </Leaves>
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {settled && <AimLayer m={m} options={options} aim={aim} drag={dragging} parked={parked} />}
+      <Leaves by="top">
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
       {settled && dragging === null && <RoomTake m={m} />}
       <Enemies m={m} aim={aim} cut={cuts} off={off} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
       <WayChips m={m} plan={plan} reduced={reducedMotion} />
+      </Leaves>
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
-      <SaysLine m={m} />
-      <Tune m={m} reduced={reducedMotion} />
+      <Leaves by="top">
+        <Tune m={m} reduced={reducedMotion} />
+      </Leaves>
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
-      <LeftColumn m={m} after={after} reduced={reducedMotion} />
-      {m.layout.phone === true ? <PhoneHand m={m} /> : <Hand m={m} />}
-      <SpendClip m={m} plan={plan?.plan ?? null} after={after} reduced={reducedMotion} />
+      <Leaves by="left">
+        <LeftColumn m={m} after={after} reduced={reducedMotion} />
+      </Leaves>
+      <Leaves by="bottom">{m.layout.phone === true ? <PhoneHand m={m} /> : <Hand m={m} />}</Leaves>
+      <Leaves by="right">
+        <SpendClip m={m} plan={plan?.plan ?? null} after={after} reduced={reducedMotion} />
+      </Leaves>
       <ScryPanel m={m} />
       <ChoiceBanner m={m} />
-      <FxLayer act={m.act} />
+      <FxLayer act={m.act} size={m.layout.backdrop} />
       <FirstFightDemo m={m} reduced={reducedMotion} />
       <Lessons m={m} reduced={reducedMotion} />
       <DragLayer m={m} spendable={spendable} parked={parked} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} />
-      <LabelLayer />
+      <LabelLayer phone={m.layout.phone === true} />
       {snap.caseName !== null && <CaseName named={snap.caseName} rect={m.layout.stage} />}
+    </div>
+  );
+}
+
+/** What lies on the table and leaves it as the fight ends, by the edge it lies nearest (styles.ts `.enc-leaves`): it takes no place and no press of its own. */
+function Leaves(props: { readonly by: "left" | "top" | "right" | "bottom"; readonly children: ReactNode }) {
+  return (
+    <div className="enc-leaves" data-by={props.by}>
+      {props.children}
     </div>
   );
 }

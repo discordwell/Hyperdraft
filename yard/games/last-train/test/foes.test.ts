@@ -13,6 +13,7 @@ import { aimOf, setAim } from "../mechanics/train/aim.ts";
 import { ctxOf } from "../mechanics/train/port.ts";
 import { coupledFlatcars, freshTurn, runTrain } from "../mechanics/train/run.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
+import { trainObserve } from "../mechanics/train/view.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
@@ -277,7 +278,7 @@ describe("the foes' words on the train", () => {
     enemyOpApply(ctx, "light:hardest", 0, 100);
     expect(ctx.s.alight).toEqual({ "1": 2 });
     expect(enemyOpText("light:front", 0)).toBe("sets your front carriage alight");
-    expect(enemyOpText("light:hardest", 0)).toBe("sets alight your carriage that hit hardest last pass (if none hit, your front carriage)");
+    expect(enemyOpText("light:hardest", 0)).toBe("sets the carriage that hit hardest in your last pass alight");
   });
 
   it("a word that names a carriage follows it in the foes' turn: the front one as the turn began, wherever it stands", () => {
@@ -330,8 +331,8 @@ describe("the foes' words on the train", () => {
   // "hooks your rear car" did not read cold. Each intent clause says what it does to the train in plain words.
   it("the foes' words to the train say plainly what each does to it", () => {
     expect(enemyOpText("drag", 2)).toBe("adds 2 Drag to your train");
-    expect(enemyOpText("board:rear", 0)).toBe("climbs onto your back carriage, or the carriage nearest it");
-    expect(enemyOpText("board:third", 0)).toBe("climbs onto your third carriage, or the carriage nearest it");
+    expect(enemyOpText("board:rear", 0)).toBe("climbs aboard your back carriage, or the carriage nearest it");
+    expect(enemyOpText("board:third", 0)).toBe("climbs aboard your third carriage, or the carriage nearest it");
     expect(enemyOpText("hook", 0)).toBe(`takes your back carriage off the train and holds it until it falls, and the foe it works for gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage held`);
     for (const ev of ["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town", "light:front", "light:hardest"]) expect([ev, enemyOpText(ev, 2)]).toEqual([ev, expect.not.stringMatching(/^(lays|boards|hooks)\b|on the hook/)]);
   });
@@ -343,7 +344,7 @@ describe("promise 15: no rule activates on an announced turn, and no count on th
   it("promise 15: the Company Town's words say both of its ways, and no word of a foe's counts down", () => {
     const town = enemyOpText("town", 8);
     expect(town).toContain("builds a model");
-    expect(town).toContain("shells you and your back carriage for 8");
+    expect(town).toContain("it hits you and your back carriage for 8 instead");
     const words = [
       ...["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town", "light:front", "light:hardest"].map((ev) => enemyOpText(ev, 3)),
       ...["car:rear", "car:front", "car:third", "car:mine"].map((flag) => hitWords(flag)!),
@@ -603,7 +604,7 @@ describe("a foe that becomes another as it falls (the Devil, aboard)", () => {
   it("so its fall is not said to win the fight, and its badge says what comes", () => {
     const { s } = fightWith(game, { foes: "second", hand: [] });
     expect(endsTheFight(ctxOf(read(s, game), trainIn(s, game)))).toEqual([]);
-    expect(foeTraitsSay({ at: "alongside", then: { foe: "second_half", hp: 30, strength: 6 } }, () => "the Second Half")).toEqual(["When it falls the fight goes on: the Second Half comes in its place with 30 health and 6 Strength."]);
+    expect(foeTraitsSay({ at: "alongside", then: { foe: "second_half", hp: 30, strength: 6 } }, () => "the Second Half")).toEqual(["When it falls, the fight isn't over."]);
   });
 });
 
@@ -639,6 +640,13 @@ describe("a foe whose hook keeps carriages for another (Her Hook)", () => {
     const first = play(taken, butt!, one!, game).state;
     expect(stands(first)).toEqual({ held: [middle], strength: 1, dropped: [back] });
     expect(stands(play(first, again!, two!, game).state)).toEqual({ held: [], strength: 0, dropped: [back, middle] });
+  });
+
+  // Regression (a player's run on Hard, 2026-12-23): one hook took her Brace, and both wore it on the page.
+  it("is told apart from the other: each card held has its own holder", () => {
+    const view = trainObserve(game, trainIn(taken, game), {}) as { readonly holders: readonly (number | null)[] };
+    expect(view.holders).toEqual([one, two]);
+    expect((trainObserve(game, trainIn(play(taken, butt!, one!, game).state, game), {}) as typeof view).holders).toEqual([two]);
   });
 
   it("goes on holding it, and the fight goes on, when the one it works for falls first", () => {

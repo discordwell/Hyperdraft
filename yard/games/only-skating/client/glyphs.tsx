@@ -110,6 +110,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   crowd: { svg: dot(4.4, 12, 1.6) + dot(19.6, 12, 1.6) + dot(12, 8, 2) + pen("M1.2 7.6l1.6 6.6M7.6 7.6l-1.6 6.6M16.4 7.6l1.6 6.6M22.8 7.6l-1.6 6.6M8.1 2.7l2 8M15.9 2.7l-2 8", 1.5) + fill("M2.2 22V16q0 -1.8 1.8 -1.8h0.8q1.8 0 1.8 1.8V22ZM17.4 22V16q0 -1.8 1.8 -1.8h0.8q1.8 0 1.8 1.8V22ZM9.4 22V12.8q0 -2.2 2.2 -2.2h0.9q2.2 0 2.2 2.2V22Z"), title: "The crowd" },
   // The Receiver's reach: a hook with a board on it.
   hook: { svg: pen("M20 2v9a5.5 5.5 0 0 1-11 0", 2.8) + pen("M9 11l-2.6 2.6M9 11l2.6 2.6", 2) + board(17.5, 2, 16), title: "Reach" },
+  // The Pay Wagon's men: a crowbar, for the plate a man she stops tears off it.
+  plate: { svg: pen("M5 21L15.5 8.5q2 -2.6 4.6 -0.8q1.6 1.3 0.4 3.4", 3) + pen("M3.4 19.4l3.4 3", 2.6), title: "Tears a plate off" },
   sand: { svg: ring(12, 15, 6, 2.2) + dot(12, 15, 1.8) + dot(6, 4, 1.3) + dot(10, 3, 1.3) + dot(14.5, 4.5, 1.3) + dot(18.5, 3, 1.3) + dot(8, 7, 1.1) + dot(16.5, 7.5, 1.1), title: "Sand" },
   seized: { svg: pen("M10 5h10v14H10z") + pen("M6 3v8a3 3 0 0 1-3 3", 2.4) + pen("M6 11h5", 2), title: "Seized" },
   // ---- the gods: a debt is a crack, each gift its own mark edged in their light ----
@@ -120,7 +122,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "god-hands": { svg: god("hands"), title: godTitle("hands") },
   "god-flip": { svg: god("flip"), title: godTitle("flip") },
   // ---- statuses on a foe, and her marks ----
-  strongbox: { svg: pen("M3.5 9h17v11h-17zM5 9V6.5a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 19 6.5V9") + fill("M10 12h4v4h-4z"), title: "Taken Coin" },
   dues: { svg: dues, title: "Dues" },
   grows: { svg: pen("M4 19.5L19 4.5M8.500 4.500H19.500V15.500", 3.200), title: "Next time" },
   grabbed: { svg: pen("M4 20V11a2 2 0 0 1 4 0M8 11V6.5a2 2 0 0 1 4 0V11M12 10V5a2 2 0 0 1 4 0v6M16 10a2 2 0 0 1 4 0v3c0 4-3 7-7 7H8", 2), title: "Grabbed" },
@@ -137,9 +138,14 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // A critic's cross through the trick she did twice; a trick of hers behind glass.
   aim: { svg: pen("M12 4.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2), title: "Aim" },
   heckled: { svg: pen("M4 5h16v11h-9l-4 4v-4H4z", 2) + crack("M9 8l6 5M15 8l-6 5", 1.8), title: "Heckled" },
+  // The same again: a ditto.
+  stale: { svg: pen("M9.6 5.2 6 18.8", 4.2) + pen("M18 5.2l-3.6 13.6", 4.2), title: "Stale" },
+  // A card gone out of the hand she is about to be dealt.
+  shorthanded: { svg: pen("M3 4h10.500v16H3z", 2.4) + pen("M16.500 12h5.500", 3), title: "Shorthanded" },
   framed: { svg: pen("M3.5 5.5h17v14h-17z", 2.6) + pen("M7 9h10v7H7z", 1.4) + pen("M8 5.5l4-3 4 3", 1.4), title: "Framed" },
   // The Management's (line/habits.ts): a clock past bedtime, worms, a finger on lips, a kind of trick forbidden, a bite gone from a card.
   fat: { svg: pen("M12 2.5c4.5 5.5 6.8 9 6.8 12.2a6.8 6.8 0 0 1-13.6 0C5.2 11.5 7.5 8 12 2.5Z", 2.4) + dot(9.6, 15, 1.8) + dot(14, 17.2, 1.3), title: "Hot Fat" },
+  falls: { svg: pen("M2.5 20.8h19", 2) + dot(5, 14.6, 2.8) + pen("M9 16.8h10.5", 3) + pen("M11.5 15.5l3.6-4.6 2.6 5", 2.2), title: "Goes Down" },
   gets_up: { svg: pen("M3 20.5h18", 2.6) + pen("M12 16.5V4M6.5 9.5 12 4l5.5 5.5", 2.8), title: "Gets Back Up" },
   seen: { svg: pen("M2 12c5-8.5 15-8.5 20 0c-5 8.5-15 8.5-20 0Z", 2.4) + dot(12, 12, 3.4), title: "Seen Better" },
   up_late: { svg: ring(12, 12, 9, 2.4) + pen("M12 12V6M12 12l-4 2.5", 2.2) + dot(12, 12, 1.4), title: "Up Late" },
@@ -173,7 +179,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   letter: { svg: pen("M3 5.5h18v13H3Z") + pen("M3.5 6.5l8.5 7 8.5-7", 2), title: "Bad news" },
   // The Pay Wagon pays its own health for each Trooper it calls (T7 r2, looker-rules 3: the call drew a question mark):
   // a minus before a cracked heart, so it never reads as a heal (T7 r6, first-timer 8: a plain heart and 13 read as one).
-  wages: { svg: pen("M1.5 12h5", 3) + pen("M15 20C10.2 16 8 13.2 8 10.6A3.6 3.6 0 0 1 15 9.4a3.6 3.6 0 0 1 7 1.2c0 2.6-2.2 5.4-7 9.4Z", 2) + pen("M15.5 9.8l-1.6 3.2 2.2 1.4-1.4 3", 1.4), title: "Pays its own health" },
   // Scout the Spot: a look at the draw pile (T7 r2, looker-rules 6: it wore the Block shield).
   scout: { svg: pen("M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z") + ring(12, 12, 3.2, 2) + dot(12, 12, 1.3), title: "Look" },
   // ---- a hit by the party's want: the Levy's blade, and as the broom and the bell are drawn, each titled "Hit" (T7 r1 p1 fixer) ----

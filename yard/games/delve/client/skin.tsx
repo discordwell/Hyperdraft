@@ -85,10 +85,12 @@ export type PlaceInks = {
   readonly under: string;
 };
 
-export const GROUND: { readonly [P in Place]: PlaceInks } = {
+/** Each place's inks, and those of the bare rock under the meadow (skin/under.ts), where no grass is. */
+export const GROUND: { readonly [P in Place | "rock"]: PlaceInks } = {
   fell: { sky: "#205278", skyLow: "#377592", far: "#347D86", top: "#52996F", course: "#A2AE9E", lip: "#386D65", strata: [["#506F68", 2], ["#345567", 1]], under: "#215648" },
   salt: { sky: "#203D79", skyLow: "#36679D", far: "#234872", top: "#558FBC", course: "#9FC9D0", lip: "#316D94", strata: [["#375783", 2], ["#324866", 1]], under: "#1E4768" },
   hall: { sky: "#3C3656", skyLow: "#64516D", far: "#584B74", top: "#8A76AC", course: "#B6A2AD", lip: "#715E88", strata: [["#5B4969", 2], ["#493C5F", 1]], under: "#503D68" },
+  rock: { sky: "#24424F", skyLow: "#24424F", far: "#345567", top: "#506F68", course: "#A2AE9E", lip: "#2F5560", strata: [["#506F68", 2], ["#345567", 1]], under: "#24424F" },
 };
 
 export const RUN = {
@@ -176,7 +178,7 @@ export const voxel: Skin = {
     // (`--game-fell-course`, `--game-salt-under`...): a page that draws a place takes its under-hand ink from here.
     ...Object.fromEntries(Object.entries(INK).map(([k, v]) => [`ink-${kebab(k)}`, v])),
     ...Object.fromEntries(Object.entries(METAL).map(([k, v]) => [`metal-${k}`, v])),
-    ...Object.fromEntries((Object.keys(GROUND) as Place[]).flatMap((p) => [
+    ...Object.fromEntries((Object.keys(GROUND) as (keyof typeof GROUND)[]).flatMap((p) => [
       [`${p}-course`, GROUND[p].course],
       [`${p}-lip`, GROUND[p].lip],
       [`${p}-under`, GROUND[p].under],
@@ -186,8 +188,43 @@ export const voxel: Skin = {
   // LN121 (the maintainer, 2026-12-12; ask T7-card-metal): a card's frame is its metal (packet section 8), so the shell
   // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
-  card: { frame: "game" },
+  // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
+  card: { frame: "game", pinned: (what, h) => <Notches n={tierPinned(what)} signs={what.split(" ")[1]} h={h} /> },
 };
+
+/** What a face has pinned on it (`CardFace.pinned`): the tier it fires at, for its notches, and how large its signs stand, in hundredths of its words' size (`SIGNS_CSS`). */
+export const pinnedOf = (tier: number, signs: number): string => `${tier} ${signs}`;
+export const tierPinned = (what: string | undefined): number => Number(what?.split(" ")[0] ?? NaN);
+
+/** How large a card's signs may stand, in hundredths of the size its words are fitted at, largest first (table.tsx `signSize`). */
+export const SIGNS = [150, 135, 120, 100] as const;
+/** 2026-12-23, off a film: a card's signs stand up to half as large again. In em, so the shell's fit measures them as drawn. */
+export const SIGNS_CSS = SIGNS.filter((n) => n > 100).map((n) => `.card:has([data-signs="${n}"]) .card-text > div { font-size: ${n / 100}em; }\n`).join("");
+
+/** The most notches drawn one by one; past them (a card honed all fight) a number stands in the metal. */
+const NOTCHES = 5;
+
+/**
+ * A card's tier on its frame (2026-12-23): a strap of the tier's metal over the frame's left edge, beside the picture, with
+ * a notch cut in it for each tier. It stands in the frame and the face's own margin, so it covers no word and no picture,
+ * and in the metal of the tier itself, so a card fired higher than its own metal shows both. Wood has none.
+ */
+function Notches(props: { readonly n: number; readonly signs: string | undefined; readonly h: number }) {
+  const { n, signs } = props;
+  if (!(n > 0)) return <span hidden data-signs={signs} />;
+  const u = Math.max(0.8, Math.min(1.6, props.h / 157));
+  const many = n > NOTCHES, w = many ? 17 : 10, tall = many ? 16 : n * 11 + 5;
+  return (
+    <svg data-notches={n} data-signs={signs} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -4 * u, top: 46 * u, pointerEvents: "none", overflow: "visible" }}>
+      <path d={`M0 0H${w}V${tall}H0Z`} style={{ fill: cardFrame(n)["--card-frame" as keyof CSSProperties] as string, stroke: INK.text, strokeWidth: 1.5 }} />
+      {many ? (
+        <text x={w / 2} y={12.5} textAnchor="middle" className="display" style={{ fontSize: 13, fill: INK.text }}>{n}</text>
+      ) : (
+        Array.from({ length: n }, (_, i) => <path key={i} d={`M0 ${5 + i * 11}h6.5v6h-6.5Z`} style={{ fill: INK.text }} />)
+      )}
+    </svg>
+  );
+}
 
 /**
  * The style a card's wrapper sets so the card is drawn in its metal (LN121): `--card-frame` as the skin's ink for the

@@ -8,7 +8,7 @@ import type { CardDef, EnemyDef, RelicDef } from "../../../packages/core/src/ind
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import type { FittingRow } from "../content/fittings.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { RATTLED, STRENGTH } from "../content/foes.ts";
+import { FOES, RATTLED, STRENGTH } from "../content/foes.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { cardData } from "../mechanics/train/data.ts";
@@ -29,6 +29,8 @@ export const T = {
   pass: "pass",
   activate: "activate",
   repeat: "repeat",
+  swap: "swap",
+  loaded: "loaded",
   sitOut: "sit-out",
   heat: "heat",
   drag: "drag",
@@ -37,7 +39,6 @@ export const T = {
   alight: "alight",
   cows: "cows-aboard",
   cinder: "cinder",
-  ash: "ash",
   dead: "dead-carriage",
   turnStart: "start-of-turn",
   turnEnd: "end-of-turn",
@@ -58,18 +59,26 @@ export const T = {
   hook: "hook",
   rear: "back-carriage",
   front: "front-carriage",
+  third: "third-carriage",
+  middle: "middle-carriage",
+  beside: "carriage-ahead",
+  newest: "coupled-last",
+  hardest: "hit-hardest",
   backCar: "carriage-short",
   model: "model",
   smoke: "smoke",
   deck: "deck",
   drawPile: "draw-pile",
   discard: "discard-pile",
-  pastHand: "past-your-hand",
+  extraCard: "extra-card",
+  upgraded: "upgraded",
   colour: "colour",
   fitting: "fitting",
   berth: "berth",
   money: "money",
   pickUp: "pick-up",
+  rider: "rider",
+  unknown: "unknown",
   water: "water",
   shop: "shop",
   wreck: "wreck",
@@ -103,7 +112,7 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   cardsPlayed: T.play,
   laid: T.lay,
   drawn: T.drawPile,
-  drawnPast: T.pastHand,
+  drawnPast: T.extraCard,
   heatTurn: T.heat,
   spentTurn: T.heat,
   lostFight: T.loose,
@@ -113,8 +122,8 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   foeHits: null,
   cinders: T.cinder,
   hand: null,
-  cars: T.train,
-  full: T.train,
+  cars: T.loaded,
+  full: T.loaded,
   atBack: T.rear,
   wallCars: T.block,
   colours: T.colour,
@@ -148,7 +157,7 @@ const HEARS_TERMS: Readonly<Record<Hears, TermId | null>> = {
   hits: null,
   spent: T.heat,
   drawn: null,
-  drawnPast: T.pastHand,
+  drawnPast: T.extraCard,
   cinderDrawn: T.cinder,
   played: T.play,
   coupled: T.couple,
@@ -197,7 +206,7 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   fireproof: () => reads(T.alight),
   spareFires: () => reads(T.alight),
   morePasses: () => ({ makes: [T.pass], reads: [T.highball] }),
-  tuned: () => NONE,
+  tuned: () => reads(T.upgraded),
   mirror: () => NONE,
   hitsMore: () => NONE,
   sharedHerd: () => reads(T.cows),
@@ -215,11 +224,9 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   lastStand: () => reads(T.health),
   noRest: () => reads(T.water),
   restAndWork: () => reads(T.water),
-  restUpgrades: () => reads(T.water),
+  restUpgrades: () => ({ makes: [T.upgraded], reads: [T.water] }),
   pickMore: () => reads(T.fight),
-  shelfMore: () => reads(T.shop),
-  shopLess: () => reads(T.shop),
-  knowsUnknown: () => reads(T.map),
+  knowsUnknown: () => reads(T.unknown),
 };
 
 /** What one act makes and reads of itself, by its kind: what its numbers count and the acts inside it are read for every act alike (`saysOf`). */
@@ -230,8 +237,8 @@ const ACT_TERMS: { readonly [K in ActKind]: (a: ActOf<K>) => Says } = {
   strength: () => makes(T.strength),
   throwOff: () => reads(T.aboard),
   block: () => makes(T.block),
-  draw: () => makes(T.pastHand),
-  drawTo: () => makes(T.pastHand),
+  draw: () => makes(T.extraCard),
+  drawTo: () => makes(T.extraCard),
   energy: () => makes(T.energy),
   heal: () => makes(T.health),
   loseHealth: () => reads(T.health),
@@ -240,18 +247,18 @@ const ACT_TERMS: { readonly [K in ActKind]: (a: ActOf<K>) => Says } = {
   multiply: (a) => (a.what === "heat" ? { makes: [T.heat], reads: [T.heat] } : { makes: [T.block], reads: [T.block] }),
   boiler: () => reads(T.heat),
   spend: (a) => reads(a.what === undefined ? T.heat : { block: T.block, energy: T.energy, scrip: T.money }[a.what]),
-  burn: () => reads(T.cinder, T.ash),
+  burn: () => reads(T.cinder),
   discard: (a) => reads(a.what === "cinder" ? T.cinder : T.discard),
-  throw: () => makes(T.cinder, T.ash),
+  throw: () => makes(T.cinder),
   shuffle: () => reads(T.discard, T.drawPile),
   couple: () => makes(T.couple),
   return: () => NONE,
   next: (a) => (a.what === "noPass" ? reads(T.pass) : makes(T.later)),
   activate: () => ACTIVATES,
-  swap: (a) => (a.activate === true ? ACTIVATES : NONE),
+  swap: (a) => (a.activate === true ? makes(T.swap, T.activate, T.repeat) : makes(T.swap)),
   destroy: (a) => (a.to === "hand" ? makes(T.uncouple, T.loose) : makes(T.loose)),
   sitOut: () => makes(T.sitOut),
-  tune: () => NONE,
+  tune: () => reads(T.upgraded),
   copy: () => NONE,
   highball: () => ({ makes: [T.highball, T.cinder], reads: [T.drag] }),
   cows: () => makes(T.cows),
@@ -344,6 +351,9 @@ export function fittingNumber(k: FittingKey, what: StandingName): number {
 
 /** The cards with an act of one of these kinds on either line, in the pack's order. */
 export const cardsThat = (...asks: readonly (ActKind | ((a: Act) => boolean))[]): string[] => Object.values(KINDS).filter((k) => flatActs([...k.played[0], ...k.coupled[0]]).some((a) => asks.some((q) => (typeof q === "string" ? a.do === q : q(a))))).map((k) => k.name);
+
+/** The foes met before the last act that climb aboard more than once: their boarding stands in the round, not in what they open with. */
+export const CLIMBS_AGAIN: readonly string[] = [...new Set(Object.values(FOES).filter((f) => f.act < 3 && f.cycle.some((m) => m.does.some((d) => "train" in d && d.train.startsWith("board")))).map((f) => f.name))];
 
 /** An act that spends Heat, whatever it takes: some of it, or all there is. */
 export const spendsHeat = (a: Act): boolean => a.do === "spend" && a.what === undefined;

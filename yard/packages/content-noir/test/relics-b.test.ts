@@ -107,7 +107,7 @@ describe("text: every relic prints the bible's text", () => {
     wanted_poster: "Leads stay open 1 day longer.",
     shoeshine_kit: "When you close a case, heal 3.",
     smoked_glasses: "Gain 1 more energy each turn. You cannot see enemy intents.",
-    desk_drawer: "Your hand is not discarded at the end of your turn. Draw 1 fewer card each turn.",
+    desk_drawer: "Your hand is not discarded at the end of your turn.",
     retainer: "Gain 1 more energy each turn. Card rewards offer 1 fewer card.",
     // The words table's name for an off-duty action (noirWords.dayOff, 2026-12-09): the calendar's and the relic's word.
     late_hours: "Gain 1 more energy each turn. You may take 1 fewer day off in each act.",
@@ -337,11 +337,11 @@ describe("8.5 boss relics", () => {
     expect(end(G, s).run.hp).toBe(67);
   });
 
-  it("Desk Drawer: the hand stays, Junk included, and each turn draws 4", () => {
+  it("Desk Drawer: the hand stays, Junk included, and each turn draws its 5", () => {
     let s = begin("r_post", ["bruise", "r_lens", "r_lips", "r_boot"], ["desk_drawer"]);
-    expect(handUids(s)).toEqual([1, 2, 3, 4]);
+    expect(handUids(s)).toEqual([1, 2, 3, 4, 5]);
     s = end(G, s, [3]);
-    expect(handUids(s)).toEqual([1, 2, 4, 5, 6, 7, 8]);
+    expect(handUids(s)).toEqual([1, 2, 4, 5, 6, 7, 8, 9, 10]);
     expect(enc(s).piles.discard).toEqual([3]);
   });
 

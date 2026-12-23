@@ -80,23 +80,22 @@ export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TU
 
 /**
  * Hard's junk card (content `hardJunk`, the Ear Tag): that it never leaves the deck, in the game's words
- * (`words.hardJunk`), then its lay at the train's lay floor, then what it is (its `says`). Regression (ask
+ * (`words.hardJunk`), then its lay at the train's lay floor. Regression (ask
  * T7-ear-tag-words): its face said it can't be played and named no lay, yet laying it took 1 energy.
  */
-export function hardJunkWords(game: Game, card: CardDef, t: TrainTuning = TRAIN_TUNING): string {
+export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING): string {
   const stays = wordsOf(game).hardJunk ?? "It never leaves your deck.";
-  const says = card.type === "junk" && card.says !== undefined ? ` ${card.says}` : "";
-  return `${stays} Can't be played; lay it for ${t.layFloor} as a dead carriage.${says}`;
+  return `${stays} Can't be played; lay it for ${t.layFloor} as a dead carriage.`;
 }
 
 /** An empty boxcar's words: nobody plays or lays one. */
-const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone.";
+const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone for the fight.";
 
 /** A card's words at a tier (the module's `cardText`), read with the relics `held` where it is in a run; null for a card that is no train card. `cinder`: what a Cinder read here deals played, or null where none can be. */
 export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = [], cinder: number | null = null): string | null {
   if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), burnWith(game, held), cinder);
   if (card.id === BOXCAR) return BOXCAR_WORDS;
-  if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, card, trainTuning(game));
+  if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game));
   if (card.type === "junk" || !("base" in card)) return null;
   const d = cardData(card);
   return d === null ? null : dataWords(d, tier, trainTuning(game), (tier > 0 ? card.upgraded : card.base).cost, ashTuning(game));

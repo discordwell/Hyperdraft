@@ -8,12 +8,14 @@
 import type { ReactNode } from "react";
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingHeld } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar as ShellRunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { DebtBoard, placeNow, blessingState, blessingsByGod } from "../bar.tsx";
+import { DebtBoard, placeNow, blessingState, blessingsByGod, useBarStands } from "../bar.tsx";
+import { Takings } from "../takings.tsx";
 import { BehindItem } from "../grid.tsx";
 import { GODS_INK, DEBT_MEANS, godName, owedWords } from "../offer.tsx";
 import type { Gods, Shape } from "../shape.tsx";
@@ -109,6 +111,7 @@ function Blessings(props: { readonly gods: Gods }) {
  * fight, a rest just taken).
  */
 export function PhoneBar(props: ViewProps<Shape> & { readonly fight?: boolean; readonly map?: boolean; readonly middle?: ReactNode }) {
+  useBarStands();
   const m = props.model;
   const o = pageObs(m);
   if (o === null) return null;
@@ -123,7 +126,7 @@ export function PhoneBar(props: ViewProps<Shape> & { readonly fight?: boolean; r
         <>
           <Act act={o.run.act} place={placeNow(o)} />
           {props.fight !== true && <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
-          <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} />
+          <Takings model={m} purse={(waits) => <span style={{ display: "contents" }} {...(waits ? { [ATTR.valueWaits]: "" } : {})}><BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} /></span>} />
           <Parts parts={o.run.relics} />
         </>
       }

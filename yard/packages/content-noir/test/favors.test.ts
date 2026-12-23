@@ -106,6 +106,24 @@ describe("who owes you one", () => {
   });
 });
 
+describe("whoever is asked owes you nothing after, however the fight goes on", () => {
+  /** A fight whose people are down to one with a point of health and whose steps lack one symbol, so whatever he does ends it. */
+  const last = (favor: string): GameState => {
+    const s = fight([favor, "mrs_sabo"]);
+    const e = enc(s);
+    e.waves = [];
+    e.enemies = e.enemies.slice(0, 1).map((x) => ({ ...x, hp: 1, block: 0 }));
+    for (const b of e.progress.beats) for (const st of b.steps) (st as { placed: number }).placed = st.def.goals.flatMap((g) => (g.goal === "symbols" ? [g.count - 1] : []))[0] ?? 0;
+    return s;
+  };
+  it.each(["captain_toomey", "kid_donnelly", "mr_plumb", "lt_strand", "mrs_abernathy", "jimmy_zelenko"])("%s, who ends it", (favor) => {
+    const s = last(favor), key = throwKey(s, favor);
+    const out = act(s, keys(s).find((k) => k === key || k.startsWith(`${key}:`))!);
+    expect(out.screen.screen).not.toBe("encounter");
+    expect(out.run.favors).toEqual([MRS_SABO]);
+  });
+});
+
 describe("what a case can pay", () => {
   it("two picks of its cards, more health to have, and a named relic", () => {
     const s = won(fight([], { pays: [{ grant: "more", of: "picks", n: 1 }, { grant: "maxHp", amount: 4 }, { grant: "namedRelic", relic: relicId("umbrella") }] }));

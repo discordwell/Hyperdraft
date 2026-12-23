@@ -16,10 +16,9 @@
 // - the Attendants: polish (a riding line loses its last trick) and the rope (no grinds on her next turn);
 // - the Unbending: armour one turn, a hammer the next, a turn spent turning with the plate swinging.
 //
-// The Pay Wagon (the Carver's buyer, 2.12): armour 16 and a warning shot of 4; a cannon of 10 that is 2 more each
-// round; the strongbox, 10 of her coin and a hit of 5; a trooper called with a shot of 4; the cannon again. Its rounds
-// are written out one by one (core's opener), each cannon with its own number, so the intent shows what the cannon hits
-// and no hit grows unseen; a trait says it on the wagon from the first turn. Past its eighth round it repeats its ninth.
+// The Pay Wagon (the Carver's buyer, 2.12): its doors shut, then its cannon every second turn, 3 more each time, and
+// with each move the next men up. Its shots are written out one by one (core's opener), each with its own number, so the
+// intent shows what the cannon hits and no hit grows unseen; a trait says it on the wagon from the first turn.
 //
 // The gods' Bailiffs are content/gods.ts's, and the Last Park's foes content/park.ts's.
 
@@ -27,10 +26,11 @@ import type { ActDef, ActNo, ActionDef, ActionId, Amount, CaseDef, CaseId, Enemy
 import { HERO, actionId, leadId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { parties, story } from "../bible/story.ts";
-import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
+import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeParts, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
+import { backPay } from "../mechanics/line/spots-bosses.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, NEWCOMER, fight, foe } from "./keys.ts";
 import { levelled } from "./level.ts";
@@ -52,13 +52,13 @@ export type Does =
   | { readonly debt: DebtFoeEv; readonly n: number }
   | { readonly block: number }
   | { readonly mend: number; readonly all?: FoeKey }
-  | { readonly call: FoeKey; readonly upTo: number };
+  | { readonly call: FoeKey; readonly upTo: number; /** So many at once, and in the row before whoever calls. */ readonly n?: number };
 
 /** A move: its name, how its hits are done (only a move that hits), and what it does. */
 export type Move = { readonly name: string; readonly how?: HowDone; readonly does: readonly Does[] };
 
 /** A foe: its name, its health, its moves once in order (`first`, core's opener) and its cycle after, its traits, and its habit, which is a trait with a rule of its own (line/habits.ts); `getsUp`, that it gets back up once (types.ts `FoeLine`); `other`, moves its order never comes to, which a rule puts in their place (Velvet's arm, line/park.ts). */
-export type Foe = { readonly name: string; readonly hp: number; readonly first?: readonly Move[]; readonly cycle: NonEmpty<Move>; readonly other?: readonly Move[]; readonly traits?: readonly TraitDef[]; readonly habit?: FoeHabit; readonly getsUp?: true };
+export type Foe = { readonly name: string; readonly hp: number; readonly first?: readonly Move[]; readonly cycle: NonEmpty<Move>; readonly other?: readonly Move[]; readonly traits?: readonly TraitDef[]; readonly habit?: FoeHabit; readonly parts?: FoeParts; readonly getsUp?: true };
 
 export const hit = (n: Amount, ...flags: HitFlag[]): Does => (flags.length === 0 ? { hit: n } : { hit: n, flags });
 export const hits = (n: number, times: number): Does => ({ hit: n, times });
@@ -77,7 +77,7 @@ export function effectOf(m: Move): Op[] {
     if ("debt" in d) return { op: "mech", id: DEBT, ev: d.debt, n: d.n };
     if ("block" in d) return { op: "gainBlock", amount: d.block, target: { sel: "self" } };
     if ("mend" in d) return { op: "mend", amount: d.mend, target: d.all === undefined ? { sel: "self" } : { sel: "named", enemy: foe(d.all) } };
-    return { op: "summon", enemy: foe(d.call), count: 1, upTo: d.upTo };
+    return { op: "summon", enemy: foe(d.call), count: d.n ?? 1, upTo: d.upTo, ...(d.n === undefined ? {} : { before: true }) };
   });
 }
 
@@ -102,7 +102,7 @@ export function foeDefOf(key: FoeKey, f: Foe, more: FoeMore = {}): EnemyDef {
   (f.other ?? []).forEach(idOf);
   const actions = distinct.map((m, i): ActionDef => ({ id: actionId(`${key}_${i}`), name: m.name, effect: effectOf(m), ...(m.how === undefined ? {} : { how: m.how }) })) as unknown as NonEmpty<ActionDef>;
   const role = more.role ?? (spec.kind === "boss" ? "boss" : undefined);
-  const data: FoeLine = { party: spec.party, ...(role === undefined ? {} : { role }), ...(f.habit === undefined ? {} : { habit: f.habit }), ...(f.getsUp === true ? { getsUp: true } : {}) };
+  const data: FoeLine = { party: spec.party, ...(role === undefined ? {} : { role }), ...(f.habit === undefined ? {} : { habit: f.habit }), ...(f.getsUp === true ? { getsUp: true } : {}), ...(f.parts === undefined ? {} : { parts: f.parts }) };
   const traits = [...(f.habit === undefined ? [] : [habitTrait(f.habit)]), ...(f.getsUp === true ? [getsUpTrait] : []), ...(f.traits ?? [])];
   return {
     id: foe(key),
@@ -132,23 +132,21 @@ export function rounds(round: (r: number) => readonly Move[], first: readonly Mo
 
 // ---- Act 1's foes ------------------------------------------------------------------------------------------------------
 
-/** One round of the Pay Wagon's moves, with that round's cannon. */
-function wagonRound(cannon: Move): Move[] {
-  return [WAGON.armour, cannon, WAGON.load, WAGON.call, cannon];
-}
-const cannon = (round: number): Move => move("Cannon", "gun", hit(10 + 2 * (round - 1)));
-/** A Trooper's health: the Levy's foot soldier, and what the Pay Wagon pays for each it calls. */
+/** A Trooper's health: the Levy's foot soldier. */
 const TROOPER_HP = 13;
+
+/** The Block its doors put up as they shut, and it stays. */
+const DOORS = 270;
+/** The most men before the Pay Wagon at once, and the next men up: with each of its moves it calls one more than the last time. */
+const MEN = 5;
+const men = (n: number): Does => ({ call: "unpaid", n, upTo: MEN });
+/** Its cannon fires every second turn, and harder each time: the times it does before the last of them repeats. */
+const SHOTS = 9;
 const WAGON = {
-  armour: move("Armour Plates", "gun", block(16), hit(4)),
-  load: move("Collect Back Pay", "club", hit(5), line("load", 10)),
-  // T5 r4 (fights.every-fight-ends, LN154): the wagon pays each Trooper it calls his health out of its own (line/foes.ts
-  // `wages`), so a call moves health onto the board and never adds it.
-  call: move("Call a Trooper", "gun", { call: "trooper", upTo: 3 }, line("wages", TROOPER_HP), hit(4)),
+  doors: move("Shut the Doors", null, block(DOORS), men(3)),
+  load: move("Load the Gun", null, men(MEN)),
+  shots: Array.from({ length: SHOTS }, (_, i): Move => move("Cannon", "gun", hit(5 + 3 * i), men(Math.min(4 + i, MEN)))),
 };
-/** Its rounds written out (the header), each cannon by its round. */
-const WAGON_ROUNDS = 8;
-const CANNONS = Array.from({ length: WAGON_ROUNDS + 1 }, (_, i) => cannon(i + 1));
 
 /** The Unbending turn round slowly, and the plate swings with them: a hit as they turn (T5 finding 9 and LN74). */
 const TURN = (n: number): Move => move("Turning Round", "club", hit(n));
@@ -212,17 +210,19 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     ...rounds((r) => [CAPTAIN.wall, hammer(r), CAPTAIN.turn]),
     traits: [{ id: "unbending", name: "Unbending", says: "Its Great Hammer hits 3 more each time it swings." }],
   },
-  // sim `pay_wagon` (round 2, every act hits): 120 health; the header.
+  // Two men stand before it, and more each turn: what they do to it is its place's (mechanics/line/spots-bosses.ts).
   pay_wagon: {
     name: "The Pay Wagon",
-    hp: 120,
-    first: CANNONS.slice(0, WAGON_ROUNDS).flatMap(wagonRound),
-    cycle: wagonRound(CANNONS[WAGON_ROUNDS]!) as unknown as NonEmpty<Move>,
+    hp: 256,
+    first: [WAGON.doors, ...WAGON.shots.slice(0, -1).flatMap((shot) => [shot, WAGON.load])],
+    cycle: [WAGON.shots.at(-1)!, WAGON.load],
     traits: [
-      { id: "gun_crew", name: "Gun Crew", says: "Its cannon fires twice a round of five moves, and hits 2 more each round." },
-      { id: "paymaster", name: "Paymaster", says: `It pays each Trooper it calls ${TROOPER_HP} of its own health.` },
+      { id: "behind_men", name: "Behind the Queue", says: "You can't land on it while a man stands before it. A landing on the men goes on through them into it." },
+      { id: "gun_crew", name: "Gun Crew", says: "Its cannon fires every second turn, and hits 3 more each time." },
     ],
   },
+  // Whoever the Pay Wagon owes: one hit, for his money (mechanics/line/spots-bosses.ts).
+  unpaid: { name: "Unpaid Trooper", hp: TROOPER_HP, traits: [{ id: "back_pay", name: "Back Pay", says: backPay(false), hardSays: backPay(true) }], cycle: [move("Take His Pay", "club", hit(2, "loot"))] },
   // The undercity's: each has a habit that goes after how she skates, and its moves are only hits. They hit half as hard
   // again as the street's: whoever waits past Old No is the strongest thing in the act, and nobody has to come down here.
   many: {
@@ -333,15 +333,15 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
 };
 
 /**
- * A fight's line data (types.ts `CaseLine`): its spot's shape and kinds, the spot's own trick where an ordinary fight has
+ * A fight's line data (types.ts `CaseLine`): its spot's shape and kinds, the spot's own trick where it has
  * a row in the table (mechanics/line/spots.ts), bare floor in a new player's first fight, the Ultimate bonus where it stands, the Last Park. A spot whose first kind is not its shape's, or that wears a kind twice, fails as the pack loads.
  */
 export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KINDS[key]): CaseLine {
   const f = FIGHTS[key];
   if (f === undefined || kinds === undefined) throw new Error(`content: no fight or no spot kinds for ${key}`);
   if (kinds[0] !== SHAPE_KIND[f.spot] || new Set(kinds).size !== kinds.length) throw new Error(`content: ${key}'s spot is a ${f.spot}, whose first kind is ${SHAPE_KIND[f.spot]}; it wears ${kinds.join(", ")}`);
-  if (f.act === 4) return { spot: f.spot, kinds, ultimate: "always", park: true };
-  return { spot: f.spot, kinds, ...(f.tier === "normal" && rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}) };
+  if (f.act === 4) return { spot: f.spot, kinds, ultimate: "always", park: true, trick: key };
+  return { spot: f.spot, kinds, ...(rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}) };
 }
 
 // ---- a fight's way in (LN548; story 7: "every way in is one spoken line or a zine note") ---------------------------------
@@ -419,15 +419,16 @@ export function marksOf(key: string): readonly string[] {
 
 /**
  * The case a fight makes: won by clearing the room (no step), named as the story names its scene, at its spot (the
- * line's `mech.line`, `spotOf`), with its marks; its way in, the scene's first line where it is words (LN548).
+ * line's `mech.line`, `spotOf`), with its marks; its way in, the scene's first line where it is words (LN548). `orders`:
+ * what each of the room does before its own order, left to right (`Orders`).
  */
-export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<CaseDef> = {}): CaseDef {
+export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<CaseDef> = {}, orders: Orders[string] = []): CaseDef {
   const f = FIGHTS[key];
   if (f === undefined) throw new Error(`content: no fight ${key}`);
   const s = sceneOf(key);
   const id = fight(key);
   const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(s.opening, room);
-  const slot = (k: FoeKey): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...(f.newcomer === true ? { late: true as const } : {}) });
+  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
   return {
     id,
     name: s.title,
@@ -468,9 +469,16 @@ export function leadTo(key: string, kind: LeadKind): LeadDef {
 }
 
 /** Who steps in later in a fight: into a cleared room, or sooner at a foe's call (act2.ts `calls`), and the move each kind of them opens on where it is not its first. Never on a turn's number (L75). */
-export type Later = { readonly foes: NonEmpty<FoeKey>; readonly opensOn?: Readonly<Partial<Record<FoeKey, ActionId>>> };
+/** `onIn`: what they do as they come in, on Regular and on Hard; they sit that turn out all the same (core `WaveDef.onIn`; the screen says it from the turn before). */
+export type Later = { readonly foes: NonEmpty<FoeKey>; readonly opensOn?: Readonly<Partial<Record<FoeKey, ActionId>>>; readonly onIn?: { readonly regular: readonly Op[]; readonly hard: readonly Op[] } };
+/**
+ * The moves each foe of a fight's room makes before its own order begins, left to right; "late", he watches the first turn. Two of a kind on one order
+ * swing together, and their two hardest blows are one of twice the size, the turn after an easy one: a room that cost
+ * nothing five times and the run the sixth (2026-12-23). So a room says who of them does what when.
+ */
+export type Orders = Readonly<Record<string, readonly (readonly ActionId[] | "late")[]>>;
 /** Fights whose rooms bring somebody once, as they are cleared. */
-export const onceClear = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes }]]));
+const onceClear = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes }]]));
 
 /**
  * An act's fights, foes, leads and act. The run travels the act on its map (content/map.ts), which reads none of its
@@ -478,7 +486,7 @@ export const onceClear = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Re
  * boss, its hard fights its elites, `midpoint` one of its plain fights, the rest its pool, and its street lead the
  * first cold open; the fight a new player's first run opens on is `firstRun`, in no pool. Every fight of the act in content/keys.ts `FIGHTS` has a room, and no room is of another act.
  */
-export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string, later: Readonly<Record<string, readonly Later[]>> = {}): ActPack {
+export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string, later: Readonly<Record<string, readonly Later[]>> = {}, orders: Orders = {}): ActPack {
   const keys = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act);
   const missing = keys.filter((k) => rooms[k] === undefined);
   const stray = Object.keys(rooms).filter((k) => !keys.includes(k));
@@ -505,7 +513,7 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   // card core pays. The Last Park's wins the run and pays nothing.
   const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
-  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null })) })), leads, act: actDef };
+  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
 }
 
 // ---- Act 1's fights --------------------------------------------------------------------------------------------------------
@@ -533,7 +541,7 @@ export const ACT1_ROOMS: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a1-label": ["attendant", "attendant"], // spoken_for
   "a1-statue": ["knight", "attendant"], // a wall that asks for one big line, and polish that shortens a long one
   "a1-bridge": ["knight"], // closed_bridge
-  "a1-boss": ["pay_wagon"], // pay_wagon
+  "a1-boss": ["unpaid", "unpaid", "pay_wagon"], // the first of the queue
   // The undercity: a clock that wants her down at once beside an inspector who takes only big landings, and a hush on her
   // third trick beside a trunk that eats what she does not play.
   "a1-under-robe": ["many"],

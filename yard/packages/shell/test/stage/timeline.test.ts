@@ -34,6 +34,13 @@ describe("the last blow of a fight (ask T7-last-blow-hold)", () => {
     }
   });
 
+  // 2026-12-23: a game that shows the last foe lie there for its own while had the beat above added to it.
+  it("adds nothing to the hold a game puts after its last blow itself", () => {
+    const { cues } = lay([...act("hero", "e1", { amount: 6 }), { e: "count", ms: 120 }, { e: "won" }] as Log<FxEvent>);
+    const held = cues.find((c) => c.beats.some((b) => b.beat === "hold"))!;
+    expect(cues.find((c) => c.beats.some((b) => b.beat === "cut"))!.at).toBe(held.at + held.dur);
+  });
+
   it("holds nothing before a cut that follows no blow", () => {
     const { cues } = lay([{ e: "won" } as FxEvent], { level: "off" });
     expect(cues.find((c) => c.beats.some((b) => b.beat === "cut"))!.at).toBe(0);
@@ -233,6 +240,16 @@ describe("the replayer", () => {
     r.skip();
     clock.advance(10);
     expect(r.progress()!.t).toBeCloseTo(2000 - PRESS_LEAD_MS + 50, 5);
+  });
+
+  it("goes to the very end of a hold that says so, on a press during it", () => {
+    const { clock, r } = make();
+    const log: Log<FxEvent> = [{ e: "count", ms: 2000, over: true }, ...act("e1", "hero")];
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(100);
+    r.skip();
+    clock.advance(10);
+    expect(r.progress()!.t).toBeCloseTo(2010, 5);
   });
 
   it("plays each stretch at the pace its cues ask, and what follows at its own, however late a frame comes", () => {

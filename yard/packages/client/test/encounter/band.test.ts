@@ -213,10 +213,11 @@ describe("the way through by fighting (rule 181, ruling 5)", () => {
     expect((await bandMarkup(referenceSession("v2-elite"))).band).not.toContain("data-fist");
   });
 
-  it("stamps a case passed by fighting PASSED, and one cracked CASE CLOSED", () => {
-    const ended = (way: "passed" | "cracked" | null) => encounterCues.encounterEnded!({ e: "encounterEnded", result: way === null ? "loss" : "victory", way, turn: 5 }, {} as Delivered);
-    expect(ended("passed")).toMatchObject({ fx: "stamp", text: "CASE CLOSED" });
-    expect(ended("cracked")).toMatchObject({ fx: "stamp", text: "CASE CLOSED" });
+  it("stamps a case passed by fighting CASE CLOSED like one cracked, and one that pays nothing any more EMPTY-HANDED", () => {
+    const ended = (way: "passed" | "cracked" | "unpaid" | null) => encounterCues.encounterEnded!({ e: "encounterEnded", result: way === null ? "loss" : "victory", way, turn: 5 }, {} as Delivered);
+    expect(ended("passed")).toEqual({ fx: "closed", words: "CASE CLOSED" });
+    expect(ended("cracked")).toEqual({ fx: "closed", words: "CASE CLOSED" });
+    expect(ended("unpaid")).toEqual({ fx: "closed", words: "EMPTY-HANDED" });
     expect(ended(null)).toBeNull();
   });
 });
@@ -289,6 +290,17 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     // After it, its reward as the coin and "+10" (mock r-rain), from rewardParts.
     expect(opt.rewardParts).toMatchObject([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
     expect(tagsWith(band, { "data-reward": "coin", "data-reward-n": "+10" })).toHaveLength(1);
+  });
+
+  // Regression: the presented View keeps the beats' steps and not this one, so it read DONE before its symbol had left the card.
+  it("fills the optional step when its symbol lands, not when the turn is ended", () => {
+    const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
+    const size = e.optional!.size!;
+    const full = { ...e, optional: { ...e.optional!, placed: size, filled: true } };
+    const tile = (flying: number, ahead: { symbols: number; fills: boolean }) => bandOf(full, { shown: [], meter: null, landing: () => flying, ahead, preview: null, meanings: {} }).optional!;
+    expect(tile(0, { symbols: 1, fills: true })).toMatchObject({ state: "locked", ways: [{ placed: size - 1 }] });
+    expect(tile(1, { symbols: 0, fills: true })).toMatchObject({ state: "locked", ways: [{ placed: size - 1 }] });
+    expect(tile(0, { symbols: 0, fills: false }).state).toBe("done");
   });
 
   // Regression (gameplay-client-asks.md, "optional steps that always pay"): a step that pays and sets a flag (Pocket the

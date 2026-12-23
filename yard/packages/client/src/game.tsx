@@ -7,6 +7,7 @@ import { knownVariant } from "@yard/core";
 import { App } from "./shared/app/App.tsx";
 import { StoreContext } from "./shared/app/context.tsx";
 import { installFetchAhead } from "./shared/app/fetch-ahead.ts";
+import { beginLeft, harrowNewest, looksAhead } from "./shared/app/newest.ts";
 import { PICTURES, WIKI } from "./shared/app/parts.ts";
 import { Store } from "./shared/app/store.ts";
 import { initAssets } from "./shared/assets/resolve.ts";
@@ -14,14 +15,15 @@ import { browserStore, readSettings } from "./shared/session/save.ts";
 import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
 import { trackWikiLinks } from "./shared/app/looks.ts";
 import { followActs } from "./shared/wiki/reached.ts";
+import { wiki } from "./shared/wiki/store.ts";
 import { keepRun } from "./shared/session/lifecycle.ts";
 import { BrowserClock } from "./shared/timeline/clock.ts";
 import { installAudio } from "./audio/install.ts";
 import type { Press } from "./run/TitlePage.tsx";
 import { pressTitle } from "./run/Title.tsx";
 
-/** Puts the game in the title's place, and does what was `pressed` on the title before it came. */
-export async function start(root: Root, pressed: () => Press | null): Promise<void> {
+/** Puts the game in the title's place, and does what was `pressed` on the title before it came. `script`: the page's first script, which says which build it is. */
+export async function start(root: Root, script: string, pressed: () => Press | null): Promise<void> {
   const clock = new BrowserClock();
   const params = new URLSearchParams(location.search);
   // A frozen page (the graphics loop): time held from the start, so nothing moves until a test steps the clock, and
@@ -31,6 +33,7 @@ export async function start(root: Root, pressed: () => Press | null): Promise<vo
     document.documentElement.dataset["frozen"] = "";
   }
   const storage = browserStore();
+  const commit = (import.meta.env["VITE_YARD_COMMIT"] as string | null | undefined) ?? null;
   // Recording what players do (the owner, 2026-12-06, BRIEF 5.13): where a run's record goes is a build setting,
   // `VITE_YARD_RUNLOG` (default `runlog` beside the page; empty or "off" sends nowhere, and the browser still keeps its
   // history). A page under test hooks records nothing, unless the address also says `record` (the site's browser check:
@@ -46,7 +49,7 @@ export async function start(root: Root, pressed: () => Press | null): Promise<vo
         storage,
         url: runlogUrl,
         transport: browserTransport,
-        commit: (import.meta.env["VITE_YARD_COMMIT"] as string | null | undefined) ?? null,
+        commit,
         now: () => Date.now(),
         randomId: () => crypto.randomUUID(),
         enabled: readSettings(storage).record,
@@ -55,7 +58,9 @@ export async function start(root: Root, pressed: () => Press | null): Promise<vo
   // the build's `VITE_YARD_TUNING`, else none named (a save loads under its own, and the new-run screen offers each). A
   // name the game does not have is ignored. A new run under another variant moves the address with it.
   const variant = knownVariant(noir, params.get("variant")) ?? knownVariant(noir, import.meta.env["VITE_YARD_TUNING"] as string | undefined);
-  const store = new Store({
+  // A page under test hooks is the build it was opened on.
+  const newest = params.has("hooks") ? null : harrowNewest(() => store, { script, commit }, wiki.isOpen);
+  const store: Store = new Store({
     game: noir,
     variant,
     onVariant: (name) => {
@@ -69,6 +74,7 @@ export async function start(root: Root, pressed: () => Press | null): Promise<vo
     randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0]!,
     runlog,
     uncounted: params.has("hooks"),
+    ...(newest === null ? {} : { newest: newest.begin }),
   });
   trackWikiLinks(document);
   followActs(store, storage);
@@ -105,11 +111,12 @@ export async function start(root: Root, pressed: () => Press | null): Promise<vo
   if (hooked) (await import("./shared/hooks/test-hooks.ts")).installHooks(store, clock, ready);
   await ready;
   const early = pressed();
-  if (early !== null) pressTitle(store, early);
+  if (!beginLeft(store) && early !== null) pressTitle(store, early);
   root.render(
     <StoreContext.Provider value={store}>
       <App />
     </StoreContext.Provider>,
   );
   installFetchAhead(store);
+  if (newest !== null) looksAhead(store, newest, window, document);
 }

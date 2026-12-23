@@ -356,20 +356,14 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
   });
 
-  it("opens the door of SCP-3125's room, and unfolds what is in it, over the time each has, from the moment it is let", () => {
+  it("opens the door of SCP-3125's room over the time it has, from the moment it is let", () => {
     const wide = (f: ReturnType<typeof makeCast>, time: number): number => {
       f.animate(time, 0, 0);
       let most = 0;
       f.root.traverse((x) => void (most = Math.max(most, Math.abs(x.rotation.y) % 3.1)));
       return most;
     };
-    const small = (f: ReturnType<typeof makeCast>, time: number): number => {
-      f.animate(time, 0, 0);
-      let least = Number.POSITIVE_INFINITY;
-      f.root.children[0]!.children[0]!.traverse((x) => void (least = Math.min(least, x.scale.y)));
-      return least;
-    };
-    for (const [key, so, of, ms] of [["enemy/beast_a3_door", "closed", wide, ROOM_OPENS], ["enemy/scp_3125", "folded", small, UNFOLDS]] as const) {
+    for (const [key, so, of, ms] of [["enemy/beast_a3_door", "closed", wide, ROOM_OPENS]] as const) {
       const f = makeCast(stanced(key, so));
       const shut = [0.016, 1, 5].map((t) => of(f, t));
       expect(f.becomes!(key)).toBe(true);
@@ -383,6 +377,26 @@ describe("how a thing stands while its rule holds it so", () => {
       expect(far(half), key).toBeLessThan(0.7);
       expect(far(out), key).toBeGreaterThan(0.9);
     }
+  });
+
+  // 2026-12-23, asked for so: the room is seen empty, then it comes out of its core there, one finger after another.
+  it("shows nothing of SCP-3125 while it is folded, then its core and its five fingers in turn, and keeps it out", () => {
+    const key = "enemy/scp_3125";
+    const f = makeCast(stanced(key, "folded"));
+    const seen = (time: number, out: number | null): number => {
+      f.animate(time, 0, 0, out === null ? null : { name: "unfolds", at: out, ms: UNFOLDS, to: null } as never);
+      let n = 0;
+      f.root.traverseVisible((x) => void (n += x instanceof THREE.Mesh ? 1 : 0));
+      return n;
+    };
+    for (const t of [0.016, 1, 5]) expect(seen(t, null), `at ${t}`).toBe(0);
+    const steps = [0.1, 0.22, 0.34, 0.46, 0.58, 0.7].map((out) => seen(5 + out, out));
+    for (let k = 1; k < steps.length; k++) expect(steps[k]!, `after ${k} more`).toBeGreaterThan(steps[k - 1]!);
+    const all = seen(6, 1);
+    expect(seen(6.02, null), "till its stance is over").toBe(all);
+    expect(f.becomes!(key)).toBe(true);
+    expect(seen(6.04, null)).toBe(all);
+    expect(seen(9, null)).toBe(all);
   });
 
   it("turns SCP-914's dial from the setting it was on to the one it is on, and to and fro in no fight", () => {

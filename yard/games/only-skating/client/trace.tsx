@@ -87,7 +87,7 @@ export function TurnedUp(props: { readonly o: Observation | null; readonly w: nu
         <Standing figure={figure} tall={tall} />
         {trace.card !== undefined && (
           <span style={{ position: "absolute", left: "38%", top: "43%", transform: "rotate(11deg)" }}>
-            <Card face={faceOf(trace.card, 0)} w={Math.round(tall * 0.34)} h={Math.round(tall * 0.48)} />
+            <Card kindWord={false} face={faceOf(trace.card, 0)} w={Math.round(tall * 0.34)} h={Math.round(tall * 0.48)} />
           </span>
         )}
       </span>

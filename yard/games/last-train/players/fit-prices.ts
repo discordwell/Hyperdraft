@@ -1,10 +1,10 @@
 // Fits a price for each card, in health a fight, to the fights card-prices.ts played: the ridge regression of the health a
 // fight took on what the deck held, beside the fight, the carriages, the fittings and the starters left.
 //
-//   node games/last-train/players/fit-prices.ts rows.jsonl [more.jsonl ...] [--write] [--before old.jsonl:ram,bellows ...]
+//   node games/last-train/players/fit-prices.ts rows.jsonl [more.jsonl ...] [--write] [--before old.jsonl:ram,ash_pan ...]
 //
-// - Fights played before some cards or the foes changed still tell of the cards that did not: those of --before, named with
-//   the cards changed since. Such a card counts as another card there, and a fight as another fight.
+// - Fights played before some cards, fittings or foes changed still tell of the cards and fittings that did not: those of
+//   --before, named with what changed since. Such a card or fitting counts as another one there, and a fight as another fight.
 // - A fight lost took all her health, and up to `LOST` more by the share of the foes' health still standing.
 // - A card's first copy is one price; the copies after it are one price more for every card (`again`), and two cards whose
 //   carriages both hit, or both block, are worth less together (`crowd`). What one card makes
@@ -24,7 +24,7 @@ import { KINDS } from "../mechanics/train/cards.ts";
 import { fedBy } from "../mechanics/train/worth.ts";
 import { CROWDS, FULL_DECK, STUFFS, crowded, crowdsOf, pairsOf } from "../mechanics/train/feeds.ts";
 
-type Row = { readonly act: number; readonly nth: number; readonly deck: readonly string[]; readonly cars: number; readonly fittings: readonly string[]; readonly fight: string; readonly won: boolean; readonly left: number; readonly share: number; readonly turns: number; /** The cards changed since it was played; null for a fight of the game as it stands. */ readonly since: ReadonlySet<string> | null };
+type Row = { readonly act: number; readonly nth: number; readonly deck: readonly string[]; readonly cars: number; readonly fittings: readonly string[]; readonly fight: string; readonly won: boolean; readonly left: number; readonly share: number; readonly turns: number; /** The cards and fittings changed since it was played; null for a fight of the game as it stands. */ readonly since: ReadonlySet<string> | null };
 const HP = 72;
 const LOST = 40;
 /** The noise of a fight against how far apart the prices of two cards are, squared. */
@@ -42,7 +42,7 @@ const pulls = new Map<string, number>();
 const col = (name: string, pull: number): string => (pulls.has(name) ? name : (pulls.set(name, pull), name));
 col("whole", PULL.whole); col("cars", PULL.whole); col("picks", PULL.whole); col("again", PULL.whole); col("better", PULL.whole); col("headbutt", PULL.whole); col("brace", PULL.whole); col("fittings", PULL.whole); col("bosses", PULL.whole); col("short", PULL.whole);
 for (const k of PICKED) { col(`card ${k}`, PULL.card); if (changed.has(k)) col(`was ${k}`, PULL.card); }
-for (const k of FITTING_KEYS) col(`fitting ${k}`, PULL.fitting);
+for (const k of FITTING_KEYS) { col(`fitting ${k}`, PULL.fitting); if (changed.has(k)) col(`was ${k}`, PULL.fitting); }
 for (const k of STUFFS) col(`pair ${k}`, PULL.pair);
 for (const c of CROWDS) { col(`does ${c}`, PULL.whole); col(`crowd ${c}`, PULL.whole); }
 for (const r of rows) col(fightIn(r), PULL.fight);
@@ -69,7 +69,7 @@ function columns(r: Row): Float64Array {
   for (const k of STUFFS) add(`pair ${k}`, pairs[k]);
   add("short", Math.max(0, FULL_DECK - r.deck.length));
   const cards = held.map((c) => ({ card: card(c.key), upgraded: c.tier > 0 }));
-  for (const f of r.fittings) { add(FITTINGS[f as FittingKey].rarity === "boss" ? "bosses" : "fittings", 1); add(`fitting ${f}`, fedBy(game, fitting(f as FittingKey), cards)); }
+  for (const f of r.fittings) { add(FITTINGS[f as FittingKey].rarity === "boss" ? "bosses" : "fittings", 1); add(r.since?.has(f) === true ? `was ${f}` : `fitting ${f}`, fedBy(game, fitting(f as FittingKey), cards)); }
   return x;
 }
 const took = (r: Row): number => -(r.won ? HP - r.left : HP + LOST * r.share);
