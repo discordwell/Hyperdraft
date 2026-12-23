@@ -10,7 +10,7 @@ import { Texture } from "pixi.js";
 import type { HowDone } from "@yard/core";
 import { rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Weight } from "../../src/shared/theme/weight.ts";
-import { ACT_LEAD, stopOf, weightOf, joltOf, lossSize } from "../../src/shared/theme/weight.ts";
+import { ACT_LEAD, BOSS_LANDS_MS, stopOf, weightOf, joltOf, lossSize } from "../../src/shared/theme/weight.ts";
 import type { Blow } from "../../src/shared/timeline/blows.ts";
 import { blockTiming, eventTiming } from "../../src/shared/timeline/durations.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
@@ -781,12 +781,21 @@ describe("a hit taken", () => {
     expect(r.drain.at(1400)).toBe(1);
     expect(d.fx.some((f) => f.kind === "dust" && f.who === 1 && f.t0 === 1160)).toBe(true);
     const b = stage([{ uid: 4, id: "ragman", role: "boss" }]);
-    b.defeat(4, "killed", 1000);
-    expect(look(b, 4, 1300).pose).toBe("defeat");
+    b.defeat(4, "killed", 1000, false, true);
+    // He is beaten and hangs a moment before he goes down.
+    expect(look(b, 4, 1300).pose).toBe("hit");
+    expect(look(b, 4, 1000 + BOSS_LANDS_MS).pose).toBe("defeat");
     expect(look(b, 4, 3000)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
-    expect(rig(b, 4).value.at(1200)).toBe(1);
+    expect(rig(b, 4).value.at(1000 + BOSS_LANDS_MS)).toBe(1);
     expect(rig(b, 4).value.at(3000)).toBeLessThan(0.5);
     expect(rig(b, 4).leaveAt).toBeGreaterThan(10_000);
+    // Where the fight goes on he clears the floor for the next one; where it ends after all (he bled out) he stays lying.
+    const c = stage([{ uid: 4, id: "ragman", role: "boss" }]);
+    c.defeat(4, "killed", 1000);
+    expect(rig(c, 4).alpha.at(3000)).toBe(0);
+    c.encounterEnded("victory", 1400);
+    expect(rig(c, 4).alpha.at(3000)).toBe(1);
+    expect(rig(c, 4).leaveAt).toBeGreaterThan(10_000);
   });
 
   it("tells a buff, a brace, a stagger and a tremble apart", () => {

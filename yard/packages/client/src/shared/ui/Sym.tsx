@@ -146,22 +146,6 @@ export function SymChip(props: {
   );
 }
 
-/**
- * A mark on the left edge of the chip after it in a row (rule 54's just-in hat): one glyph on a family's paint, laid over
- * that chip's left padding (`overlap`, the row's gap plus the padding), so the row grows by about half a chip's width
- * (ways.ts `MARK_W`) and keeps its place over its figure.
- */
-export function MarkChip(props: { readonly family: ChipFamily; readonly sym: SymbolName; readonly label: string; readonly scale?: number; readonly overlap: number; readonly attrs?: PartAttrs }) {
-  const u = props.scale ?? 1;
-  const pad = useTapPad(anchored(props.attrs));
-  return (
-    <span data-chip-mark={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), position: "relative", zIndex: 1, alignSelf: "center", flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28 * u, height: 32 * u, marginRight: -props.overlap, borderRadius: 5 * u, boxSizing: "border-box" }}>
-      <Sym name={props.sym} size={22 * u} style={{ color: "var(--glyph)" }} />
-      {pad.node}
-    </span>
-  );
-}
-
 /** A line struck through what it covers, in the current colour on a rim of the part's own fill (`--cut`): gone, or nothing now. */
 function Strike() {
   return (

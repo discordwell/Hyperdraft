@@ -10,7 +10,7 @@ export const JUNE: Witness = {
   name: "June Lacey",
   called: "Miss Lacey",
   face: "bust/june",
-  exactly: `You have ${OPENS.gold} gold. ${OPENS.cards.pages} pages of ${OPENS.cards.shows} cards come first, and you take ${OPENS.cards.picks} from each. Then you take ${OPENS.relics.picks} relics of ${OPENS.relics.shows}, and one boss relic of ${OPENS.bossRelics.shows} or none. The Hangover comes with you.`,
+  exactly: `You have $${OPENS.gold}. ${OPENS.cards.pages} pages of ${OPENS.cards.shows} cards come first, and you take ${OPENS.cards.picks} from each. Then you take ${OPENS.relics.picks} relics of ${OPENS.relics.shows}, and one boss relic of ${OPENS.bossRelics.shows} or none. The Hangover comes with you.`,
   deal: {
     name: "June Lacey",
     face: "You start in Act 3 with no deck. Pick twenty cards, three relics and a boss relic.",

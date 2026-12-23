@@ -1,5 +1,5 @@
-// A foe takes a card of her next hand (the line's `lifted`, mechanics/line/foes.ts): it goes out of the draw pile to him, so
-// that one sees who has it before her turn opens a card short.
+// A foe takes cards of her next hand (the line's `lifted`, mechanics/line/foes.ts): they go out of the draw pile to him, one
+// behind the other, so that one sees who has them before her turn opens short.
 
 import { useEffect, useRef, useState } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
@@ -34,7 +34,7 @@ export function LiftFlight(props: { readonly lifted: Lifted | null; readonly at:
   return (
     <div ref={here} aria-hidden="true" data-lift-flight="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
       {from !== null && to !== null && (
-        <span style={{ position: "absolute", left: from.x + (to.x - from.x) * eased, top: from.y + (to.y - from.y) * eased - Math.sin(far * Math.PI) * h, width: Math.round(h / 1.4), height: h, boxSizing: "border-box", transform: `translate(-50%, -50%) rotate(${Math.round(-14 + 34 * eased)}deg) scale(${1 - 0.45 * far * far})`, borderRadius: h / 13, background: "var(--paper)", color: "var(--on-paper)", border: `${h / 26}px solid var(--ink)`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <span style={{ position: "absolute", boxShadow: Array.from({ length: Math.min(5, lifted.n - 1) }, (_, i) => `${-(i + 1) * h * 0.075}px ${(i + 1) * h * 0.03}px 0 0 var(--paper), ${-(i + 1) * h * 0.075 - h / 40}px ${(i + 1) * h * 0.03}px 0 0 var(--ink)`).join(", ") || undefined, left: from.x + (to.x - from.x) * eased, top: from.y + (to.y - from.y) * eased - Math.sin(far * Math.PI) * h, width: Math.round(h / 1.4), height: h, boxSizing: "border-box", transform: `translate(-50%, -50%) rotate(${Math.round(-14 + 34 * eased)}deg) scale(${1 - 0.45 * far * far})`, borderRadius: h / 13, background: "var(--paper)", color: "var(--on-paper)", border: `${h / 26}px solid var(--ink)`, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Glyph name="deck" size={Math.round(h * 0.42)} />
         </span>
       )}

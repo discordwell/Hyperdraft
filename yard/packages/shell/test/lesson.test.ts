@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Said, Step, Table } from "../src/lesson/lead.ts";
 import { END, lead } from "../src/lesson/lead.ts";
-import { hasPlayed } from "../src/lesson/lesson.tsx";
+import { hasPlayed } from "../src/lesson/play.ts";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
 import { NO_PAST, withRun } from "../src/session/past.ts";

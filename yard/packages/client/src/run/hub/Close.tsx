@@ -245,11 +245,11 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   const whole = box === null && !words && slip === null ? containIn(props.frame.size, 1672, 941) : null;
   const cardW = box === null ? Math.min(840, W - 64) : Math.max(Math.min(560, W - 2 * GAP), box.w);
   const short = total < 140;
-  // The receipt stands beside the words, level with them; alone at the middle; and beside a found thing at the page's edge.
+  // The receipt stands beside the words, level with them; with none, at the page's edge: the middle is the picture's (what
+  // was found, or the place itself: the man in the ice).
   const slipAt =
-    box !== null || phone ? { left: his.column + (phone ? 0 : GAP), width: slipW }
-    : words || leadsOn.length > 0 ? { left: left + (W - cardW) / 2 - slipW - GAP, width: slipW, top: Math.max(70, H * 0.26), bottom: "auto" }
-    : { left: (props.frame.size.w - slipW) / 2, width: slipW };
+    !phone && box === null && (words || leadsOn.length > 0) ? { left: left + (W - cardW) / 2 - slipW - GAP, width: slipW, top: Math.max(70, H * 0.26), bottom: "auto" }
+    : { left: his.column + (phone ? 0 : GAP), width: slipW };
   const handOn =
     leadsOn.length === 0
       ? null
@@ -295,7 +295,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
           <SetWords picture={found!} fit="fill" />
         </div>
       )}
-      {written && total === 0 && <GoOn />}
+      {!mute && done && <GoOn />}
       <HisThings {...(before === null ? {} : { obs: before })} />
       {slip !== null && (
         <div className="close-slip" data-region="close-slip" style={slipAt}>

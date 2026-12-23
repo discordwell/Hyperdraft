@@ -107,7 +107,7 @@ try {
       const tall = bottom + 1 - top;
       // A drawing whose alpha reaches its box's top or sides is cut by it (the Unbending Captain's helm was, T7 r1 fixer).
       const cut = [top === 0 ? "top" : "", left === 0 ? "left" : "", right === cw - 1 ? "right" : ""].filter((x) => x !== "").join("+");
-      out[id] = { left: Math.ceil(((feet - left) / tall) * 1000) / 1000, right: Math.ceil(((right + 1 - feet) / tall) * 1000) / 1000, cut, bottom: (bottom + 1) / s, tall: tall / s };
+      out[id] = { left: Math.ceil(((feet - left) / tall) * 1000) / 1000, right: Math.ceil(((right + 1 - feet) / tall) * 1000) / 1000, cut, bottom: (bottom + 1) / s, tall: tall / s, wide: c.width / c.height, box: [left / cw, top / ch, (right + 1 - left) / cw, tall / ch] };
     }
     return out;
   }, src);
@@ -145,15 +145,17 @@ const rows = Object.keys(idle)
   .map((id) => {
     const canvas = canvasOf(id);
     const lifts = Object.entries(liftsOf(id)).sort(([a], [b]) => (a < b ? -1 : 1));
-    return `  ${id}: { left: ${idle[id].left}, right: ${idle[id].right}${canvas === undefined ? "" : `, canvas: [${canvas.join(", ")}]`}${lifts.length === 0 ? "" : `, lifts: { ${lifts.map(([p, v]) => `${p}: ${v}`).join(", ")} }`} },`;
+    return `  ${id}: { left: ${idle[id].left}, right: ${idle[id].right}, wide: ${idle[id].wide.toFixed(3)}, box: [${idle[id].box.map((x) => x.toFixed(3)).join(", ")}]${canvas === undefined ? "" : `, canvas: [${canvas.join(", ")}]`}${lifts.length === 0 ? "" : `, lifts: { ${lifts.map(([p, v]) => `${p}: ${v}`).join(", ")} }`} },`;
   });
 writeFileSync(
   join(client, "spans.ts"),
   `// Written by games/only-skating/art/spans/measure.mjs: do not edit. Each figure's reach left and right of its feet, as
-// shares of its height, measured off its idle drawing as the 2D stage measures it; a final's canvas as its file's header
+// shares of its height, measured off its idle drawing as the 2D stage measures it; the drawing's breadth for its height
+// (\`wide\`) and where the figure stands in it (\`box\`: from the left, from the top, its breadth and its height, as shares of
+// the drawing); a final's canvas as its file's header
 // gives it; and each pose whose feet stand over its idle's, by how far, as a share of its idle height.
 
-export type Span = { readonly left: number; readonly right: number; readonly canvas?: readonly [number, number]; readonly lifts?: Readonly<Record<string, number>> };
+export type Span = { readonly left: number; readonly right: number; readonly wide: number; readonly box: readonly [x: number, y: number, w: number, h: number]; readonly canvas?: readonly [number, number]; readonly lifts?: Readonly<Record<string, number>> };
 
 export const SPANS: Readonly<Record<string, Span>> = {
 ${rows.join("\n")}
