@@ -47,7 +47,7 @@ import { groundOf } from "./stage/scene.ts";
 import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
 import { Entry, EntrySlip, HAND_CSS, Inked, namesOn, useMeasure } from "./hand/Entry.tsx";
 import type { Measure, Written } from "./hand/lay.ts";
-import { GAP, SLIP, entrySpots, slipOf, written } from "./hand/lay.ts";
+import { GAP, SLIP, entrySpots, slipAs, written } from "./hand/lay.ts";
 import { INK } from "./inks.ts";
 import { useStanding, withComing } from "./stand.ts";
 import { Slip } from "./stage/Slip.tsx";
@@ -480,7 +480,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   /** Where the slip of a card lies: over its place, on the hand's foot. Read, it is as large as leaves its neighbours whole where they are whole entries; held, it stands a little out of its row. */
   const slipAt = (card: HandCard, spot: HandSpot) => {
     const up = m.aim === card.uid, says = up ? (card.answer === undefined ? AT_A_FOE : AGAIN) : (card.why ?? undefined), as = up ? SLIP.held : SLIP.read, words = { title: nameOf(card.face), text: card.face.text }, whole = lines.form === "long";
-    const w = whole ? (up ? spot.w + GAP.long : spot.w + 2 * GAP.long - 6) : as.w, laid = slipOf(words, w, as.px, as.most, says, letters);
+    const w = whole ? (up ? spot.w + GAP.long : spot.w + 2 * GAP.long - 6) : as.w, laid = slipAs(words, w, as, says, letters);
     const x = Math.max(4, Math.min(l.window.x + l.window.w - laid.w - 4, l.hand.x + spot.x + spot.w / 2 - laid.w / 2)), foot = l.hand.y + l.hand.h + 5;
     return { up, laid, foot: says, rect: { x, y: Math.min(foot - laid.h, up ? l.hand.y - 26 : foot), w: laid.w, h: laid.h } };
   };

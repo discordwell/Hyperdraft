@@ -12,7 +12,7 @@ import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { nameOf } from "../pages/entry.tsx";
 import { Entry, EntrySlip } from "./Entry.tsx";
 import type { Measure } from "./lay.ts";
-import { SLIP, slipOf } from "./lay.ts";
+import { SLIP, slipAs } from "./lay.ts";
 
 /** Over a foe it is short and hangs above the pointer, so that he and what it would do to him can be read. */
 export const OVER_A_FOE = { w: 122, h: 124, above: 24 } as const;
@@ -26,7 +26,7 @@ export function Dragged(props: { readonly cards: readonly HandCard[]; readonly p
   const hides = <style>{`:is([data-drag-ghost="${uid}"], [data-drag-back="${uid}"]) > * { visibility: hidden !important; }`}</style>;
   // Let go over nothing, it goes back into its place as any slip does (ui/hand/moves.ts).
   if (held === null) return hides;
-  const as = props.phone ? SLIP.phone : SLIP.held, face = { ...card.face, uid: -1 }, laid = slipOf({ title: nameOf(card.face), text: card.face.text }, as.w, as.px, as.most, undefined, props.measure);
+  const as = props.phone ? SLIP.phone : SLIP.held, face = { ...card.face, uid: -1 }, laid = slipAs({ title: nameOf(card.face), text: card.face.text }, as.w, as, undefined, props.measure);
   const small = held.over !== null && held.over !== TABLE, r = small ? { x: held.x - OVER_A_FOE.w / 2, y: held.y - OVER_A_FOE.above - OVER_A_FOE.h, w: OVER_A_FOE.w, h: OVER_A_FOE.h } : placeOf(held, laid, props.phone);
   return (
     <>

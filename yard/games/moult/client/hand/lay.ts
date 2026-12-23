@@ -47,13 +47,13 @@ export function nameAt(name: string, wide: number, lines: number, sizes: readonl
 export type Written = { readonly form: "long"; /** The size of its words, px. */ readonly px: number; /** How many lines its miniature stands on. */ readonly mini: number } | { readonly form: "short" | "rows" };
 type Says = { readonly title: string; readonly text: string };
 
-export const GAP = { long: 22, short: 12, rows: 12 } as const, WIDEST = { long: 236, short: 150, rows: 200 } as const;
+export const GAP = { long: 22, short: 10, rows: 12 } as const, WIDEST = { long: 236, short: 150, rows: 200 } as const;
 /** How many entries stand side by side. */
 const across = (form: Written["form"], n: number): number => Math.max(1, form === "rows" ? Math.ceil(n / 2) : n);
 const wideOf = (form: Written["form"], n: number, room: number): number => Math.min(WIDEST[form], Math.floor((room - GAP[form] * (across(form, n) - 1)) / across(form, n)));
 
 /** A short entry's name stands so far in, clear of the penwork; each at the largest size it has two lines at, else on this many at most. */
-export const SHORT_X = 11, NAME_LINES = 3;
+export const SHORT_X = 9, NAME_LINES = 3;
 export const shortName = (name: string, w: number, measure: Measure): Name => nameAt(name, w - SHORT_X, 2, NAME_PX, measure);
 
 /** How a hand is written that holds `n` places in a row `room` wide. */
@@ -75,7 +75,7 @@ export function entrySpots(form: Written["form"], n: number, room: number, h: nu
 }
 
 /** A slip pointed at is large enough to read from a chair; one held hides less of the page. Its width, its words, and the highest it stands, px. */
-export const SLIP = { read: { w: 258, px: 20, most: 316 }, held: { w: 226, px: 16.6, most: 258 }, phone: { w: 186, px: 14.5, most: 200 } } as const;
+export const SLIP = { read: { w: 258, px: [20, 18.5, 17], most: 316 }, held: { w: 226, px: [16.6], most: 258 }, phone: { w: 186, px: [14.5], most: 200 } } as const;
 
 /** How a slip is written: as wide as it is told, and as long as its words. */
 export type SlipLaid = { readonly w: number; readonly h: number; readonly px: number; readonly name: number; readonly line: number; readonly initial: number; readonly head: number; readonly mini: number; readonly words: number; readonly foot: number };
@@ -86,6 +86,11 @@ export function slipOf(face: { readonly title: string; readonly text: string }, 
   const words = linesOf(face.text, px, w - 2 * pad - wordsIn(px), "book", measure) * line, feet = foot === undefined ? 0 : Math.round((linesOf(foot, footPx(px), w - 2 * pad - wordsIn(px), "pen", measure) + 0.25) * line);
   const head = initial + Math.round(px * 0.45), room = most - 2 * pad - head - words - feet, mini = room < 2 * line ? 0 : Math.min(room, Math.round((w - 2 * pad - wordsIn(px)) * 0.62));
   return { w, px, name, line, initial, head, mini, words, foot: feet, h: 2 * pad + head + mini + words + feet };
+}
+/** At the largest of these sizes at which its miniature is there too, else at the least of them. */
+export function slipAs(face: { readonly title: string; readonly text: string }, w: number, as: { readonly px: readonly number[]; readonly most: number }, foot: string | undefined, measure: Measure): SlipLaid {
+  const laid = as.px.map((px) => slipOf(face, w, px, as.most, foot, measure));
+  return laid.find((l) => l.mini > 0) ?? laid.at(-1)!;
 }
 /** The size of what is written at its foot. */
 export const footPx = (px: number): number => px * 1.02;
