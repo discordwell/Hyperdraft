@@ -98,6 +98,8 @@ export type Going = {
   /** How much smoke the stack gives, 1 to 0 as the fire goes out; and whether she is near her end, and it comes thin, with gaps. */
   readonly breath: number;
   readonly low: boolean;
+  /** One of them falls by a way of his own (rail/falls.ts): the track he ran on lies there still. */
+  readonly falls: boolean;
   /** 0 cruising to 1 at a highball's height: what blurs, streaks and throws sparks. */
   readonly rush: number;
   /** How large the train is drawn against its largest (1): the land on the rail is drawn to the same scale. */

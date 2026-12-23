@@ -519,7 +519,7 @@ function sideTrack(track: ReturnType<typeof strip>) {
     }
     const rolls = Number.isFinite(under);
     empty = rolls ? 0 : empty + g.dt;
-    const wanted = rolls || (g.moving && g.page === "fight" && empty < TROLLEY_GOES);
+    const wanted = rolls || (g.moving && g.page === "fight" && (empty < TROLLEY_GOES || g.falls));
     // It lies still under wheels that dip at its joints, there as long as the last one's empty trolley, and goes on by as
     // it fades after that.
     if (rolls && (alpha < .02 || Math.abs(under - y) > 5)) y = under;

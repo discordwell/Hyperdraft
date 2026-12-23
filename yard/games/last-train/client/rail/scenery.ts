@@ -444,6 +444,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         rush: moving ? travel.rush : 0,
         breath: running.over === undefined ? 1 : moving ? travel.breath : 0,
         low: running.low !== undefined,
+        falls: falls.on,
         scale,
         rail,
         view,

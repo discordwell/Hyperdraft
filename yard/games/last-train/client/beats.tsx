@@ -520,7 +520,7 @@ const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter"
  * comes; and the Devil is thrown as his horse rears.
  */
 const LIES_MS = 1200;
-const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, devil: 250, devil_aboard: 1250 } satisfies Partial<Record<FoeKey, number>>;
+const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
 const RUN_INTO_MS = 650;
 function goesBy(e: Extract<GameEvent, { e: "defeated" }>, parent: Block<LtEvent> | undefined, at: At): OwnMove | null {
   if (!ofBoss(at)) return null;
