@@ -23,7 +23,7 @@ import { forgetPages, setGameTerms, setThingPages, thingPageNamed } from "../../
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
-import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
+import { stepAt, targetOf } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
@@ -38,7 +38,7 @@ import { likes, watching } from "../dress.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
-import { TAKES_THING } from "../shape.tsx";
+import { CONTROL, TAKES_THING } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
 import { deadLine, whyReason } from "../fight.tsx";
 import { bossThing, mapGlyphs } from "../grid.tsx";
@@ -442,6 +442,16 @@ describe("the first fight's guide", () => {
       pick: (i: number) => store.send({ kind: "local", msg: { t: "aim", card: hand[i]!.uid as unknown as number } }),
       play: (i: number) => act((a) => a.t === "play" && a.card === hand[i]!.uid),
       endTurn: () => act((a) => a.t === "endTurn" && (a as { readonly payload?: unknown }).payload === "press"),
+      uid: (i: number) => hand[i]!.uid as unknown as number,
+      /** Each card of the hand as this fight's page draws it: its tag, by its uid. */
+      cards: (size: { readonly w: number; readonly h: number }, form?: "phone"): readonly string[] => {
+        const b = form === undefined ? boxFor(size) : boxFor(size, form);
+        if (!b.ok) throw new Error("no box");
+        const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
+        return [...markup.matchAll(/<[^>]*data-card-zone="hand"[^>]*>/g)].map((m) => m[0]);
+      },
+      /** What the step last said points at. */
+      rings: () => targetOf(tutorial[at]!, seen()),
       /** The step the guide is at and its words; null for a step that waits unshown, "done" once every step is. */
       says: (input?: Seen["input"]) => {
         const now = seen(input);
@@ -467,6 +477,28 @@ describe("the first fight's guide", () => {
     expect(g.says()).toMatch(/^door: When you end the turn, what is in the cage pushes \d+\. (Put up \d+ more bars? to shut it in|Your 6 bars hold, and the door shuts)\.$/);
     g.endTurn();
     expect(g.says()).toBe("done");
+  });
+
+  // Regression (a fresh player on Hard, 2026-12-22, shot 0024): the words said "Put up 8 bars", and the ring stood round
+  // END TURN.
+  it("rings a card that puts up bars while the cage lacks some, the cage with no such card, and END TURN once the bars hold", () => {
+    const end = `[data-control="${CONTROL.endTurn}"]`;
+    const g = guided(["surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars"]);
+    g.play(0);
+    g.play(1);
+    expect(g.says()).toMatch(/^door: .* Put up \d+ bars? to shut it in\.$/);
+    expect(g.rings()).toBe(`[data-card-zone="hand"][data-card-uid="${g.uid(2)}"]`);
+    for (const [size, form] of [[{ w: 1440, h: 900 }, undefined], [{ w: 844, h: 390 }, "phone"]] as const) {
+      expect(g.cards(size, form).filter((x) => x.includes(`data-card-uid="${g.uid(2)}"`)), `${size.w}x${size.h}`).toHaveLength(1);
+    }
+    for (const i of [2, 3, 4]) g.play(i);
+    expect(g.says()).toMatch(/^door: .* Your \d+ bars hold, and the door shuts\.$/);
+    expect(g.rings()).toBe(end);
+    const none = guided(["surprise", "surprise", "surprise", "duck", "duck"]);
+    none.play(0);
+    none.play(1);
+    expect(none.says()).toMatch(/^door: .* Put up \d+ bars? to shut it in\.$/);
+    expect(none.rings()).toBe("[data-open-cage]");
   });
 
   it("says the noise after a Loud card was dragged out unpicked, and waits for one while only quiet cards are played", () => {
