@@ -10,7 +10,8 @@ turn better is under "Tried and not kept". A small count came after that, for th
 written out as they stand here, words and signs and all, and the tests below run against them. They hold. None of that
 code is kept.
 
-Numbers are for Hard, Regular's in brackets.
+Numbers are for Hard, Regular's in brackets. Regular's follow what these rooms have there today, about two thirds of
+Hard's, and nobody has played or counted them.
 
 | Room | From now on | Asks | Its sign |
 |---|---|---|---|
