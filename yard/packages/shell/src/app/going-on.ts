@@ -6,10 +6,17 @@
 import type { ShellState } from "../game.ts";
 import type { TipWords } from "../ui/Tip.tsx";
 
-export type GoingOn = { readonly label: string; readonly words: TipWords; /** Before NEW RUN, as the page's first button. */ readonly first: boolean };
+export type GoingOn = {
+  readonly label: string;
+  readonly words: TipWords;
+  /** Before NEW RUN, as the page's first button. */
+  readonly first: boolean;
+  /** Where the run stands (stands.ts), for a line of its own under the label (GoesOn.tsx); null for one that is won, and with none to say. */
+  readonly at: string | null;
+};
 
-const CONTINUE: GoingOn = { label: "CONTINUE", words: { title: "Continue", line: "Go back to your saved run, where you left it." }, first: true };
-const ENDING: GoingOn = { label: "SEE THE ENDING", words: { title: "See the ending", line: "Open the ending of the run you won once more." }, first: false };
+const CONTINUE: Omit<GoingOn, "at"> = { label: "CONTINUE", words: { title: "Continue", line: "Go back to your saved run, where you left it." }, first: true };
+const ENDING: GoingOn = { at: null, label: "SEE THE ENDING", words: { title: "See the ending", line: "Open the ending of the run you won once more." }, first: false };
 
 /** The button on the run the slot holds, or null where it holds none to go on with. */
-export const goingOn = (save: ShellState["save"]): GoingOn | null => (save.kind !== "ok" ? null : save.won === true ? ENDING : CONTINUE);
+export const goingOn = (save: ShellState["save"]): GoingOn | null => (save.kind !== "ok" ? null : save.won === true ? ENDING : { ...CONTINUE, at: save.at ?? null });
