@@ -53,13 +53,15 @@ export type Item =
   | { readonly kind: "stamp"; readonly id: string; readonly text: string; readonly at: Rect; readonly from: number; readonly until: number; readonly size: "sm" | "lg" }
   | { readonly kind: "pop"; readonly id: string; readonly text: string; readonly at: Point; readonly from: number; readonly until: number; readonly dir: "up" | "down"; /** A slip of paper out of his notebook. */ readonly slip?: true }
   | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number }
-  /** What a blow took, at the chest it struck, `size` px high; `his`: Augie's own. */
-  | { readonly kind: "loss"; readonly id: string; readonly n: number; readonly size: number; readonly blocked: boolean; readonly his: boolean; readonly at: Point; readonly from: number; readonly until: number }
+  /** What a blow took, `size` px high, from the place it struck (`starts`, known once the stage has drawn its mark) to where it is read (`at`); `his`: Augie's own; `blocked`: a shield where it was stopped, which stays there. */
+  | { readonly kind: "loss"; readonly id: string; readonly who: "augie" | number; readonly n: number; readonly size: number; readonly blocked: boolean; readonly his: boolean; starts: Point; at: Point; readonly from: number; readonly until: number }
   /** One of the coins a closed case pays, on its way to the purse. */
   | { readonly kind: "coin"; readonly id: string; readonly from: Point; readonly to: Point; readonly t0: number; until: number; readonly lands: () => void };
 
-/** How the number of a loss moves: up from the chest over `up`, there for `stays`, and gone in `goes`, ms at Normal. */
-export const LOSS = { rise: 40, up: 160, stays: 420, goes: 120 } as const;
+/** How the number of a loss moves: up from the chest over `up` (Augie's own the longer way over his shoulder, `his`), there for `stays`, and gone in `goes`, ms at Normal. */
+export const LOSS = { rise: 40, up: 160, his: 240, stays: 420, goes: 120 } as const;
+/** The stage draws a blow's mark within this long of its number. */
+const MARKED = 60;
 
 /** The discard pile coming back: this many backs at most, `apart` and each `fly` on its way, ms at Normal. */
 const SQUARED = { most: 6, apart: 20, fly: 160 } as const;
@@ -474,6 +476,12 @@ export class EncounterFx {
       for (const it of this.items) {
         const hand = it.kind === "card" && it.toHand === true ? this.inHand() : null;
         if (hand !== null && it.kind === "card") it.keys[it.keys.length - 1] = { ...it.keys[it.keys.length - 1]!, r: hand };
+        // The mark of a blow is drawn a frame after its number begins.
+        const struck = it.kind === "loss" && (it.his || it.blocked) && t - it.from < MARKED ? (stageReach(this.store).get()?.struck(it.who) ?? null) : null;
+        if (struck !== null && it.kind === "loss") {
+          it.starts = struck;
+          if (it.blocked) it.at = struck;
+        }
       }
       for (const [uid, a] of this.arrivals) if (t >= a.t1) this.arrivals.delete(uid);
       const boss = this.boss;
@@ -750,20 +758,22 @@ export class EncounterFx {
         const his = req.unit.unit === "player";
         const who = req.unit.unit === "player" ? "augie" : req.unit.uid;
         const plate = this.locate(his ? "[data-region=player-plate]" : `[data-enemy-uid="${who}"]`);
-        const chest = stageReach(this.store).get()?.chest(who) ?? (plate === null ? null : { x: plate.x + plate.w / 2, y: plate.y - 160, w: 60, side: his ? (1 as const) : (-1 as const) });
+        const chest = stageReach(this.store).get()?.chest(who) ?? (plate === null ? null : { x: plate.x + plate.w / 2, y: plate.y - 160, w: 60, h: 250, side: his ? (1 as const) : (-1 as const) });
         if (chest === null) return;
-        const size = (req.blocked ? 40 : lossSize(req.n)) * Math.max(0.6, this.page.w / 1440);
-        // On the side away from who struck him, or before him where his guard stopped it; those of a row stand beside each other.
-        const out = (req.blocked ? 1 : -1) * chest.side * (chest.w * 0.35 + size * 0.45);
-        const row = req.nth === 0 ? { x: 0, y: 0 } : { x: -chest.side * 0.75 * size * (req.nth % 3), y: -0.8 * size * Math.floor(req.nth / 3) };
-        const at = { x: Math.min(this.page.w - size, Math.max(size, chest.x + out + row.x)), y: Math.max(size, chest.y + row.y) };
-        // Never over what another of them is about to do: under it.
+        const size = (req.blocked ? 40 : lossSize(req.n, his)) * Math.max(0.6, this.page.w / 1440);
         const wide = 0.3 * size * String(req.n).length;
+        // On the side away from who struck him, Augie's own up beside his hat; or before him where his guard stopped it. Those of a row stand beside each other.
+        const over = his && !req.blocked;
+        const out = (req.blocked ? 1 : -1) * chest.side * (over ? chest.h * 0.1 + wide : chest.w * 0.35 + size * 0.45);
+        const row = req.nth === 0 ? { x: 0, y: 0 } : { x: -chest.side * 0.75 * size * (req.nth % 3), y: -0.8 * size * Math.floor(req.nth / 3) };
+        const at = { x: Math.min(this.page.w - size, Math.max(size, chest.x + out + row.x)), y: Math.max(size, chest.y + row.y - (req.blocked ? 0 : over ? chest.h * 0.3 : LOSS.rise)) };
+        // Never over what another of them is about to do: under it.
         for (const e of this.enc?.enemies ?? []) {
           const says = e.uid === who ? null : this.locate(`[data-intent-of="${e.uid}"]`);
-          if (says !== null && at.x + wide > says.x && at.x - wide < says.x + says.w && at.y - LOSS.rise + size / 2 > says.y && at.y - LOSS.rise - size / 2 < says.y + says.h) at.y = says.y + says.h + LOSS.rise + size / 2 + 4;
+          if (says !== null && at.x + wide > says.x && at.x - wide < says.x + says.w && at.y + size / 2 > says.y && at.y - size / 2 < says.y + says.h) at.y = says.y + says.h + size / 2 + 4;
         }
-        this.items.push({ kind: "loss", id: this.id("loss"), n: req.n, size, blocked: req.blocked, his, at, from: t0, until: t0 + LOSS.up + LOSS.stays + LOSS.goes });
+        const starts = req.blocked ? at : over ? { x: chest.x + chest.side * chest.w * 0.3, y: chest.y } : { x: at.x, y: at.y + LOSS.rise };
+        this.items.push({ kind: "loss", id: this.id("loss"), who, n: req.n, size, blocked: req.blocked, his, starts, at, from: t0, until: t0 + (over ? LOSS.his : LOSS.up) + LOSS.stays + LOSS.goes });
         return;
       }
       case "closed": {

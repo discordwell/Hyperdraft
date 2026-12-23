@@ -1405,7 +1405,7 @@ export class Director {
     }
     let at = t;
     let from = pose;
-    if (pose === "hit" && this.has(r, "recover")) {
+    if ((pose === "hit" || pose === "hurt" || pose === "stagger") && this.has(r, "recover")) {
       const ms = this.blendMs(r, pose, "recover");
       r.pose.cut(at, "recover", ms);
       at += ms + RECOVER_HOLD;
@@ -1794,7 +1794,7 @@ export class Director {
       v.chain = { by: attacker, n, until: t + dur + 60 };
       v.took = { t, amount, absorbed, by: attacker, hs };
       const heavy = heavyBlow(amount, aw) && !whole;
-      this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, next, by });
+      this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, ...(target === "augie" && !whole ? { turns: t + dur } : {}), next, by });
       // The stage punch: a heavy or a boss slams (down too), a big blow by anyone jolts.
       if (!whole) {
         const px = joltOf(amount, aw, struck);
@@ -1962,14 +1962,15 @@ export class Director {
 
   /**
    * A victim's reaction to a hit (4.7): by its class, scaled by the damage, built by blows in a row, larger for a kill.
-   * `until` holds the knock and the painting for another blow of this act; `next` holds the painting alone for the next
+   * `until` holds the knock and the painting for another blow of this act; what gets through to Augie bends him double at
+   * least until the striker `turns` for home; `next` holds the painting alone for the next
    * blow on it by anyone, when that lands soon after the painting would cut back (a rat's bite after a rat's bite).
    */
-  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean; readonly until?: number | null; readonly next?: number | null; readonly by?: Who | undefined }): void {
+  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean; readonly until?: number | null; readonly turns?: number; readonly next?: number | null; readonly by?: Who | undefined }): void {
     const t = h.t;
     const c = CLASS[v.weight];
     // With another blow coming, the painting holds until it lands (it cuts again there), and so do the knock and lean.
-    const cut = h.until != null ? h.until : t + Math.max(beat.reducedHold, h.hs + c.hold);
+    const cut = h.until != null ? h.until : Math.max(t + Math.max(beat.reducedHold, h.hs + c.hold), h.turns ?? 0);
     const back = h.until == null && h.next != null && h.next - cut < HOLD_GAP ? Math.max(cut, h.next + 1) : cut;
     // The owner, 2026-12-07 (BRIEF 5.16), with art top-up 4's paintings where they are: a hit of 15 or more that gets
     // through puts Augie on one knee (his stagger), and one Block stops whole meets his guard.
@@ -2039,7 +2040,7 @@ export class Director {
     }
     // The painting's change back to rest is blended (`backToRest`), slow as it lands: no settle on top of it, whose 3%
     // squash cut in at once dropped the head 10 px in a frame.
-    if (part < 1) this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + 160, high: high + 0.12, toward: h.toward });
+    if (part < 1) this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + 160, high: high + 0.12, toward: h.toward, ...by });
     // Radius 26 px at light, 34 at lively, held full for two frames at 30 a second: the look found the 18 px star a speck
     // under the paper flash.
     // From a hard blow on it grows to twice that.
@@ -2422,7 +2423,7 @@ export class Director {
     const r = this.rigs.get(who);
     if (r === undefined) return null;
     const high = r.height * r.grow.at(t);
-    return { x: r.slot.at(t) + r.side * r.lunge.at(t), y: r.feetY + r.dy.at(t) - high * 0.64, w: 2 * (this.env.front?.(who, r.rest) ?? high * 0.22), side: r.side };
+    return { x: r.slot.at(t) + r.side * r.lunge.at(t), y: r.feetY + r.dy.at(t) - high * 0.64, w: 2 * (this.env.front?.(who, r.rest) ?? high * 0.22), h: high, side: r.side };
   }
 
   /** Where a foe is on his way at `t` (reach.ts `Foot`). */

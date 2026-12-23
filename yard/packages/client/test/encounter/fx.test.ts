@@ -9,7 +9,7 @@ import { listen } from "../../src/audio/door.ts";
 import type { Told } from "../../src/audio/door.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
 import { CARD_TO_HAND, SYMBOL_FLIGHT } from "../../src/shared/timeline/durations.ts";
-import { DISC, EncounterFx, LOSS, acceptsOf, pickTokens, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
+import { DISC, EncounterFx, acceptsOf, pickTokens, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -237,7 +237,7 @@ describe("the effects layer", () => {
     }
     if (loss?.kind !== "loss") throw new Error("no loss told");
     expect(loss.at.x + loss.size / 2).toBeGreaterThan(warning.x);
-    expect(loss.at.y - LOSS.rise - loss.size / 2).toBeGreaterThanOrEqual(warning.y + warning.h);
+    expect(loss.at.y - loss.size / 2).toBeGreaterThanOrEqual(warning.y + warning.h);
   });
 
   // Regression (2026-12-22): core named every card in play and relic that did its thing, and the screen lit none of them.

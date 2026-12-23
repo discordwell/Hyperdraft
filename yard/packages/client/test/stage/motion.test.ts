@@ -1150,7 +1150,9 @@ describe("the beats", () => {
   it("jolts the picture more the harder the blow, and says what it took as large as it was", () => {
     expect([6, 12, 15, 40, 70].map((n) => joltOf(n, "medium"))).toEqual([0, 4, 8, 16, 16]);
     expect(joltOf(6, "boss")).toBe(10);
-    expect([6, 70].map(lossSize)).toEqual([43, 110]);
+    expect([6, 70].map((n) => lossSize(n))).toEqual([43, 110]);
+    // His own is a third larger.
+    expect(lossSize(4, true) / lossSize(4)).toBeCloseTo(1.35);
   });
 
   it("close up a row of blows, each sooner than the one before, down to half, and leave the last its whole window", () => {

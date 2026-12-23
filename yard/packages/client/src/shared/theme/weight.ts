@@ -118,8 +118,8 @@ export function joltOf(amount: number, attacker: Weight | null, of: Struck = {})
   return amount >= 10 ? 4 : 0;
 }
 
-/** How large the number of a loss stands at the chest it was struck from, px at 1440 wide. */
-export const lossSize = (n: number): number => Math.min(110, 34 + 1.5 * n);
+/** How large the number of a loss stands at the chest it was struck from, px at 1440 wide. Augie's own is a third larger: 4 of his 70 is worth more than 4 of a thug's 32. */
+export const lossSize = (n: number, his = false): number => Math.min(110, 34 + 1.5 * n) * (his ? 1.35 : 1);
 
 /**
  * When one who goes down is on the floor, in ms at Normal from the start of his fall: a figure goes over by its joints
