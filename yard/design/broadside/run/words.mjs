@@ -3,7 +3,7 @@
 export const WORDS = {
   bell: {
     place: "The bridge is as wide as a market square. The engine telegraph points to STOP, polished until the word is nearly gone. Outside are the harbor's chimneys and washing lines, and behind them the ice. Children put an ear to it before school, and hear somebody sweeping. You have just rung the bell.",
-    says: [["Una Hale", "Nine yards. That's what is left of the way in. It was twelve at breakfast."], ["Una Hale", "There are three orders on the desk. Somebody laid them out for the morning, nine hundred years ago. We dust around them."]],
+    says: [["Una Hale", "Nine yards, Captain. That's what is left of the way in. It was twelve at breakfast."], ["Una Hale", "There are three orders on the desk. Somebody laid them out for the morning, nine hundred years ago. We dust around them."]],
     answers: {
       desk: { order: "Give one of the three", then: "Una reads it, and reads it again. \"We can do that. We've always been able to do that.\"" },
       drawer: { order: "Open the drawer", then: "\"That's the last captain's hand. It was going to be given in the morning.\"" },
@@ -49,7 +49,8 @@ export const WORDS = {
       ask: { order: "Ask her what she would do", then: "\"I'd have asked us first.\" Then she tells you what else, and it is good advice. The boats use the time." },
       on: { order: "Go on", then: "At the house, somebody takes in the washing." },
     },
-    won: { place: "She turns her side to the ice, and on every gun the needle goes round to forty. She fires everything she has at something that isn't an enemy. Nothing happens. People have begun to talk again when the deck starts to hum. A crack runs along the wall, faster than any boat, and it stands open. A street comes loose and turns slowly in the gap, with all its doors locked. Far down in her three more engines have turned over.", says: [["Una Hale", "That was for the ice. For people we load a fortieth."], ["Sabine Orr", "To everyone. The lane is open in both directions."], ["The Harbormaster", "The icebreaker's in. We weren't expecting her for another forty years.", "that evening, from far behind"]] },
+    /* the picture (grid/pieces/wall.js) shows the wall break, and Una and Sabine speak in it: here stands only what it does not show. (A fresh player, 23 December: said twice.) */
+    won: { place: "Far down in her three more engines have turned over.", says: [["The Harbormaster", "The icebreaker's in. We weren't expecting her for another forty years.", "that evening, from far behind"]] },
   },
   lane: {
     kept: {
@@ -128,7 +129,7 @@ export const WORDS = {
     won: { place: "Teo plays the one pipe first, twice, so that whoever is behind the wall can step back. Then she turns her side to it, and the needles go round to forty. Behind the ice are stairs, and chimneys, and washing lines. It is the harbor, from the back. Some children are standing on the lowest step, each with one red ear. Sabine reads twenty-four names, and has twenty-four answers.", says: [["The Harbormaster", "You're letting the cold in.", "in her slippers"], ["Kit Larkin", "I can see both ends of you. I can see both ends!"], ["The captain of the Prompt", "Next week, then."], ["Una Hale", "It'll want doing again by then. Slow ahead."]] },
   },
 }
-/** Who he is, and why she leaves this morning: the first thing on the desk. `n` captains have been lost before him. (Asked for on 23 December, by a fresh player who won a road and could not say who he was.) */
+/** Who he is, and why she leaves this morning: the first thing on the desk, and Una's first word to him is Captain. (A fresh player, 23 December, took himself for Una Hale.) `n` captains have been lost before him. (Asked for on 23 December, by a fresh player who won a road and could not say who he was.) */
 export const YOU = (n) => `You are the ${n < 9 ? `eighty-${['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth'][n]}` : `${81 + n}th`} captain since anybody gave her an order. The last way into the harbor is freezing shut, and nothing else is heavy enough to open it, so this morning you take her out.`
 /** Half a line on each of the four who speak, for the first time they do. (A fresh player, 23 December, at "That is us": he did not know who that was.) */
 export const WHO = { 'Una Hale': 'first hand of the Works, who oil every wheel aboard', 'Teo Marsh': 'the Organist, who calls her guns pipes', 'Sabine Orr': 'the Reader, who reads the news to the whole ship', 'Kit Larkin': 'nineteen, in the first boat out' }

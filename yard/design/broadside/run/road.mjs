@@ -107,7 +107,7 @@ export function road(toy) {
     hard(s, { part, offer }, { card, part: takes }) { if (part && takes) bolt(s, part); if (offer[card]) gets(s, offer[card]) },
     hail: answer, chain(s, here, want) { if (want.kept !== false) for (const { ship } of here.kept ?? []) gets(s, ship); answer(s, here, want) },
     wreck(s, { finds }, { keep = {} }) { for (const [i, f] of finds.entries()) if (keep[i]) { if (f.card) gets(s, f.card); else if (f.part) bolt(s, f.part); else mend(s, WRECK.spares) } },
-    quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.districts); else if (what === 'answer') s.deck = without(s.deck, 'petition'); else drill(s, id) } },
+    quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.districts); else if (what === 'answer') s.deck = without(s.deck, 'petition'); else if (what === 'ice') s.goodwill += QUIET.ice.goodwill; else drill(s, id) } },
     works(s, { stock, way, strike }, { buys = [], way: learns, strike: out }) {
       for (const id of buys) { s.goodwill -= stock.find((q) => q.id === id).price; bolt(s, id) }
       if (learns) { s.goodwill -= way.price; learn(s, way.id) }
@@ -180,6 +180,7 @@ export function road(toy) {
       const does = w.does ?? [], t = then(s), left = QUIET.watches - watches(does), more = (d) => add(d, { does: [...does, d] })
       if (left >= QUIET.mend.watches && t.districts < t.of) more('mend')
       if (left >= QUIET.answer.watches && t.deck.includes('petition')) more('answer')
+      if (left >= QUIET.ice.watches) more('ice')
       if (left >= QUIET.drill.watches) for (const id of canDrill(t)) more(`drill:${id}`)
       for (const i of does.keys()) add(`not:${i}`, { does: does.filter((_, k) => k !== i) })
     }
@@ -220,6 +221,11 @@ export function road(toy) {
     for (const how of s.next) if (!T.next.includes(how) && !toy.over(f)) { const key = by[how]?.(); if (key) f = toy.step(f, key).state }
     if (s.fewer) for (const list of ['late', 'due']) if (f[list]?.length) f = { ...f, [list]: f[list].slice(s.fewer) } // whoever would have come next stays away
     s.taken = []; s.next = []; s.fewer = 0; s.met = {}; s.place = 'fight'; s.fighting = id; meets(s, f); if (toy.over(f)) fought(s) // a harder start can be the end of her
+  }
+  /** What it costs her at the Chain if they go first: districts lost before she can give an order (`at`), and by the end of her first turn if she stops nothing (`end`), against the same fight without it. */
+  function early(s) {
+    const loses = (...next) => { const t = { ...s, next: [...s.next, ...next] }; fights(t, s.chart.last); return t.fight ? [t.fight, toy.step(t.fight, 'end').state].map((f) => s.districts - toy.see(f).me.hull) : [s.districts, s.districts] }, [was, is] = [loses(), loses('first')]
+    return { at: is[0] - was[0], end: is[1] - was[1] }
   }
   /** The fight as it stands now, and everybody who has come to it. */
   function meets(s, f) { const met = { ...s.met }; for (const q of toy.see(f).foes) met[q.id] ??= q.hullMax ?? q.hull; s.met = met; s.fight = f }
@@ -280,7 +286,7 @@ export function road(toy) {
     const stop = s.end === 'won' ? { kind: 'wall' } : stopAt(s), t = s.place === 'stop' ? then(s) : s, does = s.want.does ?? []
     return {
       place: s.place, at: s.at, rows: H.rows, stop, course: s.place === 'stop' ? course(s) : { next: s.ordered, nexts: [], after: null, afters: [], back: false, set: true }, asks: s.place === 'stop' ? asks(s) : null, then: t,
-      ...(s.place === 'stop' && ['hail', 'chain'].includes(stop.kind) ? { answers: answers(s), gift: gift(s), name: STOPS[s.here.hail].name } : {}),
+      ...(s.place === 'stop' && ['hail', 'chain'].includes(stop.kind) ? { answers: answers(s), gift: gift(s), ...(stop.kind === 'chain' ? { early: early(s) } : {}), name: STOPS[s.here.hail].name } : {}),
       ...(stop.kind === 'quiet' ? { watches: { of: QUIET.watches, left: QUIET.watches - watches(does) } } : {}), ...(stop.kind === 'wreck' && s.here ? { further: WRECK.looks[s.here.shown] ?? null } : {}),
       again: s.place === 'stop' && s.here ? again(s) : null, crowded: s.place === 'stop' && (crowded(t) || !!s.want.off?.length), places: H.places, drills: canDrill(s),
     }

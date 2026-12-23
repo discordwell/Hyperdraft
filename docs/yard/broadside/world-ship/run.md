@@ -45,7 +45,7 @@ The three are one lane, once round the planet: out at the front of the harbor an
 - **The trades are dealt like cards from a pile** with as many of each. Fights that stand abreast are of different trades, so the first row has one of each, and the deal is the one that mixes them best along every way.
 - **The last card before a wall is for the wall.** What the Harbormaster's advice gives is a card of the trade she has most of, drilled, and in the first hand of that fight.
 - **The late wheel.** At the first stop of a road she lies still, and you order two stops. After that, one at each stop, for the one after next. So a hard fight is chosen before you know what the fight before it will cost, and a flag shows what it is when she is already under way to it. It asks for a plan and takes little from whoever has one: the planning stand-in brought 37 of 100 runs home with it and 37 with a wheel that answers at once, 3000 runs each. **An order can be taken back.** Forty million people have already leaned to port for you, and two of them write: two petitions come into the deck. (It was one until 23 December. Quiet water answered it with a watch that was left over, and the first fresh player called the price almost nothing; two take the watches a card would be drilled in.)
-- **What a way can be chosen for,** in a whole run, by the best way for it (and by any way, taken blindly): 13 fights (9), 6 hard fights (3), 8 true hails (5), 3 wrecks (1), 7 quiet waters (4), 5 times the Works (2). `node chart.mjs passes 200` counts it.
+- **What a way can be chosen for,** in a whole run, by the best way for it (and by any way, taken blindly): 13 fights (9), 6 hard fights (2), 8 true hails (5), 3 wrecks (1), 7 quiet waters (4), 6 times the Works (2). `node chart.mjs passes 200` counts it.
 
 ## What each kind of stop gives
 
@@ -53,10 +53,10 @@ The three are one lane, once round the planet: out at the front of the harbor an
 |---|---|---|---|
 | **The first stop of a road** | is told, and answers | On the Harbor the offer before the first fight (below). On the other two what was promised on the road before is kept first | A road begins with somebody on a quay |
 | **Fight** | **chooses** one card of three | Two of the three come from the trade of those she beat, one from another trade. Goodwill: 1 for each district still at work. One district is mended (Regular: 2) | They are picked up and move in, and they teach what they know |
-| **Hard fight** | **is given** | The part on its deck, and the one card its captain knows best: rare (70 in 100) or old. Goodwill: 2 for each district | The part is hers and was carried off long ago. It stood there in plain sight. The captain comes with it |
+| **Hard fight** | **is given** | The part on its deck, and the one card its captain knows best, of the trade she has most of: rare (70 in 100) or old. Goodwill: 2 for each district | The part is hers and was carried off long ago. It stood there in plain sight. The captain comes with it |
 | **Hail** | **answers** | Somebody asks. Up to four answers, prices and gains written out, one of them payable with nothing. In one of them the small ship on the chart comes along. Some promise something, and a later stop keeps it | Whoever hails her sits in a boat. A trade can be learned; a boat makes up its own mind |
 | **Wreck** | **finds** | One thing, unseen: an old card 45 in 100, a part 25, spares 30 (3 districts). To look further in costs districts: 2 for a second thing, 3 for a third | She is frozen in. What lies by the door is easy, and further in it takes hands |
-| **Quiet water** | **spends** three watches | Mend 2 districts: one watch. Answer a petition: one. Drill a card: two | Nothing is ever free at once, but a day is long |
+| **Quiet water** | **spends** three watches | Mend 2 districts: one watch. Answer a petition: one. Drill a card: two. Let them out on the ice: one, for 6 goodwill, as often as he likes, so that no watch is ever worth nothing | Nothing is ever free at once, but a day is long |
 | **The Works** | **buys** | Three parts (40 or 60 goodwill), the page that lies open (30), a card struck out of the book (20, and 10 more each time). No cards for sale | It is aboard. Somebody lives in every machine, and goodwill is what they will still let you do |
 | **Wall** | **is given**, then **chooses** | Given: half of the districts that are out come back, 4 more that had been cold for centuries, two more places for parts, goodwill as for a hard fight. Then one of three halls, each with a price | The kick of all her guns turns cold engines over. There is heat for streets again, and for one hall |
 
@@ -142,7 +142,7 @@ It never costs a rule of the fight, a part or a card: she is weaker for it in wh
 
 ## Thrown away
 
-- **A card to buy.** Then goodwill mends the deck that her way should have made, and every way is the same.
+- **A card to buy.** Then goodwill mends the deck that her way should have made, and every way is the same. What goodwill buys after a fight is three others of the same trades (10, and 10 more each further time at that stop), and what lay there does not come back at the next two offers. What is left at the wall lights stoves ashore, one for each, and the page keeps the most a road has left. (Until 23 December goodwill had no use for eight stops.)
 - **Small ships that are lost for good.** A second thing to keep alive beside the districts splits the one thread.
 - **People aboard as money, or as a score with rewards.** The one number that only goes up must not be spent.
 - **A hard fight that offers three parts.** He would plan for "a hard fight"; now he plans for *that* one.

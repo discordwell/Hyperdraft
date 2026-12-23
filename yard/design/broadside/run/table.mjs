@@ -53,7 +53,7 @@ export const HARD = {
 }
 export const WALL = { goodwill: 2, stoves: 1, mends: 0.5, districts: DISTRICTS.wall, offer: { how: 'choose', draws: [{ pool: 'hall', times: 3 }] } }
 export const WRECK = { how: 'found', odds: { old: 45, machine: 25, spares: 30 }, spares: 3, looks: [0, 2, 3] } // `spares`: so many districts back. `looks`: what each look costs in districts
-export const QUIET = { watches: 3, mend: { watches: 1, districts: 2 }, answer: { watches: 1 }, drill: { watches: 2 } }
+export const QUIET = { watches: 3, mend: { watches: 1, districts: 2 }, answer: { watches: 1 }, drill: { watches: 2 }, ice: { watches: 1, goodwill: 6 } } // `ice`: what a watch buys that has nothing to mend and nothing to answer, as often as he likes
 export const WORKS = { machines: 3, price: { small: 40, great: 60 }, page: 30, strike: 20, more: 10 }
 export const PAGES = { most: 2 }
 export const HALLS = {
