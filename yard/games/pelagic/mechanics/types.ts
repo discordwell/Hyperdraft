@@ -478,6 +478,8 @@ export type FallRun = {
   /** What cards have grown in fights won, by their numbers in the deck: `grown` for the rest of the run, `next` for the next fight they join. */
   readonly grown?: Readonly<Record<string, number>>;
   readonly next?: Readonly<Record<string, number>>;
+  /** The halves of a pair she held as this act began (mechanics/fall/pairs.ts); absent for none. */
+  readonly halves?: { readonly act: number; readonly held: readonly string[] };
 };
 
 // ---- what is told: `emitMech`'s `ev`, for the log, the beats and the forecast -----------------------------------------------
@@ -644,8 +646,14 @@ export type FallTuning = {
   /** Whether a card she owns can be left at home (`FallRun.home`). Passing a card pays only where it can (the owner, 2026-12-22). */
   readonly collection: boolean;
   readonly pass: { readonly heal: number; readonly catch: number };
-  /** The offers: the chance in a hundred that a page holds another card of a build she owns `of` cards of. */
-  readonly offers: { readonly of: number; readonly again: number; readonly bristlemouth: number };
+  /**
+   * The offers: the chance in a hundred that a page holds another card of a build she owns `of` cards of. `other`: where she
+   * holds one half of a pair, how many times as likely the other half is on a page or at an Unknown, and at how many hard
+   * fights and shops in a hundred it is one of the keepsakes shown.
+   */
+  readonly offers: { readonly of: number; readonly again: number; readonly bristlemouth: number; readonly other: { readonly times: number; readonly chance: number } };
+  /** Cards and keepsakes that ask for each other, by key (mechanics/fall/pairs.ts). The pack names them (content/pairs.ts). */
+  readonly pairs: readonly (readonly [string, string])[];
   readonly practice: { readonly price: number; readonly more: number };
   readonly catch: { readonly normal: number; readonly elite: number; readonly boss: number };
   readonly deedPays: number;
