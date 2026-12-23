@@ -100,7 +100,7 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
       ball.visible = down < .95
       lid.visible = !j.flat || !ball.visible
       lid.rotation.x = -1.6 * (1 - down) - .12 * a
-      ball.rotation.set(-.4 * look[1], .4 * look[0] + .1 * a - (near ? 0 : .34), .7 * (.19 * a - .28 * c - .49 * h + .95 * s) - .04 * b)
+      ball.rotation.set(-.3 * look[1], .3 * look[0] + .1 * a - (near ? 0 : .34), .7 * (.19 * a - .28 * c - .49 * h + .95 * s) - .04 * b)
       lid.rotation.z = (near ? -.3 : .3) * h
     })
   }
@@ -125,7 +125,7 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
     for (const [name, k] of [['elbow', 1], ['wrist', 2]] as const) if (path[k]) arm.joint(path[k]![0], path[k]![1], path[k]![2]).name = name + i
     if (healed && i === 4) {
       arm.oval(pale, 19, 6, 7, 4.3, 3.1, 4.4, -.56)
-      arm.oval('#b98ca4', 20, 7.6, 7.6, 3.5, 1.7, 3.5, -.56)
+      arm.oval(hers.scar, 20, 7.6, 7.6, 3.5, 1.7, 3.5, -.56)
     }
     if (i === 7) {
       const glass = arm.joint(-5, -19, 12); glass.rotation.z = -.32

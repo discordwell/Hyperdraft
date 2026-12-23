@@ -234,7 +234,7 @@ export class Joint extends T.Group {
       over.copy(face).cross(across)
       // From where it sits on the arm up to its lip, and down into the well; the foot of one that faces us nobody sees.
       const ours = face.z > .8, to = ours ? this.inner : this.triangles
-      const rings = ([[1, -.3, .2, pale], [.8, .3, .9, pale], [.42, .14, 1, dark]] as const).slice(ours || r < .9 && !this.detail ? 1 : 0)
+      const rings = ([[1, -.3, .2, pale], [.94, .3, .9, pale], [.34, .14, 1, dark]] as const).slice(ours || r < .9 && !this.detail ? 1 : 0)
       const sides = this.detail ? 14 : r > 1.2 ? 7 : 5, first = this.xyz.length / 3, last = first + (rings.length - 1) * sides
       for (const [wide, high, turned, color] of rings) for (let k = 0; k < sides; k++) {
         const a = 2 * PI * k / sides
