@@ -538,16 +538,17 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       card("SurpriseD", "surprise"), card("SurpriseE", "surprise"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars"), card("Hello", "hello"),
     ], { enemies: { Guard1: 1, Guard2: 2 } }),
     script: [
+      // Bars first, for Guard2 shuts the door as Guard1 runs in (mechanics/cage/foes/guard.ts, 2026-12-23).
+      play("BarsD"),
+      play("BarsA"),
       // Guard1 6, 12, then the last 2 of its nerve 14 and 4 panic: it pushes 9. Guard2 takes the three Louds.
       play("SurpriseA", "Guard1"),
       play("SurpriseB", "Guard1"),
       play("SurpriseC", "Guard1"),
-      play("BarsD"),
-      play("BarsA"),
-      { expect: [...thing(0, { panic: 4, push: 9, inCage: true }), ...thing(1, { fright: 3, inCage: false }), seen("bars", 12)] },
+      { expect: [events("panicked:3/SurpriseC", "panicked:1/SurpriseC", "ran:1/SurpriseC", "sign:1", "shut:1/SurpriseC", "taken:12/SurpriseC"), { check: "enemies", are: ["Guard2"] }, ...thing(0, { fright: 3, inCage: false })] },
       end(),
       // Guard2 winds up; the fight goes on.
-      { expect: [events("shut:1", "taken:12", "sign:15"), { check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 70 }] },
+      { expect: [{ check: "enemies", are: ["Guard2"] }, { check: "turn", is: 2 }, { check: "hp", is: 70 }] },
       // Guard2 3, 9, then the last 5 of its nerve and 1 panic: it pushes 6.
       play("SurpriseD", "Guard2"),
       play("SurpriseE", "Guard2"),
@@ -666,11 +667,12 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       // Both chairs at their nerve exactly, in one cell; the guard is left at 7.
       play("SurpriseA", "Chair1"),
       play("SurpriseB", "Chair2"),
-      play("Bump"),
+      // The bars before the last scare, for the guard shuts the door as they run in.
       play("BigBars"),
       play("BarsA"),
+      play("Bump"),
+      { expect: [events("ran:1/Bump", "ran:1/Bump", "sign:1", "shut:2/Bump", "taken:12/Bump"), { check: "gold", is: 0 }] },
       end(),
-      { expect: [events("shut:2", `taken:${BIG_AND_PLAIN}`, "sign:15"), { check: "gold", is: 0 }] },
       // The guard at 7: twice 5 and Loud 1 send him in, 5 past his nerve, pushing 10 against 12 bars.
       play("SurpriseC", "Guard"),
       play("SurpriseD", "Guard"),

@@ -425,12 +425,17 @@ describe("the rules as they are played", () => {
     expect(at((b) => b.beat === "arrive")).toBeGreaterThan(at((b) => b.beat === "pose" && b.pose === "burns"));
   });
 
-  it("send the Night Guard to the cage as something runs in, and the Rat Swarm in there swells with it", () => {
-    const f = foeFight([{ key: "clerk", fright: 9 }, "guard", { key: "rats", in: true }], ["jump_scare"], { bars: 24 });
-    const laid = cuesOf(f, playKey(f, 0, 0));
-    const [ran, guard, rats] = f.things.map(thingFigure);
-    expect(acts(laid, "cutsBars")).toEqual([{ who: guard, at: [ran], answers: [ran], waits: true }]);
-    expect(acts(laid, "swells")).toEqual([{ who: rats, at: [], answers: [], waits: true }]);
+  it("have the Rat Swarm in the cage swell as a card of his runs something in with it", () => {
+    const f = foeFight([{ key: "clerk", fright: 9 }, "monitor", { key: "rats", in: true }], ["jump_scare"], { bars: 24 });
+    expect(acts(cuesOf(f, playKey(f, 0, 0)), "swells")).toEqual([{ who: thingFigure(f.things[2]!), at: [], answers: [], waits: true }]);
+  });
+
+  it("have the Night Guard throw the cage's door to on whoever has just run in, and be thrown back by it with too few bars up", () => {
+    for (const [bars, kind] of [[24, "shutsDoor"], [0, "walksOut"]] as const) {
+      const f = foeFight([{ key: "clerk", fright: 9 }, "guard", "monitor"], ["surprise"], { bars });
+      const [ran, guard] = f.things.map(thingFigure);
+      expect(acts(cuesOf(f, playKey(f, 0, 0)), kind), kind).toEqual([{ who: guard, at: [ran], answers: [ran], waits: true }]);
+    }
   });
 
   it("have the Thing from the Bottom step before the one he aims at, the Gatehouse Guard keep his bars down, and everything that hears the Kennel Dog start at its bark", () => {

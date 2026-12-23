@@ -459,11 +459,11 @@ both(
   "the turn's order (the search's polish, A2 r1)",
   {
     // On turn one the guards wind up (2026-12-22), and Duck saves nothing: this is a turn they hit on.
-    what: "two Night Guards about to hit, Duck, Hello, Everybody!, Put Up Bars and two Surprise!: Duck after the last loud card and the bars after the run-in, which the guard still loose would cut, and the door shuts without a hold",
-    at: { fight: "guards", hand: ["duck", "hello", "surprise", "put_up_bars", "surprise"], pile: ["surprise", "surprise", "put_up_bars", "put_up_bars", "duck"], things: [{ does: "Baton" }, { does: "Baton" }] },
+    what: "two Night Guards about to hit, Hello, Everybody!, two Surprise! and two Put Up Bars: both the bars before the last loud card, for the guard still loose shuts the door on the other as soon as he runs in, and short of bars he walks out (2026-12-23)",
+    at: { fight: "guards", hand: ["put_up_bars", "hello", "surprise", "put_up_bars", "surprise"], pile: ["surprise", "surprise", "duck", "put_up_bars", "duck"], things: [{ does: "Baton" }, { does: "Baton" }] },
     holds: (t) => {
       expect(t.end).toBe("press");
-      expect(kinds(t).slice(-2).sort()).toEqual(["duck", "put_up_bars"]);
+      expect(kinds(t).lastIndexOf("put_up_bars")).toBeLessThan(Math.max(kinds(t).lastIndexOf("surprise"), kinds(t).lastIndexOf("hello")));
     },
   },
   {
