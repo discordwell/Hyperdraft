@@ -72,16 +72,19 @@ export const readingLamp = part({
 /** A shot of the very foe that stands there: it goes past it, and has hit nothing. */
 const passes = (h: Readonly<Hit>): boolean => h.by === h.id;
 export const dogLead = part({
-  id: "dogLead", name: "Keel Line", family: "taken", rarity: "common", looks: "cable", grip: 3, places: 1, n: { more: 2 },
-  text: "Any ship it holds, caught or not, can stand in front of a rib like a container. Its own blows still reach her.",
+  id: "dogLead", name: "Keel Line", family: "taken", rarity: "common", looks: "cable", grip: 4, places: 1, n: { x: 2, more: 2 },
+  text: "Any ship it holds, caught or not, can stand in front of a rib. A blow there hurts it {x:times} as much.",
   job: "a shield that is still alive",
   on: {
     stands: (c, _a, _n, id) => c.foe(id) !== undefined,
     // A lone ship under a Lamp does not sink itself (the lead, 2026-12-22).
-    stop: (_c, _a, _n, h) => { if (passes(h)) { h.loss = 0; h.through = h.n; } },
+    stop: (c, _a, n, h) => {
+      if (passes(h)) { h.loss = 0; h.through = h.n; }
+      else if (c.foe(h.id) && h.loss > 0) h.loss *= n.x;
+    },
   },
   own: {
-    name: "Wide Line", grip: 4, text: "That ship stands in front of the ribs on both sides as well.",
+    name: "Wide Line", grip: 5, text: "That ship stands in front of the ribs on both sides as well.",
     on: { covers: (c, _a, _n, id, rib) => { const at = c.foe(id)?.rib ?? null; return at !== null && Math.abs(at - rib) === 1; } },
   },
   metal: {

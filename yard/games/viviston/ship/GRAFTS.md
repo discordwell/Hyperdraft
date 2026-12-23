@@ -135,7 +135,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Keel Line (`dogLead`), off The Winter Garden
 - **Was:** the arm on the long keel at which a corvette was moored.
 - **Joined:** her bone has grown on into the foot of a jointed spar. A muscle runs in the hollow of each length. The fork at its end takes hold by itself.
-- **Moves:** the fork closes on a ship, the spar swings across, and the ship stands in front of a rib with its engines still burning.
+- **Moves:** the fork closes on a ship, the spar swings across, and the ship stands in front of a rib with its engines still burning. It is braced against the spar and cannot give, so a blow goes in twice as deep.
 - **Outline:** a two-pronged fork on a jointed spar, crooked at two places.
 - **Own, Wide Line:** the fork has two more prongs of bone further out, which turn the ship lengthwise, and it covers the ribs on both sides.
 - **Metal, Tightening Line:** a slate drive in the last joint draws the fork tighter by a step with each blow the ship takes.

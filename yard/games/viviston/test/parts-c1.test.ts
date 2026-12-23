@@ -57,9 +57,9 @@ describe("taken commons", () => {
     expect(inHand(s, "a0")?.n).toBe(5);
   });
 
-  it("Dog Lead: the foe it holds stands in front of a rib uncaught, and acts; its own shots pass it, the others' hit it", () => {
+  it("Keel Line: the ship it holds stands in front of a rib uncaught, and acts; its own blows pass it, the others' hurt it twice as much", () => {
     const s = press(board({ hand: ["dogLead"], foes: [{ shots: [shot(2, 10), shot(0, 1)] }, { shots: [shot(2, 5)] }] }), "grab:a0:f1", "put:f1:2", "end");
-    expect(hulls(s)).toEqual([100 - 3 - 5, 100]);
+    expect(hulls(s)).toEqual([100 - TAKEN.dogLead.grip - 2 * 5, 100]);
     expect(s.wounds.map((w) => w.n)).toEqual([1, 0, 10, 0, 0]);
   });
   it("Keel Line and Lure Magnet: alone, a ship does not sink itself; an Iron Bow and a Reprisal on it are not struck by its own blow", () => {
@@ -69,17 +69,17 @@ describe("taken commons", () => {
     expect(s.wounds.map((w) => w.n)).toEqual([0, 0, 14, 0, 0]);
     expect(arm(s, "a2").grip).toBe(2);
   });
-  it("Dog Lead, Long Lead: it stands before the ribs on both sides, where nothing else does", () => {
+  it("Keel Line, Wide Line: it stands before the ribs on both sides, where nothing else does", () => {
     const s = press(board({ hand: ["dogLead+own:3", "palm"], crates: 1, foes: [{}, { shots: [shot(0, 2), shot(1, 4), shot(2, 5), shot(3, 6)] }] }), "grab:a0:f1", "put:f1:1", "grab:a1:c0", "end");
-    expect(hulls(s)[0]).toBe(100 - 3 - 4 - 5);
+    expect(hulls(s)[0]).toBe(100 - 3 - 2 * 4 - 2 * 5);
     expect(inHand(s, "a1")?.n).toBe(5);
     expect(s.wounds.map((w) => w.n)).toEqual([0, 0, 0, 6, 0]);
   });
-  it("Dog Lead, Choke Chain: each hit on that foe is 2 grip; what is squeezed out of it is not a hit", () => {
-    let s = press(board({ hand: ["dogLead+metal", "sling", "palm"], crates: 1, foes: [{}, { shots: [shot(2, 5)] }] }), "grab:a0:f1", "grab:a2:f1", "grab:a1:c0", "throw:c0:f1");
-    expect(arm(s, "a0").grip).toBe(5);
+  it("Keel Line, Tightening Line: each hit on that ship is 2 grip; what is squeezed out of it is not a hit", () => {
+    let s = press(board({ hand: ["dogLead+metal:4", "sling", "palm"], crates: 1, foes: [{}, { shots: [shot(2, 5)] }] }), "grab:a0:f1", "grab:a2:f1", "grab:a1:c0", "throw:c0:f1");
+    expect(arm(s, "a0").grip).toBe(4 + 2);
     s = press(s, "put:f1:2", "end");
-    expect(arm(s, "a0").grip).toBe(5 + 2 - 1);
+    expect(arm(s, "a0").grip).toBe(4 + 2 + 2 - 1);
   });
 
   it("Coat Hooks: whatever its pull the foe is caught, for one turn, though a hand holds the Hooks", () => {
