@@ -82,8 +82,8 @@ type Plate = { readonly name: string; readonly text: string };
 /** A plate's own measures: its line of words over their size, what stands round them, its picture's column and the price under that. */
 export const PLATE = {
   line: 1.18,
-  desk: { top: 8, foot: 8, right: 10, border: 3, column: 118, price: 36, name: 21, words: [17, 16, 15, 14, 13, 12] },
-  phone: { top: 3, foot: 4, right: 5, border: 2, column: 62, price: 22, name: 14, words: [12, 11.5, 11] },
+  desk: { top: 8, foot: 8, right: 10, border: 3, column: 118, price: 36, name: 24, words: [20, 19, 18, 17, 16, 15, 14, 13, 12] },
+  phone: { top: 3, foot: 4, right: 5, border: 2, column: 65, price: 22, name: 14, words: [12, 11.5, 11] },
 } as const;
 type Measures = (typeof PLATE)["desk" | "phone"];
 /** A letter of a plate's words over their size: `wrap` counts a wide one, and a plate is as large as its words need. */

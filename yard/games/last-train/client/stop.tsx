@@ -311,7 +311,7 @@ export function billsOf(stop: StopNow): { readonly cards: readonly number[]; rea
 /** The page's sizes by form: its sides, the room between its parts, how tall a figure of height 1 stands at most, a billed card, a line's words. */
 const LAY = {
   desk: { pad: 20, gap: 16, tall: 560, card: BILLED_CARD, line: null },
-  phone: { pad: 8, gap: 8, tall: 200, card: PHONE_FACE, line: { "--fs-lg": "13px", "--fs-sm": "11px" } as CSSProperties },
+  phone: { pad: 8, gap: 8, tall: 200, card: PHONE_FACE, line: { "--fs-lg": "13px", "--fs-sm": "11.5px" } as CSSProperties },
 } as const;
 
 /** The stop's page under the run bar: the train slowing on the line, what is said there, and the choices along its foot before the lever, which is the way past them. */
