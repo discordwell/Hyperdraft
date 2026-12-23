@@ -1,14 +1,14 @@
 {
- "commit": "1559a924b76d2ee25615eec56ba3a304d778bf98",
+ "commit": "abfba33b38f7243c344e39516b0dcde4ff39b16c",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T21:32:47Z",
+ "moved": "2026-12-23T22:20:44Z",
  "news": {
-  "said": "The beaten lie on the floor",
-  "at": "2026-12-23T21:32:47Z"
+  "said": "The last step sets cards off",
+  "at": "2026-12-23T22:20:44Z"
  }
 }
