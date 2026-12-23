@@ -1,6 +1,6 @@
 // Whole fights and whole runs of the game, played by the players of ../players/, over several threads. What it found: COUNTS.md, newest first.
 //   node grid/shadow/count.mjs fights [who=looks,park] [fight=channel,old] [act=1] [deck=first] [seeds=8]     what each fight costs her of 12 with this deck, how long it lasts, and how whoever is gone went
-//   node grid/shadow/count.mjs values [seeds=3000]     what every card and every part is worth to her in a match, in hull: decks by lot, all of them weighed at once
+//   node grid/shadow/count.mjs values [seeds=3000] [lean=1]     what every card and every part is worth to her in a match, in hull: decks by lot, all of them weighed at once
 //   node grid/shadow/count.mjs weigh of=<out of values> [by=acts]     the same from what a count has written so far; by=acts: how much more she gets done a turn
 //   node grid/shadow/count.mjs hulls decks=<out of runs> [fight=] [hull=-2,0,2] [seeds=]    every captain a little lighter and heavier (tuning.mjs), against decks that runs had when they met one: the same decks and seeds for each hull
 //   node grid/shadow/count.mjs wear   '[{"strips":0},{"strips":1},{"strips":1,"how":{"temper":{"plate":0.8}},"his":{"plate":0.8}}]' decks=<out of runs> [fight=] [seeds=]    how the plates of both bows go in a match, by the rule for it or by what a player holds a plate to be worth: the same decks and seeds for each {}; act 1 with the first deck. Also {"strike":2} and {"add":2}: the same deck without its two poorest cards, or with two more; {"more":4} hull for him; {"crew":4} orders a turn for him; {"set":{"CARDS.spread.hits":3}}: a rule with another number (under); {"plus":["spread","spread"],"bolts":["magazine"]}: cards and parts more for her; {"give":{"parts":1,"refit":2,"swap":2}}: he has more in his hands (given); {"give":{"by":{"belt":{"out":["grapple"],"in":["destroyer2"]}}}}: each his own
@@ -28,7 +28,7 @@ import { answers, pool } from '../players/pool.mjs'
 import { HULL } from './tuning.mjs'
 import { census } from '../players/pairs.mjs'
 import { M } from '../players/chairs.mjs'
-import { VALUES, FINISHED } from '../players/plans.mjs'
+import { FINISHED, FOR, PLANS, VALUES, kin, partIn } from '../players/plans.mjs'
 import { TEMPERS } from '../players/tempers.mjs'
 import { answer, captain, looking } from '../players/captain.mjs'
 
@@ -61,7 +61,7 @@ export function fight(s, who, how, tell = null) {
     const t = performance.now(), keys = [...play(s), 'end'], d = performance.now() - t; ms += d; longest = Math.max(longest, d); turns++; most = Math.max(most, s.ships?.length ?? 0); acts.push(doing(s, keys)); const stirred = new Set(), stood = s; let met = false; const mine = new Set((s.ships ?? []).map((p) => `s${p.id}`)), did2 = [new Set(), new Set()], ran = [new Set(), new Set()]; let spent = 0; const struck = [[], []]
     tell?.push(`${s.turn}. she has ${s.lights}; ${s.foes.map((f) => `${f.kind} ${G.sizeOf(f)}${f.aims ? '!' : ''}`).join(', ')}; ${(s.ships ?? []).map((p) => p.kind).join(', ') || 'nothing out'}\n   ${acts.at(-1) || 'nothing'}`)
     for (const key of keys) {
-      const [what, a] = key.split(':'), card = what === 'card' && s.hand.find((c) => c.uid === a)?.id; if (card) { take(laid, card); if ((key.endsWith(':bow') ? s.tube : s.bays?.[key.split(':')[2]])?.kept) take(laid, 'over a torpedo') }
+      const [what, a] = key.split(':'), card = what === 'card' && s.hand.find((c) => c.uid === a)?.id; if (card) take(laid, card)
       const fleet = new Set([...(s.ships ?? []), ...(s.him?.ships ?? [])].map((p) => `s${p.id}`)), kinds = new Map((s.ships ?? []).map((p) => [`s${p.id}`, p.card ?? p.kind])), size = new Map(s.foes.map((f) => [G.fid(f), FOES[f.kind].size])), hits = {}, { state, events } = R.step(s, key)
       if (s.him) { for (const p of state.ships) mine.add(`s${p.id}`); if (key !== 'end') spent = s.crew - state.orders; for (const e of events) { const by = e.t === 'work' ? e.id : e.t === 'hit' && /^s\d/.test(e.by ?? '') ? e.by : null; if (by) did2[mine.has(by) ? 0 : 1].add(by) } if (key === 'end') for (const t of s.torps) if (t.kind === 'torpedo' || !state.torps.some((q) => q.id === t.id)) ran[t.mine ? 0 : 1].add(t.id) }
       for (const p of state.ships ?? []) kinds.set(`s${p.id}`, p.card ?? p.kind)
@@ -94,7 +94,7 @@ function given(him, { parts = 0, refit = 0, swap = 0, for: ships = ['destroyer2'
   // or by name: `out` are taken from his deck, `in` come into it, `has` are parts he gets
   if (gone.length || come.length || has.length) { const deck = [...him.deck]; for (const id of gone) { const i = deck.indexOf(id); if (i < 0) throw new Error(`${him.name} has no ${id}`); deck.splice(i, 1) } return { ...him, parts: [...him.parts, ...has], deck: [...deck, ...come] } }
   const poor = [...him.deck].sort((a, b) => worthOf(a) - worthOf(b)), out = poor.slice(0, swap), rest = poor.slice(swap); let n = refit
-  const lacks = Object.keys(R.ROAD.parts).filter((p) => !him.parts.includes(p)).sort((a, b) => worthOf(b) - worthOf(a)).slice(0, parts)
+  const lacks = Object.keys(R.ROAD.parts).filter((p) => !him.parts.includes(p)).sort((a, b) => partIn(b, him.deck) - partIn(a, him.deck)).slice(0, parts)
   return { ...him, parts: [...him.parts, ...lacks], deck: [...rest.map((id) => (n > 0 && CARDS[`${id}2`] ? (n--, `${id}2`) : id)), ...out.map((_, i) => ships[i % ships.length])] }
 }
 
@@ -134,20 +134,23 @@ answers((j) => under(j.set, () => JOBS[j.job](j)))
 const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0), pc = (a, b) => Math.round((100 * a) / (b || 1)), f1 = (n) => n.toFixed(1), cost = (r) => r.before - r.left
 /** The inverse of a square of numbers, by elimination. */
 const inverse = (M) => { const n = M.length, a = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, k) => (i === k ? 1 : 0))]); for (let c = 0; c < n; c++) { let p = c; for (let r = c; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r; [a[c], a[p]] = [a[p], a[c]]; const d = a[c][c]; for (let k = 0; k < 2 * n; k++) a[c][k] /= d; for (let r = 0; r < n; r++) if (r !== c && a[r][c]) { const q = a[r][c]; for (let k = c; k < 2 * n; k++) a[r][k] -= q * a[c][k] } } return a.map((r) => r.slice(n)) }
+/** What goes together, beside what each thing is worth alone: a pair of cards of one plan (`+swarm`: how much more each is worth for every other one of them), and a part with every card it is for (`magazine+`). */
+const TOGETHER = [...Object.keys(PLANS).map((p) => ({ k: `+${p}`, n: ({ deck }) => { const n = kin([p], deck); return (n * (n - 1)) / 2 } })), ...Object.keys(FOR).map((id) => ({ k: `${id}+`, n: ({ deck, parts }) => (parts.includes(id) ? kin(FOR[id], deck) : 0) }))]
 /** What is left of her after a match (4 less when she is lost), laid out over the captain, every part and every card in her deck at once. A card and its refitted self share one worth, and what refitting adds is a second one, held nearer to nothing: so each learns from the other. */
 const PARTIDS = [...new Set([...Object.keys(R.ROAD.parts), ...(R.ROAD.ways ?? []).filter((id) => PARTS[id])])]
 function weigh(rows, all0, by) {
   const parts = all0.filter((p) => rows.some((j) => j.parts.includes(p))) // one that no match had is not told
   const of = by === 'acts' ? (j) => mean(j.econ.slice(0, 8).map((e) => e[0] + e[1] + e[2])) : (j) => j.left - (j.won ? 0 : 4)
-  const cards = [...new Set(rows.flatMap((j) => j.deck.map(base)))], names = [...new Set(rows.map((j) => j.lineup)), ...parts, ...cards, ...cards.map((c) => `${c}2`)], at = new Map(names.map((k, i) => [k, i])), n = names.length
-  const hold = (k) => (k.includes('.') ? 0.01 : at.get(k) >= n - cards.length ? 20 : 8), A = names.map((k, i) => names.map((_, q) => (i === q ? hold(k) : 0))), y = names.map(() => 0)
-  const xs = rows.map((j) => { const x = new Map([[at.get(j.lineup), 1]]), add = (k) => x.set(at.get(k), (x.get(at.get(k)) ?? 0) + 1); for (const p of j.parts) add(p); for (const c of j.deck) { add(base(c)); if (base(c) !== c) add(`${base(c)}2`) } return { x: [...x], v: of(j) } })
+  const cards = [...new Set(rows.flatMap((j) => j.deck.map(base)))], names = [...new Set(rows.map((j) => j.lineup)), ...parts, ...cards, ...cards.map((c) => `${c}2`), ...TOGETHER.map(({ k }) => k)], at = new Map(names.map((k, i) => [k, i])), n = names.length
+  const hold = (k) => (k.includes('.') ? 0.01 : k.includes('+') ? 200 /* counted in cards and in pairs of cards, so held harder */ : at.get(k) >= n - TOGETHER.length - cards.length ? 20 : 8), A = names.map((k, i) => names.map((_, q) => (i === q ? hold(k) : 0))), y = names.map(() => 0)
+  const xs = rows.map((j) => { const x = new Map([[at.get(j.lineup), 1]]), add = (k) => x.set(at.get(k), (x.get(at.get(k)) ?? 0) + 1); for (const p of j.parts) add(p); for (const c of j.deck) { add(base(c)); if (base(c) !== c) add(`${base(c)}2`) } for (const { k, n } of TOGETHER) { const q = n(j); if (q) x.set(at.get(k), q) } return { x: [...x], v: of(j) } })
   for (const { x, v } of xs) for (const [i, a] of x) { y[i] += a * v; for (const [k, b] of x) A[i][k] += a * b }
   const inv = inverse(A), beta = inv.map((q) => q.reduce((s, a, i) => s + a * y[i], 0)), left = xs.reduce((s, { x, v }) => s + (v - x.reduce((q, [i, a]) => q + a * beta[i], 0)) ** 2, 0) / rows.length
   const two = (n) => (by === 'acts' ? n.toFixed(2) : f1(n)), all = [...parts.map((k) => [k, beta[at.get(k)], k]), ...cards.map((k) => [k, beta[at.get(k)], k]), ...cards.filter((c) => CARDS[`${c}2`]).map((k) => [`${k}2`, beta[at.get(k)] + beta[at.get(`${k}2`)], k])].sort((a, b) => b[1] - a[1]), off = (k) => Math.sqrt(left * inv[at.get(k)][at.get(k)])
   console.log(`${rows.length} matches, ${pc(rows.filter((j) => j.won).length, rows.length)} of 100 won or left. What one more was worth, in ${by === 'acts' ? 'acts a turn' : 'hull a match'}, and how far off that may be:`); for (const [name, l] of [['parts', all.filter(([k]) => parts.includes(k))], ['cards', all.filter(([k]) => !parts.includes(k))]]) console.log(`${name}: ${l.map(([k, v, q]) => `${k} ${two(v)} (${two(off(q))})`).join(', ')}`)
+  console.log(`together, for every other card of the plan and for every card a part is for: ${TOGETHER.map(({ k }) => `${k} ${beta[at.get(k)].toFixed(3)} (${off(k).toFixed(3)})`).join(', ')}`)
   console.log(`captains, with the mean deck: ${names.filter((k) => k.includes('.')).map((id) => { const l = rows.filter((j) => j.lineup === id); return `${id.replace('match.', '')} costs ${f1(mean(l.map(cost)))}, lost ${pc(l.filter((j) => !j.won).length, l.length)}` }).join('; ')}`)
-  console.log(JSON.stringify(Object.fromEntries(all.map(([k, v]) => [k, +v.toFixed(2)]))))
+  console.log(JSON.stringify(Object.fromEntries([...all.map(([k, v]) => [k, +v.toFixed(2)]), ...TOGETHER.map(({ k }) => [k, +beta[at.get(k)].toFixed(3)])])))
 }
 const added = (l, k) => { const o = {}; for (const r of l) for (const q in r[k]) o[q] = (o[q] ?? 0) + r[k][q]; return o }
 /** By which way most of what is gone went, in every won fight: the way a fight was won. */
@@ -192,7 +195,8 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     const ids = Object.keys(R.ROAD.cards), parts = PARTIDS, start = ['gun', 'gun', 'gun', 'torpedo', 'torpedo', 'torpedo', 'corvette', 'corvette', 'fighters', 'fighters', 'tug', 'boat']
     const captains = R.ROAD.acts.flatMap((a, act) => [...a.captains, ...a.end].map((id) => ({ id, act }))), jobs = seeds.map((seed) => {
       const die = dice(seed, 'values'), { id, act } = die.of(captains), part = (n) => { const at = ids[Math.floor(die() * ids.length)]; return die() < n ? (R.ROAD.refitted ?? R.ROAD.drilled)[at] ?? at : at }
-      return { job: 'hull', lineup: id, act, at: 5, seed, hull: HULL[id.split('.').at(-1)], deck: [...start.filter(() => die() < 0.6), ...Array.from({ length: 10 }, () => part(0.5))], parts: parts.filter(() => die() < 0.5) }
+      const plans = Object.keys(PLANS), plan = o.lean && die() < 0.85 ? die.of(plans) : null, near = plan && Object.keys(PLANS[plan].cards).filter((c) => ids.includes(c)), much = 0.3 + 0.7 * die(), one = () => { const c = part(0.5); if (!plan || die() >= much) return c; const q = near[Math.floor(die() * near.length)]; return die() < 0.5 ? (R.ROAD.refitted ?? R.ROAD.drilled)[q] ?? q : q } // lean=1: most decks go some way toward one plan, so that it is seen what goes together
+      return { job: 'hull', lineup: id, act, at: 5, seed, hull: HULL[id.split('.').at(-1)], deck: [...start.filter(() => die() < 0.6), ...Array.from({ length: o.lean ? 6 + Math.floor(die() * 9) : 10 }, o.lean ? one : () => part(0.5))], parts: parts.filter(() => die() < 0.5) }
     }), out = await go(jobs, 1)
     weigh(jobs.map((j, i) => ({ ...j, ...out[i] })), parts)
   } else if (what === 'weigh') { weigh(readFileSync(o.of, 'utf8').trim().split('\n').map((l) => JSON.parse(l)), PARTIDS, o.by)

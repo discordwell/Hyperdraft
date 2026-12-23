@@ -58,7 +58,7 @@ export function lain(hull, { x, z, way }) {
 export function ends(p, at, t0, way = [0, 0]) {
   const list = breaks(at.x), b = p.build, s = Math.sign(at.z) || 1, fire = p.uni.uBreak.value.set(list[0], list[1] ?? 1e5, 0), stuff = inside({ uBreak: p.uni.uBreak }, p.side), part = steel(p.uni, b, 'PART', p.side)
   const pieces = broken(p.hull.geometry, at, way).map(({ from, to, geo, middle, goes, turns }) => {
-    const g = new T.Group(), hull = new T.Group(); g.add(hull); hull.position.copy(middle).negate(); g.pivot = middle; g.to = goes; g.turns = turns
+    const g = new T.Group(), hull = new T.Group(); g.add(hull); hull.position.copy(middle).negate(); g.pivot = middle; g.to = goes; g.turns = turns; g.from1 = from; g.to1 = to
     const skin = new T.Mesh(geo, p.hull.material), in1 = new T.Mesh(geo, stuff); skin.castShadow = skin.receiveShadow = true; skin.frustumCulled = in1.frustumCulled = false; hull.add(skin, in1)
     g.parts = Object.entries(p.moves).map(([, m]) => { const q = new T.InstancedMesh(m.geometry, m.material, 6); q.from = m; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; hull.add(q); return q }); g.has = (i) => p.bays[i].x > from && p.bays[i].x < to; return g
   })
@@ -72,7 +72,7 @@ const O = new T.Object3D(), M = new T.Matrix4(), NIL = new T.Matrix4().makeScale
 /** How it lies t seconds after the blow, and what of it changes the shadows */
 export function lies(p, clock, light, still) {
   const e = p.end, t = clock - e.t0, u = t - BREAKS, open = u >= 0; p.uni.uEnd.value.y = clamp(t / BREAKS) * 400; e.all.visible = open; whole(p, !open); if (!open) return 0
-  const far = 0.30 * (1 - Math.exp(-u / 0.30)) + 0.70 * (1 - Math.exp(-u / 4)); e.fire.z = Math.max(0, 1 - u / 1.9)
+  const goes = 0.30 * (1 - Math.exp(-u / 0.30)) + 0.70 * (1 - Math.exp(-u / 4)), far = e.near ? goes + (0.4 - goes) * e.near /* its parts lie nearer to each other, and still, where it is looked at as one ship (../board/after.js) */ : goes; e.fire.z = Math.max(0, 1 - u / 1.9)
   for (const g of e.pieces) { g.position.copy(g.pivot).addScaledVector(g.to, far); g.rotation.set(...g.turns.map((a) => a * far)); for (const q of g.parts) { for (let i = 0; i < 6; i++) { if (g.has(i)) q.from.getMatrixAt(i, M); q.setMatrixAt(i, g.has(i) ? M : NIL) } q.instanceMatrix.needsUpdate = true } }
   // small pieces of plate about each break: they go farther and turn for as long as one looks
   for (let i = 0; i < e.bits.count; i++) { const c = e.list[Math.floor(i / CHIPS)], r = (n) => rnd(i, 11 + n), a = r(0) * Math.PI * 2, d = far * (18 + 62 * r(1) ** 1.5), v = (n) => (r(n) - 0.5) * (still ? 0 : 0.34) * t; O.position.set(c + (r(2) - 0.5) * 22 + Math.cos(a) * d * 0.6 + e.way[0] * far, 6 + r(3) * 26 + (r(4) - 0.4) * d * 0.7, (r(5) - 0.5) * 84 + Math.sin(a) * d - e.s * 12 * far + e.way[1] * far); O.rotation.set(r(6) * 6 + v(7), r(8) * 6 + v(9), r(9) * 6 + v(6)); O.scale.setScalar(0.5 + 1.1 * r(10) ** 2); O.updateMatrix(); e.bits.setMatrixAt(i, O.matrix) } e.bits.instanceMatrix.needsUpdate = true

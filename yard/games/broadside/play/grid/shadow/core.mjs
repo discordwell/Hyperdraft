@@ -405,7 +405,7 @@ function look(s, b, n, full, far1, stays) {
     for (const t of ROWS[b % 3]) say({ t: 'gun', id: 'me', side, bay: b, from: cell(s, t, o), face: way, cells: cells1(t), shot: Math.max(1, n), full, card })
     for (const q of [met, ...more]) {
       if (q.p) { if (s.torps.includes(q.p)) sunk(s, q.p); continue }
-      if (q.him) { them(s, () => hitHer(s, ...q.at, way, n, card)); break }
+      if (q.him) { them(s, () => hitHer(s, ...q.at, way, n, card, !!K.through)); break }
       if (q.q) { them(s, () => hurt(s, q.q, n, card)); if (s.him.ships.includes(q.q)) { if (K.hold) q.q.held = Math.max(q.q.held ?? 0, 1); break } continue }
       reach(s, q.f, n, card, q.at); if (!s.foes.includes(q.f)) continue
       if (K.hold) { q.f.held = Math.max(q.f.held, 1); say({ t: 'state', id: fid(q.f), is: 'held' }) }

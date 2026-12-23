@@ -32,7 +32,7 @@ const CASES = {
   // (The sound hand, 23 December: he answers while the turn still plays, and his answer was thrown away before the picture asked for it. All day his orders were given and never seen: his ships stood where they had not been, his claw hung on her.)
   // (A film of 23 December: with the left button down the page gets no mousedown of the right one.)
   'the right button puts down a card that is carried, and nothing is laid when the left one is let go': async (page) => {
-    await page.evaluate((s) => window.table.begin(s), duel.start(3, 'match.boarder', 'hard')); await page.waitForFunction(() => window.table.scene.still && document.querySelector('.tb-hand .card') && !document.querySelector('.tb.enters, .tb.playing')); await page.waitForTimeout(1200)
+    await page.evaluate((s) => window.table.begin(s), duel.start(3, 'match.boarder', 'hard')); await page.waitForFunction(() => window.table.scene.still && document.querySelector('.tb-hand .card') && !document.querySelector('.tb.enters, .tb.playing') && window.table.keys().includes('end') /* he has thought */); await page.waitForTimeout(1200)
     const n = () => page.evaluate(() => window.table.seen.hand.length), had = await n(), at = await page.evaluate(() => { const r = document.querySelector('.tb-hand .card:not(.fixed):not(.off)').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })
     await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0] + 40, at[1] - 120, { steps: 4 }); await page.mouse.move(500, 220, { steps: 4 }); const carried = await page.evaluate(() => window.table.carries ?? !!document.querySelector('.card.away'))
     await page.mouse.down({ button: 'right' }); await page.waitForTimeout(60); const still = await page.evaluate(() => window.table.carries ?? !!document.querySelector('.card.away')); await page.mouse.up({ button: 'right' }); await page.mouse.up(); await page.waitForTimeout(400)
@@ -40,16 +40,25 @@ const CASES = {
   },
   'what he orders is played after the turn, also when he has answered before it is over': async (page) => {
     const s = duel.start(3, 'match.boarder', 'hard'), all = await page.evaluate(async (s) => {
-      const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), run = sc.run, root = document.querySelector('.tb'), all = []; t.begin(s); let plays = []; const free = async () => { for (let k = 0; k < 250 && (root.classList.contains('playing') || root.classList.contains('enters')); k++) await w(100); await w(400) }; await w(1200); await free()
+      const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), run = sc.run, root = document.querySelector('.tb'), all = []; t.begin(s); let plays = []; const free = async () => { for (let k = 0; k < 250 && (root.classList.contains('playing') || root.classList.contains('enters') || !t.keys().includes('end')); k++) await w(100); await w(400) }; await w(1200); await free()
       sc.run = (acts, ...a) => { plays.push(acts.length); return run(acts, ...a) }
       try { for (let i = 0; i < 2; i++) { plays = []; document.querySelector('[data-do=end], .tb-end').click(); await w(150); await free(); all.push(plays) } } finally { sc.run = run }
       return all }, s)
     return all.every((p) => p.length === 2 && p[1] > 0) || `after End turn the picture played ${JSON.stringify(all)}: first the turn, then what he orders`
   },
+  // (A stranger, 23 December: the orders were found late, in the corner under the first card. The lead: "the second thing one sees in her deck", "never under a card".)
+  'what she has to give stands at the first card, on no card, on no button and whole on the screen': async (page) => {
+    const HANDS = [['gun'], ['fighters', 'torpedo2', 'gun', 'corvette', 'grapple'], ['guard2', 'slow2', 'hold', 'frigate2', 'mine', 'boat2'], ['fighters', 'torpedo', 'ahead', 'gun', 'corvette2', 'mine', 'hold', 'frigate']], s = { ...duel.start(3, 'match.first', 'hard'), turn: 2 }
+    for (const [width, height] of [[1728, 934], [1366, 768], [844, 390], [844, 340], [667, 375]]) { const touch = width < 1000, p = await browser.newPage({ viewport: { width, height }, ...(touch && { hasTouch: true, isMobile: true }) }); p.setDefaultTimeout(150000); await p.goto(`file://${file}?ship=block#fight`); await p.waitForFunction(() => window.table?.state)
+      for (const ids of HANDS) { const bad = await p.evaluate(async (s) => { window.table.begin(s); await new Promise((go) => setTimeout(go, 500)); const r = document.querySelector('.crew').getBoundingClientRect(), all = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]), on = ([, q]) => q.width && q.x < r.right - 1 && q.right > r.x + 1 && q.y < r.bottom - 1 && q.bottom > r.y + 1
+          const hit = all('.tb-hand .card, .tb-hand .thing, .tb-left button, .tb-right button, .tb-first').find(on), [, one] = all('.tb-hand .card')[0]; return hit ? `they lie on ${hit[0].className || hit[0].textContent}` : r.x < 0 || r.bottom > innerHeight || r.right > innerWidth ? 'they are not whole on the screen' : Math.max(one.x - r.right, r.x - one.right, one.y - r.bottom) > 100 ? 'they stand far from the first card' : null }, { ...s, hand: ids.map((id, i) => ({ uid: `9.${i}`, id })) }); if (bad) return `${width}x${height}, ${ids.length} cards: ${bad}` }
+      await p.close() }
+    return true
+  },
   // (The lead, 23 December: "The turn is no longer than it was." Her lifts waited until his orders were played and the picture had moved over: a second and more.)
   'while he gives his orders a card can be taken and laid, his orders lie open on the board, and hers plays after them': async (page) => {
     const got = await page.evaluate(async (s) => {
-      const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), run = sc.run, root = document.querySelector('.tb'), runs = [], canvas = document.querySelector('canvas'), until = async (ok) => { for (let k = 0; k < 600 && !ok(); k++) await w(25); return ok() }; t.begin(s); await w(1200); await until(() => !root.classList.contains('enters') && sc.still)
+      const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), run = sc.run, root = document.querySelector('.tb'), runs = [], canvas = document.querySelector('canvas'), until = async (ok) => { for (let k = 0; k < 600 && !ok(); k++) await w(25); return ok() }; t.begin(s); await w(1200); await until(() => !root.classList.contains('enters') && sc.still && t.keys().includes('end'))
       sc.run = async (acts, ...a) => { const r = { ids: acts.map((q) => q.piece?.id ?? q.id).filter(Boolean), done: false }; runs.push(r); await run(acts, ...a); r.done = true }
       try {
         void t.press('end'); if (!await until(() => runs.length > 1)) return 'he gave no orders'

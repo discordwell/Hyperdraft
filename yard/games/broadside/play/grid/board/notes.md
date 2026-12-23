@@ -14,7 +14,7 @@ The hand (`lift.js`, `lift.css`, `hand.js`)
 - The bottom edge is the edge of her deck; a card is a lift that has come up through its hatch, and its outline says what it is: a long deck with its line (ship), a high narrow tube (torpedo, mine, decoy), a round mount (gun), a plate with its sign painted on it (order). `form` in page.js says which.
 - An empty place is a shut hatch, and the places of what was laid stay: nothing under the pointer slides.
 - All that can be laid stand at one height for the whole turn, as high as the longest needs, and the words fill from the top. What cannot is dark and one step lower, never below its sentence. Heights say nothing else.
-- What it costs is white dots at the right end of its head, on every page that shows a card (`dots.js`). The orders she has are the same dots at the left end of her deck, the piles stand at the right end. When a card is pointed at, the dots it takes go out there.
+- What it costs is white dots at the right end of its head, on every page that shows a card (`dots.js`). The orders she has are the same dots, larger, on a post of her deck beside the first lift (`fit` in table.js): where the eye comes from, and never under a card. With so many cards that their words need the width it stands over the first one. The piles stand at the right end. When a card is pointed at, the dots it takes go out there.
 - The piles are "to draw" and "used". "Spent" is only what one pays.
 - A key is one small outlined cap, wherever one is told (`.tb kbd`).
 - The front of a bettered card is another plate, welded on along its whole edge. In the hand its sentence is whole; on the pages the new words stand on plates of their own (`weld.js`).
@@ -53,3 +53,8 @@ What is told
 - A blow of the next turn is said once: dashed at the bay it comes to. Its way is always drawn, its number at the end of the way only when one points at it.
 - `nearly` (table.js): a finger that comes down within 22 points of a small button has hit it, unless a ship of hers lies nearer. A press that begins on a button and ends beside it, because the button was drawn anew or gave way under the press, is that button's (`began`).
 - Nothing on the phone is under 12 px but the words on cards when there are seven and more.
+- Her deck is as deep as the lifts need to stand IN something: floor plates between two of them and to both sides, her side with its windows below. It takes nothing from the board, for it lies behind the lifts (`deck` in lift.js).
+
+When a turn is over (letter 37)
+- Her turn begins as his orders do: `gives` in table.js is the film in which he gives them. Her lifts rise and all can be pressed, only the marks wait until his ships are out and the picture stands. What she lays meanwhile plays after them.
+- What he orders goes out all at once, each its own way (`run` in scene.js, `own`).
