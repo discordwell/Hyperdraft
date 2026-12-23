@@ -1,0 +1,20 @@
+// press.js: every press is answered within the picture it was made in, seen and heard, and all by one family. (Polish 11, 2026-12-23: "Every button answers in picture and sound, all of one family; a refusal has its own.")
+// Down: the button gives way (table.css, :active). Given: a light runs off its rim, on the button that stands there afterwards when the page was written anew. Refused: it shakes, and says why where it knows. The sounds are the sound hand's (../her/voice.js): whoever answers with one of his own has said it by the time the click is over, and every other press is `pressed`.
+const RIM = [{ opacity: 1, boxShadow: '0 0 0 1.5px #ffffff, inset 0 0 0 40px #ffffff59' }, { opacity: 1, offset: 0.35 }, { boxShadow: '0 0 0 9px #ffffff00, inset 0 0 0 40px #ffffff00' }], SHAKE = [{}, { translate: '-4px 0' }, { translate: '4px 0' }, { translate: '-2px 0' }, {}]
+
+export function presses(root, sc) {
+  const same = (b) => { if (b.isConnected && b.offsetWidth) return b; const [k, v] = Object.entries(b.dataset).find(([k]) => k !== 'why') ?? []; return k ? root.querySelector(`[data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(v)}"]`) : null }
+  /** The light on the button that was pressed, by a hand or by its key. */
+  function gives(b) { const e = b && same(b); if (e?.offsetWidth) e.animate(RIM, { duration: 340, easing: 'cubic-bezier(.1,.6,.3,1)' }) }
+  /** What does not go: a shake, a sound of its own, and why, for as long as one reads it. */
+  function balks(b) { sc.sound('dead'); if (!b) return; for (const q of root.querySelectorAll('.asked')) q.classList.remove('asked'); b.animate(SHAKE, { duration: 220 }); b.classList.add('asked'); b.animate(null, 1800).onfinish = () => b.classList.remove('asked') }
+  addEventListener('click', (e) => { const b = e.target.closest?.('button, [data-do], [data-stop]'); if (b) { sc.voice.pressed(e.timeStamp); gives(b) } })
+  addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:disabled'); if (b) balks(b) }, true)
+  let had = null
+  return { gives, balks,
+    /** The dots of the orders, written anew: the one that was spent goes out, and one that is back comes on. */
+    pips(turn, n) { const was = had; had = { turn, n }; if (!was || was.n === n || n == null) return; const all = root.querySelectorAll('.pips i'), out = n < was.n; for (let i = Math.min(n, was.n), k = 0; i < Math.max(n, was.n); i++, k++) all[i]?.animate(out ? [{ backgroundColor: '#fff', scale: 1.9 }, { backgroundColor: '#fff0', scale: 1 }] : [{ backgroundColor: '#fff0', scale: 0.4 }, { backgroundColor: '#fff', scale: 1.6, offset: 0.5 }, {}], { duration: 340, delay: k * 80, fill: 'backwards', easing: 'ease-out' }) },
+    /** A card that was let go where it cannot lie, or over nothing, goes back to its place: from the hand of whoever held it, `from`, as it was. */
+    back(card, from) { const to = card.getBoundingClientRect(); if (!to.width || !from.width) return; card.animate([{ transform: `translate(${from.x - to.x}px,${from.y - to.y}px)`, zIndex: 6 }, { transform: 'none', zIndex: 6 }], { duration: 230, easing: 'cubic-bezier(.3,.1,.2,1)' }) },
+  }
+}
