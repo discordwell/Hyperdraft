@@ -85,8 +85,11 @@ type LayoutState = {
   startMoves: boolean;
   /** What each hit comes to (blows.ts), read ahead. */
   readonly blows: ReadonlyMap<GameEvent, Blow>;
-  /** When the last blow that ends the fight landed, or the last step was stamped: the case closes `LAST_CONTACT` after it. */
-  contact: number | null;
+  /**
+   * When the case may close: `LAST_CONTACT` after the blow that ends the fight (`felled`; a boss takes longer to go down)
+   * or after its last step's stamp. What a felled man sets off, his step's stamp among it, runs on under that.
+   */
+  closes: { readonly at: number; readonly felled: boolean } | null;
 };
 
 function enemyRow(v: View): EnemyUid[] {
@@ -119,7 +122,8 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
     s.t += tm.gap;
   }
   if (tm.runsOn !== true) s.busyUntil = Math.max(s.busyUntil, at + tm.dur);
-  if (e.e === "stepFilled" || blow?.fells === "last") s.contact = at;
+  if (blow?.fells === "last") s.closes = { at: e.e === "hit" ? at + LAST_CONTACT : Math.max(s.closes?.at ?? 0, at + tm.gap), felled: true };
+  else if (e.e === "stepFilled" && s.closes?.felled !== true) s.closes = { at: at + LAST_CONTACT, felled: false };
   s.view = foldOne(s.view, e, s.statuses);
   push(s, { t: "event", event: e, within, actor, ...(blow === undefined ? {} : { blow }) }, at, tm.dur);
   if (p !== null && p.from === null && e.e === "cardMoved" && e.from === "hand" && e.to === "resolving") p.from = at;
@@ -176,7 +180,7 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   }
   s.stepped += step;
   if (b.block === "encounterStart") s.startMoves = movesOn(b.children);
-  if (b.block === "encounterEnd" && s.contact !== null) s.t = Math.max(s.t, s.contact + LAST_CONTACT);
+  if (b.block === "encounterEnd" && s.closes !== null) s.t = Math.max(s.closes.felled ? (s.cues.at(-1)?.at ?? 0) : s.t, s.closes.at);
   const bt = step > 0 ? { ...timing, lead: timing.lead + step } : timing;
   const start = s.t;
   s.prev = null;
@@ -200,7 +204,7 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
       c.at = childStart + (c.at - childStart) * f;
       c.dur *= f;
     }
-    if (s.contact !== null && s.contact > childStart) s.contact = childStart + (s.contact - childStart) * f;
+    if (s.closes !== null && s.closes.at > childStart) s.closes = { ...s.closes, at: childStart + (s.closes.at - childStart) * f };
     end = childStart + cap;
   }
   end = Math.max(end + bt.tail, start + bt.min);
@@ -226,7 +230,7 @@ function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[
  * go backwards, so folding at each start folds in log order.
  */
 export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = [], weight: (uid: number) => Weight | null = () => null, step: (uid: number) => number = () => 0, dash: (uid: number) => number = () => 0, holds: Replay["holds"] = {}, statuses: StatusTable = CLASSIC_STATUSES): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses, startMoves: false, blows: blowsIn(events), contact: null };
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks], weight, step, stepped: 0, dash, played: null, statuses, startMoves: false, blows: blowsIn(events), closes: null };
   for (const beat of beats) {
     const ms = holds[beat] ?? beatTimings[beat];
     push(s, { t: "beat", beat, edge: "start" }, s.t, ms);
