@@ -312,7 +312,7 @@ describe("the fourth game's wiki data (games/delve/wiki)", async () => {
     expect(run).toMatch(/Events in Act 1/);
     expect(visibleText(page("manual.html"))).not.toMatch(/Events in Act [23]/);
     const fights = [...files].filter(([p]) => p.startsWith("cases/") && p !== "cases/index.html");
-    expect(fights.every(([, h]) => /When the dark hears you here, an? .+ comes in\./.test(visibleText(h)))).toBe(true);
+    expect(fights.every(([, h]) => /The (?:first|second|third) time the dark hears you here, an? .+ wakes and comes in\./.test(visibleText(h)))).toBe(true);
   });
 
   // looker-screen 7, looker-rules F17, F20: the People page showed four empty frames, and Keld was on no page.
