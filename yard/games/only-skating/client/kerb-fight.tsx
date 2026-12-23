@@ -19,8 +19,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ActPlace, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
 import { Owed, Owns, MapSign, PartsRow, ROW, kerbSizes, owedW, room, type Sizes } from "./kerb-bar.tsx";
-import { KerbStone, Plasters, STENCIL, useRadio } from "./kerb.tsx";
-import { isFlat, written } from "./line.tsx";
+import { KerbStone, Plasters, STENCIL, useShellSigns } from "./kerb.tsx";
+import { written } from "./line.tsx";
 import { type Aside, type N, Num, wayInk } from "./num.tsx";
 import { KERB, LINE_PRESS } from "./phone/table.ts";
 import type { FightLayout, Shape, SkateObs } from "./shape.tsx";
@@ -97,21 +97,24 @@ function HerPlate(props: { readonly plate: PlateModel; readonly then: N | undefi
 export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; readonly l: FightLayout; readonly plate: PlateModel; readonly hpThen: N | undefined; readonly name: string; /** What is said on the iron after the line. */ readonly signs: ReactNode; readonly said: number }) {
   useBarStands();
   const { o, l, plate } = props, W = props.box.size.w, m = props.model, { iron, stone, y } = l.kerb;
-  const radio = useRadio(), phone = useForm() === "phone", of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone), { s, form } = of;
+  const signs = useShellSigns(), phone = useForm() === "phone", of = hersIn(l.hero.plate.w - (phone ? 0 : 14), stone, o.gods, phone), { s, form } = of;
   const after = l.line.x + l.line.w + (phone ? 4 : 14), wide = W - after - s.edge - props.said;
+  const named = l.line.x > 100;
   // Her parts lie closer over each other where what she owes stands on the iron before them.
   const owes = form === "row" ? 0 : owedW(o.gods, wide) + (phone ? 0 : 10);
   const from = s.edge + 0.84 * s.hp + s.gap, row = form === "row" ? { left: from + s.wide, top: 0.03 * stone, height: 0.62 * stone } : form === "rows" ? { left: from, top: 0.5 * stone, height: 0.46 * stone } : { left: from + s.wide + SHIELD + 2 * s.gap, top: 0, height: stone };
   return (
-    <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + stone, ...radio, ["--radio-w" as string]: `${Math.round((phone ? 50 : 66) * (s.sign / 38))}px` }}>
+    <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + stone, ...signs, ["--radio-w" as string]: `${Math.round((phone ? 50 : 66) * (s.sign / 38))}px` }}>
       <KerbStone iron={iron} stone={stone} joint={l.hero.plate.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
-      {l.line.x > 100 && <ActPlace act={o.run.act} place={placeNow(o)} style={{ position: "absolute", left: s.edge, top: 0, height: iron, justifyContent: "center" }} />}
+      {named && <ActPlace act={o.run.act} place={placeNow(o)} style={{ position: "absolute", left: s.edge, top: 0, height: iron, justifyContent: "center" }} />}
       <div style={{ position: "absolute", left: after, width: W - after - s.edge, top: 0, height: iron, display: "flex", alignItems: "center", gap: phone ? 0 : 10 }}>
         {props.signs}
         <span style={{ flex: 1 }} />
-        {form !== "row" && <Owed o={o} s={s} wide={wide} />}
-        <PartsRow o={o} pops={m.pops ?? []} px={Math.min(s.part, iron - 8)} wide={Math.max(60, wide - owes)} />
+        <span className="display" style={{ display: "contents" }}>
+          {form !== "row" && <Owed o={o} s={s} wide={wide} />}
+          <PartsRow o={o} pops={m.pops ?? []} px={Math.min(s.part, iron - 8)} wide={Math.max(60, wide - owes)} />
+        </span>
       </div>
       </div>
       <div style={{ position: "absolute", left: 0, top: iron, width: l.hero.plate.w, height: stone }}>
@@ -133,25 +136,33 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
   );
 }
 
-/** How large a foe's health is sprayed on the stone, in px. */
-export const foeFigures = (high: number, wide: number, phone: boolean): number => (phone ? (wide < 100 ? 24 : 32) : 48 * (high / STONE) * (isFlat(wide, false) ? 1 : 0.84));
+/**
+ * How large a foe's health is sprayed on the stone, in px. On a desk its bar lies under it, so that the two end over the
+ * landing's sign (line.tsx `landRect`); `low`: a sign of three rows, which begins higher.
+ */
+export const foeFigures = (high: number, wide: number, phone: boolean, low = false): number => (phone ? (wide < 100 ? 24 : 32) : (low ? 36 : 42) * (high / STONE));
 
 /**
- * A foe's health on the stone under him: its number as hers is sprayed there, and beside it its bar, under what stands on him
- * (sheet.ts); the landing's sign has the stone below them (line.tsx `landRect`).
+ * A foe's health on the stone under him (sheet.ts): its number as hers is sprayed there, on a desk under his very middle, with
+ * his Block before it, what stands on him after it and its bar under them; on a phone the bar is beside it, where the
+ * landing's sign comes. On a desk the sign has the stone below them (line.tsx `landRect`).
  */
-export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high: number; /** Its part of the stone, where `rect` does not say. */ readonly wide?: number }) {
-  const { high, wide: across, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, phone = useForm() === "phone";
-  const px = foeFigures(high, wide, phone);
-  const u = rest.u ?? Math.min(1.1 * (high / STONE), Math.max(0.8, (wide - String(p.hp).length * 0.4 * px - 12) / Math.max(1, p.statuses.length) / 48));
-  const drawn = <span data-value-of={valueField.hp(p.figure)} style={{ ...STENCIL, fontSize: px, flex: "none" }}>{p.hp}</span>;
-  // With Block and no room beside the number for its shield and a bar: the shield stands with the bar (sheet.ts `TIGHT`).
-  const tight = p.block > 0 && wide - String(p.hp).length * 0.4 * px - TIGHT_ASKS.shield * u < (phone ? 0 : TIGHT_ASKS.bar);
+export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high: number; /** Its part of the stone, where `rect` does not say. */ readonly wide?: number; /** One of this fight's signs has three rows: every foe's health stands as high as his whose has. */ readonly low?: boolean; /** What the landing pointed at leaves him, where it runs on to him. */ readonly then?: number | undefined }) {
+  const { high, wide: across, low, then, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, phone = useForm() === "phone";
+  const px = foeFigures(high, wide, phone, low), beside = p.statuses.length * MARK.w + (p.block > 0 ? MARK.shield : 0);
+  const u = rest.u ?? Math.min(1.05 * (high / STONE), Math.max(MARK.least, (wide - String(p.hp).length * 0.4 * px - 12) / Math.max(1, beside)));
+  const drawn = (
+    <span data-hp="" style={{ ...STENCIL, fontSize: px, flex: "none", ...(then === undefined ? {} : { maskImage: "none" }) }}>
+      <Num now={String(p.hp)} would={written(then)} by={HP_THEN.by} ink={wayInk(p.hp, then, "more")} size={HP_THEN.size * px} attrs={{ "data-value-of": valueField.hp(p.figure) }} />
+    </span>
+  );
+  // On a phone, with Block and no room beside the number for its shield too: the shield stands with the bar (sheet.ts `TIGHT`).
+  const tight = phone && p.block > 0 && wide - String(p.hp).length * 0.4 * px < MARK.shield * u;
   return (
-    <span {...(tight ? { "data-tight": "" } : {})} style={{ display: "contents" }}>
+    <span {...(tight ? { "data-tight": "" } : {})} style={{ display: "contents", ["--foe-bar" as string]: `${phone ? 15 : Math.round((low ? 8 : 9) * (high / STONE))}px` }}>
       <Plate {...rest} u={u} emptyRow={false} plate={p.instead === undefined ? { ...p, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />
     </span>
   );
 }
-/** What a shield takes beside a foe's number with the gaps round it, for a mark of its plate's size, and the least of a bar worth the name, in px. */
-const TIGHT_ASKS = { shield: 44, bar: 36 } as const;
+/** What a mark on a foe and his Block's shield take beside his number with the gap before them, in a mark's own unit, and the least of that. */
+const MARK = { w: 48, shield: 44, least: 0.72 } as const;

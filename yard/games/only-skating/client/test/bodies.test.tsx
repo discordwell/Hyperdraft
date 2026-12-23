@@ -4,6 +4,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Bone } from "three";
 import { Quaternion, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -20,6 +21,7 @@ import type { Body, BodyId } from "../bodies.ts";
 import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, bodiesOf, hasLegs, standsIn, whoseBody } from "../bodies.ts";
 import { LESSON_FOES, fightIn, lesson, steps } from "../lesson.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
+import type { Told } from "../../../../packages/shell/src/stage/director.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
@@ -28,6 +30,7 @@ import { layoutOf, placeIn } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
 const IDS = Object.keys(BODIES) as BodyId[];
+type Felled = NonNullable<Told["felled"]>;
 /** The names of a file's nodes. */
 const namesIn = (glb: Buffer): readonly string[] => (JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12))) as { nodes: { name?: string }[] }).nodes.map((n) => n.name ?? "");
 
@@ -67,13 +70,14 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[id];
       if (body.posed) continue;
       if (body.breaks !== undefined) expect(namesIn(readFileSync(fileOf(id))), id).toContain(body.breaks);
-      expect(PATCHES, id).toHaveProperty([body.foot]);
+      for (const sound of [body.foot, body.plate, body.lies]) if (sound !== undefined) expect(PATCHES, id).toHaveProperty([sound]);
     }
   });
 
   it("has every joint a figure goes, strikes and falls by in a file that names them", () => {
     const limbs = ["sleeve", "fore", "fist", "leg", "shin", "shoe"].flatMap((j) => [`${j}1`, `${j}-1`]);
-    for (const id of IDS.filter((i) => costsOf(readFileSync(fileOf(i))).joints)) expect(namesIn(readFileSync(fileOf(id))), id).toEqual(expect.arrayContaining(["hips", "body", "crown", ...limbs]));
+    expect(namesIn(readFileSync(fileOf("crawler")))).toEqual(expect.arrayContaining(["crown", "weapon", "stone", ...Array.from({ length: 8 }, (_, i) => `ring${i + 2}`), ...Array.from({ length: 10 }, (_, i) => `foot${i}`)]));
+    for (const id of IDS.filter((i) => i !== "crawler" && costsOf(readFileSync(fileOf(i))).joints)) expect(namesIn(readFileSync(fileOf(id))), id).toEqual(expect.arrayContaining(["hips", "body", "crown", ...limbs]));
   });
 
   it("stands every Bailiff there is in the one body, each with his own god's sign on the hook and the rails' own with none", () => {
@@ -89,7 +93,7 @@ describe("the bodies out of files", () => {
   it("lands every blow of a body that goes by its joints ahead of it, at a height where she is", async () => {
     for (const id of IDS) {
       const body: Body = BODIES[id];
-      if (body.posed || !costsOf(readFileSync(fileOf(id))).joints) continue;
+      if (body.posed || id === "crawler" || !costsOf(readFileSync(fileOf(id))).joints) continue;
       const strikes: Strikes = { ...STRIKES, ...body.strikes }, cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes });
       expect(cast.reach!(null, "blow"), id).toBeGreaterThan(0.5);
       cast.animate(0, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", held: 0, went: 0.14, gone: 0 } });
@@ -136,6 +140,52 @@ describe("the bodies out of files", () => {
         }
       }
     }
+  });
+
+  it("has the Crawler run with its feet holding the ground, its teeth on her board as it bites and still there for the next bite, no two of them alike, and shut on its back as it lies", async () => {
+    const { falls, goes } = BODIES.crawler, figure = await read("crawler"), told = { struck: null, walked: null };
+    const stood = (): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: STRIKES }), at = (cast: Cast, name: string): Vector3 => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3());
+    const [one, two] = [stood(), stood()], feet = Array.from({ length: 10 }, (_, i) => `foot${i}`);
+    // Going, whichever foot is on the ground stays where it is while the body goes on over it.
+    const all = 3, was = new Map<string, number>();
+    let held = 0, slid = 0;
+    for (let gone = 0.4; gone < all - 0.4; gone += 0.02) {
+      one!.root.position.x = -gone;
+      one!.animate(5 + gone, 0, 0, null, { ...told, steps: { at: gone, of: all, way: -1, gone, all } });
+      settle(one!.root);
+      for (const name of feet) {
+        const p = at(one!, name), down = p.y < 0.045, before = was.get(name);
+        if (down && before !== undefined) (held++, (slid = Math.max(slid, Math.abs(p.x - before))));
+        if (down) was.set(name, p.x);
+        else was.delete(name);
+      }
+    }
+    one!.root.position.x = 0;
+    expect(held).toBeGreaterThan(300);
+    expect(slid).toBeLessThan(0.012);
+    // Thrown at one who stands as high as it does, its teeth come up to her, and stay there from one bite to the next.
+    const bite = (swing: object): number => {
+      one!.animate(9, 0, 0, null, { ...told, swing: { at: 1, left: 1, by: "bite", held: 0, went: 0.14, gone: 0, rises: 1, ...swing } });
+      settle(one!.root);
+      return at(one!, "weapon").y;
+    };
+    expect(bite({ at: 0 })).toBeLessThan(0.4);
+    for (const y of [bite({}), bite({ at: 0.5, again: true }), bite({ again: true })]) (expect(y).toBeGreaterThan(0.95), expect(y).toBeLessThan(1.45));
+    // Where they stand they are never the same.
+    const poses = [2, 3.3, 4.9, 6.1].map((t) => [one!, two!].map((cast) => (cast.animate(t, 0, 0, null, told), settle(cast.root), at(cast, "feeltip-1").z - at(cast, "feel-1").z))).map(([a, b]) => a! - b!);
+    expect(Math.max(...poses) - Math.min(...poses)).toBeGreaterThan(0.03);
+    // It lies on its plates, nothing of it in the floor, and its feet are in over its belly.
+    const apart = (cast: Cast): number => at(cast, "foot4").distanceTo(at(cast, "foot5"));
+    one!.animate(12, 0, 0, null, told);
+    settle(one!.root);
+    const stands = apart(one!), plate = at(one!, "crown").y;
+    for (let ms = 0; ms <= 1500; ms += 30) one!.animate(12 + ms / 1000, 0, 0, null, { ...told, felled: { ms, left: 1 } });
+    settle(one!.root);
+    const lowest = Math.min(...meshesOf(one!.root).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y)));
+    expect(plate).toBeGreaterThan(0.1);
+    expect(lowest).toBeGreaterThan(-0.05);
+    expect(at(one!, "foot4").y).toBeGreaterThan(at(one!, "ring6").y - 0.05);
+    expect(apart(one!)).toBeLessThan(0.65 * stands);
   });
 
   it("has the Attendant's scraper over the floor and his coat down to his feet in all he does, with motion and without", async () => {
@@ -248,6 +298,39 @@ describe("the bodies out of files", () => {
     for (const up of [...hops(3, s, 700), ...hops(4, () => 0)]) expect(up).toBeLessThan(0.02);
   });
 
+  // Regression (2026-12-23, seen by his maker): he went from lying to standing in a jump, and lay with his boots and his arm in the floor.
+  it("has the Oathless Knight lie on the floor with all of him, and get up again along his sword without a jump", async () => {
+    const { falls, goes, strikes } = BODIES.oathless, cast = stand(await read("oathless"), { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } }), told = { struck: null, walked: null };
+    const bones: Bone[] = [];
+    cast.root.traverse((o) => { if ((o as Bone).isBone && !o.name.startsWith("hang")) bones.push(o as Bone); });
+    // He stands somewhere on the stage, not in the middle of all there is.
+    const [x, floor] = [4, 1.7];
+    cast.root.position.set(x, floor, -2);
+    // Every joint of him, and the lowest corner of all he is: at every picture of his fall, as he lies, as he gets up and as he stands again.
+    const seen = (time: number, felled?: Felled): readonly Vector3[] => {
+      cast.animate(time, 0, 0, null, { ...told, ...(felled === undefined ? {} : { felled }) });
+      settle(cast.root);
+      return bones.map((b) => b.getWorldPosition(new Vector3()));
+    };
+    const low = (): number => Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: Math.ceil(m.geometry.getAttribute("position").count / 5) }, (_, i) => cornerOf(m, i * 5, new Vector3()).y))) - floor;
+    const long = cast.rises!, frame = 0.016, most = { falls: 0, rises: 0 }, lows: number[] = [];
+    let was = seen(1), time = 1;
+    const goesOn = (part: keyof typeof most, felled?: Felled): void => {
+      const now = seen(time += frame, felled);
+      most[part] = Math.max(most[part], ...now.map((p, i) => p.distanceTo(was[i]!)));
+      was = now;
+    };
+    for (let ms = 0; ms <= 1200; ms += 16) goesOn("falls", { ms, left: 1 });
+    expect(low(), "he lies").toBeGreaterThan(-0.045);
+    for (let ms = 0; ms < long; ms += 16) {
+      goesOn("rises", { ms: 1200 + ms, left: 1 - ms / long, up: ms / long });
+      if (ms % 64 === 0) lows.push(low());
+    }
+    goesOn("rises");
+    expect(most.rises).toBeLessThan(most.falls);
+    expect(Math.min(...lows), "he gets up").toBeGreaterThan(-0.045);
+  });
+
   it("knows who steps in later in a fight, and has the next fight's bodies fetched before the rest of the act's", () => {
     expect(bodiesIn("a1_first_boots")).toEqual(["scuff", "trooper"]);
     expect(bodiesIn("a2_larder")).toEqual(["scuff", "brute"]);
@@ -256,7 +339,7 @@ describe("the bodies out of files", () => {
     expect(bodiesAhead([stop("s", larder)], { s: true }, 2).slice(0, 2)).toEqual(["scuff", "brute"]);
     expect(bodiesAt("larder")).toEqual(["scuff", "brute"]);
     // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
-    expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "brute"]);
+    expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "brute", "crawler"]);
     expect(bodiesIn("a3_early")).toEqual(["scuff", "bailiff"]);
   });
 

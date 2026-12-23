@@ -10,5 +10,8 @@ import { glanceOf } from "./glance.ts";
 /** Whether the offer being made is the run's first: one fight won, and no stop since. */
 const first = (run: RunState, at: OfferPlace): boolean => at.tier === "normal" && run.closed.length === 1 && (run.map?.taken.length ?? 0) <= 1;
 
+/** Whether a card does only what the first fight has shown, so that it may stand in the first offer. */
+export const plainAtFirst = (game: Game, card: CardId): boolean => !glanceOf(game, game.content.cards[card]!, 0).more;
+
 /** What a card weighs in a card reward (core `offerWeight`): all alike, and none in the first offer that does what no icon says. */
-export const lineOfferWeight = (game: Game, run: RunState, card: CardId, at: OfferPlace): number => (first(run, at) && glanceOf(game, game.content.cards[card]!, 0).more ? 0 : 1);
+export const lineOfferWeight = (game: Game, run: RunState, card: CardId, at: OfferPlace): number => (first(run, at) && !plainAtFirst(game, card) ? 0 : 1);

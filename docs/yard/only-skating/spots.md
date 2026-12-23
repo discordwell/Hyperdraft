@@ -52,28 +52,28 @@ The word in code type is that moving thing's name, for the set to play.
 
 ## On the page
 
-**The sentence** hangs over the middle of the stage, in the same place in every fight, from before the first card until
-the trick is done or can't be done any more. It is a board on two short chains under the run bar: the place's name
-small, how far the thing is where it takes more than one go ("two left"), what it pays in a picture and a word or two,
-and under them the sentence. Where each kind has a pay of its own, the pays stand as marks behind their kinds' signs,
-and one that has been had is dim.
+**The sign** lies in the page's top left corner, in the same place in every fight: the thing the place has with the number
+that counts, what the rule does as one to three marks with a number each, and what it pays, on paper. Where the place favours
+kinds, those follow with what each gives. How the signs were made, and every one of them, is in [signs.md](signs.md); each
+row of `mechanics/line/spots*.ts` has its own under `sign`, `client/spot-sign.tsx` draws it, and `client/place-marks.ts` has
+each picture's words.
 
-- *Desk, 1728 by 934:* from x 665, up to 756 wide, y 50 to 104: one line for the place and the pay, and one for the
-  sentence at 20 px. The foes' intents begin at y 118, and Next in at x 1420. On a page too narrow for that it takes
-  two lines, and hangs left of whoever's intent would be under them.
+**The sentence** stands over the sign, large, as the fight opens, and folds into it at the first press. The press is heard
+and not caught, and no clock takes the sentence away (the owner, 23 December 2026, ADDENDUM-281). The pointer on the sign,
+or a finger held on it, brings it back with the exact rule under it and each picture's meaning.
+
+- *Desk, 1728 by 934:* two lines at 32 px, from the page's margin; on the narrowest page 26 px, and three lines in the Last
+  Park. It is clear of her head and of every foe's badge.
 - *Next in,* at the page's right edge, has who steps in once the room is cleared with what he does to her as he comes, his
   hit and the sign of anything else; under it, smaller, whoever comes after those, or how many lots where there are more.
   On a phone it is how many, "4+2".
-- *Phone, 844 by 390:* the middle of the top row, x 334 to 622, y 0 to 46: the sentence at 13 px on two lines, and the
-  count and the pays' marks after its last word. The place's name is left out.
-- So **no sentence is longer than 75 characters**. Both were drawn over pictures of real fights, with the longest
-  sentence.
-- Pointed at, or tapped, it shows the exact rule and what it pays, in the words the map and the wiki use.
+- *Phone, 844 by 390:* two lines at 15 px over a sign 32 high; the finger's place reaches past it to the page's edge.
+- So **no sentence is longer than 75 characters**.
 
 **The mark** is a ring chalked on the thing itself, as a skater who was here before would have left it: on the bell, on the
 engine's door, in ink round the price on her poster. The stage lays it on whatever stands at the spot's `sign` (`near` on a
 phone), in the thing's own perspective and light, and it goes with the thing when that moves (`client/skin/chalk.ts`).
-It wakes, gone over again in the page's bright colour, when what is on the line would do the trick, and the board's edge
+It wakes, gone over again in the page's bright colour, when what is on the line would do the trick, and the sign's edge
 lights with it; it is struck through as the trick is done, and rubbed out once it can't be. A ring in the air round
 nothing says nothing: `render/spots.ts --where` says how much of one lies on something.
 
@@ -81,16 +81,17 @@ nothing says nothing: `render/spots.ts --where` says how much of one lies on som
 wears an Ultimate's, and so does Ride. The preview says the outcome in the same breath as the damage: "Fells the
 Sergeant. Two go home."
 
-**Done:** the thing on the stage moves, and the pay flies off the board to where it goes: the purse, the deck, the parts,
+**Done:** the thing on the stage moves, and the pay flies off the sign to where it goes: the purse, the deck, the parts,
 the sign that says who is next in, the map. A card or work on a card is chosen after the fight, and is seen to be won
-now. Then the board is taken up on its chains. **Not done:** the light goes out of the board, and that is all.
+now. Then the sign is gone, but for what of the place still counts. **Not done:** the light goes out of the sign, and that
+is all.
 
-**The map.** A stop's words are the fight, who is there, and the board's own sentence with what it pays after it, which
-takes the place of "The spot helps ... tricks". There is no second wording for the map. The tag on the stop's rim, where
-the kinds' signs are today, shows the pay's picture and number. A follow-up shows its own as soon as it is dealt.
+**The map.** A stop's words are the fight, who is there, the sentence, and the place's sign with each picture's meaning.
+There is no second wording for the map. The tag on the stop's rim shows the place's thing and what it pays. A follow-up
+shows its own as soon as it is dealt.
 
 **The spot's bonus by kind** goes from ordinary fights, and stays at hard fights, bosses and the Last Park. The kinds
-stay in the data, because When in Rome, Locals Only and Old No read them; the board and the stop show them while she has
+stay in the data, because When in Rome, Locals Only and Old No read them; the sign and the stop show them while she has
 something that does. This touches the owner's words of 2026-12-20 ("Skate areas give bonuses by kind", LN616), so it is
 his to overrule: the bonus could stand beside the trick with no change to anything below but one more thing to read.
 What it costs: a grind deck loses 3 Block a grind at 21 of the 47 fights, and a spin deck its better curve at 18.
@@ -551,8 +552,7 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
   the fight. Once, while a Privateer stands, whoever else has fallen: a landing named on him that doesn't fell him. She
   has his, and that landing and all after it are free.
 - **Why:** the licence is a paper in his hand, and whoever has it may charge the others.
-- **Pays:** for the rest of the act no Privateer charges her for riding, and each new one
-  she meets gives her 15 coin as he comes in, starting with this fight's second.
+- **Pays:** 15 coin at once, and for the rest of the act no Privateer charges her for riding.
 - **There:** a Privateer (120) and a Front Trooper (72), then a Privateer, who hits her for 13 as he steps in.
 - **The turn:** *a grind deck* has 261 and *a spin deck* 205, and both clear the room. To take the licence they have to
   keep it under 120 and spend it on the man they wanted gone, with his Trooper still up. A weak deck only has to aim.
@@ -570,12 +570,10 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
 > **A page costs 5 health, and after two he hits twice. Land on him: page one.**
 - **On the stage:** the same counter with a second storey of `forms` on it. His finger goes along the top one and his
   lips move. She goes by, they come down on him, and he starts from the top.
-- **The rule:** the place's own, all fight. A Privateer with a paper does nothing until it is read out: the first has
-  two pages, the one who comes in later has one, and a page is a turn. Each page costs her 5 health, Block or no Block,
-  whether she rides or lands on somebody else; and whoever comes in later reads her one as he comes. After that he hits
-  twice, every turn. A landing named on him that leaves him up sends him back to the first page, and is the turn he
-  doesn't read. With the licence from The Licensed in her bag, he
-  reads hers first: one page more.
+- **The rule:** the place's own, all fight. A Privateer does nothing until his paper is read out: two pages,
+  and a page is a turn. Each costs her 5 health, Block or no Block, whether she rides or lands on somebody else; the one
+  who comes in later reads his first as he comes. After that he hits twice, every turn. A landing named on him that leaves
+  him up sends him back to the first page, and is the turn he doesn't read.
 - **Why:** he may rob anybody as long as he has read them the licence first, and he is a man who does it by the book.
 - **Pays:** a man who never gets to begin.
 - **There:** a Privateer (120) and two Front Troopers (72), one more than now; then a Privateer.
@@ -710,15 +708,15 @@ average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. 
 
 ### 11. The Larder (`a2-larder`, ledges)
 > **Land tricks all of one kind: a shelf falls on him, and he stops to eat.**
-- **On the stage:** she rides the second of four `shelves` that go up into the dark. On them, a kind's sign to each: the
+- **On the stage:** she rides the second of four `shelves` that go up into the dark. On them the
   hams, the cash tin, the Cook's knives, the jars; and tinned boots. She takes one from end to end, and it all comes
   down on whom she lands on.
-- **The rule:** while both stand, once a shelf: a landing of two tricks or more, all of that one kind. Plain cards don't
-  spoil it. Grind: a ham, 4 more health at the most (it doesn't heal). Spin: the cash tin, 30 coin. Flip: the Cook's
-  knives, a Fix. Hands: the jars, a second card of three. The one she lands on does nothing that turn but eat, so a
-  shelf is also an answer to a bite.
+- **The rule:** while both stand and one of the four shelves is up: a landing of two tricks or more, all of one kind,
+  whichever it is. Plain cards don't spoil it. A shelf comes down with 20 coin on it, and the one she lands on does
+  nothing that turn but eat, so a shelf is also an answer to a bite. (Each kind had a shelf of its own once, with a pay of
+  its own. Four pays to remember were more than a sign holds.)
 - **Why:** the shelves are the Cook's, and each is as long as one good trick.
-- **Pays:** by the shelf.
+- **Pays:** 20 coin a shelf.
 - **There:** two Greedyguts (144), then one more, who hits her for 13 as he steps in. They bite in turns: one ties his bib
   on while the other has his mouth full, so it is 26, 21, 21 and no longer 26, 42, 0.
 - **The turn:** *a grind deck* has 183, which fells one. Or 86, all grinds, with 29 Block and a ham. *A flip deck* has
@@ -852,25 +850,22 @@ The Huntsman's has no trick of a place: what a turn costs there is his own.
 - **Rows:** 2 without, 2 with. He rides past them in three fights of twelve.
 
 ### 2. The Play (`a3-first-play`, ramp; an opening fight)
-> **Land only the first three tricks of your last fight again, in order.**
+> **Land three tricks, each of another kind, and no more: one of them goes.**
 - **On the stage:** she rides the front boards of a cart's stage, in an emptied pool. Named first: the painted `sea` at
-  the back of it, with three kinds' signs in the sky. A Mummer in a wig does each one just behind her, with a tray for a
+  the back of it, with three suns in the sky, one turned for each act. A Mummer in a wig does each one just behind her, with a tray for a
   board. Done, the sea is worked up and down by a handle, and he goes over the side into it.
-- **The rule:** once, while both stand. The board has the kinds of the first three tricks she landed in her last fight,
-  each lit as the line has it. A landed line with tricks of those kinds in that order, and no other trick with them;
-  plain cards don't count. Where the landing fells them both, the one still to come doesn't.
+- **The rule:** once, while both stand: a landed line of three tricks, each of another kind, in any order, and no other
+  trick with them; plain cards don't count. Where the landing fells them both, the one still to come doesn't.
 - **It asks:** the one who steps in does her landing over again: 1 health for every two tricks on it. A short line, or the trick itself.
-- **Why:** they are acting out her last fight, and nobody goes on being somebody who has just turned up and done it
-  better.
+- **Why:** a play has three acts, and nobody goes on playing somebody who has just turned up and done all three better.
 - **Pays:** the one in the wig bows and goes, all 211 of him; and 20 coin in the hat.
 - **There:** two Mummers (211), then one more, then another.
-- **The turn:** *a hands deck* has 442, which clears them in any order, so it may as well be that one. *A mixed deck*
-  has 225 with the first two signs in it: land it for one of them, or end the turn on those two, ride, and start
-  tomorrow with the third.
-- **Clears on turn 1:** 422. It did it in some order last time, too, and has to remember which.
-- **Changed:** the first three of the fight and not of its biggest landing, which nobody could have named afterwards.
-  And only those three: with others round them eight of twelve decks did it without meaning to, in whatever they were
-  landing anyway. A landing that clears the room calls off the next one, or the trick was worth nothing to a deck that
+- **The turn:** *a hands deck* has 442, which clears them with any three. *A mixed deck* has 225 with two kinds
+  in it: land it for one of them, or end the turn on those two, ride, and start tomorrow with the third.
+- **Clears on turn 1:** 422.
+- **Changed:** it asked for the first three tricks of her last fight, in their order, which had to be remembered. Any
+  three kinds can be seen in the hand. And only those three: with others round them eight of twelve decks did it without
+  meaning to, in whatever they were landing anyway. A landing that clears the room calls off the next one, or the trick was worth nothing to a deck that
   does.
 - **Rows:** 3 without, 3 with. Done in three of twelve. Dearest: 31 of 40 health, where it was 34.
 ### 3. The Plaza (`a3-ledges`, ledges)
@@ -1233,7 +1228,7 @@ What each asks, so that nobody builds two of one. A run meets four or five in an
   kind.
 - *The Holy Stair or Pressed Men:* a second card for one small landing, or two men fewer at the Pay Wagon for one exact
   one.
-- *The Crater or The Larder:* a part, if this deck can stand two rides; or coin, a Fix, a card or a ham for a turn of
+- *The Crater or The Larder:* a part, if this deck can stand two rides; or coin for a turn of
   one kind.
 - *The Flyover or The Field Kitchen:* stop at a number, or land on something that isn't a man.
 - *First Night or The Plaza:* coin for one great landing, or a rare card for a long one.

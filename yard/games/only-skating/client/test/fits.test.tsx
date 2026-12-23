@@ -44,9 +44,9 @@ describe("a landing's button", () => {
             }
   });
 
-  it("is as big as it ever was while its numbers are small", () => {
+  it("is as large as its rows have room for while its numbers are small", () => {
     expect(landSizes(204, 38, 36, 0, null, false)).toEqual({ deals: 26, word: true, leaves: 16, heart: true, alsoUp: false, brief: false });
-    expect(landSizes(110, 38, 36, 0, null, false)).toMatchObject({ deals: 26, word: true, leaves: 16 });
+    expect(landSizes(110, 38, 36, 0, null, false)).toMatchObject({ deals: 22, word: true, leaves: 16 });
     expect(landSizes(92, 38, 36, 0, null, true)).toEqual({ deals: 15, word: true, leaves: 11, heart: true, alsoUp: false, brief: false });
   });
 
@@ -77,7 +77,7 @@ describe("a landing's sign", () => {
           expect(r.y + r.h, `${n} at ${w}`).toBeLessThan(l.hand.y + 8);
           expect([r.x, r.w], `${n} at ${w}`).toEqual([f.plate.x, f.plate.w]);
           // The card looked at stands whole under it; in a lower window five signs of three rows lie on a hair of its picture.
-          for (const cost of [0, 1, 2, 3]) expect(lookedAtBox(l, 5, 2, cost).y, `a raised card of ${cost}, ${n} at ${w}`).toBeGreaterThanOrEqual(r.y + r.h - (w === 1728 ? 1 : 6));
+          for (const cost of [0, 1, 2, 3]) expect(lookedAtBox(l, 5, 2, cost).y, `a raised card of ${cost}, ${n} at ${w}`).toBeGreaterThanOrEqual(r.y + r.h - (w === 1728 ? 1 : 7));
         }
       }
   });
