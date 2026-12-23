@@ -5,7 +5,7 @@ import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { bodyOf, cutOf } from './art';
-import { sideOf, styleOf, timesOf, type Blow } from './beat';
+import { programOf, sideOf, styleOf, timesOf, type Blow } from './beat';
 import type { Struck } from './Board';
 import { standsAt } from './Floor';
 import { across, sizeOf, type Hall, type Spot } from './layout';
@@ -133,7 +133,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
 
     const nth = way && b.thrown ? was[way > 0 ? 'foe' : 'you'].machines.indexOf(b.thrown) : -1, foot = nth < 0 ? null : standsAt(hall, way > 0 ? 'foe' : 'you', nth);
     // A program strikes from where it hangs.
-    const sheet = !foot && (table.coming ?? step)?.kind === 'run' && (b.thrown === was.you.core || b.thrown === was.foe.core) ? canvas.current?.parentElement?.querySelector('.clk-load')?.getBoundingClientRect() : undefined, all = sheet && canvas.current!.getBoundingClientRect();
+    const sheet = !foot && !!programOf(table.coming ?? step!, was) && (b.thrown === was.you.core || b.thrown === was.foe.core) ? canvas.current?.parentElement?.querySelector('.clk-load')?.getBoundingClientRect() : undefined, all = sheet && canvas.current!.getBoundingClientRect();
     const throws = foot ? { x: foot.x, y: foot.y - (hall.phone ? 40 : 120) } : sheet ? { x: (sheet.left - all!.left) / hall.s, y: (sheet.top - all!.top) / hall.s } : point(b.thrown, 0.62);
     if (throws && at && !striker) {
       later(0, salvo(throws, at, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed, !!foot));
@@ -262,6 +262,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
           begin(after(wait, weld(mount ? { x: at.x - w / 2 + mount.x, y: at.y - h + mount.y } : middle, hall.phone ? 40 : 84, at.y)));
           if (nth < 4) say('weld', { after: wait, gain: -5, pan: pan(at.x), theirs });
         }
+        if (sleeps && nth < 4) say('end', { after: wait, gain: -4, pitch: -3, pan: pan(at.x), theirs }); // its motors run down
         if (got || stronger || sleeps) feels(one, sleeps ? 1 : 0.5, wait, false);
       }
     }
