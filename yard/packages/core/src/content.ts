@@ -1426,10 +1426,11 @@ export type MapRules = {
   /**
    * No fight stands beside one with the same foes on its row, or right after one with the same foes on a road, whatever
    * stands between them that is no fight. The foes are the case's own as the room opens, so two cases of one room are
-   * the same fight here. A stop dealt as it is entered keeps to it too; `mapFaults` names a map that does not. Absent:
-   * cases are told apart by their id alone.
+   * the same fight here. "foe": and no foe of one comes again in the next on a road, whoever else stands there (Moult,
+   * 2026-12-23: one beast came twice running in two line-ups). A stop dealt as it is entered keeps to it too; `mapFaults`
+   * names a map that does not. Absent: cases are told apart by their id alone.
    */
-  readonly apart?: true;
+  readonly apart?: true | "foe";
   /**
    * The stops that wait for the player's press when one is the one way on, and are not taken as the row comes
    * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before

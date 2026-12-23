@@ -188,6 +188,12 @@ function foesOf(game: Game, c: CaseId): string {
   return foes.length === 0 ? c : foes.map((e) => e.enemy as string).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(" ");
 }
 
+/** What a fight leaves on the road that the next must not have (`MapRules.apart`): its foes together, or under "foe" each of them. */
+function leftBy(game: Game, rules: MapRules, c: CaseId): readonly string[] {
+  const foes = game.content.cases[c]?.enemies ?? [];
+  return rules.apart === "foe" && foes.length > 0 ? foes.map((e) => e.enemy) : [foesOf(game, c)];
+}
+
 function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, attempt: number): MapState {
   const key = rngKeys.map(act, attempt);
   let n = 0;
@@ -276,7 +282,7 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
   // With `once`, the cases bound on the stops with a path to each stop, row by row (a road meets each case once).
   const bound: (CaseId | null)[][] = widths.map((w) => Array.from({ length: w }, () => null));
   const behind: Set<CaseId>[][] = widths.map((w) => Array.from({ length: w }, () => new Set<CaseId>()));
-  // With `apart`, the foes of the last fight on each road to a stop, itself included once its case is bound.
+  // With `apart`, what the last fight on each road to a stop left there (`leftBy`), itself included once its case is bound.
   const lastFoes: ReadonlySet<string>[][] = widths.map((w) => Array.from({ length: w }, () => new Set<string>()));
   for (let r = 0; r < rules.rows; r++) {
     for (let c = 0; c < widths[r]!; c++) {
@@ -294,7 +300,7 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
       let kase: CaseId | null = null;
       if (order !== undefined && order.length > 0 && rules.kinds[kind]?.dealt !== "entered") {
         const beside = new Set(bound[r]!.slice(0, c).flatMap((x) => (x === null ? [] : [foesOf(game, x)])));
-        const apart = (x: CaseId) => rules.apart !== true || (!before.has(foesOf(game, x)) && !beside.has(foesOf(game, x)));
+        const apart = (x: CaseId) => rules.apart === undefined || (!leftBy(game, rules, x).some((f) => before.has(f)) && !beside.has(foesOf(game, x)));
         const fits = (x: CaseId) => (rules.caseRows?.[x] ?? 0) <= r;
         const fresh = (x: CaseId) => fits(x) && !met.has(x);
         const best = (x: CaseId) => fresh(x) && apart(x);
@@ -308,7 +314,7 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
         left.set(kind, at < 0 ? now : now.filter((_, i) => i !== at));
       }
       bound[r]![c] = kase;
-      lastFoes[r]![c] = kase === null ? before : new Set([foesOf(game, kase)]);
+      lastFoes[r]![c] = kase === null ? before : new Set(leftBy(game, rules, kase));
       const outs = r + 1 < rules.rows ? to[r]![c]!.map((j) => stopId(r + 1, j)) : [stopId(rules.rows, 0)];
       stops.push({ id: stopId(r, c), row: r, col: c, kind, case: kase, to: outs });
     }
@@ -624,14 +630,14 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
 /** The fights beside or right after one with the same foes, which `MapRules.apart` forbids. */
 function togetherFaults(game: Game, map: Pick<MapState, "stops">, rules: MapRules): string[] {
   const out: string[] = [];
-  if (rules.apart !== true) return out;
+  if (rules.apart === undefined) return out;
   const lastOn = new Map<StopId, Set<string>>();
   for (const s of [...map.stops].sort((a, b) => a.row - b.row || a.col - b.col)) {
-    const own = s.case === null ? null : foesOf(game, s.case);
+    const own = s.case === null ? null : leftBy(game, rules, s.case);
     const before = lastOn.get(s.id) ?? new Set<string>();
-    if (own !== null && before.has(own)) out.push(`${s.id} holds ${s.case}, whose foes a road to it has just fought`);
-    if (own !== null && map.stops.some((x) => x.row === s.row && x.col < s.col && x.case !== null && foesOf(game, x.case) === own)) out.push(`${s.id} holds ${s.case}, whose foes stand beside it on its row`);
-    for (const t of s.to) lastOn.set(t, new Set([...(lastOn.get(t) ?? []), ...(own === null ? before : [own])]));
+    if (own?.some((f) => before.has(f)) === true) out.push(`${s.id} holds ${s.case}, whose foes a road to it has just fought`);
+    if (s.case !== null && map.stops.some((x) => x.row === s.row && x.col < s.col && x.case !== null && foesOf(game, x.case) === foesOf(game, s.case!))) out.push(`${s.id} holds ${s.case}, whose foes stand beside it on its row`);
+    for (const t of s.to) lastOn.set(t, new Set([...(lastOn.get(t) ?? []), ...(own ?? before)]));
   }
   return out;
 }
@@ -810,19 +816,19 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
   // dealt a fight the same map named at another stop).
   const named = new Set(map.stops.flatMap((x) => bound(x.id)));
   const may = (c: CaseId) => (rules.caseRows?.[c] ?? 0) <= s.row && (rules.follows?.[c] === undefined || run.closed.includes(rules.follows[c]!));
-  // With `apart`: not the foes just fought, nor the next on a road from it; and, while one is left, none on the page
+  // With `apart`: not the foes just fought, nor those of the next on a road from it; and, while one is left, none on the page
   // beside this stop, which she has walked past by now.
   const road = map.taken.flatMap((id) => (id === s.id ? [] : (map.dealt?.[id] ?? bound(id))));
   const fought = road.slice(-1);
   const beside = rowOf(map, s.row).flatMap((x) => (x.id === s.id ? [] : bound(x.id)));
   const next = (id: StopId): CaseId[] => (bound(id).length > 0 ? bound(id) : (byId.get(id)?.to ?? []).flatMap(next));
-  const clearOf = (cases: readonly CaseId[]): ((c: CaseId) => boolean) => {
-    const foes = new Set(cases.map((c) => foesOf(game, c)));
-    return (c) => rules.apart !== true || !foes.has(foesOf(game, c));
+  const clearOf = (cases: readonly CaseId[], by: (c: CaseId) => readonly string[]): ((c: CaseId) => boolean) => {
+    const foes = new Set(cases.flatMap(by));
+    return (c) => rules.apart === undefined || !by(c).some((f) => foes.has(f));
   };
   const longestAgo = (cases: readonly CaseId[]): CaseId | undefined => cases.reduce<CaseId | undefined>((best, c) => (best === undefined || road.lastIndexOf(c) < road.lastIndexOf(best) ? c : best), undefined);
-  const apart = clearOf([...fought, ...s.to.flatMap(next)]);
-  const alone = clearOf(beside);
+  const apart = clearOf([...fought, ...s.to.flatMap(next)], (c) => leftBy(game, rules, c));
+  const alone = clearOf(beside, (c) => [foesOf(game, c)]);
   return (
     order.find((c) => may(c) && !met.has(c) && !named.has(c) && apart(c) && alone(c)) ??
     order.find((c) => may(c) && !met.has(c) && !named.has(c) && apart(c)) ??

@@ -109,6 +109,8 @@ export type FoeRules<S = Json> = {
   readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
   readonly traits?: (es: EncSim, s: S, foe: EnemyUid) => readonly FoeTrait[];
+  /** Which of its kind's own traits (content TraitDef), by id, have stopped holding: a sleeper that has woken, a crust knocked off. */
+  readonly traitsOver?: (es: EncSim, s: S, foe: EnemyUid) => readonly string[];
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
 };
@@ -1833,6 +1835,13 @@ export const runFoeStruck = (es: EncSim, foe: EnemyUid, source: EffectSource): v
 export function mechFoeTraits(es: EncSim, foe: EnemyUid): readonly FoeTrait[] {
   const out: FoeTrait[] = [];
   foeRule(es, "traits", (rule, s) => void out.push(...rule(es, s, foe)));
+  return out;
+}
+
+/** Which of its kind's own traits hold no longer (`FoeRules.traitsOver`). */
+export function mechFoeTraitsOver(es: EncSim, foe: EnemyUid): readonly string[] {
+  const out: string[] = [];
+  foeRule(es, "traitsOver", (rule, s) => void out.push(...rule(es, s, foe)));
   return out;
 }
 
