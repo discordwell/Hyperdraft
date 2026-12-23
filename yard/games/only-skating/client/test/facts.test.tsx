@@ -19,12 +19,14 @@ import { MOMENT_TAG, encounterTag } from "../../../../packages/shell/src/page.ts
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { fight } from "../../content/keys.ts";
+import { STARTER, fight, foe } from "../../content/keys.ts";
 import { PARK } from "../../content/park.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
+import { endTurn, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
+import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
 import type { Shape } from "../shape.tsx";
-import { COMPOSED, END, PLATE, composeTag, offerOf, readEnd, readHub, flatPlate } from "../shape.tsx";
+import { COMPOSED, END, FIG, PLATE, composeTag, offerOf, readEnd, readHub, flatPlate } from "../shape.tsx";
 import client from "../index.tsx";
 
 const { frames, missed } = script();
@@ -103,7 +105,6 @@ const NAMED = [
   "whistled",
   "roped",
   "seized",
-  "sand",
   "hard-captain",
   "reward",
   "stash",
@@ -311,5 +312,13 @@ describe("the facts", () => {
     expect(hero("boss-bailiff")).toMatchObject({ debt: 1 });
     const foes = client.facts.figures!(obsOf(byId("seized"))).filter((x) => x.figure !== "hero");
     expect(foes.some((x) => (x.statuses["seized"] ?? 0) > 0)).toBe(true);
+  });
+
+  it("say who has the card her hand is short of, on her and on him", () => {
+    let state = fightOf(game, fight("a2-seal"), STARTER, { act: 2, hp: 900 });
+    for (let i = 0; i < 4 && lineIn(game, state).lifted.length === 0; i++) state = endTurn(game, state, "ride").state;
+    const figures = client.facts.figures!(engine.observe(state));
+    const him = read(game, state).enc.enemies.find((e) => e.enemy === foe("privateer"))!.uid as number;
+    expect(figures.filter((x) => x.statuses["shorthanded"] === 1).map((x) => x.figure)).toEqual([FIG.hero, FIG.foe(him)]);
   });
 });

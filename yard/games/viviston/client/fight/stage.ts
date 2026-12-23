@@ -258,10 +258,13 @@ export class Stage {
     const met = `met.${great.kind}`; this.entry = new Entry(great.id, great.kind, Math.min(quick(), known(met) ? 0.5 : 1)); learnt(met); this.arrives = false; if (!this.o.calm) this.cameAt = this.now; this.voice({ t: "hushed" });
     if (this.o.calm || quick() === 0 || leads()) this.hurry();
   }
-  hurry(): void { const { entry } = this; if (entry === null) return; if (entry.pushes(this.now, true)) this.voice({ t: "pushes", id: entry.id }); this.entry = null; this.hurried = this.now; }
+  hurry(): void { const { entry } = this; if (entry === null) return; this.speaks(entry, true); this.entry = null; this.hurried = this.now; }
+  private speaks(entry: Entry, cut = false): void { for (const t of entry.tells(this.now, cut)) this.voice({ t, id: entry.id }); }
+  /** So long her hands have stood still, before a boss that brings the cold. s */
+  private lag = 0;
   /** Where everybody is while it comes. */
   private approaches(v: Fight, at: Map<string, Spot>, entry: Entry): void {
-    if (entry.pushes(this.now)) this.voice({ t: "pushes", id: entry.id });
+    this.speaks(entry); if (entry.stiff(this.now)) this.lag += this.passed;
     const great = at.get(entry.id); if (great === undefined) return;
     const long = v.foes.find((f) => f.id === entry.id)?.kind === "everythingInItsPlace", high = great.y + 1.95 * this.radius(entry.id);
     for (const f of v.foes) {
@@ -537,7 +540,7 @@ export class Stage {
       }
       // The longest fingers end 3.8 sizes below the palm: a great hand hangs higher, clear of its name.
       const hangs = Math.min(slot.y, this.label(a, slot).top - 6 * this.z - 3.8 * this.palm(a.id));
-      if (a.on === null) return void at.set(a.id, { x: slot.x, y: hangs + (this.o.calm ? 0 : 4 * this.k * Math.sin(this.now * 1.5 + slot.x)) + (benched(a) ? 16 * this.k : 0) });
+      if (a.on === null) return void at.set(a.id, { x: slot.x, y: hangs + (this.o.calm ? 0 : 4 * this.k * Math.sin((this.now - this.lag) * 1.5 + slot.x)) + (benched(a) ? 16 * this.k : 0) });
       const all = this.abreast(v, a.on), i = all.indexOf(a), other = handOf(v, a.on);
       if (other !== undefined) { tip(other, deep + 1); const p = at.get(other.id) as Spot; const open = v.wounds.flatMap((w, rib) => (w.n > 0 ? [this.rib(rib)] : [])); return void at.set(a.id, clearest([[58, 44], [-58, 44], [76, 6], [-76, 6]].map(([x = 0, y = 0]) => ({ x: p.x + x * this.z, y: p.y + (y + 40 * i) * this.z })), open, 46 * this.z)); }
       const p = at.get(a.on);
@@ -1470,7 +1473,7 @@ export class Stage {
     for (const f of seen) this.foe(g, t, f, end?.state ?? null, about !== null && !about.has(f.id) ? 0.45 : 1);
     moorings(g, v, eye, quiet);
     if (this.legible < 1) for (const c of [g, t]) { c.save(); c.globalCompositeOperation = "destination-in"; c.fillStyle = `rgba(0,0,0,${this.legible})`; c.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); c.restore(); }
-    this.entry?.shadow(t, this.w, this.h, this.now);
+    this.entry?.light(t, this.w, this.h, this.now);
     this.ships(v, standing, lands, about);
     const weapons = (): void => {
       this.strikes.draw(g, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
@@ -1992,7 +1995,7 @@ export class Stage {
     const away = this.stood && this.o.her.under(this.rib(2).x) === null, bow = this.rib(0), stern = this.rib(4); if (!away) this.aura.look(`${Math.round(this.w)} ${Math.round(this.h)} ${this.away}`, bow, stern, this.now);
     const mine = away ? null : this.aura.drawn(bow, stern, this.now);
     const drawn = list.filter((a) => this.come(a.id) > 0).map(reach); this.drawn.clear(); for (const q of drawn) this.drawn.set(q.id, q);
-    this.arms.draw(away ? [] : [...this.goes(), ...drawn, ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
+    this.arms.draw(away ? [] : [...this.goes(), ...drawn, ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now - this.lag, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
     // What it was told to do waits for the next turn: where it will go, and that it is not there yet. Where this turn's end is the fight's, there is none.
     for (const a of this.o.rules.over(v) === null ? v.arms : []) {
       const m = a.waits == null ? null : moveOf(a.waits), to = m === null ? null : this.spot(m), p = this.p(a.id);

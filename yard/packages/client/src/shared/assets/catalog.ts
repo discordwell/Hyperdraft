@@ -10,7 +10,7 @@
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
 import { KIT_KINDS } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
-import { ALT_FIGURES, BUST_OF, CAST_AS, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES, WEARS } from "../../assets/cast.ts";
+import { ALT_FIGURES, ASLEEP_IN, BUST_OF, CAST_AS, CAST_FIGURES, DRAWN_AS_ENEMY, DRESSED_IN, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES, WEARS } from "../../assets/cast.ts";
 import { looks } from "../../assets/acts/index.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
@@ -59,6 +59,8 @@ export type CatalogRow = {
 
 export { AUGIE_POSES };
 export const ENEMY_POSES = ["idle", "attack", "hit"] as const;
+/** What of the detective is painted in a dress he wears for one fight (cast.ts DRESSED_IN): his other poses are his standing body's. */
+export const DRESSED_POSES = ["idle", "boot", "force", "hurt"] as const;
 export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as const;
 /** The story's speaking characters with a bust (SPEC §10, story §13). */
 export const BUSTS = PEOPLE;
@@ -122,6 +124,8 @@ const POSE_FILE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   ashworth: { attack1: "attack" },
   // Captain Royce, a boss in the Flatfoot's paintings, which are an ordinary man's.
   flatfoot: { attack1: "attack", attack2: "attack", defeat: "hit" },
+  // The detective in his diving dress: one painted blow for his fist and his shoulder.
+  augie_diver: { boot: "attack", force: "attack" },
 };
 
 /** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
@@ -291,6 +295,8 @@ export function buildCatalog(content: Content): CatalogRow[] {
   for (const pose of AUGIE_POSES) {
     rows.push(row({ key: `char/augie/${pose}`, kind: "char", contentId: "augie", pose, file: `char.augie.${pose}`, standin: AUGIE_STANDIN[pose], facing: "right", poseScale: AUGIE_STANDIN[pose] === "detective_examine" ? 0.86 : 1, role: null, act: null }));
   }
+  // As he is dressed for one fight (cast.ts DRESSED_IN): he stands, strikes and is hurt; the rest his standing body does.
+  for (const dress of Object.values(DRESSED_IN)) for (const pose of DRESSED_POSES) rows.push(row({ key: `char/${dress}/${pose}`, kind: "char", contentId: dress, pose, file: enemyFile(dress, pose), standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const enemies = Object.values(content.enemies).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const def of enemies) {
     const poses = def.role === "boss" ? BOSS_POSES : ENEMY_POSES;
@@ -322,6 +328,8 @@ export function buildCatalog(content: Content): CatalogRow[] {
   }
   // Old Tuesday with his stick and his bundle, for a place with no fire to stand at (figure-in.ts).
   rows.push(row({ key: "person/tuesday_afoot", kind: "person", contentId: "tuesday_afoot", file: "char.tuesday.idle", standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  // The sleepers of a fight, each in his own painting of it (cast.ts ASLEEP_IN).
+  for (const p of Object.values(ASLEEP_IN).flatMap((l) => Object.values(l))) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   // Whoever stands by in a body of his own needs nobody to stand in for him (Frankie, Mr. Laszlo).
   const standing = new Set(rows.map((r) => r.key));
   for (const p of Object.keys(content.people).sort()) {

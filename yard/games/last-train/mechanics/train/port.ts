@@ -53,7 +53,7 @@ import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, Tra
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
 import { BOXCAR, CINDER } from "../../content/keys.ts";
 import { ashTuning } from "../ash/tuning.ts";
-import { boltedOf } from "./bolted.ts";
+import { boltedOf, foeInFight } from "./bolted.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
 import { boardsAt, foesCar } from "./foe-words/cars.ts";
 import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
@@ -190,7 +190,7 @@ export function ctxOf(es: EncSim, s: TrainState): TrainCtx {
   return ctx;
 }
 
-const tablesOf = (es: EncSim): Omit<TrainCtx, "s" | "port"> => ({ t: trainTuning(es.game), ash: ashTuning(es.game), data: dataOf(es.game), foe: (key) => foeDataOf(es.game, enemyId(key), es.run.difficulty) });
+const tablesOf = (es: EncSim): Omit<TrainCtx, "s" | "port"> => ({ t: trainTuning(es.game), ash: ashTuning(es.game), data: dataOf(es.game), foe: (key) => foeInFight(es.game, es.run, es.enc.tier, enemyId(key)) });
 
 /** The real port on a fight. */
 export function portOf(es: EncSim): TrainPort {

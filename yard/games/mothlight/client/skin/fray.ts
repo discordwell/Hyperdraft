@@ -7,10 +7,11 @@ import { blowOf, foeBlow } from "./blows.ts";
 import { HORIZON } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import { tint } from "./pen.ts";
-import { struckOf } from "./light.ts";
+import { say, struckOf } from "./light.ts";
 import { TORN_MS } from "./quake.ts";
 import type { Own } from "./rares.ts";
 import { OWNS } from "./rares.ts";
+import { COMES, fromTheSea } from "./rise.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import { SKIN } from "./silk.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
@@ -109,6 +110,27 @@ const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_
 /** The one whose Block is planks. */
 const PLANKED = "enemy/moth_1_wright";
 const arrive: Gift = (c, ms) => splash(c, c.to.x, ms, 0.8 * c.to.size, C.sea);
+/** A keeper comes up: the sea stands up round it, and what it brought with it runs off again. */
+const RISES_MS = 2200;
+const comesUp: Gift = (c, ms) => {
+  const { x, size } = c.to, g = c.spots.ground;
+  for (const [late, k] of [[0, 1], [260, 1.1], [620, 0.9]] as const) ripple(c, x, ms - late, k);
+  // To its sides, so that it is seen to come.
+  for (const [side, late, high] of [[-1, 120, 0.4], [1, 200, 0.46], [-1, 520, 0.28], [1, 610, 0.3]] as const) splash(c, x + side * 0.42 * size, ms - late, high * size, C.deep);
+  // The sea is white where it breaks.
+  for (let i = 0; i < 9; i++) {
+    const p = clamp((ms - 60 - 45 * i) / 900), f = (i - 4) / 4;
+    c.pen.put("dot", x + f * size * (0.4 + 0.2 * p) + 0.05 * Math.sin(ms / 90 + i), g + 0.02, size * 0.3, size * 0.09, 0, C.foam, 0.5 * Math.sin(Math.PI * p), 1, 0, 2.6);
+  }
+  shine(c, [x, g + 0.25], 0.9 * size, 0.6 * Math.sin(Math.PI * clamp(ms / 1000)), C.sea);
+  // Water falls from it in threads, fewer and fewer.
+  for (let i = 0; i < 22; i++) {
+    const t = ms - 260 - 1100 * rnd(i, 1) ** 1.4, p = t / 420;
+    if (p <= 0 || p >= 1) continue;
+    const dx = (rnd(i, 2) - 0.5) * 0.62 * size, from = Math.max(g, c.to.y + size * (0.42 * rnd(i, 3) - 0.1)), y = from - (from - g + 0.05) * p * p;
+    c.pen.put("dot", x + dx, y, 0.035, 0.1 + 0.3 * p, 0, C.foam, 0.6 * Math.sin(Math.PI * p), 1, 0, 2.6);
+  }
+};
 /** Flame comes into the lantern. */
 const kindle: Gift = (c, ms) => {
   const p = ms / 520, [x, y] = c.from;
@@ -205,6 +227,7 @@ export function makeFray() {
         else if (id === undefined) played(pose.pose, attack, t, dur, still);
         if (kind === "later" && acts[0]!.left > 0) come(acts[0]!, t, dur, acts[0]!.at[0]!, still);
       }
+      let up = 0;
       for (const b of beats) {
         const a = acts.at(-1) ?? null;
         if (b.beat === "hit") hit(b, t, dur, still, b.who === HERO && beats.some((x) => x.beat === "own" && x.who === HERO && (struckOf(x.move)?.held ?? 0) > 0) && !b.blocked);
@@ -218,7 +241,8 @@ export function makeFray() {
           const [leaves, ms] = LEFT[stood.get(b.who)?.art ?? ""] ?? [gone, 1100];
           show(still, null, t, ms, b.who, leaves);
         }
-        else if (b.beat === "arrive") show(still, null, t + 200, 900, b.who, arrive);
+        else if (b.beat === "arrive" && !beats.some((x) => x.beat === "own" && x.move === say.rises && x.who === b.who)) show(still, null, t + 200, 900, b.who, arrive);
+        else if (b.beat === "own" && b.move === say.rises && !still) add(null, t + COMES.after * up++, RISES_MS, b.who, (c, ms) => { if (fromTheSea(c.to.art)) comesUp(c, ms); });
       }
     },
     moving: (t: number) => live.some((x) => x.t1 > t),

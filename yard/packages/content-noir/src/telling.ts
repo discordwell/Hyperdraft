@@ -31,7 +31,8 @@ export function arrivalsOf(content: Content, events: readonly LogEntry[]): Arriv
 
 /** What the player did, read from the screen the step started on and its action: a case closed, or a day off. */
 export function didOf(before: Observation, action: Action, last: EncounterResult | null): Did | null {
-  if (before.screen.view === "reward") return last !== null && last.result === "victory" ? { kind: "case", case: last.case, way: last.way ?? "cracked" } : null;
+  // Work on the deck that a case paid, or a choice it left (who to let go), stands on Study's page and is still the case's end.
+  if (before.screen.view === "reward" || (before.screen.view === "study" && before.screen.paid === true)) return last !== null && last.result === "victory" ? { kind: "case", case: last.case, way: last.way ?? "cracked" } : null;
   // A case that offers no card (one paid in gold, one that pays nothing) has no reward screen between it and the next day.
   if (before.screen.view === "encounter" && last?.result === "victory") return { kind: "case", case: last.case, way: last.way ?? "cracked" };
   if (before.screen.view === "study") return { kind: "dayOff", off: "study" };
@@ -42,8 +43,8 @@ export function didOf(before: Observation, action: Action, last: EncounterResult
 
 const NOTHING: Told = { scene: null, office: [] };
 
-/** A telling and the picture its close scene stands on: the closed case's place, or the day off's own picture. */
-export type Telling = { readonly told: Told; readonly place: string | null };
+/** A telling, the picture its close scene stands on (the closed case's place, or the day off's own picture), and whether a day off was what it told. */
+export type Telling = { readonly told: Told; readonly place: string | null; readonly dayOff?: true };
 
 /**
  * The picture a Did's scene stands on (§11.4: the case's place dimmed); a day off's close is its own picture with no
@@ -78,7 +79,7 @@ export function toldOf(story: Story, content: Content, step: { readonly before: 
     const call = tell(story, { kind: "actStart" }, arrivals, flags, started.act, step.after.run.day);
     return { told: { scene: close.scene, office: [...call.office] }, place: placeOf(content, did, step.before.run.act) };
   }
-  return { told: tell(story, did, arrivals, flags, step.after.run.act, step.after.run.day), place: placeOf(content, did, step.before.run.act, flags) };
+  return { told: tell(story, did, arrivals, flags, step.after.run.act, step.after.run.day), place: placeOf(content, did, step.before.run.act, flags), ...(did?.kind === "dayOff" ? { dayOff: true } : {}) };
 }
 
 /** The parts of a saved state a telling is rebuilt from (session.ts reads them; nothing else sees the state). */

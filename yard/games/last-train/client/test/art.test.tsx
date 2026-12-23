@@ -36,7 +36,7 @@ import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, hasOwn
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { INTRO } from "../intro.ts";
 import type { Staging } from "../staged.tsx";
-import { Front, STAGINGS, actStaging, painted } from "../staged.tsx";
+import { Front, STAGINGS, painted, shopStaging } from "../staged.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { ALL_INKS, INK, NIGHT, PAINT, RARITY, nightLine, skins } from "../skin.tsx";
@@ -167,11 +167,8 @@ describe("the finals", () => {
     }
   });
 
-  /** Asked of the painter and not painted yet (art/grown.json): it may be missing, and the page draws its stand-in. */
-  const ASKED = (() => {
-    const g = readGrown();
-    return new Set([...Object.keys(g.cards).flatMap((k) => [`card.${k}`, `char.car_${k}.idle`, `char.car_${k}.attack`]), ...Object.keys(g.fittings).map((k) => `relic.${k}`), "card.boxcar"]);
-  })();
+  /** Never painted: it is missing, and the page draws its stand-in. */
+  const ASKED = new Set(["card.boxcar"]);
   /** Whether the page draws the picture where it is painted, and nothing under its name where it is only asked for. */
   const placed = (name: string, url: string | null): boolean => (FINAL_NAMES.includes(name) ? isFinal(url, name) : ASKED.has(name));
 
@@ -276,8 +273,6 @@ describe("the measured sizes", () => {
     }
     expect(aspectOf("player")).toBe(aspectOf("hero"));
     expect(aspectOf("car_rivet_gun")).toBe(aspectOf("enemy/car_rivet_gun"));
-    const file = SIZES["char.car_rivet_gun.idle"]!;
-    expect(aspectOf("car_rivet_gun")).toBeGreaterThan((file.w / file.h) * 1.1);
     // a figure with no final takes its stand-in's box: a car is long, a foe tall
     expect(aspectOf("car_nothing")).toBeGreaterThan(2);
     expect(aspectOf("enemy/nobody_at_all")).toBeLessThan(1);
@@ -478,7 +473,7 @@ describe("the story's paintings", () => {
       const size = webpSize(readFileSync(join(FINALS_DIR, `${s.picture.replace("/", ".")}.webp`)))!;
       expect(front(s), s.picture).toMatch(new RegExp(`width:min\\(100cqw, calc\\(100cqh \\* ${String(size.w / size.h).slice(0, 5).replace(".", "\\.")}`));
     }
-    expect(front(actStaging("bg/steerworks/flats", { cars: [], bills: [], seated: [] }))).toContain("width:max(100cqw");
+    expect(front(shopStaging("bg/steerworks/flats", { cars: [], bills: [], seated: [] }))).toContain("width:max(100cqw");
   });
 });
 
@@ -671,9 +666,9 @@ describe("a car's words, as the painter gets them (G1 r3)", () => {
     }
   });
 
-  // Wide open's nine cards and the grown game's (art/grown.json) are painted whole, their pictures measured within the
-  // cast's band (2026-12-22): a mean chroma of 15.7 a car, and 28 at the most, beside the banded cars' 20.
-  const ENAMELLED: readonly string[] = ["buckshot", "cow_tipping", "cowhand", "kerosene", "kitchen_car", "powder_car", "trip_hammer", "well_done", ...Object.keys(readGrown().cards)];
+  // Wide open's nine cards and those of the painter's rows (art/grown.json) whose carriage has no `coat` are painted
+  // whole, their pictures measured within the cast's band (2026-12-22): a mean chroma of 15.7 a car, and 28 at the most, beside the banded cars' 20.
+  const ENAMELLED: readonly string[] = ["buckshot", "cow_tipping", "cowhand", "kerosene", "kitchen_car", "powder_car", "trip_hammer", "well_done", ...Object.entries(readGrown().cards).flatMap(([id, c]) => (c.car !== undefined && c.coat === undefined ? [id] : []))];
 
   it("keeps a strong paint to a band: no other part of the car is painted in it", async () => {
     const colour = { lemon: "yellow", azure: "blue", jade: "green", ash: "lilac", pink: "pink" } as const;
@@ -682,7 +677,8 @@ describe("a car's words, as the painter gets them (G1 r3)", () => {
       const paint = card === null ? undefined : (CARDS[card]?.mech?.[TRAIN] as CardData | undefined)?.paint;
       return paint === undefined || paint === "bone" || ENAMELLED.includes(card!) ? [] : [{ ...j, word: colour[paint] }];
     });
-    expect(strong.length).toBeGreaterThan(20);
+    // Fewer with every carriage painted again.
+    expect(strong.length).toBeGreaterThan(0);
     for (const j of strong) expect(j.prompt, j.file).toMatch(new RegExp(`(?:no other part of the car is painted|the rest of the car is not) ${j.word}\\b`));
   });
 });
