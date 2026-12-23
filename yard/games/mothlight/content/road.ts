@@ -51,6 +51,7 @@ export const road: MapRules = {
   unknown: "Dark water",
   rows: ROWS,
   width: [2, 4],
+  shared: true,
   spacing: {
     first: ["fight"],
     beforeLast: ["cove", "shop", "dark", "ambush"],
