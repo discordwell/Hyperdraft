@@ -32,8 +32,10 @@ import type { Night } from "./front.ts";
 import { INK_OF, newRunLayout, titleLayout } from "./front.ts";
 import { landLay, landModel, lastFoe, lostUnder } from "./land.tsx";
 import LIES from "./rail/lies.json" with { type: "json" };
-import { nearOf, shedLay } from "./near.ts";
+import { nearOf, overCards, shedLay } from "./near.ts";
 import { offerUnder } from "./offer.ts";
+import { outOver } from "./outs.tsx";
+import { workOver } from "./shed.tsx";
 import { phoneLeverPlace, phoneTrainLayout } from "./phone/fight.tsx";
 
 /** Each act's place: the backdrop the stage draws behind the line (art keys of the finals `bg.<place>.<view>`). */
@@ -319,12 +321,14 @@ export function nearScene(m: Model, box: DesignBox): StageScene | null {
   if (inShed(o)) {
     const { rail } = shedLay(box);
     const land = runningScene(box, "run", actOf(o), { cars: [], rail, engine: near.train.engine, x: 0 });
-    return { ...land, figures: [], scenery: { ...land.scenery, stands: 1 } };
+    return { ...land, figures: [], elsewhere: true, scenery: { ...land.scenery, stands: 1 } };
   }
   const run = trainNow(o);
   const hi = box.size.w + (box.bleed?.right ?? 0) - STRIP.edge;
-  const engine = Math.min(near.train.engine, (hi - near.train.x) / trainUnits(run.cars).units);
-  const at = { cars: run.cars, rail: near.rail, engine, x: near.train.x };
+  const laid = outOver(m) ?? workOver(o);
+  const on = (laid === null ? null : overCards(box, laid.n, "shop", laid.head, aspectOf(ART.engine))) ?? { rail: near.rail, x: near.train.x, w: near.train.engine };
+  const engine = Math.min(on.w, (hi - on.x) / trainUnits(run.cars).units);
+  const at = { cars: run.cars, rail: on.rail, engine, x: on.x };
   const scene = runningScene(box, "run", actOf(o), at);
   const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
   // Regression (a station looked at without WebGL, 2026-12-23): the act's painting has its rail lower than her train stands
