@@ -361,7 +361,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** A press that does nothing says why where it was made, and what was held is held still. (The same player.) */
   /** Why a ship in hand cannot go to this empty place: '' where it lies itself. */
-  function shutTo(out, x, y) { const at = sc.cellUnder(x, y).map(Math.round), far = Math.abs(at[0] - out.cell[0]) + Math.abs(at[1] - out.cell[1]); return !far ? '' : out.sent ? 'sent already' : out.held ? 'it is held' : far > out.move ? 'too far' : [...bodies(V), ...(V.rubble ?? []).map((c) => ({ cells: [c] }))].some((b) => b.cells.some((c) => same(c, at))) ? 'no room' : 'way blocked' } // two words, there where it was let go (the lead's words, 2026-12-23)
+  function shutTo(out, x, y) { const at = sc.cellUnder(x, y).map(Math.round), o = out.from ?? out.cell, far = Math.abs(at[0] - o[0]) + Math.abs(at[1] - o[1]); return !far || same(out.cell, at) ? '' : out.held ? 'it is held' : far > out.move ? 'too far' : [...bodies(V), ...(V.rubble ?? []).map((c) => ({ cells: [c] }))].some((b) => b.cells.some((c) => same(c, at))) ? 'no room' : 'way blocked' } // two words, there where it was let go (the lead's words, 2026-12-23)
   function nowhere(x, y) { const uid = drag?.uid ?? lifted, out = ship(uid), id = [...V.hand, ...(V.fleet ?? [])].find((c) => c.uid === uid)?.id; stays({ here: true, why: out ? shutTo(out, x, y) || 'way blocked' : spots().length ? cards[id]?.goes : rules.refuses?.(S, uid)?.[0]?.why ?? cards[id]?.goes, at: sc.cellUnder(x, y) }) }
   /** The place under the finger, if there is one near enough. Where the toy `refuses` the card and that is nearer, it is no place but says why: { why, at }. */
   function under(x, y, reach = phone ? 46 : 44) {
@@ -633,7 +633,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let stones = null // the block of rubble the pointer came on first: the box stands at it
   const bayAt = (x, y) => { const at = sc.cellUnder(x, y, sc.UP); return [...V.me.bays ?? [], ...(V.me.tube ? [V.me.tube] : [])].find((c) => c.cells.some((q) => Math.abs(q[0] - at[0]) <= 0.5 && Math.abs(q[1] - at[1]) <= 0.5)) }
   /** Why a ship of hers will not do what one wants of it, or what lies in a bay will not leave it: in one or two words. (Letter 29, 2026-12-23: a Corvette was pressed and dragged six times, "nothing lit, no word".) */
-  const bars = (q) => (q.sent ? 'sent already' : q.held ? 'it is held' : q.rests ? 'rests this turn' : q.load === 0 ? 'must load' : !q.foes?.length && !q.him?.length ? 'nobody in reach' : '')
+  const bars = (q) => (q.held ? 'it is held' : q.rests ? 'rests this turn' : q.load === 0 ? 'must load' : !q.foes?.length && !q.him?.length ? 'nobody in reach' : '')
   const stands = (c) => (c.shut === 'boarded' ? 'held shut' : c.waits ? (c.bay === 'bow' ? 'way blocked' : V.out && V.out[0] >= V.out[1] ? `waits: ${V.out[0]} are out` : 'waits') : c.holds === 'gun' ? options.quiet?.(api, c.bay) ?? 'waits for Fire' : 'leaves at End turn')
   const whoAt = (x, y) => { const drawn = sc.bodyUnder(x, y)?.id; if (drawn && drawn !== 'me' && !['part', 'over'].includes(drawn)) return drawn /* what is drawn there is what is meant */; const [first] = ready(x, y); if (first) return first.id
     const on = words.parts ? (V.me.parts ?? []).findIndex((q) => { const [u, v] = sc.px(partAt(q), sc.UP); return Math.hypot(u - x, v - y) < (phone ? 22 : 26) }) : -1; if (on >= 0) return `part:${on}`

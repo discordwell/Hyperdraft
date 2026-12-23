@@ -5,7 +5,7 @@
 // What goes out of her bays is ./ships.mjs, who comes at her ./foes.mjs, the numbers of the cards ./cards.mjs.
 import { board, long } from '../rules/board.mjs'
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { aboard, along, bait, bays, busy, carried, clear, dodge, fits, hurt, inTube, left, load, lose, rails, rel, restand, rounds, run, settled, shipIn, trail, work } from './ships.mjs'
+import { aboard, along, bait, bays, busy, carried, clear, dodge, fits, hurt, inTube, left, load, lose, onward, rails, rel, restand, rounds, run, settled, shipIn, trail, work } from './ships.mjs'
 import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
 import { match, seat, them } from './duel.mjs'
 
@@ -286,7 +286,7 @@ export function end(s, weigh = false) {
   theyAim(s)
   s.orders = s.crew
   deal(s)
-  follow(s); spot(s); settle(s)
+  follow(s); spot(s); settle(s); onward(s)
   return s
 }
 /** A Grapple that draws: a space nearer to her, as long as there is room. */
