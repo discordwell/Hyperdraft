@@ -70,6 +70,14 @@ describe('the length of the other side\'s turn', () => {
     expect(told(4).before).toBe(0); // your own move never waits
   });
 
+  it('a card nobody has read stands as long as its words take, also where they are left out beside its printed face', () => {
+    const side = { life: 20, hand: [], graveyard: [] };
+    const board = { cards: { bat: { name: 'Deep-Cavern Bat' } }, you: side, foe: side } as unknown as Board;
+    const steps = stepsOf([{ board }, { by: 'foe', kind: 'cast', source: 'bat', board }]);
+    const stands = (read: boolean) => tellingOf(steps, 1, { about: () => ({ text: undefined, announced: 'Flying, lifelink. When this creature enters, look at target opponent\'s hand.' }) }, { others: (s) => s?.by === 'foe', read: () => read, waited: 0 }).stands;
+    expect(stands(false)).toBeGreaterThan(2 * stands(true));
+  });
+
   it('a card that only burned is shown for what its fire does, and is still new when it is played', () => {
     const side = { life: 20, hand: [], minions: [], graveyard: [] }, text = 'When played: deal 2 damage to every other minion on the table. Ember: draw a card.';
     const board = (hearth: string[], minions: string[]) => ({ cards: Object.fromEntries([...hearth, ...minions].map((id) => [id, { name: 'Lantern', text }])), you: side, foe: { ...side, hearth, minions } } as unknown as Board);

@@ -129,7 +129,7 @@
 .t-line:not([data-sure]) { opacity: .7; }
 .t-line[data-quiet] { z-index: 20; opacity: .8; }
 .t-line[data-good] g path, .t-line[data-good] circle { fill: var(--t-good); }
-.t-announce-card { position: fixed; left: 5vw; top: 50%; z-index: 48; width: min(250px, 40vw); translate: 0 -54%; pointer-events: none !important; animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
+.t-announce-card { position: fixed; left: 5vw; top: 50%; z-index: 48; transition: none; /* with less motion everything has one, of no length, and it was measured where it had just stood and laid back over its target (`standClear`) */ width: min(250px, 40vw); translate: 0 -54%; pointer-events: none !important; animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
 .t-announce-card .t-announce-words { margin: 10px 0 0; padding: 10px 14px 12px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; box-shadow: 0 10px 26px rgb(0 0 0 / .3); }
 .t-note { position: fixed; z-index: 80; max-width: min(320px, calc(100vw - 16px)); padding: 8px 14px; border-radius: 9px; background: #14191c; color: #fff; font-weight: 600; white-space: pre-line; box-shadow: 0 6px 24px rgb(0 0 0 / .4); pointer-events: none; animation: t-rise .14s; }
 /* Whose turn it is: a light along your edge or along theirs (kit/Turns.tsx), in the light of what can act (`--t-can`) and of what hurts, or a theme's `--t-turn` and `--t-turn-foe`. */

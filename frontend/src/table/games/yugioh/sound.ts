@@ -240,15 +240,20 @@ const voices = {
     drag(s, 0, 0.09, 420, 700, 0.6);
     clack(s, 0.08, 200, 1, 108);
   }, 2),
-  win: voice(2300, -3, (s) => s.hall(1.4, 2200, -12, () => {
-    for (const [i, name] of (['D4', 'A4', 'D5', 'F#5', 'A5'] as const).entries()) bowl(s, i * 0.12, note(name), 2.2, 0.62 - i * 0.05);
-    thud(s, 0, 88, 0.4, 0.6);
-    rush(s, 0.1, 1.1, 400, 1800, 0.16, 0.5);
+  // The last page, to its picture: the words are cut in 0.4 s, and at 0.6 the slab with the rest lies before them.
+  win: voice(2500, -4.5, (s) => s.hall(1, 2200, -12, () => { // the gold runs into them
+    for (let i = 0; i < 7; i++) clack(s, i * 0.06, 420 + i * 28, 0.5);
+    rush(s, 0.12, 0.8, 400, 1800, 0.3, 0.5);
+    drag(s, 0.32, 0.28, 520, 300, 0.4);
+    clack(s, 0.6, 165, 0.8, 96);
+    for (const [i, name] of (['D4', 'A4', 'D5', 'F#5', 'A5'] as const).entries()) bowl(s, 0.24 + i * 0.11, note(name), 1.8, 0.62 - i * 0.05);
   }), 1),
-  loss: voice(3000, -5, (s) => s.hall(1.4, 900, -10, () => {
-    thud(s, 0, 78, 0.5, 0.8);
-    for (const [name, at] of [['D4', 0.05], ['Bb3', 0.4], ['G3', 0.78]] as const) bowl(s, at, note(name), 1.7, 0.6);
-    rubble(s, 0.3, 1.5, 11, 210, 0.22);
+  loss: voice(2600, -6, (s) => s.hall(1, 900, -10, () => { // they stay bare, and the floor goes on crumbling
+    for (let i = 0; i < 7; i++) clack(s, i * 0.06, 330 - i * 14, 0.55);
+    drag(s, 0.32, 0.28, 420, 240, 0.5);
+    clack(s, 0.6, 140, 0.9, 82);
+    for (const [name, at] of [['D4', 0.3], ['Bb3', 0.68], ['G3', 1.1]] as const) bowl(s, at, note(name), 1.4, 0.6);
+    rubble(s, 0.7, 1.3, 9, 210, 0.26);
   }), 1),
 
   // ---- the great cards, each with its own weather
@@ -324,7 +329,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
     case 'use': return [{ voice: 'spell', gain: -4 }];
     case 'works': {
       const weather = weatherOf(card?.name);
-      return weather ? [{ voice: weather }] : null;
+      return weather && weather !== 'ring' && weather !== 'quake' ? [{ voice: weather }] : null; // those two are heard as they go off (Blow.tsx)
     }
     case 'negate': case 'nothing': return [{ voice: 'undone' }];
     case 'guess': return null; // Guessed says it, with the stamp

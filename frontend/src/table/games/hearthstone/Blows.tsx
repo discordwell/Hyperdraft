@@ -11,7 +11,7 @@ import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { beside, copyOf, still, within } from '../../kit/motion';
-import { bake, baked } from './bake';
+import { bake, baked, type Job } from './bake';
 import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, meltedOf, setsIn, type Doing } from './doing';
 import { upJob } from './Face';
 import { shining } from './Hearth';
@@ -22,6 +22,10 @@ import type { Rect, Spot } from './paint/acts';
 import { drawBlow, drawThrown, GLASS, HIT_MS, LONG, type Blow, type Look, type Thrown } from './paint/blow';
 import { Sheet, type Act } from './sheet';
 import { dealt, known, type Hearthstone } from './types';
+
+/** The back of a card of theirs, and the stone it becomes when nobody may see what it is. */
+const backOf = (k: number): Job => ({ what: 'back', edge: 'cool', w: Math.round(44 * k), h: Math.round(58 * k) });
+const blindOf = (k: number, [w, h]: readonly [number, number]): Job => ({ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(w * k), h: Math.round(h * k) });
 
 const THROWS: ReadonlySet<Look> = new Set<Look>(['Mage', 'Priest', 'Shaman', 'Warlock', 'Hunter', 'Dragon']);
 
@@ -71,6 +75,13 @@ function go(e: Element | null | undefined, frames: Keyframe[], options: Keyframe
   return a;
 }
 
+/** For so long the sun stands behind it still, as it did where it was held up. */
+function shines(e: HTMLElement, ms: number) {
+  e.style.setProperty('--day', '1');
+  e.style.filter = 'none';
+  setTimeout(() => { e.style.removeProperty('--day'); e.style.filter = ''; }, ms);
+}
+
 /** The colours a pane is made of, for its splinters. */
 const tints = new Map<string, readonly string[]>();
 function tintsOf(art: string, small: ImageBitmap | undefined): readonly string[] {
@@ -88,11 +99,14 @@ function tintsOf(art: string, small: ImageBitmap | undefined): readonly string[]
   return tints.get(art)!;
 }
 
+/** Their fire licks again after this. */
+const LICK_MS = 560;
+
 /** One who strikes or is struck: the thing itself, or for one that is gone now a likeness of it that stands until it breaks. */
 interface Body { e: HTMLElement; at: Spot; w: number; h: number; gone: boolean }
 
 export function Blows({ l }: { l: Layout }) {
-  const { board, table: { beatMs, shows, steps, step }, el, landed } = usePlay<Hearthstone>(), doing = useContext(Now), k = useScale();
+  const { board, table: { beatMs, coming, shows, standsMs, steps, step }, el, landed } = usePlay<Hearthstone>(), doing = useContext(Now), k = useScale();
   const canvas = useRef<HTMLCanvasElement>(null), own = useRef<Sheet | null>(null), spots = useRef(new Map<string, Spot>());
   const heldUp = useRef<HeldUp | null>(null);
   // Read while the next picture is made, before the frame takes the card away: from here it goes on, wherever it was on its way.
@@ -110,6 +124,7 @@ export function Blows({ l }: { l: Layout }) {
     spots.current = measured();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board, l]);
+  useEffect(() => { for (const job of [backOf(k), blindOf(k, l.trough.foe.bed)]) void bake(job, true); }, [k, l]);
   useLayoutEffect(() => {
     if (canvas.current) own.current = new Sheet(canvas.current);
     return () => own.current?.end();
@@ -117,6 +132,11 @@ export function Blows({ l }: { l: Layout }) {
   useEffect(() => {
     if (!shows) return;
     say('held', { theirs: true, pan: 0.25 });
+    if (coming?.kind !== 'burn' || coming.by !== 'foe' || coming.source !== shows.id) return;
+    // The fire at its foot is heard for as long as it climbs, and no longer.
+    const licks = Array.from({ length: Math.max(1, Math.round(standsMs / LICK_MS)) }, (_, i) => setTimeout(say, i * LICK_MS, 'licks', { theirs: true, pan: 0.25 }));
+    return () => licks.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shows]);
   // The glass of what they will hold up is cut while they are still at what comes before it, and with it what it becomes.
   const told = steps.length;
@@ -348,8 +368,9 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
         const pane = baked(upJob(stone)) ?? baked(jobOf(stone.art, 'pane', 'cool', k, l.pane)), r = eye.rect, foot = { x: start.x, y: r.bottom - r.height * 0.1 };
         sheet.add(acts.embers(foot, l.phone ? 16 : 30, l.phone ? u * 0.6 : u, t0, { up: 460, wide: 0.9, from: r.width * 0.42 / (l.phone ? u * 0.6 : u), cool: true, ms: 800 }),
           acts.melts({ x: r.x, y: r.y, w: r.width, h: r.height }, bed, pane?.on ?? null, picture, [w, h], t0, lies), acts.glow(start, r.width * 0.9, '#7fb8ff', t0, 420, 0.8));
-      } else {
-        sheet.add(acts.glow(start, 170 * u * (l.phone ? 0.6 : 1), '#7fb8ff', t0, 380), acts.embers(start, 22, l.phone ? u * 0.55 : u, t0, { up: 420, wide: 1.3, from: 40, cool: true, ms: 800 }), acts.molten(start, bed, picture, [w, h], t0, lies, true));
+      } else { // what nobody may see: a back out of their hand
+        const held = [...root.querySelectorAll('.hs-piles[data-who=foe] .hs-behind > *')].pop()?.getBoundingClientRect(), r = held?.width ? held : new DOMRect(start.x - w / 2, start.y - h / 2, w, h);
+        sheet.add(acts.glow(centre(r), 90 * u * (l.phone ? 0.6 : 1), '#7fb8ff', t0, 380), acts.melts({ x: r.x, y: r.y, w: r.width, h: r.height }, bed, baked(backOf(k))?.on ?? null, picture ?? baked(blindOf(k, l.trough.foe.bed))?.on ?? null, [w, h], t0, lies));
       }
       sheet.add(acts.cools(bed, [w, h], t0 + lies, 900, cool), acts.embers(bed, 9, u * 0.7, t0 + lies, { up: 260, wide: 1.4, ms: 480, cool }));
       go(e, [{ transform: `translateY(${-3 * u}px) scale(1.16)` }, { transform: 'scale(.96)', offset: 0.5 }, { transform: 'none' }], { duration: 260, delay: lies, composite: 'add' });
@@ -399,6 +420,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       ], { duration: lies });
       go(e, [{ transform: `translateY(${weight * 0.35 * pane}px) scale(${1.02 + weight * 0.003}, ${0.975 - weight * 0.004})` }, { transform: `translateY(${-weight * 0.12 * pane}px) scale(.995,1.008)`, offset: 0.45 }, { transform: 'none' }], { duration: 150 + weight * 9, delay: lies, composite: 'add' });
       go(e.querySelector('.hs-glass'), [{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], { duration: 300, delay: lies });
+      if (eye) shines(e, lies);
       const foot = { x: to.x, y: to.y + high * 0.46 };
       sheet.add(acts.ripple(to, box(l.half[by]), leads, cool ? '#cfe8ff' : '#fff0b0', t0 + lies, (150 + weight * 46) * pane, 420 + weight * 22, 0.45 + weight * 0.045));
       for (const side of [-1, 1]) sheet.add(acts.splinters({ x: foot.x + side * wide * 0.46, y: foot.y }, { n: 3 + Math.round(weight * 0.8), colours: ['#fff6d6', '#ffd98a', '#d8c9b0'], u: pane, way: side > 0 ? -0.5 : Math.PI + 0.5, spread: 1.3, speed: 230 + weight * 26, size: 2.4 + weight * 0.12 }, t0 + lies, 420));
@@ -441,7 +463,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       const there = `translate(${at.x - home.x}px, ${at.y - home.y}px)`, big = eye.rect.width / e.offsetWidth, z = { zIndex: 40 };
       go(e, [{ transform: `${there} scale(${big})`, ...z }, { transform: `${there} scale(${big * 0.93})`, offset: 0.1, easing: 'cubic-bezier(.2,.9,.3,1)', ...z }, { transform: `${there} scale(${big * 1.1})`, offset: 0.26, ...z },
         { transform: `${there} scale(${big})`, offset: 0.44, easing: 'cubic-bezier(.5,0,.25,1)', ...z }, { transform: 'none', ...z }], { duration: 760 * slow });
-      go(e.querySelector('.hs-on'), [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 'var(--day)' }], { duration: 760 * slow });
+      shines(e, 560 * slow);
     } else go(e, [{ transform: 'none' }, { transform: 'scale(.84)', offset: 0.18, easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: 'scale(1.22)', offset: 0.46 }, { transform: 'scale(.97)', offset: 0.76 }, { transform: 'none' }], { duration: 420 });
     if (at) {
       sheet.add(acts.glow(at, 130 * u, c[1], t0 + 70, 460), acts.splinters(at, { n: 12, colours: c, u: u * (l.phone ? 0.6 : 1), speed: 330, size: 5, falls: 500 }, t0 + 70, 480));

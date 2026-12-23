@@ -43,6 +43,14 @@ function crowd(s: Synth, at: number, rise: number, hold: number, fall: number, f
   }
 }
 
+/** The big screen on its way down: the winch over the stadium, the ropes that take its weight, and its lamps, which catch twice. */
+function letDown(s: Synth) {
+  s.burst({ at: 0, dur: 0.36, type: 'bandpass', freq: 520, to: 260, q: 0.8, attack: 0.1, peak: 0.5 });
+  s.grains({ at: 0, span: 0.32, count: 20, dur: [0.004, 0.01], freq: [700, 1800], q: 2, db: [-16, -7], accel: 0.9 });
+  thump(s, 0.35, 96, 0.24, 0.75);
+  for (const at of [0.26, 0.39]) glass(s, at, 1480, 0.08, 0.4);
+}
+
 const CASTS: Record<Type, Voice> = {
   // The way of an attack to whom it hits, by the Energy it is made of: heard from its beginning, over before the contact.
   Fire: voice(620, -9, (s) => {
@@ -239,12 +247,18 @@ export default {
     turn: voice(780, -7, (s) => { for (const [i, f] of [330, 495].entries()) { s.brushed(f, i * 0.12, 0.5, 0.5); glass(s, i * 0.12, f * 2, 0.5, 0.35); } }, 1),
     theirs: voice(620, -12, (s) => { for (const [i, f] of [330, 247].entries()) s.brushed(f, i * 0.12, 0.38, 0.5); }, 1),
     begin: voice(1500, -5, (s) => { crowd(s, 0, 0.5, 0.2, 0.7, 640, 0.7); thump(s, 0, 98, 0.3, 0.6); for (const [i, f] of [247, 370, 494].entries()) s.brushed(f, 0.1 + i * 0.13, 0.7, 0.4); }, 1),
-    win: voice(2600, -3, (s) => {
-      crowd(s, 0.1, 0.4, 0.9, 1.1, 760, 0.9);
-      for (const [f, at, dur] of [[294, 0, 0.5], [440, 0.16, 0.5], [587, 0.32, 0.6], [370, 0.52, 1.6], [587, 0.52, 1.6], [880, 0.52, 1.6]] as const) { s.brushed(f, at, dur, 0.4); glass(s, at, f * 2, dur * 0.8, 0.2); }
-      thump(s, 0.52, 98, 0.4, 0.8);
+    // The last page, to its picture: the big screen runs down on its ropes and is there at 0.35 s; its lamps catch at 0.26 and for good at 0.39.
+    win: voice(2500, -4.5, (s) => {
+      letDown(s);
+      crowd(s, 0.25, 0.35, 0.8, 1, 760, 0.8);
+      for (const [f, at, dur] of [[294, 0.39, 0.4], [440, 0.52, 0.4], [370, 0.68, 1.3], [587, 0.68, 1.3], [880, 0.68, 1.3]] as const) { s.brushed(f, at, dur, 0.4); glass(s, at, f * 2, dur * 0.7, 0.2); }
+      thump(s, 0.68, 104, 0.24, 0.5);
     }, 1),
-    loss: voice(2100, -6, (s) => { crowd(s, 0, 0.25, 0.2, 1.1, 430, 0.5); for (const [f, at] of [[330, 0], [294, 0.26], [220, 0.52]] as const) s.brushed(f, at, at > 0.5 ? 1.3 : 0.5, 0.5); }, 1),
+    loss: voice(2300, -6, (s) => { // the seats sigh
+      letDown(s);
+      crowd(s, 0.35, 0.25, 0.2, 1.1, 430, 0.6);
+      for (const [f, at] of [[330, 0.42], [294, 0.7], [220, 1]] as const) s.brushed(f, at, at > 0.9 ? 1.1 : 0.45, 0.5);
+    }, 1),
     ...Object.fromEntries(Object.entries(CASTS).map(([type, v]) => [`cast${type}`, v])),
     ...Object.fromEntries(Object.entries(SPARKS).map(([type, v]) => [`spark${type}`, v])),
   },

@@ -1,54 +1,22 @@
 /** A break-in: one door at its full size, both purses, one question. */
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Controls, MoveButton, Painting, Stat, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Blow, Burst } from './Blow';
-import { Back, Face, focusOf, personOf, whoIs } from './Face';
+import { Back, personOf, whoIs } from './Face';
 import { Suspects, Takes } from './Suspects';
-import { Glow } from './glow';
-import { Light } from './House';
-import { bakedHall, hallLights, POWER } from './lamps';
+import type { Glow } from './glow';
+import { POWER } from './lamps';
 import { Sign } from './marks';
 import { box, doorway, type Site } from './plan';
 import { Cloth } from './Reveal';
+import { Doorway } from './Stretch';
 import { SAYS, span, spanOf, isThrough } from './words';
 import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, type Scp } from './types';
 import { useCarry } from './useCarry';
-import { SLAM_MS, givesTo, part, shake } from './tempo';
-import { FRONT_ROOM } from './ahead';
+import { givesTo, part, shake } from './tempo';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
-
-/** The corridor's light. It is made with the board and waits behind it, so that a break-in never opens on an empty screen. */
-export function HallLight({ run, s, on }: { run: Run | null; s: Site; on: boolean }) {
-  const { board } = usePlay<Scp>(), door = run?.door ? board.cards[run.door] : undefined;
-  const state = !run ? 'open' : run.door === null ? 'last' : door?.shut ? 'shut' : 'open';
-  const heat = !run ? 0 : run.office ? run.heat : board.cells[placeNumber(run.place) - 1]?.heat ?? 0;
-  const lit = useMemo(() => hallLights(state, heat), [state, heat]);
-  return <div className="scp-hall" data-on={on ? '' : undefined}><Light make={(c) => new Glow(c, bakedHall(s.phone), s.hall)} lit={lit} s={s} on={on} /></div>;
-}
-
-/** The two halves of a door. They slam when it is closed before your eyes, and slide apart when it is broken. */
-function Leaves({ door, open, half }: { door: Card | undefined; open: boolean; half: boolean }) {
-  const { table } = usePlay<Scp>(), first = useRef(open), slam = first.current && !open && !table.lookingBack, own = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!slam) return;
-    say('slam-door', { after: still() ? 0 : SLAM_MS / 1000 });
-    shake(own.current, 0.9, SLAM_MS);
-  }, [slam]);
-  return (
-    <div ref={own} className="scp-leaves" data-open={open ? '' : undefined} data-half={half ? '' : undefined} data-slam={slam ? '' : undefined}>
-      {(['l', 'r'] as const).map((side) => (
-        <div key={side} className={`scp-leaf scp-leaf-${side}`}>
-          {known(door) ? <Painting art={door.art} width={700} focus={focusOf(door)} /> : <span className="scp-leaf-blind" />}
-        </div>
-      ))}
-      {slam && <i className="scp-sparks" aria-hidden>{SPARKS.map(([x, y, a], i) => <i key={i} style={{ '--x': x, '--y': y, '--a': `${a}deg`, '--i': i } as CSSProperties} />)}</i>}
-    </div>
-  );
-}
-/** Where they fly from the seam, how high on it, and which way. */
-const SPARKS = [[-1, 18, -150], [1, 24, -35], [-1, 41, 170], [1, 47, 12], [-1, 63, -165], [1, 70, -20], [1, 82, 30], [-1, 88, 150]];
 
 /** What was paid or lost, in chalk beside the number, for as long as it takes to see it. */
 function Lost({ of, coin }: { of: number; coin?: boolean }) {
@@ -86,35 +54,6 @@ function Figure({ id, move, main, i }: { id: string; move: Move | undefined; mai
   );
 }
 
-/** The guards' cards on the office's table: face down to the thieves, who take the one they point at; whose they are sees them. */
-function OfficeTable({ cards, count, take }: { cards: string[]; count: number; take: Move | undefined }) {
-  const { board, make, rest } = usePlay<Scp>(), [picked, setPicked] = useState<number | null>(null);
-  useEffect(() => setPicked(null), [take]);
-  const point = (i: number) => {
-    if (!take) return;
-    if (picked === i) return make(take);
-    setPicked(i);
-    rest(take);
-  };
-  return (
-    <div className="scp-table">
-      <Painting art={FRONT_ROOM} width={700} />
-      <span>
-        {Array.from({ length: count }, (_, i) => {
-          const id = cards[i], style = { '--i': i, '--n': count } as CSSProperties;
-          if (!take) return <i key={i} style={style} data-look={id}>{id ? <Face id={id} card={board.cards[id]} size="unit" /> : <Back side="guards" />}</i>;
-          return (
-            <button key={i} type="button" style={style} data-picked={picked === i ? '' : undefined} aria-label={`Card ${i + 1} of ${count}`} onClick={() => point(i)}>
-              {id ? <Face id={id} card={board.cards[id]} size="unit" /> : <Back side="guards" />}
-              {picked === i && <b>Take it</b>}
-            </button>
-          );
-        })}
-      </span>
-    </div>
-  );
-}
-
 const price = (n: number | null): ReactNode => (n === null ? null : n === 0 ? <span className="scp-price">free</span> : <span className="scp-price">−{n}<Sign is="coin" /></span>);
 
 /** A way on, on a strip of tape. */
@@ -136,7 +75,7 @@ function Way({ move, door }: { move: Move; door: Card | undefined }) {
 }
 const ORDER = ['break', 'way', 'take', 'open', 'close', 'leave', 'back'];
 
-export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean }) {
+export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: boolean; hall: Glow | null }) {
   const play = usePlay<Scp>(), { board, table, aimed } = play, { beat } = table;
   const thieves = sideOf(board, 'thieves'), guards = sideOf(board, 'guards'), mine = guards === 'you';
   const door = run.door ? board.cards[run.door] : undefined, shut = !!door?.shut, last = run.door === null;
@@ -176,18 +115,14 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
   const k = act ? pace.current.k : 1, [gives] = givesTo(act);
   return (
     <div className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined} data-act={act} data-door={door?.door ?? undefined} style={{ '--k': k, '--gives': `${gives * k}ms` } as CSSProperties}>
-      <div className="scp-stage">
-        <div className="scp-doorway" key={`${run.place} ${run.at} ${last}`} style={box(doorway(s))} data-look={run.door && known(door) ? run.door : undefined}>
-          {run.office && last ? (
-            <OfficeTable cards={mine ? board.you.hand : []} count={board[guards].hand_size} take={ways.find((m) => m.kind === 'open' && m.why_not === null)} />
-          ) : <Cloth power={last ? POWER[Math.min(5, heat)] + 0.15 : 0.22 + heat * 0.05} folds={11} seed={placeNumber(run.place) + 1} />}
-          {!last && <Leaves door={door} open={!shut || passing} half={!shut && aimed?.kind === 'close'} />}
-          {!last && !known(door) && <b className="scp-doorway-q">?</b>}
+      <div className="scp-world"><div><div className="scp-stage">
+        <Doorway key={`${run.place} ${run.at} ${last}`} run={run} at={run.at} s={s} hall={hall} now={{ open: !shut || passing, half: !shut && aimed?.kind === 'close', wide: passing, take: ways.find((m) => m.kind === 'open' && m.why_not === null) }}>
           {beat?.kind === 'take' && <div className="scp-flash" data-door={door?.door} />}
           {act && <Blow act={act} />}
-        </div>
+        </Doorway>
+      </div></div></div>
+      <div className="scp-stage">
         {act && <Burst key={`${run.place} ${run.at} ${act}`} act={act} k={k} style={box(doorway(s))} />}
-        <div className="scp-sill" style={{ left: box(doorway(s)).left, width: box(doorway(s)).width, top: `calc(${doorway(s)[3]} * var(--u))` }} />
         <div ref={crowd} className="scp-people">{figures.map((id, i) => <Figure key={id} id={id} move={byCrew(id)} main={id === front} i={i} />)}</div>
 
         <p className="scp-said">{said}{shut && door!.text && <small>{door!.text}</small>}</p>

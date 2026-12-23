@@ -202,6 +202,10 @@ const voices: Record<string, Voice> = {
     glass(s, 0.05, s.vary(note('D5'), 0.01), 0.4, 0.6);
     glass(s, 0.05, note('A5'), 0.22, 0.2);
   }, 2),
+  licks: v(720, -19, (s) => { // while it is read their fire takes hold of it: heard, it lies 20 dB under a common blow
+    for (const [at, f, k] of [[0, 330, 0.7], [0.16, 430, 1], [0.34, 370, 0.8]] as const) s.burst({ at: at + s.between(0, 0.03), dur: 0.3, type: 'bandpass', freq: s.vary(f, 0.08), to: f * 1.9, q: 0.8, attack: 0.13, peak: k });
+    embers(s, 0.1, 0.45, 5, 0.3);
+  }),
   setLight: v(260, -8, (s) => {
     pane(s, 0, 680, 0.8);
     thud(s, 0, 158, 0.12, 0.8);
@@ -404,19 +408,28 @@ const voices: Record<string, Voice> = {
     flame(s, 0.42, 0.9, 110, 0.9);
     embers(s, 0.5, 0.9, 22, 0.5);
   }), 1),
-  win: v(4200, -4, (s) => s.hall(1.8, 2000, -11, () => { // the sun comes in through the hole
-    for (const [name, at, k] of [['D4', 0.3, 0.7], ['A4', 0.38, 0.6], ['D5', 0.46, 0.6], ['F#5', 0.6, 0.42], ['A5', 0.78, 0.34]] as const) {
-      sings(s, at, note(name), 2.1, k);
-      glass(s, at + 0.12, note(name), 1.1, k * 0.7);
+  // The last page, to its picture: the leaded words come down on their chains and are caught at 0.29 s, the pane under them at 0.66.
+  win: v(2800, -4.5, (s) => s.hall(1, 2000, -12, () => { // and the light goes through them
+    chain(s, 0, 0.26, 6, 0.5);
+    thud(s, 0.29, 108, 0.2, 0.7);
+    pane(s, 0.29, 330, 0.9);
+    leads(s, 0.3, 4, 0.12, 0.7);
+    pane(s, 0.66, 495, 0.45);
+    for (const [name, at, k] of [['D4', 0.32, 0.7], ['A4', 0.42, 0.6], ['D5', 0.54, 0.6], ['F#5', 0.66, 0.44], ['A5', 0.84, 0.32]] as const) {
+      sings(s, at, note(name), 1.7, k);
+      glass(s, at + 0.06, note(name), 0.9, k * 0.7);
     }
-    bell(s, 0.46, note('D4'), 2.6, 0.55, 4);
-    bell(s, 1.36, note('A4'), 1.8, 0.3, 5);
+    bell(s, 0.66, note('D4'), 1.7, 0.5, 4);
   }), 1),
-  loss: v(3800, -6, (s) => s.hall(1.6, 900, -10, () => { // the wind comes in, and the fire goes down
-    bell(s, 0.3, note('D3') * 1.5, 2.2, 0.7, 8);
-    s.burst({ at: 0.3, dur: 2.4, type: 'bandpass', freq: 420, to: 260, q: 1.6, attack: 0.7, peak: 0.9 });
-    for (const [name, at] of [['F4', 0.35], ['D4', 0.8], ['C4', 1.4]] as const) sings(s, at, note(name), 1.5, 0.45);
-    embers(s, 0.5, 1.4, 12, 0.3);
+  loss: v(2700, -6, (s) => s.hall(1, 900, -10, () => { // and only the wind goes through them
+    chain(s, 0, 0.26, 6, 0.5);
+    thud(s, 0.29, 86, 0.32, 0.8);
+    pane(s, 0.29, 233, 0.8);
+    leads(s, 0.31, 6, 0.3, 0.6);
+    pane(s, 0.66, 311, 0.35);
+    s.burst({ at: 0.3, dur: 1.9, type: 'bandpass', freq: 460, to: 250, q: 1.6, attack: 0.5, peak: 0.8 });
+    for (const [name, at] of [['F4', 0.4], ['D4', 0.8], ['A3', 1.25]] as const) sings(s, at, note(name), 1.2, 0.45);
+    embers(s, 0.5, 1.2, 9, 0.25);
   }), 1),
 };
 

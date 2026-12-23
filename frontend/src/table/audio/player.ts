@@ -196,8 +196,13 @@ export class Player {
     if (this.start(cue, theirs)) return;
     const now = performance.now(), due = now + (cue.after ?? 0) * 1000;
     this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, due, until: due + (this.last.size ? OWED_MS : OWED_FIRST_MS) }];
-    const { name, voice } = this.voiceOf(cue.voice);
-    if (voice && !this.drawn.has(voice)) void this.take(name, voice, breather(soon)); // it does not wait for its turn
+    this.ahead(cue.voice);
+  }
+
+  /** It is asked for now or in a moment: it does not wait for its turn to be drawn. */
+  ahead(asked: string): void {
+    const { name, voice } = this.voiceOf(asked);
+    if (voice && !this.drawn.has(voice)) void this.take(name, voice, breather(soon));
   }
 
   /** Something has been drawn, or the browser lets us be heard. */

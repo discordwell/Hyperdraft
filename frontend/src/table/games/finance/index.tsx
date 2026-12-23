@@ -3,6 +3,7 @@ import { defineGame } from '../../module';
 import { FinanceTable } from './Board';
 import { beat } from './beat';
 import { blowOf } from './blow';
+import { blowUp, Ending } from './Ending';
 import { Face } from './Face';
 import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon } from './Screens';
@@ -64,7 +65,12 @@ export default defineGame<FinanceBoard>({
   endMove,
   endWord,
   lands: (of, has) => blowOf(of as Beat, has)?.lands ?? null,
-  ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 1900 : 2700), // the banner falls, the strings are let go (`Ending`)
+  ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
+    const last = steps[steps.length - 1];
+    if (last) blowUp(last.board.you.capital > 0 && (last.board.foe.capital <= 0 || last.by === 'foe'));
+    return last?.label === 'conceded' ? 1900 : 2700;
+  },
+  Ending,
   modeName: (move) => (move.kind === 'borrow' || move.kind === 'repay' ? <span className="fi-way" role="img" aria-label={`${move.kind === 'borrow' ? 'Borrow' : 'Pay back'} ${move.x}`}><Slip>{move.x}</Slip></span> : move.kind === 'use' ? 'Use it' : move.kind === 'play' ? wayWord(move.label) : undefined),
   dies: (from, to, card) => /\.(floor|fixtures|face_down)$/.test(from) && (to === null ? !!card.token : /discard/.test(to)), // a discard lies open: what is in none is back in a hand
 });
