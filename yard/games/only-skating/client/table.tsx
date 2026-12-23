@@ -262,8 +262,8 @@ function perched(widths: readonly number[], lefts0: readonly number[], ranks: re
   return { pins: best.pins, lefts: best.lefts };
 }
 
-/** The places nearest `xs`, in their order, that stand at least `d` from each other and no further right than `most`. Pure. */
-export function apart(xs: readonly number[], d: number, most = Infinity): readonly number[] {
+/** The places nearest `xs`, in their order, that stand at least `d` from each other, inside [least, most] where it holds them. Pure. */
+export function apart(xs: readonly number[], d: number, most = Infinity, least = -Infinity): readonly number[] {
   // Neighbours too close stand about their middle, as one run; a run that then meets the next takes it in.
   const runs: { at: number; n: number }[] = [];
   xs.forEach((x, i) => {
@@ -275,7 +275,7 @@ export function apart(xs: readonly number[], d: number, most = Infinity): readon
     runs.push(run);
   });
   const end = most - (xs.length - 1) * d;
-  return runs.flatMap((r) => Array.from({ length: r.n }, () => Math.min(r.at, end))).map((at, i) => at + i * d);
+  return runs.flatMap((r) => Array.from({ length: r.n }, () => Math.max(least, Math.min(r.at, end)))).map((at, i) => at + i * d);
 }
 
 /** The window a fight's perches are chosen at (`pinsOf`): the desk's design size the composed screens are read at. */

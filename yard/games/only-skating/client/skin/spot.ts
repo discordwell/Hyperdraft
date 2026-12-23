@@ -33,6 +33,8 @@ export type Made = {
   readonly play?: Readonly<Record<string, Move>>;
   /** What moves by itself, by the stage's clock in seconds: 0 on a stage that stands still. */
   readonly idle?: (time: number) => void;
+  /** Told how many times as wide as it is high the stage is, whenever that changes: 1.9 to 4, a phone held sideways over 3.4. */
+  readonly fit?: (wide: number) => void;
 };
 
 export type SpotSet = {
@@ -122,7 +124,7 @@ export function standSet(scene: T.Group, set: SpotSet, id: string, levels: SetLe
   const began = new Map<string, { readonly of: object; readonly at: number }>();
   const drawn = new Map<string, object>();
   return {
-    fit,
+    fit(a: number) { fit(a); made.fit?.(a); },
     animate(time: number) {
       made.idle?.(time);
       for (const [name, a] of asked) {
