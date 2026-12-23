@@ -259,6 +259,8 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through}`}</style>;
 }
 
+/** The narrowest card in whose top a price of two and a follower's numbers stand side by side. */
+const ABREAST = 154;
 /**
  * The names of a hand whose words are kept at `HAND_WORDS`: beside the cost at 18 and then at 16; then on a line of their
  * own under it, at 18, at 16, and at 16 on two. The shell has no title of two lines over 15 (its ui/card/name.ts): it cut
@@ -266,14 +268,35 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
  * 14 for one long word on a narrow card; goes when the shell has them. None stands on two lines between the cost and a
  * follower's numbers. Regression (the lead's film of 2026-12-23): there "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
  */
-export function Names() {
+export function Names(props: { readonly w: number; readonly least: number }) {
+  // From nine cards on the two prices of a Young one stand one over the other, as on a phone: side by side they ran into its numbers (2026-12-23).
+  const prices = props.w < ABREAST ? ":is([data-hand-card], [data-drag-ghost]) [data-cost] { flex-direction: column; align-items: center !important; gap: 1px !important; }" : "";
+  // Cards too narrow for names of that size keep the shell's steps.
+  if (props.least !== HAND_WORDS) return <style>{prices}</style>;
   const at = (...steps: readonly number[]): string => `:is([data-hand-card], [data-drag-ghost]) :is(${steps.map((n) => `[data-fit-name='${n}']`).join(", ")})`;
   return (
     <style>{`${at(1, 2)} { font-size: 16px; }
 ${at(1)} { letter-spacing: inherit !important; }
 ${at(2, 7)} { letter-spacing: 0 !important; }
 ${at(7, 8)} { white-space: normal !important; }
-${at(8)} { font-size: 14px; }`}</style>
+${at(8)} { font-size: 14px; letter-spacing: -0.08em !important; }
+${prices}`}</style>
+  );
+}
+
+/** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, and for a second price beside its numbers. */
+const [ONE_LINE, THREE_ROWS, TWO_PRICES] = [100, 80, 70];
+/**
+ * A phone's prices where more than five cards make each narrower: a name of two lines came up under them, and two colours'
+ * marks ran into a follower's numbers (test/faces.browser.ts --phone, 2026-12-23). The marks are smaller there, and a second
+ * price is left to the card read whole: from seven cards on Giant Squid's, whose first has two rows, from eight on any.
+ */
+export function PhonePrices(props: { readonly w: number }) {
+  if (props.w >= ONE_LINE) return null;
+  return (
+    <style>{`[data-hand-card] [data-cost], [data-hand-card] [data-cost] > span:first-child { gap: 0 !important; }
+[data-hand-card] [data-cost] svg:not([data-glyph="generic"]) { width: 14px; height: 14px; }
+${props.w < THREE_ROWS ? `[data-hand-card] ${props.w < TWO_PRICES ? "" : "[data-rows='3'] "}[data-cost-young] { display: none !important; }` : ""}`}</style>
   );
 }
 

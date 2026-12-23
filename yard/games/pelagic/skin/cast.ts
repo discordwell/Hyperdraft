@@ -180,7 +180,8 @@ const wetFragment = `
       wide *= wide; wide *= wide;
       float small = wide*wide; small *= small; small *= small;
       c += .09*wide+.24*small;
-      c = mix(c, mix(vec3(.36,.44,.62),vec3(.93,.97,.7),smoothstep(-.25,.6,n.y)), edge*mix(.22,.84,smoothstep(-.4,.7,n.y)));
+      // Where she turns away she is deeper, up to her ink, and cooler below. A pale edge ran round her as a ragged line (2026-12-23).
+      c = mix(c, vec3(.36,.44,.62), .22*edge*(1.-smoothstep(-.4,.4,n.y)))*(1.-.3*edge);
       gl_FragColor = clear(wan(c),n);
       return;
     }

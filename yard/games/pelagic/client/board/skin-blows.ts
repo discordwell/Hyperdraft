@@ -88,7 +88,7 @@ export function burst(g: G, c: Contact, clock: number): void {
 export function markOf(by: Strikes, r: number, k: number): readonly Dot[] {
   const n = Math.round(3 + 3 * k);
   const at = (i: number): number => (i / (n - 1)) * 2 - 1;
-  return ([[LOSS, 1.75], [DOOM, 1]] as const).flatMap(([col, wide]): Dot[] => {
+  return ([[LOSS, 1.6], [DOOM, 1]] as const).flatMap(([col, wide]): Dot[] => {
     if (by === "sweeps") return [{ x: 0, y: 0, rx: r * 0.13 * wide, ry: r * 1.35, rot: 0.3, col }];
     if (by === "throws") return Array.from({ length: n }, (_, i) => {
       const d = r * (0.24 - 0.09 * at(i)) * (wide > 1 ? 1.3 : 0.62);
@@ -96,7 +96,8 @@ export function markOf(by: Strikes, r: number, k: number): readonly Dot[] {
     });
     return [-1, 1].flatMap((side) => Array.from({ length: n }, (_, i) => {
       const [u, d] = [at(i), r * 0.17 * wide];
-      return { x: u * r, y: side * r * (0.72 - 0.34 * u * u), rx: d * 0.8, ry: d * 1.5, rot: side * u * 0.5, col };
+      // Cuts, as teeth leave them: round, they were more suckers on her.
+      return { x: u * r, y: side * r * (0.72 - 0.34 * u * u), rx: d * 0.45, ry: d * 1.8, rot: side * u * 0.5, col };
     }));
   });
 }

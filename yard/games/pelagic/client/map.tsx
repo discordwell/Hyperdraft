@@ -15,8 +15,9 @@ import { RunMap, useKindTerm } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
 import type { Layers, Look } from "../skin/map/stops.ts";
+import { p } from "../skin/palette.ts";
 import { mapGlyphs } from "./grid.tsx";
-import { DEEP } from "./later.tsx";
+import { DEEP, type Deep } from "./later.tsx";
 import type { Chart, Point, Way } from "./map-lie.ts";
 import { along } from "./map-lie.ts";
 import { DEPTH_OF_ACT } from "./shape.tsx";
@@ -46,36 +47,48 @@ function body(w: Way, wide: number): string {
   }
   return `M${left.join("L")}L${right.join("L")}Z`;
 }
-const COOL = "color-mix(in srgb, var(--paper) 45%, #45cfd0)";
-const WATER = { taken: [COOL, 0.42, 1], open: ["var(--hot)", 0.46, 1], ahead: [COOL, 0.3, 0.9], shut: [COOL, 0.03, 0.13] } as const;
+const COOL = `color-mix(in srgb, ${p.paper} 45%, #45cfd0)`;
+const WATER = { taken: [COOL, 0.42, 1], open: [p.leaf, 0.46, 1], ahead: [COOL, 0.3, 0.9], shut: [COOL, 0.03, 0.13] } as const;
 type Runs = keyof typeof WATER;
 /** One current, still: the dark it cuts into the water, so that where two meet each keeps its edges; its body, a brighter one within it, and three threads of it, each with its own gaps. */
-function Current(props: { readonly w: Way; readonly runs: Runs; readonly i: number; readonly k: number }) {
-  const [ink, wide, thin] = WATER[props.runs], { w, k, i } = props;
-  return (
-    <g stroke={props.runs === "open" ? ink : "var(--paper)"} fill="none" strokeLinecap="round" strokeLinejoin="round">
-      {props.runs !== "shut" && <path d={body(w, 33 * k)} fill="var(--ink)" stroke="none" opacity={0.28} />}
-      <path d={body(w, 25 * k)} fill={ink} stroke="none" opacity={wide} />
-      <path d={body(w, 12 * k)} fill={ink} stroke="none" opacity={wide} />
-      <path d={thread(w, 0, 3.2 * k, i)} strokeWidth={2.2 * k} opacity={thin} strokeDasharray={`${64 + (i % 5) * 9} 22 ${30 + (i % 3) * 8} 34`} strokeDashoffset={i * 23} />
-      {props.runs !== "shut" && <path d={thread(w, 6.5 * k, 2 * k, i + 2)} strokeWidth={1.6 * k} opacity={thin * 0.75} strokeDasharray={`${40 + (i % 4) * 9} 46 18 30`} strokeDashoffset={i * 17} />}
-      {props.runs !== "shut" && <path d={thread(w, -6.5 * k, 2 * k, i + 4)} strokeWidth={1.6 * k} opacity={thin * 0.75} strokeDasharray={`${52 - (i % 4) * 7} 38 24 52`} strokeDashoffset={i * 31} />}
-    </g>
-  );
+function current(w: Way, runs: Runs, i: number, k: number): string {
+  const [ink, wide, thin] = WATER[runs], shut = runs === "shut";
+  const fills = (d: string, fill: string, seen: number): string => `<path d="${d}" fill="${fill}" stroke="none" opacity="${seen}"/>`;
+  const winds = (d: string, across: number, seen: number, gaps: string, from: number): string => `<path d="${d}" stroke-width="${across * k}" opacity="${seen}" stroke-dasharray="${gaps}" stroke-dashoffset="${from}"/>`;
+  return `<g stroke="${runs === "open" ? ink : p.paper}" fill="none" stroke-linecap="round" stroke-linejoin="round">${
+    shut ? "" : fills(body(w, 33 * k), p.ink, 0.28)}${fills(body(w, 25 * k), ink, wide)}${fills(body(w, 12 * k), ink, wide)}${
+    winds(thread(w, 0, 3.2 * k, i), 2.2, thin, `${64 + (i % 5) * 9} 22 ${30 + (i % 3) * 8} 34`, i * 23)}${shut ? "" :
+    winds(thread(w, 6.5 * k, 2 * k, i + 2), 1.6, thin * 0.75, `${40 + (i % 4) * 9} 46 18 30`, i * 17) +
+    winds(thread(w, -6.5 * k, 2 * k, i + 4), 1.6, thin * 0.75, `${52 - (i % 4) * 7} 38 24 52`, i * 31)}</g>`;
 }
-const Currents = memo(function Currents(props: { readonly map: MapFacts; readonly chart: Chart; readonly next: string; readonly dark: boolean }) {
-  const { map, chart } = props, next = new Set(props.next.split(" ")), been = new Map(map.stops.map((s) => [s.id, s.been])), k = chart.picture.w / 116;
+const drawnCurrents = new Map<string, string>();
+/**
+ * All the currents of a map as one picture, by its address, with the stops in `next` open to her; `dark` as the `SeaMap`'s.
+ * One picture and no hundred of paths in the page, each of which the browser would dress as the slope comes; and one that
+ * can be drawn while she is still at a stop (slope.tsx `useSlopeReady`).
+ */
+export function currentsOf(map: MapFacts, chart: Chart, next: readonly string[], dark = false): string {
+  const been = new Map(map.stops.map((s) => [s.id, s.been])), k = Math.max(0.8, chart.picture.w / 116);
   const runs = (a: string, b: string): Runs => {
-    if (props.dark) return "shut";
+    if (dark) return "shut";
     if (been.get(a) === "taken" && been.get(b) === "taken") return "taken";
-    if (a === map.at && next.has(b)) return "open";
+    if (a === map.at && next.includes(b)) return "open";
     return been.get(a) !== undefined && a !== map.at ? "shut" : been.get(b) !== undefined ? "shut" : "ahead";
   };
-  return (
-    <svg data-currents="" width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER}>
-      {map.paths.map(([a, b], i) => <Current key={`${a}>${b}`} w={chart.way(a, b)} runs={runs(a, b)} i={i} k={Math.max(0.8, k)} />)}
-    </svg>
-  );
+  const ways = map.paths.map(([a, b]) => [chart.way(a, b), runs(a, b)] as const);
+  const name = JSON.stringify([chart.w, chart.h, k, ways]);
+  let src = drawnCurrents.get(name);
+  if (src === undefined) {
+    src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${chart.w}" height="${chart.h}" viewBox="0 0 ${chart.w} ${chart.h}">${ways.map(([w, r], i) => current(w, r, i, k)).join("")}</svg>`)}`;
+    // The slope's as it is and as it will be, and the drawer's.
+    if (drawnCurrents.size > 5) drawnCurrents.delete(drawnCurrents.keys().next().value!);
+    drawnCurrents.set(name, src);
+  }
+  return src;
+}
+const Currents = memo(function Currents(props: { readonly map: MapFacts; readonly chart: Chart; readonly next: string; readonly dark: boolean }) {
+  const { map, chart, next, dark } = props;
+  return <img data-currents="" alt="" aria-hidden="true" draggable={false} src={currentsOf(map, chart, next.split(" "), dark)} style={{ ...UNDER, width: chart.w, height: chart.h, maxWidth: "none" }} />;
 });
 const UNDER: CSSProperties = { position: "absolute", left: 0, top: 0, pointerEvents: "none" };
 
@@ -98,6 +111,10 @@ const Drift = memo(function Drift(props: { readonly ways: readonly (readonly [st
 const LOOKS = ["fight", "hard", "shop", "rest", "treasure", "unknown"] as const satisfies readonly Look[];
 const isLook = (kind: string): kind is Look => (LOOKS as readonly string[]).includes(kind);
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/** Every picture that stands on a map and in the key beside it, by its address. */
+export const livesOf = (it: Deep, map: MapFacts, act: number): readonly string[] =>
+  map.stops.flatMap((s) => (isLook(s.kind) ? [seedOf(s.id), 0].flatMap((seed) => Object.values(it.stopPictures(s.kind as Look, DEPTH_OF_ACT[act]!, seed)).filter((src) => src !== undefined)) : []));
 
 /** One stop's own picture, `w` across. */
 const Lives = memo(function Lives(props: { readonly stop: MapStopFacts; readonly act: number; readonly how: "next" | "ahead" | "taken" | "passed"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly pointed: boolean; readonly pressed: boolean }) {
@@ -212,9 +229,7 @@ export function SeaMap(props: { readonly map: MapFacts; readonly act: number; re
         </svg>
       )}
       {lit.length > 0 && (
-        <svg data-sea-lit="" key={pointed} width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER}>
-          {lit.map((w, i) => <Current key={i} w={w} runs="open" i={i} k={1.35 * k} />)}
-        </svg>
+        <svg data-sea-lit="" key={pointed} width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER} dangerouslySetInnerHTML={{ __html: lit.map((w, i) => current(w, "open", i, 1.35 * k)).join("") }} />
       )}
       {alive && !dark && <Drift ways={drifts} />}
       {map.stops.some((s) => s.kind === "last" && props.next.includes(s.id)) && <i data-calls="boss" aria-hidden="true" style={{ left: chart.boss.x - 1.3 * chart.boss.rx, top: chart.boss.y - 1.7 * chart.boss.ry, width: 2.6 * chart.boss.rx, height: 3.4 * chart.boss.ry }} />}

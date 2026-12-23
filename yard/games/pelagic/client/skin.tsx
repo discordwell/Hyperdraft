@@ -39,17 +39,22 @@ function cost(face: CardFace) {
   if (head.free) words.push("nothing now");
   if (!words.length) return null;
   const young = head.young === undefined ? "" : `, or ${head.young} mana as a small one`;
-  const price: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 1 };
+  // Of one row, it is as tall as a follower's numbers across from it: a name on a row of its own under it came up under them.
+  const beside = head.body !== undefined && head.body !== null && !onPhone() && (colours.length === 0 || !(generic > 0 || head.free));
+  // Three rows of a phone's (Giant Squid's 10 or 3) are drawn closer: they came 3 px down over the name.
+  const three = onPhone() && head.young !== undefined && generic > 0 && colours.length > 0;
+  const [size, gap] = three ? [14, 0] : [COLOUR_MARK, 1];
+  const price: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", gap };
   const pearls = (n: number) => <span style={{ display: "flex", alignItems: "center", gap: 1 }}>{mark("generic", COST_MARK)}{n}</span>;
-  return <span data-cost="" aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}${young}`} style={{
-    display: "inline-flex", alignItems: "flex-start", flex: "none", ...(onPhone() ? { flexDirection: "column", gap: 1 } : { gap: 4 }),
+  return <span data-cost="" data-rows={(generic > 0 || head.free ? 1 : 0) + (colours.length > 0 ? 1 : 0) + (head.young === undefined ? 0 : 1)} aria-label={`costs ${words.join(" and ")}${head.less ? ", less than its card says" : ""}${young}`} style={{
+    display: "inline-flex", alignItems: "flex-start", flex: "none", ...(onPhone() ? { flexDirection: "column", gap } : { gap: 4 }),
     background: p.ink, color: p.paper, borderRadius: 5, fontSize: "var(--pg-cost, 13px)", fontWeight: 800,
-    lineHeight: 1, padding: 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
+    lineHeight: 1, padding: beside ? "3px 1px" : 1, ...(head.less ? { boxShadow: `0 0 0 1.5px ${p.ink}, 0 0 0 4px var(--game-grown)`, margin: "0 4px 0 3px" } : {}),
   }}>
     <span style={price}>
       {(generic > 0 || head.free) && pearls(generic)}
-      {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * COLOUR_MARK }}>
-        {colours.map((c, i) => mark(c, COLOUR_MARK, i))}
+      {!!colours.length && <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", maxWidth: 2 * size }}>
+        {colours.map((c, i) => mark(c, size, i))}
       </span>}
     </span>
     {/* Its other price. A Wreckfish of 4, bright with 1 to spend, was read as a fault by four who saw it first; one over the other they were read as a sum and as a fraction (2026-12-23). */}

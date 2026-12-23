@@ -11,13 +11,12 @@ import { STOP } from "../content/keys.ts";
 import { PAIRS } from "../content/pairs.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { askedFor } from "../mechanics/fall/pairs.ts";
-import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { id, taking, tuned } from "./helpers/run.ts";
 
 const APART = tuned({ pairs: [] });
 const RUNS = 600;
-/** A thing that weighs three times is shown a little less than three times as often, for more than one is drawn. */
-const MORE = (2 / 3) * fallTuning(game).offers.other;
+/** How many times as often it is shown, at least: fewer than it weighs, for a page holds more than one thing. */
+const MORE = 5;
 
 type Has = { readonly cards?: readonly string[]; readonly keepsakes?: readonly string[] };
 /** A run that has these as Act 2 begins, on a stop of this kind there. */

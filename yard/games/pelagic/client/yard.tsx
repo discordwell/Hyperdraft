@@ -11,13 +11,14 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Send, Settings, Size } from "../../../packages/shell/src/game.ts";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { besideThe, faceOf, upgradesOf } from "./cards.tsx";
 import { DECK_WORDS, StaysHome, inOrder } from "./deck.tsx";
 import { DEEP } from "./later.tsx";
-import { paceOf } from "./offered.tsx";
+import { paceOf } from "./pace.ts";
 import type { Model, PgFace, Shape } from "./shape.tsx";
-import { pageObs } from "./shape.tsx";
+import { THING, pageObs } from "./shape.tsx";
 import { Figure } from "./stays.tsx";
 import type { StepCard } from "./stops.tsx";
 import { StopPage, stopLayout } from "./stops.tsx";
@@ -31,21 +32,22 @@ export const learners = (cards: readonly StepCard[]): readonly Learner[] =>
     return up === undefined ? [] : [{ was: c.face as CardView, up, k: c.key }];
   });
 
-/** One kind of card on the stones, by the one of it that is practised, and how many of it there are. */
+/** One kind of card on the stones, by the one of it that is practised, and how many of it are in her deck. */
 type Kind = Learner & { readonly n: number };
 /**
- * One of each kind, and how many of it there are: three Rockfish are one stone (2026-12-23). One that differs from its like
- * (a Greenland Shark grown for the run) is a kind of its own. Of its kind the one that goes down: what is practised at home
- * goes down with nobody.
+ * One of each kind, and how many of it she has: three Rockfish are one stone (2026-12-23). Counted in her deck, since the
+ * cleaners name one of each already. One that differs from its like (a Greenland Shark grown for the run) is a kind of its
+ * own. Of its kind the one that goes down: what is practised at home goes down with nobody.
  */
-export function kindsOf(all: readonly Learner[], home: (uid: number) => boolean): readonly Kind[] {
-  const kinds = new Map<string, Kind>();
-  for (const x of [...all].sort((a, b) => Number(home(a.was.uid)) - Number(home(b.was.uid)))) {
-    const kind = JSON.stringify(faceOf(x.was, 0));
-    const has = kinds.get(kind);
-    kinds.set(kind, has === undefined ? { ...x, n: 1 } : { ...has, n: has.n + 1 });
+export function kindsOf(all: readonly Learner[], deck: readonly CardView[], home: (uid: number) => boolean): readonly Kind[] {
+  const kindOf = (c: CardView): string => JSON.stringify(faceOf(c, 0));
+  const kinds = new Map<string, Learner>();
+  for (const x of all) {
+    const had = kinds.get(kindOf(x.was));
+    if (had === undefined || (home(had.was.uid) && !home(x.was.uid))) kinds.set(kindOf(x.was), x);
   }
-  return [...kinds.values()].sort((a, b) => inOrder(a.was, b.was));
+  const has = deck.map(kindOf);
+  return [...kinds].map(([kind, x]) => ({ ...x, n: has.filter((k) => k === kind).length })).sort((a, b) => inOrder(a.was, b.was));
 }
 
 /** A card's face is laid out at this share of the size it is drawn at, so that its words are larger than the shell's largest. */
@@ -145,7 +147,7 @@ export function YardPage(props: YardPage) {
   const { m, box, send, region, zone, title, under, foot, behind, met } = props;
   const o = pageObs(m)!;
   const home = new Set((o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : [])));
-  const all = kindsOf(props.all, (uid) => home.has(uid));
+  const all = kindsOf(props.all, o.run.deck, (uid) => home.has(uid));
   const act = o.run.act;
   const pairs = useRef<HTMLDivElement>(null);
   const [at, slid] = useState(0);
@@ -232,17 +234,26 @@ function Slides({ all, zone, act, room, title, pairs, slid }: Lies & { readonly 
       <style>{CSS}</style>
       <div ref={pairs} data-zone={zone} onScroll={(e) => slid(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} style={{ display: "flex", overflowX: "auto", overflowY: "hidden", scrollSnapType: "x mandatory", scrollbarWidth: "none", overscrollBehaviorX: "contain" }}>
         {all.map((x) => (
-          <span key={x.was.uid} style={{ flex: "0 0 100%", display: "flex", justifyContent: "center", scrollSnapAlign: "center" }}>
-            <ActionButton actionKey={x.k} tip={null} attrs={{ "data-pair": String(x.was.uid) }} style={{ display: "flex", alignItems: "center", padding: 0, border: "none", background: "none", minHeight: 0, textTransform: "none" }}>
-              <Two of={x} high={high} zone={zone} act={act} phone />
-            </ActionButton>
-          </span>
+          <Slide key={x.was.uid} of={x} high={high} zone={zone} act={act} />
         ))}
       </div>
       <div className="col" style={{ position: "absolute", left: 0, top: 0, width: side - 10, height: "100%", justifyContent: "center", alignItems: "center", textAlign: "center", gap: 2, pointerEvents: "none" }}>
         <span className="col" style={{ pointerEvents: "auto", alignItems: "center" }}>{title}</span>
       </div>
     </div>
+  );
+}
+
+/** One pair of a phone's, the button that practises it; held, it says what it does and has the way to the card's page. */
+function Slide(props: { readonly of: Learner; readonly high: number; readonly zone: string; readonly act: number }) {
+  const { was, up, k } = props.of;
+  const tip = useTip({ title: `Practise ${was.name}`, line: up.text }, { page: THING.card(was.card) });
+  return (
+    <span style={{ flex: "0 0 100%", display: "flex", justifyContent: "center", scrollSnapAlign: "center" }}>
+      <ActionButton actionKey={k} tip={tip} attrs={{ "data-pair": String(was.uid) }} style={{ display: "flex", alignItems: "center", padding: 0, border: "none", background: "none", minHeight: 0, textTransform: "none" }}>
+        <Two {...props} phone />
+      </ActionButton>
+    </span>
   );
 }
 
