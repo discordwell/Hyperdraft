@@ -87,12 +87,18 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
   { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler" },
 
-  // ---- the middle fight, every route's: the Mason takes Marl (story 7.2, boss-2.harm) ----------------------------------
-  // In order: one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler.
+  // ---- the middle fights, one a run: the Mason has taken Marl (story 7.2, boss-2.harm) ----------------------------------
+  // Three since 2026-12-23, as asked: the same fight stood there in every run. Each asks one thing of the row she lays, and
+  // turn one is free in each.
+  //
+  // Which blocks she keeps off: his lamp lights one, and a crawler hangs over another. In order: one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler.
   // 2026-12-22 (the first turn), as asked: "turn one asks one question ... the spear comes on turn two and is seen being
   // lowered on turn one; what comes on turn one with nothing laid is 20 at most on Hard." The Watch's Strike beside the
   // Crawler's Bite was 38, and the players' boards lost most of the room's whole cost there.
   { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, sends: "crawler", over: "last" },
+  // How long her row runs unbroken: the eel's Shock grows with every block of it, and the hod-carrier behind her gap drops a
+  // stone on each block she leaves. The eel coils on turn one.
+  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, sends: "eel" },
 
   // ---- the pool ----------------------------------------------------------------------------------------------------
   // Together: the shell-beast alone (the probe pack's fight 9).

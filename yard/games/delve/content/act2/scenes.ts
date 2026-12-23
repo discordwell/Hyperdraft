@@ -24,6 +24,13 @@ const find = (key: string, day: number, title: string, opening: Line, close: Lin
   key, act: 2, day, title, slot: "pool", opening, close, fight: false, ...more,
 });
 
+/** Act 2's middle, where the Mason has taken Marl: what she finds of his, and where he chalked it. */
+const tookMarl = (key: string, title: string, opening: string, where: string): Scene => ({
+  key, act: 2, day: 6, slot: "midpoint", group: "a2.middle", title, fight: true, names: { people: ["surveyor", "boss-2"] }, states: ["boss-2.harm"],
+  opening: n(opening),
+  close: n(`Marl has chalked ${where}, "The Mason's got me. Gone down."`),
+});
+
 /** The house is the hook's object: every scene whose words say "house" carries it (bible/story.ts `HOUSE`). */
 const HOUSE = { objects: ["obj.hook"] } as const;
 
@@ -64,11 +71,10 @@ export const ACT_TWO_SCENES: Scene[] = [
       say("smith", "There's room for one more thing on the house. What'll it be?"),
     ],
   },
-  {
-    key: "a2.mid", act: 2, day: 6, slot: "midpoint", title: "Marl's Lamp", fight: true, names: { people: ["surveyor", "boss-2"] }, states: ["boss-2.harm"],
-    opening: n("Marl's lamp sits on the stair, still lit, and Marl is gone."),
-    close: n("Marl has chalked on a step, \"The Mason's got me. Gone down.\""),
-  },
+  // The middle: a run sees one (2026-12-23). In each she finds a thing of Marl's and then what he chalked: the Mason has him.
+  tookMarl("a2.mid", "Marl's Lamp", "Marl's lamp sits on the stair, still lit, and Marl is gone.", "on a step"),
+  tookMarl("a2.mid.pack", "Marl's Pack", "The stair is flooded, and a hod-carrier is wearing Marl's pack.", "on his pack"),
+  tookMarl("a2.mid.rope", "Marl's Rope", "Marl's rope hangs down the ravine, and something is climbing it.", "by his rope"),
   {
     key: "a2.late", act: 2, day: 10, slot: "late", title: "The Foot of the Stair", fight: true,
     opening: n("The stair ends at a door set flat in the floor."),
