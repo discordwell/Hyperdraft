@@ -19,7 +19,7 @@ import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
 import { KIT } from "../../content/kit.ts";
 import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree } from "./forge.ts";
-import { atPoint, faceTiers, keepsakeId, keptRow, startReads, withHeld } from "./keepsakes.ts";
+import { atPoint, faceTiers, hitsMore, keepsakeId, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
 import { keepsakeSuits, offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
@@ -481,6 +481,7 @@ function observe(es: EncSim, s: Json): Json {
         return n > 0 ? [[d.uid, n] as const] : [];
       }),
     ),
+    ...((more) => (more > 0 ? { hitsMore: more } : {}))(hitsMore(es.run.relics, { game: es.game, c })),
     honed: { ...c.honed },
     raised: { ...c.raised },
     foes: es.enc.enemies.map((e) => ({

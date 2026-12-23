@@ -9,6 +9,7 @@
 import type { SignKind } from "../../mechanics/types.ts";
 import { BODIES, type BodyKind, NEXT_DOWN } from "./foe-bodies.ts";
 import { ease, type FoePose, heave, leap, swell, trip } from "./foe-pose.ts";
+import { CHANGES, SWELLS } from "../unlocks.ts";
 import { ROOM_ACTS, isRoomAct } from "./room-acts.ts";
 
 /** How far into an act what the rule does lands, in ms at Normal. */
@@ -155,6 +156,23 @@ const answers: FoeAct = {
   at: (t) => ({ across: 0.16 * trip(t, L - 20, L + 60, L + 100, 700), up: leap(t, L - 20, L + 200, 0.12), tip: -0.2 * trip(t, L - 20, L + 60, L + 120, 700), wide: 1 + 0.1 * swell(t, L - 20, L + 50, 560), tall: 1 - 0.12 * swell(t, L - 20, L + 50, 560) }),
 };
 
+/** The Doorman in his open cell as what is under his livery begins to push (mechanics/cage/gate.ts), till `UNLOCKS` takes it from there. */
+export const SEAMS = "seams";
+const seams: FoeAct = {
+  ms: SWELLS + 300, aim: "none",
+  at: (t) => ({ tall: 1 + 0.1 * ease(t, 0, SWELLS), wide: 1 + 0.3 * ease(t, 0, SWELLS), tip: 0.04 * sin(t / 19) * ease(t, 0, 160) }),
+};
+
+/**
+ * What was under his livery, as it gives way: it stands up where he stood, no bigger than he was, past its size and back,
+ * and throws out every arm it has.
+ */
+export const UNLOCKS = "unlocks";
+const unlocks: FoeAct = {
+  ms: CHANGES, aim: "none",
+  at: (t) => ({ tall: 0.52 + 0.48 * ease(t, 60, 720) + 0.13 * swell(t, 620, 780, 1020), wide: 0.42 + 0.58 * ease(t, 100, 760) + 0.12 * swell(t, 660, 820, 1060), tip: 0.05 * sin(t / 38) * trip(t, 40, 200, 560, 800), attack: trip(t, 440, 740, 880, CHANGES) }),
+};
+
 /** SCP-914 on any setting but 1:1. */
 const satDown = (t: number): FoePose => ({ tall: 1 - 0.035 * ease(t, 0, 300) });
 
@@ -273,6 +291,13 @@ export const STANCES = {
   in_wall: ofItsBody,
   // The room's side door while whoever waited at it comes in (side_door.ts swings it open).
   let_in: ofItsBody,
+  // The door of SCP-3125's room while it is shut (scp_3125.ts), from the fight's start on; it opens as this goes.
+  closed: ofItsBody,
+
+  // ---- A spider on the script's last turn (2026-12-23): off the floor, unsteady, and only half there (scp_3125.ts `spider` lets the room show through it).
+  thins: (t: number): FoePose => ({ up: (0.075 + 0.02 * sin(t / 380)) * ease(t, 0, 700), tall: 1 + 0.03 * sin(t / 290) * ease(t, 0, 700), tip: 0.035 * sin(t / 520) * ease(t, 0, 700) }),
+  // ---- Ruth's desk before she is at it (table.tsx `DESK`): scp_3125.ts leaves her and her laptop off it.
+  empty: ofItsBody,
 
   // ---- each place behind the first in the spiders' line (2026-12-23; shares.ts `lineUp`): how far back it is drawn (`farBack`).
   behind_1: ofItsBody, behind_2: ofItsBody, behind_3: ofItsBody, behind_4: ofItsBody,
@@ -285,7 +310,7 @@ export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
 /** Whether a stance is a number drawn on a body, a key, a card in a memory, an arm in a wall, a door let open or a place in a line, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "in_wall" || so === "let_in" || /^(key|lit|mem|behind)_\d$/.test(so);
+export const isKey = (so: Stance): boolean => so === "in_wall" || so === "let_in" || so === "closed" || so === "empty" || /^(key|lit|mem|behind)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
@@ -387,7 +412,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === UNLOCKS ? unlocks : name === SEAMS ? seams : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

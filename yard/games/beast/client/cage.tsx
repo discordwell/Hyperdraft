@@ -57,6 +57,7 @@ import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy, statusLine } from "./table.tsx";
+import { filled, rising, useRises } from "./door.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
 import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, isMade, pastGoes, plateMarks, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
@@ -678,7 +679,7 @@ export function EndGives(props: { readonly n: number; readonly from: number; rea
 }
 
 /** The nerve bar (2.1): Fright fills it in his chalk; past its nerve, a run past the end for the panic; a preview dashed. */
-function NerveBar({ thing: x, preview, gives }: ThingPreview & { /** The Fright the end of the turn then gives it (`CageTurn.doors`). */ readonly gives: number }) {
+function NerveBar({ thing: x, preview, gives, up }: ThingPreview & { /** How far it has stood up (door.tsx `useRises`). */ readonly up: number; /** The Fright the end of the turn then gives it (`CageTurn.doors`). */ readonly gives: number }) {
   const { fright, nerve, panic } = x;
   const fig = thingFigure(x.uid);
   const full = Math.max(1, nerve);
@@ -691,7 +692,7 @@ function NerveBar({ thing: x, preview, gives }: ThingPreview & { /** The Fright 
   const overW = over > 0 ? Math.round(8 + 18 * Math.min(1, over / (full / 2))) : 0;
   return (
     <span style={{ flex: 1, display: "flex", alignItems: "center", minWidth: 30 }}>
-      <span role="img" aria-label={`Fright ${fright} of nerve ${nerve}`} data-nerve-bar={fig} style={{ flex: 1, height: 12, borderRadius: 6, background: "var(--hp-trough)", border: "1.5px solid var(--plate-frame)", boxSizing: "border-box", position: "relative", display: "block", overflow: "hidden" }}>
+      <span role="img" aria-label={`Fright ${fright} of nerve ${nerve}`} data-nerve-bar={fig} style={{ ...filled(up), flex: 1, height: 12, borderRadius: 6, background: "var(--hp-trough)", border: "1.5px solid var(--plate-frame)", boxSizing: "border-box", position: "relative", display: "block", overflow: "hidden" }}>
         <Fill share={fill} ink="var(--hp-fright)" />
         <LandsOn thing={x} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${HIS}`, boxSizing: "border-box" }} />}
@@ -802,7 +803,8 @@ function useStood(arrived: boolean, box: Rect): boolean {
  * stands before the thing does (ui/presence.ts).
  */
 export function ThingLine(props: ThingLineProps) {
-  const x = props.thing;
+  const up = useRises(props.rises === true);
+  const x = rising(props.thing, up);
   const e = props.enemy;
   const pv = props.preview;
   const fig = thingFigure(x.uid);
@@ -838,7 +840,7 @@ export function ThingLine(props: ThingLineProps) {
           {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: 12 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
         </span>
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
-          <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} />
+          <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} up={up} />
         </span>
         {/* None once its nerve is gone, where another keeps it waiting (`CageThing.waits`): it said "-1 more Fright to break" (2026-12-22). */}
         {!x.inCage && x.fright < x.nerve && <BreakTarget x={x} compact={compact} />}
@@ -1160,8 +1162,9 @@ function EndUnder(props: { readonly o: EndOffer; readonly children: ReactNode })
 export const END_TURN_WORDS = "END TURN";
 /** The held door's words, as plain. */
 export const HOLD_WORDS = "HOLD DOOR";
-/** A4 r3 (LN697): at the open door of SCP-3125's room, the end that goes in; END TURN beside it walks away. */
+/** A4 r3 (LN697): at the open door of SCP-3125's room, the end that goes in, and the one that walks away (its words as asked, 2026-12-23). */
 export const GO_IN_WORDS = "GO IN";
+export const WALK_AWAY_WORDS = "WALK AWAY";
 
 const LABEL_H = 28;
 const GAP = 6;
@@ -1239,31 +1242,54 @@ export function Ends(props: EndsProps) {
   // A short cage's hold not offered: the next-video disc says why.
   const noHold = cage === null ? null : heldOffLine(cage.door);
   const b = props.box;
-  if (press === null && hold === null && enter === null) return null;
-  const discW = hold === null && enter === null ? b.w : Math.round((b.w - GAP) * 0.54);
+  if (press !== null && enter !== null) return <DoorChoices press={press} enter={enter} box={b} disabled={props.disabled} />;
+  if (press === null && hold === null) return null;
+  const discW = hold === null ? b.w : Math.round((b.w - GAP) * 0.54);
   const holdW = b.w - discW - GAP;
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - ENDS_UNDER - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
       {press !== null && <EndTurnDisc o={press} free={props.free} w={discW} disc={disc} held={held} noHold={noHold} room={cage?.oneHand} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
-      {enter !== null && <GoIn o={enter} w={holdW} h={disc + LABEL_H + GAP} disabled={props.disabled} />}
     </div>
   );
 }
 
-/** A4 r3 (LN697, LN698): going into SCP-3125's room; its name says the cost, and its hover says it again. */
-function GoIn(props: { readonly o: EndOffer; readonly w: number; readonly h: number; readonly disabled: boolean }) {
-  const o = props.o;
-  const tip = useTip({ ...ENTER_TIP, key: GO_IN_KEY });
-  const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
+/**
+ * The two ends at the open door of SCP-3125's room: choices of one size, each saying what it does (as asked, 2026-12-23).
+ * Regression: GO IN stood small beside the END TURN of every other turn, which never said that it walked away from the room.
+ */
+function DoorChoices(props: { readonly press: EndOffer; readonly enter: EndOffer; readonly box: Rect; readonly disabled: boolean }) {
+  const b = props.box;
+  const gate = useEndGate();
+  const goes = useTip({ ...ENTER_TIP, key: GO_IN_KEY }), leaves = useTip({ title: props.press.name, line: "", key: PRESS_KEY });
+  const h = Math.min(72, Math.floor((b.h - GAP) / 2));
+  const face: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: b.w, height: h, padding: "0 6px", minHeight: 0, boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 14, fontSize: "var(--fs-lg)" };
+  const icon = Math.min(34, h - 16);
   return (
-    <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="go-in" control={CONTROL.goIn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
+    <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "column", justifyContent: "center", gap: GAP, zIndex: "var(--z-live)" }}>
+      <ActionButton actionKey={props.disabled ? null : props.enter.key} moveOn="go-in" control={CONTROL.goIn} tip={goes} style={face}>
         <Glyph name="gate" size={icon} />
-        <span className="display" style={{ ...LABEL, fontSize: "var(--fs-md)", padding: "0 6px" }}>
-          {GO_IN_WORDS}
-        </span>
+        <span className="display">{GO_IN_WORDS}</span>
+      </ActionButton>
+      <ActionButton actionKey={props.disabled ? null : props.press.key} moveOn="end-turn" control={CONTROL.endTurn} tip={leaves} style={face}>
+        <DiscFace size={icon} mark="next" />
+        <span className="display">{WALK_AWAY_WORDS}</span>
+      </ActionButton>
+    </div>
+  );
+}
+
+/** The open door of SCP-3125's room, pressed, goes in as GO IN does (as asked, 2026-12-23). `box`: the door as it is drawn. Nothing on any other turn. */
+export function DoorWay(props: { readonly ends: readonly EndOffer[]; readonly box: Rect | null }) {
+  const enter = props.ends.find((o) => o.payload === "enter");
+  const gate = useEndGate();
+  const tip = useTip({ ...ENTER_TIP, key: GO_IN_KEY });
+  if (enter === undefined || props.box === null) return null;
+  return (
+    <div {...gate} style={{ ...at(props.box), zIndex: "var(--z-live)" }}>
+      <ActionButton actionKey={enter.key} control={CONTROL.openDoor} tip={tip} label={GO_IN_WORDS} style={{ width: "100%", height: "100%", padding: 0, minHeight: 0, background: "transparent", border: "none", cursor: "pointer" }}>
+        {null}
       </ActionButton>
     </div>
   );

@@ -3,13 +3,15 @@
 // one chosen (hillmap.tsx draws it), a step heard each time her boots come down, and the stop answers as she gets there. A press while she walks takes her there at once.
 
 import { useLayoutEffect, useRef } from "react";
-import type { Beat, MotionLevel } from "../../../packages/shell/src/game.ts";
+import type { Beat, MotionLevel, SoundAsk } from "../../../packages/shell/src/game.ts";
 import type { Point } from "../../../packages/shell/src/page.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import type { Walk } from "./hillmap.tsx";
 import { useLively } from "./lively.ts";
-import type { DelveObs, WalkEvent } from "./shape.tsx";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import type { DelveObs, Model, WalkEvent } from "./shape.tsx";
+import { TURN_IN } from "./turns.ts";
 
 /** How long she walks and the page waits for her, ms at Normal, and in how many steps. */
 export const WALK = { ms: 460, holds: 560, steps: 3 } as const;
@@ -28,6 +30,22 @@ export function walkOf(before: DelveObs, after: DelveObs): WalkEvent | null {
 export function walkBeats(level: MotionLevel): readonly Beat[] {
   if (level === "off") return [];
   return [{ beat: "hold", ms: WALK.holds, press: "ends" }, ...footfalls.map((after, i): Beat => ({ beat: "sound", sound: "walk.step", after, ...(i % 2 === 0 ? {} : { rate: 0.92, gain: -1.5 }) }))];
+}
+
+/** Her boots on the way from a reward or a stall straight into a fight (turns.ts `walksOn`), while the page closes in on it. Nothing at Instant and with motion off, as on the map. */
+export function onSounds(m: Model): readonly SoundAsk[] {
+  const { motion, speed } = m.shell.settings, pace = levelOf(motion) === "off" ? 0 : speedFactor[speed];
+  if (pace === 0) return [];
+  return footfalls.map((ms, i) => ({ sound: "walk.step", after: Math.round((ms / WALK.ms) * (TURN_IN - 60) * pace), real: true, ...(i % 2 === 0 ? {} : { rate: 0.92, gain: -1.5 }) }));
+}
+
+/** The way out of a page's picture, in parts of the window, for its turn to close in on (turns.ts); its middle where it shows none. */
+export function useWayOut(at: Point | null): void {
+  const x = at?.x ?? 0.5, y = at?.y ?? 0.5;
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty("--on-x", `${Math.round(x * 100)}%`);
+    document.documentElement.style.setProperty("--on-y", `${Math.round(y * 100)}%`);
+  }, [x, y]);
 }
 
 /** Writes the middle of `el` in the window on the page's root as `--<name>-x` and `-y`, for the page's turn to read (turns.ts). */
