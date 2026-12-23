@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearOf, covered, leavesAt, type Box } from './clear';
+import { clearOf, covered, leavesAt, upFrom, type Box } from './clear';
 
 const phone: Box = { left: 8, top: 50, width: 374, height: 786 };
 const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height });
@@ -49,5 +49,26 @@ describe('the line out of a card held up', () => {
     const from = leavesAt([face, words], middle(at));
     expect(from.x).toBe(x);
     expect(crosses(from, middle(at), [face, words])).toBe(false);
+  });
+});
+
+// Taken up on a phone, the first card of the hand lay over one's own life, over what it is paid with, or over the button that puts it back (2026-12-23).
+describe('a card taken up out of the hand', () => {
+  const window = box(4, 0, 382, 844), slot = box(8, 720, 88, 122), home = box(4, 612, 132, 183);
+
+  it('stands as the board has it where it covers nothing its move needs', () => {
+    expect(upFrom(home, slot, [box(300, 600, 80, 90)], window)).toBe(home);
+  });
+
+  it.each([['your life', [box(2, 600, 100, 72)]], ['a row of what it is paid with', [box(4, 657, 382, 42)]], ['your life and the buttons', [box(2, 600, 60, 72), box(140, 660, 240, 46)]]])('stands clear of %s, no smaller than it lay there, and in the window', (_, about) => {
+    const to = upFrom(home, slot, about, window);
+    expect(covered(to, about)).toBe(0);
+    expect(to.width).toBeGreaterThanOrEqual(slot.width);
+    expect(to.left).toBeGreaterThanOrEqual(window.left);
+    expect(to.top + to.height).toBeLessThanOrEqual(slot.top + slot.height + 1);
+  });
+
+  it('steps aside before it gets small', () => {
+    expect(upFrom(home, slot, [box(2, 600, 30, 72)], window).width).toBeGreaterThan(120);
   });
 });

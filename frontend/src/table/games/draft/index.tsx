@@ -1,6 +1,7 @@
 import { defineGame } from '../../module';
 import { PACE_MS } from '../../pace';
 import { MagicFace, magic, magicTable, outOf, type MagicBoard } from '../../magic';
+import { blinks } from '../../magic/strikes';
 import { DoorTop, Picture } from './door';
 import { Ending } from './Ending';
 import { intro } from './intro';

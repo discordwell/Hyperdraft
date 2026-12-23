@@ -64,7 +64,7 @@ it('let go before anything was seen, it is one Debt; tapped there, one is asked 
   expect(rest).not.toHaveBeenCalled();
 });
 
-it('says how to take more to one who waits there, until they have pulled once', () => {
+it('shows which way to pull to one who waits there, until they have pulled once', () => {
   const { container, unmount } = render(at({}));
   waits(1500);
   expect(container.querySelector('.fi-pump em')).not.toBeNull();

@@ -4,7 +4,7 @@ import { Place, Thing, useArrival, usePlay } from '../../kit';
 import { place, thing } from '../../kit/acting';
 import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
-import { at, u, usePlan } from './layout';
+import { LEAST, at, least, u, usePlan } from './layout';
 import { Picture } from './Picture';
 import { Burst, COLOURS, Cup, HauntSign, Heart, Paw, StateSign } from './signs';
 import { MARKS, known, list, type Card, type KinBoard, type Light, type Size } from './types';
@@ -83,9 +83,12 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const states = MARKS.filter((s) => c[s] || then?.[s]);
   const part = front ? plan.part.front : plan.part.bench;
   const num = front ? plan.num.front : plan.num.bench;
+  const numeral = front ? u(num) : least(num, LEAST.num);
   const sign = front ? plan.sign.front : plan.sign.bench;
   const out = half.faces === 1 ? -1 : 1; // the side away from the middle: the heart's
   const off = (x: number, y: number): CSSProperties => ({ left: `calc(50% + ${u(x)})`, top: `calc(100% + ${u(y)})` });
+  /** On the bench they stand under it: on one side of its middle, or in it. */
+  const under = (side: number, down = least(plan.under.heart, LEAST.heart)): CSSProperties => ({ left: `calc(50% + ${side} * ${least(plan.under.apart, LEAST.apart)})`, top: `calc(100% + ${down})` });
   const beat = play.table.beat;
   // It comes, grows and strikes in a way of its own (Fx.tsx), and the frame does not slide it.
   const step = play.table.coming ?? play.table.step;
@@ -112,14 +115,14 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
         style={{ width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` }} />}
       {vast ? <span className="kin-behind" style={{ height: u(h - cut) }}>{figure}</span> : figure}
       {struck && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{health - left}</b></span>}
-      <span className="kin-cups" data-rows={rows} style={{ ...off(front ? plan.cups[0] : 0, front ? plan.cups[1] : plan.under.cups), width: u(room), '--c': u(cup) } as CSSProperties}>
+      <span className="kin-cups" data-rows={rows} style={{ ...(front ? off(...plan.cups) : under(0, least(plan.under.cups, LEAST.cups))), width: u(room), '--c': u(cup) } as CSSProperties}>
         {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}
       </span>
       <Life id={id} ghost={ghost} health={health} left={left} most={most} falls={falls}
-        style={{ ...off(front ? out * plan.heart[0] : best ? out * plan.under.apart : 0, front ? plan.heart[1] : plan.under.heart), '--s': u(num) } as CSSProperties} />
+        style={{ ...(front ? off(out * plan.heart[0], plan.heart[1]) : under(best ? out : 0)), '--s': numeral } as CSSProperties} />
       {(front ? attacks : best ? [best] : []).map((a, i, { length }) => { const was = !then || then.form === c.form ? known(now[attacks.indexOf(a)]?.damage) : undefined, n = known(a.damage), comes = was !== undefined && n !== was; return (
         <span key={i} className="kin-at" data-then={n !== was ? '' : undefined}
-          style={{ ...(front ? off(-out * plan.paw[0], plan.paw[1] - (length - 1 - i) * num * 1.12) : off(-out * plan.under.apart, plan.under.heart)), '--s': u(num) } as CSSProperties}>
+          style={{ ...(front ? off(-out * plan.paw[0], plan.paw[1] - (length - 1 - i) * num * 1.12) : under(-out)), '--s': numeral } as CSSProperties}>
           <Paw cost={a.cost} has={list((then ?? c).lights)?.length ?? 0}>{(comes ? was : n) ?? '?'}</Paw>
           {comes && <em className="kin-will" data-way={n === undefined || n > was ? 'up' : 'down'}>{n ?? '?'}</em>}
         </span>

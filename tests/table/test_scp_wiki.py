@@ -1,6 +1,7 @@
 """The rules as the wiki tells them (`src/wiki/scp.py`), each played on the core. Every section of its manual names its test here."""
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -216,3 +217,17 @@ def test_the_board_and_the_wiki_mean_the_same_words():
     assert len(both) >= 6 and [w for w, text in both if there[w] != text] == []
     assert "card-src-cards-scp-${card.side}-" in said and {c.key.module for c in wiki.build().cards} == {
         "src.cards.scp.guards", "src.cards.scp.thieves"}
+
+
+def test_every_card_says_what_it_is_for_in_signs_with_the_numbers_of_its_text():
+    """The table draws no sentence on a card, only signs and numbers (`uses.json`): none is missing, and no number is another
+    than the one its words have."""
+    uses = json.loads(client_source("games/scp/uses.json"))
+    cards = {c.name: c for d in SITES + CREWS for c in (d.boss, *d.cards)}
+    spent = {text: c for c in C.BOOK.values() if (text := c.on.get("spent"))}
+    known = {c.name: c.text for c in C.BOOK.values()} | {text: text for text in spent}
+    assert set(cards) <= set(uses) and set(uses) == set(known)
+    wrong = [(name, n) for name, signs in uses.items() for n in re.findall(r"\d+", signs)
+             if n not in re.findall(r"\d+", known[name]) and not (n == "1" and re.search(r"\b(a|one|first)\b", known[name], re.I))]
+    assert wrong == []
+    assert [name for name, signs in uses.items() if not signs and known[name] and name not in {"The Defector in Blue"} | set(spent)] == []

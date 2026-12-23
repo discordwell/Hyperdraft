@@ -34,4 +34,5 @@
 .t-table[data-game=clankers] .t-read .clk-layers li { grid-template-columns: 1fr auto auto 38px; gap: 5px; padding: 2px 6px 2px 8px; border: 0; border-radius: 3px; background: rgb(0 0 0 / .2); font: 600 16.5px/1.05 var(--t-display); }
 .t-table[data-game=clankers] .t-read .clk-layers li:first-child { background: rgb(255 211 92 / .2); }
 .t-table[data-game=clankers] .t-read .clk-layers .clk-sign { font-size: 12.5px; }
+.t-table[data-game=clankers] .t-read .clk-layers .clk-does { position: static; display: inline-block; vertical-align: -.75em; margin: 0 6px 0 0; font-size: 9.5px; filter: none; }
 .t-table[data-game=clankers] .t-read .clk-layers small { font-size: 16px; }

@@ -29,7 +29,7 @@ import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
 import { dyesOf, manaOf, sizeOf } from './cut';
 import { laidDown } from './returns';
-import { banners, abreast, outside, cluster, inTwo, layout, line, rows, under, type Body, type Layout, type Spot } from './layout';
+import { amid, banners, abreast, outside, cluster, inTwo, layout, line, rows, under, type Body, type Layout, type Spot, type Taken } from './layout';
 
 const SIDES = ['foe', 'you'] as const;
 const DESK = layout(1728, 894);
@@ -388,6 +388,9 @@ function heldUp(id: string, l: Layout): Read | null {
   return { at: `translate(${u((r.left + r.width / 2 - home.left) / l.u - 80)}, ${u((r.top + r.height / 2 - home.top) / l.u - 109)}) scale(${(r.width / l.u / 160).toFixed(3)})`, goal: boundFor(box), stirs: goingsOf(face) };
 }
 
+/** With what is written under them. */
+const takes = ({ spot: { x, y, k } }: Stand, { w, h }: { w: number; h: number }, aimed: boolean): Taken => ({ x0: x - Math.max(44, (w * k) / 2), x1: x + Math.max(44, (w * k) / 2), y0: y - h * k, y1: y + 34, counts: aimed ? 4 : 1 });
+
 /** Spells and abilities on their way; of several, in which order they will happen. */
 function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] }) {
   const { board, table, card, el } = usePlay<MagicBoard>(), asks = table.yours || table.lookingBack;
@@ -416,11 +419,12 @@ function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] 
   }
   // What one of theirs that stands there does by itself comes out of it: a second card for it lies there only while you may answer.
   const there = (it: MagicBoard['stack'][number]) => !table.yours && it.by === 'foe' && it.kind !== 'spell' && !!it.card && stands.some((s) => s.id === it.card);
-  const stack = board.stack.filter((it) => !there(it)), spot = !full ? l.stack : l.phone ? { x: 318, y: l.lane.you - 40, k: 0.5 } : { x: 178, y: 392, k: 0.72 }, wide = l.phone ? 84 : full ? 74 : 146, most = l.phone ? 300 : full ? 150 : 560;
+  const stack = board.stack.filter((it) => !there(it)), fought = l.phone && stands.some((s) => s.fights);
+  const spot = fought ? amid(l, full, stands.filter((s) => !s.ghost).map((s) => takes(s, sizeOf(card(s.id)), !!stack[0]?.targets.includes(s.id)))) : !full ? l.stack : { x: 178, y: 392, k: 0.72 }, wide = l.phone ? 84 : full ? 74 : 146, most = l.phone ? 300 : full ? 150 : 560;
   if (!stack.length) return null;
   // Where it hides least, and least of all what the next one is aimed at.
   const far = l.phone ? 92 : 190, hides = (x: number) => Math.abs(x - spot.x) / far * 0.12 + stands.reduce((sum, s) => sum + Math.max(0, 1 - Math.abs(x - s.spot.x) / far) * (stack[0].targets.includes(s.id) ? 4 : s.who === 'you' ? 1 : 0.3), 0);
-  const x = full ? spot.x : [0, 1, -1, 2, -2].slice(0, l.phone ? 3 : 5).map((k) => spot.x + k * far).reduce((best, at) => (hides(at) < hides(best) - 0.01 ? at : best));
+  const x = full || fought ? spot.x : [0, 1, -1, 2, -2].slice(0, l.phone ? 3 : 5).map((k) => spot.x + k * far).reduce((best, at) => (hides(at) < hides(best) - 0.01 ? at : best));
   const step = Math.min(wide, most / Math.max(1, stack.length - 1)), first = x - (Math.min(stack.length, 4) - 1) * step * 0.5;
   return (
     <div className="ty-stack">
