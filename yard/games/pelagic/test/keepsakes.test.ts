@@ -2,13 +2,17 @@
 // sentence stands above each, and what is expected was worked out from it and the rules alone. A keepsake with no row fails.
 
 import { describe, expect, it } from "vitest";
-import { initialRun, legalActions, relicId, relicPool, seed } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, initialRun, legalActions, relicId, relicPool, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { STARTER } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { manaNow } from "../mechanics/fall/mana.ts";
 import { fallView } from "../mechanics/fall/observe.ts";
-import { fallRunOf } from "../mechanics/state.ts";
+import { kindOf } from "../mechanics/fall/verbs/card.ts";
+import { fallOf, fallRunOf } from "../mechanics/state.ts";
+import { STARTER_CARDS } from "../players/decks.ts";
+import { fightStart } from "../players/record.ts";
 import type { Given, Row } from "./helpers/water.ts";
 import { Water, played, saidAs } from "./helpers/water.ts";
 
@@ -34,8 +38,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "tide-table": [[{}, (w) => w.end(), { also: (w) => expect(w.hand).toHaveLength(2) }], [{}, (w) => w.end().end(), { also: (w) => expect(w.hand).toHaveLength(2 + 2 + 2) }]],
   // The first follower you cast each fight costs 1 less and is Quick.
   "ships-bell": [[{ hand: ["rockfish", "moray"] }, (w) => w.cast("rockfish"), { paid: 1 }], [{ hand: ["rockfish", "rockfish"] }, (w) => w.cast("rockfish").cast("rockfish"), { paid: 1 + 2 }], [{ hand: ["rockfish"] }, (w) => w.cast("rockfish").end([["rockfish", "s"]]), { dealt: 2 }]],
-  // On your first turn you can lay one more source: three.
-  "manganese-heart": [[{ first: "set", hand: ["source-glow", "source-drift", "source-heat"] }, (w) => w.cast("source-glow").cast("source-drift").cast("source-heat"), { sources: 3 }]],
+  // Each fight starts with a source from your deck laid. (The two she may lay on turn 1 come on top of it.)
+  "manganese-heart": [
+    [{ first: "dealt", deck: [...Array(4).fill("source-heat") as string[], ...Array(6).fill("nip") as string[]] }, (w) => w.cast("source-heat").cast("source-heat"), { sources: 3 }],
+    [{ first: "dealt", deck: Array(8).fill("nip") as string[] }, nothing, { sources: 1, also: (w) => expect(w.hand).toEqual(Array(6).fill("nip")) }],
+  ],
   // As your turn ends, each mana you leave unspent heals Maren 1, up to 10 a fight. (The hunter strikes for 4, then 8.)
   "sailors-ledger": [[{}, (w) => { w.state.run.hp -= 30; w.end(); }, { hurt: 30 - 10 + 4 }], [{}, (w) => { w.state.run.hp -= 30; w.end().end(); }, { hurt: 30 - 10 + 4 + 8 }]],
 
@@ -339,6 +346,20 @@ it("Jawbone gives no Gulp to a ghost, which eats nothing", () => {
 });
 
 // Regression (one of four players at a whole run, 2026-12-23): nothing told a Bill Chip already used from one still to come.
+it("the Manganese Heart's source is any of her deck's, gives its mana on turn 1, and takes nothing from the hand or from what she may lay", () => {
+  const laid = new Set<string>();
+  for (let n = 1; n <= 12; n++) {
+    const state = fightStart(game, { fight: "a1-mackerel", seed: n, deck: { cards: STARTER_CARDS, keepsakes: ["manganese-heart"], act: 1 } });
+    const es = encSim({ game, state, log: createLog(false) });
+    const s = fallOf(es)!;
+    const sources = es.enc.piles.hand.filter((h) => kindOf(es, h.uid) === "source").length;
+    expect([es.enc.piles.hand.length, s.sources.length, manaNow(s), s.lays]).toEqual([6, 1, 1, 2]);
+    expect([2, 3]).toContain(sources);
+    laid.add(s.sources[0]!.colours.join());
+  }
+  expect(laid.size).toBeGreaterThan(1);
+});
+
 describe("a keepsake that does nothing more this turn is seen as spent", () => {
   const spent = (w: Water): readonly string[] => fallView(w.es, w.s).keepsakes.flatMap((k) => (k.spent ? [k.name] : []));
   it("for a turn, or for the fight", () => {

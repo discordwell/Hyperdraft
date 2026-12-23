@@ -67,6 +67,7 @@ const VERB: Readonly<Record<string, readonly RoleOf[]>> = {
   look: [makes(TERM.look)],
   mana: [makes(TERM.mana)],
   morelay: [reads(TERM.source)],
+  laynext: [reads(TERM.source)],
   regain: [reads(TERM.spent)],
   regain_more: [reads(TERM.spent)],
   regaintrick: [reads(TERM.spent)],
