@@ -66,6 +66,16 @@ test('home again it is whole and in the hand; without fuel it is lost, and out o
   t = press(s, 'end', 'end'); assert.equal(ship(t, 'fighters').fuel, 1); assert.equal(ship(t, 'fighters').ends, 'fuel'); t = press(t, 'end'); assert.deepEqual(rules.see(t).gone, ['fighters']); assert.ok(![...t.hand.map((c) => c.id), ...t.deck, ...t.pile].includes('fighters'))
 })
 
+test('far astern nobody is pushed into anybody by the rim of the board', () => { // 22 December: two Freighters lay in the same place
+  let s = board([['freighter', -9, 8, 0, { held: 99 }], ['freighter', -7, 8, 0, { held: 99 }], ['laden', 20, 20, 1, { held: 99 }]], { at: [6, 8] })
+  for (let i = 0; i < 30; i++) { s = press(s, 'end'); const cells = rules.see(s).foes.flatMap((f) => f.cells).map(String); assert.equal(new Set(cells).size, cells.length, `turn ${s.turn}`) }
+})
+
+test('loose ice is never told while she swings: then only the dear one of its two prices is left', () => { // 23 December: 2284 of 18781 falls
+  const [id] = Object.keys(rules.PLACE_OF).filter((k) => rules.PLACE_OF[k].falls?.every); if (!id) return
+  for (let seed = 1; seed < 20; seed++) { let s = rules.start(seed, id, 'regular'); for (let i = 0; i < 12 && !rules.over(s); i++) { const was = rules.see(s).falls.map((q) => q.id); if (rules.legal(s).some((k) => k.key === 'wheel:1')) s = press(s, 'wheel:1'); s = press(s, 'end'); const v = rules.see(s); if (v.falls.some((q) => q.kind === 'ice' && !was.includes(q.id))) assert.ok(!s.helm, 'she is swinging') } }
+})
+
 test('a card says the numbers it plays by', () => {
   const COUNT = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, eight: 8 }
   for (const [id, K] of Object.entries(CARDS)) { const { text } = WORDS.cards[id], says = (re) => { const m = text.match(re)?.[1]; return m === undefined ? undefined : COUNT[m] ?? Number(m) }
