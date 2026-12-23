@@ -23,7 +23,7 @@ import { edit, endTurn as endTurnIn, fightOf, read } from "../../test/helpers/fi
 import { lineFor, unhurt } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
-import { Sticker, rideHurts, rideLines } from "../line.tsx";
+import { LandMark, Sticker, rideHurts, rideLines } from "../line.tsx";
 import type { End, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -135,5 +135,21 @@ describe("RIDE ON's number", () => {
     const said = rideLines(ride, s.run.hp);
     expect(said.filter((x) => /^Hits take|^They close in|^You wipe out/.test(x))).toHaveLength(3);
     expect(said.join(" ")).toContain(`They close in for ${of("closes")}`);
+  });
+});
+
+// Regression (2026-12-23, seen on a phone at the Last Park): the row of what the Receiver takes stood under a narrow LAND and
+// pushed it up over the line's counts, so that neither was read.
+describe("LAND on a phone", () => {
+  const s = lineFor(fightOf(game, fight("a1-example"), STARTER), 12);
+  const land = { ...turnOf(s)!.ends.find((e) => e.kind === "land")!, collects: { n: 78, blow: { n: 46, times: 1 } } };
+  const drawn = (w: number): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(LandMark, { end: land, rect: { x: 0, y: 100, w, h: 32 }, foeHp: 40, name: () => "him", phone: true })));
+
+  it("stands where its foe's stone does, with what the Receiver takes on it only where that has room", () => {
+    for (const [w, takes] of [[72, false], [96, false], [130, true]] as const) {
+      const m = drawn(w);
+      expect(m, `${w}`).toMatch(/<button[^>]*top:100px[^>]*height:32px/);
+      expect(m.includes("data-land-collects"), `${w}`).toBe(takes);
+    }
   });
 });
