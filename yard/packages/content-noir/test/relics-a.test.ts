@@ -16,7 +16,7 @@ import { vocabGame } from "./verify/vocab-content.ts";
 const mine = [...archetypeRelics, ...drinkingRelics].filter(notSample);
 
 const G: Game = {
-  content: { ...vocabGame.content, relics: indexById([...Object.values(vocabGame.content.relics).filter((r) => !mine.includes(r)), ...mine]) },
+  content: { ...vocabGame.content, relics: indexById([...Object.values(vocabGame.content.relics).filter((r) => !mine.some((m) => m.id === r.id)), ...mine]) },
   rules: vocabGame.rules,
   // The game's own words, as its relics print them (a flee counts as a defeat, Words.defeated).
   words: noirWords,
