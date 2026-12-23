@@ -192,7 +192,7 @@ export class Stage {
   private lit: View | null = null; // whose light there is
   private next: { light: NonNullable<Told['light']>; view: View } | null = null; // and what comes after the land that is being painted
   private skyKey = '';
-  private front = 0;
+  private sheet = 0; // which of the two skies is seen
   private jolts: { t: number; by: number }[] = [];
   private wayOf: [number, number] = [1, 0]; // of the last blow: what it goes on to gives way the same way
   /** The pace of the match, ms. */
@@ -1016,16 +1016,16 @@ export class Stage {
     const key = [view.hour, view.station, places.w, places.h].join();
     if (key === this.skyKey) return;
     this.skyKey = key;
-    this.front ^= 1;
+    this.sheet ^= 1;
     const { w, h, phone } = places;
     const { x, y, r } = places.sun(view.station);
     const cloud = (list: number[][]) => list.map(([x, y, wide, seed]) => [x * w, y, wide, seed]);
-    paintSky(this.skyCanvas[this.front], w, h, SKY[view.hour], {
+    paintSky(this.skyCanvas[this.sheet], w, h, SKY[view.hour], {
       px: phone ? 3 : 4, horizon: phone ? h * 0.18 : h * 0.3, at: [x, y], r, far: phone ? 0.6 : 1,
       clouds: phone ? cloud([[0.05, 34, 110, 1], [0.64, 60, 130, 2]]) : cloud([[0.19, 38, 210, 1], [0.58, 20, 260, 2], [0.75, 86, 170, 3], [0.37, 96, 190, 4], [0.02, 24, 170, 5], [0.87, 28, 200, 7]]),
     });
-    this.skyCanvas[this.front].style.opacity = '1';
-    this.skyCanvas[this.front ^ 1].style.opacity = '0';
+    this.skyCanvas[this.sheet].style.opacity = '1';
+    this.skyCanvas[this.sheet ^ 1].style.opacity = '0';
   }
 
   private beat(pose: Record<string, { r?: number[]; t?: number[] }>, s: number) {
