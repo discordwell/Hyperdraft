@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cell, W } from '../shadow/core.mjs'
@@ -11,7 +12,9 @@ import { shipIn } from '../shadow/ships.mjs'
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).map((e) => join(cache, d, e, 'chrome'))).find(existsSync) : undefined
-const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const launch = () => chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+/** Each case has a browser of its own, and all it has opened ends with it: a page left open goes on drawing, and with twenty of them the last cases got no page at all (23 December). */
+const own = new AsyncLocalStorage(), browser = { newPage: (...how) => own.getStore().newPage(...how) }
 
 /** In the page: a road that sails into a fight with its next key, and that fight one End away from won. */
 const helpers = () => {
@@ -438,7 +441,14 @@ const CASES = {
   },
 }
 const does = async ([name, go]) => {
-  const page = await browser.newPage({ viewport: { width: 1000, height: 540 } }), errors = []; page.on('pageerror', (e) => errors.push(e.message)); await page.addInitScript(helpers)
-  try { page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 }); const r = await go(page); return [name, r === true && errors.length ? errors[0] : r] } catch (e) { return [name, e.message.split('\n')[0]] } finally { await page.close() }
+  const mine = await launch(), t = Date.now()
+  const r = await own.run(mine, async () => {
+    try {
+      const page = await browser.newPage({ viewport: { width: 1000, height: 540 } }), errors = []; page.on('pageerror', (e) => errors.push(e.message)); await page.addInitScript(helpers)
+      page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 }); const r = await go(page); return r === true && errors.length ? errors[0] : r
+    } catch (e) { return e.message.split('\n')[0] } finally { await mine.close() }
+  })
+  console.log(r === true ? 'holds ' : 'FAILS ', name, r === true ? '' : `: ${r}`, `(${Math.round((Date.now() - t) / 1000)} s)`); return r === true
 }
-try { const all = [], left = Object.entries(CASES).filter(([name]) => name.includes(process.argv[3] ?? '')); await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) all.push(await does(left.shift())) })); for (const [name, r] of all) console.log(r === true ? 'holds ' : 'FAILS ', name, r === true ? '' : `: ${r}`); process.exitCode = all.every(([, r]) => r === true) ? 0 : 1 } finally { await browser.close() }
+const held = [], left = Object.entries(CASES).filter(([name]) => name.includes(process.argv[3] ?? ''))
+await Promise.all([0, 1, 2, 3].map(async () => { while (left.length) held.push(await does(left.shift())) })); process.exitCode = held.every(Boolean) ? 0 : 1
