@@ -40,8 +40,14 @@ export function opened(id: string): void {
 
 export const unseen = (id: string, news: News | null | undefined): string | null => (news && Date.parse(news.at) > (opens()[id] ?? opens()[FIRST] ?? 0) ? news.said : null);
 
+/** The line without "polish:" before it, the workshop's word, which the releases of 2026-12-23 still say. */
+const plainly = (said: string): string => {
+  const line = said.trim(), rest = line.replace(/^polish:\s*/i, '');
+  return rest === line ? line : rest.charAt(0).toUpperCase() + rest.slice(1);
+};
+
 /** A game's news as its release says it: `{said, at}`, or the bare line, which came with the build of `built`. */
 export function newsOf(told: unknown, built: unknown): News | null {
   const { said, at } = typeof told === 'string' ? { said: told, at: built } : (told ?? {}) as Partial<Record<keyof News, unknown>>;
-  return typeof said === 'string' && said.trim() && typeof at === 'string' && !Number.isNaN(Date.parse(at)) ? { said: said.trim(), at } : null;
+  return typeof said === 'string' && plainly(said) && typeof at === 'string' && !Number.isNaN(Date.parse(at)) ? { said: plainly(said), at } : null;
 }
