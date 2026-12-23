@@ -22,10 +22,11 @@ export const WORDS = {
   cards, parts: given.parts, ground: given.ground, // ground: of each act, in a sentence
   /** How a match ends that nobody wins outright, said where it is seen: v is what `see` gives. of: the last turn. half: with so much hull left he is beaten. here: said at the wall in his hull behind which nothing need be taken. gone: what End turn says on the last turn.
    *  soon: what End turn says in the two before it, the turn as it would leave him: 'away in 3', 'beaten in 3' (the lead's words, 2026-12-23). A short fight has a last turn too, and no wall. One who stays has none of it: null. */
+  half: (hull) => Math.floor(hull / 2), here: (turn) => `Down to here by turn ${turn} and he is beaten`, // (the lead's words, 2026-12-23)
   lasts(v) {
     if (v.left == null) return null
-    const of = v.turn + v.left - 1, half = v.him ? Math.floor(v.him.hullMax / 2) : 0, near = v.left > 1 && v.left <= 3
-    return { of, half, near: v.left <= 4, ...(v.him && { here: `Down to here by turn ${of} and he is beaten` /* the lead's words, 2026-12-23 */, when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? `they break off in ${v.left}` : `${hull <= half ? 'beaten' : 'away'} in ${v.left}`) }
+    const of = v.turn + v.left - 1, half = v.him ? this.half(v.him.hullMax) : 0, near = v.left > 1 && v.left <= 3
+    return { of, half, near: v.left <= 4, ...(v.him && { here: this.here(of), when: `${v.chase == null ? '' : v.turn < v.chase ? `From turn ${v.chase} on he comes for her, one space faster than she goes. ` : 'He goes one space faster than she does. '}He breaks off after turn ${of}.` }), soon: (hull) => (!near ? null : !v.him ? `they break off in ${v.left}` : `${hull <= half ? 'beaten' : 'away'} in ${v.left}`) }
   },
   most: (n) => `One turn costs at most ${n} hull: as far as the yellow mark.`, // Bulkheads, his or hers
   gone: { won: 'He breaks off, beaten', away: 'He gets away' },
