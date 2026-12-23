@@ -7,7 +7,7 @@
 // values, the two beats no event voices (his honk as a play's scare starts, a thing's lunge as its move does), and a bed
 // by the kind of page, the floor the run is on and whether the fight is a boss's.
 
-import type { AudioBed, AudioSound, BedAt, GameAudio } from "../../../packages/shell/src/game.ts";
+import type { AudioBed, AudioSound, BedAt, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
@@ -16,7 +16,7 @@ import { PATCHES } from "../audio/patches.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastObs, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
-import { moveOf } from "./turns.ts";
+import { endOf, moveOf } from "./turns.ts";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
 export const takeSeed = (id: BeastSound, variant: number): number => hashString(id) + variant * 7919;
@@ -56,6 +56,13 @@ export function bedAt(o: BeastObs): BedAt {
   return { act: o.run.act, boss };
 }
 
+/** What is heard as one page, or what lies over it, becomes the next, both by the shell's names; null for a turn with no sound of its own. */
+function turnSound(from: string, to: string, lost = false): SoundAsk | null {
+  const [a, b] = [endOf(from), endOf(to)];
+  const move = a === null || b === null ? null : moveOf(a, b, lost);
+  return move === null ? null : TURN_SOUND[move];
+}
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   return {
     sounds: SOUND_TABLE,
@@ -67,10 +74,16 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
     },
-    page: (from, to, o) => {
-      const move = moveOf(from, to, o?.screen.view === "over" && o.screen.result === "lost");
-      return move === null ? null : TURN_SOUND[move];
+    // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
+    // story laid over a page, and of a run's end.
+    page: (from, to, o) => turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost"),
+    over: (from, to, o) => {
+      // The opening's first picture comes as its page does, and is heard with it.
+      if (to === "intro:0") return null;
+      const page = o?.screen.view === "encounter" ? "fight" : "run";
+      return turnSound(from ?? page, to ?? page);
     },
+    model: (from, to) => (from.scene !== to.scene && to.obs?.screen.view === "over" ? TURN_SOUND.shutter : null),
     // LN673 (2026-12-20): a bed's file is fetched when its bed is first wanted, as block world's are. Regression (the
     // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and
     // the browser fetched all seven beds (about 15 MB) before the run had played one.
