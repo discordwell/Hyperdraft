@@ -572,6 +572,10 @@ test('a captain who comes for her makes one space more than she does from the tu
   s = press(run(s), 'his'); assert.equal(s.him.speed, s.speed); const told = rules.see(s).him.cone.find((c) => !c.by).cells.map(String).sort(), next = rules.step(s, 'end').state
   assert.equal(next.him.speed, next.speed + 1); assert.deepEqual(rules.see(press(run(next), 'his')).him.then.cells.map(String).sort(), told)
 })
+test('who comes later to a captain comes on the turn it is due, and is told for two turns before', () => { // 23 December: with nobody else out it came at once, as in a fight with small foes alone
+  let s = rules.start(2, 'match.crossing'); const seen = []; while (s.turn < 4) { seen.push([s.foes.length, rules.see(s).comes[0]?.in ?? 0]); s = rules.step(press(s, 'his:'), 'end').state }
+  assert.deepEqual(seen, [[0, 2], [0, 1], [1, 0]])
+})
 test('what a side hits is told when the guns of that bay have fired, one bay after the other', () => { // 2026-12-23: how strong a shot was stood in the place of when it lands, and three bays of his were hit in one moment
   const s = rules.start(5, 'match.headlong'), h = s.him, gun = { card: 'gun', what: 'gun', hull: 1 }; Object.assign(s, { helm: null, rubble: [], face: 0, bays: [null, null, null, { ...gun }, { ...gun }, { ...gun }] }); Object.assign(h, { helm: null, face: 2, x: s.x, y: s.y + 5, bays: [null, null, null, { card: 'torpedo', what: 'torpedo', hull: 1 }, { card: 'corvette', what: 'out', hull: 2 }, { ...gun }], hand: [], deck: [], dash: 0 })
   const before = press(press(s, 'his'), 'fire'), side = acts(rules.step(before, 'end').events, bodies(rules.see(before))).find((a) => a.do === 'side' && a.id === 'me'), hits = side.does.filter((d) => d.t === 'hit')

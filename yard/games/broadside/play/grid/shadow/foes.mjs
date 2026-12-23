@@ -248,7 +248,7 @@ export function moves(s, f, g, to, me = 10 + s.foes.indexOf(f), on = 1) {
 function spotted(s, { t, kind, from: [a, o, r] }) { const n = FOES[kind].wide, [x, y] = cell(s, a, o); return { t, kind, x: Math.max(0, Math.min(W - n, x)), y: Math.max(0, Math.min(H - n, y)), face: (s.face + r) % 4 } }
 export function spot(s) { s.late = s.late.map((q) => (q.from && q.t - s.turn < RULES.told ? spotted(s, q) : q)) }
 export function come(s) { // who is due comes on; when something lies there, as near to it as there is room
-  for (const q of s.late.slice()) if (q.t <= s.turn || !s.foes.length) {
+  for (const q of s.late.slice()) if (q.t <= s.turn || (!s.him && !s.foes.length)) { // with nobody left the next one comes at once; in a match he is there, and who comes to him comes when it is due
     const p = q.from ? spotted(s, q) : q, g = grid(s), z = FOES[q.kind].wide; let x = 0, y = 0, far = 999; for (let a = 0; a <= W - z; a++) for (let b = 0; b <= H - z; b++) { const d = Math.abs(a - p.x) + Math.abs(b - p.y); if (d < far && free(g, a, b, z)) { far = d; x = a; y = b } }
     s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f), due: 1 }); trips(s, f)
   }
