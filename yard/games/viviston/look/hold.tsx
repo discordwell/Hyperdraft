@@ -23,6 +23,7 @@ import { pace } from "../client/move/pace.ts";
 import type { Will } from "../client/point.ts";
 import { point } from "../client/point.ts";
 import type { Mark as Place } from "../client/ship.ts";
+import { sound } from "../client/sound/mouth.ts";
 import { useCarry } from "./carry.tsx";
 import type { InHand } from "./hands.tsx";
 import { Hands } from "./hands.tsx";
@@ -77,6 +78,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
     point.at({ maybe: card === null ? null : { is: "card", card }, card: now === null ? card : null, will: goal !== null ? wills[goal] : card !== null && page.graft.open ? wills.ribs : null });
     return () => point.leave();
   }, [looked?.id, now === null, goal]);
+  useEffect(() => { if (goal === "mouth") sound.gapes(); }, [goal]);
   /** What she eats goes to her mouth, what is left of a wreck away; a part that she builds in has a way of its own (`move/arrive.tsx`). */
   const leaves = (id: string): { readonly to: Spot | null } | null => {
     const [verb, wreck, card] = took.current?.key.split(":") ?? [], [mine, find] = id.split(":");
@@ -105,7 +107,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
             </span>
           ))}
         </section>
-        {waiting.map((t) => <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(now === null ? {} : { "data-off": "" })} style={placed(t.all)} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} /><b>{nameOf(t.foe)}</b>{worth}</button>)}
+        {waiting.map((t) => <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(now === null ? {} : { "data-off": "" })} style={{ ...placed(t.all), "--wide": `${t.thing.w}px` } as CSSProperties} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} /><b>{nameOf(t.foe)}</b>{worth}</button>)}
         <Goals looked={looked} lifted={now !== null} goal={goal} can={can} box={box} obs={obs} says={{
           ribs: <>{looked?.card != null && faceOf(looked.card).name}{page.graft.overboard && <small><Exchange obs={obs} room={page.graft} /></small>}</>,
           mouth: <><Mark name="blood" size={phone ? 13 : 19} />{obs.blood} → <u>{obs.blood + page.eat}</u>{page.feasts && page.strip.n > 0 && <><Box i={obs.containers} racks={obs.racks.all} size={phone ? 9 : 14} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>}</>,
@@ -141,7 +143,7 @@ const inHand = (t: HandSpot): InHand => ({ id: t.id, thing: t.thing, arm: t.arm,
 
 /** What a part is called, how strong it holds and what it does, over the hand that has it. */
 function Told({ card, t, phone }: { readonly card: CardOffer; readonly t: HandSpot; readonly phone: boolean }) {
-  const face = faceOf(card), size = lettersIn(face, t.all.w - 6, t.words, phone ? 8.5 : 16, phone ? 12 : 18, true, 1.4) || (phone ? 8.5 : 16);
+  const face = faceOf(card), size = lettersIn(face, t.all.w - 6, t.words, phone ? 12 : 16, phone ? 13 : 18, true, 1.4) || (phone ? 12 : 16);
   return <span className="hf-hold-told" style={{ fontSize: size }}><b>{face.name}</b>{face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span></span>;
 }
 /** The thing itself, as the page knows it: what is seen is drawn in her hand (`Hands`), and goes with it. */
