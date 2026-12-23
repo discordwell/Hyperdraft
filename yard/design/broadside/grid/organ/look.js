@@ -182,7 +182,13 @@ export const bodyMat = (kind) => lit({
         if(age < -1.01){ float ice1 = clamp(-1.0 - age, 0.0, 1.0), hang = soft(vec2(vAt.x*0.55, y*0.09 + 5.0)), rim1 = smoothstep(0.0, 0.22, ice1*1.25 - 0.55*(1.0 - y/H) - 0.35*hang); al = mix(al, vec3(0.62, 0.80, 0.96)*(0.55 + 0.75*hang), rim1); metal *= 1.0 - rim1; gloss = mix(gloss, 0.9, rim1); em = mix(em, vec3(0.05, 0.13, 0.22)*(0.5 + hang), rim1); } // a Water Boat has been at it: ice over the mouths, hanging down between the pipes, and no light comes through
         if(age >= 0.0) em += (m > 6.5 ? 5.0 : 0.8)*lamp*exp(-age*2.6)*(0.3 + 0.7*y/H);
       #endif
-      #ifdef GUN
+      #ifdef GREAT
+        { float y = vI.y, L = vI.z, air = smoothstep(0.80, 1.0, vAir.x), age = vAir.y, wy = fwidth(y); vec2 g = vec2(vUV.x*L, y); bool bore = m > 6.5 && m < 7.5; float bands = seamed(y, 3.1, 0.35, wy), wear = soft(vec2(vUV.x*L*0.5 + vAt.x, y*0.22)), up2 = smoothstep(0.80, 1.05, N.y + 0.35*(wear - 0.5));
+          al = mix(vec3(0.052, 0.062, 0.088)*(0.65 + 0.8*wear), vec3(0.34, 0.41, 0.50), 0.45*up2)*(1.0 - 0.45*bands); metal = 0.30; gloss = 0.50; /* black iron in hoops, and snow along the top of it */ if(m < 1.5){ al = mix(vec3(0.11, 0.13, 0.17), vec3(0.62, 0.40, 0.16), air); metal = 0.8; } /* gold only where one is loaded */
+          vec2 c = vec2(vUV.x*L/1.3, y/0.9), id = floor(c); float some = step(0.90, hash(id + floor(vAt.x)))*smoothstep(0.42, 0.2, abs(fract(c.x) - 0.5))*smoothstep(0.42, 0.2, abs(fract(c.y) - 0.5))*step(0.13*L, y)*step(y, 0.90*L); em = lamp*some*1.0*h*mix(0.30, 1.0, air); /* who serves it lives on it: a lamp is a house */
+          if(bore){ al = vec3(0.010, 0.012, 0.020); metal = 0.0; em = vec3(1.0, 0.52, 0.18)*2.6*air*(0.75 + 0.25*sin(uT*0.9 + vAt.x*0.03)); } if(age >= 0.0) em += (bore ? vec3(1.0, 0.62, 0.26)*8.0 : vec3(1.0, 0.38, 0.12)*1.1*smoothstep(0.55, 1.0, y/L))*exp(-age*1.2);
+          if(age < -1.01){ float ice1 = clamp(-1.0 - age, 0.0, 1.0)*smoothstep(0.25, 0.55, wear + 0.35*y/L); al = mix(al, vec3(0.62, 0.80, 0.96)*(0.7 + 0.5*wear), ice1); metal *= 1.0 - ice1; em *= 1.0 - ice1; em += vec3(0.04, 0.10, 0.17)*ice1; } }
+      #elif defined(GUN)
         float age = vAir.y, air = smoothstep(0.80, 1.0, vAir.x); al = vec3(1.0, 0.68, 0.28)*mix(1.0, mix(0.42, 1.0, air), board); metal = 1.0; gloss = 0.7; em = al*lamp*(0.16*h + 0.35*air*uHush);
         if(m > 6.5){ al = vec3(0.09, 0.02, 0.03); metal = 0.0; em = vec3(1.0, 0.48, 0.16)*(0.15 + 2.4*air*(0.75 + 0.25*sin(uT*0.9 + vAt.x*0.03)))*(1.0 - 0.88*uNight); } if(age >= 0.0) em += (m > 6.5 ? vec3(1.0, 0.62, 0.26)*8.0 : vec3(1.0, 0.45, 0.15)*0.9*(1.0 - 0.7*uNight))*exp(-age*1.4);
       #endif

@@ -95,7 +95,7 @@ const through = (v, shot) => {
 
 /** One gun, told beside her rail and not on her: a name and a number. Gold counts now, dark counts from next turn. A thin line leads to the gun. */
 function gun(t, g, struck, out, ices) {
-  const sc = t.scene, me = t.seen.me, l = g.side === 'port' ? -1 : 1, f = 3 - g.gun, tug = t.seen.small.some((q) => same(q.at, by(me, f, 2 * l))), at = sc.flat(by(me, f, l * (tug ? 2.62 : 2.1))) // with a tug between, a flat mark, so that it ends before the foe at four cells begins
+  const sc = t.scene, me = t.seen.me, l = g.side === 'port' ? -1 : 1, f = 3 - g.gun, tug = t.seen.small.some((q) => same(q.at, by(me, f, 2 * l))), at = sc.flat(by(me, f, l * (tug || l < 0 ? 2.62 : 2.1))) // with a tug between, a flat mark, so that it ends before the foe at four cells begins. To port it stands clear of the muzzles, which one sees over her there
   if (ices || g.ice) { const q = sc.poly(g.cell, 0.66); if (g.ice) sc.high.poly(q, '#9fe4ff', 0.5, sc.UP + 0.4); q.forEach((p, i) => sc.high.line([p, q[(i + 1) % 4]], 3, '#9fe4ff', 1, { y: sc.UP + 0.5, ...(g.ice ? {} : { dash: 6 }) })) } // shut with ice, or about to be
   if (!g.id && g.ice) { t.tag(at, 0, t.root.classList.contains('phone') ? g.ice : WORDS.iced(g.ice), 'bare ice'); return }
   if (!g.id) { if (g.open && performance.now() < speaks) return; const q = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(q, '#ff2d62', 0.35, sc.UP + 0.3); else q.forEach((p, i) => sc.high.line([p, q[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); t.tag(at, 0, g.open ? 'fired' : g.gun, `bare${g.open ? ' open' : ''}`); return }
