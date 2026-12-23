@@ -1,49 +1,53 @@
-// What each of her eyes does: what it looks at, and how far its lids are open (asked for so, 2026-12-23). Every look says something: whose blow comes and where it lands, what one points at, that it hurt, that all is quiet. Nothing here draws (`eye.ts`).
+// What each of her eyes does: what it looks at, and how much is seen of it (asked for so, 2026-12-23). Every look says something: whose blow comes and where it lands, what one points at, which hand works, that it hurt, that all is quiet. An eye that has nothing new stays where it is. Nothing here draws (`eye.ts`).
 import type { Sees } from '../client/ship.ts';
 import type { Reach, Spot } from '../client/fight/arms-types.ts';
 
-/** What her arms do in this picture: where each of them leaves her, and its palm. Whoever draws them says it (`index.ts`). */
-export const atWork: { arms: readonly Pick<Reach, 'root' | 'palm'>[] } = { arms: [] };
+/** What her arms do in this picture. Whoever draws them says it (`index.ts`). */
+export type AtWork = Pick<Reach, 'id' | 'root' | 'palm' | 'on' | 'limp' | 'tired'>;
+export const atWork: { arms: readonly AtWork[] } = { arms: [] };
 
-/** One of her eyes as it is now: where its iris stands on the ball, -1 to 1 each way, and how far each lid is open, 0 shut, 1 as it is painted. */
-export type Look = { readonly x: number; readonly y: number; readonly up: number; readonly low: number };
-/** What is told with each picture. `eyes`: the middle of each in the window, the great ones first; `wide`: of an opening there. */
-export type Now = { readonly t: number; readonly eyes: readonly (Spot & { readonly wide: number })[]; readonly sees: Sees | null; readonly pointer: Spot | null; /** The pointer is over her. */ readonly onHer: boolean };
+/** The great one at the side of her head, one of those at her brow, or one that belongs to an arm (asked for so, 2026-12-23). */
+export type Kind = 'side' | 'brow' | 'arm';
+/** One of her eyes as it is now: where its iris stands behind its pane, -1 to 1 each way, and how much is seen of it, 0 a dark pane to 1. */
+export type Look = { readonly x: number; readonly y: number; readonly open: number };
+/** What is told with each picture. `eyes`: the middle of each pane in the window, and how wide it is there. */
+export type Now = { readonly t: number; readonly eyes: readonly (Spot & { readonly wide: number })[]; readonly sees: Sees | null; readonly pointer: Spot | null };
 
 /** How fast an eye turns: to what is shown to it, to a ship and its rib, and after the pointer. */
-const AT_ONCE = 9, WATCHES = 4.2, LAZY = 1.9;
-/** Seconds: on a ship, on the rib it will hit. */
-const ON_SHIP = 2.6, ON_RIB = 1.1;
+const AT_ONCE = 9, WATCHES = 4.2, LAZY = 2.4;
+/** Seconds that it looks at the rib a ship will hit, when it has seen the ship. */
+const ON_SHIP = 0.8, ON_RIB = 1.1;
 /** A blow of so much is a heavy one. */
 const HEAVY = 12;
-/** Seconds for which she narrows her eyes, and keeps one shut. */
+/** Seconds for which her eyes are dim when it hurts, and for which one is dark. */
 const HURTS = 0.8, SHUTS = 1.3;
-/** Seconds of quiet until the first of them shuts, and between two; and from her death on, until the last one shuts. */
+/** Seconds of quiet until the first of them goes dark, and between two; and from her death on, until the last one does. */
 const TIRED = 20, NEXT = 4, LAST = 9;
-/** Seconds that a lid takes to come down and go up again. */
+/** Seconds that a pane takes to go dark, stays so, and takes to come back. */
 const BLINK = [0.13, 0.07, 0.3] as const;
-/** So far the pointer has to go to wake her, in widths of a great eye. */
+/** So far the pointer has to go to be something new, in widths of the first eye. */
 const STIRS = 0.8;
-/** Awake they are as they are painted, for her lids are heavy, the one a little lower than the other; and wide open, tired and narrow. */
-const AWAKE = 1, UNLIKE = 0.12, WIDE = 1.14, TIRES = 0.5, NARROW = 0.42;
+/** How much is seen of an eye that gets tired, and of one that hurts. */
+const TIRES = 0.6, NARROW = 0.42;
+/** A hand works when its palm goes faster than so many widths of an eye in a second, and for so long after. */
+const FAST = 1.5, RESTS = 0.5;
 
-type One = { x: number; y: number; up: number; low: number; aim: Spot | null; readonly lag: number; looked: number; wakes: number; shut: number };
+type One = { x: number; y: number; open: number; aim: Spot | null; rate: number; readonly lag: number; looked: number; wakes: number; shut: number };
 const ease = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);
 const far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
-/** The index of the nearest of them to a place. */
-const nearest = (all: readonly Spot[], to: Spot): number => all.reduce((best, q, i) => (far(q, to) < far(all[best]!, to) ? i : best), 0);
 
 export class Gaze {
-  private readonly all: One[]; private readonly great: number; private readonly still: boolean; private readonly chance: () => number;
+  private readonly all: One[]; private readonly kinds: readonly Kind[]; private readonly still: boolean; private readonly chance: () => number;
   private then = 0; private hurt = -99; private stirred = 0; private died: number | null = null; private lay: Spot | null = null;
   private blinks: { readonly eye: number; readonly at: number } | null = null; private blinksAt = 4;
-  private watch = ''; private watched: readonly (number | null)[] = [];
-  /** `great`: so many of them are great ones, and the others small, each at the foot of an arm. `still`: they look, and do not slide, blink or get tired. */
-  constructor(great: number, small: number, still: boolean, chance: () => number = Math.random) { this.great = great; this.still = still; this.chance = chance; this.all = Array.from({ length: great + small }, (_, i) => ({ x: 0, y: 0.12, up: AWAKE, low: 1, aim: null, lag: 0.25 + ((i * 0.37) % 0.9), looked: -9, wakes: 0, shut: -99 })); }
+  private watch = ''; private watches = 0; private watched: readonly (number | null)[] = [];
+  private own: readonly (string | null)[] = []; private known = new Set<string>(); private palms = new Map<string, Spot>(); private works: { readonly id: string; readonly at: number } | null = null;
+  /** `still`: they look, and do not glide, blink or get tired. */
+  constructor(kinds: readonly Kind[], still: boolean, chance: () => number = Math.random) { this.kinds = kinds; this.still = still; this.chance = chance; this.all = kinds.map((_, i) => ({ x: 0, y: 0, open: 1, aim: null, rate: LAZY, lag: 0.25 + ((i * 0.37) % 0.9), looked: -9, wakes: 0, shut: -99 })); }
 
   struck(t: number, at: Spot, harm: number, eyes: readonly Spot[]): void {
-    if (harm <= 0 || this.still) return; this.hurt = t; this.stirred = t;
-    if (harm >= HEAVY && eyes.length > 0) this.all[nearest(eyes.slice(0, this.great), at)]!.shut = t;
+    if (harm <= 0 || this.still) return; this.hurt = t; this.stirred = t; if (harm < HEAVY) return;
+    const near = this.all.map((e, i) => ({ e, i })).filter(({ i }) => this.kinds[i] !== 'arm' && eyes[i] !== undefined).sort((a, b) => far(eyes[a.i]!, at) - far(eyes[b.i]!, at))[0]; if (near !== undefined) near.e.shut = t;
   }
   /** `late`: she had died before this page. */
   dies(t: number, late: boolean): void { this.died = t - (late ? LAST - 4 : 0); }
@@ -51,49 +55,59 @@ export class Gaze {
   /** Another page, or she stands elsewhere on it. */
   stirs(t: number): void { this.stirred = t; }
 
-  step({ t, eyes: given, sees, pointer, onHer }: Now): readonly Look[] {
-    const dt = Math.min(0.1, Math.max(0, t - this.then)); this.then = t;
-    const eyes = given.slice(0, this.all.length); if (this.great === 0 || eyes.length < this.all.length) return this.all;
-    const { still, great } = this, heads = eyes.slice(0, great), blows = sees?.blows ?? [], shown = sees?.near ?? (onHer ? pointer : null), all = sees?.all ?? null;
+  step({ t, eyes, sees, pointer }: Now): readonly Look[] {
+    const dt = Math.min(0.1, Math.max(0, t - this.then)), { still, kinds } = this; this.then = t; if (eyes.length < kinds.length || kinds.length === 0) return this.all;
+    const near = sees?.near ?? null, all = sees?.all ?? null, ships = sees?.ships ?? [], hand = this.working(t, dt, eyes[0]!.wide), hands = this.hands(eyes);
+    // The pointer is news when it has gone some way, and then every eye that has nothing better looks there in a time of its own.
     if (pointer !== null && (this.lay === null || far(pointer, this.lay) > STIRS * eyes[0]!.wide)) { this.wakes(t, pointer, eyes); this.lay = pointer; this.stirred = t; }
-    if (sees?.blows !== undefined || sees?.near != null || all !== null) this.stirred = t;
-    this.shares(blows.slice(0, great), heads);
-    const first = shown === null ? -1 : nearest(heads, shown), hands = this.hands(eyes.slice(great)), quiet = t - this.stirred;
+    if (sees?.ships !== undefined || near !== null || all !== null || hand !== null) this.stirred = t;
+    this.shares(t, ships, eyes);
+    const quiet = t - this.stirred;
     // Never two at the same time, and seldom (asked for so, 2026-12-23).
-    if (!still && this.died === null && t > this.blinksAt) { const awake = this.all.flatMap((e, i) => (e.up > 0.5 ? [i] : [])); this.blinksAt = t + 4 + 6 * this.chance(); if (awake.length > 0) this.blinks = { eye: awake[Math.floor(this.chance() * awake.length)]!, at: t }; }
+    if (!still && this.died === null && t > this.blinksAt) { const awake = this.all.flatMap((e, i) => (e.open > 0.5 ? [i] : [])); this.blinksAt = t + 4 + 6 * this.chance(); if (awake.length > 0) this.blinks = { eye: awake[Math.floor(this.chance() * awake.length)]!, at: t }; }
     this.all.forEach((e, i) => {
-      const at = eyes[i]!, small = i >= great, blow = small ? undefined : blows[this.watched[i] ?? -1], hand = small ? hands[i - great] ?? null : null;
-      const [aim, rate] = this.died !== null ? [null, LAZY] : all !== null ? [all, AT_ONCE] : small ? [hand, AT_ONCE] : i === first ? [shown, AT_ONCE] : blow !== undefined ? [still || (t + i * 1.3) % (ON_SHIP + ON_RIB) < ON_SHIP ? blow.from : blow.to, WATCHES] : [this.after(e, pointer, t), LAZY];
-      const d = aim === null ? 1 : far(aim, at) || 1, much = aim === null ? 0 : d / (d + 3 * at.wide), goes = still ? 1 : ease(rate, dt);
-      e.x += (aim === null ? -e.x : ((aim.x - at.x) / d) * much - e.x) * goes; e.y += (aim === null ? 0.12 - e.y : ((aim.y - at.y) / d) * much - e.y) * goes;
-      // Its lids: shut, tired, narrow, wide open, or as they are when she is awake. The upper one goes with the eye.
-      const tires = this.sleeps(i, TIRED, NEXT * this.all.length), narrow = !still && t - this.hurt < HURTS, hit = !still && t - e.shut < SHUTS;
-      const shuts = hit || (small && hand === null) || (this.died !== null ? still || t - this.died > this.sleeps(i, 1.2, (LAST - 1.2) / 2) : !still && (t < e.wakes ? e.up < 0.3 : quiet > tires)), drowsy = !still && this.died === null && quiet > tires - 3;
-      const up = shuts ? 0 : narrow ? NARROW : all !== null ? WIDE : drowsy ? TIRES : AWAKE - UNLIKE * ((i * 0.618) % 1) - 0.12 * e.y, low = shuts ? 0 : narrow ? 0.4 : 1, speed = still ? 1 : ease(hit || narrow ? 16 : up >= e.up ? 3.2 : shuts || drowsy ? 1.1 : 5, dt);
-      e.up += (up - e.up) * speed; e.low += (low - e.low) * speed; if (e.up < 0.012 && up === 0) e.up = 0;
+      const at = eyes[i]!, kind = kinds[i]!, own = kind === 'arm' ? hands[i] ?? null : null, ship = ships[this.watched[i] ?? -1];
+      const look = (to: Spot, rate: number): void => { e.aim = to; e.rate = rate; }, idly = (): void => { if (pointer !== null && (still || t - e.looked > e.lag + 0.5)) { e.looked = t; look(pointer, LAZY); } };
+      if (this.died === null) {
+        if (all !== null) look(all, AT_ONCE);
+        else if (kind === 'arm') { if (own !== null) look(own, AT_ONCE); }
+        else if (kind === 'side') { if (near !== null) look(near, AT_ONCE); else if (hand !== null) look(hand, AT_ONCE); else if (pointer !== null && pointer !== e.aim && (e.rate === LAZY || this.lay === pointer)) idly(); }
+        else if (ship !== undefined) { const since = t - this.watches - i * 0.12; look(!still && ship.onto != null && since > ON_SHIP && since < ON_SHIP + ON_RIB ? ship.onto : ship.at, WATCHES); }
+        else if (near !== null) look(near, WATCHES); else idly();
+      }
+      if (e.aim !== null) { const d = far(e.aim, at) || 1, much = d / (d + 3 * at.wide), goes = still ? 1 : ease(e.rate, dt); e.x += (((e.aim.x - at.x) / d) * much - e.x) * goes; e.y += (((e.aim.y - at.y) / d) * much - e.y) * goes; }
+      const tires = this.sleeps(i, TIRED, NEXT * kinds.length), narrow = !still && t - this.hurt < HURTS, hit = !still && t - e.shut < SHUTS;
+      const shuts = hit || (kind === 'arm' && own === null) || (this.died !== null ? still || t - this.died > this.sleeps(i, 1.2, LAST - 1.2) : !still && (t < e.wakes ? e.open < 0.3 : quiet > tires)), drowsy = !still && this.died === null && quiet > tires - 3;
+      const open = shuts ? 0 : narrow ? NARROW : drowsy ? TIRES : 1; e.open += (open - e.open) * (still ? 1 : ease(hit || narrow ? 16 : open >= e.open ? 3.2 : 1.6, dt)); if (e.open < 0.012 && open === 0) e.open = 0;
     });
     const b = this.blinks; if (b === null) return this.all;
-    const age = t - b.at, [down, stays, opens] = BLINK; if (age >= down + stays + opens) { this.blinks = null; return this.all; }
-    const open = age < down ? 1 - age / down : Math.max(0, age - down - stays) / opens;
-    return this.all.map((e, i) => (i === b.eye ? { ...e, up: e.up * open, low: e.low * (0.4 + 0.6 * open) } : e));
+    const age = t - b.at, [goes, stays, comes] = BLINK; if (age >= goes + stays + comes) { this.blinks = null; return this.all; }
+    const open = age < goes ? 1 - age / goes : Math.max(0, age - goes - stays) / comes;
+    return this.all.map((e, i) => (i === b.eye ? { ...e, open: e.open * open } : e));
   }
-  /** Seconds until this one sleeps: the small ones first, then the great ones, and of those the middle one last. */
-  private sleeps(i: number, first: number, over: number): number { const small = this.all.length - this.great, mid = Math.floor(this.great / 2), turn = i >= this.great ? i - this.great : small + (i === mid ? this.great - 1 : i > mid ? i - 1 : i), last = this.all.length - 1; return first + over * (turn / Math.max(1, last)) * (i === mid && this.died !== null ? 2 : 1); }
+  /** Seconds until this one goes dark: those of the arms first, then those at her brow, and the great one last. */
+  private sleeps(i: number, first: number, over: number): number { const turn = (k: Kind): number => ['arm', 'brow', 'side'].indexOf(k), order = this.kinds.map((k, n) => ({ k, n })).sort((a, b) => turn(a.k) - turn(b.k) || a.n - b.n).findIndex((q) => q.n === i); return first + (over * order) / Math.max(1, this.kinds.length - 1); }
   /** The nearest one wakes at once, and the others after it. */
-  private wakes(t: number, at: Spot, eyes: readonly Spot[]): void { if (this.still) return; eyes.map((q, i) => ({ i, d: far(q, at) })).sort((a, b) => a.d - b.d).forEach(({ i }, n) => { if (this.all[i]!.up < 0.3) this.all[i]!.wakes = t + 0.32 * n; }); }
-  /** Lazily after the pointer: each looks up at a time of its own. */
-  private after(e: One, pointer: Spot | null, t: number): Spot | null { if (this.still || t - e.looked > e.lag + 0.5) { e.looked = t; e.aim = pointer; } return e.aim; }
-  /** Each great eye keeps its ship for as long as that will strike; two never cross. */
-  private shares(blows: readonly { readonly by: string; readonly from: Spot }[], heads: readonly Spot[]): void {
-    const key = blows.map((b) => b.by).join(); if (key === this.watch) return; this.watch = key;
-    const mine: (number | null)[] = heads.map(() => null), along = blows.map((b, i) => ({ i, x: b.from.x })).sort((a, b) => a.x - b.x); if (along.length === 0) { this.watched = mine; return; }
-    // With fewer ships than eyes the ones nearest to them take them.
-    const from = Math.max(0, Math.min(heads.length - along.length, nearest(heads, blows[0]!.from) - along.findIndex((b) => b.i === 0)));
-    along.forEach((b, n) => { mine[from + n] = b.i; }); this.watched = mine;
+  private wakes(t: number, at: Spot, eyes: readonly Spot[]): void { if (this.still) return; eyes.map((q, i) => ({ i, d: far(q, at) })).sort((a, b) => a.d - b.d).forEach(({ i }, n) => { if (this.all[i] !== undefined && this.all[i]!.open < 0.3) this.all[i]!.wakes = t + Math.min(1.6, 0.32 * n); }); }
+  /** Those at her brow share the ships: the one that strikes next is always looked at, each other one by another eye, and what is left of the eyes is on that first one too. Two never cross. */
+  private shares(t: number, ships: NonNullable<Sees['ships']>, eyes: readonly Spot[]): void {
+    const key = ships.map((s) => s.id).join(); if (key === this.watch) return; this.watch = key; this.watches = t;
+    const brow = this.kinds.flatMap((k, i) => (k === 'brow' ? [i] : [])).sort((a, b) => eyes[a]!.x - eyes[b]!.x), mine: (number | null)[] = this.kinds.map(() => null);
+    if (ships.length > 0) brow.map((_, n) => (n < ships.length ? n : 0)).sort((a, b) => ships[a]!.at.x - ships[b]!.at.x).forEach((ship, n) => { mine[brow[n]!] = ship; }); this.watched = mine;
   }
-  /** What each small eye follows: the hand of the arm that grows out nearest to it; null: there is none. */
-  private hands(feet: readonly Spot[]): readonly (Spot | null)[] {
-    const pairs = feet.flatMap((f, i) => atWork.arms.map((arm) => ({ i, arm, d: far(f, arm.root) }))).sort((a, b) => a.d - b.d), out: (Spot | null)[] = feet.map(() => null), had = new Set<unknown>();
-    for (const { i, arm } of pairs) if (out[i] === null && !had.has(arm)) { out[i] = arm.palm; had.add(arm); } return out;
+  /** The palm of the hand that is on its way somewhere; null: they all rest. */
+  private working(t: number, dt: number, wide: number): Spot | null {
+    let most = FAST * wide; for (const a of atWork.arms) { const was = this.palms.get(a.id), fast = was === undefined || dt <= 0 ? 0 : far(a.palm, was) / dt; if (fast > most) { most = fast; this.works = { id: a.id, at: t }; } }
+    this.palms = new Map(atWork.arms.map((a) => [a.id, a.palm])); const w = this.works; return w === null || t - w.at > RESTS ? null : (atWork.arms.find((a) => a.id === w.id)?.palm ?? null);
+  }
+  /** What each eye of an arm looks at: what that arm holds, or its palm; null when the arm is gone or spent. To which arm it belongs is settled when an arm comes, and stays so: each arm has the eye nearest to its foot, and the eyes between two have the nearer one. */
+  private hands(eyes: readonly Spot[]): readonly (Spot | null)[] {
+    const { arms } = atWork, mine = this.kinds.flatMap((k, i) => (k === 'arm' ? [i] : []));
+    if (arms.length === 0) { this.known.clear(); this.own = []; }
+    else if (arms.some((a) => !this.known.has(a.id))) {
+      this.known = new Set(arms.map((a) => a.id)); const own: (string | null)[] = this.kinds.map(() => null), had = new Set<string>(), pairs = mine.flatMap((i) => arms.map((a) => ({ i, id: a.id, d: far(eyes[i]!, a.root) }))).sort((a, b) => a.d - b.d);
+      for (const { i, id } of pairs) if (own[i] === null && !had.has(id)) { own[i] = id; had.add(id); } for (const { i, id } of pairs) own[i] ??= id; this.own = own;
+    }
+    return this.kinds.map((_, i) => { const a = arms.find((q) => q.id === this.own[i]); return a === undefined || a.limp > 0.5 || a.tired > 0.95 ? null : (a.on ?? a.palm); });
   }
 }
