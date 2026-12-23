@@ -387,10 +387,11 @@ export class Stage {
   /** Let go of, a boat goes into the water with all its weight: it dips, throws water aside, and the others feel it. */
   private launched(b: Body, y: number): void {
     const heavy = this.weight(b.card);
-    const w = 0.3 + 0.7 * heavy; // even a drone is seen to go in
+    const w = 0.4 + 0.6 * heavy; // even a drone is seen to go in
+    const long = Math.max(b.long, this.view!.m.boat * 0.66);
     const z = this.view!.m.phone ? 0.6 : 1;
     b.vy += (190 + 330 * heavy) * z;
-    this.blasts.wash({ x: b.x, y: Math.max(y, this.view!.m.water) }, b.long, w, y < this.view!.m.water + 24);
+    this.blasts.wash({ x: b.x, y: Math.max(y, this.view!.m.water) }, long, w, y < this.view!.m.water + 24);
     b.goal = null;
     for (let i = 0; i < 16 + 60 * w; i++) { // off the bow and the stern, and up along the hull
       const side = Math.random() < 0.5 ? -1 : 1;
@@ -1085,6 +1086,8 @@ export class Stage {
   /** The marks it goes down past: each depth says its name as the wreck comes by. */
   private marks(g: CanvasRenderingContext2D, b: Body, m: Metrics): void {
     const y = this.halves(b, m)[0].y;
+    const x = b.x < m.W / 2 ? m.W - m.left : m.lead + (m.phone ? 26 : 50);
+    const at = (x + this.eye.x * this.eye.z) / (1 + this.eye.z); // it keeps its place in the window, however near the eye is
     g.save();
     g.font = `400 ${m.phone ? 34 : 68}px Draft`;
     g.textBaseline = 'middle';
@@ -1093,7 +1096,7 @@ export class Stage {
     for (let d = 1; d < 5; d++) {
       if (m.band[d] < b.y + 8) continue;
       g.globalAlpha = smooth(m.band[d] - m.pitch * 0.5, m.band[d], y) * (1 - smooth(m.band[d] + m.pitch * 0.9, m.band[d] + m.pitch * 2.2, y));
-      if (g.globalAlpha > 0.01) g.fillText(DEPTH_NAMES[d].toUpperCase(), b.x < m.W / 2 ? m.W - m.left : m.lead + (m.phone ? 26 : 50), m.band[d]);
+      if (g.globalAlpha > 0.01) g.fillText(DEPTH_NAMES[d].toUpperCase(), at, m.band[d]);
     }
     g.restore();
   }
