@@ -1,7 +1,7 @@
 // Drift's cards: food made and eaten, growth, and the dead that come back.
 
 import type { Cards } from "./form.ts";
-import { anyOf, cost, follower, maybe, one, trick } from "./form.ts";
+import { anyOf, cost, follower, one, trick } from "./form.ts";
 
 export const DRIFT: Cards = {
   // ---- common ----------------------------------------------------------------------------------------------------
@@ -397,12 +397,12 @@ export const DRIFT: Cards = {
     plain: {
       text: "When it joins, it swallows a kin of any size and grows by its power. When it leaves, the kin comes back.",
       rule: ["joins: swallow(aim or big_kin)", "leaves: spit()"],
-      ask: maybe("kin"),
+      ask: one("kin"),
     },
     practised: {
       text: "When it joins, it swallows a kin of any size and grows by its power. When it leaves, the kin joins you.",
       rule: ["joins: swallow(aim or big_kin)", "leaves: spit(mine=1)"],
-      ask: maybe("kin"),
+      ask: one("kin"),
     },
     fact: "Swallows fish ten times its own weight.",
   }),

@@ -33,7 +33,7 @@ export function forecastText(game: Game, state: GameState, typed: string, foreca
   const name = nameActions(game, state, [parsed.legal])[0]?.name ?? typed;
   const after = observe(game, r.after);
   // In a person's words (T5 r4 looker-rules R8, looker-screen S33): "the foes' turn is not in it" read as a rule.
-  const lines = [`Forecast: ${name}. This changes nothing, and it does not show the foes' turn.`, ...narrate(r.events, obs, after).map((l) => `  > ${l}`)];
+  const lines = [`Forecast: ${name}. This changes nothing, and it does not show the foes' turn.`, ...narrate(r.events, obs, after, { content: game.content }).map((l) => `  > ${l}`)];
   if (after.screen.view === "encounter") {
     // In the game's own words, as the screen's run line and foe rows say them (ask delve A1-forecast-words: "HP" and
     // every foe numbered, where delve says "health" and numbers only twins).

@@ -15,7 +15,7 @@ export const FINGERS_FARROW: Witness = {
     sets: {},
     leaves: [
       "breakthrough", "jack_of_all_trades", "payday", "squeeze", "bourbon", "rotgut", "last_call", "clear_your_head", "kickback", "bathtub_gin", "firewater", "rainy_day_fund", "spare_no_expense", "old_partner",
-      "flashlight", "rap_sheet", "corkscrew", "pawn_ticket", "ashtray", "telephone_slug", "thermos", "gin_mill", "smoked_glasses", "retainer", "late_hours", "violin_case", "iron_liver",
+      "flashlight", "rap_sheet", "corkscrew", "pawn_ticket", "ashtray", "telephone_slug", "thermos", "gin_mill", "smoked_glasses", "retainer", "late_hours", "violin_case", "old_badge", "iron_liver",
     ],
     rules: { draws: DRAWS, playsFree: true },
   },
