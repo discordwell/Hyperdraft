@@ -624,11 +624,11 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       if (!between(at) || g.delta === 0) return [];
       return g.delta > 0 ? [there("scrip.in", GOES.comes, at)] : byHand(at) ? [] : [heard("hand.pay", { gain: -3 })];
     case "cardGained":
-      return between(at) ? lands("card.slide", liesFor(at.before!.inner, { better: [] }) + GOES.flies, at) : [];
+      return between(at) ? lands("hand.deck", liesFor(at.before!.inner, { better: [] }) + GOES.flies, at) : [];
     case "relic":
       return between(at) ? lands("train.couple", GOES.flies, at, { rate: 1.25, gain: -9 }) : [];
     case "cardUpgraded":
-      return between(at) ? [...(byHand(at) ? [] : [heard("lever.notch", { gain: -4 })]), ...lands("card.slide", GOES.turns + GOES.flies, at)] : [];
+      return between(at) ? [...(byHand(at) ? [] : [heard("lever.notch", { gain: -4 })]), ...lands("hand.deck", GOES.turns + GOES.flies, at)] : [];
     case "cardRemoved":
       return between(at) && !byHand(at) ? [heard("card.slide", { rate: 0.8 })] : [];
     // The chart opens over the land a fight was won on: at an act's end once its pictures are gone through, which hold the replay.

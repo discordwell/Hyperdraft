@@ -221,6 +221,8 @@ const SLICE_MS = 5;
 /** A loop written a slice at a time, for the page (`AudioBed.draw`). */
 function drawn(id: string, seconds: number, rate: number, write: (t: Tape) => Generator<void>): Bed {
   return {
+    // Iron on iron is no music: who turns the music down still hears her roll.
+    bus: "effects",
     seconds,
     tail: TAIL,
     rate,
@@ -249,14 +251,14 @@ const JOINTS = 64;
 
 export const ROLL = {
   /** At speed, near: the title, a fight, and what a fight paid. */
-  "roll.near": drawn("roll.near", JOINTS * BEAT, 16_000, (t) => rolling(t, { joints: JOINTS, far: false, level: { wheels: 0.14, cars: 0.1, steam: 0.06, rumble: 0.02, wind: 0.012 } })),
+  "roll.near": drawn("roll.near", JOINTS * BEAT, 16_000, (t) => rolling(t, { joints: JOINTS, far: false, level: { wheels: 0.2, cars: 0.14, steam: 0.06, rumble: 0.02, wind: 0.012 } })),
   /** Over it while she is near her end. */
   "bell.low": { ...drawn("bell.low", 45 * BEAT, 16_000, (t) => bell(t, 45)), layerOf: "roll.near", enters: BEAT },
   /** Over it as an act's boss draws up beside her (client/beds.ts): his wheels, and the Devil's horse. */
   "roll.comes": { ...drawn("roll.comes", COMING * BEAT, 8_000, (t) => comes(t, false)), layerOf: "roll.near", enters: BEAT },
   "roll.rides": { ...drawn("roll.rides", COMING * BEAT, 8_000, (t) => comes(t, true)), layerOf: "roll.near", enters: BEAT },
   /** Over the act's chart: the same train, small and far off. */
-  "roll.far": drawn("roll.far", 56 * BEAT, 12_000, (t) => rolling(t, { joints: 56, far: true, level: { wheels: 0.06, cars: 0.045, steam: 0.016, rumble: 0.012, wind: 0.015 } })),
+  "roll.far": drawn("roll.far", 56 * BEAT, 12_000, (t) => rolling(t, { joints: 56, far: true, level: { wheels: 0.095, cars: 0.07, steam: 0.016, rumble: 0.012, wind: 0.015 } })),
   /** At a stop. */
   "roll.stands": drawn("roll.stands", 43, 16_000, (t) => standing(t, 43)),
   /** After a run that was lost. */

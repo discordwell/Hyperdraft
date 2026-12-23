@@ -5,7 +5,7 @@
 // what is told of a thing is in its first few milliseconds, between 400 and 4000 Hz, where a phone's speaker plays; there is
 // a little weight under it for better ones. Only the start of the run is large.
 //
-// Every one but the start plays on the shell's bus for a page's own sounds, which stands 10 dB under the fight's.
+// All but a few (`LARGE`) play on the shell's bus for a page's own sounds, which stands 10 dB under the fight's.
 
 import type { Patch } from "../../../packages/shell/src/audio/patches.ts";
 import { fx } from "../../../packages/shell/src/audio/patches.ts";
@@ -131,7 +131,8 @@ export const HAND = {
   }),
 
   // A card taken for the deck: the conductor's punch bites through it and opens (going.ts `clipped`), and it is snapped up.
-  "hand.card": fx(250, 0, (s) => {
+  "hand.card": fx(250, -3.5, (o) => {
+    const s = evened(o, 3);
     flick(s, 0, 0.9, 2200);
     struck(s, { at: 0, f: 1180, peak: 0.5, ring: 0.03, modes: BAR });
     struck(s, { at: 0, f: 560, peak: 0.3, ring: 0.02, modes: WOOD, dull: 1.2 });
@@ -142,6 +143,16 @@ export const HAND = {
     const snap = opens + s.between(0.1, 0.112);
     flick(s, snap, 0.6, 3100);
     leather(s, snap, 0.45, 1100);
+  }),
+  // Down on her deck, wherever it was taken: its edge in among the others, and the pack squared under it.
+  "hand.deck": fx(170, -4, (o) => {
+    const s = evened(o, 3);
+    paper(s, 0, 0.04, 2700, 1300, 0.5, 0.006);
+    const down = s.between(0.03, 0.036);
+    flick(s, down, 0.8, 2300);
+    struck(s, { at: down, f: 410, peak: 0.7, ring: 0.032, modes: WOOD, dull: 1 });
+    push(s, down, 180, 104, 0.05, 0.5);
+    flick(s, down + s.between(0.05, 0.058), 0.34, 3000);
   }),
   // Paid: two notes counted off and the palm over them on the counter.
   "hand.pay": fx(270, -1, (s) => {
@@ -270,7 +281,10 @@ export const HAND = {
 } as const satisfies Readonly<Record<string, Patch>>;
 
 export type HandSound = keyof typeof HAND;
-/** The one that is the train's and not the hand's: on the fight's bus. */
-export const LARGE: ReadonlySet<string> = new Set<HandSound>(["hand.start"]);
+/**
+ * On the fight's bus: the start, which is the train's and not the hand's, and what is said once a stop, over the track as it
+ * plays there. (Regression, a film of 2026-12-23: a card won was clipped 19 dB under it, and came to her deck 12 under, unheard.)
+ */
+export const LARGE: ReadonlySet<string> = new Set<HandSound>(["hand.start", "hand.card", "hand.deck"]);
 /** Which of the shell's two buses each of them plays on. */
 export const handBus = (id: string): "effects" | "ui" => (LARGE.has(id) ? "effects" : "ui");

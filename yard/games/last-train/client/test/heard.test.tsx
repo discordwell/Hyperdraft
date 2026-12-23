@@ -8,6 +8,7 @@ import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { bedsHere } from "../../audio/beds.ts";
 import { STUFFS } from "../../audio/blows.ts";
+import { HAND } from "../../audio/hand.ts";
 import { BEAT } from "../../audio/roll.ts";
 import { PRE, SCORES, secondsOf } from "../../audio/score-list.ts";
 import { SOUNDS } from "../../audio/sounds.ts";
@@ -146,7 +147,7 @@ function phoned(x: Float32Array): Float32Array {
 }
 /** How loud a sound is over its first 60 ms, dB, its takes together. */
 async function front(id: string, phone: boolean): Promise<number> {
-  const n = Math.round(0.06 * RATE), takes = SOUNDS[id as keyof typeof SOUNDS].variants;
+  const n = Math.round(0.06 * RATE), takes = { ...HAND, ...SOUNDS }[id as keyof typeof SOUNDS | keyof typeof HAND].variants;
   let sum = 0;
   for (let v = 0; v < takes; v++) {
     const drawn = await table.render(id, v);
@@ -192,6 +193,12 @@ describe("a blow", () => {
     const wound = await front("boiler.1", true);
     expect(await front("held.breaks", true)).toBeGreaterThan(wound - 4);
     expect(await front("plates.0", true)).toBeGreaterThan(wound - 12);
+  });
+
+  // Regression (a film, 2026-12-23): a card won was clipped and came to her deck far under the track it is won over.
+  it("is a plate's at the least where a card won is clipped, and where it is down on her deck", async () => {
+    const plate = await front("plates.0", true);
+    for (const id of ["hand.card", "hand.deck"]) expect(await front(id, true), id).toBeGreaterThan(plate);
   });
 
   it("that ends the run is the largest there is, whatever its number, and there is no music after it", () => {
