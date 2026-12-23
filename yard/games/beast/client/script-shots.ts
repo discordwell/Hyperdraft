@@ -8,22 +8,23 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { foeId } from "../content/act3/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
-import { sceneAt } from "./script-lines.ts";
+import { linesAt, sceneAt } from "./script-lines.ts";
 import type { BeastObs, Model } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 
 /** Where the script stands on the page: the turn whose lines are on, and the line of a scene the replay waits on, or null. */
 export type ScriptNow = { readonly turn: number | null; readonly held: { readonly turn: number; readonly line: number } | null };
 
-/** The script as the page tells it now, or null off it. */
-export function scriptNow(m: Pick<Model, "obs" | "shown" | "told">): ScriptNow | null {
+/** The script as the page tells it now, or null off it. As a turn ends its lines go, and the next turn's come as they are told. */
+export function scriptNow(m: Pick<Model, "obs" | "shown" | "told"> & { readonly shell: Pick<Model["shell"], "replayKind"> }): ScriptNow | null {
   const o: BeastObs | null = m.shown ?? m.obs;
   const cage = o !== null && o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
   const turn = cage?.gate?.stage === "script" ? cage.gate.turn : null;
   const told = m.told?.script;
-  if (told === undefined) return turn === null ? null : { turn, held: null };
-  if (told.over !== true && told.line < sceneAt(told.turn).length) return { turn, held: { turn: told.turn, line: told.line } };
-  return { turn: told.turn, held: null };
+  if (told === undefined) return turn === null ? null : { turn: m.shell.replayKind === "other" ? null : turn, held: null };
+  const inScene = told.line < sceneAt(told.turn).length;
+  if (told.over !== true && inScene) return { turn: null, held: { turn: told.turn, line: told.line } };
+  return { turn: inScene && linesAt(told.turn, true).length > 0 ? null : told.turn, held: null };
 }
 
 /** Nothing of the script moves or holds: motion off, and Instant. */

@@ -4,7 +4,7 @@
 // them; the two scenes hold the replay (`scriptBeats`), and a press goes on from each.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Beat, Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -261,11 +261,7 @@ function ScriptStage(props: { readonly now: ScriptNow; readonly cut: Cut | null;
   const held = still ? null : props.now.held;
   return (
     <div data-region="script" data-script-turn={turn ?? undefined} style={{ position: "absolute", inset: 0, visibility: "visible", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-      {turn !== null && (
-        <div style={held === null ? undefined : { display: "none" }}>
-          <Turn key={turn} turn={turn} seen={() => seen.current.has(turn)} still={still} rate={rate === 0 ? 1 : rate} spots={props.spots} />
-        </div>
-      )}
+      {turn !== null && <Turn key={turn} turn={turn} seen={() => seen.current.has(turn)} still={still} rate={rate === 0 ? 1 : rate} spots={props.spots} />}
       {/* A press anywhere goes on from a scene, as it does from the hold it stands in. */}
       {held !== null && <div onPointerDown={() => store.send({ kind: "skip" })} style={{ position: "absolute", inset: 0, pointerEvents: "auto" }} />}
       {held !== null && <Held key={`${held.turn}:${held.line}`} {...held} rate={rate} cut={props.cut} big={props.big} spots={props.spots} onSeen={() => seen.current.add(held.turn)} />}
@@ -282,6 +278,7 @@ function Turn(props: { readonly turn: number; readonly seen: () => boolean; read
     return timed(linesAt(turn, props.seen()), props.still);
   });
   // The lid keeps the line before until this one goes back into it.
+  useEffect(() => () => showOnLid(turn), [turn]);
   const last = lines.at(-1);
   const ends = props.still || last?.place !== "machine" ? 0 : last.upto - TERMINAL.shuts;
   return <Running lines={lines} spots={props.spots} rate={props.rate} onAt={(ms) => showOnLid(ms >= ends ? turn : turn - 1)} />;

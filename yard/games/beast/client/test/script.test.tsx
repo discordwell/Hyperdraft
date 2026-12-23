@@ -10,8 +10,8 @@ import { AFTER_FIVE, CLOSING, FIGHT_TURNS, SCRIPT } from "../../content/act3/scr
 import { CAGE } from "../../mechanics/types.ts";
 import type { Timed } from "../script-lines.ts";
 import { lettersAt, linesAt, readsIn, sceneAt, sceneHold, timed } from "../script-lines.ts";
-import { ScriptAt, heardBetween, scriptBeats, scriptSpots } from "../script-stage.tsx";
-import { scriptNow } from "../script-shots.ts";
+import { LineIn, ScriptAt, heardBetween, scriptBeats, scriptSpots } from "../script-stage.tsx";
+import { cutOf, scriptNow } from "../script-shots.ts";
 import type { CageTold, Model } from "../shape.tsx";
 import { lidOf } from "../skin/lid.ts";
 import { toldAfter } from "../slice.tsx";
@@ -37,6 +37,9 @@ function whole(lines: readonly Timed[], least = 450): readonly ScriptLine[] {
   for (let ms = 0; ms <= end; ms += 25) for (const { line } of lines) if (drawn(lines, ms).some((d) => d.by === line.by && d.text === line.text)) since.set(line, (since.get(line) ?? 0) + 25);
   return [...since].filter(([, n]) => n >= least).map(([l]) => l);
 }
+
+/** Where the script stands as the replay of a turn's end has told as much. */
+const now = (told: CageTold | null) => scriptNow({ obs: null, shown: null, told, shell: { replayKind: "other" } });
 
 describe("the last room's lines", () => {
   // Regression (2026-12-23): a turn's lines stood as three captions at the most, so T2 showed her question and never his two
@@ -87,14 +90,14 @@ describe("the last room's lines", () => {
       const held: ScriptLine[] = [];
       SCRIPT[t]!.forEach((_l, i) => {
         told = toldAfter(told, { cue: { t: "event", event: { e: "mech", by: CAGE, ev: "script", n: t } }, at: 1000 * i } as never);
-        const now = scriptNow({ obs: null, shown: null, told } as Pick<Model, "obs" | "shown" | "told">)!;
+        const is = now(told)!;
         const beats = scriptBeats(t, i, false);
-        if (now.held === null) {
-          expect(now.turn).toBe(t);
+        if (is.held === null) {
+          expect(is.turn).toBe(t);
           expect(beats).toEqual([{ beat: "hold", ms: 0 }]);
           return;
         }
-        expect(now.held).toEqual({ turn: t, line: i });
+        expect(is.held).toEqual({ turn: t, line: i });
         expect(beats).toContainEqual({ beat: "hold", ms: sceneHold(t, i), press: "ends" });
         const line = sceneAt(t)[i]!;
         expect(sceneHold(t, i)).toBeGreaterThanOrEqual(readsIn(line.text));
@@ -105,10 +108,19 @@ describe("the last room's lines", () => {
       // What follows the last of them takes a scene off the page, and what is told along with it does not.
       const last = 1000 * (SCRIPT[t]!.length - 1);
       const beside = toldAfter(told, { cue: { t: "event", event: { e: "turnStarted" } }, at: last } as never);
-      expect(scriptNow({ obs: null, shown: null, told: beside } as Pick<Model, "obs" | "shown" | "told">)!.held === null).toBe(linesAt(t, true).length > 0);
+      expect(now(beside)!.held === null).toBe(linesAt(t, true).length > 0);
       told = toldAfter(told, { cue: { t: "event", event: { e: "turnStarted" } }, at: last + 1 } as never);
-      expect(scriptNow({ obs: null, shown: null, told } as Pick<Model, "obs" | "shown" | "told">)).toEqual({ turn: t, held: null });
+      expect(now(told)).toEqual({ turn: t, held: null });
     }
+  });
+
+  it("go as he ends their turn, and the machine waits for what comes in after the scene", () => {
+    const obs = { screen: { view: "encounter", mech: { [CAGE]: { gate: { stage: "script", turn: 2 } } } } } as unknown as Model["obs"];
+    const at = (replayKind: "own" | "other" | null) => scriptNow({ obs, shown: null, told: { ran: [], burst: false }, shell: { replayKind } })!.turn;
+    expect([at(null), at("own"), at("other")]).toEqual([2, 2, null]);
+    const scene = { turn: 6, line: AFTER_FIVE.length - 1, at: 0, over: true } as const;
+    expect(now({ ran: [], burst: false, script: scene })).toEqual({ turn: null, held: null });
+    expect(now({ ran: [], burst: false, script: { turn: 6, line: AFTER_FIVE.length, at: 1 } })).toEqual({ turn: 6, held: null });
   });
 
   it("type a line on from its verb, and never past its end", () => {
@@ -116,6 +128,22 @@ describe("the last room's lines", () => {
     expect(lettersAt(x!, x!.at)).toBe("✻ Reticulating… ".length);
     expect(lettersAt(x!, x!.whole)).toBe(x!.line.text.length);
     expect(lettersAt(x!, x!.upto)).toBeNull();
+  });
+
+  it("cut the camera to who says a scene's line at the end of T5, with the line whole beside them", () => {
+    const stage = { x: 10, y: 66, w: 1708, h: 510 };
+    const model = (line: number, motion: "full" | "reduced"): Model => ({ obs: null, shown: null, told: { ran: [], burst: false, script: { turn: 6, line, at: 0 } }, shell: { replayKind: "other", settings: { motion, speed: "normal" } } }) as unknown as Model;
+    const cuts = AFTER_FIVE.map((_l, i) => cutOf(model(i, "full"), stage, DESK.him, DESK.her)!);
+    expect(cuts.map((c) => c.shot.who)).toEqual([["hero"], ["e9"]]);
+    cuts.forEach((cut, i) => {
+      const { part } = cut.shot;
+      expect(part.w / part.h).toBeCloseTo(stage.w / stage.h);
+      expect(part.h).toBeLessThan(stage.h * 0.7);
+      const x = timed(AFTER_FIVE)[i]!;
+      expect(renderToStaticMarkup(createElement(LineIn, { cut, x, ms: x.at + 400, px: 38, onPress: () => {} }))).toContain(x.line.text);
+    });
+    expect(cutOf(model(0, "reduced"), stage, DESK.him, DESK.her)).toBeNull();
+    expect(cutOf(model(AFTER_FIVE.length, "full"), stage, DESK.him, DESK.her)).toBeNull();
   });
 
   it("leave their end on her laptop: his percent as a bar, and the dialog once it asks", () => {
