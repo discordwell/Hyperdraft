@@ -16,9 +16,12 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import { costSaid, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
+import { Burnt } from "../burnt.tsx";
+import { paceOf } from "../pace.ts";
+import { Played } from "../flight.tsx";
 import { HandFull, LostCard, lostToDark, numbers, stakeOf, stakeTip } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
-import { Loss, outcomeOf, wonBy } from "../outcome.tsx";
+import { Loss, Mouth, outcomeOf, wonBy } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
 import { lockOn, lockedLine } from "../locks.tsx";
 import type { HandCard } from "../table.tsx";
@@ -95,7 +98,7 @@ function EndTurn({ o, enc, action, l }: { readonly o: MothObs; readonly enc: Enc
   const wick = wickSaid(rule, enc);
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
-    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="ph-end" style={at(l.end)} attrs={l.end.h < 56 ? { "data-tight": "" } : undefined}>
+    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="ph-end" style={at(l.end)} attrs={{ ...(l.end.h < 56 ? { "data-tight": "" } : {}), ...(wick.lit && action !== null ? { "data-lit": "" } : {}) }}>
       <b>End turn</b>
       <span data-region="turn-cost" data-falls={cost.short === "You will fall" ? "" : undefined}>{cost.short}</span>
       <small data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}>{!wick.lit && !wick.out && ones.length > 1 ? <>{numbers(ones)} <Glyph name="energy" size={12} /> → +{rule!.spark} Flame</> : wick.short}</small>
@@ -182,7 +185,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
     });
   };
 
-  const lost = lostToDark(enc, wickOf(enc)), slots = l.slots(hand.hand.length + (lost ? 1 : 0));
+  const lost = hand.hand.length > 0 && lostToDark(enc, wickOf(enc)), slots = l.slots(hand.hand.length + (lost ? 1 : 0));
   // With Names on an intent's names are a second line: it stands no higher, and lies a little over the foe's head.
   const intentsFrom = m.shell.settings.labels ? l.bar.h + 38 : 0;
   const hero = heroPlate(o, enc, v, hp);
@@ -190,8 +193,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const sea = { ...l.stage, x: l.stage.x + 4, w: l.stage.w - 8 };
   const ask = held === null ? null : choice !== null ? null : goes.length === 0 ? lockedLine(lockOn(m, held.uid)) ?? "It can't be played now" : goes.some((x) => x.target === null) ? "Tap the sea to play it" : "Tap a foe";
   return (
-    <div data-region="fight" className="ph" data-dragging={dragged === null ? undefined : ""} style={{ position: "absolute", inset: 0, ...scaled(box) }}>
-      <div aria-hidden="true" className="ph-shade" style={{ top: l.bandTop - 26 }} />
+    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} className="ph" data-dragging={dragged === null ? undefined : ""} style={{ position: "absolute", inset: 0, ...scaled(box) }}>
+      <div aria-hidden="true" data-shade="" className="ph-shade" style={{ top: l.bandTop - 26 }} />
       <Strip o={o} send={send} middle={ask === null ? enc.case.name : <span data-words="prompt" className="ph-says">{ask}</span>} />
 
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
@@ -217,6 +220,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
             {e !== undefined && <div data-drop={id} aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />}
             {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} named style={{ ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: f.intent.x, top: Math.max(f.intent.y, intentsFrom), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
             <PhonePlate plate={plate} name={name} rect={f.plate} more={id !== HERO ? null : <SetChips habits={enc.habits.length} next={enc.nextTurn.length} />} />
+            <Mouth at={f} marks={plate.statuses} />
             {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} lost={tried === null || tried.you === 0 ? null : tried.you} /> : taken != null && <Loss at={dragged === null ? f : { ...f, plate: { ...f.plate, y: f.intent.y + OVER_THUMB } }} {...taken} />}
             <Column figure={id} name={name} line={`Health ${plate.hp} of ${plate.maxHp}.`} rows={id === HERO ? [...rowsOf(plate), ...set] : rowsOf(plate)} rect={r} plays={takes ?? onSea} ringed={e !== undefined && goes.some((x) => x.target === e.uid)} over={id === HERO ? "foes" : enemies.length === 1 ? "pip and more" : "pip"} />
           </div>
@@ -246,6 +250,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
           })}
           {lost && <LostCard rect={slots.at(-1)!} over={slots.length} small />}
         </div>
+        <Played played={m.played} o={o} small stands={new Map(hand.hand.map((h, i) => [h.uid, { x: l.hand.x + slots[i]!.x, y: l.hand.y + slots[i]!.y, w: slots[i]!.w, h: slots[i]!.h }]))} lamp={{ x: l.figures[0]!.feet.x + l.figures[0]!.height * 0.42, y: l.figures[0]!.feet.y - l.figures[0]!.height * 0.36 }} pace={paceOf(m)} />
+        <Burnt uids={m.burnt} o={o} x={l.piles.x} y={l.bandTop - 46} small />
         <HandFull hand={hand.hand.length} x={l.energy.x + l.energy.w / 2} y={l.piles.y + 5} small />
         <UndoButton style={at(l.undo)} />
         {choice === null ? (

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CARDS } from "../../content/cards.ts";
 import { tongue } from "../../content/game.ts";
 import { VOICE_NAMES } from "../../content/voices.ts";
-import type { Card } from "../../rules/types.ts";
+import type { Card } from "../../../../packages/run/src/types.ts";
 import type { BookPage, Shelf } from "../../wiki/pages.ts";
 import { PAGES, bookTerms, lookUp, pageAt } from "../../wiki/pages.ts";
 import { BOOK_WORDS, PARTS } from "../../wiki/words.ts";

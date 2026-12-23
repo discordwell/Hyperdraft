@@ -40,7 +40,7 @@ import { everGiven, isLastAct, openPrize, panelsOf, rewardCards } from "./reward
 import { economyValue } from "./economy.ts";
 import { idivCeil, mulBps } from "../math.ts";
 import type { HubOffer, ModulePay } from "../mechanic.ts";
-import { applyHub, hubOffers, modulesOf, stopOffers, stopSays } from "../mechanic.ts";
+import { applyHub, hubOffers, modulesOf, setOut, stopOffers, stopSays } from "../mechanic.ts";
 import { andList, article, orList } from "../text/grammar.ts";
 import { thingSaid } from "../text/things.ts";
 
@@ -209,14 +209,18 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
     const b = widths[r + 1]!;
     let i = 0;
     let j = 0;
-    to[r]![0]!.push(0);
+    // Shared out, every other row is walked from the right: the stops left with one way on stood in one column, one after another.
+    const from = (x: number) => to[r]![rules.shared === true && r % 2 === 1 ? a - 1 - x : x]!, way = (y: number) => (rules.shared === true && r % 2 === 1 ? b - 1 - y : y);
+    from(0).push(way(0));
     while (i < a - 1 || j < b - 1) {
       // A step on both rows is a path straight on; a step on one is a fork or a join.
-      const step = i === a - 1 ? 1 : j === b - 1 ? 0 : rollWeighted(run.seed, key, n++, [2, 2, 1]);
+      const forked = from(i).length > 1, turns = rules.shared !== true ? [2, 2, 1] : forked ? [12, 1, 0] : [1, 12, 0];
+      const step = i === a - 1 ? 1 : j === b - 1 ? 0 : rollWeighted(run.seed, key, n++, turns);
       if (step !== 1) i++;
       if (step !== 0) j++;
-      to[r]![i]!.push(j);
+      from(i).push(way(j));
     }
+    for (const outs of to[r]!) outs.sort((x, y) => x - y);
   }
   // Kinds, row by row: allowed by the spacing, a kind no sibling of the stop holds where one is left.
   const kinds: StopKind[][] = widths.map((w) => Array.from({ length: w }, () => ""));
@@ -476,11 +480,11 @@ export function nextStops(map: Pick<MapState, "stops" | "at">, any = false): Map
   return any ? rowOf(map, here.row + 1) : here.to.map((id) => map.stops.find((s) => s.id === id)!);
 }
 
-/** Whether a relic opens the whole of the next row (`Economy` "anyStop"). */
+/** Whether a relic opens the whole of every next row (`Economy` "anyStop"). */
 const anyStop = (game: Game, run: RunState): boolean => economyValue(game, run, "anyStop") > 0;
 
 /** The stops this run may go to now (`nextStops`, with what its relics open); none for a run with no map. */
-export const openStops = (game: Game, run: RunState): MapStop[] => (run.map === undefined ? [] : nextStops(run.map, anyStop(game, run)));
+export const openStops = (game: Game, run: RunState): MapStop[] => (run.map === undefined ? [] : nextStops(run.map, run.map.open === true || anyStop(game, run)));
 
 /** How the map's routes go: how many there are, the fewest forks and kind forks one meets. A route is a way from the start to the last fight. */
 export function routeMeasure(map: Pick<MapState, "stops">): { readonly routes: number; readonly forks: number; readonly kindForks: number } {
@@ -876,7 +880,9 @@ export function travel(sim: Sim, stop: StopId): void {
   const s = openStops(game, run).find((x) => x.id === stop);
   if (s === undefined) throw new Error(`no path to ${stop}`);
   map.at = s.id;
+  delete map.open;
   map.taken.push(s.id);
+  setOut(sim, s);
   for (const o of rowOf(map, s.row)) {
     if (o.id === s.id) continue;
     map.passed.push(o.id);
@@ -1164,14 +1170,14 @@ function doesSays(game: Game, run: RunState, does: EitherDoes): string {
 }
 
 /** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */
-function reachable(map: Pick<MapState, "stops" | "at">, any: boolean): Set<StopId> {
+function reachable(map: Pick<MapState, "stops" | "at" | "open">, any: boolean): Set<StopId> {
   if (any) {
     const from = stopAt(map)?.row ?? -1;
     return new Set(map.stops.filter((s) => s.row > from).map((s) => s.id));
   }
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const seen = new Set<StopId>();
-  const todo = [...nextStops(map)];
+  const todo = [...nextStops(map, map.open)];
   while (todo.length > 0) {
     const s = todo.pop()!;
     if (seen.has(s.id)) continue;

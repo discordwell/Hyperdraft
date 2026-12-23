@@ -30,6 +30,7 @@ export function gulp(es: EncSim, s: FallState, f: Follower, n: number, cause: Ca
   const took = Math.min(n, s.fall);
   if (took <= 0) return 0;
   if (!whole) s.fall -= took;
+  delete f.slimed;
   if (owns(es.run, "glass_shrimp")) s.ledger.used[`ate ${f.id}`] = 1;
   const who = { f: f.id };
   let food = took * foodCounts(es, s, f);
@@ -78,10 +79,9 @@ export const BURNED = "burned";
 
 /** Burns up to `n` food; the hunter takes the tuning's `vent` for each. With no food it is no Vent. Returns the food burned. */
 export function vent(es: EncSim, s: FallState, n: number, cause: Cause): number {
-  const more = s.ledger.turn.vented === 0 ? keepsakeStatic(es, s, "kettle") : 0;
-  const burned = Math.min(n, s.fall + more);
+  const burned = Math.min(n, s.fall);
   if (burned <= 0) return 0;
-  s.fall = Math.max(0, s.fall - burned);
+  s.fall -= burned;
   const each = fallTuning(es.game).vent + keepsakeStatic(es, s, "vent_more");
   let damage = burned * each;
   if (s.kept.length > 0) {

@@ -11,6 +11,7 @@ import { Dark } from "./dark.tsx";
 import { Quiet } from "./place.tsx";
 import { LastPage as Ending } from "./ending.tsx";
 import { Shop as Market } from "./shop.tsx";
+import { lightSale } from "./sale.ts";
 
 type Props = ViewProps<Shape>;
 export const obsOf = (props: Props): MothObs | null => props.model.shown ?? props.model.obs;
@@ -26,7 +27,7 @@ export function RoadPage(props: Props) {
   const off = (what: string) => model.legal.find(l => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
   if (off("rest") !== null || off("study") !== null) return <Cove box={box} act={o.run.act} rest={off("rest")} study={off("study")} bed={bedShown(model.legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (o.run.map === undefined) return null;
-  return <Chart key={o.run.act} box={box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={stopsOpen(model.legal)} moving={moves(props)} note={model.rest === null ? null : `+${model.rest.heal} health`} />;
+  return <Chart key={o.run.act} box={box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={stopsOpen(model.legal)} moving={moves(props)} note={model.rest === null ? model.got : `+${model.rest.heal} health`} />;
 }
 
 /** The chart held open over a fight or another page. */
@@ -41,7 +42,7 @@ export function ChartOver(props: Props) {
 
 export function Shop(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} /> : null;
+  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} light={lightSale(props.model.legal, o.lantern.lit)} /> : null;
 }
 
 export function LastPage(props: Props) {

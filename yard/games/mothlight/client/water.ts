@@ -1,0 +1,43 @@
+// Where Pip stands on the sea behind an open page (views.tsx `behind`), and what room that leaves the page. Pip is at one
+// side of the title and of the page a run is set out from, and at the other on every page of a run, near where a fight
+// has it, so from the last blow to the reward it takes a few steps and nothing is cut.
+
+import type { DesignBox, FigureId } from "../../../packages/shell/src/game.ts";
+import type { PageKind } from "../../../packages/shell/src/page.ts";
+import { windowIn } from "./phone/edges.ts";
+import { phoneFight } from "./phone/layout.ts";
+import { HERO, layoutOf } from "./table.tsx";
+
+/** The width of each side of a phone's page: three cards stand between them on the narrowest (skin/phone.ts). */
+export const PHONE_SIDE = 118;
+
+export type Standing = { readonly id: FigureId; readonly faces: "left" | "right"; readonly feet: { readonly x: number; readonly y: number }; readonly height: number };
+
+/** In the box's px. */
+export function pipOn(page: PageKind, box: DesignBox): Standing {
+  if (page === "title" || page === "newRun") {
+    const { x, y, w, h } = windowIn(box);
+    return { id: HERO, faces: "left", feet: { x: x + w * 0.75, y: y + h * 0.8 }, height: h * 0.54 };
+  }
+  if (box.form === "phone") return { id: HERO, faces: "right", feet: { x: PHONE_SIDE / 2, y: phoneFight(box, []).figures[0]!.feet.y }, height: 92 };
+  const { feet, height } = layoutOf(box, []).figures[0]!;
+  // The cards to practise take the whole width: Pip is out of their way, not half behind the first of them.
+  if (page === "service") return { id: HERO, faces: "right", feet: { x: -height, y: feet.y }, height };
+  return { id: HERO, faces: "right", feet: { x: sideOf(box) / 2, y: feet.y }, height: Math.min(height, sideOf(box) * 0.72) };
+}
+
+/** The lantern in Pip's hand, on a page of a run. */
+export const lampOn = (box: DesignBox): { readonly x: number; readonly y: number } => {
+  const { feet, height } = pipOn("reward", box);
+  return { x: feet.x + height * 0.42, y: feet.y - height * 0.36 };
+};
+
+/** The width of Pip's side of a page of a run. */
+export const sideOf = (box: DesignBox): number => (box.form === "phone" ? PHONE_SIDE : Math.round(box.size.w * 0.27));
+
+/** The width of the other side: `bare` where nothing stands there, and what is offered may come near the edge. */
+export const otherOf = (box: DesignBox, bare: boolean): number => {
+  if (box.form === "phone") return bare ? 24 : PHONE_SIDE;
+  const u = Math.min(box.size.h / 900, box.size.w / 1440);
+  return Math.round(bare ? 60 * u : Math.max(124, 216 * u));
+};

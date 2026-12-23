@@ -75,7 +75,7 @@ def resolve_pending_choice_inline(state: GameState) -> tuple[list[Event], list]:
     engine never deadlocks.
     """
     choice = state.pending_choice
-    if choice is None:
+    if choice is None or state.aiming:
         return [], []
 
     game = getattr(state, "_game", None)

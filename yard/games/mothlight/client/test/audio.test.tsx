@@ -5,9 +5,13 @@ import { wickOf } from "../../mechanics/wick.ts";
 import { describe, expect, it } from "vitest";
 import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
 import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { installAudio } from "../../../../packages/shell/src/audio/install.ts";
 import type { ActionKey, Beat } from "../../../../packages/shell/src/game.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
-import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
+import { createReplayer, layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { climb } from "../audio/light.ts";
 import { hz } from "../audio/kit.ts";
 import { plainBob } from "../audio/music.ts";
@@ -18,7 +22,7 @@ import type { Rise, Trait } from "../../mechanics/foes.ts";
 import client from "../index.tsx";
 
 type Heard = Extract<Beat, { readonly beat: "sound" }> & { readonly at: number };
-type Step = { readonly key: string; readonly from: GameState; readonly to: GameState; readonly heard: readonly Heard[] };
+type Step = { readonly key: string; readonly from: GameState; readonly to: GameState; readonly heard: readonly Heard[]; /** When the last page comes, ms into the step. */ readonly over: number | null };
 
 const engine = client.engine;
 const audio = client.audio!;
@@ -30,7 +34,7 @@ function act(from: GameState, key: string): Step | null {
   const before = engine.observe(from);
   const obs = engine.observe(r.state);
   const laid = layoutReplay(engine.present(from), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues: client.cues, obs, before, timing: { level: "light", reach: () => 0 } }, "normal");
-  return { key, from, to: r.state, heard: laid.cues.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" ? [{ ...b, at: c.at + (b.after ?? 0) }] : []))) };
+  return { key, from, to: r.state, over: laid.cues.find((c) => c.cue.t === "event" && c.cue.event.e === "runEnded")?.at ?? null, heard: laid.cues.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" ? [{ ...b, at: c.at + (b.after ?? 0) }] : []))) };
 }
 
 /** A run played by a dawdling hand from a seed, up to `most` actions, its hero kept on his feet where `held`. */
@@ -65,6 +69,26 @@ const felled = Object.values(game.content.cases).filter((c) => c.tier === "boss"
   return act(state, engine.legal(engine.observe(state)).find((l) => l.action.t === "play")!.key)!;
 });
 const sounds = (s: Step) => s.heard.map((h) => h.sound);
+const nameOf = new Map<unknown, string>(Object.entries(audio.sounds).map(([id, x]) => [x, id]));
+/** When a page at Normal or at Fast starts the sounds of a step that `want` names, ms after the first of them, in order. `frame`: how long each of its frames takes, ms. */
+async function apart(s: Step, speed: "normal" | "fast", want: (sound: string) => boolean, frame = 20): Promise<readonly number[]> {
+  const [world, clock] = [new RecordingWorld(), new ManualClock()];
+  const store = new Store({ game: client, clock, storage: null, strict: false, randomSeed: () => 1, replayer: createReplayer });
+  store.setSettings({ speed });
+  store.loadFixture(structuredClone(s.from));
+  store.settleNow();
+  let press = (): void => undefined;
+  installAudio(store, world, (fn) => ((press = fn), () => undefined));
+  press();
+  expect(store.press(s.key as ActionKey)).toBeNull();
+  for (let t = 0; t < 30_000 && store.getSnapshot().shell.busy; t += frame) {
+    clock.advance(frame);
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    world.now += frame / 1000;
+  }
+  const at = world.started.flatMap((x) => (x.heard && x.drawn !== null && "sound" in x.drawn && want(nameOf.get(x.drawn.sound) ?? "") ? [1000 * x.at] : [])).sort((a, b) => a - b);
+  return at.map((x) => Math.round(x - at[0]!));
+}
 const NOTES: Readonly<Record<string, number>> = { "note.low": hz("F4"), "note.mid": hz("D5"), "note.high": hz("C6") };
 /** How many semitones over C a note is struck, or null for a sound that is no note. */
 const pitchClass = (h: { readonly sound: string; readonly rate?: number }): number | null => (NOTES[h.sound] === undefined ? null : Math.round(12 * Math.log2((NOTES[h.sound]! * (h.rate ?? 1)) / hz("C4"))) % 12);
@@ -102,6 +126,21 @@ describe("a run's sounds", () => {
     const ends = steps.filter((s) => s.key.startsWith("endTurn:"));
     expect(ends.length).toBeGreaterThan(20);
     for (const s of ends) expect(s.heard[0]).toMatchObject({ sound: "turn.over", at: 0 });
+  });
+
+  // Regression (a film of a lost fight, 2026-12-23): the light went out, and was heard to 1.7 s later, on the page after.
+  it("the light put out for good is heard as it goes out, once, with the fight still there", () => {
+    const last = steps.filter((s) => s.key.startsWith("endTurn:") && fight(s.to) !== null && s.to.run.hp < s.from.run.hp).slice(0, 5).map((s) => {
+      const from = structuredClone(s.from);
+      from.run.hp = 1;
+      return act(from, s.key)!;
+    });
+    expect(last.length).toBe(5);
+    for (const s of last) {
+      const out = s.heard.filter((h) => h.sound === "run.lost");
+      expect(out.length).toBe(1);
+      expect(s.over! - out[0]!.at).toBeGreaterThan(1000);
+    }
   });
 
   // Regression (the listener's check, 2026-12-22): the lantern's figure had an F sharp in it over three keepers whose
@@ -200,6 +239,29 @@ describe("the foes' voices", () => {
   });
 });
 
+describe("what is laid behind another sound", () => {
+  // Regression (2026-12-23): at Fast each came in half its time. The first note of the wick's figure fell before the last of
+  // the two that `wick.catch` has in it, and of three eels that one slow frame brought two were heard, the shell playing a
+  // sound once in 40 ms.
+  it("keeps its distance at Fast, where no sound plays quicker", async () => {
+    const lit = steps.find((s) => s.heard.filter((h) => h.sound === "note.high" && (h.after ?? 0) >= 290).length > 1)!;
+    const figure = (sound: string): boolean => sound === "wick.catch" || sound === "note.high";
+    expect((await apart(lit, "fast", figure)).slice(0, 3)).toEqual([0, 290, 405]);
+    const voices = (s: Step) => s.heard.filter((h) => h.sound.startsWith("voice.") && h.gain === -2);
+    const eels = felled.find((s) => voices(s).length === 3)!;
+    expect(await apart(eels, "fast", (x) => x === voices(eels)[0]!.sound, 2000)).toEqual([0, 45, 90]);
+  });
+});
+
+describe("the player's own hand on the page", () => {
+  const control = (id: string) => ({ kind: "control", id }) as const, card = { kind: "card", id: "3", zone: "hand" } as const;
+  it("is heard on a card and a control, and leaves what an action does to the action's own sound", () => {
+    const asked = [...(["over", "lift", "back", "refused"] as const).map((what) => audio.touch!(what, card)), audio.touch!("over", control("new-run")), audio.touch!("press", control("new-run"))];
+    for (const a of asked) expect(Object.keys(audio.sounds)).toContain(a?.sound);
+    for (const id of ["end-turn", "endTurn:", "travel:1a", "takeCard:moth_beam", "play:3:e1"]) expect([id, audio.touch!("press", control(id))]).toEqual([id, null]);
+  });
+});
+
 describe("a turn of many plays", () => {
   const pitch = (n: number, turn: number) => climb(n, turn)[0]!.rate * NOTES[climb(n, turn)[0]!.sound]!;
 
@@ -252,6 +314,17 @@ describe("the beds", () => {
     const over = (result: string) => audio.at!({ run: { act: 3 }, screen: { view: "over", result } } as never);
     expect([over("won"), over("lost")].map((at) => audio.bed("ending", at))).toEqual([["sea.3", "ferry"], ["sea.3"]]);
     for (const b of [1, 2, 3].map((n) => `keeper.${n}`)) expect(audio.beds[`${b}.late`]).toMatchObject({ layerOf: b, seconds: (audio.beds[b] as { seconds: number }).seconds });
+  });
+
+  it("the second part waits for the Whale's Heart to be under half its health, not for a Rib", () => {
+    const inside = structuredClone(felled.find((f) => f.from.run.act === 3 && engine.observe(f.to).screen.view === "encounter" && f.to.screen.screen === "encounter" && f.to.screen.enc.enemies.length === 4)!.to);
+    const part = (): number | undefined => audio.at!(engine.observe(inside)).part;
+    if (inside.screen.screen !== "encounter") throw new Error("the fight is over");
+    const { enemies } = inside.screen.enc;
+    for (const rib of enemies.slice(0, 3)) rib.hp = 5;
+    expect(part()).toBe(1);
+    enemies[3]!.hp = 5;
+    expect(part()).toBe(2);
   });
 
   it("rings the Mother of Bells a true course: sixty rows, none twice, home at the end", () => {

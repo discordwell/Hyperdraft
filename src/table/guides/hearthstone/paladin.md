@@ -2,19 +2,21 @@
 
 Call many small soldiers, and light candles that make them strong.
 
-Early, Banner Bearer belongs in the hearth: from there every Retainer has +1 Attack, and nobody can kill her. Loyal Hound first, then Retainers beside him: he grows with each one.
+Early, burn your Glows: Candle Priestess, Banner Bearer, Drill Captain. Each one makes your power 1 cheaper: with three of them a Retainer a turn is free. Candle Priestess first. With Banner Bearer in the hearth every Retainer has +1 Attack, and nobody can kill her. Loyal Hound first, then Retainers beside him: he grows with each one.
 
-In the middle, Muster, then Drill Captain. Use the power on every turn with 2 mana over: with one banner it is a 2/1 for 2 mana, with two a 3/1. Break of Day clears small enemies and leaves your line standing, for it hits only them.
+In the middle, Muster, then Drill Captain. Use the power every turn. Break of Day clears small enemies and leaves your line standing, for it hits only them.
 
-Late, The Field Marshal in play makes every new Retainer attack minions at once, with Shield; Lord of the Castle fills your side. Spirit Steed burned gives the whole side +1 for the last blow.
+Late, The Field Marshal in play makes every new Retainer attack minions at once, with Shield; Lord of the Castle fills your side.
 
 ## What to keep
 
-Loyal Hound, Banner Bearer, Muster, Fox Guard. Burn Lord of the Castle or a Field Marshal first: both come back when the side is ready for them.
+Lord of the Castle, to burn on turn one (20 more matches won in 100): from the hearth he makes your power call two. Put Muster and Break of Day back: they want a side that stands, and cost about 10 in 100 in the first hand.
 
 ## Lines
 
 - Burn Muster late when your side needs one more body: its Ember calls one, and three turns later the card costs nothing.
+- In the hearth Fox Guard gives each new Retainer Taunt, Drill Captain +1 Health, The Field Marshal lets it attack minions at once, and Lord of the Castle makes the power call two.
+- Candle Priestess in the hearth: when the enemy's turn ends and your side is empty, two Retainers come. Whoever sweeps you clean only makes room for them.
 - An old Muster taken back is three soldiers for no mana.
 - Field Marshal, then Muster in the same turn: three soldiers with Shield that may attack minions at once.
 - Golden Oath on a minion with Shield or Windfury, not on one that can be killed for 2.

@@ -66,7 +66,7 @@ export const REFUSED: Readonly<Record<Exclude<Refusal, Does> | "taken", string>>
 };
 
 /** The engine's own reason, as a sentence. */
-const sentence = (why: string | null | undefined): string => {
+export const sentence = (why: string | null | undefined): string => {
   const x = why ?? "It cannot do that now";
   return `${x.charAt(0).toUpperCase()}${x.slice(1)}`.replace(/\.$/, "");
 };
@@ -75,8 +75,8 @@ type May = (fish: number, order: OrderChoice) => boolean;
 /** The order a fish takes put at a place: one that can strike or eat and still guard keeps the one when it is given the other (turn.tsx `putAt`). */
 type Put = (fish: number, place: OrderChoice) => OrderChoice;
 
-/** What a fish was let go to do. */
-export type Dropped = { readonly fish: number; readonly order: OrderChoice; readonly does: Does | null };
+/** What a fish was let go to do: the order of the place it was over, or what it does there. `refused`: that place would not have it. */
+export type Dropped = { readonly fish: number; readonly order: OrderChoice; readonly does: Does | null; readonly refused: boolean };
 
 class Live {
   scene: Scene | null = null;
@@ -202,9 +202,11 @@ class Live {
     const s = this.scene;
     if (s === null || this.pinned.size === 0) return;
     const at = livePins(s);
+    // They give to a blow as the picture does.
+    const { give } = s.blows;
     for (const [key, el] of this.pinned) {
       const p = at.get(key);
-      if (p !== undefined) put(el, p, s.m.k);
+      if (p !== undefined) put(el, { ...p, x: p.x + give.x / s.m.k, y: p.y + give.y / s.m.k }, s.m.k);
     }
   }
 
@@ -289,7 +291,7 @@ class Live {
     }
     this.told();
     this.draw();
-    return back ? null : { fish: h.id, order: h.does === null ? this.put(h.id, h.order) : h.order, does: h.does };
+    return back ? null : { fish: h.id, order: h.does === null ? this.put(h.id, h.order) : h.order, does: h.does, refused: h.refused !== null };
   }
 
   /**

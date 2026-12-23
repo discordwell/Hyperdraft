@@ -5,9 +5,10 @@ import type { Game, GameState, Json } from "../../../packages/core/src/index.ts"
 import { game } from "../content/index.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
-import { edit, endTurn, fallIn, inHand, read } from "./helpers/fight.ts";
+import { edit, endTurn, fallIn, inHand, packWith, read } from "./helpers/fight.ts";
 import type { Stage, TestCard, TestHunt } from "./helpers/hunt.ts";
 import { foeAt, stage, strike, wait, withCards, withHunt } from "./helpers/hunt.ts";
+import { Water } from "./helpers/water.ts";
 
 const at = (h: TestHunt, o: Stage, cards: Readonly<Record<string, TestCard>> = {}): readonly [Game, GameState] => {
   const g = withCards(withHunt(game, h), cards);
@@ -83,6 +84,26 @@ describe("the orders", () => {
     // The one she named goes, and she keeps eight and draws two.
     const after = endTurn(g, s, `;spend:${a}`).state;
     expect([read(g, after).enc.piles.hand.length, inHand(g, after, "source_glow").includes(a!)]).toEqual([10, false]);
+  });
+
+  it("a hand that goes over its limit only as the turn plays out: she names what goes, held or on its way back to her hand, and the new ones stay", () => {
+    // Regression (three runs by hand, 2026-12-23): "Your hand is within its limit: there is nothing to give up", and the two she then drew went.
+    const g = packWith({ fisher: { body: [1, 9], rule: ["ends: draw(2)"] }, diver: { body: [1, 9], rule: ["ends: lift(me)"] } });
+    const hand = ["nip", "scraps", "krill", "moray", "settle", "goatfish", "grouper"];
+    const w = new Water({ floor: ["fisher", "diver"], hand: [...hand, "rockfish"], deck: ["basket-star", "sea-pigs", "sea-nettle", "nautilus"] }, g);
+    const uid = (k: string): number => w.es.enc.piles.hand.find((h) => (w.es.run.deck[h.uid] as { card: string }).card === k)!.uid;
+    const [nip, scraps, krill, moray] = ["nip", "scraps", "krill", "moray"].map(uid) as [number, number, number, number];
+    const diver = w.follower("diver").card!;
+    const why = (text: string): string | null => fallEndTurn.problem(w.es, text);
+    expect([why(`;spend:${nip}.${scraps}.${krill}`), why(`;spend:${nip}.${scraps}.${diver}`), why(`;spend:${nip}.${scraps}.${krill}.${moray}`), why(`;spend:${w.es.enc.piles.unseen[0]}`)]).toEqual([
+      null,
+      null,
+      "Your hand will be 3 over its limit: name at most 3 to give up.",
+      expect.stringMatching(/is not in your hand to give up/),
+    ]);
+    w.take({ t: "endTurn", payload: `;spend:${nip}.${scraps}.${diver}` });
+    // What she named went, and the two the fisher drew are there beside the turn's own two.
+    expect([w.spent, w.hand]).toEqual([["diver", "nip", "scraps"], [...hand.slice(2), "rockfish", "basket-star", "sea-pigs", "sea-nettle", "nautilus"].sort()]);
   });
 
   it("every turn that is proposed is legal, the first is a sound one, and each reads back from its own words", () => {

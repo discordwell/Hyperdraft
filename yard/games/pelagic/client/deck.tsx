@@ -13,7 +13,9 @@ import { useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useSta
 import type { CardView, MapView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Committed, DesignBox, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -133,6 +135,7 @@ const CSS = `
 @keyframes pg-no { 0%, 100% { translate: 0 0; } 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
 @keyframes pg-come { from { opacity: 0; scale: .3; } 60% { scale: 1.25; } to { opacity: 1; scale: 1; } }
 @keyframes pg-home { from { opacity: 0; translate: 0 -26px; } to { opacity: 1; translate: 0 0; } }
+@keyframes pg-hangs { from { opacity: 0; transform: scale(.3, .1); } to { opacity: 1; transform: none; } }
 @keyframes pg-swim { from { translate: -110% 0; opacity: 0; } to { translate: 0 0; opacity: 1; } }
 `;
 
@@ -346,7 +349,7 @@ function Rows(props: Page) {
         style={{ gap: l.gap, padding: l.pad, minHeight: l.card.h + l.label + 2 * l.pad, borderRadius: "var(--radius)", background: GROUND[which], ...(l.strip ? { flexWrap: "nowrap", overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", overscrollBehaviorX: "contain" } : {}) }}
       >
         {rows[which].map((c) => (
-          <Mine key={c.uid} c={c} k={keyOf(c)} lay={l} phone={phone} slides={slides(which)} zone={which} tab={c.uid === first} lifted={held?.uid === c.uid && held.from === which} no={no?.uid === c.uid ? { n: no.n, why: why(c) } : null} why={why(c)} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => refuse(c.uid)} />
+          <Mine key={c.uid} c={c} k={keyOf(c)} lay={l} phone={phone} slides={slides(which)} zone={which} tab={c.uid === first} lifted={held?.uid === c.uid && held.from === which} no={no?.uid === c.uid ? { n: no.n, why: why(c) } : null} why={why(c)} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => (sayTouch("refused", { kind: "card", id: `${c.uid}`, zone: which }), refuse(c.uid))} />
         ))}
         {rows[which].length === 0 && empty !== null && <span style={{ alignSelf: "center", margin: "0 auto", opacity: 0.85 }}>{empty}</span>}
       </div>
@@ -511,10 +514,15 @@ export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" |
   return out.length + back.length + grew.length > 0 ? { out, back, grew } : act === "travel" ? null : was;
 }
 
-/** The note's width: the map's key stands in the same column on a desk (views.tsx `runLayout`). */
-const NOTE = { w: 168, edge: 16 } as const;
+/** The note's width: the map's key stands in the same column on a desk (views.tsx `runLayout`). `mark`: from the page's right to the deck's mark on the bar. */
+const NOTE = { w: 168, edge: 16, mark: 204 } as const;
+/** How long a card taken is on its way to the deck, in ms (homing.tsx): the note comes after it. */
+const ON_ITS_WAY = 820;
 
-/** The word under the bar, at `top`: on a desk at the page's right, over the map's key; on a phone at its foot, at the right. */
+/**
+ * The word under the bar, at `top`. On a desk's stops it hangs from the bar in one line, by the deck's mark, and leaves the
+ * place under it in sight; on the slope it stands at the page's right, over the map's key; on a phone at its foot, at the right.
+ */
 export function WentNote(props: { readonly m: Model; readonly box: DesignBox; readonly top: number }) {
   const went = props.m.local.went;
   const o = pageObs(props.m);
@@ -524,37 +532,41 @@ export function WentNote(props: { readonly m: Model; readonly box: DesignBox; re
   const mine = (uids: readonly number[]): CardView[] => uids.flatMap((uid) => o.run.deck.find((c) => c.uid === uid) ?? []);
   const [out, back, grew] = [mine(went.out), mine(went.back), mine(went.grew)];
   if (out.length + back.length + grew.length === 0) return null;
-  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: PHONE.gap } : { right: NOTE.edge, top: props.top + NOTE.edge, width: NOTE.w };
+  const hangs = !phone && o.screen.view !== "board";
+  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: PHONE.gap } : hangs ? { right: props.box.size.w < 1400 ? NOTE.edge : NOTE.mark, top: props.top - 1, transformOrigin: "100% 0" } : { right: NOTE.edge, top: props.top + NOTE.edge, width: NOTE.w };
+  const { speed, motion } = props.m.shell.settings;
+  const after = (props.m.local.brought?.cards.length ?? 0) > 0 && levelOf(motion) !== "off" ? ON_ITS_WAY * speedFactor[speed] : 250;
+  const row = phone || hangs;
   return (
-    <div key={`${went.out.join(" ")}:${went.back.join(" ")}:${went.grew.join(" ")}`} role="status" data-region="went" className="ink" style={{ position: "absolute", zIndex: 6, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "center" : "stretch", gap: 8, padding: phone ? "0 0 0 10px" : 10, border: "var(--stroke-hair) solid var(--line)", animation: "pg-home .45s ease-out .25s backwards", ...place }}>
+    <div key={`${went.out.join(" ")}:${went.back.join(" ")}:${went.grew.join(" ")}`} role="status" data-region="went" className="ink" style={{ position: "absolute", zIndex: 6, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "center" : "stretch", gap: 8, padding: phone ? "0 0 0 10px" : hangs ? "6px 6px 6px 8px" : 10, border: "var(--stroke-hair) solid var(--line)", animation: `${hangs ? "pg-hangs .3s cubic-bezier(.2,1.3,.4,1)" : "pg-home .45s ease-out"} ${after}ms backwards`, ...place }}>
       {back.length > 0 && <span style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3, padding: phone ? "10px 10px 10px 0" : 0 }}>{DECK_WORDS.back(back.map((c) => c.name), o.run.act, o.deck.least)}</span>}
       {grew.map((c) => {
         const body = faceOf(c, c.uid).head?.body;
         return body == null ? null : <span key={c.uid} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3, padding: phone ? "10px 10px 10px 0" : 0 }}>{DECK_WORDS.grew(c.name, bodyWord(body))}</span>;
       })}
       {out.map((c) => (
-        <OneOut key={c.uid} c={c} phone={phone} />
+        <OneOut key={c.uid} c={c} phone={phone} row={row} after={after} />
       ))}
     </div>
   );
 }
 
 /** One card that stays home: its picture swimming in, its name, and PUT BACK. */
-function OneOut(props: { readonly c: CardView; readonly phone: boolean }) {
-  const { c, phone } = props;
+function OneOut(props: { readonly c: CardView; readonly phone: boolean; readonly row: boolean; readonly after: number }) {
+  const { c, phone, row, after } = props;
   const tip = useTip(DECK_WORDS.putBackTip(c.name));
-  const pic = phone ? { w: 46, h: 32 } : { w: 60, h: 42 };
+  const pic = row ? { w: 46, h: 32 } : { w: 60, h: 42 };
   return (
-    <div style={{ display: "flex", flexDirection: phone ? "row" : "column", gap: phone ? 10 : 8, alignItems: phone ? "center" : "stretch" }}>
+    <div style={{ display: "flex", flexDirection: row ? "row" : "column", gap: row ? 12 : 8, alignItems: row ? "center" : "stretch", ...(row ? { justifyContent: "space-between" } : {}) }}>
       <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span aria-hidden="true" style={{ flex: "none", ...{ width: pic.w, height: pic.h }, borderRadius: 4, overflow: "hidden" }}>
-          <span style={{ display: "block", animation: "pg-swim .7s ease-out .4s backwards" }}>
+          <span style={{ display: "block", animation: `pg-swim .7s ease-out ${after + 150}ms backwards` }}>
             <Art artKey={ART.card(c.card)} w={pic.w} h={pic.h} fit="cover" />
           </span>
         </span>
         <span style={{ fontSize: "var(--fs-sm)", lineHeight: 1.25 }}>{DECK_WORDS.stays([c.name])}</span>
       </span>
-      <ActionButton actionKey={moveKey(c.uid, "down")} tip={tip} control="put-back" style={{ minHeight: phone ? PHONE.tap : 34, padding: phone ? "0 12px" : "0 8px", fontSize: "var(--fs-sm)" }}>
+      <ActionButton actionKey={moveKey(c.uid, "down")} tip={tip} control="put-back" style={{ minHeight: phone ? PHONE.tap : 34, padding: row ? "0 12px" : "0 8px", fontSize: "var(--fs-sm)" }}>
         {DECK_WORDS.putBack}
       </ActionButton>
     </div>

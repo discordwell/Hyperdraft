@@ -128,12 +128,12 @@ describe("Hold It", () => {
 describe("No.", () => {
   const g = under("no");
 
-  it("refuses nothing in the first fight, and counts everything double, as the cards say", () => {
+  it("refuses nothing in the first fight, and counts every trick double and a plain card once, as the cards say", () => {
     const s = table(g, ["kickflip", "ollie"]);
     const [flip, ollie] = (["kickflip", "ollie"] as const).map((k) => cardLineOf(g, Object.values(g.content.cards).find((c) => (c.id as string) === k)!)!);
     const landed = plays(g, plays(g, s, "kickflip"), "ollie");
     expect(lineIn(g, landed).trickPoints).toBe(flip!.points[0] * NO_TIMES);
-    expect(lineIn(g, landed).plainPoints).toBe(ollie!.points[0] * NO_TIMES);
+    expect(lineIn(g, landed).plainPoints).toBe(ollie!.points[0]);
     expect(lineHeld(g, flip!, 0, { relics: [], spot: null, notches: {} }).d.points[0]).toBe(flip!.points[0] * NO_TIMES);
     const says = (id: string): string => (observe(g, s).screen as { readonly hand: readonly { readonly card: string; readonly text: string }[] }).hand.find((c) => c.card === id)!.text;
     expect([says("kickflip"), says("ollie")]).toEqual([expect.stringContaining(`+${lineIn(g, landed).trickPoints} to the line`), expect.stringContaining(`+${lineIn(g, landed).plainPoints} to the line`)]);

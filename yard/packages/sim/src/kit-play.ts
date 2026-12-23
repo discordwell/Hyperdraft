@@ -26,8 +26,8 @@ import { signedFlags } from "./signed-table.ts";
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--draft HOW`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly draft?: string };
+/** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--draft HOW`. */
+export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly draft?: string };
 
 /** `--draft trials`: the kit's own way to draft (trial-draft.ts). */
 const TRIALS = "trials";
@@ -111,6 +111,16 @@ const LAYS: readonly Lay[] = [
       const { HABITS, HabitBot, isHabits } = await import("./habits.ts");
       if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, or one of them without a habit of its own (full-gift), not ${name}`);
       return new HabitBot(game, inner, name, { salt, make });
+    },
+  },
+  {
+    // Outermost: whatever a road or a habit would do at a camp, the rule does instead.
+    flag: "camp",
+    on: async (_game, inner, name) => {
+      const { Camp, campOf } = await import("./camp.ts");
+      const share = campOf(name);
+      if (share === null) throw new NoSuchPlayer(`--camp takes a share of health from 0 to 1, not ${name}`);
+      return new Camp(inner, share);
     },
   },
 ];
