@@ -249,7 +249,7 @@ export type Local = {
   readonly falls?: number | "she";
   /** The land the last fight was fought on (`Land`): from its last foe's fall until her pay is taken, and on the last page of a run lost. */
   readonly land?: Land;
-  /** The shop's page or the shed's the last step left stands still for a moment over the chart (going.ts `staysFor`), on its own land. */
+  /** The last step left a page she stands beside (going.ts `besideHer`), and the chart is not over it yet: its land stands on (scene.tsx `stageScene`). */
   readonly stands?: true;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
   readonly lost?: readonly Lost[];

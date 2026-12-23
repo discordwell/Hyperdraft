@@ -489,6 +489,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         rail,
         view,
         page: running.page,
+        built: running.built === 1,
         act: running.act as 1 | 2 | 3,
         heat,
         fire: 1 - Math.exp(-heat / 11.5),

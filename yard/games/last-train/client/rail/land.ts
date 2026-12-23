@@ -224,16 +224,23 @@ function landmarks(layer: Container, frames: Record<string, Texture>) {
   // Which stands at place `i`: the draw before it left out.
   const pick = (i: number): number => Math.floor(hash(i + 912) * things.length);
   const at = (i: number): number => (pick(i) === pick(i - 1) ? (pick(i) + 1 + (i & 1)) % things.length : pick(i));
+  // Left out where buildings stand, till it has gone by: half of an old wheel looked out from behind a station's shed, and
+  // it is not to come out of nothing as the station goes.
+  const out = new Set<number>();
   return (g: Going, side: number) => {
     let used = 0;
+    if (!g.built && !g.moving) out.clear();
     const mid = middle(g);
     const foot = g.view.height - (g.page === "fight" ? BAND : 0);
     const step = 1560;
     const span = (mid - g.view.left) / g.scale + 700;
     const last = Math.ceil((span - g.way) / step);
     // Where the ground is a strip, nothing this big has room.
-    for (let i = Math.floor((-span - g.way) / step); foot - g.rail > 200 && i <= last && used < pool.length; i++) {
-      if (hash(i + 661) < .2) continue;
+    const first = Math.floor((-span - g.way) / step);
+    for (const i of out) if (i < first || i > last) out.delete(i);
+    for (let i = first; foot - g.rail > 200 && i <= last && used < pool.length; i++) {
+      if (g.built) out.add(i);
+      if (out.has(i) || hash(i + 661) < .2) continue;
       const texture = things[at(i)]!;
       // Behind the foes and off the second track, if one is there; further up the ground the smaller.
       const row = .34 + .3 * hash(i + 773);
