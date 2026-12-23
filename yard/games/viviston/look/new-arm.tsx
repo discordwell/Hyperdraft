@@ -21,9 +21,9 @@ import { deedOf } from './great.ts';
 import { usePull } from './pull.ts';
 
 /** In the pixels of the page it is laid for: where she lies, how far the arms stand from one another, where the words begin and how wide they are. */
-const HER = (): Stand => ({ x: 832, y: 676, w: 1130 }), APART = 436, WORDS = { y: 142, w: 356 } as const;
+const HER = (): Stand => ({ x: 832, y: 676, w: 1130 }), APART = 436, WORDS = { y: 200, w: 356 } as const;
 /** Half a palm; how far its hand is over her back and beside its root; how far it rises when it is pointed at, and when it is pulled; and how deep it goes back into her. */
-const SIZE = 50, HAND = { x: 186, y: 218 } as const, RISES = 26, PULLED = 74, DEEP = 480;
+const SIZE = 50, HAND = { x: 186, y: 218 } as const, RISES = 26, PULLED = 50, DEEP = 480;
 /** They come up one after the other, ms apart, each in so long; so long one stands there that was taken, until the page goes. */
 const AFTER = 150, COMES = 760, SINKS = 520, STAYS = 1000;
 const ease = (t: number): number => 1 - (1 - clamp(t)) ** 3, middle = (i: number, n: number): number => 832 + (i - (n - 1) / 2) * APART;
@@ -64,7 +64,7 @@ function grown(told: { readonly current: Told }): () => void {
 
 export function NewArmPage(props: Props) {
   const { box, model } = props, { obs } = model, page = obs !== null && 'ask' in obs.page && obs.page.ask === 'arm' ? (obs.page as AskOf<'arm'>) : null, root = useRef<HTMLDivElement>(null), kinds = page?.kinds ?? [], scene = fitted(box, { her: HER }), { k, box: laid } = scene;
-  const pulled = usePull(props, root, Object.fromEntries(kinds.map((kind) => [kind, { open: true, skin: true, way: () => ({ x: 0, y: -PULLED * 1.3 * laid.scale }), tells: { maybe: { is: 'arm', kind } } }])), { takes: () => STAYS * pace() }), { held, near, far } = pulled, taken = held?.is === 'done' ? held.id : null;
+  const pulled = usePull(props, root, Object.fromEntries(kinds.map((kind) => [kind, { open: true, skin: true, way: () => ({ x: 0, y: -PULLED * 1.3 * laid.scale }), tells: { will: {} } }])), { takes: () => STAYS * pace() }), { held, near, far } = pulled, taken = held?.is === 'done' ? held.id : null;
   const told = useRef<Told>({ kinds, laid, near, taken, far }); told.current = { kinds, laid, near, taken, far };
   useEffect(() => grown(told), []);
   if (page === null || obs === null) return null;
@@ -72,9 +72,10 @@ export function NewArmPage(props: Props) {
     <Page {...props} at="arm" made="arm" bare stand={scene.stand} rest={barOf(box)} without="touch">
       <div ref={root} className="lk-new-arm" data-near={near !== null} style={{ left: scene.x, top: scene.y - barOf(box), width: laid.size.w, height: laid.size.h, scale: `${k}` } as CSSProperties} onClickCapture={pulled.catches}>
         <header><h1>{ARM.title}</h1><p>{ARM.under(obs.arms.length + 1, true)}</p></header>
+        {/* She is not told of an arm that is pointed at: it stands here itself, and on her it would only light a ring at its root. */}
         {kinds.map((kind, i) => (
           <div key={kind} data-deed={kind} data-solid="" {...(near === kind ? { 'data-near': '' } : {})} {...(taken !== null && taken !== kind ? { 'data-gone': '' } : {})} style={{ left: middle(i, kinds.length) - APART / 2, top: WORDS.y, width: APART, height: 640 - WORDS.y }} onPointerDown={pulled.grips(kind)} onDragStart={(e) => e.preventDefault()}>
-            <Choice k={`arm:${kind}`} className="hf-part" control="arm" quiet maybe={{ is: 'arm', kind }} style={{ height: '100%' }}><span className="lk-new-says" style={{ width: WORDS.w }}><b>{nameOf(kind)}</b><span><Said text={lineOf(kind)} /></span></span></Choice>
+            <Choice k={`arm:${kind}`} className="hf-part" control="arm" quiet will={{}} style={{ height: '100%' }}><span className="lk-new-says" style={{ width: WORDS.w }}><b>{nameOf(kind)}</b><span><Said text={lineOf(kind)} /></span></span></Choice>
           </div>
         ))}
       </div>

@@ -88,7 +88,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It strikes from the open shutter.");
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes, and until it has been done, again when she has lost blood (asked for so by the lead, 2026-12-22).
   const hit = open(f, rules), crate = f.things.find((x) => x.kind === "crate" && x.home !== null), often = again(COVER, f);
-  say(often.what, hit !== null && crate !== undefined && free && often.due && (often.first || hit.n >= 7) ? `w${hit.rib}` : undefined, `This rib is struck for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
+  say(often.what, hit !== null && crate !== undefined && free && often.due && (often.first || hit.n >= 7) ? `w${hit.rib}` : undefined, `This bay is struck for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
   // Both asked for so by the lead (2026-12-23): "wait a turn" said nothing of whose turn or of what, and "their blows +1" stood in the bar with no reason.
   say("late", f.foes.find((x) => x.kind === "usualChannels" && !rules.caught(f, x)), "Until it is caught, what our first two hands do comes a turn late. Only hits come at once.");
   const more = harderAt(f.lights ?? Infinity);
@@ -99,11 +99,11 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("shell", f.things.find((x: Thing) => typeof x.land === "number" && !held(x.id)), "Catch it before it lands.");
   const box = f.things.find((x) => x.kind === "crate" && x.home === null && held(x.id)), used = box === undefined ? 0 : rules.ends(f).events.reduce((n, e) => n + (e.t === "grow" && e.id === box.id && (e.n ?? 0) < 0 ? -(e.n as number) : 0), 0);
   say("used", used > 0 ? box : undefined, `The hand uses it up: ${(box?.n ?? 0) - used} left.`);
-  say("box", box?.rib == null ? undefined : box, "It stops blows at this rib. Pull it to any other: that is free.");
+  say("box", box?.rib == null ? undefined : box, "It stops blows at this bay. Pull it to any other: that is free.");
   // That a caught ship takes shots too, its own among them, was known to nobody who had not read it in the wiki (2026-12-22).
   if (rules.ends(f).events.some((e) => e.t === "block" && foeOf(f, e.id) !== undefined)) learnt("front");
   const before = (x: Foe): string => `put:${x.id}:${hit?.rib}`, stops = (x: Foe): boolean => rules.caught(f, x) && rules.can(f, before(x)) && rules.ends(rules.tries(f, before(x)).state).events.some((e) => e.t === "block" && e.id === x.id);
-  say("front", hit === null || known("front") ? undefined : f.foes.find(stops), "Caught, it can stand in front of a rib and take the blow.");
+  say("front", hit === null || known("front") ? undefined : f.foes.find(stops), "Caught, it can stand in front of a bay and take the blow.");
   // Not of one that is marked "not paid" (2026-12-22).
   say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id) && rules.keeps(rules.paid(f)).includes(x.id)), "Held at the end, it's ours.");
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");
