@@ -1201,7 +1201,7 @@ const together: Drawn = (size) => {
   const place = "panel-together", foot = h * NEAR_FOOT, s = storyScale(h, 0.74);
   const at = togetherCell(size);
   const bear = `enemy/${actOneThingId("bear")}`;
-  const bears = [0.31, 0.67].map((x) => drawnFigure(bear, at.x + at.w * x, foot - at.h * 0.05, at.h * 0.78, true)).join("");
+  const bears = [0.35, 0.66].map((x) => drawnFigure(bear, at.x + at.w * x, foot - at.h * 0.05, at.h * 0.72, true)).join("");
   const fx = whole(HERO_ART, "host", w * 0.28, w, s, false);
   const him = painted(HERO_ART, "host", fx, foot, s) ?? drawnFigure("hero", fx, foot, h * 0.74, false);
   const out = drawSet("hall", place, size) + shadowUnder(place, at.x + at.w / 2, foot, at.w * 0.5) + bears + `<g data-lock="" transform="translate(${n(at.x)} ${n(at.y)})">${inner(cell({ w: at.w, h: at.h }))}</g>` + shadowUnder(place, fx, foot, h * 0.3) + `<g data-who="player">${him}</g>` + edgesOver(place, size);
