@@ -1,4 +1,6 @@
 """Finance for cloud.py and fit.py. SNAP names the frozen, compiled copy of the game it plays with (/tmp/fineven/snap.sh makes one).
+The newer copy, for 2 Cash on the first day and the lists of 23 December, is ~/lab/finance-openings/game.py (hands kept, days 1 to 3, who led, bill paid; "@hard" = the table's clock); fit2.sh there makes Hard
+and the new Regular even at once: a cloud of Regular (14,000 matches, 7 minutes) as --like and as --beside.
 Snapshot e0 (the one all clouds of 2026-12-22 used) has the lists as they were served before; g2 has the pick in them, so its rows say no changes."""
 import os, random, sys, time
 sys.path.insert(0, '/tmp/fineven/snap/' + os.environ.get('SNAP', 'e0'))

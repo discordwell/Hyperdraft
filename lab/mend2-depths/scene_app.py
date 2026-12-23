@@ -82,7 +82,15 @@ def charges(s, me):
     put(s, foe, [("Pack Leader", 2, 'seen'), ("Hammerhead", 1, 'seen')])
     hand(s, me, ["Charge Pattern", "Star Shell", "Hunter-Killer"])
 
-SCENES = {9206: big, 9207: guarded, 9208: last, 9209: charges, 9205: swarm, 9201: surface, 9202: deep, 9203: nobody, 9204: guard}
+def given(s, me):
+    foe = 1 - me
+    put(s, me, [("Escort Frigate", 0), ("Drone", 0)])
+    put(s, foe, [("Hammerhead", 1), ("Pack Leader", 2)])
+    s.flagship(me).found = True; s.flagship(me).depth = 1
+    hand(s, me, ["Star Shell"]); hand(s, foe, [])
+    s.sides[foe].torpedoes = s.sides[foe].sonar = 0
+
+SCENES = {9210: given, 9206: big, 9207: guarded, 9208: last, 9209: charges, 9205: swarm, 9201: surface, 9202: deep, 9203: nobody, 9204: guard}
 deal = D.Depths.deal
 def scene(self, setup):
     dealt = deal(self, setup)

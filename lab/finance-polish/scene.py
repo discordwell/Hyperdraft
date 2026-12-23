@@ -16,10 +16,11 @@ SCENES = {
     72: ([1, 1, 2, 0], 24, 26, 10, [("Fox", 0), ("Dove", 1), ("Whale", 1)], ["Umbrella", "Trust Fund", "Riptide", "Rate Hike", "Merger"], [("Hawk", 1), ("Grizzly", 0)]),
     74: ([1, 1, 2, 0], 24, 26, 12, [("Fox", 3), ("Dove", 1), ("Whale", 1)], ["Stock Split", "Bailout", "Buyout", "Crash", "Poison Pill"], [("Hawk", 1), ("Lemming", 0)]),
     76: ([0, 1, 2, 0], 24, 26, 4, [("Fox", 1), ("Whale", 0)], ["Dove", "Short Sale"], [("Grizzly", 1), ("Crocodile", 0), ("Hawk", 0)]),
+    78: ([0, 1, 2, 0], 24, 26, 4, [("Fox", 1), ("Dove", 0), ("Elephant", 0)], ["Short Sale"], [("Hawk", 0)], ["Whale", "Whale"]),
 }
 def scene(seed, decks, first=None):
     if seed not in SCENES: return real(seed, decks, 0)
-    tape, mine, theirs, cash, floor, hand, foes = SCENES[seed]
+    tape, mine, theirs, cash, floor, hand, foes, *more = SCENES[seed]
     f = real(seed, decks, 0); f.phase, f.turn, f.day = "main", 11, 5
     f.tape[5:9] = tape
     def row(i, names):
@@ -30,6 +31,7 @@ def scene(seed, decks, first=None):
     f.seats[1].cash_most = 6
     row(0, floor); row(1, foes)
     f.seats[0].hand = [(f"s0c{80+n}", K[x]) for n, x in enumerate(hand)]
+    if more: f.seats[1].hand = [(f"s1c{80+n}", K[x]) for n, x in enumerate(more[0])]; f.seats[1].cash_most = 8
     return f
 C.new_floor = scene
 import src.ai.finance.registry

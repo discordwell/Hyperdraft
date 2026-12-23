@@ -1,0 +1,7 @@
+4014 start
+4083 callback /draft/mtg
+4190 callback done /play/7d383e9048a34c31
+4193 ready
+4436 skip
+4512 finished
+st-mtg pictures 104 wrong 

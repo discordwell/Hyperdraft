@@ -1,0 +1,22 @@
+878 decode 67 false false 780 phone.mine-C5B6v_CL.webp
+893 decode 82 false false 780 phone.theirs-b0w1fTbX.webp
+3881 start
+3902 callback /draft/kindling
+4062 callback done /play/5f28eb9f393e49fc
+4083 ready
+4287 skip
+4339 finished
+4960 decode 61 false false 753 helmbeak-CNxC6LJQ.webp
+4964 decode 65 false false 411 twinblade.shadow-BPEA6WlB.webp
+4979 decode 80 false false 960 highsun-D3yqTq4c.webp
+4984 decode 84 false false 342 helmbeak.ghost-DuF3J-lX.webp
+4985 decode 86 false false 320 aurelin.png?w=320
+4992 decode 93 false false 560 sunplume-BhDAoYiQ.webp
+4995 decode 95 false false 400 highsun.shadow-CYD5eO-J.webp
+4998 decode 98 false false 320 birds_of_paradise.png?w=320
+4999 decode 100 false false 269 sunplume.ghost-dRk7C80e.webp
+5001 decode 102 false false 312 highsun.ghost-CxyAz8qy.webp
+5006 decode 107 false false 320 aurelia_the_warleader_ex.png?w=320
+5006 decode 107 false false 320 razia_boros_archangel.png?w=320
+5011 decode 111 false false 317 twinblade.ghost-BTOLpoL3.webp
+st-kin pictures 215 wrong 

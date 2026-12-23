@@ -1,0 +1,7 @@
+3895 start
+3939 callback /draft/hearthstone
+4159 callback done /play/e3f2e4ec57634e52
+4172 ready
+4445 skip
+4496 finished
+st-hs pictures 167 wrong 

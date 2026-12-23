@@ -7,6 +7,7 @@ const { page, shot, problems, close } = await open({ size, delay: 60 }), wait = 
 page.setDefaultTimeout(60000)
 await page.addInitScript(() => { const RN = performance.now.bind(performance), DN = Date.now, ST = window.setTimeout.bind(window), raf = window.requestAnimationFrame.bind(window); let k = 1, base = RN(), at = base; const d0 = DN() - base, v = () => at + (RN() - base) / k
   performance.now = v; Date.now = () => Math.round(d0 + v()); window.__slow = (f) => { at = v(); base = RN(); k = f }; window.setTimeout = (f, ms, ...a) => ST(f, (ms || 0) * k, ...a); window.requestAnimationFrame = (cb) => raf(() => cb(v())) })
+await page.addInitScript(() => { window.__heard = []; const st = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.__heard.push(`${Math.round(performance.now())} ${this.buffer?.__name ?? this.buffer?.duration.toFixed(2)}`); return st.apply(this, a) } })
 let K = 1
 await page.goto(`${base}/draft/kindling`, { waitUntil: 'commit' }); await page.waitForSelector('.t-table'); await page.evaluate((p) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['kindling'])); localStorage.setItem('hyperdraft:table:pace', JSON.stringify(p)) }, process.env.PACE ?? 'normal')
 const id = process.env.MATCH ?? await page.evaluate(async (m) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['kindling'])); localStorage.setItem('hyperdraft:table:pace', '"normal"')
@@ -50,6 +51,7 @@ for (const a of acts) {
     rc.removeAllListeners('Page.screencastFrame'); rc.on('Page.screencastFrame', (f) => { out.push([f.metadata.timestamp * 1000, f.data]); rc.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) }); const t0 = Date.now(); await rc.send('Page.startScreencast', { format: 'jpeg', quality: 80 })
     globalThis.rolling = { ms: +ms, out, dir, t0 }; continue }
   if (verb === 'cut') { const { ms, out, dir, t0 } = globalThis.rolling; await wait(Math.max(0, ms * K - (Date.now() - t0))); await rc.send('Page.stopScreencast'); const fs = await import('node:fs'); for (const [t, d] of out) fs.writeFileSync(`${dir}/${String(Math.max(0, Math.round((t - t0) / K))).padStart(5, '0')}.jpg`, Buffer.from(d, 'base64')); console.log('PICTURES', out.length, dir); continue }
+  if (verb === 'heard') { const h = await page.evaluate(() => window.__heard.splice(0)); if (arg !== 'drop') { const t = parseInt(h[0]); console.log('HEARD', h.map((x) => { const [a, n] = x.split(' '); return `${n}@${a - t}` }).join(' ')) } continue }
   if (verb === 'calm') { await page.emulateMedia({ reducedMotion: 'reduce' }); await wait(300); continue }
   if (verb === 'id') { console.log('ID', id); continue }
   if (verb === 'pace') { await page.evaluate((v) => localStorage.setItem('hyperdraft:table:pace', JSON.stringify(v)), arg); continue }

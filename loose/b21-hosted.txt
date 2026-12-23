@@ -1,4 +1,3 @@
-on machine 3
 clankers compiled
 depths compiled
 draft compiled
@@ -22,5 +21,4 @@ clankers plays: 0
 scp plays: 1
 pokemon plays: 0
 mtg plays: 0
-878 passed, 9 skipped in 98.18s (0:01:38)
-exit 0
+878 passed, 9 skipped in 102.47s (0:01:42)

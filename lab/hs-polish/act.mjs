@@ -19,9 +19,10 @@ let frames = []; const F = [], M = [], H = []; let n = 0, clock = 0
 cdp.on('Page.screencastFrame', async (f) => { frames.push(f); await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) })
 for (const act of acts) {
   const b = (await state()).steps.at(-1).board, [from, onto] = act.split(':')
-  const spot = async (w) => { const [k, i] = w.split('.'); if (w === 'foe.hero') return at(b.foe.hero); if (w === 'you.hero') return at(b.you.hero); if (w === 'power') return at(b.you.power); if (k === 'mine') return at(b.you.minions[i]); if (k === 'foe') return at(b.foe.minions[i]); if (k === 'stone') return at(b.you.hearth[i]); if (k === 'hand' && i) return at(b.you.hand.find((x) => b.cards[x].name === i.replace(/_/g, ' ')) ?? b.you.hand[i]); return place(w) }
+  const spot = async (w) => { const [k, i] = w.split('.'); if (w === 'foe.hero') return at(b.foe.hero); if (w === 'you.hero') return at(b.you.hero); if (w === 'power') return at(b.you.power); if (k === 'mine') return at(b.you.minions[i]); if (k === 'foe') return at(b.foe.minions[i]); if (k === 'cold') return at(b.foe.hearth[i]); if (k === 'stone') return at(b.you.hearth[i]); if (k === 'hand' && i) return at(b.you.hand.find((x) => b.cards[x].name === i.replace(/_/g, ' ')) ?? b.you.hand[i]); return place(w) }
   let go
   if (from === 'tap') { const e = page.locator(onto).first(); go = () => e.click({ force: true, noWaitAfter: true }) }
+  else if (from === 'at') { const z = await spot(onto); if (!z) { console.log('no', act); continue } go = () => page.mouse.click(z.x, z.y) }
   else { const a = await spot(from), z = await spot(onto); if (!a || !z) { console.log('no', act, a, z, JSON.stringify(b.you.hand.map((x) => b.cards[x].name)), Object.keys(b.you)); continue }
     await to(a, 'start'); for (let i = 1; i <= 10; i++) { await to({ x: a.x + (z.x - a.x) * i / 10, y: a.y + (z.y - a.y) * i / 10 }, 'move'); await wait(16) } await wait(700); go = () => to(z, 'end') }
   await page.evaluate(() => window.__film?.log.splice(0)); frames = []

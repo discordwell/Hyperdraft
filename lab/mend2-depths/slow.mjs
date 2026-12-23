@@ -6,7 +6,7 @@ const wait = (n) => new Promise((r) => setTimeout(r, n))
 const { page, problems, close } = await open({ size, delay: 0 })
 const base = `http://127.0.0.1:${port}`, phone = size === 'phone'
 const dir = `~/lab/mend2-depths/shots/slow-${tag}`; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
-const SCENE = { fire: [9202, 'deep', 'wolfpack'], big: [9206, 'deep', 'wolfpack'], guarded: [9207, 'deep', 'wolfpack'], guard: [9204, 'carrier', 'wolfpack'], launch: [9201, 'carrier', 'wolfpack'], end: [9201, 'carrier', 'wolfpack'], dive: [9202, 'deep', 'wolfpack'], last: [9208, 'deep', 'wolfpack'], charges: [9209, 'carrier', 'wolfpack'], look: [9202, 'deep', 'wolfpack'], rest: [9201, 'carrier', 'wolfpack'], swarm: [9205, 'carrier', 'wolfpack'] }
+const SCENE = { fire: [9202, 'deep', 'wolfpack'], big: [9206, 'deep', 'wolfpack'], guarded: [9207, 'deep', 'wolfpack'], guard: [9204, 'carrier', 'wolfpack'], launch: [9201, 'carrier', 'wolfpack'], end: [9201, 'carrier', 'wolfpack'], dive: [9202, 'deep', 'wolfpack'], last: [9208, 'deep', 'wolfpack'], charges: [9209, 'carrier', 'wolfpack'], look: [9202, 'deep', 'wolfpack'], given: [9210, 'carrier', 'wolfpack'], rest: [9201, 'carrier', 'wolfpack'], swarm: [9205, 'carrier', 'wolfpack'] }
 const [seed, deck, foe_deck] = SCENE[what]
 if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' })
 await page.addInitScript(() => { window.__heard = [] })
@@ -37,7 +37,7 @@ if (what === 'charges') { const c = await card('Charge Pattern'); await drag(c, 
 if (what === 'launch') { const c = await card('Escort Frigate'), d = await mid('[data-place=depth_0]'); await page.mouse.move(c.x, c.y); await wait(500); act = async () => {}; globalThis.path = [c, { x: phone ? 150 : 760, y: 420 }, { x: phone ? 150 : 760, y: d.y + (phone ? 14 : 30) }] }
 if (what === 'dive') { const w = boat('Deep Lurker'), a = await at(w), d = await mid('[data-place=depth_3]'); await drag(a, { x: a.x, y: d.y }); act = () => page.mouse.up() }
 if (what === 'look') { const w = boat('Echo Repeater', 'foe') ?? s.board.foe.boats.find((i) => !s.board.cards[i].seen); const p = await at(w); await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.up(); await wait(600); act = async () => { await page.mouse.down(); await page.mouse.up() } }
-if (what === 'end') { const p = await mid('.t-end'); await page.mouse.move(p.x, p.y); act = async () => { await page.mouse.down(); await page.mouse.up() } }
+if (what === 'end' || what === 'given') { const p = await mid('.t-end'); await page.mouse.move(p.x, p.y); act = async () => { await page.mouse.down(); await page.mouse.up() } }
 if (what === 'guard') { s = await now(); console.log('turn', s.turn, s.ask, s.moves.map((m) => m.id).join(' ')); const w = s.moves.find((m) => m.source && !m.why_not)?.source, p = await mid('[data-place=shot]'); await drag(await at(w), p); act = () => page.mouse.up() }
 await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 600)
 const n = Math.round(Number(ms) / Number(step)), told = []
@@ -46,9 +46,10 @@ if (what === 'launch') { await page.mouse.down() } else await act()
 for (let i = 0; i < n + Number(from) / Number(step); i++) {
   if (what === 'launch' && i < 24) { const [a, b, c] = globalThis.path, k = i < 12 ? i / 12 : (i - 12) / 11, [u, v] = i < 12 ? [a, b] : [b, c]; await page.mouse.move(u.x + (v.x - u.x) * k, u.y + (v.y - u.y) * k) }
   if (what === 'launch' && i === 27) await page.mouse.up()
-  await wait(what === 'end' ? 60 : i < 6 ? 120 : 25) // the server answers in its own time
+  await wait(what === 'end' || what === 'given' ? 60 : i < 6 ? 120 : 25) // the server answers in its own time
   await page.clock.runFor(Number(step))
   if (i * Number(step) >= Number(from)) await shot(i)
+  if (what === 'given' && i % 8 === 0 && await page.evaluate(() => /brace/i.test(document.querySelector('.t-end')?.innerText ?? ''))) { await page.mouse.down(); await page.mouse.up(); await wait(200) }
   const h = await page.evaluate(() => window.__heard?.splice(0)); if (h?.length) told.push([i * Number(step), h])
 }
 if (told.length) console.log(JSON.stringify(told))

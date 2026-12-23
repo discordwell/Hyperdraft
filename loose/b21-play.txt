@@ -1,0 +1,12 @@
+hearthstone desk: "moves": 22, "over": null, "pressed": 112, "previews": 19, "preview_ms": { "median": 91, "worst": 453 }, "wrong": {}}
+mtg desk: "moves": 22, "over": null, "pressed": 18, "previews": 11, "preview_ms": { "median": 202, "worst": 304 }, "wrong": {}}
+scp phone: "moves": 20, "over": null, "pressed": 48, "previews": 40, "preview_ms": { "median": 122, "worst": 288 }, "wrong": { "off the side: 0 .t-pile 417..481": 6, "could not be made on the board: way (The Borrowed Lock: walk past it, and it is used up)": 1, "off the side: 1 .t-pile 417..481": 1 }}
+pokemon desk: "moves": 22, "over": null, "pressed": 53, "previews": 25, "preview_ms": { "median": 75, "worst": 105 }, "wrong": {}}
+finance desk: "moves": 20, "over": null, "pressed": 24, "previews": 17, "preview_ms": { "median": 81, "worst": 111 }, "wrong": {}}
+cats phone: "moves": 10, "over": { "won": false, "cause": "37 points to 5", "turns": 10, "broke": false }, "pressed": 28, "previews": 16, "preview_ms": { "median": 98, "worst": 165 }, "wrong": {}}
+draft desk: "moves": 22, "over": null, "pressed": 40, "previews": 11, "preview_ms": { "median": 84, "worst": 104 }, "wrong": {}}
+clankers phone: "moves": 20, "over": null, "pressed": 99, "previews": 36, "preview_ms": { "median": 90, "worst": 118 }, "wrong": {}}
+yugioh phone: "moves": 14, "over": { "won": false, "cause": "no life points left", "turns": 5, "broke": false }, "pressed": 44, "previews": 15, "preview_ms": { "median": 99, "worst": 120 }, "wrong": {}}
+depths phone: "moves": 20, "over": null, "pressed": 94, "previews": 39, "preview_ms": { "median": 80, "worst": 128 }, "wrong": {}}
+minecraft phone: "moves": 9, "over": { "won": false, "cause": "no health left and no Bed to wake in", "turns": 8, "broke": false }, "pressed": 14, "previews": 5, "preview_ms": { "median": 79, "worst": 101 }, "wrong": { "off the side: WorkerHollowed Villager12 .t-thing -50..36": 1, "off the side: WorkerHollowed Villager12 .t-thing -107..-21": 1, "off the side: Creeper Ambush .t-thing -49..36": 1, "off the side: WorkerHollowed Villager12 .t-thing -165..-79": 1, "off the side: Creeper Ambush .t-thing -108..-22": 1, "off the side: RangedBlaze33 .t-thing -50..36": 1 }}
+kindling desk: "moves": 20, "over": null, "pressed": 119, "previews": 29, "preview_ms": { "median": 83, "worst": 136 }, "wrong": {}}

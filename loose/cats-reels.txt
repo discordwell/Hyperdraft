@@ -1,2 +1,1 @@
-desk 8631 prefix=beg do=open from=0 to=3600 dt=150 w=330 cols=7
-desk 8631 prefix=fast pace=fast do=play from=600 to=1700 dt=50 w=330 cols=7 clip=0,40,1200,470
+phone 8631 prefix=edgep phase=b[456].r do=watch from=0 to=100 dt=100 w=900 cols=1 clip=0,0,390,330

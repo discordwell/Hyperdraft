@@ -22,7 +22,7 @@ const play = async (id, script) => {
     if (p.over) return { made, over: p.over }
     if (script && n === script.length - 1) return { last: p.moves.find((m) => m.id === script[n]) ?? null, p }
     p = await api(`/api/table/${id}`); if (!p.moves) { await wait(400); n--; continue }; const moves = p.moves.filter((m) => !m.why_not), b = p.steps.at(-1).board
-    let id2 = script?.[n]
+    let id2 = script?.[n] ?? (process.env.BAD ? (moves.find((m) => m.kind === 'end_turn') ?? moves[0]).id : undefined)
     if (!id2) {
       const rank = b.you.side === 'guards' ? { lock: 0, close: 0.5, play: 1.6, door: 0.7, lay: 0.9, heat: 2, gain: 3, draw: 3.2, leave: 4, use: 3, pick: 1, end_turn: 9 } : { break: 0, way: 0, take: 2, open: 1, pick: 1, drop: 1, play: 2, use: 3, run: 1.6, gain: 3.2, draw: 3.4, back: 8, end_turn: 9 }
       const crew = (m) => m.kind === 'play' && b.cards[m.source]?.kind === 'crew' ? -1 : 0

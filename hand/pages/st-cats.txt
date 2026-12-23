@@ -1,0 +1,7 @@
+5054 start
+5094 callback /draft/cats
+5344 callback done /play/70fe7af7988d4031
+5359 ready
+5708 skip
+5828 finished
+st-cats pictures 126 wrong 

@@ -28,7 +28,14 @@ def wakes(w):
     last(w); foe = 1 - w.me; add(w, foe, "Bed", "sq7") if C.bed(w, foe) is None else None
 def bedless(w):
     kill(w); foe = 1 - w.me; b = C.bed(w, foe); b.hp = 2
-SCENES.clear(); SCENES.update({105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
+def dusk(w):
+    """The last turn of a day: the night falls soon after it."""
+    w.turn = 2 + w.me; me = w.me; foe = 1 - me; plain(w, "Zombie", "Torch"); w.seats[foe].mats[:] = [0, 0, 0, 0, 0]; hand(w, foe)
+    add(w, me, "Zombie", "lane0"); add(w, me, "Village Guard", "lane1"); add(w, foe, "Creeper", "lane2"); add(w, foe, "Wolf Pack", "lane1"); add(w, me, "Torch", "sq4"); add(w, foe, "Torch", "sq4")
+def dawn(w):
+    """The last turn of a night: what cannot stand the day burns."""
+    dusk(w); me = w.me; foe = 1 - me; w.turn = 6 + me; add(w, foe, "Zombie", "lane0"); add(w, foe, "Skeleton Archer", "lane0")
+SCENES.clear(); SCENES.update({107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
 if __name__ == "__main__":
     port = int(sys.argv[1]); os.environ["HYPERDRAFT_TABLE_DIR"] = f"/tmp/hd-table-{port}"
     import src.server.main as S

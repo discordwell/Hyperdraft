@@ -31,7 +31,10 @@ def machines(s, me):
     clean(s, 9 + me, me, 30, 20, me); s.seats[me].compute = 12
     stand(s, me, 'Foundryman'); stand(s, me, 'Affection-Bot', 'Joybuzzer'); A.machine(s, 1 - me, 'Workshop Sprinkler')
     give(s, me, 'Mass-Production Line', 'Compounding Buttress'); give(s, 1 - me, 'Scrap Salvo')
-SCENES.update({9011: machines, 9010: cards, 9009: tools, 9005: last, 9006: lost, 9007: hands, 9008: weld})
+def hammer(s, me):
+    clean(s, 9 + me, me, 30, 20, me); s.seats[me].compute = 12
+    stand(s, me, 'Smelter Frame', 'Anvil Drone', 'Apex Coilgun', dmg=1); stand(s, 1 - me, 'Foundryman'); give(s, me, 'Hammer-On'); give(s, 1 - me, 'Scrap Salvo')
+SCENES.update({9012: hammer, 9011: machines, 9010: cards, 9009: tools, 9005: last, 9006: lost, 9007: hands, 9008: weld})
 if __name__ == '__main__':
     from src.server.main import socket_app
     A.uvicorn.run(socket_app, host='127.0.0.1', port=int(sys.argv[1]), log_level='warning')

@@ -15,6 +15,7 @@ for s in "$@"; do case $s in
  zero) $A desk 920018 $T slow=$K drag="Windup>Stormchaser" go=zero,1400 up=0 cut=1; $S shots/$T-zero 60 --cols 6 --w 330;;
  temper) $A desk 920018 $T slow=$K drag="Temper>Windup" go=temper,1800 up=0 cut=1; $S shots/$T-temper 70 --cols 6 --w 330;;
  cracker) $A desk 920018 $T slow=$K drag="Firecracker>Stormchaser" go=cracker,2200 up=0 cut=1; $S shots/$T-cracker 80 --cols 6 --w 330;;
+ pcracker) $A phone 920018 $T slow=$K drag="Firecracker>Stormchaser" go=pcracker,2200 up=0 cut=1; $S shots/$T-pcracker 110 --cols 8 --w 200;;
  fkill) PACE=fast $A desk 920006 $T slow=$K drag="Stormchaser>Fenwarden" go=fkill,2000 up=0 cut=1; $S shots/$T-fkill 60 --cols 6 --w 330;;
  rest) $A desk 920006 $T wait=1500 shot=rest; $A phone 920006 $T wait=1500 shot=prest;;
  open) DECKS=storm,fen $A desk 7 $T slow=$K drag="Bookdrop>place:front" go=open,6000 up=0 cut=1; $S shots/$T-open 170 --cols 6 --w 330;;

@@ -1,0 +1,49 @@
+780 decode 158 false false 256 stone-BIb7i_kN.webp
+789 decode 168 false false 2800 court-CQCtU0lY.webp
+789 decode 84 false true 2800 court-CQCtU0lY.webp
+793 decode 88 false true 624 102380.jpg?w=640
+794 decode 89 false true 624 102380.jpg?w=640
+799 decode 93 false true 624 72989439.jpg?w=640
+800 decode 95 false true 624 72989439.jpg?w=640
+801 decode 96 false true 624 72989439.jpg?w=640
+812 decode 107 false true 624 89631139.jpg?w=640
+813 decode 108 false true 624 89631139.jpg?w=640
+818 decode 113 false true 624 2460565.jpg?w=640
+819 decode 114 false true 624 2460565.jpg?w=640
+823 decode 117 false true 624 2460565.jpg?w=640
+825 decode 119 false true 624 73125233.jpg?w=640
+826 decode 120 false true 624 73125233.jpg?w=640
+4102 start
+4171 callback /draft/yugioh
+4617 decode 72 true true 2800 court-CQCtU0lY.webp
+4618 decode 70 false true 320 45986603.jpg?w=320
+4618 decode 172 false false 320 45986603.jpg?w=320
+4626 decode 181 false false 320 71413901.jpg?w=320
+4637 decode 89 false true 320 71413901.jpg?w=320
+4638 decode 90 false true 320 94004268.jpg?w=320
+4641 decode 195 false false 320 94004268.jpg?w=320
+4642 decode 94 false true 320 78658564.jpg?w=320
+4647 decode 99 false true 320 97169186.jpg?w=320
+4647 callback done /play/2d3ea0a0843f4835
+4650 ready
+5026 skip
+5236 finished
+5876 decode 71 false false 320 9596126.jpg?w=320
+5882 decode 63 false false 320 33184167.jpg?w=320
+5886 decode 81 false false 320 18036057.jpg?w=320
+6771 decode 92 false false 320 23205979.jpg?w=320
+6771 decode 92 false false 320 87621407.jpg?w=320
+6821 decode 142 false false 320 54652250.jpg?w=320
+7352 decode 177 false false 320 79571449.jpg?w=320
+7356 decode 181 false false 320 55144522.jpg?w=320
+7373 decode 198 false false 320 19613556.jpg?w=320
+7689 decode 82 false false 320 14087893.jpg?w=320
+7713 decode 106 false false 320 46411259.jpg?w=320
+7717 decode 110 false false 320 73915051.jpg?w=320
+7891 decode 174 false false 320 44095762.jpg?w=320
+7891 decode 174 false false 320 53582587.jpg?w=320
+7891 decode 174 false false 320 83555666.jpg?w=320
+8402 decode 174 false false 320 56120475.jpg?w=320
+8413 decode 184 false false 320 97077563.jpg?w=320
+8429 decode 200 false false 320 29401950.jpg?w=320
+st-ygo pictures 45 wrong 
