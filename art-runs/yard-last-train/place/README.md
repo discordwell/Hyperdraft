@@ -11,7 +11,7 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 
 | Lists | First, second | What is in them |
 |---|---|---|
-| `ten` | 10, 6 | The first ten, across all kinds, as painted; then what four of them wait for: Brace's and Full Freight's carriages at work, the Yard Bull and the Outrider striking and hit |
+| `ten` | 10, 5, 1 | The first ten, across all kinds, as painted; then what four of them wait for: Brace's and Full Freight's carriages at work, the Yard Bull and the Outrider striking and hit; Full Freight's at work once more, since the file that came was the old round's |
 | `want-01` | 10, 20 | The foes that were flat, Yard Bull first, then the Hangman Express, the Rail Gang, the Company Town and the others |
 | `want-02` | 28, 15 | Headbutt's and Brace's carriages, then the common cards any train meets: Rivet Gun, Sand the Rails, Axle Grease, Mail Car, Cowcatcher |
 | `want-03` | 29, 14 | The other commons, Cinder, the first uncommons |
