@@ -5,7 +5,7 @@ import { inTurn } from "../../../../packages/shell/src/art/coming.ts";
 import { drawnPose, figureSheet, paintedId } from "../art.tsx";
 import { Handcars } from "./handcar.ts";
 import { horse } from "./horse.ts";
-import { type Stride, strideOf } from "./strides.ts";
+import { type Loop, type Stride, strideOf } from "./strides.ts";
 import { strides } from "./strides-drawn.ts";
 import { BOUND, rigOf } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
@@ -27,7 +27,8 @@ type Part = keyof typeof CUTS;
 type Sheet = Record<Part, Texture>;
 type Paint = (part: Part, x: number, y: number, scale?: number) => Sprite;
 /** Moves a figure's gear on, on a drawing that is `turned` left for right or not; true when it has drawn the figure whole. */
-type Run = (g: Going, at: Standing, pose: string, turned: boolean) => boolean | void;
+/** `feet`: the row its feet are drawn at, which is off its ground in a leap; `loop`: how the rope over its head is held, where it is not only swung. */
+type Run = (g: Going, at: Standing, pose: string, turned: boolean, feet: number, loop: Loop | null | undefined) => boolean | void;
 
 // Integrate the rail in a foe's own pixels. Pulling the camera back mustn't rewind a wheel.
 function odometer(width: number) {
@@ -272,15 +273,22 @@ function rider(id: string, sheet: Texture, group: Container): Run {
   };
 }
 
-/** One that runs in painted drawings of its stride, whole, its own drawing left out, while it does nothing but run. */
+/** How far off the ground one is in the air, as a share of its height. */
+const ALOFT = 0.1;
+
+/** One that runs in painted drawings of its stride, whole, its own drawing left out, while it does nothing but run; and one that throws a rope, as it has thrown it. */
 function runs(stride: Stride, sheet: Texture, group: Container, salt: number): Run {
   const stand = strides(stride, sheet, group, salt);
-  return (g, _at, pose) => {
-    group.visible = pose === "idle";
-    if (group.visible) stand(g.stride);
+  return (g, at, pose, _turned, feet, loop) => {
+    const threw = pose === "attack" && stride.throw !== undefined;
+    group.visible = pose === "idle" || threw;
+    if (group.visible) stand(g.stride, { k: at.h / stride.tall, aloft: at.y - feet > ALOFT * at.h, threw, loop });
     return group.visible;
   };
 }
+
+/** The sheet one runs by: the one with his rope apart, where that is among the pictures. */
+export const strideName = (id: string): string => (fileOf(`stride-${id}-rope`) !== undefined ? `${id}-rope` : id);
 
 /** A sheet's picture, once it is in: one the line refused is asked for again, and until it comes the painted figures stand alone. `later`: a page does not wait for it, so it comes in its turn (next.ts). */
 function sheetOf(name: string, then: (source: ImageSource) => void, later = false): () => void {
@@ -320,13 +328,14 @@ export function makeGear(): Gear {
   /** The drawings of those that run in a stride's: a figure's are asked for when the first of its kind comes. */
   const running = new Map<string, { sheet: Texture | null; drop: () => void }>();
   const runningOf = (id: string): { readonly stride: Stride; readonly sheet: Texture } | null => {
-    const stride = strideOf(id);
+    const name = strideName(id);
+    const stride = strideOf(name);
     if (stride === undefined) return null;
     let one = running.get(id);
     if (one === undefined) {
       const asked: { sheet: Texture | null; drop: () => void } = { sheet: null, drop: () => {} };
       running.set(id, (one = asked));
-      asked.drop = sheetOf(`stride-${id}`, (source) => {
+      asked.drop = sheetOf(`stride-${name}`, (source) => {
         // Drawn smaller than painted: this keeps a thin outline whole (as the stage does with the paintings).
         source.style.mipmapFilter = "nearest";
         asked.sheet = new Texture({ source });
@@ -357,7 +366,7 @@ export function makeGear(): Gear {
     },
     back,
     draw: (g) => cars?.draw(g),
-    dress(who, art, layer, g, turned = false, man) {
+    dress(who, art, layer, g, turned = false, man, loop) {
       const id = paintedId(art.art);
       const rides = id !== null && rigOf(id) === "horse";
       const drawn = id === null ? null : runningOf(id);
@@ -394,7 +403,7 @@ export function makeGear(): Gear {
         };
         rigs.set(layer, rig);
       }
-      return rig.run !== null && rig.run(g, at, art.pose, turned) === true;
+      return rig.run !== null && rig.run(g, at, art.pose, turned, man?.y ?? at.y, loop) === true;
     },
     destroy() {
       for (const texture of Object.values(sheet)) texture.destroy();

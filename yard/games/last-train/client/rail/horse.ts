@@ -77,7 +77,7 @@ function bend(leg: Leg, u: number, long: number): Bend {
 }
 
 /** A grid laid over a piece, its points moved each frame. */
-class Sheet {
+export class Sheet {
   readonly mesh: Mesh<MeshGeometry>;
   private readonly rest: Float32Array;
   private readonly now: Float32Array;

@@ -1124,8 +1124,8 @@ export type StageTable = {
     readonly floor?: false;
     /**
      * It leaps at one who stands on higher ground (a dog on the grass at a car on its rail; ask last-train
-     * T6-train-stage): its blow carries it up to its victim, and it drops back as it recoils. Absent: it strikes along
-     * the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
+     * T6-train-stage): its blow carries it up to its victim, and it comes down in one arc on its way back to its place.
+     * Absent: it strikes along the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
      * under it, and back to its own the same way: past whoever stands on its line, never through them. `springs`: one that
      * stands on a thing of its own (a man on a handcar), which springs off it to its victim and back onto it in one arc
      * each way, and never sets a foot beside it.
@@ -1136,6 +1136,11 @@ export type StageTable = {
      * lean or stretch between them.
      */
     readonly rigid?: true;
+    /**
+     * Left behind (`slides`), it goes past whoever stands on its line in its way, on the ground nearer the eye: a beast that
+     * has sat down. Absent: it falls off its line there, out of the picture's foot.
+     */
+    readonly passes?: true;
     /**
      * Its attack picture is of the blow as it lands, the burst painted in: it stands this many ms from the contact, and the
      * figure goes there, winds up and comes home in its rest picture. Absent: it is held through the wind-up and the blow.

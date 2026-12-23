@@ -11,7 +11,6 @@ import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import FOES from "./foes.json" with { type: "json" };
 import { DROPS_MS } from "../blow.ts";
 import type { Missile } from "./shots.ts";
-import { type Stride, strideAt, swayAt } from "./strides.ts";
 import type { Travel } from "./travel.ts";
 
 const DEG = Math.PI / 180;
@@ -35,18 +34,20 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * painted inside it, as the Company Town's have an ox each, has half as much again as its radius, which lays the glint that goes round
  * on its rim. `round`: its pictures in the game face right, where all others face left. `strikes`: it runs before the
  * train and strikes behind itself, so its blow's picture goes that way and not the way it runs. `burst`: its attack is painted as it lands, the burst
- * in it. `foot`: the middle of its foot in that picture, a share of the picture's width, where the burst or the weapon comes
+ * in it. `rope`: it throws the loop it swings over its head (ropes.ts). `foot`: the middle of its foot in that picture, a share of the picture's width, where the burst or the weapon comes
  * down to the ground and would be read as its foot: he stood up to 190 px further back in his blow than before and after it
  * (measured off the finals, by what both pictures have the same near the ground). `throws`: what a machine strikes with, which crosses to the train while it stays on its rail; a bolt where it does not
  * say. The other parts are art/take-in.ts's alone, which takes what is of one picture away with that picture.
  */
 export type Rig = "engine" | "town" | "model" | "horse";
-type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
+type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly rope?: boolean; readonly foot?: number; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
 const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
 export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
 export const throwsOf = (art: string): "hook" | Missile => foeOf(art)?.throws ?? "iron";
 /** Whether a foe's attack picture is of the blow as it lands, not of a blow held up. */
 export const isBurst = (art: string): boolean => foeOf(art)?.burst === true;
+/** Whether a foe strikes with the rope it swings. */
+export const ropes = (art: string): boolean => foeOf(art)?.rope === true;
 /** Where in the picture of its blow a foe's foot is, as a share of the picture's width, for one whose picture does not show it. */
 export const footOf = (art: string, pose: string): number | null => (pose === "attack" ? (foeOf(art)?.foot ?? null) : null);
 export const rigOf = (art: string): Rig | null => foeOf(art)?.rig ?? null;
@@ -240,8 +241,8 @@ export class Ride {
     return -f.high * FALLS.high * Math.abs(Math.sin(b * Math.PI)) * (b < 1 ? 1 : b < 2 ? 0.35 : 0);
   }
 
-  /** A foe keeping up, by its gait, or by `drawn`, the painted drawings it runs in; null for one the shell moves as it is. */
-  foe(who: FigureId, art: string, height: number, salt: number, drawn: Stride | null = null): Carry | null {
+  /** A foe keeping up, by its gait; `drawn`: in painted drawings of its stride; null for one the shell moves as it is. */
+  foe(who: FigureId, art: string, height: number, salt: number, drawn = false): Carry | null {
     const gait = gaitOf(art);
     if (gait === null) return null;
     const { clock, stride, way, rush } = this.travel;
@@ -249,8 +250,8 @@ export class Ride {
     const drift = Math.sin(clock / 1900 + salt * 5) * 7 + Math.sin(clock / 830 + salt * 9) * 3 + rush * 14;
     const beat = (ms: number): number => stride / ms + salt;
     const still = { breathes: false, value: 1 } as const;
-    // What rises and bends is in the drawings.
-    if (drawn !== null) return { dx: drift + swayAt(strideAt(stride, salt), (drawn.wide * height) / drawn.tall), dy: 0, turn: 0, ...still };
+    // What rises, bends and swings is in the drawings (strides.ts).
+    if (drawn) return { dx: drift, dy: 0, turn: 0, ...still };
     switch (gait) {
       case "paws": {
         // Two drawings make the gallop: gathered under itself (its rest) and stretched out (its leap at a car), a bound to
