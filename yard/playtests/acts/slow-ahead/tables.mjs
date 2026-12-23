@@ -76,6 +76,12 @@ export function things(runs, player, chair, captainOf, least = 8) {
   return rows.sort((a, b) => b.four.m / b.copies - a.four.m / a.copies)
 }
 export const thingLines = (rows) => [`${'thing'.padEnd(16)} fights copies  laid orders  sent   did | gives saves returns denies | all four, a copy | won of 100`, ...rows.map((r) => `${r.thing.padEnd(16)} ${String(r.n).padStart(5)} ${f1(r.copies).padStart(5)} ${f1(r.laid).padStart(6)} ${f1(r.orders).padStart(5)} ${f1(r.sent).padStart(6)} ${f1(r.did).padStart(5)} | ${f1(r.gives).padStart(5)} ${f1(r.saves).padStart(5)} ${f1(r.returns).padStart(6)} ${f1(r.denies).padStart(6)} | ${`${f1(r.four.m / r.copies)} ±${f1(r.four.e / r.copies)}`.padStart(12)}     | ${Math.round(r.won.p)}`)]
+/** Does any other way keep up with the best? Every match from act 2 on by the trade that most of the cards belong to which she has taken since the start (the game's own trades): who wins, what it costs, and by how much she leads in acts. */
+export function ways(B, runs, player) {
+  const { trades, cards } = B.R.ROAD, first = B.road(B.R).start(1, 'hard').deck, out = [], of = group(runs.filter((r) => r.player === player).flatMap((r) => r.stops).filter((s) => s.his && s.act > 1), (s) => {
+    const left = first.slice(), n = trades.map(() => 0); for (const id of s.match.has.deck) { const i = left.indexOf(id); if (i >= 0) left.splice(i, 1); else if (cards[base(id)]) n[cards[base(id)][0]]++ } const top = Math.max(...n); return n.filter((x) => x === top).length > 1 ? 'two alike' : trades[n.indexOf(top)] })
+  for (const [way, l] of [...of].sort((a, b) => b[1].length - a[1].length)) { const q = l.map(figures); out.push(`  ${way.padEnd(12)} ${String(l.length).padStart(3)} matches: beaten ${pc(q.filter((x) => x.won).length, q.length)}, costs ${pm(q.map((x) => x.cost))} hull in ${pm(q.map((x) => x.turns))} turns, leads by ${pm(q.map((x) => (x.she.done + x.she.self - x.he.done - x.he.self) / x.turns))} acts a turn`) } return out
+}
 
 // ---- the same fight or the same run once more
 const diff = (l, f) => ci(l.map(({ was, now }) => f(now) - f(was)).filter(Number.isFinite)), sign = ({ m, e }, d = 1) => (Number.isFinite(m) ? `${m > 0 ? '+' : ''}${m.toFixed(d)} ±${Number.isFinite(e) ? e.toFixed(d) : '?'}` : '-')
