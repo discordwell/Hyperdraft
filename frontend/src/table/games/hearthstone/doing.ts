@@ -16,6 +16,8 @@ export const BLOW = { back: 150, drive: 90, held: 65, home: 260 };
  * Theirs come from where they were held up to be read, which is farther. */
 export const SET = 200, THEIRS_SET = 300, SWALLOWED = 170, BORN = 430, THEIRS_BORN = 480, CAST = 130;
 export const setsIn = (by: 'you' | 'foe') => (by === 'you' ? SET : THEIRS_SET);
+/** One that dies into its hearth stands so long, struck, before it burns. */
+export const BURNS = 90;
 /** A weapon is in its hero's hand. */
 export const ARMED = 190;
 /** Gold runs up the leads of one that grows; when it closes at the top, the new numbers are there. */
@@ -34,6 +36,8 @@ export interface Growth { by: number; at: number }
 export interface Doing {
   before: Hearthstone;
   board: Hearthstone;
+  /** The cards as the whole step leaves them: a spell of theirs that sets something off is out of the hand and in no pile while it does. */
+  leaves: Hearthstone['cards'];
   kind: string;
   source: string | null;
   targets: readonly string[];
@@ -53,8 +57,10 @@ export interface Doing {
   /** Minions that stand there now and did not: the one that was played out of a hand is set, the others are called. */
   set: string | null;
   called: readonly string[];
-  /** What went into a hearth now. */
+  /** What went into a hearth now, and when it lies there as a stone. */
   born: string | null;
+  /** Those of the window that die into a hearth: each breaks no more than to burn, and flies to its bed. When it lies there. */
+  ashes: ReadonlyMap<string, number>;
   /** Of those called, the ones that step out of a hearth, each with the stone it was. */
   rises: ReadonlyMap<string, string>;
   /** When stones that are melted run out of their beds: once what melts them has arrived. */
@@ -62,10 +68,8 @@ export interface Doing {
 }
 
 export const lookOf = (card: Card): Look => (card.tribe === 'Beast' ? 'Beast' : card.class === 'Neutral' && card.name.includes('Dragon') ? 'Dragon' : (card.class as Look));
-export const cardIn = (d: Pick<Doing, 'board' | 'before'>, id: string | null): Card | undefined => {
-  const c = id === null ? undefined : d.board.cards[id] ?? d.before.cards[id];
-  return known(c) ? c : undefined;
-};
+export const cardIn = (d: Pick<Doing, 'board' | 'before' | 'leaves'>, id: string | null): Card | undefined => (
+  id === null ? undefined : [d.board.cards[id], d.before.cards[id], d.leaves[id]].find(known));
 
 /** Who lost something between two boards, and how much; below 0, who got it back. */
 export function changed(was: Hearthstone, now: Hearthstone): Map<string, number> {
@@ -77,7 +81,7 @@ export function changed(was: Hearthstone, now: Hearthstone): Map<string, number>
       const a = was.cards[id], b = now.cards[id], stands = now.you.minions.includes(id) || now.foe.minions.includes(id);
       if (!known(a)) continue;
       if (!stands) {
-        if ((a.health ?? 1) > 0 && (now[who].graveyard.includes(id) || !b)) out.set(id, a.health ?? 1); // at 0 it was hit before
+        if ((a.health ?? 1) > 0 && (now[who].graveyard.includes(id) || now[who].hearth.includes(id) || !b)) out.set(id, a.health ?? 1); // at 0 it was hit before
       } else if (known(b)) {
         const less = (a.health ?? 0) - (b.health ?? 0), broke = a.keywords?.includes('Shield') && !b.keywords?.includes('Shield');
         if (less > 0 || broke) out.set(id, Math.max(1, less));
@@ -125,14 +129,15 @@ function risen(before: Hearthstone, board: Hearthstone, called: readonly string[
 }
 
 /** Pure: what is to be seen of a step, or of one beat in it. */
-export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step, 'kind' | 'source' | 'targets' | 'by'>, beat: Beat | null, rest: boolean, threw: boolean, slow: number): Doing {
+export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step, 'kind' | 'source' | 'targets' | 'by'> & Partial<Pick<Step<Hearthstone>, 'board'>>, beat: Beat | null, rest: boolean, threw: boolean, slow: number): Doing {
   const { source } = what, kind = rest ? 'end' : what.kind, targets = what.targets ?? [], hits = new Map<string, Hit>(), grown = new Map<string, Growth>(), late = new Map<string, number>();
   const by = (['you', 'foe'] as const).find((w) => [before[w].hero, before[w].power, before[w].weapon, ...before[w].hearth, ...before[w].minions].includes(source ?? '')) ?? (what.by === 'foe' ? 'foe' : 'you');
   const stood = new Set([...before.you.minions, ...before.foe.minions]), new_ = [...board.you.minions, ...board.foe.minions].filter((id) => !stood.has(id));
   const set = !rest && kind !== 'power' && source !== null && new_.includes(source) && !before[by].hearth.includes(source) ? source : null;
-  const born = (['you', 'foe'] as const).flatMap((w) => board[w].hearth.filter((id) => !before[w].hearth.includes(id) && !before[w === 'you' ? 'foe' : 'you'].hearth.includes(id)))[0] ?? null;
+  const stones = (['you', 'foe'] as const).flatMap((w) => board[w].hearth.filter((id) => !before[w].hearth.includes(id) && !before[w === 'you' ? 'foe' : 'you'].hearth.includes(id)));
+  const born = stones.find((id) => !stood.has(id)) ?? null, ashes = new Map<string, number>();
   const called = new_.filter((id) => id !== set);
-  const all = changed(before, board), out: Doing = { before, board, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, rises: risen(before, board, called), born, melts: 0 };
+  const all = changed(before, board), out: Doing = { before, board, leaves: what.board?.cards ?? {}, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, rises: risen(before, board, called), born, ashes, melts: 0 };
 
   const land = kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
     : (kind === 'burn' ? SWALLOWED + 30 : set !== null ? setsIn(by) : cardIn(out, source)?.kind === 'spell' && !rest && kind !== 'hit' ? CAST : 0) * slow + HIT_MS;
@@ -151,6 +156,11 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
     grown.set(id, { by, at });
     late.set(`${id}.attack`, at);
     if (!hits.has(id)) late.set(`${id}.health`, at);
+  }
+  for (const id of stones) if (stood.has(id)) {
+    const lies = (hits.get(id)?.at ?? HIT_MS) + BURNS + THEIRS_BORN * slow, who = board.you.hearth.includes(id) ? 'you' : 'foe';
+    ashes.set(id, lies);
+    late.set(`${who}.mana`, lies).set(`${who}.mana_next_turn`, lies);
   }
   if (!thrown && !rest && source !== null) out.melts = land;
   for (const who of ['you', 'foe'] as const) if (who !== by && out.melts && meltedOf(out, who).length) late.set(`${who}.mana`, out.melts).set(`${who}.mana_next_turn`, out.melts);
@@ -171,7 +181,7 @@ export function useDoing(): Doing | null {
     if (before.n === step.n && before.beat === beat) return kept.current;
     const threw = before.beat?.kind === 'stone', slow = slowness((coming ?? step).by === 'foe');
     // A step whose inside is shown in beats has its blow in one of them; what is left for its end is thrown as any other.
-    if (beat) return beat === before.beat ? null : doingOf(before.board, board, { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: coming?.by ?? null }, beat, false, threw, slow);
+    if (beat) return beat === before.beat ? null : doingOf(before.board, board, { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: coming?.by ?? null, board: coming?.board }, beat, false, threw, slow);
     return step.n === before.n + 1 && step.undoes === null ? doingOf(before.board, board, step, null, before.beat !== null, threw, slow) : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board, step, beat]);
@@ -190,7 +200,7 @@ export const useLate = (key: string | undefined): number => useContext(Now)?.lat
 /** Whether a thing is new on the board now and is brought there by `Blows`, not by the frame. */
 export function useComes(id: string): boolean {
   const d = useContext(Now);
-  return !!d && (d.set === id || d.born === id || d.called.includes(id));
+  return !!d && (d.set === id || d.born === id || d.ashes.has(id) || d.called.includes(id));
 }
 
 /** A value as it is to be seen: the last one, until `late` ms after it changed. */
