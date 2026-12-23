@@ -88,7 +88,7 @@ describe("who a thing is", () => {
     // What "it" still is there: another thing in his own rule, or his Fright and his panic.
     const own = [saysOf(d.id, false), ...(d.traits ?? []).map((t) => t.says)].join(" ");
     const bare = d.pattern.actions.reduce((lines, a) => lines.map((s) => s.replaceAll(a.name, "")), said);
-    expect(bare.filter((s) => /\b(?:it|its|itself)\b/i.test(s) && !own.includes(s) && !/\b(?:adds to|cashes|fill|for|half of|looked in|none of|takes?) it\b/i.test(s))).toEqual([]);
+    expect(bare.filter((s) => /\b(?:it|its|itself)\b/i.test(s) && !own.includes(s) && !/\b(?:adds to|cashes|fill|for|half of|looked in|none of|raises?|takes?) it\b|^When it reaches what\b/i.test(s))).toEqual([]);
   });
 
   it("says him where a thing is done to, and leaves what is no thing", () => {
@@ -96,6 +96,7 @@ describe("who a thing is", () => {
     expect(asWho("O-5", "It's Cornered: it got out of your cage, and each of its hits lands harder until it is caged.")).toBe("She's Cornered: she got out of your cage, and each of her hits lands harder until she is caged.");
     expect(asWho("Night Guard", "It pushes harder for it. In your cage it pushes on the bars with 8.")).toBe("He pushes harder for it. In your cage he pushes on the bars with 8.");
     expect(asWho("The Grey Man", "Wipe It Clean: it hits you for 14.")).toBe("Wipe It Clean: he hits you for 14.");
+    expect(asWho("Night Guard", "Your scares raise it. When it reaches what the thing breaks at, the door shuts it in.")).toBe("Your scares raise it. When it reaches what the thing breaks at, the door shuts him in.");
     expect(asWho("Hall Moth 1", "It loses its next move.")).toBe("It loses its next move.");
   });
 });

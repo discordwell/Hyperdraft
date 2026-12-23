@@ -362,6 +362,12 @@ export const asksOf = (x: CageThing | null): string => (x === null ? "" : asksTe
 /** A thing's Fright, said for its bar's hover: what it asks, then where it stands against its nerve, and what is past it. */
 export const frightLine = (x: CageThing): string => asWho(x.name, `${asksOf(x)}${frightStands(x)}`);
 
+/**
+ * What stands on a thing past its nerve, for a list that has said its name, its rule and its Fright already (a phone's
+ * column); null for a thing with nothing past it.
+ */
+export const frightPast = (x: CageThing): string | null => (x.panic > 0 || (x.waits === true && x.fright >= x.nerve) ? asWho(x.name, frightStands(x)) : null);
+
 function frightStands(x: CageThing): string {
   if (x.waits === true && x.fright >= x.nerve) return `Fright ${x.fright} of ${x.nerve}: it's waiting, and can't run into the cage yet. More Fright now is ${pastGoes(x) === "lost" ? "lost" : "extra push"}.`;
   if (x.panic > 0) return `Fright ${x.fright} of ${x.nerve}: ${x.panic} more than it breaks at. ${says("panic")}`;

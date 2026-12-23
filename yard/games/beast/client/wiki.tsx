@@ -73,8 +73,11 @@ export function why(m: Model): WhyState | null {
 /** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
 export const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
 
-/** Every thing and every number of the fight, and the cage: what the guide's words speak about, and never stand on. */
-const FIGHT = '[data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count]';
+/**
+ * Every thing and every number of the fight, the cage, and on a phone the card picked up: what the guide's words speak
+ * about, and never stand on. Regression (played by finger, 2026-12-23): they lay over the words of the card picked up.
+ */
+const FIGHT = '[data-band-words], [data-region="held-face"] > div, [data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count]';
 export const CAGE = "[data-open-cage]";
 
 /**
