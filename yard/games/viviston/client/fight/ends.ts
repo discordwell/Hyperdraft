@@ -15,5 +15,7 @@ export const wide = (n: number, t: number): number => {
   const over = s > 0.2 && s < 0.6 ? 0.1 * Math.sin(((s - 0.2) / 0.4) * Math.PI) : 0;
   return (2 * smooth(0, 0.24, s) - 1 + over) * (1 - smooth(0.8, 1.6, s));
 };
+/** How much is seen meanwhile of what is written at her nth free hand: it goes while nothing moves, so that the opening hands stand alone, and is there again as that one comes to rest, for a hand can still take a wreck. */
+export const noted = (n: number, t: number): number => 1 - smooth(-0.16, -0.02, t) * (1 - smooth(1.15, 1.55, t - FIRST - n * EACH));
 /** Seconds until the nth of so many containers on her back turns gold, from the stern to the bow: the last at half a second, however many. */
 export const golden = (n: number, all: number): number => n * Math.min(0.075, 0.5 / Math.max(1, all - 1));
