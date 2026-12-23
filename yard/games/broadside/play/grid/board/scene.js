@@ -152,10 +152,11 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const [x, z] = flat(her.at), c = Math.cos(face(her.face)), n = Math.sin(face(her.face))
     wants = [...HULL.map(([a, b, h]) => ({ x: a * S, z: b * S, y: h * S, pad: [6, 4, 6, 4] })), ...places.map(({ at, pad }) => { const [a, b] = flat(at); return { x: (a - x) * c + (b - z) * n, z: (b - z) * c - (a - x) * n, y: 0, pad } })]
     if (guest) return; const now = goes?.to ?? eye; if (calm && s && holds(now) && now.far < nearest().far * (calm === 'thinks' ? 9 : 1.3)) return // calm: it stays where it is as long as everything is in it; 'thinks': and does not come nearer either
-    nears(s, calm ? 1.05 : 1)
+    airy = calm ? 1.05 : 1; nears(s)
   }
-  function nears(s, air = 1) {
-    const to = nearest(); to.far *= air; const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v) < 1) return
+  let airy = 1 // how much farther than the nearest the camera stands
+  function nears(s) {
+    const to = nearest(); to.far *= airy; const now = goes?.to ?? eye; if (s && Math.abs(to.far / now.far - 1) < 0.004 && Math.hypot(to.u - now.u, to.v - now.v) < 1) return
     if (!s) { goes = null; Object.assign(eye, to); lens(); return sky() }
     goes = { from: { far: eye.far, u: eye.u, v: eye.v }, to, t0: clock, t1: clock + s }
   }
