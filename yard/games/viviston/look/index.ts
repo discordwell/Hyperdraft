@@ -15,6 +15,7 @@ export const whale: HerBody = {
   grasps: true,
   rests: true,
   stacks: FLANK.bays !== undefined,
+  roots: FLANK.bays?.roots.above.length ?? 0,
   tool: toolOf,
   sits: SITS,
   rise: () => 0,
@@ -23,7 +24,7 @@ export const whale: HerBody = {
     let it: Her | null = null;
     const made = import('./her.ts').then(async (m) => (it = await m.makeHer(host, how)));
     return {
-      coming: () => it === null || it.coming(), place: (id, level) => it?.place(id, level) ?? null, under: (x) => it?.under(x) ?? null, pick: (x, y) => it?.pick(x, y) ?? null, paint: (box) => it?.paint(box) ?? null, canvas: () => it?.canvas() ?? null, haul: async (what) => (await (await made).haul?.(what)) ?? null,
+      coming: () => it === null || it.coming(), place: (id, level) => it?.place(id, level) ?? null, under: (x, below) => it?.under(x, below) ?? null, pick: (x, y) => it?.pick(x, y) ?? null, paint: (box) => it?.paint(box) ?? null, canvas: () => it?.canvas() ?? null, haul: async (what) => (await (await made).haul?.(what)) ?? null,
       tell: async (what: Told) => { await (await made).tell(what); },
     };
   },
