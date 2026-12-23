@@ -12,7 +12,7 @@ The words for the hand are in `2026-12-23-the-beast-anew.json` beside this, one 
 - **Save as:** `final/gloss/whole.<name>.webp`, 1672 by 941. No file of today is written over.
 - **What reads it:** the build, by the file's name (`client/whole.ts`); nobody changes a line. A painting that is there is shown whole; one that is not leaves today's picture. They can come one at a time.
 - **Where things stand:** `keep_in_px` has the heads and hands every frame shows, a phone's too. They have to be where they are today.
-- **There by 2026-12-23:** all but `together`, `a3-home`, `loss`, `a3-end-loose`. For the others `keep_in_px` has where things are in the painting. In `a3-end-gate` (he bows, the camera behind his back), `a3-end-page` (in the photograph he reads a sheet), `end-card` (he reaches for the lens and winks) and `a3-open` (he cleans a tooth, the camera his looking glass) he does something else than the order said.
+- **There by 2026-12-23:** all but `a3-end-loose`. For the others `keep_in_px` has where things are in the painting. In `a3-end-gate` (he bows, the camera behind his back), `a3-end-page` (in the photograph he reads a sheet), `end-card` (he reaches for the lens and winks), `a3-open` (he cleans a tooth, the camera his looking glass) and `together` (he squats, his cheek against the bars) he does something else than the order said.
 - **Words in a picture** (the paper on the door, his page) are written by the game over the painting. Those places are painted empty.
 
 ## Told apart from the old one

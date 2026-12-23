@@ -1072,8 +1072,17 @@ const STAGED: Readonly<Record<string, Staging>> = {
   "a3-end": { pose: "host", x: 0.27, others: [0.64, 0.87] },
 };
 
+/**
+ * How much of the room beside a painting narrower than its frame lies on its left, where that is not half. The lesson's last
+ * words and their SKIP stand at the head of its picture's middle, and on a phone lay over the lens he holds up there (2026-12-23).
+ */
+const ROOM_LEFT: Readonly<Record<string, number | undefined>> = { [ART.together]: 0.75 };
+
 /** The part of a page's painting a frame shows (framing.ts). */
-const viewOf = (key: string, size: Size): View => layIn(PLATE, size, PAGE_KEPT[key] ?? {});
+const viewOf = (key: string, size: Size): View => {
+  const view = layIn(PLATE, size, PAGE_KEPT[key] ?? {}), beside = view.w - PLATE.w, left = ROOM_LEFT[key];
+  return beside > 0 && left !== undefined ? { ...view, x: -beside * left } : view;
+};
 
 /** A page in the paintings' measure (`PLATE`), laid in its frame so that what it names stays in it, SCP-3125 on his lens over it. */
 const framed = (key: string, page: string): Drawn => (size) => {

@@ -1,6 +1,6 @@
 {
  "how": "Today each of these pictures is put together by the game: a painting or an empty plate below, the old painted Beast (`char.player.*.webp`) stood on it, and the rest (doors, cages, the Doorman) drawn in code. Now each is one painting, whole, with nobody pasted on: `today` is the picture as the game shows it now, and the one new thing in it is him. One job a picture, in the order one meets them: 1 to 12 after the win, 13 to 15 the opening, 16 to 22 after those; 23 is 1 once more with the cage open and empty. `what` goes to the hand as it is, with `today` for the scene and the place of everything, `also_send` for him, and `hand` for the manner of painting. `stays` and `changes` are for whoever judges it. `keep_out` is for whoever judges the picture and is never sent: a hand often paints what it is told to leave out. `keep_in_px` are boxes [left, top, right, foot] in the picture's own 1672 by 941: every frame of the game, a phone's too, shows all of them, so these things have to be where they are; if one moves, say where to. `he_stands`: the middle between his feet and his height to the top of his hair, in the same pixels.",
- "painted": "There by 2026-12-23: all but together, a3-home, loss, a3-end-loose. Of these keep_in_px has where things are in the painting, and at four of them he does something else than `what` says: a3-end-gate, a3-end-page, end-card, a3-open.",
+ "painted": "There by 2026-12-23: all but a3-end-loose. Of these keep_in_px has where things are in the painting, and at five of them he does something else than `what` says: a3-end-gate, a3-end-page, end-card, a3-open, together.",
  "save_as": "Save each finished painting as its `file`: WebP, 1672 by 941, about 100 to 250 KB. It takes the place of nothing in the folder: the paintings and plates of today stay there.",
  "read_by_says": "No change in the code is needed any more: the build looks in final/gloss for whole.<key>.webp (client/whole.ts), and a painting that is there is shown whole the day it lands; one that is not leaves today's picture. So they can come one at a time, in any order. The words in the_game_writes_over_it are written over a painting by the game.",
  "him": "He is the Beast of the stills: a big squat monster, nearly as wide as he is tall, his head half of him and set straight on his body with no neck. His face is smooth and dark wine purple. Round it stands a ruff of short pointed locks, like a hedgehog's, and over his brow hangs one row of thick blunt locks; behind the ruff his head is bald and round. His mouth goes right across his face, black inside, with seven big square white teeth above, the outer ones standing higher, seven smaller cream ones below, and a thick lower lip. Close above it, well apart, stand two big round white eyes in dark rims, with black pupils that look to the side. A stick of hot pink chalk is stuck in his hair over his right ear, on our left as he faces us. He wears a dark teal suit too small for him: short round sleeves with a torn, lighter edge, trousers that end at the knee in one thin bright turquoise ring, a dark zip with four steel studs, and on his right breast, on our left, a cream patch with four strokes of pink chalk and a fifth across them. His arms are smooth and heavy, thickest below the elbow, with one or two dark spikes there. Each hand has three thick fingers and a thumb, a lilac palm and lilac pads; the fingertips of his right hand, and of that one alone, are dipped in pink chalk. His legs are short and thick, his feet big smooth ovals with three round lilac toes. There is no shaggy fur on his arms, his legs or his body.",
@@ -1124,15 +1124,15 @@
    },
    "keep_in_px": {
     "his head, against the bars": [
-     570,
-     370,
+     500,
+     340,
      890,
-     720
+     730
     ],
     "his hand with the camera": [
-     1180,
-     70,
-     1480,
+     1178,
+     75,
+     1468,
      350
     ],
     "the two in the cage": [
@@ -1484,21 +1484,21 @@
    "keep_in_px": {
     "the Grey Man at his bars": [
      450,
-     258,
+     262,
      656,
      470
     ],
     "his head": [
-     912,
-     200,
-     1295,
-     380
+     905,
+     183,
+     1300,
+     478
     ],
     "his hand with the chalk": [
-     735,
-     310,
+     728,
+     325,
      885,
-     446
+     483
     ],
     "the next door, shut": [
      114,
@@ -1548,22 +1548,22 @@
    },
    "keep_in_px": {
     "his head": [
-     690,
-     312,
-     912,
-     560
+     600,
+     273,
+     925,
+     500
     ],
     "the lock": [
      1000,
-     432,
+     420,
      1200,
-     698
+     680
     ],
     "his camera": [
      222,
-     832,
+     822,
      392,
-     926
+     912
     ]
    },
    "the_game_writes_over_it": null,

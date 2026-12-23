@@ -9,7 +9,9 @@ import { game } from "../../content/index.ts";
 import { PLATE, art } from "../art.tsx";
 import type { Box } from "../framing.ts";
 import { FIGURE_KEPT, PAGE_KEPT } from "../framing.ts";
+import { BLOCK_W } from "../grid.tsx";
 import { INTRO } from "../intro.ts";
+import { PHONE_BLOCK } from "../phone/views.tsx";
 import { NEAR_FOOT } from "../sets.ts";
 import { ART } from "../shape.tsx";
 import { DOORMAN_DRAWN } from "../skin/after_you.ts";
@@ -98,6 +100,16 @@ describe("what a story page names stays in its picture", () => {
       const [x, y, k] = /data-smudge="smudge-lens" transform="translate\((\S+) (\S+)\) scale\((\S+)\)"/.exec(art.standIn("scene/a2-close")(size))!.slice(1).map(Number) as [number, number, number];
       const over = Object.entries(PAGE_KEPT["scene/a2-close"]!).filter(([, [x0, y0, x1, y1]]) => x < x1 && x + 200 * k > x0 && y < y1 && y + 200 * k > y0);
       expect(over, `${size.w} by ${size.h}`).toEqual([]);
+    }
+  });
+
+  it("keeps his face behind the lost run's bars clear of the card of his block on a phone", () => {
+    // Regression (2026-12-23): the card, 40 px wider than the desk's, lay over his eye. The frames are the picture of the
+    // last page at 844 by 390 and at 667 by 331, and the card stands at its top right.
+    for (const size of [{ w: 488, h: 340 }, { w: 386, h: 263 }]) {
+      const [x0, , wide] = /viewBox="(\S+) (\S+) (\S+) \S+"/.exec(art.standIn(ART.lost)(size))!.slice(1).map(Number) as [number, number, number];
+      const face = ((PAGE_KEPT[ART.lost]!["his head"]![2] - x0) * size.w) / wide;
+      expect(face, `${size.w} by ${size.h}`).toBeLessThan(size.w - PHONE_BLOCK.pad - BLOCK_W);
     }
   });
 

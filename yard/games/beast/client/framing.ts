@@ -34,11 +34,11 @@ export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "panel/intro_2": { "the Doorman under his hat": [420, 205, 560, 370], "the Beast's hand": [808, 384, 995, 551], "the Beast's head": [1060, 178, 1400, 459] },
   "panel/intro_3": { "the raised hand with the camera": [592, 35, 1160, 412], "his face": [185, 297, 565, 630], "the Doorman's head": [1176, 486, 1230, 545], "the Grey Man's head": [1376, 505, 1460, 550] },
   "scene/a1-close": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "the Grey Man's head": [440, 414, 540, 482], "his head": [778, 300, 1068, 544], "his hand with the chalk": [650, 355, 778, 534], "his camera": [332, 212, 490, 278] },
-  "panel/loss": { "his head": [690, 312, 912, 560], "the lock": [1000, 432, 1200, 698], "his camera": [222, 832, 392, 926] },
+  "panel/loss": { "his head": [600, 273, 925, 500], "the lock": [1000, 420, 1200, 680], "his camera": [222, 822, 392, 912] },
   "scene/a2-close": { "his hand with the camera": [80, 230, 303, 365], "his head": [180, 345, 430, 580], "his hand on the door": [515, 425, 632, 605], "Ruth's head": [835, 280, 970, 440], "O-5's face": [1340, 258, 1452, 442] },
   "scene/a2-close-book": { "Ruth's head": [178, 180, 506, 480], "her book": [283, 575, 756, 880], "O-5's face": [1080, 116, 1298, 466], "her hands on the bars": [872, 548, 1505, 686] },
   "scene/a3-open": { "his head": [100, 264, 400, 539], "his finger on his tooth": [115, 439, 215, 580], "the camera he looks at himself in": [355, 252, 525, 455], "the first of them, down the road": [945, 418, 1165, 546], "the Doorman under his hat": [1388, 222, 1545, 400], "the hand that shows them out": [1182, 534, 1278, 594] },
-  "scene/a3-home": { "the Grey Man at his bars": [450, 258, 656, 470], "his head": [912, 200, 1295, 380], "his hand with the chalk": [735, 310, 885, 446], "the next door, shut": [114, 240, 240, 600] },
+  "scene/a3-home": { "the Grey Man at his bars": [450, 262, 656, 470], "his head": [905, 183, 1300, 478], "his hand with the chalk": [728, 325, 885, 483], "the next door, shut": [114, 240, 240, 600] },
   "scene/a3-end": { "his hand with the camera": [90, 205, 325, 335], "his head": [180, 340, 445, 580], "what is in the cage": [745, 440, 1090, 800], "the screens it is on": [1060, 75, 1412, 240] },
   "scene/a3-end-loose": { "his hand with the camera": [90, 205, 325, 335], "his head": [180, 340, 445, 580], "the open cage and its gate": [706, 400, 1270, 846], "the screens it is on": [1060, 75, 1412, 240] },
   "scene/a3-end-room-open": { "his hand with the camera": [186, 199, 359, 379], "his head": [370, 214, 655, 472], "his thumb": [500, 452, 602, 620], "the fingers round the door": [1018, 305, 1134, 543], "the door's sign": [1319, 277, 1505, 423] },
@@ -52,7 +52,7 @@ export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "scene/a3-end-page": { "his picture": [255, 188, 716, 697], "what the page calls him": [890, 193, 1405, 487], "her pencil": [1158, 602, 1522, 712] },
   // Painted whole alone (whole.ts): until then these are drawn for their frame's own shape (art.tsx).
   "panel/end_card": { "his face, winking": [765, 85, 1310, 560], "his hand at the lens": [30, 105, 862, 838] },
-  "panel/together": { "his head, against the bars": [570, 370, 890, 720], "his hand with the camera": [1180, 70, 1480, 350], "the two in the cage": [935, 595, 1440, 862], "the cage's upper rail": [850, 385, 1525, 430] },
+  "panel/together": { "his head, against the bars": [500, 340, 890, 730], "his hand with the camera": [1178, 75, 1468, 350], "the two in the cage": [935, 595, 1440, 862], "the cage's upper rail": [850, 385, 1525, 430] },
   "panel/reading": { "his raised hand": [383, 393, 522, 545], "his head": [495, 325, 800, 565], "the book, upside down": [796, 470, 998, 650] },
 };
 
