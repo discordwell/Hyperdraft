@@ -8,7 +8,7 @@
 //        [--time 2.5]               the stage's clock
 //        [--bare]                   the set alone, nobody on it
 //        [--chalk lit]              the ring on the trick's thing: plain (as it was left), lit, done, gone, off
-//        [--where]                  no picture: how much of that ring lies on something, and where near it more would
+//        [--where]                  no picture: what is wrong with that ring in the fight, and where near it nothing would be
 //        [--machine yes]            her Wood Chipper: no (waiting), yes (a card in sight), wide (over it), fed, chew:0.4
 //        [--old]                    the act's own place, as a fight with no spot has it
 //
@@ -40,7 +40,7 @@ try {
   page.on("console", (m) => { if (m.type() === "error" || m.text().startsWith("Using illustrated")) say(m.text()); });
   await page.goto(`${studio.url}${sharp === null ? "" : `?sharp=${sharp}`}`);
   await page.waitForFunction("window.__spots !== undefined", undefined, { timeout: 120_000 });
-  // --where: no picture; how much of the chalk lies on something, and where near its sign more of it would.
+  // --where: no picture; what is wrong with the chalk, and where near its sign nothing would be.
   if (process.argv.includes("--where")) for (const fight of fights) for (const [w, h] of sizes) console.log(`${fight} ${w}x${h} ${JSON.stringify(await page.evaluate(`window.__spots.chalkFor(${JSON.stringify({ fight, w, h })})`))}`);
   else for (const fight of fights) for (const [w, h] of sizes) {
     const began = Date.now(), ask = { fight, w, h, ...(foes === undefined ? {} : { foes }), time: Number(arg("time") ?? 0), plays, bare: process.argv.includes("--bare"), old: process.argv.includes("--old"), chalk: arg("chalk") ?? "plain", machine: arg("machine") };

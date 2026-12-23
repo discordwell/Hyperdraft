@@ -23,7 +23,7 @@ import { block, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./
 import { BAILIFF_OF } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { foe } from "./keys.ts";
-import { LEVEL, REGULAR } from "./level.ts";
+import { LEVEL, REGULAR, STEPS_IN } from "./level.ts";
 import { LORD } from "../mechanics/line/spots-bosses.ts";
 
 /** What a Forewarned foe shows where its intent would stand (core trait, rule 188): its move is hidden while her line rides. */
@@ -137,7 +137,7 @@ const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
 };
 
 /**
- * Whoever steps into a cleared room of Act 3 swings as he comes in: his first hit, at the act's level. He sits their turn out
+ * Whoever steps into a cleared room of Act 3 swings as he comes in: his first hit and `STEPS_IN` of it. He sits their turn out
  * like any foe who has just come in, and she clears a room at one landing: without this, a room cleared each turn is a fight
  * in which nobody ever moves (docs/yard/only-skating/acts.md). The Block she lands with is what meets it, and the sign of who
  * is next in says it from the fight's first turn (`stepsIn`, line/observe.ts). One blow for all of them who do come: a place
@@ -148,7 +148,7 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
     const first = FOES3.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d] : [])))[0];
     // A Trooper has his hand in her bag already.
     const loots = first?.flags?.includes("loot") === true;
-    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
+    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * STEPS_IN * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
   });
 /** The rooms whose place says itself what stepping in costs her (`swings`, line/spots3.ts): nobody swings as he steps into them. */
 const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-seen", "a3-review", "a3-lost"]);
