@@ -1,6 +1,7 @@
 // The table a toy is played on: the board, what will happen painted on it, the orders, the hand, the end of the turn, undo and the menu.
 // mountTable(root, rules, words, options) needs nothing of a toy but its rules (../players/README.md and ./README.md) and its words.
 // Everything shown of the future is END played on a copy (future.js); everything seen of the past is the event log (acts.js, scene.js).
+import { css, GOLD, HARM, HERS as YOU, THEIRS as THEM } from './tones.js'
 import { ending, escaped, taken as lostTo, worst } from './worst.js'
 import { acts } from './acts.js'
 import { step as walk } from './cells.js'
@@ -13,7 +14,7 @@ import { speed } from './speed.js'
 import * as Voyage from './voyage.js'
 import { makeRoad } from './road.js'
 
-const YOU = '#8ff0c8' /* where hers can go. Never orange on black (the owner, 2026-12-23) */, THEM = '#5f9dff', HARM = '#ff2d62' /* a cold red: gold is hers */, GOLD = '#ffe39a', WHITE = '#ffffff'
+const WHITE = '#ffffff' // never orange on black (the owner, 2026-12-23)
 const el = (tag, cls, html = '', to) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; to?.append(e); return e }
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const same = (a, b) => String(a) === String(b)
@@ -24,6 +25,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const phone = options.phone ?? Math.min(innerWidth, innerHeight) < 500, kinds = words.kinds ?? {}, cards = words.cards ?? {}, decks = Object.keys(rules.DECKS ?? {})
   root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''
   const wide = !!(rules.OPEN && rules.deals); root.classList.toggle('open', wide) // the futures of the wheel in rows, on the left
+  for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
   const canvas = el('canvas', '', '', root), tags = el('div', 'tb-tags', '', root), top = el('div', 'tb-top', '', root), left = el('div', 'tb-left', '', root), info = el('div', 'tb-info', '', root), right = el('div', 'tb-right', '', root), hand = el('div', 'tb-hand', '', root), ghost = el('div', 'tb-ghost', '', root), say = el('div', 'tb-say', '', root), first = el('p', 'tb-first', '', root), panel = el('div', 'tb-panel', '', root)
   const sc = makeScene(canvas, { kinds, phone }), her = words.hull ?? 'hull', some = (n) => `${n} ${n === 1 ? words.hullOne ?? her.replace(/s$/, '') : her}`
   const fights = [...rules.LINEUPS, ...(rules.MATCHES ?? [])], choice = { lineup: fights.find((l) => l.id === location.hash.split('=')[1])?.id ?? rules.LINEUPS[0].id, deck: decks[0], hard: 'hard', seed: options.seed ?? 1, grid: options.grid ?? toy.GRID }
@@ -322,6 +324,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const slots = places(laid), n = slots.length; laid = null; hand.style.setProperty('--n', n + (V.fleet?.length ?? 0) * 0.8)
     const boats = (V.fleet ?? []).map((c) => { const w = cards[c.id] ?? { name: c.id }; return `<div class="card boat${legal.some((k) => k.card === c.uid) || rules.refuses?.(S, c.uid).length ? '' : ' fixed'}${lifted === c.uid ? ' up' : ''}" data-uid="${c.uid}" data-pic="${w.pic ?? c.id}" style="--tone:${w.tone ?? '#3f6fa8'}"><header>${esc(w.name)}</header><p>${esc(w.text)}</p><footer>${c.at ? `at ${esc(c.at)}` : esc(w.goes ?? '')}</footer></div>` }).join('')
     hand.innerHTML = boats + slots.map((c, i) => { if (!c) return '<div class="gap"></div>'; const w = { ...(cards[c.id] ?? { name: c.id, text: '' }), ...c.as }, can = legal.some((k) => k.card === c.uid); return `<div class="card${c.as ? ' as' : ''}${w.drilled ? ' drilled' : ''}${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}${w.text.length > 66 ? ' long' : ''}" data-uid="${c.uid}" data-pic="${w.pic ?? c.id}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}<kbd>${i + 1}</kbd></footer></div>` }).join('') + (V.piles ? `<${V.piles.of ? 'button data-do="piles"' : 'div'} class="piles"><span>${V.piles.draw} to draw</span><span>${V.piles.spent} spent</span>${V.piles.note ? `<small>${esc(V.piles.note)}</small>` : ''}</${V.piles.of ? 'button' : 'div'}>` : '')
+    for (const c of hand.querySelectorAll('.card')) { const p = c.querySelector('p'); for (let n = parseFloat(getComputedStyle(p).fontSize); n > 9 && c.scrollHeight > c.clientHeight; n -= 0.5) p.style.fontSize = `${n - 0.5}px` } // no card is cut: its words are as small as they must be
     const take = legal.filter((k) => k.kind === 'take'); if (take.length) ask(take)
     about()
   }
