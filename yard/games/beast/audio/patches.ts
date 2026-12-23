@@ -854,11 +854,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     bell(s, 0.04, 1760, 0.25, 0.5);
   }),
   "card.remove": SHARED["card.rip"],
-  // A card's better face: a page turned, and an "aha" on two mallet notes.
+  // A card made better off Ruth's page: its black bar torn off, the snap of its end, and an "aha" on two mallet notes.
   "card.better": fx(640, -4, (s) => {
-    swish(s, 0, 0.16, 1200, 3600, 0.8);
-    s.modal(0.18, [{ f: 587.3, decay: 0.3, amp: 0.7 }, { f: 2308, decay: 0.1, amp: 0.15 }]);
-    s.modal(0.3, [{ f: 880, decay: 0.3, amp: 0.7 }, { f: 3458, decay: 0.1, amp: 0.15 }]);
+    s.burst({ at: 0, dur: 0.2, type: "bandpass", freq: s.vary(1100, 0.05), to: s.vary(4300, 0.05), q: 1.5, attack: 0.05, peak: 0.5 });
+    s.grains({ at: 0, span: 0.2, count: 60, dur: [0.002, 0.006], freq: [1500, 5600], q: 2.2, db: [-16, -3], accel: 0.75 });
+    s.burst({ at: 0.27, dur: 0.005, type: "highpass", freq: 2600, attack: 0.0003, peak: 1 });
+    s.modal(0.28, [{ f: 880, decay: 0.24, amp: 0.6 }, { f: 3458, decay: 0.08, amp: 0.12 }]);
+    s.modal(0.36, [{ f: 1318.5, decay: 0.27, amp: 0.55 }, { f: 5180, decay: 0.08, amp: 0.1 }]);
   }, 1),
   // A trophy: it shines.
   "trophy.take": fx(1100, -4, (s) => {
@@ -939,13 +941,20 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0, dur: 0.12, type: "bandpass", freq: s.vary(2300, 0.05), to: s.vary(3300, 0.05), q: 2.2, attack: 0.012, peak: 0.8 });
     s.tone({ type: "sine", freq: s.vary(1850, 0.05), to: s.vary(2250, 0.05), at: 0.01, dur: 0.1, attack: 0.01, peak: 0.12 });
   }),
-  // Her rubber stamp comes down on it: the blow on the table, the rubber off the paper, and an "aha" on two mallet notes.
-  "read.stamp": fx(620, -3, (s) => {
-    thump(s, 0, 105, 0.13);
-    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: 1500, q: 0.7, attack: 0.0008, peak: 0.9 });
-    s.burst({ at: 0.085, dur: 0.02, type: "bandpass", freq: s.vary(1250, 0.06), q: 4, attack: 0.002, peak: 0.4 });
-    s.modal(0.1, [{ f: 587.3, decay: 0.3, amp: 0.55 }, { f: 2308, decay: 0.1, amp: 0.12 }]);
-    s.modal(0.2, [{ f: 880, decay: 0.32, amp: 0.55 }, { f: 3458, decay: 0.1, amp: 0.12 }]);
+  // The black bar off a page (the coordinator, 2026-12-23): its corner picked up, and the tape torn off the paper, higher the
+  // less of it is left.
+  "bar.peels": fx(270, -6, (s) => {
+    s.burst({ at: 0, dur: 0.008, type: "highpass", freq: 3200, attack: 0.0004, peak: 0.7 });
+    s.burst({ at: 0.015, dur: 0.235, type: "bandpass", freq: s.vary(1100, 0.05), to: s.vary(4300, 0.05), q: 1.5, attack: 0.05, peak: 0.55 });
+    s.grains({ at: 0.015, span: 0.23, count: 85, dur: [0.002, 0.006], freq: [1500, 5600], q: 2.2, db: [-16, -2], accel: 0.75 });
+  }),
+  // Its last end lets go: a snap, the strip whipping after it, twice shaken; and the "aha" of what stood under it.
+  "bar.snaps": fx(600, -3, (s) => {
+    s.burst({ at: 0, dur: 0.005, type: "highpass", freq: 2600, attack: 0.0003, peak: 1 });
+    s.tone({ type: "triangle", freq: 1250, to: 330, at: 0, dur: 0.05, attack: 0.0006, peak: 0.7 });
+    s.modal(0.012, [{ f: 880, decay: 0.26, amp: 0.55 }, { f: 3458, decay: 0.08, amp: 0.12 }]);
+    s.modal(0.1, [{ f: 1318.5, decay: 0.34, amp: 0.5 }, { f: 5180, decay: 0.08, amp: 0.1 }]);
+    for (const at of [0.075, 0.155, 0.225]) swish(s, at, 0.05, 1500, 2900, 0.22);
   }, 1),
   // The shutters of the lockers he leaves: down on their sills, all together, and their slats after them.
   "locker.shuts": fx(520, -4, (s) => {

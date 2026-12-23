@@ -94,6 +94,7 @@ import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
+import { StripEnd } from "./black-bar.tsx";
 import { InHerHands, StudyCard, studyPlace, studyFit, studyRows } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
@@ -1349,11 +1350,11 @@ export function useStudyPlaces(cards: readonly Offered[], o: Observation | null)
   return studyPlaces(first, cards, o);
 }
 
-/** The mark on a card made better on this visit: the raised face's glyph on his chalk, as a hand card's (fight.tsx `BetterMark`). */
-export function MadeMark(props: { readonly style?: CSSProperties }) {
+/** The mark on a card made better on this visit: the torn end of the black strip that lay on it (black-bar.tsx; the coordinator, 2026-12-23). */
+export function MadeMark(props: { readonly h?: number; readonly style?: CSSProperties }) {
   return (
-    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", height: 24, borderRadius: 12, padding: "0 7px", background: "var(--focus)", color: "var(--paper)", pointerEvents: "none", zIndex: 2, ...props.style }}>
-      <Glyph name="raised" size={20} />
+    <span data-made-better="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 2, ...props.style }}>
+      <StripEnd h={props.h ?? 24} />
     </span>
   );
 }
