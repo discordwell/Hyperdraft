@@ -636,8 +636,9 @@ function longLegs({ body, moves }: Rig) {
     for (const u of [.42, .75]) leg.tube(knee, [[-(u - .02) * long, 0, 0, thick(u) + .3], [-(u + .02) * long, 0, 0, thick(u) + .3]], 0, undefined, 2)
     return { lie: limber(leg, long, n), hip, foot, s, i }
   })
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
-    const live = 1 - sink, drop = 30 * recoil + 46 * sink, bx = 3 * sin(t * .6) * live + 12 * strike - 12 * coil - 6 * recoil, by = 22 + 2.4 * breath - drop - 4 * strike + 8 * coil
+  // `n` is how many turns it has stood up for: low on bent legs at first, and by the sixth turn high on straight ones.
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = 1 }) => {
+    const live = 1 - sink, tall = min(1, max(0, n) / 5), drop = (30 + 14 * tall) * recoil + (46 + 30 * tall) * sink, bx = 3 * sin(t * .6) * live + 12 * strike - 12 * coil - 6 * recoil, by = 12 + 46 * tall + 2.4 * breath - drop - 4 * strike + 8 * coil
     trunk.position.set(bx, by, 0)
     trunk.rotation.z = -.04 + .05 * sin(t * .6 + 1) * live - .16 * strike + .22 * coil + .3 * recoil
     snout.rotation.z = -.62 + .1 * sin(t * .9) * live + .5 * strike - .2 * coil - .5 * recoil
@@ -651,7 +652,7 @@ function longLegs({ body, moves }: Rig) {
       fx = lerp(lerp(fx, 66, lift), i ? 118 : 146, first)
       fy = lerp(lerp(fy, 8, lift), i ? 22 : -4, first)
       const hx = bx + hip * cos(trunk.rotation.z), hy = by + hip * sin(trunk.rotation.z)
-      const side = foot > 0 ? 1 : -1, kx = lerp(hx, fx, .42) + side * (5 + 10 * recoil), ky = max(hy, fy) + (34 + abs(foot) * .1) * (1 - .8 * first) - 8 * recoil + 10 * lift
+      const side = foot > 0 ? 1 : -1, kx = lerp(hx, fx, .42) + side * (5 + 10 * recoil), ky = max(hy, fy) + (40 - 22 * tall + abs(foot) * .1) * (1 - .8 * first) - 8 * recoil + 10 * lift
       const ax = lerp(kx, fx, .52) + side * (8 + 5 * recoil) * (1 - first), ay = lerp(ky, fy, .54) + 5 * first
       const points = [[hx, hy, s * 5], [lerp(hx, kx, .5), lerp(hy, ky, .56), s * 12], [kx, ky, z * .7], [ax, ay, z * .9], [fx, fy, z]].map(v => new T.Vector3(v[0], v[1], v[2]))
       const curve = new T.CatmullRomCurve3(points, false, 'centripetal')
