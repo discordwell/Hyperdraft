@@ -40,16 +40,16 @@ it("gives each of its pages a name of its own", () => {
 
 it("puts every choice on a button, with Done only when burning is optional", () => {
   for (const id of ["fight-choice", "fight-topdeck"]) {
-    const { state, html, obs, enc } = fight(id);
+    const { html, obs, enc } = fight(id);
     expect(html).toContain('data-words="prompt"');
     expect(html).not.toContain('data-control="end-turn"');
     expect(html.includes('data-control="done-choosing"')).toBe(id === "fight-choice");
     for (const { key } of obs.legal) expect(html).toContain(`data-action-key="${key}"`);
     expect(enc.hand.some(h => h.type === "junk")).toBe(true);
     expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:5"/);
-    // Where a card is wide enough for its words, a rule's word on it explains itself.
-    expect(renderState(client, state, [1728, 934])).toContain('data-keyword="Burn"');
   }
+  // Where a card is wide enough for its words, a rule's word on it explains itself.
+  expect(renderState(client, play(room(["kiln", "kiln", "fold", "beam", "dust"]), "play:1"), [1728, 934])).toContain('data-keyword="Burn"');
 });
 
 it("counts a known top card and names it in draw order", () => {

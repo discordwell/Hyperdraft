@@ -15,6 +15,7 @@ import { exampleSession, firstTurnState } from "../../src/shared/hooks/fixtures.
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { foundBox } from "../../src/run/hub/Close.tsx";
+import { hisPlaces } from "../../src/shared/layout/his.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { separate } from "../../src/run/hub/places.ts";
@@ -265,11 +266,12 @@ describe("the close in the new words", () => {
   it("sizes the found thing to the frame above its card, never cropped, at every size the game plays", () => {
     for (const [W, H] of [[1024, 768], [1024, 900], [1440, 768], [1440, 900]] as const) {
       for (const cardH of [0, 120, 230]) {
-        const b = foundBox(W, H, cardH);
+        const { head } = hisPlaces({ w: W, h: H });
+        const b = foundBox(W, H, cardH, head);
         expect(b.w / b.h, `${W}x${H}`).toBeCloseTo(1672 / 941, 3);
         expect(b.x, `${W}x${H}`).toBeGreaterThanOrEqual(16);
         expect(b.x + b.w, `${W}x${H}`).toBeLessThanOrEqual(W - 16);
-        expect(b.y, `${W}x${H}`).toBeGreaterThanOrEqual(52);
+        expect(b.y, `${W}x${H}`).toBeGreaterThanOrEqual(head);
         expect(b.y + b.h, `${W}x${H}`).toBeLessThanOrEqual(H - 16);
         if (cardH > 0) expect(b.cardY + cardH, `${W}x${H} card ${cardH}`).toBeLessThanOrEqual(H - 16);
       }

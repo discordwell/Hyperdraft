@@ -563,10 +563,6 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
 /** One thing a stop offers, by the legal action that takes it. */
 export type Offer = { readonly what: "rest" | "study" | "fence"; readonly k: ActionKey };
 
-/** Which page an observation is on: its view, and what a reward offers. */
-const pageIn = (o: BeastObs | null): string => (o === null ? "" : o.screen.view === "reward" ? `reward ${o.screen.choice?.choice ?? ""}` : o.screen.view);
-/** Whether the page drawn is one the run has gone on from: it stands until what was done on it is over, and what may be done now is the next page's. */
-export const leaving = (m: Pick<Model, "obs" | "shown">): boolean => m.shown !== null && m.shown !== m.obs && pageIn(m.shown) !== pageIn(m.obs);
 /**
  * What the board offers beside the plan's rooms: while he stands in a Rest room and has not chosen (LN125, LN126, core
  * `choosingAt`: no way on until he does), each thing it offers, on the room's own page; and any other action, on the run page as a plain button.
@@ -688,11 +684,8 @@ export function bonusTaken(m: Model): BonusTaken | null {
   return { ...taken, healed: typeof by === "object" && by.bonus === taken.name ? m.rest!.heal : null };
 }
 
-/**
- * The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain
- * buttons. `behind`: the page still shows the choice before the one that is open now.
- */
-export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[]; readonly behind: boolean } {
+/** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
+export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
@@ -701,7 +694,7 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
   const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
   const plain = leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]);
-  return { cards, trophies, bonus, plain, behind: leaving(m) };
+  return { cards, trophies, bonus, plain };
 }
 
 /** A bonus's tooltip: its name, and what it costs and pays. */
@@ -999,7 +992,7 @@ function Reward(props: Dressed) {
               ))}
             </div>
           )}
-          {parts.behind ? <div style={{ flex: "none", height: "var(--tap-min)" }} /> : <Plain legal={parts.plain} offered={parts.trophies.length} />}
+          <Plain legal={parts.plain} offered={parts.trophies.length} />
         </>
         );
       }}

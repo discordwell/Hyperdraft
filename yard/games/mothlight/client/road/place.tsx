@@ -1,5 +1,5 @@
-// Where a road page stands: the whole window under the run bar, painted by one picture, with a layer over it that keeps
-// the size it was drawn at (898 high, as wide as the window's shape asks) and scales as one.
+// Where a road page stands: the whole window, painted by one picture, with a layer over it that keeps the size it was
+// drawn at (898 high, as wide as the window's shape asks) and scales as one. The string of lights hangs over its top.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -10,7 +10,6 @@ import { later } from "../../../../packages/shell/src/app/later.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { paceOf } from "../pace.ts";
-import { BAR_H } from "../table.tsx";
 import { useTurning } from "../turning.ts";
 import type { Standing } from "./figure.ts";
 import { castOver, standingIn } from "./figure.ts";
@@ -57,7 +56,7 @@ const lives = new Map<string, Lives>();
 const ready = new Map<string, HTMLCanvasElement>();
 export const paintedNow = (of: Picture): HTMLCanvasElement | null => ready.get(of.key) ?? null;
 export const livesIn = (key: string): Lives | null => lives.get(key) ?? null;
-const KEPT = 8;
+const KEPT = 11;
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
 export function paint({ key, svg, share = 1, left }: Picture): Promise<HTMLCanvasElement> {
   const known = painted.get(key) ?? new Promise<HTMLCanvasElement>((done, failed) => {
@@ -108,25 +107,24 @@ export function Painted({ of }: { readonly of: Picture }) {
       const place = ref.current, lights = livesIn(of.key), moves = still || lights === null || place === null ? null : livingOver(canvas, lights, place.offsetWidth < 1000);
       place?.replaceChildren(canvas, ...(moves === null ? [] : [moves]), ...(cast === null ? [] : [cast]));
       // One that had to be painted first comes up out of the dark.
-      if (performance.now() - asked > 60) for (const x of [canvas, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
+      if (performance.now() - asked > 60) for (const x of [canvas, moves, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});
     return () => { gone = true; };
   }, [of.key, still]);
   return <div ref={ref} className="road-picture" aria-hidden="true" />;
 }
 
-export const wideOf = (box: DesignBox, bar = BAR_H): number => (HIGH * box.size.w) / (box.size.h - bar);
+export const wideOf = (box: DesignBox): number => (HIGH * box.size.w) / box.size.h;
 
-export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
-  const bar = props.bare === true ? 0 : BAR_H;
-  const scale = (props.box.size.h - bar) / HIGH;
+export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
+  const scale = props.box.size.h / HIGH;
   const page = useTurning("covered", paceOf(useStore().getSnapshot()));
   return (
-    <div ref={page} data-region={props.region} style={{ ...ROAD, position: "absolute", left: 0, right: 0, top: bar, bottom: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
+    <div ref={page} data-region={props.region} style={{ ...ROAD, position: "absolute", inset: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
       {props.picture !== undefined && <Painted of={props.picture} />}
       {props.over}
       {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
-      <div className="road-page" style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box, bar), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
+      <div className="road-page" style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
     </div>
   );
 }
