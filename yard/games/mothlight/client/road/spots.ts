@@ -33,7 +33,7 @@ export const SPOTS: Readonly<Record<string, Spots>> = {
   loft: { gives: water(330, 822), from: { x: 640, y: 590 } },
   oil: { gives: water(252, 640), from: { x: 540, y: 354 }, flame: { x: 554, y: 445 }, takes: { sell: { x: 554, y: 445 } } },
   hermit: { gives: water(424, 686), from: { x: 738, y: 330 } },
-  burnt: { gives: water(290, 836), burns: { x: 560, y: 690, into: "fire" }, from: { x: 602, y: 610 } },
+  burnt: { gives: { x: 270, y: 730, into: "fire" }, from: { x: 544, y: 690 } },
   moths: { gives: water(520, 824), from: { x: 560, y: 340 }, takes: { give: { x: 560, y: 330 } } },
   rope: { gives: water(420, 800), from: { x: 560, y: 700 }, takes: { tie: { x: 560, y: 560 } } },
   // Midnight Sound

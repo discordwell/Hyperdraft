@@ -6,6 +6,7 @@ import { blob, shore } from "./places.ts";
 
 const N = nights[1];
 
+export { burnt } from "./burnt.ts";
 export { hermit } from "./hermit.ts";
 export { oil } from "./oil.ts";
 
@@ -44,31 +45,6 @@ export function loft(): string {
   p.add(`<rect y="770" width="${W}" height="130" fill="${p.lin([[0, N.water, 0.4], [0.3, N.water, 0.95], [1, N.deep]])}"/>`);
   p.glitter(530, 120, 420, N.moon, 0.5, 776); p.glitter(640, 100, 120, FLAME.glow, 0.7, 780);
   p.add(p.pip(232, 814, 152, { stance: "turns", look: [128, 10], mirror: 817 }), p.foam(142, 312, 816, 0.5), `<rect x="${W * 0.5}" width="${W * 0.5}" height="${H}" fill="${p.lin([[0, N.near, 0], [0.24, N.near, 0.9], [1, N.deep]], [1, 0])}"/>`, p.sparks(560, 760, 900, 640, 60, N.rim));
-  return p.svg();
-}
-
-/** What is left of a boat burned for its heat, and the strongbox that did not burn. */
-export function burnt(): string {
-  const p = new Paint(N, 480, 43), hot = { x: 560, y: 660, r: 360 };
-  p.sky({ x: 860, y: 120, r: 40 }, 0.65);
-  const far = shore(p, 2);
-  p.add(far); p.haze(0.45);
-  p.water(far);
-  p.glitter(560, 120, 200, FLAME.ember, 0.5, 790);
-  p.add(p.rock(40, 806, 1010, 190, { hot }));
-  const char = ["#241d29", "#0b0911"] as const, side = { cool: [2, 2] as P, coolA: 0.5, hot, edge: [-2, 3] as P };
-  // Her far side, burned down to the ribs, then the keel, then the near ones.
-  let back = "", front = "";
-  for (let i = 0; i < 8; i++) { const x = 300 + i * 74, h = 176 - Math.abs(i - 2) * 16 - (i % 3) * 22; back += `M${x} 690Q${x - 6} ${690 - h * 0.6} ${x + 22} ${690 - h}l12 7Q${x + 14} ${690 - h * 0.5} ${x + 20} 690Z`; }
-  for (let i = 0; i < 7; i++) { const x = 330 + i * 78, h = 104 - Math.abs(i - 3) * 9 - (i % 2) * 26; front += `M${x} 726Q${x - 20} ${726 - h * 0.6} ${x - 12} ${726 - h}l14 -3Q${x + 2} ${726 - h * 0.5} ${x + 22} 726Z`; }
-  p.add(p.solid(back, char, side), p.solid("M268 706L226 470L244 462L306 690Z", char, side), p.solid("M300 560Q560 600 880 566L884 580Q560 616 304 576Z", char, side), p.glow(560, 676, 380, 0.7));
-  p.add(`<g fill="${FLAME.ember}">${Array.from({ length: 70 }, () => `<circle cx="${f(p.between(330, 850))}" cy="${f(p.between(676, 716))}" r="${f(p.between(2, 7))}" opacity="${f(p.between(0.4, 1))}"/>`).join("")}</g><g fill="${FLAME.edge}">${Array.from({ length: 34 }, () => `<circle cx="${f(p.between(380, 790))}" cy="${f(p.between(680, 712))}" r="${f(p.between(1.5, 4))}"/>`).join("")}</g>`);
-  // The strongbox.
-  const box = "M512 696V600L536 578H676L694 600V696Z";
-  p.add(p.solid(box, ["#59606f", "#1b1c29"], { cool: [3, 3], coolA: 0.7, hot, edge: [0, -4], more: `<path d="M512 602H694M556 578V696M652 578V696" stroke="#12121b" stroke-width="9"/><path d="M512 598H694M552 578V696M648 578V696" stroke="#8b94a6" stroke-opacity=".5" stroke-width="2"/>` }), `<rect x="586" y="624" width="36" height="38" rx="5" fill="${FLAME.edge}"/><path d="M604 636a5 5 0 1 0 .1 0M602 642h4l3 12h-10Z" fill="#231a22"/>`);
-  p.add(p.solid(`M250 726Q560 764 910 724L900 748Q560 788 262 750Z${front}`, char, side), p.flame(772, 700, 34), p.flame(430, 704, 26), p.sparks(580, 640, 460, 330, 60, FLAME.edge));
-  for (const [x, y] of [[470, 560], [720, 580]] as const) p.add(`<path d="M${x} ${y}q-30 -50 0 -110t-10 -130" stroke="${N.haze}" stroke-width="22" stroke-opacity=".14" fill="none" filter="${p.soft(9)}"/>`);
-  p.add(p.pip(158, 742, 140, { look: [54, 0] }), p.foam(40, 1060, 812, 0.5));
   return p.svg();
 }
 
