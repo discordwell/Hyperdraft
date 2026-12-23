@@ -88,9 +88,9 @@ export const CAPTAINS = [[
     does: 'A Frigate and a Destroyer go before his bow, and nothing guards his back.',
     asks: 'A Frigate and a Destroyer go before his bow, and nothing guards his back: get behind him.',
     deck: [...n(2, 'frigate', 'corvette', 'tender', 'ahead2', 'torpedo'), ...n(1, 'destroyer', 'grapple', 'tug2')] },
-  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'telegraph'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST, foes: [[0, 'torpedoBoat', 5, 8], [0, 'torpedoBoat', 10, 8]],
-    does: 'He sends all of it in one turn from one side, and two Launchers send from the other.',
-    asks: 'He sends from one side, all of it in one turn, and two Launchers send from the other. Do not stay between them: your bow can look at one side only.',
+  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'bowTugs'], temper: like('salvo', { salvo: 10, alone: -7 }), ...comes(7, like('salvo', { salvo: 10, alone: -7, near: 5, pull: 4, care: 7, bite: 12 })) /* he comes for whoever waits (the lead, 23 December: 13 turns for a careful player, "he needs something that makes waiting cost"): with a Throttle he slowed down again and stayed away. The same 3.9 of 12, 7 turns for 8, and of 88 matches 11 went to turn twelve where 18 did */, far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST, foes: [[0, 'torpedoBoat', 5, 8], [0, 'torpedoBoat', 10, 8]],
+    does: 'He sends all of it in one turn from one side, and two Launchers send from the other. Wait, and he comes for you.',
+    asks: 'He sends from one side, all of it in one turn, and two Launchers send from the other. Do not stay between them: your bow can look at one side only. Do not wait either: after a few turns he comes for you.',
     deck: [...n(3, 'torpedo2', 'slow2'), ...n(2, 'rerun', 'bombers2', 'corvette2'), ...n(1, 'spread2', 'guard2', 'destroyer', 'grapple2')] },
 ], [
   // ------------------------------------------------ act 3: five with a deck that is whole
