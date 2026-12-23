@@ -1,6 +1,7 @@
 /** The end of a draft: how it went, and all four decks open on the table. */
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useTurning } from '../../../../turning';
 import { doorOf, playOf } from '../../../../routes';
 import { say } from '../../../audio';
 import { YourRecord } from '../../../YourRecord';
@@ -17,7 +18,7 @@ const WORDS = ['No match won. The packs were kind to others.', 'One match won.',
 const STAMPS = [420, 780], STAMP_MS = 180;
 
 export function Over({ run }: { run: Settled }) {
-  const go = useNavigate();
+  const go = useTurning();
   const phone = usePhone();
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(0);

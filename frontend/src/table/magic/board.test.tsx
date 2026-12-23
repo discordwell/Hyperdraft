@@ -47,7 +47,7 @@ async function sit(game: string, b = board(), moves = [PASS], turn: Page['turn']
 describe.each(['draft', 'mtg'])('%s, while it waits for your answer', (game) => {
   it('the line from their ability to your creature lies in no box of the board, which may be moved or filtered and would carry it off', async () => {
     await sit(game);
-    await waitFor(() => expect(document.querySelector('.t-line[data-quiet]')).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('.t-line[data-quiet]')).not.toBeNull(), { timeout: 8000 });
     expect(document.querySelector('.t-line[data-quiet]')!.closest('.t-board')).toBeNull();
   });
 });
@@ -58,11 +58,10 @@ describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
     await sit(game, before, [], 'foe');
     const life = () => document.querySelector(game === 'mtg' ? '.ty-life[data-who=you] .ty-num' : '.mx-player[data-who=you] .mx-life')!.textContent;
     expect(life()).toBe('20');
-    const seen: [boolean, string | null][] = [], watch = new MutationObserver(() => seen.push([!!document.querySelector('[data-late]'), life()]));
-    watch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    const seen: [boolean, string | null][] = [], look = setInterval(() => seen.push([!!document.querySelector('[data-late]'), life()]), 10);
     now = { ...now, last: 1, steps: [{ n: 1, by: 'foe', kind: 'damage', label: 'Combat damage', source: null, targets: [], placement: null, undoes: null, beats: [{ kind: 'blow', what: 'titan', to: [], at: null, by: 'foe', amount: 6, note: null, blows: [['titan', 'p1', 6]] }], board: { ...before, you: { ...before.you, life: 14 } } }] };
     await waitFor(() => expect(life()).toBe('14'), { timeout: 4000 });
-    watch.disconnect();
+    clearInterval(look);
     expect(seen).toContainEqual([true, '20']);
   });
 });

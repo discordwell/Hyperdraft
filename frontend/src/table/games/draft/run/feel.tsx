@@ -50,11 +50,11 @@ export function foil(x: number, y: number, n: number, way = 0): void {
 /** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. */
 export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number): Promise<unknown> {
   if (typeof Image === 'undefined' || !Image.prototype.decode) return Promise.resolve();
-  const all = names.flatMap((n) => {
-    const face = drawn(cards[n]?.face);
-    if (!face) return [];
-    const one = new Image(), src = pic(face, 320); // as `MagicFace` asks for it when it is large
-    if (src.startsWith('/api/pic/')) one.srcset = `${src} 1x, ${pic(face, 640)} 2x`;
+  // The card as it lies in the pack (`MagicFace`, large), and its painting as it lies on the pile.
+  const all = names.flatMap((n) => ([[drawn(cards[n]?.face), 320], [drawn(cards[n]?.art), 160]] as const)).flatMap(([art, width]) => {
+    if (!art) return [];
+    const one = new Image(), src = pic(art, width);
+    if (src.startsWith('/api/pic/')) one.srcset = `${src} 1x, ${pic(art, width * 2)} 2x`;
     one.src = src;
     return [one.decode().catch(() => undefined)];
   });
