@@ -3,6 +3,7 @@ import { skull } from './heads.ts';
 import { box, cord, egg, group, loft, plate, ring, rgb, rod, weather, type Pt } from './materials.ts';
 import { P, random } from './palette.ts';
 import { board, wheel } from './props.ts';
+import { herBoard } from './sitter.ts';
 import { rail } from './world.ts';
 
 /**
@@ -101,9 +102,14 @@ export function floor(p: T.Object3D, y = 0, wide = 620, colour: number = P.slate
 export const hoop = (p: T.Object3D, colour: number, x: number, y: number, z: number, r: number, wide: number, flat = false): T.Mesh => ring(p, colour, x, y, z, r, wide, flat);
 export const pole = (p: T.Object3D, colour: number, a: Pt, b: Pt, r: number, r2 = r): T.Mesh => rod(p, colour, a, b, r, r2);
 
-/** A board of hers, somewhere else. */
+/** Hers, once somebody has asked for it: null where there is only the drawn one. */
+let hers: T.Mesh | null | undefined;
+/** A board of hers, somewhere else: the one she rides in the pictures. */
 export function deck(p: T.Object3D, at: Pt, turn: readonly [number, number, number], size = 1): T.Group {
-  const b = board(p); b.position.set(...at); b.rotation.set(turn[0], turn[1], turn[2], 'ZXY'); b.scale.setScalar(size); weather(b, 90); return b;
+  hers = hers === undefined ? herBoard() : hers;
+  const b = hers ? group(p) : board(p);
+  if (hers) b.add(new T.Mesh(hers.geometry, hers.material)); else weather(b, 90);
+  b.position.set(...at); b.rotation.set(turn[0], turn[1], turn[2], 'ZXY'); b.scale.setScalar(size); return b;
 }
 /** Where something hits: long slivers every way from a place, square to the lens that stands `round` degrees about her. */
 export function burst(p: T.Object3D, hex: number, at: Pt, far: number, o: { readonly n?: number; readonly round?: number; readonly wide?: number; readonly from?: number } = {}): void {

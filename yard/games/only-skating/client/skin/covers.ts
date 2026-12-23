@@ -4,12 +4,14 @@ import type { Cover, LightName } from './cover.ts';
 import { longHand } from './gods.ts';
 import { box, cord, egg, group, loft, mesh, weather, type Pt } from './materials.ts';
 import { P, random } from './palette.ts';
-import { board, wheel } from './props.ts';
+import { wheel } from './props.ts';
 import { arm, block, bones, burst, candle, cassette, contract, deck, dust, flick, floor, ghost, gleam, gum, holes, hoop, ink, iron, pole, ribbon, road, rose, rotted, sink, slate, slivers, snail, sparks, swirl, weight, wing } from './things.ts';
 
 /** The inks a trail is drawn in: its edges, a shade over the light's own. */
 const GOLD = 0xff9d1e, BLUE = 0x3fa9ff, ROSE = 0xff4f97, LIME = 0x9fe04a, EMBER = 0xff6a24;
 
+/** A board of hers to be put somewhere, its turns in the order of the axes. */
+const board = (p: T.Object3D): T.Group => { const b = deck(p, [0, 0, 0], [0, 0, 0]); b.rotation.order = 'XYZ'; return b; };
 /** A stone, `r` round, seen as big as it feels. */
 function pebble(p: T.Object3D, x: number, y: number, z: number, r: number): T.Mesh {
   const g = new T.SphereGeometry(r, 40, 28), at = g.getAttribute('position'), v = new T.Vector3(), rnd = random(8), k = Array.from({ length: 9 }, () => new T.Vector3(rnd()-.5, rnd()-.5, rnd()-.5).normalize());
@@ -39,7 +41,7 @@ const COVERS: Readonly<Record<string, Cover>> = {
   pebble: { back: 'sky', from: [24, -4, 1.1], at: .12, she: 'aside', fill: .84, put: [-.1, -.12], sun: [.35, .1, .78], trick: { act: 'bail' },
     pose: (s) => { s.at = [-6, 44]; s.tip = .7; },
     with: ({ all, her }) => {
-      const b = board(all); b.position.set(-38, 20, 0); b.rotation.set(.1, .1, -.5); weather(b, 90); her.getObjectByName('board')!.visible = false;
+      const b = board(all); b.position.set(-38, 20, 0); b.rotation.set(.1, .1, -.5); her.getObjectByName('board')!.visible = false;
       const s = pebble(all, 22, 13, 0, 17); sparks(all, [2, 8, 4], [-.2, 1, .2], { n: 26, far: 34, wide: 1, spread: .8, hex: ROSE }); dust(all, 0xe9c8d8, [-30, 2, 6], [-1, .1, 0], { size: 16, n: 8 }); return [s, b];
     } },
   // What a foe hands her.
@@ -49,7 +51,7 @@ const COVERS: Readonly<Record<string, Cover>> = {
     with: ({ all, on, at, hand }) => { const g = on('stance'), e = at('crown', [2.6, .4, 7]), to = (k: number): Pt => [e[0]+k, e[1]+k*.06, e[2]+k*.35]; pole(g, P.brass, to(-1), to(13), 2.3, 2.7); pole(g, P.brass, to(12), to(30), 3.1, 3.9); pole(g, P.iron, to(28), to(31), 4.6); pole(g, P.ice, to(30), to(31.4), 3.6); hand(1, to(19)); block(all, -30, 0, 0, 190, 80, 46); } },
   bail_out: { back: 'steps', from: [62, -12, .95], at: .3, fill: 1, she: 'aside', put: [.1, 0], sun: [.9, .5, 0],
     pose: (s) => { s.at = [-26, 8]; s.loose = 1; s.feet = 8; s.ride = [[-22, 26, 0], .62, .5, [0, 8, 0], 0, 0, [-58, 58, 24], [26, 78, 30]]; },
-    with: ({ all, her, foot, drop }) => { drop(); foot(1, [16, 40, 12], [2, 42, 14]); foot(-1, [10, 14, -8], [-6, 34, -4]); const b = board(all); b.position.set(34, 38, 18); b.scale.setScalar(.8); b.rotation.set(1.1, -.5, .9); weather(b, 90); dust(all, 0xf0c4d8, [-34, 6, 0], [-1, .2, -.3], { n: 12, size: 24 }); return [b, her.getObjectByName('stance')!]; } },
+    with: ({ all, her, foot, drop }) => { drop(); foot(1, [16, 40, 12], [2, 42, 14]); foot(-1, [10, 14, -8], [-6, 34, -4]); const b = board(all); b.position.set(34, 38, 18); b.scale.setScalar(.8); b.rotation.set(1.1, -.5, .9); dust(all, 0xf0c4d8, [-34, 6, 0], [-1, .2, -.3], { n: 12, size: 24 }); return [b, her.getObjectByName('stance')!]; } },
   powerslide: { back: 'park', from: [58, -3, .95], at: 0, fill: 1, put: [-.05, .02], lean: -14, sun: [-.7, .1, 0], trick: { act: 'trick' },
     pose: (s) => { s.shove = 1.35; s.ride = [[-22, 34, 0], .62, .9, [8, 8, 0], 0, .12, [-54, 14, 14], [22, 82, 26]]; },
     with: ({ all, back }) => { floor(back); dust(all, 0xffe3ee, [4, 5, 30], [-1, .1, .2], { n: 18, far: 130, size: 40 }); dust(all, 0xffe3ee, [4, 5, -26], [-1, .1, -.3], { n: 18, far: 130, size: 40, seed: 5 }); } },
@@ -78,9 +80,9 @@ const COVERS: Readonly<Record<string, Cover>> = {
   windmill: { back: 'roofs', from: [10, -16, 1.8], at: .4, fill: 1.06, sun: [-.9, .2, .5],
     pose: (s) => { s.at = [0, 0]; s.turn = 0; s.ride[3] = [0, 8, 0]; },
     with: ({ all }) => { const hub: Pt = [-46, 8, 0], tower = group(all); pole(tower, P.bark, [-46, -110, -34], [-46, 24, -34], 34, 20); pole(tower, P.stone, [-46, 22, -34], [-46, 44, -34], 24, 3); pole(tower, P.brass, [-46, 8, -30], [-46, 8, 9], 5); weather(tower, 120);
-      return [1, 2, 3].map((i) => { const a = i*Math.PI/2, b = board(all); b.position.set(hub[0]+46*Math.cos(a), hub[1]+46*Math.sin(a), 0); b.rotation.set(1.35, 0, a, 'ZXY'); weather(b, 90); return b; }); } },
+      return [1, 2, 3].map((i) => { const a = i*Math.PI/2, b = board(all); b.position.set(hub[0]+46*Math.cos(a), hub[1]+46*Math.sin(a), 0); b.rotation.set(1.35, 0, a, 'ZXY'); return b; }); } },
   overrotate: { back: 'chains', from: [16, -18, 1.15], at: .36, fill: 1.02, sun: [.8, -.2, 0], pose: (s) => { s.tip = 2.35; s.loose = 1; s.feet = 24; s.ride[6] = [-52, 78, 14]; s.ride[7] = [50, 74, 12]; },
-    with: ({ all, drop }) => { drop(); const b = board(all); b.position.set(66, 34, -10); b.rotation.set(1.9, .5, .8); weather(b, 90); const g = group(all, 0, 74, 0); g.rotation.z = .5; swirl(g, GOLD, { turns: 1.6, r: 50, y: [-26, 22], wide: 12, end: 300, grow: .25 }); return [b]; } },
+    with: ({ all, drop }) => { drop(); const b = board(all); b.position.set(66, 34, -10); b.rotation.set(1.9, .5, .8); const g = group(all, 0, 74, 0); g.rotation.z = .5; swirl(g, GOLD, { turns: 1.6, r: 50, y: [-26, 22], wide: 12, end: 300, grow: .25 }); return [b]; } },
   blur: { back: 'sky', from: [6, -14, 1.1], at: .4, fill: .98, put: [.34, 0], sun: [.6, 0, 0], with: ({ again }) => { [.38, .36, .34, .32, .3].forEach((at, i) => again(at, [0x7a4a1c, 0x99621f, 0xb87c2a, 0xd1973c, 0xe4b155][i]!, .82-.14*i, [-26*(i+1), -1.5*i, -7*(i+1)])); } },
   big_spin: { back: 'sky', from: [18, -44, 1.05], at: .4, fill: .9, sun: [.05, .15, 1.15], pose: (s) => { s.loose = 1; s.feet = 48; s.ride[0][1] += 14; },
     with: ({ all, stance }) => { const y = stance.at[1]+stance.ride[3][1]; for (const [a, o] of [[.5, .5], [1, .28]] as const) { const b = board(all); b.position.set(stance.at[0], y, 0); b.rotation.y = stance.turn+stance.shove+a; b.traverse(m => { if (m instanceof T.Mesh) m.material = ink(0xb87320, o); }); } swirl(all, GOLD, { turns: .9, r: 45, y: [y, y], wide: 9, end: 60, x: stance.at[0] }); } },
@@ -198,7 +200,7 @@ const COVERS: Readonly<Record<string, Cover>> = {
   tough_crowd: { back: 'chains', from: [10, -4, 1.7], at: .4, fill: .94, put: [0, -.02], sun: [.4, .5, 0], with: ({ all, cast }) => { swirl(all, GOLD, { turns: .8, r: 46, y: [66, 96], wide: 10, end: 60 }); return [cast('trooper', -96, -40, -20, 74), cast('trooper', 0, -48, -46, 74), cast('trooper', 96, -40, -20, 74)]; } },
   come_at_me: { back: 'troops', from: [210, -6, 1.4], at: .3, fill: .64, put: [.4, -.34], sun: [.9, .3, 0], look: [30, 0, 1], with: ({ all, on }) => { flick(on('board'), BLUE, { turns: .6, r: 12, wide: 4, x: [-27, 27], end: 200 }); slivers(all, ROSE, [[86, 4], [62, -12], [38, 10], [18, -4]].map(([y, z], i) => ({ head: [44+i*9, y!, z!] as Pt, back: [120, 10-i*8, -30] as Pt, wide: 1.8 }))); } },
   hospital_flip: { back: 'steps', from: [20, -10, 1.15], at: .12, fill: .92, sun: [-.7, .4, .3], trick: { act: 'bail' }, pose: (s) => { s.at = [-10, 40]; s.tip = 1.1; },
-    with: ({ all, her }) => { her.getObjectByName('board')!.visible = false; const b = board(all); b.position.set(46, 92, -6); b.rotation.set(1.9, .3, .7); weather(b, 90); const g = group(all, 46, 92, -6); g.rotation.z = .7; flick(g, BLUE, { turns: 1.1, r: 14, wide: 6, x: [-26, 26], end: 120 }); return [b]; } },
+    with: ({ all, her }) => { her.getObjectByName('board')!.visible = false; const b = board(all); b.position.set(46, 92, -6); b.rotation.set(1.9, .3, .7); const g = group(all, 46, 92, -6); g.rotation.z = .7; flick(g, BLUE, { turns: 1.1, r: 14, wide: 6, x: [-26, 26], end: 120 }); return [b]; } },
   drop_in: { back: 'park', from: [90, 30, 1], at: 0, fill: .92, put: [0, -.1], lean: -38, level: true, sun: [.8, .5, 0], trick: { act: 'trick' }, pose: (s) => { s.ride = [[4, 34, 0], .5, .4, [0, 8, 0], 0, 0, [-46, 70, 6], [44, 70, 6]]; },
     with: ({ all }) => { slivers(all, ROSE, [[84, 2], [58, -10], [30, 8]].map(([y, z], i) => ({ head: [-36-i*6, y!, z!] as Pt, back: [-110, 0, -8] as Pt, wide: 1.6 }))); dust(all, 0xffe3ee, [-26, 3, 0], [-1, .2, 0], { n: 14, far: 90, size: 28 }); } },
   slam_section: { back: 'sky', from: [18, -2, 1.2], at: .12, fill: .96, put: [0, -.06], sun: [.1, .5, -.1], trick: { act: 'bail' }, pose: (s) => { s.at = [0, 26]; s.tip = 1.5; },

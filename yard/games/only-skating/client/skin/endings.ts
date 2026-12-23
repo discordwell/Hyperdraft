@@ -5,7 +5,7 @@ import { P, random } from './palette.ts';
 import { box, canvas, egg, group, mesh, rgb, rod, v as point, type Pt } from './materials.ts';
 import { ground, poolOfLight, underSheet } from './pictures.ts';
 import { bendLeg, contact, hover, joint, player, reach, stand, wallShadow } from './blocking.ts';
-import { makeCast } from './cast.ts';
+import { deck as boardOfHers } from './things.ts';
 import { symbols } from './flat.ts';
 import { surface } from './collection.ts';
 
@@ -84,13 +84,11 @@ export function rolling(s:Stage) {
   const v=player(s,'velvet',1.12,floor,1,3.05,'roll');
   whiten(joint(v,'crown'));
   // The worn-out board off the pump room's wall, in place of the one that never touched the ground.
-  const spare=player(s,'hero',0,floor,1,3.05,'roll'), wood=joint(spare,'board'), hers=joint(v,'board');
-  hers.parent!.add(wood);
-  wood.position.copy(hers.position);
+  const hers=joint(v,'board'), wood=boardOfHers(hers.parent!,hers.position.toArray(),[0,0,0]);
   wood.rotation.copy(hers.rotation);
   hers.name='cracked';
   hers.visible=false;
-  spare.visible=false;
+  wood.name='board';
   joint(v,'crown').rotation.set(.3,.34,-.1);
   v.rotation.z=-.07;
   reach(v,-1,[-26,62,6],[-44,55,14]);
@@ -366,12 +364,11 @@ export function kiss(s:Stage) {
   poolOfLight(s.actors,P.fill,.06,.86,-4,7.3,5.24,.72);
   poolOfLight(s.actors,P.arc,0,.78,-3.9,3.79,3.41,.74);
   poolOfLight(s.actors,P.ice,0,.65,-3.8,2.54,1.38,.68);
-  const rig=makeCast('hero',0,s.step,true,['spin','grind','flip','hands'],true);
-  rig.pose('roll',.54);
-  const scuff=rig.root, v=makeCast('velvet',0,s.step,true,[],true).root;
+  const she=s.sits('hero',0,true,['spin','grind','flip','hands'],true);
+  she.pose('roll',.54);
+  const scuff=she.root, v=s.sits('velvet',0,true,[],true).root;
   scuff.scale.setScalar(8.2);
   v.scale.setScalar(8.34);
-  s.actors.add(scuff,v);
   underSheet(scuff);
   underSheet(v);
   scuff.rotation.y=.72;
@@ -387,6 +384,5 @@ export function kiss(s:Stage) {
   embrace(scuff,-1,[-.76,-1.56,1.19],[.63,-.81,1.13],.92);
   embrace(v,1,[1.32,-1.06,1.68],[-.43,.2,.92],-2.47);
   joint(scuff,'fist-1').rotateY(.72);
-  if('updateChanges' in rig) rig.updateChanges?.();
   for(const a of [scuff,v]) a.position.x+=.32;
 }
