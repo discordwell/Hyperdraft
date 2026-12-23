@@ -206,11 +206,11 @@ export function Chains({ spots }: { spots: { x: number; top: number; bottom: num
   return spots.map(({ x, top, bottom }, i) => <i key={i} className="clk-chain" style={{ left: x, top, height: Math.max(0, bottom - top) }} />);
 }
 
-/** A part on a robot in play: one that can be moved, chosen or taken off is a thing of its own; the others only tell what they are. */
-export function usePart(): MachineProps['part'] {
-  const { bind, standing } = usePlay();
+/** A part on a robot in play: one that can be moved, chosen or taken off is a thing of its own; the others only tell what they are. `fights`: its robot is out of its place, and the frame does not move the part after it. */
+export function usePart(fights: boolean): MachineProps['part'] {
+  const { bind, standing } = usePlay(), own = fights ? '' : undefined;
   return (id, box, inside) => {
     const now = standing(id);
-    return now === null || now === 'no' ? <span {...box} ref={bind(`thing:${id}`)} data-look={id}>{inside}</span> : <Thing {...box} id={id}>{inside}</Thing>;
+    return now === null || now === 'no' ? <span {...box} ref={bind(`thing:${id}`)} data-look={id} data-own-way={own}>{inside}</span> : <Thing {...box} id={id} data-own-way={own}>{inside}</Thing>;
   };
 }
