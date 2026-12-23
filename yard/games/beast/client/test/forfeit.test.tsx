@@ -38,7 +38,7 @@ const yard = press(press(caught(gate), "endTurn:press").to, "endTurn:press").to;
 const room = press(press(caught(yard, "beast_a3_gate_two"), "endTurn:press").to, "endTurn:enter").to;
 const FIGHTS = {
   "SCP-3125's room": dared(caught(room, "beast_a3_scp_3125")),
-  "a room of the first act": dared(foeFight([{ key: "moth", in: true as const }, "guard"], ["duck"], { bars: 60 }).s as unknown as BeastState),
+  "an ordinary fight": dared(foeFight([{ key: "moth", in: true as const }, "guard"], ["duck"], { bars: 60 }).s as unknown as BeastState),
 };
 
 const eventOf = (c: Laid<Shape>): BeastEvent | null => (c.cue.t === "event" ? c.cue.event : null);
@@ -65,7 +65,7 @@ describe("the forfeit of a lost dare", () => {
   });
 
   it("with motion off still says its number on him, to the dare's sound", () => {
-    const { laid } = press(FIGHTS["a room of the first act"], "endTurn:press", "off");
+    const { laid } = press(FIGHTS["an ordinary fight"], "endTurn:press", "off");
     const lands = laid.slice(laid.findIndex(isDare("forfeit")) + 1).find((c) => eventOf(c)?.e === "hit")!;
     expect(lands.beats.filter((b) => b.beat === "hit")).toEqual([{ beat: "hit", who: HERO, amount: 7, blocked: false, by: null }]);
     expect(heard([lands])).toEqual(["dare.forfeit"]);
