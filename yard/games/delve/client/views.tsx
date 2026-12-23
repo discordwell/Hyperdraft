@@ -27,7 +27,7 @@ import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
-import { Descent, Garden, RewardRoom, minePhoneStyle, mineStyle } from "./skin/theatre.tsx";
+import { Descent, Garden, RewardRoom, firstStyle, minePhoneStyle, mineStyle, nameStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -1154,6 +1154,12 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o) => {
   return { where: howFar(o.inner, { one: "row", many: "rows" }), by: took === null ? null : { name: took.by?.name ?? took.name, foe: took.by?.enemy ?? null } };
 };
 
+/** Where a run stands, under the title's CONTINUE (2026-12-23, as asked: "Act 1, stop 3"). */
+export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => {
+  const { act, map } = o.inner.run, row = map?.stops.find((s) => s.id === map.at)?.row;
+  return row === undefined ? `Act ${act}` : `Act ${act}, stop ${row + 1}`;
+};
+
 /** A picture filling the page under the bar, behind what the page draws on it. */
 export function Backdrop(props: { readonly artKey: string; readonly box: Props["box"] }) {
   const { w, h } = props.box.size;
@@ -1725,10 +1731,10 @@ const byForm =
   };
 
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
-function AtTheEntrance(props: { readonly children: ReactNode }) {
-  const phone = useForm() === "phone";
+function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's size, where the game's name stands on it. */ readonly named?: Size }) {
+  const phone = useForm() === "phone", { named } = props;
   return <div className="mine-title">
-    <style>{phone ? minePhoneStyle : mineStyle}</style>
+    <style>{(phone ? minePhoneStyle : mineStyle) + (named === undefined ? "" : nameStyle(named.w, named.h, phone) + firstStyle(phone))}</style>
     <Descent />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}>{props.children}</div>
   </div>;
@@ -1738,7 +1744,7 @@ function AtTheEntrance(props: { readonly children: ReactNode }) {
 function Entrance(props: Props) {
   const [atKing, setAtKing] = useState(kingAsked);
   if (atKing) return <KingPage box={props.box} send={props.send} onTitle={() => (leaveKing(), setAtKing(false))} />;
-  return <AtTheEntrance><Title /></AtTheEntrance>;
+  return <AtTheEntrance named={props.box.size}><Title /></AtTheEntrance>;
 }
 
 export const views: Views<Shape> = {

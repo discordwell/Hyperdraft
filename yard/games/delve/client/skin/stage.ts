@@ -95,10 +95,10 @@ const THUD = 340, DUSTS = [I.stone, I.granite, I.slateLight] as const;
 
 /**
  * A figure on its way round the ring: how far it is drawn from the page's place for it (`x`) and from where it set out
- * (`from`, `went`), whether it is the one struck, how far `up` its head is as it goes behind the others, and how far its
+ * (`went`), whether it is the one struck, how far `up` its head is as it goes behind the others, and how far its
  * plate is `under` theirs (1: a whole plate lower, so both are read as they pass).
  */
-export type Carried = { readonly x: number; readonly went: number; readonly from: number; readonly struck: boolean; readonly up: number; readonly under: number };
+export type Carried = { readonly x: number; readonly went: number; readonly struck: boolean; readonly up: number; readonly under: number };
 
 export class FightStage {
   readonly driver: StageDriver;
@@ -412,15 +412,15 @@ export class FightStage {
     const now = this.driver.time.now(), out = new Map<string, Carried>();
     for (const [who, { from, back }] of [...this.ring]) {
       const rig = this.driver.director.rigs.get(who), at = rig === undefined ? null : this.ringAt(rig, now);
-      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
+      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
     // One who makes room takes his plate with him. The plate of one who comes in is at his place before him: he may come down a stair.
-    for (const [who, x] of this.walking()) if (this.stood.has(who) && !out.has(who)) out.set(who, { x, went: 0, from: 0, struck: false, up: 0, under: 0 });
+    for (const [who, x] of this.walking()) if (this.stood.has(who) && !out.has(who)) out.set(who, { x, went: 0, struck: false, up: 0, under: 0 });
     // A boss's plate and marks go with him, and his marks up with his head: the page has them where they will be.
     for (const rig of this.driver.director.rigs.values()) {
       if (!this.boss.is(rig.who)) continue;
       const over = this.boss.over(rig.height, now), x = this.boss.off(now);
-      if (over !== 0 || x !== 0) out.set(rig.who, { x, went: 0, from: 0, struck: false, up: over, under: 0 });
+      if (over !== 0 || x !== 0) out.set(rig.who, { x, went: 0, struck: false, up: over, under: 0 });
     }
     return out;
   }

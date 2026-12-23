@@ -10,7 +10,7 @@ import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.
 import { INK as I, type Lighting } from "../skin.tsx";
 import type { Night, Place } from "../shape.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
-import { drawFigure, flat, surface } from "./paint.ts";
+import { flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
@@ -22,6 +22,10 @@ import type { CartAt } from "./stall.ts";
 import { cached, type Raster } from "./voxels.ts";
 import { chamber, entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
+import { NAME, name } from "./name.ts";
+import { knocks } from "./quiet.ts";
+import { KNOCK, TitleLife, knocksBy } from "./title.ts";
+import { useLively } from "../lively.ts";
 
 /**
  * The voxel stage's buffer for a box `w` by `h` at the app's `scale`, on a screen of `dpr`. On a phone it takes the shell's
@@ -70,7 +74,6 @@ function Scenery({ scene, paints, light = 0, wears }: { scene: Scene; paints: Pa
       };
       const world = paints(texelsAcross(w, h), ROWS);
       stamp(surface(world, light), 0, 0, w, h);
-      if (scene === "title") drawFigure(stamp, "hero", "idle", w*titleHero.x, h*titleHero.y, h*titleHero.height, h/168);
     }
     paint();
     const resize = new ResizeObserver(paint);
@@ -80,13 +83,67 @@ function Scenery({ scene, paints, light = 0, wears }: { scene: Scene; paints: Pa
   return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated", ...wears }} />;
 }
 
+/** The title's scene as it was last painted, which what lives on it is drawn over. */
+const mines = cached(2, key => entrance(...JSON.parse(key) as [number, number]));
+const mine: Painting = (w, h) => mines(JSON.stringify([w, h]));
+
 /** The title's scene. Until the page's script has come and paints it, the page shows it as the build painted it (the YARD kit, 2026-12-22: half the title was plain blue for nine seconds on the owner's line). */
 export function Descent() {
   const early = useEarlyPainting("title", shape => {
     const mine = entrance(Math.round(168*shape), 168);
     return flat(mine, "hero", "idle", mine.w*titleHero.x, mine.h*titleHero.y, mine.h*titleHero.height);
   }, titleHero);
-  return <Scenery scene="title" paints={entrance} wears={early} />;
+  return <>
+    <Scenery scene="title" paints={mine} wears={early} />
+    <AtTheGate />
+  </>;
+}
+
+/** How often (ms) the title's own things may be drawn again. */
+const TITLE_FRAME = 80;
+
+/** Wren before the gate and what knocks behind it (title.ts), a pixel to a cell over the scene. She stands still where nothing moves, and nobody knocks. */
+function AtTheGate() {
+  const canvas = useRef<HTMLCanvasElement>(null), lively = useLively();
+  useLayoutEffect(() => {
+    const el = canvas.current!, ctx = el.getContext("2d");
+    if (ctx === null) return;
+    const began = performance.now();
+    let life: TitleLife | null = null, heard = 0, last = 0, frame = 0;
+    const stamp: Stamp = (image, x, y, w, h, opacity = 1) => {
+      ctx.globalAlpha = opacity;
+      ctx.drawImage(image, x, y, w, h);
+    };
+    const draw = () => life?.draw(stamp, () => ctx.clearRect(0, 0, el.width, el.height), performance.now()-began, lively);
+    function fit() {
+      const { clientWidth: w, clientHeight: h } = el;
+      if (!w || !h) return;
+      [el.width, el.height] = [texelsAcross(w, h), ROWS];
+      ctx!.imageSmoothingEnabled = false;
+      life = new TitleLife(el.width, ROWS, mine(el.width, ROWS));
+      draw();
+    }
+    fit();
+    const resize = new ResizeObserver(fit);
+    resize.observe(el);
+    const early = setTimeout(() => lively && life?.ready(), KNOCK.first/2);
+    const loop = (now: number) => {
+      frame = requestAnimationFrame(loop);
+      if (now-last < TITLE_FRAME) return;
+      last = now;
+      draw();
+      const n = knocksBy(performance.now()-began);
+      if (n > heard) knocks(KNOCK.blows);
+      heard = n;
+    };
+    if (lively) frame = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(early);
+      resize.disconnect();
+    };
+  }, [lively]);
+  return <canvas ref={canvas} data-at-the-gate="" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", imageRendering: "pixelated", pointerEvents: "none" }} />;
 }
 
 /** A scene under a page's own things, in none of their room. */
@@ -236,8 +293,6 @@ export function Bunkhouse(props: { readonly place: Place; readonly rooms: Rooms;
 
 /** The number of a blow that finds her out in her row starts this far under her feet, as one at home does over her plate. */
 const NUMBER = 8;
-/** A number this near (px) to where the struck one set out is the number of its blow. */
-const NEAR = 24;
 /** How far (px) a felled foe's plate and marks fall as they go. */
 const FALLS = 28;
 
@@ -288,10 +343,9 @@ export function Theatre(props: StageProps) {
     const numbers = new WeakMap<HTMLElement, string>();
     function carry() {
       const carried = stage.carried(), pops = carried.size === 0 ? [] : [...document.querySelectorAll<HTMLElement>('[data-fx="pop"]')];
-      const now = [...carried].flatMap(([who, { x, went, from, struck, up, under }]) => {
+      const now = [...carried].flatMap(([who, { x, went, struck, up, under }]) => {
         for (const pop of pops) {
-          const middle = parseFloat(pop.style.left)+parseFloat(pop.style.width)/2-latest.current.scene.rect.x;
-          if (struck && !numbers.has(pop) && Math.abs(middle-from) < NEAR) numbers.set(pop, who);
+          if (struck && !numbers.has(pop) && pop.dataset["fxWho"] === who) numbers.set(pop, who);
           if (numbers.get(pop) === who) pop.style.translate = `${went}px`;
         }
         const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
@@ -380,6 +434,37 @@ export function Theatre(props: StageProps) {
     <span ref={wren} data-card-zone={HERO_OUT} style={{ position: "absolute", left: 0, top: 0 }} />
   </div>;
 }
+
+/** The name as the page stands it: a picture written into the page, so that it is there before the script and the same after it. */
+const NAMED = (() => {
+  let made: string | null = null;
+  return () => made ??= `url("data:image/svg+xml,${encodeURIComponent(name().svg({ w: NAME.w, h: NAME.h })).replace(/'/g, "%27")}")`;
+})();
+/**
+ * The name in the place of the title's words for it, on a page `w` by `h` (2026-12-23, as asked: "DELVE! in yellow blocks",
+ * "standing on the floor in her cellar, lit by the lamps from one side"). The words stay in the page for whoever has it read
+ * out. What is written under the name begins where it began before, 136 px over a desk's middle, and stays there whatever
+ * buttons stand under it. A cell of the name is as large as the scene's, or as there is room for.
+ */
+export function nameStyle(w: number, h: number, phone: boolean): string {
+  const line = phone ? Math.round(h*.4) : Math.round(h/2)-136, half = w/2;
+  const cell = Math.min(h/ROWS, half/NAME.w, (line-4)/NAME.line), wide = NAME.w*cell;
+  return `
+  .mine-title [data-region=title]{isolation:isolate;justify-content:flex-start!important;padding-top:${line}px!important}
+  .mine-title [data-words=story]{text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
+  .mine-title [data-region=title] h1{position:absolute;z-index:-1;left:${phone ? 0 : half/2-wide/2}px;top:${line-NAME.line*cell}px;width:${wide}px;height:${NAME.h*cell}px;margin:0;overflow:hidden;color:transparent;text-shadow:none;background:${NAMED()} 0 0/100% 100% no-repeat;image-rendering:pixelated}
+`;
+}
+
+/** The one large button of the title: the first of them, a block of WORK's yellow, and the others smaller (2026-12-23, as asked). */
+export const FIRST = ".mine-title [data-region=title]>.col>button:first-child", OTHERS = ".mine-title [data-region=title]>.col>button:not(:first-child)";
+export const firstStyle = (phone: boolean): string => `
+  ${FIRST}{min-height:${phone ? 48 : 74}px;background:${I.work}!important;color:${I.key}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 -${phone ? 5 : 9}px 0 ${I.workDeep},0 4px 0 ${I.key};font-size:${phone ? 17 : 26}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${phone ? 5 : 9}px!important}
+  ${FIRST}:hover,${FIRST}:focus-visible{background:${I.flame}!important}
+  ${FIRST}:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 ${I.workDeep},0 0 0 ${I.key}}
+  ${FIRST} [data-region=goes-on]{display:block;text-transform:none;font-size:${phone ? 12 : 16}px;font-weight:600;letter-spacing:.02em}
+${phone ? "" : `  ${OTHERS}{min-height:36px;font-size:16px;padding-top:4px;padding-bottom:4px;align-self:center;min-width:190px}
+`}`;
 
 export const mineStyle = `
   .mine-title{position:absolute;inset:0;background:${I.coal};color:${I.paper}}
