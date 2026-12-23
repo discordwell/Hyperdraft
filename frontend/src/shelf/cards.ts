@@ -35,7 +35,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'A full hand still shows every paw and heart', at: '2026-12-23T15:53:48Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Evolutions open large; a first lesson on the court', at: '2026-12-23T15:05:00Z' } },
+    news: { said: 'In their turn, what hits you stands out', at: '2026-12-23T17:48:25Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Who wins comes out of the land to the front', at: '2026-12-23T15:46:37Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,

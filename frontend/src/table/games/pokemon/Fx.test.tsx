@@ -16,17 +16,27 @@ const open = (n: number, kind: string) => ({
 
 const laidOut = () => [...document.querySelectorAll<HTMLElement>('.pk-shown')].map((e) => e.dataset.kind);
 
-// Cards thrown away and cards found lay one over the other, and behind the card that was held up next (2026-12-22).
+// Cards laid open lay one over the other, and behind the card that was held up next (2026-12-22).
 it('lays out the cards of one thing at a time, and none behind a card held up', () => {
-  table = open(1, 'discard');
+  table = open(1, 'mulligan');
   const { rerender } = render(<Fx />);
-  expect(laidOut()).toEqual(['discard']);
-  table = open(2, 'find');
+  expect(laidOut()).toEqual(['mulligan']);
+  table = open(2, 'look');
   rerender(<Fx />);
-  expect(laidOut()).toEqual(['find']);
+  expect(laidOut()).toEqual(['look']);
   table = { ...open(0, ''), coming: { n: 8 }, beat: null, beats: [], shows: { id: 'c1', fresh: true } };
   rerender(<Fx />);
   expect(laidOut()).toEqual([]);
+});
+
+// Every card they threw away or took lay large in the middle, and of twenty steps none was the important one (2026-12-23).
+it('lets what they throw away and take go by, and leaves the middle to what touches you', () => {
+  table = open(1, 'discard');
+  const { container, rerender } = render(<Fx />);
+  table = open(2, 'find');
+  rerender(<Fx />);
+  expect(laidOut()).toEqual([]);
+  expect([...container.querySelectorAll<HTMLElement>('.pk-passes')].map((e) => [e.dataset.kind, e.children.length])).toEqual([['discard', 1], ['find', 1]]);
 });
 
 // With less motion an animation is over at once: the cards the other side took were never seen (2026-12-23).
