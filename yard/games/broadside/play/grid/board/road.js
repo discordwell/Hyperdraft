@@ -100,7 +100,7 @@ export function makeRoad(table, toy, words) {
   /** How the fight that waits will show her, and him from her: there the eye comes down to (chart.js, sails). Where on the page a fight has her is not known before it stands, and the eye makes that up when it is there. */
   const waits = (fight, last) => { const v = toy.see(fight); return { ...(phone ? { x: innerWidth * 0.46, y: innerHeight * 0.28, far: 2000 } : { x: innerWidth * 0.46, y: innerHeight * 0.27, far: 2100 }), ...table.scene.lies(v.me, v.him), ...(v.him && table.scene.first(v.me, v.him, last)) } }
   /** The eye is as close to her as a fight has it. The fight begins, and the eye goes the last of the way there. */
-  function into() { const from = W.near, shot = table.scene.shot(), q = R.stopAt(s), last = q.kind !== 'captain'; enter(); const comes = table.seen.him && table.enters(who(q.id).name, last ? 'Holds the way out' : 'Captain', last); melts(shot, comes ? 0.15 : 0.4); if (!comes) table.scene.arrive(from, 0.9) }
+  function into() { const from = W.near, shot = table.scene.shot(), q = R.stopAt(s), last = q.kind !== 'captain'; enter(); const comes = table.seen.him && table.enters(last); melts(shot, comes ? 0.15 : 0.4); if (!comes) table.scene.arrive(from, 0.9) }
   const laneOf = (at) => (at < 1 || at > rows() ? null : s.way[at - 1])
   /** Where a stop stands on the page, in pixels. */
   const spot = (at, lane = null) => W.px(at, at < 1 || at > rows() ? null : lane).map(Math.round)
@@ -363,8 +363,9 @@ export function makeRoad(table, toy, words) {
     hide(); const all = toy.over(table.state) ? null : taped(); if (all) { begins = true; table.begin(all.at(-1).state) } // the page was opened again since: both lie as that match left them
     if (s.end === 'won') table.scene.voice.plays('title')
     const him = toy.over(table.state) && table.seen.him, fights = s.log.filter((q) => q.id && q.left && !q.away).length, small = s.fighting && s.at <= rows() && !him ? `: ${esc(fight(s.fighting).name)}` : ''
-    table.ends(`<h2>${s.end === 'won' ? 'All three gaps are open' : 'She is beaten.'}</h2><p>${s.end === 'won' ? `${s.hull} of ${s.of} hull left.` : `${him && s.at > rows() ? actOf(s.act) : esc(where(s))}${small}.${him ? ` ${esc(him.name)} had ${him.hull} of ${him.hullMax} hull left.` : ''}`} ${many(fights, 'fight')} won.</p>${trail()}
-      <div class="row last"><button data-road="new" class="go">New run<small>${s.hard === 'hard' ? 'Hard' : 'Regular'}</small></button>${host ? '' : '<button data-road="same">The same run again</button>'}${table.review ? `<button data-do="review"${s.end === 'lost' ? ' class="go"' : ''}>Look back<small>The last match</small></button>` : ''}<button data-road="had">What she had<small>${many(s.deck.length, 'card')}, ${many(s.parts.length, 'part')}</small></button></div>`, s.end)
+    const back = (cls) => `<button data-do="review"${cls}>Look back<small>The last match</small></button>`
+    table.ends(`<h2>${s.end === 'won' ? 'All three gaps are open' : 'She is beaten.'}</h2>${s.end === 'lost' ? `<div class="row last fell"><p>${esc(table.felled())}</p>${table.review ? back(' class="go"') : ''}</div>` /* what killed her, and Look back beside it (the lead, 2026-12-23) */ : ''}<p>${s.end === 'won' ? `${s.hull} of ${s.of} hull left.` : `${him && s.at > rows() ? actOf(s.act) : esc(where(s))}${small}.${him ? ` ${esc(him.name)} had ${him.hull} of ${him.hullMax} hull left.` : ''}`} ${many(fights, 'fight')} won.</p>${trail()}
+      <div class="row last"><button data-road="new" class="go">New run<small>${s.hard === 'hard' ? 'Hard' : 'Regular'}</small></button>${host ? '' : '<button data-road="same">The same run again</button>'}${s.end === 'won' && table.review ? back('') : ''}<button data-road="had">What she had<small>${many(s.deck.length, 'card')}, ${many(s.parts.length, 'part')}</small></button></div>`, s.end)
   }
   const where = (q) => `${actOf(q.act)}, ${q.at > ACTS[q.act].rows ? endName(q) : q.at ? `stop ${q.at} of ${ACTS[q.act].rows}` : 'before the first stop'}`
   /** hard: as the menu has it. seed: null for a new one. */

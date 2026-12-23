@@ -3,7 +3,7 @@
 // Everything shown of the future is END played on a copy (future.js); everything seen of the past is the event log (acts.js, scene.js).
 import { lookBack, turnsOf } from './back.js'
 import { css, GOLD, HARM, HERS as YOU, THEIRS as THEM } from './tones.js'
-import { ending, escaped, taken as lostTo, worst } from './worst.js'
+import { ending, escaped, felled, taken as lostTo, worst } from './worst.js'
 import { acts } from './acts.js'
 import { step as walk } from './cells.js'
 import { faces } from './faces.js'
@@ -552,6 +552,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const took = () => embark(Voyage.take(trip, wants.card, wants.part))
   /** The match that has just been seen to its end, from the table or, when the page was opened again since, from what the run has kept of it. */
   const whole = (all) => (all?.[0]?.state.him && all[0].state.turn === 1 && rules.over(all.at(-1).state) && all.some((q) => q.key === 'end') ? all : null), match = () => (guide ? null : whole(tape) ?? whole(road?.tape?.()))
+  /** What killed her, from the last turn itself (worst.js). */
+  const killed = () => { const end = (all) => all?.findIndex((q) => rules.over(q.state) === 'lost') ?? -1, all = [tape, match()].find((q) => end(q) > 0); if (!all || !rules.losses) return ''; const { state } = all[end(all) - 1]; return felled(rules.losses(state, 1)[0]?.sides ?? [], rules.see(state).me.hull, kinds) }
   /** Turn by turn, his orders open; then whatever stood here stands here again. */
   function review() {
     const all = match(); if (!all) return; const was = road?.on, page = was && panel.querySelector('.end') ? '' : panel.innerHTML /* the run goes on from here by itself */, end = S, kept = [tape, losses, away]; panel.hidden = true
@@ -561,7 +563,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** The last page of a match, beside the two ships. The words are the lead's (2026-12-23): "Headlong is beaten." / "She is beaten." / "He got away." After a loss Look back is offered as strongly as going on, for the owner wants to go back over the match. */
   function matched() {
     const over = rules.over(S), who = V.him.name || 'The captain', left = (q) => `<b>${Math.max(0, q.hull)}</b> of ${q.hullMax}`, lost = over === 'lost', back = match() ? `<button data-do="review"${lost ? ' class="go"' : ''}>Look back</button>` : ''
-    open(`<h2>${over === 'won' ? `${esc(who)} is beaten.` : lost ? 'She is beaten.' : 'He got away.'}</h2><dl><dt>${esc(who)}</dt><dd>${left(V.him)}</dd><dt>She</dt><dd>${left(V.me)}</dd><dt>Turns</dt><dd><b>${during}</b></dd></dl><div class="row last">${road?.on ? `<button data-do="on" class="go">Go on</button>${back}` : `<button data-do="new" class="go">New fight</button>${back}<button data-do="again">The same again</button><button data-do="menu">Menu</button>`}</div>`, 'end')
+    open(`<h2>${over === 'won' ? `${esc(who)} is beaten.` : lost ? 'She is beaten.' : 'He got away.'}</h2>${lost ? `<p>${esc(killed())}</p>` : ''}<dl><dt>${esc(who)}</dt><dd>${left(V.him)}</dd><dt>She</dt><dd>${left(V.me)}</dd><dt>Turns</dt><dd><b>${during}</b></dd></dl><div class="row last">${road?.on ? `<button data-do="on" class="go">Go on</button>${back}` : `<button data-do="new" class="go">New fight</button>${back}<button data-do="again">The same again</button><button data-do="menu">Menu</button>`}</div>`, 'end')
   }
   function result() { const won = rules.over(S) === 'won'; if (V.him && !road?.ended()) return matched(); if (road?.landed()) return; if (trip) return void landed(won); const w = words.ends?.[won ? 'won' : rules.why?.(S)]; if (w) return open(`<h2>${esc(w[0])}</h2><p>${esc(w[1])}</p>${won || !why() ? '' : `<p>${esc(why())}</p>`}<p>${lasted()}, ${V.me.hull} of ${V.me.hullMax} ${esc(words.hull ?? 'hull')} left.</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${again()}<button data-do="menu">Menu</button></div>`)
     open(`<h2>${won ? 'They are beaten' : 'She has stopped'}</h2><p>${won ? `${lasted()}, and ${V.me.hull} of ${V.me.hullMax} ${esc(her)} left.` : `It took them ${lasted()}. ${esc(why())}`}</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${again()}<button data-do="menu">Menu</button></div>`) }
@@ -711,7 +713,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     /** What whoever plays has set: how loud she is and how loud the room, 0 to 1, and whether a turn plays quicker. */
     tune: (is) => { sc.loud(is.ship, is.room); quick = is.quick }, /** Something beside this page was pressed: it answers as every button here. */ pressed: () => { wakes(); sc.voice.pressed() }, /** Or no button was: that makes no sound of its own, but from now on she may be heard. */ wakes, /** Or it was only pointed at: a soft tick, once anything is heard at all. */ pointed: () => { if (woken) sc.voice.tick() } }
   if (options.host?.tuned) shell.tune(options.host.tuned())
-  const api = { esc, get review() { return match() ? review : null }, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get atEnd() { return ends && !busy }, costs: cost, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, under, whoAt, root, tag, fly, outline }
+  const api = { esc, get review() { return match() ? review : null }, felled: killed, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get atEnd() { return ends && !busy }, costs: cost, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, under, whoAt, root, tag, fly, outline }
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
   /** The first page (title.js), for a shell that writes the name and the buttons over it. Nobody orders anything there, and nothing of the table is seen. shows(): it is drawn. */
   api.front = async (state, shows) => {
@@ -727,10 +729,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const last = sc.flies(1.7, () => last.classList.add('leaves'), () => { if (words) return lastly?.(); root.classList.remove('flies'); for (const e of root.children) if (e.tagName !== 'CANVAS') e.animate([{ opacity: 0 }, {}], 350) })
     last.className = 'tb-last'; last.addEventListener('animationend', () => last.remove()); canvas.after(last)
   }
-  /** Whoever waits in this fight comes before her (entrance.js): his name stands under him, and the page and the hand come when the eye has come up to where the board has it. Any press is the end of it. last: he holds the end of an act, and takes longer. */
-  api.enters = (name, what, last) => {
-    const e = document.createElement('div'), pace = sc.meets(last, () => { e.remove(); root.classList.remove('flies'); for (const q of root.children) if (q.tagName !== 'CANVAS' && q !== e && !q.contains(hand)) q.animate([{ opacity: 0 }, {}], 350); draw() /* the names, the orders and the hand come as in every fight: begins() */ }); if (!pace) return false
-    e.className = 'tb-comes'; e.innerHTML = `<b>${esc(name)}</b><span>${esc(what)}</span>`; e.style.cssText = `--comes:${last ? 0.4 : 0.15}s;--gone:${pace.rises + 0.35}s`; root.append(e); root.classList.add('flies'); sc.voice.enters(name, pace.seconds); return true
+  /** Whoever waits in this fight comes before her (entrance.js), and nothing is written over him: his name stands in his bar when the board has come (the lead, 2026-12-23: "The coming of the body is enough"). The page and the hand come when the eye has come up to where the board has it. Any press is the end of it. last: he holds the end of an act, and takes longer. */
+  api.enters = (last) => {
+    const pace = sc.meets(last, () => { root.classList.remove('flies'); for (const q of root.children) if (q.tagName !== 'CANVAS' && !q.contains(hand)) q.animate([{ opacity: 0 }, {}], 350); dress(); draw() }); if (!pace) return false
+    root.classList.add('flies'); sc.voice.enters(V.him.name || 'The captain', pace.seconds); return true
   }
   /** The picture that was there goes out over the one that is there now. */
   api.melts = (last) => { last.className = 'tb-last'; canvas.after(last); last.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => last.remove()) }
