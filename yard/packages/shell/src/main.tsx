@@ -30,6 +30,7 @@ import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
+import { drags } from "./ui/drag.ts";
 import { focusQuietly } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
@@ -110,6 +111,7 @@ const store: Store<GameShape> = new Store<GameShape>({
   commit: null,
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
+  letGo: drags.letGo,
 });
 const named = commitRead.then((c) => {
   if (runlog !== null) runlog.commit = c;

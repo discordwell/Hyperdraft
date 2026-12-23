@@ -15,9 +15,9 @@ import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
+import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
-import { drags } from "../ui/drag.ts";
 import type { Settling } from "../ui/settle.ts";
 import { onLook } from "./looks.ts";
 
@@ -91,6 +91,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly commit?: string | null;
   /** The runs played on this page are nobody's (a page under test hooks): they count in no row and among no last runs. */
   readonly uncounted?: boolean;
+  /** Where the pointer let a card go (ui/drag.ts `DragStore.letGo`); a store with no page has none. */
+  readonly letGo?: EffectsOptions["letGo"];
 };
 
 /**
@@ -230,7 +232,7 @@ export class Store<G extends GameShape> {
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
     // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
-    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion), letGo: drags.letGo });
+    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion), ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }) });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
     this.snap = this.build();
