@@ -1955,10 +1955,14 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
   );
 }
 
-/** Where what he loses and gains is born (the shell's effects): over his chest, and up from there (2026-12-22). At his plate it was born under the bonus at his feet. */
-export function HisNumbers(props: { readonly box: Rect }) {
+/**
+ * Where what a figure loses and gains is born (the shell's effects): over its chest, and up from there. At its plate his
+ * was born under the bonus at his feet (2026-12-22), and a thing's stood on the plate's edge, white on its paper (2026-12-23).
+ * As tall as a plate, or the shell keeps a heavy blow's number small.
+ */
+export function NumbersOf(props: { readonly figure: string; readonly box: Rect }) {
   const b = props.box;
-  return <span data-numbers-of={HERO} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y + b.h * 0.62, width: b.w, height: 1, pointerEvents: "none" }} />;
+  return <span data-numbers-of={props.figure} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y + b.h * 0.62, width: b.w, height: Math.min(64, b.h / 2), pointerEvents: "none" }} />;
 }
 
 /** Where the Cardboard Box stands: on the floor at his feet, between him and the cage. */
@@ -2308,7 +2312,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {l.camera.w > 24 && <Camera r={l.camera} />}
       {/* The fallen's hovers first, so a fighter's own hover stays on top where the two meet (LN205). */}
       <FallenSpots fallen={fallenOf(m)} placed={l.fallen} />
-      <HisNumbers box={figureBox(hero, "")} />
+      <NumbersOf figure={HERO} box={figureBox(hero, "")} />
       <FigureTip box={figureBox(hero, "")} held={lifted !== null} id={HERO} title={freeAim === null ? "The Beast" : `Play ${freeAim.name}`} line={freeAim === null ? "You. Get every one of them back in a cage." : "Click to play it."} actionKey={freeAim?.key ?? null} />
       {l.things.map((t) => {
         const s = l.stands.get(t.figure)!;
@@ -2385,6 +2389,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}
             {t.stand !== "cage" && (
               <div data-tip-clear="" {...(lifted === null ? {} : OVER_IT_ATTRS)} style={{ position: "absolute", left: s.intent.x, top: s.intent.y + (sleeps(room, uid) ? s.height * 0.18 : 0), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+            {t.stand === "loose" && <NumbersOf figure={t.figure} box={figureBox(s, e.enemy as string, played)} />}
                 <IntentRow figure={t.figure} intent={idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview)} u={1} style={sign.style} />
               </div>
             )}
