@@ -201,6 +201,40 @@ const BUILDS = {
     p.cord(plum, 15, [-6, -8, 0], [-44, -22, 0], [-120, -44, 0]);
     for (let k = 0; k < 9; k++) for (const [up, turn] of [[14, 1.1], [-14, 2]] as const) p.tuft(k % 2 === 0 ? plum : 0x934387, -20 - k * 9, -14 + up - k * 2.8, 0, 6, 19, turn + PI);
   },
+  /** A television set as big as he is, its glass out, so that what is on it stands behind it. */
+  big_set: (p) => {
+    const wide = 104, high = 78;
+    for (const k of [-1, 1]) { p.box(wood, k * (wide / 2 + 9), 0, 0, 20, high + 34, 30); p.box(wood, 0, k * (high / 2 + 8), 0, wide + 38, 18, 30); p.box(ink, k * (wide / 2), 0, 12, 4, high, 8); p.box(ink, 0, k * (high / 2), 12, wide, 4, 8); }
+    for (const y of [14, -8]) { p.shape(gilt, new THREE.CylinderGeometry(6, 6, 5, 24).rotateX(PI / 2), wide / 2 + 11, y, 17); p.box(ink, wide / 2 + 11, y, 20, 2, 9, 2, .5); }
+    for (const k of [-1, 1]) { p.cord(steel, 1.6, [0, high / 2 + 16, 0], [k * 14, high / 2 + 32, 0], [k * 30, high / 2 + 50, 0]); p.ball(steel, k * 30, high / 2 + 50, 0, 3.4); }
+  },
+  /** The arm that comes up into a puppet. */
+  sleeve: (p) => {
+    p.cord(plum, 15, [0, 10, 0], [2, -30, 0], [8, -100, 0]);
+    for (let k = 0; k < 8; k++) for (const side of [-1, 1]) p.tuft(k % 2 === 0 ? plum : 0x934387, side * 14 + k * .6, -8 - k * 9, 4, 6, 19, PI + side * -.4);
+  },
+  /** A box from straight over it, its four flaps thrown back, and the light that comes up out of it. */
+  from_over: (p) => {
+    board(p, beam, 0, 0, -30, 82, 60, 2);
+    for (const k of [-1, 1]) {
+      board(p, shade, k * 42, 0, -14, 3, 62, 32); board(p, shade, 0, k * 31, -14, 86, 3, 32);
+      p.shape(card, new THREE.BoxGeometry(34, 60, 2.4).rotateY(k * -.35), k * 59, 0, 8); p.shape(flap, new THREE.BoxGeometry(84, 26, 2.4).rotateX(k * .35), 0, k * 44, 8);
+    }
+  },
+  /** One of a pair of dice, a big one, six sides of it. */
+  die: (p) => {
+    p.box(red, 0, 0, 0, 44, 44, 44);
+    const dot = (x: number, y: number, z: number): void => p.ball(paper, x, y, z, Math.abs(x) > 21 ? 1.6 : 5, Math.abs(y) > 21 ? 1.6 : 5, Math.abs(z) > 21 ? 1.6 : 5);
+    for (const [a, b] of [[-11, 11], [11, -11], [-11, -11], [11, 11], [0, 0]] as const) dot(a, b, 22);
+    for (const [a, b] of [[-11, 11], [0, 0], [11, -11]] as const) { dot(22, a, b); dot(-22, a, b); }
+    for (const [a, b] of [[-11, 11], [11, -11]] as const) { dot(a, 22, b); dot(a, -22, b); }
+  },
+  /** The wide end of a horn, straight at us: its rim, the dark in it, and the can under it. */
+  horn_mouth: (p) => {
+    p.shape(paper, new THREE.CylinderGeometry(44, 12, 60, 40, 1, true).rotateX(PI / 2), 0, 0, -31);
+    p.ring(red, 0, 0, 0, 43, 5); p.shape(ink, new THREE.CylinderGeometry(41, 41, 1, 40).rotateX(PI / 2), 0, 0, -2); p.shape(night, new THREE.CylinderGeometry(24, 24, 1, 32).rotateX(PI / 2), 0, 0, -.6); p.ball(red, 0, 0, 0, 9, 9, 3);
+    p.shape(red, new THREE.CylinderGeometry(15, 15, 80, 28), 0, -62, -50); p.shape(paper, new THREE.CylinderGeometry(15.6, 15.6, 22, 28), 0, -62, -50);
+  },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;

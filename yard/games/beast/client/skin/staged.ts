@@ -396,4 +396,78 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     things: [-0.78, -0.26, 0.26, 0.78].flatMap((x) => [-0.16, 0.53, 1.22].map((y) => ({ name: "speaker_box" as const, at: [x, y, -0.4] as const }))),
     marks: [["rings", 0.2, 0.4, 0.5], ["rings", 0.8, 0.4, 0.5]],
   },
+  // On the set, as they see it who sit before it: last time's him, in the glass.
+  previously_on: {
+    kind: "scare", tone: 3, eye: { from: [0, 0.05, 2.6], to: [0, 0.03, 0], sees: 27 }, middle: [0.5, 0.45],
+    him: { at: [0, -0.02, -0.4], size: 0.95, stance: { yaw: 0, jaw: 0.7, near: [40, 26, 24], far: [-40, 26, 24], curl: 0.8 }, shade: [0x24507c, 0xdff6ff] },
+    things: [{ name: "big_set", at: [0, 0.08, 0.3], size: 0.85 }],
+    moths: [{ at: [-0.4, -0.36, 1], tall: 0.36, turn: [Math.PI + 0.1], shade: [0x2b1236, 0x2b1236] }, { at: [0.36, -0.38, 1], tall: 0.32, turn: [Math.PI + 0.5], shade: [0x2b1236, 0x2b1236] }],
+  },
+  // His eyes, and nothing else of him, have just gone back to it.
+  double_take: {
+    kind: "scare", tone: 2, eye: { from: [0, 0.29, 0.95], to: [0, 0.27, 0], sees: 20 }, middle: [0.5, 0.45],
+    him: { at: [0, 0, 0], looks: 1, stance: { yaw: 0, eyes: 1.6, jaw: 0, tilt: 0.08 } },
+  },
+  // Up from the floor in the middle of them all.
+  peer_pressure: {
+    kind: "scare", tone: 1, eye: { from: [0, 0, 2.3], to: [0, 0, 0], sees: 31 }, middle: [0.5, 0.5], burst: [0.5, 0.5],
+    him: { at: [0, 0.28, -0.1], size: 0.9, turn: [0, 0.5, Math.PI], stance: { yaw: 0, jaw: 0.8, near: [30, -10, 10], far: [-30, -10, 10] } },
+    moths: [{ at: [-0.72, 0.1, 0.1], tall: 0.62, turn: [0.28, 0.3, -1.4] }, { at: [0.72, 0.1, 0.1], tall: 0.62, turn: [0.28, 0.3, 1.4] }, { at: [-0.42, -0.42, 0.1], tall: 0.62, turn: [0.28, 0.2, -0.5] }, { at: [0.42, -0.42, 0.1], tall: 0.62, turn: [0.28, 0.2, 0.5] }],
+  },
+  // Its own kind, it thinks, till it sees whose arm that is.
+  never_seen: {
+    kind: "scare", tone: 2, eye: { from: [0, 0.05, 2], to: [0, 0.02, 0], sees: 28 }, middle: [0.5, 0.45], burst: [0.42, 0.4],
+    things: [{ name: "puppet", at: [0.2, -0.18, 0.1], size: 1.4, turn: [-0.7] }, { name: "sleeve", at: [0.2, -0.34, 0.05], size: 1.1 }],
+    moths: [{ at: [-0.36, 0.05, 0], tall: 0.72, turn: [0.9], gasps: true }],
+  },
+  // Both hands to his cheeks: this is the face he makes for them.
+  reaction_shot: {
+    kind: "block", eye: { from: [0, 0.16, 1.25], to: [0, 0.1, 0], sees: 36, tips: -0.12 }, middle: [0.5, 0.5],
+    him: { at: [0, 0, 0], stance: { yaw: 0, jaw: 1.3, eyes: 1.7, near: [30, 12, 30], far: [-30, 12, 30], curl: -0.3 }, palms: [[0, -1.2, 0], [0, 1.2, 0]] },
+    marks: [["finder", 0.5, 0.5, 1]],
+  },
+  // Straight down into it: four flaps, two hands, and a light from the bottom.
+  unboxing: {
+    kind: "scare", tone: 1, eye: { from: [0, 0, 2], to: [0, 0, 0], sees: 32 }, middle: [0.5, 0.5], burst: [0.5, 0.5],
+    things: [{ name: "from_over", at: [0, 0, 0], size: 0.85 }, { name: "clasp", at: [-0.62, 0.02, 0.2], size: 0.9 }, { name: "clasp", at: [0.62, 0.02, 0.2], size: 0.9, turn: [0, 0, Math.PI] }],
+    marks: [["stars", 0.5, 0.46, 0.62]],
+  },
+  // The barrier runs from beside us to the end of the hall, and he leans on the far end of it.
+  crowd_barrier: {
+    kind: "bars", tone: 1, eye: { from: [-0.75, 0.2, 1.7], to: [0.1, -0.04, 0], sees: 36 }, middle: [0.55, 0.5], floor: 0.6,
+    things: [{ name: "barrier", at: [-0.42, -0.2, 0.75], size: 1.15, turn: [0.75] }, { name: "barrier", at: [0.0, -0.2, 0.35], size: 1.15, turn: [0.75] }, { name: "barrier", at: [0.42, -0.2, -0.05], size: 1.15, turn: [0.75] }],
+    him: { at: [0.32, 0, -0.5], turn: [-0.5], stance: { jaw: 0.6, near: [28, 4, 38], far: [-28, 4, 38], bow: 0.35 } },
+  },
+  // Through the fan, from the side the wind comes out of.
+  cool_down: {
+    kind: "block", eye: { from: [0, 0.1, 2], to: [0, 0.08, 0], sees: 28 }, middle: [0.5, 0.45],
+    him: { at: [0, -0.06, -0.4], looks: 0, stance: { yaw: 0, eyes: 0.15, jaw: 0.3, nod: -0.3 } },
+    things: [{ name: "fan", at: [0, -0.42, 0.3], size: 1.75 }],
+    marks: [["frost", 0.5, 0.5, 1.1]],
+  },
+  // The wrong end of the horn.
+  air_horn: {
+    kind: "scare", tone: 0, eye: { from: [0, 0.1, 1.8], to: [0, 0.1, 0], sees: 32 }, middle: [0.45, 0.5], burst: [0.42, 0.5],
+    him: { at: [0.3, 0.02, -0.5], stance: { yaw: -0.3, eyes: 0.1, jaw: 0.3, near: [30, -10, 10], far: [-34, 14, 40], curl: 1.2 } },
+    things: [{ name: "horn_mouth", at: [-0.14, 0.12, 0.5], size: 0.85, turn: [0.15] }],
+    marks: [["rings", 0.12, 0.45, 0.5]],
+  },
+  // From the side: a small mouth at one end, and what comes out of the other.
+  louder: {
+    kind: "crowd", eye: { from: [0, 0.1, 2.4], to: [0, 0.08, 0], sees: 27 }, middle: [0.55, 0.45],
+    him: { at: [-0.46, 0, 0], turn: [1.2], stance: { yaw: 0, jaw: 1.2, bow: 0.15, near: [16, 10, 40], far: [-16, 0, 40], curl: 1 } },
+    things: [{ name: "gramophone", at: [0.16, 0.02, 0.1], size: 2.1, turn: [0.3, 0, 0.15] }],
+  },
+  // From the front row: the bar bends, and so does he.
+  bet_i_can: {
+    kind: "crowd", eye: { from: [0, -0.4, 2.3], to: [0, 0.1, 0], sees: 32 }, middle: [0.5, 0.45],
+    him: { at: [0, -0.02, 0], stance: { yaw: 0, crouch: 0.6, wide: 1, eyes: 1.4, jaw: 0, near: [26, 44, 8], far: [-26, 44, 8], curl: 1.6 } },
+    things: [{ name: "barbell", at: [0, 0.42, 0.06], size: 1.5 }],
+  },
+  // They have left his hand, and are nearly in our lap.
+  double_dare: {
+    kind: "crowd", eye: { from: [0, 0.1, 1.8], to: [0, 0.08, 0], sees: 34 }, middle: [0.5, 0.45],
+    him: { at: [0.3, 0.04, -0.7], stance: { yaw: -0.3, jaw: 0.8, near: [30, -10, 10], far: [-34, 20, 44], curl: -0.1 } },
+    things: [{ name: "die", at: [-0.22, 0.2, 0.55], size: 0.95, turn: [0.5, 0.4, 0.2] }, { name: "die", at: [0.16, -0.12, 0.8], size: 0.95, turn: [-0.6, 0.3, -0.4] }],
+  },
 };
