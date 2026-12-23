@@ -396,8 +396,6 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 export type SlotSize = { readonly w: number; readonly h: number; readonly gap: number };
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast: seven stand side by side at every width. */
 const SLOT_GROWS = { w: 50, h: 48, perPx: 0.25 } as const;
-/** What a grown card takes of the room under it before the band grows with it. */
-const UNDER_CARDS = 18;
 /**
  * A hand card's size in a box: `SLOT` up to 1440 wide, and larger in the room a wider box has (game.ts
  * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
@@ -639,8 +637,9 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const handX = tried ? HAND.left : HAND_X;
   const endColumn = tried ? END_COLUMN - HAND.right : END_COLUMN;
   const corner = tried ? corners(i.box.size) : null;
-  // The band grows with its cards.
-  const bandH = BAND_H + Math.max(0, slot.h - SLOT.h - UNDER_CARDS);
+  // The band grows with its cards: they hang from its rail, and what is under them stays under them. Regression
+  // (2026-12-23, seen by wide.test.tsx): the taller cards hung over the window's foot.
+  const bandH = BAND_H + slot.h - SLOT.h;
   const bandTop = win.y + win.h - bandH;
   // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
   // the figures and the hand. Use all the homes, so aiming or catching a thing never moves the floor.
