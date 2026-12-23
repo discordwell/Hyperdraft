@@ -3,7 +3,7 @@
  * of each at the moment it is seen. The pages say what happened; how it feels is said here, once.
  */
 import { useEffect, useRef } from 'react';
-import { pic } from '../../../kit';
+import { unpack } from '../../../kit';
 import { drawn } from '../../../magic';
 import { Bits, burst, ring, scrap } from '../../../magic/bits';
 import { say } from '../../../audio';
@@ -49,14 +49,7 @@ export function foil(x: number, y: number, n: number, way = 0): void {
 
 /** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. */
 export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number): Promise<unknown> {
-  if (typeof Image === 'undefined' || !Image.prototype.decode) return Promise.resolve();
   // The card as it lies in the pack (`MagicFace`, large), and its painting as it lies on the pile.
-  const all = names.flatMap((n) => ([[drawn(cards[n]?.face), 320], [drawn(cards[n]?.art), 160]] as const)).flatMap(([art, width]) => {
-    if (!art) return [];
-    const one = new Image(), src = pic(art, width);
-    if (src.startsWith('/api/pic/')) one.srcset = `${src} 1x, ${pic(art, width * 2)} 2x`;
-    one.src = src;
-    return [one.decode().catch(() => undefined)];
-  });
+  const all = names.flatMap((n) => ([[drawn(cards[n]?.face), 320], [drawn(cards[n]?.art), 160]] as const)).flatMap(([art, width]) => (art ? [unpack(art, width)] : []));
   return Promise.race([Promise.all(all), new Promise((done) => { setTimeout(done, most); })]);
 }

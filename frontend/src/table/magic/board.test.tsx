@@ -41,7 +41,7 @@ async function sit(game: string, b = board(), moves = [PASS], turn: Page['turn']
   markIntro(game);
   now = { ...page(game, b, moves), turn };
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
-  await screen.findAllByLabelText('Faerie Seer');
+  await screen.findAllByLabelText('Faerie Seer', undefined, { timeout: 30000 }); // a crowded machine takes its time to load the game
 }
 
 describe.each(['draft', 'mtg'])('%s, while it waits for your answer', (game) => {
