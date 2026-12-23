@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/panel.act1_close.png",
+ "prompt": "The reference image is a character model sheet of the Beast, a huge shaggy monster with a small camera. Draw that same character wherever he is in the scene, matching his face, fur, clothes, camera and colours exactly. This is a new image, not an edit of the reference.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nThe end of a long bright hall of cells at night: pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, a grey concrete floor, slate-blue steel cell doors, lit by white strip lights. In the middle, the Beast stoops at a shut cell door, chalking one hot magenta pink tally mark on it, grinning; his small camera sits on top of the door frame, pointed at him. Through the door's barred window, a big stooped grey shape stands inside with its forehead on its arm against the wall. On the floor beside him a young woman in a slate-blue cardigan sits with a fat cream binder open on her knees. At the far end of the hall the stairwell door stands open, and something enormous, a heap of cool blue-grey hide covered in many small white eyes, is jammed in the narrow stairwell, squeezing to get up it, every eye wide with fright and looking back at the Beast over its shoulder. Seen from across the hall.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green.\nA few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no screens with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-1/raw/sheet.player.png",
+   "sha256": "b8e58b85c4e74bbb6719064dcd1375487e4d4e7bc23c7a2b8469b84c2d512bcc"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "5a36fb17bf186fd76070167af0c4fee35703cfd11a939f9c30ae6283c102e44a",
+ "generation_id": "9034f4fe-7ca9-4989-b07b-0d25957eb689",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-10-55-01a26081-e51c-7940-9af8-f235cda12283.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26081-e51c-7940-9af8-f235cda12283/exec-53746495-2689-4d22-9a9d-8c09c76e9db9.png",
+ "wall_seconds": 67.8,
+ "tool_seconds": 42.8
+}

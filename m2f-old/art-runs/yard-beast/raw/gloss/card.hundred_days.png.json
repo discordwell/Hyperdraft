@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/card.hundred_days.png",
+ "prompt": "The reference image is a character model sheet showing one monster from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nA card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: seen from across a long bright hall of cells, the Beast slams a small square cage of thick pale steel bars down over a hall moth as big as a dog, grinning; a hot magenta pink paper tag hangs from the cage. The hall has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, a grey concrete floor, slate-blue steel cell doors standing open, and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/sheet.player.png",
+   "sha256": "05855b76876fa6f6ceb9721654fd637507a333b7b7ef61d8e74be0693bddf679"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "410aa8e2abb3baa3e52cb49440721c1a646073276c9c895415f979fde3ef58c3",
+ "generation_id": "4e4a4498-8b69-459c-b38a-03f2b0e5d37c",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T05-32-39-01a25fba-11c1-7ea2-97fa-1abc5bb8da65.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25fba-11c1-7ea2-97fa-1abc5bb8da65/exec-c422b4d5-dbf8-45c1-974a-54af42c9c3e5.png",
+ "wall_seconds": 46.2,
+ "tool_seconds": 25.4
+}

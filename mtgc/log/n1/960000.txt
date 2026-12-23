@@ -1,0 +1,106 @@
+960000 A=jeskai_control(hard) B=mono_red_netde(hard,worlds=0) winner=A by life T17
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Consult, Get Lost, Hallowed, Mistrise, Quantum, Stock Up, Sunbillow
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Consult, Get Lost, Hallowed, Mistrise, Quantum, Stock Up, Sunbillow
+   B 20 life 0L(0up) [] hand 7: Burnout, Hired Claw, Mountain, Mountain, Nova Hellkite, Sunspine, Sunspine
+  A main : Play Mistrise Village
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Consult, Get Lost, Hallowed, Quantum, Stock Up, Sunbillow
+   B 20 life 0L(0up) [] hand 8: Burnout, Hired Claw, Mountain, Mountain, Nova Hellkite, Nova Hellkite, Sunspine, Sunspine
+  B main : Play Mountain
+  B main : Cast Hired Claw
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 6: Consult, Get Lost, Hallowed, Quantum, Stock Up, Sunbillow
+   B 20 life 1L(0up) [Hired Claw 1/2] hand 6: Burnout, Mountain, Nova Hellkite, Nova Hellkite, Sunspine, Sunspine
+  A main : Play Sunbillow Verge
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T4 B's turn
+   A 20 life 2L(0up) [] hand 6: Consult, Get Lost, Hallowed, Hallowed, Stock Up, Sunbillow
+   B 20 life 1L(1up) [Hired Claw 1/2] hand 7: Burnout, Mountain, Nova Hellkite, Nova Hellkite, Sunspine, Sunspine, Sunspine
+  B main : Play Mountain
+  B declare attack: Hired Claw → P1
+  B declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+-- T5 A's turn
+   A 17 life 2L(2up) [] hand 6: Consult, Get Lost, Hallowed, Hallowed, Stock Up, Sunbillow
+   B 20 life 2L(0up) [Hired Claw 2/3t] hand 6: Burnout, Nova Hellkite, Nova Hellkite, Sunspine, Sunspine, Sunspine
+  A main : Play Sunbillow Verge
+  A main : Cast Stock Up
+  A main target target: Floodfarm Verge, Jeskai Revelation
+-- T6 B's turn
+   A 17 life 3L(0up) [] hand 7: Consult, Floodfarm, Get Lost, Hallowed, Hallowed, Jeskai, No More
+   B 20 life 2L(2up) [Hired Claw 2/3] hand 7: Burnout, Nova Hellkite, Nova Hellkite, Sunspine, Sunspine, Sunspine, Tersa Lightshatter
+  B declare attack: Hired Claw → P1
+  B declare respond: Activate Hired Claw: {1}{R}: Put a +1/+1 counter on this creature.
+-- T7 A's turn
+   A 13 life 3L(3up) [] hand 7: Consult, Floodfarm, Get Lost, Hallowed, Hallowed, Jeskai, No More
+   B 20 life 2L(0up) [Hired Claw 3/4t] hand 7: Burnout, Nova Hellkite, Nova Hellkite, Sunspine, Sunspine, Sunspine, Tersa Lightshatter
+  A main : Play Floodfarm Verge
+  A main : Cast Get Lost → Hired Claw
+-- T8 B's turn
+   A 13 life 4L(2up) [] hand 6: Consult, Hallowed, Hallowed, Jeskai, Lightning, No More
+   B 20 life 2L(2up) [] {Map, Map} hand 7: Burnout, Nova Hellkite, Nova Hellkite, Sunspine, Sunspine, Sunspine, Tersa Lightshatter
+  B main : Cast Burnout Bashtronaut
+  A end_ste respond: Cast Consult the Star Charts
+  A end_ste target target: Day of Judgment
+-- T9 A's turn
+   A 13 life 4L(4up) [] hand 6: Day of, Hallowed, Hallowed, Jeskai, Lightning, No More
+   B 20 life 2L(1up) [Burnout 1/1] {Map, Map} hand 7: Nova Hellkite, Nova Hellkite, Shock, Sunspine, Sunspine, Sunspine, Tersa Lightshatter
+  A main : Play Hallowed Fountain
+  A main choice shockland: Pay 2 life
+  A main : Cast Quantum Riddler (from exile)
+  B end_ste respond: Cast Shock → P1
+-- T10 B's turn
+   A 9 life 5L(0up) [Quantum 4/6] hand 7: Day of, Hallowed, Jeskai, Jeskai, Lightning, No More, Steam Vents
+   B 20 life 2L(2up) [Burnout 1/1] {Map, Map} hand 6: Nova Hellkite, Nova Hellkite, Sunspine, Sunspine, Sunspine, Tersa Lightshatter
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Burnout Bashtronaut
+  B main : Play Mountain
+  B main : Cast Lightning Strike → P1
+  B declare attack: Burnout Bashtronaut → P1
+  A declare block: No blocks
+-- T11 A's turn
+   A 5 life 5L(5up) [Quantum 4/6] hand 7: Day of, Hallowed, Jeskai, Jeskai, Lightning, No More, Steam Vents
+   B 20 life 3L(0up) [Burnout 1/1t] {Map} hand 6: Nova Hellkite, Nova Hellkite, Sunspine, Sunspine, Sunspine, Tersa Lightshatter
+  A main : Play Floodfarm Verge
+  A main : Cast Lightning Helix → Burnout Bashtronaut
+  A declare attack: Quantum Riddler → P2
+-- T12 B's turn
+   A 8 life 6L(4up) [Quantum 4/6t] hand 6: Day of, Hallowed, Jeskai, Jeskai, No More, Steam Vents
+   B 16 life 3L(3up) [] {Map} hand 6: Nova Hellkite, Nova Hellkite, Sunspine, Sunspine, Sunspine, Tersa Lightshatter
+  B main : Cast Tersa Lightshatter
+  A main respond <Tersa Lightshatter>: Cast No More Lies → Tersa Lightshatter
+-- T13 A's turn
+   A 8 life 6L(6up) [Quantum 4/6] hand 5: Day of, Hallowed, Jeskai, Jeskai, Steam Vents
+   B 16 life 3L(0up) [] {Map} hand 6: Hired Claw, Nova Hellkite, Nova Hellkite, Sunspine, Sunspine, Sunspine
+  A declare attack: Quantum Riddler → P2
+  A declare respond: Cast Lightning Helix → P2
+-- T14 B's turn
+   A 11 life 6L(4up) [Quantum 4/6t] hand 5: Day of, Hallowed, Jeskai, Jeskai, Steam Vents
+   B 9 life 3L(3up) [] {Map} hand 6: Hired Claw, Nova Hellkite, Nova Hellkite, Sunspine, Sunspine, Sunspine
+  B main : Cast Nova Hellkite (warp {2}{R})
+  B main target target_with_callback: Quantum Riddler
+  B declare attack: Nova Hellkite → P1
+-- T15 A's turn
+   A 7 life 6L(6up) [Quantum 4/6] hand 5: Day of, Hallowed, Jeskai, Jeskai, Steam Vents
+   B 9 life 3L(0up) [] {Map} hand 6: Hired Claw, Lightning, Nova Hellkite, Sunspine, Sunspine, Sunspine
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+  A declare attack: Quantum Riddler → P2
+-- T16 B's turn
+   A 7 life 7L(6up) [Quantum 4/6t] hand 5: Day of, Get Lost, Jeskai, Jeskai, Steam Vents
+   B 5 life 3L(3up) [] {Map} hand 6: Hired Claw, Lightning, Nova Hellkite, Sunspine, Sunspine, Sunspine
+  B main : Cast Nova Hellkite (warp {2}{R})
+  B main target target_with_callback: Quantum Riddler
+  B declare attack: Nova Hellkite → P1
+  A declare respond: Cast Get Lost → Nova Hellkite
+-- T17 A's turn
+   A 7 life 7L(7up) [Quantum 4/6] hand 4: Day of, Jeskai, Jeskai, Steam Vents
+   B 5 life 3L(0up) [] {Map, Map, Map} hand 6: Hired Claw, Lightning, Sear, Sunspine, Sunspine, Sunspine
+  A main : Cast Jeskai Revelation → Mountain, P2
+  A declare attack: Quantum Riddler → P2
+   A 11 life 7L(0up) [Quantum 4/6t, Monk 1/1, Monk 1/1] hand 6: Consult, Day of, Jeskai, Lightning, Riverpyre, Steam Vents
+   B -3 life 2L(0up) [] {Map, Map, Map} hand 7: Hired Claw, Lightning, Mountain, Sear, Sunspine, Sunspine, Sunspine
+960000 A=jeskai_control(hard) B=mono_red_netde(hard,worlds=0) winner=A by life T17

@@ -1,0 +1,137 @@
+960003 A=jeskai_control(hard) B=golgari_midran(hard,worlds=0) winner=B by life T18
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Elegant, Hallowed, Hallowed, Lightning, Lightning, Mountain, Quantum
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Elegant, Hallowed, Hallowed, Lightning, Lightning, Mountain, Quantum
+   B 20 life 0L(0up) [] hand 7: Badgermole, Demon Wall, Overgrown, Restless, Sentinel, Shoot the, Wastewood
+  A main : Play Elegant Parlor
+  A main choice surveil: None
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Hallowed, Hallowed, Lightning, Lightning, Mountain, Quantum
+   B 20 life 0L(0up) [] hand 8: Badgermole, Demon Wall, Llanowar, Overgrown, Restless, Sentinel, Shoot the, Wastewood
+  B main : Play Wastewood Verge
+  B main : Cast Llanowar Elves
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Hallowed, Hallowed, Lightning, Lightning, Mountain, Quantum, Steam Vents
+   B 20 life 1L(0up) [Llanowar 1/1] hand 6: Badgermole, Demon Wall, Overgrown, Restless, Sentinel, Shoot the
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+  A main : Cast Quantum Riddler (warp {1}{U})
+-- T4 B's turn
+   A 18 life 2L(0up) [] hand 6: Hallowed, Hallowed, Lightning, Lightning, Mistrise, Mountain
+   B 20 life 1L(1up) [Llanowar 1/1] hand 7: Badgermole, Demon Wall, Overgrown, Restless, Sentinel, Shoot the, Unholy
+  B main : Play Restless Cottage
+  B main : Cast Badgermole Cub
+  B main target target: Restless Cottage
+-- T5 A's turn
+   A 18 life 2L(2up) [] hand 6: Hallowed, Hallowed, Lightning, Lightning, Mistrise, Mountain
+   B 20 life 1L(0up) [Llanowar 1/1t, Restless 1/1t, Badgermole 2/2] hand 5: Demon Wall, Overgrown, Sentinel, Shoot the, Unholy
+  A main : Play Mistrise Village
+  A main : Cast Lightning Helix → Badgermole Cub
+-- T6 B's turn
+   A 21 life 3L(1up) [] hand 5: Hallowed, Hallowed, Lightning, Mountain, Plains
+   B 20 life 1L(1up) [Llanowar 1/1, Restless 1/1] hand 5: Demon Wall, Overgrown, Sentinel, Shoot the, Unholy
+  B main : Play Overgrown Tomb
+  B main choice shockland: Pay 2 life
+  B main : Cast Sentinel of the Nameless City
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City
+  B main choice explore: Leave Deep-Cavern Bat on top
+-- T7 A's turn
+   A 21 life 3L(3up) [] hand 5: Hallowed, Hallowed, Lightning, Mountain, Plains
+   B 18 life 2L(0up) [Llanowar 1/1t, Restless 1/1t, Sentinel 4/5] hand 4: Demon Wall, Overgrown, Shoot the, Unholy
+  A main : Play Plains
+  A main : Cast Lightning Helix → Llanowar Elves
+-- T8 B's turn
+   A 24 life 4L(2up) [] hand 4: Hallowed, Hallowed, Mountain, Steam Vents
+   B 18 life 2L(2up) [Restless 1/1, Sentinel 4/5] hand 4: Demon Wall, Overgrown, Shoot the, Unholy
+  B main : Play Overgrown Tomb
+  B main choice shockland: Tapped
+  B main : Cast Deep-Cavern Bat
+  B declare attack: Restless Cottage → P1, Sentinel of the Nameless City → P1
+  B declare target target: Lightning Helix
+-- T9 A's turn
+   A 19 life 4L(4up) [] hand 4: Hallowed, Hallowed, Mountain, Steam Vents
+   B 18 life 3L(0up) [Restless 1/1t, Sentinel 4/5, Deep-Cavern 1/1] {Map, Food} hand 3: Demon Wall, Shoot the, Unholy
+  A main : Play Mountain
+  A main : Cast Quantum Riddler (from exile)
+-- T10 B's turn
+   A 19 life 5L(0up) [Quantum 4/6] hand 5: Hallowed, Hallowed, No More, Steam Vents, Thundering
+   B 18 life 3L(3up) [Restless 1/1, Sentinel 4/5, Deep-Cavern 1/1] {Map, Food} hand 3: Demon Wall, Shoot the, Unholy
+  B main : Play Wastewood Verge
+  B main : Cast Shoot the Sheriff → Quantum Riddler
+  B declare attack: Restless Cottage → P1, Sentinel of the Nameless City → P1, Deep-Cavern Bat → P1
+  B declare target target: Quantum Riddler
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City
+  B main choice explore: Put Badgermole Cub into your graveyard
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Sentinel of the Nameless City
+-- T11 A's turn
+   A 13 life 5L(5up) [] hand 5: Hallowed, Hallowed, No More, Steam Vents, Thundering
+   B 19 life 4L(0up) [Restless 1/1t, Sentinel 5/6, Deep-Cavern 1/1t] {Food, Food} hand 3: Blooming, Demon Wall, Unholy
+  A main : Play Steam Vents
+  A main choice shockland: Pay 2 life
+  A main : Cast Marang River Regent
+  A main target target: Deep-Cavern Bat, Sentinel of the Nameless City
+-- T12 B's turn
+   A 11 life 6L(0up) [Marang 6/7] hand 4: Hallowed, Hallowed, No More, Thundering
+   B 19 life 4L(4up) [Restless 1/1] {Food, Food} hand 5: Blooming, Deep-Cavern, Demon Wall, Sentinel, Unholy
+  B main : Play Blooming Marsh
+  B main : Cast Ritual Chamber
+-- T13 A's turn
+   A 11 life 6L(6up) [Marang 6/7] hand 4: Hallowed, Hallowed, No More, Thundering
+   B 19 life 5L(0up) [Restless 1/1t, Demon 6/6] {Food, Food, Unholy} hand 4: Deep-Cavern, Demon Wall, Sentinel, Soulstone
+  A main : Play Thundering Falls
+  A main choice surveil: None
+  A declare attack: No attack
+-- T14 B's turn
+   A 11 life 7L(6up) [Marang 6/7] hand 4: Consult, Hallowed, Hallowed, No More
+   B 19 life 5L(5up) [Restless 1/1, Demon 6/6] {Food, Food, Unholy} hand 4: Deep-Cavern, Demon Wall, Sentinel, Soulstone
+  B main : Play Soulstone Sanctuary
+  B main : Cast Sentinel of the Nameless City
+  B main : Cast Deep-Cavern Bat
+  A main respond <Deep-Cavern>: Cast No More Lies → Deep-Cavern Bat
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Demon
+  B main choice explore: Leave Requiting Hex on top
+  B declare attack: Demon → P1
+  A declare block: No blocks
+  A end_ste respond: Cast Consult the Star Charts (kicker {1}{U})
+  A end_ste target target: No More Lies, Get Lost
+-- T15 A's turn
+   A 4 life 7L(7up) [Marang 6/7] hand 4: Get Lost, Hallowed, Hallowed, No More
+   B 19 life 6L(0up) [Restless 1/1, Demon 7/7t, Sentinel 3/4] {Food, Food, Unholy} hand 2: Deep-Cavern, Demon Wall
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+  A main : Cast Get Lost → Demon
+  A main : Cast Get Lost → Sentinel of the Nameless City
+  A declare attack: No attack
+-- T16 B's turn
+   A 4 life 8L(3up) [Marang 6/7] hand 2: Hallowed, No More
+   B 19 life 6L(6up) [Restless 1/1] {Food, Food, Unholy, Map, Map, Map, Map} hand 2: Deep-Cavern, Demon Wall
+  B main : Activate Unholy Annex: {2}{B}: Unlock Unholy Annex
+  B main : Cast Deep-Cavern Bat
+  B main target target: No More Lies
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Deep-Cavern Bat
+  B main choice explore: Put Demon Wall into your graveyard
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Deep-Cavern Bat
+  B main : Play Wastewood Verge
+  B main : Activate Map: {1}, {T}, Sacrifice this token: Target creature you control explores. → Deep-Cavern Bat
+-- T17 A's turn
+   A 4 life 8L(8up) [Marang 6/7] hand 1: Hallowed
+   B 17 life 7L(0up) [Restless 1/1t, Deep-Cavern 2/2] {Food, Food, Unholy, Map} hand 4: Deep-Cavern, Demon Wall, Forest, Requiting
+  A declare attack: No attack
+-- T18 B's turn
+   A 4 life 8L(8up) [Marang 6/7] hand 2: Day of, Hallowed
+   B 17 life 7L(7up) [Restless 1/1, Deep-Cavern 2/2] {Food, Food, Unholy, Map} hand 4: Deep-Cavern, Demon Wall, Forest, Requiting
+  B main : Activate Soulstone Sanctuary: {4}: This land becomes a 3/3 creature with vigilance and all creature types.
+  B declare attack: Restless Cottage → P1, Soulstone Sanctuary → P1, Deep-Cavern Bat → P1
+  B declare target target: No More Lies
+  A declare block: Marang River Regent blocks Soulstone Sanctuary
+  B declare respond: Cast Requiting Hex (blight 1) → Soulstone Sanctuary
+  B declare choice blight: Soulstone Sanctuary
+  B main : Play Forest
+  B main : Cast Demon Wall
+   A -1 life 8L(8up) [Marang 6/7] hand 2: Day of, Hallowed
+   B 23 life 7L(0up) [Restless 1/1t, Deep-Cavern 2/2t, Demon Wall 3/3] {Food, Food, Unholy, Map, Food} hand 3: Deep-Cavern, Restless, Wastewood
+960003 A=jeskai_control(hard) B=golgari_midran(hard,worlds=0) winner=B by life T18

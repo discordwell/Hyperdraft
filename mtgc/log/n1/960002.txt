@@ -1,0 +1,115 @@
+960002 A=sc32_2026_02_0(hard) B=sc32_2026_02_0(hard,worlds=0) winner=B by life T14
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Gran-Gran, Island, Spirebluff, Spirebluff, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Burst Lightning, Gran-Gran, Island, Spirebluff, Spirebluff, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 7: Forest, Icetill, Icetill, Llanowar, Promising, Sazh's, Sazh's
+  A main : Play Spirebluff Canal
+  A main : Cast Gran-Gran
+-- T2 B's turn
+   A 20 life 1L(0up) [Gran-Gran 1/2] hand 5: Burst Lightning, Island, Spirebluff, Stormchaser's, Tersa Lightshatter
+   B 20 life 0L(0up) [] hand 8: Forest, Icetill, Icetill, Llanowar, Llanowar, Promising, Sazh's, Sazh's
+  B main : Play Forest
+  B main : Cast Llanowar Elves
+-- T3 A's turn
+   A 20 life 1L(1up) [Gran-Gran 1/2] hand 5: Burst Lightning, Island, Spirebluff, Stormchaser's, Tersa Lightshatter
+   B 20 life 1L(0up) [Llanowar 1/1] hand 6: Icetill, Icetill, Llanowar, Promising, Sazh's, Sazh's
+  A main : Play Spirebluff Canal
+  A main : Cast Stormchaser's Talent
+  A main : Cast Burst Lightning → Llanowar Elves
+  A declare attack: Gran-Gran → P2
+  A declare choice discard: Firebending Lesson
+-- T4 B's turn
+   A 20 life 2L(0up) [Gran-Gran 1/2t, Otter 1/1] {Stormchaser's} hand 3: Island, Mountain, Tersa Lightshatter
+   B 19 life 1L(1up) [] hand 7: Icetill, Icetill, Llanowar, Mightform, Promising, Sazh's, Sazh's
+  B main : Cast Sazh's Chocobo
+  B main : Play Promising Vein
+  B main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  B main choice library_search: Forest
+-- T5 A's turn
+   A 20 life 2L(2up) [Gran-Gran 1/2, Otter 1/1] {Stormchaser's} hand 4: Combustion, Island, Mountain, Tersa Lightshatter
+   B 19 life 2L(0up) [Sazh's 2/3] hand 5: Icetill, Icetill, Llanowar, Mightform, Sazh's
+  A main : Cast Combustion Technique → Sazh's Chocobo
+  A main : Play Mountain
+  A declare attack: Gran-Gran → P2, Otter → P2
+  A declare choice discard: Burnout Bashtronaut
+-- T6 B's turn
+   A 20 life 3L(1up) [Gran-Gran 1/2t, Otter 1/1t] {Stormchaser's} hand 2: Island, Tersa Lightshatter
+   B 16 life 2L(2up) [] hand 6: Forest, Icetill, Icetill, Llanowar, Mightform, Sazh's
+  B main : Cast Llanowar Elves
+  B main : Cast Sazh's Chocobo
+  B main : Play Forest
+-- T7 A's turn
+   A 20 life 3L(3up) [Gran-Gran 1/2, Otter 1/1] {Stormchaser's} hand 3: Combustion, Island, Tersa Lightshatter
+   B 16 life 3L(1up) [Llanowar 1/1, Sazh's 1/2] hand 3: Icetill, Icetill, Mightform
+  A main : Cast Combustion Technique → Sazh's Chocobo
+  A main : Play Island
+  A declare attack: Gran-Gran → P2, Otter → P2
+  A declare choice discard: Tersa Lightshatter
+  B declare block: No blocks
+-- T8 B's turn
+   A 20 life 4L(2up) [Gran-Gran 1/2t, Otter 1/1t] {Stormchaser's} hand 1: Tersa Lightshatter
+   B 13 life 3L(3up) [Llanowar 1/1] hand 4: Icetill, Icetill, Mightform, Sapling
+  B main : Cast Icetill Explorer
+  B main : Play Promising Vein (from graveyard)
+  B main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  B main choice library_search: Forest
+  B main : Play Promising Vein (from graveyard)
+-- T9 A's turn
+   A 20 life 4L(4up) [Gran-Gran 1/2, Otter 1/1] {Stormchaser's} hand 1: Tersa Lightshatter
+   B 13 life 5L(1up) [Llanowar 1/1t, Icetill 2/4] hand 3: Icetill, Mightform, Sapling
+  A main : Activate Stormchaser's Talent: {3}{U}: Level 2
+  A main target target: Combustion Technique
+  A declare attack: No attack
+-- T10 B's turn
+   A 20 life 4L(0up) [Gran-Gran 1/2, Otter 1/1] {Stormchaser's} hand 3: Combustion, Nova Hellkite, Tersa Lightshatter
+   B 13 life 5L(5up) [Llanowar 1/1, Icetill 2/4] hand 3: Icetill, Mightform, Sapling
+  B main : Cast Sapling Nursery
+  B main : Play Ba Sing Se (from graveyard)
+  B main : Play Forest (from graveyard)
+  B main : Cast Mightform Harmonizer
+  B declare attack: Icetill Explorer → P1
+  A declare block: No blocks
+-- T11 A's turn
+   A 18 life 4L(4up) [Gran-Gran 1/2, Otter 1/1] {Stormchaser's} hand 3: Combustion, Nova Hellkite, Tersa Lightshatter
+   B 13 life 7L(0up) [Llanowar 1/1t, Icetill 2/4t, Treefolk 3/4, Treefolk 3/4, Mightform 4/4] {Sapling} hand 2: Icetill, Icetill
+  A main : Cast Combustion Technique → Mightform Harmonizer
+  A main : Play Island
+  A main : Cast Tersa Lightshatter
+  A main choice discard: None
+  A declare attack: No attack
+-- T12 B's turn
+   A 18 life 5L(0up) [Gran-Gran 1/2, Otter 1/1, Tersa Lightshatter 3/3] {Stormchaser's} hand 1: Nova Hellkite
+   B 13 life 7L(7up) [Llanowar 1/1, Icetill 2/4, Treefolk 3/4, Treefolk 3/4] {Sapling} hand 2: Icetill, Icetill
+  B main : Play Promising Vein (from graveyard)
+  B main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  B main choice library_search: Forest
+  B main : Play Promising Vein (from graveyard)
+  B main : Activate Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tap
+  B main choice library_search: Forest
+  B declare attack: Treefolk → P1, Treefolk → P1
+  A declare block: Gran-Gran blocks Treefolk, Tersa Lightshatter blocks Treefolk
+  B declare respond: Activate Sapling Nursery: {1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.
+  B main : Cast Icetill Explorer
+  B main : Play Forest (from graveyard)
+  B main : Activate Ba Sing Se: {2}{G}, {T}: Earthbend 2.
+  B main target target: Forest
+-- T13 A's turn
+   A 15 life 5L(5up) [Gran-Gran 1/2, Otter 1/1] {Stormchaser's} hand 2: Nova Hellkite, Steam Vents
+   B 13 life 9L(0up) [Llanowar 1/1t, Icetill 2/4, Forest 2/2t, Treefolk 3/4t, Treefolk 3/4t, Treefolk 3/4, Treefolk 3/4, Treefolk 3/4, Treefolk 3/4, Icetill 2/4] hand 2: Icetill, Sazh's
+  A main : Play Steam Vents
+  A main choice shockland: Tapped
+  A main : Cast Nova Hellkite
+  A main target target_with_callback: Llanowar Elves
+  A declare attack: No attack
+-- T14 B's turn
+   A 15 life 6L(0up) [Gran-Gran 1/2, Otter 1/1, Nova Hellkite 4/5] {Stormchaser's} hand 0: 
+   B 13 life 9L(9up) [Icetill 2/4, Forest 2/2, Treefolk 3/4, Treefolk 3/4, Treefolk 3/4, Treefolk 3/4, Treefolk 3/4, Treefolk 3/4, Icetill 2/4] hand 2: Icetill, Sazh's
+  B declare attack: Icetill Explorer → P1, Forest → P1, Treefolk → P1, Treefolk → P1, Treefolk → P1, Treefolk → P1, Treefolk → P1, Treefolk → P1, Icet
+  A declare block: Gran-Gran blocks Treefolk, Otter blocks Treefolk, Nova Hellkite blocks Treefolk
+   A 0 life 6L(0up) [Nova Hellkite 4/5] {Stormchaser's} hand 0: 
+   B 13 life 9L(9up) [Icetill 2/4t, Forest 2/2t, Treefolk 3/4t, Treefolk 3/4t, Treefolk 3/4t, Treefolk 3/4t, Treefolk 3/4t, Icetill 2/4t] hand 3: Earthbender, Icetill, Sazh's
+960002 A=sc32_2026_02_0(hard) B=sc32_2026_02_0(hard,worlds=0) winner=B by life T14

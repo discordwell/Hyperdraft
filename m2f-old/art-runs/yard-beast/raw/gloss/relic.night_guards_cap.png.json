@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-2/raw/relic.cap.png",
+ "prompt": "A square picture of one small object, centred with clear space on every side, in three-quarter view. Transparent background. No ground, no cast shadow, no glow, no text, no letters, no numbers. A guard's peaked cap of slate blue with a plain pale silver badge, with four hot magenta pink chalk tally marks and a fifth struck across them drawn on its crown. Style: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, cool and a little sickly green-white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. Palette: institutional greens (pale mint, sage, bottle green), cream, cool greys, slate blue and deep plum violet, with one hot magenta pink (a cool bluish pink, never red, never coral) that belongs only to the Beast's things. No orange, no brown, no red, no yellow-gold, and no black: the darkest tone is a deep bottle green.",
+ "transparent": true,
+ "refs": [],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGBA",
+ "sha256": "79f75d652224cde9eeb9fe3928953d762fd5c31124e1e62f22f02c3e6db6a56a",
+ "generation_id": "bb2418c3-2335-401b-a18e-b7b7bdce71de",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T04-40-48-01a25f8a-9b25-74f1-9729-1859e9a203c8.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25f8a-9b25-74f1-9729-1859e9a203c8/exec-646ff836-dced-43b0-9915-a3c9018cda15.png",
+ "wall_seconds": 34.3,
+ "tool_seconds": 19.8
+}

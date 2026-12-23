@@ -1,0 +1,10 @@
+import { createRequire } from 'module'
+const { chromium } = createRequire(process.env.HOME + '/tools/')('playwright')
+const base = `http://127.0.0.1:${process.argv[2]}`, wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const b = await chromium.launch({ args: ['--disable-gpu', '--mute-audio'] }), p = await b.newPage({ viewport: { width: 1728, height: 934 } })
+await p.goto(`${base}/draft/minecraft`); await wait(2500); await p.screenshot({ path: './shots/door.png' })
+const id = await p.evaluate(async () => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['minecraft'])); return (await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: 'minecraft', level: 'regular', seed: 9105, deck: 'horrors', foe_deck: 'builder' }) })).json()).id })
+await p.goto(`${base}/play/${id}`); await p.waitForSelector('.mc[data-ready]', { timeout: 60000 }).catch(() => 0); await wait(1000)
+const at = await p.evaluate(() => { const r = document.querySelector('.mc-hand [data-thing]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })
+await p.mouse.move(at[0] - 4, at[1]); await p.mouse.move(...at, { steps: 5 }); await wait(1500); await p.screenshot({ path: './shots/hover.png' })
+await b.close()

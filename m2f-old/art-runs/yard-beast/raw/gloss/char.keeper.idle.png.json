@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/char.keeper.idle.png",
+ "prompt": "The reference picture shows a cell, and in its doorway on the left a young woman holding a tray and a binder. Paint that same young woman, matching her face, hair, build, clothes and colours exactly, alone. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: standing half turned toward screen-right, hugging the binder to her chest with both arms, looking toward screen-right, patient and a little worried; three-quarter view facing screen-right.\nA character from a comic horror game set in a secret site that keeps monsters in cells: Ruth, a young junior member of the site's staff, a woman in her twenties. Slight and upright, patient and tired, with a fat ring binder hugged to her chest and a blank lanyard round her neck. Her cardigan is slate blue over a pale cream staff shirt, her trousers slate grey, her flat shoes pale grey, and the lanyard round her neck holds a blank pale card. Her dark hair is a very deep night blue, tied in a low ponytail. Her skin is pale. Her fat ring binder is cream.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green.\nOne flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/panel.intro_1.png",
+   "sha256": "6c47f653b134cf802e8fe2eb36dcd9531dd13538e3b47d00f98dbff7f7fee233"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "b04b998f184836823208178bd7a405a12fa045c45292aca5ca275c31c1bb2da1",
+ "generation_id": "494a1316-5055-4b17-a7ef-baa0c17761f1",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-10-54-01a26081-e396-7b90-be42-da1e8539daa2.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26081-e396-7b90-be42-da1e8539daa2/exec-a5e5872b-384a-4159-b69f-3925aa9daa53.png",
+ "wall_seconds": 55.0,
+ "tool_seconds": 27.6
+}

@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/char.trader.idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: seated in the armchair, seen in three-quarter view facing screen-right, the whole armchair in the picture.\nA character from a comic horror game set in a secret site that keeps monsters in cells: Nan, the oldest thing in the site, a tiny old woman. A tiny old woman sitting very upright in a big wing-backed armchair. A cardigan buttoned to the neck over a dress, thick stockings, small slippers that do not reach the floor. Hair in a neat bun, round spectacles, a small sharp nose, a pleasant closed-mouth smile, hands folded on a small handbag in her lap. Something about her is not quite right. Her wing-backed armchair is faded teal velvet. Her cardigan is a soft lavender grey over a sage-green dress, her stockings thick and cream, her slippers small and grey. Her hair is white, in a neat bun. Her eyes are pale, flat and unblinking behind round spectacles.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [],
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGBA",
+ "sha256": "e6807b25b80b3f8582fe3501b243d668d3d7e4050cd4125198d6108ab120393f",
+ "generation_id": "5402e886-d900-49aa-a090-4accd8413fd7",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T05-27-06-01a25fb4-fe4d-7a90-8b08-06c087a2f640.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a25fb4-fe4d-7a90-8b08-06c087a2f640/exec-2e5b577a-3590-4ee5-ae46-883b06211828.png",
+ "wall_seconds": 48.5,
+ "tool_seconds": 24.7
+}

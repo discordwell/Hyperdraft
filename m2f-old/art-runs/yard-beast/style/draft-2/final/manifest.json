@@ -1,0 +1,311 @@
+{
+ "by": "art-runs/yard-beast/style/draft-2/compose/finals.py",
+ "spritePxPerUnit": 1882,
+ "heroIdleUnits": 0.42,
+ "figures": {
+  "char.player.idle": {
+   "canvas": [
+    837,
+    885
+   ],
+   "baseline": 880,
+   "anchor": 324,
+   "share": 1.11
+  },
+  "char.player.host": {
+   "canvas": [
+    684,
+    830
+   ],
+   "baseline": 825,
+   "anchor": 303,
+   "share": 1.04
+  },
+  "char.boss_1.idle": {
+   "canvas": [
+    738,
+    893
+   ],
+   "baseline": 888,
+   "anchor": 369,
+   "share": 1.12
+  },
+  "char.boss_1.attack": {
+   "canvas": [
+    951,
+    798
+   ],
+   "baseline": 793,
+   "anchor": 577,
+   "share": 1.0
+  },
+  "char.boss_1.hit": {
+   "canvas": [
+    680,
+    862
+   ],
+   "baseline": 857,
+   "anchor": 270,
+   "share": 1.08
+  },
+  "char.boss_1.defeat": {
+   "canvas": [
+    758,
+    783
+   ],
+   "baseline": 778,
+   "anchor": 376,
+   "share": 0.98
+  },
+  "char.runner.idle": {
+   "canvas": [
+    1004,
+    498
+   ],
+   "baseline": 493,
+   "anchor": 502,
+   "share": 0.62
+  },
+  "char.runner.attack": {
+   "canvas": [
+    1119,
+    498
+   ],
+   "baseline": 493,
+   "anchor": 672,
+   "share": 0.62
+  },
+  "char.runner.hit": {
+   "canvas": [
+    879,
+    403
+   ],
+   "baseline": 398,
+   "anchor": 440,
+   "share": 0.5
+  },
+  "char.runner.defeat": {
+   "canvas": [
+    1004,
+    625
+   ],
+   "baseline": 620,
+   "anchor": 503,
+   "share": 0.78
+  },
+  "char.player.attack": {
+   "canvas": [
+    861,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 306,
+   "share": null
+  },
+  "char.player.hit": {
+   "canvas": [
+    861,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 306,
+   "share": null
+  },
+  "char.player.defeat": {
+   "canvas": [
+    861,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 306,
+   "share": null
+  },
+  "char.villain.idle": {
+   "canvas": [
+    244,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 160,
+   "share": null
+  },
+  "char.trader.idle": {
+   "canvas": [
+    322,
+    403
+   ],
+   "baseline": 399,
+   "anchor": 146,
+   "share": null
+  },
+  "char.hall_moth.idle": {
+   "canvas": [
+    749,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 368,
+   "share": null
+  },
+  "char.hall_moth.attack": {
+   "canvas": [
+    749,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 368,
+   "share": null
+  },
+  "char.hall_moth.hit": {
+   "canvas": [
+    749,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 368,
+   "share": null
+  },
+  "char.hall_moth.defeat": {
+   "canvas": [
+    749,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 368,
+   "share": null
+  },
+  "char.office_guard.idle": {
+   "canvas": [
+    567,
+    577
+   ],
+   "baseline": 573,
+   "anchor": 270,
+   "share": null
+  },
+  "char.office_guard.attack": {
+   "canvas": [
+    567,
+    577
+   ],
+   "baseline": 573,
+   "anchor": 270,
+   "share": null
+  },
+  "char.office_guard.hit": {
+   "canvas": [
+    567,
+    577
+   ],
+   "baseline": 573,
+   "anchor": 270,
+   "share": null
+  },
+  "char.kennel_dog.idle": {
+   "canvas": [
+    425,
+    680
+   ],
+   "baseline": 676,
+   "anchor": 225,
+   "share": null
+  },
+  "char.kennel_dog.attack": {
+   "canvas": [
+    425,
+    680
+   ],
+   "baseline": 676,
+   "anchor": 225,
+   "share": null
+  },
+  "char.kennel_dog.hit": {
+   "canvas": [
+    425,
+    680
+   ],
+   "baseline": 676,
+   "anchor": 225,
+   "share": null
+  },
+  "char.fence_walker.idle": {
+   "canvas": [
+    996,
+    895
+   ],
+   "baseline": 891,
+   "anchor": 437,
+   "share": null
+  },
+  "char.fence_walker.attack": {
+   "canvas": [
+    996,
+    895
+   ],
+   "baseline": 891,
+   "anchor": 437,
+   "share": null
+  },
+  "char.fence_walker.hit": {
+   "canvas": [
+    996,
+    895
+   ],
+   "baseline": 891,
+   "anchor": 437,
+   "share": null
+  }
+ },
+ "carried": [
+  "char.player.attack.webp",
+  "char.player.hit.webp",
+  "char.player.defeat.webp",
+  "char.villain.idle.webp",
+  "char.trader.idle.webp",
+  "char.hall_moth.idle.webp",
+  "char.hall_moth.attack.webp",
+  "char.hall_moth.hit.webp",
+  "char.hall_moth.defeat.webp",
+  "char.office_guard.idle.webp",
+  "char.office_guard.attack.webp",
+  "char.office_guard.hit.webp",
+  "char.kennel_dog.idle.webp",
+  "char.kennel_dog.attack.webp",
+  "char.kennel_dog.hit.webp",
+  "char.fence_walker.idle.webp",
+  "char.fence_walker.attack.webp",
+  "char.fence_walker.hit.webp",
+  "card.hundred_days.webp",
+  "card.enormous_tip.webp",
+  "card.last_to_leave.webp",
+  "card.do_not_hide.webp",
+  "relic.runner_up_cup.webp",
+  "relic.keys_to_nothing.webp",
+  "relic.night_guards_cap.webp",
+  "panel.intro_1.webp"
+ ],
+ "painted": [
+  "char.player.idle",
+  "char.player.host",
+  "char.boss_1.idle",
+  "char.boss_1.attack",
+  "char.boss_1.hit",
+  "char.boss_1.defeat",
+  "char.runner.idle",
+  "char.runner.attack",
+  "char.runner.hit",
+  "char.runner.defeat",
+  "card.keep_a_camera_on_it",
+  "card.shut_the_door",
+  "card.back_to_your_cells",
+  "panel.intro_3",
+  "panel.act1_close"
+ ],
+ "drawn": [
+  "bg.cells.hall.png",
+  "bg.offices.monitors.png",
+  "bg.yard.gate.png",
+  "bg.block.home.png",
+  "bg.cells.post.png"
+ ]
+}

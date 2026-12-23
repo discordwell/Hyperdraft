@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/char.tall_thing.attack.png",
+ "prompt": "The reference image is a full-length figure of this creature. Paint the same creature, matching its shape, face, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only, on a tall portrait canvas. Full body in frame from the top of its head to its feet, centred, filling about 85% of the canvas height, with clear margins.\nPose: folding down suddenly toward screen-left in a sharp zigzag, its long jointed arms reaching out with long spread fingers; facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: the tall thing, an old thing that keeps very still while it is watched. Very tall, three times the height of a man: long pale jointed limbs as thick as a man's arm, folded like a carpenter's folding ruler, with extra joints in its arms and legs; a long narrow body like a folded deckchair; a big round head as wide as a man's chest, with two big round eyes and no mouth; very long thin fingers. It is a living thing of folded limbs, not a statue and not a skeleton: no stone, no concrete, no bones, no paint marks, no cracks. It is read by its silhouette: a very tall jointed figure with a big round head. Its long jointed limbs, its narrow body and its small round head are a pale bone white with a cool lavender-grey shade, its many joints are small rings of slate blue, and its two small dot eyes are deep slate blue.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green.\nOne flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey. It is an old, grand, dreadful thing that has always been the worst thing in the room, and it is frightened: the fear shows in its eyes, its mouths and how it holds its body, never in marks, symbols or lines drawn beside it.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/style/draft-1/raw/char.tall_thing.idle.png",
+   "sha256": "07c4fc0768776f318d21ad6c0d08b078b99a9d78cbb255a3f5876637ad9b0729"
+  }
+ ],
+ "width": 724,
+ "height": 2172,
+ "mode": "RGBA",
+ "sha256": "a8c9cda207761a0e02b50d74b27ac524b7dae302bb811343fc9d727f366123f0",
+ "generation_id": "2104deea-66d1-4783-9c28-6c2a03590fdb",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-22-19-01a2608c-5494-7433-a57e-848a2e93edbc.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a2608c-5494-7433-a57e-848a2e93edbc/exec-394bcc5f-81d7-4d2f-b108-665cae8669bd.png",
+ "wall_seconds": 50.1,
+ "tool_seconds": 26.7
+}

@@ -1,0 +1,140 @@
+960001 A=jeskai_control(hard) B=simic_ouroboro(hard,worlds=0) winner=A by life T23
+-- T0 None's turn
+   A 20 life 0L(0up) [] hand 7: Elegant, Elegant, Lightning, Quantum, Steam Vents, Thundering, Ultima
+   B 20 life 0L(0up) [] hand 0: 
+  A untap mulligan: Keep
+  B untap mulligan: Keep
+-- T1 A's turn
+   A 20 life 0L(0up) [] hand 7: Elegant, Elegant, Lightning, Quantum, Steam Vents, Thundering, Ultima
+   B 20 life 0L(0up) [] hand 7: Botanical, Botanical, Gene Pollinator, Llanowar, Negate, Ouroboroid, Spider
+  A main : Play Thundering Falls
+  A main choice surveil: None
+-- T2 B's turn
+   A 20 life 1L(0up) [] hand 6: Elegant, Elegant, Lightning, Quantum, Steam Vents, Ultima
+   B 20 life 0L(0up) [] hand 8: Badgermole, Botanical, Botanical, Gene Pollinator, Llanowar, Negate, Ouroboroid, Spider
+  B main : Play Botanical Sanctum
+  B main : Cast Gene Pollinator
+-- T3 A's turn
+   A 20 life 1L(1up) [] hand 7: Elegant, Elegant, Lightning, Lightning, Quantum, Steam Vents, Ultima
+   B 20 life 1L(0up) [Gene Pollinator 1/2] hand 6: Badgermole, Botanical, Llanowar, Negate, Ouroboroid, Spider
+  A main : Play Elegant Parlor
+  A main choice surveil: None
+-- T4 B's turn
+   A 20 life 2L(1up) [] hand 6: Elegant, Lightning, Lightning, Quantum, Steam Vents, Ultima
+   B 20 life 1L(1up) [Gene Pollinator 1/2] hand 7: Badgermole, Botanical, Forest, Llanowar, Negate, Ouroboroid, Spider
+  B main : Play Botanical Sanctum
+  B main : Cast Badgermole Cub
+  B main target target: Botanical Sanctum
+  B main : Cast Spider Manifestation
+-- T5 A's turn
+   A 20 life 2L(2up) [] hand 6: Elegant, Lightning, Lightning, Quantum, Steam Vents, Ultima
+   B 20 life 1L(0up) [Gene Pollinator 1/2t, Botanical 1/1t, Badgermole 2/2t, Spider 2/2] hand 4: Forest, Llanowar, Negate, Ouroboroid
+  A main : Play Elegant Parlor
+  A main choice surveil: None
+  A main : Cast Lightning Helix → Spider Manifestation
+-- T6 B's turn
+   A 23 life 3L(0up) [] hand 5: Lightning, Lightning, Quantum, Steam Vents, Ultima
+   B 20 life 1L(1up) [Gene Pollinator 1/2, Botanical 1/1, Badgermole 2/2] hand 5: Forest, Llanowar, Negate, Negate, Ouroboroid
+  B main : Play Forest
+  B main : Cast Ouroboroid
+  B main : Cast Llanowar Elves
+-- T7 A's turn
+   A 23 life 3L(3up) [] hand 5: Lightning, Lightning, Quantum, Steam Vents, Ultima
+   B 20 life 2L(1up) [Gene Pollinator 2/3t, Botanical 2/2t, Badgermole 3/3t, Ouroboroid 2/4, Llanowar 2/2] hand 2: Negate, Negate
+  A main : Play Mountain
+  A main : Cast Lightning Helix → Badgermole Cub
+  A main : Cast Lightning Helix → Llanowar Elves
+-- T8 B's turn
+   A 29 life 4L(0up) [] hand 3: Quantum, Steam Vents, Ultima
+   B 20 life 2L(2up) [Gene Pollinator 2/3, Botanical 2/2, Ouroboroid 2/4] hand 3: Badgermole, Negate, Negate
+  B main : Cast Badgermole Cub
+  B main target target: Botanical Sanctum
+  B declare attack: Gene Pollinator → P1, Botanical Sanctum → P1, Ouroboroid → P1
+-- T9 A's turn
+   A 17 life 4L(4up) [] hand 4: Hallowed, Quantum, Steam Vents, Ultima
+   B 20 life 1L(0up) [Botanical 3/3t, Gene Pollinator 4/5t, Botanical 4/4t, Ouroboroid 4/6t, Badgermole 4/4] hand 2: Negate, Negate
+  A main : Play Hallowed Fountain
+  A main choice shockland: Pay 2 life
+  A main : Cast Ultima
+-- T10 B's turn
+   A 15 life 5L(0up) [] hand 2: Quantum, Steam Vents
+   B 20 life 3L(3up) [] hand 3: Nature's, Negate, Negate
+-- T11 A's turn
+   A 15 life 5L(5up) [] hand 3: No More, Quantum, Steam Vents
+   B 20 life 3L(3up) [] hand 3: Nature's, Negate, Negate
+  A main : Cast Quantum Riddler
+  A main : Play Hallowed Fountain
+  A main choice shockland: Tapped
+-- T12 B's turn
+   A 15 life 6L(0up) [Quantum 4/6] hand 2: No More, Steam Vents
+   B 20 life 3L(3up) [] hand 4: Formidable, Nature's, Negate, Negate
+  B main : Cast Formidable Speaker
+  B main target target: Nature's Rhythm
+  B main choice library_search: Quantum Riddler
+-- T13 A's turn
+   A 15 life 6L(6up) [Quantum 4/6] hand 3: No More, Steam Vents, Sunbillow
+   B 20 life 3L(0up) [Formidable 2/4] hand 3: Negate, Negate, Quantum
+  A main : Play Sunbillow Verge
+  A declare attack: Quantum Riddler → P2
+-- T14 B's turn
+   A 15 life 7L(7up) [Quantum 4/6t] hand 2: No More, Steam Vents
+   B 16 life 3L(3up) [Formidable 2/4] hand 3: Negate, Negate, Quantum
+  B main : Cast Quantum Riddler (warp {1}{U})
+  A main respond <Quantum>: Cast No More Lies → Quantum Riddler
+  B declare attack: Formidable Speaker → P1
+-- T15 A's turn
+   A 13 life 7L(7up) [Quantum 4/6] hand 3: Floodfarm, Meticulous, Steam Vents
+   B 16 life 3L(1up) [Formidable 2/4t] hand 3: Disdainful, Negate, Negate
+  A main : Play Meticulous Archive
+  A main choice surveil: None
+  A declare attack: Quantum Riddler → P2
+-- T16 B's turn
+   A 13 life 8L(7up) [Quantum 4/6t] hand 2: Floodfarm, Steam Vents
+   B 12 life 3L(3up) [Formidable 2/4] hand 3: Disdainful, Negate, Negate
+  B declare attack: Formidable Speaker → P1
+-- T17 A's turn
+   A 11 life 8L(8up) [Quantum 4/6] hand 3: Day of, Floodfarm, Steam Vents
+   B 12 life 3L(3up) [Formidable 2/4t] hand 4: Disdainful, Multiversal, Negate, Negate
+  A main : Play Floodfarm Verge
+  A declare attack: Quantum Riddler → P2
+-- T18 B's turn
+   A 11 life 9L(9up) [Quantum 4/6t] hand 2: Day of, Steam Vents
+   B 8 life 3L(3up) [Formidable 2/4] hand 4: Disdainful, Multiversal, Negate, Negate
+  B main : Play Multiversal Passage
+  B main choice modal: Forest
+  B main choice shockland: Tapped
+  B declare attack: Formidable Speaker → P1
+  B main : Cast Llanowar Elves
+-- T19 A's turn
+   A 9 life 9L(9up) [Quantum 4/6] hand 3: Day of, Steam Vents, Stock Up
+   B 8 life 4L(2up) [Formidable 2/4t, Llanowar 1/1] hand 3: Disdainful, Negate, Negate
+  A main : Cast Stock Up
+  B main respond <Stock Up>: Cast Negate → Stock Up
+  A main : Play Steam Vents
+  A main choice shockland: Tapped
+  A declare attack: Quantum Riddler → P2
+-- T20 B's turn
+   A 9 life 10L(6up) [Quantum 4/6t] hand 1: Day of
+   B 4 life 4L(4up) [Formidable 2/4, Llanowar 1/1] hand 2: Disdainful, Negate
+  B main : Cast Nature's Rhythm (harmonize, tapping a creature) (X=3)
+  B main choice library_search: Spider Manifestation
+-- T21 A's turn
+   A 9 life 10L(10up) [Quantum 4/6] hand 3: Day of, Floodfarm, Sunbillow
+   B 4 life 4L(0up) [Formidable 2/4t, Llanowar 1/1t, Spider 2/2] hand 3: Disdainful, Multiversal, Negate
+  A main : Play Floodfarm Verge
+  A declare attack: Quantum Riddler → P2
+  B declare block: Spider Manifestation blocks Quantum Riddler
+-- T22 B's turn
+   A 9 life 11L(11up) [Quantum 4/6t] hand 2: Day of, Sunbillow
+   B 4 life 4L(4up) [Formidable 2/4, Llanowar 1/1] hand 3: Disdainful, Multiversal, Negate
+  B main : Cast Quantum Riddler
+  B declare attack: Formidable Speaker → P1
+-- T23 A's turn
+   A 7 life 11L(11up) [Quantum 4/6] hand 3: Day of, Stock Up, Sunbillow
+   B 4 life 4L(0up) [Formidable 2/4t, Llanowar 1/1t, Quantum 4/6] hand 4: Disdainful, Marang, Multiversal, Negate
+  A main : Cast Stock Up
+  A main target target: The Unagi of Kyoshi Island, Jeskai Revelation
+  A main : Cast Jeskai Revelation → Botanical Sanctum, P2
+   A 11 life 11L(1up) [Quantum 4/6, Monk 1/1, Monk 1/1] hand 5: Day of, Floodfarm, Jeskai, Sunbillow, The Unagi
+   B 0 life 3L(0up) [Formidable 2/4t, Llanowar 1/1t, Quantum 4/6] hand 5: Botanical, Disdainful, Marang, Multiversal, Negate
+960001 A=jeskai_control(hard) B=simic_ouroboro(hard,worlds=0) winner=A by life T23

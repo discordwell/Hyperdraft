@@ -1,0 +1,3 @@
+swap("horrors", "The Old Watcher", "Lost Soul", 1)
+B.HELD["Lost Soul"] = 3
+B.retune()

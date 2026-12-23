@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-beast/style/draft-1/raw/card.back_to_your_cells.png",
+ "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: seen from far across a wet concrete yard at night under two tall white floodlights, rain falling through their light, a night-blue sky: a loudspeaker on a tall pole, and a crowd of strange creatures of every shape, a moth as big as a car, a stilt-legged thing, a heap of eyes, running away toward an open gate in hazard-yellow stripes, all looking back over their shoulders at the loudspeaker in alarm.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green.\nA few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no screens with writing, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "82435b1be939a2f2687f6679a5ec0a83d8126ab31210719ab0f022ebb89ecd89",
+ "generation_id": "f5f8a632-e8e4-48f9-b932-33deab259cf4",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T09-12-14-01a26083-1c03-7451-a2d6-0c7a5a9d808e.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26083-1c03-7451-a2d6-0c7a5a9d808e/exec-de2fe180-96ef-4144-aae0-c787b3c5a720.png",
+ "wall_seconds": 54.0,
+ "tool_seconds": 30.5
+}

@@ -3,6 +3,7 @@ import sys,os; sys.path.insert(0,"/tmp/mtgc")
 from lab import *
 from src.ai.mtg import bot as BB, ahead
 from src.ai.core.fork import Mold, fork_for_seat
+if os.environ.get("LIGHT"): BB.LIGHT=replace(BB.LIGHT,**json.loads(os.environ["LIGHT"]))
 N=int(os.environ.get("WORLDS","12")); REC=[]; KIND=os.environ.get("KIND","answer")
 class Peek(BB.Bot):
     def _played_on(self,game,ways):

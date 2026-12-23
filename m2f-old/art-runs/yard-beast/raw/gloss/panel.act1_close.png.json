@@ -1,0 +1,28 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/panel.act1_close.png",
+ "prompt": "The reference images show the people in this picture: the first shows the Beast, a huge shaggy monster, the second shows the Counting Man, a huge stooped hairless thing with ink-blue hands, the third shows the Thing from the Bottom, a low wide heap of grey hide and many cyan eyes. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nA block of cells under white strip lights, seen from across the hall. The walls are pool-tile cyan to shoulder height with pale institutional green gloss paint above and a cream frieze; the floor is blue-grey concrete; the cell doors are slate-blue steel. In the middle, inside an open cell, the Counting Man sits hunched in a square cage of thick pale silver-grey steel bars with a hot magenta pink paper tag on a string, its back to us, its face turned to the cage's far corner and its forehead on its arm; a small plain cream-white security camera of the bullet kind, with a round slate-blue lens and its short steel wall bracket broken off at the end and still on it is set down on top of the cage. The Beast crouches at the cell's open door, grinning, chalking exactly one single hot magenta pink tally mark on the door. A young woman in her twenties with dark hair tied back in a low ponytail, in a slate-blue cardigan over a pale staff shirt, sits on the floor with a fat cream binder open on her knees, looking up at him. At the far end of the block the stair door stands open, and the Thing from the Bottom is jammed in the narrow stairwell, squeezing itself up it, every one of its many eyes wide with fear and looking back at the Beast.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/char.boss_1.idle.png",
+   "sha256": "0b84f3357a007ea68830e7f6e5f554305300edeab2babe41765ca3e80597a5dd"
+  },
+  {
+   "path": "art-runs/yard-beast/raw/gloss/char.runner.idle.png",
+   "sha256": "f848107a8bf58373cfc1452d47d5f959a40c0c53e2ca40c25b4c1711b8535a36"
+  },
+  {
+   "path": "art-runs/yard-beast/raw/gloss/sheet.player.png",
+   "sha256": "05855b76876fa6f6ceb9721654fd637507a333b7b7ef61d8e74be0693bddf679"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "a9867eaebbc361ccd157619bfd97ed88202db2c54ab668350004aa5c83b981c4",
+ "generation_id": "fe6e74e2-089d-4f89-a46c-adfa4e796e82",
+ "session_rollout": "~/.codex/sessions/2026/12/10/rollout-2026-12-10T10-00-37-01a260af-65c5-7120-aa72-c8d626874975.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a260af-65c5-7120-aa72-c8d626874975/exec-d5ddf8e6-8e3a-4445-aa76-cb978397a5fd.png",
+ "wall_seconds": 66.1,
+ "tool_seconds": 39.7
+}
