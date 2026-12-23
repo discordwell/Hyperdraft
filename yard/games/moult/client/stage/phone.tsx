@@ -22,6 +22,7 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { Layout, Placed } from "../table.tsx";
+import { sidesOf } from "../book/on.ts";
 import { PHONE_EDGE, roomFrom } from "../pages/frame.ts";
 import { INK } from "../skin.tsx";
 import { Entry, EntrySlip } from "../hand/Entry.tsx";
@@ -29,10 +30,11 @@ import type { Measure } from "../hand/lay.ts";
 import { shareOut, slipOf } from "../hand/lay.ts";
 import { nameOf } from "../pages/entry.tsx";
 import { reachOf, tallOf } from "./outline.ts";
-import { backBy, fromAbove, risesOf } from "./reach.ts";
+import type { Hers } from "./reach.ts";
+import { backBy, castsAt, fromAbove, risesOf } from "./reach.ts";
 import { SUIT, inSuit, lordAt, onKnees } from "./suit.ts";
 import { AGAIN, AT_A_FOE } from "./Rack.tsx";
-import { CAST_AT, inPit, pitOf } from "./told.ts";
+import { inPit, pitOf } from "./told.ts";
 
 type Foe = { readonly uid: number; readonly enemy: string };
 type Size = DesignBox["size"];
@@ -51,6 +53,8 @@ const HEART = 26;
 /** The same where the page is narrow and the health's bar goes under its number. */
 const PLATE_TALL = 60;
 const INTENT_H = 36;
+/** Half of the least sign over a foe. */
+const SIGN_HALF = 34;
 
 /** UNDO over END TURN, each a thumb high; and the row her energy and her piles stand in. */
 const END_H = 2 * TAP + 6;
@@ -76,7 +80,7 @@ function partsOf(size: Size): Parts {
 
 /** `from`: the page's own room begins here from the top. The foes stand on the leaf, and the corner of End turn goes over its edge, to the thumb. */
 function sideways(W: number, H: number, from: number): Parts {
-  const top = from + 4, L = W - EDGE_W, her = 146, end = 108, hero = clamp(W * 0.205, 142, 200), x = EDGE + her + 8;
+  const top = from + 4, L = W - EDGE_W, her = 146, end = 108, hero = clamp(W * 0.25, 142, 236), x = EDGE + her + 8;
   const handH = clamp(H * 0.26, 82, 104), hand: Rect = { x, y: H - handH - EDGE, w: W - her - end - 4 * 8 - EDGE, h: handH };
   const foot = Math.min(hand.y, H - EDGE - END_H) - 5, feet = foot - PLATE_H - 3, counters = H - EDGE - COUNTERS_H;
   const shell = Math.min(SHELL_H, counters - 4 - top - PLATE_H - TAP - 4);
@@ -160,8 +164,10 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   if (suit !== undefined) for (const e of alive) if (!outside(e)) placed.set(e.uid, lordAt(`e${e.uid}`, e.enemy, placed.get(suit.uid)!, onKnees(foes), true));
   // The shell she sheds stands whole behind her, in the picture; its number is over its collar.
   const steps = pitOf(foes), slope = steps === null ? { up: 0, on: 0 } : inPit(steps, true);
-  const heroX = Math.round(Math.max(p.hero.x + p.hero.w * (p.upright ? 0.46 : 0.54), p.hero.x + she * 0.98) + slope.on * she), heroY = Math.round(p.stands - slope.up * she);
-  const cast = (from: number): Rect => ({ x: Math.round(heroX + from * she - 40), y: Math.round(Math.max(p.hero.y + 2, heroY - she * 0.921 * 1.14 - 28)), w: 80, h: 24 });
+  // Her ground ends where the first of them begins, or its sign. Held upright they are not on it.
+  const hers: Hers = { from: p.upright ? p.hero.x : sidesOf(W)[0], to: p.upright ? W - EDGE : Math.max(p.foes.x - 0.15 * she, Math.min(p.foes.x + p.foes.w, ...sized.map((e) => ((q) => Math.min(q.feet.x - q.before, q.intent.x - SIGN_HALF))(placed.get(e.uid)!)))) };
+  const heroX = Math.round((p.upright ? Math.max(p.hero.x + p.hero.w * 0.46, p.hero.x + she * 0.98) : p.hero.x + she * 0.56) + slope.on * she), heroY = Math.round(p.stands - slope.up * she);
+  const casts = castsAt({ x: heroX, tall: she }, hers), cast = (x: number): Rect => ({ x: Math.round(x - 40), y: Math.round(Math.max(p.hero.y + 2, heroY - she * 0.921 * 1.14 - 28)), w: 80, h: 24 });
   return {
     bar: { x: 0, y: 0, w: W, h: from },
     window: { x: 0, y: from, w: W, h: H - from },
@@ -177,7 +183,8 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     shell: p.shell,
     counters: p.counters,
     rack: p.jars,
-    cast: { lies: cast(CAST_AT.lies), stands: cast(CAST_AT.stands) },
+    hers,
+    cast: { lies: cast(casts.lies), stands: cast(casts.stands) },
   };
 }
 

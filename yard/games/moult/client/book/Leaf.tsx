@@ -1,7 +1,6 @@
 // The leaf of the book a fight is painted on, under the stage's canvas: the vellum, ruled and pricked, and the miniature
 // with its border, the field where a sky would be, and the ground. The figures stand in front of all of it (stage/).
 
-import { useEffect, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect, StageProps, Theatre as ShellTheatre } from "../../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
@@ -11,23 +10,16 @@ import { floorOf } from "../stage/told.ts";
 import { Border } from "./Border.tsx";
 import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
-import { chips, mendGold } from "./chips.ts";
 import { Field } from "./Field.tsx";
 import type { FieldOf } from "./Field.tsx";
 import type { Free } from "./Falls.tsx";
 import { Falls } from "./Falls.tsx";
+import { BORDER, LEAF, LEAF_PHONE, onLeaf } from "./on.ts";
 import { Painting } from "./Painting.tsx";
 import { GROUNDS, ON_FOOT } from "./pictures.ts";
 import { Behind } from "./places.tsx";
-import { BORDER } from "./sheet.ts";
 import { Wear, sparedBy } from "./Wear.tsx";
 
-/** Where the miniature stands on the leaf: from its sides, from the head, and under the figures' feet to its inner edge; and how large its border is painted. */
-export const LEAF = { left: 20, right: 20, top: 2, under: 18, k: 1 } as const;
-/** On a phone the captions, Shell and limbs have a column of the vellum beside it. */
-const LEAF_PHONE = { left: 150, right: 8, top: 0, under: 2, k: 0.42 } as const;
-
-const onLeaf = (w: number) => (w < 900 ? LEAF_PHONE : LEAF);
 /** Where the miniature is painted on the stage `rect`, over figures whose feet are at `feet` in it. */
 export const miniatureOn = (rect: Rect, feet: number): Rect => {
   const on = onLeaf(rect.w);
@@ -73,9 +65,8 @@ function freeOf(figures: StageProps["scene"]["figures"], left: number, w: number
 
 function Leaf(props: StageProps) {
   const { rect, figures, backdrop, mood } = props.scene, feet = floorOf(figures) ?? rect.h * 0.62;
-  const on = onLeaf(rect.w), phone = on === LEAF_PHONE, foot = feet + on.under + BORDER * on.k, off = useSyncExternalStore(chips.subscribe, chips.now);
+  const on = onLeaf(rect.w), phone = on === LEAF_PHONE, foot = feet + on.under + BORDER * on.k;
   const field = fieldOf(backdrop), edge = inside(on.k), shown = { x: on.left + edge, y: on.top + edge, w: rect.w - on.left - on.right - 2 * edge, h: foot - on.top - 2 * edge };
-  useEffect(() => mendGold, []);
   return (
     <div className="b-leaf" aria-hidden="true" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
       {!phone && <>
@@ -84,7 +75,6 @@ function Leaf(props: StageProps) {
         <div className="b-pricks" style={{ right: 7, top: foot + 24, bottom: 12 }} />
       </>}
       <Miniature ground={backdrop} field={field} x={on.left} y={on.top} w={rect.w - on.left - on.right} h={foot - on.top} k={on.k} free={freeOf(figures, on.left + BORDER * on.k, rect.w - on.left - on.right - 2 * BORDER * on.k)}>
-        {off.length > 0 && <svg className="b-chips" style={{ left: -on.left, top: -on.top }}>{off.map((c, i) => <path key={i} d={c.d} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})`} />)}</svg>}
         <Wear of={field} health={mood?.["health"] ?? 1} w={shown.w} h={shown.h} spared={sparedBy(figures, shown, phone)} scale={props.scale} phone={phone} clock={props.clock} still={() => levelOf(props.motion()) === "off"} />
       </Miniature>
     </div>

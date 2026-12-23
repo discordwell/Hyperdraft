@@ -20,7 +20,7 @@ import { castNow, climbs } from "./castnow.ts";
 import { MOULT_KEY } from "./keys.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import type { Layout, Placed } from "../table.tsx";
-import { CAST_AT, HARDENS } from "./told.ts";
+import { HARDENS } from "./told.ts";
 
 /** The two numbers of a turn, her Shell and her energy, are the largest on the page and the same size. */
 export const BIG = 42;
@@ -112,17 +112,17 @@ export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["c
   const place = useSyncExternalStore(castNow.subscribe, castNow.place, castNow.place), there = (which: "lies" | "stands"): boolean => place === undefined || place === "both" || place === which;
   return (
     <>
-      {cast > 0 && there("lies") && <OneCast n={cast} glyph="cast" says={{ title: `Your cast, ${cast} Shell in it`, line: `The shell you shed last. Cards use it${stand === null ? "" : " before the one in front of you"}.${lodges(cast)}` }} at={props.at.lies} x={CAST_AT.lies} her={props.her} under={props.under} />}
-      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" says={{ title: `Standing cast, ${stand.hp} of ${stand.of} Shell`, line: `It takes the hits before you do.${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} x={CAST_AT.stands} her={props.her} under={props.under} />}
+      {cast > 0 && there("lies") && <OneCast n={cast} glyph="cast" says={{ title: `Your cast, ${cast} Shell in it`, line: `The shell you shed last. Cards use it${stand === null ? "" : " before the one in front of you"}.${lodges(cast)}` }} at={props.at.lies} her={props.her} under={props.under} />}
+      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" says={{ title: `Standing cast, ${stand.hp} of ${stand.of} Shell`, line: `It takes the hits before you do.${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} her={props.her} under={props.under} />}
     </>
   );
 }
-function OneCast(props: { readonly n: number; readonly glyph: string; readonly says: { readonly title: string; readonly line: string }; readonly at: Layout["cast"]["lies"]; /** From her place, a share of her height. */ readonly x: number; readonly her: Placed; readonly under: number }) {
+function OneCast(props: { readonly n: number; readonly glyph: string; readonly says: { readonly title: string; readonly line: string }; readonly at: Layout["cast"]["lies"]; readonly her: Placed; readonly under: number }) {
   const { n, glyph, says, her: { feet, height } } = props, tip = useTip(says);
   const small = props.at.w < 100, r = { ...props.at, y: Math.max(props.at.y, props.under) };
   return (
     <>
-      <span {...tip} aria-hidden="true" data-region="cast-body" style={at({ x: feet.x + (props.x - 0.3) * height, y: r.y + r.h, w: height * 0.6, h: Math.max(0, feet.y - r.y - r.h) })} />
+      <span {...tip} aria-hidden="true" data-region="cast-body" style={at({ x: r.x + r.w / 2 - 0.3 * height, y: r.y + r.h, w: height * 0.6, h: Math.max(0, feet.y - r.y - r.h) })} />
       <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={says.title} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
         <Glyph name={glyph} size={small ? 15 : 20} />
         <span style={{ fontSize: small ? 15 : "var(--fs-lg)", lineHeight: 1 }}>Cast</span>

@@ -20,8 +20,10 @@ import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { Kept, NextShell } from "./stage/NextShell.tsx";
-import { CAST_AT, grown, inPit, pitOf } from "./stage/told.ts";
-import { backBy, fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
+import { grown, inPit, pitOf } from "./stage/told.ts";
+import type { Hers } from "./stage/reach.ts";
+import { backBy, castsAt, fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
+import { sidesOf } from "./book/on.ts";
 import { frameOf } from "./pages/frame.ts";
 import type { Signs } from "./plates.ts";
 import { GAP, PLATE_LEAST, platesOf, signWide } from "./plates.ts";
@@ -54,7 +56,9 @@ export type Layout = {
   readonly rack: Rect;
   /** Her energy and her piles, in the corner under it. */
   readonly counters: Rect;
-  /** Under the feet of the shell she shed, where it lies and where it stands before her. */
+  /** The ground that is hers: up to where the first foe begins, whatever of hers is about (stage/reach.ts). */
+  readonly hers: Hers;
+  /** Over the collar of the shell she shed, where it lies and where it stands before her. */
   readonly cast: { readonly lies: Rect; readonly stands: Rect };
   /** How the signs stand on its plates, once they are known (`withSigns`). */
   readonly signs?: Signs;
@@ -130,7 +134,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   });
   const steps = pitOf(foes), slope = steps === null ? null : inPit(steps, false);
   // What is in the shell she shed stands over its empty collar, where one sees whose number it is.
-  const collar = ground - (slope?.up ?? 0) * she - she * 0.921 * grown((viewOf(enc)?.moults ?? 1) - 1), above = (x: number): Rect => ({ x: Math.round(win.x + w * 0.255 + (x + (slope?.on ?? 0)) * she - 58), y: Math.max(win.y + 34, Math.round(collar - 46)), w: 116, h: 34 });
+  const collar = ground - (slope?.up ?? 0) * she - she * 0.921 * grown((viewOf(enc)?.moults ?? 1) - 1), above = (x: number): Rect => ({ x: Math.round(x - 58), y: Math.max(win.y + 34, Math.round(collar - 46)), w: 116, h: 34 });
   const from = win.x + w * 0.41, room = win.x + w - EDGE - from;
   // Everyone the fight began with has a place, and keeps it; more come in between, and the fallen give theirs up only for want of room.
   const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
@@ -184,6 +188,9 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   if (suit !== undefined) for (const e of alive) if (inSuit(e.enemy, all)) placed.set(e.uid, lordAt(enemyId(e.uid), e.enemy, placed.get(suit.uid)!, onKnees(foes)));
   // Her plate stands under her, between her Shell and where the foes' begin, on however narrow a leaf.
   const shell: Rect = { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 }, plates = [shell.x + shell.w + GAP, from - 2 * GAP] as const;
+  // Where the first of them begins as it stands there, dead or alive: she and her casts keep clear of that.
+  const hers: Hers = { from: win.x + sidesOf(w)[0], to: Math.max(from - 0.15 * she, Math.min(win.x + w - EDGE, ...sized.map((e) => ((p) => p.feet.x - p.before)(placed.get(e.uid)!)))) };
+  const at = { x: win.x + w * 0.255 + (slope?.on ?? 0) * she, tall: she }, casts = castsAt(at, hers);
   const her = place(HERO, win.x + w * 0.255, she, Math.min(PLATE_W, plates[1] - plates[0]), 0, [PLATE_W / 2, PLATE_W / 2], plates);
   return {
     bar,
@@ -195,9 +202,10 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     rack,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     floor: ground,
-    cast: { lies: above(CAST_AT.lies), stands: above(CAST_AT.stands) },
+    hers,
+    cast: { lies: above(casts.lies), stands: above(casts.stands) },
     shell,
-    figures: [slope === null ? her : { ...place(HERO, win.x + w * 0.255 + slope.on * she, she, PLATE_W, -slope.up * she), plate: her.plate }, ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
+    figures: [slope === null ? her : { ...place(HERO, at.x, she, PLATE_W, -slope.up * she), plate: her.plate }, ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
   };
 }
 

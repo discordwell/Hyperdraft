@@ -10,8 +10,8 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
-import { LEAF, fieldOf } from "../book/Leaf.tsx";
-import { BORDER } from "../book/sheet.ts";
+import { fieldOf } from "../book/Leaf.tsx";
+import { BORDER, LEAF, sidesOf } from "../book/on.ts";
 import { GROUNDS } from "../book/pictures.ts";
 import { ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
@@ -39,7 +39,7 @@ const LAID_MS = 2500;
 export function groundAt(pic: string, w: number, feet: number): Ground & { /** How far under the feet it ends. */ readonly under: number } {
   const def = PICTURES[pic] ?? { w: 1536, h: 1024 };
   const high = (w * def.h) / def.w;
-  return { pic, x: 0, y: feet - high * 0.83, w, h: high, top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER, sides: w < 1000 ? [150 + BORDER * 0.42, w - 8 - BORDER * 0.42] : [LEAF.left + BORDER, w - LEAF.right - BORDER], under: w < 1000 ? 2 : LEAF.under };
+  return { pic, x: 0, y: feet - high * 0.83, w, h: high, top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER, sides: sidesOf(w), under: w < 1000 ? 2 : LEAF.under };
 }
 
 const RULED = 34 + BORDER;

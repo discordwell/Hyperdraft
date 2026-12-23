@@ -4,6 +4,7 @@
 import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
 import type { Book, Laid } from "./manner.ts";
+import { BORDER } from "./on.ts";
 import { FLOOR_CSS } from "./places.tsx";
 
 type Kind = keyof Book["initial"];
@@ -11,9 +12,6 @@ type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 
 const url = (svg: string): string => `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/[%#<>{}]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}")`;
 const at = (l: Laid): string => `url("${l.url}") 0 0 / ${l.px}px`;
-
-/** How wide the painted border of a miniature is, px. */
-export const BORDER = 26;
 
 /** A frame of lines one inside the other, from the outside in, as a border-image: it takes no room, and its lines are as thick on every size. */
 function frame(lines: readonly (readonly [colour: string, px: number])[], out = 0): string {
@@ -85,7 +83,6 @@ ${FLOOR_CSS}
 .b-along > img { flex: none; width: 46%; clip-path: inset(0 .5%); margin: 0 calc(-.23% - .5px); }
 .b-along > img:nth-child(odd) { transform: scaleX(-1); }
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
-.b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
 
 ${SLIP} { background: ${INK.flake} ${at(b.vellum)} !important; box-shadow: none !important; border-image: ${line}; outline: none; }
 button { border-radius: 0 !important; box-shadow: none !important; }
