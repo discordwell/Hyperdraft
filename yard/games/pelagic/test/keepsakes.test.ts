@@ -34,8 +34,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "tide-table": [[{}, (w) => w.end(), { also: (w) => expect(w.hand).toHaveLength(2) }], [{}, (w) => w.end().end(), { also: (w) => expect(w.hand).toHaveLength(2 + 2 + 2) }]],
   // The first follower you cast each fight costs 1 less and is Quick.
   "ships-bell": [[{ hand: ["rockfish", "moray"] }, (w) => w.cast("rockfish"), { paid: 1 }], [{ hand: ["rockfish", "rockfish"] }, (w) => w.cast("rockfish").cast("rockfish"), { paid: 1 + 2 }], [{ hand: ["rockfish"] }, (w) => w.cast("rockfish").end([["rockfish", "s"]]), { dealt: 2 }]],
-  // On your first turn you can lay two sources.
-  "manganese-heart": [[{ first: "set", hand: ["source-glow", "source-drift"] }, (w) => w.cast("source-glow").cast("source-drift"), { sources: 2 }]],
+  // On your first turn you can lay one more source: three.
+  "manganese-heart": [[{ first: "set", hand: ["source-glow", "source-drift", "source-heat"] }, (w) => w.cast("source-glow").cast("source-drift").cast("source-heat"), { sources: 3 }]],
   // As your turn ends, each mana you leave unspent heals Maren 1, up to 10 a fight. (The hunter strikes for 4, then 8.)
   "sailors-ledger": [[{}, (w) => { w.state.run.hp -= 30; w.end(); }, { hurt: 30 - 10 + 4 }], [{}, (w) => { w.state.run.hp -= 30; w.end().end(); }, { hurt: 30 - 10 + 4 + 8 }]],
 

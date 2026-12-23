@@ -214,7 +214,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("hand-limit", `You keep ${cards(t.hand.limit)} from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`),
     rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then your smallest sinks to make room, even if it has just joined. Of two as small, a fry goes first."),
     // Mana.
-    rule("source", "You lay one source a turn. It gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts."),
+    rule("source", `You lay ${numberWord(t.lays.first)} sources on turn 1 and ${numberWord(t.lays.later)} on each later turn. A source gives one mana of its colour at once, unless its card says otherwise, and one as each later turn starts.`),
     rule("cost", "Only mana of a colour pays that colour's part of a cost, and any mana pays the rest: first of the colour your other cards ask for least. What makes a card cheaper takes the part any mana pays off first. When a cost of two colours loses one of them, any mana pays the rest."),
     rule("source-again", "A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile."),
     rule("stones", `You have ${numberWord(t.stones[1] ?? 0)} mana stone in Act 2 and ${numberWord(t.stones[2] ?? 0)} in Act 3. Each counts as a source and gives one mana a turn, but it is not laid. You choose their colours on turn 1 of each fight, with your hand showing, and no card sinks or moves them.`),

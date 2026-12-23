@@ -205,6 +205,17 @@ describe("mana", () => {
     expect(() => w.cast("source-heat")).toThrow();
     expect(w.end().cast("source-heat").sources).toBe(2);
   });
+  it("two sources on turn 1, each with its mana at once, and one more for whatever lets her lay more", () => {
+    const first = (keepsakes: readonly string[]): Water => new Water({ first: "set", hand: ["source-glow", "source-heat", "source-drift", "source-drift"], keepsakes });
+    const w = first([]).cast("source-glow").cast("source-heat");
+    expect([w.sources, w.s.mana.glow, w.s.mana.heat]).toEqual([2, 1, 1]);
+    expect(() => w.cast("source-drift")).toThrow("you can lay no more sources this turn");
+    // One from the next turn on.
+    expect(() => w.end().cast("source-drift").cast("source-drift")).toThrow("you can lay no more sources this turn");
+    const three = first(["cairn"]).cast("source-glow").cast("source-heat").cast("source-drift");
+    expect(three.sources).toBe(3);
+    expect(() => three.cast("source-drift")).toThrow();
+  });
   it("a Young one costs 1, and the whole card its price", () => {
     const w = at({ hand: ["wreckfish"] });
     const uid = w.es.enc.piles.hand[0]!.uid;

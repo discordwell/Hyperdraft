@@ -322,8 +322,8 @@ export function termsOf(g: Game): GameTerms {
     // ---- cards
     row(TERM.trick, "Trick", "term", ["tricks?"], "A card that does what it says at once and then goes to your spent pile.", ["A trick you have played goes to your spent pile, unless it says This fight."], "at-once spent held"),
     row(TERM.held, "This fight", "term", ["This fight(?=:)", "tricks in your arms", "trick in your arms"], "The trick stays in one of Maren's arms and works until the fight ends.", ["Tricks in your arms cost nothing to keep."], "held"),
-    row(TERM.source, "Source", "term", ["sources?", "lay", "lays", "laid"], "A card you lay on the sea bed, one a turn. It gives one mana of its colour each turn.", [
-      "You lay one source a turn, unless a card lets you lay more.",
+    row(TERM.source, "Source", "term", ["sources?", "lay", "lays", "laid"], `A card you lay on the sea bed, one a turn and ${numberWord(t.lays.first)} on turn 1. It gives one mana of its colour each turn.`, [
+      `You lay ${numberWord(t.lays.first)} sources on turn 1 and ${numberWord(t.lays.later)} on each later turn, unless a card lets you lay more.`,
       "A source that sinks goes to your spent pile.",
       "Your plain sources follow your deck by themselves, in its colours.",
     ], "source source-again sources-follow"),

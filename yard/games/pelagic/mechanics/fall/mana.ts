@@ -25,8 +25,9 @@ export function refillMana(es: EncSim, s: FallState): void {
     gives(s, x);
   }
   for (const c of s.stones.colours ?? []) s.mana[c] += 1;
+  const { first, later } = fallTuning(es.game).lays;
   // What a keepsake gave as the fight opened is for the first turn.
-  s.lays = 1 + keepsakeStatic(es, s, "lays") + floorSum(es, s, "lays") + (es.enc.turn <= 1 ? s.lays : 0);
+  s.lays = (es.enc.turn <= 1 ? first + s.lays : later) + keepsakeStatic(es, s, "lays") + floorSum(es, s, "lays");
 }
 
 /** Unspent mana is gone, but for what her followers hold for her. */

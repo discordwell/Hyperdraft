@@ -39,7 +39,7 @@ const eco = game.content.economy;
 const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
   lede: "You are Maren, an octopus, and you are following a dead whale down to the bottom of the sea. The fish you cast stay and fight beside you, and each turn you choose who strikes, who guards and who eats.",
   standard: [
-    "A card costs mana. A source gives one mana every turn, and you lay one source a turn.",
+    `A card costs mana. A source gives one mana every turn. You lay ${numberWord(t.lays.first)} sources on turn 1 and ${numberWord(t.lays.later)} on each later turn.`,
     "A follower is a creature that stays. Its two numbers are the damage it deals and the damage that sinks it, and that damage wears off each turn. A trick happens once and is spent.",
     "A follower cannot strike on the turn you cast it. It can guard at once.",
     "Every foe shows what it will do before you play a card.",

@@ -201,7 +201,7 @@ function wayProblem(es: EncSim, s: FallState, uid: number, card: FallCard, face:
     if (host === undefined) return "there is nobody there to ride on";
     if (!hosts(es, s).includes(host)) return "it carries all the guests it can";
   }
-  if (card.kind === "source") return s.lays > 0 ? null : "you have laid your source this turn";
+  if (card.kind === "source") return s.lays > 0 ? null : "you can lay no more sources this turn";
   return payProblem(s, costNow(es, s, uid, way.way === "young"));
 }
 

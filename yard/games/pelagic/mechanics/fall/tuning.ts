@@ -12,6 +12,8 @@ export const FALL_TUNING: FallTuning = {
   draw: { perTurn: 2, sources: [2, 3] },
   // Six, and seven from the twelfth card on.
   sources: { few: 6, more: 7, from: 12 },
+  // Two on turn 1, so that her first two turns hold a choice and not one source and the cheapest fish (2026-12-23).
+  lays: { first: 2, later: 1 },
   eat: 2,
   deathMost: 3,
   vent: 3,

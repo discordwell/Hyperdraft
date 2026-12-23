@@ -632,6 +632,8 @@ export type FallTuning = {
   readonly draw: { readonly perTurn: number; readonly sources: readonly [number, number] };
   /** How many sources a deck holds, and how many cards beside them make it a bigger one, which holds more. */
   readonly sources: { readonly few: number; readonly more: number; readonly from: number };
+  /** How many sources she may lay on turn 1, and on each later turn. */
+  readonly lays: { readonly first: number; readonly later: number };
   readonly eat: number;
   /** The most food one that sinks leaves. */
   readonly deathMost: number;

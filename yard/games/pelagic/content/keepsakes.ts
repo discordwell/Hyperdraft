@@ -46,7 +46,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "ships-bell": keepsake("Ship's Bell", "common", "The first follower you cast each fight costs 1 less and is Quick.", "static first_less: 1"),
   spyglass: waits("run", keepsake("Spyglass", "uncommon", "Each offer shows a fourth card that goes with your deck.", "run: offer+1 leaning")),
   purse: waits("run", keepsake("Purse", "uncommon", "Every third time you pass a card, practise one of your cards.", "run: passes%3==0: practise(1)")),
-  "manganese-heart": keepsake("Manganese Heart", "uncommon", "On your first turn you can lay two sources.", "starts if turn==1: morelay(1)"),
+  "manganese-heart": keepsake("Manganese Heart", "uncommon", "On your first turn you can lay one more source.", "starts if turn==1: morelay(1)"),
   "twin-shells": waits("run", keepsake("Twin Shells", "rare", "The first card you take in each act comes twice.", "run: firsttake twice")),
   "sailors-ledger": keepsake("Sailor's Ledger", "rare", "As your turn ends, each mana you leave unspent heals Maren 1, up to 10 a fight.", "ends: heal(unspent,10)"),
 
@@ -119,7 +119,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "pearl-shell": keepsake("Pearl Shell", "common", "When you lay a source, drop 1 food.", "lays: drop(1)"),
   "cracked-stone": keepsake("Cracked Stone", "uncommon", "When you lay a source, each foe takes 1.", "lays: hit(foes,1)"),
   driftwood: keepsake("Driftwood", "uncommon", "Each source you ink with, or that sinks, gives you 2 mana of any colour.", "ink if inkedsources>0: mana(2*inkedsources)", "sourcesinks: mana(2)"),
-  cairn: keepsake("Cairn", "rare", "You can lay two sources a turn.", "static lays: 1"),
+  cairn: keepsake("Cairn", "rare", "You can lay one more source each turn.", "static lays: 1"),
   "mooring-rope": waits(4, keepsake("Mooring Rope", "common", "Your guards have +0/+1. A follower with a guest has +0/+2.", "static guard_tough: 1", "static host_tough: 2")),
   "rent-book": waits(4, keepsake("Rent Book", "rare", "If you leave 2 mana unspent, your biggest follower strikes once more. One with two guests always does.", "static big_strikes: 1 if unspent>=2 else 0", "static two_guests: 1")),
   "leather-trunk": keepsake("Leather Trunk", "uncommon", "Your Young need 2 less food to grow up.", "static young_less: 2"),
