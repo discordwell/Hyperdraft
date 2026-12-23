@@ -150,11 +150,11 @@ describe("the Hooded Seal", () => {
     const w = asleep();
     const [striker, guard] = w.s.followers.map((f) => f.id) as [number, number];
     expect([own(w).now, comes(w)]).toEqual(["It is asleep. A hit of 3 or more wakes it, or turn 5.", []]);
-    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual([15, 8, 4]);
+    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual([12, 6, 3]);
     // One may be set before a strike that only the other's order brings, whichever is said first, and it stands there.
     expect(fallEndTurn.problem(w.es, `${guard}:g>h`)).toBeNull();
     const heard = saidAs(w, () => w.end([["grouper", "s"], ["rockfish", "g>h"]]));
-    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, 12, "It is awake.", [9, 7, 5]]);
+    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, 9, "It is awake.", [7, 5, 4]]);
   });
 
   // Regression (three players by hand, 2026-12-23): the first list the game offers struck, so it told 32 damage of a hunter that slept.
@@ -162,23 +162,23 @@ describe("the Hooded Seal", () => {
     const { es } = asleep();
     expect(fallEndTurn.menu(es)[0]).not.toContain(":s");
   });
-  it("puts on 18 health for each turn it sleeps through, more than it came with, and none once it is awake", () => {
+  it("puts on 15 health for each turn it sleeps through, more than it came with, and none once it is awake", () => {
     const w = asleep();
     const hp = (): readonly [number, number] => ((e) => [e.hp, e.maxHp])(w.es.enc.enemies[0]!);
     const [full] = hp();
-    expect(ahead(w.game, w.state, { t: "endTurn", payload: "" })!.told.filter((t) => t.ev === FALL_EV.fattens).map((t) => t.n)).toEqual([18]);
+    expect(ahead(w.game, w.state, { t: "endTurn", payload: "" })!.told.filter((t) => t.ev === FALL_EV.fattens).map((t) => t.n)).toEqual([15]);
     alone(w.end());
-    expect(hp()).toEqual([full + 18, full + 18]);
+    expect(hp()).toEqual([full + 15, full + 15]);
     w.end([["grouper", "s"]]);
-    expect([hp()[0] < full + 18, hp()[1]]).toEqual([true, full + 18]);
+    expect([hp()[0] < full + 15, hp()[1]]).toEqual([true, full + 15]);
   });
   it("wakes by itself on turn 5, and never strikes on turn 1", () => {
     const w = asleep();
     while (w.es.enc.turn < 5) alone(w.end());
-    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", [15, 8, 4]]);
+    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", [12, 6, 3]]);
     const first = alone(new Water({ hunt: "a2-seal", first: "set", floor: ["grouper^1"] }));
     first.end([["grouper", "s"]]);
-    expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, [15, 8, 4]]);
+    expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, [12, 6, 3]]);
   });
 
   // Regression (a blind player, 2026-12-22): the Cracked Stone's 1 for each source laid woke it on turn 1, and its plate
