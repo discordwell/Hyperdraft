@@ -88,7 +88,7 @@ What she is for and why she works so. How her body is built is not said here: it
 | Late Reflex | Its nerve is slow, and it squeezes once more when everybody has finished. |
 | Return Duct | A wide vein brings the hand that was used last straight back into it. |
 | Fever Arm | It works on pain: an open wound nobody holds floods it with blood. |
-| Great Shoulder | It is built for a great arm, and nothing smaller fills the socket. |
+| Great Shoulder | It has the muscle for a great arm, which needs no second socket there. A hand that is lighter than it was built for is back before the turn is over. |
 
 ## Traders
 
@@ -195,7 +195,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Miss Lunt | heard where a hull was thin | Her ears hear where a hull is thin. She tells the first hand that takes hold of it, and it digs in there; the next finds that place taken. |
 | Bashir Noor | carried light into dark quarters | His light glands shine brighter the darker it is, and light is what wakes our folded arms. |
 | Colin | grew green skin for burns wards | His green skin feeds on light and spreads over a wound, a little faster each turn; it goes where the most blood is, not where he likes. |
-| Esperanza Quiroga | midwife, who delivered arms as well | With her two small hands she delivers a second arm out of one that is growing, and the second needs a rack. |
+| Esperanza Quiroga | midwife, who delivered arms as well | With her two small hands she delivers a second arm out of one that is growing, and the second needs a rack. She sees at once which of ours is due, so the first is born as she comes aboard. |
 | Bernadette Sloan | rigger, lifted whole ships by herself | A rigger of sixty tentacles lifts a whole ship by herself, with one of our hands to guide it. A second hand only gets in her way. |
 | Doctor Weight | the surgeon who grew us | She grew us, so she alone can open a finished arm and build in the other way, too; it is two days' work more. |
 | Low Fever | Court officer who runs too warm | His heat goes into the first tired hand, which is fresh by the next turn; that keeps its shoulder, so one hand fewer comes. |

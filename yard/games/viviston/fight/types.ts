@@ -315,8 +315,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   mayWin?(c: C, a: W, n: N): boolean;
   /** She sees what the foes will do next turn: `f.next`. */
   foresees?(c: C, a: W, n: N): boolean;
-  /** For a kind of place: whether a hand that takes so many places can sit in it; asked with `a` null. */
-  fits?(c: C, a: null, n: N, places: number): boolean;
+  /** For a kind of place: whether a hand that takes so many places goes there before anywhere else; asked with `a` null. */
+  suits?(c: C, a: null, n: N, places: number): boolean;
   /** For a kind of place: the card that comes into it, in place of one from the deck; asked with `a` null. */
   fills?(c: C, a: null, n: N): Card | undefined;
   /** A person it holds does not do what they ask for (`Rule.asks`). */
@@ -333,6 +333,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   otherGrab?(c: C, a: Hand, n: N, b: Hand, id: string): void;
   /** It hits a foe and holds nothing. Having this hook is what lets it. */
   strike?(c: C, a: Hand, n: N, id: string): void;
+  /** It has done an act: a grab, a pass, a throw, a hit or a use. */
+  acts?(c: C, a: Hand, n: N, did: Did): void;
   /** Its own act on one of `uses`. */
   use?(c: C, a: W, n: N, to: string): void;
   /** It squeezes this with grip `g`. A number answered takes the place of `g` in the common squeeze. */

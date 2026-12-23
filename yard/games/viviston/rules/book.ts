@@ -28,6 +28,8 @@ export type Numbers = {
   readonly shows: Readonly<Record<Rank, number>>;
   /** What eating a wreck gives, by act. */
   readonly eat: readonly number[];
+  /** Eating a container on the chart: what it gives, what it takes, and the share of all the blood she can hold that it never brings her past. */
+  readonly feed: { readonly blood: number; readonly containers: number; readonly days: number; readonly upTo: number };
   /** What lying still heals. */
   readonly heal: number;
   /** How likely each rarity is to be shown, against the others in the same list. */

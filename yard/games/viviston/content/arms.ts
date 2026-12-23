@@ -48,9 +48,17 @@ export const ARMS = {
   crane: {
     boss: 1, looks: "mast",
     fight: rule({
-      n: { places: 2, itself: 1, others: 0 }, text: "A hand that takes {places:word} places takes only this one. No other hand fits.",
-      // It is no place for the draw to fill: a great hand that comes along goes there, and takes none of the others.
-      on: { fits: (_c, _a, n, places) => places >= n.places, places: (_c, _a, n) => n.others, room: (_c, _a, n, r) => r - n.itself },
+      n: { acts: 2, places: 2, itself: 1 }, text: "The hand in it may act {acts:times} each turn. One that takes {places:word} places takes only this one.",
+      on: {
+        suits: (_c, _a, n, places) => places >= n.places,
+        places: (_c, _a, n, p) => Math.min(p, n.itself),
+        // The memo: which turn, and how many acts it has done in it.
+        acts: (c, a: Hand, n) => {
+          const [turn, had] = String(a.memo["acts"] ?? "").split(":"), done = turn === `${c.s.turn}` ? Number(had) + 1 : 1;
+          c.memo(a, "acts", `${c.s.turn}:${done}`);
+          if (done < n.acts) c.again(a);
+        },
+      },
     }),
   },
 } as const satisfies Record<string, Arm>;

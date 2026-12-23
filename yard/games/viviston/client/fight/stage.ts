@@ -1416,6 +1416,11 @@ export class Stage {
     }
     t.restore();
   }
+  /** The names of the arms that are not plain, each under its place, as marks: what a drag says hid two of them on a phone, once any hand could sit in every arm (2026-12-23). */
+  private armNames(v: Fight): Mark[] {
+    const wide = pitch(this.w, this.z, this.seats.among, this.phone).name, r = this.phone ? 7 : 11 * this.z;
+    return v.arms.flatMap((a) => { const slot = this.home.get(`slot${a.id}`); if (slot === undefined || this.o.rules.arm(v, a) === null) return []; const y = a.on === null || this.grab?.id === a.id ? slot.y + (this.phone ? 46 : 112 * this.k) : (this.label(a, slot).sits?.y ?? slot.y); return [-0.35, 0, 0.35].map((q) => ({ x: slot.x + q * wide, y, r })); });
+  }
   /** At the pointer, while something is dragged: what letting go here will do, or why nothing will come of it. */
   private word(t: CanvasRenderingContext2D, v: Fight): void {
     const o = this.outlook, { grab, z } = this;
@@ -1432,7 +1437,7 @@ export class Stage {
     const px = this.phone ? 13 : 19 * z, to = m?.to ?? no?.to ?? null, by = to === null ? undefined : this.home.get(to), at = by === undefined || to === null ? { ...this.mouse, r: 60 * z } : { x: by.x, y: by.y, r: this.radius(to) + 26 * z };
     t.save(); t.font = font(px);
     // The place before the rib where a container off her back will stand is what "this rib" points at.
-    const front = m === null || m.to === null || thingOf(v, m.to)?.home == null ? null : (thingOf(o.then, m.to)?.rib ?? null), clear = front === null ? this.drifting : [...this.drifting, { ...this.frontOf(front), r: 48 * z }];
+    const front = m === null || m.to === null || thingOf(v, m.to)?.home == null ? null : (thingOf(o.then, m.to)?.rib ?? null), clear = [...this.drifting, ...this.armNames(v), ...(front === null ? [] : [{ ...this.frontOf(front), r: 48 * z }])];
     // Two halves have a line each: what the hand leaves over what it takes, and the throw over how to hold the ship.
     const lines = m === null ? fold(t, text, px * 17, px, "serif", 700) : [...(m.verb === "move" || waits ? text.split(/(?<=\.) /) : [text]), ...hull], w = Math.max(...lines.map((q) => t.measureText(q).width)) + px * 1.5, h = px * (0.6 + 1.2 * lines.length), p = this.beside(at, w, h, m === null ? clear : clear.concat(this.legalFor(grab.by).flatMap((q) => (q.to === m.to && q.key !== m.key ? this.spot(q) ?? [] : []))));
     t.fillStyle = "rgba(13,23,25,.9)"; t.beginPath(); t.roundRect(p.x, p.y, w, h, [4 * z, 13 * z, 5 * z, 11 * z]); t.fill();
