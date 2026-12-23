@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
+import { on } from './chart.mjs'
 import { fresh, road } from './road.mjs'
 import { DISTRICTS, FIGHT, HARD, QUIET, STOPS, TAKEN_BACK, WALL, WRECK } from './table.mjs'
 import { WORDS as SAID } from './words.mjs'
@@ -74,6 +75,14 @@ for (const { id, rules, words } of toys) {
 
 const full = standIn(toys[0].rules), R = road(full)
 
+test('no two stops running begin with the same first blow, where the toy says what a fight begins with', () => { // the lead, 2026-12-23: "the same boat every time becomes furniture"
+  const { rules } = toys.find((q) => q.id === 'fullside'), { opens } = rules.ROAD, seen = {}; let edges = 0
+  for (let seed = 1; seed <= 200; seed++) {
+    const c = road(rules).start(seed, 'hard').chart
+    c.rows.forEach((row, r) => row.forEach((q, l) => { if (opens[q.id]) seen[opens[q.id]] = (seen[opens[q.id]] ?? 0) + 1; for (const k of r + 1 < c.rows.length ? on(c, r, l) : []) { const o = c.rows[r + 1][k]; if (opens[q.id] && opens[o.id]) { edges++; assert.notEqual(opens[q.id], opens[o.id], `${seed}: ${r} ${q.id}, then ${o.id}`) } } if (r === c.rows.length - 1 && opens[q.id]) assert.notEqual(opens[q.id], opens[c.last], `${seed}: ${q.id} before the wall`) }))
+  }
+  assert.ok(edges > 100, String(edges)); assert.ok(Object.keys(seen).length > 2, JSON.stringify(seen))
+})
 test('a press costs nothing: whatever he points at, she has lost nothing until she sails, and all of it can be taken back', () => {
   for (const kind of ['desk', 'fight', 'hard', 'hail', 'wreck', 'quiet', 'works', 'chain']) {
     let s = to(R, kind, 3); if (s.place === 'fight') s = ends(R, s, 6); const die = dice(kind), what = ({ want, ...rest }) => rest, was = what(s)
