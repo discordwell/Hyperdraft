@@ -259,7 +259,12 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), heavy(9)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back.
-  "boss-2": { name: "Uncle Hugo", health: 96, how: "reach",
+  "boss-2": { name: "Auntie Glim", health: 96,
+    own: { word: "mouth", at: 70, holds: "goatfish", says: "Whoever strikes her stays in her mouth till her light goes out." },
+    turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
+    frenzy: [[light(7), heavy(11, "gape"), light(3)]],
+    turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },
+  "boss-2-b": { name: "Uncle Hugo", health: 96, how: "reach",
     own: { word: "clings", arms: 4, each: 2, says: "An arm that reaches Maren holds on, squeezing harder until she inks." },
     turns: [rested("Circle"), [light(5, "arm1"), light(4, "arm2")], hugs(5, 4, 10), hugs(6, 5, 11, 9), hugs(6, 5, 12, 10), hugs(7, 6, 13, 11), hugs(7, 6, 14, 12)],
     frenzy: [hugs(8, 7, 14, 12)],
