@@ -121,13 +121,15 @@ describe("dig on's control", () => {
   });
 
   // Regression (a fresh player, 2026-12-22): the tooltip of "Take Bag of Wedges" lay over the ore won and half of Dig on.
-  it("stands with what the fight paid in one row that every tooltip keeps clear of", () => {
+  // 2026-12-23, asked for: Dig on is the hole in the floor of the won fight's room, what the fight paid lies by it.
+  it("stands in the floor, and every tooltip keeps clear of it and of what the fight paid", () => {
     const markup = page(frame("reward-keepsake"), "desk", FORMS[0][1]);
-    const row = markup.lastIndexOf("data-tip-clear", markup.indexOf("data-won"));
-    const kept = markup.slice(row, markup.indexOf("</button>", row));
-    expect(row).toBeGreaterThan(0);
-    for (const part of ["data-won", "data-dig-on"]) expect(kept).toContain(part);
+    const pit = /<div [^>]*data-pit=""[^>]*>/.exec(markup)!;
+    expect(pit[0]).toContain("data-tip-clear");
+    const kept = markup.slice(pit.index, markup.indexOf("</button>", pit.index));
+    expect(kept).toContain("data-dig-on");
     expect(kept).not.toContain('aria-label="Take ');
+    expect(/<div [^>]*data-won=""[^>]*>/.exec(markup)![0]).toContain("data-tip-clear");
   });
 
   it.each(FORMS)("on a %s, the act's map shows the same sum by the boss's stop", (form, size) => {

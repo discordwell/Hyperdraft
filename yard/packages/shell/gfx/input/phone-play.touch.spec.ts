@@ -92,9 +92,14 @@ async function pastPanels(page: Page, f: Finger, onIntro: () => Promise<void>): 
     const over = await page.evaluate(() => document.body.getAttribute("data-page-over"));
     if (over === null || over.startsWith("drawer:")) return;
     if (over === "intro") await onIntro();
-    if ((await page.locator("[data-move-on]:not([disabled])").count()) === 0) throw new Error(`a panel (${over}) is over the page with no control a finger presses to go on`);
+    const on = "[data-move-on]:not([disabled]):not([data-action-key])";
+    if ((await page.locator(on).count()) === 0) {
+      // A last picture may ask for an act of the run in place of a way on: that is the run's own first step, left for its player.
+      if ((await page.locator("[data-move-on][data-action-key]:not([disabled])").count()) > 0) return;
+      throw new Error(`a panel (${over}) is over the page with no control a finger presses to go on`);
+    }
     // The panel is drawn after the page it stands over: its own control is the last that moves on.
-    await tapOnward(page, f, "[data-move-on]:not([disabled])", -1);
+    await tapOnward(page, f, on, -1);
   }
 }
 
