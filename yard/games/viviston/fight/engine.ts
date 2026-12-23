@@ -6,7 +6,7 @@
 
 import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
 import { harderAt } from "../rules/siege.ts";
-import type { Json, Use, Way } from "../rules/types.ts";
+import type { Arrives, Json, Use, Way } from "../rules/types.ts";
 import type { Act, Arm, Broken, C, Card, Did, Face, Foe, FoeHooks, FoeKind, Hand, Hit, Hooks, Let, Memo, Now, Numbers, Part, Put, Rule, SeenFoe, SeenThing, State, Stir, Thing, ThingKind, Throw, Why, Wound } from "./types.ts";
 
 export const RULES = {
@@ -764,9 +764,10 @@ export class Fight implements C {
     const { s } = this;
     const k = this.k.foes.get(kind);
     if (!k) throw new Error(`no foe "${kind}"`);
-    if (s.foes.length >= RULES.foes) return undefined;
+    const comes = s.comes ?? NONE;
+    if (s.foes.length + comes.length >= RULES.foes) return undefined;
     let slot = 0;
-    while (s.foes.some((f) => f.slot === slot)) slot++;
+    while (s.foes.some((f) => f.slot === slot) || comes.some((x) => x.slot === slot)) slot++;
     const f = newFoe(`f${s.next++}`, kind, k, slot, Math.round(k.hull * (s.hulls ?? 1)));
     s.foes.push(f);
     this.ev.push({ t: "enter", id: f.id, kind });
@@ -892,7 +893,7 @@ export class Fight implements C {
   }
   /** Whether a blow takes the blood at once, or opens a wound. */
   blunt(f: Foe, act: Act): boolean {
-    return act.t === "lob" || act.t === "blast" || (act.blunt ?? this.kind(f).blunt ?? false);
+    return act.blunt ?? this.kind(f).blunt ?? false;
   }
   hit(rib: number, n: number, by: string, blunt = false): void {
     const { s } = this;
@@ -1500,6 +1501,8 @@ export class Fight implements C {
     this.s.carry = { ...this.s.carry, [key]: value };
   }
   win(): void {
+    // Not while one is still to come.
+    if ((this.s.comes ?? NONE).length > 0) return;
     const caught = this.caughtNow();
     for (const f of this.s.foes.slice()) if (this.s.foes.includes(f) && caught.has(f.id)) this.breaks(f, "win");
     this.s.foes = [];
@@ -2024,7 +2027,7 @@ export class Fight implements C {
   }
   private isWon(): boolean {
     const { s } = this;
-    if (s.foes.some((f) => !this.kind(f).meek)) return false;
+    if ((s.comes ?? NONE).length > 0 || s.foes.some((f) => !this.kind(f).meek)) return false;
     for (const a of s.arms) for (const d of this.defs(a)) if (d.on.mayWin?.(this, a, d.n) === false) return false;
     return this.crew.every((m) => m.d.on.mayWin?.(this, null, m.d.n) !== false);
   }
@@ -2054,7 +2057,7 @@ export class Fight implements C {
       }
       if (!g) {
         this.vanish(x);
-        this.hit(land as number, n, x.by ?? x.id, true);
+        this.hit(land as number, n, x.by ?? x.id);
         continue;
       }
       // As a throw does: both lose the smaller number. What is left of it drifts.
@@ -2277,6 +2280,7 @@ export class Fight implements C {
   dawn(first: boolean): void {
     const { s } = this;
     if (!first) s.turn++;
+    if (!first) this.arrive();
     this.late();
     let room = s.places.length;
     // Every change is told with whose it is, so that the page can say why fewer hands come, or more.
@@ -2300,6 +2304,14 @@ export class Fight implements C {
     this.foesAll("turn");
     this.workAll("dawn");
     this.look();
+  }
+  /** Who was still to come is a turn nearer, and there once its turn has come, or once nobody else is left (asked for so, 2026-12-23). It strikes from that turn on, as the others do. */
+  private arrive(): void {
+    const { s } = this;
+    if (s.comes === undefined || s.comes.length === 0) return;
+    const alone = !s.foes.some((f) => !this.kind(f).meek), near = s.comes.map((x) => ({ ...x, in: x.in - 1 }));
+    s.comes = NONE;
+    for (const x of near) if (x.in <= 0 || alone) this.enter(x.kind); else s.comes = [...s.comes, x];
   }
   /** They have not seen her yet: they do nothing, and show nothing. */
   private unseen(): boolean {
@@ -2339,9 +2351,12 @@ export class Fight implements C {
   // -------------------------------------------------------------------------
 
   /** The first turn: the deck is shuffled, she is laden, they come. */
-  begin(foes: readonly string[]): void {
+  begin(foes: readonly string[], arrives?: Arrives): void {
     this.s.deck = this.shuffle(this.s.deck);
-    for (const kind of foes) this.enter(kind);
+    // Who comes later has its place from the start, and nobody else gets it.
+    const late = arrives === undefined ? undefined : foes[arrives.foe];
+    if (late !== undefined && arrives !== undefined) this.s.comes = [{ kind: late, in: arrives.turn - 1, slot: arrives.foe }];
+    for (const [i, kind] of foes.entries()) if (late === undefined || i !== arrives?.foe) this.enter(kind);
     if (this.s.begins.includes("wounded")) Object.assign(this.s.wounds[RULES.middle] as Wound, { n: RULES.wounded, was: RULES.wounded });
     const boss = this.s.begins.includes("weak") ? this.strongest() : undefined;
     if (boss) boss.thin = "";
@@ -2365,6 +2380,7 @@ export type Laid = {
   readonly act: number;
   readonly rank: State["rank"];
   readonly foes: readonly string[];
+  readonly arrives?: Arrives;
   readonly deck: readonly { readonly uid: string | null; readonly id: string; readonly way: Face }[];
   readonly people: State["people"];
   readonly places: readonly string[];
@@ -2392,7 +2408,7 @@ export function lay(o: Laid): State {
 }
 export function start(k: Known, o: Laid): State {
   const f = new Fight(k, lay(o));
-  f.begin(o.foes);
+  f.begin(o.foes, o.arrives);
   return f.s;
 }
 /** `showed`: it drew a card or threw a die, so what it shows was hidden until now. */
