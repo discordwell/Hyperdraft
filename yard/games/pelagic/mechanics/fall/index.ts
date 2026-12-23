@@ -12,10 +12,12 @@ import { fallComing, fallEnemyOp, fallFellToWin, fallFoeBody, fallFoeDeals, fall
 import { fallHub, fallSettings } from "./gang.ts";
 import { fallDraw, wholeHand } from "./hand.ts";
 import { leanWeight } from "./lean.ts";
+import { pairWeight } from "./pairs.ts";
 import { FALL_CAUSE, fallIntentText, fallNarrate, fallObserve, fallTell } from "./observe.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallCanPlay, fallCardOp, fallPlayedTo, fallPlays } from "./play.ts";
 import { fallTurnEnd } from "./round.ts";
+import { goneOn } from "./home.ts";
 import { fallCarried, fallRunClose, fallRunInit, fallSettle, fallSitsOut } from "./run.ts";
 import { readAct, readPlay } from "./say.ts";
 import { fallScales } from "./scales.ts";
@@ -37,11 +39,12 @@ export const fall: Mechanic<FallState, FallRun> = {
   rulesAt: (game) => [...fallRules(fallTuning(game)), ...packRules(game)],
   check: (game) => [...fallCheck(game), ...foesCheck(game)],
   init: initFall,
-  run: { init: fallRunInit, close: fallRunClose, carried: fallCarried, settle: fallSettle },
+  run: { init: fallRunInit, close: fallRunClose, carried: fallCarried, settle: fallSettle, setsOut: (_sim, r) => goneOn(r) },
   sitsOut: fallSitsOut,
   hub: fallHub,
   settings: fallSettings,
   offerWeight: leanWeight,
+  likelier: pairWeight,
   hooks: { turnStart: fallTurnStart, afterDraw: fallAfterDraw, turnEnd: fallTurnEnd, foesDone: fallFoesDone },
   canPlay: fallCanPlay,
   plays: { ...fallPlays, read: readPlay },

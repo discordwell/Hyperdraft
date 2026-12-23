@@ -104,10 +104,21 @@ describe("the keepsakes that change a round", () => {
 });
 
 describe("the rest of the turn's end", () => {
-  it("those told to eat eat two each, in the order they joined, while there is food", () => {
+  it("those told to eat eat two each, in the order they were told to, while there is food", () => {
     const [g, s] = at({}, { fall: 3, floor: [body(1, 1), body(1, 1), body(1, 1)] });
-    const after = endTurn(g, s, "1:e,2:e,3:e").state;
-    expect([1, 2, 3].map((id) => follower(g, after, id)!.growth)).toEqual([2, 1, 0]);
+    const grown = (text: string): readonly number[] => [1, 2, 3].map((id) => follower(g, endTurn(g, s, text).state, id)!.growth);
+    expect([grown("1:e,2:e,3:e"), grown("3:e,1:e,2:e")]).toEqual([[2, 1, 0], [1, 0, 2]]);
+  });
+
+  it("strikers strike, and gulp, in the order they were sent, whichever joined first", () => {
+    // Regression (the first stranger's run, 2026-12-23): five guesses at the order, all wrong. It was the order they had joined.
+    const gulper: TestCard = { power: 1, toughness: 9, keywords: [{ kw: "gulp", n: 2 }] };
+    const [g, s] = at({ turns: [[wait], [strike(1, "heavy")]] }, { fall: 3, floor: [card("gulper", gulper), body(3, 3), card("gulper", gulper)] }, { gulper });
+    const struck = (text: string): readonly number[] => toldIn(endTurn(g, s, text).events).flatMap((t) => (t.ev === "strike" ? [t.n] : []));
+    // Each lands 1 and what it has just eaten: the first of the two has 2 of the 3 food.
+    expect([struck("1:s,2:s,3:s"), struck("3:s,2:s,1:s"), struck("2:s,3:s,1:s")]).toEqual([[3, 3, 2], [3, 3, 2], [3, 3, 2]]);
+    const grown = (text: string): readonly number[] => [1, 3].map((id) => follower(g, endTurn(g, s, text).state, id)!.growth);
+    expect([grown("1:s,2:s,3:s"), grown("3:s,2:s,1:s")]).toEqual([[2, 1], [1, 2]]);
   });
 
   it("the mana she did not spend is gone, and nothing is asked while the hunt acts", () => {

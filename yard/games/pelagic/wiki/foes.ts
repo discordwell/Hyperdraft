@@ -144,7 +144,7 @@ function turnLines(key: FightKey): string[] {
   const meal = swallows(h.frenzy[0]) ? "it swallows your biggest follower, and makes" : eaten(h.frenzy[0]) === 0 ? "it makes" : `it eats up to ${eaten(h.frenzy[0])} food, and makes`;
   const frenzy =
     h.own?.word === "breath"
-      ? `${begins} Turn ${from} is ${raging(0)}, turn ${from + 1} is ${raging(1)}, ${more} every turn, and then it goes up for air and you win.`
+      ? `${begins} Turn ${from} is ${raging(0)}, turn ${from + 1} is ${raging(1)}, ${more} every turn, and then it is out of breath, if it was not before, and you win.`
       : h.frenzy.length === 1
       ? `${begins} Every turn ${meal} ${raging(0)}, ${more} with each turn that passes.`
       : `${begins} Turn ${from} is ${raging(0)}, turn ${from + 1} is ${raging(1)}, and so on by turns, ${more} every turn.`;
@@ -227,6 +227,12 @@ function mealLines(key: FightKey): string[] {
 function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   const start = first.reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
+  if (own.word === "ribbons") return [`${cap(numberWord(own.from))} of its arms are down as the hunt begins, and nothing strikes on turn 1. After that it strikes once for each arm that is down, so an ink before all four are puts off every one still to come by a turn.`];
+  if (own.word === "breath")
+    return [
+      `It has ${numberWord(own.at)} breaths. One goes as each turn ends, and when the last is gone the hunt is won, whatever health it has left.`,
+      "A guard that sinks costs it nothing, and neither does one that meets another strike than the first. If the breath it loses so was its last, it goes up at once, and the rest of its strikes do not come.",
+    ];
   if (own.word === "feeds") return ["At full health it gets them on top, so the first of yours counts as much as the last. What sinks by your own doing gives it nothing."];
   if (own.word === "wards") return ["Every hit is smaller: a strike, a guard's bite, a Vent, a trick. A hit of no more than they take off does nothing. Its Sting is no hit, and does all it would."];
   if (own.word === "curls") return ["Only a strike that costs it health curls it up. A Vent, a trick or Sting does not, but while it is curled up they do nothing to it either."];

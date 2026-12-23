@@ -8,12 +8,20 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
+import { STOP } from "../../content/keys.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
-import { moveKey } from "../deck.tsx";
+import { KEY, moveKey } from "../shape.tsx";
+import { NO } from "../shop.tsx";
+import { bedFor } from "../../audio/cues.ts";
+import { hand } from "../../audio/touch.ts";
+import { bedAt } from "../audio.ts";
+import { route } from "../route.ts";
+import { fallView } from "./held.ts";
+import { come, stood } from "./stood.ts";
 
 const audio = client.audio as GameAudio<Shape>;
 
@@ -75,5 +83,36 @@ describe("her hand is heard on the page", () => {
     expect(heard(store, () => store.openDrawer("gang"))).toEqual(["ui.open"]);
     expect(heard(store, act(store, key))).toEqual(["ui.put"]);
     expect(heard(store, act(store, moveKey(Number(key.split(":").at(-1)), "down")))).toEqual(["ui.put"]);
+  });
+
+  it("as the great fish says No: his teeth, as they meet", () => {
+    const heard = hand(() => 0).touch("refused", { kind: "card", id: "2001", zone: "shop" });
+    // The shell starts a sound 25 ms after it is asked for.
+    expect({ sound: heard?.sound, close: Math.abs((heard?.after ?? 0) + 25 - NO.meets) < 20 }).toEqual({ sound: "ui.teeth", close: true });
+  });
+});
+
+describe("with closed eyes one hears where one is", () => {
+  const at = (s: GameState): string => {
+    const obs = engine.observe(engine.pack!.enter!(s));
+    return bedFor(route({ obs, shown: obs }).view, bedAt(game)(obs));
+  };
+  const over = (act: 1 | 2 | 3, result: "won" | "lost"): GameState => ({ ...stood(act, STOP.rest), screen: { screen: "over", result } });
+
+  it("at each stop its own piece, and none of them the slope's", () => {
+    expect([come(STOP.shop), come(STOP.rest), stood(1, STOP.unknown)].map(at)).toEqual(["shop", "den", "unknown"]);
+  });
+
+  it("in a hunt by its stage, and by whether END TURN as it stands would take her last arm", () => {
+    const { s } = offering(/^order:/);
+    const hurt = { ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: 1 } } };
+    const [well, ill] = [s, hurt].map((x) => bedAt(game)(engine.observe(x)));
+    const { stage } = fallView(engine, s).hunter!;
+    expect(well).toMatchObject({ act: 1, boss: false, stage, dies: false });
+    expect(ill).toMatchObject({ stage, dies: true });
+  });
+
+  it("at a run's end the tune of the depth it was lost at, or the light", () => {
+    expect([at(over(1, "lost")), at(over(2, "lost")), at(over(3, "lost")), at(over(3, "won"))]).toEqual(["blue-lost", "sparks-lost", "bottom-lost", "won"]);
   });
 });
