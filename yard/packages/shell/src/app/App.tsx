@@ -32,7 +32,7 @@ import type { WindowAt } from "../ui/Frame.tsx";
 import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
 import { levelOf } from "../stage/level.ts";
 import { stagePart } from "../stage/Stage.tsx";
-import { PresenceContext } from "../ui/presence.ts";
+import { AlongContext, PartsStood, PresenceContext, carryParts } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
@@ -195,6 +195,10 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   const { Stage } = useParts();
   // A stage that goes says nothing more of who stands where.
   useEffect(() => () => store.setPresent(null), [store]);
+  useLayoutEffect(() => {
+    store.scene = props.scene;
+    return () => void (store.scene = null);
+  }, [store, props.scene]);
   if (Stage === null) return null;
   const skin = store.skin;
   return (
@@ -217,7 +221,12 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
           store.stageApi = api;
         }}
         onPresent={(ids) => store.setPresent(ids)}
+        onAway={(away) => {
+          carryParts(away);
+          store.setAlong(new Set(away.keys()));
+        }}
       />
+      <PartsStood scene={props.scene} />
     </div>
   );
 }
@@ -482,7 +491,9 @@ export function App() {
           {frame !== null && <FrameLine at={frame} />}
           <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
             <PresenceContext.Provider value={present}>
-              <Page box={f} />
+              <AlongContext.Provider value={store.stageAlong()}>
+                <Page box={f} />
+              </AlongContext.Provider>
             </PresenceContext.Provider>
             {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
           </div>

@@ -9,6 +9,7 @@ import type { Act } from "../../../skin/palette.ts";
 import { IN_INK, pooled, veil } from "../skin-cloud.ts";
 import type { Measure, Pt } from "../measure.ts";
 import { clamp, lerp, smooth } from "../measure.ts";
+import { darkOf } from "../end.ts";
 import type { Scene } from "../scene.ts";
 import type { Slot } from "./skin-arms.ts";
 import { FRONT, limb, placeOf, reach, slotsAt } from "./skin-arms.ts";
@@ -18,7 +19,7 @@ type G = CanvasRenderingContext2D;
 export const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];
 
 /** From the last card let go: the arms have drawn the cards in, and they are back behind her. In seconds. */
-const DRAWN = 0.26;
+const DRAWN = 0.2;
 const AFTER = 0.7;
 const LONGEST = 4;
 
@@ -86,6 +87,8 @@ export class InkPainter {
     // The page says she has inked once it has shown it all: until then her arms stay down.
     if (since > AFTER && (told.asleep || since > LONGEST)) this.pour = null;
     const going = this.pour !== null;
+    // While she comes down into the hunt she swims with all eight; they go up where she stays.
+    const comes = s.clock < s.arrives;
     const held = going ? null : told.held;
     const n = going ? this.pour!.n : told.takes;
     while (this.arms.length < n) this.arms.push(arm());
@@ -95,7 +98,7 @@ export class InkPainter {
     const meant = held === null || told.asleep ? -1 : freeArm(told);
     this.arms.forEach((a, i) => {
       const has = inArms[i];
-      const up = going || told.asleep ? 0 : 1;
+      const up = going || told.asleep || comes ? 0 : 1;
       a.upV += (68 * (up - a.up) - 12.5 * a.upV) * dt;
       a.up += a.upV * dt;
       if (since < DRAWN) Object.assign(a, { up: 1 - 0.82 * (since / DRAWN) ** 2, upV: 0 });
@@ -103,8 +106,8 @@ export class InkPainter {
       a.full = has !== undefined && !(going && since > DRAWN);
       a.dusk = ease(a.dusk, told.asleep && !going ? 1 : 0, 5, dt);
       a.grip = ease(a.grip, a.full || i !== meant ? 1 : 0.12, a.full ? 17 : 9, dt);
-      a.low = ease(a.low, going ? 1 : told.asleep ? 0.3 - 0.3 * this.no : 0, going ? 14 : 4.2, dt);
-      a.fill = ease(a.fill, a.full ? 1 : 0, a.full ? 5.5 : 14, dt);
+      a.low = comes ? 1 : ease(a.low, going ? 1 : told.asleep ? 0.3 - 0.3 * this.no : 0, going ? 14 : 4.2, dt);
+      a.fill = ease(a.fill, a.full ? 1 : 0, a.full ? (going ? 17 : 5.5) : 14, dt);
       if (has !== undefined) a.cols = has.as.map((c) => IN_INK[c]);
       a.lit = ease(a.lit, a.full || held === null || told.asleep ? 0 : i === meant ? 1 : 0.3, 12, dt);
       a.told = ease(a.told, i === meant && !a.full ? 1 : 0, 12, dt);
@@ -131,10 +134,10 @@ export class InkPainter {
     this.cards = inArms;
   }
 
-  /** How much of her is there: her arms go with her. */
+  /** How much of her is there: her arms go with her, and let go of all they hold up as she is struck down. */
   private here(s: Scene): number {
     const maren = s.actor("hero");
-    return maren === undefined || maren.gone ? 0 : clamp(1 - 1.6 * maren.dead);
+    return maren === undefined || maren.gone || s.clock < s.arrives ? 0 : clamp(1 - 1.6 * maren.dead) * (1 - clamp(6 * darkOf(maren.end, s.clock)));
   }
 
   /** Under the animals: the ink pooled round her, and her arms behind her head with what they hold up. */
@@ -151,12 +154,12 @@ export class InkPainter {
       if (a.pts.length === 0) return;
       const o = { up: clamp(a.up), clock, side: slot.side, dusk: a.dusk, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, alpha: here };
       const inHand = a.full && this.told.arms[i] === undefined;
-      limb(g, a.pts, a.full && !inHand ? { ...o, to: FRONT + 1 } : o);
+      limb(g, act, a.pts, a.full && !inHand ? { ...o, to: FRONT + 1 } : o);
       if ((a.full && !inHand) || (this.pour !== null && a.low > 0.5)) return;
       const box = placeOf(n - 1 - i, n, m, slot, this.doing(a));
       place(g, act, box, { show: here * clamp(1.4 * (1 - a.low)) * lerp(0.9, 1, clamp(a.up)), lit: a.lit, sleep: a.dusk, deeds: a.deeds, told: a.told, clock });
       if (a.deeds.length === 3 && a.told > 0.02 && this.wild < 0.1) COLOURS.forEach((c, j) => { const q = inPlace(box, j); choice(g, act, c, q, q.r, 0, 0, a.told * here, clock); });
-      limb(g, a.pts, { ...o, from: FRONT });
+      limb(g, act, a.pts, { ...o, from: FRONT });
     });
   }
 
@@ -185,7 +188,7 @@ export class InkPainter {
       const a = this.arms[i];
       if (a === undefined || !a.full || a.pts.length === 0) return;
       const slot = armSlot(n, m, i);
-      limb(g, a.pts, { up: clamp(a.up), clock: this.clock, side: slot.side, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, from: FRONT });
+      limb(g, act, a.pts, { up: clamp(a.up), clock: this.clock, side: slot.side, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, from: FRONT });
       const r = m.phone ? 12 / m.k : 17;
       c.as.forEach((x, j) => choice(g, act, x, { x: slot.x - slot.side * (slot.w * 0.45 - j * r * 1.9), y: slot.y - slot.h * 0.47 }, r, 0.2, 1, a.fill, this.clock));
     });

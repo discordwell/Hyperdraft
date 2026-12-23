@@ -160,9 +160,9 @@ describe("what comes past a card nobody has seen is said ahead", () => {
   });
 
   it("the turn's end, after a strike that draws", () => {
-    const w = new Water({ floor: ["rockfish^6", "krill"], keepsakes: ["ambergris"], food: 2 });
-    const said = ahead(w, "end turn: Rockfish 100 strikes, Krill 101 eats");
-    const drew = said.indexOf("You draw 2 unseen cards.");
+    const w = new Water({ floor: ["krill", "rockfish"], keepsakes: ["ambergris"], food: 2 });
+    const said = ahead(w, "end turn: Krill 100 strikes, Rockfish 101 eats");
+    const drew = said.indexOf("You draw 1 unseen card.");
     expect([drew > 0, said.slice(drew).some((l) => l.startsWith("The hunter's strike reaches you for"))]).toEqual([true, true]);
   });
 
@@ -180,10 +180,9 @@ describe("what comes past a card nobody has seen is said ahead", () => {
   it("and never what the player could not know: a card's name, or a strike hidden by the dark", () => {
     const deck = new Water({ hand: ["sinking"], floor: ["rockfish"], deck: ["moray", "grouper", "goatfish"] });
     expect(ahead(deck, "play Sinking on Rockfish 100").join("\n")).not.toMatch(/Moray|Grouper|Goatfish/);
-    const dark = new Water({ hunt: "a2-first-lamp", floor: ["rockfish"] });
+    const dark = new Water({ hunt: "dark", floor: ["rockfish"] });
     const said = ahead(dark, "end turn: Rockfish 100 guards the hunter's strike");
     expect(said).toContain("A foe whose intent is hidden acts too, and what it does is not told here.");
-    // Little Light, a kin beside it, is no secret.
-    expect(said.join("\n")).not.toMatch(/hunter|Dragonfish|pulls|Rockfish/);
+    expect(said.join("\n")).not.toMatch(/hunter|Rockfish/);
   });
 });

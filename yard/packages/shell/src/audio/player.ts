@@ -108,8 +108,11 @@ const LOG_MAX = 5_000;
 
 /** Drawn loops kept past their page: enough that the pages between two fights draw nothing again. */
 const LOOPS_KEPT = 5;
-/** A dip: how fast the beds sink under a blow, how long they stay, how slowly they come back (time constants, s). */
-const DIP = { down: 0.015, hold: 0.12, up: 0.4 } as const;
+/**
+ * A dip: how fast the beds sink under a blow, how long they stay, how slowly they come back (time constants, s); and how
+ * fast they sink where a page asks for quiet with no blow to cover it.
+ */
+const DIP = { down: 0.015, hold: 0.12, up: 0.4, hush: 0.08 } as const;
 /**
  * The same sound asked for again this soon after itself, at the same pitch, is one of a burst (coins, points, ticks): each
  * stands `step` dB under the one before it, down to `most`, so a burst is no louder than two of them.
@@ -165,11 +168,15 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly sounding = new Set<Voice>();
   /** How deep the beds stand under a blow and until when, so a light blow right after a heavy one lifts them no sooner. */
   private dipped = { dB: 0, until: 0 };
+  /** How far they stand down whatever sounds, dB, for as long as the page asks for it (game.ts `GameAudio.hush`). */
+  private hushed = 0;
   private wanted: readonly string[] = [];
   private soon: readonly string[] = [];
   /** Whether a loop is being drawn ahead of its page. */
   private ahead = false;
   private readonly beds = new Map<string, BedNow>();
+  /** The wanted beds that are over: each stays so until the page asks for it no more (`endBeds`). */
+  private over: ReadonlySet<string> = new Set();
   /** The bed playing that is its page's ground (game.ts `GameAudio.bed`). */
   private ground: string | null = null;
   /** No tune begins before this, on the audio clock: the last ones are going, or a sound wants to be alone. */
@@ -234,6 +241,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     };
     const master = gain(limiter);
     const dip = gain(master);
+    dip.gain.value = dbToGain(-this.hushed);
     this.buses = { master, music: gain(dip), effects: gain(master), ui: gain(master), dip };
     this.applyVolumes();
     void ctx.resume();
@@ -281,6 +289,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.soon = soon;
     if (ids.length === this.wanted.length && ids.every((id, i) => id === this.wanted[i])) return this.drawAhead();
     this.wanted = ids;
+    this.over = new Set(ids.filter((id) => this.over.has(id)));
     if (this.ctx === null) void this.drawEarly();
     this.layBeds();
   }
@@ -303,13 +312,13 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private layBeds(): void {
     if (this.ctx === null) return;
     const [ground] = this.wanted;
-    const drawn = new Set(this.wanted.filter((id) => this.beds.has(id) || this.isDrawn(id)));
+    const drawn = new Set(this.wanted.filter((id) => this.beds.has(id) || this.over.has(id) || this.isDrawn(id)));
     // A layer drawn before the loop it lies on waits for it.
     const there = new Set([...drawn].filter((id) => drawn.has(this.under(id) ?? id)));
     const kept = ground === undefined || there.has(ground) ? null : this.ground;
     for (const id of [...this.beds.keys()]) if (!this.wanted.includes(id) && id !== kept) this.endBed(id, this.mix.crossfadeMs / 1000);
     if (kept === null) this.ground = ground ?? null;
-    for (const id of this.wanted) if (there.has(id) && !this.beds.has(id)) this.startBed(id, this.audio.beds[id]);
+    for (const id of this.wanted) if (there.has(id) && !this.beds.has(id) && !this.over.has(id)) this.startBed(id, this.audio.beds[id]);
     this.sinkGround();
     this.drawAhead();
   }
@@ -361,6 +370,21 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     old.stop(out);
   }
 
+  /** The page's beds are over, whatever plays gone within `over` ms (game.ts `BedHand`). */
+  endBeds(over: number): void {
+    this.over = new Set(this.wanted);
+    if (this.ctx === null) return;
+    for (const id of [...this.beds.keys()]) this.endBed(id, over / 1000);
+    this.drawAhead();
+  }
+
+  /** They are not over after all. */
+  beginAgain(): void {
+    if (this.over.size === 0) return;
+    this.over = new Set();
+    this.layBeds();
+  }
+
   /** A sound that wants to be alone until `until` (game.ts `SoundAsk.alone`): the drawn tunes stop, to begin again after it. */
   private leaveAlone(until: number): void {
     for (const [id, bed] of [...this.beds]) if (id !== this.ground && bed.loop !== null) this.endBed(id, TUNE.stop);
@@ -371,7 +395,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
 
   /** Once the page's own beds play, draws the next loop that will be wanted (`GameAudio.soon`), then the one after it. */
   private drawAhead(): void {
-    if (this.ctx === null || this.ahead || !this.wanted.every((id) => this.beds.has(id))) return;
+    if (this.ctx === null || this.ahead || !this.wanted.every((id) => this.beds.has(id) || this.over.has(id))) return;
     for (const id of this.soon) {
       const bed: AudioBed | undefined = this.audio.beds[id];
       if (bed === undefined || "files" in bed || this.loops.has(id)) continue;
@@ -407,7 +431,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
 
   private startBed(id: string, bed: AudioBed | undefined): void {
     const ctx = this.ctx!;
-    const fade = this.mix.crossfadeMs / 1000;
+    const fade = this.mix.riseMs / 1000;
     const gain = ctx.createGain();
     gain.gain.value = 0;
     gain.connect(this.buses!.music);
@@ -489,7 +513,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const under = bed.layerOf === undefined ? null : (this.beds.get(bed.layerOf)?.loop ?? null);
     const tune = id !== this.ground;
     // A layer that enters is in step by its beat, and begins at its beginning. What goes out meanwhile is in step with it
-    // too: a game that fades slowly (Moult, 2.6 s) does not keep it waiting, only a sound that wants to be alone does.
+    // too: a game that fades slowly (2.6 s, in one) does not keep it waiting, only a sound that wants to be alone does.
     if (under !== null && bed.enters !== undefined) {
       const beats = Math.ceil((Math.max(ctx.currentTime + TUNE.stop, under.from, this.aloneUntil) - under.from) / bed.enters - 1e-6);
       now.loop = { from: under.from + beats * bed.enters };
@@ -559,8 +583,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /**
    * A cue as it lands, with the sounds the table asks of it (pick.ts `soundsOf`): each placed on the audio clock,
    * `lateMs` earlier for a frame that delivered the cue late. A skipped cue stops what sounds. `pace`: how long a ms at
-   * Normal lasts as the replay plays now, half of one at Fast, for a sound that is not `real`. Regression (the lead of
-   * Moult, 2026-12-23): a sound laid behind a blow (`SoundAsk.after`) came, at Fast, as the next thing had begun.
+   * Normal lasts as the replay plays now, half of one at Fast, for a sound that is not `real`. Regression (a game's
+   * lead, 2026-12-23): a sound laid behind a blow (`SoundAsk.after`) came, at Fast, as the next thing had begun.
    * `lasts`: how long the cue lasts as the replay plays now, by the page's clock, for a sound that is to land as it ends.
    */
   onCue(d: Delivered<GameEvent>, asked: readonly Asked[], lateMs: number, pace = 1, lasts = d.dur): void {
@@ -637,14 +661,32 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     return "played";
   }
 
-  /** The beds sink `dB` at `at`, and come back. */
+  /** The beds give way under a sound the game plays itself (game.ts `BedHand`), `after` ms from now. */
+  giveWay(dB: number, after = 0): void {
+    if (this.ctx !== null && dB > 0) this.sink(dB, this.ctx.currentTime + LEAD + after / 1000);
+  }
+
+  /** The beds sink `dB` at `at`, and come back to where the page has them. */
   private sink(dB: number, at: number): void {
-    const deep = at < this.dipped.until ? Math.max(dB, this.dipped.dB) : dB;
+    const deep = Math.max(dB, this.hushed, at < this.dipped.until ? this.dipped.dB : 0);
     this.dipped = { dB: deep, until: at + DIP.hold };
     const dip = this.buses!.dip.gain;
     dip.cancelScheduledValues(at);
     dip.setTargetAtTime(dbToGain(-deep), at, DIP.down);
-    dip.setTargetAtTime(1, at + DIP.hold, DIP.up);
+    dip.setTargetAtTime(dbToGain(-this.hushed), at + DIP.hold, DIP.up);
+  }
+
+  /** The page's beds stand `dB` down from now on (game.ts `GameAudio.hush`); under a blow that has them lower, once it is over. */
+  setHush(dB: number): void {
+    if (dB === this.hushed) return;
+    const lower = dB > this.hushed;
+    this.hushed = dB;
+    if (this.ctx === null) return;
+    const now = this.ctx.currentTime;
+    const at = now < this.dipped.until && dB <= this.dipped.dB ? this.dipped.until : now;
+    const dip = this.buses!.dip.gain;
+    dip.cancelScheduledValues(at);
+    dip.setTargetAtTime(dbToGain(-dB), at, lower ? DIP.hush : DIP.up);
   }
 
   /** A sound dies away from `at`, too fast to hear it end and too slowly to click. */

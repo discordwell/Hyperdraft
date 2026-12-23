@@ -18,9 +18,11 @@ import { PULLEY, allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsM
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
+import { ownHears } from "./own.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
+import { seen } from "./stand.ts";
 import { actWords, playWords } from "./say.ts";
 import { LOOKED, askLooks, costOf, dearest, handOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
 import { PLAYED } from "./verbs/index.ts";
@@ -265,6 +267,7 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   s.playing = { card: uid, to: kind === "trick" ? "discard" : "exhausted" };
   castOnce(es, uid);
   if (kind !== "source") pay(es, s, uid, costNow(es, s, uid, way.way === "young"));
+  seen(es, s, null);
   if (kind === "trick" && s.flags[NEXT_FREE] !== undefined) {
     // One that costs nothing without it leaves it for the next.
     delete s.flags[NEXT_FREE];
@@ -306,11 +309,12 @@ const TAKEN = "turn.taken.";
 function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: Cause): void {
   const again = s.flags["turn.again"] ?? 0;
   delete s.flags["turn.again"];
-  if (keepsakeStatic(es, s, "firsttrick_free") > 0) s.flags[CAST.trick] = 1;
+  const bottle = keepsakeStatic(es, s, "firsttrick_free") > 0 && s.flags[CAST.trick] === undefined ? 1 : 0;
+  if (bottle > 0) s.flags[CAST.trick] = 1;
   // The first OTHER trick of the turn: a trick she holds does not count its own playing.
   const first = s.kept.length > 0 ? keptStatic(es, s, "firstagain", (k) => s.ledger.turn.tricks === (s.flags[`${TAKEN}${k.card}`] ?? 0)) : 0;
   atOnce(es, s, { what: "trick", who: { c: uid }, n: 1, cause });
-  happens(es, s, uid, named, cause, 1 + again + first);
+  happens(es, s, uid, named, cause, 1 + again + first + bottle);
   // Counted once the play is over: one that happens twice is played once.
   const card = cardByUid(es, uid)!;
   if (wordsOf(es.game, card.key, card.tier).on.cast?.some((l) => l.calls.has("comeback")) === true) s.flags[`${PLAYED}${uid}`] = (s.flags[`${PLAYED}${uid}`] ?? 0) + 1;
@@ -328,7 +332,7 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
   const words = wordsOf(es.game, card.key, card.tier);
   if (stays(words)) {
     const before = heldChanges(es, s);
-    // It stays in one of Maren's arms. Twice is two of it.
+    // It stays in one of Maren's arms, and hears what it does as it is played. Twice is two of it.
     for (let i = 0; i < Math.min(times, 9); i++) s.kept.push({ card: uid, key: card.key, tier: card.tier, num: 0 });
     s.flags[`${TAKEN}${uid}`] = 1;
     moveCard(es, s, uid, "floor");
@@ -336,7 +340,6 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
     const after = heldChanges(es, s);
     if (after.rise > before.rise) tell(es, s, FALL_EV.given, after.rise, { cause, gives: "allrise" });
     for (const [c, n] of after.costs) if (n !== before.costs.get(c)) tell(es, s, FALL_EV.given, n, { who: { c }, cause, gives: "costs" });
-    return;
   }
   for (let i = 0; i < Math.min(times, 99); i++) for (const line of words.on.cast ?? []) runLine(es, s, line, { uid }, named, cause);
 }
@@ -503,6 +506,7 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
     toDiscard(es, card as CardUid);
   }
   const times = floorStatic(es, s, "ink_twice") > 0 ? 2 : 1;
+  ownHears(es, s, "inked", clouds.length * times);
   oneThing(es, s, () => {
     for (let i = 0; i < times; i++)
       for (const { card, colours } of clouds) {

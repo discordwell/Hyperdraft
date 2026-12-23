@@ -38,3 +38,26 @@ test("the page that goes fades over the one that comes, which takes a press at o
   await expect.poll(async () => (await now()).kind, { message: "the page that came took the press" }).not.toBe("newRun");
   await expect.poll(async () => ((n) => n.turn === null && n.idle)(await now()), { timeout: 30_000, message: "the turn is over" }).toBe(true);
 });
+
+// Regression (the end of a fight in one game, filmed 2026-12-23): WebKit counted the fade from before the page that came was
+// drawn, so a page whose first frame took as long as its turn cut to it.
+test("the page that goes fades whole over one that is slow to draw", async ({ page }) => {
+  await page.goto("index.html?hooks=1");
+  await page.waitForFunction(() => "__yard" in window);
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+  const left = await page.evaluate(async () => {
+    const root = document.documentElement;
+    const frame = () => new Promise((then) => requestAnimationFrame(then));
+    const fade = () => document.getAnimations().find((a) => (a.effect as KeyframeEffect).pseudoElement === "::view-transition-old(root)");
+    root.style.setProperty("--turn-ms", "300ms", "important");
+    document.querySelector<HTMLElement>('[data-control="new-run"]')!.click();
+    while (document.body.getAttribute("data-page-kind") !== "newRun") await frame();
+    const until = performance.now() + 500;
+    while (performance.now() < until);
+    // What is left of it on the first frames that are seen.
+    for (let i = 0; i < 3; i++) await frame();
+    return 300 - Number(fade()?.currentTime ?? 300);
+  });
+  expect(left, "ms of the fade still to come").toBeGreaterThan(150);
+});

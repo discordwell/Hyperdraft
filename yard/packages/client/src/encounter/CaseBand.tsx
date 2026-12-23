@@ -40,6 +40,7 @@ import type { EncounterModel } from "./model.ts";
 import { PaysList } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
+import { FoundSlip, foundSoFar, strip } from "./Found.tsx";
 
 /**
  * `rewrites`: the steps the Scene's coming move rewrites, each with how many more symbols it will take (its tile wears a
@@ -96,7 +97,11 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const [wide, high] = [ref.current?.offsetWidth ?? 1, ref.current?.offsetHeight ?? 1];
   const large = fit + (Math.min(file.w / wide, file.h / high) - fit) * out;
   const moved = { x: (file.x + (file.w - wide * large) / 2 - box.x) * out, y: (file.y + (file.h - high * large) / 2 - box.y) * out + fx.given() };
+  const told = foundSoFar(band, store.currentSession()?.filled(m.enc.case.id) ?? []);
   return (
+    <>
+    {/* It hangs under the band in its corner, and is gone with it. */}
+    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} />}
     <div
       ref={ref}
       data-band="true"
@@ -159,6 +164,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
         </>
       )}
     </div>
+    </>
   );
 }
 

@@ -80,6 +80,9 @@ const letterOf = (k: number, u: number, px: number): number => Math.max(u * k, p
 /** A size for words and numbers: `u` units, but never under `px` design pixels. */
 export const letter = (m: Measure, u: number, px: number): number => letterOf(m.k, u, px);
 
+/** The size of a rule written under a hunter's life: 14 px or more at the owner's window (2026-12-23), as in the hand. */
+export const ruleLetter = (m: Measure): number => letter(m, 15.2, 11);
+
 /**
  * How big a life stands, in design pixels: as wide as its numbers and its bar, and wider, toward the open water, by what a
  * small screen has no room for in that: a promise, what the dark hides, each status.
@@ -120,24 +123,28 @@ export type Way = { readonly pts: readonly Step[]; readonly len: number };
 
 /** A curve from `S` to `E` by two handles, as points with their direction and their distance along it. */
 export function swimway(S: Pt, a: Pt, b: Pt, E: Pt, n = 34): Way {
-  const at: { x: number; y: number; s: number }[] = [];
-  let s = 0;
-  for (let i = 0; i <= n; i++) {
+  return wayThrough(Array.from({ length: n + 1 }, (_, i) => {
     const t = i / n;
     const u = 1 - t;
-    const x = u * u * u * S.x + 3 * u * u * t * a.x + 3 * u * t * t * b.x + t * t * t * E.x;
-    const y = u * u * u * S.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * E.y;
-    if (i > 0) s += Math.hypot(x - at[i - 1]!.x, y - at[i - 1]!.y);
-    at.push({ x, y, s });
-  }
+    return { x: u * u * u * S.x + 3 * u * u * t * a.x + 3 * u * t * t * b.x + t * t * t * E.x, y: u * u * u * S.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * E.y };
+  }));
+}
+
+/** The way through these places, one after another. */
+export function wayThrough(at: readonly Pt[]): Way {
+  let s = 0;
   const pts = at.map((p, i) => {
-    const q = at[Math.min(n, i + 1)]!;
+    const q = at[Math.min(at.length - 1, i + 1)]!;
     const o = at[Math.max(0, i - 1)]!;
     const d = Math.hypot(q.x - o.x, q.y - o.y) || 1;
-    return { ...p, dx: (q.x - o.x) / d, dy: (q.y - o.y) / d };
+    if (i > 0) s += Math.hypot(p.x - o.x, p.y - o.y);
+    return { x: p.x, y: p.y, s, dx: (q.x - o.x) / d, dy: (q.y - o.y) / d };
   });
   return { pts, len: s };
 }
+
+/** The way straight from one place to another. */
+export const straight = (S: Pt, E: Pt): Way => swimway(S, { x: lerp(S.x, E.x, 0.34), y: lerp(S.y, E.y, 0.34) }, { x: lerp(S.x, E.x, 0.67), y: lerp(S.y, E.y, 0.67) }, E, 6);
 
 /** The point `s` along a way. */
 export function along(way: Way, s: number): Step {
@@ -167,5 +174,7 @@ export function reachX(way: Way, x: number): number {
 export const nearWay = (way: Way, p: Pt): number => way.pts.reduce((best, q) => Math.min(best, Math.hypot(q.x - p.x, q.y - p.y)), Infinity);
 
 /** What an animal strikes with, facing left, from its middle and in its own heights: its foremost point as it strikes, and the end of its tail. */
-export type Fore = { readonly at: Pt; readonly tail: Pt };
-export const FORE: Fore = { at: { x: -0.8, y: 0 }, tail: { x: 0.8, y: 0 } };
+export type Fore = { readonly at: Pt; readonly tail: Pt; /** Its foremost once its jaws have shut (`SHUT`). */ readonly shut: Pt };
+export const FORE: Fore = { at: { x: -0.8, y: 0 }, tail: { x: 0.8, y: 0 }, shut: { x: -0.8, y: 0 } };
+/** How much of its strike an animal's drawing still has as its jaws have shut. */
+export const SHUT = 0.2;
