@@ -91,6 +91,12 @@ describe("the fight's page on its first turn", () => {
     for (const x of [zone(ZONE.discard), zone(ZONE.played), zone(ZONE.exhausted), UNDO]) expect(stands(then, x)!.place, x).toBe(stands(first, x)!.place);
   });
 
+  it("draws no empty place for the cards to play in a deal that counts them, whose number is said over it", () => {
+    const first = page(opened("fight-deal"), 1440, 900, "desk");
+    expect(first).toContain("data-play-left");
+    expect(stands(first, zone(ZONE.played))!.seen).toBe(false);
+  });
+
   it("draws neither its one pile of cards gone by nor UNDO on a phone, and the pile once a card is out", () => {
     const store = opened("fight");
     const first = page(store, 844, 390, "phone");
