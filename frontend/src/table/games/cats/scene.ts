@@ -25,7 +25,7 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
   const loser: Who = winner === 'you' ? 'foe' : 'you', layer = layerOf(room), px = at.k * at.s, breed: Breed = best.breed;
   const from = at.stand[winner], to = at.stand[loser], way = Math.sign(to.x - from.x), mid = breed === 'scrappy' ? (from.x + to.x) / 2 : to.x, chest = to.y - 62 * at.standU * at.s;
   const pan = panOf(mid, at), theirs = winner === 'foe';
-  const on = still() ? 0 : 0.001; // where nothing moves nothing is waited for
+  const on = still() ? 0.0004 : 0.001; // where nothing moves it is decided sooner, and is heard in the same order
   const heard: Parameters<typeof say>[] = [];
   heard.push(['crouch', { pan: panOf(from.x, at), theirs }]);
   heard.push([breed === 'sneaky' ? 'slink' : 'swipe', { after: Math.max(0, bout.hits[0] * on - (breed === 'sneaky' ? 0.48 : 0.11)), pan, theirs, gain: -4 + 4 * hard }]);
@@ -37,7 +37,7 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
     if (last && hard > 0.3) burst(layer, { ...flies, shape: 'spark', n: Math.round(2 + 6 * hard), ink: ['#fff6d8', '#ffd978'], wide: 170, far: (110 + 130 * hard) * px, sinks: 10 * px, size: 0.55 * Math.max(0.6, px), ms: 420 });
     if (last && hard > 0.2) burst(layer, { x: to.x, y: to.y - 6 * px, way: -90, wide: 170, shape: 'puff', n: Math.round(2 + 4 * hard), ink: ['#fbf4e2', '#e6d6ba'], far: 80 * px, sinks: -12 * px, size: 0.8 * Math.max(0.6, px), ms: 620, after: ms + bout.hold + 250 });
     shakes(room, (last ? 1 + 8 * hard : 1.6) * Math.max(0.6, px), way, ms);
-    heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -7 + 7 * hard : -9, pan, theirs }]);
+    heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -5 + 5 * hard : -6.5, pan, theirs }]);
     if (last && hard > 0.78) heard.push(['slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs }]);
   });
   const decided = bout.hits[bout.hits.length - 1];
@@ -122,9 +122,9 @@ export function outOfBasket(thing: HTMLElement, at: Layout): Animation | null {
 
 /** Whose turn it is stirs: your cats bob up one after another, or the ears behind the hedge do. */
 export function turnScene(room: Element | null, yours: boolean): void {
-  say(yours ? 'turn' : 'theirs', { after: yours ? 0.18 : 0 });
+  say(yours ? 'turn' : 'theirs', { after: yours ? 0.18 : 0.32 }); // theirs once your cat has jumped
   if (!yours) {
-    room?.querySelectorAll('.cats-ears').forEach((ears, i) => moves(ears, [{ transform: 'none' }, { transform: 'translateY(-26%)', offset: 0.4 }, { transform: 'none' }], 380, { delay: i * 55, easing: 'ease-in-out' }));
+    room?.querySelectorAll('.cats-ears').forEach((ears, i) => moves(ears, [{ transform: 'none' }, { transform: 'translateY(-26%)', offset: 0.4 }, { transform: 'none' }], 380, { delay: 300 + i * 55, easing: 'ease-in-out' }));
     return;
   }
   const hand = [...(room?.querySelectorAll<HTMLElement>('.cats-thing[data-where=hand]') ?? [])].sort((a, b) => a.offsetLeft - b.offsetLeft);

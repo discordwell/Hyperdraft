@@ -25,6 +25,32 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
     const was = num(c?.[key]);
     return was === null || !SIDES.some((s) => board[s].floor.includes(of)) ? {} : { [`${of}.${key}`]: was + by };
   };
+  /** The two blows of a clash have been shown with it. */
+  const ofClash = (i: number): boolean => {
+    const r = all[i], clash = [all[i - 1], all[i - 2]].find((c) => c?.what === 'clash');
+    return !!clash && ((r.id === clash.blocker && r.n === clash.there) || (r.id === clash.attacker && r.n === clash.back));
+  };
+  /** What happens to several at once is one beat, not one after another: they who share this one, or null when an earlier one has told it. */
+  const together = (like: (r: Raw, i: number) => boolean): string[] | null => {
+    const stands = (i: number) => i >= 0 && i < all.length && SIDES.some((s) => board[s].floor.includes(all[i].id ?? '')) && like(all[i], i);
+    let from = at;
+    while (stands(from - 1)) from--;
+    for (;;) {
+      const ids = [all[from].id!];
+      while (stands(from + ids.length) && !ids.includes(all[from + ids.length].id!)) ids.push(all[from + ids.length].id!);
+      if (from === at) return ids;
+      if (at < from + ids.length) return null;
+      from += ids.length;
+    }
+  };
+  const dies = (r: Raw) => r.what === 'leave' && r.to !== 'hand' && !r.into, due = (r: Raw) => r.what === 'capital' && r.why === 'due';
+  const sideOf = (r: Raw) => (board.cards[r.id ?? ''] as Card | undefined)?.side;
+  /** Those of one side who die together burst together, and their Debt is paid together: the events of it that follow this one, or go before it. */
+  const falling = (whose: Who, from: number, step: 1 | -1): Raw[] => {
+    const row: Raw[] = [];
+    for (let i = from + step; all[i] && (dies(all[i]) ? sideOf(all[i]) === whose : due(all[i]) && all[i].seat === whose); i += step) row.push(all[i]);
+    return row;
+  };
   switch (raw.what) {
     case 'play': {
       // An order goes to what it is for. (A Trader and a fixture come to stand, and need no throw.)
@@ -33,7 +59,8 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
       const stands = (t: unknown): t is string => typeof t === 'string' && SIDES.some((s) => board[s].floor.includes(t) || board[s].fixtures.includes(t) || board[s].face_down.includes(t));
       const hit = all.slice(at + 1).filter((r) => /^(hurt|debt|leave|now|grow|take)$/.test(r.what ?? '')).map((r) => r.id);
       const seats = all.slice(at + 1).filter((r) => r.what === 'capital').map((r) => r.seat as string);
-      const aims = [raw.aims as unknown[], hit].map((ids) => [...new Set((ids ?? []).filter(stands))]).find((ids) => ids.length) ?? [...new Set(seats)];
+      const rate = !(raw.aims as unknown[] | undefined)?.length && all.slice(at + 1).some((r) => r.what === 'rate' || r.what === 'tape'); // the weather is thrown at the weather
+      const aims = rate ? ['tape'] : [raw.aims as unknown[], hit].map((ids) => [...new Set((ids ?? []).filter(stands))]).find((ids) => ids.length) ?? [...new Set(seats)];
       return aims.length ? { kind: 'throw', thrown: its.draw, at: aims, lasts: 0.9 } : null;
     }
     case 'clash': {
@@ -41,21 +68,28 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
       return { kind: 'blow', striker: a, struck: b, dealt: Number(raw.there), back: Number(raw.back), says: line(`${named(a)} hits ${named(b)} for ${raw.there}${Number(raw.back) > 0 ? ` and takes ${raw.back}` : ''}`), set: { ...more(b, 'health', -Number(raw.there)), ...more(a, 'health', -Number(raw.back)) } };
     }
     case 'hurt': {
-      // The two blows of a clash have been shown with it.
-      const clash = [all[at - 1], all[at - 2]].find((r) => r?.what === 'clash');
-      const its = clash && ((id === clash.blocker && n === clash.there) || (id === clash.attacker && n === clash.back));
-      if (its || !home) return null;
-      return { kind: 'hurt', source: raw.by && raw.by !== id ? raw.by : null, targets: [id], set: more(id, 'health', -n), says: line(`${named(id)} takes ${n} damage`) };
+      if (ofClash(at) || !home) return null;
+      const ids = together((r, i) => r.what === 'hurt' && r.by === raw.by && !ofClash(i));
+      if (!ids) return null;
+      const of = (i: number) => Number(all[at + i].n);
+      const says = ids.every((_, i) => of(i) === n) ? `${both(ids)} ${ids.length > 1 ? 'take' : 'takes'} ${n} damage` : ids.map((c, i) => `${named(c)} takes ${of(i)} damage`).join('; ');
+      return { kind: 'hurt', source: raw.by && !ids.includes(raw.by) ? raw.by : null, targets: ids, set: Object.assign({}, ...ids.map((c, i) => more(c, 'health', -of(i)))), says: line(says) };
     }
     case 'capital': {
+      if (due(raw)) {
+        if (falling(seat, at, -1).some(due)) return null;
+        const paid = [raw, ...falling(seat, at, 1).filter(due)], sum = paid.reduce((all, r) => all - Number(r.n), 0);
+        const { capital, capital_after_bill: left } = board[seat];
+        return { kind: 'capital', source: seat, targets: [seat], set: { [`${seat}.capital`]: Math.max(0, capital - sum), [`${seat}.capital_after_bill`]: left - sum }, good: false, by: seat, says: `loses ${sum} Capital for the Debt of ${both(paid.map((r) => r.by!))}`, lost: sum, ends: endsIt(board, seat, sum) };
+      }
       const left = board[seat].capital_after_bill;
       const set = { [`${seat}.capital`]: Math.max(0, board[seat].capital + n), ...(raw.why === 'rate' ? { [`${seat}.bill`]: 0 } : { [`${seat}.capital_after_bill`]: left + n }) };
       if (raw.why === 'attack') return { kind: 'blow', striker: raw.by, struck: seat, dealt: -n, ends: endsIt(board, seat, -n), set, by: seat, says: `loses ${-n} Capital to ${named(raw.by)}` };
       const it = board.cards[raw.by ?? ''] as Card | undefined;
-      const card = raw.why && !/^(rate|due|dry|gain)$/.test(raw.why as string); // the card that does it: named, and seen to do it while it stands there
+      const card = raw.why && !/^(rate|dry|gain)$/.test(raw.why as string); // the card that does it: named, and seen to do it while it stands there
       const source = it && SIDES.some((s) => board[s].floor.includes(raw.by!)) ? raw.by! : null;
-      const why = raw.why === 'due' ? ` for the Debt of ${named(raw.by)}` : raw.why === 'dry' ? ': no card left to draw' : card ? ` to ${source ? named(source) : String(raw.why)}` : source ? ` from ${named(source)}` : '';
-      const debt = raw.why === 'rate' || raw.why === 'due'; // its red slips have flown there: no line is drawn to say who did it
+      const why = raw.why === 'dry' ? ': no card left to draw' : card ? ` to ${source ? named(source) : String(raw.why)}` : source ? ` from ${named(source)}` : '';
+      const debt = raw.why === 'rate'; // its red slips have flown there: no line is drawn to say who did it
       const says = raw.why === 'rate' ? `pays the bill of ${-n} Capital` : `${n > 0 ? 'gains' : 'loses'} ${Math.abs(n)} Capital${why}`;
       const words = raw.why === 'dry' ? 'No cards left' : undefined;
       return { kind: raw.why === 'rate' ? 'bill' : 'capital', source: debt ? seat : source, targets: [seat], set, words, good: n > 0, by: seat, says, lost: Math.max(0, -n), ends: n < 0 && endsIt(board, seat, -n) };
@@ -70,10 +104,11 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
     }
     case 'grow':
     case 'now': {
-      if (!home) return null;
+      const ids = home ? together((r) => r.what === raw.what && r.attack === raw.attack && r.health === raw.health) : null;
+      if (!home || !ids) return null;
       const joined = all.slice(0, at).filter((r) => r.what === 'leave' && r.into === id).map((r) => r.id);
       const by = [raw.attack, raw.health].map((v) => `${Number(v) < 0 ? '−' : '+'}${Math.abs(Number(v))}`).join('/');
-      return { kind: 'grow', targets: [id], good: true, says: by === '+0/+0' ? null : line(`${named(id)} gets ${by}${raw.what === 'now' ? ' this turn' : ''}`), set: { ...more(id, 'attack', Number(raw.attack)), ...more(id, 'health', Number(raw.health)), ...(joined.length ? { [`${home}.floor`]: board[home].floor.filter((c) => !joined.includes(c)) } : {}) } };
+      return { kind: 'grow', targets: ids, good: true, says: by === '+0/+0' ? null : line(`${both(ids)} ${ids.length > 1 ? 'get' : 'gets'} ${by}${raw.what === 'now' ? ' this turn' : ''}`), set: { ...Object.assign({}, ...ids.map((c) => ({ ...more(c, 'attack', Number(raw.attack)), ...more(c, 'health', Number(raw.health)) }))), ...(joined.length ? { [`${home}.floor`]: board[home].floor.filter((c) => !joined.includes(c)) } : {}) } };
     }
     case 'come': {
       const now = step.board.cards[id];
@@ -91,8 +126,8 @@ export function beat(raw: Raw, board: FinanceBoard, step: Step<FinanceBoard>): B
         return { kind: 'home', targets: back, words: 'Back to hand', burst: lost, owes, to: home, lasts: owes.length ? 1.25 : 1, says: line(said.filter(Boolean).join('; ')), set: { [`${home}.floor`]: board[home].floor.filter((c) => !go.includes(c)) } };
       }
       if (raw.into) return { kind: 'join', joins: id, into: raw.into, says: line(`${named(id)} becomes one with ${named(raw.into)}`), lasts: 1.1 }; // it goes in there; the board of the next beat is without it
-      const owes = debts([id]);
-      return { kind: 'burst', burst: [id], owes, to: home, lasts: owes.length ? 1.25 : 1, says: line(`${named(id)} dies`), set: { [`${home}.floor`]: board[home].floor.filter((c) => c !== id) } };
+      const go = [id, ...falling(home, at, 1).filter(dies).map((r) => r.id!)], owes = debts(go);
+      return { kind: 'burst', burst: go, owes, to: home, lasts: (owes.length ? 1.25 : 1) + 0.14 * (go.length - 1), says: line(`${both(go)} ${go.length > 1 ? 'die' : 'dies'}`), set: { [`${home}.floor`]: board[home].floor.filter((c) => !go.includes(c)) } };
     }
     case 'take':
       if (!home || home === seat) return null;

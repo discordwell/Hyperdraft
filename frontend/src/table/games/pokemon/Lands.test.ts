@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import recorded from '../../recorded/pokemon.json';
 import type { Beat, Step } from '../../types';
-import { comesDown, energyCame, handCame, monCame } from './arrive';
+import { comesDown, energyCame, handCame, monCame, usedUp } from './arrive';
 import sound from './sound';
 import type { PokemonBoard } from './types';
 
@@ -19,6 +19,10 @@ it('knows the Energy that has come to a Pokémon, and where from', () => {
   const thrown = { ...board, you: { ...board.you, discard: [...board.you.discard, 'old-energy'] } };
   expect(energyCame(thrown, withEnergy(thrown, 'old-energy'))[0].from).toBe('discard');
   expect(energyCame(board, board)).toEqual([]);
+  // Energy Switch took it from one Pokémon to another without a sound or a way (2026-12-23).
+  const at = (b: PokemonBoard, on: string, energy: { id: string; type: 'Lightning' }[]) => ({ ...b, cards: { ...b.cards, [on]: { ...b.cards[on], energy } } });
+  const one = [{ id: 'moved', type: 'Lightning' as const }];
+  expect(energyCame(at(at(board, mine, one), theirs, []), at(at(board, mine, []), theirs, one))).toEqual([{ id: 'moved', type: 'Lightning', on: theirs, from: 'mon', off: mine }]);
   expect(monCame({ ...board, you: { ...board.you, active: null } }, board)).toEqual([mine]);
 });
 
@@ -67,4 +71,17 @@ it('knows where your new cards come from, and lets what is drawn be heard', () =
   expect(settles(1, [])).toEqual(['draw']);
   expect(settles(4, [{ kind: 'discard', seat: 'foe', n: 1 }])).toEqual(['deal', 'deal', 'deal', 'deal']);
   expect(settles(1, [prize])).toEqual([]);
+});
+
+it('knows an Item or a Supporter you have used up, and no card that is only thrown away', () => {
+  const id = board.you.hand.find((c) => board.cards[c]?.kind === 'Item' || board.cards[c]?.kind === 'Supporter') ?? 'an-item';
+  const held = { ...board, you: { ...board.you, hand: [...board.you.hand.filter((c) => c !== id), id] }, cards: { ...board.cards, [id]: { ...board.cards[id], kind: 'Item' as const } } };
+  const after = { ...held, you: { ...held.you, hand: held.you.hand.filter((c) => c !== id), discard: [...held.you.discard, id] } };
+  expect(usedUp(held, after, { source: id, by: 'you' })).toBe('Item');
+  expect(usedUp(held, after, { source: 'another', by: 'you' })).toBeNull();
+  expect(usedUp(held, after, { source: id, by: 'foe' })).toBeNull();
+  expect(usedUp(after, after, { source: id, by: 'you' })).toBeNull();
+  const told = (is: 'move' | 'beat', beats: object[]) => sound.hears({ is, step: { ...step(beats, 'play'), source: id }, beat: null, before: held, after, theirs: false, usual: [] })?.map((c) => c.voice) ?? [];
+  expect([told('move', []), told('beat', [])]).toEqual([[], ['item']]);
+  expect([told('move', [{ kind: 'draw', seat: 'foe', n: 6 }]), told('beat', [{ kind: 'draw', seat: 'foe', n: 6 }])]).toEqual([['item'], []]); // it shines, and then its work is seen
 });

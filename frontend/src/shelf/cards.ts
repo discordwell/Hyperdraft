@@ -22,38 +22,38 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'Polish: your first hand is let down card by card', at: '2026-12-23T07:46:00Z' } },
+    news: { said: 'New: a first lesson at the fire, and closer decks', at: '2026-12-23T09:06:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Polish: hear the loom, the shears and the fire.', at: '2026-12-23T07:45:00Z' } },
+    news: { said: 'Polish: a spell strikes where you stick the needle', at: '2026-12-23T09:25:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Polish: tear the packs, drag your picks, hear them.', at: '2026-12-23T08:05:00Z' } },
+    news: { said: 'Polish: tear the packs, drag your picks, hear them.', at: '2026-12-23T08:12:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
-    news: { said: 'Polish: your turn comes over the court as light', at: '2026-12-23T07:55:00Z' } },
+    news: { said: 'Polish: a spell flies to its place and works', at: '2026-12-23T08:43:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Polish: blows land hard, and the fallen burn', at: '2026-12-23T07:10:00Z' } },
+    news: { said: 'Polish: what has grown stands in the light first', at: '2026-12-23T09:05:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Polish: cards are dealt, and the end has its moment', at: '2026-12-23T07:38:00Z' } },
+    news: { said: 'Polish: a blocked attack glances off a pane of light', at: '2026-12-23T08:52:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
-    news: { said: 'Polish: light falls on whose turn it is', at: '2026-12-23T07:11:00Z' } },
+    news: { said: 'New: a first lesson, up to the first night', at: '2026-12-23T09:02:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'Polish: the losing house goes dark. Five have new cats', at: '2026-12-23T07:45:00Z' } },
+    news: { said: 'New: a first lesson; points come home with the cats', at: '2026-12-23T09:22:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Polish: hear the torpedo leave; fish flee where it lands', at: '2026-12-23T07:45:00Z' } },
+    news: { said: 'New: a first lesson; their cards turn into boats', at: '2026-12-23T08:22:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Polish: doors give way, and you hear them', at: '2026-12-23T07:51:00Z' } },
+    news: { said: 'New: a first lesson. A beaten crew goes under', at: '2026-12-23T09:02:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'New: a first lesson on the table; robots land hard', at: '2026-12-23T07:50:00Z' } },
+    news: { said: 'Polish: small robots drop from the roof, and dust flies', at: '2026-12-23T09:12:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Polish: Traders land limp, then fill with air', at: '2026-12-23T07:51:00Z' } },
+    news: { said: 'New: a first lesson; two Cash on day one', at: '2026-12-23T09:05:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
-const SHARED: News = { said: 'Polish: light shows whose turn it is', at: '2026-12-23T08:05:00Z' };
+const SHARED: News = { said: 'Polish: light shows whose turn it is', at: '2026-12-23T08:12:00Z' };
 export const CARD_GAMES: readonly CardGame[] = GAMES.map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box

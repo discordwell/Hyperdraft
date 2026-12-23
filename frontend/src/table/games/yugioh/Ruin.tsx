@@ -11,7 +11,7 @@ import { fall } from './Shards';
 import { panOf, useCourt } from './Slab';
 import type { DuelBoard, Side } from './types';
 
-const FIRST = 300, ALL_WITHIN = 900, TOLD = 2000;
+const FIRST = 300, ALL_WITHIN = 900, EACH = 150, TOLD = 1250;
 const PLAIN = 1300; // the frame's own time
 
 /** Whose life is gone on this board; null when the match goes on or ended in another way. */
@@ -20,7 +20,8 @@ export const fallen = (board: DuelBoard, over: unknown): Side | null => (!over ?
 /** How long the board shows the end before the last page comes over it. */
 export function ends(steps: readonly Step<DuelBoard>[]): number {
   const last = steps[steps.length - 1]?.board;
-  return last && !still() && fallen(last, true) ? TOLD : PLAIN;
+  const who = last && !still() ? fallen(last, true) : null;
+  return who ? TOLD + Math.min(ALL_WITHIN, EACH * [...last![who].monsters, ...last![who].backs].filter(Boolean).length) : PLAIN;
 }
 
 /** The cracks in the floor, wide where the blow fell and thin at their ends, as one path on the page. */
@@ -71,7 +72,7 @@ export function Ruin() {
     // The cord between a card and the monster it holds goes with the first of the two.
     const cords = (el: HTMLElement) => here.querySelectorAll<SVGElement>(`.yg-cords path[data-ties~="${el.dataset.thing}"]`);
     const loose = (el: HTMLElement) => cords(el).forEach((c) => { c.style.opacity = '0'; });
-    const each = Math.min(150, ALL_WITHIN / Math.max(1, blocks.length));
+    const each = Math.min(EACH, ALL_WITHIN / Math.max(1, blocks.length));
     const timers = shown ? blocks.map(({ el }, i) => setTimeout(() => {
       const r = el.getBoundingClientRect();
       say('fall', { gain: -5, pan: panOf(court, r.left + r.width / 2 - base.left) });

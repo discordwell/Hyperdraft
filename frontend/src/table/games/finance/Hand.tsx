@@ -13,7 +13,7 @@ function Waiting({ id }: { id: string }) {
   const s = sprite(card.draw);
   const dear = (card.cost ?? 0) > board.you.cash;
   return (
-    <div className="fi-waiting" data-dear={dear ? '' : undefined}>
+    <div className="fi-waiting" data-kind={card.kind} data-dear={dear ? '' : undefined}>
       <i className="fi-string" />
       <span className="fi-waiting-air" style={{ aspectRatio: `${s.w} / ${s.h}` }}><Fitted name={card.draw} /></span>
       {card.kind === 'trader' && (

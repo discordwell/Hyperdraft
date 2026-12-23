@@ -152,7 +152,7 @@ function Struck({ beat, strike, ms }: { beat: PkBeat; strike: Strike; ms: number
 /** It hits: for a moment nothing moves; then the target gives way in the direction of the blow, and the court with it when it was a great one. */
 function Blow({ beat }: { beat: PkBeat }) {
   const { el, board } = usePlay<PokemonBoard>();
-  const spot = useSpot(`thing:${beat.on}`);
+  const spot = useSpot(`thing:${beat.on}`), from = useSpot(`thing:${beat.by}`);
   const n = beat.n ?? 0, hard = weight(n);
   useLayoutEffect(() => {
     const by = beat.by ? el(`thing:${beat.by}`) : null;
@@ -178,12 +178,25 @@ function Blow({ beat }: { beat: PkBeat }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!spot) return null;
+  if (!n) return <Guarded at={spot} type={beat.type ?? 'Colorless'} side={from && from.x > spot.x ? 1 : -1} />;
   const yours = !!beat.on && (beat.on === board.you.active || board.you.bench.includes(beat.on));
   return (
     <>
       {yours && n > 50 && !still() && <i className="pk-ow" style={{ '--hard': hard } as CSSProperties} />}
       <Burst at={spot} type={beat.type ?? 'Colorless'} words={`${n}`} hard={hard} note={beat.weak && n ? '×2' : undefined} />
     </>
+  );
+}
+
+/** Nothing gets through: a pane stands before the card for a moment, and what came glances off it to the side it came from. */
+function Guarded({ at, type, side }: { at: { x: number; y: number; w: number; h: number }; type: Type; side: 1 | -1 }) {
+  return (
+    <div className="pk-burst pk-guard" style={{ left: at.x, top: at.y, '--w': `${at.w}px`, '--h': `${at.h}px`, '--side': side, '--big': 0.62, '--bead': COLOURS[type], '--late': '0s' } as CSSProperties}>
+      <u className="pk-pane" />
+      <u className="pk-wave" /><u className="pk-wave" style={{ animationDelay: '.09s' }} />
+      {Array.from({ length: 7 }, (_, i) => <i key={i} style={{ '--dx': side * (0.75 + ((i * 37) % 10) / 14), '--dy': (i - 3) * 0.22, '--s': 0.55 + ((i * 53) % 10) / 20, '--r': `${(i * 71) % 180}deg` } as CSSProperties}><Glyph type={type} /></i>)}
+      <b>0</b>
+    </div>
   );
 }
 
@@ -231,7 +244,7 @@ function Fall({ beat }: { beat: PkBeat }) {
   return <div ref={box} className="pk-fell"><div className="pk-out" style={{ left: spot.x, top: spot.y }}>KO</div></div>;
 }
 
-/** Cards that go from one place to another, their backs up unless they may be seen. */
+/** Cards that go from one place to another, their backs up unless they may be seen. With less motion a Prize card lies in the middle meanwhile. */
 function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: PkBeat; big?: boolean }) {
   const { el } = usePlay();
   const box = useRef<HTMLDivElement>(null);
@@ -246,7 +259,8 @@ function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: 
     [...box.current.children].forEach((card, i, all) => {
       if (typeof card.animate !== 'function') return;
       const side = (i - (all.length - 1) / 2) * 60;
-      const steps: Keyframe[] = big
+      const lies = { transform: `translate(${centre.x + side * 2.6}px, ${centre.y}px) translate(-50%, -50%) scale(1.15)` };
+      const steps: Keyframe[] = still() ? [lies, lies] : big
         ? [{ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(.35)`, opacity: 1 },
           { transform: `translate(${centre.x + side * 2.6}px, ${centre.y}px) translate(-50%, -50%) scale(1.15)`, opacity: 1, offset: 0.45 },
           { transform: `translate(${centre.x + side * 2.6}px, ${centre.y}px) translate(-50%, -50%) scale(1.15)`, opacity: 1, offset: 0.7 },
@@ -257,6 +271,7 @@ function Fly({ from, to, beat, big = false }: { from: string; to: string; beat: 
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  if (still() && !big) return null; // the piles and the hand say it
   return <div ref={box} className="pk-flying">{cards.map((art, i) => <div key={i}>{art ? <img src={pic(art, 200)} alt="" /> : <Back />}</div>)}</div>;
 }
 
