@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { say } from '../../audio';
 import type { BoardProps } from '../../module';
-import type { Move } from '../../types';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { rung, type Rect, type Site } from './plan';
+import { useLeaving } from './useLeaving';
 import { useCarry } from './useCarry';
-import { moveAt, placeNumber, placesOf, type Run, type Scp } from './types';
+import { breaksIn, moveAt, placeNumber, placesOf, type Run, type Scp } from './types';
 
 /** `gone`: up and in; until then they wait on the ladder. */
 export interface Climb {
@@ -20,8 +20,8 @@ const WAY_MS = 230;
 /** Where they are off to, by what is held, pointed out, announced or under way. Whoever wants no movement sees them stay. */
 function useClimb(carrying: boolean): Climb | null {
   const { board, table, aimed, marked, sent } = usePlay<Scp>(), meant = useRef<number | null>(null), calm = still();
-  const run = (m: Pick<Move, 'kind' | 'placement'> | null | undefined) => (m?.kind === 'run' && m.placement !== null ? placeNumber(m.placement) : null);
-  if (!sent) meant.current = run(table.coming) ?? run(carrying ? aimed : marked);
+  const move = carrying ? aimed : marked, to = breaksIn({ ...table, board }) ?? (move?.kind === 'run' ? move.placement : null);
+  if (!sent) meant.current = to === null ? null : placeNumber(to);
   const place = board.run ? placeNumber(board.run.place) : meant.current, gone = !!board.run || (sent && place !== null), climbs = place !== null && !calm && !table.lookingBack;
   const at = climbs ? `${place} ${gone}` : null, was = useRef(at);
   useEffect(() => {
@@ -46,6 +46,8 @@ export function useArrived(run: Run | null, { lookingBack, pace }: BoardProps<Sc
 
 export interface Climber {
   climb: Climb | null;
+  /** They are out of the drain, or on their way back to it. */
+  out: boolean;
   /** Who goes first, and whom to pull: any of them can be taken by hand to where a match would go. */
   first: string | undefined;
   lift: (id: string, e: React.PointerEvent<HTMLElement>) => void;
@@ -56,10 +58,11 @@ export function useCrew(people: string[], lit: boolean): Climber {
   const { table } = usePlay<Scp>(), [pulled, setPulled] = useState<string | null>(null);
   const { at, take } = useCarry((under) => moveAt(table.moves, under));
   const climb = useClimb(lit || at !== null), last = useRef<string | null>(null);
+  const out = useLeaving(climb, 480).shown !== null;
   if (at) last.current = pulled;
   else if (!climb) last.current = null;
   return {
-    climb, first: last.current && people.includes(last.current) ? last.current : people[0],
+    climb, out, first: last.current && people.includes(last.current) ? last.current : people[0],
     held: at && !climb && pulled ? { id: pulled, x: at.x - at.from.x, y: at.y - at.from.y } : null,
     lift: (id, e) => {
       setPulled(id);

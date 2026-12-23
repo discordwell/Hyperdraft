@@ -126,6 +126,11 @@ export const priceIn = (label: string): number | null => {
   return at ? Number(at[1]) : null;
 };
 
+/** The break-in the other side is about to make, or in: once it is over the rest of its step is told without it. */
+export function breaksIn({ coming, beats, board }: { coming: { kind: string | null; placement: string | null } | null; beats: readonly { kind: string }[]; board: Pick<Scp, 'run'> }): string | null {
+  return coming?.kind === 'run' && (board.run !== null || !beats.some((b) => ['run', 'open', 'back', 'reveal'].includes(b.kind))) ? coming.placement : null;
+}
+
 /** The place a point is over, and the move a match, a lamp or one of the crew makes there. */
 export function moveAt(moves: readonly Move[], under: Element | null): Move | null {
   const own = under?.closest<HTMLElement>('[data-move]')?.dataset.move;
