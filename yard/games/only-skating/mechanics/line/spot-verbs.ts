@@ -184,7 +184,7 @@ export function useMark(s: LineState, m: ActMark): void {
 }
 
 /** What the place does, as the source of its blows. */
-const PLACE: EffectSource = { src: "module", id: LINE };
+export const PLACE: EffectSource = { src: "module", id: LINE };
 
 /** The place hits one of them, or her. Block meets it as it meets any hit. */
 export const placeHits = (es: EncSim, uid: number, n: number): void => {

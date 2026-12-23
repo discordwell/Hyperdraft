@@ -6,7 +6,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { forecastTurn } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
-import { FIST, STARES } from "../mechanics/line/spots-hard.ts";
+import { FIST, NOISE, STARES } from "../mechanics/line/spots-hard.ts";
 import { edit, endTurn, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { lineFor, spotFight, trickNow, unhurt, viewOf } from "./helpers/spots.ts";
@@ -63,6 +63,35 @@ describe("The Oathless: the stone hand", () => {
     });
     const won = endTurn(game, last, `land:${read(game, last).enc.enemies[0]!.uid as number}`).state;
     expect([won.screen.screen, lost(last, won)]).toEqual(["reward", 0]);
+  });
+});
+
+describe("The Teeming, Grown: what is awake in the pit", () => {
+  const S = quiet("a2-road");
+  const crawlers = (s: GameState): number => read(game, s).enc.enemies.length;
+  const calm = (s: GameState): GameState => edit(game, s, (es) => void (lineIn(game, es.state).spot.trick!.n = 0));
+
+  it("wakes one for every six tricks of a turn: each bites her as the turn ends, and climbs up beside the others", () => {
+    for (const [n, up] of [[5, 0], [6, 1], [12, 2]] as const) {
+      const s = bare(tricks(S, n));
+      expect([n, lost(s, ride(s)) - lost(s, ride(calm(s)))]).toEqual([n, up * NOISE.hard]);
+      expect([n, crawlers(ride(s))]).toEqual([n, crawlers(S) + up]);
+      expect([n, board(s).chalked]).toEqual([n, [up * NOISE.hard || null]]);
+    }
+  });
+
+  it("holds no more of them than there is beam, and those who found no place bite all the same", () => {
+    const s = bare(tricks(S, 24));
+    expect(crawlers(ride(s))).toBe(5);
+    expect(lost(s, ride(s)) - lost(s, ride(calm(s)))).toBe(4 * NOISE.hard);
+  });
+
+  it("keeps nobody back who was to come: a room cleared with noise brings the next one and those it woke", () => {
+    const s = bare(tricks(edit(game, S, (es) => es.enc.enemies.forEach((e) => (e.hp = 1))), 6));
+    const all = lineFor(s, 100_000);
+    const next = endTurn(game, edit(game, all, (es) => void es.enc.enemies.splice(1)), `land:${read(game, all).enc.enemies[0]!.uid as number}`).state;
+    expect(read(game, next).enc.waves.filter((w) => w.came === 0)).toHaveLength(1);
+    expect(crawlers(next)).toBe(5);
   });
 });
 
