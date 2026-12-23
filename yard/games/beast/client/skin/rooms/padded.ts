@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
+import { light as shines } from "../moves.ts";
 import type { Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
@@ -120,14 +120,8 @@ export const padded: Room = {
     color += shine(pos, vec2(.05,.12)) * .05;
     return color * (.96+.08*grit) * (1. - .62*smoothstep(-.8,2.,pos.y));
   }`,
-  lives({ patch, picture }) {
-    const press = patch(PRESS, 1, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(PRESS.w, PRESS.h, (pen) => { pen.translate(-PRESS.x, -PRESS.y); pressed(pen, 0.8); }) }));
-    // Two taps, a wait, and one more: it leans in for each.
-    const taps = [0.6, 1.15, 3.1], every = 7;
-    return (time) => {
-      const t = time % every, tap = Math.max(...taps.map((at) => (t < at ? 0 : Math.exp(-(t - at) * 5) * Math.min(1, (t - at) * 14))));
-      press.material.opacity = 0.25 + 0.6 * tap;
-      press.scale.setScalar((PRESS.w / 100) * (1 + 0.025 * tap));
-    };
-  },
+  moves: [
+    // It leans on the wall, and leans back.
+    { w: PRESS.w, h: PRESS.h, at: [PRESS.x, PRESS.y], hold: [0, 0], does: shines({ seen: 0.5, by: 0.32, every: 5.4 }), paint(pen) { pen.translate(-PRESS.x, -PRESS.y); pressed(pen, 0.8); } },
+  ],
 };

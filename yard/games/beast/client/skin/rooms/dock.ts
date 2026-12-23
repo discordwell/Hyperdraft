@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, spell, steam } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 import { night } from "./yard.ts";
@@ -93,6 +93,24 @@ function wall(pen: Pen): void {
   b.shape(b.shade(FOOT, FLOOR, "#fff0b8d0", "#ffcf6a70"), [HIS - 236, FOOT], [HIS + 236, FOOT], [HIS + 292, FLOOR], [HIS - 292, FLOOR]);
 }
 
+/** A low back and eight legs under it. */
+function low(pen: Pen): void {
+  pen.fillStyle = "#4a2c18";
+  pen.strokeStyle = "#4a2c18";
+  pen.lineWidth = 7;
+  pen.lineCap = "round";
+  for (let k = 0; k < 8; k++) {
+    const s = k < 4 ? -1 : 1, hip = 130 + (k - 3.5) * 24, foot = 130 + (k - 3.5) * 34 + (k % 2) * 9;
+    pen.beginPath();
+    pen.moveTo(hip, 36);
+    pen.quadraticCurveTo(foot + s * 12, 40, foot, 92);
+    pen.stroke();
+  }
+  pen.beginPath();
+  pen.ellipse(130, 34, 112, 26, 0, 0, Math.PI * 2);
+  pen.fill();
+}
+
 export const dock: Room = {
   wall,
   tints: { tar: "#48616e", paint: "#c9b45a", lamp: "#ffd272" },
@@ -111,34 +129,9 @@ export const dock: Room = {
     color += shine(pos, vec2(.02,.08)) * (.05 + .3*oil);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const glow = patch({ x: HIS - 480, y: 300, w: 960, h: 560 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  moves: [
+    { w: 960, h: 560, at: [HIS, 580], color: signal, lit: true, does: shines({ seen: 0.2, by: 0.015, every: 4.1 }) },
     // What goes by inside: long and low, on too many legs, dark before the light and never out of the gap.
-    const w = 560, h = 160, y = FOOT - 160;
-    const walk = { value: -1 }, gap = picture(w, h, (pen) => { pen.fillStyle = "#fff"; pen.beginPath(); for (let dx = -280; dx <= 280; dx += 20) pen.lineTo(dx + 280, Math.max(0, lifted(dx) + 9 - y)); pen.lineTo(w, h); pen.lineTo(0, h); pen.fill(); });
-    patch({ x: HIS - w / 2, y, w, h }, 2, new THREE.ShaderMaterial({ uniforms: { walk, gap: { value: gap } }, vertexShader: plain, fragmentShader: goesBy, transparent: true, depthWrite: false }));
-    return (time) => {
-      const t = (time + 2) % 9.1;
-      walk.value = t < 5 ? -0.35 + (t / 5) * 1.7 : -1;
-      glow.material.opacity = 0.2 + 0.015 * Math.sin(time * 1.6);
-    };
-  },
+    { w: 260, h: 96, at: [HIS - 150, FOOT], hold: [130, 94], does: spell({ every: 9.1, from: 7.9, to: 13.9 }, steam({ up: 0, right: 300, sways: 0, every: 6, seen: 1, grows: 0 })), paint: low },
+  ],
 };
-
-const plain = "varying vec2 tex; void main(){ tex = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }";
-/** A low back and eight legs under it, at `walk` across the gap. */
-const goesBy = `
-  varying vec2 tex;
-  uniform sampler2D gap;
-  uniform float walk;
-  void main(){
-    vec2 at = vec2((tex.x - walk)*3.5, tex.y);
-    float body = smoothstep(1.,.86,length(vec2(at.x/.78, (at.y-.36)/.2)));
-    float legs = 0.;
-    for (int k = 0; k < 8; k++) {
-      float n = float(k), foot = (n-3.5)*.23 + .07*sin(walk*60. + n*2.1), hip = (n-3.5)*.15, u = clamp(1. - at.y/.4, 0., 1.);
-      legs = max(legs, smoothstep(.035,.015,abs(at.x - mix(hip, foot, u) - .09*sin(u*3.14)*sign(n-3.5))) * step(at.y,.4));
-    }
-    gl_FragColor = vec4(.16,.08,.04, max(body,legs) * .92 * texture2D(gap, tex).a);
-    #include <colorspace_fragment>
-  }`;

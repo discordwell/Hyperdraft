@@ -1,7 +1,7 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
 import { light as shines, spell, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { TAU, disc, dusk } from "./strokes.ts";
+import { TAU, disc, dusk, placed } from "./strokes.ts";
 import { night } from "./yard.ts";
 
 // The Kennels (2026-12-23): six runs for the Site's six dogs, every gate hanging open. At the end of the row there is a seventh,
