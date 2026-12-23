@@ -1242,7 +1242,9 @@ describe("the look in the played game (T7 r5)", () => {
       if (setHere(id) === null) continue;
       const worldAt = worldFor(PLATE[id]);
       for (const wide of [2.5, 3.9]) {
-        const on = lies(worldAt(wide).getObjectByName("spot")!, signOf(id, wide), wide, 16);
+        const at = signOf(id, wide);
+        if (at === null) continue;
+        const on = lies(worldAt(wide).getObjectByName("spot")!, at, wide, 16);
         if (on < 0.4) air.push(`${id} at ${wide}: ${on}`);
       }
     }

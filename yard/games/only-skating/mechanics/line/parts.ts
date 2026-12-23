@@ -289,7 +289,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   bail_money: {
     now: (h, p) => Math.floor(h.coin / p.bailPer),
     least: 50,
-    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Nothing hurts you again until your next turn.`,
+    says: (p) => `When you would die, pay all your coin and get 1 health for every ${p.bailPer}. Until your next turn, only what you pay yourself hurts you.`,
     did: (n) => `${n} health`,
     worth: () => 3,
     reads: ["coin"],
@@ -560,15 +560,16 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   // ---- who came up out of the undercity with her (`company.ts`) -------------------------------------------------------------
   can_of_worms: {
     suits: (c) => c.card.rarity === "starter",
-    says: () => "It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar.",
+    // The owner, 2026-12-23: "also really strong because by the end it was pretty much giving me the emperor's own trick just for feeding it consistently."
+    says: (p) => `It eats the first card you play each fight, for good. Every line starts with its last ${numberWord(p.wormMeals)} meals on the bar.`,
     did: (n) => `${n} on the bar`,
-    // Seven tricks at the middle of what is left of the run, on every landing, the later ones worth less than the first; the cards they were are what it costs.
-    worth: (w) => w.landings * 4 * w.symbol("grind") - 2 * w.card,
+    // Its meals on every landing, a trick and a half in each; the cards they were are what it costs.
+    worth: (w, p) => 1.5 * p.wormMeals * w.landings * w.symbol("grind") - 2 * w.card,
     makes: ["bar"],
   },
   finders_keepers: {
     suits: (c) => costOf(c) >= 2,
-    says: () => "It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited.",
+    says: (p) => `It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, ${numberWord(p.keepTurns)} at most.`,
     did: (n) => `${numberWord(n + 1)} times over`,
     // A card more every turn, and as good again for each turn it waited.
     worth: (w) => w.turns * w.card + 3 * w.turns * w.symbol("spin"),
@@ -576,7 +577,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   stamp_of_approval: {
     suits: (c) => isTrick(c.card) && costOf(c) >= 2,
-    says: () => "Each landing bigger than the one before turns its first card into a free copy of its last trick, for good. It's in your next hand.",
+    says: (p) => `Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last ${numberWord(p.stampFree)} copies are free.`,
     did: (n) => `${n}, stamped`,
     // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights, at no energy.
     worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),

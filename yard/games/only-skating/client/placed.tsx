@@ -33,12 +33,13 @@ const EDGE = 8;
 const PIPE = 40;
 
 /** The place's picture under a page, never a control. */
-export function PlacePicture(props: { readonly art: string; readonly frame: Frame; readonly at: Laid }) {
+export function PlacePicture(props: { readonly art: string; readonly frame: Frame; readonly at: Laid; /** What of it moves by itself. */ readonly children?: ReactNode }) {
   const { frame, at } = props, w = Math.round(frame.w * at.k), h = Math.round(frame.h * at.k);
   return (
     <div aria-hidden="true" style={{ position: "absolute", left: at.left, top: at.up, width: w, height: h, pointerEvents: "none" }}>
       <style>{LIT_NOT_BOXED}</style>
       <Art artKey={props.art} w={w} h={h} fit="fill" />
+      {props.children}
     </div>
   );
 }

@@ -455,6 +455,10 @@ in the drain says nothing about them:
 
 ## Act 2
 
+The rows of what a meeting costs were counted on 23 December while a paid Bailiff still fought for her. He no longer does
+(the same day), and the rooms ask a little more since: on the first 12 boards, by the room alone, Scouts 8.9 health on
+average, The Teeming 7.4, and on 10 of them The Field Kitchen 7.6 in 4.4 turns. The rest have not been counted again.
+
 ### 1. Scouts (`a2-first-scouts`, ramp; an opening fight)
 > **Held? A landing costs you 5 health. Ride on: you drag him for half.**
 - **On the stage:** she rides the dropped ramp of a landing ship that is nose down in the mud. He is towed down it on
@@ -1097,6 +1101,25 @@ They have no trick of a place. What a turn costs there is the foes' own.
 - **Changed:** "a card of the offer comes Fixed" is what the Two Bidders pay, one or two fights away. This is about her
   own line, so it pays that.
 - **Rows:** 6 without, 4 with. A new number in six of twelve. Dearest: 20 of 40 health, where it was 34.
+
+### The hard two (`a3-oath`, `a3-private`)
+
+By Act 3 her energy stops being a limit: cards that cost nothing draw others, and a turn ends when she says so. So the
+place of each counts the tricks of a turn. The count stands on the thing itself from before her first card, a turn of
+twenty is allowed, and she sees what it comes to as it ticks. The numbers are in one place (`mechanics/line/spots-hard.ts`),
+and each fight has one that makes it harder.
+
+- **The Oathless.** "Every fifth trick of a turn makes a fist. Each one hits you for 6." The stone hand shuts a finger a
+  trick, and as her turn ends its fists come down on the sword. Block meets them; the landing that wins the fight comes
+  before them. `FIST` makes it harder. *On the stage:* `hand` shuts, `fist` comes down.
+- **Private View.** "A turn's tenth trick bares the mirror. Each one after costs you 2 health." What the guests were asked
+  to see is a mirror. Block does nothing for her here: stopping at ten does. `STARES` makes it harder. *On the stage:*
+  `cloth` slips a little at each trick and falls at the tenth.
+- **Who comes.** Four Oathless, one behind another, and in the Private View three rooms. Whoever steps in hits her as he
+  comes, so a room cleared every turn is no turn without a blow, and whoever comes last begins with the worst he does.
+- **Rows** (ten decks of whole runs at the door on Hard, 3 to 6 tricks a turn, one meeting each, by a player who plays every
+  trick that costs nothing): the Oathless cost 8 health and costs 9, in 4.5 turns for 3.6; the Private View 8 and 5, in 4
+  turns for 4.4. Decks this small hardly meet either rule, which is meant.
 
 ## What each room of Act 3 asks
 

@@ -249,7 +249,7 @@ function LostPage(props: LostProps) {
           </p>
         )}
         <div className="row" style={{ alignItems: "center", gap: phone ? 6 : 12, flexWrap: "wrap", marginBlock: phone ? 2 : 14 }}>
-          <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} style={{ width: phone ? 230 : 460, height: phone ? 44 : 84, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "var(--game-bone)", color: "var(--game-ink)", border: "none", fontSize: phone ? 21 : 40, lineHeight: 1, whiteSpace: "nowrap" }} />
+          <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} style={{ width: phone ? 208 : 460, height: phone ? 44 : 84, padding: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "var(--game-bone)", color: "var(--game-ink)", border: "none", fontSize: phone ? 18 : 40, lineHeight: 1, whiteSpace: "nowrap" }} />
           <ChooseButton send={props.send} style={QUIET} />
           <TitleButton send={props.send} />
         </div>

@@ -14,6 +14,7 @@ import { game } from "../content/index.ts";
 import type { CloseUp, RestUp } from "./closer.tsx";
 import { WithCloser } from "./closer.tsx";
 import type { Placed, Room } from "./placed.tsx";
+import { PageLife } from "./living-page.tsx";
 import { PlacePicture, PlacedThing, ThingPicture, placeIn, wordSize } from "./placed.tsx";
 import { HOME_PEOPLE, Person } from "./sellers.tsx";
 import type { Shape } from "./shape.tsx";
@@ -110,7 +111,7 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
       page={(look, up) => (
         <div data-region="rest" style={{ position: "absolute", left: 0, top, width: room.w, height: room.h, overflow: "hidden" }}>
           <div data-region="rest-picture">
-            <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at} />
+            <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{!pump && <PageLife on="rest" />}</PlacePicture>
           </div>
           {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.9} feet={room.h - band + 4} h={Math.round(330 * at.k)} />}
           {props.children}

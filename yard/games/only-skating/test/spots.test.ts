@@ -33,11 +33,12 @@ const grants = (s: GameState) => read(game, s).enc.bonusRewards;
 const first = (s: GameState): number => standing(s)[0]!.uid;
 
 describe("the table", () => {
-  it("has a row for ordinary fights alone, and each row's fight knows it and has no bonus for a kind beside it", () => {
+  it("each row's fight knows it, and has no bonus for a kind beside it but in a hard fight or at a boss's", () => {
     for (const key of spotKeys()) {
-      expect(FIGHTS[key]?.tier, key).toBe("normal");
+      const { boss, hard, last } = rowOf(key)!;
+      expect(FIGHTS[key]?.tier, key).toBe(boss !== undefined || last === true ? "boss" : hard === true ? "elite" : "normal");
       expect(caseLineOf(game, fight(key))?.trick, key).toBe(key);
-      expect(lineIn(game, spotFight(key)).spot.bonus, key).toBe(false);
+      expect(lineIn(game, spotFight(key)).spot.bonus, key).toBe(boss !== undefined || hard === true || last === true);
     }
   });
   it("says each in a sentence the board has room for, at both difficulties", () => {

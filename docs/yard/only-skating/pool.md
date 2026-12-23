@@ -116,7 +116,7 @@ A clause that counts the bar at a landing counts the bar that was landed, so a f
 
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
-| **Primo** | flip | rare | 0, a flip, +2 | Lose 1 health for each other flip on the bar. This is back in your hand. | two flips | One more? |  |
+| **Primo** | flip | rare | 0, a flip, +2 | Lose 1 health for each other flip on the bar. This is back in your hand. Never stale. | two flips | One more? |  |
 | **Getting Warmer** | none | common | Style, 1 | When you land, your next line starts with 3 points for each landing this fight. | 5 points | Each landing makes the next one bigger. |  |
 | **Barricade** | grind | common | 1, a grind, +3 | Gain 6 Block for each foe standing. | Ride: gain it again. | A wall as wide as the room. | `foes` |
 | **Call It a Night** | none | common | 0, joins no line | Discard your hand to draw that many more cards and gain 1 more energy next turn. | 1 more card and 1 more energy for each card | Gives up this turn for the next. | the price in hand |
@@ -229,7 +229,7 @@ The last three tables went in as one landing.
 
 A part is an event. A run gives about nine: one after the first fight, one from every hard fight and every boss, and what the shops sell. Each comes as a choice of three, one taken. Under each stands what it would do for the deck she holds: her deck as a strip of small cards with the ones it works with lit and counted ("12 of 18"), or what it would do now for a part that goes by coin, debts or how small the deck is. One of a hard fight's three, a boss's three and a shop's three always suits her deck (`mechanics/line/fit.ts`), and the rest are whatever comes.
 
-A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, two cards taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
+A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, one card taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
 
 Every part is good by itself in most decks, and far better in one. The owner, 2026-12-23: "artifacts can have downsides they generally shouldn't be one-trick-combo-ponies". So a part has a use of its own, said in the same breath as what it does for the deck it suits: a kind of trick, dear cards, few cards, long rides, Styles, falling, debt, coin. The use of its own is the same idea, smaller: the Slate Tape gives any deck 2 Grip, and a deck of hands more. How well a part suits a deck is read by one function, which the offer shows, the shop's and the bosses' dealing uses and the test player prices by.
 
@@ -259,7 +259,7 @@ A part that only does something beside something else you have is not offered to
 | **Wood Chipper** | rare | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | the run list | Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight. |  |
 | **The Provost's Whistle** | common | The first time you ride on in a fight, and when a line rides on a second time, every foe loses its turn. | the Provost's own | A free turn once a fight, for whoever doesn't land in it; a line held for two rides gets another. |  |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
-| **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Nothing hurts you again until your next turn. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
+| **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
 | **Stencil** | common | When you fix a card, every copy of it is fixed. | the shop's list | A second copy is worth drafting. |  |
 
 ### Landing 2
@@ -321,9 +321,9 @@ One of the Management has had enough and quits: it waits past Old No, large, on 
 
 | Part | Who | Says | What it does to a run |
 |---|---|---|---|
-| **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar. | A pick is food. A 540 fed is three spins on every landing for the rest of the run, and the deck gets smaller as the bar gets longer. |
-| **Finders Keepers** | Lost Property (only on a road he stands on) | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited. | Holding back. It stays held from one fight into the next, so every fight asks: is this the one I use it in? Played, it is there for all three rooms of a hard fight, for a dear card's energy each time; won, it is an ordinary card again and the winding starts from nothing. |
-| **Stamp of Approval** | the Inspector (only on a road he stands on) | Each landing bigger than the one before turns its first card into a free copy of its last trick, for good. It's in your next hand. | Beating yourself. What he begins on is what he is rid of, and what he ends on is what he wants nine of: the deck stays the size it is, gets sharper, and costs less each time. How little is enough now, so that the next one beats it too: three rooms are a climb, and a big one early leaves nothing to climb to. His sign says how far the line is from the last landing, and which card turns into which, so he rides once more to beat it. |
+| **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every line starts with its last three meals on the bar. | A pick is food. A 540 fed is three spins on every landing till three more meals have pushed it out, so it asks for a good card each fight, and a poor one costs him a good one. The deck gets smaller, the bar does not get longer. |
+| **Finders Keepers** | Lost Property (only on a road he stands on) | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. | Holding back. It stays held from one fight into the next, so every fight asks: is this the one I use it in? After five turns it is wound up all the way (its sign lights), and waiting longer brings nothing. Played, it is there for all three rooms of a hard fight, for a dear card's energy each time; won, it is an ordinary card again and the winding starts from nothing. |
+| **Stamp of Approval** | the Inspector (only on a road he stands on) | Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last five copies are free. | Beating yourself. What he begins on is what he is rid of, and what he ends on is what he wants nine of: the deck stays the size it is, gets sharper, and the five he made last cost nothing. How little is enough now, so that the next one beats it too: three rooms are a climb, and a big one early leaves nothing to climb to. His sign says how far the line is from the last landing, and which card turns into which, so he rides once more to beat it. |
 
 Put aside for these two: every card ever kept in every first hand (the same first turn every fight); one card that doubles each turn (carried through two acts it fells anybody); a held card used up by one landing (in a fight of three rooms it was spent on the first); no landing smaller than the best (one Ollie a turn wins the run); every fight opening with the best landing (ordinary fights are over before he plays); a card more for each best (the deck went from 20 cards to 38, and the trick he wanted came once a fight); the last trick worth double for each best (one card wins the run, and nothing else ever beats it); the best landing of the whole run as the one to beat (one freak landing in Act 2 and he never lifts the stamp again); a copy that is free only until it is played (a strong player lost as often as with nobody).
 
@@ -436,6 +436,15 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - Cannonball gives each foe the whole landing, against that foe's own Block. Nothing carries on. It is one landing, and each foe it fells counts.
 - Hair Trigger lands once the third trick has done all it says. `third` fires before a card's own words today, so the landing has to wait for them.
 - Kick Out lands in the foes' turn. The line is gone, so the rest of that turn takes no Grip and causes no fall.
+
+**Done again** (`line/stale.ts`)
+
+- The very same card again in one line counts half, then a quarter, then for nothing: its points, its symbols, its Block and what its words give. Halves round up, so one symbol is laid twice. The cards it draws, the energy it gives and what it only moves about stay whole.
+- A card that happens again (Twin Tail, Déjà Vu, Encore) counts as its play did and uses nothing up.
+- Everything is fresh with the next line. A line ridden on is the same line, and a landing in the middle of a turn freshens nothing until the turn is over.
+- A trick past its last step is no trick: it counts for no golden hand, no third trick and nothing that counts tricks.
+- Only Primo is never stale. Its price grows by a health each time, so it ends by itself. A card like it needs a price no loop gives back; energy and cards are none, and neither is what Bail Money forgives, so she pays what her own cards ask with it too.
+- `players/loops.ts` looks for a line that still adds past its fourth lap, with every card, Style and part.
 
 **What stays**
 
