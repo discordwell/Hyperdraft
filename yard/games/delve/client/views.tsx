@@ -255,8 +255,8 @@ const tileLook = (is: number, to: number | null, box: TileBox): CSSProperties =>
   gap: box.beside === true ? 6 : 3,
 });
 
-/** A tile's picture and its card's name, with what stands under the name. */
-function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly children: ReactNode }) {
+/** A tile's picture and its card's name, with what stands under the name: side by side, or `under` each other. */
+function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly under?: boolean; readonly children: ReactNode }) {
   const { card: c, box } = props;
   const beside = box.beside === true;
   const sign = <Glyph name={faceOf(c, c.uid, props.o).face.glyph ?? "card"} size={36} />;
@@ -268,7 +268,7 @@ function TileCard(props: { readonly card: CardView; readonly o: Observation; rea
       </span>
       <span className="col" style={{ gap: beside ? 2 : 4, minWidth: 0, alignItems: beside ? "flex-start" : "center", textAlign: beside ? "left" : "center" }}>
         {name}
-        <span className="display" style={{ display: "flex", alignItems: "center", gap: beside ? 5 : 14, fontSize: beside ? 14 : "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
+        <span className="display" style={{ display: "flex", ...(props.under === true ? { flexDirection: "column", alignItems: "flex-start", gap: 2 } : { alignItems: "center", gap: beside ? 5 : 14 }), fontSize: beside ? 14 : "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
       </span>
     </>
   );
@@ -285,12 +285,13 @@ function TileBody(props: { readonly card: CardView; readonly o: Observation; rea
   // rest, where its budget is 24, and named the same two marks five times over; L60).
   const labels = useSnap().shell.settings.labels && props.named;
   const now = firesAtMetal(props.card.card, props.card.tier, props.o);
-  // Beside its picture a phone's tile has some 88 px for the tiers and the prices, so a second price there takes the tier
-  // mark's room, as a third does on a desk.
-  const beside = props.box.beside === true, full = props.ways.length > (beside ? 1 : 2);
+  // On a desk a third price takes the tier mark's room. Beside its picture a phone's tile has some 88 px, which hold the
+  // tiers and one price: more of them stand in a line under the tiers. Regression (2026-12-23): three stood under each
+  // other beside the tiers, and in Act 3 every tile's name and last price were cut.
+  const beside = props.box.beside === true, under = beside && props.ways.length > 1, full = !beside && props.ways.length > 2;
   const mark = beside || full ? 14 : 18, gap = mark === 14 ? 2 : 3;
   return (
-    <TileCard card={props.card} o={props.o} box={props.box}>
+    <TileCard card={props.card} o={props.o} box={props.box} under={under}>
       <span style={{ display: "inline-flex", alignItems: "center", gap }} {...(props.to === TOP_TIER ? { "data-top-tier": "" } : {})}>
         {!full && <TileGlyph name="tier" size={mark} labels={labels} />}
         <span data-tile-tier={`${now}-${props.fires}`} style={{ whiteSpace: "nowrap" }}>

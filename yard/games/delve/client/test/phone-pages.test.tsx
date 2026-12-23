@@ -40,7 +40,7 @@ import type { MarksRow } from "../phone/course.tsx";
 import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
-import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
+import { BAR_H, PHONE_SIZES, TAP, lineH, textW, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine, traderLine } from "../stall.tsx";
@@ -270,6 +270,23 @@ describe("the run's pages on a phone", () => {
         const column = signs.filter((b) => Math.abs(b.x + b.w / 2 - left) < 1), over = column.filter((b) => b.y + b.h <= top + 1);
         expect(over.some((b) => Math.abs(b.y + b.h - top) <= 1), at(s)).toBe(true);
         expect(column.every((b) => over.includes(b) || b.y >= top + 18), at(s)).toBe(true);
+      }
+    }
+  });
+
+  // Regression (2026-12-23): in Act 3 a raise's three prices stood under each other beside its tiers, five lines in a tile
+  // of 60 px, and every tile's name and last price were cut.
+  it("says a raise's prices in one line under its tiers, as wide as the tile has room beside its picture", () => {
+    const run = frame("run");
+    const deep = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 3, mech: { ...run.inner.run.mech, course: { ore: { "2": 9, "3": 9, "4": 9 } } } } } } as unknown as DelveState;
+    for (const s of PHONES) {
+      const { markup } = onPhone(deep, s);
+      const tiles = markup.split("data-tile-name").slice(1).map((t) => ({ under: /class="display" style="([^"]*)"/.exec(t)![1]!, prices: [...t.matchAll(/data-tile-ore="\d+:(\d+)"/g)].map((m) => m[1]!) }));
+      expect(tiles.some((t) => t.prices.length === 3), at(s)).toBe(true);
+      for (const { under, prices } of tiles.filter((t) => t.prices.length > 1)) {
+        expect(under, at(s)).toContain("flex-direction:column");
+        // A price is its ore's 14 px, 2 px and its number; 4 px lie between two.
+        expect(prices.reduce((w, n) => w + 16 + textW(n.length, 14), 4 * (prices.length - 1)), at(s)).toBeLessThanOrEqual(TILE.w - 44 - 18);
       }
     }
   });
