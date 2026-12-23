@@ -77,6 +77,13 @@ const after = (game: Game, state: GameState, action: Action): GameState => {
   return r.state;
 };
 
+/** Settings still to make, one a decision, by a run that owns just these cards. */
+type Owed = { readonly keys: readonly ActionKey[]; readonly owns: string };
+const NOTHING: Owed = { keys: [], owns: "" };
+
+/** The cards the run owns, at home and in the deck. */
+const owned = (run: RunState): string => Object.values(run.deck).map((c) => `${c.uid}${c.card}`).join();
+
 /** The same deck with nothing fought. */
 const afresh = <R extends Rival>(r: R): R => ({ ...r, scores: [] });
 
@@ -105,8 +112,7 @@ export class DeckTrialsBot implements Bot {
   private work = { fights: 0, reward: 0, swap: 0 };
   private fights = 0;
   private fighting = false;
-  /** Settings still to make, one a decision. */
-  private owed: readonly ActionKey[] = [];
+  private owed: Owed = NOTHING;
   /** How many fights the run had fought as its deck was last looked at. */
   private lookedAt = -1;
 
@@ -128,7 +134,7 @@ export class DeckTrialsBot implements Bot {
     this.work = { fights: 0, reward: 0, swap: 0 };
     this.fights = 0;
     this.fighting = false;
-    this.owed = [];
+    this.owed = NOTHING;
     this.lookedAt = -1;
   }
 
@@ -151,29 +157,33 @@ export class DeckTrialsBot implements Bot {
       this.work.fights += own.steps + LOOK;
       return own;
     }
-    if (screen.view === "board" && this.owed.length === 0 && this.lookedAt !== this.fights) {
+    const state = model.sample(0);
+    if (screen.view === "board" && this.owed.keys.length === 0 && this.lookedAt !== this.fights) {
       this.lookedAt = this.fights;
-      this.owed = this.better(model.sample(0), mix(mixString("deck-trials/swap"), model.key));
+      this.owed = { keys: this.better(state, mix(mixString("deck-trials/swap"), model.key)), owns: owned(state.run) };
     }
-    const [next, ...rest] = this.owed;
-    // A setting the screen does not list is dropped, and all after it.
+    // Whoever plays this player may have answered the reward otherwise. A setting the screen does not list is dropped, and all after it.
+    const [next, ...rest] = this.owed.owns === owned(state.run) ? this.owed.keys : [];
     const listed = next !== undefined && "settings" in screen && screen.settings?.some((s) => s.key === next) === true;
-    this.owed = listed ? rest : [];
-    if (listed) return { key: next, steps: 0, search: null };
+    if (listed) {
+      this.owed = { ...this.owed, keys: rest };
+      return { key: next, steps: 0, search: null };
+    }
+    if (screen.view === "board") this.owed = NOTHING;
     if (screen.view !== "reward" || screen.choice.choice !== "card") return own;
     // Where the player's own choice is no card and no pass (a module's act on the same screen), it goes first.
     if (!own.key.startsWith("takeCard:") && own.key !== "skipCard") return own;
-    const answer = this.choose(obs, model.sample(0), mix(mixString("deck-trials"), model.key));
+    const answer = this.choose(obs, state, mix(mixString("deck-trials"), model.key));
     if (answer === null) return own;
-    this.owed = answer.slice(1);
-    return { key: answer[0]!, steps: 0, search: null };
+    this.owed = answer.owed;
+    return { key: answer.key, steps: 0, search: null };
   }
 
   // -------------------------------------------------------------------------
   // A card reward
 
-  /** The answer and then the settings that go with it; null where the trials have nothing to say. */
-  private choose(obs: Observation, state: GameState, key: number): readonly [ActionKey, ...ActionKey[]] | null {
+  /** The answer and the settings that go with it; null where the trials have nothing to say. */
+  private choose(obs: Observation, state: GameState, key: number): { readonly key: ActionKey; readonly owed: Owed } | null {
     const { game } = this;
     const { reward: n, again, pairs } = this.n;
     const takes = obs.legal.flatMap((l) => (l.action.t === "takeCard" ? [{ key: l.key, take: l.action }] : []));
@@ -232,11 +242,11 @@ export class DeckTrialsBot implements Bot {
       const alone = lead.take === null || lead.beside === null ? [] : [answer(none, true, lead.beside)];
       lead = best("again", [...alone, afresh(lead)], { least: rounds, most: rounds }, 0).lead;
     }
-    if (lead === null) return [skip.key];
+    if (lead === null) return { key: skip.key, owed: NOTHING };
     // The same deck in the run itself, where there is one of the card and none that may still be found.
     const real = after(game, state, lead.take ?? skip.action);
     const keys = lead.forWorst ? withHome(game, real, atHome(game, this.forWorst(real, new Set(home), free, lead.beside).run))?.keys : [];
-    return [lead.key, ...(keys ?? [])];
+    return { key: lead.key, owed: { keys: keys ?? [], owns: owned(real.run) } };
   }
 
   /** Of the decks still in it the best, null for the pass; among cards too close to tell apart, the one the player itself likes best. */
