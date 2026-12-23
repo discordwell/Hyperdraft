@@ -952,7 +952,7 @@ export function kitPieceView(p: KitPiece): KitPieceView {
   return { ...rest, picture: picture ?? `piece/${p.kind}` };
 }
 
-/** The full kit's pieces and the one that has come, of which one stays behind (rule 191), the new one last. */
+/** The full kit's pieces and the one that has come, of which one stays behind (rule 190), the new one last. */
 const leavingPieces = (game: Game, run: RunState, piece: FoundPiece): readonly LeavingPieceView[] =>
   piecesToLeave(run, piece).map((p) => ({ ...kitPieceView(p), symbol: p.kind === "book" ? "book" : KIND_SYMBOL[p.kind], says: pieceUseSaid(pieceUse(game, run, p.kind)), ...(p === piece ? { pays: REFUSED_FIND_GOLD } : {}) }));
 
