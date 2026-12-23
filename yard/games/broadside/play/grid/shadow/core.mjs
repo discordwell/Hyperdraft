@@ -283,7 +283,7 @@ export function under(s, nums, dark, ahead = false) {
   if (s.him) { // his torpedoes and mines meet her bow, what is his and small is crushed
     for (const p of s.torps.slice()) if (on(p.x, p.y)) { if (p.mine) sunk(s, p, 'left'); else { sunk(s, p, 'spent'); hitHer(s, p.x, p.y, (s.face + 2) % 4, p.n ?? 3, `s${p.id}`) } }
     them(s, () => { for (const p of s.ships.slice()) if (p.bay === null && on(p.x, p.y)) { if (CARDS[p.card].fly || p.on === 'him') dodge(s, p, dark); else lose(s, p, 'crushed') } for (const f of s.mates) if (cellsOf(f).some(([x, y]) => on(x, y))) them(s, () => aside(s, f, on)) })
-  } else for (const p of s.torps.slice()) if (on(p.x, p.y)) { if (p.mine || p.kind === 'mine') { sunk(s, p, 'left'); continue } const n = p.n ?? 3; say({ t: 'hit', by: `s${p.id}`, to: 'me', dmg: n, stopped: 0, cell: [p.x, p.y] }); sunk(s, p, 'spent'); s.lights -= n; if (s.lights <= 0) s.over = 'lost' }
+  } else for (const p of s.torps.slice()) if (on(p.x, p.y)) { if (p.mine) { sunk(s, p, 'left'); continue } const n = p.n ?? 3; say({ t: 'hit', by: `s${p.id}`, to: 'me', dmg: n, stopped: 0, cell: [p.x, p.y] }); sunk(s, p, 'spent'); s.lights -= n; if (s.lights <= 0) s.over = 'lost' }
   clear(s, on, dark, ahead)
   for (const f of s.foes.slice()) if (cellsOf(f).some(([x, y]) => on(x, y))) {
     if (FOES[f.kind].tough) { aside(s, f, on); f.shoved = 1; if (has(s, 'ram')) reach(s, f, PARTS.ram.hits, 'ram'); continue }

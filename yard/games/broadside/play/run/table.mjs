@@ -18,7 +18,9 @@ export const ACTS = [
 export const RUNNING = { fights: 3, never: ['hard', 'yard', 'quiet', 'wreck'] }
 /** An order with one answer is no order. No way through a chart has two of them running, and none has more than this in all. */
 export const ALONE = { most: 3 }
-/** To change the stop she is under way to: she is wrenched round against her own wheel. */
+/** From every stop there is a way on which cover or a foundry lies at most this many stops ahead: however little of her is left, a way back can be seen. (The owner's lead, 23 December 2026.) */
+export const BACK = { within: 3, at: ['quiet', 'yard'] }
+/** To change the stop she is under way to: she is wrenched round against her own weight. */
 export const TURNED = { hull: 2 }
 
 /** Of small craft, escorts and ordnance: what a foe carried, what a card is. */
@@ -36,40 +38,40 @@ export const FIGHT = {
 export const LUCK = { start: 0, adds: 1 }
 /** No offer shows a card that was left lying at one of the last so many, as long as there is another. */
 export const REFUSED = 2
-/** The part one has seen on its deck, or none. */
+/** The part one has seen on its hull, or none. */
 export const HARD = { steel: 24, mended: 1 }
 /** The end of an act: the gap is open, whoever comes up through it makes her whole again, and in the wreck lies one old card of each kind: one, or none. */
 export const END = { steel: 40, mended: 'whole', offer: { odds: { old: 1 }, refitted: 0 } }
 
 /** Found, unseen: one thing, and more for hull. `looks`: what each look costs. A card or a part can be left there. */
 export const WRECK = { odds: { card: 45, part: 25, steel: 30 }, card: { seldom: 1, old: 1 }, steel: 20, looks: [0, 2, 3] }
-/** So many watches, and each of these takes one. */
-export const QUIET = { watches: 2, mend: { watches: 1, hull: 2 }, refit: { watches: 1 }, clear: { watches: 1 } }
-/** Bought, for steel. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so. */
-export const YARD = { parts: 3, price: { small: 40, great: 60 }, rebuild: 25, strike: 20, more: 10, dearer: 10 }
+/** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its plates, and is out of the deck. */
+export const QUIET = { watches: 2, mend: { watches: 1, hull: 2 }, strip: { watches: 1, hull: 4 }, refit: { watches: 1 }, clear: { watches: 1 } }
+/** The foundry: bought, for steel. `plates`: so much hull, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so. */
+export const YARD = { parts: 3, price: { small: 40, great: 60 }, plates: { price: 15, hull: 3 }, rebuild: 25, strike: 20, more: 10, dearer: 10 }
 
 /** How a fight begins harder: a price in kind. The toy says in `ROAD.next` which it can do. */
-export const NEXT = { tailed: 'one more of them, already astern' }
+export const NEXT = { tailed: 'one more of them, already behind her' }
 
 /**
- * What one sees from her bridge, and what can be done about it. `acts`: where it lies. A choice: [what she does, what it costs, what it gives]. One of them always costs nothing.
+ * What one sees from her, and what can be done about it. `acts`: where it lies. A choice: [what she does, what it costs, what it gives]. One of them always costs nothing.
  * costs: hull, steel, jammed (cards), next (a harder start of the next fight). gives: hull, steel, card [kind, how rare] (it is seen before he chooses), part (seen as well), refit and strike (one card, and he says which).
  */
 export const SIGNALS = {
-  dock: { name: 'A wreck, a boat still in its dock', acts: [0, 1], choices: { boat: ['Cut the boat free', { hull: 2 }, { card: [1, 'seldom'] }], cut: ['Cut up the wreck', {}, { steel: 10 }] } },
-  mines: { name: 'A mined gap', acts: [0, 1], choices: { ahead: ['Send something in ahead of her', {}, { strike: 1 }], through: ['Go through and fish them out', { hull: 2 }, { card: [2, 'seldom'] }], round: ['Go round', {}, {}] } },
+  dock: { name: 'A wreck, one ship still in its hangar', acts: [0, 1], choices: { boat: ['Cut the ship free', { hull: 2 }, { card: [1, 'seldom'] }], cut: ['Cut up the wreck', {}, { steel: 10 }] } },
+  mines: { name: 'A mined gap', acts: [0, 1], choices: { ahead: ['Send something in ahead of her', {}, { strike: 1 }], through: ['Go through and pick them up', { hull: 2 }, { card: [2, 'seldom'] }], round: ['Go round', {}, {}] } },
   convoy: { name: 'Three of their freighters, no escort', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 30 }], one: ['Break the last one', {}, { steel: 10 }] } },
-  workshop: { name: 'Lights under the ice: a workshop', acts: [0, 1], choices: { pay: ['Give them steel', { steel: 15 }, { refit: 1 }], wait: ['Break the ice for them, and wait', { next: 'tailed' }, { refit: 1 }], on: ['Sail on', {}, {}] } },
-  frozen: { name: 'A ship deep in the ice, something on its deck', acts: [1, 2], choices: { ram: ['Break it out', { hull: 3 }, { part: 1 }], cut: ['Cut up what stands out of the ice', {}, { steel: 12 }] } },
-  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1], choices: { open: ['Push it open', { hull: 3 }, { card: [1, 'old'] }], on: ['Sail on', {}, {}] } },
-  hangar: { name: 'A broken carrier, its flights aboard', acts: [1], choices: { load: ['Take them, and fill the holds', { jammed: 1 }, { card: [0, 'old'] }], cut: ['Cut up its deck', {}, { steel: 12 }] } },
-  depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'old'] }], burst: ['Go over it', { hull: 2 }, { steel: 35 }], on: ['Sail on', {}, {}] } },
-  berth: { name: 'An empty dock, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the plates off its walls', {}, { steel: 15 }], on: ['Sail on', {}, {}] } },
+  workshop: { name: 'Lights under the ice: a workshop', acts: [0, 1], choices: { pay: ['Give them steel', { steel: 15 }, { refit: 1 }], wait: ['Break the ice for them, and wait', { next: 'tailed' }, { refit: 1 }], on: ['Go on', {}, {}] } },
+  frozen: { name: 'A ship deep in the ice, something on its hull', acts: [1, 2], choices: { ram: ['Break it out', { hull: 3 }, { part: 1 }], cut: ['Cut up what stands out of the ice', {}, { steel: 12 }] } },
+  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1], choices: { open: ['Push it open', { hull: 3 }, { card: [1, 'old'] }], on: ['Go on', {}, {}] } },
+  hangar: { name: 'A broken carrier, its flights aboard', acts: [1], choices: { load: ['Take them all, and overfill her hangar', { jammed: 1 }, { card: [0, 'old'] }], cut: ['Cut up its hull', {}, { steel: 12 }] } },
+  depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'old'] }], burst: ['Go over it', { hull: 2 }, { steel: 35 }], on: ['Go on', {}, {}] } },
+  berth: { name: 'An empty foundry, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the plates off its walls', {}, { steel: 15 }] } },
 }
 
 const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }
 const COSTS = { hull: (n) => `${n} hull`, steel: (n) => `${n} steel`, jammed: (n) => `${n} Jammed`, next: (how) => `the next fight begins with ${NEXT[how]}` }
-const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how], trades) => `one ${RARE[how]} card${trades ? `, ${trades[kind]}` : ''}`, part: () => 'the part on its deck', refit: () => 'one card refitted', strike: () => 'one card is gone from the deck' }
+const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how], trades) => `one ${RARE[how]} card${trades ? `, ${trades[kind]}` : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'one card is gone from the deck' }
 const said = (verbs, what, trades) => Object.entries(what).map(([v, x]) => verbs[v](x, trades)).join(', ') || 'nothing'
 /** A choice of a signal in words, for a page and for the wiki. */
 export const told = ([, costs, gives], trades) => ({ costs: said(COSTS, costs), gives: said(GIVES, gives, trades) })

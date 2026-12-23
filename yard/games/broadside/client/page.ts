@@ -6,4 +6,4 @@ import tableCss from "../play/grid/board/table.css?inline";
 import { FONT_CSS } from "./theme.ts";
 
 export { pageUrl };
-export const HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Slow Ahead</title><style>${FONT_CSS}${tableCss}</style></head><body><div id="table"></div></body></html>`;
+export const HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${FONT_CSS}${tableCss}</style></head><body><div id="table"></div></body></html>`;

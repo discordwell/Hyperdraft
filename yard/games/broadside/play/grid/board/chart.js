@@ -1,5 +1,5 @@
-// chart.js: the water of a run, on the stage of the board for as long as no fight is on it (scene.js `lend`). A plain of ice from high above, white and broken. The ways she can go are cracks in it, thin, as everybody else threads them;
-// where she has been lies a wide, clean, black lane. At the right a wall of ice stands across the way, and before it lies whoever ends the act. She herself lies at the stop where she is, as large as she is: longer than a crack is wide.
+// chart.js: the map of a run, on the stage of the board for as long as no fight is on it (scene.js `lend`). A plain of ice from high above, white and broken. The ways she can go are cracks in it, thin, as everybody else threads them;
+// where she has been lies a wide, clean lane, and through it one sees out: black, with stars. At the right a wall of ice stands across the way, and before it lies whoever ends the act. She herself lies at the stop where she is, as large as she is: longer than a crack is wide.
 // It knows no rule: road.js tells it where the lanes are and what each is now, and puts its marks where `px` says a stop stands.
 import * as T from 'three'
 import { clamp, lerp, rnd, smooth } from '../pieces/hulls.js'
@@ -36,11 +36,11 @@ const plain = (map, box, y) => {
       vec3 A = plates((p + j)/330.0), B = plates((p + j)/105.0 + 7.0); float e = 5.0, h0 = snow(p), l = clamp((snow(p + uSun.xz*e) - h0)*-5.0, -1.0, 1.0);
       vec3 c = mix(vec3(0.60, 0.68, 0.79), vec3(0.83, 0.87, 0.91), clamp(0.42 + 0.30*(A.y - 0.5) + 0.20*(B.y - 0.5) + 0.42*l + 0.35*(h0 - 0.7), 0.0, 1.0));
       float seam = smoothstep(0.030, 0.006, A.x)*0.55 + smoothstep(0.045, 0.010, B.x)*0.26*step(0.35, B.z); c = mix(c, vec3(0.30, 0.41, 0.58), seam);
-      // a crack: water as wide as a tug needs, and brash ice in it. One that nobody goes through any more has closed to a seam
+      // a crack: as wide as a small ship needs, and splinters in it. One that nobody goes through any more has closed to a seam
       float w = mix(0.88, 0.66, m.b), d = m.r, open = smoothstep(w - 0.05, w + 0.04, d)*step(0.02, m.b), brash = step(0.60, soft(p/7.0))*open*smoothstep(w + 0.30, w, d); c = mix(c, mix(vec3(0.045, 0.085, 0.165), vec3(0.62, 0.72, 0.83), brash*0.8), open*mix(0.40, 1.0, m.b)); c += vec3(0.10)*smoothstep(0.10, 0.0, abs(d - w + 0.09))*m.b*(1.0 - open);
-      // her lane: wide, clean and black, with an edge as if cut. The last piece of it grows behind her while she sails
+      // her lane: wide, clean and black, with an edge as if cut. The last piece of it grows behind her while she goes
       vec2 ab = uShe.xy - uFrom, ap = p + j2 - uFrom; float run = clamp(dot(ap, ab)/max(dot(ab, ab), 1.0), 0.0, 1.0), live = 1.0 - length(ap - ab*run)/${LANE.toFixed(1)}, g = max(s.g*1.0, live + 0.0), cut = smoothstep(0.30 - px*0.012, 0.30 + px*0.012, g);
-      float swell = soft(vec2(p.x/70.0 - uT*0.10, p.y/7.0)), glint = pow(soft(vec2(p.x/22.0 - uT*0.3, p.y/3.5)), 6.0); vec3 deep = vec3(0.012, 0.020, 0.042) + vec3(0.05, 0.08, 0.14)*swell*0.5 + vec3(0.30, 0.38, 0.50)*glint*0.5;
+      vec2 sq = p/17.0, si = floor(sq), sf = fract(sq) - 0.5; float sh0 = hash(si + 3.0), star = step(0.80, sh0)*smoothstep(0.30, 0.05, length(sf - (vec2(hash(si + 11.0), hash(si + 29.0)) - 0.5)*0.5))*(0.35 + 0.65*fract(sh0*91.0)); vec3 deep = vec3(0.010, 0.014, 0.030) + vec3(0.80, 0.88, 1.0)*star;
       c = mix(c, vec3(0.93, 0.96, 0.98), smoothstep(0.17, 0.28, g)*0.75); c = mix(c, deep, cut);
       // the shadow of her, long, for the sun is low
       vec2 o = p - uShe.xy - uSun.xz/uSun.y*-26.0; vec2 q = vec2(dot(o, uShe.zw), dot(o, vec2(-uShe.w, uShe.z))); float sh = length(max(abs(q) - vec2(128.0, 34.0), 0.0)); c *= 1.0 - 0.50*smoothstep(44.0, 4.0, sh)*(1.0 - cut*0.6);

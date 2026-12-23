@@ -22,7 +22,7 @@ export function plan(t, f) {
   for (const q of v.foes) { const to = after.get(q.id); if (!to || same(q.at, to.at)) continue; low.line([at(q.at), at(to.at)], 1.8, THEIRS, 0.55, { dash: 8 }); ghost(q.kind, to.at, to.face, THEIRS, 0.42, q.cells.length > 1 ? 1.7 : 1); t.outline(low, to.cells, THEIRS, 0.4, { w: 1.4 }) }
 
   // where hers will lie, and what goes out
-  for (const [id, to] of after) if (to.mine && id !== 'me' && !/orpedo|mine/i.test(to.kind)) {
+  for (const [id, to] of after) if (to.ship) {
     const q = body.get(id), from = q?.at ?? v.me.bays?.find((b) => b.holds === 'out' && b.card && to.kind === String(b.card).replace(/2$/, '') && !taken.has(b.bay) && taken.add(b.bay))?.at
     if (from && same(from, to.at)) continue
     ghost(to.kind, to.at, to.face, HERS, 0.6); if (from) low.line(short(at(from), at(to.at), 14), 1.8, HERS, 0.5, { dash: 7 })
@@ -31,9 +31,9 @@ export function plan(t, f) {
 
   // what each does to its foe
   for (const q of ships) {
-    const foe = q.work && body.get(q.work.to); if (!foe || !q.cell) continue
+    if (q.cell) for (const w of [q.work ?? []].flat()) { const foe = body.get(w.to); if (!foe) continue
     const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
-    arrow(a, b, 4.5, HERS, 0.95, { y: 1.1 }); if (q.work.n) t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, q.work.n, 'work')
+    arrow(a, b, 4.5, HERS, 0.95, { y: 1.1 }); if (w.n) t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, w.n, 'work') }
   }
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
