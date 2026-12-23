@@ -17,7 +17,8 @@
 //   second    the few hundred that stand out then, on more boards, two players
 //   again     the better of them on more still
 //   third     the last few dozen at every boss and every hard fight with one foe, three players
-//   fourth    the twenty furthest ahead on as many boards again, and each of their things alone on all of them
+//   fourth    those ahead of the same decks with nothing added on as many boards again, and each of their things alone on
+//             all of them
 //
 // The things that do it alone are named once and not in their pairs.
 //
@@ -43,7 +44,7 @@ export type Sizes = {
   readonly third: number;
   readonly fourth: number;
 };
-export const SIZES: Sizes = { shuffles: 2, usual: 0.5, more: 1500, second: 320, again: 120, third: 48, fourth: 20 };
+export const SIZES: Sizes = { shuffles: 2, usual: 0.5, more: 1500, second: 320, again: 120, third: 48, fourth: 48 };
 
 /** Plays units of one round and gives their fights in order. */
 export type Play = (round: string, units: readonly Unit[]) => Promise<readonly (readonly Fight[])[]>;
