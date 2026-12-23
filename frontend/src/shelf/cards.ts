@@ -45,7 +45,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'New: a first lesson on the table; fish flee a torpedo', at: '2026-12-23T08:10:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Polish: what is won flies to the loot box', at: '2026-12-23T08:15:03Z' } },
+    news: { said: 'Polish: burned cards burn; a beaten crew goes under', at: '2026-12-23T08:56:06Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'New: a first lesson on the table; robots land hard', at: '2026-12-23T07:50:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
