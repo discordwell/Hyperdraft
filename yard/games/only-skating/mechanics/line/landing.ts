@@ -214,6 +214,8 @@ function leastFor(es: EncSim, foe: EnemyUid, left: number, need: number): number
   let hi = left;
   while (hi - lo > 1) {
     const mid = Math.floor((lo + hi) / 2);
+    // Past 2^53 two neighbours have no number between them.
+    if (mid <= lo || mid >= hi) break;
     if (hitOn(es, foe, mid) >= need) hi = mid;
     else lo = mid;
   }

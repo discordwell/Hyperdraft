@@ -213,10 +213,11 @@ export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
 /** The presented numbers of a figure, else the observation's. */
 type Presented = NonNullable<View["encounter"]>;
 
-/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him, and pointing at it says the number. */
+/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him, and pointing at it says the number, or that it is only the least it can be. */
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false): PlateModel {
-  const loses = Math.min(hp, enc.incoming.afterBlock);
-  const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? "If you end the turn now you die." : `If you end the turn now you have ${hp - loses}.`;
+  const loses = Math.min(hp, Math.max(0, enc.incoming.lost));
+  const least = enc.incoming.unknown.length > 0;
+  const after = loses === hp ? "If you end the turn now you die." : loses === 0 ? (least ? "Part of what ending the turn does is hidden from you." : "If you end the turn now you lose none.") : `If you end the turn now you have ${hp - loses}${least ? " or less" : ""}.`;
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
