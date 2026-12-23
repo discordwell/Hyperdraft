@@ -19,7 +19,7 @@ import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { SCENE_ART, look } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { figureOf } from "../skin/cast.ts";
+import { figureOf, makeCast } from "../skin/cast.ts";
 import { framedOf, layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { cast, inFight } from "../skin/theatre.tsx";

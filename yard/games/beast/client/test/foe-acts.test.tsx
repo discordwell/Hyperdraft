@@ -32,6 +32,7 @@ import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
 import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, heldAt, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
+import type { CagedScene } from "../skin/theatre.tsx";
 import { sceneOf } from "../table.tsx";
 
 const NAMES = [...Object.keys(FOE_ACTS), ANSWERS];
@@ -158,7 +159,7 @@ describe("how a thing stands while its rule holds it so", () => {
     const statue = foeFight(["scp_173", "clerk"], ["surprise", "duck"], { bars: 0 });
     expect([statue, playIn(statue, 0, 0), playIn(playIn(statue, 0, 0), 1)].map((g) => stance(g)[0])).toEqual([null, "watched", null]);
     // His eyes are on it for as long, and on it or off it before the card that does so is let go (2026-12-23).
-    const looked = playIn(statue, 0, 0), gazes = (g: FoeFight, play?: string) => sceneOf({ ...modelOf(g), ...(play === undefined ? {} : { play: play as NonNullable<Shape["model"]["play"]> }) }, box.box)!.gaze === true;
+    const looked = playIn(statue, 0, 0), gazes = (g: FoeFight, play?: string) => (sceneOf({ ...modelOf(g), ...(play === undefined ? {} : { play: play as NonNullable<Shape["model"]["play"]> }) }, box.box) as CagedScene).gaze === true;
     expect([statue, looked, playIn(looked, 1)].map((g) => gazes(g))).toEqual([false, true, false]);
     expect([gazes(statue, `play:${statue.hand[0]}:e${statue.things[0]}`), gazes(statue, `play:${statue.hand[0]}:e${statue.things[1]}`), gazes(looked, `play:${looked.hand[1]}`)]).toEqual([true, false, false]);
     // SCP-096 sits with its back to him until a card is aimed at it.
