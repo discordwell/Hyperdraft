@@ -55,6 +55,8 @@ export const hung = (i: number): Raster => row(LEANS.length, HUNG.w, HUNG.h, (k)
 
 /** It swings once in so many steps, and so many more until it is nearly still. */
 const SWING = { long: 13, dies: 17 } as const;
+/** How each is heard as it is set swinging: a pail, an iron pan, a coil of rope. */
+export const SWAYS = [{}, { rate: 1.3 }, { rate: 0.72, gain: -4 }] as const;
 /** How far it hangs from straight, 2 at the most each way, so many steps after a push so strong. */
 const swung = (since: number, push: number): number => (since < 0 ? 0 : Math.round(push*Math.exp(-since/SWING.dies)*Math.sin(2*Math.PI*since/SWING.long)));
 /** Which picture of the ware hung at `x` is seen: a push swings it, and the wind that stirs the cloth over it, a little. */
@@ -126,4 +128,10 @@ export function mindsAt(came: number, pointed: number): number {
     return since < MINDS.looks+3 ? "half" : since%97 > 94 ? "dreams" : since%34 > 20 ? "sleeps" : "down";
   })();
   return POSES.indexOf(pose);
+}
+const RESTS: ReadonlySet<Pose> = new Set(["down", "sleeps", "dreams"]);
+/** What is heard of him from one picture to the next (2026-12-23): the tag at his neck as he lifts his head, and his tail as it comes down. */
+export function heardOf(was: number, now: number): "dog.tag" | "dog.tail" | null {
+  const [from, to] = [POSES[was]!, POSES[now]!];
+  return RESTS.has(from) && !RESTS.has(to) ? "dog.tag" : from === "wags" && to === "up" ? "dog.tail" : null;
 }

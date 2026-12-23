@@ -12,7 +12,10 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 
 **What moves a fight's cost.**
 
-- Turns do. Nobody in an ordinary case swings on turn 1, and a case closes before its people act, so one closed on turn 2 meets no blow and one closed on turn 3 meets one, which a grown deck blocks. Hits alone hardly count there: a third more on every hit of Act 2's ordinary people took them from 3.0 to 3.8. Half more on hits and steps together took them to 8.
+- Turns do. Nobody in an ordinary case swings on turn 1. On Regular, and in Act 1, a case closes before its people act, so one closed on turn 2 meets no blow and one closed on turn 3 meets one, which a grown deck blocks. Hits alone hardly count there: a third more on every hit of Act 2's ordinary people took them from 3.0 to 3.8. Half more on hits and steps together took them to 8.
+- On Hard an ordinary case of Acts 2 and 3 no longer closes under a swing. Whoever shows a blow when the last step fills lands it as the turn ends, and then the case closes. You have the rest of that turn to block it, to put him down or to hold him still. With nobody left to swing, the case closes at once. Five rooms are left out (`lastBlows: false` in `CASES`): three are dear already, and two end in a way of their own.
+- In Act 3 on Hard, whoever comes in later does something as he comes, so he has done it however soon he is down (`STEPS_IN` in `level.ts`). A Faceless Guest or a Mover takes 1 off the open step, an usher leaves you Shaken 2, a lamplighter Exposed 2. It is never a blow: the owner does not want a newcomer to attack at once. The sign of who comes says it the turn before. One man does it for each wave.
+- On Hard the man of three hard cases is at something on turn 1, where nobody swings (`hardAtIt` on his place in the case). Matron Pruce locks the linen room (2 more), Orr stands you a drink (3 Drunk), the Recorder finds your page (Exposed 2). A card with lips stops each of them.
 - One symbol more on one step is often one turn more. A fight that lasts to turn 5 costs a strong deck about 18. Ask for a symbol before you add health, make the blows heavier with it, and change one thing at a time in a full room.
 - About half of the ordinary cases of Acts 2 and 3 still cost a strong deck nothing: it blocks or beats everybody before the second blow. The mean comes from the other half, and one of those can take a third of your health.
 - A hard case and a boss's case end with their man. There his health is the length of the fight, and the steps are help against him.
@@ -45,6 +48,17 @@ Ashworth's Mirrors, the Wire Chief, the Croupier, the Mayor's Special and Pruitt
 | The quick player | 8 of 18 | 5 of 18 |
 
 These are far fewer than thirty, and they do not show that Hard is where it should be. What they do show is the cost: a hard case or a boss took the first two players 9 health a time before (108 fights) and 12 now (98), and cost them nothing 43 times in 100 before and 34 now. Expect Hard to be still easier than wanted, until thirty runs of each say otherwise.
+
+**The last blow and the newcomers, 2026-12-23.** Both settings play on from the same first fights of Act 2, on Hard. Before is that day's build without either.
+
+| Who plays | Won before | With the last blow | With both, on seven of these starts |
+| --- | --- | --- | --- |
+| The strongest | 2 of 7 | 4 of 7 | 2 of 4 |
+| A person's habits | 2 of 6 | 3 of 6 | 2 of 3 |
+
+So few runs cannot show whether either makes a run harder to win, and no hit was raised with them. The strongest stands near half. A person's habits stand near half too, and a third is wanted. In the ordinary cases of Act 2 the strongest lost 5.8 health a fight before and 7.7 with the last blow (31 fights each), and in those of Act 3 14.5 and 13.0 (24 each). Seventy fights of Act 3 were then played on the same boards without and with the newcomers' tricks and the three men at it on turn 1: 10.9 health a fight without, 10.6 with, one fight lost of the seventy. They change what you do in a turn and not what a fight costs.
+
+What each hard case of Act 3 takes from the strongest now, on six boards each: The Bailiff Calls 0, The Undertaker 1, The Other Mr. Sloane 6, The Quiet House 8, The Athenaeum Choir 9, Every Death in Harrow 14, Ashworth's Mirrors 15, The Croupier 29. The first two are the ones to give more to, and the Croupier the one to leave alone.
 
 **Whole runs on Hard on 2026-12-22**, when the table was new (528b4ca99). Before is that morning, without it.
 

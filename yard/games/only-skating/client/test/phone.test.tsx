@@ -11,7 +11,7 @@ import { createElement } from "react";
 import type { ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
 import { gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -23,10 +23,13 @@ import { NAME_IN_SIGHT } from "../../../../packages/shell/src/ui/hand.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { FOES } from "../../content/keys.ts";
+import { FOES, STARTER } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
+import { edit } from "../../test/helpers/fight.ts";
+import { spotFight } from "../../test/helpers/spots.ts";
+import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
@@ -355,6 +358,22 @@ describe("every page of a run on a phone", () => {
       expect(r.x, at).toBeGreaterThanOrEqual(l.hero.feet.x + (l.hero.height * DRAWN_SHARE) / 2);
       expect(r.w, at).toBeGreaterThanOrEqual(150);
       for (const foe of l.foes) expect(r.x + r.w, at).toBeLessThanOrEqual(foe.plate.x + PHONE.gap);
+    }
+  });
+
+  // Regression (2026-12-23): two Styles in play lay over the heat on Suet's pot and the button that tips it.
+  it("hangs the Styles in play clear of the number on Suet's pot, on every phone", () => {
+    const styles = ["muscle_memory", "ambidextrous"];
+    const state = edit(game, spotFight("a2-boss", {}, [...STARTER, ...styles]), (es) => {
+      const p = es.enc.piles, is = (u: CardUid): boolean => styles.includes(es.run.deck[u]!.card);
+      p.habits = [...p.hand.map((c) => c.uid), ...p.unseen].filter(is);
+      p.hand = p.hand.filter((c) => !is(c.uid));
+      p.unseen = p.unseen.filter((u) => !is(u));
+    });
+    for (const [w, h] of [[750, 340], [844, 390], [932, 430]] as const) {
+      const { html, store } = phoneMarkup(state, [w, h], null), l = phoneLayoutFor(store.getSnapshot().model as never, phoneBox(w, h))!;
+      const top = Number(/data-region="in-play"[^>]*?[;"]top:(\d+)px/.exec(html)?.[1]), high = Number(/data-region="in-play"[^>]*?[;"]height:(\d+)px/.exec(html)?.[1]);
+      expect(top + high, `${w}x${h}`).toBeLessThanOrEqual(thingAt(l, "a2-boss").at.y - 12);
     }
   });
 

@@ -62,7 +62,7 @@ export const shellGame: CaseDef = {
   people: [],
   // Everybody is on the corner as he walks up: the shell man, his muscle and the beat cop who takes a dollar a day.
   grows: GROWS,
-  mech: says(`His take is your pay: ${TAKE} gold now, and ${LESS} less every turn.`, `His take: ${LESS} less every turn`, { rule: { id: "the_take", opens: TAKE, less: LESS } }),
+  mech: says(`His take is your pay: $${TAKE} now, and $${LESS} less every turn.`, `His take: $${LESS} less every turn`, { rule: { id: "the_take", opens: TAKE, less: LESS } }),
   enemies: [cast(E.pickpocket, SHELL_MAN), cast(MUGGER, "the muscle"), cast(E.yardBull, "the beat cop")],
   waves: [],
   scene: { name: "Cable and Ninth", pattern: null },
@@ -156,7 +156,7 @@ export const truckOffThePier: CaseDef = {
   // The cold water of the harbour Augie stands in, at the foot of the quay wall right of the truck, clear of it and of
   // him (screen A4, 2026-12-05: art top-up 2's plate puts the water in front of the wall, not by the ship's hull).
   scene: { name: "The Lake", at: 0.75, pattern: cycle([], [risingWater]) },
-  mech: says(`The water costs you ${RISES} more every turn. Each symbol no step takes fishes a bottle out of it: ${BOTTLE} gold, ${BOTTLES} bottles.`, "A spare symbol is a bottle", {
+  mech: says(`The water costs you ${RISES} more every turn. Each symbol no step takes fishes a bottle out of it: $${BOTTLE}, ${BOTTLES} bottles.`, "A spare symbol is a bottle", {
     rule: { id: "the_bottles", pays: BOTTLE, bottles: BOTTLES },
   }),
   // In order: the door before the man inside it, and the man before the ladder.
@@ -237,7 +237,7 @@ export const paddyWagon: CaseDef = {
   people: [{ who: DRIFTER, at: 0.07 }],
   // The bull who has him against the wall, the stoolie who called it, and the wagon's cop and driver.
   grows: GROWS,
-  mech: says(`Two bulls with their hands out: ${BULLS_PRICE} gold stops a swing.`, `${BULLS_PRICE} gold stops a bull's swing`),
+  mech: says(`Two bulls with their hands out: $${BULLS_PRICE} stops a swing.`, `$${BULLS_PRICE} stops a bull's swing`),
   enemies: [slot(BULL_ON_THE_TAKE), cast(E.pickpocket, "the stoolie"), slot(WAGON_COP), cast(MUGGER, "the wagon driver")],
   waves: [],
   scene: { name: "The Wagon", pattern: null },
@@ -350,7 +350,7 @@ export const trolleyDips: CaseDef = {
   people: [],
   // Two dips work the car, one to jostle and one to lift, and the motorman's friend is in it with them.
   grows: GROWS,
-  mech: says(`They're after your wallet. What you don't block costs you ${A_POINT} gold a point, and health only when the gold is gone.`, `Not blocked: ${A_POINT} gold a point`, { rule: { id: "the_wallet", price: A_POINT } }),
+  mech: says(`They're after your wallet. What you don't block costs you $${A_POINT} a point, and health only when the money is gone.`, `Not blocked: $${A_POINT} a point`, { rule: { id: "the_wallet", price: A_POINT } }),
   enemies: [cast(E.pickpocket, "the jostler"), cast(E.pickpocket, "the lifter"), cast(GOON, "the motorman's friend")],
   waves: [],
   scene: { name: "The Trolley", pattern: null },

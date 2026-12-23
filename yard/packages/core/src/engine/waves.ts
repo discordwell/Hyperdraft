@@ -195,10 +195,13 @@ export function wayOf(enc: EncounterState): EncounterWay | null {
   return steps.length > 0 && steps.every((s) => s.filled) ? "cracked" : "passed";
 }
 
-/** What wave `i` does the first time it comes in (`WaveDef.onIn`), on this run's difficulty. */
-export function onInAt(es: EncSim, i: number): Effect | undefined {
+/** What wave `i` does the first time it comes in (`WaveDef.onIn`), on this run's difficulty, and on Hard what the first of the `slots` it brings does who has something (`EnemySlot.hardOnIn`). */
+export function onInAt(es: EncSim, i: number, slots: Iterable<number> = waveSlotsAt(es, i)): Effect | undefined {
   const def = caseHere(es).waves[i];
-  return es.run.difficulty === "hard" ? (def?.hardOnIn ?? def?.onIn) : def?.onIn;
+  if (def === undefined || es.run.difficulty !== "hard") return def?.onIn;
+  const his = [...slots].map((s) => def.enemies[s]?.hardOnIn).find((x) => x !== undefined);
+  const own = def.hardOnIn ?? def.onIn;
+  return his === undefined ? own : [...(own ?? []), ...his];
 }
 
 /**
@@ -245,7 +248,7 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   });
   // Rule 176 (ruling 27): the wave's own effect, the first time it comes, on a stack of its own (it can come in the
   // middle of another effect, a kill that clears the room), as the case's own.
-  const onIn = onInAt(es, i);
+  const onIn = onInAt(es, i, slots);
   if (times === 0 && onIn !== undefined && onIn.length > 0 && es.enc.outcome === null) {
     const saved = es.stack.splice(0, es.stack.length);
     runEffect(es, onIn, { source: { src: "case" }, target: null, subject: null, paired: false }, null);

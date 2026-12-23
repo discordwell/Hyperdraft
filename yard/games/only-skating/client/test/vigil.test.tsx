@@ -24,7 +24,7 @@ import { game } from "../../content/index.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
-import { BELOW_IDS } from "../skin/below/names.ts";
+import { BELOW_IDS, DIE, RISE } from "../skin/below/names.ts";
 import { heights, panel } from "../skin/pictures.ts";
 import { HOURS } from "../skin/hours.ts";
 import { PAGES, faultOf, ringOn, signAt, stageOf } from "../skin/render/ring.ts";
@@ -1236,6 +1236,28 @@ describe("the look in the played game (T7 r5)", () => {
       for (const n of ["triangles", "draws"] as const) if (own[n] > most[n]) heavy.push(`${id}: ${own[n]} ${n}, the heaviest act's place ${most[n]}`);
     }
     expect(heavy, "places heavier than the heaviest act's own").toEqual([]);
+  });
+
+  // Regression (2026-12-23): Old No fell to pieces, got back up by the page's words, and lay there for the rest of the fight.
+  it("stands one of the undercity up again once the stage has, by its own move or at once where a press skipped it", () => {
+    for (const skipped of [false, true]) {
+      const rig = makeCast("old_no"), stands = new T.Group();
+      stands.add(rig.root);
+      const at = (t: number, act: { name: string; at: number } | null, lean: number): number => {
+        stands.rotation.z = lean;
+        rig.animate(t, 0, 0, act);
+        stands.updateMatrixWorld(true);
+        const box = new T.Box3().setFromObject(rig.root.children[0]!, true);
+        return box.max.y - box.min.y;
+      };
+      const tall = at(0, null, 0);
+      at(1, { name: DIE, at: 0.5 }, 0);
+      at(2, null, -1.4);
+      stands.rotation.z = 0;
+      if (!skipped) for (const [t, up] of [[2.2, 0.3], [2.4, 0.9]] as const) at(t, { name: RISE, at: up }, 0);
+      at(3, null, 0);
+      expect(at(3.1, null, 0), skipped ? "skipped" : "got up").toBeGreaterThan(tall * 0.9);
+    }
   });
 
   // The mark is chalked on the thing its trick is done to (skin/chalk.ts). Regression (2026-12-23): it was held only to have
