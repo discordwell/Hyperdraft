@@ -60,7 +60,10 @@ Words first, then a toy, then the simulation. When the simulation came first, a 
    who puts back what was cut for being strong; the one who orders the new verbs and may not remove a card. One editor merges.
 4. **Strength has a price, never a cap:** a turn, a place, health, luck. A card that wins for nothing gets rivals first. A middling card
    costs the deck something, or there is no choice in passing it.
-5. **Each foe asks one question,** and shows its plan as an icon on its body. Of one game's 28 foes, one touched the row the player
+5. **An artifact is good by itself in most decks.** What it does with one certain card comes on top; one that is only half of a pair gets
+   a use of its own. It may cost something. **A pair that breaks the game stays as strong as it is, and its halves are met far apart:** by
+   rarity, act, a hard fight or a price. In Act 1 a player finds the first half of several, or the run is settled before it has begun.
+6. **Each foe asks one question,** and shows its plan as an icon on its body. Of one game's 28 foes, one touched the row the player
    builds.
 
 As a guide: a third of the pool plain at most, half of its commons at most; a fifth stays in play or answers something; half the
@@ -89,13 +92,25 @@ upgrades change what multiplies. The pool is as large as its jobs.
 - Before he plays, every foe of every game stands on one sheet. Two that could be swapped, and one is drawn again.
 - Each card's blow is its own: the figure goes there and does that thing.
 - The build does not wait for pictures. It starts on stand-ins, and they come as they are done.
+- **Whoever paints reads his words about the world first, whole,** and not our summary of them. `own.md` keeps them, and `pnpm art:handoff`
+  puts them at the top. He had said bioengineering, and half of HOLD FAST's pictures looked like sailing ships.
+- **What stands on one screen is made by one hand.** No new picture comes in a second manner.
 
 ## 5. The story
 
-- One page first: who you are, one villain, four or five people who come back, what each act takes, how it ends. Then the stops, each
-  written so that it reads right whatever came before it.
-- Few words, in pictures, between the acts.
-- Before he plays, one writer reads every word of the game aloud in one sitting and rewrites what nobody would say. No list, no votes.
+It is the weakest side of our games, and the fault is always the same: "There are a lot of words and they just mean nothing." (12-23) This page
+asked for them: a cast that comes back, and a line at every stop that fits whatever came before it.
+
+- **What you do, what you fight and what you see tell it.** A player reads names, rules, costs and choices, and the few words that say
+  something true which cannot be seen. No line whose only work is to sound, and none because a page has room for one. Silence is the default.
+- **Everything has a reason in its world, and nobody says it.** Asked, the lead gives it in one plain sentence ("the first relic lies in a
+  storeroom nobody guards"), and the place shows it. Where there is none, the thing changes, not the text.
+- One page for the makers, which no player reads: who you are, who stands in the way, what each act takes, how it ends, and those reasons.
+  A person is in the game because a stop or a fight needs them, never to fill a cast.
+- A stop says what lies there and what it costs. A line that could stand at any other stop says nothing: it goes.
+- Between the acts a picture or a few, with few words or none.
+- Before he plays, one writer reads every word of the game aloud in one sitting, takes out what says nothing and rewrites what nobody would
+  say. No list, no votes.
 
 ## 6. Finished
 
@@ -129,8 +144,9 @@ in and switches it on everywhere. If it cannot be code, it is a line on `HIS-WOR
 | Who | Gets |
 |---|---|
 | A lead | The theme, his message whole, this page, `HIS-WORDS.md` |
-| A builder | One page: the job, when it is done, his words about this thing, the calls it needs with one finished example, the command that shows it. One job, then the agent ends |
+| A builder | One page: the job, when it is done, his words about this thing and about the world it stands in, the calls it needs with one finished example, the command that shows it. One job, then the agent ends |
 | A designer | `HIS-WORDS.md` and the real cards he names, quoted |
+| A painter or a writer | His words about the world, whole, before anything else. Then the thing: what it does in the game, and why it is there. A painter also gets a real frame of the screen it will stand on |
 | A fresh player | A link, and "tell me what you see". Nothing else, or they have read our notes |
 
 Whoever builds a page opens it: a quarter of first-try faults were things the builder had not looked at.

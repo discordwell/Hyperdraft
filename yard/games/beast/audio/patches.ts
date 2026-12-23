@@ -489,7 +489,7 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }, 1),
   // Prize money in: a handful of coins.
   "coins.in": fx(460, -5, (s) => coins(s, 0, 0.3, 6), 2),
-  // Prize money out at Nan's: coins counted onto the counter, one by one.
+  // Prize money out at the Shop: coins counted out, one by one.
   "coins.out": fx(800, -6, (s) => {
     for (let i = 0; i < 3; i++) coins(s, i * 0.22, 0.01, 1, 0.9);
     s.burst({ at: 0.62, dur: 0.06, type: "lowpass", freq: 900, attack: 0.001, peak: 0.4 });

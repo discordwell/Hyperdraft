@@ -109,6 +109,8 @@ export type EndOffer = {
   readonly doors: DoorsDo | null;
   /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
   readonly endsRun: boolean;
+  /** The card SCP-106 takes with him as this end is pressed (mechanics/cage/foes/scp_106.ts), by its name; absent where he takes none. */
+  readonly sinks?: { readonly card: number; readonly name: string };
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
@@ -280,7 +282,7 @@ export type BeastObs = Observation & {
   readonly paid?: Paid;
   /**
    * The fight's bonus once it is taken in place of its prize money, by its name, and what he gave back for it: on every
-   * reward page that offered it, Nan's opening too, which has no `paid`. Absent before, and elsewhere.
+   * reward page that offered it, the opening's too, which has no `paid`. Absent before, and elsewhere.
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
@@ -336,7 +338,7 @@ export type Local = {
   readonly history?: History;
   /** The past video open in its drawer, by its place in `history.videos`; null or absent: the list. */
   readonly video?: number | null;
-  /** His deck opened over Nan's hatch for her take-out (LN539, 2026-12-19); absent: shut. */
+  /** His deck opened over the Shop for its take-out (LN539, 2026-12-19); absent: shut. */
   readonly removing?: boolean;
   /** The room just won, behind the pages of what it pays; absent: none (a reload, or a stop since). */
   readonly won?: WonRoom;
@@ -385,6 +387,9 @@ export type CageTold = {
   readonly shut?: number;
   /** What came out of SCP-914 as the turn ended (mechanics/cage/foes/scp_914.ts; 2026-12-22): the card it worked on, and what it did to it. */
   readonly made?: { readonly foe: number; readonly card: number; readonly kind: MadeSign };
+  /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
+  readonly sunk?: readonly number[];
+  readonly gaveBack?: readonly number[];
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
@@ -413,7 +418,7 @@ export type Msg =
   | { readonly t: "history"; readonly history: History }
   /**
    * A5 (LN539, 2026-12-19; the owner: "card removal (should only show your deck when you click and should allow you to
-   * back out)"): his deck opened over Nan's hatch for her take-out, or shut with nothing taken out (Back, or Escape).
+   * back out)"): his deck opened over the Shop for its take-out, or shut with nothing taken out (Back, or Escape).
    */
   | { readonly t: "removing"; readonly open: boolean };
 
@@ -438,7 +443,7 @@ export type Model = {
   readonly raised?: boolean;
   readonly history?: History;
   readonly video?: number | null;
-  /** A5: his deck open over Nan's hatch for her take-out (`Local.removing`). */
+  /** A5: his deck open over the Shop for its take-out (`Local.removing`). */
   readonly removing?: boolean;
   /** The room just won (`Local.won`). */
   readonly won?: WonRoom | null;
@@ -486,6 +491,8 @@ export const ZONE = {
   exhausted: "exhausted",
   /** The Cardboard Box (core `standing`): a card in it comes back to his hand as his next turn starts. */
   box: "box",
+  /** The hole in SCP-106's chest: a card he takes sinks into it (behind.tsx `Sunk`). */
+  wall: "wall",
   reward: "reward",
   deck: "deck",
 } as const;
@@ -690,6 +697,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   overflows: "scare",
   comesUp: "hiding",
   caught: "scare",
+  sinks: "hiding",
   ticks: "exact",
   blots: "cut",
   fills: "exact",
@@ -746,12 +754,6 @@ export const ART = {
    */
   endCard: "panel/end_card",
   reading: "panel/reading",
-  /**
-   * Nan at the bars of Cell One, holding out what she has kept (screens.json "Neow (run start)", "Merchant"): over her
-   * three things and her hatch. Stood in on the nearest pictures the game has, her painted figure on his block's plate,
-   * until the 3D redo paints it (LN193, LN200).
-   */
-  nan: "panel/nan",
 } as const;
 
 /**
@@ -1003,7 +1005,7 @@ export const FRAME = {
   runAct2: "run-act2",
   /** A Rest room in Act 2 with Ruth held: his own reading, the book upside down. */
   studyHeld: "study-held",
-  /** Nan's hatch in Act 2, her prices up. */
+  /** The Shop in Act 2. */
   shopAct2: "shop-act2",
   /** Act 3's plan: its last stop the front gate, with a mark for each hard room walked past waiting there. */
   runAct3: "run-act3",

@@ -29,15 +29,14 @@
 // back on (story 7.1: "Ruth walks with him from here on, and she is in the shot"), the tenant at the back of his cell.
 // Each picture is the case's own plate (`bg/case/<id>`), a room of the Deep Cells.
 //
-// Words. A fight says nothing (content/said.ts). The middle row and the last guard post's are come to by a scene of the
-// row's own, whichever of its three rooms stands there, read here from the bible.
+// Words. A fight says nothing (content/said.ts), and no scene stands between rooms (content/fights.ts `SCENES`).
 // A Hard room's stop on the plan names what is in it (`marks`), so the flag set when it is walked past names a thing the
 // player saw (ask T5-walked-hard).
 //
 // Numbers. The eight are the simulation's (synthesis 16.1); Act 1's own kinds are drafts in their band (act1/things.ts).
 // Every number here is a draft's; A6 tunes it.
 
-import type { ActDef, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, RowScene, Speaker, Way } from "../../../../packages/core/src/index.ts";
+import type { ActDef, CaseDef, CaseId, CaseTier, EndingSays, EndingSlot, EnemyDef, EnemyId, EnemySlot, FlagDef, FlagId, LeadDef, LeadKind, Line, NonEmpty, Person, PersonDef, PersonId, Speaker, Way } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
@@ -193,8 +192,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The middle room, one of three a run (2026-12-23): it was The Night Shift's Lockers in every run. From the same starts,
   // on Hard, each costs a careful player what the Lockers do, within 3 health. What each asks:
   // The Night Shift's Lockers, who goes in first: the hands hold the moth, the moth follows whoever goes, the chair rolls on.
-  // Things crowding round the last shut locker, where Gus is (he is met after the fight, a1-locker).
-  { key: "lockers", scene: "a1-lockers", kind: "middle", things: ["chair", "hands", "moth"], people: [RUTH_BEHIND] },
+  { key: "lockers", scene: "a1-mid", kind: "middle", things: ["chair", "hands", "moth"], people: [RUTH_BEHIND] },
   // The Barricade, the bars before the scare: each guard shuts the door as soon as anybody runs in. In order: two guards,
   // then the moth off their lamp. 2026-12-22: both wound up on turn one and hit for 15 on turn two, 30 together. The
   // second hits on turn three now. 2026-12-23: a third guard came with the moth, and from the Lockers' own starts (60 Hard
@@ -222,7 +220,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // hands, then the swarm out of the wall behind them (2026-12-22: the three at once hit for 21 on the first turn,
   // whatever he did; and the two hands' wound-up blows landed together on the second, 26 to 38, so each strikes on a turn
   // of its own).
-  { key: "cell_nine", scene: "a1-cell-nine", kind: "post", things: ["hands", "hands"], inTurn: true, then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
+  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands"], inTurn: true, then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
   // The Third Chair, who goes in last: every door that shuts without it, it rams him, and the guards shut one as soon as
   // anybody runs in. In order: it, a chair and a night guard, then the next guard. It was the chair and the guard alone,
   // after Two Chairs, and one run in a hundred and seventy met it.
@@ -381,35 +379,6 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
   }),
 );
 
-// ---- the scenes by row ----------------------------------------------------------------------------------------------
-
-/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
-function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
-  const out: EndingSlot[] = [];
-  for (let i = 0; i < lines.length; i += 2) {
-    const two = lines.slice(i, i + 2).map(lineOf);
-    const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    out.push([{ when: [], panel: `scene/${key}`, says }]);
-  }
-  return out;
-}
-
-/** The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. */
-const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
-
-/**
- * The scenes played as he comes to a row, whatever room he takes there: the bible's Act 1 scenes between rooms (Cell
- * One, which plays with Nan's three trophies after the first fight, `firstChoice` in content/index.ts; Shut Out at row 2,
- * the night shift's row at row 5, before whichever middle room he meets, the End Locker at row 6, right after it, the
- * Grey Man's cell at row 9, before whichever last guard post, and Ninety at the Rest row under the stair). The call is
- * not among them: the bible tells it once, as the intro's third picture.
- * 2026-12-11, beast LN119, the maintainer: "The call is told once, as the intro's third picture, where the bible puts it;
- * the first row's scene does not say it again."
- */
-const SCENE_SOURCES: readonly (readonly [Scene, readonly StoryLine[]])[] = story.scenes.filter((s) => s.act === 1 && s.slot === "office").map((s) => [s, s.lines ?? []] as const);
-
-const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([s, lines]): RowScene => ({ id: s.key, act: 1, row: rowOf(s), panels: panelsOf(s.key, lines) })).sort((a, b) => a.row - b.row);
-
 // ---- the act's closing ------------------------------------------------------------------------------------------------
 
 /**
@@ -419,19 +388,27 @@ const SCENES: readonly RowScene[] = SCENE_SOURCES.map(([s, lines]): RowScene => 
  * own scene (`a2-open`, act two's), so the seam closes one act and sets up the next (B5.14-seams).
  */
 const CLOSING_LINES: readonly StoryLine[] = sceneOf("a1-close").lines ?? [];
-/** Its pictures as the client's fixture tells them (client/fixtures.ts `cutscene`): `scene/a1-close`, the style's act-one close. */
-const CLOSING: readonly EndingSlot[] = panelsOf("a1-close", CLOSING_LINES);
+/** Its lines two to a picture (`EndingSays` holds at most two). Its pictures as the client's fixture tells them (client/fixtures.ts `cutscene`): `scene/a1-close`, the style's act-one close. */
+const CLOSING: readonly EndingSlot[] = (() => {
+  const out: EndingSlot[] = [];
+  for (let i = 0; i < CLOSING_LINES.length; i += 2) {
+    const two = CLOSING_LINES.slice(i, i + 2).map(lineOf);
+    const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
+    out.push([{ when: [], panel: "scene/a1-close", says }]);
+  }
+  return out;
+})();
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------
 
 /**
  * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them (as
- * content/map.ts named them): Nan, the Director, Ruth, Gus and the Thing from the Bottom, and the tenant, who stands in
+ * content/map.ts named them): the Director, Ruth, Gus and the Thing from the Bottom, and the tenant, who stands in
  * his cell and says nothing.
  */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper"]);
-  for (const l of [...SCENE_SOURCES.flatMap(([, lines]) => lines), ...CLOSING_LINES]) roles.add(l.by);
+  for (const l of CLOSING_LINES) roles.add(l.by);
   const cast = [...roles]
     .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
     .map((role) => {
@@ -494,7 +471,6 @@ export const ACT_ONE: {
   readonly people: readonly PersonDef[];
   readonly flags: readonly FlagDef[];
   readonly passed: Readonly<Record<CaseId, FlagId>>;
-  readonly scenes: readonly RowScene[];
   readonly caseRows: Readonly<Record<CaseId, number>>;
   readonly follows: Readonly<Record<CaseId, CaseId>>;
   readonly kinds: typeof KINDS;
@@ -507,7 +483,6 @@ export const ACT_ONE: {
   people: PEOPLE,
   flags: FLAGS,
   passed: LOOSE,
-  scenes: SCENES,
   caseRows: CASE_ROWS,
   follows: FOLLOWS,
   kinds: KINDS,

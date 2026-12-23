@@ -697,8 +697,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   ...Object.fromEntries(
     (
       [
-        ["velvet_rope", "Plus One, Knitted for You or Name Tags, "],
-        ["collector_shelf", "Plus One, Knitted for You or Name Tags, "],
+        ["velvet_rope", "Plus One, Under Observation or Name Tags, "],
+        ["collector_shelf", "Plus One, Under Observation or Name Tags, "],
         ["seekers_lamp", "Peekaboo or Musical Chairs, "],
         ["night_vision", "a card or a trophy that makes things Creeped Out, "],
         ["gaffer", "a card that is used up or uses up others, "],

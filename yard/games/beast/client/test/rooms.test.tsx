@@ -1,6 +1,6 @@
 // The rooms between fights on G2's whole screen list (the rooms unit, 2026-12-17; run/results/G2/r1/p0/architect.md):
 // a boss's trophies under its room's name, with a leave of their own; the Rest room while Ruth is held, his own
-// reading; Nan's line at Act 2's first hatch, once; the ending, the last act's own pictures or Act 1's close, then the
+// reading; the ending, the last act's own pictures or Act 1's close, then the
 // video's end card, which is his block, and his block pinned on a lost run's last page; the deck drawer sorted, with the raised faces on
 // a toggle and no mark for where a copy lies; and every card these pages draw open to its raised face.
 //
@@ -35,7 +35,7 @@ import { ART, CONTROL } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { cardNumbers } from "../table.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
-import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -65,7 +65,7 @@ function boxAt(w: number, h: number): DesignBox {
 /** A run's state drawn as the shell draws it. */
 function renderPage(state: GameState, w = 1440, h = 900, opened = false): string {
   const store = storeOf(state);
-  // His deck opened over Nan's hatch, as a press on her take-out offer opens it (LN539).
+  // His deck opened over the Shop, as a press on its take-out offer opens it (LN539).
   if (opened) store.send({ kind: "local", msg: OPEN_TAKE_OUT });
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(w, h) })));
 }
@@ -201,38 +201,13 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
   });
 
   it("says on the Rest room's choice what it does, and never that Ruth does it", () => {
-    const said = offerWords("study", 10).tip;
-    expect(`${said.title} ${said.line}`).not.toMatch(/Ruth/);
     const state = PAGES.get("choice")!;
+    // The run may hold Reading Glasses, which make it four.
+    const said = offerWords("study", 10, studyAll(obsOf(state))).tip;
+    expect(`${said.title} ${said.line}`).not.toMatch(/Ruth/);
     const markup = renderView(state, viewsOf(null).run, modelOf(held(obsOf(state))));
     const b = /<button[^>]*data-control="choose-study"[^>]*>/.exec(markup)?.[0] ?? "";
     expect(html2text(b)).toContain(`data-tip="${said.title}"`);
-  });
-});
-
-describe("Nan's hatch in Act 2 (story 6.4: her prices go up, 'There's a breach on.')", () => {
-  const nan = story.scenes.find((s) => s.key === "a2-home")!.lines!.find((l) => l.by === "trader")!.text;
-  const act2 = (o: BeastObs): BeastObs => ({ ...o, run: { ...o.run, act: 2 } });
-
-  it("says her line as the bible writes it at the act's first hatch, in her name, and nothing in Act 1", () => {
-    const state = PAGES.get("fence")!;
-    const o = obsOf(state);
-    expect(nanSays(o)).toBeNull();
-    expect(nanSays(act2(o))).toEqual({ by: "Nan", text: nan });
-    const shop = viewsOf(null).services["fence"]!;
-    const markup = html2text(renderView(state, shop, modelOf(act2(o))));
-    expect(count(markup, "data-story-line")).toBe(1);
-    expect(markup).toContain(`>Nan<`);
-    expect(markup).toContain(`>${nan}<`);
-    expect(renderView(state, shop, modelOf(o))).not.toContain("data-story-line");
-  });
-
-  it("says it once an act: not at a hatch after a Shop room already behind him", () => {
-    const o = act2(obsOf(PAGES.get("fence")!));
-    const map = o.run.map!;
-    const before = map.stops.find((s) => s.id !== map.at && s.been === "taken")!;
-    const second = { ...o, run: { ...o.run, map: { ...map, stops: map.stops.map((s) => (s.id === before.id ? { ...s, kind: "shop" } : s)) } } } as BeastObs;
-    expect(nanSays(second)).toBeNull();
   });
 });
 
@@ -472,7 +447,7 @@ describe("the deck drawer (screens.json 'Deck view': every card, its raised face
 });
 
 describe("a face drawn without its rules", () => {
-  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, Nan's deck row and a crowded Ruth's page drew
+  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, the Shop's deck row and a crowded Ruth's page drew
   // each card as its name, its glyph and an empty words box, which read as a card whose words failed to draw; the deck
   // drawer's "Made better" toggle changed only a "+" on the names.
   it("shows what it does as glyphs and numbers where its words would be, made better on the toggle", () => {
@@ -497,11 +472,11 @@ describe("a face drawn without its rules", () => {
   });
 
   // Regression (G2 r2 p0, the looker-screen 1, 2026-12-17): the numbers stood at a fixed height over a Loud chip of their
-  // own, so on a face whose name took three lines they covered it (Jump Scare and Hello, Everybody! on Nan's deck row at
+  // own, so on a face whose name took three lines they covered it (Jump Scare and Hello, Everybody! on the Shop's deck row at
   // 1280 by 720; most names with a deck of 30 at 1024 by 768).
   it("stands its numbers and its Loud chip under its name, small where the name leaves less room, and none where it leaves none", () => {
     const jump: CardNumber[] = [{ glyph: "scare", n: 12 }];
-    // A face 56 by 87 (Nan's row of 25 at 1280 by 720): a name of one line, of two, then of three, ending 46 px down.
+    // A face 56 by 87 (the Shop's row of 25 at 1280 by 720): a name of one line, of two, then of three, ending 46 px down.
     for (const [nameFoot, small, loud] of [
       [24, false, true],
       [34, true, true],

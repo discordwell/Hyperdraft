@@ -396,7 +396,7 @@ function chassisClause(tc: TextCtx, op: Op): string {
     case "topdeck":
       return `${coreClause(tc, op)} for next turn`;
     case "exhaustFromHand":
-      // As many as a hand can hold is as many as he likes (Jumble Sale).
+      // As many as a hand can hold is as many as he likes (Down the Chute).
       if (op.n >= tc.game.content.economy.handCap) return "you may use up as many cards from your hand as you like";
       return op.n === 1 ? "you may use up a card from your hand" : `you may use up as many as ${op.n} cards from your hand`;
     case "scry": {
@@ -709,8 +709,8 @@ export const CAGE_RULES: readonly MechRule[] = [
   // The owner, 2026-12-22: "adding a card that's kind of mid is a cost" (bag.ts).
   { id: "cage.bag", text: bagRule(FREE_CARDS) },
   { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn, unless something gives it back to you." },
-  // Promise 14 (core `kept`, run/fence.ts `removable`), said as Nan's page says why (content/index.ts `keptWhy`).
-  { id: "cage.kept", text: "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise." },
+  // Promise 14 (core `kept`, run/fence.ts `removable`), said as the Shop's page says why (content/index.ts `keptWhy`).
+  { id: "cage.kept", text: "Every deck keeps its last Put Up Bars, its last Duck and its last Hello, Everybody!: every cage needs bars, a calm and a noise." },
   // Promise 13: index.ts `openingBlock`, under the tuning's switch.
   {
     id: "cage.first-hand",
@@ -1183,7 +1183,7 @@ export const doorsMark = (waiting: readonly string[], walked: number): ThingMark
 });
 
 /** The cards of his a thing holds (cage/foes `holds`), by name. */
-const netMark = (cards: readonly string[]): ThingMark => ({ id: "net", name: "In the net", tip: `It holds ${nameList(cards)}.`, n: cards.length });
+const netMark = (cards: readonly string[], ask: string): ThingMark => ({ id: "net", ...(ask === "scp_106" ? { name: "Gone with him", tip: `He has ${nameList(cards)} with him.` } : { name: "In the net", tip: `It holds ${nameList(cards)}.` }), n: cards.length });
 
 /** What waiting did to a thing the run walked past (types.ts `CaseData.waited`; the front gate's is three quarters). */
 export const WORN = "mostly frightened already";
@@ -1307,7 +1307,7 @@ export type CageView = {
   /** The numbers the hand's counts make now, by card (now.ts): its words say them, and a narrow face shows them. Absent with none. */
   readonly now?: Readonly<Record<string, readonly AmountNow[]>>;
   /**
-   * While a card that is as loud as the cards given to it asks for them (Jumble Sale; the cards round, 2026-12-22): its
+   * While a card that is as loud as the cards given to it asks for them (Down the Chute; the cards round, 2026-12-22): its
    * Loud and the cards it would draw, were he to stop here. Absent at every other moment.
    */
   readonly giving?: { readonly loud: number; readonly draw: number };
@@ -1420,8 +1420,8 @@ export function cageView(
     const forgot = forgets.get(th.uid) ?? 0;
     const hiding = forgot > 0 ? { ...MARKS.hiding, tip: `${MARKS.hiding.tip} On a turn you aim no card at it, it forgets you at its move: ${forgot} of its Fright is gone.` } : MARKS.hiding;
     if (th.hides && !s.found.includes(th.uid)) marks.push(inCage(s, th.uid) ? MARKS.hidingCaged : hiding);
-    const held = s.foes?.[key(th.uid)]?.holds ?? [];
-    if (held.length > 0) marks.push(netMark(held.map(port.cardName)));
+    const asks = s.foes?.[key(th.uid)];
+    if (asks?.holds !== undefined && asks.holds.length > 0) marks.push(netMark(asks.holds.map(port.cardName), asks.ask));
     if (th.uid === doorman && waiting.length > 0) marks.push(doorsMark(waiting, walked));
     const ring = th.uid === doorman ? s.gate?.ring : undefined;
     if (ring !== undefined && ring.turned < ring.hung) marks.push(keysMark(keyStep, ring, s.gate?.stage === "two"));
