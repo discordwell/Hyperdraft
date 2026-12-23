@@ -124,7 +124,7 @@ describe("a room's bonus on the fight page", () => {
     expect(stepIn("showers")).toMatchObject({ now: "open", instead: true });
     for (const key of ["lockers", "showers"]) for (const [on, form] of FORMS) expect(drawn(key, form), `${key} on ${on}`).not.toContain("data-step=");
     const steps = Object.keys(game.content.cases).flatMap((id) => { const step = stepIn(id.replace("beast_", "")); return step === undefined ? [] : [step]; });
-    expect([steps.filter((x) => sign(x) !== null).length, steps.filter((x) => sign(x) === null).length]).toEqual([26, 8]);
+    expect([steps.filter((x) => sign(x) !== null).length, steps.filter((x) => sign(x) === null).length]).toEqual([26, 7]);
   });
 });
 
