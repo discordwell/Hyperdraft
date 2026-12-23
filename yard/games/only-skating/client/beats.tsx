@@ -43,15 +43,15 @@ import { game } from "../content/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { foeLineOf } from "../mechanics/line/data.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
+import type { Thrown } from "../mechanics/line/park.ts";
 import { handAt } from "../mechanics/line/hand.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
-import { SEEN_LINE } from "./line.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
-import { flightOf, hurts, joltOf } from "./blows.ts";
+import { flightOf, hurts, joltOf, volley } from "./blows.ts";
 import { BOOT, DIE, LEAVES, RISE, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
@@ -98,10 +98,6 @@ export const HOLD = {
    * letters, too short to read while the eye was on the landing). Where the fight goes on it stands until she acts.
    */
   letGo: 1000 + 60 * OWNER_LINE.length,
-  /** A feat the gods have seen lets nothing go: their line (LN569; bible `gods/seen`), read as theirs is. */
-  seen: 1000 + 60 * SEEN_LINE.length,
-  /** A god's feat landed while his Bailiff was away: why it paid nothing, which stands on after it until she acts. */
-  away: 1500,
   /** The golden hand with motion off: the two hands together, long enough to be seen. */
   handStill: 1000,
   /** Velvet stopped at 1, hanging (LN620). */
@@ -265,6 +261,12 @@ function endsHer(cue: EventCue, at: At): boolean {
   const { list, i } = placeOf(cue);
   const next = list.slice(i + 1).find((x) => !isBlock(x) && x.e === "hp" && x.unit.unit === "player");
   return next !== undefined && !isBlock(next) && next.e === "hp" && next.after <= 0;
+}
+
+/** Whether her own cards were thrown at her right before this. */
+function thrownBefore(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), was = list[i - 1];
+  return was !== undefined && !isBlock(was) && isMech(was, LINE, FOE_EV.thrown);
 }
 
 /** From the last blow on everything goes slower until he lies; a press goes on to the page. */
@@ -862,6 +864,14 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case FOE_EV.kept:
       // The cards of the landing go over to it: how many, on it, before it hits her with them.
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "seized", e.n), { beat: "sound", sound: "card.taken" }, hold(HOLD.line, at.level)];
+    case FOE_EV.thrown: {
+      // Each of them is a small blow of its own; what they took together goes off her plate as the last has struck. With
+      // motion off none flies, and the number says it.
+      const boss = e.about?.foe, own = e.about?.own as unknown as Thrown | undefined;
+      if (boss === undefined || own === undefined || at.level === "off") return [];
+      const { lands, all } = volley(own.landed.length + own.hand.length), ends = endsHer(cue, at);
+      return [{ beat: "turn", who: FIG.foe(boss as number) }, { beat: "pose", who: FIG.foe(boss as number), pose: "attack", ms: all, at: [HERO] }, ...lands.map((after): Beat => ({ beat: "hit", who: HERO, amount: 1, blocked: false, by: null, after, pause: 0, force: 0, jolt: 2 })), ...(ends ? [{ beat: "pose", who: HERO, pose: FALLS_POSE, as: "hit", after: all, ms: ENDS_HER.ms - ENDS_HER.after } as const] : []), { beat: "hold", ms: all + (ends ? ENDS_HER.ms - ENDS_HER.after : 0), ...(ends ? { press: "ends" } : {}) }];
+    }
     case FOE_EV.lifted:
       return e.about?.foe === undefined ? [] : [...stepsUp(e, cue, at), hold(HOLD.lifts, at.level), stamp(FIG.foe(e.about.foe as number), "shorthanded", e.n)];
     case FOE_EV.aimBroken:
@@ -893,11 +903,6 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   }
 }
 
-/** Whether the gods have another line of theirs after this event, which takes its place over the stage. */
-function saysMore(e: Mech, cue: EventCue): boolean {
-  const { list, i } = placeOf(cue);
-  return list.slice(i + 1).some((x) => !isBlock(x) && x.e === "mech" && x.by === DEBT && x.ev !== e.ev && (x.ev === DEBT_EV.seen || x.ev === DEBT_EV.away));
-}
 /** Whether foe `uid` goes because his god has let the debt go: he has been told so among the events beside his own. */
 const paidOff = (uid: number, list: readonly (GameEvent | Block<GameEvent>)[]): boolean => list.some((x) => !isBlock(x) && isMech(x, DEBT, DEBT_EV.letGo) && x.e === "mech" && x.about?.foe === uid);
 
@@ -912,12 +917,8 @@ function debtBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // The gods' line stands until she acts (slice.tsx `toRead`), so the turn goes on under it once it has come; where
       // the page goes with the fight it is read here, his walk off (his `defeated`, next) being part of that.
       const { list, i } = placeOf(cue), walks = at.level !== "off" && list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated" && x.enemy === e.about?.foe);
-      return [!isOver(at) && !saysMore(e, cue) ? hold(PAID.after, at.level) : { beat: "hold", ms: HOLD.letGo - (walks ? PAID.ms : 0), press: "ends" }];
+      return [!isOver(at) ? hold(PAID.after, at.level) : { beat: "hold", ms: HOLD.letGo - (walks ? PAID.ms : 0), press: "ends" }];
     }
-    case DEBT_EV.seen:
-      return [{ beat: "hold", ms: HOLD.seen, press: "ends" }];
-    case DEBT_EV.away:
-      return [{ beat: "hold", ms: HOLD.away }];
     default:
       // A Bailiff's coming in is his `arrived`; nothing else of the debt's is watched.
       return [];
@@ -992,6 +993,8 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         if (down.length > 0) return down;
         if (!ofHit(e.unit.uid, cue)) return endOf(e.unit.uid, cue, at);
       }
+      // What her own cards took together goes off her plate once the last has struck; with no beat it would go as they set out.
+      if (thrownBefore(cue)) return [{ beat: "hold", ms: 0 }];
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return comesIn(e, cue, at);

@@ -235,7 +235,7 @@ const OPEN = 1.1;
 const GAP = 8;
 /** How wide the room past Old No may be, in heights of the pocket. */
 const PAST_WIDE = 3.9;
-/** The line under the undercity's stops its name stands on. */
+/** The line under the undercity's stops its name stands on; down a drawer it is under the mark that hangs from the last of them. */
 const BELOW_NAME_H = 24;
 const MOST = 64;
 const LEAST: Readonly<Record<Orient, number>> = { across: 40, down: 32 };
@@ -301,7 +301,7 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
     keyH,
     skyH,
     sizeOf,
-    below: lower.length === 0 ? null : orient === "across" ? { x: from, y: skyH + short, w: to - from, h: pocketOf(stop) } : { x: short, y: from, w: pocketOf(stop), h: to - from },
+    below: lower.length === 0 ? null : orient === "across" ? { x: from, y: skyH + short, w: to - from, h: pocketOf(stop) } : { x: short, y: from, w: pocketOf(stop), h: Math.min(long, to + BELOW_NAME_H) - from },
     past: past <= 0 ? null : { x: last - 2 * GAP, y: skyH + short + GAP, w: past, h: pocketOf(stop) - 2 * GAP },
     at: (id) => {
       const p = at.get(id) ?? { x: 0.5, y: 0.5, row: 0 };
@@ -552,8 +552,8 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
           </span>
         </div>
       ) : (
-        <div className="row" style={{ position: "absolute", left: x + 14, top: y + h - BELOW_NAME_H - 4, width: w - 28, height: BELOW_NAME_H, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: `0 1px 2px ${POCKET.shade}` }}>
-          <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>The Undercity</span>
+        <div className="row" style={{ position: "absolute", left: x + 4, top: y + h - BELOW_NAME_H - 4, width: w - 8, height: BELOW_NAME_H, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: `0 1px 2px ${POCKET.shade}` }}>
+          <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>Undercity</span>
         </div>
       )}
     </div>

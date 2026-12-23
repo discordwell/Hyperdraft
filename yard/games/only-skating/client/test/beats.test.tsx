@@ -11,6 +11,7 @@ import type { Beat, Log, MotionLevel } from "../../../../packages/shell/src/game
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { READ_MS } from "../../../../packages/shell/src/stage/timing.ts";
+import { melee } from "../../../../packages/shell/src/stage/beats.ts";
 import { ACT_LEAD, blowPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
@@ -359,6 +360,14 @@ describe("a ride and their turn", () => {
     expect(kicks!.holds).toBeGreaterThan(blow!.at + blow!.dur - (boot!.at + boot!.dur));
   });
 
+  // Regression (seen on film, 2026-12-23): the Pay Wagon came off its track for its boot and parked on top of her.
+  it("has what never leaves its place strike her from there as she rides by", () => {
+    const alone = edit(game, wagonFight(), (es) => { es.enc.enemies = es.enc.enemies.filter((x) => (x.enemy as string) === "pay_wagon"); });
+    const boot = beatsOf(take(alone, "endTurn:ride").laid, "attack").find((b) => b.with === BOOT)!;
+    expect(boot.at).toEqual([FIG.hero]);
+    expect(melee(boot.swing)).toBe(false);
+  });
+
   it("brings each of them after the one before without a wait for him to be home, and the last is home as her turn starts", () => {
     // The first turn has one strike and two take aim; on the second all three come.
     const { laid } = take(take(boots(), "endTurn:ride").state, "endTurn:ride");
@@ -467,7 +476,6 @@ describe("the gods' moments", () => {
   it("hold for a Bailiff come in, and stamp a debt opened", () => {
     expect(debtCue(DEBT_EV.bailiff)).toEqual([{ beat: "hold", ms: HOLD.bailiff }]);
     expect(debtCue(DEBT_EV.owed)).toEqual([{ beat: "status", who: FIG.hero, glyph: "debt", delta: 1 }]);
-    expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen, press: "ends" }]);
   });
 
   it("hold every one of the game's own moments to one look at a number with motion off, but the gods' lines", () => {
@@ -477,7 +485,6 @@ describe("the gods' moments", () => {
     expect(debtCue(DEBT_EV.bailiff, "off")).toEqual([{ beat: "hold", ms: READ_MS }]);
     // Theirs over a debt let go stands until she acts, so nothing waits for it to be read.
     expect(debtCue(DEBT_EV.letGo, "off")).toEqual([{ beat: "hold", ms: READ_MS }]);
-    expect(debtCue(DEBT_EV.seen, "off")).toEqual([{ beat: "hold", ms: HOLD.seen, press: "ends" }]);
   });
 });
 

@@ -22,6 +22,7 @@ import { HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
 import { DIE, LEAVES } from "./skin/below/names.ts";
+import { THROWN } from "./blows.ts";
 import { crowdSound, debtSound } from "./sounds.ts";
 
 /**
@@ -491,7 +492,11 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
         if (b.who !== HERO) out.push(...comesAsks(b, cue, at));
         break;
       case "hit":
-        if (cue.t === "event") out.push(...hitAsks(b, base, cue, at));
+        // Her own cards thrown at her: a small blow each, and a step higher (`beats` lays them in one cue).
+        if (cue.t === "event" && cue.event.e === "mech" && cue.event.ev === FOE_EV.thrown) {
+          const i = beats.filter((x) => x.beat === "hit").indexOf(b);
+          out.push({ sound: "card.slide", after: (b.after ?? 0) - THROWN.fly, gain: 4, rate: 1.1 }, { sound: "her.hurt.1", after: b.after ?? 0, gain: -6, rate: 1 + 0.05 * Math.min(8, i), ...(i === 0 ? { dip: 5 } : {}) });
+        } else if (cue.t === "event") out.push(...hitAsks(b, base, cue, at));
         break;
       case "defeat":
         out.push(...defeatAsks(b, base, cue, at, beats));

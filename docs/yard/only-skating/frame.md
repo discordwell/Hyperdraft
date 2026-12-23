@@ -227,7 +227,8 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
     higher.
   - The crowd's sign and her board's stand on the iron after the counts, and her parts lie over each other where these leave them little room.
   - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
-    her plasters, the marks on her over the iron. The closing-in hit is always there, of the kinds those above nought and those a debt asks for.
+    her plasters, the marks on her over the iron. The closing-in hit is always there, of the kinds those above nought. What a debt asks stands on
+    his Bailiff, or over the line's start while he is not there.
   - By the last boss the place's words hang beside him: over him they hid what he is about to do.
   - The multiplier grows and shines with its worth, from the size of the points after it at ×1 to the height of the iron from ×8 on (`timesLook` in
     `client/line.tsx`), so that a line worth landing is seen without reading it.

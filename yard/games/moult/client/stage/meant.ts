@@ -24,6 +24,8 @@ export function meantAfter(m: Meant, b: Beat, same: boolean): Meant {
   if (b.beat === "own" && b.move === "dies") return { ...lands(m), over: true };
   if (b.beat === "turn") return b.who === "player" ? { ...STAND, next: true } : lands(m);
   if (b.beat === "own") {
+    // Her card has made it another: a door that shuts does not butt.
+    if (b.move === "means") return { ...m, done: [...m.done, b.who] };
     const move = readMove(b.move);
     if (move !== null) return { ...lands(m), at: b.who, left: move.hits };
     // What it says or what a rule of it does is told as it sets off.

@@ -106,6 +106,20 @@ export function weigh(es: EncSim, s: LineState): void {
   setStacks(es, who, FOE_STATUS.interest, harder(es, s, who));
 }
 
+/** The cards it hits her with, by uid, in the order they come: those of the landing that put it down, then those in her hand. */
+export type Thrown = { readonly landed: readonly number[]; readonly hand: readonly number[] };
+
+/** It hits her with her cards for `n` in all: which, for whoever shows it; the health goes after (`spots.ts` `landCost`). */
+export function throwsThem(es: EncSim, landed: ReadonlySet<number>, n: number): void {
+  const who = standsHere(es);
+  const its = who === null ? null : partsOf(es, who.enemy);
+  if (who === null || its === null || n <= 0) return;
+  // Where its turn has a top, no more of them strike than it has room for.
+  const strike = Math.ceil(n / its.card);
+  const own: Thrown = { landed: [...landed].slice(0, strike), hand: es.enc.piles.hand.slice(0, Math.max(0, strike - landed.size)).map((c) => c.uid) };
+  emitMech(es, LINE, FOE_EV.thrown, n, () => `${foeName(es, who.uid)} hits you with ${strike === 1 ? "the card" : `the ${numberWord(strike)} cards`} for ${n}.`, { foe: who.uid, own });
+}
+
 /** It has hit her with her cards for `n`: its move does that much less, where the two together would be over its top. */
 export function struck(es: EncSim, s: LineState, n: number): void {
   if (atHer(es) === undefined) return;

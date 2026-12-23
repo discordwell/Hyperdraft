@@ -205,7 +205,6 @@ from before 15:26 UTC on 23 December 2026 can't be set beside a later one.
   strongest way wins 14. It pays too little.
 - The Last Park ends 8 of the 22 runs the strongest test player brings there, and 8 of the 14 that habits do. If that is too
   often, its `parts` come down first; if strong decks walk through it, `grows` goes up.
-- The Oathless take little from a deck that clears one a turn behind good Block.
 
 ## A trick again is worth less
 
