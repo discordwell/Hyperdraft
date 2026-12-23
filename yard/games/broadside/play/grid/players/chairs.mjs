@@ -1,0 +1,42 @@
+// The rules of a match as match.mjs asks for them: game.mjs, and what is only there with a captain on the other side. In every state the one in the chair is `me`: the captain's is turned(state).
+// All that knows how the other side is kept in the state stands here.
+import * as C from '../shadow/core.mjs'
+import { swap, turned } from '../shadow/duel.mjs'
+import { nearest, partOf } from '../shadow/ships.mjs'
+import { G } from './game.mjs'
+
+const { D } = C
+/** Where a great ship lies after this turn: the same thing, further on. It turns about its middle. */
+const next = (a) => { const by = a.helm?.in === 1 ? a.helm.by : 0, go = by ? 0 : a.dash || a.speed, [dx, dy] = D[a.face]; return { ...a, x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4, dash: 0, helm: a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
+/** The armor that something flying one way meets, by that way against her face: from behind, on a side, on the bow, on a side. */
+const { stern, port, bow, starboard } = C.RULES.armor, armor = [stern, port, bow, starboard]
+/** The parts of a great ship a small one can lie beside: its bays, its bow, its stern. */
+const WHERE = [0, 1, 2, 3, 4, 5, 'bow', 'stern'], SIDES = [{ side: 'stern', armor: stern, where: ['stern'] }, { side: 'port', armor: port, where: [0, 1, 2] }, { side: 'starboard', armor: starboard, where: [3, 4, 5] }, { side: 'bow', armor: bow, where: ['bow'] }]
+/** Can ship p get beside that part of the other: { there: it is there already }, or null. to: what ways() gave for it. */
+const besideHim = (s, where, to, p) => (partOf(s.him, p.x, p.y) === where ? { there: true } : nearest(p, (x, y) => partOf(s.him, x, y) === where, to) ? { there: false } : null)
+const rel = (a, x, y) => { const [dx, dy] = D[a.face], p = x - a.x, q = y - a.y; return [p * dx + q * dy, q * dx - p * dy] }
+/** Every way a card can be played; a flight that leaves at once can go to the other at once, to an empty bay of each side before a full one. */
+function lays(s, c) {
+  const out = G.lays(s, c), K = C.CARDS[c.id]; if (K.at !== 'once' || !K.hits || Math.abs(s.x - s.him.x) + Math.abs(s.y - s.him.y) > K.go + 9) return out
+  const from = out.find((l) => l.length === 1); if (from) for (const q of SIDES) { const w = q.where.find((b) => typeof b !== 'number' || !s.him.bays[b]) ?? q.where[0]; out.push([from[0], `send:new:him:${w}`]) }
+  return out
+}
+/** A number out of what only the one in this chair knows, the same for the same state: the hand, and how both lie. */
+const mixed = (s) => { let h = 2166136261; for (const v of [s.turn, s.x, s.y, s.him.x, s.him.y, s.lights, s.him.lights, ...s.hand.map((c) => c.id + c.uid)]) for (const ch of String(v)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h }
+/** Nobody knows what will be drawn: both piles are dealt anew, and the other is given as many cards of theirs as they hold. */
+function blind(from) {
+  const s = C.clone(from), h = s.him; s.seed = mixed(from); s.deck = C.shuffle(s, s.deck.sort()); h.deck = C.shuffle(s, h.deck.sort())
+  if (!h.hand.length) for (let i = 0; i < (h.held ?? 0) && h.deck.length; i++) h.hand.push({ uid: `o${i}`, id: h.deck.pop() })
+  return s
+}
+export const M = { ...G, turned, swap, blind, mixed, next, armor, WHERE, besideHim, rel, lays, D,
+  him: (s) => s.him, ships: (s, mine) => (mine ? s.ships : s.him.ships), torps: (s, mine) => s.torps.filter((p) => !!p.mine === !!mine && p.kind === 'torpedo'),
+  sides: () => SIDES,
+  /** The key with which p comes to side q of the other, `to` being what ways() gives for it: '' when it is there, null when it cannot: beside an empty bay before a full one, for there it is the hull that is hit. */
+  reaches: (s, p, q, to) => { const l = q.where.map((w) => ({ w, at: besideHim(s, w, to, p) })).filter((e) => e.at); if (!l.length) return null; const e = l.find((e) => e.at.there) ?? l.find((e) => typeof e.w === 'number' && !s.him.bays[e.w]) ?? l[0]; return e.at.there ? '' : `him:${e.w}` },
+  on: (a, x, y) => { const [t, o] = rel(a, x, y); return Math.abs(t) <= 3 && Math.abs(o) <= 1 },
+  brings: (a, b) => C.count(a, b),
+  maySwing: (s, w) => !w || C.canWheel(s),
+  /** The turn is over and these two swings had been ordered in it. */
+  swung: (s, w, h) => { if (w && !s.helm) s.helm = { by: w, in: 1 }; if (h && !s.him.helm) s.him.helm = { by: h, in: 1 } },
+}

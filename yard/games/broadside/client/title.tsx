@@ -25,7 +25,7 @@ const CSS = `
 .sa-title .sa-say{font-size:15px}
 `;
 
-const line = (hull: number, mended: number): string => `${hull} hull, ${mended} mended after a fight.`;
+const line = (hull: number, mended: number): string => `${hull} hull, ${mended === 0 ? "none" : mended} mended after a fight.`;
 const WAYS = [
   { v: "hard", label: "Hard", line: line(HULL.hard, FIGHT.mended) },
   { v: "regular", label: "Regular", line: line(HULL.regular, REGULAR.mended) },

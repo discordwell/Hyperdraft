@@ -1,4 +1,4 @@
-// hurt.js: a hit on her, for both ships alike. The ship herself says what it cost her (`struck` in ../organ/her.js and ../her/her.js: where, and which of her lights go out when); what one sees of it over her is here.
+// hurt.js: a hit on her. The ship herself says what it cost her (`struck` in ../her/ship.js: where, and which of her lights go out when); what one sees of it over her is here.
 //   It comes in where it was told, and from there her lights burst one after another, STEP apart: six are three times as long and as far as two.
 //   What a gun or a Tug takes breaks on it: it glances off over the ice, the sparks go back the way it came, warm, and no light goes out.
 // All of it is a function of the seconds since it struck and of a seed.

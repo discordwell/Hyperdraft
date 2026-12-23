@@ -28,7 +28,7 @@ export function due(s, out) {
  */
 export function coming(rules, state, ends = 2, guesses = 3) {
   const lies = (s) => { const v = rules.see(s); return new Map([['me', v.me], ...[...v.foes, ...(v.small ?? [])].map((b) => [b.id, b])].map(([id, b]) => [id, `${b.cells}|${b.facing}|${b.hull}`])) }
-  const run = (s) => { const out = []; for (let i = 0; i < ends && rules.over(s) === null; i++) { const r = rules.step(s, 'end'); out.push(r); s = r.state } return out }
+  const run = (s) => { const out = []; for (let i = 0; i < ends && rules.over(s) === null; i++) { const r = rules.step(rules.see(s).waits ? rules.step(s, 'his:').state : s, 'end'); out.push(r); s = r.state } return out } // in a match the other side would order first: nothing, as far as anybody can know
   const real = run(state), others = Array.from({ length: guesses }, (_, i) => run(rules.guess(state, 101 + i)).map((r) => lies(r.state)))
   return real.map((r, i) => ({ ...r, sure: [...lies(r.state)].filter(([id, at]) => others.every((o) => o[i]?.get(id) === at)).map(([id]) => id) }))
 }

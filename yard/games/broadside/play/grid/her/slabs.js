@@ -1,28 +1,17 @@
 // slabs.js: what she is built of. Sixteen kilometres of armour in heavy steps, no window, no mast, no fin; a wedge for a bow; three bays a side, each a hollow in her armour that is open to the sky and to the ice; and her guns, as long as streets, that lie across her between the bays and are run out over the ice.
 // One unit is twenty metres, bow to +x, starboard +z, the ice at -20. Everything that moves is a shape of its own: the lid and the gate of a bay, the two guns that are rolled into one, the four beside it.
-import * as T from 'three'
-import { Shape } from '../pieces/shape.js'
 import { PAINT } from '../pieces/fleet.js'
-import { LINE, side, WIDE } from './line.js'
+import { barrel, bake, bell, cut, hue, KIND, mirror, rect, steps } from './build.js'
+import { BAYS, HERS, MOUTH } from './line.js'
 
-/** the deck her guns lie on; the floor of a bay; how wide a bay's mouth is, half; how far in it goes */
-export const DECK = 18, FLOOR = 1, MOUTH = 22, BACK = 24
-/** the middles of her bays, numbered as the rules number them: 0, 1, 2 port from the bow, 3, 4, 5 starboard */
-export const BAYS = [-1, 1].flatMap((s) => [84, -14, -112].map((x) => ({ x, s })))
-/** the four guns beside a bay, from its middle; how long a gun is, where its muzzle stands when it is drawn in and how far it is run out */
-export const BESIDES = [-40.2, -34.8, -29.4, 29.4, 34.8, 40.2], GUN = { long: 70, in: 56, out: 29, y: 14.8, r: 2.0 }, GREAT = { long: 84, at: [-9, 9], y: 12, r: 3.9, in: 40, out: 50 }
-/** what a corner is made of, for steel.js: plate, a dark hollow, bare metal, a work lamp, a gun, its bore, a floor */
-export const KIND = { plate: 0, hollow: 1, bare: 2, lamp: 3, gun: 4, bore: 5, floor: 6 }
+/** the deck her guns lie on; the floor of a bay; how far in it goes; how wide she is, half */
+const DECK = 18, FLOOR = 1, BACK = 24, WIDE = 58, { LINE, side } = HERS
+/** the four guns beside a bay, from its middle; how long a gun is, where its muzzle stands when it is drawn in and how far it is run out; and the two great ones that are rolled into the bay */
+const GUN = { at: [-40.2, -34.8, -29.4, 29.4, 34.8, 40.2], long: 70, in: 56, out: 29, y: 14.8, r: 2.0 }, GREAT = { long: 84, at: [-9, 9], y: 12, r: 3.9, in: 40, out: 50 }
 /** her own paint: older and darker than that of the small ships, so that they stand out before her */
-const O = { side: '#67727b', deck: '#939ea5', slab: '#7d8890', dark: PAINT.ours.dark }, hue = (g, c, kind = KIND.plate, wear = 0) => { g.K = { c: new T.Color(c), r: kind / 8, m: wear, g: 0, d: 0, t: 0 }; return g }
-const mirror = (o) => [...o, ...o.slice().reverse().map(([x, z]) => [x, -z])]
+const O = { side: '#67727b', deck: '#939ea5', slab: '#7d8890', dark: PAINT.ours.dark }
 /** her outline between two places along her, d further in; whole, from one side to the other */
 const part = (a, b, d = 0) => mirror([[a, side(a) - d], ...LINE.filter(([x]) => x > a && x < b).map(([x, z]) => [x, z - d]), [b, side(b) - d]])
-const rect = (a, b, z0, z1) => [[a, z0], [b, z0], [b, z1], [a, z1]]
-/** armour laid on in steps: n slabs one on the other, each a little further in */
-const steps = (g, o, y0, y1, c, n = 3, by = 1.5) => { for (let i = 0; i < n; i++) hue(g, c).prism(o(i * by), y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n, { bev: 0.45 }) }
-/** a slab with its corners cut off */
-const cut = (a, b, w, c = 4) => [[a + c, -w], [b - c, -w], [b, -w + c], [b, w - c], [b - c, w], [a + c, w], [a, w - c], [a, -w + c]]
 
 function hull(g) {
   // the hull itself, up to the floor of the bays; a belt of heavier plates stands a little out from it, in pieces, so that one sees it is laid on
@@ -78,22 +67,17 @@ function small(g) {
     for (let x = -156; x < 136; x += 3.1) if (r() < 0.6) put(x, DECK, s * (23.2 + 0.6 * r()), 0.7)
   })
 }
-/** a gun of hers, muzzle to +z at 0: a breech, a barrel in hoops, a heavy ring at its mouth */
-function barrel(g, x, y, r, long) {
-  g.at(x, y, 0, [Math.PI / 2, 0, 0], () => {
-    const L = long, G = '#46515b'
-    hue(g, O.dark, KIND.gun).lathe([[0, -L], [r * 1.7, -L], [r * 1.7, -L + r * 5], [r * 1.42, -L + r * 5.4], [r * 1.42, -L * 0.62], [r * 1.42, -L * 0.62], [r * 1.22, -L * 0.61], [r * 1.18, -L * 0.36], [r * 1.18, -L * 0.36], [r * 1.0, -L * 0.35], [r * 0.9, -r * 2.2]], 12) // a barrel in three thicknesses
-    for (const k of [0.62, 0.36]) hue(g, G, KIND.gun, 0.6).lathe([[r * 1.1, -L * k - r * 0.5], [r * 1.5, -L * k - r * 0.4], [r * 1.5, -L * k + r * 0.3], [r * 0.9, -L * k + r * 0.4]], 12)
-    hue(g, G, KIND.gun, 1).lathe([[r * 0.88, -r * 2.6], [r * 1.2, -r * 2.0], [r * 1.2, 0], [r * 0.74, 0]], 12); hue(g, '#05070a', KIND.bore).lathe([[r * 0.74, -r * 0.1], [0, -r * 0.1]], 12)
-  })
-}
-const besides = (g) => { for (const x of BESIDES) barrel(g, x, 0, GUN.r, GUN.long) }
+const besides = (g) => { for (const x of GUN.at) barrel(g, x, 0, GUN.r, GUN.long) }
 const great = (g) => { hue(g, O.side).box(0, -9.5, -46, 34, 5.5, 22, { bev: 0.7 }); for (const x of GREAT.at) { hue(g, O.slab).box(x, -5, -50, 9, 6, 12, { bev: 0.6 }); barrel(g, x, 0, GREAT.r, GREAT.long) } }
 /** the lid of a bay, middle at 0, from its back to its mouth along +z; and the gate that stands in the mouth */
 const lid = (g) => { for (let i = 0; i < 3; i++) hue(g, i === 1 ? O.slab : O.deck).box(0, -3, 6 + i * 11.6, 2 * MOUTH + 0.4, 3.2 + 0.5 * i, 11.3, { bev: 0.6 }) }
 const gate = (g) => { for (let i = 0; i < 4; i++) hue(g, i % 2 ? O.slab : O.side).box((i - 1.5) * 11, -20, 0, 10.8, 20, 3.4, { bev: 0.6 }) }
 
-/** one shape, cut so finely that the shade in its corners is told from corner to corner; near: how many units that shade reaches */
-function bake(f, near = 13, fine = 0.8) { const g = new Shape(); f(g); let low = 1e9; for (let i = 1; i < g.p.length; i += 3) low = Math.min(low, g.p[i]); g.p = g.p.map((v, i) => (i % 3 === 1 ? v - low : v) / near); const b = g.bake({ maxEdge: fine, cell: 0.07 }); b.scale(near, near, near); b.translate(0, low, 0); b.computeBoundingSphere(); return b }
 let made = null
-export const shapes = () => (made ??= { hull: bake(hull), lid: bake(lid, 8), gate: bake(gate, 8), besides: bake(besides, 5, 0), great: bake(great, 6, 0) })
+/** what ship.js needs to know of a build: its shapes; how high its deck is, its floor, how far in a bay goes; where what moves stands: a lid from under the deck to over the bay, a gate from below up into the mouth, guns drawn in and run out; its muzzles from the middle of a bay [x, out, up, how big]; its engines [x, y, z, r], and where on its sides it is pushed round [x, y, z] */
+export const slabs = {
+  side, shapes: () => (made ??= { hull: bake(hull), lid: bake(lid, 8), gate: bake(gate, 8), besides: bake(besides, 5, 0), great: bake(great, 6, 0) }),
+  deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -14, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -4, up: DECK - 1.2 }, besides: GUN, great: GREAT,
+  muzzles: [...GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 1]), ...GUN.at.map((x) => [x, GUN.in + GUN.out, GUN.y, 0.7])],
+  engines: [-27, -9.5, 9.5, 27].map((z) => [-181, -2, z, 7]), jets: [[136, 6, 47], [-168, 6, 53]], lamp: '#dbf2ff', frost: 0.24, burns: ['#9fd0ff', '#f2faff']
+}
