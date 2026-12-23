@@ -80,7 +80,7 @@ export class Calling {
   does(id: string, box: number | null, gives: () => void): boolean {
     const deed = this.deed(id); if (deed === null || this.carried !== null || this.how.calm || this.how.pace() === 0) return false;
     if (deed.takes === 'box') return box !== null && this.takes({ is: 'box', box }, null, id, gives);
-    return this.takes(deed.takes === 'thing' ? { is: 'thing', id } : { is: 'hand', arm: this.free([deed.to.x], 0.1) }, null, id, gives);
+    return this.takes(deed.takes === 'thing' ? { is: 'thing', id } : { is: 'hand', arm: this.reaching(deed.to) }, null, id, gives);
   }
   /** The pointer has it. */
   pulls(taken: Taken, at: Spot): boolean { return (this.carried === null || this.carried.goes?.there === false) && this.takes(taken, at, taken.is === 'thing' ? taken.id : null, null); }
@@ -117,6 +117,8 @@ export class Calling {
     const bad = (i: number): number => { const x = this.rest(i)?.root.x ?? 0; return over.reduce((n, q) => n + Math.abs(x - q), 0) + 3 * Math.max(0, least * this.long - Math.abs(x - over[0]!)) + (this.works.includes(i) ? 1e6 : 0); };
     return Array.from({ length: this.many }, (_, i) => i).reduce((a, b) => (bad(b) < bad(a) ? b : a));
   }
+  /** The arm whose empty hand goes there: one from further along where that is below her back, for right over it there is no room for it. */
+  private reaching(to: Spot): number { return this.free([to.x], to.y > (this.rest(0)?.root.y ?? Infinity) ? 0.16 : 0.1); }
   /** All that are out of their racks with this one: as many as the answer asks for, from the last on. */
   private boxes(c: Carried): readonly number[] { if (c.box === null) return []; const deed = c.id === null ? null : this.deed(c.id), n = deed?.takes === 'box' ? (deed.n ?? 1) : 1; return Array.from({ length: n }, (_, i) => c.box! - i).filter((i) => i >= 0); }
 
@@ -151,7 +153,7 @@ export class Calling {
     for (let i = 0; i < n; i++) g.strokeRect(-wide / 2, -h * (i + 1), wide, h); g.restore();
   }
   /** Which arm stirs when an answer is pointed at, and towards what. */
-  private stirs(id: string): { readonly arm: number; readonly to: Spot } | null { const deed = this.deed(id); if (deed === null || (deed.takes === 'thing' && deed.by !== undefined)) return null; const to = deed.takes === 'thing' ? deed.from : deed.to; return { arm: this.free([to.x], deed.takes === 'hand' ? 0.1 : undefined), to }; }
+  private stirs(id: string): { readonly arm: number; readonly to: Spot } | null { const deed = this.deed(id); if (deed === null || (deed.takes === 'thing' && deed.by !== undefined)) return null; const to = deed.takes === 'thing' ? deed.from : deed.to; return { arm: deed.takes === 'hand' ? this.reaching(to) : this.free([to.x]), to }; }
 
   /** One picture of what is carried: where it is. */
   private carries(c: Carried, now: number, dt: number, k: number): Moved | null {
@@ -159,7 +161,7 @@ export class Calling {
     if (came < 1) c.at = home;
     else {
       if (!c.out) { c.out = true; if (c.box !== null) this.how.out(this.boxes(c)); }
-      if (c.goes === null) c.at = lerp(c.at, c.to, 1 - Math.exp(-dt / (deed?.takes === 'thing' ? (deed.heavy ?? MS.after) : MS.after)));
+      if (c.goes === null) c.at = lerp(c.at, deed?.takes === 'thing' ? this.kept(deed, c.to) : c.to, 1 - Math.exp(-dt / (deed?.takes === 'thing' ? (deed.heavy ?? MS.after) : MS.after)));
       else {
         const { since, from, ms, there } = c.goes, q = clamp((now - since) / (ms * k)), end = there && deed !== null ? this.end(deed) : home; if (there && c.done === null && c.box !== null) this.how.out(this.boxes(c));
         c.at = bowed(from, end, ease(q), there && deed?.takes !== 'thing' ? 0.03 * this.long : 0);
@@ -170,12 +172,14 @@ export class Calling {
     if (c.id === null) return null; const from = deed?.takes === 'thing' ? deed.from : home;
     return { id: c.id, at: c.at, go: deed === null ? 0 : clamp(far(c.at, from) / Math.max(1, far(this.end(deed), from))), done: c.done === null ? 0 : (now - c.done) / k + 0.001 };
   }
+  /** Where a thing can be that the pointer wants there. */
+  private kept({ from, to, line }: Extract<Deed, { takes: 'thing' }>, at: Spot): Spot { if (line === undefined) return at; const long = Math.max(1, far(from, to)), x = (to.x - from.x) / long, y = (to.y - from.y) / long, on = Math.min(line[1], Math.max(line[0], (at.x - from.x) * x + (at.y - from.y) * y)); return { x: from.x + on * x, y: from.y + on * y }; }
   /** Whether what it has hangs from the hand, or the hand closes round it from below. */
   private hung(c: Carried): boolean { const deed = c.id === null ? null : this.deed(c.id); return c.box !== null || (deed?.takes === 'thing' && deed.hangs === true); }
   /** Where her palm is while it has this. */
   private palm(c: Carried, at: Spot): Spot {
     const size = PALM * this.long * 1.3, root = this.rest(c.arm)?.root ?? at, deed = c.id === null ? null : this.deed(c.id); if (c.takes === 'hand') return at;
-    return this.hung(c) || deed?.takes !== 'thing' ? { x: at.x - (at.x >= root.x ? 1 : -1) * WEB.x * size, y: at.y - WEB.y * size } : { x: at.x, y: at.y + deed.r + 0.5 * size };
+    return this.hung(c) || deed?.takes !== 'thing' ? { x: at.x - (at.x >= root.x ? 1 : -1) * WEB.x * size, y: at.y - WEB.y * size } : { x: at.x - Math.cos(deed.faces ?? -Math.PI / 2) * (deed.r + 0.5 * size), y: at.y - Math.sin(deed.faces ?? -Math.PI / 2) * (deed.r + 0.5 * size) };
   }
   private holds(c: Carried, lies: Reach, now: number, k: number): Reach {
     const came = c.reach === 0 ? ease((now - c.since) / (160 * k)) : ease((now - c.since) / (c.reach * k)), size = lies.size * (1 + 0.3 * came), palm = this.palm(c, c.at), deed = c.id === null ? null : this.deed(c.id);
