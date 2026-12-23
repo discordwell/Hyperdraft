@@ -1,7 +1,7 @@
 // What grows on her in quiet water and is not common, and the two hands that are only made in a fight. The words and the
 // exact rules: section B of the pool. What a way changes stands in the part's own hook wherever a hand may have both ways.
 
-import { part } from "../../fight/types.ts";
+import { NEVER, part } from "../../fight/types.ts";
 import type { Broken, C, Card, Face, Hand, Let, SeenFoe } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
 
@@ -14,8 +14,6 @@ const isWound = (id: string): boolean => id[0] === "w";
 const num = (x: number | string | undefined): number => (typeof x === "number" ? x : 0);
 /** What a foe really lost by a hurt of `x`: no more than it had. */
 const took = (f: SeenFoe, x: number): number => x + Math.min(0, f.hull);
-/** The pull of a ship that no grip catches: it says nothing about how strong she is. */
-const NEVER = 99;
 
 /** An empty hand that can still do something this turn. */
 const idle = (a: Hand): boolean => a.on === null && !a.acted && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null;

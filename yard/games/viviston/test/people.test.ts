@@ -98,13 +98,9 @@ describe("pim", () => {
     expect(allowed(press(board({ ...o, people: [] }), "grab:a0:c0"), "throw:c0:f1")).toBe(false);
     expect(allowed(press(board({ ...o, foes: [{ hull: 50, pull: 1 }, POST] }), "grab:a0:f1"), "throw:f1:f2")).toBe(false);
   });
-  it("asks that nothing is held through more than two turns, though it stands in the way of the second turn's shots", () => {
-    const s = end(press(board({ ...o, foes: [shoots(shot(0, 2))] }), "grab:a0:c0"));
-    expect([held(s, "a0"), thing(s, "c0")?.n]).toEqual(["c0", 5]);
-    const t = night(s);
-    expect([held(t, "a0"), thing(t, "c0")?.n, wounds(t)[0]]).toEqual([undefined, 3, 0]);
-    // It drifts, and can be had again.
-    expect(thing(end(s), "c0")).toBeDefined();
+  it("takes nothing out of a hand: a container is held as long as its grip lasts", () => {
+    const s = press(board(o), "grab:a0:c0");
+    expect([held(end(s, 2), "a0"), held(end(board({ ...o, on: { a0: "c0" } }), 2), "a0")]).toEqual(["c0", held(end(board({ ...o, on: { a0: "c0" }, people: [] }), 2), "a0")]);
   });
   it("lets her hold a foe for as long as she can", () => {
     expect(held(end(press(board(o), "grab:a0:f1"), 2), "a0")).toBe("f1");
@@ -310,25 +306,18 @@ describe("abernathys", () => {
 });
 
 describe("ngaire", () => {
-  const o: Board = { hand: ["palm", "palm"], foes: [POST], crates: 3, on: { a0: "c0" }, people: ["ngaire"] };
-  it("ties what a hand grabs to what it holds", () => {
-    const s = press(board(o), "grab:a0:c1");
-    expect([inHand(s, "a0")?.n, inHand(s, "a0")?.kind, s.things.length]).toEqual([14, "crate", 2]);
-    expect(allowed(board({ ...o, people: [] }), "grab:a0:c1")).toBe(false);
-    expect(allowed(board(o), "grab:a0:f1")).toBe(false);
-    expect(inHand(press(end(s), "grab:a0:c2"), "a0")?.n).toBe(21);
+  const o: Board = { hand: ["palm", "palm", "palm"], foes: [POST], crates: 1, on: { a0: "c0" }, people: ["ngaire"], things: [{ kind: "wreck", n: 5, of: "pike", in: "a1" }, { kind: "wreck", n: 9, of: "oyster" }] };
+  const numbers = (s: State) => s.things.map((x) => x.n);
+  it("has all that a hand holds grow by 4 as the turn ends, and nothing else", () => {
+    const s = board(o);
+    expect([numbers(s), numbers(night(s))]).toEqual([[7, 5, 9], [11, 9, 9]]);
+    expect(numbers(night(board({ ...o, people: [] })))).toEqual([7, 5, 9]);
   });
-  it("asks that two wrecks pay as the larger one, but not On the Knee", () => {
-    const wrecks: Board = { hand: ["palm"], foes: [POST], things: [{ kind: "wreck", n: 5, of: "pike", in: "a0" }, { kind: "wreck", n: 9, of: "oyster" }], people: ["ngaire"] };
-    const s = board(wrecks);
-    const one = inHand(press(s, `grab:a0:${s.things[1]?.id}`), "a0");
-    expect([one?.kind, one?.n, one?.of, one?.memo["each"]]).toEqual(["wreck", 14, "oyster", 0]);
-    const knee = lap({ ...wrecks, things: [{ kind: "wreck", n: 5, of: "pike", in: "a1" }, { kind: "wreck", n: 9, of: "oyster" }] }, "ngaire", "+metal");
-    expect(inHand(press(knee, `grab:a1:${knee.things[1]?.id}`), "a1")?.memo["each"]).toBe(1);
-    expect([paid(press(s, `grab:a0:${s.things[1]?.id}`)).wrecks, paid(press(knee, `grab:a1:${knee.things[1]?.id}`)).wrecks]).toEqual([["oyster"], ["pike", "oyster"]]);
+  it("does it before a ship strikes, and once for two hands on the same", () => {
+    expect(thing(night(board({ ...o, foes: [shoots(shot(0, 9))], on: { a0: "c0", a2: "c0" }, things: [] })), "c0")?.n).toBe(2);
   });
-  it("counts two containers as two", () => {
-    expect(paid(press(board(o), "grab:a0:c1")).containers).toBe(3);
+  it("pays for no more than it was", () => {
+    expect(paid(night(board({ ...o, foes: [WON], on: { a0: "c0", a2: "f1" }, things: [] }))).containers).toBe(1);
   });
 });
 

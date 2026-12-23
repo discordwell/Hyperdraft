@@ -62,6 +62,16 @@ describe("taken commons", () => {
     expect(hulls(s)).toEqual([100 - TAKEN.dogLead.grip - 2 * 5, 100]);
     expect(s.wounds.map((w) => w.n)).toEqual([1, 0, 10, 0, 0]);
   });
+  it("Keel Line: the last ship is hurt once, not twice, by a shutter of its own; another ship there is hurt twice", () => {
+    const lost = (kind: string): number => {
+      const b = board({ hand: ["dogLead"], foes: [{ kind }, { kind: "station" }] });
+      // The shutter is open, and strikes the third rib.
+      const open = { ...b, foes: b.foes.map((f) => (f.id === "f2" ? { ...f, acts: [{ t: "shot", rib: 2, n: 5 }] } : { ...f, memo: { ...f.memo, lit: "f2" } })) };
+      const s = press(open, "grab:a0:f1", "put:f1:2");
+      return hulls(s)[0]! - hulls(end(s))[0]!;
+    };
+    expect(lost("post") - lost("everythingInItsPlace")).toBe(5);
+  });
   it("Dog Lead and Reading Lamp: alone, a foe does not sink itself; a Front Door and a Gong on it are not hit by its own shot", () => {
     const on = { a0: "f1", a1: "f1", a2: "f1", a3: "f1" };
     const s = press(board({ hand: ["dogLead:3", "readingLamp:2", "frontDoor:3", "dinnerGong:3"], on, foes: [{ shots: [shot(0, 7), shot(1, 7)] }] }), "put:f1:2", "end");
@@ -508,6 +518,8 @@ describe("taken uncommons", () => {
     const s = press(board({ hand: ["tinOpener+own"], foes: [{ pull: 12 }] }), "grab:a0:f1");
     expect([hulls(s), inHand(s, "a0")?.n]).toEqual([[88], 12]);
     expect(hulls(press(board({ hand: ["tinOpener+own"], foes: [{ pull: 2 }] }), "grab:a0:f1"))).toEqual([100 - torn]);
+    // The pull of the last ship is no number, and was taken for one: 99 of its 265 hull went in one grab (2026-12-23).
+    expect(hulls(press(board({ hand: ["tinOpener+own"], foes: [{ kind: "everythingInItsPlace" }] }), "grab:a0:f1"))).toEqual([265 - torn]);
   });
   it("Tin Opener, Hole in the Side: the next throw at that foe hurts it twice over, and only that one", () => {
     const s = press(board({ hand: ["tinOpener+metal", "sling", "sling"], crates: 2, foes: [{}, {}] }), "grab:a0:f1", "grab:a1:c0", "grab:a2:c1");

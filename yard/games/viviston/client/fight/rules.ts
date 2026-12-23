@@ -8,7 +8,7 @@ import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import type { Asked, Door } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, step } from "../../fight/engine.ts";
-import type { Arm, Did, State } from "../../fight/types.ts";
+import { type Arm, type Did, NEVER, type State } from "../../fight/types.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Act, Ev, Fight, Foe, Hand, Next, Reach, Refusal, Rules, Tried } from "./seam.ts";
@@ -206,7 +206,7 @@ export const rules: Rules = {
   power: (f, a, on) => ask(f).power(a.id, on),
   gripOn: (f, id) => ask(f).gripOn(id),
   // A foe that nothing holds says so with a pull no hands can reach.
-  pull: (f, x) => { const p = ask(f).pull(x.id); return p >= 90 ? null : p; },
+  pull: (f, x) => { const p = ask(f).pull(x.id); return p >= NEVER ? null : p; },
   caught: (f, x) => ask(f).caught(x.id),
   reach(f, foe) {
     let known = reached.get(f);
