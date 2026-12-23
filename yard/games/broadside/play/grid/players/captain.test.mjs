@@ -15,3 +15,11 @@ test('he counts on the flights that Scramble will bring, and on no others', () =
   }
   assert.ok(brought, 'he never laid a card that Scramble brought')
 })
+
+test('whoever comes for her does not leave over the edge of the match', () => { // 24 spaces off on turn seven and nearly whole, Mine Belt swung away and was gone on turn ten: a match that was over cost him nothing, and every space she was off did (played by hand, 2026-12-23)
+  for (const seed of [1, 2, 3]) {
+    let s = rules.start(seed, 'match.belt'); s.captain.temper = s.captain.then.temper; s.turn = 6; s.rubble = []; Object.assign(s, { x: 10, y: 20, face: 1 }); Object.assign(s.him, { x: 34, y: 17, face: 1 })
+    while (!rules.over(s) && s.turn < 12) s = rules.step(rules.step(s, 'his').state, 'end').state
+    assert.equal(rules.over(s), null, `seed ${seed}: ${rules.over(s)} on turn ${s.turn}`)
+  }
+})
