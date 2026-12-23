@@ -29,26 +29,28 @@ export interface Told {
   line?: string;
   why?: string | null;
   text?: string;
+  made?: ReactNode;
   /** Words it uses, each with what it means. */
   means: readonly { term: string; words: ReactNode }[];
   foot?: ReactNode;
 }
 
 /** The strip of the game's own stuff that a card's words are on. */
-export function Strip({ told: { name, line, why, text, means, foot }, draw, close }: { told: Told; draw: (text: string) => ReactNode; close?: ReactNode }) {
+export function Strip({ told: { name, line, why, text, made, means, foot }, draw, close }: { told: Told; draw: (text: string) => ReactNode; close?: ReactNode }) {
   return (
     <div className="t-read-words">
       {name && <strong className="t-read-name">{name}</strong>}
       {line && <span className="t-read-line">{line}</span>}
       {why && <p className="t-read-why">{why}</p>}
       {text && <p className="t-read-text">{draw(text)}</p>}
+      {made}
       {means.length > 0 && <dl className="t-read-terms">{means.map(({ term, words }) => <div key={term}><dt>{term}</dt><dd>{words}</dd></div>)}</dl>}
       {foot}
       {close}
     </div>
   );
 }
-export const hasWords = ({ name, line, why, text, means, foot }: Told): boolean => !!(name || line || why || text || means.length || foot);
+export const hasWords = ({ name, line, why, text, made, means, foot }: Told): boolean => !!(name || line || why || text || made || means.length || foot);
 
 const boxes = (all: Iterable<Element>, but: Element | null | undefined) => [...all].filter((e) => e !== but && !but?.contains(e) && !e.contains(but ?? null)).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
 /** The window without the strip at its head. */
@@ -109,7 +111,7 @@ function Reads() {
     const say = pinned ? (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined;
     const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
     return {
-      name: said.includes('name') ? undefined : card.name, line: about.line, text,
+      name: said.includes('name') ? undefined : card.name, line: about.line, text, made: about.made,
       why: table.yours && !table.lookingBack ? refusalOf(table.moves, id) : null,
       means: about.glance && !pinned ? [] : [...first, ...asked.filter((t) => !first.includes(t))].map((term) => ({
         term, words: <Words text={has.includes(term) ? own[term] : spoken[term]} terms={without(spoken, term)} draw={game.signs} onTerm={say} />,
@@ -156,7 +158,7 @@ function Reads() {
   };
 
   useLayoutEffect(() => {
-    stood.current = at?.getBoundingClientRect() ?? null;
+    stood.current = (at?.dataset.thing === undefined ? at : at.parentElement?.closest('.t-board [data-thing]') ?? at)?.getBoundingClientRect() ?? null; // a part of a robot is told beside the robot
     if (at) at.dataset.read = ''; // from here on it is what is read, and nothing else of it is seen (a card of the hand), or it grows where it lies (one of a row)
     const from = stood.current, own = place();
     if (!at || id === null || !from) return;
