@@ -124,6 +124,8 @@ export const sound = {
   letGo: (how?: How): void => say("letGo", how),
   // Her wounds. `harm`: the blood it cost.
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),
+  /** A blow has driven all of her down: she rings with it for two seconds. */
+  deep: (harm = 17, how: How = {}): void => say("deep", { gain: harm >= 24 ? 2 : 0, dip: 5, ...how }),
   shut: (how?: How): void => say("shut", how),
   seal: (how?: How): void => say("seal", how),
   /** She holds her breath: somebody is about to strike. */

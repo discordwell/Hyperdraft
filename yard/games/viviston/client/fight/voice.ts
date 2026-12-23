@@ -5,6 +5,7 @@ import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
 import type { How } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
+import { weighs } from "../../ship/struck.ts";
 import type { Weapon } from "../weapons.ts";
 import { takesOf, weaponOf } from "../weapons.ts";
 import type { Ev, Fight, Thing } from "./seam.ts";
@@ -91,7 +92,7 @@ export function voice(): Voice {
       }
       case "break": return sound.hull(whose(id));
       // Her wounds.
-      case "wound": strikes(e.by, n); return sound.wound(n, { after: 80 });
+      case "wound": strikes(e.by, n); sound.wound(n, { after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { after: 1000 * weighs(n).stop }) : undefined;
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
