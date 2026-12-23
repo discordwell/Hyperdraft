@@ -112,13 +112,14 @@ class _Watched:
             for seat in said:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
-                elif asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or asks.choice_type == "counter_unless_paid"):
+                    continue
+                if asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or asks.choice_type == "counter_unless_paid"):
                     words = Words(g, seat)
                     what = came_of(words, g.state.event_log[since:])
                     if what:    # which were chosen is said once: here, or by what came of it
                         by_itself = words.sees(asks.source_id) and (_UNNAMED.match(move) or all(n in what for n in chosen))
                         said[seat] = f"{words.name(asks.source_id) if by_itself else move}: {what}"
-                elif seat not in own:
+                if seat not in own:
                     own[seat] = view.board(g, seat)
 
         with P.watching(tell):
