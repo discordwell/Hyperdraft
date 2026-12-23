@@ -30,8 +30,9 @@ const board = (s: GameState) => viewOf(s).spot.trick!;
 
 describe("The Oathless: the stone hand", () => {
   const S = quiet("a3-oath");
+  const open = (s: GameState): GameState => edit(game, s, (es) => void (lineIn(game, es.state).spot.trick!.n = 0));
   /** What the fists take of a ride: all it costs her, less what it does with the hand open. */
-  const fistsTake = (s: GameState): number => lost(s, ride(s)) - lost(s, ride(edit(game, s, (es) => void (lineIn(game, es.state).spot.trick!.n = 0))));
+  const fistsTake = (s: GameState): number => lost(s, ride(s)) - lost(s, ride(open(s)));
 
   it("makes a fist of every five tricks, and each hits her as her turn ends", () => {
     for (const [n, fists] of [[1, 0], [4, 0], [5, 1], [9, 1], [10, 2], [15, 3]] as const) {
@@ -45,7 +46,8 @@ describe("The Oathless: the stone hand", () => {
     const s = bare(tricks(S, 10));
     const held = edit(game, s, (es) => void (es.enc.player.block = 500));
     expect(lost(held, ride(held))).toBe(0);
-    expect(forecastTurn(read(game, s), { payload: "ride" }).hits).toBe(2 * FIST.hard);
+    const told = (x: GameState): number => forecastTurn(read(game, x), { payload: "ride" }).lost;
+    expect([told(s), told(open(s))]).toEqual([lost(s, ride(s)), lost(s, ride(s)) - 2 * FIST.hard]);
   });
 
   it("opens again as her next turn starts, and shuts a finger a trick", () => {
