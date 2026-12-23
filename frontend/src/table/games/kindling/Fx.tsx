@@ -82,6 +82,8 @@ export function Fx() {
     }
   }, [board, el]);
 
+  // What is drawn here is over in a moment: a picture that was decoded after it would never be seen.
+  useLayoutEffect(() => own.current?.querySelectorAll<HTMLImageElement>('img[decoding=async]').forEach((i) => { i.decoding = 'sync'; }), [items]);
   useEffect(() => () => setItems([]), []);
   return <div ref={own} className="kin-fx" aria-hidden>{items.map((i) => <span key={i.key}>{i.draw}</span>)}</div>;
 }
