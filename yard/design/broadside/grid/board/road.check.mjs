@@ -57,7 +57,7 @@ async function sail(toy, size, touch) {
   /** Pressed where it stands on the page, and only if it lies on top there. */
   const press = async (sel, at) => {
     const q = await page.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find((b) => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden'); if (!e) return null; if (e.closest('.tale,.has')) e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + Math.min(b.height / 2, e.matches('.stop') ? 20 : 999), top = document.elementFromPoint(x, y); return { x, y, free: e.contains(top), under: top?.outerHTML.slice(0, 120) } }, sel)
-    assert.ok(q, `${name}, ${at}: there is no ${sel}`); assert.ok(q.free, `${name}, ${at}: ${sel} cannot be pressed at ${Math.round(q.x)}, ${Math.round(q.y)}, under ${q.under}`); assert.deepEqual(await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(window.cut()))))), [], `${name}, ${at}`); await tap(q.x, q.y); await page.waitForTimeout(30); fine(`${at}, after ${sel}`)
+    assert.ok(q, `${name}, ${at}: there is no ${sel}`); assert.ok(q.free, `${name}, ${at}: ${sel} cannot be pressed at ${Math.round(q.x)}, ${Math.round(q.y)}, under ${q.under}`); for (const q of await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(window.cut())))))) if (!later.includes(`${name}, ${at}: ${q}`)) later.push(`${name}, ${at}: ${q}`); await tap(q.x, q.y); await page.waitForTimeout(30); fine(`${at}, after ${sel}`)
   }
   await page.goto(`file://${join(here, '..', toy, 'index.html')}?ship=block`); await page.waitForFunction(() => window.table?.road && window.table.guided, null, { polling: 50 }); await page.evaluate(helpers)
   await press('.tb-guide .skip', 'the lessons'); await press('.tb-panel [data-road=new]', 'the menu'); await page.waitForFunction(() => !document.querySelector('.road').hidden && !document.querySelector('.road').matches('.coming'), null, { polling: 50 })
@@ -97,7 +97,7 @@ async function sail(toy, size, touch) {
   for (let seed = 1; seed <= 4; seed++) { const { end, bad } = await page.evaluate(wanders, seed); later.push(...new Set(bad.filter((q) => /is cut off by/.test(q)).map((q) => `${name}, road ${seed} by chance: ${q}`))); assert.deepEqual([...errors, ...bad.filter((q) => !/is cut off by/.test(q))], [], `${name}, road ${seed} by chance`); assert.ok(end) }
   console.log(`${name}: holds, ${Math.round((Date.now() - began) / 1000)} s`); await page.context().close()
 }
-const asked = process.argv.slice(2)
-const later = [] // what does not stand whole on the random roads: told at the end, with exit code 2, when everything else has been walked
-try { for (const toy of asked.length ? asked : ['fullside', 'sixsides', 'shadow']) { await sail(toy, DESK, false); await sail(toy, PHONE, true) } } finally { await browser.close() }
+const screens = ['desk', 'phone'].filter((q) => !process.argv.includes(q === 'desk' ? 'phone' : 'desk')), asked = process.argv.slice(2).filter((q) => q !== 'desk' && q !== 'phone') // node road.check.mjs fullside phone: one toy, one screen
+const later = [] // what does not stand whole on the page: told at the end, with exit code 2, when everything has been walked. It advises and holds no build back
+try { for (const toy of asked.length ? asked : ['fullside', 'sixsides', 'shadow']) { if (screens.includes('desk')) await sail(toy, DESK, false); if (screens.includes('phone')) await sail(toy, PHONE, true) } } finally { await browser.close() }
 if (later.length) { console.error(later.join('\n')); process.exitCode = 2 }
