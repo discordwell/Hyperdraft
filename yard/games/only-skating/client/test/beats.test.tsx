@@ -23,6 +23,8 @@ import { heldOf } from "../../mechanics/line/fit.ts";
 import type { LineState } from "../../mechanics/types.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
+import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.ts";
+import { liftsOf, volley } from "../blows.ts";
 import { AS, HANG_POSE, HOLD, PAID, WIPE_OUT_POSE, cues, endingIn } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, ZONE } from "../shape.tsx";
@@ -418,6 +420,26 @@ describe("a ride and their turn", () => {
     expect(comes.at).toBeGreaterThan(fell.at);
     expect(comes.beats).toContainEqual(expect.objectContaining({ beat: "attack", who: FIG.foe(by.enemy), at: [FIG.hero], hits: 1 }));
     expect(hit.at).toBe(comes.at + comes.dur);
+  });
+
+  // Regression (seen on film, 2026-12-23): First Night's Critic stood still as he cut three cards of her next hand, and all three left as one.
+  it("has one who steps in to take cards of her next hand do it with a move of his own, and waits until each of them has got to him", () => {
+    const s = lineFor(unhurt(spotFight("a3-review")), 1000);
+    const { laid } = take(s, `endTurn:land:${standing(s)[0]!.uid}`);
+    const cut = only(laid.filter((c) => isMech(c, LINE, FOE_EV.lifted)), "cuts"), e = eventOf(cut) as Extract<GameEvent, { readonly e: "mech" }>;
+    const { leaves, all } = liftsOf(e.n);
+    expect(leaves).toHaveLength(3);
+    expect(Math.min(...leaves.slice(1).map((t, i) => t - leaves[i]!))).toBeGreaterThanOrEqual(100);
+    expect(cut.beats).toContainEqual(expect.objectContaining({ beat: "pose", who: FIG.foe(e.about!.foe as number), pose: "attack" }));
+    expect(cut.dur).toBeGreaterThanOrEqual(all);
+  });
+
+  // Regression (a player at the Last Park, 2026-12-23): nine of her cards struck her within half a second, two frames apart at the end, and were taken for one.
+  it("throws her own cards at her far enough apart that each is seen to strike", () => {
+    for (const n of [2, 9, 20]) {
+      const { lands } = volley(n);
+      expect(Math.min(...lands.slice(1).map((t, i) => t - lands[i]!)), `${n} cards`).toBeGreaterThanOrEqual(50);
+    }
   });
 
   it("brings each of them after the one before without a wait for him to be home, and the last is home as her turn starts", () => {
