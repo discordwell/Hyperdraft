@@ -9,7 +9,7 @@ import type { DeckWork } from "../ops.ts";
 import { cardDef, cardOf, createCard, deckCards, gainPlace } from "../engine/lookup.ts";
 import { dropFavor, favorsOf } from "../engine/favors.ts";
 import { mulBps } from "../math.ts";
-import { settleRun } from "../mechanic.ts";
+import { doubledCard, settleRun } from "../mechanic.ts";
 import { endDay } from "./days.ts";
 import { healRun, nextChoice } from "./rewards.ts";
 import { removable } from "./fence.ts";
@@ -105,6 +105,7 @@ function doWork(sim: Sim, does: DeckWork, uid: CardUid, of?: readonly CardUid[])
   const { card, tier } = cardOf(run, uid);
   const made = createCard(run, card, tier, "run", gainPlace(sim.state));
   sim.log.emit({ e: "cardGained", card: made, def: card, tier, lifetime: "run" });
+  doubledCard(sim, uid, made);
 }
 
 /** Upgrades one card (rule 11); the day ends when none are left or on finishStudy. */

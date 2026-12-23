@@ -102,6 +102,18 @@ export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null
   return bar === null && Object.keys(notches).length === 0 && noCompany(company) && over === null && tally === undefined ? null : { bar, notches, company, over, ...(tally === undefined ? {} : { tally }), ...refusedNext(es, s) };
 }
 
+/** A Stash made a double of one of her cards: it has the points that card has gained for good, and is free if that one is the Inspector's. */
+export function doubledLine(kept: LineRun | null, card: CardUid, made: CardUid): LineRun | null {
+  if (kept === null) return null;
+  const more = kept.notches[card];
+  const free = kept.company?.stamped.includes(card) === true;
+  return {
+    ...kept,
+    ...(more === undefined ? {} : { notches: { ...kept.notches, [made]: more } }),
+    ...(free ? { company: { ...kept.company!, stamped: [...kept.company!.stamped, made] } } : {}),
+  };
+}
+
 /**
  * Empties the line after a landing: its cards, points, bar (but for what the worms have eaten), what cards added to the multiplier, Wind Ups and rides, and the Grip or wipe-out a landing in the foes' turn leaves nothing to answer for; the closing-in count back to 0;
  * what Dead Hang held (the landing settled it), the ride's god trick, and sand and the mark (they took from this

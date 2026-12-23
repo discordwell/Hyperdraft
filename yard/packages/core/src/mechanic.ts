@@ -503,6 +503,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * changes nothing the second time. A module's own `hub` and `settings` set it right themselves, in their `apply`.
      */
     readonly settle?: (sim: Sim, r: R, after: RunStep) => R;
+    /**
+     * A stop between fights made `made`, a double of `card`, in the deck: what the module keeps of a card by its uid (a
+     * trick's own points, a card that costs nothing) the double has too. Its run state is stored back.
+     */
+    readonly doubled?: (r: R, card: CardUid, made: CardUid) => R;
   };
   /** Its act between fights, on the board (X4b): delve's forge. */
   readonly hub?: HubActs<R>;
@@ -2198,6 +2203,12 @@ export function applyHub(sim: Sim, id: MechanicId, payload: string): void {
   const run = sim.state.run;
   const next = guardedAt(sim.game, run, null, m, "hub.apply", () => hub.apply(sim, mechRunState(run, m), payload));
   run.mech = { ...(run.mech ?? {}), [m.id]: next };
+}
+
+/** Tells each module that `made` is a double of `card` (`run.doubled`), its run state stored back. */
+export function doubledCard(sim: Sim, card: CardUid, made: CardUid): void {
+  const run = sim.state.run;
+  for (const m of modulesOf(sim.game)) if (m.run?.doubled !== undefined) run.mech = { ...(run.mech ?? {}), [m.id]: m.run.doubled(mechRunState(run, m), card, made) };
 }
 
 /** Asks each module to set right what follows the deck by itself (`run.settle`), its run state stored back. */
