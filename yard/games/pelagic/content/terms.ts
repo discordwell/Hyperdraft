@@ -287,9 +287,9 @@ export function termsOf(g: Game): GameTerms {
       "A tired follower is rested again as your turn starts, and a tired kin as the hunt's turn starts.",
     ], "tapped wears"),
     row(TERM.quick, "Quick", "keyword", ["Quick"], "It can strike, eat and Act on the turn it joins.", [], "quick new"),
-    row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana. It is then a 1/1 with no words until it has eaten N food.`, [
+    row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana as a 1/1. Until it has eaten N food it does nothing its card says, not even as it joins.`, [
       `A Young follower can be cast whole for its cost, or small for ${t.young} mana.`,
-      "Once a Young one has eaten enough it has its full body and words, and it joins.",
+      "Once a Young one has eaten enough it has its full body and words, and it joins: what its card does as it joins, it does then.",
     ], "young fed"),
     ...(printed(g, "guest") ? [row(TERM.guest, "Guest", "keyword", ["Guest", "guests?"], "Play it on to one of your followers, and the two are one creature with both bodies. Or play it by itself.", ["A guest takes no place on your floor.", `A follower carries ${numberWord(t.guests)} guests at most.`, "When its host leaves, a guest stands by itself, unhurt."], "guest")] : []),
     row(TERM.shoal, "Shoal", "keyword", ["Shoal"], "When it strikes, it has +1 power for each other follower that strikes this turn.", ["Shoal adds power for that strike alone."], "shoal"),
@@ -335,6 +335,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.heat, "Heat", "term", ["Heat"], `The colour of the hot deep: damage that goes past the hunter's kin. In the ink it scalds each of them for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
     row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards from your hand, and each does what its colour does: Glow stops the hunter's kin, Drift makes a guard, Heat burns them.", [
       "The first ink of a fight takes one card, the second two, and so on.",
+      "Two cards of one colour do what it does twice.",
       "The cards you ink with go to your spent pile.",
       "A card of no colour does in the ink what the colour you pick does.",
     ], "ink ink-colours"),

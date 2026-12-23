@@ -248,7 +248,7 @@ export function Ink(props: Props) {
     sayTouch("lift", { kind: "control", id: "ink:waits" });
     callCards(fall.hand.flatMap((h) => (arms.some((c) => c.card === h.card) ? [] : [h.card])), props.pace, props.still);
   };
-  const tip = useTip({ title: "Ink", line: done ? "She has inked this turn. Her arms are up again on your next." : few ? `This ink takes ${cards}, more than you hold.` : waits ? `This ink takes ${cards}. It waits for ${numberWord(takes - arms.length)} more.` : `${termShort(TERM.ink)} This one takes ${cards}.` }, { page: THING.term(TERM.ink), ...(waits ? { acts: true } : {}) });
+  const tip = useTip({ title: "Ink", line: done ? "She has inked this turn. Her arms are up again on your next." : few ? `This ink takes ${cards}, more than you hold.` : waits ? `This ink takes ${cards}. It waits for ${numberWord(takes - arms.length)} more.` : `${termShort(TERM.ink)} This one takes ${cards}.${takes > 1 ? " Two of one colour do it twice." : ""}` }, { page: THING.term(TERM.ink), ...(waits ? { acts: true } : {}) });
   const given = arms.map((c): Given => {
     const own = fall.hand.find((h) => h.card === c.card)?.clouds ?? [];
     return { card: c.card, wild: own.length === 0, picked: c.colour ?? null, as: own.length > 0 ? own : c.colour === undefined ? COLOURS : [c.colour] };

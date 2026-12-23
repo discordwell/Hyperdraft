@@ -293,11 +293,11 @@ export const GLOW: Cards = {
     name: "Comb Jelly", animal: "comb jelly", rarity: "uncommon", step: 2, builds: ["rise", "ink"],
     cost: cost(1, "glow"), body: [1, 2],
     plain: {
-      text: "When it joins, gain 1 mana of any colour for each that joined this turn.",
+      text: "When it joins, gain 1 mana of any colour for each that joined this turn, counting itself.",
       rule: ["joins: mana(joined)"],
     },
     practised: {
-      text: "When it joins, gain 1 mana of any colour for each follower that joined or sank this turn.",
+      text: "When it joins, gain 1 mana of any colour for each follower that joined or sank this turn, counting itself.",
       rule: ["joins: mana(joined+sunk)"],
     },
     fact: "Rows of tiny combs beat along its sides and scatter light like glass.",
