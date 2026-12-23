@@ -146,9 +146,10 @@ const fits = (steps: readonly number[], room: number, least: number): number => 
  * gives its place to the one after it; after the last one nobody moves. Those after it close up where one went; where one
  * comes and there is no room for it they show less, all alike, then the one that comes last stands narrower, then the
  * card under the pointer, which is raised, lies under the next one as far as the pointer. Only where all that is not
- * enough does the whole row give way, and it says how far (`off`), so that the pointer is still on the same card. The row
- * opens no wider and none that was there changes its size while the pointer is in it. With the pointer on none, or none of
- * its cards left, the row is `now`.
+ * enough does the whole row give way, and it says how far (`off`), so that the pointer is still on the same card. In a hand
+ * whose cards cannot be covered (`gives` 1) it gives way as soon as there is no room, and all stand as in `now`; else the
+ * row opens no wider and none that was there changes its size while the pointer is in it. With the pointer on none, or none
+ * of its cards left, the row is `now`.
  */
 export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { room, wide, gives = GIVES }: Keeps): Row<S> {
   const at = x + (was.off ?? 0);
@@ -171,7 +172,8 @@ export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { ro
     // One that comes is as the others are, and so is one that stood narrower.
     const anew = alike && (had === undefined || had.full !== undefined) && "narrow" in widest;
     const spot = { ...fresh, ...(had === undefined ? {} : shapeOf(had)), ...(alike ? { w: full } : {}), ...(anew ? { narrow: widest.narrow } : {}) };
-    return { spot, step: j >= 0 && i < a ? pitch(was.spots, j) : alike ? step : pitch(now.spots, i) };
+    // One that keeps its size keeps its step with it, where the next may not lie over it.
+    return { spot, step: j >= 0 && (i < a || (!alike && gives >= 1)) ? pitch(was.spots, j) : alike ? step : pitch(now.spots, i) };
   });
   const place = next === undefined ? was.uids.indexOf(kept) : under;
   const [before, after] = [cards.slice(0, a).map((c) => c.step), cards.slice(a + 1, last).map((c) => c.step)];
@@ -205,7 +207,8 @@ export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { ro
   // One that lies under a last one that stands narrower ends where the row does: of two drawn at once the first was seen past
   // its end, and so was the card pointed at, once the pointer had gone on to its neighbour (2026-12-23).
   const stop = Math.round(xs[last]!) + cards[last]!.spot.w;
-  const spots = withSight(
+  // Cards that cannot be covered, and have no room as they were: each takes the place it has in the row laid anew (a film, 2026-12-23: three drawn covered the names of five).
+  const spots = gives >= 1 && (width > all || Math.min(left, right) < 1) ? now.spots : withSight(
     cards.map(({ spot }, i) => {
       const x = Math.round(xs[i]!);
       return { ...(gives < 1 ? narrower(spot, stop - x) : spot), x };

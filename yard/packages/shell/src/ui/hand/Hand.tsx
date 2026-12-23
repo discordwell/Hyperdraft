@@ -84,6 +84,8 @@ export type HandProps = {
   readonly look?: Size | ((card: HandCard, state: CardState, close: () => void, place: Rect | null) => ReactNode);
   /** What is left between two cards that stood side by side when one of them goes aside, in px: more than the shell's 4 where something of a card stands out of its place. */
   readonly tight?: number;
+  /** How far across the row its cards may spread as they go aside or as others come, where the row holds more than them (a game's jars, past the cards' end). Absent: to the row's end. */
+  readonly until?: number;
   /** A game's own face for a card in the row; absent, the shell's card, or its narrow face. */
   readonly draw?: (card: HandCard, spot: HandSpot, state: CardState) => ReactNode;
   /** The least the words on a card in the row go down to, in px. Absent: 14, which a long rule keeps at the cost of the picture. */
@@ -389,7 +391,7 @@ export function Hand(props: HandProps) {
   /** Whether a raised card stands in the row, beside the others: not on a phone, in a row that scrolls, or where the game draws it in a place of its own. */
   const beside = !phone && !scrolls && (!ownLook || lifted);
   const sizeOf = (s: HandSpot): Size => s.lifted ?? (typeof props.look === "object" ? props.look : RAISED);
-  const room: Room = { left: 0, right: Math.max(row.w, span), ...(props.tight === undefined ? {} : { tight: props.tight }) };
+  const room: Room = { left: 0, right: props.until ?? Math.max(row.w, span), ...(props.tight === undefined ? {} : { tight: props.tight }) };
   // A face of the game's own may have no room to be covered.
   const kept = useRow(cards.map((c) => c.uid), props.spots, { room, wide: beside ? Math.max(0, ...props.spots.map((s) => sizeOf(s).w)) : 0, ...(props.draw === undefined ? {} : { gives: 1 }) });
   const stand = kept.row.spots;
@@ -415,7 +417,7 @@ export function Hand(props: HandProps) {
   const hidden = whole === null || !raisedIsUp || under ? [] : (props.places ?? []).map((p) => p.rect).filter((r) => meets(r, { ...whole.rect, x: row.x + whole.rect.x, y: row.y + whole.rect.y }));
   const raised = hidden.length === 0 ? whole : raisedUnder(hidden);
   const aside = (i: number): number => raised?.by[i] ?? 0;
-  const hits: readonly Strip[] = beside ? answering(stand, { y: kept.line, by: kept.row.off ?? 0 }, solid && raised !== null ? { at: raisedAt, raised } : null) : stand;
+  const hits: readonly Strip[] = beside ? answering(stand, { line: kept.line, by: kept.row.off ?? 0 }, solid && raised !== null ? { at: raisedAt, raised } : null) : stand;
 
   /** What is in sight of a card where it is seen now, on the page. */
   const rectOf = (uid: number): Rect => {
