@@ -286,8 +286,9 @@ export function stand(figure: Figure, as: Stands): Cast {
   /** How far each leg goes through the ground as he lies: it is over his belt that he is laid on it. */
   function through(): ReadonlyMap<string, number> {
     settle(root);
+    out.copy(root.matrixWorld).invert();
     const by = new Map<string, number>();
-    for (const p of points) if (p.leg) by.set(p.leg, Math.max(by.get(p.leg) ?? 0, as.ground - cornerOf(p.mesh, p.at, at).applyMatrix4(out.multiplyMatrices(root.matrixWorld, p.mesh.matrix)).y));
+    for (const p of points) if (p.leg) by.set(p.leg, Math.max(by.get(p.leg) ?? 0, as.ground - cornerOf(p.mesh, p.at, at).applyMatrix4(out).y));
     return by;
   }
   const rests = lowest();
