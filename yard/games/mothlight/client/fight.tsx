@@ -20,6 +20,7 @@ import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx"
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Aim } from "./aim.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape } from "./engine.tsx";
@@ -38,6 +39,7 @@ import { paceOf } from "./pace.ts";
 import { Played, standsOf } from "./flight.tsx";
 import { Rises } from "./rises.tsx";
 import { whyNot } from "./wiki.tsx";
+import { lightOn } from "./skin/aim.ts";
 import type { After, Outcome } from "./outcome.tsx";
 import { Loss, Mouths, afterAll, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
 import { END_W, HAND_WORDS, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, handLay, heroPlate, intentOf, layoutOf, marksOf, onSwell, presentedHand, tellerOf } from "./table.tsx";
@@ -287,6 +289,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <HandFull hand={cards.length} x={l.hand.x + l.hand.w / 2} y={l.hand.y - 8} />
       {/* Before the hand: it says when each card goes under, and the hand, as it measures itself, sets them going. */}
       <Swell pace={paceOf(m)} />
+      <Aim goes={(uid) => waysOf(m.legal, uid).map((w) => w.at)} pip={{ x: hero.feet.x - hero.height / 2, y: hero.feet.y - hero.height, w: hero.height, h: hero.plate.y + hero.plate.h - hero.feet.y + hero.height }} drop={() => send({ kind: "local", msg: { t: "drop" } })} />
       <Hand
         cards={cards}
         up={m.aim}
@@ -299,6 +302,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         table={{ rect: l.ground, says: "the sea" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={places}
+        ring={lightOn}
         kindWord={(c) => c.face.kind === "power"}
       />
       <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} pace={paceOf(m)} />

@@ -97,7 +97,12 @@ export const THINGS = {
   // A light comes in at a card the play has helped: a drop of glass, higher for each card of the turn.
   "card.rise": risen("G5", "D6"),
   "card.rises": risen("G6", "D7"),
-  "card.drop": fx("ui", 120, -9, 3, (s) => paper(s, 0, 0.1, 1500, 800)),
+  // A card on its way back to the hand, and laid there: it is home in 180 ms.
+  "card.drop": fx("ui", 260, -6, 4, (s) => {
+    paper(s, 0, 0.16, 2100, 1100, 0.6);
+    s.burst({ at: 0.165, dur: 0.035, type: "lowpass", freq: s.vary(560, 0.08), q: 0.8, attack: 0.002, peak: 0.8 });
+    s.modal(0.168, [{ f: s.vary(720, 0.05), decay: 0.02, amp: 0.25 }]);
+  }),
   // Burned: the edge takes, and it is ash before it lands.
   "card.burn": fx("effects", 760, -9, 3, (s) => {
     s.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 500, to: 1700, q: 0.7, attack: 0.07, peak: 0.9 });
