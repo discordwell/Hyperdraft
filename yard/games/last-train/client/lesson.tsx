@@ -41,6 +41,8 @@ const FAR = 90;
 /** The bite the perforation takes out of each edge. */
 const BITE = 5;
 const ROUND = 7;
+/** The least its corner that points keeps from either end of its side. */
+const ENDS = ROUND + NIB + 3;
 
 /** The shapes a line can take, its words in one line to four. */
 export function shapesOf(line: string, dress: Dress): readonly TicketShape[] {
@@ -66,7 +68,7 @@ const grown = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, w: r.w
 function pointed(rect: Rect, thing: Rect): Pick<TicketAt, "side" | "along"> {
   const gap = apart(rect, thing);
   const middle = { x: thing.x + thing.w / 2, y: thing.y + thing.h / 2 };
-  const within = (v: number, most: number): number => Math.max(ROUND + NIB + 3, Math.min(most - ROUND - NIB - 3, v));
+  const within = (v: number, most: number): number => Math.max(ENDS, Math.min(most - ENDS, v));
   return gap.x > gap.y ? { side: middle.x > rect.x ? "right" : "left", along: within(middle.y - rect.y, rect.h) } : { side: middle.y > rect.y ? "down" : "up", along: within(middle.x - rect.x, rect.w) };
 }
 
@@ -88,9 +90,9 @@ export function ticketAt(shapes: readonly TicketShape[], things: readonly Rect[]
         const rect = { x, y, w: shape.w, h: shape.h };
         for (const thing of things) {
           const gap = apart(rect, thing);
-          // Level with the thing's middle, or over it, its corner points straight at it.
-          const off = gap.x > gap.y ? Math.abs(y + shape.h / 2 - thing.y - thing.h / 2) : Math.abs(x + shape.w / 2 - thing.x - thing.w / 2);
-          let cost = gap.x + gap.y + 3 * Math.max(0, gap.x + gap.y - FAR) + 0.12 * off + 0.02 * Math.abs(x + shape.w / 2 - middle) + 10 * i + shape.w / 20;
+          // Level with the thing's middle, or over it, its corner points straight at it; past the ticket's end, at something nearer.
+          const [off, reach] = gap.x > gap.y ? [Math.abs(y + shape.h / 2 - thing.y - thing.h / 2), shape.h / 2 - ENDS] : [Math.abs(x + shape.w / 2 - thing.x - thing.w / 2), shape.w / 2 - ENDS];
+          let cost = gap.x + gap.y + 3 * Math.max(0, gap.x + gap.y - FAR) + 0.12 * off + Math.max(0, off - reach) + 0.02 * Math.abs(x + shape.w / 2 - middle) + 10 * i + shape.w / 20;
           if (best !== null && cost >= best.cost) continue;
           if (never.some((r) => meets(r, rect))) break;
           // A corner of a thing under the ticket is a quarter of the whole of it.

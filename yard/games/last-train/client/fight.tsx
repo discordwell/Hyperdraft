@@ -1220,7 +1220,7 @@ function takenOf(p: { readonly l: TrainLayout; readonly phone: PhoneTrainLayout 
     never: [l.bar, ...p.drawn, ...plates, ...ground, ...l.cars.map((c) => c.box), ...leverRows(p.lever)],
     rather: [
       // By the lever there is little room on a phone: a figure's edge there before a ticket far off.
-      ...l.foes.map((f) => ({ rect: figureRect(f), costs: p.pulls ? 300 : 600 })),
+      ...l.foes.map((f) => ({ rect: figureRect(f), costs: !p.pulls ? 600 : phone === null ? 300 : 160 })),
       // The room a card is dropped in, over each carriage, is the ticket's while no card is held.
       ...l.cars.map((c) => ({ rect: c.drop, costs: 80 })),
       { rect: l.engine.box, costs: 140 },
