@@ -65,10 +65,11 @@ ${NEW_RUN} button[data-control="start"]:not([data-deal]) { ${PLATE}; width: 340p
 [data-form="phone"] ${NEW_RUN} button[data-control="start"]:not([data-deal]) { width: 210px; height: 46px; font-size: ${gothic(32)}; }
 `;
 
-/** A part's rule and a gift's read in the letters of a card's rule, and the smallest line of a page on a desk is 15 px high. */
+/** A part's rule and a gift's read in the letters of a card's rule, and no line of a page on a desk stands under 16 px (lead, 2026-12-23). */
 const letters = `
-[data-words="rules"] { font-family: ${RULE}; letter-spacing: normal; }
-[data-form="desk"] .small { font-size: 14.5px; }
+[data-words="rules"], [data-region="wants-out"] span:not(.display) { font-family: ${RULE}; letter-spacing: normal; }
+[data-form="desk"] .small { font-size: 16px; }
+[data-form="desk"] :is([data-words="rules"], [data-road-sign], [data-region="wants-out"] span:not(.display)) { --fs-sm: 16px; }
 `;
 
 /** The live picture comes up over the still of her in one short fade, and no second one of the shell's. */
