@@ -66,8 +66,8 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       frame = requestAnimationFrame(draw);
       const ship = her();
       if (ship === null) return;
-      // Told before she is seen: these are her arms here.
-      if (!folded) { folded = true; void ship.tell({ hang: false }); }
+      // Told before she is seen: these are her arms here. Their paint is asked for after what she herself is made of.
+      if (!folded) { folded = true; void ship.tell({ hang: false }); void ahead({ hands: ["plain"], foes: [] }).then(() => { here = true; }); }
       if (ship.coming() || !here) return;
       const [w, h, dots] = [innerWidth, innerHeight, Math.min(pace.ratio(), 2)], as = `${w}x${h}x${dots}`;
       if (size !== as) { size = as; arms.size(w, h, dots); read(); }
@@ -103,7 +103,6 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       last.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 * k, easing: "ease-in", fill: "forwards" }).finished.then(() => last.remove(), () => last.remove());
     };
     addEventListener("pointermove", move, { passive: true }); addEventListener("pointerdown", press, true); addEventListener("pointerup", lift, true); addEventListener("pointercancel", lift, true); document.documentElement.addEventListener("pointerleave", away);
-    void ahead({ hands: ["plain"], foes: [] }).then(() => { here = true; });
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
