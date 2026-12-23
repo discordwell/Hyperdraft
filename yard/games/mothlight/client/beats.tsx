@@ -2,7 +2,7 @@
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
-import { fallBy } from "./fell.ts";
+import { comersWith, fallBy } from "./fell.ts";
 import { blowOf, foeBlow } from "./skin/blows.ts";
 import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
@@ -87,19 +87,8 @@ function endOf(e: Extract<GameEvent, { e: "encounterEnded" }>, at: At): readonly
   return tell(last === "lit" || last === "kept" ? say.kept : say.spent, off ? 0 : AFTER_MS);
 }
 
-type Came = Extract<GameEvent, { e: "arrived" }>;
-/** Those who come in at once, one straight after another, come in together: all of them with the first, none with the rest. */
-function comeWith(e: Came, cue: Cue<GameEvent>): readonly Came[] {
-  const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], i = log.indexOf(e);
-  const came = (x: (typeof log)[number] | undefined): x is GameEvent => x !== undefined && "e" in x && (x.e === "arrived" || x.e === "intent");
-  if (i < 0) return [e];
-  for (let k = i - 1; came(log[k]); k--) if ((log[k] as GameEvent).e === "arrived") return [];
-  const all: Came[] = [];
-  for (let k = i; came(log[k]); k++) { const x = log[k] as GameEvent; if (x.e === "arrived") all.push(x); }
-  return all;
-}
-
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
+  const comers = cue.t === "event" ? comersWith(e, cue.within) : [];
   switch (e.e) {
     case "hit": {
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
@@ -109,11 +98,12 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     case "status":
-      return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
+      // What a newcomer brings along it comes in with.
+      return comers.some((x) => e.unit.unit === "enemy" && x.enemy === e.unit.uid) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      return comeWith(e, cue).map((x) => ({ beat: "arrive", who: enemyId(x.enemy), from: "right" }));
+      return comers[0] === e ? comers.map((x) => ({ beat: "arrive", who: enemyId(x.enemy), from: "right" })) : [];
     case "defeated":
       return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
     case "cardMoved": {

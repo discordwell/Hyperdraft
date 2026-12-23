@@ -6,6 +6,7 @@ import type { ActionKey, Delivered } from "../../../../packages/shell/src/game.t
 import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { fight as room, play, withEnergy } from "../../test/table.ts";
 import { lanternOf, wickOf } from "../../mechanics/wick.ts";
+import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { stakeOf } from "../lantern.tsx";
 import { outcomeOf, wonBy } from "../outcome.tsx";
@@ -285,6 +286,20 @@ it("tells of a card held over the Whale, and over its Heart, what it then does: 
   const played = heldThenPlayed(inside, [["Slipstream", "The Heart"], ["Twin Stars"], ["Driftwood", "The Heart"], ["Echo Chamber"], ["Slipstream", "The Heart"]]);
   expect(played.map((x) => x.foes.length)).toEqual([4, 4, 4, 1, 1]);
   expect(played[4]!.lost).toBeGreaterThan(played[0]!.lost);
+});
+
+// Regression (filmed, 2026-12-23): under a dark lantern each newcomer brings a Flame, and with that said between them the
+// Ribs and the Heart came in one after another while Pip stood alone in the dark.
+it("brings in at one go all who come in together, with what they bring", () => {
+  const outside = withEnergy(room(Array.from({ length: 12 }, () => "stream"), { room: "3_whale", lit: 0, hp: 900, foes: [] }), 30);
+  (outside.screen as Extract<GameState["screen"], { screen: "encounter" }>).enc.enemies[0]!.hp = 1;
+  const result = client.engine.step(outside, client.engine.observe(outside).legal.find((l) => l.key.endsWith(":e1"))!.key as ActionKey);
+  if (!result.ok) throw new Error(result.reason);
+  const at = { before: client.engine.observe(outside), obs: client.engine.observe(result.state), view: { encounter: null }, level: "full" } as unknown as Parameters<typeof cues.beats>[1];
+  const told = cuesOf(result.log).map((cue) => ({ cue, beats: cues.beats(cue, at) }));
+  const news = (what: "arrived" | "status") => told.filter(({ cue }) => cue.t === "event" && cue.event.e === what).map(({ beats }) => beats.map((b) => b.beat));
+  expect(news("arrived")).toEqual([["arrive", "arrive", "arrive", "arrive"], [], [], []]);
+  expect(news("status")).toEqual([[], [], [], []]);
 });
 
 // Regression (a test player, 2026-12-22): Kingfisher gives its energy back for the last foe too, and the page says before the

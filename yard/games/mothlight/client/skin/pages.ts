@@ -275,6 +275,7 @@ body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
 /* The last foe down, the hand is put away and what the turn was played with goes out: nothing here is to be pressed now. */
 [data-region="fight"] > :is([data-hand], [data-region="band"], [data-shade], [data-region="hand-full"], [data-region="lost-to-dark"]) { transition: translate 420ms cubic-bezier(0.5, 0, 0.8, 0.3), opacity 420ms ease-in; }
+@starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
 [data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
 [data-region="fight"][data-won] > [data-shade] { opacity: 0; }
 /* What the end of a turn would do is said once the turn is yours. */

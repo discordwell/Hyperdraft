@@ -12,7 +12,7 @@ import { tideCards } from "../../content/cards/tide.ts";
 import { wingCards } from "../../content/cards/wing.ts";
 import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
-import { FELT_MS, fallBy, felledByBlow } from "../fell.ts";
+import { FELT_MS, comersWith, fallBy, felledByBlow } from "../fell.ts";
 import { BEACON } from "../skin/light.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { climb, struck } from "./light.ts";
@@ -140,6 +140,8 @@ function caught(e: Event<"mech">, within: Within, at: At): Ask[] {
 function status(e: Event<"status">, within: Within): Ask[] {
   if (e.delta <= 0) return [];
   if (e.status === "grit") {
+    // A newcomer that brings its Flame along is heard by its own voice.
+    if (comersWith(e, within).length > 0) return [];
     if (e.unit.unit !== "player") return [{ sound: "flame.up", rate: 0.75, gain: -5 }];
     if (blockOf(within, "endTurn") !== null) return [{ sound: "wick.spark" }];
     // The lantern's own flame has its sound where the lantern says so (`mech`).
