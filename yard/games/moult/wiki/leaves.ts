@@ -136,7 +136,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   death_watch: [
     "It knocks on the beam with its head, and another of its kind knocks back. People sitting up at night with the dying heard it and gave it the name. As a grub it eats the timber for ten years; as a beetle it eats nothing, and is dead in weeks.",
-    "It answers any knock, and everything you do is one. After enough of them the ceiling comes down on you both. Keep count, and be covered for the last.",
+    "It answers any knock, and everything you do is one. After enough of them the ceiling comes down on you both. Keep count, and be in your shell for the last.",
   ],
   number_nine: [
     "In every big lodging house there is a room that is never let. The trapdoor spider digs one burrow, hangs a lid on it, and may live forty years behind the same lid, with lines laid over the floor outside to tell her who is walking there.",
