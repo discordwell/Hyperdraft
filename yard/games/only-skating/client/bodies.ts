@@ -17,7 +17,7 @@ type ByItself = {
   readonly falls: Falls;
   readonly goes: GoesBy;
   /** Its foot on the stones, as it is heard (audio/patches.ts). */
-  readonly foot: "foe.step.man" | "foe.step.heavy";
+  readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt";
   /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
   readonly strikes?: Partial<Strikes>;
   readonly looks?: number;
@@ -53,6 +53,8 @@ export const BODIES = {
   trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, strikes: { blow: "lunge", club: "butt", fist: "butt" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
   bailiff: { falls: "folds", goes: "stamps", foot: "foe.step.heavy", away: 20, strikes: { blow: "crook", hook: "crook", [BOOT]: "hoof" } },
+  // He stands on felt with his scraper before him, and all he does to her he does with that: his boots never come out from under his coat.
+  attendant: { falls: "plank", goes: "shuffles", foot: "foe.step.felt", strikes: { blow: "scrape", club: "scrape", [BOOT]: "scrape", polish: "wipe", rope: "rope" } },
 } as const satisfies Readonly<Record<string, Body>>;
 export type BodyId = keyof typeof BODIES;
 
@@ -68,12 +70,16 @@ export type Wears = {
   /** The parts of the file he goes without, and what his coat is dyed: he has to be told from the others in the same body. */
   readonly without?: readonly string[];
   readonly coat?: number;
+  /** Dust on it: its colour, and how much of the cloth it covers, 0 to 1. */
+  readonly dust?: { readonly color: number; readonly much: number };
   /** What he does otherwise than others in it. */
   readonly strikes?: Partial<Strikes>;
 };
 /** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
 const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
 const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.56 }, crest: 1.1, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
+/** The Attendants of three acts are one man: he holds the end of his scraper over his head. */
+const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, right: 0.21 }, crest: 1.08 };
 /** Whose body each foe has, and she (`player`) once she has one. */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   brute: { body: "brute", tall: 0.966 },
@@ -88,6 +94,10 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   bailiff_hands: bailiff("hands"),
   bailiff_flip: bailiff("flip"),
   rails_bailiff: bailiff(null),
+  attendant,
+  // Out in the Crater all day, and brushed for the galleries.
+  crater_attendant: { ...attendant, dust: { color: 0xb3a48f, much: 0.3 } },
+  deep_attendant: { ...attendant, coat: 0x8a8f9c },
 };
 
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */

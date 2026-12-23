@@ -12,8 +12,9 @@ import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
 import type { Blow, BlowBy } from "./blows.ts";
 import { BLOWS } from "./blows.ts";
+import type { Dust } from "./copy.ts";
 import { copyOf } from "./copy.ts";
-import type { Fallen, Falls } from "./falls.ts";
+import type { Fall, Fallen, Falls } from "./falls.ts";
 import { FALLS } from "./falls.ts";
 import { hanging } from "./hangs.ts";
 import { LEGS } from "./legs.ts";
@@ -38,6 +39,8 @@ export type Stands = {
   /** What the file's colours are multiplied by, and what those of his clothes are in place of that. */
   readonly tint?: number | undefined;
   readonly coat?: number | undefined;
+  /** What lies on them. */
+  readonly dust?: Dust | undefined;
   /** Told as a foot of his comes down, and whether he is on his way home. */
   readonly foot?: ((home: boolean) => void) | undefined;
   /** How it strikes (blows.ts), by what it strikes with where the stage names that, else by how (game.ts `Swing`). What stands in neither is `blow`. Absent: by the clip `attack` of its file. */
@@ -226,7 +229,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   model.position.y = -figure.low;
   over.position.y = as.ground;
   round.rotation.y = THREE.MathUtils.degToRad(front);
-  const show = clipsOf(model, figure.clips, own), bones = turner(model), goes = GOES[as.goes], falls = FALLS[as.falls], { strikes } = as;
+  const show = clipsOf(model, figure.clips, own), bones = turner(model), goes = GOES[as.goes], falls: Fall = FALLS[as.falls], { strikes } = as;
   const blowOf = (by: Swing | null | undefined, using: string | null | undefined): Blow | null => (strikes === undefined ? null : BLOWS[(using != null ? strikes[using] : undefined) ?? (by != null ? strikes[by] : undefined) ?? strikes.blow]);
   const arms = [...new Set(meshesOf(model).filter(isWeapon).flatMap((m) => (m instanceof THREE.SkinnedMesh ? [m.skeleton.bones[(m.geometry as THREE.BufferGeometry).getAttribute("skinIndex").getX(0)]!.name] : [])))];
   const still = { at: 0, weight: 0 };
@@ -234,7 +237,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   const muzzle = mouthOf(root, faces);
   show(0, still, 0, still);
   bones.keep();
-  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0 }, bones.hold, () => lowest() - rests);
+  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch }, bones.hold, () => lowest() - rests);
   kind.footing ??= footingOf(root, root);
   const breaks = as.breaks === undefined ? undefined : model.getObjectByName(as.breaks);
   if (breaks instanceof THREE.SkinnedMesh) {
@@ -289,7 +292,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       bones.turn(`shin${side}`, X, (fallen.shins ?? 0) * left);
       bones.turn(`sleeve${side}`, X, (fallen.arms ?? 0) * left);
     }
-    over.position.y = as.ground - (lowest((fallen.shins === undefined ? 0.8 : 0.3) * soft(clamp(Math.max(fallen.over, fallen.pitch) / 1.2 - 0.2)) * left) - rests);
+    over.position.y = as.ground - (lowest((1 - (falls.feet ?? (fallen.shins === undefined ? 0.2 : 0.7))) * soft(clamp(Math.max(fallen.over, fallen.pitch) / 1.2 - 0.2)) * left) - rests);
     lies = Math.min(1, fallen.over / 1.3 + 0.8 * clamp(fallen.pitch)) * left * -faces;
   }
 
@@ -354,7 +357,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (stride && steps) {
         // His side to the one who plays as he goes.
         const turned = soft(clamp(Math.min(steps.at, steps.of - steps.at) * 1.6)), lean = stride.lean * (backs ? -0.35 : 1);
-        round.rotation.y = flees ? THREE.MathUtils.lerp(round.rotation.y, -faces * THREE.MathUtils.degToRad(as.away ?? 50), turned) : round.rotation.y * (1 + (backs ? 0.3 : 0.75) * turned);
+        round.rotation.y = flees ? THREE.MathUtils.lerp(round.rotation.y, -faces * THREE.MathUtils.degToRad(as.away ?? 50), turned) : round.rotation.y * (1 + goes.turns * (backs ? 0.4 : 1) * turned);
         up = body?.steps ? 0 : stride.up * as.height * (backs ? 0.25 : 1);
         if (figure.clips.walk === undefined && body?.steps) {
           model.rotation.set(lean, 0.5 * stride.twist, 0);

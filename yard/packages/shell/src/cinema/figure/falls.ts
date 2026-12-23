@@ -26,6 +26,8 @@ export type Fallen = {
 export type Fall = {
   /** When it knocks on the ground, ms from the end of the blow's stop, and how hard, 1 for a man's whole weight. */
   readonly knocks: readonly { readonly at: number; readonly hard: number }[];
+  /** How much of what he rests on as he lies is his feet, 0 to 1: all but nothing where they give. */
+  readonly feet?: number;
   /** `own`: this body's own number, 0 to 1, so that three of a kind do not go down as one. */
   at(ms: number, own: number): Fallen;
 };
@@ -46,6 +48,15 @@ export const FALLS = {
     at(ms, own) {
       const down = part(ms, 50 + 40 * own, LIES) ** 2.4, jars = jar(ms, LIES, 170);
       return { ...UP, over: 1.5 * down - 0.09 * jars, round: -(0.55 + 0.45 * own) * Math.sqrt(down), chest: -0.1 * soft(part(ms, 0, 120)) + 0.06 * jars, crown: -0.22 * down + 0.3 * soft(part(ms, 0, 110)) * (1 - down), arm: -2 * down, close: 1.35 * down };
+    },
+  },
+  /** Straight as what he holds, and holding it: over from his heels in one piece, his front to the one who plays all the way down. */
+  plank: {
+    knocks: [{ at: LIES, hard: 1.3 }],
+    feet: 0.75,
+    at(ms, own) {
+      const down = part(ms, 50 + 40 * own, LIES) ** 2.2, jars = jar(ms, LIES, 170);
+      return { ...UP, over: 1.5 * down - 0.08 * jars, round: (0.12 + 0.12 * own) * Math.sqrt(down), chest: 0.03 * jars, crown: -0.1 * soft(part(ms, 0, 110)) + 0.1 * jars };
     },
   },
   /** His knees go, and then the rest of him, forward over them or onto his side. */

@@ -646,6 +646,7 @@ function withOf(uid: number, at: At): string | undefined {
     if (e.op === "summon") return "order";
     if (e.op === "mech" && e.ev === "whistle") return "whistle";
     if (e.op === "mech" && (e.ev === "grab" || e.ev === "seize")) return "grab";
+    if (e.op === "mech" && (e.ev === "polish" || e.ev === "rope")) return e.ev;
   }
   return act.how ?? (act.effect.some((e) => e.op === "gainBlock") ? "guard" : undefined);
 }
