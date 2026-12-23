@@ -278,6 +278,23 @@ What it gives: districts of 12 left after a last fight on Hard, two copies of th
 
 Tried and changed, because it gave nothing or less than nothing: a Held Breath that grew for each Hard Over on its side (two on one side are seldom); a Roll Call that counted the lost ones too (few are lost); Bombers at any foe, faced by a gun or not (a gun does that); a Shutter that took three hits. A Trapdoor that came back to the hand went off five times a fight and not twice, and she was no better off for it, because each time the shot had cost her a district first. One that went off before the shot gave +5.1 (0.7), five times any other, and −0.7 at 3 instead of 5: it is all in whether the shot comes.
 
+### The last fight: The Harbormaster
+
+At the mouth of the Harbor, in `road.mjs` (`last`). Nobody in it is wicked: the chain is drawn because she is heavier than anything the mouth was built for, and the people on the tugs have brought her in for thirty winters.
+
+- **The Chain** lies ahead of her from side to side and keeps its distance. A side of 12 breaks it, and that is the end of the fight, whoever is left. It lies before a side for one turn after a swing. Whenever she comes up against it, it costs her 3 districts and is 2 smaller afterwards: so it ends for the weakest deck too, and each turn of waiting has its price.
+- **A Harbor Tug** comes beside her on the side with fewer loaded guns and shoots at nothing. When it is ready its line is on her, and then the wheel does not answer until it is wrecked (3). So the question of the fight is which is first: the swing with a full side, or the tug.
+- Boats come one after the other so that a side has to be kept for them. More of them early is what makes it dear, not a larger chain.
+
+| Version, with a deck of two cards twice, 36 fights each, THREE | Costs of 12 | Lost |
+|---|---|---|
+| chain 10, tug 2 | 2.7 | none |
+| chain 12, tug 2 | 4.3 | |
+| chain 12, tug 3, two Fire Boats early | 5.7 | 3 of 100 |
+| chain 14, tug 3 | 5.5 | 8 of 100 |
+
+Whole roads bring a weaker deck and a hurt ship to it, so it was settled there (next but two): with twelve foes it cost 6.2 and ended 14 of 35 roads, with nine it costs 4.6 and ends 8 of 35.
+
 ## The road's cards
 
 Eight for each trade: five common, two uncommon, one rare. The sixteen that came on 23 December are for the road only; the voyage from the menu keeps its own eight. Each asks for its own kind and says so. Names and texts are mine until the lead gives others, and each has a picture that was there already (`pic` in `words.mjs`).
@@ -287,14 +304,14 @@ Eight for each trade: five common, two uncommon, one rare. The sixteen that came
 | All Five | common | Counts 1, or 3 while all five guns of its side are loaded. | four |
 | Follow On | common | Counts 1. Costs no order on a side with three loaded guns. | 1, this turn too. |
 | Straight Through | common | Counts 1. Its shot loses nothing in what it wrecks. | No shot of its side loses anything |
-| Quick Hands | uncommon | Counts 1. When its side fires, those guns can be loaded again at once. | once, and you have one more order. |
+| Quick Hands | uncommon | Counts 1. When its side fires, those guns can be loaded again at once. | you have one more order and can load those guns |
 | Her Whole Weight | rare | Counts as much as the rest of its side. Once a fight. | As often as it is laid. |
 
 | The Boats | | What it does | Drilled: what is new |
 |---|---|---|---|
 | Cast Off | common | Costs no order. Draw a card for each small ship out. Small ships cost no order this turn. | turn or the next. |
 | Convoy | common | Counts 1, and 1 more for each small ship out. | out or lost. |
-| Spotter | common | Costs no order. Sits on a foe: for each small ship out, 1 less wrecks it. Comes home. | Goes on to the next. |
+| Spotter | uncommon | Costs no order. Sits on a foe: for each small ship out, 1 less wrecks it. Comes home. | Goes on to the next. |
 | Empty Boat | common | Nobody is aboard. Hits a foe for 1 at once, and 2 more for each small ship out. It is lost. | comes home. |
 | All Boats | rare | Every small ship out hits one foe for 3, all together. Once a fight. | As often as it is played. |
 

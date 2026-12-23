@@ -40,9 +40,9 @@ export const PARTS = { great: ['battery', null, 'passage'], boats: [null, null, 
 const road = (ids) => ids.map((id) => `road.${id}`)
 export const ROAD = {
   trades: ['One Great Side', 'The Boats', 'Give It Back'],
-  cards: { double: [0, 'plain'], fighters: [0, 'plain'], breath: [0, 'seldom'], barge: [1, 'plain'], lamp: [1, 'seldom'], bombers: [1, 'seldom'], trap: [2, 'plain'], grudge: [2, 'seldom'],
+  cards: { double: [0, 'plain'], fighters: [0, 'plain'], breath: [0, 'seldom'], barge: [1, 'plain'], lamp: [1, 'seldom'], bombers: [1, 'plain'], trap: [2, 'plain'], grudge: [2, 'seldom'],
     allfive: [0, 'plain'], follow: [0, 'plain'], runon: [0, 'plain'], reload: [0, 'seldom'], weight: [0, 'old'],
-    castoff: [1, 'plain'], convoy: [1, 'plain'], spotter: [1, 'plain'], empty: [1, 'plain'], allboats: [1, 'old'],
+    castoff: [1, 'plain'], convoy: [1, 'plain'], spotter: [1, 'seldom'], empty: [1, 'plain'], allboats: [1, 'old'],
     plate: [2, 'plain'], putback: [2, 'plain'], gap: [2, 'plain'], word: [2, 'plain'], reckon: [2, 'seldom'], pays: [2, 'old'] },
   drilled: Object.fromEntries(Object.keys(CARDS).filter((id) => id.endsWith('*')).map((id) => [base(id), id])),
   ships: { tug: 'barge', fighters: 'fighters', third: 'bombers' },

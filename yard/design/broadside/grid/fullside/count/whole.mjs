@@ -12,7 +12,9 @@ import { PLAYERS, dice } from './minds.mjs'
 const { FROM = 0, HOW = 'hard' } = process.env, [, , a, b, c, d, e] = process.argv, R = road(toy), T = toy.ROAD, bare = (id) => id.replace('*', '')
 /** The parts that go with each trade; the others are left on the deck of whoever has them, unless they are small and there is room. */
 const FITS = [['gallery', 'passage', 'battery', 'magazine'], ['boatyard', 'deck', 'mast'], ['doors', 'bench', 'ironbow']]
-const card = (s, id, trade) => { const [t, r] = T.cards[bare(id)] ?? [trade, 'plain'], has = s.deck.filter((q) => bare(q) === bare(id)).length; return (t === trade ? 2 : -1) + (id !== bare(id)) + { plain: 0, seldom: 0.5, old: 1.5 }[r] - (has > 1 ? 1.5 : 0) }
+/** Whoever takes boats wants some that stay out before the cards that count them. */
+const STAY = ['barge', 'fighters', 'bombers'], COUNT = ['lamp', 'castoff', 'convoy', 'spotter', 'empty', 'allboats'], among = (s, l) => s.deck.filter((id) => l.includes(bare(id))).length
+const card = (s, id, trade) => { const [t, r] = T.cards[bare(id)] ?? [trade, 'plain'], has = s.deck.filter((q) => bare(q) === bare(id)).length; return (t === trade ? 2 : -1) + (id !== bare(id)) + { plain: 0, seldom: 0.5, old: 1.5 }[r] - (has > 1 ? 1.5 : 0) - (COUNT.includes(bare(id)) && among(s, COUNT) >= among(s, STAY) ? 1.5 : 0) + (trade === 1 && STAY.includes(bare(id)) && among(s, STAY) < 5 ? 1.5 : 0) }
 const part = (s, id, trade) => (FITS[trade].includes(id) ? 3 : 1) + (T.parts[id] === 'great' && FITS[trade].includes(id) ? 1 : 0) - (s.parts.some((p) => T.seats[p] === T.seats[id]) ? 2.5 : 0)
 const hurt = (s) => 1 - s.districts / s.of
 
@@ -57,6 +59,7 @@ if (a) {
     console.log(`${who}: ${l.length} roads. Through: ${Math.round(100 * l.filter((q) => q.won).length / l.length)} of 100. At the wall: ${Math.round(100 * reach.length / l.length)}, with ${mean(reach.map((q) => q.log.at(-1)[3])).toFixed(1)} districts. By trade: ${[0, 1, 2].map((t) => { const m = l.filter((q) => q.trade === t); return `${T.trades[t]} ${Math.round(100 * m.filter((q) => q.won).length / m.length)}` }).join(', ')}`)
     console.log(`  ${mean(l.map((q) => q.log.length)).toFixed(1)} fights a road, ${mean(l.map((q) => q.deck)).toFixed(0)} cards, ${mean(l.map((q) => q.drilled)).toFixed(1)} drilled, ${mean(l.map((q) => q.parts.length)).toFixed(1)} parts`)
     console.log('  stop    fights   comes with   costs   ended here'); rows.forEach((f, r) => { if (f.length) console.log(`  ${(r === wall ? 'wall' : String(r)).padEnd(6)} ${String(f.length).padStart(6)} ${mean(f.map((q) => q[3])).toFixed(1).padStart(11)} ${mean(f.map((q) => q[3] - q[4])).toFixed(1).padStart(8)} ${String(f.filter((q) => q[4] <= 0).length).padStart(8)}`) })
+    console.log(`  where they ended: ${l.filter((q) => !q.won).map((q) => { const f = q.log.at(-1); return `${['Side', 'Boats', 'Back'][q.trade]} ${f[0] === wall ? 'wall' : `${f[0]} ${f[2].replace('road.', '')}`} with ${f[3]}` }).join(', ')}`)
     const by = {}; for (const f of l.flatMap((q) => q.log)) (by[f[2]] ??= []).push(f); console.log(`  what each costs: ${Object.entries(by).sort().map(([id, f]) => `${id.replace('road.', '')} ${mean(f.map((q) => q[3] - q[4])).toFixed(1)}${f.some((q) => q[4] <= 0) ? ` (${f.filter((q) => q[4] <= 0).length} of ${f.length} ended)` : ''}`).join(', ')}`)
   }
 }

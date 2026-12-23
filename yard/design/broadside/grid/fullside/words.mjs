@@ -99,7 +99,7 @@ export const WORDS = {
     grudge: ['knocked out this fight, up to 5,', 'knocked out and each district lost,'],
     trap: ['is hit for 5.', 'is hit for 5, and the foe nearest them.'],
     allfive: ['all five guns', 'four guns'], follow: ['Counts 1.', 'Counts 1, this turn too.'], runon: ['Its shot loses nothing', 'No shot of its side loses anything'],
-    reload: ['again at once.', 'again at once, and you have one more order.'], weight: ['Once a fight.', 'As often as it is laid.'],
+    reload: ['those guns can be loaded again at once.', 'you have one more order and can load those guns again at once.'], weight: ['Once a fight.', 'As often as it is laid.'],
     castoff: ['this turn.', 'this turn or the next.'], convoy: ['small ship out.', 'small ship out or lost.'], spotter: ['Comes home.', 'Goes on to the next.'], empty: ['It is lost.', 'It comes home.'], allboats: ['Once a fight.', 'As often as it is played.'],
     plate: ['it has taken.', 'its side has taken.'], putback: ['The last card knocked out comes back', 'The last two cards knocked out come back'], gap: ['in a gun where', 'in or beside a gun where'],
     word: ['it fires for the number', 'all its side fires for the number'], reckon: ['last turn.', 'in the last two turns.'], pays: ['whoever hits you is hit for 5.', 'whoever hits you is hit for 5 first.'],

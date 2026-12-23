@@ -30,7 +30,7 @@ const hard = {
 }
 /** The end of the Harbor. The Harbormaster is right and nobody is wicked: where she lies it is warm, and she is leaving. Whoever breaks the chain is through. */
 const last = {
-  harbor: { name: 'The Harbormaster', about: 'The chain is across the mouth: a side of 12 breaks it, and she is through. Tugs put lines on her, and then the wheel does not answer.', foes: [[0, 'chain', 5, 0, 5], [0, 'tug', 0, -4, 1], [0, 'fireboat', 1, 4, 1], [1, 'fireboat', -1, -4, 1], [2, 'tug', 1, 4, 1], [2, 'toll', 0, 4, 0], [3, 'fireboat', 0, 4, 1], [4, 'tug', 0, -4, 1], [5, 'toll', 0, -4, 0], [6, 'fireboat', 0, -4, 1], [7, 'tug', 0, 4, 1], [7, 'pilot', -5, 1, 1]] },
+  harbor: { name: 'The Harbormaster', about: 'The chain is across the mouth: a side of 12 breaks it, and she is through. Tugs put lines on her, and then the wheel does not answer.', foes: [[0, 'chain', 5, 0, 5], [0, 'tug', 0, -4, 1], [0, 'fireboat', 1, 4, 1], [1, 'fireboat', -1, -4, 1], [2, 'tug', 1, 4, 1], [4, 'tug', 0, -4, 1], [5, 'toll', 0, -4, 0], [6, 'fireboat', 0, -4, 1], [7, 'pilot', -5, 1, 1]] },
 }
 export const LAST = Object.keys(last).map((id) => `road.last.${id}`)
 export const HARD = Object.entries(hard).map(([id, { part }]) => ({ id: `road.hard.${id}`, part }))
