@@ -144,7 +144,7 @@ GLOSSARY = (
     ("Burn", "Put a card from the hand into the hearth. One card a turn goes in or out: burn one, or take one back.", _HEARTH),
     ("Ember", "Happens when the card is burned.", _BURNED),
     ("Glow", "Works while the card lies in the hearth.", _BURNED),
-    ("Trap", "Is burned face down, and springs once, on the other side’s turn.", _BURNED),
+    ("Trap", "Is burned face down, and springs once, never on its owner’s turn.", _BURNED),
     ("Melt", "The stone is gone, and its mana with it.", _BURNED),
     ("Dim", "That many stones give no mana next turn.", _BURNED),
     ("Taunt", "Whoever attacks must attack this first.", _MINIONS),
