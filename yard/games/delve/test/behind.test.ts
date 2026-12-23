@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
 import { cloneState, observe } from "../../../packages/core/src/index.ts";
+import { FIGHTS_TWO } from "../content/act2/fights.ts";
 import { act3FightId } from "../content/act3/fights.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -19,8 +20,8 @@ import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf } from "./helpers/foe-fight.ts";
 
 type At = { readonly act?: keyof typeof ROOMS; readonly turn?: number; readonly hard?: boolean; readonly tuning?: Partial<CourseTuning>; readonly lit?: boolean };
-/** A room of each act that is no boss's, and the last act's boss. */
-const ROOMS = { 1: fightId(4), 2: fightId(9), 3: act3FightId(304), boss: game.content.acts[2]!.boss.fallback } as const;
+/** A room of each act that is no boss's, the last act's boss, and the one room whose data says it has no hole. */
+const ROOMS = { 1: fightId(4), 2: fightId(9), 3: act3FightId(304), boss: game.content.acts[2]!.boss.fallback, foreman: FIGHTS_TWO.find((f) => f.key === "a2.foreman")!.id } as const;
 /** A fight at a turn of an act: Hard, Act 3 and turn 3 where nothing else is said. */
 const at = (foes: readonly FoePut[], row: Row, o: At = {}) =>
   foeFight(foes, row, {
@@ -62,6 +63,7 @@ describe("a part of each blow comes from behind", () => {
     ["on Regular", { hard: false }],
     ["in Act 1", { act: 1 }],
     ["at a boss", { act: "boss" }],
+    ["in the Foreman's fight", { act: "foreman" }],
   ])("nothing does %s: a wall takes the whole blow", (_say, o) => {
     const f = at(BITE, [wall(200)], o);
     expect(asShown(f).lost).toBe(0);
@@ -115,7 +117,7 @@ describe("the hole behind her", () => {
     const says = "From turn 3 half of each blow comes from behind you. Walls do not stop it, Guard does.";
     for (const [turn, boards] of [[1, 2], [2, 1], [3, 0], [7, 0]] as const) expect(viewOf(at(BITE, [], { turn })).behind).toEqual({ from: 3, part: 1 / 2, boards, says });
     expect(courseLines(viewOf(at(BITE, [], { turn: 1 })) as never)).toContain(`  ${says}`);
-    for (const o of [{ hard: false }, { act: 1 }, { act: "boss" }] as const) expect(viewOf(at(BITE, [], o)).behind).toBeUndefined();
+    for (const o of [{ hard: false }, { act: 1 }, { act: "boss" }, { act: "foreman" }] as const) expect(viewOf(at(BITE, [], o)).behind).toBeUndefined();
   });
 
   it("the log says how much of a blow came from behind", () => {

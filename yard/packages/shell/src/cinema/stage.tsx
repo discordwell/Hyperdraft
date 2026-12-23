@@ -11,6 +11,8 @@ import { Told } from "../stage/told.ts";
 import { FLASH_LIGHT } from "./skin.ts";
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
 const UNIT = .92, MIDDLE = .53;
+/** How fast what is alive in a quiet scene (`StageScene.quiet`) goes on, and the least between two of its pictures, ms. */
+const QUIET = {pace:.5, every:80};
 
 export function makeStage(style:Cinema) {
   return function CinemaStage(props:StageProps) {
@@ -36,6 +38,8 @@ export function makeStage(style:Cinema) {
     catch (error) { console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); return; }
     const told = new Told(clock,ids => latest.current.onPresent(ids));
     let active = true, renders = 0, previous = -100;
+    // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
+    let since:number | null = null;
     let facts:StageProbe;
     function draw() {
       end.drew();
@@ -44,7 +48,10 @@ export function makeStage(style:Cinema) {
       const reduced = level === "off";
       const idle = !current.frozen && !reduced;
       const stamp = driver.time.now();
-      const time = idle ? stamp/1000 : 0;
+      const {quiet} = current.scene;
+      since = quiet === undefined ? null : since ?? stamp;
+      const held = since ?? stamp, slow = held + (stamp-held)*QUIET.pace;
+      const time = idle ? held/1000 : 0;
       const { w:width,h:height } = current.scene.rect;
       const unit = 5 / height;
       director.level = reduced ? "light" : level;
@@ -54,7 +61,8 @@ export function makeStage(style:Cinema) {
       let jolt = 0;
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
-        const pose = director.sampleOf(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
+        const now = quiet?.alive.includes(rig.who) ? slow : held;
+        const pose = director.sampleOf(rig,stamp,{now,reduced,idles:idle,level,scale:width/1440});
         const rise = (pose.body?.rise ?? 0) * rig.height;
         // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
         const move = director.actAt(rig,stamp);
@@ -76,7 +84,7 @@ export function makeStage(style:Cinema) {
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp));
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? now/1000 : 0,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp));
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         group.rotation.z = -pose.rotation-pose.skew*.45;
@@ -99,7 +107,8 @@ export function makeStage(style:Cinema) {
     update.current = () => {
       const current = latest.current;
       driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null);
-      if (current.frozen && !current.holding?.()) director.snap();
+      // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
+      if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();
       draw();
     };
     // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
@@ -126,7 +135,9 @@ export function makeStage(style:Cinema) {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
       const moving = facts.moving || director.moving(driver.time.now());
-      if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= 32)) {
+      const {quiet} = latest.current.scene;
+      const lives = quiet === undefined || quiet.alive.length > 0;
+      if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (quiet ? QUIET.every : 32))) {
         end.ask();
         previous = clock.now();
       }

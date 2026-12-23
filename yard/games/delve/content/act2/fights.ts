@@ -57,6 +57,7 @@ export type ActTwoFight = {
   readonly seam?: CourseCaseData["seam"];
   /** Its Crawlers start over the last block, where the face is. */
   readonly over?: CourseCaseData["over"];
+  readonly noHole?: true;
   /** The piece of the King's kit it gives as it closes. */
   readonly gives?: Piece;
 };
@@ -126,7 +127,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // ---- the harder fights -------------------------------------------------------------------------------------------
   { key: "a2.serpent", id: kept(13), slot: "elite", foes: ["serpent"], sends: "eel" },
   // The story's follow-up to the Scaffold, built as the act's second harder fight (story 12): it reads alone.
-  { key: "a2.foreman", id: own("foreman"), slot: "elite", foes: ["foreman"], sends: "crawler" },
+  // No hole behind her (2026-12-23, as asked: "one big man with one big hammer cannot stand on both sides of her"): with
+  // blows from behind he alone ended three of the four doors of Act 2 that the rule ended.
+  { key: "a2.foreman", id: own("foreman"), slot: "elite", foes: ["foreman"], sends: "crawler", noHole: true },
 
   // ---- the boss ------------------------------------------------------------------------------------------------------
   // His seam holds ten where the caves' plain one holds six (2026-12-22, the coordinator: "right if his room shows why (it is
@@ -141,7 +144,7 @@ export const tierOf = (s: Slot): CaseTier => (s === "elite" ? "elite" : s === "b
 export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
 
 function caseOf(f: ActTwoFight): CaseDef {
-  const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }) };
+  const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }), ...(f.noHole === undefined ? {} : { noHole: f.noHole }) };
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
   return {

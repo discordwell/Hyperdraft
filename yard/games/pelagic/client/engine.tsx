@@ -21,7 +21,9 @@ import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, P
 import { NEW_PROFILE, SCHEMA, andList, contentHash, continueRetired, foldPlayerEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { FIGHTS } from "../content/keys.ts";
 import { strikeName } from "../mechanics/fall/payload.ts";
 import { deckView } from "../mechanics/fall/home.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
@@ -409,7 +411,7 @@ export const engine: Engine<Shape> = {
     const o = observe(played(s.inner), s.inner);
     const turn = turnOf(s.inner, s);
     const { run } = s.inner;
-    return { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)) };
+    return { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), won: run.lastEncounter?.result === "victory" ? (FIGHTS.find((f) => fightId(f.key) === run.lastEncounter?.case)?.key ?? null) : null };
   },
   legal: legalOf,
   step: stepOf,

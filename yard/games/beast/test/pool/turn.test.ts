@@ -80,7 +80,7 @@ describe("Jump Scare+: 8 more where no card has frightened it yet this turn", ()
     const creeped = (tier: number): GameState =>
       cast(
         edit(fight([["jump_scare", tier], "put_up_bars"]), (_es, c) => {
-          c.fam!.dread = { ...(c.fam!.dread as object), creep: { [`${thingAt(fight([]), 0)}`]: { "-": 1 } }, due: true, haunt: [], doubleTick: [], contagion: [], onDoor: [] } as never;
+          c.fam!.dread = { ...(c.fam!.dread as object), creep: { [`${thingAt(fight([]), 0)}`]: { "-": 1 } }, due: true, haunt: [], doubleTick: [], contagion: [] } as never;
         }),
         "put_up_bars",
       );
