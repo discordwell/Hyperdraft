@@ -1417,20 +1417,31 @@ function RoomSpot(props: { readonly width: number; readonly words: TipWords }) {
   return <div {...tip} data-room-bar="" aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H, width: props.width, height: 2 * TIMELINE_H }} />;
 }
 
-/** A thing still to come (table.tsx `comingOf`): the hover over its dark figure, and the sign over its head, one tip on both. */
-export function ComingSpot(props: { readonly figure: FigureId; readonly name: string; readonly says: ReturnType<typeof comingLine>; readonly box: Rect; readonly over: { readonly x: number; readonly y: number } }) {
+type Next = { readonly figure: FigureId; readonly name: string; readonly says: ReturnType<typeof comingLine> };
+const nextTip = (next: Next): TipWords => ({ title: `Next: ${next.name}`, line: next.says.line });
+
+/** The signs over a thing still to come, the phone's too: that it is next, and by the hourglass, as over a thing that winds up, what it hits for next turn. */
+export function ComingSigns(props: Next & { readonly size?: number }) {
   const arrived = useArrived(props.figure);
-  const tip = { title: `Next: ${props.name}`, line: props.says.line };
-  const words = useTip(tip, { focusable: false });
+  const tip = nextTip(props);
+  const size = props.size === undefined ? {} : { size: props.size };
+  return (
+    <span style={{ display: "inline-flex", gap: 2, ...arrivedStyle(arrived) }}>
+      <Count glyph="waits" chip n={null} {...size} attrs={{ "data-coming-of": props.figure }} tip={tip} />
+      {props.says.hit !== null && <Count glyph="winds" chip n={props.says.hit} {...size} attrs={{ "data-coming-hit": props.figure }} tip={tip} />}
+    </span>
+  );
+}
+
+/** A thing still to come (table.tsx `comingOf`): the hover over its dark figure, and the signs over its head, one tip on both. */
+export function ComingSpot(props: Next & { readonly box: Rect; readonly over: { readonly x: number; readonly y: number } }) {
+  const arrived = useArrived(props.figure);
+  const words = useTip(nextTip(props), { focusable: false });
   return (
     <>
       <div {...words} data-coming={props.figure} aria-hidden="true" style={{ ...at(props.box), ...arrivedStyle(arrived) }} />
-      <span style={{ position: "absolute", left: props.over.x, top: props.over.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
-        <span style={{ display: "inline-flex", gap: 2 }}>
-          <Count glyph="waits" chip n={null} attrs={{ "data-coming-of": props.figure }} tip={tip} />
-          {/* The hourglass, as over a thing that winds up: what it hits for next turn. */}
-          {props.says.hit !== null && <Count glyph="winds" chip n={props.says.hit} attrs={{ "data-coming-hit": props.figure }} tip={tip} />}
-        </span>
+      <span style={{ position: "absolute", left: props.over.x, top: props.over.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+        <ComingSigns figure={props.figure} name={props.name} says={props.says} />
       </span>
     </>
   );
