@@ -73,7 +73,7 @@ export const onTheBook: Fight = {
   spot: { district: "cut", spot: [0.65, 0.35] },
   story: {
     speaker: "bust/nell", knows: ["cut"],
-    cracked: ["They still had Dot's father's card. He died down there ten years ago, and they've billed Ida ever since."],
+    cracked: [],
     passed: [],
     hands: {},
   },
