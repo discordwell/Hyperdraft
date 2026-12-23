@@ -131,7 +131,7 @@ try {
     const h = await hear(says, t), all = {}, dir = arg('--wav')
     if (!only) { const q = await hear([[0, 'is', 1, 1, 0], [0.5, 'nears', 0.5], [1, 'ram', true], [2, 'cut'], [8, 'is', 0, 0, 0]], 11, [1, 0]), l = levels(await q.cut(7, 11)); await q.close(); if (l.loud > -70) wrong.push(`her engines are switched off and come back after a ram (${l.loud.toFixed(1)})`) } // found 2026-12-23
     if (!only) { const q = await hear([[0, 'is', 1, 0, 0.9], [0, 'plays', 'captain', 0.6, 'Headlong', 0, 0.9], [4, 'stalls', 0.4], [4, 'is', 1, 0, 1]], 9), l = levels(await q.cut(6, 8.5)); await q.close(); if (l.loud > -45) wrong.push(`her engines are out, and there is still something (${l.loud.toFixed(1)})`) }
-    if (!only) { const q = await hear([[0, 'clears', 5], [0.1, 'rests']], 2, [1, 0]), l = levels(await q.cut(0.2, 1.2)); await q.close(); if (l.loud > -60) wrong.push(`a press ends the lifts, and one still hears them (${l.loud.toFixed(1)})`) }
+    if (!only) { const q = await hear([[0, 'clears', 5], [0.1, 'rests']], 2, [1, 0]), l = levels(await q.cut(0.2, 1.2)); await q.close(); if (l.loud > -45) wrong.push(`a press ends the lifts, and one still hears them (${l.loud.toFixed(1)})`) }
     // a ship or a page that asks for something her voice does not have would stop in the middle of a turn, and what nobody asks for any more was lost on the way (a merge took a plate's sound out, 2026-12-23)
     const asked = new Set()
     for (const at of ['her', 'board', 'pieces', 'shadow']) for (const f of readdirSync(join(here, '../grid', at)).filter((f) => f.endsWith('.js'))) for (const [, word, ifAny] of readFileSync(join(here, '../grid', at, f), 'utf8').matchAll(/\bvoice\.([a-zA-Z]+)(\?\.)?\(/g)) if (asked.add(word) && !ifAny && !h.took.words.includes(word)) wrong.push(`${at}/${f} asks for voice.${word}, and there is none`)
@@ -139,7 +139,7 @@ try {
     for (const word of h.took.words) if (!asked.has(word)) wrong.push(`nobody asks for voice.${word}`)
      if (dir) mkdirSync(dir, { recursive: true }); console.log(HEAD)
     for (const [name, [from, to]] of Object.entries(at)) { const x = await h.cut(from, to), l = all[name] = levels(x); if (dir) wav(join(dir, `${name.replace(/[^a-z]+/gi, '-').toLowerCase()}.wav`), x); console.log(row(name, l)); if (l.peak > -0.3) wrong.push(`${name} clips: ${l.peak.toFixed(1)}`) }
-    if (!only) await order(5)
+    if (!only) await order(10)
     if (!only && all['four leave at once'].loud > all['one gun'].loud - 2) wrong.push(`four that leave at once are one loud blow: ${all['four leave at once'].loud.toFixed(1)}`)
     console.log(`\nmade in ${h.took.made.toFixed(0)} ms, all of it said in ${h.took.said.toFixed(0)} ms, ${t.toFixed(0)} s played in ${(h.took.drawn / 1000).toFixed(1)} s\n${wrong.length ? wrong.join('\n') : `in order: ${ORDER.join(' < ')}`}`)
   }

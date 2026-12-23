@@ -50,6 +50,18 @@ for (const { id, rules, words } of toys) {
     }
     for (const c of new Set([...Object.keys(T.cards), ...Object.values(all.REFITTED)])) { const s = begin(fights[0], { deck: [...deck, c], taken: [c] }); assert.ok(rules.see(s).hand.some((q) => q.id === c), `${c} was taken and is not there`); rules.legal(s) }
   })
+  test(`${id}: what a fight took from her hull is kept with it, and a run without it still opens`, () => {
+    let hurt = 0
+    for (let seed = 1; seed < 9; seed++) {
+      const R = road(rules), die = dice(seed, 'hurt'); let s = goes(R, R.start(seed, 'hard'), (v) => v.place === 'fight', die); const begun = s.hull
+      while (s.place === 'fight') s = R.step(s, die.of(R.legal(s)).key).state
+      const last = s.log.at(-1), sum = (last.hurt ?? []).reduce((n, q) => n + q.n, 0); hurt += sum
+      if (last.left) assert.equal(sum, begun - last.left, `seed ${seed}`); else assert.ok(sum >= begun, `seed ${seed}: ${sum} of ${begun}`)
+      for (const q of last.hurt ?? []) assert.ok(q.by && q.turn && q.at.length === 2, JSON.stringify(q))
+      const old = JSON.parse(JSON.stringify(s)); for (const q of old.log) delete q.hurt; assert.ok(R.migrate(old), 'an old run opens')
+    }
+    assert.ok(hurt > 0)
+  })
   test(`${id}: ${RUNS} runs by random keys: no dead end, and every one can be left and opened again`, () => {
     const R = road(standIn(rules)), seen = new Set(), out = { won: 0, lost: 0 }, thinks = rules.minds.captain
     for (let seed = 1; seed <= RUNS; seed++) {

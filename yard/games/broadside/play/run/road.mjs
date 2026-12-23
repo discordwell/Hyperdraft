@@ -233,8 +233,9 @@ export function road(toy) {
   }
   /** The fight is over: what is left of her, what is cut out of the wrecks, and what lies there to choose from. Where he or she has got away (`away`) there is steel and nothing to choose. his: what is left of him: more than none after a match that was won, and he has given up. */
   function fought(s) {
+    const { hurt, ...match } = s.match ?? {}
     const v = toy.see(s.fight), left = v.me.hull, how = toy.over(s.fight), won = how === 'won', id = s.fighting, { kind, trade } = stopAt(s), pays = { fight: FIGHT, captain: CAPTAIN, end: END }[kind], before = s.hull
-    s.log = [...s.log, { act: s.act, at: s.at, id, kind, before, left: how === 'lost' ? 0 : left, match: s.match, ...(how === 'away' ? { away: 1 } : won && v.him?.hull <= 0 ? { broke: 1 } : {}) }]; s.want = {}; s.here = null; s.fight = null; s.match = null
+    s.log = [...s.log, { act: s.act, at: s.at, id, kind, before, left: how === 'lost' ? 0 : left, match: s.match && match, ...(hurt ? { hurt } : {}), ...(how === 'away' ? { away: 1 } : won && v.him?.hull <= 0 ? { broke: 1 } : {}) }]; s.want = {}; s.here = null; s.fight = null; s.match = null
     for (const ship of v.lost ?? []) { s.deck = without(s.deck, ship); s.wrecked = [...s.wrecked, ship] }
     if (how === 'lost') { s.hull = 0; s.place = 'end'; s.end = 'lost'; return }
     const jammed = left <= s.of * JAM.at && before > s.of * JAM.at ? JAM.brings : 0, steel = pays.steel, brings = { left, steel, jammed, lost: v.lost ?? [], ...(won ? {} : { away: 1 }), ...(v.him ? { his: [v.him.hull, v.him.hullMax] } : {}) }, die = lots(s, 'won')
@@ -263,7 +264,7 @@ export function road(toy) {
   }
   function step(from, key) {
     const s = { ...from }
-    if (s.place === 'fight') { const { state, events } = toy.step(s.fight, key); if (s.match) s.match = { ...s.match, keys: [...s.match.keys, key] }; return { state: stands(s, state, true), events } }
+    if (s.place === 'fight') { const { state, events } = toy.step(s.fight, key); if (s.match) s.match = { ...s.match, keys: [...s.match.keys, key] }; return { state: stands(s, state, true, events), events } }
     if (key === 'look' && s.want.further) { s.hull -= WRECK.looks[s.here.shown]; s.here = { ...s.here, shown: s.here.shown + 1 }; s.want = { ...s.want, further: false }; return { state: s, events: [] } }
     if (key === 'sail' && !asks(s) && paid(then(s))) return { state: sails(s), events: [] }
     const w = wants(s).find((q) => q.key === key); if (!w) throw new Error(`cannot ${key}`)
@@ -274,8 +275,8 @@ export function road(toy) {
     if (!stopAt(s).id && s.at) s.log = [...s.log, { act: s.act, at: s.at, kind: stopAt(s).kind, before: from.hull, left: s.hull }]
     s.at++; s.way = [...s.way, s.at > rowsOf(s) ? null : next]; s.ordered = after; comes(s); return s
   }
-  /** The run with the fight as it stands now. done: the end of it has been seen, so what comes after it may come. For a table that plays the fight itself. */
-  function stands(from, fight, done) { const s = { ...from, fight }; if (done && toy.over(fight)) fought(s); return s }
+  /** The run with the fight as it stands now. done: the end of it has been seen, so what comes after it may come. events: what has led there: the run keeps what they took from her hull (`match.hurt`, then `log[].hurt`). For a table that plays the fight itself. */
+  function stands(from, fight, done, events) { const s = { ...from, fight }, hurt = (events && s.match && toy.wounds?.(from.fight, events)) || []; if (hurt.length) s.match = { ...s.match, hurt: [...(s.match.hurt ?? []), ...hurt] }; if (done && toy.over(fight)) fought(s); return s }
 
   /** A match again from what the run has kept of it (`log[].match`, and `match` while it lasts): the fight as it began, then as it stood after every key, with what happened. A captain's orders are keys like any other, so nobody has to think of them again. Where these rules refuse a key, because a later build has other ones, it ends. */
   function replay({ seed, id, hard, has, keys }) {
