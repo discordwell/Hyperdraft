@@ -108,10 +108,10 @@ describe("a body strikes from the hip", () => {
 });
 
 describe("a body takes a blow", () => {
-  const struck = (hard: number): NonNullable<Told["struck"]> => ({ ms: 0, toward: 1, hard, flash: false });
+  const struck = (big: number): NonNullable<Told["struck"]> => ({ ms: 0, toward: 1, hard: big, big, flash: false });
 
   it("bends back from a heavy one further than from a light one, and stands on the floor in both", () => {
-    const cast = striker("chop"), rests = seen(cast, null), [light, heavy] = [0.1, 1].map((hard) => told(cast, { struck: struck(hard) }, 1));
+    const cast = striker("chop"), rests = seen(cast, null), [light, heavy] = [0.1, 1].map((big) => told(cast, { struck: struck(big) }, 1));
     const back = (all: Seen): number => across(all["head"]!)[1] - across(rests["head"]!)[1];
     expect(back(light!)).toBeGreaterThan(0.05);
     expect(back(heavy!)).toBeGreaterThan(1.5 * back(light!));
