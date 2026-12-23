@@ -362,11 +362,13 @@ const rooms: Palette['rooms'] = {
 /** What the frame would let be heard of a blow. */
 const WATERS = new Set(['graze', 'hit', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall']);
 const LOW = 0.4;
+const FALLS_S = 0.4;
 const weight = (card: Card): number => (card.hull ?? 2) + (card.power ?? 1);
 const pan = (mine: boolean): number => (mine ? -0.3 : 0.35);
 
 /** What the water shows by itself between two boards: boats that go in, down and up. */
-function boatsMove(before: DepthsBoard, after: DepthsBoard): Cue[] {
+/** `falls`: the boat that comes down into the water from where its card was held up, and is heard as it gets there. */
+function boatsMove(before: DepthsBoard, after: DepthsBoard, falls: string | null): Cue[] {
   const heard: Cue[] = [];
   for (const [id, card] of Object.entries(after.cards)) {
     const was = before.cards[id];
@@ -375,13 +377,13 @@ function boatsMove(before: DepthsBoard, after: DepthsBoard): Cue[] {
     const mine = side === 'you';
     if (!sideOf(before, id)) {
       const w = weight(card);
-      if (howSeen(card, mine) !== 'hull') heard.push({ voice: 'shadow', pan: pan(mine) });
-      else heard.push({ voice: w >= 9 ? 'slides' : 'slips', pan: pan(mine), gain: w >= 9 ? 0 : Math.min(1, w * 0.7 - 4) });
+      if (howSeen(card, mine) !== 'hull' && id !== falls) heard.push({ voice: 'shadow', pan: pan(mine) });
+      else heard.push({ voice: w >= 9 ? 'slides' : 'slips', pan: pan(mine), gain: w >= 9 ? 0 : Math.min(1, w * 0.7 - 4), after: id === falls ? FALLS_S : 0 });
     } else if (was && isBoat(was) && was.depth !== card.depth) {
       heard.push({ voice: card.depth! > was.depth! ? 'dives' : 'rises', pan: pan(mine), gain: Math.min(2, weight(card) * 0.35 - 2) });
     }
   }
-  return heard.slice(0, 3).map((cue, i) => ({ ...cue, after: i * 0.09 }));
+  return heard.slice(0, 3).map((cue, i) => ({ ...cue, after: (cue.after ?? 0) + i * 0.09 }));
 }
 
 export default {
@@ -396,7 +398,7 @@ export default {
   hears({ is, step, beat, before, after, theirs, usual }) {
     // The boats themselves are heard as they go in (`boatsMove`), and a torpedo from its tube on (the stage).
     if (is === 'move') return ['launch', 'dive', 'rise', 'fire', 'look'].includes(step.kind) || (theirs && step.kind === 'end') ? [] : usual; // your bell follows on theirs
-    const heard = boatsMove(before, after);
+    const heard = boatsMove(before, after, theirs && step.source && after.cards[step.source]?.kind !== 'dark' ? step.source : null);
     if (after.light !== before.light) heard.push({ voice: after.light > before.light ? 'sinking' : 'lifting' });
     if (beat?.kind === 'load') heard.push({ voice: 'loads', pan: pan(sideOf(after, String(beat.to)) === 'you') });
     return [...heard, ...usual.filter((cue) => !WATERS.has(cue.voice))];

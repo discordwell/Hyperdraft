@@ -7,7 +7,7 @@ import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { bell, chain, creak, embers, flame, glass, knock, MODES, note, paper, scrape, shatter, slap, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { BLOW, BORN, CAST, SET, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, slowness, type Doing } from './doing';
+import { ARMED, BLOW, BORN, CAST, SET, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, slowness, type Doing } from './doing';
 import { shining } from './Hearth';
 import type { Look } from './paint/blow';
 import { known, type Hearthstone } from './types';
@@ -35,6 +35,8 @@ function sings(s: Synth, at: number, f: number, dur: number, peak = 1): void {
   for (const [k, amp] of [[1, 0.6], [1.003, 0.4], [2.32, 0.1]] as const) s.chain(s.osc('sine', f * k, at, dur), s.swell(at, dur * 0.45, dur * 0.1, dur * 0.43, amp * peak));
 }
 
+/** How long the gold is heard running before it closes, in ms. */
+const RUNS = 220;
 /** What each class strikes with; 0 is the contact. All of them fall on glass. */
 const BLOWS: Record<Exclude<Look, 'heals'>, (s: Synth) => void> = {
   Neutral: (s) => { // a plain blade
@@ -318,6 +320,19 @@ const voices: Record<string, Voice> = {
       glass(s, i * 0.07 + 0.02, note(name) * 2, 0.22, 0.12);
     }
   }, 1),
+  grows: v(560, -11, (s) => { // gold runs up the leads, and closes at the top: 0.22
+    swish(s, 0, 0.2, 700, 3000, 0.22);
+    for (let i = 0; i < 5; i++) glass(s, 0.03 + i * 0.038, note((['D5', 'E5', 'A5', 'B5', 'D6'] as const)[i]), 0.12, 0.16 + i * 0.05);
+    pane(s, RUNS / 1000, s.vary(740, 0.04), 0.5);
+    glass(s, RUNS / 1000, note('D6'), 0.3, 0.45);
+  }, 2),
+  growsGreat: v(900, -6, (s) => s.hall(0.6, 1700, -14, () => { // the same, and the whole window hears it
+    swish(s, 0, 0.2, 420, 2600, 0.4);
+    for (let i = 0; i < 6; i++) glass(s, 0.01 + i * 0.036, note((['A4', 'D5', 'E5', 'A5', 'B5', 'D6'] as const)[i]), 0.16, 0.22 + i * 0.05);
+    thud(s, RUNS / 1000, 150, 0.1, 0.7);
+    pane(s, RUNS / 1000, s.vary(480, 0.04), 0.9);
+    for (const name of ['D5', 'A5', 'D6'] as const) glass(s, RUNS / 1000 + 0.004, note(name), 0.5, 0.4);
+  }), 2),
   ice: v(520, -9, (s) => {
     s.grains({ at: 0, span: 0.24, count: 26, dur: [0.002, 0.008], freq: [2200, 5200], q: 2, db: [-14, -3], accel: 0.7 });
     glass(s, 0.2, s.vary(note('E6'), 0.02), 0.26, 0.6);
@@ -455,6 +470,9 @@ export function cuesOf(d: Doing): Cue[] {
   }
   if (attack && !lands.size && d.targets.length && !d.rest) put('graze', (BLOW.back + BLOW.drive) * slow, 0, side(d, d.targets[0]));
   if (healed && !lands.size) put('heal', d.set ? SET * slow : 0);
+  // Gold runs round those that grow: it is heard running, and closes on the moment their numbers change.
+  let grows = 0;
+  for (const [id, { by: more, at: when }] of d.grown) if (grows < 3) put(more >= 5 ? 'growsGreat' : 'grows', when - RUNS, -3 * grows++, side(d, id));
 
   // Glass that is gone.
   let nth = 0;
@@ -470,7 +488,7 @@ export function cuesOf(d: Doing): Cue[] {
   for (const who of ['you', 'foe'] as const) {
     const was = before[who], now = board[who], left = was.hearth.filter((id) => !now.hearth.includes(id));
     if (now.armor > was.armor) put('block', d.kind === 'power' ? 90 : 0);
-    if (now.weapon && now.weapon !== was.weapon) put('arm', d.kind === 'power' || spell ? 100 : 0);
+    if (now.weapon && now.weapon !== was.weapon) put('arm', (d.kind === 'power' || spell ? 100 : 0) + ARMED - 150);
     if (left.some((id) => now.hand.includes(id)) || (left.length && who === 'foe' && now.hand_size > was.hand_size)) put('take', 0, 0, -0.2);
     else if (left.length && d.kind !== 'trap' && !d.threw && !left.some((id) => now.minions.includes(id))) put('melt');
     if (now.dim_next > was.dim_next || now.dim_now > was.dim_now) put('dim', 160);

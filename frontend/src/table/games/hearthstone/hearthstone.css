@@ -119,8 +119,9 @@
 @keyframes hs-melt { to { transform: scale(1.25, .3) translateY(120%); filter: brightness(2.4) blur(2px); } }
 
 /* ---- dust in the light of whoever's day it is: a few small things that go slowly */
-.hs-mote { position: absolute; left: var(--x); top: var(--y); width: calc(var(--r) * var(--u)); height: calc(var(--r) * var(--u)); min-width: 2px; min-height: 2px; border-radius: 50%; background: #fffbe0; opacity: 0; pointer-events: none; animation: hs-drifts var(--ms) var(--from) infinite linear; }
-@keyframes hs-drifts { 0%, 100% { opacity: 0; } 0% { transform: none; } 14% { opacity: .85; } 40% { opacity: .35; } 62% { opacity: .9; } 86% { opacity: .3; } 100% { transform: translate(calc(var(--dx) * var(--u)), calc(var(--dy) * var(--u))); } }
+.hs-mote { position: absolute; left: var(--x); top: var(--y); width: calc(var(--r) * var(--u)); height: calc(var(--r) * var(--u)); min-width: 2px; min-height: 2px; border-radius: 50%; background: #fffbe0; opacity: 0; pointer-events: none; animation: hs-drifts 26s infinite, hs-glints 26s infinite; }
+@keyframes hs-drifts { from { transform: none; } to { transform: translate(calc(var(--dx) * var(--u)), calc(var(--dy) * var(--u))); } }
+@keyframes hs-glints { 0%, 100% { opacity: 0; } 25% { opacity: .85; } 50% { opacity: .35; } 75% { opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .hs-mote { display: none; } }
 
 /* ---- the great window */

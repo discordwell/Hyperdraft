@@ -110,9 +110,18 @@ function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now:
   return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
 }
 
-const MOTES = [[6, 18, 4, 260, 120, 23, 3], [17, 62, 3, 180, -90, 31, 17], [28, 34, 5, 300, 70, 27, 9], [39, 78, 3, 210, -120, 35, 26], [52, 22, 4, 240, 130, 29, 13], [63, 70, 5, 190, -60, 25, 21], [74, 40, 3, 260, 90, 33, 6], [86, 58, 4, 120, -110, 28, 15]] as const;
-const Motes = () => MOTES.map(([x, y, r, dx, dy, s, from]) => (
-  <i key={x} className="hs-mote" style={{ '--x': `${x}%`, '--y': `${y}%`, '--r': r, '--dx': dx, '--dy': dy, '--ms': `${s}s`, '--from': `-${from}s` } as CSSProperties} aria-hidden />
+/** Dust in the light. All of it moves in the same twelve and a half steps a second, each less than a pixel or about one, so
+ * that a machine without a graphics card draws the window that often and no more. */
+const STEP = 0.08;
+const MOTES = [[6, 18, 4, 260, 120, 72, 1], [21, 62, 3, 180, -90, 98, 5], [36, 34, 5, 300, 70, 84, 3], [52, 74, 4, 240, -110, 92, 7], [68, 30, 5, 190, 90, 78, 2], [84, 58, 4, 160, -110, 104, 4]] as const;
+const Motes = () => MOTES.map(([x, y, r, dx, dy, n, from]) => (
+  <i
+    key={x} className="hs-mote" aria-hidden
+    style={{
+      '--x': `${x}%`, '--y': `${y}%`, '--r': r, '--dx': dx, '--dy': dy,
+      animationDuration: `${n * 4 * STEP}s`, animationDelay: `${-from * 50 * STEP}s`, animationTimingFunction: `steps(${n * 4}), steps(${n})`,
+    } as CSSProperties}
+  />
 ));
 
 /** Everything on the board, once it is known how large the board is. */
@@ -191,7 +200,7 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [l]);
   return (
-    <div ref={own} className="hs" data-arriving={stands ? undefined : ''} data-own-blow="" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
+    <div ref={own} className="hs" data-arriving={stands ? undefined : ''} data-own-blow="" data-own-light="" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
       {l && <Stage board={board} table={table} l={l} />}
     </div>
   );
