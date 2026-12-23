@@ -291,6 +291,8 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   emitLanded(es, s, foe, bar, mid === undefined ? undefined : thing === undefined ? { all: mid.all, landing: landingOf(es, s, foe) } : { all: true, thing: true, landing: landingOf(es, s, null, thing) });
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const whole = wholeFight(es);
+  // What it costs her at the place is what the button said: asked before the blow, which may fell whoever it hangs on or bring in the next.
+  const asked = mid?.all === true && thing === undefined ? null : landCosts(es, s, thing === undefined ? landingOf(es, s, foe) : landingOf(es, s, null, thing));
   const landing: Landing = thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe);
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
@@ -323,7 +325,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     else if (after !== null && after.hp <= t.velvetFloor) emitMech(es, LINE, LINE_EV.velvet, after.hp, undefined, { foe: before.uid });
   }
   // The spot's trick, if this was it, before what they were holding over her: it may be the end of the fight.
-  const costs = landCosts(es, s, landing);
+  const costs = mid?.all === true && thing === undefined ? landCosts(es, s, landing) : asked;
   spotLands(spot, thing === undefined ? { t: "land", foe: foe as number, landing } : { t: "thing", landing });
   landCost(es, s, costs);
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
