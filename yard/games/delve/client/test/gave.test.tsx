@@ -1,4 +1,4 @@
-// What an event, a trade or a night up with Keld gives (gave.tsx; 2026-12-23): the event's page shows it with its name and
+// What an event, a trade or a night at the forge gives (gave.tsx; 2026-12-23): the event's page shows it with its name and
 // its words, and every step that gives something to keep says what, so that it is seen on its way to where it is kept.
 // Regression (a fresh player at Tansy's Cups, 2026-12-23): a bet won "her best piece", and the page never said what it was.
 // Run from yard/:
@@ -18,15 +18,13 @@ import { EVENTS, betOf } from "../../content/events.ts";
 import { freeOf } from "../../mechanics/course/forge.ts";
 import { numberWord } from "../../mechanics/course/words.ts";
 import { COURSE } from "../../mechanics/types.ts";
-import { game } from "../../content/index.ts";
 import type { Gave } from "../event.ts";
-import { eventPage } from "../event.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
-import { givenBy, nightOf } from "../slice.tsx";
-import { obsOf, onward, played } from "./deep-run.ts";
+import { givenBy, nightOf, paidBy } from "../slice.tsx";
 import { choiceKey, eventAt } from "./event-at.ts";
+import { script } from "./scripted.ts";
 
 /** The page a run stands at, and the page after each press. */
 function pages(s: DelveState, press: readonly string[], phone: boolean): readonly string[] {
@@ -73,8 +71,9 @@ describe("an event's page shows what the choice taken gave", () => {
           fell.add("on");
           continue;
         }
-        if (fell.has(after.event.said!)) continue;
-        fell.add(after.event.said!);
+        const way = JSON.stringify([after.event.said, after.event.gave.map((g) => g.k), after.inner.run.hp]);
+        if (fell.has(way)) continue;
+        fell.add(way);
         const paid = (k: "gold" | "ore") => c.pays.reduce((n, x) => n + (x.k === k ? -x.n : 0), 0);
         const had = before.inner.run;
         const has = after.inner.run;
@@ -92,6 +91,8 @@ describe("an event's page shows what the choice taken gave", () => {
           const page = pages(s, [key], phone)[1]!;
           const at = `${e.id}: ${c.label}${phone ? " on a phone" : ""}`;
           expect(page.includes("data-gave="), at).toBe(want.length > 0 || healed > 0);
+          // 2026-12-23, as asked for fewer words: what came of it is said only where the page has nothing to show.
+          expect(page.includes("data-event-said"), at).toBe(want.length === 0 && healed <= 0);
           if (healed > 0) expect(page, at).toContain(`You got back ${healed} health.`);
           for (const g of want) {
             if (g.k === "keepsake") {
@@ -110,54 +111,86 @@ describe("an event's page shows what the choice taken gave", () => {
     expect([...seen].sort()).toEqual(["card", "gold", "hp", "keepsake", "raise"]);
   });
 
-  it("sets out as many cups at Tansy's as the odds of finding the stone", () => {
+  it("sets out as many of the tinker's cups as the odds of finding the stone", () => {
     const cups = EVENTS.find((e) => e.id === "cups")!;
     for (const c of cups.choices) {
       const bet = betOf(c);
       if (bet === null) continue;
       const total = bet.reduce((n, o) => n + o.weight, 0);
-      expect(cups.opening.text.toLowerCase()).toContain(`${numberWord(total / bet[0]!.weight)} cups`);
+      expect(cups.opening!.toLowerCase()).toContain(`${numberWord(total / bet[0]!.weight)} cups`);
     }
   });
 });
 
 describe("what a step gave to keep", () => {
-  /** Takes what is to be had: every event's first choice, and all that gold buys. */
-  function taker(o: DelveObs): string {
-    const first = (is: (l: (typeof o.inner.legal)[number]) => boolean) => o.inner.legal.find(is)?.key;
-    return first((l) => l.action.t === "buyRelic") ?? first((l) => l.action.t === "buyCard") ?? first((l) => l.action.t === "mech" && /^(sit:|event:[a-z]+:0)/.test(l.action.payload)) ?? onward(o);
-  }
+  const frame = (id: string, run: Partial<DelveState["inner"]["run"]> = {}): DelveState => {
+    const f = script(null).frames.find((x) => x.id === id);
+    if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
+    const s = f.save as DelveState;
+    return { ...s, inner: { ...s.inner, run: { ...s.inner.run, ...run } } } as DelveState;
+  };
+  type Took = (a: { readonly t: string; readonly payload?: string }) => boolean;
+  /** Each step of a kind that a state allows: what stood before it, and after. */
+  const stepsFrom = (s: DelveState, is: Took) =>
+    engine.observe(s).legal.flatMap((l) => {
+      if (l.action.t !== "inner" || !is(l.action.action)) return [];
+      const r = engine.step(s, l.key);
+      if (!r.ok) throw new Error(`${l.key}: ${r.reason}`);
+      return [{ key: l.key as string, before: engine.observe(s), after: engine.observe(r.state), action: l.action }];
+    });
+  /** The keepsakes and cards a run holds after a step and did not before. */
+  const newIn = (before: DelveObs, after: DelveObs) => ({
+    relics: after.inner.run.relics.filter((x) => before.inner.run.relics.every((y) => y.relic !== x.relic)).map((x) => x.relic as string),
+    cards: after.inner.run.deck.filter((x) => before.inner.run.deck.every((y) => y.uid !== x.uid)).map((x) => x.uid as unknown as number),
+  });
 
-  it("is each keepsake and card an event or the trader gave, and the card Keld raised overnight; a fight's reward is none", () => {
-    const n = { trader: 0, event: 0, bunk: 0 };
-    for (const seed of [3, 11]) {
-      const { states } = played(seed, (o) => o.inner.run.act === 3 && o.inner.screen.view === "encounter", taker);
-      const seen = states.map((s): DelveObs => {
-        const event = eventPage(game, s);
-        return { ...obsOf(s), ...(event === null ? {} : { event }) };
-      });
-      for (let i = 1; i < seen.length; i++) {
-        const before = seen[i - 1]!;
-        const after = seen[i]!;
-        const kept = {
-          relics: after.inner.run.relics.filter((x) => before.inner.run.relics.every((y) => y.relic !== x.relic)).map((x) => x.relic as string),
-          cards: after.inner.run.deck.filter((x) => before.inner.run.deck.every((y) => y.uid !== x.uid)).map((x) => x.uid as unknown as number),
-        };
-        const trader = before.inner.screen.view === "fence" && after.inner.screen.view === "fence";
-        const event = before.event !== undefined && after.event !== undefined;
-        const got = givenBy({ before, after }, null);
-        if ((trader || event) && kept.relics.length + kept.cards.length > 0) {
-          expect(got).toEqual(kept);
-          n[trader ? "trader" : "event"]++;
-        } else expect(got).toBeNull();
-        const raised = after.inner.run.deck.find((x) => before.inner.run.deck.some((y) => y.uid === x.uid && y.tier < x.tier));
-        if (raised === undefined) continue;
-        const uid = raised.uid as unknown as number;
-        const night = nightOf({ before, after, action: { t: "inner", action: { t: "mech", id: COURSE, payload: `sit:${uid}` } } } as unknown as Parameters<typeof nightOf>[0]);
-        expect(givenBy({ before, after }, night)).toEqual({ relics: [], cards: [uid] });
-        n.bunk++;
+  // Each state is made for its step. Regression (the coordinator, 2026-12-23): two whole runs were walked for them, and
+  // with the next rules no event or trader on either's road gave a thing.
+  it("is each keepsake and card an event gave", () => {
+    const steps = EVENTS.filter((e) => e.dig === undefined).flatMap((e) => stepsFrom(eventAt(e.id, { act: e.acts[0]!, gold: 300, hp: 20 }), (a) => a.t === "mech" && a.payload?.startsWith("event:") === true).filter((x) => x.after.event !== undefined));
+    const gave = steps.filter(({ before, after }) => Object.values(newIn(before, after)).flat().length > 0);
+    expect(gave.length).toBeGreaterThan(0);
+    for (const { key, before, after } of steps) expect(givenBy({ before, after }, null), key).toEqual(gave.some((g) => g.after === after) ? newIn(before, after) : null);
+  });
+
+  it("is each keepsake and card bought or traded for at the trader's", () => {
+    for (const t of ["buyRelic", "buyCard", "tradeCard"]) {
+      const steps = stepsFrom(frame("trader", { gold: 999 }), (a) => a.t === t);
+      expect(steps.length, t).toBeGreaterThan(0);
+      for (const { key, before, after } of steps) {
+        const got = newIn(before, after);
+        expect(Object.values(got).flat().length, key).toBe(1);
+        expect(givenBy({ before, after }, null), key).toEqual(got);
       }
     }
-    expect(Math.min(...Object.values(n)), JSON.stringify(n)).toBeGreaterThan(0);
+  });
+
+  it("is paid for at the trader's with the card given, as the deck held it, and with gold, which go to the honesty box", () => {
+    const paid = (t: string, id = "trader") => stepsFrom(frame(id, { gold: 999 }), (a) => a.t === t).map(({ key, before, after, action }) => ({ key, was: before.inner.run, is: after.inner.run, paid: paidBy({ before, after, action }) }));
+    const trades = paid("tradeCard");
+    expect(trades.length).toBeGreaterThan(0);
+    const left = (was: DelveObs["inner"]["run"], is: DelveObs["inner"]["run"]) => was.deck.filter((c) => is.deck.every((x) => x.uid !== c.uid));
+    for (const { key, was, is, paid } of trades) expect([paid?.card, paid?.crushed], key).toEqual([...left(was, is), false]);
+    expect(new Set(trades.map((x) => x.paid?.gold))).toEqual(new Set([0, 75]));
+    for (const { key, was, is, paid: p } of [...paid("buyCard"), ...paid("buyRelic")]) expect(p, key).toEqual({ card: null, crushed: false, gold: was.gold - is.gold });
+    // The crusher's own goes into the crusher, and its gold into the box.
+    for (const { key, was, is, paid: p } of paid("removeCard")) expect(p, key).toEqual({ card: left(was, is)[0], crushed: true, gold: was.gold - is.gold });
+    // Leaving pays nothing, nor does a card taken anywhere else.
+    for (const { key, paid: p } of [...paid("leaveFence"), ...paid("takeCard", "reward")]) expect(p, key).toBeNull();
+  });
+
+  it("is the card raised overnight, and nothing of a fight's reward", () => {
+    const nights = stepsFrom(frame("rest"), (a) => a.t === "mech" && a.payload?.startsWith("sit:") === true);
+    expect(nights.length).toBeGreaterThan(0);
+    for (const step of nights) {
+      const uid = Number(/sit:(\d+)/.exec(step.key)![1]);
+      expect(givenBy(step, nightOf(step as unknown as Parameters<typeof nightOf>[0])), step.key).toEqual({ relics: [], cards: [uid] });
+    }
+    const picks = stepsFrom(frame("reward"), (a) => a.t === "takeCard");
+    expect(picks.length).toBeGreaterThan(0);
+    for (const { key, before, after } of picks) {
+      expect(newIn(before, after).cards.length, key).toBe(1);
+      expect(givenBy({ before, after }, null), key).toBeNull();
+    }
   });
 });

@@ -45,7 +45,7 @@ export function runCounts(o: DelveObs): RunCounts {
 }
 
 /** The keepsakes' words while Wren carries none: where one comes from. */
-export const EMPTY_KEEPSAKES = "You carry no keepsake yet. You get them from hard fights, bosses, the Trader and some events.";
+export const EMPTY_KEEPSAKES = "You carry no keepsake yet. You get them from hard fights, bosses, stalls and some events.";
 
 /** The keepsakes carried, in words: which, by name. */
 export function keepsakesWords(o: DelveObs): TipWords {

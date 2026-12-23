@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState, createLog, encSim, finishEncounter, newRun, observe, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, encSim, finishEncounter, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -36,7 +36,7 @@ const html = (x: string): string => x.replaceAll("&", "&amp;").replaceAll('"', "
 /** A fight of this room's, with a deck of ten Surprise!. */
 const fight = (key: string): GameState => encounterState(game, { caseId: CASE(key), difficulty: "regular", soured: false, deck: Array.from({ length: 10 }, () => ({ card: kindId("surprise"), upgraded: false })), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
 
-/** The room's fight on a run's plan, won with every thing it holds shut behind one door: its reward page follows. `opens`: it is the run's first fight, which Nan's three things follow. */
+/** The room's fight on a run's plan, won with every thing it holds shut behind one door: its reward page follows. `opens`: it is the run's first fight, which the opening's three things follow. */
 function wonIn(key: string, opens = false): GameState {
   const state = cloneState(newRun(game, { seed: seed(DEV!), difficulty: "regular" }));
   const map = state.run.map!;
@@ -94,6 +94,26 @@ describe("a room's bonus on the fight page", () => {
   });
 });
 
+describe("a reward page behind the choice that is open now", () => {
+  // Regression (2026-12-23, filmed): as the card he took went to his deck, the trophies of the lockers after it stood under
+  // the cards as buttons reading TAKERELIC, and as the trophy went, the route's rooms under the lockers as TRAVEL.
+  it("puts none of the next page's actions under the cards or the lockers", () => {
+    const state = wonIn("moths", true);
+    const cards = modelOf(state);
+    const take = cards.legal.find((l) => l.action.t === "takeCard")!;
+    const after = (s: GameState, l: (typeof cards.legal)[number]) => (step(gameForRun(game, s.run), s, l.action as never) as { state: GameState }).state;
+    const taken = after(state, take);
+    const next = modelOf(taken);
+    expect(next.legal.some((l) => l.action.t === "takeRelic")).toBe(true);
+    expect(rewardParts(cards)).toMatchObject({ behind: false, plain: [{ action: { t: "skipCard" } }] });
+    expect(rewardParts({ ...next, shown: cards.obs })).toMatchObject({ behind: true, plain: [] });
+    expect(rewardParts(next)).toMatchObject({ behind: false, plain: [{ action: { t: "leaveRelic" } }] });
+    const route = modelOf(after(taken, next.legal.find((l) => l.action.t === "takeRelic")!));
+    expect(route.legal.some((l) => l.action.t === "travel")).toBe(true);
+    expect(rewardParts({ ...route, shown: next.obs })).toMatchObject({ behind: true, plain: [] });
+  });
+});
+
 describe("a room's bonus on the reward page", () => {
   it("is an offer of its own, by its name, with its price and its pay, and no button reads MECH", () => {
     const state = wonIn("showers");
@@ -141,9 +161,9 @@ describe("a room's bonus on the reward page", () => {
     expect(box(desk, "span")).not.toBe("");
   });
 
-  // Regression (seen on the pages, 2026-12-23): Nan's opening after the first fight's cards offers the bonus too, and has
+  // Regression (seen on the pages, 2026-12-23): the opening after the first fight's cards offers the bonus too, and has
   // no pay line, so the bonus taken there left the page, and what it healed was said nowhere.
-  it("keeps its place on Nan's three things too, where the first fight's bonus is still on offer", () => {
+  it("keeps its place on the opening's three things too, where the first fight's bonus is still on offer", () => {
     const state = wonIn("showers", true);
     state.run.hp = 40;
     const clock = new ManualClock();

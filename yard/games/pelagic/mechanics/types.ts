@@ -128,7 +128,7 @@ export type Was = { readonly key: string; readonly side: "mine" | "kin"; readonl
 /** What the ledger counts. A turn's counts are since that turn of hers started; a fight's never go back. */
 export type TurnCount =
   | "joined" | "sunk" | "sunkany" | "lifted" | "tricks" | "cards" | "drawn" | "laid" | "vented" | "burned" | "eaten"
-  | "dropcount" | "mydropped" | "struckcount" | "inked" | "looks"
+  | "dropcount" | "fell" | "mydropped" | "struckcount" | "inked" | "looks"
   /** Health lost: Maren's to the hunt's strikes, and the hunter's to anything. */
   | "bled" | "hunterbled";
 export type FightCount = "inks" | "inkcards" | "mysunk" | "allsunk" | "joins" | "sourcessunk";

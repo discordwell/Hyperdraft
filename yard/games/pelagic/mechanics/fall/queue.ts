@@ -128,7 +128,8 @@ function count(s: FallState, ev: Ev, body: Body | null): void {
     case "draws":
       return countTurn(l, "drawn", ev.n);
     case "drops":
-      return countTurn(l, "dropcount");
+      countTurn(l, "dropcount");
+      return countTurn(l, "fell", ev.n);
     case "eats":
       return countTurn(l, "eaten", ev.n);
     case "vents":

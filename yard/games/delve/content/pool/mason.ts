@@ -40,10 +40,12 @@ export const MASON_KINDS = {
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
   },
   // The big wall: Wren gains Guard equal to each health it gains, so a card laid to its left under the Fold guards as it mends
-  // (S16 `guards`; LN141 asks it measured as carefully as a scaler).
+  // (S16 `guards`; LN141 asks it measured as carefully as a scaler). 2026-12-23, by what an act costs: one act went on for
+  // the fight in any deck, a wall that grew and as much Guard. It grows only with another wall next to it, so it is for a
+  // deck of walls, which pays with the place.
   rampart: {
     name: "Rampart", width: 1, type: "skill", rarity: "rare",
-    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(3), mend: s(1), guards: true } },
+    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(3), mend: s(1), guards: true, byWall: true } },
   },
   // Not a wall: each hit a wall to its right takes hits that foe back (2026-12-22; it gave those walls health), so a deck
   // of walls hurts what strikes it, with no Fold.

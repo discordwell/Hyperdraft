@@ -1,0 +1,75 @@
+// What the figures of SCP-3125's room do as they come and go (2026-12-23), each a move of the figure's own (foe-acts.ts
+// `FoeAct`) in place of a walk to or from the room's edge: the star tears open down the wall, each spider comes out through
+// it legs first and lands at the end of the line, and the star closes behind the last. No three here: the beats read the
+// lengths too.
+
+import type { FoeAct } from "./foe-acts.ts";
+import { ease, type FoePose, leap, swell } from "./foe-pose.ts";
+
+const { sin, max, min } = Math;
+
+/** When the crack has run down the wall and is torn open, in ms at Normal: the sound's own rip is there too (audio/patches.ts "star.tears"). */
+const RIPS = 460;
+/** When a spider is through, lets go of the star's edge and jumps, and when it lands ("spider.comes"). */
+const JUMPS = 360;
+export const LANDS = 780;
+
+/** Ruth runs in with the laptop: when she is at her stool and hops on, sits, has put it down, and has the lid open ("ruth.runs"). */
+export const RUTH = { step: 118, there: 620, sits: 800, put: 900, opens: 960, open: 1260 } as const;
+/**
+ * Ruth that long on her way in, or null at her desk: how far from her stool (1 out of the room), how upright, how far into
+ * her steps, how high in her hop, how far the laptop is still in her arms and how far its lid is open.
+ */
+export function ruthAt(t: number | null) {
+  if (t === null) return { far: 0, up: 0, stride: 0, hop: 0, holds: 0, open: 1 };
+  const sits = ease(t, RUTH.there, RUTH.sits);
+  return { far: 0.9 * (1 - min(1, max(0, t / RUTH.there))) + 0.1 * (1 - sits), up: 1 - sits, stride: (min(t, RUTH.there) / RUTH.step) * Math.PI, hop: leap(t, RUTH.there, RUTH.sits, 1), holds: 1 - ease(t, RUTH.there + 40, RUTH.put), open: ease(t, RUTH.opens, RUTH.open) };
+}
+
+export const ROOM_ACTS = {
+  // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.
+  runsIn: { ms: 1340, aim: "none", at: (t): FoePose => ({ comes: t }) },
+  // A crack runs down the wall from the top, shivers, and is torn wide.
+  tearsOpen: {
+    ms: 1100, aim: "none",
+    at: (t): FoePose => {
+      const crack = ease(t, 0, 300), rip = ease(t, RIPS, RIPS + 130);
+      const tall = max(0.01, crack * (1 + 0.12 * swell(t, RIPS, RIPS + 120, 760)));
+      return { tall, up: 1 - max(crack, 0.01), wide: 0.08 + 0.06 * Math.abs(sin(t / 17)) * (1 - rip) + 0.92 * rip + 0.34 * swell(t, RIPS, RIPS + 160, 760) - 0.09 * swell(t, 640, 800, 1060), across: 0.014 * sin(t / 11) * crack * (1 - ease(t, 620, 900)), tip: 0.05 * sin(t / 70) * swell(t, RIPS, 620, 1000) };
+    },
+  },
+  // It is pushed wide as something comes through.
+  yields: { ms: 700, aim: "none", at: (t): FoePose => ({ wide: 1 + 0.42 * swell(t, 0, 240, 700), tall: 1 + 0.07 * swell(t, 40, 260, 640), across: 0.01 * sin(t / 14) * swell(t, 0, 200, 520) }) },
+  // It is drawn shut to a line, and the line runs up the wall and is gone.
+  closesUp: {
+    ms: 760, aim: "none",
+    at: (t): FoePose => {
+      const shut = ease(t, 90, 340), gone = ease(t, 430, 720);
+      return { wide: 1 + 0.16 * swell(t, 0, 80, 200) - 0.95 * shut, tall: max(0.01, 1 - gone), up: 1 - max(0.01, 1 - gone), across: 0.012 * sin(t / 9) * swell(t, 280, 380, 520) };
+    },
+  },
+  // Its front legs are through first, then all of it hangs in the star, small; it jumps, and lands on its feet in its place.
+  comesOut: {
+    ms: 1040, aim: "on",
+    at: (t, to): FoePose => {
+      const from = to === null ? { x: 0, y: 0.7 } : { x: to.across, y: to.up + 0.36 * to.tall };
+      const out = ease(t, 0, JUMPS), jump = ease(t, JUMPS, LANDS);
+      const size = 0.1 + 0.34 * out + 0.56 * jump;
+      const lands = swell(t, LANDS - 10, LANDS + 60, 1040);
+      return {
+        across: from.x * (1 - jump),
+        up: from.y * (1 - jump) + leap(t, JUMPS, LANDS, 0.32),
+        tall: size * (1 - 0.3 * lands) * (1 + 0.14 * swell(t, JUMPS, 520, LANDS)),
+        wide: size * (0.55 + 0.45 * ease(t, 120, JUMPS + 120)) * (1 + 0.2 * lands),
+        attack: 0.95 * ease(t, 0, 140) * (1 - ease(t, 560, LANDS)),
+        tip: 0.32 * swell(t, JUMPS - 60, 500, LANDS),
+      };
+    },
+  },
+  // On the script's last turn it loses its outline and falls apart where it hangs: its legs let go, its head and its body drift off, and nothing lands.
+  goesOut: { ms: 760, aim: "none", at: (t): FoePose => ({ flees: ease(t, 0, 700), up: 0.075 + 0.05 * ease(t, 0, 760), tall: 1 + 0.1 * swell(t, 0, 120, 420), wide: 1 - 0.08 * swell(t, 0, 90, 260) }) },
+} as const satisfies Readonly<Record<string, FoeAct>>;
+export type RoomAct = keyof typeof ROOM_ACTS;
+/** The beat's word for one of them, aimed `at` another figure, the replay going on after `waits` of it. */
+export const roomMove = <F>(pose: RoomAct, o: { readonly at?: readonly F[]; readonly waits?: number } = {}) => ({ pose, ms: ROOM_ACTS[pose].ms, ...o });
+export const isRoomAct = (name: string): name is RoomAct => Object.hasOwn(ROOM_ACTS, name);
