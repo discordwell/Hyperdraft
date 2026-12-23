@@ -1,4 +1,5 @@
-// The deck: every card a run owns, copies in one pile with their number, fights first.
+// The deck: every card a run owns, copies in one pile with their number, fights first. And in a fight what lies in each of
+// its piles, looked at the same way.
 
 import type { ReactNode } from "react";
 import type { CardFaceView } from "../../../../packages/core/src/index.ts";
@@ -57,14 +58,48 @@ export function Pile({ of, keys = [], children }: { readonly of: number; readonl
 
 type DeckProps = { readonly model: Model; readonly box: ShoreProps["box"] };
 
-export const Deck = (props: DeckProps) => <ReadFirst box={props.box}><Piles {...props} /></ReadFirst>;
+export const Deck = (props: DeckProps) => <ReadFirst box={props.box}><Piles {...props} cards={props.model.obs?.owned ?? []} /></ReadFirst>;
 
-function Piles({ model, box }: DeckProps) {
+export type FightPile = "draw" | "discard" | "burned";
+export const PILE_NAMES: Readonly<Record<FightPile, string>> = { draw: "Draw pile", discard: "Discard pile", burned: "Burned" };
+
+/** The cards that lie in a pile of the fight now, as the deck has them. */
+export function cardsIn({ obs, view }: Pick<Model, "obs" | "view">, pile: FightPile): readonly Owned[] {
+  const v = view?.encounter ?? null, deck = new Map((obs?.run.deck ?? []).map((c) => [c.uid as unknown as number, c as Owned]));
+  if (v === null || v.turn === 0) return [];
+  const uids = pile === "draw" ? [...v.window, ...v.unseen] : pile === "discard" ? v.discard : v.exhausted;
+  return uids.flatMap((uid) => deck.get(uid as unknown as number) ?? []);
+}
+
+/** What a pile says over its cards. A draw pile's lie by name, but for those put on top: their order is known. */
+function saysOf({ obs, view }: Pick<Model, "obs" | "view">, pile: FightPile, n: number): string | null {
+  if (n === 0) return "No cards.";
+  const next = pile !== "draw" ? [] : (view?.encounter?.window ?? []).map((uid) => obs?.run.deck.find((c) => c.uid === uid)?.name ?? "?");
+  return pile !== "draw" ? null : next.length === 0 ? "Not in the order you draw them." : `Next: ${next.join(", then ")}.`;
+}
+
+/** One pile of a fight on a desk, all three on a phone, where one thumb's press has them. */
+export const PilesOf = (...piles: readonly FightPile[]) => (props: DeckProps) => (
+  <ReadFirst box={props.box}>
+    {piles.map((pile) => {
+      const cards = cardsIn(props.model, pile), says = saysOf(props.model, pile, cards.length);
+      return (
+        <section key={pile} aria-label={PILE_NAMES[pile]} data-pile={pile}>
+          {piles.length > 1 && <h3 className="display pile-name">{PILE_NAMES[pile]} <span>{cards.length}</span></h3>}
+          {says !== null && <p className="pile-says">{says}</p>}
+          <Piles {...props} cards={cards} />
+        </section>
+      );
+    })}
+  </ReadFirst>
+);
+
+function Piles({ cards, box }: DeckProps & { readonly cards: readonly Owned[] }) {
   const { w, h } = SIZE[box.form === "phone" ? "phone" : "desk"];
-  const read = useReading();
+  const read = useReading(), kinds = pilesOf(cards);
   return (
-    <div className="deck" data-zone="deck">
-      {pilesOf(model.obs?.owned ?? []).map(({ card, uids }) => (
+    <div className="deck" data-zone="deck" data-kinds={kinds.length}>
+      {kinds.map(({ card, uids }) => (
         <Pile key={card.uid} of={uids.length}>
           {read === null ? (
             <Card face={faceOf(card)} w={w} h={h} zone="deck" tips />

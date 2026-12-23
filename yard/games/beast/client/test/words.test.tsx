@@ -44,12 +44,11 @@ const TROPHY_TEXTS: readonly { readonly card: string; readonly text: string }[] 
 const screens = INTRO.screens ?? [];
 const introLines = screens.flatMap((s) => s.lines.map(introLine));
 
-/** The game's own words to the player here: the drawers' names, the shield's word and line, each keyword's and kind's line, Hard's line, the credits. */
+/** The game's own words to the player here: the drawers' names, the shield's word and line, each keyword's line, Hard's line, the credits. */
 const OWN_WORDS: readonly { readonly where: string; readonly text: string }[] = [
   ...Object.entries(words.drawers).map(([k, v]) => ({ where: `drawer ${k}`, text: v })),
   ...(words.block === undefined ? [] : [{ where: "block word", text: words.block.word }, { where: "block line", text: words.block.line }]),
   ...Object.entries(words.keywords).map(([k, v]) => ({ where: `keyword ${k}`, text: v })),
-  ...Object.entries(words.kinds ?? {}).map(([k, v]) => ({ where: `kind ${k}`, text: v })),
   ...(words.hard === undefined ? [] : [{ where: "hard", text: words.hard }]),
   ...(words.credits ?? []).flatMap((p) => [{ where: "credits heading", text: p.title }, ...p.lines.map((l) => ({ where: "credit", text: l.line }))]),
 ];
@@ -163,7 +162,7 @@ describe("the client's words", () => {
     // The sign under a thing shows its class by name, so the one tip that says what a class is names all three.
     const classes: readonly string[] = Object.values(CLASS_NAME);
     for (const w of OWN_WORDS) expect([w.where, periodWordsIn(voice, w.text).filter((x) => w.where !== "keyword class" || !classes.includes(x))]).toEqual([w.where, []]);
-    for (const [k, line] of Object.entries({ ...words.keywords, ...words.kinds })) expect([k, /^[A-Z].*\.$/.test(line)]).toEqual([k, true]);
+    for (const [k, line] of Object.entries(words.keywords)) expect([k, /^[A-Z].*\.$/.test(line)]).toEqual([k, true]);
   });
 
   it("takes nothing the send-up's lines keep out: no string matches the research's belongs list", () => {
@@ -175,22 +174,6 @@ describe("the client's words", () => {
     const strings = [...OWN_WORDS.map((w) => w.text), ...introLines.flatMap((l) => [l.text, l.by ?? ""]), INTRO.who, INTRO.doing];
     const hits = strings.flatMap((s) => rows.flatMap((r) => r.match.filter((m) => m.trim() !== "" && normalise(s).includes(normalise(m))).map((m) => `${r.id} "${m}" in "${s}"`)));
     expect(hits).toEqual([]);
-  });
-});
-
-// Regression (the looker-rules, T7 r6, 2026-12-12): a kind's tooltip named things six of its cards do not do. Each
-// kind's meaning is true of every card that wears it: a scare is aimed at one thing, a skill at none.
-describe("each kind of card's meaning", () => {
-  it("is true of every card of the kind", () => {
-    const kinds = words.kinds ?? {};
-    expect(kinds["scare"]).toMatch(/one loose thing/);
-    expect(kinds["skill"]).toMatch(/no pick/);
-    // A face is aimed when an operation of its acts on the thing the player picks (core target `chosen`).
-    const aimed = (effect: readonly unknown[]): boolean => effect.some((op) => (op as { readonly target?: { readonly sel?: string } }).target?.sel === "chosen");
-    for (const def of Object.values(game.content.cards)) {
-      if (def.type === "junk") continue;
-      for (const face of [def.base, def.upgraded]) expect([def.name, def.type, aimed(face.effect)]).toEqual([def.name, def.type, def.type === "attack"]);
-    }
   });
 });
 

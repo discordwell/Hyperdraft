@@ -1,6 +1,6 @@
 // The rest of a run from the start of an act: the runs' own decks as they stood there, and in their place decks somebody thought out, under the same roads and deals.
 //
-//   node games/moult/players/acts.ts save --seeds 1-40 --pilot knows > starts.jsonl
+//   node games/moult/players/acts.ts save --seeds 1-40 --pilot knows > starts.jsonl        or --seeds 203,207,219: these alone
 //   node games/moult/players/acts.ts play --from starts.jsonl --who "own=knows;shut=never:rivet,plate+,...|gauge,sinkers" --act 2 > ends.jsonl
 
 import { spawn } from "node:child_process";
@@ -61,9 +61,9 @@ if (part < 0) {
   const n = Number(flag("workers", "7"));
   await Promise.all(Array.from({ length: n }, (_, k) => new Promise<void>((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), mode!, ...argv, "--part", `${k}/${n}`], { stdio: ["ignore", "inherit", "inherit"] }).on("close", () => ok()))));
 } else if (mode === "save") {
-  const [from, to] = flag("seeds", "1-40").split("-").map(Number) as [number, number];
-  for (let n = from; n <= to; n++) {
-    if (n % of !== part) continue;
+  const seeds = flag("seeds", "1-40"), [from, to] = seeds.split("-").map(Number) as [number, number];
+  for (const [i, n] of (seeds.includes(",") ? seeds.split(",").map(Number) : Array.from({ length: to - from + 1 }, (_, k) => from + k)).entries()) {
+    if (i % of !== part) continue;
     const p = PILOTS[flag("pilot", "knows")]!();
     let state = newRun(game, { seed: seed(n), difficulty: "hard" }), act = 1;
     for (let guard = 0; guard < 6000 && state.screen.screen !== "over"; guard++) {

@@ -92,10 +92,10 @@ export function Shore(props: ShoreProps) {
   const left = props.left !== undefined ? props.left : o === null ? null : <LanternStand o={o} inHand={sea} />;
   useCalm(box.form === "phone");
   const still = levelOf(model.shell.settings.motion) === "off";
-  const pace = paceOf(model), page = useTurning(sea ? "open" : "covered", pace);
+  const pace = paceOf(model), page = useTurning(sea ? "open" : "covered", pace), all = windowIn(box);
   return (
     <ReadFirst box={box}>
-    <div ref={page} className={`shore shore-${props.region}`} data-region={props.region} data-act={act} data-sea={sea ? "" : undefined} data-goes={props.goes === undefined ? undefined : `${props.goes.x} ${props.goes.y}`} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--pace": pace, "--side": `${sideOf(box)}px`, "--other": `${otherOf(box, props.right == null)}px`, "--feet": `${pipOn("reward", box).feet.y - (props.bar === undefined ? 0 : underLine(box))}px`, "--bar": props.bar === undefined ? "0px" : `${underLine(box)}px`, "--boat": `${boatOn(box)}px`, ...scaled(box) } as CSSProperties}>
+    <div ref={page} className={`shore shore-${props.region}`} data-region={props.region} data-act={act} data-sea={sea ? "" : undefined} data-goes={props.goes === undefined ? undefined : `${props.goes.x} ${props.goes.y}`} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--window": `${all.y}px ${box.size.w - all.x - all.w}px ${box.size.h - all.y - all.h}px ${all.x}px`, "--pace": pace, "--side": `${sideOf(box)}px`, "--other": `${otherOf(box, props.right == null)}px`, "--feet": `${pipOn("reward", box).feet.y - (props.bar === undefined ? 0 : underLine(box))}px`, "--bar": props.bar === undefined ? "0px" : `${underLine(box)}px`, "--boat": props.bar === undefined ? "12px" : `${boatOn(box)}px`, ...scaled(box) } as CSSProperties}>
       {props.ground ?? (sea ? null : <Coast box={box} act={act} beacon={props.beacon ?? beaconLit(o)} />)}
       {props.quiet === true && <div className="shore-quiet" style={overWindow(box)} />}
       <div className="shore-page" data-stand={props.stand ?? "water"} data-wide={props.wide === true ? "" : undefined} data-full={props.quiet === true ? "" : undefined} data-strip={props.quiet === true || props.strip === true ? "" : undefined}>

@@ -91,6 +91,10 @@ const doc = {
   addEventListener: () => {},
   removeEventListener: () => {},
   activeElement: null,
+  // Where the page puts its styles, which nothing here reads.
+  head: { appendChild: () => {} },
+  getElementById: () => null,
+  createRange: () => ({}),
   // Nothing is laid out, so nothing is found by where it stands.
   querySelector: () => null,
   defaultView: null as unknown,

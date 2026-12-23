@@ -966,6 +966,25 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     bell(s, 0.7, 1318.5, 0.7);
     bell(s, 0.95, 1046.5, 0.5);
   }, 1),
+  // What he does into the lens for having won, as it is seen (client/last-door.ts `WON_SOUND`): his arm comes down on the cage's top rail.
+  "won.rail": fx(420, -5, (s) => {
+    thump(s, 0, 120, 0.07, 0.7);
+    steel(s, 0.004, s.vary(392, 0.03), 0.3, 0.6);
+    steel(s, 0.05, s.vary(505, 0.03), 0.16, 0.25);
+  }),
+  // His finger, twice at who is in the cell.
+  "won.jabs": fx(330, -7, (s) => {
+    for (const at of [0, 0.22]) { swish(s, at, 0.06, 900, 2400, 0.8); s.burst({ at: at + 0.055, dur: 0.012, type: "bandpass", freq: s.vary(1300, 0.06), q: 1.4, attack: 0.0006, peak: 0.5 }); }
+  }),
+  // His cloth across his brow, once.
+  "won.wipes": fx(400, -11, (s) => {
+    s.burst({ at: 0, dur: 0.34, type: "bandpass", freq: s.vary(640, 0.08), to: 360, q: 0.9, attack: 0.09, peak: 0.8 });
+    s.grains({ at: 0.03, span: 0.27, count: 22, dur: [0.004, 0.012], freq: [280, 900], q: 1.6, db: [-16, -7] });
+  }),
+  // Down on his soles after his hop.
+  "won.lands": fx(170, -6, (s) => {
+    for (const [at, peak] of [[0, 1], [0.028, 0.6]] as const) { thump(s, at, 98, 0.07, 0.8 * peak); s.burst({ at, dur: 0.03, type: "lowpass", freq: s.vary(1100, 0.08), q: 0.8, attack: 0.001, peak: 0.45 * peak }); }
+  }),
   // The run won: the show's big finish, brass and a crowd.
   "run.won": fx(1800, 0, (s) => {
     for (const [i, f] of [392, 523.3, 659.3].entries()) brass(s, i * 0.12, f, 0.12, 0.8);
@@ -1060,13 +1079,27 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     latch(s, 0.092, 1);
     s.burst({ at: 0.1, dur: 0.045, type: "bandpass", freq: s.vary(1900, 0.05), q: 1.1, attack: 0.0006, peak: 0.7 });
   }, 2),
-  // The room's strip lights: the switch, a stutter, and the hum as they stay on.
+  // The room's strip lights: the switch as they go down, the next room's as they come up, and the hum as they stay on.
   "turn.lights": fx(420, -7, (s) => {
     latch(s, 0, 0.8);
-    buzz(s, 0.06, 0.05, 0.9);
-    buzz(s, 0.14, 0.22, 0.6);
-    bell(s, 0.14, s.vary(2960, 0.02), 0.16, 0.25);
+    latch(s, 0.104, 0.6);
+    buzz(s, 0.11, 0.25, 0.7);
+    bell(s, 0.11, s.vary(2960, 0.02), 0.16, 0.25);
   }, 2),
+  // His video is paused: the button goes down, and the hum runs down with the motor and is cut off.
+  "turn.stops": fx(230, -11, (s) => {
+    latch(s, 0, 1);
+    thump(s, 0.004, 150, 0.05, 0.6);
+    for (const [f, q, a] of [[240, 1, 0.9], [620, 1.4, 0.5]] as const) s.chain(s.osc("sawtooth", 120, 0, 0.17, 38), s.filter("bandpass", f, q, { to: f * 0.45, at: 0.02, until: 0.17 }), s.swell(0, 0.004, 0.155, 0.008, a));
+    s.burst({ at: 0.168, dur: 0.014, type: "bandpass", freq: s.vary(1500, 0.05), q: 1.8, attack: 0.0005, peak: 0.7 });
+  }, 1),
+  // The tape is wound on past what is not wanted: its squeal goes up, and the button lets go.
+  "tape.skips": fx(130, -17, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2100, 0.05), q: 2, attack: 0.0005, peak: 0.8 });
+    s.chain(s.osc("sawtooth", 760, 0.008, 0.095, 2300), s.filter("bandpass", 2400, 1.8, { to: 5200, at: 0.008, until: 0.095 }), s.swell(0.008, 0.012, 0.06, 0.022, 0.8));
+    for (let at = 0.014, k = 0; at < 0.09; at += 0.015 - 0.0008 * k, k++) s.burst({ at, dur: 0.006, type: "bandpass", freq: 2200 + 260 * k, q: 3, attack: 0.0005, peak: 0.25 });
+    s.burst({ at: 0.105, dur: 0.012, type: "bandpass", freq: s.vary(1700, 0.05), q: 2, attack: 0.0005, peak: 0.6 });
+  }),
   // The quiet before a boss (client/quiet.ts): the tape's hiss and the camera's little motor, till it is stopped dead.
   "tape.long": camTape(1.5),
   "tape.short": camTape(1),

@@ -1,0 +1,27 @@
+// The players that measure the game (players/): what they must not do, or every number they give is wrong.
+
+import { expect, it } from "vitest";
+import { actionKey, createLog, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { PILOTS } from "../players/run.ts";
+
+/** Less than the 24 she loses if she plays nothing. */
+const HP = 5;
+
+// 2026-12-23: a life with little hope was worth less to them than death, so they ended turns in which three Plates would have saved them. Of eleven deaths in one room five were such.
+it("whoever knows the game does not die with the Plates in the hand that stop the blow", () => {
+  let state = newRun(game, { seed: seed(4), difficulty: "hard", deck: Array.from({ length: 5 }, () => ({ card: "plate", upgraded: false })) } as never);
+  state.run.act = 3 as never;
+  state.run.relics = [];
+  state.run.hp = HP;
+  startEncounter({ game, state, log: createLog(false) }, { caseId: "a3_seam" as never, soured: false, street: null });
+  const p = PILOTS["knows"]!();
+  for (let n = 0; n < 9 && state.screen.screen === "encounter" && state.screen.enc.turn === 1; n++) {
+    const move = p.fight(game, state, observe(game, state), () => 0);
+    const done = step(game, state, observe(game, state).legal.find((l) => l.key === (typeof move === "string" ? move : actionKey(move)))!.action);
+    if (!done.ok) throw new Error("refused");
+    state = done.state;
+  }
+  // Three Gentlemen deal 33, and she walks in with 9 Shell. Three Plates stop 21 more.
+  expect([state.screen.screen, state.run.hp]).toEqual(["encounter", HP - 3]);
+});
