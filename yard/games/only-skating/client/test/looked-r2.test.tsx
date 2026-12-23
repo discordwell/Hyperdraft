@@ -305,6 +305,9 @@ describe("the replay of their turn", () => {
     const uids = enc.enemies.map((e) => e.uid as number);
     expect(laidFoes({ obs: newest, shown, view: v([...uids, 99]) })!.enemies.map((e) => e.uid)).toEqual([...uids, 99]);
     expect(laidFoes({ obs: newest, shown, view: v(uids) })!.enemies.map((e) => e.uid)).toEqual(uids);
+    // The Pay Wagon's men are called to stand before it, and came in behind it till the turn was over (2026-12-23).
+    const before = [...uids.slice(0, -1), 99, uids.at(-1)!];
+    expect(laidFoes({ obs: newest, shown, view: v(before) })!.enemies.map((e) => e.uid)).toEqual(before);
   });
 
   // The Bell Tower's bells hang over the places the three came in at: with the first man down the Sergeant was drawn in
