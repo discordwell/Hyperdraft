@@ -76,7 +76,6 @@ export type Staged = {
   /** Where the floor begins, down from the top; null for none in sight. */
   readonly floor?: number | null;
   readonly marks?: readonly Mark[];
-  readonly dark?: boolean;
   /** Where the crowd of a card for the audience stands, which is else before him. */
   readonly crowd?: "beyond" | "away";
 };

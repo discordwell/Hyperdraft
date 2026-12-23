@@ -1,10 +1,9 @@
 // How each card's picture is taken (stills.ts draws it): he plays the card's own act (acts.ts), stopped on one frame, with
 // what he does it to, cut close on both; or it is staged, from a place of its own (staged.ts). One row a card, there or here. No three here.
 //
-// The ground says what kind of card it is before a word is read: a scare is hot, with a thing jumping out of its skin; a
-// card for the cage has the cage in it; a calm is a night with the thing asleep in it; a card for the audience is a stage with
-// the crowd before him. One thing where the card is for one, three where it is for every loose one. The thing is the hall
-// moth, the first he meets, so that no picture gives a later one away.
+// The ground says what kind of card it is before a word is read: a scare is hot, a card for the cage is by day, a calm is a
+// night, a card for the audience is a stage. The thing is the hall moth, the first he meets, so that no picture gives a later
+// one away.
 
 import { STAGED, type Staged } from "./staged.ts";
 
@@ -16,7 +15,7 @@ export type Spot = readonly [across: number, down: number];
 export type Put = readonly [across: number, down: number, tall: number];
 
 /** What is drawn on it by hand, its size by the picture's height. */
-export type MarkName = "star" | "rings" | "zz" | "hearts" | "notes" | "sparks" | "flash" | "shiver" | "sweat" | "stars" | "confetti" | "money" | "frost" | "slime" | "arrow" | "beam" | "finder" | "glow" | "dash" | "tally" | "glass" | "chute";
+export type MarkName = "star" | "rings" | "zz" | "hearts" | "notes" | "sparks" | "flash" | "stars" | "confetti" | "money" | "frost" | "arrow" | "finder" | "glow" | "dash" | "tally";
 export type Mark = readonly [name: MarkName, across: number, down: number, size: number, turn?: number];
 
 export type Shot = {
@@ -32,12 +31,7 @@ export type Shot = {
   /** How much further he is turned to us, in radians. */
   readonly turn: number;
   readonly things: readonly Put[];
-  /** Whether they stand before him; else he is before them. */
-  readonly before: boolean;
-  readonly cage: Put | null;
   readonly marks: readonly Mark[];
-  /** The lights are out: all dark but round his face. */
-  readonly dark: boolean;
   /** Where the ground's rays come from, where that is not the first of the things. */
   readonly burst: Spot | null;
   /** The line round everything, where it is not its kind's: another colour, or none (null). */
@@ -51,59 +45,31 @@ export type Shot = {
 };
 
 const ONE: readonly Put[] = [[0.8, 0.5, 0.8]];
-const EVERY: readonly Put[] = [[0.72, 0.36, 0.5], [0.91, 0.32, 0.46], [0.83, 0.74, 0.54]];
-const CAGE: Put = [0.74, 0.62, 1.06];
-const CAUGHT: readonly Put[] = [[0.74, 0.6, 0.56]];
-const HEADS: readonly Put[] = [[0.66, 0.42, 0.4], [0.84, 0.46, 0.42], [0.74, 0.76, 0.46]];
 
-const PLAIN: Omit<Shot, "kind"> = { tone: 0, at: 0.5, view: 0.72, face: [0.36, 0.47], turn: 0.3, things: [], before: false, cage: null, marks: [], dark: false, burst: null, crowd: "before", staged: null };
-const KINDS: Readonly<Record<Kind, Partial<Omit<Shot, "kind">>>> = {
+const PLAIN: Omit<Shot, "kind"> = { tone: 0, at: 0.5, view: 0.72, face: [0.36, 0.47], turn: 0.3, things: [], marks: [], burst: null, crowd: "before", staged: null };
+const KINDS: Partial<Readonly<Record<Kind, Partial<Omit<Shot, "kind">>>>> = {
   scare: { things: ONE },
-  dread: { things: [[0.82, 0.56, 0.62]], marks: [["shiver", 0.82, 0.56, 0.7]] },
-  bars: { view: 0.8, face: [0.28, 0.43], things: CAUGHT, cage: CAGE },
-  calm: { view: 0.8, face: [0.3, 0.46], things: [[0.76, 0.7, 0.56]], cage: CAGE, marks: [["zz", 0.8, 0.3, 0.36]] },
   block: { view: 0.8, face: [0.36, 0.47], things: [[0.86, 0.34, 0.56]] },
-  crowd: { view: 0.8, face: [0.5, 0.43] },
   gift: { at: 0.4, view: 0.7, face: [0.36, 0.4], things: [[0.82, 0.52, 0.66]] },
-  desk: { view: 0.68, face: [0.42, 0.46] },
 };
 
 type Row = readonly [Kind, Partial<Omit<Shot, "kind">>?];
 
 /** The cards pictured in their own act; the others are in staged.ts. */
 export const SHOTS: Readonly<Record<string, Row>> = {
-  // ---- for one loose thing: it jumps out of its skin
   thumbnail: ["scare", { tone: 2, view: 0.8, marks: [["arrow", 0.62, 0.24, 0.5]] }],
   boo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.5] }],
-
-  // ---- for every loose thing: all of them do
   dinner_gong: ["scare", { tone: 0, view: 0.98, face: [0.28, 0.36], things: [[0.6, 0.26, 0.4], [0.78, 0.24, 0.42], [0.95, 0.27, 0.44]], turn: 0.5, marks: [["rings", 0.72, 0.62, 0.5]] }],
-
-  // ---- the ones that creep: a night with eyes in it
-  // Under Observation: the thing behind one-way glass, his camera's red light over it.
-
-  // ---- for the cage: it is in the picture
-
-  // ---- hush: it is asleep
-
-  // ---- for himself: it comes at him and he is behind something
   duck: ["block", { at: 0.8, view: 0.74, face: [0.36, 0.56], things: [[0.74, 0.24, 0.52]], marks: [["dash", 0.93, 0.26, 0.4]] }],
-
-  // ---- for the audience: a stage, and the crowd before him
-
-  // ---- given away
   gift_card: ["gift", { things: [], face: [0.46, 0.33], view: 0.72, marks: [["stars", 0.8, 0.5, 0.6]] }],
-  // Down the Chute: an armful of odd things, and the Site's own chute to tip it into.
-
-  // ---- for the hand and the deck
 };
 
 /** How a card's picture is taken, by its key in the pool; a card with no row yet is a scare. */
 export function shotOf(card: string): Shot {
   const staged = STAGED[card];
   if (staged !== undefined) {
-    const { kind, tone = 0, middle, burst = middle, marks = [], dark = false, crowd = "before", edge, floor } = staged;
-    return { ...PLAIN, kind, tone, face: middle, burst, marks, dark, crowd, staged, ...(edge === undefined ? {} : { edge }), ...(floor === undefined ? {} : { floor }) };
+    const { kind, tone = 0, middle, burst = middle, marks = [], crowd = "before", edge, floor } = staged;
+    return { ...PLAIN, kind, tone, face: middle, burst, marks, crowd, staged, ...(edge === undefined ? {} : { edge }), ...(floor === undefined ? {} : { floor }) };
   }
   const [kind, own] = SHOTS[card] ?? ["scare"];
   return { kind, ...PLAIN, ...KINDS[kind], ...own };
