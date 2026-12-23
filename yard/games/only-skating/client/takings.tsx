@@ -21,7 +21,8 @@ type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly from: HT
 /** Marks a page reads its controls by, which a picture of one must not have. */
 const MARKS = /^(id|tabindex|role|aria-.*|data-(action-key|control|zone|thing|region|tip.*|value.*|card-uid|page))$/;
 
-function copyOf(el: HTMLElement): HTMLElement {
+/** A picture of a thing on the page, which is none of its controls. */
+export function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement;
   for (const x of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) for (const name of x.getAttributeNames()) if (MARKS.test(name)) x.removeAttribute(name);
   return copy;
