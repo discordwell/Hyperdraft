@@ -39,8 +39,8 @@ def _printed(card: Card) -> dict[str, Any]:
 
 
 def _there(sea: Sea, held: Held, me: int) -> list[Optional[dict[str, Any]]]:
-    """What a boat of my hand will be at each depth once it is launched there, by all that I know: its power, its hull, and
-    whether its torpedo lies ready. None where it cannot go. A shape that I do not know tells nothing."""
+    """What a boat of my hand will be at each depth once it is launched there, by all that I know: its power, its hull,
+    whether its torpedo lies ready, and whether the other side sees it. None where it cannot go. A shape that I do not know tells nothing."""
     there: list[Optional[dict[str, Any]]] = []
     for depth in C.DEPTHS:
         if not held.card.top <= depth <= held.card.floor or not sea.has_room(me, depth):
@@ -52,7 +52,7 @@ def _there(sea: Sea, held: Held, me: int) -> list[Optional[dict[str, Any]]]:
             after.boats = {i: b for i, b in after.boats.items() if b.side == me or b.known}
             boat = after.put(me, held.card, depth, held.id)
         gone = after is not sea and boat.id not in after.boats
-        there.append({"power": after.power(boat), "left": 0 if gone else max(0, boat.left), "loaded": boat.loaded})
+        there.append({"power": after.power(boat), "left": 0 if gone else max(0, boat.left), "loaded": boat.loaded, "seen": after.seen(boat)})
     return there
 
 

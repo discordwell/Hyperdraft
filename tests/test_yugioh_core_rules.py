@@ -80,6 +80,21 @@ def test_the_table_says_which_moves_end_the_battle_for_monsters_that_could_still
     assert ends() == []  # nobody is left to attack
 
 
+@pytest.mark.parametrize("scene, move", [
+    (dict(mine=["Thousand-Eyes Restrict"], theirs=["Caius the Shadow Monarch"]), ("use", "Thousand-Eyes Restrict", "their Caius the Shadow Monarch")),
+    (dict(hand=["Snatch Steal"], theirs=["Caius the Shadow Monarch"]), ("play", "Snatch Steal", "their Caius the Shadow Monarch")),
+    (dict(hand=["Premature Burial"], grave=["Caius the Shadow Monarch"]), ("play", "Premature Burial", "Caius the Shadow Monarch")),
+    (dict(backs=["Call of the Haunted"], grave=["Caius the Shadow Monarch"]), ("play", "Call of the Haunted", "Caius the Shadow Monarch")),
+])
+def test_a_card_that_holds_a_monster_says_what_holds_now(scene, move):
+    """A swallowed monster still told what it does when it is summoned, and Call of the Haunted that it answers an attack (2026-12-23)."""
+    s = Scene(**scene).do(*move)
+    board = GAME.board(DuelGame(s.d), "p1")
+    card, = (board["cards"][b] for b in board["you"]["backs"] if b)
+    assert s.d.name[card["holds"]] in card["text"] and card["text"] != Y.CARDS[card["name"]].text and "{" not in card["text"]
+    assert not card["answers"] and not card["tributes"]
+
+
 def test_the_table_says_which_monsters_would_not_attack_this_turn():
     """After the last attack a king aimed at the field still read "Attack 2400" (2026-12-23)."""
     def late(s: Scene) -> list[str]:
