@@ -245,7 +245,7 @@ describe("the slope on a phone", () => {
   const m = PAGES.find((x) => routeName(x) === "run" && x.obs!.run.map!.at !== null)!;
   const map = layerOf(m).map!;
 
-  it("scrolls down in its own box, never sideways, every row of stops a finger apart", () => {
+  it("scrolls down in its own box, never sideways, every two stops a finger apart", () => {
     const html = runPage(PHONE_BOX, m);
     const [slope] = tagsWith(html, { "data-region": "slope", "data-scrolls": "down" });
     expect(slope).toBeDefined();
@@ -255,16 +255,13 @@ describe("the slope on a phone", () => {
     const [drawnMap] = tagsWith(html, { "data-region": "map" });
     expect(width(drawnMap!)).toBeLessThanOrEqual(width(slope!));
     expect(width(slope!)).toBeLessThanOrEqual(PHONE_BOX.size.w);
-    const centre = new Map<number, number>();
-    for (const s of map.stops) {
+    // No two stops nearer than a finger, whichever way it comes.
+    const middles = map.stops.map((s) => {
       const [tag] = tagsWith(html, { "data-stop": s.id });
-      const top = Number(/top:([\d.]+)px/.exec(tag!)![1]);
-      const h = Number(/height:([\d.]+)px/.exec(tag!)![1]);
-      centre.set(s.row ?? 0, top + h / 2);
-    }
-    expect(centre.size).toBe(mapRows(map));
-    const ys = [...centre.values()].sort((a, b) => a - b);
-    for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(PHONE.tap);
+      const px = (name: string): number => Number(new RegExp(`[";]${name}:([\\d.]+)px`).exec(tag!)![1]);
+      return [px("left") + px("width") / 2, px("top") + px("height") / 2] as const;
+    });
+    for (const [i, [x, y]] of middles.entries()) for (const [u, v] of middles.slice(i + 1)) expect(Math.hypot(x - u, y - v)).toBeGreaterThanOrEqual(PHONE.tap);
   });
 
   it("is drawn whole on a desk, with no box to scroll", () => {
