@@ -1,10 +1,10 @@
 // What the story's pictures do, once each, as they come up. The opening's: a door falls to and its lock hangs still; he
-// goes out at that door and she reaches after him; he walks up and they bow; the King's back cracks. Then he with what he
-// bought of each beast she killed, the keys of Hasp, the King's back and his side door, and the King out of his shell. A
-// picture is cut into pieces where it lies (`cut`, in its own measure, 2000 wide and as high as it is for that), each
-// piece moves, and at its end every one lies as it is painted. One that a leaf turns to begins as the leaf bares it.
-// Where a piece bends about the line it is cut along (a skew about `pin`), it stays joined to what it is cut from. A
-// picture painted anew needs its corners measured again.
+// goes out at that door and she reaches after him; he walks up and they bow; the King's back cracks. Then Pask with his
+// cart, he with what he bought of each beast she killed, the keys of Hasp, the King's back and his side door, the King out
+// of his shell, she at the door, and she gone off. A picture is cut into pieces where it lies (`cut`, in its own measure,
+// 2000 wide and as high as it is for that), each piece moves, and at its end every one lies as it is painted. One that a
+// leaf turns to begins as the leaf bares it. Where a piece bends about the line it is cut along (a skew about `pin`), it
+// stays joined to what it is cut from. A picture painted anew needs its corners measured again.
 
 export type At = readonly [x: number, y: number];
 export type Part = {
@@ -37,6 +37,56 @@ const steps = (n: number, together: string): readonly (readonly [number, string]
 const settles = (how: (by: number) => string): readonly (readonly [number, string])[] => [[0, how(1)], [0.42, how(-0.5)], [0.7, how(0.22)], [1, "none"]];
 /** The flag on his tower: `at` is where it is nailed, and it blows to the side its cut lies on. */
 const flag = (cut: readonly At[], pin: At, after = 200): Part => ({ cut, pin, does: { after, ms: 1300, ease: "ease-in-out", frames: [[0, "none"], [0.22, "skewY(-8deg) scaleX(.95)"], [0.5, "skewY(6deg)"], [0.76, "skewY(-2.5deg)"], [1, "none"]] } });
+
+/** One loop with others taken out of it. */
+const less = (cut: readonly At[], ...out: readonly (readonly At[])[]): readonly At[] => out.reduce((all, o) => [...all, cut[0]!, ...o, o[0]!], [...cut, cut[0]!]);
+/** A wheel's eight spokes, to the inside of its rim: the rim is the same all round and stays. */
+const spokes = ([x, y]: At, r: number): readonly At[] => Array.from({ length: 8 }, (_, i) => i * 45).flatMap((a) => ([[r, a - 10], [r, a + 10], [24, a + 22.5]] as const).map(([d, b]): At => [x + d * Math.cos((b * Math.PI) / 180), y + d * Math.sin((b * Math.PI) / 180)]));
+/** Pask's cart comes up behind him with what he has bought on it, and he looks up at it and writes it down. */
+type Cart = {
+  /** Its edge towards him, from the top down to the ground. */
+  readonly tail: readonly At[];
+  /** The middles of its wheels, how far their spokes reach and how far it is round one, and how far down they stand. */
+  readonly wheels: readonly [At, At];
+  readonly spoke: number;
+  readonly foot: number;
+  /** Its side, from so high to so low, which is seen between the spokes; and how far from each wheel it is whole. */
+  readonly side: readonly [number, number, number, number];
+  /** The ground's top as far as it goes with the cart, and a clear stretch of it. */
+  readonly ground: readonly [y: number, clear: number];
+  readonly legs: At;
+  readonly pask: readonly At[];
+  readonly head: readonly At[];
+  /** As much of his head as is away when it is up: what is left under his chin is his neck. */
+  readonly brow: readonly At[];
+  readonly neck: At;
+};
+const ROLLS = 108, ROLLED = { after: 320, ms: 760 } as const;
+const cart = (c: Cart): Act => {
+  const [y, clear] = c.ground, [one, two] = c.wheels, foot = ([x]: At): readonly At[] => (c.foot > y ? [[x - 44, y], [x - 44, c.foot], [x + 44, c.foot], [x + 44, y]] : []);
+  const all: readonly At[] = [...c.tail, ...foot(one), ...foot(two), [1972, y], [1972, y - 60], [2000, y - 60], [2000, 150]], stars = [spokes(one, c.spoke), spokes(two, c.spoke)];
+  const behind = ([x]: At, dx: number): Part => ({ cut: box(x - c.spoke, c.side[0], x + c.spoke, c.side[1]), from: [dx, 0] }), legs = box(c.legs[0], c.legs[1], 1972, y);
+  const ground = (x: number, w: number): Part => ({ cut: box(x, y - 12, x + w, y), from: [clear - x, 0] });
+  return {
+    heard: [[ROLLED.after + 40, "stone"], [ROLLED.after + 220, "step"], [ROLLED.after + 470, "step"], [ROLLED.after + 720, "step"]],
+    under: [ground(1972 - ROLLS - 8, ROLLS + 8), ...(c.foot > y ? [one, two].map(([x], i): Part => ({ cut: box(x - 44, y, x + 44, c.foot), from: [i === 0 ? 93 : -98, 0] })) : [])],
+    parts: [
+      {
+        hole: all, does: { ...ROLLED, ease: "cubic-bezier(.3,.2,.4,1)", frames: [goes(-ROLLS), [0.86, goes(4)], "none"] },
+        parts: [
+          behind(one, c.side[2]), behind(two, c.side[3]), ground(c.legs[0], 40), ground(1932, 40),
+          { cut: less(all, ...stars, legs) },
+          ...stars.map((cut, i): Part => ({ cut, pin: c.wheels[i]!, does: { ...ROLLED, ease: "cubic-bezier(.3,.2,.4,1)", frames: ["rotate(-90deg)", [0.86, "rotate(4deg)"], "none"] } })),
+          { cut: legs, pin: [1700, c.legs[1]], does: { ...ROLLED, ease: "ease-in-out", frames: steps(3, "skewX(-9deg)") } },
+        ],
+      },
+      {
+        hole: c.brow,
+        parts: [{ cut: less(c.pask, c.brow) }, { cut: c.head, pin: c.neck, does: { after: ROLLED.after, ms: 1100, ease: "ease-in-out", frames: ["rotate(-9deg)", [0.6, "rotate(-9deg)"], [0.88, "rotate(1.5deg)"], "none"] } }],
+      },
+    ],
+  };
+};
 
 /** He in the lid's chair, down to its rim. */
 const SITS: readonly At[] = [[958, 130], [1072, 130], [1072, 226], [1050, 236], [1056, 250], [1064, 290], [1070, 326], [1098, 344], [1116, 372], [1060, 383], [1000, 383], [938, 374], [940, 312], [950, 272], [980, 242], [980, 226], [958, 206]];
@@ -126,7 +176,22 @@ export const ACTS: Readonly<Record<string, Act>> = {
     ],
   },
 
-  // ---- into Hasp: he with what he bought ----
+  // ---- into Hasp: what Pask bought, and he with what he bought ----
+  "scene/sold-stag": cart({
+    tail: [[780, 150], [780, 430], [747, 440], [747, 565], [788, 570], [788, 641]], wheels: [[868, 567], [1285, 567]], spoke: 53, foot: 641, side: [496, 551, 145, -145], ground: [641, 965], legs: [1385, 545],
+    pask: [[590, 110], [700, 110], [700, 235], [775, 245], [752, 350], [744, 440], [744, 540], [735, 641], [540, 641], [505, 530], [505, 200]],
+    head: [[588, 116], [694, 116], [694, 180], [688, 214], [672, 228], [640, 226], [620, 216], [602, 198], [590, 180]], brow: [[588, 116], [694, 116], [694, 180], [690, 206], [640, 208], [606, 196], [590, 180]], neck: [622, 214],
+  }),
+  "scene/sold-wallfish": cart({
+    tail: [[812, 150], [812, 470], [768, 484], [768, 602], [810, 606], [810, 663]], wheels: [[891, 598], [1233, 597]], spoke: 45, foot: 663, side: [545, 597, 110, -110], ground: [663, 1000], legs: [1392, 582],
+    pask: [[620, 170], [730, 170], [730, 270], [812, 285], [796, 380], [764, 480], [764, 600], [762, 663], [580, 663], [555, 560], [560, 250]],
+    head: [[618, 172], [722, 172], [722, 235], [712, 266], [700, 278], [672, 276], [650, 264], [632, 248], [618, 236]], brow: [[618, 172], [722, 172], [722, 235], [716, 252], [660, 254], [632, 244], [618, 236]], neck: [648, 260],
+  }),
+  "scene/sold-hornet": cart({
+    tail: [[672, 150], [672, 480], [645, 492], [645, 580], [672, 590], [672, 661]], wheels: [[754.5, 597], [1129, 597]], spoke: 52, foot: 669, side: [530, 581, 130, -130], ground: [661, 860], legs: [1330, 583],
+    pask: [[500, 220], [610, 220], [610, 320], [670, 335], [650, 420], [641, 480], [641, 661], [480, 661], [464, 560], [464, 300]],
+    head: [[508, 226], [600, 226], [602, 280], [594, 308], [574, 322], [548, 318], [528, 300], [508, 292]], brow: [[508, 226], [600, 226], [602, 280], [597, 300], [560, 304], [528, 297], [508, 292]], neck: [544, 306],
+  }),
   // He tips it by the horn, and its wing case comes up.
   "scene/loy-stag": {
     heard: [[260, "reach"], [420, "door"]],
@@ -151,8 +216,8 @@ export const ACTS: Readonly<Record<string, Act>> = {
     heard: [[200, "reach"], [560, "reach"]],
     under: [],
     parts: [
-      { cut: [[962, 262], [974, 252], [1006, 252], [1026, 300], [1040, 350], [1048, 400], [1054, 450], [1062, 560], [1054, 572], [1044, 580], [1040, 640], [992, 670], [978, 664], [944, 550], [936, 470], [938, 400], [944, 350], [952, 300]], pin: [987, 240], does: { after: 160, ms: 1200, ease: "ease-in-out", frames: settles((by) => `rotate(${-15 * by}deg)`) } },
-      { cut: [[556, 236], [570, 230], [584, 240], [588, 290], [582, 360], [578, 430], [572, 486], [560, 490], [530, 546], [500, 584], [474, 588], [418, 670], [400, 668], [390, 630], [394, 580], [408, 520], [428, 450], [450, 386], [488, 285], [520, 280], [540, 262]], pin: [572, 212], does: { after: 160, ms: 1300, ease: "ease-in-out", frames: settles((by) => `rotate(${11 * by}deg)`) } },
+      { cut: [[962, 262], [974, 252], [1006, 252], [1026, 300], [1040, 350], [1048, 400], [1054, 450], [1062, 560], [1054, 572], [1044, 580], [1040, 640], [1000, 661], [976, 661], [944, 550], [936, 470], [938, 400], [944, 350], [952, 300]], pin: [987, 240], does: { after: 160, ms: 1200, ease: "ease-in-out", frames: settles((by) => `rotate(${-15 * by}deg)`) } },
+      { cut: [[556, 236], [570, 230], [584, 240], [588, 290], [582, 360], [578, 430], [572, 486], [560, 490], [530, 546], [500, 584], [474, 588], [424, 661], [396, 661], [390, 630], [394, 580], [408, 520], [428, 450], [450, 386], [488, 285], [520, 280], [540, 262]], pin: [572, 212], does: { after: 160, ms: 1300, ease: "ease-in-out", frames: settles((by) => `rotate(${11 * by}deg)`) } },
       { cut: [[740, 100], [742, 60], [780, 30], [830, 40], [856, 70], [842, 95], [835, 130], [815, 147], [806, 156], [794, 160], [776, 152], [752, 136], [755, 118]], pin: [775, 148], does: { after: 260, ms: 560, ease: "ease-in-out", frames: ["rotate(-13deg)", [0.75, "rotate(2deg)"], "none"] } },
       flag(box(1640, 48, 1858, 150), [1858, 90]),
     ],
@@ -251,6 +316,38 @@ export const ACTS: Readonly<Record<string, Act>> = {
           ],
         }],
       },
+    ],
+  },
+  // She minds the door, and there is nobody to come. She breathes.
+  "scene/minds-alone": {
+    heard: [],
+    under: [],
+    parts: [{
+      hole: [[0, 0]], pin: [950, 392], does: { after: 500, ms: 2200, ease: "ease-in-out", frames: [[0, "none"], [0.42, "scaleY(1.022)"], [1, "none"]] },
+      parts: [{ cut: [[790, 302], [794, 284], [820, 248], [838, 234], [850, 214], [885, 206], [904, 212], [897, 190], [900, 172], [914, 135], [930, 122], [975, 110], [1002, 120], [1030, 140], [1040, 160], [1041, 200], [1035, 230], [1027, 243], [1050, 258], [1062, 285], [1060, 330], [1062, 362], [1040, 385], [1030, 392], [930, 392], [768, 392], [780, 355], [790, 330]] }],
+    }],
+  },
+  // She goes by, and they draw back and say it.
+  "scene/gone-off": {
+    heard: [[190, "step"], [440, "step"], [690, "step"]],
+    under: [{ cut: box(352, 662, 411, 686), from: [200, 0] }, { cut: box(411, 662, 470, 686), from: [141, 0] }, { cut: box(782, 662, 845, 686), from: [-231, 0] }, { cut: box(845, 662, 880, 674), from: [-290, 0] }],
+    parts: [
+      {
+        hole: [[340, 10], [900, 10], [900, 667], [880, 674], [845, 674], [845, 686], [782, 686], [782, 667], [470, 667], [470, 686], [352, 686], [352, 667], [340, 667]], does: { after: 60, ms: 760, ease: "cubic-bezier(.3,.3,.4,1)", frames: [goes(-300), "none"] },
+        parts: [{
+          does: { after: 60, ms: 760, ease: "ease-in-out", frames: steps(3, goes(0, -7)) },
+          parts: [
+            { cut: [[448, 478], [462, 490], [490, 508], [520, 520], [552, 527], [540, 545], [500, 575], [470, 600], [438, 625], [436, 648], [462, 663], [467, 674], [456, 684], [424, 685], [400, 680], [380, 665], [354, 652], [352, 638], [376, 610], [400, 560], [420, 505]], pin: [560, 440], does: { after: 60, ms: 760, ease: "ease-in-out", frames: steps(3, "rotate(-26deg)") } },
+            { cut: [[745, 506], [806, 488], [816, 590], [835, 624], [872, 624], [894, 632], [894, 643], [866, 669], [842, 678], [820, 677], [812, 685], [790, 686], [784, 676], [780, 650], [750, 606], [732, 598], [712, 580], [728, 566], [738, 545], [742, 520]], pin: [740, 450], does: { after: 60, ms: 760, ease: "ease-in-out", frames: steps(3, "rotate(24deg)") } },
+            { cut: [[340, 10], [900, 10], [900, 486], [806, 488], [745, 506], [742, 520], [738, 545], [728, 566], [712, 580], [690, 588], [610, 588], [604, 530], [552, 527], [520, 520], [490, 508], [462, 490], [448, 478], [340, 440]] },
+          ],
+        }],
+      },
+      ...([
+        [240, 1160, [[1012, 110], [1252, 110], [1252, 205], [1328, 250], [1342, 300], [1345, 345], [1340, 420], [1354, 590], [1346, 608], [1262, 640], [1272, 684], [1040, 684], [1040, 640], [1012, 612]]],
+        [330, 1480, [[1347, 140], [1480, 140], [1566, 250], [1616, 350], [1628, 590], [1572, 684], [1390, 684], [1380, 600], [1376, 560], [1400, 400], [1362, 382], [1346, 300]]],
+        [420, 1780, [[1650, 4], [1830, 4], [1830, 190], [1902, 310], [1884, 372], [1892, 684], [1655, 684], [1650, 640], [1705, 560], [1678, 470], [1678, 250], [1650, 170]]],
+      ] as const).map(([after, x, cut]): Part => ({ cut, pin: [x, 684], does: { after, ms: 520, ease: "ease-in-out", frames: ["skewX(4.5deg)", [0.72, "skewX(-1deg)"], "none"] } })),
     ],
   },
 };
