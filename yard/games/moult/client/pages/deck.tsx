@@ -3,6 +3,7 @@
 import type { CardFaceView } from "../../../../packages/core/src/index.ts";
 import { faceOf } from "../table.tsx";
 import { Read, laidFor } from "./face.tsx";
+import { wholeOf } from "./frame.ts";
 import type { Props } from "./page.tsx";
 import { onPhone, sized, unitOf } from "./page.tsx";
 import { Spread } from "./spread.tsx";
@@ -41,7 +42,7 @@ export function Cards(props: { readonly cards: readonly Owned[]; readonly box: P
   const { box, zone } = props;
   const u = unitOf(box);
   const phone = onPhone(box);
-  const room = props.room ?? { w: box.size.w - (phone ? 32 : 112 * u), h: box.size.h - (phone ? 68 : 104) };
+  const room = props.room ?? { w: box.size.w - (phone ? 32 : 112 * u), h: wholeOf(box).size.h - (phone ? 68 : 104) };
   return (
     <div style={sized(box)}>
       <Spread

@@ -62,18 +62,31 @@ const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x 
 type Hit = Extract<GameEvent, { readonly e: "hit" }>;
 const hitsIn = (b: Block<GameEvent>): Hit[] => flat(b).filter((e): e is Hit => e.e === "hit");
 const reached = (e: Hit): number => e.amount - (e.taken ?? 0) - e.absorbed;
+/** Where a blow at this one ends before it is through: its shell gives and somebody else climbs out of it, or it is down to what nothing takes from it that turn. */
+const stops = (x: GameEvent, uid: number): boolean => (x.e === "arrived" && x.enemy === uid) || (x.e === "mech" && x.ev === "blowStops" && (x.about as { readonly foe?: number } | undefined)?.foe === uid);
+/** What breaks in on a run of blows at one foe: they stop, or it has Shell on that it had not. */
+const breaksIn = (x: GameEvent, uid: number): boolean => stops(x, uid) || (x.e === "block" && x.delta > 0 && x.unit.unit === "enemy" && x.unit.uid === uid);
+/** The rest of a card that has been stopped: whoever has climbed out of a shell is not struck. */
+const stopped = (all: readonly GameEvent[], h: Hit): boolean => h.amount === 0 && h.target.unit === "enemy" && all.slice(0, all.indexOf(h)).some((x) => stops(x, (h.target as { readonly uid: number }).uid));
 /** How many of a card's hits land one on another from this one on: until somebody else is hit, or something breaks in. */
 function inARow(b: Block<GameEvent>, from: Hit): number {
-  const all = hitsIn(b), i = all.indexOf(from), other = all.slice(i).findIndex((h) => h.target.unit !== "enemy" || from.target.unit !== "enemy" || h.target.uid !== from.target.uid);
-  return other < 0 ? all.length - i : other;
+  const all = flat(b), at = from.target;
+  let n = 1;
+  for (const x of all.slice(all.indexOf(from) + 1)) {
+    if (at.unit === "enemy" && breaksIn(x, at.uid)) break;
+    if (x.e !== "hit") continue;
+    if (at.unit !== "enemy" || x.target.unit !== "enemy" || x.target.uid !== at.uid) break;
+    n += 1;
+  }
+  return n;
 }
-/** Something strikes her between two hits of her card: she has gone home by then, and draws back again for the rest of it. */
-function resumes(e: Hit, within: Within, at: At): readonly Beat[] {
+/** Something comes between two hits of her card, a blow at her or a door that shuts: she has gone home by then, and draws back again for the rest of it. */
+function resumes(e: GameEvent, within: Within, at: At, wait: number): readonly Beat[] {
   const play = within.find((b) => b.block === "play"), card = play === undefined ? null : playedCard(play, at);
-  if (play === undefined || card === null || e.target.unit !== "player" || at.level === "off") return [];
-  const all = hitsIn(play), i = all.indexOf(e), next = all[i + 1];
-  if (next?.target.unit !== "enemy" || !all.slice(0, i).some((h) => h.target.unit === "enemy")) return [];
-  return [own(`again:${card}`, HERO, STAGGERS_MS + lead(cardBlow(card)), { to: whoOf(next.target), n: inARow(play, next) })];
+  if (play === undefined || card === null || at.level === "off") return [];
+  const all = flat(play), i = all.indexOf(e), next = all.slice(i + 1).find((x): x is Hit => x.e === "hit");
+  if (next?.target.unit !== "enemy" || stopped(all, next) || !all.slice(0, i).some((x) => x.e === "hit" && x.target.unit === "enemy")) return [];
+  return [own(`again:${card}`, HERO, wait + lead(cardBlow(card)), { to: whoOf(next.target), n: inARow(play, next) })];
 }
 /**
  * The card a play block plays: the card that leaves the hand in it, faced from the step's first observation (a jar from
@@ -211,6 +224,12 @@ function kills(e: GameEvent, uid: number, within: Within): boolean {
   return next?.e === "defeated" && next.how === "killed";
 }
 
+/** Whether this hit is the one that is stopped, and it stands. */
+function stopsAt(e: Hit, uid: number, within: Within): boolean {
+  const all = within[0] === undefined ? [] : flat(within[0]), next = all.slice(all.indexOf(e) + 1).find((x) => x.e === "hit" || x.e === "defeated" || stops(x, uid));
+  return next?.e === "mech";
+}
+
 /** Whether she has died in the step by then: nothing more is told of it but the end. */
 function gone(e: GameEvent, within: Within, at: At): boolean {
   if (!lost(at) || within[0] === undefined) return false;
@@ -229,7 +248,7 @@ function endsHer(e: Hit, within: Within, at: At): boolean {
 /** Whether the same card strikes somebody else after this: the blow goes on, and does not wait for the one that falls. */
 function goesOn(e: GameEvent, within: Within): boolean {
   const play = within.find((b) => b.block === "play"), all = play === undefined ? [] : flat(play);
-  return all.slice(all.indexOf(e) + 1).some((x) => x.e === "hit" && x.target.unit === "enemy");
+  return all.slice(all.indexOf(e) + 1).some((x) => x.e === "hit" && x.target.unit === "enemy" && !stopped(all, x));
 }
 
 /** At a rest: what a night does, up to the next day. */
@@ -238,19 +257,21 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
   if (gone(e, within, at)) return [];
   switch (e.e) {
     case "hit": {
-      const again = resumes(e, within, at);
+      if (within.length > 0 && stopped(flat(within.at(-1)!), e)) return [];
+      const again = e.target.unit === "player" ? resumes(e, within, at, STAGGERS_MS) : [];
       // All of it taken by Shell and a module's share is a blocked hit (core's `absorbed` is at most the amount).
       const through = reached(e), blow = blowOf(within, at), force = blow?.force ?? 0, on = e.target.unit === "enemy" && goesOn(e, within);
       // What her cast had all of is said there.
       if (e.target.unit === "player" && through <= 0 && (e.taken ?? 0) >= e.amount && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "castHit" && (x.about as { readonly foe?: number } | undefined)?.foe === undefined))) return again;
       const hit: Beat = { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: on || force < 0.35 ? null : force >= 0.7 ? "heavy" : "medium", ...(!on && force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) };
       if (endsHer(e, within, at)) return [hit, ...dies(at)];
+      if (e.target.unit === "enemy" && at.level !== "off" && stopsAt(e, e.target.uid, within)) return [hit, own("stops", enemyId(e.target.uid), LAST.breaks, { n: LAST.breaks })];
       if (e.target.unit !== "enemy" || at.level === "off" || on || !kills(e, e.target.uid, within)) return [hit, ...again];
       const up = risesIn(e.target.uid, e, within) !== null, held = up ? LAST.breaks : weightAt(enemyId(e.target.uid), at) === "boss" ? LAST.boss : LAST.else;
       return [hit, own(up ? "last" : "ends", enemyId(e.target.uid), held, { n: held })];
     }
     case "block":
-      if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }, ...(e.unit.unit === "enemy" ? turns(e.unit.uid as unknown as number, at, 0) : []), ...(e.unit.unit === "player" && fightOf(at.before) === null && at.level !== "off" ? [{ beat: "hold", ms: 180 + CLIMBS_MS } as const] : [])];
+      if (e.delta > 0) return [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }, ...(e.unit.unit === "enemy" ? [...turns(e.unit.uid as unknown as number, at, 0), ...resumes(e, within, at, 0)] : []), ...(e.unit.unit === "player" && fightOf(at.before) === null && at.level !== "off" ? [{ beat: "hold", ms: 180 + CLIMBS_MS } as const] : [])];
       // The last of it knocked off: she is bare from here, or its own is broken.
       // What she climbs out of goes with the moult, which has a picture of its own.
       return e.after > 0 || !within.some((b) => b.block === "enemyTurn" || b.block === "play") || (e.unit.unit === "player" && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "moult"))) ? [] : [own(e.unit.unit === "player" ? "bare" : "broken", whoOf(e.unit))];
@@ -284,6 +305,9 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     }
     case "mech":
       return told(e, at);
+    // What it meant to do till now it does not do: that sign goes there and then.
+    case "intent":
+      return e.actor === null || at.level === "off" || !within.some((b) => b.block === "play") ? [] : [own("means", enemyId(e.actor))];
     case "turnStarted":
       if (e.turn === 1) return [];
       return [{ beat: "turn", who: HERO }, ...(at.level === "off" ? [] : oldOf(at.obs) > oldOf(at.before) ? [own("hardens", HERO, HARDENS.ms - 40)] : oldOf(at.obs) === 0 && oldOf(at.before) > 0 && (fightOf(at.obs)?.block ?? 0) > 0 ? [own("dulls", HERO, HARDENS.ms - 40)] : [])];
