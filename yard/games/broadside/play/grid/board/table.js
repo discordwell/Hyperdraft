@@ -685,8 +685,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   root.addEventListener('pointermove', (e) => {
     if (drag && e.pointerId === drag.id) {
       if (!drag.moved) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; drag.moved = true; lifted = null; if (!drag.ship) { drag.el.classList.remove('up'); { const of = drag.el.querySelector('.thing'), box = of.getBoundingClientRect() /* what is carried is the thing itself, or the sign of an order, and its lift stays */; ghost.innerHTML = `<div class="card lift ${drag.el.className.match(/ship|tube|mount|plate/)?.[0]}" data-thing="${drag.el.dataset.thing}">${of.outerHTML}</div>`; drag.w = box.width; drag.dx = box.width / 2; drag.dy = box.height * 0.62 } ghost.style.width = `${drag.w}px`; for (const [k, v] of [['gx', drag.dx], ['gy', drag.dy]]) ghost.style.setProperty(`--${k}`, `${v}px`); leans(0); ghost.classList.add('on'); drag.el.classList.add('away') } raise(); draw() }
-      const t = under(e.clientX, e.clientY); names(e, t); if (drag.ship) { sc.leads(drag.uid, [e.clientX, e.clientY]); ghost.dataset.why = t?.key ? '' : t?.why ?? shutTo(ship(drag.uid), e.clientX, e.clientY); onto = t?.on ?? null; look(t?.key ?? null); return }
-      ghost.style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - (phone ? drag.dy + 70 : drag.dy)}px)`; ghost.classList.toggle('over', !!(t?.key || t?.pick)); leans(e.movementX, t); look(t?.key ?? null); tell(t); return
+      const t = under(e.clientX, e.clientY); names(e, t); if (drag.ship) { sc.leads(drag.uid, [e.clientX, e.clientY]); ghost.dataset.why = t?.key ? '' : t?.why ?? shutTo(ship(drag.uid), e.clientX, e.clientY); onto = t?.on ?? null; look(t?.key ?? null); return onGlass() }
+      ghost.style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - (phone ? drag.dy + 70 : drag.dy)}px)`; ghost.classList.toggle('over', !!(t?.key || t?.pick)); leans(e.movementX, t); look(t?.key ?? null); tell(t); return onGlass()
     }
     if (lifted && !busy && e.pointerType !== 'touch') { if (!e.target.closest('.tb-left')) { const t = under(e.clientX, e.clientY); onto = t?.on ?? null; look(t?.key ?? null); tell(t) } return }
     if (!busy && e.pointerType !== 'touch') { const k = e.target.closest?.('.tag [data-key]:not(:disabled)')?.dataset.key ?? null; if (k) { focus = null; look(k); return } if (peek && !e.target.closest('.tb-left')) look(null) }
@@ -722,6 +722,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (drag.ship) { ghost.innerHTML = ''; ghost.style.width = '0'; ghost.classList.add('on'); ghost.style.transform = `translate(${e.clientX}px,${e.clientY - (phone ? 40 : 26)}px)` }
     if (e.pointerType !== 'touch') return
     ghost.dataset.to = t?.key ? ((legal.find((k) => k.key === t.key) ?? sending(t.key))?.undo ?? '').split(', ').slice(1).join(', ').replace(/^sent$/, '') : ''
+  }
+  /** The word at what is carried can be read wherever it is carried: it ends where the glass ends, and where it would lie over the bar it hangs below. */
+  function onGlass() {
+    if (!ghost.dataset.why && !ghost.dataset.to) return; const r = ghost.getBoundingClientRect(), w = getComputedStyle(ghost, '::before'), half = (parseFloat(w.width) + 2 * parseFloat(w.paddingLeft)) / 2 + 6, x = r.x + r.width / 2
+    ghost.style.setProperty('--in', `${Math.round(Math.max(half - x, Math.min(0, innerWidth - half - x)))}px`); ghost.classList.toggle('low', r.y - parseFloat(w.height) - 2 * parseFloat(w.paddingTop) - 6 < top.offsetHeight)
   }
   function point(id, side = null) { if (id === focus && side === flank) return; focus = id; flank = side; about(); draw() }
   /** Whom it is pointed at, and of him which side: `options.flank`. */
