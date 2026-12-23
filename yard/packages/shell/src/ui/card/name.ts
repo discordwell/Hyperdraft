@@ -66,9 +66,10 @@ export function phoneNameSteps(narrow: boolean, words: boolean, least: number): 
 /**
  * The title's sizes where a game keeps them at `least` or over on a desk's face too (skin `CardSlots.reads`): on one line,
  * on two, then its letters closer, then on three lines, then a word broken at a syllable; and last, for a title that
- * stands at none of those, the shell's own sizes under it, so no name is ever cut.
+ * stands at none of those, the shell's own sizes under it, so no name is ever cut. `whole`: a game whose names break
+ * between words alone has the smaller sizes before any word is broken (as asked for one game, 2026-12-23).
  */
-export function keptNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
+export function keptNameSteps(narrow: boolean, words: boolean, least: number, whole = false): readonly NameStep[] {
   const at = (px: number, how: Omit<NameStep, "px" | "wrap"> & { readonly wrap?: true } = {}): NameStep => ({ px, wrap: false, ...how });
   const tracks = [{}, { track: "0em" }, { track: "-0.05em" }];
   return [
@@ -76,8 +77,8 @@ export function keptNameSteps(narrow: boolean, words: boolean, least: number): r
     at(least),
     ...tracks.flatMap((t) => (words ? [at(least, { ...t, wrap: true })] : t.track === undefined ? [] : [at(least, t)])),
     ...tracks.map((t) => at(least, { ...t, wrap: true, three: true })),
-    at(least, { wrap: true, three: true, syllables: true }),
-    ...[14, 13, 12].filter((px) => px < least).map((px) => at(px, { wrap: true, three: true, track: "-0.05em" })),
+    ...(whole ? [] : [at(least, { wrap: true, three: true, syllables: true })]),
+    ...(whole ? [14, 13, 12, 11, 10, 9] : [14, 13, 12]).filter((px) => px < least).map((px) => at(px, { wrap: true, three: true, track: "-0.05em" })),
     ...nameSteps(narrow, words).slice(-3),
   ];
 }

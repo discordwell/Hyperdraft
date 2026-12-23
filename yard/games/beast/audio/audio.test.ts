@@ -187,10 +187,12 @@ describe("the cue table", () => {
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
     // The machine's own No, and the tape before a boss (client/skin/no.ts, client/quiet.ts).
     for (const s of [touchSound("refused", "control", "tray-duck")!, "tape.long", "tape.short"] as const) played.add(s);
+    // A lost run's tape on its way back, and as it halts (client/rewind.tsx).
+    for (const s of ["tape.winds", "tape.halts"] as const) played.add(s);
     // These are the page's own (client/audio.ts `modelSound`).
     for (const s of ["card.over", "cage.rattle", "bars.shiver", "bars.rod", "price.counts", "bars.taken", "cell.sits", "lens.lands", "lens.knock", "fight.won"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
-    for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees"] as const) played.add(s);
+    for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees", "room.left"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
     for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
     // What he does for having won, and SKIP over his video's last picture (client/last-door.ts, 2026-12-23).
@@ -289,7 +291,7 @@ describe("the mechanic's own sounds", () => {
     "what comes for him": ["thing.lunge", "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person", "hit.beast", "cage.rattle"],
     "who walks in": ["thing.arrive", "thing.arrive.boss", "door.opens", "fight.start", ...KIND_ENTERS],
     "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
-    "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
+    "SCP-3125's room": ["room.left", "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
     "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press", "vend.back"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "turn.stops", "day.chalk", "door.locked"],
@@ -297,6 +299,7 @@ describe("the mechanic's own sounds", () => {
     "his video's end screen": ["turn.stops", "cash.register", "coins.in", "card.over", "ui.over", "card.gain", "tape.skips", "turn.swing"],
     "the lamps of the block": ["lamps.out", "lamps.contact"],
     // One of his tapes: the other is the same tape run shorter, and no fight has both.
+    "a lost run's end": ["run.lost", "tape.winds", "tape.halts", "ui.press", "turn.opens"],
     "the quiet before a boss": ["fight.start", "tape.long", "thing.arrive.boss"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))

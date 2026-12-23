@@ -14,6 +14,8 @@ import { WAY_BACK } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
 import { cardPage } from "../wiki/pages.ts";
 import { ActionButton, UiButton } from "./Button.tsx";
+import type { ListSizes } from "./CardList.tsx";
+import { CardList, listLay } from "./CardList.tsx";
 import { Card } from "./card/Card.tsx";
 import { swallowAgain, useOpenedByPress } from "./click.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
@@ -21,7 +23,7 @@ import type { TipWords } from "./Tip.tsx";
 import { TAP_WHOLE, useTip } from "./Tip.tsx";
 
 /** The names of the controls (`data-control`): the page's own that opens the deck, a card of it picked, the one that takes it. */
-export const TAKE_OUT = { open: "take-out-open", pick: (uid: number): string => `pick-out:${uid}`, take: "take-out" } as const;
+export const TAKE_OUT = { open: "take-out-open", pick: (uid: number): string => `pick-out:${uid}`, take: "take-out", reads: "read-out:" } as const;
 
 export type TakeOutCard = {
   readonly uid: number;
@@ -57,7 +59,15 @@ export type TakeOutWords = {
  * deck; `inSight`, how much of its width shows from its left edge: all of it, or a strip where the next copy of its pile
  * lies over it (the shell's Card draws that as its `spine`), which the page marks itself once it is picked.
  */
-export type TakeOutAt = Size & { readonly zone: string; readonly large: boolean; readonly selected: boolean; readonly inSight: number };
+export type TakeOutAt = Size & { readonly zone: string; readonly large: boolean; readonly selected: boolean; readonly inSight: number; /** How many equal cards it stands for, in a list. */ readonly n?: number };
+
+/**
+ * The deck as a list (CardList.tsx), for a game whose cards are read in it (2026-12-23): each card with its words whole,
+ * those of one `copy` once, and the one pointed at large in the picked card's place until the pointer leaves the list,
+ * one that stays in too, with its why under it. `tab`: a card of it on a phone, as wide as its column, `tabLeast` px at
+ * the least; what is said of it there stands in it in words, and a tap shows it large.
+ */
+export type TakeOutList = { readonly sizes: ListSizes; readonly tabLeast: number; readonly tab: (card: TakeOutCard, at: { readonly n: number; readonly selected: boolean }) => ReactNode };
 
 /** `grown`: how many times its own size the picked card may stand, words and all: as wide as its column. `strip`: what shows of a copy under the next of its pile. */
 const DESK = { side: 260, small: { w: 124, h: 173 }, strip: 40, big: { w: 200, h: 279 }, grown: 1.3, gap: 12, edge: 24 } as const;
@@ -71,6 +81,10 @@ const HAND_REST = 2 * 18 + PHONE.tap + 3 * 6;
 /** The same under a `wide` card, where what it means takes one line. */
 const WIDE_REST = 18 + PHONE.tap + 2 * 6;
 const DESK_REST = 2 * 21 + 2 * 48 + 3 * 16;
+/** The room under a list's large card on the desk for what is said of it, whatever it is, so the card keeps its place: four lines. */
+const LIST_SAYS = 4 * 21;
+/** What the desk's page takes of its box round the list: its edges, and over the list the ask with a line under it. */
+const DESK_ROUND = { w: 2 * 32, h: 2 * 24, ask: 76 } as const;
 
 /** What a press inside lands on: the ask, the deck, the column of the picked card, a control. Anywhere else is outside, and shuts the deck. */
 const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-side], button";
@@ -78,11 +92,14 @@ const INSIDE = "[data-take-out-ask], [data-take-out-deck], [data-take-out-side],
 /** A picked card on a phone whose page is `h` tall under its bar, for a game whose cards say much: its column's whole width, and its height as far as the page lets it. */
 export const wideCard = (h: number): Size => ({ w: HAND.side, h: Math.min(Math.round((HAND.side * HAND.big.h) / HAND.big.w), h - 2 * HAND.edge - WIDE_REST) });
 
-/** The deck in its places: each card alone, or with its copies as one pile. */
-function pilesOf(cards: readonly TakeOutCard[]): readonly (readonly TakeOutCard[])[] {
+/** A card's size, or as large as `h` px let it be. */
+const fitted = (big: Size, h: number): Size => (big.h <= h ? big : { w: Math.round((h * big.w) / big.h), h });
+
+/** The deck in its places: each card alone, or with its copies as one pile (`stay`: those that stay in as well). */
+function pilesOf(cards: readonly TakeOutCard[], stay = false): readonly (readonly TakeOutCard[])[] {
   const piles: TakeOutCard[][] = [];
   for (const c of cards) {
-    const its = c.key === null || c.copy === undefined ? undefined : piles.find((p) => p[0]!.key !== null && p[0]!.copy === c.copy);
+    const its = (c.key === null && !stay) || c.copy === undefined ? undefined : piles.find((p) => (p[0]!.key === null) === (c.key === null) && p[0]!.copy === c.copy);
     if (its === undefined) piles.push([c]);
     else its.push(c);
   }
@@ -109,6 +126,8 @@ export function TakeOut(props: {
    * page takes from its picture and not from its words. `words.gone` then stands on one line.
    */
   readonly wide?: boolean;
+  /** The deck stands as a list whose cards are read in it. Absent: small faces, a pile of copies in strips. */
+  readonly list?: TakeOutList;
   /** The way back where it is a step of the game's own ("Go back", "That's everything"): its action's key, its word, and what it says. */
   readonly back?: { readonly key: ActionKey; readonly word: string; readonly tip: TipWords };
 }) {
@@ -116,6 +135,7 @@ export function TakeOut(props: {
   const box = useDesignBox();
   const at = phone ? HAND : DESK;
   const [picked, setPicked] = useState<number | null>(props.first ?? null);
+  const [pointed, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const { onBack } = props;
   const shutBy = useRef(onBack);
@@ -144,6 +164,8 @@ export function TakeOut(props: {
   const going = props.cards.find((c) => c.uid === picked && c.key !== null) ?? null;
   const tip = useTip(props.back?.tip ?? { title: "Back", line: "Nothing is taken out and nothing is paid." });
   const first = useTip({ title: props.words.take, line: "Pick a card first." });
+  // In a list the one pointed at stands large, and the one picked again once the pointer has left it.
+  const large = props.list === undefined ? going : (props.cards.find((c) => c.uid === pointed) ?? props.cards.find((c) => c.uid === picked) ?? null);
   const draw = props.draw ?? ((c: TakeOutCard, at: TakeOutAt) => <Card face={c.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips={at.inSight === at.w} spine={at.inSight < at.w} inSight={at.inSight} kindWord={false} />);
   const inDeck = (c: TakeOutCard, inSight: number) => {
     const strip = inSight < at.small.w;
@@ -163,14 +185,28 @@ export function TakeOut(props: {
   };
   // The picked card is drawn at its size and then grown whole, its words with it, as far as its column and the page's
   // height let it. On a page a few hundred px tall it gives way to what stands under it instead.
-  const room = box === null ? at.big.h : box.size.h - props.top - 2 * at.edge - (phone ? HAND_REST : DESK_REST);
+  const room = box === null ? at.big.h : box.size.h - props.top - 2 * at.edge - (phone ? HAND_REST : DESK_REST) - (phone || props.list === undefined ? 0 : LIST_SAYS - 2 * 21);
+  const page = { w: (box?.size.w ?? 0) - DESK_ROUND.w, h: (box?.size.h ?? 0) - props.top - DESK_ROUND.h - DESK_ROUND.ask };
+  const lay = props.list === undefined || phone ? null : listLay(page, props.list.sizes, 1);
   const tall = Math.min(at.big.h, room);
   const wide = phone && props.wide === true && box !== null;
-  const big = wide ? wideCard(box.size.h - props.top) : { w: Math.round((tall * at.big.w) / at.big.h), h: tall };
-  const grown = wide ? 1 : Math.max(1, Math.min(at.grown, room / (tall + TAG_OVER)));
+  const big = lay !== null ? fitted(lay.large, room) : wide ? wideCard(box.size.h - props.top) : props.list !== undefined ? fitted({ w: at.side, h: Math.round(at.side * props.list.sizes.tall) }, room) : { w: Math.round((tall * at.big.w) / at.big.h), h: tall };
+  const grown = wide || props.list !== undefined ? 1 : Math.max(1, Math.min(at.grown, room / (tall + TAG_OVER)));
+  const listed = props.list === undefined ? null : pilesOf(props.cards, true);
+  const row = (pile: readonly TakeOutCard[], tab: boolean) => {
+    const c = pile[0]!, n = pile.length, selected = pile.some((x) => x.uid === picked);
+    const drawn = tab ? props.list!.tab(c, { n, selected }) : draw(c, { ...lay!.card, n, zone: props.zone, large: false, selected, inSight: lay!.card.w });
+    // One that stays in is pressed to be read, and says why beside the list.
+    return (
+      <UiButton key={c.uid} control={c.key === null ? `${TAKE_OUT.reads}${c.uid}` : TAKE_OUT.pick(c.uid)} label={`${c.key === null ? "Read" : "Pick"} ${c.face.title}. ${[c.face.text, c.key === null ? (c.why ?? "It stays in your deck.") : ""].join(" ").trim()}`} selected={selected} onClick={() => setPicked(c.uid)} attrs={{ [TAP_WHOLE]: "", ...(tab ? { "data-list-card": "" } : {}), ...(c.key === null ? { "data-stays-in": "" } : {}) }} style={{ ...BARE, ...(tab ? { display: "block", width: "100%", textAlign: "left" } : { display: "flex" }), ...(c.key === null ? { opacity: 0.6 } : {}) }}>
+        {drawn}
+      </UiButton>
+    );
+  };
   // On a phone what comes of the one picked stands in the ask's row, which is wide enough for a sentence.
   const comes = going?.says?.gone ?? "";
-  const stays = phone && comes !== "" ? comes : props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : (props.words.under ?? null);
+  const why = large !== null && large.key === null ? (large.why ?? "It stays in your deck.") : null;
+  const stays = phone && why !== null ? why : phone && comes !== "" ? comes : props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : (props.words.under ?? null);
   const ask = (
     <div className="col" data-take-out-ask="" style={{ flex: phone ? "1 1 0" : "none", minWidth: 0, gap: phone ? 0 : 6, alignItems: phone ? "flex-start" : "center" }}>
       <h2 className="display" style={{ margin: 0, fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>
@@ -204,6 +240,18 @@ export function TakeOut(props: {
         ) : (
           ask
         )}
+        {listed !== null && lay !== null ? (
+          <div data-take-out-deck="" style={{ display: "flex", minHeight: 0 }}>
+            <CardList items={listed} keyOf={(p) => String(p[0]!.uid)} draw={(p) => row(p, false)} lay={lay} sizes={props.list!.sizes} tall={page.h} name="take-out-deck" point={(p) => point(p?.[0]!.uid ?? null)} rests attrs={{ "data-region": "take-out-deck" }} />
+          </div>
+        ) : listed !== null ? (
+          <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignSelf: "stretch" }}>
+            <div ref={list} data-region="take-out-deck" style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${props.list!.tabLeast}px, 1fr))`, gridAutoRows: "max-content", gap: 6, padding: "6px 2px 2px", overflowY: "auto", minHeight: 0 }}>
+              {listed.map((p) => row(p, true))}
+            </div>
+            <ScrollMore list={list} name="take-out-deck" bare />
+          </div>
+        ) : (
         <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignItems: "center" }}>
           <div ref={list} data-region="take-out-deck" className="row" style={{ gap: at.gap, flexWrap: "wrap", justifyContent: "center", maxWidth: 8 * (at.small.w + at.gap), padding: `${TAG_OVER}px 4px 4px`, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
             {pilesOf(props.cards).map((pile) => {
@@ -218,14 +266,19 @@ export function TakeOut(props: {
           </div>
           <ScrollMore list={list} name="take-out-deck" bare />
         </div>
+        )}
       </div>
-      <div className="col" data-take-out-side="" style={{ flex: `0 0 ${at.side}px`, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" }}>
-        <span {...(going === null ? { "data-take-out-place": "", "aria-hidden": true } : { "data-take-out-large": "" })} style={{ display: "block", flex: "none", boxSizing: "border-box", width: big.w * grown, height: big.h * grown, ...(going === null ? PLACE : {}) }}>
-          {going !== null && <span style={{ display: "block", width: big.w, height: big.h, transformOrigin: "0 0", transform: `scale(${grown})` }}>{draw(going, { ...big, zone: `${props.zone}-picked`, large: true, selected: false, inSight: big.w })}</span>}
+      <div className="col" data-take-out-side="" style={{ flex: `0 0 ${Math.max(at.side, big.w)}px`, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" }}>
+        <span {...(large === null ? { "data-take-out-place": "", "aria-hidden": true } : { "data-take-out-large": "" })} style={{ display: "block", flex: "none", boxSizing: "border-box", width: big.w * grown, height: big.h * grown, ...(large === null ? PLACE : {}) }}>
+          {large !== null && <span style={{ display: "block", width: big.w, height: big.h, transformOrigin: "0 0", transform: `scale(${grown})` }}>{draw(large, { ...big, zone: `${props.zone}-picked`, large: true, selected: false, inSight: big.w })}</span>}
         </span>
-        {(going?.says === undefined || (!phone && comes !== "")) && <span style={{ textAlign: "center", lineHeight: phone ? "18px" : 1.3, ...(wide ? { whiteSpace: "nowrap" } : {}), ...(going === null ? { visibility: "hidden" } : {}) }}>{going?.says?.gone ?? props.words.gone}</span>}
+        {(large?.says === undefined || (!phone && large.says.gone !== "")) && (
+          <span style={{ textAlign: "center", lineHeight: phone ? "18px" : 1.3, ...(props.list === undefined ? {} : { height: phone ? 2 * 18 : LIST_SAYS }), ...(wide ? { whiteSpace: "nowrap" } : {}), ...(large === null || (phone && why !== null) ? { visibility: "hidden" } : {}) }}>
+            {why ?? large?.says?.gone ?? props.words.gone}
+          </span>
+        )}
         <span onClickCapture={once} style={{ display: "inline-flex", maxWidth: "100%" }}>
-          <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : {})} control={TAKE_OUT.take} onPressed={() => going !== null && props.onTaken?.(going.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
+          <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : props.list !== undefined ? { tip: null } : {})} control={TAKE_OUT.take} onPressed={() => going !== null && props.onTaken?.(going.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
             <span className="display">{going?.says?.take ?? props.words.take}</span>
             {going?.says === undefined ? props.price : going.says.price}
           </ActionButton>

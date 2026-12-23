@@ -71,7 +71,7 @@ import type { Needs } from "./stage/phone.tsx";
 import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, tagsAt } from "./stage/phone.tsx";
 import { CORNER, CORNER_CSS, Corner, cornerHigh } from "./stage/Corner.tsx";
 import { EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
-import { BAR_H, COUNTERS, HERO, allOf, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, landing, layoutOf, meansAt, presentedHand, signOfRule, standing, toldOf, withSigns } from "./table.tsx";
+import { BAR_H, COUNTERS, HERO, allOf, countField, encounterOf, enemyId, enemyPlate, faceOf, foeShown, heroPlate, intentOf, landing, layoutOf, meansAt, presentedHand, signOfRule, standing, toldOf, withSigns } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -494,7 +494,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   };
   /** What stands over a foe. One with two blows shows both, the one that comes as things stand and small beside it the other; they change places as she does. */
   const signsOf = (e: EnemyView) => {
-    const next = then?.enemies.find((x) => x.uid === e.uid) ?? e, turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
+    const next = foeShown(e, then), turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
     // Its sign as the turn is told: the one it comes with goes as it is done, and her turn begins with the next.
     const told = o !== m.obs, comes = told && signed.next, page = comes ? m.obs! : o, on = comes ? encounterOf(m.obs) : enc, does = !comes ? e : on?.enemies.find((x) => x.uid === e.uid);
     const goes = !told ? null : does === undefined || signed.over || signed.done.includes(enemyId(e.uid)) ? "gone" as const : signed.at === enemyId(e.uid) ? "lit" as const : null;
@@ -503,7 +503,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     // While the moult is pointed at, what comes after it is all there is to see; and of several foes each shows only that and what comes as things stand.
     const across = !two || then !== null || enemies.length > 1 ? null : ((x) => (x === undefined ? null : landing(intentOf(x.intent, false), x, either.enc)))(either.enc.enemies.find((x) => x.uid === e.uid));
     const bare = (v?.block ?? enc.block) === 0;
-    const now = nowIn(e), plate = enemyPlate(turned || flips ? next : now.e, v, enc.intentsHidden, (o as Tried).counts, then ?? now.enc, phone);
+    const now = nowIn(e), plate = enemyPlate(foeShown(now.e, then), v, enc.intentsHidden, (o as Tried).counts, then ?? now.enc, phone);
     const sign = comes && does !== undefined && on !== null ? enemyPlate(does, null, on.intentsHidden, [], on, phone).intent : goes === "lit" ? fewer(plate.intent, signed.left) : plate.intent;
     return { turned: turned || flips, goes, across, bare, plate, sign, name: now.e.name };
   };
