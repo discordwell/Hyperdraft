@@ -134,7 +134,7 @@ describe("P-lamplight: the lamplight road's cards", () => {
 
   it("Light the Room counts a light built to its left this Work, not one laid to its right, and lifts nothing to its left (P-counts)", () => {
     const row = [lay(1, "pick", 0), lay(2, "lamp", 1), lay(3, "lamp", 2), lay(4, "lightroom", 3), lay(5, "pick", 5), lay(6, "lamp", 6)];
-    const { f } = workOnce(row, { place: "hall", course: hall(), foes: [{ hp: 9999 }] });
+    const { f } = workOnce(row, { place: "hall", course: { ...hall(), len: 7 }, foes: [{ hp: 9999 }] });
     // Two Lampstones and itself (A4 r2, 2026-12-18, LN442): three lights, rise(3 - 2) = a tier.
     expect([hitsBy(f.calls, 1), hitsBy(f.calls, 5)]).toEqual([[at(1)], [at(2)]]);
   });

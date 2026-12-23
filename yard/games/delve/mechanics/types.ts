@@ -511,7 +511,7 @@ export type Built = {
   readonly tier: Tier;
   /** Its first block; -1 once it stands beside the course and holds no block (`goesBeside`: a Lampstone and Temper after the Work they are set). */
   at: number;
-  /** Blocks it keeps: 1, the tuning's `spikeWidth` for a spike, 0 beside the course. */
+  /** Blocks it keeps: its card's width, 0 beside the course. */
   width: number;
   /** A wall's health; 0 for anything else. */
   health: number;

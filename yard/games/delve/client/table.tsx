@@ -19,7 +19,7 @@ import { game } from "../content/index.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { KING } from "../content/act3/index.ts";
 import { RISE } from "../content/statuses.ts";
-import { cardData } from "../mechanics/course/data.ts";
+import { cardData, cardWidth } from "../mechanics/course/data.ts";
 import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
@@ -2115,7 +2115,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const data = printed === null ? null : keptData(held, printed, c.card);
   const t = courseTuning(played);
   const def = played.content.cards[c.card];
-  const w = width ?? (def === undefined || def.type === "junk" ? 1 : data?.kind === "spike" ? t.spikeWidth : def.base.cost);
+  const w = width ?? (def === undefined ? 1 : cardWidth(def, data, t));
   // 2026-12-22 (Rebuild): the tiers it came back higher are its own metal for the fight, as the Work reads it (data.ts
   // `metalOf`).
   const back = keeps ? fightTiers(o, uid, c.card, "raised") : 0;

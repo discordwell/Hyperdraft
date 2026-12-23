@@ -286,14 +286,17 @@ export function courseOf(es: EncSim): CourseState {
 
 // ---- the row's view of the fight -----------------------------------------------------------------------------------
 
-/** A card's width on the course: its face's cost (section 11); a spike keeps the tuning's `spikeWidth`. */
+/** A width as a card's kind keeps it: a spike the tuning's `spikeWidth` at least (Light the Room's own is more, 2026-12-23). */
+const widthAs = (cost: number, data: CourseCardData | null, t: CourseTuning): number => (data?.kind === "spike" ? Math.max(cost, t.spikeWidth) : cost);
+
+/** A card's width on the course: its face's cost (section 11), as its kind keeps it. */
 export function widthOf(es: EncSim, uid: CardUid, data: CourseCardData, t: CourseTuning): number {
-  return data.kind === "spike" ? t.spikeWidth : (cardFaceOf(es.game, es.run, uid)?.cost ?? 1);
+  return widthAs(cardFaceOf(es.game, es.run, uid)?.cost ?? 1, data, t);
 }
 
 /** A card's width as its words say it: the same rule as `widthOf`, read from its definition (both faces cost the same). */
-export function cardWidth(def: CardDef, data: CourseCardData, t: CourseTuning): number {
-  return data.kind === "spike" ? t.spikeWidth : def.type === "junk" ? 1 : def.base.cost;
+export function cardWidth(def: CardDef, data: CourseCardData | null, t: CourseTuning): number {
+  return def.type === "junk" ? 1 : widthAs(def.base.cost, data, t);
 }
 
 /** The hand as the row sees it: the cards with course data, less the ones the tuning's `dead` names. */
