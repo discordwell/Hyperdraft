@@ -115,10 +115,11 @@ const Door = ({ h }: { readonly h: number }) => (
 );
 
 type Seen = { readonly fight: Fight; readonly row: number; readonly blow: number | null; readonly children?: ReactNode };
+/** Its pictures are painted with it: it goes by too fast for one that comes after. */
 function Group({ fight, row, blow, children, ...tip }: Seen & Partial<ReturnType<typeof useTip>> & { readonly role?: string; readonly "aria-label"?: string }) {
   return (
     <span {...tip} className="m-run-fight" style={{ width: fight.wide }}>
-      {fight.puts.map((p, i) => <img key={i} src={p.url} alt="" draggable={false} decoding="async" style={{ width: p.w, height: p.h, left: p.x - p.w / 2, bottom: p.up + (p.high - p.h) / 2, transform: p.bend }} />)}
+      {fight.puts.map((p, i) => <img key={i} src={p.url} alt="" draggable={false} decoding="sync" style={{ width: p.w, height: p.h, left: p.x - p.w / 2, bottom: p.up + (p.high - p.h) / 2, transform: p.bend }} />)}
       {blow !== null && <b style={{ bottom: Math.min(0.56 * row, 0.7 * Math.max(...fight.puts.map((p) => p.up + p.high))) }}>{blow}</b>}
       {children}
     </span>

@@ -80,6 +80,11 @@ describe("the last page", () => {
     alone.loadFixture(stateIn(once));
     expect(told(page(through))).not.toContain("nothing");
     expect(told(page(alone))).toEqual(told(page(through)));
+    // A run that kept its numbers but not its fights shows the numbers, and nothing at the foot.
+    const kept = stateIn(once) as unknown as { readonly run: { readonly mech: { readonly moult: { readonly tally: { bouts?: unknown } } } } };
+    delete kept.run.mech.moult.tally.bouts;
+    alone.loadFixture(kept as never);
+    expect(told(page(alone))).toEqual([...told(page(through)).slice(0, 2), "nothing"]);
   });
 
   it("goes on with a fight saved before the rules counted, and leaves out the numbers nobody has", () => {
