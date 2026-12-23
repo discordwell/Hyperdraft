@@ -1,14 +1,14 @@
 {
- "commit": "f66d3a9a56e7a0034ed4a1cc1621c097531f7367",
+ "commit": "15a980d6eea7ccc1b7b1e5b5ff31dea53b489f58",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-22T22:03:36Z",
+ "moved": "2026-12-23T01:06:42Z",
  "news": {
-  "said": "Bigger cards after a fight",
-  "at": "2026-12-22T22:03:36Z"
+  "said": "The full game: 122 cards",
+  "at": "2026-12-23T01:06:42Z"
  }
 }
