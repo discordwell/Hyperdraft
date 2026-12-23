@@ -22,7 +22,7 @@
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
 import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -1054,7 +1054,7 @@ export type Look = {
 // fight.tsx     `Fight: View<Shape>`, `fightKeys: Keys`
 // course.tsx    the course row, drawn inside the fight
 // gestures.tsx  `gestures: Gestures<Shape>`
-// bar.tsx       `TopBar` (TopBarProps)
+// frame/frame.tsx  `Frame` (FrameProps); bar.tsx says what hangs on her belt
 // grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`); hillmap.tsx the rock under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
@@ -1079,8 +1079,8 @@ export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
 /** A key the page takes (Views.keys' part for a page). */
 export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
-/** The run bar on every page: health, gold, ore carried and the deck. A page places it at `rect`. */
-export type TopBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect; };
+/** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. */
+export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size };
 
 /** The forge's offers on a page between fights (`BoardView.hub`, `RewardView.hub`): each a control with its key. */
 export type Forge = readonly HubView[];

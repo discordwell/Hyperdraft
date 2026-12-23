@@ -60,9 +60,9 @@ import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./ta
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
-import { FRAMED, WALL } from "./frame/asked.ts";
-import { Herself, hersIn } from "./frame/herself.tsx";
-import { BAR, CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SMALL, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
+import { WALL, overBelt } from "./frame/room.ts";
+import { type Hers, Herself, hersIn } from "./frame/herself.tsx";
+import { CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SMALL, SmallCard, EmptyPlace, CardForGold, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -616,6 +616,8 @@ const PACK_GAP = 10;
 const TAG_RISE = 12;
 const WORN = TAG_RISE + 2;
 const LEAVE = 44;
+/** How far the rock at the right edge stands into the page's own edge. */
+const EDGE_W = WALL.desk - 8;
 
 /** The size of the pack's cards and how many stand in a line: the largest at which all `n` stand in `room`, none wider than `most`, and at that size the most to a line. */
 export function packGrid(n: number, room: Size, most: number): { readonly cols: number; readonly size: Size } {
@@ -639,6 +641,8 @@ export type StallLayout = {
   readonly keepsakes: readonly Rect[];
   readonly crusher: Rect;
   readonly leave: { readonly x: number; readonly y: number };
+  /** Her place: the cart has hers, so she stands on the ground before it, at the page's left as ever, her plate in Leave's row. */
+  readonly her: Hers;
   /** How wide the cart and the crusher are, and the room the pack has beside them. */
   readonly stall: number;
   readonly pack: Size;
@@ -648,13 +652,13 @@ export type StallLayout = {
 
 /**
  * The page in `box`: the cart at the left, the cards that are traded for on its first shelf and what gold buys on its
- * second, each as wide as the first shelf lets it be; the crusher on the ground beside it; Leave under both; and the
+ * second, each as wide as the first shelf lets it be; the crusher on the ground beside it; she and Leave under both; and the
  * room the pack has at the right.
  */
 export function stallLayout(box: Size, n: { readonly first: number; readonly own: number; readonly keepsakes: number }): StallLayout {
   const k = CARD.h / CARD.w;
-  const w = box.w - 2 * PAD;
-  const h = box.h - BAR;
+  const w = box.w - 2 * PAD - EDGE_W;
+  const { h } = overBelt(box, "desk");
   const stall = Math.floor(0.594 * w);
   const across = Math.max(n.first, 4);
   const byWidth = (stall - 2 * POST - BESIDE - (across - 1) * WARE_GAP) / (across + WIDER);
@@ -679,6 +683,7 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   const kw = Math.floor(Math.min(cw, (inner - from - (n.keepsakes - 1) * WARE_GAP) / Math.max(1, n.keepsakes)));
   const keepsake = { w: kw, h: ware.h };
   const keepsakes = Array.from({ length: n.keepsakes }, (_, i): Rect => ({ x: x + inner - (n.keepsakes - i) * (kw + WARE_GAP) + WARE_GAP, y: y2, ...keepsake }));
+  const foot = Math.min(ground + 14, h - PAD - LEAVE), hers = hersIn({ size: box, form: "desk" }).plate, plate = { ...hers, y: foot + Math.round((LEAVE - hers.h) / 2) };
   const cell = h / ROWS;
   const up = (y: number): number => Math.round((h - y) / cell);
   return {
@@ -688,7 +693,8 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
     own,
     keepsakes,
     crusher: { x: x + inner + POST + BESIDE, y: ground - crusherSize(crusherW).h, ...crusherSize(crusherW) },
-    leave: { x: PAD, y: Math.min(ground + 14, h - PAD - LEAVE) },
+    leave: { x: plate.x + plate.w + 32, y: foot },
+    her: { feet: { x: plate.x + plate.w * 0.55, y: foot - 4 }, height: Math.min(150, foot - 4 - (y2 + ware.h + BOARD)), plate },
     stall,
     pack: { w: w - stall - ASIDE, h: h - 2 * PAD - CAPTION - WORN },
     cart: { from: Math.round((x - POST + 4) / cell), to: Math.round((x + inner + POST - 4) / cell), shelves: [up(y1 + ware.h), up(y2 + ware.h)], board: Math.round(BOARD / cell), roof: up(top), hem: up(y1 - 2), ground: up(ground) },
@@ -732,7 +738,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const lift = useLift(props, s, o);
   const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const l = stallLayout(FRAMED ? { ...props.box.size, w: props.box.size.w - WALL.desk + 8 } : props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+  const l = stallLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+  const page = overBelt(props.box.size, "desk");
   const grid = packGrid(s.pack.length, l.pack, l.ware.w);
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
@@ -741,13 +748,13 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const unlit: CSSProperties = { transition: EASE, ...(held === null ? {} : DARK) };
   // A drag begun beside a card picks out no words of the page (seen 2026-12-22).
   return (
-    <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none", ...(FRAMED ? { paddingRight: PAD + WALL.desk - 8 } : {}) }}>
+    <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none", paddingRight: PAD + EDGE_W }} her={null}>
       <WaresComeUp />
       <RoadsideStall place={placeOfAct(o.run.act)} cart={l.cart} />
-      <Slot cart={l.cart} h={props.box.size.h - BAR} />
+      <Slot cart={l.cart} h={page.h} />
       <HandedOver paid={props.model.paid ?? null} o={props.o} />
       <div {...shut} style={{ position: "absolute", inset: 0 }}>
-        <UnderCart cart={l.cart} h={props.box.size.h - BAR} />
+        <UnderCart cart={l.cart} h={page.h} />
         <div data-zone="shop" {...OFFERS}>
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} style={placed(l.first[i]!)}>
@@ -781,8 +788,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           </div>
         )}
         <Crusher s={s} held={held} gone={props.model.removed ?? null} o={o} r={l.crusher} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
-        {FRAMED && <Herself model={props.model} feet={{ x: hersIn(props.box).feet.x - 14, y: 806 }} plate={{ ...hersIn(props.box).plate, y: 814 }} h={150} phone={false} />}
-        <div className="row" style={{ position: "absolute", left: FRAMED ? 330 : l.leave.x, top: FRAMED ? 810 : l.leave.y, gap: 16 }}>
+        <Herself model={props.model} hers={l.her} plateOnly={l.her.height < 90} phone={false} />
+        <div className="row" style={{ position: "absolute", left: l.leave.x, top: l.leave.y, gap: 16 }}>
           {s.leave !== null && (
             <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip}>
               Leave

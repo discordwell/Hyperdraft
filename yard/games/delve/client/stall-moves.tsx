@@ -114,24 +114,22 @@ type Mouth = { readonly x: number; readonly y: number; readonly w: number };
 type Paid = { readonly things: readonly Going[]; readonly slot: Element; readonly to: Box };
 
 const middle = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
-/** How large a coin is drawn on the run bar, and how much of the slot's width a card and a coin take. */
+/** How large a coin is as it leaves her purse, and how much of the slot's width a card and a coin take. */
 const COIN = 18, FILLS = { card: 0.8, coin: 0.5 } as const;
 
 /**
  * What a step at the stall paid, on its way (2026-12-23, as asked: "the card given goes into the honesty box ..., the ware
  * comes off its place to your pack, the empty place is left standing empty"; "gold paid: coins into the box, and the bar's
- * gold runs down"; "the crusher: takes the card"). gave.tsx draws the ware's way, bar.tsx the gold's.
+ * gold runs down"; "the crusher: takes the card"). gave.tsx draws the ware's way, frame/frame.tsx the gold's.
  */
 export function HandedOver(props: { readonly paid: PaidNow | null; readonly o: DelveObs }) {
   const { paid, o } = props;
   const pace = usePace();
   const [going, set] = useState<Paid | null>(null);
   const then = (was: Stood): void => {
-    const host = wholePage(), slot = document.querySelector("[data-slot]"), count = document.querySelector(`[data-region="run-bar"] [data-value-of="${VALUE.gold}"]`);
+    const host = wholePage(), slot = document.querySelector("[data-slot]"), purse = document.querySelector("[data-purse]");
     if (host === null || slot === null || paid === null || pace === 0 || typeof host.animate !== "function") return;
     const boxOf = boxIn(host), { card, gold } = paid;
-    // Gold leaves from the bar's own coin, so that its number can be read as it runs down.
-    const purse = count?.previousElementSibling ?? count;
     closeUp(was.pack, boxOf, pace);
     const things: Going[] = [];
     if (card !== null && was.gave !== null) {

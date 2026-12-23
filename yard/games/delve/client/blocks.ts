@@ -60,7 +60,7 @@ ${LIVE}:active { translate: 0 ${DOWN}px; box-shadow: inset 0 calc(${DOWN - 1}px 
 ${SHEETS} { background: var(--board) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 ${SHEETS}:not([data-form="phone"] *) { margin: auto; width: fit-content; height: fit-content; max-height: calc(100% - 88px); background: transparent !important; }
 ${SHEETS}:not([data-form="phone"] *)::before { content: ""; position: absolute; z-index: -1; inset: -100vmax; background: color-mix(in srgb, var(--ground) 60%, transparent); }
-/* The run bar over the page takes a press all the while. */
+/* Her belt takes a press all the while. */
 [data-stone]:not([data-form="phone"] *):has(${SHEETS}) { clip-path: inset(0); }
 ${SHEETS}:not([data-form="phone"] *)::after { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--board); border: var(--stroke) solid var(--ink); box-shadow: ${CUT}; }
 `;

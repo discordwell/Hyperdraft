@@ -57,7 +57,7 @@ import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
 import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout } from "./phone/fight.tsx";
-import { BELT, FRAMED, LIP, WALL } from "./frame/asked.ts";
+import { BELT, LIP, WALL } from "./frame/room.ts";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -141,7 +141,6 @@ export type CourseBox = {
 
 export type FightLayout = {
   readonly size: Size;
-  readonly bar: Rect;
   readonly stage: Rect;
   /** Where the figures' feet stand, in the design box. */
   readonly ground: number;
@@ -175,10 +174,6 @@ const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 /** The page's edge, and the gaps between its parts. */
 export const EDGE = 16;
-const BAR_H = FRAMED ? 0 : 36;
-/** What her belt takes of the foot, and the rock of the right edge (frame/asked.ts). */
-const FOOT_H = FRAMED ? BELT.desk : 0;
-const SIDE_W = FRAMED ? WALL.desk : 0;
 const BLOCK_GAP = 6;
 const BESIDE_W = 56;
 const PLATE_H = 66;
@@ -315,13 +310,12 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const { w: W, h: H } = box.size;
   const fx = clamp01((W - 1024) / 416);
   const fy = clamp01((H - 768) / 132);
-  const bar: Rect = FRAMED ? { x: 0, y: H - FOOT_H, w: W, h: FOOT_H } : { x: 0, y: 0, w: W, h: BAR_H };
   // The hand's band. With Names on a card is drawn at its widest at every size, so a line holds a mark's name beside
   // another's (G2 r2, LN191: at 96 px, Chisel's, the Cairn's, Drive Home's and Set a Prop's two marks and their names
   // took two lines, and Temper's and Raise the Fold's three and four, so their pictures gave the words their height).
   const card = handCardOf(W, H, names);
   // The cards stand with their feet in the ground at the band's foot.
-  const bandTop = H - FOOT_H - LIP.desk + 2 - card.h - HAND_OVER;
+  const bandTop = H - BELT.desk - LIP.desk + 2 - card.h - HAND_OVER;
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
@@ -329,7 +323,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // The blocks that `span` of them and the den after them may have, short of `right`.
   const sized = (span: number, right: number): number => (right - workGap - courseX - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
   const span = cap > 0 ? cap : COURSE_SPAN;
-  const right = W - Math.max(EDGE, SIDE_W + 12);
+  const right = W - WALL.desk - 12;
   const fullBlock = Math.floor(Math.min(sized(span, right - workW), lerp(96, 112, fy)));
   const workX = courseX + span * (fullBlock + BLOCK_GAP) + denW(fullBlock) + workGap;
   const block = len <= span ? fullBlock : Math.floor(sized(len, workX));
@@ -357,10 +351,10 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // and its number fell under the plate, in ink that could not be read on the dark ground).
   const plateH = PLATE_H + (names ? NAMES_ROOM : 0);
   const plateTop = courseTop - 6 - plateH;
-  const stage: Rect = { x: 0, y: BAR_H, w: W, h: plateTop - BAR_H };
+  const stage: Rect = { x: 0, y: 0, w: W, h: plateTop };
   // Leave a row of visible paving in front of every pair of boots.
   const ground = plateTop - Math.round(stage.h * .083);
-  const room = ground - BAR_H;
+  const room = ground;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
     feet: { x, y: ground },
@@ -370,7 +364,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   });
   // Past the light: the stage's right edge.
   const rimW = Math.round(Math.max(W * 0.085, RIM_MIN));
-  const rim: Rect = { x: W - Math.max(EDGE, SIDE_W + 4) - rimW, y: BAR_H, w: rimW, h: ground - BAR_H };
+  const rim: Rect = { x: W - WALL.desk - 4 - rimW, y: 0, w: rimW, h: ground };
   // Wren stands over the course's start; the foes share the stage's right part, each in a place of its own across it,
   // inside the rim. A foe stands at a person's height unless its figure is too wide for its place: then it is as tall
   // as its place lets it be, a little wider than the place, so a pack reads as a pack and never as one beast. A place is
@@ -429,10 +423,9 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   });
   const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined === true && names ? TOLD_LINE_H : 0));
   // The hand has the band's whole width, for a card is as wide as its blocks.
-  const hand: Rect = { x: 10, y: bandTop + HAND_OVER, w: W - SIDE_W - (SIDE_W === 0 ? 20 : 18), h: card.h };
+  const hand: Rect = { x: 10, y: bandTop + HAND_OVER, w: W - WALL.desk - 18, h: card.h };
   return {
     size: box.size,
-    bar,
     stage,
     ground,
     bandTop,

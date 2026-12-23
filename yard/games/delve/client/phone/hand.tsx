@@ -30,6 +30,7 @@ import { LeftChips, LitRing, litDelay } from "../left.tsx";
 import type { Faced } from "../table.tsx";
 import { faceFor } from "../table.tsx";
 import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { LIP } from "../frame/room.ts";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { TAB_PAD_Y, phoneHandSlots, tabTrack } from "./fight.tsx";
 import { TAP, lineH } from "./rect.tsx";
@@ -274,8 +275,9 @@ export function PhonePiles(props: { readonly r: Rect; readonly draw: number | nu
         if (kind !== "touch" && props.draw !== null && props.draw > 0) props.openDraw();
       }}
       className="display"
-      style={{ ...at(props.r), display: "grid", gridTemplateRows: "1fr 1fr", alignItems: "center", justifyItems: "start", fontSize: 13, lineHeight: 1, borderRadius: 6, background: "color-mix(in srgb, var(--plate) 70%, transparent)", color: "var(--on-plate)", padding: "2px 4px", boxSizing: "border-box", zIndex: "var(--z-live)" }}
+      style={{ ...at(props.r), display: "grid", gridTemplateRows: "1fr 1fr", alignItems: "center", justifyItems: "start", fontSize: 13, lineHeight: 1, borderRadius: 6, background: "color-mix(in srgb, var(--plate) 70%, transparent)", color: "var(--on-plate)", padding: `${LIP.phone}px 4px 2px`, boxSizing: "border-box", zIndex: "var(--z-live)" }}
     >
+      {/* They lie on her belt: the stone the cards stand in is over the first of what is pressed. */}
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
         <Glyph name="draw" size={16} />
         <span data-value-of={VALUE.draw}>{n(props.draw)}</span>

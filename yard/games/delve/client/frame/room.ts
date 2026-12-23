@@ -1,0 +1,24 @@
+// What Delve!'s own frame takes of a page: her belt along the foot, the rock's layers at the right edge with the two loose
+// stones over them, and the stone her cards stand in (2026-12-23, as asked: no strip on top, "her belt" along the foot).
+
+import type { Size } from "../../../../packages/shell/src/game.ts";
+
+type Form = "desk" | "phone";
+/** How high her belt lies along the page's foot. On a phone the stone over it makes up a finger's height with it. */
+export const BELT = { desk: 32, phone: 34 } as const;
+/** The stone seen under the cards' feet over the belt: about 10 px of it (as asked, 2026-12-23). */
+export const LIP = { desk: 12, phone: 10 } as const;
+/** How far the rock at the right edge stands into the page. */
+export const WALL = { desk: 48, phone: 20 } as const;
+/** The two stones at the top of that rock, each. On a phone what is pressed of the rock reaches as far left as they do (as asked, 2026-12-23). */
+export const STONE = { desk: { w: 48, h: 38 }, phone: { w: 44, h: 44 } } as const;
+
+/** A phone's piles lie on the belt beside the pack (../phone/fight.tsx `phoneFightLayout`): how wide, and how far from the page's right edge. */
+export const PILES_ON_BELT = { w: 48, right: 74 } as const;
+/** How wide she and her plate are on a phone's page with things across it: the crusher's own width at the stall (../phone/pages.tsx `TAKE_OUT_W`). */
+export const NARROW = 90;
+
+/** What a phone's page may stand its things in: over the belt and its stone, left of the two stones. The pages keep an edge of their own round them (phone/rect.tsx `SIDE`, `FOOT`). */
+export const phoneRoom = (s: Size): Size => ({ w: s.w - STONE.phone.w + 10, h: s.h - BELT.phone - LIP.phone + 4 });
+/** What a page has over her belt, its whole width. */
+export const overBelt = (s: Size, form: Form): Size => ({ w: s.w, h: s.h - BELT[form] });

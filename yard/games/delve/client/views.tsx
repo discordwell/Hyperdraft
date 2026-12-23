@@ -23,7 +23,7 @@ import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement, memo, useEffect, useMemo, useRef, useState } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
-import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, GameClient, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
@@ -52,9 +52,10 @@ import { PLACE_NAMES } from "../content/fights.ts";
 import { HARD_SAYS } from "../content/second.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
-import { BELT, FRAMED, WALL } from "./frame/asked.ts";
-import { Herself, hersIn } from "./frame/herself.tsx";
-import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
+import { BELT, LIP, WALL, overBelt } from "./frame/room.ts";
+import { Herself, besideHer, hersIn, inCorner, narrowIn } from "./frame/herself.tsx";
+import { OreCount, kitDoes, metalInk, metalName } from "./bar.tsx";
+import { Frame } from "./frame/frame.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
@@ -94,13 +95,10 @@ import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
 import { DARK_DOES, HAND_WIDEST, darkLine, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader, inFrame } from "./phone/views.tsx";
-import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader } from "./phone/views.tsx";
 
 type Props = ViewProps<Shape>;
 
-/** The run bar's height, on every page. */
-export const BAR = 36;
 export const PAD = 16;
 export const CARD = { w: 152, h: 212 } as const;
 
@@ -834,32 +832,41 @@ export function Leftover(props: { readonly legal: readonly Legal<Shape>[] }) {
 
 // ---- the pages ------------------------------------------------------------------------------------------------
 
-/** A page: the run bar across the top, the body under it. */
-export function Page(props: Props & { readonly region: string; readonly body?: CSSProperties; readonly children: ReactNode }) {
-  const { w } = props.box.size;
-  // On a phone the run bar stands a finger's height (the shell's PHONE.bar), and the page under it.
-  const bar = props.box.form === "phone" ? PHONE.bar : BAR;
+/** Her on a page: where she stands and in what, or only her plate; `null` where the page has both of its own. */
+export type OnPage = Partial<Omit<Parameters<typeof Herself>[0], "model" | "phone">> | null;
+
+/** A page: its body over her belt, she at her place in it with her health, and her frame round it. */
+export function Page(props: Props & { readonly region: string; readonly body?: CSSProperties; readonly her?: OnPage; readonly children: ReactNode }) {
+  const { her = {}, box } = props, form = box.form ?? "desk", phone = form === "phone";
   return (
     <>
-      <TopBar model={props.model} send={props.send} rect={{ x: 0, y: FRAMED ? props.box.size.h - BELT.desk : 0, w, h: FRAMED ? BELT.desk : bar }} />
-      <div data-region={props.region} {...stoneOn(props.model)} className="col" style={{ position: "absolute", left: 0, right: 0, top: FRAMED ? 0 : bar, bottom: FRAMED ? BELT.desk : 0, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", ...props.body }}>
+      <div data-region={props.region} {...stoneOn(props.model)} className="col" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: BELT[form], alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, paddingRight: PAD + WALL[form], boxSizing: "border-box", ...props.body }}>
         {props.children}
+        {her !== null && <Herself model={props.model} hers={phone ? narrowIn(box) : hersIn(box)} phone={phone} {...her} />}
       </div>
+      <Frame model={props.model} send={props.send} size={box.size} />
     </>
   );
+}
+
+/** The sides of a page whose one board, `wide`, stands in its middle: past her where the middle has no room beside her for it. */
+function pastHer(box: Box, wide: number): CSSProperties {
+  const { from, to } = besideHer(box);
+  return (box.size.w - wide) / 2 >= from ? {} : { paddingLeft: from, paddingRight: box.size.w - to };
 }
 
 /** The narrowest the act's map is drawn beside the forge: under it, the forge keeps one column. */
 const MAP_LEAST = 520;
 
+type Box = Pick<DesignBox, "size" | "form">;
 /**
- * The forge's columns on the run page, the room it keeps at the page's right (two while the map keeps its least width, else
- * one), and the most its tiles stand tall under its line before they scroll, so its slab never leaves the page.
+ * The forge's columns on the run page, the room it keeps at the page's right with the rock's edge there (two while the map
+ * keeps its least width, else one), and the most its tiles stand tall under its line before they scroll, so its slab never leaves the page.
  */
-export function runForge(room: Size): { readonly cols: number; readonly clear: number; readonly maxH: number } {
-  const clear = (cols: number): number => forgeWidth(cols) + 2 * RUN_SLAB + 2 * PAD;
-  const cols = room.w - clear(FORGE_COLS.run) - PAD >= MAP_LEAST ? FORGE_COLS.run : 1;
-  return { cols, clear: clear(cols), maxH: room.h - 2 * PAD - 2 * RUN_SLAB - FORGE_HEAD };
+export function runForge(box: Box): { readonly cols: number; readonly clear: number; readonly maxH: number } {
+  const { from, to } = besideHer(box), clear = (cols: number): number => box.size.w - to + forgeWidth(cols) + 2 * RUN_SLAB + PAD;
+  const cols = box.size.w - clear(FORGE_COLS.run) - from >= MAP_LEAST ? FORGE_COLS.run : 1;
+  return { cols, clear: clear(cols), maxH: overBelt(box.size, "desk").h - 2 * PAD - 2 * RUN_SLAB - FORGE_HEAD };
 }
 
 /** The padding of the slabs the run page's words and forge stand on over the rock. */
@@ -872,10 +879,10 @@ const RUN_HEAD = 74;
  */
 export const ON_SLAB: CSSProperties = { ...BOARD, padding: RUN_SLAB };
 
-/** Where the act's rooms lie on the run page: under the place's name, left of the forge, inside the page's padding. */
-export function mapBox(room: Size): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
-  const f = runForge(room);
-  return { x: PAD, y: RUN_HEAD, w: Math.max(1, room.w - f.clear - PAD), h: Math.max(1, room.h - RUN_HEAD - PAD) };
+/** Where the act's rooms lie on the run page: under the place's name, past her plate, left of the forge, inside the page's padding. */
+export function mapBox(box: Box): Rect {
+  const { from } = besideHer(box);
+  return { x: from, y: RUN_HEAD, w: Math.max(1, box.size.w - runForge(box).clear - from), h: Math.max(1, overBelt(box.size, "desk").h - RUN_HEAD - PAD) };
 }
 
 /**
@@ -888,20 +895,15 @@ function Run(props: Props) {
   const { layer, stops, tiles, rest } = runParts(props.model), walk = useWalk(props.model.walk);
   if (o === null) return <Page {...props} region="run">{null}</Page>;
   const act = o.inner.run.act;
-  const { w, h } = props.box.size;
-  const room = { w, h: h - BAR };
-  // With her frame the rock at the right edge takes its part, and she stands at the left where she stands in a fight.
-  const hers = FRAMED ? hersIn(props.box) : null, edge = FRAMED ? WALL.desk - 6 : 0;
-  const f = runForge(room);
+  const room = overBelt(props.box.size, "desk"), f = runForge(props.box);
   const grid = forgeGrid(o, tiles, props.model.raised, f.cols, f.maxH);
-  const all = mapBox(room), from = hers === null ? 0 : hers.plate.x + hers.plate.w, box = { ...all, x: all.x + from, w: all.w - from - edge }, { map } = layer, places = map === undefined ? null : deskPlaces(map, box);
+  const box = mapBox(props.box), { map } = layer, places = map === undefined ? null : deskPlaces(map, box);
   return (
-    <Page {...props} region="run" body={{ padding: 0 }}>
+    <Page {...props} region="run" body={{ padding: 0 }} her={{ place: { act, top: 85 } }}>
       {map !== undefined && places !== null && <HillPicture map={map} open={stops} act={act} dug={o.dug ?? []} heads={o.heads} places={places} room={room} form="desk" walk={walk} />}
-      {hers !== null && <Herself model={props.model} feet={hers.feet} plate={hers.plate} h={hers.height} place={{ act, top: 85 }} phone={false} />}
       <RunHead o={o.inner} x={box.x + box.w / 2} />
       {map !== undefined && places !== null && <ActMap map={map} place={placeOfAct(o.inner.run.act)} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
-      <div style={{ position: "absolute", right: PAD + edge, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
+      <div style={{ position: "absolute", right: room.w - besideHer(props.box).to, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge grid={grid} o={o} short={forgeShort(o)} />
         </div>
@@ -920,7 +922,7 @@ function Run(props: Props) {
  * The place's name on a slab over the map, what the digging is for its tooltip (T7 r9 p1 fixer, 2026-12-11,
  * looker-first-timer F7, put the line on the page it is done). G2 (2026-12-12, L60): the line stood at rest under the
  * name, seven of the run page's 31 words where its budget is 24, saying what the map under it shows. A rest just taken
- * is said on the run bar, on whatever page it went on to (bar.tsx `Rested`).
+ * is said by her plate, on whatever page it went on to (frame/herself.tsx `Rested`).
  */
 export function RunHead(props: { readonly o: Observation; readonly x: number }) {
   const place = PLACE_NAMES[placeOfAct(props.o.run.act)];
@@ -1001,7 +1003,7 @@ const SLAB_MOST = 200;
  * every mark of the page it was is here, each where the thing it does is.
  */
 function WonReward(props: Props & { readonly o: DelveObs }) {
-  const { model: m, o } = props, { size } = props.box, { w, h } = size;
+  const { model: m, o } = props, { size } = props.box, { w, h } = size, room = overBelt(size, "desk");
   const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(m);
   const skips = skipWords(o, relics.length), skipTip = useTip(skips.card), leaveTip = useTip(skips.relics);
   const n = cards.length || relics.length, pairBox = deskPair(w), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
@@ -1010,34 +1012,32 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   const places = useMemo(() => wonPlaces({ w, h }, fell, { n, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pairBox.size : CARD, most: wide, dig: o.face !== undefined, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw))) }), [w, h, fell?.enemy, fell?.i, fell?.of, n, relics.map((r) => r.relic).join(), wide, pairs, o.face === undefined]);
   const raising = raisingIn(m), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(true);
-  useWayOut(wonWay(places, size, BAR));
+  useWayOut(wonWay(places, room));
   const next = o.next ?? null, healed = m.healed ?? 0, paid = o.paid ?? null, gained = m.gained ?? null, dug = dugOre(gained, paid), way = skip ?? leave;
   // Her pack's tiles lie on the ledge only while there is ore for one, and while one just raised is seen there.
   const raises = forge.length > 0 || m.raised !== null, cols = Math.floor((w - 2 * PAD + 10) / (TILE.w + 10));
   // More rows than the ledge holds stand up over it, and it with them; what a raise adds scrolls rather than move a tile.
-  const { pit } = places, clear = (pit === null ? places.lies.y : pit.y + pit.h) + 8, opened = raises ? forgeGrid(o, tiles, m.raised, cols, h - BAR - clear - 16, 0, LEDGE_TILE) : null;
-  const ledge = opened === null ? places.ledge : Math.min(places.ledge, h - BAR - (opened.h - opened.grew) - 16), grid = opened === null ? null : { ...opened, h: Math.min(opened.h, h - BAR - ledge - 16) };
-  const marks = { x: pit === null ? Math.max(places.from * places.unit, (places.plate?.x ?? 0) + (places.plate?.w ?? 0) + 24) : pit.x + pit.w + 24, y: pit?.y ?? places.plate?.y ?? places.lies.y };
+  const { pit } = places, clear = (pit === null ? places.lies.y : pit.y + pit.h) + 8, opened = raises ? forgeGrid(o, tiles, m.raised, cols, room.h - clear - 16, 0, LEDGE_TILE) : null;
+  const ledge = opened === null ? places.ledge : Math.min(places.ledge, room.h - (opened.h - opened.grew) - 16), grid = opened === null ? null : { ...opened, h: Math.min(opened.h, room.h - ledge - 16) };
+  const marks = { x: pit === null ? Math.max(places.from * places.unit, places.plate.x + places.plate.w + 24) : pit.x + pit.w + 24, y: pit?.y ?? places.plate.y };
   return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", display: "block", padding: 0 }}>
-      <WonPlace model={m} size={size} bar={BAR} places={ledge === places.ledge ? places : { ...places, ledge }} face={o.face} strikes={strikes} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} />
+    <Page {...props} region="reward" body={{ isolation: "isolate", display: "block", padding: 0 }} her={null}>
+      <WonPlace model={m} size={room} places={ledge === places.ledge ? places : { ...places, ledge }} face={o.face} strikes={strikes} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} />
       <RoomOpens stays />
       <Taken model={m} />
-      {places.plate !== null && (
-        <HerPlate r={places.plate} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed}>
-          {(healed > 0 || (gained?.gold ?? 0) > 0 || dug.length > 0 || paid !== null) && (
-            <span className="row" style={{ gap: "2px 12px", flexWrap: "wrap" }}>
-              {healed > 0 && <Gain glyph="health" n={healed} size={20} font="var(--fs-lg)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
-              {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={20} font="var(--fs-lg)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
-              {dug.map((x) => (
-                <Gain key={x.metal} glyph="ore" n={x.n} size={20} font="var(--fs-lg)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
-              ))}
-              {paid !== null && <Gain glyph="ore" n={paid.n} size={20} font="var(--fs-lg)" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
-            </span>
-          )}
-        </HerPlate>
-      )}
-      <div data-tip-clear="" className="col" style={{ position: "absolute", left: marks.x, top: marks.y, right: PAD, alignItems: "flex-start", gap: 8, pointerEvents: "none" }}>
+      <HerPlate r={places.plate} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed}>
+        {(healed > 0 || (gained?.gold ?? 0) > 0 || dug.length > 0 || paid !== null) && (
+          <span className="row" style={{ gap: "2px 12px", flexWrap: "wrap" }}>
+            {healed > 0 && <Gain glyph="health" n={healed} size={20} font="var(--fs-lg)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
+            {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={20} font="var(--fs-lg)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
+            {dug.map((x) => (
+              <Gain key={x.metal} glyph="ore" n={x.n} size={20} font="var(--fs-lg)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
+            ))}
+            {paid !== null && <Gain glyph="ore" n={paid.n} size={20} font="var(--fs-lg)" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />}
+          </span>
+        )}
+      </HerPlate>
+      <div data-tip-clear="" className="col" style={{ position: "absolute", left: marks.x, top: marks.y, right: w - besideHer(props.box).to, alignItems: "flex-start", gap: 8, pointerEvents: "none" }}>
         {o.face === undefined && o.atBoss !== undefined && (
           <span style={{ ...ON_PLATE, pointerEvents: "auto" }}>
             <WaitsAhead at={o.atBoss} h={WON_H} />
@@ -1083,12 +1083,12 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
         </div>
       )}
       {next !== null && (
-        <span style={{ ...ON_PLATE, position: "absolute", right: PAD, top: Math.max(8, places.way.y - 48), maxWidth: w - PAD - 24 - ((places.offers.at(-1)?.x ?? 0) + (places.offers.at(-1)?.w ?? 0)) }}>
+        <span style={{ ...ON_PLATE, position: "absolute", right: w - besideHer(props.box).to, top: Math.max(8, places.way.y - 48), maxWidth: besideHer(props.box).to - 24 - ((places.offers.at(-1)?.x ?? 0) + (places.offers.at(-1)?.w ?? 0)) }}>
           <NextFight next={next} />
         </span>
       )}
       {way !== null && <WayOn r={places.way} k={way} tip={skip !== null ? skipTip : leaveTip} />}
-      {grid !== null && <Forge grid={grid} bare o={o} top={ledge + 8} stone={wonStone(places, BAR)} />}
+      {grid !== null && <Forge grid={grid} bare o={o} top={ledge + 8} stone={wonStone(places)} />}
     </Page>
   );
 }
@@ -1104,6 +1104,9 @@ function OpeningReward(props: Props) {
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
   const pairBox = deskPair(w);
+  // The offers stand beside her as large as they are; a window too narrow for that has her plate over them.
+  const { from, to } = besideHer(props.box), wide = cards.some((c) => c.partner !== null) ? pairBox.size.w : cards.length > 0 ? CARD.w : offerWidth(relics.length), n = Math.max(cards.length, relics.length);
+  const beside = to - from >= n * wide + (n - 1) * 18;
   const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : CARD.h;
   const next = o.next ?? null;
   // Before the first fight, with nothing to raise, the forge says nothing.
@@ -1111,9 +1114,9 @@ function OpeningReward(props: Props) {
   // What the forge's rows may take: the page under the bar, less the heading, the cards or the relics, the skip, the
   // forge's mark and the gaps.
   const over = [WON_H, ...(next === null ? [] : [NEXT_H]), ...(cards.length > 0 ? [28, cardsH] : []), ...(relics.length > 0 ? [RELIC_H] : []), ...(skip !== null || leave !== null ? [SKIP_H] : []), ...(rest.length > 0 ? [40] : [])].reduce((a, x) => a + x + 16, 0);
-  const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BAR - PAD - FORGE_HEAD - (PAD + over));
+  const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, h - BELT.desk - PAD - FORGE_HEAD - (PAD + over));
   return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD + (forged ? grid.grew : 0), justifyContent: "flex-start" }}>
+    <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD + (forged ? grid.grew : 0), paddingLeft: beside ? from : PAD, paddingRight: w - to, justifyContent: "flex-start" }} her={beside ? {} : inCorner(hersIn(props.box), PAD)}>
       {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
       <Garden />
       <Taken model={props.model} />
@@ -1221,12 +1224,12 @@ export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => {
   return `Act ${act}${row === undefined ? "" : `, stop ${row + 1}`}, ${hp} health`;
 };
 
-/** A picture filling the page under the bar, behind what the page draws on it. */
+/** A picture filling the page over her belt, behind what the page draws on it. */
 export function Backdrop(props: { readonly artKey: string; readonly box: Props["box"] }) {
   const { w, h } = props.box.size;
   return (
     <div aria-hidden="true" data-region="backdrop" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      <Art artKey={props.artKey} w={w} h={h - BAR} fit="cover" />
+      <Art artKey={props.artKey} w={w} h={h - BELT[props.box.form ?? "desk"]} fit="cover" />
     </div>
   );
 }
@@ -1246,9 +1249,9 @@ function useLastDig(o: DelveObs | null, box: Props["box"]) {
   // The wager a run lost in Act 3 laid out (the coordinator, 2026-12-23): over the way to the next run with none, which
   // stays first and waits for nothing. It is set down there once, a moment after the page.
   const freshDeal = useFreshDeal(), fresh = setOut === null ? freshDeal : null, laid = offer || fresh !== null;
-  const { size } = box, form = box.form ?? "desk";
+  const { size } = box, form = box.form ?? "desk", page = overBelt(size, form);
   const dug = o === null ? null : dugOf(o), reached = won ? ACTS - 1 : (dug?.hollows.at(-1)?.act ?? (o?.inner.run.act ?? 1) - 1);
-  const room = digRoom({ w: size.w, h: size.h - (form === "phone" ? PHONE.bar : BAR) }, form, reached, laid);
+  const room = digRoom(page, besideHer({ size, form }).from, form, reached, laid);
   return { won, setOut, offer, fresh, laid, dug, room, measure: useDigFrame(room, form, reached) };
 }
 
@@ -1320,10 +1323,12 @@ function Ending(props: Props) {
       {words}
     </h1>
   );
-  const slab: CSSProperties = { ...ON_SLAB, padding: phone ? 10 : "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 8 : 24, maxWidth: "min(96%, 1040px)", boxSizing: "border-box", position: "relative" };
+  const slab: CSSProperties = { ...ON_SLAB, padding: phone ? 10 : "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 8 : 24, maxWidth: "min(100%, 1040px)", boxSizing: "border-box", position: "relative" };
+  // Her plate stands where it stands in a fight, and the page's own things past it.
+  const past = besideHer(props.box), pastPlate: CSSProperties = { paddingLeft: past.from, paddingRight: size.w - past.to };
   if (won && m.credits === true)
     return (
-      <Page {...props} region="ending" body={{ gap: 28 }}>
+      <Page {...props} region="ending" body={pastPlate} her={{ plateOnly: true }}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div data-ending="credits" style={slab}>
           {heading(store.game.words.title)}
@@ -1370,7 +1375,7 @@ function Ending(props: Props) {
   const ending = { "data-ending": won ? "won" : "lost" } as const;
   if (dug === null || room === null || measure === null)
     return (
-      <Page {...props} region="ending" body={{ gap: 28 }}>
+      <Page {...props} region="ending" body={pastPlate} her={{ plateOnly: true }}>
         <Backdrop artKey={HOUSE_ART} box={props.box} />
         <div {...ending} data-low="" style={slab}>
           {words}
@@ -1382,12 +1387,12 @@ function Ending(props: Props) {
     );
   const rock = WAYS_H[form] - (phone ? 4 : 8);
   return (
-    <Page {...props} region="ending" body={{ padding: 0, gap: 0 }}>
+    <Page {...props} region="ending" body={{ padding: 0, gap: 0 }} her={{ plateOnly: true }}>
       <div {...ending} style={{ position: "absolute", inset: 0 }}>
         <DigPicture dug={dug} {...measure} />
         <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: room.sky * (phone ? (laid ? 0.92 : 0.8) : 0.78), display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
-        <div style={{ position: "absolute", left: 8, right: 8, bottom: 0, height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
-        {deals({ position: "absolute", left: "4%", right: "4%", bottom: rock, height: DEALS_H[form] })}
+        <div style={{ position: "absolute", left: 8, right: 8 + WALL[form], bottom: LIP[form], height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
+        {deals({ position: "absolute", left: phone ? past.from : "4%", right: "4%", bottom: LIP[form] + rock, height: DEALS_H[form] })}
         <DigSpots o={o} {...measure} form={form} />
       </div>
     </Page>
@@ -1678,7 +1683,7 @@ function EventPage(props: Props) {
   if (o === null || ev === undefined) return <Page {...props} region="event">{null}</Page>;
   if (ev.dig !== undefined)
     return (
-      <Page {...props} region="event">
+      <Page {...props} region="event" her={{ plateOnly: true }}>
         <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} />
       </Page>
     );
@@ -1686,13 +1691,12 @@ function EventPage(props: Props) {
   const keyOf = (payload: string): ActionKey | null => mech.find((x) => x.payload === payload)?.key ?? null;
   const on = keyOf(GO_ON);
   const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
-  const stop = stopOf(ev.id);
+  const stop = stopOf(ev.id), place = { act: o.inner.run.act, deep: overBelt(props.box.size, "desk").h - hersIn(props.box).feet.y + 6 };
   if (stop !== null) {
-    const { w, h } = props.box.size;
     const rest = leftOver(legal, drawn);
     return (
-      <Page {...props} region="event" body={{ padding: 0, isolation: "isolate" }}>
-        <EventPlace stop={stop} ev={ev} o={o} healed={props.model.healed ?? 0} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={{ w, h: h - BAR }} form="desk" keyOf={keyOf} on={on}>
+      <Page {...props} region="event" body={{ padding: 0, isolation: "isolate" }} her={{ place }}>
+        <EventPlace stop={stop} ev={ev} o={o} healed={props.model.healed ?? 0} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={overBelt(props.box.size, "desk")} free={besideHer(props.box)} form="desk" keyOf={keyOf} on={on}>
           {rest.length > 0 && (
             <div style={{ position: "absolute", left: PAD, top: PAD }}>
               <Leftover legal={rest} />
@@ -1703,7 +1707,7 @@ function EventPage(props: Props) {
     );
   }
   return (
-    <Page {...props} region="event">
+    <Page {...props} region="event" body={pastHer(props.box, 704)} her={{ place }}>
       <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
       <div className="col" style={{ ...ON_SLAB, position: "relative", alignItems: "center", gap: 14, padding: "20px 32px 24px", width: "min(704px, 100%)", boxSizing: "border-box" }}>
         <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
@@ -1831,12 +1835,12 @@ export const views: Views<Shape> = {
   // its palette, with the shell's own choice of Regular or Hard over it.
   // 2026-12-23, as asked: it "says in a line of its own what Hard does, without pointing at anything", whichever is picked.
   newRun: ({ box }) => <AtTheEntrance size={box.size}><NewRun /><p data-region="hard-says"><b>HARD</b> {HARD_SAYS}</p></AtTheEntrance>,
-  run: byForm(Run, inFrame(PhoneRun)),
+  run: byForm(Run, PhoneRun),
   layer: layerOf,
   fight: byForm(FightPage, FightPage),
-  reward: byForm(Reward, inFrame(PhoneReward)),
-  rest: byForm(Rest, inFrame(PhoneRest)),
-  services: { fence: byForm(Trader, inFrame(PhoneTrader)), event: byForm(EventPage, inFrame(PhoneEvent)) },
+  reward: byForm(Reward, PhoneReward),
+  rest: byForm(Rest, PhoneRest),
+  services: { fence: byForm(Trader, PhoneTrader), event: byForm(EventPage, PhoneEvent) },
   ending: Ending,
   deals: DEALS_DRESS,
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened from the run bar (DRAWER.stats).

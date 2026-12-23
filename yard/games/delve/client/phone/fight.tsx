@@ -1,9 +1,8 @@
 // The fight on a phone held sideways (the YARD kit, delve stage 1, 2026-12-19; DESIGN 1.1 to 1.4): the same parts as
-// the desk's `fightLayout` (table.tsx), arranged for 660 by 340 to 932 by 430 CSS px, where the desk's stack of bar,
+// the desk's `fightLayout` (table.tsx), arranged for 660 by 340 to 932 by 430 CSS px, where the desk's stack of
 // stage, plates, course and hand needs 433 px before a figure stands (games map, "delve").
 //
 // Top to bottom (the reasons are the notes' "fight"):
-//   the run bar, 44 tall, so each of its buttons is a finger's size;
 //   the stage, full width, Wren at the left and the foes toward the rim, each foe's intent over its head, its plate
 //   folded under its feet (health and Guard on one row, its bar a strip under it, its statuses and marks one row under
 //   that; past what the row holds, a "+N" chip, the rest in the foe's words);
@@ -11,7 +10,7 @@
 //   the hand under it, a row of tabs, each as wide as the blocks its card takes, its name whole on it, right of the
 //   piles' one control in the left corner.
 // A tap on a hand card raises it (`phoneCardSheet`): its whole face, its words and its raised face (the peek) stand over
-// the bar and the stage, and the course and the hand stay live under it, so the next tap lays it on a block.
+// the stage, and the course and the hand stay live under it, so the next tap lays it on a block.
 //
 // Pure: no React, no DOM. `phoneFightLayout` takes what `fightLayout` takes and returns the same shape with the phone's
 // own parts beside it, so the wiring branches at the top of `fightLayout` on `box.form`.
@@ -20,9 +19,9 @@ import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/g
 import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { DEN, denW } from "../skin/den.ts";
-import { BELT, FRAMED, LIP, WALL } from "../frame/asked.ts";
+import { BELT, LIP, PILES_ON_BELT, WALL } from "../frame/room.ts";
 import { syllables } from "../../../../packages/shell/src/ui/card/name.ts";
-import { BAR_H, EM, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
+import { EM, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -70,7 +69,7 @@ export const INTENT_ROOM = 4 + INTENT_H + 2;
  * With Names on, an intent's chip writes its name under it and on a phone stands a finger's height, its name inside
  * (the shell's `chipRoom` keeps no negative margins with names): its room over a foe's head then. Regression
  * (delve-merge, 2026-12-20): the layout kept the chip's room without names, and at 750 by 340 a foe's "Hidden" stood
- * 14 px into the run bar, over the deck's button.
+ * 14 px into the run bar there was, over the deck's button.
  */
 export const INTENT_NAMED_H = TAP;
 /** The unread stamp's height at a head's scale of 1 (the shell's `UnreadStamp`: 28 a scale), the tallest intent drawn. */
@@ -83,8 +82,6 @@ const STAMP_H = 28;
  * stamp's press stood 1 px into the bar.
  */
 export const INTENT_PRESS_TOP = (STAMP_H + TAP) / 2;
-/** Where the page begins under the run bar; with her frame, whose belt lies at the foot, at its top. */
-const TOP_Y = FRAMED ? 0 : BAR_H;
 /** The room over a foe's head its intent takes, by Names: its press under the run bar. */
 export const intentRoom = (names: boolean): number => 4 + (names ? INTENT_NAMED_H + 2 : INTENT_PRESS_TOP);
 /**
@@ -92,7 +89,7 @@ export const intentRoom = (names: boolean): number => 4 + (names ? INTENT_NAMED_
  * (fight.tsx `headOver`), it stops here, drawn over the line's top where the rows reach higher (712 by 300, a crawler's
  * three rows beside its forecast's tag).
  */
-export const headFootLeast = (names: boolean): number => TOP_Y + intentRoom(names) - 4;
+export const headFootLeast = (names: boolean): number => intentRoom(names) - 4;
 /**
  * One mark of a foe's intent as its row reckons it: its number's digits (0: none), the hits of a blow that lands more
  * than once ("2×": its digits, 0 for one hit), and the letters of its name where Names prints it.
@@ -235,14 +232,13 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const { w: W, h: H } = box.size;
   const fx = phoneFx(box.size);
   const fy = phoneFy(box.size);
-  const bar: Rect = FRAMED ? { x: 0, y: H - BELT.phone, w: W, h: BELT.phone } : { x: 0, y: 0, w: W, h: BAR_H };
 
   // The bottom band, from the foot up: the hand's row, then the course's.
   const tabH = Math.round(lerp(TAB_H.short, TAB_H.tall, fy));
-  const handBottom = H - (FRAMED ? BELT.phone : 0) - LIP.phone + 1;
+  const handBottom = H - BELT.phone - LIP.phone + 1;
   const handTop = handBottom - tabH;
   const workW = Math.round(lerp(WORK_W.narrow, WORK_W.wide, fx));
-  const workX = W - (FRAMED ? WALL.phone + 6 : SIDE) - workW;
+  const workX = W - WALL.phone - 6 - workW;
   const besideX = SIDE + LEFT_W + GAP;
   const courseX = besideX + BESIDE_W + GAP;
   const room = workX - GAP - courseX;
@@ -267,8 +263,8 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const work: Rect = { x: workX, y: course.y, w: workW, h: MARKS_H + block };
   const beside: Rect = { x: besideX, y: course.y, w: BESIDE_W, h: MARKS_H + block };
   const undo: Rect = { x: SIDE, y: course.y, w: LEFT_W, h: MARKS_H + block };
-  const piles: Rect = FRAMED ? { x: W - WALL.phone - 72 - LEFT_W, y: H - BELT.phone - 2, w: LEFT_W, h: BELT.phone } : { x: SIDE, y: handTop, w: LEFT_W, h: tabH };
-  const hand: Rect = FRAMED ? { x: 6, y: handTop, w: W - WALL.phone - 12, h: tabH } : { x: besideX, y: handTop, w: W - SIDE - besideX, h: tabH };
+  const piles: Rect = { x: W - PILES_ON_BELT.right - PILES_ON_BELT.w, y: H - TAP, w: PILES_ON_BELT.w, h: TAP };
+  const hand: Rect = { x: 6, y: handTop, w: W - WALL.phone - 12, h: tabH };
 
   // The plates under the feet, and the stage over them.
   // Names on adds no line on a phone: a tap on a figure's column lists every chip by name with its words (stage 2: a
@@ -276,8 +272,8 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const plateH = PLATE_H;
   const plateTop = course.y - 4 - plateH;
   const ground = plateTop - 4;
-  const stage: Rect = { x: 0, y: TOP_Y, w: W, h: plateTop - TOP_Y };
-  const figRoom = ground - TOP_Y;
+  const stage: Rect = { x: 0, y: 0, w: W, h: plateTop };
+  const figRoom = ground;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
     feet: { x, y: ground },
@@ -286,7 +282,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     intent: { x, y: ground - height - 4 },
   });
   const rimW = Math.round(Math.max(W * 0.085, RIM_LEAST));
-  const rim: Rect = { x: W - (FRAMED ? WALL.phone + 6 : SIDE) - rimW, y: TOP_Y, w: rimW, h: ground - TOP_Y };
+  const rim: Rect = { x: W - WALL.phone - 6 - rimW, y: 0, w: rimW, h: ground };
   const heroH = Math.round(figRoom * HERO_SHARE);
   const heroX = Math.max(Math.round(W * 0.13), SIDE + HERO_PLATE_W / 2, Math.ceil(reach(W, heroH)));
   // The foes share the stage right of Wren's plate and inside the rim, each in a place of its own, sized for the most the
@@ -321,33 +317,32 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
     return p;
   });
-  // With a line over them they stand as much further apart, as far as the run bar leaves room (2026-12-23: two who join a
+  // With a line over them they stand as much further apart, as far as the page leaves room (2026-12-23: two who join a
   // fight on turn two lay one over the other, name and turn).
   const heads = waiting.map((p) => p.intent.y), high = TOLD_CHIP_H + (shapes.lined === true ? TOLD_LINE_H : 0);
-  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.max(...heads) - TOP_Y - high) / Math.max(1, told - 1))));
+  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.max(...heads) - high) / Math.max(1, told - 1))));
 
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the
   // course's top, where the blocks' marks are read: a foe's plate reaches into their row on a short phone (verify-r1).
   const columns: Column[] = [
     ...figures.map((f): Column => {
       const w = Math.max(f.plate.w, TAP);
-      const top = Math.max(TOP_Y, f.id === HERO ? f.feet.y - f.height : f.intent.y - (names ? INTENT_NAMED_H : INTENT_H));
+      const top = Math.max(0, f.id === HERO ? f.feet.y - f.height : f.intent.y - (names ? INTENT_NAMED_H : INTENT_H));
       return { id: f.id, r: { x: Math.round(f.plate.x + (f.plate.w - w) / 2), y: top, w, h: Math.min(f.plate.y + f.plate.h, course.y) - top } };
     }),
     ...(told > 0 ? [{ id: "rim" as FigureId, r: rim }] : []),
   ];
 
-  // The raised card's room: over the course, the bar's top to the marks' row.
+  // The raised card's room: over the course, from the page's top to the marks' row.
   const sheet: Rect = { x: 0, y: 0, w: W, h: course.y - 2 };
 
   return {
     size: box.size,
-    bar,
     stage,
     ground,
     bandTop: handTop,
     figures,
-    told: waiting.map((p, i) => ({ ...p, intent: { x: p.intent.x, y: Math.max(TOP_Y + INTENT_H, chipsY[i]!) } })),
+    told: waiting.map((p, i) => ({ ...p, intent: { x: p.intent.x, y: Math.max(INTENT_H, chipsY[i]!) } })),
     rim,
     course,
     beside,
@@ -423,8 +418,8 @@ export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">
   // the card flying back from there, inside the page under the run bar; under the point where the bar leaves no room
   // over it.
   const above = point === undefined ? 0 : point.y - AWAY_OVER - h;
-  const y = point === undefined ? plates - AFTER_ROOM - GAP - h : above >= TOP_Y + GAP ? above : Math.min(point.y + AWAY_OVER, l.size.h - FOOT - h);
-  return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(TOP_Y + GAP, y), w, h };
+  const y = point === undefined ? plates - AFTER_ROOM - GAP - h : above >= GAP ? above : Math.min(point.y + AWAY_OVER, l.size.h - FOOT - h);
+  return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(GAP, y), w, h };
 }
 
 /** How far over the point a card was let go its words stand on a phone: a fingertip's room and the card's lift. */

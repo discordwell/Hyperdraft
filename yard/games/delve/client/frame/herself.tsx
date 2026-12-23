@@ -1,5 +1,5 @@
-// Her health where she stands, on a page that has no stage (asked.ts): the fight's own plate at her feet, as large as in a
-// fight, and she over it where the page does not draw her. On the map both stand where they stand in a fight.
+// Her health where she stands, on every page of a run that is no fight (2026-12-23, as asked: "the same plate at the same
+// place"): the fight's own plate where a fight has it, and she over it unless the page has her already.
 
 import { useMemo } from "react";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
@@ -21,21 +21,34 @@ import { lampPost } from "../skin/land.ts";
 import { GROUND, INK } from "../skin.tsx";
 import { Raster, cached, noise } from "../skin/voxels.ts";
 import { ledge } from "./draw.ts";
+import { NARROW, STONE, WALL } from "./room.ts";
 import { fightLayout, heroSaid, pageObs } from "../table.tsx";
 
+type Point = { readonly x: number; readonly y: number };
+/** Where she stands and her plate. */
+export type Hers = { readonly feet: Point; readonly height: number; readonly plate: Rect };
+type Box = Pick<DesignBox, "size" | "form">;
+
 /** Where she stands in a fight, on this page's box: her feet, how tall she is, and her plate. */
-export function hersIn(box: Pick<DesignBox, "size" | "form">): { readonly feet: { readonly x: number; readonly y: number }; readonly height: number; readonly plate: Rect } {
+export function hersIn(box: Box): Hers {
   const f = fightLayout(box, [], 0, 4).figures[0]!;
   return { feet: f.feet, height: f.height, plate: { ...f.plate, h: box.form === "phone" ? f.plate.h : 34 } };
 }
 
-/** On a phone's page with a shelf or cards across it: a narrower plate at the height it has in a fight, she over it. */
-export function narrowIn(box: Pick<DesignBox, "size">): ReturnType<typeof hersIn> {
+/** On such a page: a narrower plate at the height it has in a fight, she over it. */
+export function narrowIn(box: Pick<DesignBox, "size">): Hers {
   const f = hersIn({ size: box.size, form: "phone" }), plate = { ...f.plate, w: NARROW };
   return { feet: { x: plate.x + NARROW / 2, y: f.feet.y }, height: Math.min(f.height, 104), plate };
 }
-/** How wide she and her plate are there: the crusher's own width at the stall (phone/pages.tsx `TAKE_OUT_W`). */
-export const NARROW = 90;
+
+/** What a page has free beside her across it: past her plate, short of the rock at the right edge and its stones. */
+export function besideHer(box: Box): { readonly from: number; readonly to: number } {
+  const phone = box.form === "phone", { plate } = phone ? narrowIn(box) : hersIn(box);
+  return { from: plate.x + plate.w + (phone ? 6 : 20), to: box.size.w - (phone ? STONE.phone.w + 2 : WALL.desk + 10) };
+}
+
+/** Where a page has no room beside her for what it holds: her plate alone, in the page's upper left corner. */
+export const inCorner = (hers: Hers, y: number): { readonly hers: Hers; readonly plateOnly: true } => ({ hers: { ...hers, plate: { ...hers.plate, y } }, plateOnly: true });
 
 /** The hollow she stands in on the map, in cells, as a room she has dug: `key` its width and height and the act. */
 const hollow = cached(3, (key): Raster => {
@@ -54,14 +67,16 @@ const hollow = cached(3, (key): Raster => {
   return r;
 });
 
-export function Herself(props: { readonly model: Model; readonly feet: { readonly x: number; readonly y: number }; readonly plate: Rect; /** How tall she is drawn, or null where the page has her. */ readonly h: number | null; /** What she stands in or on: a hollow in the act's rock, open over `top`; a rock as deep as `deep`. */ readonly place?: { readonly act: number; readonly top: number } | { readonly act: number; readonly deep: number }; readonly phone: boolean }) {
-  const { model, phone, feet, plate, place } = props, o = pageObs(model), px = usePixels();
+/** What she stands in or on: a hollow in the act's rock, open down from `top`, or a rock of the act's `deep` tall; nothing where the page has its own ground at her feet. */
+type Ground = { readonly act: number; readonly top: number } | { readonly act: number; readonly deep: number };
+
+export function Herself(props: { readonly model: Model; readonly hers: Hers; readonly phone: boolean; readonly place?: Ground | undefined; /** The page draws her, or has nobody stand there. */ readonly plateOnly?: boolean }) {
+  const { model, phone, place, plateOnly = false } = props, { feet, plate, height } = props.hers, o = pageObs(model), px = usePixels();
   const she = useMemo(() => figure("hero", "idle"), []);
-  const hp = model.view?.inner.hp ?? o?.inner.run.hp ?? 0, max = o?.inner.run.maxHp ?? 0;
-  const tip = useTip(heroSaid(hp, max)), rest = useTip({ title: "Rest", line: restedWords(model.rested) });
+  const hp = model.view?.inner.hp ?? o?.inner.run.hp ?? 0, max = o?.inner.run.maxHp ?? 0, tip = useTip(heroSaid(hp, max));
   if (o === null) return null;
-  const cell = props.h === null ? 1 : cellOf(props.h, px, she.h), c = 3 / px;
-  const wide = phone ? 150 : 268, high = place === undefined || !("top" in place) ? 0 : Math.min((props.h ?? 0) * 1.22, feet.y + 14 - place.top);
+  const cell = cellOf(height, px, she.h), c = 3 / px;
+  const wide = phone ? 150 : 268, high = place === undefined || !("top" in place) ? 0 : Math.min(height * 1.22, feet.y + 14 - place.top);
   const ground: Rect = place === undefined || "top" in place ? { x: feet.x - wide / 2, y: feet.y + 14 - high, w: wide, h: high } : { x: plate.x - 6, y: feet.y - 6, w: plate.w + 12, h: place.deep };
   return (
     <div data-region="herself" style={{ position: "absolute", inset: 0, pointerEvents: "none", ...(place !== undefined && "deep" in place ? {} : { zIndex: 1 }) }}>
@@ -70,18 +85,29 @@ export function Herself(props: { readonly model: Model; readonly feet: { readonl
           <Cells of={("top" in place ? hollow : ledge)(`${Math.round(ground.w / c)}:${Math.round(ground.h / c)}:${place.act}`)} cell={c} />
         </span>
       )}
-      {props.h !== null && (
-        <span aria-hidden="true" style={at({ x: feet.x - (she.w * cell) / 2, y: feet.y - she.h * cell, w: she.w * cell, h: she.h * cell })}>
+      {!plateOnly && (
+        <span aria-hidden="true" data-she="" style={at({ x: feet.x - (she.w * cell) / 2, y: feet.y - she.h * cell, w: she.w * cell, h: she.h * cell })}>
           <Cells of={she} cell={cell} />
         </span>
       )}
       <span {...tip} role="img" aria-label={`Health ${hp} of ${max}`} style={{ ...at(plate), pointerEvents: "auto" }} />
       <Plate plate={moving({ figure: HERO, hp, maxHp: max, block: 0, owner: "hero", statuses: [], intent: null, tip: heroSaid(hp, max).line }, phone ? PHONE.u : 1)} name="Wren" rect={plate} clear emptyRow={false} style={PLATE_INKS} {...(phone ? { u: PHONE.u } : {})} />
-      {model.rested > 0 && !onRestPage(model) && (
-        <span {...rest} data-rested={String(model.rested)} role="img" aria-label={restedWords(model.rested)} className="display" style={{ position: "absolute", left: plate.x + plate.w + 6, top: plate.y + 6, display: "inline-flex", alignItems: "center", gap: 3, padding: "3px 8px", background: INK.panel, color: INK.health, fontSize: 20, pointerEvents: "auto" }}>
-          <Glyph name="health" size={18} />{`+${model.rested}`}
-        </span>
-      )}
+      <Rested model={model} plate={plate} />
     </div>
+  );
+}
+
+/**
+ * A rest just taken: "+N" by her plate, its sentence a tooltip, on whatever page the rest went on to, until the next step.
+ * A1 r2 (2026-12-12, verifier finding 5): every rest the sim took went straight on into a fight, and its heal was said only
+ * on the run page, which that step never shows. It stands left of her boots, where no foe and no word of a page is.
+ */
+export function Rested(props: { readonly model: Model; readonly plate: Rect }) {
+  const { model, plate } = props, tip = useTip({ title: "Rest", line: restedWords(model.rested) });
+  if (model.rested <= 0 || onRestPage(model)) return null;
+  return (
+    <span {...tip} data-rested={String(model.rested)} role="img" aria-label={restedWords(model.rested)} className="display" style={{ position: "absolute", left: plate.x, bottom: `calc(100% - ${plate.y - 4}px)`, display: "inline-flex", alignItems: "center", gap: 3, padding: "3px 6px", background: INK.panel, color: INK.paper, borderRadius: 4, fontSize: 18, lineHeight: 1.1, pointerEvents: "auto", zIndex: 2 }}>
+      <Glyph name="health" size={18} />{`+${model.rested}`}
+    </span>
   );
 }

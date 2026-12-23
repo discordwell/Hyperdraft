@@ -28,6 +28,8 @@ import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { NIGHT_ACT, burnsWith } from "../mechanics/course/bunk.ts";
 import { metalName } from "./bar.tsx";
+import { besideHer, hersIn } from "./frame/herself.tsx";
+import { overBelt } from "./frame/room.ts";
 import { WaysOn, placeOfAct } from "./grid.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import type { DelveObs, Model, Msg, Night, NightWork, Shape, Spent } from "./shape.tsx";
@@ -45,7 +47,7 @@ import { NEVER_RAISED, neverRaised, numberWord } from "../mechanics/course/words
 import { faceFor, faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
-import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeGrid, forgeShort, forgeTop, pageObs, runForge, runParts, SMALL_LAYOUT } from "./views.tsx";
+import { CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SMALL, SmallCard, forgeGrid, forgeShort, forgeTop, pageObs, runForge, runParts, SMALL_LAYOUT } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -364,14 +366,14 @@ export function RaiseIt(props: { readonly pick: RaisedCard; readonly live: boole
 /** The choices on the desk: the gap between two, the most each is wide, the height of its words, and the room over the first and under all, in px. */
 const CHOICE = { gap: 20, w: 290, words: 132, over: 72, under: 28 } as const;
 
-/** Where the three choices stand in the room left of the forge: each its room of the bunk, from its roof down, and its words under it. */
-export function choicesAt(room: Size, clear: number): NightRooms {
-  const free = room.w - clear;
+/** Where the three choices stand on a page `room` large, `from` her to what is `clear` for the forge at its right: each its room of the bunk, from its roof down, and its words under it. */
+export function choicesAt(room: Size, from: number, clear: number): NightRooms {
+  const free = room.w - clear - from;
   const wide = EAVES.left + 3 + EAVES.right;
-  const pitch = Math.min(CHOICE.w + CHOICE.gap, Math.floor((free - PAD) / wide));
+  const pitch = Math.min(CHOICE.w + CHOICE.gap, Math.floor(free / wide));
   const texel = room.h / 168;
   const y = Math.max(CHOICE.over, Math.round(room.h - CHOICE.under - CHOICE.words - (roofsAt(pitch / texel) + 2) * texel));
-  return { x: Math.round((free - wide * pitch) / 2 + EAVES.left * pitch), y, w: pitch - CHOICE.gap, h: room.h - y - CHOICE.under, gap: CHOICE.gap, words: CHOICE.words };
+  return { x: Math.round(from + (free - wide * pitch) / 2 + EAVES.left * pitch), y, w: pitch - CHOICE.gap, h: room.h - y - CHOICE.under, gap: CHOICE.gap, words: CHOICE.words };
 }
 
 export function Rest(props: Props) {
@@ -379,12 +381,11 @@ export function Rest(props: Props) {
   const o = pageObs(m);
   const { layer, stops, tiles, rest, nights } = runParts(m);
   if (o === null) return <Page {...props} region="rest">{null}</Page>;
-  const { w, h } = props.box.size;
-  const room = { w, h: h - BAR };
-  const f = runForge(room);
+  const room = overBelt(props.box.size, "desk"), { from, to } = besideHer(props.box);
+  const f = runForge(props.box);
   const grid = forgeGrid(o, tiles, m.raised, f.cols, f.maxH, m.spent?.tiles);
-  const mid = (room.w - f.clear) / 2;
-  const at = choicesAt(room, f.clear);
+  const mid = (from + room.w - f.clear) / 2;
+  const at = choicesAt(room, from, f.clear);
   const open = nights === null ? null : (m.night ?? null);
   const under = open !== null && nights!.cards[open].length > 0;
   const passes = m.passes ?? null;
@@ -392,7 +393,7 @@ export function Rest(props: Props) {
   // The page's own things go as a night begins, and come up with the morning after it.
   const comes = (k: number): CSSProperties => (passes === null ? {} : nights !== null ? GOES : rises(k));
   return (
-    <Page {...props} region="rest" body={{ padding: 0, isolation: "isolate" }}>
+    <Page {...props} region="rest" body={{ padding: 0, isolation: "isolate" }} her={{ place: { act: o.inner.run.act, deep: room.h - hersIn(props.box).feet.y + 6 }, plateOnly: passes !== null }}>
       {nights === null && <Bunkhouse place={place} rooms={roomsOn(room, at)} day />}
       {nights === null && <Morning on={passes} place={place} rooms={roomsOn(room, at)} />}
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
@@ -415,7 +416,7 @@ export function Rest(props: Props) {
             )}
           </div>
         )}
-        <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
+        <div style={{ position: "absolute", right: room.w - to, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
           <div style={{ ...ON_SLAB, ...comes(1) }}>
             <Forge grid={grid} o={o} short={forgeShort(o)} />
           </div>

@@ -43,7 +43,6 @@ import { INK } from "./skin.tsx";
 import { BOARD, stoneOn } from "./blocks.ts";
 import { pointAt } from "./skin/pointed.ts";
 import { foeTouched } from "./answers.ts";
-import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
@@ -67,7 +66,8 @@ import { bedrockOf, groundOf, type Ground } from "./plan.ts";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
-import { Lip, Under, type Feet } from "./frame/frame.tsx";
+import { Frame, Lip, Under, type Feet } from "./frame/frame.tsx";
+import { Rested } from "./frame/herself.tsx";
 import { READ, aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { peekToldBy } from "./hints.tsx";
@@ -1168,7 +1168,7 @@ const AWAY_LIFT = 44;
  */
 function refusalBox(l: FightLayout, r: Refusal): { readonly left: number; readonly top: number; readonly width: number } {
   const mid = r.point?.x ?? l.course.x + r.at * (l.course.block + l.course.gap) + l.course.block / 2;
-  const top = r.point === undefined ? l.course.y - 4 : Math.max(l.bar.y + l.bar.h + 8, Math.min(r.point.y - AWAY_LIFT, l.size.h - 48));
+  const top = r.point === undefined ? l.course.y - 4 : Math.max(8, Math.min(r.point.y - AWAY_LIFT, l.size.h - 48));
   return { left: Math.max(16, Math.min(mid - REFUSAL_W / 2, l.size.w - 16 - REFUSAL_W)), top, width: REFUSAL_W };
 }
 
@@ -1428,22 +1428,22 @@ export function Fight(props: Props) {
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
   const l = layoutOfModel(m, box);
-  const bar = <TopBar model={m} send={send} rect={l.bar} />;
+  const frame = <Frame model={m} send={send} size={box.size} />;
   const v = m.view?.inner.encounter ?? null;
   const course = courseOf(o);
   const place = course?.place ?? "fell";
   // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
   const bare = useRef(false), won = useWon(v === null || (!busy && real.obs?.inner.screen.view === "encounter")), health = m.view?.inner.hp ?? 0;
   useNearDeath(!busy && v !== null && health > 0 && isLow(health, o?.inner.run.maxHp ?? 0), levelOf(motion) !== "off");
-  if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{bar}</div>;
+  if (o === null || enc === null) return <div data-region="fight" style={FIGHT}>{frame}</div>;
   const ground = groundOf(place, hourAt(place, o.inner.run.map, enc.case.id));
   if (v === null) {
     bare.current = true;
-    // Regression (a film of an act's first fight, 2026-12-23): the page had no ground under the stage for 200 ms, only the bar's own flat slab, and then all of it in one frame.
+    // Regression (a film of an act's first fight, 2026-12-23): the page had no ground under the stage for 200 ms, only a flat slab, and then all of it in one frame.
     return (
       <div data-region="fight" {...stoneOn(m)} style={FIGHT}>
         <CutFace place={ground} l={l} />
-        {bar}
+        {frame}
         <HandBand place={ground} l={l} />
         <HandFeet place={ground} l={l} feet={[]} />
       </div>
@@ -1600,7 +1600,7 @@ export function Fight(props: Props) {
       {won !== null && <style>{WON_CSS}</style>}
       <UnderSheet phone={phone !== null} open={(m.aim ?? m.peek ?? null) !== null}>
       <CutFace place={ground} l={l} />
-      {bar}
+      {frame}
       {phone !== null ? (
         <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={chipsListed(null, heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null).statuses, [], heroNext === null ? null : nextListed(heroNext.hero, dark, heroNext.won))} />
       ) : (
@@ -1610,6 +1610,7 @@ export function Fight(props: Props) {
       {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
       <Plate plate={moving(heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null), phone !== null ? PHONE.u : 1)} name="Wren" rect={hero.plate} clear style={PLATE_INKS} {...(phone !== null ? { u: PHONE.u } : {})} />
+      <Rested model={m} plate={hero.plate} />
       {heroNext !== null && <NextTag hero={heroNext.hero} dark={dark} won={heroNext.won} r={hero.plate} />}
       {foes.map((e, i) => {
         const uid = e.uid as unknown as number;

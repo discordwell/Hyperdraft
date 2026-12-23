@@ -87,7 +87,7 @@ const GUIDE_AT: Readonly<Record<HintId, string>> = { lay: '[data-block="0"]', wo
  * field, the course, and the lamp on Work, which its own step lay over (2026-12-23). The first one lay over Wren's own marks (the owner's fresh player, 2026-12-22), and on a phone
  * over her line.
  */
-const GUIDE_CLEAR = "[data-region=run-bar], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block], [data-work-lamp]";
+const GUIDE_CLEAR = "[data-region=belt], [data-region=depth], [data-region=stone], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block], [data-work-lamp]";
 
 /**
  * The first fight's guide (the YARD kit's design 2.5), from the first-time hints (hints.tsx `HINTS`): lay a card, press
