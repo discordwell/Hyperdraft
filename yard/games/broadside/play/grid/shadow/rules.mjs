@@ -90,7 +90,9 @@ const nameOf = (s, id) => { if (id === 'him') return s.captain?.name || 'other s
 
 // ---------------------------------------------------------------- what can be done
 const SHUT = { taken: 'That bay is taken: it stays shut for the rest of the fight', hit: 'That bay was hit: it opens next turn', boarded: 'It is held shut from outside' }
-const full = (s, b) => { const c = s.bays[b]; return !c ? null : `${NAMES[c.card]} lies in that bay` }
+/** 'A Corvette lies', 'Fighters lie': who is where. */
+const lieth = (id) => (/[^s]s$/.test(NAMES[id]) ? `${NAMES[id]} lie` : `A ${NAMES[id]} lies`)
+const full = (s, b) => { const c = s.bays[b]; return !c ? null : `${lieth(c.card)} in that bay` }
 /** Why Fire cannot be ordered, in a few words, or null. */
 const silent = (s) => (s.fire || canFire(s) ? null : s.aim ? 'fire is held' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
 /** Why an order that stands there cannot be given now, in a few words. (The lead, 2026-12-23: "if two orders do not go together, both ways are closed, with the reason".) */
@@ -107,7 +109,7 @@ export function refuses(s, id) {
   if (p) {
     const to = ways(s, p), stuck = p.sent ? 'sent already' : p.held ? 'it is held' : null, home = homes(s, p, to), g = grid(s)
     // Why a place cannot be reached, in two words where one lets go, the lead's of 2026-12-23 (a stranger dragged a ship to a foe four times and was told nothing): no free place beside it, too many spaces, or somebody in the way
-    const because = (cells) => { const free = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && (!g[y * W + x] || g[y * W + x] === 2) || x === p.x && y === p.y); return !free.length ? 'no room' : Math.min(...free.map(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y))) > p.go ? 'too far' : 'way blocked' }
+    const because = (cells) => { const free = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && (!g[y * W + x] || g[y * W + x] === 2) || x === p.x && y === p.y); const near = cells.flatMap(([x, y]) => B.dirs.map(([a, b]) => [x + a, y + b])).filter(([x, y]) => IN(x, y) && Math.abs(x - p.x) + Math.abs(y - p.y) <= p.go), own = !near.some(([x, y]) => free.some((c) => c[0] === x && c[1] === y)) && near.map(([x, y]) => s.ships[g[y * W + x] - 40]).find((q) => q && q !== p) /* the one space from which it could be done is taken by one of hers (a fresh player, 2026-12-23: "too far", and it was not) */; return own ? `${lieth(own.card)} there` : !free.length ? 'no room' : Math.min(...free.map(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y))) > p.go ? 'too far' : 'way blocked' }
     const shut = (cells, why = because(cells)) => { for (const at of cells) list.push({ to: { cell: at }, why: stuck ?? why }) }
     for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, stuck ?? (CARDS[p.card].stays ? 'Drones never come back' : full(s, b) ?? SHUT[shutBy(s, b)] ?? because(outer(s, b))))
     for (const f of s.foes) if (stuck || !besideFoe(p, f, to)) shut(cellsOf(f))

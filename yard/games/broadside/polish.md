@@ -36,7 +36,7 @@ In hand since 23 December, 09:55: seventeen moments, taken from film of the host
 3. **She sings** (sound): music of her own steel, another one for the map, a fight, a captain, The Carrier, the Foundry; fades of 1500 ms.
 4. (up, 10:36) Loud enough.
 5. (up, 10:36) The Carrier comes, and every captain.
-6. **A kill is felt** (look): one number that climbs at the ship, what is promised is what strikes, shells end on it and shove it.
+6. (up, 10:56) A kill is felt.
 7. (up, 10:44) One card goes home.
 8. (up, 10:44) Pointing is answered.
 9. (up, 10:05) The lesson's seams.
