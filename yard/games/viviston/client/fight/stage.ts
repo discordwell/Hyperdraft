@@ -407,7 +407,7 @@ export class Stage {
   private inRow(f: Foe): boolean { return !DRAWN.has(f.kind) && !f.kind.startsWith("turret") && !moved(f); }
   /** How far to the left of this ship what is said of it begins, or null. Where nothing is said on its ring it is nearer: it was as near to the ship beside it. */
   private leftOf(f: Foe): number | null {
-    const out = this.inRow(f) ? this.roomy() : null, v = this.view as Fight;
+    const out = this.inRow(f) ? this.roomy() : /* over a rib it has the room for that on trial, and its hull is free of it (asked for so, 2026-12-23) */ this.trial && moved(f) && !DRAWN.has(f.kind) && !this.drags(f.id) ? 132 : null, v = this.view as Fight;
     return out === null ? null : (this.trial || (this.o.rules.reach(v, f) === null && this.o.rules.pull(v, f) !== null) ? out : 128) + (f.hull > 99 ? 14 : 0);
   }
   /** How far to the right of this ship its fires may be seen: to the numbers of the next one in the row. */
@@ -549,7 +549,7 @@ export class Stage {
     for (const a of v.arms) at.set(`slot${a.id}`, { x: across(row.seat(a.id), row.among), y: low });
     // A resting hand never lies where another is at work: it moves along her back to a free place.
     if (this.trial) {
-      const work = v.arms.flatMap((a) => { const x = a.on === null || this.drags(a.id) || this.drags(a.on) ? null : this.works(v, a, at); return x === null ? [] : [x]; }), rest = v.arms.filter((a) => a.on === null).map((a) => ({ id: a.id, x: across(row.seat(a.id), row.among) })).sort((a, b) => a.x - b.x), { step } = this.pitch(row.among);
+      const work = v.arms.flatMap((a) => { const x = a.on === null || this.drags(a.id) || this.drags(a.on) ? null : this.works(v, a, at); return x === null ? [] : [x]; }).concat(/* nor under a ship that is held over a rib: their names lay on it */ v.foes.flatMap((f) => (moved(f) && !this.drags(f.id) ? [this.frontOf(f.rib as number).x] : []))), rest = v.arms.filter((a) => a.on === null).map((a) => ({ id: a.id, x: across(row.seat(a.id), row.among) })).sort((a, b) => a.x - b.x), { step } = this.pitch(row.among);
       givesWay(rest.map((q) => q.x), work, { ...this.along(), step, clear: 132 * this.k }).forEach((x, i) => at.set(`slot${rest[i]!.id}`, { x, y: low }));
     }
     // A ship that clings to a hand is where that hand hangs.
