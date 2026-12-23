@@ -15,7 +15,7 @@ import { useLively } from "../lively.ts";
 import { live } from "./alive.ts";
 import { flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
-import { brink, room as placeRoom, unitOf } from "./rooms.ts";
+import { brink, grassAt, room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
 import { drawLies, rock, type Lies, type Rock } from "./rock.ts";
 import { FightStage } from "./stage.ts";
@@ -238,9 +238,9 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
 
 /** The won fight's room behind her: `cells` across. */
 function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, unit: number, cells: number, open: boolean) {
-  const rw = Math.ceil(cells), rh = Math.ceil(high/unit);
+  const rw = Math.ceil(cells), rh = Math.ceil(high/unit), low = r.h-Math.round(high/unit);
   stamp(surface(fought(JSON.stringify([place, rw, rh, hour]))), 0, high/unit-rh, rw, rh);
-  stamp(surface(edge(JSON.stringify([groundOf(place, hour), rw, r.h-Math.round(high/unit)]))), 0, high/unit, rw, r.h-Math.round(high/unit));
+  stamp(surface(edge(JSON.stringify([groundOf(place, hour), rw, low, grassAt(hour)]))), 0, high/unit, rw, low);
   stamp(surface(rock(r, open)), 0, 0, r.w, r.h);
   if (lies !== null) drawLies(stamp, lies);
 }

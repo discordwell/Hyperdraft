@@ -6,8 +6,8 @@ import { Raster, cached } from "./voxels.ts";
 
 import { section } from "./section.ts";
 export { section };
-import { BLOCK, land, room, court } from "./land.ts";
-export { BLOCK, room };
+import { BLOCK, land, room, court, grassAt } from "./land.ts";
+export { BLOCK, grassAt, room };
 // A cell is always a whole number of design pixels on a fight stage.
 export const unitOf = (size: Size) => Math.max(1, Math.round(size.h / 88));
 export const pitch = (size: Size) => BLOCK * unitOf(size);
@@ -26,10 +26,10 @@ export function backdrop(place: Place | "home" | "run"): Drawn {
 }
 
 /** The ground from a room's foot down: its paving to where it is cut off, and the beds under it. */
-export function brink(place: Ground, w: number, h: number): Raster {
+export function brink(place: Ground, w: number, h: number, grass = 0): Raster {
   const r = land(w, h, h);
   r.fill(0, 0, w, h, GROUND[bedrockOf(place)].under);
-  court(r, place);
+  court(r, place, undefined, undefined, grass);
   return r;
 }
 

@@ -402,7 +402,7 @@ export function PhoneReward(props: Props) {
     <PhonePage {...props} region="reward">
       {won && (
         <div data-behind="" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, isolation: "isolate", pointerEvents: "none" }}>
-          <WonPlace model={m} size={size} bar={BAR_H} face={o.face} strikes={null} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} places={wonPhone(size, BAR_H, fellOn(m), { offers: cards.length > 0 ? cards.map((_, i) => offerAt(i)) : relics.flatMap((_, i) => row(i) ?? []), way: rectOf(l, "skip"), pit: rectOf(l, "dig on"), ground: wonGround(size), sill: WON_SILL })} />
+          <WonPlace model={m} size={size} bar={BAR_H} face={o.face} strikes={null} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} places={wonPhone(size, BAR_H, fellOn(m), { offers: cards.length > 0 ? cards.map((_, i) => offerAt(i)) : relics.flatMap((_, i) => row(i) ?? []), way: rectOf(l, "skip"), pit: rectOf(l, "dig on"), forge: rectOf(l, "forge"), ground: wonGround(size), sill: WON_SILL })} />
         </div>
       )}
       {won && <RoomOpens stays />}

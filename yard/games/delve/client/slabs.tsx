@@ -91,15 +91,15 @@ function lieIn(enemy: string, tall: number, unit: number): { readonly w: number;
 }
 
 /** A phone's room: where phone/pages.tsx `wonLayout` stands the things, with the same room painted round them. `r`: its rects, from the page's corner. */
-export function phonePlaces(size: DesignBox["size"], bar: number, fell: Fell | null, r: { readonly offers: readonly Rect[]; readonly way: Rect | null; readonly pit: Rect | null; readonly ground: number; readonly sill: number }): WonPlaces {
+export function phonePlaces(size: DesignBox["size"], bar: number, fell: Fell | null, r: { readonly offers: readonly Rect[]; readonly way: Rect | null; readonly pit: Rect | null; /** Her tiles' row, over which he lies. */ readonly forge: Rect | null; readonly ground: number; readonly sill: number }): WonPlaces {
   const under = (x: Rect, by = 0): Rect => ({ x: x.x - by, y: x.y - bar - by, w: x.w + 2 * by, h: x.h + 2 * by });
   const unit = 2, h = size.h - bar, ground = r.ground - bar, ledge = ground + 14, tall = Math.min(150, Math.round(ground * 0.6)), k = Math.round(tall / unit) / cellsTall("hero");
   const home = (SIDE_W + tall * 0.33) / unit, face = home + REACH * k, sill = r.sill / unit, first = r.offers[0]?.x ?? size.w / 2, mid = r.offers.length === 0 ? size.w / 2 : (first + r.offers.at(-1)!.x + r.offers.at(-1)!.w) / 2;
   // The dark way's crown stands clear of the bar (2026-12-23, asked for).
   const crown = 12, out = r.way === null ? { x: size.w - 160, y: 4, w: 150, h: ground - r.sill - 4 } : under(r.way), way = { ...out, y: out.y + crown, h: out.h - crown };
-  // He lies under the slabs, his head whole, as large as the room there has him.
-  const slabs = Math.max(0, ...r.offers.map((x) => x.y + x.h - bar)) + 6, foot = ledge - 2, stood = tall * 0.9, body = fell === null ? 0 : lieIn(fell.enemy, stood, unit).h;
-  const fits = body === 0 ? 1 : Math.max(0.45, Math.min(1, (foot - slabs) / body));
+  // He lies under the slabs, his head whole, as large as the room there has him; on a phone too short for him not at all.
+  const slabs = Math.max(0, ...r.offers.map((x) => x.y + x.h - bar)) + 6, foot = Math.min((r.forge?.y ?? size.h) - bar - 6, ground + 48), stood = tall * 0.9, body = fell === null ? 0 : lieIn(fell.enemy, stood, unit).h;
+  const room = body === 0 ? 1 : Math.min(1, (foot - slabs) / body), fits = room < 0.35 ? 0 : room;
   return {
     room: { w: size.w / unit, home, face, hole: (way.x + way.w / 2) / unit, floor: ground / unit, unit, rows: h / unit, k, sill },
     unit, high: ground + 10, ledge, foot: ground - r.sill, way, from: Math.round(Math.min(face - 3, first / unit - 12)),
@@ -133,7 +133,7 @@ export function WonPlace(props: { readonly model: Model; readonly size: DesignBo
   const act = o.inner.run.act, place = placeOfAct(act);
   const hour: Hour = o.won === undefined ? DUSK : hourAt(place, o.inner.run.map, o.won.fight), ground = groundOf(place, hour);
   const open = useOpenFace(props.face, p.room, lively);
-  const art = fell === null ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
+  const art = fell === null || p.lies.tall === 0 ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
   const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil((size.h - bar) / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(p.pit, unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) + BRINK };
   return (
     <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit }, out: out && pace > 0 ? OUT * pace : null, breaks: { first: BREAKS.first * pace, next: BREAKS.next * pace } }} />
