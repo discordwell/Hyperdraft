@@ -1,5 +1,5 @@
 // Act two, the Offices (A4, the acts rough, the act-two author, 2026-12-19): every encounter of the act, staged, with its
-// things, its people, its words, its place on the Site's plan, its opening and its closing scene, written from the
+// things, its people, its words, its place on the Site's plan and its closing scene, written from the
 // story's Act 2 (bible/story.ts 7.2; docs/yard/beast/story/synthesis.md 7.2 and 12). It has act one's shape
 // (content/act1/index.ts `ACT_ONE`), so the pack's shared files join both the same way: `ACT_TWO.cases` are the act's
 // cases, `ACT_TWO.enemies` its kinds (act2/things.ts), `ACT_TWO.people` the people its rooms and scenes show,
@@ -16,9 +16,8 @@
 // close no picture shows her (story 7.2), and no pool room shows her, since a pool room can stand past the middle.
 // Each picture is the case's own plate (`bg/case/<id>`), a room of the Offices.
 //
-// Words. A fight says nothing (content/said.ts). The scenes are read from the bible, their one home. The middle room and the last guard post are come to by a row's scene, which says their way in,
-// and their after-the-fight lines play as he comes to the next row, as do the cold opens' sign-off (LN17) and the
-// control room's smudge on his lens (LN198, the lead-up to Act 3's boss).
+// Words. A fight says nothing (content/said.ts), and no scene stands between rooms (content/fights.ts `SCENES`). That Ruth
+// is held shows: she is gone from behind him, her cell is on the Rest room's page, and he opens it at the act's close.
 //
 // Numbers are drafts (act2/things.ts); A6 tunes them.
 
@@ -190,9 +189,6 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], says: "This is O-5.", calls: ["security"], plain: ["security"] },
 ];
 
-/** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */
-export const SAID_BY_ROW: readonly PieceKind[] = ["middle", "post"];
-
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };
 
 /** The bible's Act 2 scene of a key; a key the bible lacks fails as the pack loads. */
@@ -307,68 +303,15 @@ const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
   }),
 );
 
-// ---- the scenes by row ------------------------------------------------------------------------------------------------
+// ---- the act's closing ------------------------------------------------------------------------------------------------
 
-/** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). A key ending in `.after` is the room once its fight is over. */
-function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
-  const out: EndingSlot[] = [];
-  for (let i = 0; i < lines.length; i += 2) {
-    const two = lines.slice(i, i + 2).map(lineOf);
-    const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    out.push([{ when: [], panel: `scene/${key}`, says }]);
-  }
-  return out;
-}
-
-/** The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. */
-const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
-
-const isAfter = (l: StoryLine): boolean => /^after the fight/i.test(l.when ?? "");
-
-/** The lines a room's scene says before its fight: its way in, then its lines up to the first after the fight. */
-function beforeTheFight(s: Scene): StoryLine[] {
-  const lines = s.lines ?? [];
-  const after = lines.findIndex(isAfter);
-  return [...(s.opening === undefined ? [] : [s.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
-}
-
-/** The lines a room's scene says after its fight, its close aside. */
-function afterTheFight(s: Scene): StoryLine[] {
-  const lines = s.lines ?? [];
-  const after = lines.findIndex(isAfter);
-  return after < 0 ? [] : lines.slice(after);
-}
-
-/**
- * The scenes played as he comes to a row, whatever room he takes there: O-5's microphone and his block, busier
- * (row 1, before the cold open); the cold opens' sign-off after the first fight (row 2; LN17: either cold open's, the
- * same line); the middle room's way in (row 6) and its after-the-fight talk with Ruth (row 7, the row after it); the last
- * guard post's way in (row 10) and the smudge on his lens at the glass (row 11, the Rest under the lift).
- */
-const OPENS = ACT_TWO_PIECES.filter((p) => p.kind === "open").map((p) => sceneOf(p.scene));
-const SIGN_OFF = afterTheFight(OPENS[0]!);
-if (OPENS.some((s) => afterTheFight(s).map((l) => l.text).join("|") !== SIGN_OFF.map((l) => l.text).join("|"))) {
-  throw new Error("content/act2: the cold opens' after-the-fight lines differ, so one row's scene cannot say them for either");
-}
-
-const SCENES: readonly RowScene[] = [
-  ...story.scenes.filter((s) => s.act === ACT && (s.slot === "call" || s.slot === "office")).map((s): RowScene => ({ id: s.key, act: ACT, row: rowOf(s), panels: panelsOf(s.key, s.lines ?? []) })),
-  // The picture: him at his camera on the stairs, signing off to the shelters' screens.
-  { id: "a2-sign-off", act: ACT, row: rowOf(OPENS[0]!) + 1, panels: panelsOf("a2-sign-off", SIGN_OFF) },
-  ...ACT_TWO_PIECES.filter((p) => SAID_BY_ROW.includes(p.kind)).flatMap((p): RowScene[] => {
-    const s = sceneOf(p.scene);
-    const before: RowScene = { id: s.key, act: ACT, row: rowOf(s), panels: panelsOf(s.key, beforeTheFight(s)) };
-    const after = afterTheFight(s);
-    return after.length === 0 ? [before] : [before, { id: `${s.key}-after`, act: ACT, row: rowOf(s) + 1, panels: panelsOf(`${s.key}.after`, after) }];
-  }),
-].sort((a, b) => a.row - b.row);
-
-// ---- the act's opening and closing ------------------------------------------------------------------------------------
-
-/** The act's opening (core `ActDef.opening`; story 8, `a2-open`), after its card: O-5's order on the speakers. */
-const OPENING: readonly EndingSlot[] = panelsOf("a2-open", sceneOf("a2-open").lines ?? []);
 /** The act's closing (core `ActDef.closing`; story 8, `a2-close`): the only door he opens, Ruth out and O-5 in. */
-const CLOSING: readonly EndingSlot[] = panelsOf("a2-close", sceneOf("a2-close").lines ?? []);
+const CLOSING_LINES: readonly StoryLine[] = sceneOf("a2-close").lines ?? [];
+/** A picture to each half: Ruth steps out of the cell he holds open, and O-5 is behind bars with the book read to her. */
+const CLOSING: readonly EndingSlot[] = ["scene/a2-close", "scene/a2-close-book"].map((panel, i) => {
+  const [first, second] = CLOSING_LINES.slice(i * 2, i * 2 + 2).map(lineOf);
+  return [{ when: [], panel, says: [first!, second!] satisfies EndingSays }];
+});
 
 // ---- who the act shows ----------------------------------------------------------------------------------------------------
 
@@ -378,10 +321,7 @@ const CLOSING: readonly EndingSlot[] = panelsOf("a2-close", sceneOf("a2-close").
  */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "runner"]);
-  const lines = [
-    ...story.scenes.filter((s) => s.act === ACT).flatMap((s) => [...(s.lines ?? []), ...(s.opening === undefined ? [] : [s.opening]), ...(s.close === undefined ? [] : [s.close])]),
-  ];
-  for (const l of lines) roles.add(l.by);
+  for (const l of CLOSING_LINES) roles.add(l.by);
   return [...roles]
     .filter((r) => r !== "player" && r !== "narrator" && SPEAKING_THINGS[r] === undefined)
     .map((role) => {
@@ -417,7 +357,6 @@ const ACT_DEF: ActDef = {
   elites: [LEADS[1].id],
   pool: [],
   street: [LEADS[2].id],
-  opening: OPENING,
   closing: CLOSING,
 };
 
@@ -443,7 +382,6 @@ export const ACT_TWO: {
   readonly people: readonly PersonDef[];
   readonly flags: readonly FlagDef[];
   readonly passed: Readonly<Record<CaseId, FlagId>>;
-  readonly scenes: readonly RowScene[];
   readonly caseRows: Readonly<Record<CaseId, number>>;
   readonly follows: Readonly<Record<CaseId, CaseId>>;
   readonly kinds: typeof KINDS;
@@ -456,7 +394,6 @@ export const ACT_TWO: {
   people: PEOPLE,
   flags: FLAGS,
   passed: LOOSE,
-  scenes: SCENES,
   caseRows: CASE_ROWS,
   follows: FOLLOWS,
   kinds: KINDS,
