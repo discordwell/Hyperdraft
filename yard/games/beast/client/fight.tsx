@@ -2069,8 +2069,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return () => clearTimeout(t);
   }, [refusal]);
   // Kept with the page's own state, whose changes the shell voices (audio.ts `model`).
-  const over = overOf(m.legal, drag, m.aim, overThing);
-  useEffect(() => props.send({ kind: "local", msg: { t: "over", on: over } }), [over]);
+  const playsOn = overOf(m.legal, drag, m.aim, overThing);
+  useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn } }), [playsOn]);
   const dress = props.dress ?? null;
   const o = pageObs(m);
   const enc = encounterOf(o);
