@@ -75,7 +75,7 @@ export function plated(name: string, w: number, h: number): string {
   const x = (v: number): number => (left ? v : w - v);
   const pts: Pt[] = [[c * 1.7, 1], [w - c, 1], [w - 1, c], [w - 1, h - c * 1.7], [w - c * 1.7, h - 1], [c, h - 1], [1, h - c], [1, c * 1.7]];
   const side: Pt[] = [[x(1), a], [x(1 + step), a + step], [x(1 + step), b - step], [x(1), b]];
-  const all = left ? [...pts, ...[...side].reverse()] : [...pts.slice(0, 3), ...side, ...pts.slice(3)];
+  const all = left ? [...pts.slice(0, 7), ...[...side].reverse(), ...pts.slice(7)] : [...pts.slice(0, 3), ...side, ...pts.slice(3)];
   return `M${all.map((p) => `${f(p[0])} ${f(p[1])}`).join("L")}Z`;
 }
 

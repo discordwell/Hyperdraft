@@ -17,7 +17,7 @@ export type Written = { /** What stands under its words, on lines of its own. */
 /** A card lower than this for its width lies on its side: the picture left, the words beside it. */
 export const lies = (w: number, h: number): boolean => h < w * 0.84;
 /** How much of a card that lies its picture takes. */
-export const aside = (w: number): number => (w < 240 ? 0.34 : 0.4);
+export const aside = (w: number): number => (w < 170 ? 0.27 : w < 240 ? 0.34 : 0.4);
 
 /** How wide the letters from the space to the tilde are, in hundredths of their height: as the browser measured the game's faces. */
 const WIDE = {
@@ -47,49 +47,55 @@ function lines(says: readonly Run[], across: number): number {
 const said = ({ text, spans }: Written): readonly Run[] => (spans ?? [{ text, changed: false }]).map((s) => ({ text: s.text, in: s.changed ? "strong" : "plain" }));
 /** The largest letters in which all of this stands on a card of `w` by `h`, `most` at most; 0 when they would be smaller than `least`. */
 export function letters(card: Written, w: number, h: number, least = 11, most = 16): number {
-  // A card that stands keeps a third of itself for its picture, and has a line that says whose the part was.
-  const lying = lies(w, h), [across, down] = lying ? [w * (0.95 - aside(w)) - 3, h * 0.89] : [w * 0.805, h * 0.66];
+  // A card that stands keeps a quarter of itself for its picture at least, and has a line that says whose the part was.
+  const lying = lies(w, h), [across, down] = lying ? [w * (0.95 - aside(w)) - 3, h * 0.86] : [w * 0.812, h * 0.7];
   for (let size = most; size >= least; size -= 0.5) {
     const em = across / size;
-    const high = lines([{ text: card.name, in: "name" }], em / 1.3) * 1.38 + (card.way === null ? 0 : lines([{ text: card.way, in: "way" }], em / 1.04) * 1.11) + lines(said(card), em) * 1.26 + (card.foot === undefined ? 0 : lines([{ text: card.foot, in: "strong" }], em) * 1.26 + 0.4) + (lying ? 0.4 : 0.8 + Math.max(14.4 / size, 0.99));
+    const high = lines([{ text: card.name, in: "name" }], em / 1.3) * 1.36 + (card.way === null ? 0 : lines([{ text: card.way, in: "way" }], em / 1.04) * 1.09) + lines(said(card), em) * 1.24 + (card.foot === undefined ? 0 : lines([{ text: card.foot, in: "strong" }], em) * 1.24 + 0.3) + (lying ? 0.4 : 0.8 + Math.max(14.4 / size, 0.99));
     if (high * size <= down) return size;
   }
   return 0;
 }
 /** The largest letters for the words of a strip, `w` by `h` for them alone, under a name of one line. */
 export function lettersOf(card: Written, w: number, h: number): number {
-  for (let size = 15; size >= 11; size -= 0.5) if (lines(said(card), w / size) * 1.26 * size <= h) return size;
+  for (let size = 15; size >= 11; size -= 0.5) if (lines(said(card), w / size) * 1.24 * size <= h) return size;
   return 0;
 }
 
+/** The most a narrow card may be drawn out for its words, its height by its width. */
+export const DRAWN_OUT = 1.8;
 export type Laid = { readonly cols: number; readonly w: number; readonly h: number; /** The letters most of the words stand in; 0: they do not fit. */ readonly size: number };
 /**
  * A table for all of these cards in `w` by `h`: the one with the largest letters, and of those the one with the largest
  * cards. The few with the most to say are left out of the reckoning, or one of them would make all the others small.
  */
-export function laid(cards: readonly Written[], w: number, h: number, gap: number, most = 290): Laid {
+export function laid(cards: readonly Written[], w: number, h: number, gap: number, most = 290, least = 11): Laid {
   let best: Laid = { cols: 1, w: 0, h: 0, size: 0 };
   for (let cols = 1; cols <= cards.length; cols++) {
     const rows = Math.ceil(cards.length / cols);
     const high = (h - gap * (rows - 1)) / rows;
     const cw = Math.floor(Math.min(most, (w - gap * (cols - 1)) / cols, high * 2));
-    const ch = Math.floor(Math.min(high, cw * 1.42));
+    const ch = Math.floor(Math.min(high, cw * (cw < 190 ? DRAWN_OUT : 1.42)));
     // Beyond 14.5 a larger card is better than larger letters.
-    const size = Math.min(14.5, cards.map((c) => letters(c, cw, ch)).sort((a, b) => a - b)[Math.floor(cards.length * 0.13)] ?? 0);
+    const size = Math.min(14.5, cards.map((c) => letters(c, cw, ch, least)).sort((a, b) => a - b)[Math.floor(cards.length * 0.13)] ?? 0);
     if (size > best.size || (size === best.size && cw * ch > best.w * best.h)) best = { cols, w: cw, h: ch, size };
   }
   return best;
 }
 /** The letters of one card of a table: smaller where it has more to say; 0 when even that does not do. */
-export const lettersAt = ({ w, h, size }: Laid, card: Written): number => (size === 0 ? 0 : Math.min(size, letters(card, w, h, 9.5)));
+export const lettersAt = ({ w, h, size }: Laid, card: Written): number => (size === 0 ? 0 : Math.min(size, letters(card, w, h, 9)));
 
 /** A table that begins where its words can be read: at the first of `tops` where they are large enough, else where they are largest. */
 export function below(cards: readonly Written[], w: number, h: number, gap: number, tops: readonly [number, ...number[]], most?: number): Laid & { readonly top: number } {
   let best: (Laid & { readonly top: number }) | null = null;
-  for (const top of tops) {
-    const it = { ...laid(cards, w, h - top, gap, most), top };
-    if (best === null || it.size > best.size) best = it;
-    if (it.size >= 12) break;
+  // In a small window many parts have smaller letters rather than none.
+  for (const least of [11, 9.5]) {
+    for (const top of tops) {
+      const it = { ...laid(cards, w, h - top, gap, most, least), top };
+      if (best === null || it.size > best.size) best = it;
+      if (it.size >= 12) break;
+    }
+    if (best !== null && best.size > 0) break;
   }
   return best as Laid & { readonly top: number };
 }

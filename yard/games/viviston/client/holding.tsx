@@ -24,7 +24,8 @@ export function Holding({ arms: kinds, edge }: { readonly arms: readonly string[
       const [w, h] = [innerWidth, innerHeight];
       if (size !== `${w}x${h}`) { size = `${w}x${h}`; arms.size(w, h, Math.min(2, devicePixelRatio)); }
       const roots = kinds.flatMap((kind, i) => { const at = placeOf(`arm:${i}`); return at === null ? [] : [{ i, kind, x: at.x, y: at.y }]; });
-      const held = [...document.querySelectorAll<HTMLElement>("[data-held]")];
+      // On a phone the wrecks are not drawn, and a place that is not there lies at the window's corner.
+      const held = [...document.querySelectorAll<HTMLElement>("[data-held]")].filter((el) => el.offsetParent !== null);
       arms.draw(held.flatMap((el, i) => {
         const r = el.getBoundingClientRect();
         const on = { x: r.left + r.width / 2, y: r.top + r.height * 0.5, r: r.height * 0.42 };
