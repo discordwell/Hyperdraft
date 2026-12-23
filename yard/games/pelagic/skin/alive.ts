@@ -21,7 +21,9 @@ export type Piece = {
   readonly ways?: readonly Way[]
   /** Seen only alive: a lid that comes down now and then. */
   readonly only?: true
-  readonly one?: { readonly stood: Stood, readonly ms: number, readonly from: number, readonly blinks: number }
+  /** The pieces it is made of, laid together under a name (`data-part`) by which the page moves them all about a point. */
+  readonly of?: { readonly part: string, readonly about: At, readonly pieces: readonly Piece[] }
+  readonly one?: { readonly stood: Stood, readonly ms: number, readonly from: number, readonly blinks: number, readonly ink?: string | undefined }
 }
 /** A thing drawn in its own units and put in the picture, that a page may take out of it by its name (`data-own`) and put back. */
 export type Own = { readonly own: string, readonly x: number, readonly y: number, readonly k: number, readonly angle: number, readonly flip: boolean, readonly pieces: readonly Piece[] }
@@ -30,6 +32,8 @@ export const still = (art: string, box?: Box): Piece => ({ art, box })
 export const moves = (art: string, box: Box | undefined, ...ways: readonly Way[]): Piece => ({ art, box, ways })
 /** Pieces that all go one way together, each in its own time beside it. */
 export const together = (pieces: readonly Piece[], ...ways: readonly Way[]): readonly Piece[] => pieces.map(p => ({ ...p, ways: [...ways,...p.ways ?? []] }))
+/** Pieces the page itself moves, all together, about a point of the picture: `part` is their name on it. */
+export const part = (part: string, about: At, pieces: readonly Piece[]): Piece => ({ art: flat(pieces), of: { part, about, pieces } })
 /** A drawing in its own units put at `x`, `y`, `k` times its size and turned: `art` in its place, a point of it, and what a part of it takes of the picture. */
 export function put(x: number, y: number, k: number, angle = 0) {
   const a = angle*Math.PI/180, to = (u: number, v: number): At => [Math.round(x+k*(u*Math.cos(a)-v*Math.sin(a))),Math.round(y+k*(u*Math.sin(a)+v*Math.cos(a)))]
@@ -44,15 +48,20 @@ export function put(x: number, y: number, k: number, angle = 0) {
 }
 /** How long a figure takes over what its limbs do, before it does it again, and how often it blinks. */
 const LIMBS_MS = 7600, BLINK_MS = 5300
-/** One of the cast, alive. `ms`: how long its limbs take over one round; `from`: how far into it the picture opens; `blinks`: how often, or 0 for one that does not. */
-export const alive = (stood: Stood, { ms = LIMBS_MS, from = 0, blinks = BLINK_MS, ways = [] }: { readonly ms?: number, readonly from?: number, readonly blinks?: number, readonly ways?: readonly Way[] } = {}): Piece =>
-  ({ art: drawn(stood), ways, one: { stood, ms, from, blinks } })
+/** One of the cast, alive. `ms`: how long its limbs take over one round; `from`: how far into it the picture opens; `blinks`: how often, or 0 for one that does not; `ink`: a shape in that colour alone. */
+export const alive = (stood: Stood, { ms = LIMBS_MS, from = 0, blinks = BLINK_MS, ink, ways = [] }: { readonly ms?: number, readonly from?: number, readonly blinks?: number, readonly ink?: string, readonly ways?: readonly Way[] } = {}): Piece =>
+  ({ art: drawn(stood,undefined,ink), ways, one: { stood, ms, from, blinks, ink } })
+const inOne = (art: string, ink: string) => art.replace(/(fill|stroke)="(?!none)[^"]*"/g,`$1="${ink}"`)
 
 /** Hanging in the water, carried `x` and `y` to either side of where it is drawn. */
 export const hangs = (x: number, y: number, ms: number, from = 0, turn = 0, about?: At): Way => ({ ms, from, back: true, ease: 'ease-in-out', steps: [{ x: -x, y: -y, turn: -turn }, { x, y, turn }], ...(about ? { about } : {}) })
 
-/** The pieces laid one over another, still. */
-export const flat = (pieces: readonly (Piece | Own)[]): string => pieces.map(p => 'own' in p ? `<g transform="${putAt(p)}">${flat(p.pieces)}</g>` : p.only ? '' : p.art).join('')
+/** The pieces laid one over another, still. Each brings what it refers to; the whole drawing has it once. */
+export function flat(pieces: readonly (Piece | Own)[]): string {
+  const had = new Set<string>()
+  return pieces.map(p => 'own' in p ? `<g transform="${putAt(p)}">${flat(p.pieces)}</g>` : p.only ? '' : p.art).join('')
+    .replace(/<(radialGradient|linearGradient|clipPath|defs)\b.*?<\/\1>/gs, def => had.has(def) ? '' : (had.add(def), def))
+}
 const putAt = ({ x, y, k, angle, flip }: Own) => `translate(${x} ${y}) rotate(${angle}) scale(${flip ? -k : k} ${k})`
 
 const short = (n: number) => Math.round(n*1000)/1000
@@ -81,12 +90,12 @@ const meets = (way: readonly Matrix[]) => way[0]!.every((v,i) => Math.abs(v-way.
 export function living(name: string, pieces: readonly (Piece | Own)[], w: number, h: number): string {
   let rules = '', n = 0
   const goes = (way: string, ms: number, from: number, more: string) => `animation:${way} ${ms}ms ${more} both;animation-delay:${-from}ms;`
-  const figure = ({ stood, ms, from, blinks }: NonNullable<Piece['one']>) => {
+  const figure = ({ stood, ms, from, blinks, ink: shape }: NonNullable<Piece['one']>) => {
     const { id, act: depth, held, put, k, edge = depth } = stood
     let all = limbs(id,depth,held,round), back = false
     if (!all) return null
     if (!all.every(l => meets(l.way))) [all,back] = [limbs(id,depth,held,thereAndBack)!,true]
-    const eyes = profile(id,depth,false,held).eyes(), ink = outline[edge]
+    const eyes = profile(id,depth,false,held).eyes(), ink = shape ?? outline[edge]
     const moved = all.map(l => {
       const own = `${name}-${n++}`
       rules += rule(own,l.way.map(m => `transform:matrix(${m.map(short).join(',')})`))
@@ -99,12 +108,13 @@ export function living(name: string, pieces: readonly (Piece | Own)[], w: number
       moved.map(l => {
         const shut = blinks ? eyes.filter(e => l.eyes.includes(e.part)) : []
         const over = shut.length ? `<div style="${layer}${goes(blink,blinks,from,'linear infinite')}">${picture(inked(edge,() => lids(shut,'shut')),l.box)}</div>` : ''
-        return over ? `<div style="${layer}${l.style.replace(/transform-origin:[^;]*;/,'transform-origin:0 0;')}">${picture(l.paint,l.box)}${over}</div>` : picture(l.paint,l.box,l.style)
+        const paint = shape ? inOne(l.paint,shape) : l.paint
+        return over ? `<div style="${layer}${l.style.replace(/transform-origin:[^;]*;/,'transform-origin:0 0;')}">${picture(paint,l.box)}${over}</div>` : picture(paint,l.box,l.style)
       }).join('') + '</div>'
   }
   const lay = (some: readonly (Piece | Own)[]): string => some.map(piece => 'own' in piece ? `<div data-own="${piece.own}" style="${layer}transform:${css(putAt(piece))};transform-origin:0 0">${lay(piece.pieces)}</div>` : laid(piece)).join('')
-  const laid = ({ art, box = [0,0,w,h] as Box, ways = [], one }: Piece): string => {
-    let html = (one && figure(one)) ?? picture(art,box)
+  const laid = ({ art, box = [0,0,w,h] as Box, ways = [], one, of }: Piece): string => {
+    let html = of ? `<div data-part="${of.part}" style="${layer}transform-origin:${of.about[0]}px ${of.about[1]}px">${lay(of.pieces)}</div>` : ((one && figure(one)) ?? picture(art,box))
     for (const { ms, steps, about = [0,0], from = 0, ease = 'linear', once, back } of [...ways].reverse()) {
       const own = `${name}-${n++}`
       rules += rule(own,steps.map(step),i => steps[i]!.at ?? i/(steps.length-1))
