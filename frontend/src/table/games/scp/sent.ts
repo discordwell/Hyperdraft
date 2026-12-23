@@ -1,5 +1,5 @@
-/** What the guards do while you look on from the drain: all of it comes out of the office's window, along the upper corridor or the
- *  floor. Which way it goes and when it is there hang on what both sides know: a hidden card goes as any other does. */
+/** What the other side does while you look on: the guards' things come out of the office's window, along the upper corridor or the floor,
+ *  and the thieves' up out of the water. Which way it goes and when it is there hang on what both sides know: a hidden card goes as any other does. */
 import { played } from '../../beats';
 import type { Beat, Step } from '../../types';
 import { known, placesOf, type Scp } from './types';
@@ -9,28 +9,35 @@ export type Sent = { what: 'card' | 'heat'; place: number } | { what: 'door'; pl
 
 /** What has a picture of its own (the corridor, the great curtain) does not come out of the window. */
 const ELSEWHERE = /^(lock|run|close|leave|end_turn|undo)$/;
-/** A step of the guards that the thieves see from outside. What a turn of theirs begins with is told with the end of yours. */
-export const fromOffice = ({ by, kind, board }: Pick<Step<Scp>, 'by' | 'kind' | 'board'>): boolean =>
-  board.you.side === 'thieves' && board.run === null && (by === 'foe' ? !ELSEWHERE.test(kind) : by === 'you' && kind === 'end_turn');
+export type From = 'office' | 'water';
+const homeOf = (board: Scp): From => (board.foe.side === 'guards' ? 'office' : 'water');
+/** Where a step of theirs comes from, if it is seen in the house. What a turn of theirs begins with is told with the end of yours. */
+export const outOf = ({ by, kind, board }: Pick<Step<Scp>, 'by' | 'kind' | 'board'>): From | null =>
+  (board.run === null && (by === 'foe' ? !ELSEWHERE.test(kind) : by === 'you' && kind === 'end_turn') ? homeOf(board) : null);
 
 /** How long it is on its way, in what a step or a beat has: the same for all of it. */
 export const wayMs = (has: number): number => Math.min(380, has * 0.72);
-export const lands = (of: Beat | Step<Scp>, has: number): number | null => (('board' in of ? fromOffice(of as Step<Scp>) : of.sent) ? wayMs(has) : null);
+export const lands = (of: Beat | Step<Scp>, has: number): number | null => (('board' in of ? outOf(of as Step<Scp>) : of.sent) ? wayMs(has) : null);
 
-/** What a card of theirs does goes the same way: such a beat is marked. */
+/** What a card of theirs brings them goes the same way: such a beat is marked. The thieves bring some of it out of a cell, once they are back in the house. */
 export const beat = (raw: Record<string, unknown>, board: Scp, step: Step<Scp>): Beat | null => {
-  const own = told(raw, board, step);
-  return own && fromOffice(step) && /^(heat|money|draw)$/.test(own.kind) ? { ...own, sent: true } : own;
+  const own = told(raw, board, step), from = step.by === 'foe' && board.run === null && homeOf(board) === 'water' ? 'water' : outOf(step);
+  const sent = own && (own.kind === 'heat' ? from === 'office' : from !== null && own.by === 'foe' && (own.kind === 'draw' || (own.kind === 'money' && Number(raw.n) > 0)));
+  return own && sent ? { ...own, sent } : own;
 };
 
 const FREE = /^(lay|door|heat|gain|draw)$/;
 /** One after the other, without a pause: the last one is there, and the next sets out. */
-export const goesOn = (step: Step<Scp>, last: Step<Scp>): boolean | undefined => ([step, last].every((s) => FREE.test(s.kind) && s.by === 'foe' && s.source === null && fromOffice(s)) || undefined);
+export const goesOn = (step: Step<Scp>, last: Step<Scp>): boolean | undefined => ([step, last].every((s) => FREE.test(s.kind) && s.by === 'foe' && s.source === null && outOf(s) !== null) || undefined);
+/** The card held up has gone under, or whoever it is has come up out of the water: so many parts of the pace, by what is read on it. */
+const UNDER = 0.3, UP = 0.55;
 /** Until then, in parts of the pace. */
-export const leaves = (step: Step<Scp>, before: Scp): number => (
-  fromOffice(step) && sentOf(before, step.board).length && !played(step, before, beat).length ? (step.kind === 'end_turn' ? 0.33 : 0.385) : 0);
+export const leaves = (step: Step<Scp>, before: Scp): number => {
+  const from = outOf(step), brings = from && sentOf(before, step.board).length && !played(step, before, beat).length ? (step.kind === 'end_turn' ? 0.33 : 0.385) : 0;
+  return from === 'water' && step.source !== null && step.kind === 'play' ? Math.max(brings, step.board.foe.table.includes(step.source) ? UP : UNDER) : brings;
+};
 
-/** What has come out of the office on the way from one board to the next. */
+/** What of theirs has set out on the way from one board to the next. */
 export function sentOf(was: Scp, is: Scp): Sent[] {
   const before = placesOf(was), sent: Sent[] = [];
   placesOf(is).forEach((cell, place) => {

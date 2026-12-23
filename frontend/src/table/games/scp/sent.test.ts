@@ -33,13 +33,27 @@ it('has the same time for each of them, whatever it is, and no pause between two
   expect(goesOn(all[0], step('end_turn', was, { by: 'you' }))).toBeUndefined();
 });
 
-it('leaves to the corridor, and to the guards themselves, what is seen there', () => {
+it('leaves to the corridor what is seen there', () => {
   const run = { place: 'cell/2' } as unknown as Scp['run'];
   expect(lands(step('close', board({ run })), 520)).toBeNull();
-  expect(lands(step('lay', { ...laid, you: { ...laid.you, side: 'guards' } }), 520)).toBeNull();
   const raw = { what: 'heat', place: 'cell/2', n: 1 }, two = [raw, { what: 'money', side: 'foe', n: 2 }], own = step('play', heated, { beats: two as never });
   expect(beat(raw, was, own)).toMatchObject({ kind: 'heat', sent: true });
   expect(beat(raw, was, { ...own, by: 'you' })!.sent).toBeUndefined();
+});
+
+/** The same turned round: what the thieves are paid and what they draw comes up out of the water, and nothing about it says what they have drawn. */
+it('sees what the thieves do from the guards\' chair, and learns no more from it than they show', () => {
+  const guards = (foe: object = {}) => board({ you: { side: 'guards', money: 3 } as never, foe: { side: 'thieves', hand: [], hand_size: 3, library: 20, money: 3, table: ['a'], graveyard: [], ...foe } as never });
+  const [first, drew, paid] = [guards(), guards({ hand_size: 4, library: 19 }), guards({ money: 4 })], all = [step('draw', drew), step('gain', paid)];
+  expect([sentOf(first, drew), sentOf(first, paid)]).toEqual([[{ what: 'draw', n: 1 }], [{ what: 'coin', n: 1 }]]);
+  expect(new Set(all.map((s) => lands(s, 520))).size).toBe(1);
+  expect(new Set(all.map((s) => leaves(s, first))).size).toBe(1);
+  expect(goesOn(all[1], all[0])).toBe(true);
+  const hired = guards({ table: ['a', 'b'], hand_size: 2 });
+  expect(leaves(step('play', hired, { source: 'b' }), first)).toBeGreaterThan(leaves(all[0], first)); // out of the card, under the water and up again
+  const out = { what: 'money', side: 'foe', n: 2 }, two = [{ what: 'open', place: 'cell/2' }, out] as never;
+  expect(beat(out, first, step('run', guards({ money: 5 }), { beats: two }))!.sent).toBe(true); // back from a break-in with it
+  expect(beat({ ...out, n: -2 }, first, step('play', guards({ money: 1 }), { beats: two }))!.sent).toBeUndefined(); // what they pay is gone at once, and is heard
 });
 
 it('flies through each of its points, and comes to rest at the last', () => {
