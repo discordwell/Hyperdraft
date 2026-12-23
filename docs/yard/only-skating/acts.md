@@ -361,7 +361,6 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Loose Trucks | gives | 1 energy a turn, from turn 2 | 1 more energy every turn. Each fight starts with a wipe-out. | a place | boss; Act 1, a boss |
 | Twin Tail | gives | a trick for each one played at no energy | Your tricks that cost 0 happen twice. | a place | boss; Act 1, a boss |
 | Pro Model | gives | a card and an energy for each Style, once a fight | Each fight starts with all your Styles in play. | a place | rare; Act 1, any shop or hard fight |
-| Crossed Ledger | denies | every Bailiff's turn, while another foe stands | Bailiffs you owe hit the other foes, not you, while any stand. Those on your side hit twice as hard. | a place | rare; Act 1, any shop or hard fight |
 | Worn-In Deck | size only |  |  | a place | rare; Act 1, the first stash |
 | Two-Tone Deck | size only |  |  | a place | rare; Act 1, any shop or hard fight |
 | Notched Deck | size only |  |  | a place | rare; Act 2, one hard fight's own |

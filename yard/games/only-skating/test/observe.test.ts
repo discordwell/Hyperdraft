@@ -16,7 +16,7 @@ import { line } from "../mechanics/line/index.ts";
 import { lineNarrate, lineTell } from "../mechanics/line/observe.ts";
 import type { BarRead, DebtRun, DebtState, LineState, LineView } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, emptyBar, packBar } from "../mechanics/types.ts";
-import { act, edit, fightOf, inHand, mechEvents, play, read, yoursDealt } from "./helpers/fight.ts";
+import { act, edit, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
 import { FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, lineState, plantHand, withLine, withTuning } from "./helpers/fixture.ts";
 
 // The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
@@ -133,12 +133,7 @@ function landsAsShown(game: Game, s: GameState): number {
     if (mid === null) throw new Error("the landing won the fight: pick a state where a foe stands");
     // The turn's end, before their turn: the line's hits on the foes, the foes it killed, and its hits on her (what Dead
     // Hang held). A Bailiff whose debt goes leaves (fled), which is no landing's.
-    const all = atTurnEnd(events);
-    // What the Bailiffs on her side add comes after the landing's own, and in words of its own.
-    const helped = all.findIndex((e) => e.e === "mech" && e.by === DEBT && e.ev === DEBT_EV.helps);
-    const end = helped < 0 ? all : all.slice(0, helped);
-    const more = helped < 0 ? [] : all.slice(helped);
-    if (more.length > 0) expect(price.words).toContain(` for ${yoursDealt(more).reduce((a, b) => a + b, 0)} more.`);
+    const end = atTurnEnd(events);
     const dealt = end.filter((e) => e.e === "hit" && e.target.unit === "enemy").reduce((n, e) => n + (e.e === "hit" ? e.amount : 0), 0);
     const fell = end.flatMap((e) => (e.e === "defeated" && e.how === "killed" ? [e.enemy as number] : []));
     const onHer = end.filter((e) => e.e === "hit" && e.target.unit === "player").reduce((n, e) => n + (e.e === "hit" ? e.amount : 0), 0);
@@ -147,8 +142,7 @@ function landsAsShown(game: Game, s: GameState): number {
     expect(onHer, price.words).toBe(l.heldLands);
     expect(before.owed.length - mid.owed.length, price.words).toBe(price.letsGo);
     const target = mid.foes.get(price.foe);
-    const after = more.reduce((n, e) => n + (e.e === "hp" && e.unit.unit === "enemy" && (e.unit.uid as number) === price.foe ? e.delta : 0), 0);
-    if (target !== undefined && target.hp > 0) expect(price.words).toContain(`stands at ${target.hp - after}.`);
+    if (target !== undefined && target.hp > 0) expect(price.words).toContain(`stands at ${target.hp}.`);
   }
   return v.lands.length;
 }
@@ -158,7 +152,7 @@ describe("promise 3: what the Land button shows a landing would deal, item by it
     const s = stair71();
     expect(landsAsShown(fixture, s)).toBe(3);
     const [first] = viewOf(fixture, s).lands;
-    expect(first!.words).toBe(`17 × 1.5 = 25. Fells Fixture Sister. The Kick lets one go. His Bailiff is yours. The Kick's Bailiff hits for ${debtTuning(fixture).yours.per[0]} more.`);
+    expect(first!.words).toBe("17 × 1.5 = 25. Fells Fixture Sister. The Kick lets one go.");
     expect(first!.landing.items.map((i) => i.what)).toEqual(["tricks", "spin"]);
   });
 

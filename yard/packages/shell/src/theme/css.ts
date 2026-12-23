@@ -228,7 +228,7 @@ ${KEYCAP_CSS}
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 /* A frozen page (?hooks=1&frozen=1, the graphics loop's photographs): every transition and animation at its end. */
 html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }
-`;
+${skin.sheet ?? ""}`;
 }
 
 /** The stylesheet's id: a built page has its first skin's in it already (node/early.ts), for the title that stands before the script. */
