@@ -31,7 +31,10 @@ export function makeGuest(light: Light, seats: Seats, needle: THREE.Object3D) {
   root.add(pip.root);
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
-    o.castShadow = o.receiveShadow = true;
+    o.receiveShadow = true;
+    // His eyes and buttons throw none that is seen.
+    o.geometry.computeBoundingSphere();
+    o.castShadow = o.geometry.boundingSphere!.radius > 0.09;
     edged(o.material as THREE.Material, light, j.wings.some((w) => w.children[0] === o) ? 0.5 : 0);
   });
   j.hand.add(needle);
