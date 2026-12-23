@@ -117,7 +117,7 @@ export function GoneNow(props: { readonly m: EncounterModel; readonly reduced: b
   const tip = useTip({ page: "t:deals", title: `The hatchet takes ${n}`, line: "Every card you'd throw away as your turn ends is out of your deck for good. Play it, spend it or keep it in your pocket." }, { reduced: props.reduced });
   if (n === 0) return null;
   return (
-    <span {...tip} data-region="gone-now" data-gone={n} role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto" } : {}) }}>
+    <span {...tip} data-region="gone-now" data-gone={n} role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto", padding: "3px 8px", background: "var(--panel)" } : {}) }}>
       The hatchet takes {n}
     </span>
   );

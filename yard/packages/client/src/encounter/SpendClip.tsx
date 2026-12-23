@@ -320,7 +320,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rule = (
     <>
       <SaysShort m={m} reduced={reduced} />
-      <GoneNow m={m} reduced={reduced} />
+      {layout.phone !== true && <GoneNow m={m} reduced={reduced} />}
       <PaysNow m={m} reduced={reduced} />
     </>
   );
@@ -346,6 +346,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       )}
       <div data-region="clip-rows" style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 * u, overflow: "hidden", zIndex: 2, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
         {layout.phone !== true && rule}
+        {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
+        {layout.phone === true && !asking && <GoneNow m={m} reduced={reduced} />}
         {enc.bothSpends.map((b) => (
           <Part key={b.uid} tip={{ page: "t:both", title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />
