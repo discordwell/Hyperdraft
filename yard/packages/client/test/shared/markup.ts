@@ -6,12 +6,12 @@ export type Tag = { readonly name: string; readonly attrs: Readonly<Record<strin
 /** Something on the page, and the elements it stands in, the outermost first. */
 export type Stands = { readonly text: string; readonly up: readonly Tag[] };
 
-const VOID = new Set(["br", "hr", "img", "input", "link", "meta", "path", "circle", "rect", "source"]);
+const VOID = new Set(["br", "hr", "img", "input", "link", "meta", "source"]);
 const unescape = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 function walk(markup: string, on: { readonly text?: (text: string, up: readonly Tag[]) => void; readonly tag?: (tag: Tag, up: readonly Tag[]) => void }): void {
   const up: Tag[] = [];
-  for (const m of markup.matchAll(/<\/([a-zA-Z]+)>|<([a-zA-Z]+)((?:\s[^<>]*?)?)(\/?)>|([^<]+)/g)) {
+  for (const m of markup.matchAll(/<\/([a-zA-Z][a-zA-Z0-9]*)>|<([a-zA-Z][a-zA-Z0-9]*)((?:\s[^<>]*?)?)(\/?)>|([^<]+)/g)) {
     if (m[1] !== undefined) {
       while (up.length > 0 && up.pop()!.name !== m[1]);
     } else if (m[2] !== undefined) {
