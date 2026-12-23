@@ -32,7 +32,8 @@ import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceOf
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
-import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
+import { NEXT_TITLE, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
+import { PICK_KEYS } from "../hand.tsx";
 import { chipNamePx, encounterOf, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
 import { NAMED_PX, voxel } from "../skin.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
@@ -1297,18 +1298,18 @@ describe("a standing wall's mend", () => {
 });
 
 describe("a crowded hand", () => {
-  // T7 r2 fixer, 2026-12-09: a fan of ten at 1024 by 768 keeps every card's numbers clear of the next card by drawing the
-  // cards smaller (fight.test.tsx "a full hand"); laid out at that smaller width, "Swing Through" and "Read the Grain"
-  // lost their last word and "Lampstone" broke inside the word. Each card is laid out at its full size and scaled.
-  it("lays each card out no narrower than its words need, scaled to its place", () => {
-    const s = frame("hall-8");
-    const page = render(s, 1024, 768);
-    const cards = tagsWith(page, { "data-card-zone": ZONE.hand });
-    const slots = cards.map((c) => Number(/[;"]width:(\d+)px/.exec(c)![1]));
+  // T7 r2 fixer, 2026-12-09: laid out as narrow as it stood in a fan of ten at 1024 by 768, "Swing Through" lost its last word
+  // and "Lampstone" broke inside the word. A whole card is laid out at its full size and scaled; one that lies under
+  // the next is laid out in what is in sight of it (hand.tsx, 2026-12-23), so none of its words is cut.
+  it("lays a whole card out no narrower than its words need, and a covered one only as far as it is in sight", () => {
+    const page = render(frame("hall-8"), 1024, 768);
+    const read = (tag: string, what: RegExp): number => Number(what.exec(tag)?.[1] ?? Number.NaN);
+    const cards = tagsWith(page, {}).filter((t) => t.includes("data-hand-card=")).map((t) => ({ left: read(t, /[;"]left:([\d.]+)(?:px)?/), w: read(t, /[;"]width:([\d.]+)px/), k: read(t, /transform:scale\(([\d.]+)\)/) }));
     // A3 r1 caps 2 and B12 (P-rules): the hand has no top, and found cards draw more; at the widest course it holds ten or more.
     expect(cards.length).toBeGreaterThanOrEqual(10);
-    for (const w of slots) expect(w).toBeGreaterThanOrEqual(HAND_LAID[1].w);
-    expect(page).toMatch(/transform:scale\(0\.[6-9]\d*\)/);
+    expect(cards.at(-1)!.w).toBeGreaterThanOrEqual(HAND_LAID[1].w);
+    expect(cards.at(-1)!.k).toBeLessThan(1);
+    cards.slice(0, -1).forEach((c, i) => expect(c.left + c.w * c.k, `card ${i + 1}`).toBeLessThanOrEqual(cards[i + 1]!.left + 5));
   });
 });
 

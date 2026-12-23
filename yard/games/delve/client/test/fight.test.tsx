@@ -32,11 +32,11 @@ import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Sh
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { pinnedOf } from "../skin.tsx";
-import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, HAND_LEAST } from "../table.tsx";
+import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, HAND_LEAST } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import type { LineSign } from "../fight.tsx";
-import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, openingSky, refuser, waitingWords, watchAway } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, lineRoom, openingBox, openingRoom, openingShares, openingSky, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -939,19 +939,6 @@ describe("a light laid in the Work being replayed", () => {
   });
 });
 
-describe("the hand's fan", () => {
-  // T7 r1 p1 fixer, 2026-12-09 (looker-screen 13): ten cards at 1024 by 768 overlap, and a card under the pointer stayed
-  // under its right neighbour, its name and numbers hidden.
-  it("brings the card under the pointer over every other card of the fan", () => {
-    const l = fightLayout(boxes[0]!.box, [1, 2], 0, 4);
-    const slots = handSlots(l, Array<number>(10).fill(1));
-    expect(slots[1]!.x + slots[1]!.w).toBeLessThanOrEqual(slots[2]!.x);
-    const z = (i: number, over: boolean) => Number(handCardBox(slots[i]!, i + 1, false, over).zIndex);
-    for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) if (i !== j) expect(z(i, true)).toBeGreaterThan(z(j, false));
-    expect(handCardBox(slots[3]!, 4, false, true).top).toBe(slots[3]!.y);
-  });
-});
-
 describe("a full hand", () => {
   // T7 r2 fixer, 2026-12-09 (looker-screen 2): ten cards at 1024 by 768 stood 78 px apart, so each card's right 18 px,
   // where its numbers end, lay under the next card at rest. T7 r4 fixer, 2026-12-09 (looker-rules 2, LN37 (5)): laid
@@ -961,12 +948,12 @@ describe("a full hand", () => {
       const l = fightLayout(box, [1, 2], 0, 8);
       // A3 r1 caps 1 and 2 (bold B8): the hand has no top. Up to the hand a turn draws at the eight blocks the page is
       // drawn for (COURSE_SPAN, 10 cards) no card lies over another; past it the cards keep their least width and
-      // overlap, each still showing a strip, all inside the hand's band.
+      // overlap, each still showing its name while there is room for it, all inside the hand's band.
       const drawn = COURSE_SPAN + courseTuning(game).drawOver;
       for (let n = 1; n <= drawn + 14; n++) {
         const slots = handSlots(l, Array<number>(n).fill(1));
         if (n <= drawn) for (let i = 1; i < n; i++) expect(slots[i - 1]!.x + slots[i - 1]!.w - slots[i]!.x, `${n} cards, card ${i + 1}`).toBeLessThanOrEqual(0);
-        else for (let i = 1; i < n; i++) expect(slots[i]!.x - slots[i - 1]!.x, `${n} cards, card ${i + 1}'s strip`).toBeGreaterThanOrEqual(HAND_STRIP);
+        else for (let i = 1; i < n; i++) expect(slots[i]!.x - slots[i - 1]!.x, `${n} cards, card ${i + 1}'s strip`).toBeGreaterThanOrEqual(Math.floor(Math.min(HAND_NAMED, (l.hand.w - HAND_LEAST) / (n - 1))));
         for (const r of slots) {
           expect(r.x >= 0 && r.x + r.w <= l.hand.w && r.y >= 0 && r.y + r.h <= l.hand.h, `${n} cards: ${JSON.stringify(r)}`).toBe(true);
           expect(r.w, `${n} cards`).toBeGreaterThanOrEqual(HAND_LEAST);

@@ -13,14 +13,11 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import type { CardFaceView, EnemyId, EnemyView, IntentView, MovesView, Observation } from "../../../packages/core/src/index.ts";
+import type { EnemyId, EnemyView, IntentView, MovesView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, PlateModel, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
-import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { CardsLevel } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "./card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import type { DragState, DragStore } from "../../../packages/shell/src/ui/drag.ts";
 import { designPoint, designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
@@ -50,28 +47,27 @@ import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import { Gifts } from "./keeps.tsx";
-import type { LeftChip } from "./left.tsx";
-import { LIT_RISE, LeftChips, LitRing, handChips, leftShown, litDelay, orderIn, saidLeft, signChips } from "./left.tsx";
-import { Peekable, nextFace } from "./peek.tsx";
+import { handChips, leftShown, orderIn, saidLeft, signChips } from "./left.tsx";
+import { nextFace } from "./peek.tsx";
 import { OreFlies } from "./ore-flies.tsx";
 import { usePace } from "./lively.ts";
 import { moving } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
-import { MORE_COMES, MORE_CSS } from "./found.tsx";
+import { MORE_CSS } from "./found.tsx";
+import { HandFeet, HandRow, feetOf } from "./hand.tsx";
 import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
 import { STEP, heardAt, isLow } from "./skin/hurt.ts";
 import { widthOf } from "./plays.ts";
 import { nearDeath, stageTime } from "./skin/quiet.ts";
-import { BlockSaysNo, useMoves } from "./refused.tsx";
+import { BlockSaysNo } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import { bedrockOf, groundOf, type Ground } from "./plan.ts";
-import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
+import type { Came, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
-import { Lip, Under, type Feet } from "./frame/frame.tsx";
-import { READ, aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, LINE_U, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
-import { useSaid } from "./phone/words.tsx";
+import { Under } from "./frame/frame.tsx";
+import { READ, aheadWords, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, PEEK_LINE, VILLAIN, LINE_U, movesLine, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, metByWalls, noiseOf, pageObs, reachHeld, reachingMoves, rosterOf, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { peekToldBy } from "./hints.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -1012,37 +1008,6 @@ function Pile(props: { readonly glyph: string; readonly n: number | null; readon
   );
 }
 
-/** How far a hand card rises when picked up, and the layer a card under the pointer or picked up stands on over the fan. */
-const LIFT = 12;
-/** How far it stirs under the pointer (2026-12-23, as asked: "the card in the hand"), its place left where it was. */
-const STIRS = 7;
-const OVER_FAN = 100;
-
-/**
- * A hand card's box: in the fan at its place and layer; under the pointer it stands over the fan, whole, and picked up it
- * rises too (T7 r1 p1 fixer, 2026-12-09, looker-screen 13: a hand of ten at 1024 by 768 hid the right end of every card,
- * its name and its numbers, and a hover did not bring it forward). A card under the pointer does not rise, so it never
- * slides out from under the pointer.
- */
-export function handCardBox(r: Rect, z: number, aimed: boolean, over: boolean, full: { readonly w: number; readonly h: number } = r, order: number | null = null): CSSProperties {
-  // A card a crowded fan draws smaller is laid out at its full size and scaled down, so its name and its numbers fit as
-  // they do on a card at full size (T7 r2 fixer, 2026-12-09: drawn 84 px wide, "Swing Through" and "Read the Grain" were
-  // cut and "Lampstone" broke inside the word). Under the pointer it stands at its full size.
-  const k = over ? 1 : r.w / full.w;
-  const scaled: CSSProperties = full.w === r.w ? {} : { transform: `scale(${Math.round(k * 1000) / 1000})`, transformOrigin: "50% 100%" };
-  const dx = (r.w - full.w) / 2;
-  const dy = r.h - full.h;
-  return { position: "absolute", left: r.x + dx, top: r.y + dy - (aimed ? LIFT : order === null ? 0 : LIT_RISE), width: full.w, height: full.h, zIndex: over || aimed ? OVER_FAN + z : z, transition: `top var(--t-fast) ${litDelay(order ?? 0)}, transform var(--t-fast)`, ...scaled };
-}
-
-/** A hand card: dragged onto a block to lay it, or pressed to pick it up for a block's press. Its sentence is its tooltip. */
-/**
- * The keys that pick a focused hand card up, as a click does: then Tab reaches each block that takes it, and Enter lays
- * it there (T7 r7 fixer, 2026-12-10, looker-screen 4: by keyboard no hand card took focus, and the one fight action a
- * keyboard reached was a Work with nothing laid).
- */
-export const PICK_KEYS: ReadonlySet<string> = new Set(["Enter", " "]);
-
 /**
  * What a hand card's width, its only cost (the first glyphs of its face), says a lay takes (page.ts `Says`): that many of
  * the course's blocks no laid card lies on, on each of its lays (LN114, page.says-true). None while no lay of it is open.
@@ -1051,60 +1016,6 @@ export function costSays(o: DelveObs, uid: number): Says | null {
   const width = o.turn?.widths[uid];
   const lays = o.legal.flatMap((l) => (l.action.t === "lay" && l.action.card === uid ? [l.key] : []));
   return width === undefined || lays.length === 0 ? null : { what: "costs", of: VALUE.free, n: width, on: lays };
-}
-
-/**
- * A hand card, drawn with its peek (peek.tsx `Peekable`; G2): a right-click or a long press shows it raised, above it,
- * clear of the hand's other cards; the card stays the control it was, and nothing on the course moves (L143).
- */
-function HandCard(props: { /** Whether it is a card more than the last fight dealt, just come. */ readonly more: boolean; readonly faced: Faced; readonly ahead?: string | undefined; readonly chips: readonly LeftChip[]; /** Its place among the cards the row as laid fires from the hand, from 0; null for one that stays. */ readonly order: number | null; readonly firing: boolean; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
-  const tip = useSaid(props.faced.said);
-  const [over, setOver] = useState(false);
-  const moves = useMoves();
-  return (
-    <div
-      {...tip}
-      {...(props.says === null ? {} : saysAttrs(props.says))}
-      role="button"
-      aria-label={props.faced.face.title}
-      aria-pressed={props.aimed}
-      data-hand-card={props.faced.face.uid}
-      onKeyDown={(e) => {
-        if (!PICK_KEYS.has(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
-        e.preventDefault();
-        const uid = props.faced.face.uid;
-        props.onPick();
-        // Picked up, the keyboard goes to the first block that takes it.
-        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-region="course"] [data-action-key^="lay:${uid}@"]`)?.focus());
-      }}
-      onPointerEnter={(e) => {
-        tip.onPointerEnter(e);
-        if (e.pointerType === "mouse") setOver(true);
-      }}
-      onPointerLeave={(e) => {
-        tip.onPointerLeave(e);
-        setOver(false);
-      }}
-      data-hand-fires={props.firing ? "" : undefined}
-      data-tip-clear=""
-      data-tip-through=""
-      {...(props.more ? { "data-hand-more": "" } : {})}
-      style={{ ...handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full, props.order), ...(props.more && moves ? { animation: MORE_COMES } : {}) }}
-    >
-      {/* The card stirs under the pointer; the place that answers it stands, so it never slides out from under it. */}
-      <div data-hand-stirs="" style={{ position: "relative", width: "100%", height: "100%", borderRadius: 9, transition: "transform var(--t-fast) ease-out, box-shadow var(--t-fast) ease-out", ...(over && moves && !props.aimed ? { transform: `translateY(${-STIRS}px)`, boxShadow: `0 ${STIRS}px 0 -1px rgb(0 0 0 / 0.28)` } : {}) }}>
-      {props.order !== null && <LitRing order={props.order} radius={9} />}
-      {props.chips.length > 0 && (
-        <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 4px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
-          <LeftChips chips={props.chips} u={0.8} />
-        </span>
-      )}
-      <Peekable card={props.card} uid={props.faced.face.uid} o={props.o} w={props.full.w} h={props.full.h} side="above">
-        <Card face={props.faced.face} {...(props.ahead === undefined ? {} : { ahead: props.ahead })} w={props.full.w} h={props.full.h} zone={ZONE.hand} kindWord={false} playable={props.can} selected={props.aimed || props.firing} textLeast={props.full.w > HAND_WIDEST ? HAND_WORDS : undefined} onPointerDown={props.onDown} onClick={props.onPick} />
-      </Peekable>
-      </div>
-    </div>
-  );
 }
 
 /**
@@ -1311,13 +1222,6 @@ function CutFace(props: { readonly place: Ground; readonly l: FightLayout }) {
 /** The band the hand lies on, under the course: the place's last stratum. */
 const HandBand = (props: { readonly place: Ground; readonly l: FightLayout }) => <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: props.l.bandTop, bottom: 0, background: `var(--game-${bedrockOf(props.place)}-under)` }}><Under w={props.l.size.w} h={props.l.size.h - props.l.bandTop} rock={bedrockOf(props.place)} phone={isPhone(props.l)} /></div>;
 
-/** What the hand's cards stand in: a block of the ground for each block a card takes. */
-const HandFeet = (props: { readonly place: Ground; readonly l: FightLayout; readonly feet: Feet }) => (
-  <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: props.l.hand.y + props.l.hand.h, pointerEvents: "none", zIndex: "var(--z-live)" }}>
-    <Lip w={props.l.size.w} rock={bedrockOf(props.place)} phone={isPhone(props.l)} feet={props.feet} />
-  </span>
-);
-
 /** What is laid on the ground as the fight's start is folded in comes up on it; the ground is there from the first frame. */
 const COMES_CSS = `
 @keyframes delve-fight-comes { from { opacity: 0; } }
@@ -1482,9 +1386,7 @@ export function Fight(props: Props) {
     const line = saidLeft(c === tells ? `${f.said.line} ${PEEK_LINE}` : f.said.line, chips);
     return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: f.face } }];
   });
-  const takes = hand.map((h) => widths[h.uid] ?? 1), slots = isPhone(l) ? phoneHandSlots(l, hand.map((h) => h.faced.face.title), takes).slots : handSlots(l, takes);
-  // Each block of a card has its foot in the ground.
-  const feet = slots.flatMap((r, i) => Array.from({ length: takes[i]! }, (_, k): Feet[number] => [l.hand.x + r.x + (k * (r.w + 6)) / takes[i]! + 2, l.hand.x + r.x + ((k + 1) * (r.w + 6)) / takes[i]! - 6]));
+  const takes = hand.map((h) => widths[h.uid] ?? 1);
   // What is still to be dealt has its pictures at a hand's own size by the time it comes (card.tsx), each drawn for the first card in the hand as wide as it.
   const inDeck = [...new Set<string>((m.obs ?? o).inner.run.deck.map((c) => c.card))], ahead = (i: number) => (takes.indexOf(takes[i]!) === i ? inDeck.filter((id) => wideAs(id) === takes[i]).join(" ") : undefined);
   const dealt = v.turn > 0;
@@ -1493,7 +1395,6 @@ export function Fight(props: Props) {
   const lifted = (uid: number, from: string, e: PointerEvent<HTMLElement>, card: Rect) => {
     startDrag({ uid, from, event: e.nativeEvent, card, blocked, away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held) });
   };
-  const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => lifted(uid, ZONE.hand, e, designRect(e.currentTarget));
   const dragLaid = (uid: number, from: number) => (e: PointerEvent<HTMLElement>) => {
     const r = designRect(e.currentTarget);
     lifted(uid, ZONE.block(from), e, isPhone(l) ? overFinger(r, designPoint(e.clientX, e.clientY).x) : r);
@@ -1693,16 +1594,18 @@ export function Fight(props: Props) {
         {/* A4 r3 fixer (2026-12-19; LN449): "Work" keeps one meaning, the turn's act; the line said "Cards laid and Worked". */}
         <Pile glyph="discard" n={dealt ? v.discard.length : null} title="Discard pile" line="Cards that have activated, and the rest of the hand at the end of the turn." field={VALUE.discard} zone={ZONE.discard} r={l.piles.discard} open={{ control: CONTROL.discard, go: () => send({ kind: "drawer", open: "discard" }) }} />
         <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
-        <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
-          <CardsLevel>
-          {hand.map((h, i) => (
-            <HandCard key={h.uid} more={m.more?.includes(h.uid) === true} faced={h.faced} ahead={ahead(i)} chips={h.chips} order={orderIn(left, h.uid)} firing={throwing === h.uid} card={h.card} o={o.inner} r={slots[i]!} full={handFull(slots[i]!)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
-          ))}
-          </CardsLevel>
-        </div>
+        <HandRow
+          l={l}
+          ground={ground}
+          o={o.inner}
+          items={hand.map((h, i) => ({ uid: h.uid, card: h.card, faced: h.faced, chips: h.chips, takes: takes[i]!, more: m.more?.includes(h.uid) === true, order: orderIn(left, h.uid), firing: throwing === h.uid, can: laysAnywhere(turn, h.uid), says: costSays(o, h.uid), ahead: ahead(i) }))}
+          aim={m.aim}
+          onDown={turn === null ? undefined : (uid, e, card) => lifted(uid, ZONE.hand, e, card)}
+          onPick={(uid) => turn !== null && pick(uid)}
+        />
         </>
       )}
-      <HandFeet place={ground} l={l} feet={feet} />
+      {phone !== null && <HandFeet place={ground} l={l} feet={feetOf(l.hand, phoneHandSlots(phone, hand.map((h) => h.faced.face.title), takes).slots, takes)} />}
       <UndoButton style={{ ...at(l.undo), fontSize: "var(--fs-xs)", ...(l.undo.w > 2 * l.undo.h ? { flexDirection: "row", gap: 6 } : {}) }} />
       {others.length > 0 && (
         <div className="row" style={{ position: "absolute", right: 16, top: l.bandTop - 56, gap: 8, zIndex: "var(--z-live)" }}>

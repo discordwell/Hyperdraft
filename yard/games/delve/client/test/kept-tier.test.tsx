@@ -185,6 +185,13 @@ describe("Wren's Rise is on the hits of the cards in the hand", () => {
     expect(plain.said.line).not.toContain("Rise");
   });
 
+  // Regression (2026-12-23): Cave-In said "They take 2 and lose their next move." for a stop that hits nobody.
+  it("is not on a stop that hits nobody", () => {
+    const [plain, up] = [0, 2].map((n) => inTheHand(risen(fight(["cavein", "brace", "brace", "brace", "brace"]), n), "cavein").face);
+    expect(up!.first).not.toBe(plain!.first);
+    expect(up!.text).toBe(plain!.text);
+  });
+
   it("says it of each hit of several, once for a hit a count makes, and not on a card that hits nothing", () => {
     const line = (k: KindKey, n: number) => said(inTheHand(risen(fight([k, "brace", "brace", "brace", "brace"]), n), k).face);
     expect(line("brace", 2)).toBe(line("brace", 0));

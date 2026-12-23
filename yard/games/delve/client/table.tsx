@@ -506,31 +506,63 @@ export function handFull(slot: Pick<Rect, "w" | "h">): { readonly w: number; rea
   return { w, h: Math.round((slot.h * w) / slot.w) };
 }
 
-/** The least a block of the hand is drawn wide (A3 r1, bold B8): past it, cards overlap rather than shrink. */
-export const HAND_LEAST = 66;
+/**
+ * The least a block of the hand is drawn wide: about the narrowest a card's words stand whole at. Past it the cards lie one
+ * over the other, each covered by the same width, as asked for every hand on 2026-12-23 (hand.tsx).
+ */
+export const HAND_LEAST = 90;
 
-/** The least of a card the next leaves showing, when the hand overlaps (A3 r1, bold B8). */
-export const HAND_STRIP = 24;
+/** What the next card leaves in sight of a card at the least while there is room for it: its name still stands there. */
+export const HAND_NAMED = 60;
 
 /** The room between two cards of the hand. */
 const BLOCKS_GAP = 6;
+
+/** How much of each card is in sight in a row with `room` for them: each gives up as much as the others, and a narrow one no more than leaves it `least`. */
+function sights(whole: readonly number[], room: number, least: number): readonly number[] {
+  const kept = new Set<number>();
+  for (;;) {
+    const free = whole.filter((_, i) => !kept.has(i));
+    const give = (free.reduce((a, w) => a + w, 0) + kept.size * least - room) / Math.max(1, free.length);
+    const short = whole.flatMap((w, i) => (!kept.has(i) && w - give < least ? [i] : []));
+    if (short.length === 0) return whole.map((w, i) => (kept.has(i) ? least : w - give));
+    for (const i of short) kept.add(i);
+  }
+}
+
+/** How much larger than in the row a raised card is: as much as it can be and lie over no word of a card laid on the course. */
+export const HAND_RAISES = 7 / 6;
+/** What the cards that go aside for it give up of the room between two (row.ts `goAside`). */
+const CLOSER = 2;
+
 /**
  * The hand's cards' boxes inside the hand's rect: a card is as wide as the blocks it takes, one, two or three (as asked,
  * 2026-12-23), and they stand in one row, centred, side by side, none over another (T7 r2 and r4 fixers, 2026-12-09, looker-screen
  * 2, looker-rules 2: at 1024 by 768 each card's right end lay under the next). `takes`: how many each takes. A full hand
- * narrows every block alike, down to the least; the hand has no top (A3 r1 cap 2), so past that its cards overlap alike.
+ * narrows every block alike, down to the least; the hand has no top (A3 r1 cap 2), so past that its cards lie one over the
+ * other, each covered by the same width. The row keeps the room the others need to go aside for the widest of them raised.
  */
 export function handSlots(l: Pick<FightLayout, "hand" | "card">, takes: readonly number[]): readonly Rect[] {
-  const blocks = takes.reduce((a, n) => a + n, 0), n = takes.length;
+  const blocks = takes.reduce((a, n) => a + n, 0), n = takes.length, room = l.hand.w;
   if (blocks === 0) return [];
-  const one = Math.max(HAND_LEAST, Math.min(l.card.w, (l.hand.w + BLOCKS_GAP) / blocks - BLOCKS_GAP)), wide = (k: number) => k * (one + BLOCKS_GAP) - BLOCKS_GAP;
-  const over = Math.max(0, wide(blocks) - l.hand.w), last = wide(takes[n - 1]!);
-  // What a card gives to the next: all of them alike, a strip of each left.
-  const step = (k: number) => wide(k) + BLOCKS_GAP - (n < 2 ? 0 : over / (n - 1));
-  let x = over > 0 ? 0 : (l.hand.w - wide(blocks)) / 2;
+  const more = HAND_RAISES - 1, widest = Math.max(...takes);
+  const fits = Math.min((room + BLOCKS_GAP) / blocks, (room + BLOCKS_GAP * HAND_RAISES + CLOSER * (n - 1)) / (blocks + more * widest)) - BLOCKS_GAP;
+  const one = Math.max(HAND_LEAST, Math.min(l.card.w, fits)), wide = (k: number) => k * (one + BLOCKS_GAP) - BLOCKS_GAP;
+  const last = wide(takes.at(-1)!), before = takes.slice(0, -1);
+  let seen: readonly number[] = before.map((k) => wide(k) + BLOCKS_GAP);
+  if (fits < HAND_LEAST && n > 1) {
+    // Their names come first: a row with no room even for them has them give a little while one is raised.
+    const whole = seen, least = Math.min(HAND_NAMED, (room - last) / (n - 1));
+    // What a raised card needs beside what is in sight of it depends on that, so they are found together.
+    for (let i = 0, grows = more * last; i < 6; i++) {
+      seen = sights(whole, room - last - grows, least);
+      grows = Math.max(more * last, ...before.map((k, j) => wide(k) * HAND_RAISES - seen[j]!));
+    }
+  }
+  let x = (room - last - seen.reduce((a, w) => a + w, 0)) / 2;
   return takes.map((k, i) => {
-    const r = { x: Math.round(over > 0 && i === n - 1 ? l.hand.w - last : x), y: 0, w: Math.floor(wide(k)), h: l.card.h };
-    x += Math.max(HAND_STRIP, step(k));
+    const r = { x: Math.round(x), y: 0, w: Math.floor(wide(k)), h: l.card.h };
+    x += seen[i] ?? 0;
     return r;
   });
 }
