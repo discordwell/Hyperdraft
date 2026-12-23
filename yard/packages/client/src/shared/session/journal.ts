@@ -5,6 +5,7 @@
 
 import type { ActNo, ActionType, LeadId, LeadView } from "@yard/core";
 import type { Told } from "@yard/content-noir";
+import type { Filled } from "./found.ts";
 
 export type JournalEntry = {
   readonly key: string;
@@ -41,6 +42,8 @@ export type JournalEntry = {
   readonly place?: string;
   /** A followed lead and what it paid as the board showed it: the case card's opening and pays read them (§7). */
   readonly followed?: { readonly lead: LeadId; readonly pays: LeadView["pays"] };
+  /** The steps it filled, first to last: what he found out is read from them (found.ts). Absent where it filled none, and in older saves. */
+  readonly filled?: Filled;
 };
 
 /**

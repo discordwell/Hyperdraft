@@ -39,6 +39,7 @@ import { WIDE } from "../shared/layout/screens.ts";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
 import { Draft } from "./Draft.tsx";
+import { FoundList } from "./FoundList.tsx";
 import { LeadCard } from "./LeadCard.tsx";
 
 /** The portrait at the head of a case's receipt, by the case's name: an elite's or a boss's (the story's `head`), or null. */
@@ -76,6 +77,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
       <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {r.caseName}
       </div>
+      {r.findings !== undefined && <FoundList findings={r.findings} />}
       {/* SPEC §15 S14: the receipt shows the heal, a heal of 0 too (at full HP, or under The Float). */}
       <div className="receipt-facts">
         <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />

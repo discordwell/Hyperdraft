@@ -39,6 +39,7 @@ import type { EncounterModel } from "./model.ts";
 import { PaysList } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
+import { FoundSlip, lastFound } from "./Found.tsx";
 
 /**
  * `rewrites`: the steps the Scene's coming move rewrites, each with how many more symbols it will take (its tile wears a
@@ -89,7 +90,10 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const tip = useTip(band.tip, { reduced });
   const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
   const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.has(t.key) ? (props.rewrites.get(t.key) ?? null) : undefined} named={named} onInspect={() => inspect(t.key)} />;
+  const last = lastFound(band, store.currentSession()?.filled(m.enc.case.id) ?? []);
   return (
+    <>
+    <FoundSlip last={last} panel={ref} room={box} fit={fit} u={u} phone={phone} />
     <div
       ref={ref}
       data-band="true"
@@ -152,6 +156,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
         </>
       )}
     </div>
+    </>
   );
 }
 

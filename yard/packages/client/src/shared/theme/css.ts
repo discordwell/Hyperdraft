@@ -5,6 +5,7 @@
 import type { Skin, SpotAct } from "./skin.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
 import { TOUCH_CSS } from "./touch.ts";
+import { FOUND_CSS } from "./found.ts";
 
 function spotVars(skin: Skin, act: SpotAct): string {
   const s = skin.color.acts[act];
@@ -230,6 +231,7 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
   background: var(--paper); color: var(--on-paper); border-radius: 3px; box-shadow: 0 0 0 1.5px var(--card-frame);
 }
 ${KEYCAP_CSS}
+${FOUND_CSS}
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 /* A frozen page (?hooks=1&frozen=1, the graphics loop's photographs): every transition and animation at its end. */
 html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }

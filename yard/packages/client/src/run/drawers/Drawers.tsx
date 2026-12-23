@@ -19,6 +19,7 @@ import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
 import { Face, SpeakerFace, StoryLines } from "../hub/parts.tsx";
 import { useCardWords } from "../LeadCard.tsx";
+import { FoundInRun } from "../FoundList.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 
 type Sort = "symbol" | "type" | "cost";
@@ -134,6 +135,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
               ))}
             </ol>
           )}
+          <FoundInRun journal={snap.journal} />
         </Drawer>
       );
     case "log":

@@ -14,6 +14,7 @@
 
 import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
 import { openBeatIndex } from "@yard/core";
+import { foundIn } from "@yard/content-noir";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -55,6 +56,8 @@ export type Tile = {
    * Serve the papers); empty when nothing did.
    */
   readonly startedBy: readonly string[];
+  /** What the step told him, once it is filled (story/found.ts); null before, and for one that asks nothing. */
+  readonly found: string | null;
   readonly tip: TipWords;
   /** The engine's sentence for a screen reader: its name, its text, its state and its on-fill line. */
   readonly label: string;
@@ -188,7 +191,8 @@ function ways(goals: StepView["goals"], placed: number, after: number | undefine
   });
 }
 
-function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null): TipWords {
+  if (found !== null) return { page: "t:step", title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const twoWay = s.goals.length > 1;
   const lines: string[] = [];
@@ -210,7 +214,8 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   return { page: "t:step", title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
 
-function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>): string {
+function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>, found: string | null): string {
+  if (found !== null) return `${s.name}: ${found}`;
   const progress = s.size === null ? "" : ` ${Math.min(placed, s.size)} of ${s.size} placed.`;
   const now = s.life?.lost === true ? "Lost." : s.over === true ? "Gone by." : state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
   return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
@@ -232,6 +237,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const after = afterOf(inp.preview, s.key, false);
       const w = ways(s.goals, placed, after);
       const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
+      const over = filled && (p === undefined ? s.over : p.over) === true;
+      const lost = filled && (p?.lost === true || (p === undefined && s.life?.lost === true));
+      const found = filled && !over && !lost ? foundIn(enc.case.id, s.key) : null;
       return {
         key: s.key,
         state,
@@ -240,14 +248,15 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         ways: w,
         // Who goes home is in the picture itself: a life's own tab is how near they are to going.
         tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag")),
-        life: s.life === undefined ? null : { rises: s.life.rises, lost: filled && (p?.lost === true || (p === undefined && s.life.lost)), left: filled ? null : s.life.left },
-        over: filled && (p === undefined ? s.over : p.over) === true,
+        life: s.life === undefined ? null : { rises: s.life.rises, lost, left: filled ? null : s.life.left },
+        over,
         reward: [],
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
         startedBy: s.startedBy ?? [],
-        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings),
-        label: tileLabel(s, state, placed, inp.meanings),
+        found,
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found),
+        label: tileLabel(s, state, placed, inp.meanings, found),
       };
     });
     return { state: beatState, any: b.any === true, tiles };
@@ -262,6 +271,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const w = ways(o.goals, o.placed, after);
           const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
+          const found = o.filled ? foundIn(enc.case.id, o.key) : null;
           const reward = o.rewardParts.map((p) => partLine(p, stepName)).filter((x): x is string => x !== null).join(" ") || sentence(o.reward);
           return {
             key: o.key,
@@ -275,9 +285,10 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             over: false,
             piece: null,
             startedBy: [],
+            found,
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
-            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${reward}` : o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();
