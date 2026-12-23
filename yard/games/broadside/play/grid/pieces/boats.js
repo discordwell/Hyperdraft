@@ -106,6 +106,12 @@ function drift(e) {
   if (e.flash && t < 0.9) { const w = V(e.x, 5, e.z), f = e.flash, u = t / 0.9; light.glow(w, e.size * (0.7 + 0.9 * quick(u)) * f, INK.fire, 1.5 * (1 - u) ** 3); light.glow(w, e.size * 1.7 * f, INK.fire, 0.9 * (1 - u) ** 2, { core: 0 }); for (let i = 0; i < 14; i++) { const a = rnd(i, e.t0) * 6.28, d = V(Math.cos(a), 0.5 * (rnd(i, 4) - 0.5), Math.sin(a)), s = e.size * (0.5 + 1.3 * rnd(i, 3)) * f; light.streak(w.clone().addScaledVector(d, s * quick(u) * 0.7), w.clone().addScaledVector(d, s * quick(u)), 1.3 * size / SIZE, INK.fire, (1 - u) ** 1.5, 0.2) } }
   return true
 }
+/** What lies about where a great ship comes round is swept along: at the side of her bow and of her stern that goes ahead, chips are pushed out and drift on. */
+function sweep(g, dt) {
+  const a = g.rotation.y, v = dt > 0 && g.swept !== undefined ? wrap(a - g.swept) / dt : 0; g.swept = a; if (calm || Math.abs(v) < 0.12 || Math.abs(v) > 4) return; g.dust = (g.dust ?? 0) + dt * 34 * Math.min(1, Math.abs(v)); const tone = rgb(INK.rock)
+  while (g.dust > 1) { g.dust--; const i = g.chips = (g.chips ?? 0) + 1, end = i % 2 ? 1 : -1, u = end * (70 + 112 * rnd(i, 3) ** 0.6), side = -Math.sign(v) * end, w = g.localToWorld(V(u, 0, side * (Math.max(8, wide(g, u)) + 4))), out = V(0, 0, side).applyAxisAngle(V(0, 1, 0), a), fast = Math.abs(v * u) * (0.55 + 0.5 * rnd(i, 5))
+    left.push({ x: w.x, z: w.z, y: 4 - 22 * rnd(i, 7), t0: clock - 0.2, size: 1, tone, light: null, bits: [{ x: 0, z: 0, vx: out.x * fast, vy: (rnd(i, 9) - 0.5) * 9, vz: out.z * fast, s: 1.8 + 5 * rnd(i, 11) ** 3, r: rnd(i, 13) * 6, w: (rnd(i, 15) - 0.5) * 6 }] }) }
+}
 /** One part of a ship at the side of a great one: it lies outside its skin wherever that is by now, turns over and drifts off. s: which side of it; cut: it is a half */
 function halve(p, o, she, s, cut) {
   const g = body(p.own, p.it); g.dress({ uCut: cut ? s : 0 }); g.rotation.order = 'YXZ'; g.scale.setScalar(p.k); space.scene.add(g); const c = Math.cos(o.turn), n = Math.sin(o.turn), m = cut ? s * p.it.long * p.k * 0.2 : 0
@@ -125,7 +131,7 @@ const prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock })
 const SUNNY = V()
 export function frame(camera, seconds) {
   greats = there(); const dt = clamp(seconds - clock, 0, 0.1), she = greats[0] ?? null; clock = seconds; look = camera.position; sunAt(SUNNY.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); bits.count = 0
-  for (const p of all) { step(p); if (p.parent) lie(p, dt) }
+  for (const p of all) { step(p); if (p.parent) lie(p, dt) } for (const g of greats) sweep(g, dt)
   shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); pricks = pricks.filter(pricked)
   blows.frame(seconds, { light }); ridges.frame(seconds, { ships: greats }); hurt.frame(seconds, { light, she }); light.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
 }

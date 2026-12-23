@@ -25,7 +25,7 @@ export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMat
       else if(k > 5.5 && k < 6.5) { float in1 = min(22.0 - abs(vL.x + 14.0 - 98.0*floor((vL.x + 63.0)/98.0)), abs(vL.z) - 24.0); c = well < 0.5 ? ${vec(INK.space)} : mix(c, ${vec(INK.lamp)}, in1 < 8.0 ? 0.40 : 0.0); } // its floor, and as far as their light goes on it
       else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, uLine, 0.55*sun) : c; // a gun: dark, and one line of light along it
       else if(k > 4.5 && k < 5.5) c = vNow.y >= 0.0 && vNow.y < 0.5 ? ${vec(INK.fire)} : c;
-      else if(k > 7.5) c = uLine*(well < 0.5 ? 0.3 : 1.0);
+      else if(k > 7.5) c = uLine*(well < 0.5 ? 0.62 : 1.0); // the edge of a bow is seen even when it is burnt out: it says which way she lies
       else if(k > 6.5) c = uRun > 0.02 ? ${vec(INK.fire)} : c; // the throat of an engine
       else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, uLine, N, uSun, sun);
       if(k < 2.5) c *= full(vL, 26.0) > 0.22 ? 1.35 : 1.0; // when a gun fires, what lies about it is one tone lighter
