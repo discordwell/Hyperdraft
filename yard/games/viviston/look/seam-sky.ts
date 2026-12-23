@@ -10,13 +10,13 @@ export const PLAIN = { src: 'crossing', w: 1672, h: 941, city: [1385, 390], drif
 /** How it fills the window: so many pixels of the page are one of its dots, and where its upper left corner is as she begins. */
 export const plainIn = ({ x, y, w, h }: View): { readonly k: number; readonly x: number; readonly y: number } => { const k = Math.max((w + PLAIN.drifts) / PLAIN.w, h / PLAIN.h); return { k, x: x - (PLAIN.w * k - w - PLAIN.drifts) / 2, y }; };
 
-/** What lies ahead: where she flies, where the city is, its middle and how wide it is, and where the act's name and what is said stand: the middle of them, or for a name at the upper left nothing. */
-export type Ahead = { readonly flies: Stand; readonly city: { readonly x: number; readonly y: number; readonly w: number }; readonly says: { readonly x: number; readonly y: number; readonly name?: number } };
+/** What lies ahead: where she flies, where the city is, its middle and how wide it is, and where the act's name and what is said stand: the middle of them, how `wide` the words are, or for a name at the upper left nothing. */
+export type Ahead = { readonly flies: Stand; readonly city: { readonly x: number; readonly y: number; readonly w: number }; readonly says: { readonly x: number; readonly y: number; readonly wide: number; readonly name?: number } };
 /** She is small over the plain, higher than the city, so that it stays a landscape and the hands that hang under her do not walk on it. */
 export const FLIES: Readonly<Record<1 | 2, Stand>> = { 1: { x: 600, y: 208, w: 420 }, 2: { x: 505, y: 676, w: 850 } };
-export function aheadOf(act: 1 | 2, view: View): Ahead {
-  if (act === 2) return { flies: FLIES[2], city: { x: 1190, y: 392, w: 452 }, says: { x: 1190, y: 640 } };
-  const at = plainIn(view), x = at.x + PLAIN.city[0] * at.k - PLAIN.drifts / 2; return { flies: FLIES[1], city: { x, y: at.y + PLAIN.city[1] * at.k, w: 180 * at.k }, says: { x: Math.min(x, view.x + view.w - 250), y: 178, name: 92 } };
+export function aheadOf(act: 1 | 2, view: View, wide: number): Ahead {
+  if (act === 2) return { flies: FLIES[2], city: { x: 1190, y: 392, w: 452 }, /* clear of her bow */ says: { x: 960 + wide / 2, y: 640, wide } };
+  const at = plainIn(view), x = at.x + PLAIN.city[0] * at.k - PLAIN.drifts / 2; return { flies: FLIES[1], city: { x, y: at.y + PLAIN.city[1] * at.k, w: 180 * at.k }, says: { x: Math.min(x, view.x + view.w - wide / 2 - 20), y: 178, wide, name: 92 } };
 }
 /** Corrigan is much nearer after the second act and stands before the sun, and the city is in the night behind it. */
 const NIGHT: Body = { x: 1120, y: 372, r: 336, roll: 0.13, tilt: 0.1, far: 3000, bow: 0.4, ring: [1.28, 2.2], behind: true };
