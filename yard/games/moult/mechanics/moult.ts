@@ -152,7 +152,7 @@ const attacks = (def: EnemyDef, action: ActionId): boolean => {
   const move = def.pattern.actions.find((a) => a.id === action);
   return move !== undefined && opsIn(move.effect).some((op) => op.op === "attack");
 };
-const fightOf = (es: EncSim): Fight | null => (es.enc.mech?.[MOULT] as unknown as Fight | undefined) ?? null;
+export const fightOf = (es: EncSim): Fight | null => (es.enc.mech?.[MOULT] as unknown as Fight | undefined) ?? null;
 /** The foes that would drop what they are about to do and go for her. One that is busy eating comes too. */
 function turners(es: EncSim): EnemyUid[] {
   const busy = fightOf(es)?.busy ?? [];
@@ -642,8 +642,6 @@ function lessOf(es: EncSim, s: Fight, card: CardUid, face: CardFace): number {
 
 /** How many times more a hit of the attack she plays next lands. */
 const moreHits = (s: Fight): number => (s.roped > 0 && s.stand !== null ? 1 : 0) + s.twice + s.milk.reduce((n, m) => n + m.hits, 0);
-/** What the next attack does beside its own words, for the card to say in the hand. */
-export const nextAttack = (es: EncSim): { readonly happens: number; readonly hits: number } => { const s = fightOf(es); return s === null ? { happens: 1, hits: 1 } : { happens: 1 + s.again, hits: 1 + moreHits(s) }; };
 /** An effect whose blows each land `hits` times, and which all happens `whole` times, step by step: the second of each is as big as the first. */
 function echo(effect: Effect, whole: number, hits: number): Effect {
   return effect.flatMap((op): Op[] => {

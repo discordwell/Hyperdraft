@@ -13,12 +13,15 @@
 // A number in the hand is what she deals with the card now: her Might, her relics, Numb, all that is on her side. Whoever
 // stands there, and however many, the card reads the same; what a foe does to it is said over that foe while the card is
 // held (the rule of 2026-12-23: with a Corpse-carrier about, every attack read "Deal 0 damage").
+//
+// Two things are said behind the sentence with the number, both asked of the rules, so relics are in them: how often it
+// lands (", twice") and, once she has Might and it counts more than once, how often it counts (" (Might ×3)").
 
-import type { Amount, CardDef, CardFace, CardNow, DelayedEffect, Effect, EffectCtx, EncSim, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
-import { computeHit, defOf, evalAmount, evalCount, hitFactors, legalActions, mechHitBonus, observe, partsNow, statusTableOf, step } from "../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
+import { cloneState, computeHit, createLog, defOf, encSim, evalAmount, evalCount, hitFactors, legalActions, mechHitBonus, observe, partsNow, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
-import { asPaid, nextAttack, shellPrice } from "./moult.ts";
+import { asPaid, fightOf, shellPrice } from "./moult.ts";
 
 /** The fight as a place's words begin, and what is played there. */
 type Now = { readonly es: EncSim; readonly ctx: EffectCtx };
@@ -48,16 +51,55 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     return fill(how as "#" | "=" | "%" | "*", op, of === "" ? at(Number(steps[0])) : null);
   });
   const shell = fight === null ? 0 : shellPrice(now!.fight!, now!.inHand!);
-  return [has(face, "unplayable") ? "Can't be played." : "", has(face, "pocket") ? "Stays." : "", words, shell > 0 ? `Costs ${shell} Shell.` : "", fight !== null && card.type === "attack" ? twice(fight) : "", has(face, "exhaust") ? "Gone once played." : ""].filter((w) => w !== "").join(" ");
+  const live = fight === null ? words : behind(words, face.effect, fight, now!.inHand!, at);
+  return [has(face, "unplayable") ? "Can't be played." : "", has(face, "pocket") ? "Stays." : "", live, shell > 0 ? `Costs ${shell} Shell.` : "", has(face, "exhaust") ? "Gone once played." : ""].filter((w) => w !== "").join(" ");
 }
 const has = (face: CardFace, word: CardFace["keywords"][number]): boolean => face.keywords.includes(word);
 
-const OFTEN: Readonly<Record<number, string>> = { 1: "once", 2: "twice" };
-const often = (n: number): string => OFTEN[n] ?? `${n} times`;
-/** What something else has coming for the next attack. */
-function twice(es: EncSim): string {
-  const { happens, hits } = nextAttack(es);
-  return [happens > 1 ? `Happens ${often(happens)}.` : "", hits > 1 ? `Hits ${often(hits)}.` : ""].filter((w) => w !== "").join(" ");
+const often = (n: number): string => (n === 2 ? "twice" : `${["", "", "", "three", "four", "five", "six", "seven", "eight"][n] ?? n} times`);
+const isBlow = (op: Op): boolean => op.op === "damage" || (op.op === "mech" && (op.ev === "pierce" || op.ev === "pierceAll" || op.ev === "topple"));
+
+/** The card's words with what the rules make of its number said behind it. */
+function behind(words: string, effect: Effect, es: EncSim, card: CardUid, at: (k: number) => Now | null): string {
+  const k = effect.findIndex((op) => isBlow(op) || (op.op === "block" && byMight(op.amount)));
+  const now = k < 0 ? null : at(k);
+  if (now === null) return words;
+  const blow = isBlow(effect[k]!), { happens, hits } = blow ? lands(effect, k, es, card) : { happens: 1, hits: 1 };
+  const alone = effect.length === 1, times = alone ? happens * hits : hits, might = mightIn(effect[k]!, now);
+  // A sentence that says itself how often it lands: its own count is worked out, or the rest is said at the end.
+  let late = "";
+  const said = words.replace(blow ? /[^.]*\b(?:damage|hit it for)\b[^.]*\./ : /[^.]*\bShell\b[^.]*\./, (sentence) => {
+    let out = sentence;
+    if (times > 1 && /\(\d+ hits?\)/.test(out)) out = out.replace(/\((\d+) hits?\)/, (_all, n: string) => `(${Number(n) * times} ${Number(n) * times === 1 ? "hit" : "hits"})`);
+    else if (times > 1 && /\b(?:again|twice|each)\b|,/.test(out)) late = ` Hits ${often(times)}.`;
+    else if (times > 1) out = `${out.slice(0, -1)}, ${often(times)}.`;
+    return might > 1 ? `${out} (Might ×${might})` : out;
+  });
+  return `${said}${late}${!alone && happens > 1 ? ` Happens ${often(happens)}.` : ""}`;
+}
+
+/** How often the card would happen, and each blow of it land: the rules play it on a copy, and its own steps are counted. */
+function lands(effect: Effect, k: number, es: EncSim, card: CardUid): { readonly happens: number; readonly hits: number } {
+  const on = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), s = fightOf(on)!;
+  // A step that is no blow is there once for each time the card happens.
+  const step: Op = { op: "draw", n: 0 }, blow = effect[k]!;
+  const played = es.game.rules.mechanics.defining.playing!(on, s as never, card, s.price, [...effect, step]);
+  const of = (op: Op): number => played.filter((x) => x === op).length;
+  if (blow.op === "mech" && blow.ev === "topple") return { happens: 1, hits: s.swings };
+  return { happens: of(step), hits: of(blow) / of(step) };
+}
+
+/** How often her Might is in the number: 1 for a blow as such, and what the card and her relics make of it. */
+function mightIn(op: Op, { es, ctx }: Now): number {
+  const { statuses } = es.enc.player, grit = statuses.grit;
+  if (grit <= 0) return 1;
+  const got = (): number => evalAmount(es, amountOf(op), ctx) + (isBlow(op) ? mechHitBonus(es, NOBODY, ctx.source) : 0);
+  // The fight here is a copy already (partsNow).
+  const all = got();
+  statuses.grit = 0;
+  const none = got();
+  statuses.grit = grit;
+  return Math.round((all - none) / grit) + (isBlow(op) ? 1 : 0);
 }
 
 function opAt(from: Effect | "triggers", steps: readonly string[], card: CardDef, side: 0 | 1): Op {
