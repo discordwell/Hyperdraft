@@ -45,7 +45,7 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   };
   return (
     <Cards className="dr-spoils" cards={run.cards}
-      onTap={(n) => (!watch && cards.includes(n) ? setHeld((was) => (was === n ? null : n)) : 'read')}
+      does={(n) => (watch || !cards.includes(n) ? null : n === held ? '−' : '+')} onTap={(n) => setHeld((was) => (was === n ? null : n))}
       onDrop={(n, place) => { if (!watch && cards.includes(n)) setHeld(place === 'mine' ? n : null); }}>
       <div ref={root} className="dr-car dr-spoils-in">
         <PeopleDefs />

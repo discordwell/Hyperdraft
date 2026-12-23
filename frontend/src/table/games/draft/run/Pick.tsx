@@ -110,7 +110,7 @@ export function Pick({ run, does, show, coming }: PartProps<Picking>) {
 
   return (
     <Cards className="dr-pick" cards={run.cards} came={lies}
-      onTap={(name) => (!watch && run.pack.includes(name) ? take(name) : 'read')}
+      does={(name) => (watch || !run.pack.includes(name) ? null : taken.includes(name) ? '−' : '+')} onTap={take}
       onDrop={(name, place) => {
         if (!watch && run.pack.includes(name) && (place === 'mine') !== taken.includes(name)) take(name);
       }}>
