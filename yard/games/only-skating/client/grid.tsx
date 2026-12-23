@@ -629,7 +629,7 @@ const BOSS_FIGURE: Readonly<Record<string, Figure>> = {
 /** Whether the act's boss stands at the end of its road. */
 const bossStands = (act: number): boolean => BOSS_FIGURE[bossFoe(act) ?? ""] !== undefined;
 /** How large a boss may stand at the road's end, in the last stop's rings. */
-const BOSS_IN_RINGS = { tall: 1.5, broad: 1.6 } as const;
+const BOSS_IN_RINGS = { tall: 1.5, broad: 1.45 } as const;
 
 /**
  * Whoever waits at the end of the act's road, standing at the last stop in the place of a sign: the wagon in the gate, the
