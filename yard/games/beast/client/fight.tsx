@@ -2151,7 +2151,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const card = drag?.uid ?? aim ?? peek;
   const burst = m.told?.burst === true;
   const he = changing(m);
-  const things = standing(m);
+  // What is in SCP-3125's room has its plate and its sign once the light falls on it (room-light.tsx).
+  const things = standing(m).filter((e) => m.told?.gate !== "in" || (e.enemy as string) !== BOSSES_LATER.enemies.scp3125);
   const caged = cagedOf(m);
   const said = dress?.captions?.(m) ?? [];
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);

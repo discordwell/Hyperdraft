@@ -1,6 +1,6 @@
 // The light of SCP-3125's room as he goes in (2026-12-23, asked for so): it grows out of the open door over the whole
 // picture while he goes into it (table.tsx `sceneWith`), is full while the yard behind it becomes the room, and falls as what
-// is in there unfolds (skin/scp_3125.ts). Drawn over the stage and under the page's words.
+// is in there unfolds (skin/scp_3125.ts). Drawn over the stage and every sign on it.
 
 import { useLayoutEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -14,8 +14,8 @@ import { ease } from "./skin/foe-pose.ts";
 import type { FightLayout } from "./table.tsx";
 import { standing } from "./table.tsx";
 
-/** It begins to grow once he is on his way. */
-const FROM = 180;
+/** It begins to grow as he comes up to the door, so he goes into it. */
+const FROM = 400;
 
 export function RoomLight(props: { readonly m: Pick<Model, "obs" | "shown" | "view" | "told">; readonly l: Pick<FightLayout, "stage" | "stands"> }) {
   const el = useRef<HTMLDivElement>(null);
@@ -51,5 +51,5 @@ export function RoomLight(props: { readonly m: Pick<Model, "obs" | "shown" | "vi
       return ms < (part === "grows" ? INTO_THE_LIGHT : LIGHT_FALLS);
     });
   }, [store, moves, part]);
-  return <div ref={el} data-room-light={part} aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y, width: l.stage.w, height: l.stage.h, opacity: 0, zIndex: 2, pointerEvents: "none" }} />;
+  return <div ref={el} data-room-light={part} aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y, width: l.stage.w, height: l.stage.h, opacity: 0, zIndex: "var(--z-live)", pointerEvents: "none" }} />;
 }
