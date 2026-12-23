@@ -11,7 +11,7 @@ import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Sign } from './marks';
 import { box, lootOf, slotOf, spot, unit, type Rect, type Site } from './plan';
-import { RAISES_MS, useConfers, type Flight } from './Sent';
+import { RAISES_MS, lateFor, useConfers, type Flight } from './Sent';
 import { Share, Suspects, Takes } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { SAYS, spanOf } from './words';
@@ -138,7 +138,7 @@ function Room({ cell, place, s, seen, flight }: { cell: Cell; place: number; s: 
         {guards && breaksIn({ ...table, board }) === cell.place && <Struck />}
       </Place>
       <div className="scp-info" style={s.phone ? spot(r[0], r[1], { width: unit(r[2] - r[0]), height: unit(r[3] - r[1]) }) : spot(c[2] + 16, c[1] + 12)} data-hot={cell.heat ? '' : undefined} aria-hidden={false}>
-        {office ? <span className="scp-cut scp-count" data-say={SAYS.office}><Sign is="card" /><Stat of={`${who}.hand_size`} floats={false} late={flight?.sent.some((one) => one.what === 'draw') ? undefined : 0} label="Cards in the office" /></span> : id !== null && (
+        {office ? <span className="scp-cut scp-count" data-say={SAYS.office}><Sign is="card" /><Stat of={`${who}.hand_size`} floats={false} late={lateFor(flight, 'draw')} label="Cards in the office" /></span> : id !== null && (
           <>
             <span className={cell.heat || play.preview?.change(`cells.${place - 1}.heat`) ? 'scp-red scp-heat' : 'scp-cut scp-heat'} data-say={SAYS.heat(monster ? card.need : undefined)}>
               <Sign is="heat" /><Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label={`Heat in cell ${place}`} />
@@ -255,12 +255,12 @@ function Drain({ s, lit }: { s: Site; lit: boolean }) {
 }
 
 /** The other side's money, actions and cards, where that side is. */
-function Theirs({ s }: { s: Site }) {
+function Theirs({ s, flight }: { s: Site; flight: Flight | null }) {
   const { board } = usePlay<Scp>(), foe = board.foe;
   if (foe.side === 'guards') {
     return (
       <div className="scp-theirs scp-cut" style={s.phone ? spot(6, 6, { width: unit(54) }) : spot(40, 30, { width: unit(166) })}>
-        <span className="scp-money" data-say={SAYS.money('Their')}><Sign is="coin" /><Stat of="foe.money" label="Their money" /></span>
+        <span className="scp-money" data-say={SAYS.money('Their')}><Sign is="coin" /><Stat of="foe.money" late={lateFor(flight, 'coin')} label="Their money" /></span>
         <span className="scp-bulbs" data-say={SAYS.actions('Their', foe.actions)} aria-label={`Their actions: ${foe.actions}`}>{Array.from({ length: Math.max(foe.actions, foe.actions_each) }, (_, i) => <i key={i} data-on={i < foe.actions ? '' : undefined} />)}</span>
       </div>
     );
@@ -284,7 +284,7 @@ export function House({ s, seen, flight, lit }: { s: Site; seen: Scp; flight: Fl
       {placesOf(seen).map((cell, p) => <Room key={p} cell={cell} place={p} s={s} seen={seen} flight={flight} />)}
       <div className="scp-water" style={{ top: unit(s.house.water) }} />
       <Drain s={s} lit={lit} />
-      <Theirs s={s} />
+      <Theirs s={s} flight={flight} />
       {!s.phone && board.you.side === 'guards' && <span className="scp-plate" style={spot(36, 44)}>{table.page?.decks.you.name}</span>}
     </>
   );

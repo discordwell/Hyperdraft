@@ -65,10 +65,10 @@ export function along(points: readonly Point[], n = 14): Point[] {
     const t = k / n, eased = t ** 1.5 / (t ** 1.5 + (1 - t) ** 1.5);
     let left = eased * all, i = 0;
     while (i < far.length - 1 && left > far[i]) left -= far[i++];
-    const f = Math.min(1, left / far[i]), at = (j: number) => points[Math.max(0, Math.min(points.length - 1, j))];
-    return [0, 1, 2, 3].map((q) => {
-      const [a, b, c, d] = [at(i - 1)[q], at(i)[q], at(i + 1)[q], at(i + 2)[q]];
-      return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f);
-    }) as Point;
+    const f = Math.min(1, left / far[i]), f2 = f * f, f3 = f2 * f;
+    const leans = (j: number, q: number) => (j === 0 || j === far.length ? (points[Math.min(j + 1, far.length)][q] - points[Math.max(j - 1, 0)][q]) / far[Math.min(j, far.length - 1)] : (points[j + 1][q] - points[j - 1][q]) / (far[j - 1] + far[j]));
+    return [0, 1, 2, 3].map((q) => (
+      (2 * f3 - 3 * f2 + 1) * points[i][q] + (f3 - 2 * f2 + f) * far[i] * leans(i, q) + (3 * f2 - 2 * f3) * points[i + 1][q] + (f3 - f2) * far[i] * leans(i + 1, q)
+    )) as Point;
   });
 }
