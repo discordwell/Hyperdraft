@@ -154,7 +154,7 @@ export function debtHears(es: EncSim, s: DebtState, heard: readonly MechEvent[])
 
 /**
  * Every Bailiff on her side hits once: the foe she landed on, or if it is down the one with the most health of those it
- * was landed among. Who steps in as a landing clears the room was not there for it, so nothing of it carries on to them.
+ * was landed among. One they fell is felled by the landing (line/habits.ts `getUp`). Who steps in as a landing clears the room was not there for it, so nothing of it carries on to them.
  */
 function yoursHit(es: EncSim, on: EnemyUid | null): void {
   for (const { hits: n, ...his } of yoursHits(es, emptyBar())) {

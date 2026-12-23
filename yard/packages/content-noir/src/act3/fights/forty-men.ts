@@ -1,5 +1,6 @@
 // Forty Men at the Pay Window (docs/yard/four-dollars/fights.md, 60): the drowned of 1889 want their last week's wages.
-// They get up until they are paid, and a man on his back signs at half price, so fists and symbols do half each.
+// They get up until they are paid, and a man on his back signs at half price, so fists and symbols do half each. Whoever
+// is on his feet as you draw has a wet hand on a card of yours, and the ink runs.
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
@@ -25,7 +26,7 @@ const people: readonly EnemyDef[] = [
 export const fortyMen: Fight = {
   kase: {
     id: CASE, name: "Forty Men at the Pay Window", act: 3, tier: "normal", street: false,
-    mech: says(`Two symbols pay a man. One, if he's down. ${GOLD} gold is a symbol.`, "Half price if he's down", { gold: { price: GOLD } }),
+    mech: says(`2 symbols pay a man, or 1 if he's down. ${GOLD} gold is 1, once a turn. As you draw, each man on his feet wets a card: no symbols on it this turn.`, "Each man standing wets a card", { gold: { price: GOLD, onceATurn: true }, rule: { id: "wet_hands", who: MINER } }),
     place: { plate: "bg/case/forty_men_at_the_pay_window", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: MINER }, says: "Is it Friday?" },
     people: [],

@@ -233,7 +233,7 @@ export const ashworthStudy: CaseDef = {
   people: [],
   // The footman stands with the butler, and what Augie finds brings the Alderman's driver.
   grows: GROWS,
-  mech: says("The butler won't fight you. Every second turn he reaches for the bell: give him a key, or a Goon comes.", "The bell: give him a key, or a Goon comes"),
+  mech: says("The butler won't fight you. Every second turn he reaches for the bell: give him a key, or a Goon comes.", "A key for the bell, or a Goon"),
   enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the footman" }, ownStep: null }],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Ashworths' driver" }, ownStep: null }], null)],
   scene: { name: "The Study", pattern: null },
@@ -448,8 +448,13 @@ export const cleanHands: CaseDef = {
     step("who_he_was", "Who he was", [symbols(5, "lips", "book")], { at: 0.2, pose: "book" }),
   ),
   optional: null, rival: null,
-  onClose: [setFlag(JOE_NAMED)],
+  // The name is what the case is for. Fists fill three of it, and the last of the pickers down leaves nobody to ask.
+  onClose: [{ op: "if", cond: { cond: "passed" }, then: [], else: [setFlag(JOE_NAMED)] }],
   followUps: [],
+  pays: [
+    { when: [{ cond: "passed" }], says: "Nobody knows who he was", gold: { min: 3, max: 7 }, card: false },
+    { when: [], says: "He has his name back", gold: { min: 14, max: 22 }, card: true },
+  ],
 };
 
 /** The pawnshop's back room, mirrored so the brass-labelled ticket drawers are on Augie's side and Sorkin's desk at the right. */
