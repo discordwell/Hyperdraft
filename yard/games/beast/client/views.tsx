@@ -873,13 +873,13 @@ export function CellsPaid(props: { readonly paid: Paid }) {
 }
 
 /** The widest a card offered after a fight is drawn, and what stands on the page with the cards: its lines, its pay, SKIP. */
-const REWARD_W = 208;
+const REWARD_W = 272;
 const REWARD_REST = 200;
 /** What the lockers leave under them on a trophy's page: the pay's row and the bonus's. */
 const PAID_H = 34;
 const BONUS_H = 56;
 /** The fight's cells over the cards they gave (offer.tsx `CardsCell`): a share of what the page has left, never so low that nobody in them is known. */
-export const rewardCellH = (room: { readonly h: number }): number => Math.round(Math.max(56, Math.min(150, (room.h - REWARD_REST) * 0.27)));
+export const rewardCellH = (room: { readonly h: number }): number => Math.round(Math.max(56, Math.min(170, (room.h - REWARD_REST) * 0.27)));
 
 /**
  * The cards a fight offers, in one row, as large as the page's room holds up to `REWARD_W`. Regression (seen on the
@@ -900,11 +900,12 @@ function Reward(props: Dressed) {
   return (
     <Page {...props} region="reward">
       {(room) => {
-        const cellH = shut.length === 0 ? 0 : rewardCellH(room);
-        const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - cellH });
+        const bonusH = parts.bonus.length > 0 || taken !== null ? BONUS_H + GAP : 0;
+        const cellH = shut.length === 0 ? 0 : rewardCellH({ h: room.h - bonusH });
+        const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - bonusH - cellH });
         return (
         <>
-          {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP - (o.paid === undefined ? 0 : PAID_H + GAP) - (parts.bonus.length > 0 || taken !== null ? BONUS_H + GAP : 0)} form="desk" />}
+          {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP - (o.paid === undefined ? 0 : PAID_H + GAP) - bonusH} form="desk" />}
           {parts.trophies.length === 0 && head !== null && <Heading glyph={head.glyph} words={head.words} />}
           {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
           {parts.cards.length > 0 && (

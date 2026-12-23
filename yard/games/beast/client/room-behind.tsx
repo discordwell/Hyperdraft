@@ -35,8 +35,12 @@ export const LEFT = 0.223;
 export const BESIDE = 0.45, FADES = 150;
 /** How far out of focus it is, and how long the shade takes to come up over a room just won. */
 const BLUR = 3, COMES = 600;
-/** A room's floor goes over into the page's own ground in the last so many px of its picture, and its shade goes on past the picture's foot by this share of the window. */
-const MELTS = 48, APRON = 0.3;
+/**
+ * A room's floor goes into the dark in the last so many px of its picture, and the dark goes on to the window's foot.
+ * Regression (2026-12-23): it went over into the skin's blue and then the bar's green, so the room ended at a line across
+ * the page and half the page was bare.
+ */
+const MELTS = 96, GROUND = "#0b1a26";
 
 /** The model as the page drew the last of the fight just won, or null with none behind the page: none at the storeroom, which is another room. */
 export function wonModel(m: Model): Model | null {
@@ -138,14 +142,12 @@ function Pane(props: { readonly at: Rect; readonly radius: number | string; read
     if (now?.[0] !== written?.[0] || now?.[1] !== written?.[1]) setWritten(now);
   });
   const blur = `blur(${BLUR}px)`;
-  const fades = "linear-gradient(black, transparent)";
-  const over: CSSProperties = { position: "absolute", left: 0, width: at.w, background: shadeOver(written) };
+  const over: CSSProperties = { position: "absolute", left: 0, width: at.w, ...(props.comes ? { animation: `yard-comes ${COMES}ms ease-out` } : {}) };
   return (
     <div ref={pane} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", zIndex: 2 }}>
       {props.place !== null && <PlaceBehind place={props.place} w={at.w} h={at.h} />}
-      {foot < at.h && <div style={{ position: "absolute", left: 0, width: at.w, top: foot - MELTS, height: MELTS, background: "linear-gradient(transparent, var(--back))" }} />}
-      <div data-shade="" style={{ ...over, top: 0, height: foot, backdropFilter: blur, WebkitBackdropFilter: blur, ...(props.comes ? { animation: `yard-comes ${COMES}ms ease-out` } : {}) }} />
-      {foot < at.h && <div style={{ ...over, top: foot, height: Math.min(at.h - foot, at.h * APRON), maskImage: fades, WebkitMaskImage: fades }} />}
+      {foot < at.h && <div style={{ ...over, top: foot - MELTS, height: at.h - foot + MELTS, background: `linear-gradient(transparent, ${GROUND} ${MELTS}px)` }} />}
+      <div data-shade="" style={{ ...over, top: 0, height: at.h, background: shadeOver(written), backdropFilter: blur, WebkitBackdropFilter: blur }} />
     </div>
   );
 }
