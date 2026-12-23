@@ -201,19 +201,22 @@ describe("the Mender on the page", () => {
 // Regression (a stranger, 2026-12-23): "Against the stone man my Mattock lost its hit number. I took it for a fault of the
 // row. A small red sign meant that he keeps the first card that strikes him, and my best card was gone."
 describe("a laid card that a foe stops", () => {
+  /** The uid of the card laid from block `at`. */
+  const from = (s: DelveState, at: number): number => Number(s.row.find((x) => x.at === at)!.uid);
+
   it("keeps the hit's number, struck through, where the Risen Stone keeps the card, which is seen in him, and wears no sign", () => {
     const s = laid([{ key: "stone", move: "Settle" }], ["mattock", null, "pick"], { meadow: true });
-    const o = engine.observe(s), [mattock, pick] = Object.keys(s.inner.run.deck).map(Number) as [number, number];
+    const o = engine.observe(s), mattock = from(s, 0), pick = from(s, 3);
     expect([o.turn!.dealt[mattock], o.turn!.stopped[pick]]).toEqual([undefined, undefined]);
     const n = o.turn!.stopped[mattock]![0]!.amount;
     // As much as it deals where another card is the first to strike him.
     const other = laid([{ key: "stone", move: "Settle" }], ["pick", "mattock"], { meadow: true });
-    expect(engine.observe(other).turn!.dealt[Object.keys(other.inner.run.deck).map(Number)[1]!]![0]!.amount).toBe(n);
+    expect(engine.observe(other).turn!.dealt[from(other, 1)]![0]!.amount).toBe(n);
     expect([stoppedOn(o, mattock), stoppedOn(o, pick)]).toEqual(["hit", null]);
     expect(rowFace(o, mattock)!.face.text).toContain(`{glyph:hit}${n}`);
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
-      expect([...page.matchAll(/data-stopped="(\w+)"/g)].map((x) => x[1]), box).toEqual(["hit"]);
+      expect([...page.matchAll(/ data-stopped="(\w+)"/g)].map((x) => x[1]), box).toEqual(["hit"]);
       expect(page, box).not.toContain('data-sign="sticks"');
       // Its words say it on the card's hover, and in a phone's list.
       expect(page, box).toContain("sticks in Risen Stone.");
@@ -222,11 +225,9 @@ describe("a laid card that a foe stops", () => {
 
   it("keeps all its numbers where it is spent on a stone, and does so for a shut shell's second card", () => {
     const spent = laid([{ key: "maren" }], ["brace"], { before: (es, c) => void (c.stones = { 0: es.enc.enemies[0]!.uid as unknown as number }) });
-    const [brace] = Object.keys(spent.inner.run.deck).map(Number) as [number];
-    const o = engine.observe(spent);
+    const o = engine.observe(spent), brace = from(spent, 0);
     expect([stoppedOn(o, brace), rowFace(o, brace)!.face.text]).toEqual(["all", expect.stringMatching(/\{glyph:guard\}\d/)]);
-    const shut = engine.observe(laid([{ key: "shell" }], ["pick", "mattock"]));
-    const second = Object.keys(shut.inner.run.deck).map(Number)[1]!;
+    const shell = laid([{ key: "shell" }], ["pick", "mattock"]), shut = engine.observe(shell), second = from(shell, 1);
     expect([stoppedOn(shut, second), rowFace(shut, second)!.face.text]).toEqual(["hit", expect.stringMatching(/\{glyph:hit\}\d/)]);
   });
 });
