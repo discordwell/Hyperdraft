@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -16,7 +17,9 @@ import type { CourseTurn, Shape, Spot } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import { nothingToLay } from "../work-lamp.tsx";
 
-const lampOf = (store: Store<Shape>): string | undefined => /data-work-lamp="(\w+)"/.exec(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Page))))?.[1];
+const desk = boxFor({ w: 1728, h: 934 });
+if (!desk.ok) throw new Error("no box");
+const lampOf = (store: Store<Shape>): string | undefined => /data-work-lamp="(\w+)"/.exec(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Page, { box: desk.box }))))?.[1];
 
 it("lights up with nothing left to lay, and is dark again once a card is taken back", () => {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
