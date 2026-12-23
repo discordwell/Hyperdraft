@@ -30,6 +30,7 @@ import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
+import { spotRides, spotTurnStarts, would } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What is said over the stage as they have had enough, a caption at a time. */
@@ -85,6 +86,7 @@ export function payHeld(es: EncSim, s: LineState): void {
  */
 export function rideOn(es: EncSim, s: LineState): void {
   s.rode = true;
+  const did = would(es, s, { t: "ride" });
   tearLoose(es, s);
   if (es.enc.outcome !== null) return;
   // What rides with her happens first: Block it gives meets the closing-in hit.
@@ -100,6 +102,8 @@ export function rideOn(es: EncSim, s: LineState): void {
   // A trick done again as she rides leaves its other words waiting (cardop.ts `doAgain`). Left so, they would come after the
   // next draw: its Block would meet no hit of this turn, and no forecast would have the health it costs (Ghost Ride).
   drive(es);
+  if (es.enc.outcome !== null) return;
+  spotRides(es, s, did);
   if (es.enc.outcome !== null) return;
   const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
@@ -221,6 +225,7 @@ const keepsAll = (s: LineState): boolean => s.riding === "lastRail" || s.keepBlo
 export function lineTurnStart(es: EncSim, s: LineState): void {
   const t = lineTuning(es.game);
   s.wipedOut = false;
+  s.keeps = false;
   // Her Block is what the turn's start has left of it.
   if (es.enc.turn > 1 && !keepsAll(s) && holds(es, "unbending_plate")) partDid(es, "unbending_plate", es.enc.player.block);
   if (es.enc.turn === 1) {
@@ -276,6 +281,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   // Foresight (the Catch's, session): she starts every turn with 1 Grip more.
   if (blessingWorks(es, "foresight")) s.grip += debtTuning(es.game).blessings.foresight?.["grip"] ?? 0;
   foesAtTurnStart(es, s);
+  spotTurnStarts(es, s);
   for (const e of es.enc.enemies) setStacks(es, e, FOE_STATUS.yanked, 0);
   for (const uid of s.flinch ?? []) hesitate(es, uid as EnemyUid);
   s.flinch = [];

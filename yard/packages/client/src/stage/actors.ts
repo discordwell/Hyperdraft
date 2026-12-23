@@ -25,6 +25,7 @@ import type { Shape } from "./shape.ts";
 import { copySize, shapeOf, wholeShape } from "./shape.ts";
 import { SOFT_LIGHT, pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
+import { mannerOf } from "./manner.ts";
 import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
 import { RIM_PX, SHADE } from "./figure-shade.ts";
@@ -238,6 +239,8 @@ const RETURN_SHEAR = (8 * Math.PI) / 180;
 const RETURN_STRETCH = 0.25;
 /** How much of what a man sits in counts as his width in the row. */
 const CHAIR_IN_ROW = 0.65;
+/** And of the length of one who hauls himself along the floor: he lies before the others' feet. */
+const LENGTH_IN_ROW = 0.3;
 
 /**
  * How a figure's painting stands this frame, for the 3D stage (standing.ts): the place, scale, lean and breath `draw`
@@ -275,6 +278,9 @@ export type Stance = {
   readonly winds?: Wound | null;
   readonly blows?: number;
 };
+
+/** A painting's height from the floor to the crown: one who hangs off the floor is as tall as his head is high. */
+const tallOf = (a: PoseArt): number => Math.max(a.bottom, a.placed?.baseline ?? 0) - a.top;
 
 /** The top middle of a painting's head (the alpha's top), from its feet, at `k` of its pixels: `x` toward the screen's right, `up` above the feet. */
 function headOf(a: PoseArt, k: number): { readonly x: number; readonly up: number } {
@@ -375,7 +381,7 @@ export class ActorView {
   private naturalScale(r: Rig): number {
     const idle = this.idle;
     if (idle === null) return 0;
-    return r.height / Math.max(1, idle.bottom - idle.top);
+    return r.height / Math.max(1, tallOf(idle));
   }
 
   /**
@@ -391,7 +397,7 @@ export class ActorView {
     if (idle === null || k === 0) return null;
     const feet = idle.placed?.anchor ?? idle.feetX;
     // Chairs in a row stand one behind the other: a footrest goes under the back of the chair before it.
-    const own = keepsPose(r.id) ? k * CHAIR_IN_ROW : k;
+    const own = keepsPose(r.id) ? k * CHAIR_IN_ROW : mannerOf(r.id)?.goes === "hauls" ? k * LENGTH_IN_ROW : k;
     return { x: r.slot.final(), left: (feet - idle.left) * own, right: (idle.right - feet) * own };
   }
 
@@ -732,7 +738,7 @@ export class ActorView {
   spot(s: Sample, r: Rig): Spot {
     const idle = this.idle;
     const k = this.scaleOf(r);
-    const h = idle === null || k === 0 ? r.height : (idle.bottom - idle.top) * k;
+    const h = idle === null || k === 0 ? r.height : tallOf(idle) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
     return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side, tip: this.tip(s, r) };
   }
@@ -815,7 +821,7 @@ export class ActorView {
     const k = this.scaleOf(r);
     if (idle === null || k === 0) return null;
     const feet = idle.placed?.anchor ?? idle.feetX;
-    const h = (idle.bottom - idle.top) * k;
+    const h = tallOf(idle) * k;
     return { x: x + (idle.headLeft - feet) * k, y: r.feetY - h, w: (idle.headRight - idle.headLeft) * k, h: HEAD.deep * h };
   }
 

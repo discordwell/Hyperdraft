@@ -115,7 +115,7 @@ const PAY = 10;
  */
 export const theReadingRoom: CaseDef = {
   id: THE_READING_ROOM, name: "The Reading Room", act: 3, tier: "normal", street: false,
-  mech: says("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest card you keep burns", { rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS } }),
+  mech: says("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest you keep burns", { rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS } }),
   place: readingRoom,
   opening: { who: { by: "person", person: DOT }, says: "They've come to burn the books. Don't let them near the table." },
   people: [dotAtTheTable],

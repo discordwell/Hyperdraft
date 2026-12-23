@@ -7,6 +7,7 @@
 //
 // Every length is a CSS pixel; `u` is the size of a stop's picture (1: 72 wide by 66 tall).
 
+import type { ReplayProgress } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 
@@ -365,6 +366,9 @@ export function plotted(map: MapFacts, laid: Laid, stood: Stood, marks: readonly
 
 /** The run to a stop pressed, in ms: she starts, she stops, and the page goes on (beats.tsx holds it as long). */
 export const RUN = { go: 90, end: 820, all: 900 } as const;
+
+/** How far into it a replay stands, in ms at Normal: Fast and a press hurry her as they do all the replay plays. */
+export const ranMs = (p: ReplayProgress | null): number => (p === null ? 0 : Math.min(RUN.all, p.t / p.factor));
 
 /** The place `t` (0 to 1) along a line of points, and which way it runs there, in radians. */
 export function alongWay(pts: readonly Pt[]): (t: number) => { readonly x: number; readonly y: number; readonly turn: number } {
