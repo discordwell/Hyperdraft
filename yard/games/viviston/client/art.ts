@@ -19,7 +19,7 @@ export const painted = (slot: string): string | null => organ(slot) ?? PAINTED[s
  * first, so the ways a part can grow come last.
  */
 export function fetchAhead(): void {
-  const order = (slot: string): number => (/^(part|organ|whole|arm)\/[^-]*$/.test(slot) ? 0 : slot.startsWith("part/") ? 2 : /^(dock|deed)/.test(slot) ? 0.5 : 1);
+  const order = (slot: string): number => (/^(part|organ|whole|arm)\/[^-]*$/.test(slot) ? 0 : slot.startsWith("part/") ? 2 : /^(dock|deed|hulk)/.test(slot) ? 0.5 : 1);
   const left = Object.keys(PAINTED).sort((a, b) => order(a) - order(b));
   const next = (): void => {
     const slot = left.shift();

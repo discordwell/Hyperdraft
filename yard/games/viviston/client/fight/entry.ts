@@ -9,8 +9,8 @@ import { picture, ship } from "./foes.ts";
 const FALLS = 0.6, PASSES = 0.9, PUSHES = 1.35;
 /** Its way in is that of a weight that is caught: how fast it is spent, and how fast it gives. It goes some 2 % too far, once, and there it stands still for a moment: that is where the board takes it over. */
 const SPENT = 3.7, GIVES = 3, OVER = PUSHES + Math.PI / GIVES;
-/** Whoever comes with it sets out so long after it, and what is made fast to her comes as it stands. */
-const COMPANY = 0.2, STILL = 0.8;
+/** Whoever comes with it sets out so long after it. */
+const COMPANY = 0.2;
 /** Her hands draw in one after the other, the nearest to it first; for so long; and hang again. */
 const APART = 0.05, IN = 0.3, STAY = 0.65, OUT = 0.5;
 /** How much of her light it takes, and how much wider than the page the shadow is. */
@@ -36,11 +36,11 @@ export class Entry {
   written(now: number): boolean { return this.t(now) >= OVER - 0.1; }
   /** Once: it begins to push in, or somebody has cut it short of that. */
   pushes(now: number, cut = false): boolean { if (this.pushed || (!cut && this.t(now) < PUSHES)) return false; return (this.pushed = true); }
-  /** How far a ship still is from its place, 1 out of the picture to 0; null: it goes there by itself. `rides`: it is a part of the great one. `tied`: to her. */
-  off(id: string, rides: boolean, tied: boolean, now: number): number | null {
+  /** How far a ship still is from its place, 1 out of the picture to 0; null: it goes there by itself. `rides`: it is a part of the great one, or hangs on it. */
+  off(id: string, rides: boolean, now: number): number | null {
     const t = this.t(now) - PUSHES;
     if (id === this.id || rides) return t <= 0 ? 1 : Math.exp(-SPENT * t) * (Math.cos(GIVES * t) + (SPENT / GIVES) * Math.sin(GIVES * t));
-    return t < (tied ? STILL : COMPANY) ? 1 : null;
+    return t < COMPANY ? 1 : null;
   }
   /** How far a hand is drawn in, 0 to 1: the `i`th from the ship. */
   draws(i: number, now: number): number { const t = this.t(now) - PUSHES - 0.1 - i * APART; return ease(t / IN) * (1 - ease((t - STAY) / OUT)); }

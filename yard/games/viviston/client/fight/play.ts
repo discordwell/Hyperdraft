@@ -64,7 +64,8 @@ type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; reado
 /** In the order they were told in; what burns her may come sooner than what was told before it. */
 export function beats(events: readonly Ev[], leaves: Leaves | null = null): { readonly list: readonly Beat[]; readonly ms: number } {
   // What somebody aboard gives to a hand grows on the way there: nothing waits for that.
-  const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), broken = shatters(events), within = new Map([...broken].flatMap(([e, b]) => b.with.map((q) => [q, e] as const))), takes = (e: Ev): number => { const far = flies.get(e); return far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) ? 0 : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : ofItself(e); };
+  const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), broken = shatters(events), within = new Map([...broken].flatMap(([e, b]) => b.with.map((q) => [q, e] as const)));
+  const takes = (e: Ev): number => { const far = flies.get(e); return far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) ? 0 : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : ofItself(e); };
   if (events.every((e) => QUIET.has(e.t) || (TAKES[e.t] === undefined && e.t !== "won" && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it; and so she dies, one wound after another.
   const dies = events.some((e) => e.t === "lost"), slow = (e: Ev): boolean => LAST.has(e.t) || (dies && e.t === "bleed" && e.rib != null);
