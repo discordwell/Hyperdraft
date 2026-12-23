@@ -142,14 +142,14 @@ const KENNEL_DOG: FigureData = {
   name: "Kennel Dog",
   kind: "a kennel dog of the site, a tracking dog that stands like a man",
   noun: "dog",
-  look: "A lean tracking dog standing up on its back legs like a man, a little taller than a man. A short smooth coat; long thin legs; a long narrow head with a long grin that shows far too many small, even teeth in two rows; one ear up and one flopped; a collar with a plain round tag. Its front paws hang in front of its chest",
+  look: "A lean tracking dog standing up on its back legs like a man, a little taller than a man. A short smooth coat; long thin legs; a long narrow head with a long grin that shows far too many small, even teeth in two rows; two small dull eyes that stay on whoever looks; one ear up and one flopped; a collar with a plain round tag. Its front paws hang in front of its chest",
   from: "idle",
   act: 3,
   height: 0.85,
   poses: {
     idle: `standing up on its back legs, front paws held up, grinning; ${LEFT}`,
     attack: `lunging forward toward screen-left on its back legs, jaws wide open, front paws reaching; ${LEFT}`,
-    hit: "recoiling backward toward screen-right, yelping, ears flat back, eyes squeezed shut; still facing screen-left",
+    hit: "recoiling backward toward screen-right, ears flat back, its small dull eyes still on him; still facing screen-left",
   },
 };
 
@@ -420,7 +420,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     contact: `one arm thrown out straight toward screen-left with the flat of her hand raised like a stop sign. Her cape flares, the key swings out and all three cameras turn on the same spot; ${LEFT}`,
   }),
   // Act 3 (story 7.3).
-  beast_a3_kennel_dog: { ...KENNEL_DOG, poses: { ...KENNEL_DOG.poses, defeat: CAGED("sitting up in the cage on its back legs, its long grin turned down, one ear flopped over its eye, sulking", TALL_CAGE) } },
+  beast_a3_kennel_dog: { ...KENNEL_DOG, poses: { ...KENNEL_DOG.poses, defeat: CAGED("sitting up in the cage on its back legs, quite still, its small dull eyes on whoever looks", TALL_CAGE) } },
   beast_a3_crawler: actThing({
     name: "Shutter Crawler", act: 3, height: 0.3, noun: "crawler", wide: true,
     kind: "a flat thing that squeezes up under the loading dock's shutters",

@@ -203,7 +203,7 @@ export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_312
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
-  // A nip of 5, once, then 5 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
+  // 5 once, then 5 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
   // 2026-12-22: the nip is new. Three dogs opened the act on 30 hits where the Loading Dock opens on 21, and the owner has
   // said "Taking unavoidable T1 damage feels bad"; now it is 15, and the two that run in at the Kennels nip first too.
   // 2026-12-22, later: at Loose Dogs only the first nips on turn one, and the other two growl (`Piece.hitFirst`): 5 there in
@@ -212,7 +212,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // door, 36 to 50 health at a time: Loose Dogs cost 20 and costs 15 (9 fights, a cheap search).
   // 2026-12-22, later: push 3. With decks as test players bring them, a turn's noise still ran all three in before many bars
   // were up, and held doors were all that Loose Dogs cost: their barking is half of what they push, and that half stays.
-  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 3, cls: "euclid", opener: [move("Warning Nip", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
+  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 3, cls: "euclid", opener: [move("Show Its Teeth", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)], waits: "Growl Low" },
   // 5, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22). 7 at first: with one thing
   // alone hitting on the Loading Dock's first turn, a Duck now stops all of it.
   // 2026-12-22, later: push 4 (6 before). Three of them in one cage asked for 18 bars at the act's first door.
@@ -229,9 +229,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // Night Guard's (14/5; 6, 9), with no cut: he keeps bars from going up (mechanics/cage/foes/gate_guard.ts). 2026-12-22: 18/18 and 22/15
   // were tried, so that taking him first is dear. They cost 11 to 18 health more a room, and not reading him still cost nothing.
   gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Baton", "club", 9), move("Hold the Line", "club", 13)] },
-  // It sits, for 0, while it has company, and fetches when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
+  // It sits, for 0, while it has company, and gets up when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
   // mechanics/cage/foes/extra_dog.ts (2026-12-22; 32/12, a stare of 7 and 4 three times before).
-  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0)], besides: [move("Fetch", "bite", 8, 3)] },
+  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0)], besides: [move("Get Up", "bite", 8, 3)] },
   // Rat Swarm's (19/7; 3x3, 5), shaking: three arms, then four.
   // One card gives it 6 Fright at most, 5 on Hard (mechanics/cage/foes/pole.ts; 2026-12-22): its nerve is four full cards,
   // five on Hard. 32 before, when it counted his draws as well.

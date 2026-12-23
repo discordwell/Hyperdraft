@@ -17,7 +17,7 @@ function turned(profile: [number, number][], segments = 32) {
 // The dogs have the same bite. Bend both lips and both rows of teeth up at the cheek,
 // around a long oval that narrows towards the nose. The lower half pivots under the eyes.
 const bone = 0xf6f0da, patch = 0x62748a, mist = 0xbfdae5, mouth = 0x253d58;
-const stare = coat(0x94fff6, .04, .32);
+const stare = coat(0x94fff6, .04, .32), dull = coat(0x6d6a5c, 0, 0);
 function muzzle(head: Piece, jaw: Piece, fur: number) {
   const smile = (z: number) => -4 + .012 * (23 - z) ** 2;
   for (const sign of sides) {
@@ -69,7 +69,18 @@ function houndHead(kit: Kit, chest: Piece, height: number, seated: boolean, furO
     }
   } else {
     head.ball(patch, 6.6, 5, 1, 5.9, 6.3, 8.1, -.24);
-    kit.eyes(head, 4.7, 8.6, 5.25, 2.96, false, 0xd8cfb4);
+    // 2026-12-22, for a dog that is no joke: its eyes are small and dull, they don't blink or squeeze shut, and they stay on
+    // him while the head under them sways. The house eyes rolled as it bounced.
+    const eyes = kit.joint(head, 0, 5.1, 8.4), shut = kit.joint(head, 0, 5.1, 8.4);
+    for (const side of sides) {
+      const x = 5 * side;
+      eyes.ball(ink, x, 0, 0, 2.5, 2.2, 2.3);
+      eyes.ball(dull, x - .3, 0, .6, 1.95, 1.7, 2.1);
+      eyes.ball(ink, x - .7, 0, 2.35, .8, .92, .42);
+      kit.line(shut, ink, [x, -.3, 2.2], 4.6);
+    }
+    kit.lids(eyes, shut);
+    kit.move(() => { eyes.rotation.z = -head.rotation.z; });
   }
   const jaw = kit.joint(head);
   muzzle(head, jaw, muzzleOverride ?? fur);
@@ -104,7 +115,7 @@ function paw(leg: Piece, fur: number, x: number, y: number, z: number) {
 }
 
 // Kennel Dog — a long-legged upright bone-white hound with a slate saddle, one loose ear and paws held high.
-// Bounces on its toes, lunges open-jawed with both paws reaching, then reels back with eyes squeezed and ears down. Before a
+// Bounces on its toes, lunges open-jawed with both paws reaching, then reels back with its ears down. Before a
 // bite it is back on its haunches (`crouches`), still, its ears flat and its teeth out.
 const kennelDog: Build = kit => {
   const { body, joint, move } = kit;
