@@ -57,8 +57,11 @@ const GAPES = { bite: 38, again: 26, call: 46 } as const;
  */
 export const SURFACES = "surfaces";
 const HOLE = { up: 0.3, back: 0.9, big: 0.5, runs: 1.3 } as const;
-/** How much of the swelling (cast.ts `Stands.swells`) each of its rings has, by how far back it is, 0 to 1: none in its neck, most before its tail. */
-const SWOLLEN = (s: number): number => smooth((s - 0.2) / 0.42) * (1 - 0.5 * smooth((s - 0.8) / 0.2));
+/**
+ * How much of the swelling (cast.ts `Stands.swells`) each of its rings has, by how far back it is, 0 to 1: none in its head, most before its tail.
+ * It grows evenly and its rings stand closer than they grew (`PACKED`), so no plate stands far off the one before it: the hide under them is not painted.
+ */
+const SWOLLEN = (s: number): number => smooth(s / 0.75) * (1 - 0.5 * smooth((s - 0.8) / 0.2)), PACKED = 0.82;
 /** As long as it lies there, ms. */
 const LIES_MS = 1e4;
 
@@ -98,7 +101,7 @@ export function crawler(figure: Figure, as: Stands, { n, own, size: built, front
   if (as.swells !== undefined) {
     const was = rings.map(({ rest }) => rest.at.clone()), by = rings.map((_, k) => 1 + (as.swells! - 1) * SWOLLEN(k / (N - 1)));
     for (let k = 1; k < N; k++) {
-      const gap = was[k]!.clone().sub(was[k - 1]!).multiplyScalar((by[k - 1]! + by[k]!) / 2);
+      const gap = was[k]!.clone().sub(was[k - 1]!).multiplyScalar(PACKED * (by[k - 1]! + by[k]!) / 2);
       rings[k]!.rest.at.copy(rings[k - 1]!.rest.at).add(gap).setY(was[k]!.y * by[k]!);
     }
     const moved = rings[0]!.rest.at.clone().add(rings.at(-1)!.rest.at).sub(was[0]!).sub(was.at(-1)!).setY(0).divideScalar(2);
