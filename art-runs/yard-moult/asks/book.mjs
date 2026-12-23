@@ -18,6 +18,7 @@ const said = (p) => p.replaceAll("Not a nude: no human skin below the neck, no b
   .replaceAll(" From the neck down he is bareborn, with plain human skin on hands and arms.", " He wears a shirt and an apron.")
   .replace(/From the neck down people of this country have no skin: they have grown a shell/g, "From the neck to the feet people of this country are covered: they have grown a shell")
   .replaceAll("He is a bareborn: he has no shell of his own at all, only ordinary bare skin at the throat and wrists. ", "He wears ordinary clothes and no armour but one gauntlet. ")
+  .replace(/He is a bareborn: no shell or armour of any kind on him, ordinary bare skin[^.;,]*/g, "He wears no shell and no armour of any kind")
   .replace(/; those called bareborn have none|, bareborn(?=[,. ])|bareborn /g, "");
 const OLD = new Map();
 for (const n of [1, 2, 3, 4, 5, 6, 7, 71, 72, 8, 81, 82, 83, 9, 20, 21, 22, 23, 24, 25, 61, 62, 63])
