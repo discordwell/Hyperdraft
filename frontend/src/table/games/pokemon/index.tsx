@@ -309,6 +309,7 @@ export default defineGame<PokemonBoard>({
   cause: (over) => {
     if (over.cause === 'prizes') return over.won ? 'You took your last Prize card' : 'They took their last Prize card';
     if (over.cause === 'no_pokemon') return over.won ? 'They have no Pokémon left' : 'You have no Pokémon left';
+    if (over.won === null) return 'It was over for both at once';
     if (over.cause === 'deck_out') return over.won ? 'They had no card left to draw' : 'You had no card left to draw';
     return over.cause;
   },

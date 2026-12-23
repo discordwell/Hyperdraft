@@ -5,6 +5,8 @@
 //   node scripts/shelf/shoot.mjs --list                    which games have no picture
 //   node scripts/shelf/shoot.mjs [id ...]                  takes them (no id: every game that has none)
 //   node scripts/shelf/shoot.mjs --look /tmp/looks id ...  only the candidates, to choose from; then set `pick` in games.mjs
+//   node scripts/shelf/shoot.mjs --stale [--take]          the card games whose board was drawn anew since their picture (git
+//                                                          says so); with --take they are photographed
 //
 // SITE is where the roguelikes are open (default: the address in deploy.sh's config, https://hyperdraft.discordwell.com);
 // SERVER is a server of this repository with the client built (default http://127.0.0.1:8131), for the card games.
@@ -12,7 +14,8 @@
 //
 // A visit here is nobody's run: the roguelikes are opened under their own test hooks (`?hooks=1`), which record
 // nothing, and every request to a `runlog` address is refused besides.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +35,8 @@ const SMALL = { roguelike: { width: 800, most: 50_000 }, card: { width: 450, mos
 
 const args = process.argv.slice(2);
 const looks = args.includes('--look') ? args.splice(args.indexOf('--look'), 2)[1] : null;
-const listing = args.includes('--list') && args.splice(args.indexOf('--list'), 1).length > 0;
+const flag = (name) => args.includes(name) && args.splice(args.indexOf(name), 1).length > 0;
+const listing = flag('--list'), aging = flag('--stale'), taking = flag('--take');
 
 const ask = async (url) => {
   try {
@@ -50,7 +54,21 @@ const missing = games.filter((g) => !existsSync(pictureOf(g.id))).map((g) => g.i
 console.log(missing.length ? `no picture yet: ${missing.join(', ')}` : 'every game has a picture');
 if (listing) process.exit(0);
 
-const wanted = args.length ? args : missing;
+/** The last commit to what a card game shows, and to its picture, in seconds; a picture not committed yet is new. */
+const git = (...said) => execFileSync('git', ['-C', ROOT, ...said], { encoding: 'utf8' }).trim();
+const touched = (...paths) => Number(git('log', '-1', '--format=%ct', '--', ...paths) || 0);
+const DRAWN = { mtg: ['magic'], draft: ['magic'] };
+function stale(id) {
+  const picture = `frontend/src/shelf/pictures/${id}.webp`;
+  if (git('status', '--porcelain', '--', picture)) return false;
+  const board = [`games/${id}`, ...(DRAWN[id] ?? [])].map((at) => `frontend/src/table/${at}`);
+  return touched(...board, ':(exclude)*/sound.ts', ':(exclude)*.test.*') > touched(picture);
+}
+const old = aging ? readdirSync(join(ROOT, 'frontend/src/table/games')).filter((id) => existsSync(pictureOf(id)) && !RECIPES[id]?.kept && stale(id)) : [];
+if (aging) console.log(old.length ? `older than its board: ${old.join(', ')}` : 'every picture is as new as its board');
+if (aging && !taking) process.exit(0);
+
+const wanted = args.length ? args : aging ? old : missing;
 const browser = await chromium.launch({ args: ['--mute-audio', '--disable-gpu'] });
 
 /** A picture of the page (PNG) as a WebP of the width asked, as good as the weight allows. */
@@ -81,7 +99,7 @@ for (const id of wanted) {
     continue;
   }
   const recipe = RECIPES[id] ?? {};
-  const viewport = game.kind === 'roguelike' ? { width: 1200, height: 750 } : { width: 1120, height: 700 };
+  const viewport = game.kind === 'roguelike' ? { width: 1200, height: 750 } : { width: 1728, height: 934 };
   const context = await browser.newContext({ viewport: recipe.window ?? viewport, deviceScaleFactor: 1.5 });
   await context.route(/runlog/, (route) => route.abort());
   const page = await context.newPage();

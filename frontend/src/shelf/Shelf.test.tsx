@@ -6,7 +6,8 @@ import { SHELF_URL } from '../roguelike/games';
 import DoorPage from '../table/Door';
 import { hasModule } from '../table/module';
 import { CARD_GAMES, sorted } from './cards';
-import { CardShelfPage, halves, OlderBoardsPage, ShelfPage } from './Shelf';
+import { opened } from './news';
+import { CardShelfPage, OlderBoardsPage, rows, ShelfPage } from './Shelf';
 
 const NOIR = { id: 'four-dollars', title: 'Harrow, 1931', hook: 'You’re a private eye.', cover: 'cover.webp', difficulties: ['regular', 'hard'], wiki: true };
 const DELVE = { ...NOIR, id: 'delve', title: 'Delve!', hook: 'You built a house but *somebody* blew it up.', cover: null, wiki: false };
@@ -32,7 +33,7 @@ beforeEach(() => {
     return typeof body === 'number' || body === undefined ? new Response('{}', { status: body ?? 404 }) : Response.json(body);
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 const Elsewhere = () => <output>{useLocation().pathname}</output>;
 const open = (page = <ShelfPage />) => render(
@@ -63,7 +64,9 @@ describe('the shelf', () => {
   });
 
   // Three finished builds sat for days because the owner never saw that they were there (2026-12-22).
-  it('says over its picture what is new in a game, until it is opened, and again when something newer comes', async () => {
+  it('says under its picture what is new in a game, until it is opened, and again when something newer comes', async () => {
+    opened('cats'); // an old friend
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-24T08:00:00Z') });
     const news = (at: string) => ({ games: [{ ...NOIR, news: { said: 'The docks are open.', at } }, { ...DELVE, news: 'A second ending.', date: '2026-12-20T08:00:00Z' }] });
     served[SHELF_URL] = news('2026-12-21T08:00:00Z');
     const first = open();
@@ -79,10 +82,30 @@ describe('the shelf', () => {
     expect(await screen.findByText('The docks are open.')).toBeInTheDocument();
   });
 
+  // The front page as a stranger has it, filmed 2026-12-23: every picture under a ribbon of news about games they had never seen.
+  it('tells somebody who comes for the first time nothing of what is new, and which game to press', async () => {
+    served[SHELF_URL] = { games: [NOIR, DELVE, { ...DELVE, id: 'third', title: 'Third' }].map((g) => ({ ...g, news: { said: 'The docks are open.', at: new Date(Date.now() - 1000).toISOString() } })) };
+    const first = open();
+    await screen.findByTestId('shelf-delve');
+    expect(document.querySelector('.shelf-new')).toBeNull();
+    expect(document.querySelectorAll('[data-first]')).toHaveLength(1);
+    expect(box('four-dollars').getByRole('link', { name: 'Play Harrow, 1931' })).toHaveAttribute('data-first');
+    fireEvent.click(box('delve').getByRole('link', { name: 'Play Delve!' }));
+    first.unmount();
+    open();
+    await screen.findByTestId('shelf-delve');
+    expect(document.querySelector('.shelf-new')).toBeNull(); // it was all there when they came
+    expect(document.querySelector('[data-first]')).toBeNull();
+  });
+
+  it('says what is new in a player\'s words: the page writes "New" itself, and "Polish" is the workshop\'s', () => {
+    for (const g of CARD_GAMES) expect(g.news?.said ?? '', g.id).not.toMatch(/polish|^new\b/i);
+  });
+
   it('fills whole rows whatever the number of roguelikes', () => {
-    for (let n = 4; n < 20; n++) {
-      expect(halves(n) % 2, String(n)).toBe(0);
-      expect((n - halves(n)) % 3, String(n)).toBe(0);
+    for (let n = 3; n < 20; n++) {
+      const { lead, halves } = rows(n), rest = n - (lead ? 3 : 0) - halves;
+      expect([halves % 2, rest % 3, rest < 0], String(n)).toEqual([0, 0, false]);
     }
   });
 

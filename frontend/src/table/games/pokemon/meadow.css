@@ -31,4 +31,4 @@
   .pk-m-hare > div { scale: -1 1; }
   .pk-m-hare [data-ear] { animation: none; } /* turned round, an ear that moves is one more pass for every picture (3 for 2, 2026-12-23) */
 }
-@media (prefers-reduced-motion: reduce) { .pk-place .pk-m-clouds, .pk-m-grass, .pk-m-hare [data-ear] { animation: none; } .pk-m-eve, .pk-m-sun, .pk-place .pk-m-late { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pk-place .pk-m-clouds, .pk-m-grass[data-row], .pk-m-hare [data-ear] { animation: none; } .pk-m-eve, .pk-m-sun, .pk-place .pk-m-late { transition: none; } }
