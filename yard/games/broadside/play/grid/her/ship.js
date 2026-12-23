@@ -74,6 +74,8 @@ export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false, he
   if (!over) p.heelV -= s * 0.013 * (n || 0.5) // all of her gives way to it, slowly
   p.blows.push({ gone, x, z, t0: clock, k: over ? 0 : burst ? Math.max(0.9, Math.sqrt(n)) : harm ? Math.sqrt(n || 0.5) : 0.4, held }); return { x, z, y: p.build.deck + 4, out: gone.map((i) => DISTRICTS[i]), burst, armor }
 }
+/** Where something that comes to a bay goes in: the bay is wide, and it takes the side of it that is nearer to where it comes from. at: the space it was told to strike. Without a bay it is that space */
+export const mouth = (p, at, bay = -1) => { const b = p.bays[bay]; if (!b) return at; const [x] = own(p, at), u = (b.x + clamp(x - b.x, -24, 24)) * p.u, v = b.s * 50 * p.u, c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return [p.at0.x + u * c - v * n, p.at0.z + u * n + v * c] }
 /** somebody wanted to see the end: whatever has struck her is over */
 export const stands = (p) => { p.blows = []; p.fired = []; for (const q of p.slabs) q.t0 = null; if (p.end) p.end.t0 = Math.min(p.end.t0, clock - LONG) }
 /** This was the last of it: wreck.js. Whoever shows it waits DIES seconds. Gives what `struck` gives, for ../pieces/hurt.js: every part of it, from where it was struck outward, one every `step` seconds */
