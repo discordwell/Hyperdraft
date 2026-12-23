@@ -5,8 +5,8 @@ import { expect, it } from "vitest";
 import { CARDS } from "../content/cards.ts";
 import { machineIn } from "../look/pieces.ts";
 
-/** Those whose piece is still to be painted. She begins with the last four, and they never come to a seat. */
-const WAITS = ["churchOrgan", "dinnerGong", "finger", "halfABridge", "itStuck", "newborn", "somebodysAnchor", "wrongWayUp", "greatArm", "palm", "seam", "sling"];
+/** Those without a piece. She begins with these four, and they never come to a seat. */
+const WAITS = ["greatArm", "palm", "seam", "sling"];
 it("every part of the game has its piece, but for those that are still to be painted", () => {
   expect(Object.keys(CARDS).filter((id) => !existsSync(join(import.meta.dirname, `../look/art/seat-${id}.webp`)) && !WAITS.includes(id))).toEqual([]);
 });
