@@ -1,5 +1,5 @@
 import type { Act } from '../palette.ts'
-import { alive, flat, hangs, moves, still, together, type Box, type Own, type Piece, type Way } from '../alive.ts'
+import { alive, flat, hangs, moves, part, still, together, type Box, type Own, type Piece, type Way } from '../alive.ts'
 import { at, bubbles, coat, cos, glow, gradient, inked, ledge, line, lit, oval, p, path, ring, round, sequence, shape, sin, stand, standHer, stroke, trail, type At } from '../unknowns/kit.ts'
 import { weed } from '../story/growth.ts'
 import { flecks, rising } from '../story/water.ts'
@@ -17,11 +17,13 @@ type Customer = {
   drifts(box: Box, i: number): readonly Piece[]
 }
 /** Small lights of the dark, each lot there and gone in its own time. */
-const lights = (box: Box, i: number): readonly Piece[] => [0,1,2].map(k => {
-  const r = sequence(60+7*i+k), color = ['#6fd6ff','#7df0b4','#ffb0ec'][k]!
-  return moves(Array.from({ length: 4 },() => { const x = box[0]+20+r()*(box[2]-40), y = box[1]+20+r()*(box[3]-40); return glow(x,y,16,16,color,.8) + oval(x,y,3,3,'#fcfff5') }).join(''),box,
-    { ms: 5300+2100*k+900*i, from: 3100*k, back: true, ease: 'ease-in-out', steps: [{ seen: .1, y: 14 },{ at: .3, seen: .15 },{ at: .6, seen: 1 },{ seen: .5, y: -16 }] })
-})
+const lights = (box: Box, i: number): readonly Piece[] => {
+  const r = sequence(60+7*i)
+  return ['#6fd6ff','#7df0b4','#ffb0ec'].map((color,k) => moves(Array.from({ length: 4 },(_,j) => {
+    const x = round(box[0]+20+r()*(box[2]-40)), y = round(box[1]+20+(j+r())/4*(box[3]-40))
+    return glow(x,y,16,16,color,.8) + oval(x,y,3,3,'#fcfff5')
+  }).join(''),box,{ ms: 5300+2100*k+900*i, from: 3100*k, back: true, ease: 'ease-in-out', steps: [{ seen: .1, y: 14 },{ at: .3, seen: .15 },{ at: .6, seen: 1 },{ seen: .5, y: -16 }] }))
+}
 
 const strewn = (w: number, h: number, seed: number, n: number, draw: (x: number, y: number, r: number) => string) => {
   const r = sequence(seed)
@@ -79,11 +81,12 @@ export function shopPieces(act: Act, w: number, h: number): readonly (Piece | Ow
       return Math.abs(e.y/h-.6) < .1 ? '' : at(round(e.x),round(e.y),tooth(c.teeth.w*k,c.teeth.l*k*Math.min(1,.34+4.4*e.y/h,e.y < h/2 ? .16+1.3*(2*e.x/w-1)**2 : 1),c.teeth.sharp,e.x > w*.5,i),e.angle)
     }).join('')
     const folds = [70,120,180,250].map((d,i) => path(beside(edge,() => -d),'none',c.maw[2],22-4*i).replace('/>',` opacity="${[.5,.34,.2,.1][i]}"/>`)).join('')
-    /** Its eye goes from who is at its teeth to her and back, and now and then it shuts both. */
+    /** Now and then it shuts both eyes. */
     const blinks: Way = { ms: 13300, from: 5200, ease: 'ease-in-out', steps: [{ tall: .16, seen: 0 },{ at: .915, tall: .16, seen: 0 },{ at: .917, tall: .16 },{ at: .932, tall: 1 },{ at: .944, tall: 1 },{ at: .964, tall: .16 },{ at: .966, tall: .16, seen: 0 },{ tall: .16, seen: 0 }] }
+    /** Its eye goes where the page turns it (client/shop.tsx `useEyes`). */
     const eye = (at0: number, side: 1 | -1): readonly Piece[] => { const top = y(.098), box = [at0-110,top-110,220,220] as const; return [
       still(at(at0,top,oval(0,6,104,92,line(),.22) + shape(ring(0,0,96,86),coat(...c.skin),6) + shape(ring(0,6,74,66),c.eye[0],5)),box),
-      moves(at(at0,top,oval(side*12,14,46,48,c.eye[1]) + oval(side*16,17,30,33,'#17101f') + oval(side*16-12,4,10,11,'#fcfff5')),box,{ ms: 9200, from: 1500, ease: 'ease-in-out', steps: [{},{ at: .3 },{ at: .34, x: -side*14, y: 6 },{ at: .52, x: -side*14, y: 6 },{ at: .56, x: side*8, y: 12 },{ at: .8, x: side*8, y: 12 },{ at: .84 },{}] }),
+      part('eye',[at0,top],[still(at(at0,top,oval(side*12,14,46,48,c.eye[1]) + oval(side*16,17,30,33,'#17101f') + oval(side*16-12,4,10,11,'#fcfff5')),box)]),
       { ...moves(at(at0,top,shape(ring(0,6,79,71),coat(...c.skin),6) + stroke('M-66 44Q0 88 66 44',line(),7,.8)),box,{ ...blinks, about: [at0,top-66] }), only: true },
       still(at(at0,top,shape('M-100 2C-88 -104 88 -104 100 2C64 -30 -64 -30 -100 2Z',coat(...c.skin),6) + stroke('M-70 -44Q0 -92 70 -44',line(),4,.3)),box),
     ] }
