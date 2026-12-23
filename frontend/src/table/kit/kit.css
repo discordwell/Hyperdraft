@@ -129,7 +129,8 @@
 .t-line:not([data-sure]) { opacity: .7; }
 .t-line[data-quiet] { z-index: 20; opacity: .8; }
 .t-line[data-good] g path, .t-line[data-good] circle { fill: var(--t-good); }
-.t-announce-card { position: fixed; left: 5vw; top: 50%; z-index: 48; transition: none; /* with less motion everything has one, of no length, and it was measured where it had just stood and laid back over its target (`standClear`) */ width: min(250px, 40vw); translate: 0 -54%; pointer-events: none !important; animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
+/* What they play is read at the edge of their half, not over what it is about to do: a game with their side elsewhere says where (`left`, `right`, `top`). */
+.t-announce-card { position: fixed; left: 5vw; top: calc(var(--t-strip) + 4vh); z-index: 48; transition: none; /* with less motion everything has one, of no length, and it was measured where it had just stood and laid back over its target (`standClear`) */ width: min(250px, 40vw, 27vh); pointer-events: none !important; animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
 .t-announce-card .t-announce-words { margin: 10px 0 0; padding: 10px 14px 12px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; box-shadow: 0 10px 26px rgb(0 0 0 / .3); }
 .t-note { position: fixed; z-index: 80; max-width: min(320px, calc(100vw - 16px)); padding: 8px 14px; border-radius: 9px; background: #14191c; color: #fff; font-weight: 600; white-space: pre-line; box-shadow: 0 6px 24px rgb(0 0 0 / .4); pointer-events: none; animation: t-rise .14s; }
 /* Whose turn it is: a light along your edge or along theirs (kit/Turns.tsx), in the light of what can act (`--t-can`) and of what hurts, or a theme's `--t-turn` and `--t-turn-foe`. */
@@ -199,8 +200,10 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   .t-undo small { display: none; }
   .t-controls { position: relative; z-index: 32; } /* a card lifted out of the hand does not cover them */
   .t-choice { bottom: 12px; padding: 12px 8px; }
-  .t-announce-card { left: 50%; top: 32%; translate: -50% -50%; width: 200px; }
-  .t-announce-card .t-announce-words { margin: 8px -35px 0; font-size: 15.5px; }
+  /* Under the strip, its words beside it: so low that whoever fights is still seen. */
+  .t-announce-card { left: 50%; top: calc(var(--t-strip) + 8px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 16px); translate: -50% 0; }
+  .t-announce-card > .t-announce-face { flex: none; width: 132px; }
+  .t-announce-card > .t-announce-words { max-width: 226px; margin: 0; font-size: 15px; }
   .t-banner span { font-size: 28px; }
 }
 
