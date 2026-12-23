@@ -12,6 +12,17 @@ export const ENCOUNTER_CSS = `
 .case-name { display: flex; justify-content: center; z-index: var(--z-flight); }
 .case-name h1 { margin: 0; padding: 10px 48px 12px; font-size: calc(var(--fs-title) * 1.05); line-height: 1; color: var(--paper); text-align: center;
   background: linear-gradient(to right, transparent, color-mix(in srgb, var(--ink) 78%, transparent) 18%, color-mix(in srgb, var(--ink) 78%, transparent) 82%, transparent); }
+/* A boss comes (BossComes.tsx): nothing lies on the table until his name has stood. His steps shake the room, each nearer. */
+.boss-comes { z-index: var(--z-flight); }
+.boss-comes .boss-name { text-align: center; line-height: 1; white-space: nowrap; color: var(--paper); -webkit-text-stroke: 0.09em var(--ink); paint-order: stroke fill; animation: boss-name calc(110ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
+.boss-comes:is([data-phase="light"], [data-phase="name"], [data-phase="table"]) .boss-dark { opacity: 0; transition: opacity calc(240ms * var(--pace)) ease-in; }
+.enc-reduced .boss-comes * { transition: none; animation: none; }
+@keyframes boss-name { from { scale: 1.5; opacity: 0; } }
+:is([data-comes="dark"], [data-comes="steps"], [data-comes="light"], [data-comes="name"]) > :not([data-region="backdrop"], .boss-comes) { visibility: hidden; opacity: 0; }
+[data-comes="table"] > :not([data-region="backdrop"], .boss-comes) { animation: boss-table calc(160ms * var(--pace)) ease-out; }
+@keyframes boss-table { from { opacity: 0; } }
+[data-comes="steps"] > :is([data-region="backdrop"], .boss-comes) { animation: boss-steps calc(780ms * var(--pace)) linear; }
+@keyframes boss-steps { 0% { translate: 0 0; } 4% { translate: 0 4px; } 14%, 33.3% { translate: 0 0; } 37% { translate: 0 7px; } 48%, 66.6% { translate: 0 0; } 70% { translate: 0 12px; } 84% { translate: 0 0; } }
 /* As a fight ends what lies on the table slides off it by the nearest edge, one after another, slow first (fx.ts
    getEnding). Won, his own bar stays, and the case's file, which comes to the middle; lost, nothing does. */
 [data-along] { translate: var(--walk, 0px); transition: opacity calc(90ms * var(--pace)); }
