@@ -1,4 +1,4 @@
-import { along, animal, arm, at, band, beams, blob, coat, eye, freckles, glow, inked, line, oval, p, path, ring, scene, shape, stroke, type At, type Scenes } from '../scenes/kit.ts'
+import { along, animal, arm, at, band, beams, coat, eye, freckles, glow, inked, line, oval, p, path, ring, scene, shape, stroke, type At, type Scenes } from '../scenes/kit.ts'
 import { lidded, rock, snow, trunk } from './kit.ts'
 
 /** Teeth along the lip from `a` to `b`, `n` of them and `long`, on the right hand of whoever goes from a to b; `sag` bows the lip that way. */
@@ -28,23 +28,27 @@ const brave = () => shape('M-110 30L-210 60L-130 110ZM110 30L210 60L130 110Z',co
   path('M-80 100Q0 26 80 100Q40 122 0 122T-80 100Z',p.pupil,line(),9) + teeth([-66,90],[66,90],4,28,-28) + lidded(-60,-20,58,[.1,.06],'#a89f86',.32,20,'#e8c93c') + lidded(60,-20,58,[-.1,.06],'#a89f86',.32,-20,'#e8c93c')
 
 const wine = '#8a3f58', plum = '#6b2f63'
-/** Somebody who has lain in the mud a good while, and wakes. */
-const sleeper = (eyes: string) => shape('M-20 -120Q0 -190 60 -180L50 -100Z',coat('#5f6a74')) + shape('M-128 70C-132 -60 -74 -124 0 -128C74 -124 132 -60 128 70Z',coat('#6f7f86','#39404a')) + stroke('M-104 -10Q-84 -92 -10 -104',p.hunt,14) + eyes + oval(2,36,20,15,p.pupil)
+/** Her teeth: below a saw of tall blades, above no more than thorns. */
+const blades = () => path(Array.from({ length: 7 },(_,i) => { const x = 416+i*48, y = Math.round(350+14*Math.sin(i/2.2)); return `M${x} ${y}L${x+20} ${y-70}L${x+46} ${y+3}Z` }).join(''),p.foam,line(),9) + teeth([770,264],[400,290],8,22)
+/** Somebody who has lain in the mud a good while: her light is `lit` on his head, or has not come yet. */
+const sleeper = (lit: string, eyes: string) => shape('M-20 -120Q0 -190 60 -180L50 -100Z',lit ? coat(lit,'#5f6a74') : coat('#4d5560')) + shape('M-128 90C-132 -60 -74 -124 0 -128C74 -124 132 -60 128 90Z',lit ? coat('#6f7f86','#39404a') : coat('#4d5560','#2c303a')) +
+  (lit && path('M-122 -8C-104 -84 -60 -118 0 -121C60 -118 104 -84 122 -8Q80 -76 0 -80T-122 -8Z',lit)) + eyes + oval(2,40,18,lit ? 15 : 6,p.pupil)
 const wakes = (look: At) => eye(-46,-32,42,look,p.foam) + eye(50,-32,42,look,p.foam)
 
-const slate = '#8f8a9c', opal = '#cfc0d8'
-/** The frilled shark's neck, from the coil to the head: at `points` it goes, `ghost` is the one tone of a bite that is over. */
-const lunge = (points: readonly At[], k: number, ghost = '') => {
-  const spine = along(points,6), end = spine.at(-1)!, turn = Math.round(Math.atan2(-end.u,end.v)*180/Math.PI), draw = ghost ? path : shape, body = band(points,96*k,78*k)
-  const jaws = path('M40 0L330 -10L320 90L60 60Z',ghost || '#4a1530') + draw('M-60 -96C40 -150 180 -130 330 -44Q356 -18 330 0L70 26L300 96Q330 130 280 146C150 156 20 130 -60 86Z',ghost || coat(slate,opal)) + teeth([80,22],[322,-4],6,52) + teeth([300,100],[90,40],6,46)
-  return draw(body,ghost || coat(slate,opal)) + (ghost ? '' : stroke(spine.slice(2,-4).map(s => { const r = 74*k; return `M${Math.round(s.x+s.u*r)} ${Math.round(s.y+s.v*r)}Q${Math.round(s.x+s.v*26)} ${Math.round(s.y-s.u*26)} ${Math.round(s.x-s.u*r)} ${Math.round(s.y-s.v*r)}` }).join(''),'#6a6478',12)) +
-    at(Math.round(end.x),Math.round(end.y),(ghost ? '' : [-210,-150,-90].map(x => shape(`M${x} -96L${x+70} -72L${x+24} -50L${x+80} -20L${x+30} 0L${x+80} 28L${x+26} 50L${x+74} 84L${x+22} 92L${x+44} 134L${x-34} 100Q${x-50} 0 ${x} -96Z`,coat('#e2384c','#a81f38'),10)).join('')) + jaws +
-      (ghost ? oval(150,-62,42,42,p.foam) + oval(162,-58,20,20,ghost) : lidded(150,-60,62,[.24,.1],slate,.28,12,'#d2f878')),turn,k)
+/** Many fine hooks along the lip from `a` to `b`, bent back towards `b`, on the right hand of whoever goes from a to b. */
+const hooks = (a: At, b: At, n: number, long: number) => {
+  const dx = (b[0]-a[0])/n, dy = (b[1]-a[1])/n, l = Math.hypot(dx,dy), u = -dy/l*long, v = dx/l*long
+  const on = (i: number, out: number) => `${Math.round(a[0]+dx*i+u*out)} ${Math.round(a[1]+dy*i+v*out)}`
+  return path(Array.from({ length: n },(_,i) => `M${on(i,0)}Q${on(i+.1,.7)} ${on(i+1,1)}Q${on(i+.7,.6)} ${on(i+.9,0)}Z`).join(''),p.foam,line(),6)
 }
+const slate = '#8f8a9c', opal = '#cfc0d8'
+/** The frilled shark from the coil to the jaws in one tone, the corner of its mouth at `x`,`y`: a bite that is over. */
+const gone = (neck: readonly At[], x: number, y: number, turn: number, tone: string) => path(band(neck,76,62),tone) +
+  at(x,y,path('M170 -110C40 -170 -120 -150 -270 -84Q-310 -56 -290 -36Q-160 -30 0 22L-236 104Q-270 130 -240 150C-120 176 40 170 170 110Z',tone) + path('M190 -140L130 -118L166 -76L120 -40L160 0L120 40L164 78L130 120L190 140L236 0Z',tone),turn,.72)
 
 const old = '#93a29a', stain = '#4c5f5a'
 
-const grey = '#8a829c', pale = '#ede4e9'
+const grey = '#6f6682', pale = '#ede4e9'
 
 const bark = '#5f4339', brown = '#8a6d55', milk = '#ede4e9'
 /** One of the hunter's small squid, head down, its eyes at 0,0. */
@@ -62,16 +66,14 @@ const oar = (skin: string, fan: string, rays: string) => shape('M60 -40C130 -110
 const relic = (skin: string, fan: string, rays: string) => at(-540,10,oar(skin,fan,rays),180,.9) + shape('M-520 -40Q-440 -200 -300 -190L-240 -120ZM-520 60Q-440 210 -300 200L-240 130Z',fan) + shape('M100 -200L130 -326L180 -290L230 -316L290 -170Z',fan) +
   at(-150,-190,oar(skin,fan,rays),-110,.7) + at(-250,170,oar(skin,fan,rays),110,.7) + shape('M-560 -30C-420 -60 -340 -190 -80 -220C160 -240 380 -190 480 -60Q540 20 520 60L440 80Q500 100 490 130C420 190 240 240 0 230C-260 220 -420 90 -560 50Z',skin) + at(150,150,oar(skin,fan,rays),34,1)
 
+/** Needles along the lip from `a` to `b`, long and short by turns. */
+const needles = (a: At, b: At, n: number, long: number) => path(Array.from({ length: n },(_,i) => { const x = Math.round(a[0]+(b[0]-a[0])*i/n), y = Math.round(a[1]+(b[1]-a[1])*i/n); return `M${x} ${y}l12 ${i%2 ? Math.round(long*.64) : long}l16 ${-(i%2 ? Math.round(long*.64) : long)}Z` }).join(''),p.foam,line(),6)
 const smoky = '#7a6a92', bottle = '#4f7a74'
 const ash = '#6d6482', rosy = '#a8648c', shade = '#6d3a5e'
 const olive = '#d6c648', moss = '#5f8a2a'
-/** A shark that snaps to the left, its nose at 0,0; `flat` as it stands in the mirror. */
-const snap = (flat: boolean) => {
-  const rim = flat ? '#58a897' : line()
-  return path('M900 -330C500 -330 160 -230 10 -70Q-20 -20 30 10L330 60L60 170Q40 230 130 260C320 340 560 350 900 350Z',flat ? '#8fd2c2' : coat('#6f8aa6','#dfe6e2'),rim,14) +
-    path('M30 10Q240 -10 400 20Q440 80 390 140Q240 220 60 170Q120 110 230 80Q130 60 30 10Z',flat ? '#5fae9f' : '#5a2442',rim,12) + teeth([40,8],[380,24],5,66,-14) + teeth([360,150],[80,168],4,58,-24) +
-    (flat ? oval(300,-120,72,72,p.foam) + oval(272,-112,30,30,'#3f8a7c') : fright(300,-120,72,[-.42,.1]))
-}
+/** The striped one as it comes up from below, its nose at 0,0 and its mouth open; `flat` as it hangs in the mirror. */
+const rising = (flat: boolean) => path('M0 -10C70 0 150 50 206 130Q256 210 266 380H-266Q-256 210 -206 130C-150 50 -70 0 0 -10Z',flat ? '#7cc7b6' : coat('#7d8987','#eef0e4'),flat ? '#7cc7b6' : line(),14) + stroke('M-216 180L-166 196M-236 236L-176 246M216 180L166 196M236 236L176 246',flat ? '#5aa998' : '#4c5a59',22) +
+  path('M-134 146Q0 60 134 146Q150 232 0 238T-134 146Z',flat ? '#3f8d7e' : '#5a2442',flat ? '#3f8d7e' : line(),12) + (flat ? '' : teeth([-122,142],[122,142],7,44,-46) + teeth([110,204],[-110,204],6,32,-28)) + [-1,1].map(s => flat ? oval(s*128,76,42,42,'#d9f8ef') + oval(s*120,64,18,18,'#3f8d7e') : fright(s*128,76,46,[-s*.16,-.36])).join('')
 
 export const shots: Scenes = {
   // Three charge. Between the second and the third a fry has squeezed in, and makes the same face.
@@ -80,16 +82,24 @@ export const shots: Scenes = {
     return scene(['#5fa65a','#2a6b48','#0f2f27'],`<defs><g id="three">${lantern + growl()}</g></defs>` + glow(800,700,1000,420,'#b8e05a',.7) + one(350,410,[.2,.1],-8,.94) + one(1270,410,[-.2,.1],8,.94) + one(770,384,[.1,.1],0,1.1) + at(1040,560,brave(),6,1.05))
   },
 
-  // Her lamp goes over them like a ceiling, and whoever sank opens his eyes.
-  kitefin_shark: () => inked('bottom',() => scene(['#3f4a56','#59504e','#8a7a4a'],glow(740,440,900,420,p.hunt,.8) + path('M300 380L90 740H560L520 390ZM660 390L520 740H960L860 390ZM980 370L1040 740H1480L1220 340Z',p.hunt).replace('/>',' opacity=".25"/>') +
-    at(-70,24,shape('M300 360L170 540L430 450ZM820 390L690 590L980 440Z',coat(plum)) + shape('M-60 -20C300 -60 700 -90 1080 -10C1290 30 1400 130 1396 240C1390 320 1300 380 1120 402C760 460 260 450 -60 350Z',coat(wine,'#5c2540')) +
-    path('M-50 190C300 250 700 190 980 240Q1120 290 1330 286Q1260 370 1120 390C760 448 260 438 -50 340Z',coat('#d0fff2','#6fc9b8')) + path('M1000 226Q1200 286 1384 250Q1330 334 1180 334Q1050 314 1000 226Z','#4a1530',line(),12) + teeth([1040,246],[1370,260],6,50,18) + eye(1130,150,86,[-.1,.3],'#f1e769')) +
-    path('M-40 670Q200 630 420 660T860 650T1240 660T1640 640V840H-40Z','#3a3540',line(),14) + at(230,700,sleeper(wakes([.2,-.3]))) + at(600,700,sleeper(wakes([.1,-.3]))) + at(960,700,sleeper(eye(-46,-32,42,[.1,-.3],p.foam) + stroke('M14 -30Q50 -8 88 -30',line(),16)),5) + at(1330,700,sleeper(wakes([-.2,-.3]))) + path('M-40 740Q200 700 420 730T860 720T1240 730T1640 710V840H-40Z','#575060',line(),14))),
+  // Her light goes over the mud, and whoever sank opens his eyes. The first one it has not reached yet.
+  kitefin_shark: () => inked('bottom',() => scene(['#3c4454','#5a5460','#8a7848'],path('M-40 640Q300 590 620 640T1240 630T1640 610V840H-40Z','#3d3a47',line(),14) + path('M640 400L500 840H1640V340Z',p.hunt).replace('/>',' opacity=".66"/>') +
+    shape('M1210 420L1160 580Q1180 640 1250 620Q1360 560 1430 410Z',coat(plum)) + shape('M1700 -40C1240 -50 860 10 590 104C440 156 322 208 306 262C296 316 350 352 440 372C640 452 960 486 1240 472L1700 446Z',coat(wine,'#5c2540')) +
+    path('M1700 210C1300 210 1010 226 800 268Q600 356 380 348Q400 366 446 376C640 452 960 480 1240 464L1700 438Z',coat('#d0fff2','#7fd3c2')) + path('M352 296Q560 270 790 258Q760 356 620 376Q440 384 352 296Z','#4a1530',line(),12) + blades() + stroke('M340 290Q560 260 800 250','#c98aa4',18) +
+    stroke('M850 160Q820 232 858 306M910 150Q880 228 918 312M970 142Q940 224 978 314M1030 136Q1000 218 1038 314',line(),18) + path(ring(388,236,14,9),line()) + eye(610,180,78,[-.24,.3],'#f1e769') +
+    at(352,690,sleeper('',stroke('M-84 -26Q-46 0 -12 -28M18 -28Q52 0 88 -26',line(),16)),-4,.94) + at(700,706,sleeper('#c9fff0',eye(-46,-32,42,[-.1,-.3],p.foam) + stroke('M14 -30Q50 -8 88 -30',line(),16)),4,.8) + at(1060,690,sleeper('#c9fff0',wakes([-.24,-.3])),0,1.24) +
+    path('M-40 752Q200 706 420 740T860 734T1240 742T1640 716V840H-40Z','#575060',line(),14) + path('M500 840Q560 752 760 756T1240 754T1640 730V840Z','#a5e0d2'))),
 
-  // One, two, and three.
-  frilled_shark: () => inked('sparks',() => scene(['#e9e6f6','#bdb4de','#6a5a9c'],glow(600,380,760,480,p.foam,.8) +
-    shape('M1700 -120C1330 -120 1130 -40 1070 60Q1170 90 1150 170Q1110 240 1040 226Q1010 280 1010 330Q1130 340 1130 420Q1110 500 1016 490Q1030 540 1046 576Q1150 590 1140 670Q1120 730 1100 740C1200 860 1400 900 1700 900Z',coat('#4f6a86','#c3ccd6')) + stroke('M1084 72Q1166 96 1146 168Q1108 232 1052 220M1060 582Q1146 596 1134 668Q1118 722 1104 728','#ff7d92',26) + fright(1330,180,88,[-.36,.36]) +
-    lunge([[-120,760],[60,420],[340,190],[620,140]],.86,'#9a8dcb') + lunge([[-120,860],[120,780],[380,710],[640,664]],.86,'#7d6fb4') + lunge([[-160,860],[60,640],[400,460],[800,396]],1.2))),
+  // One, two, and three. It was a fine tail.
+  frilled_shark: () => inked('sparks',() => {
+    const neck: readonly At[] = [[1720,800],[1580,640],[1400,470],[1130,420]], hide = coat(slate,opal), spine = along(neck,6)
+    return scene(['#fdfcff','#f0ecfa','#b9addd'],glow(700,380,860,480,p.foam,.9) + gone([[1720,420],[1540,240],[1300,140],[1010,130]],880,142,-4,'#c3b8e8') + gone([[1720,980],[1500,900],[1260,760],[1010,680]],880,664,12,'#a99bd9') +
+      shape('M-40 260C120 280 240 330 330 344C400 260 470 130 540 40Q640 20 716 66Q712 100 700 116Q650 104 640 146Q596 148 606 190Q572 216 602 244Q606 286 650 284Q672 312 716 306L720 480Q676 480 654 508Q610 506 606 548Q574 576 604 604Q598 646 642 648Q652 690 702 678Q716 700 716 730Q640 780 540 764C470 680 400 550 330 466C240 480 120 530 -40 550Z',coat('#3f7a70','#8fb89a')) + stroke('M376 350L540 116M404 380L560 260M420 408L640 412M404 436L560 546M376 466L540 690','#255248',14) + freckles([[60,336],[170,354],[280,380]],30,p.leaf,1) +
+      shape(band(neck,136,116),hide) + stroke(spine.slice(2,-5).map(s => `M${Math.round(s.x+s.u*114)} ${Math.round(s.y+s.v*114)}Q${Math.round(s.x+s.v*40)} ${Math.round(s.y-s.u*40)} ${Math.round(s.x-s.u*114)} ${Math.round(s.y-s.v*114)}`).join(''),'#6a6478',14) +
+      [250,184,118].map(x => at(930+x,414,shape('M20 -160L-52 -130L-10 -100L-64 -66L-16 -34L-70 4L-18 34L-66 72L-12 100L-46 146L40 170Q70 0 20 -160Z',coat('#e2384c','#a81f38'),12),4)).join('') +
+      at(930,402,path('M-90 -30Q-150 40 -84 74L10 20Z','#4a1530') + shape('M70 150C-60 210 -220 214 -322 166Q-352 140 -318 116Q-160 110 0 22L80 40Z',coat(opal,'#a79cb8')) + shape('M80 -140C-20 -200 -190 -190 -330 -112Q-372 -82 -346 -50Q-180 -44 0 22L90 60Z',hide) +
+        hooks([-322,-46],[-30,8],11,54) + hooks([-20,40],[-296,120],10,46) + eye(-90,-96,50,[-.2,.1],'#d2f878') + path(ring(-296,-96,13,9),line())))
+  }),
 
   // Somebody was fishing for something smaller. It was smaller, the last time.
   greenland_shark: () => inked('sparks',() => scene(['#fbfeff','#dff3fa','#bfe3f0'],glow(420,120,760,420,p.foam) + path('M-40 520H1640V840H-40Z','#3f8fb4') +
@@ -99,16 +109,21 @@ export const shots: Scenes = {
     stroke('M1290 236Q1250 330 1130 366',line(),9) + limbs('M1470 480L1290 236','#b9783c',20) + limbs('M1380 480L1400 380L1430 480','#b9783c',18) + shape(ring(1236,316,34),coat('#e8384a','#8f1c3a'),12) + path('M1203 306A34 34 0 0 1 1269 306Z',p.foam))),
 
   // Nobody has seen it before 1976. Nobody has seen it now.
-  megamouth: () => scene(['#eef7dc','#bfdccb','#7fb0a0'],beams(700,900,5) + glow(800,300,900,480,p.foam,.7) + at(766,320,
-      shape('M-560 30L-740 -190Q-660 -210 -600 -180Q-520 -130 -440 -40ZM-560 40L-660 200Q-560 190 -470 60ZM-250 -160L-150 -290L-40 -170ZM-60 130L-260 300L60 200Z',coat(grey)) + shape('M-600 10C-460 -70 -300 -190 -40 -210C180 -230 420 -210 510 -100C570 0 550 170 430 220C240 260 0 230 -160 190C-340 150 -480 90 -600 60Z',coat(grey,pale)) +
-      stroke('M80 40Q64 100 80 160M122 40Q106 110 122 176','#5b5270',16) + shape('M180 60C190 -50 330 -80 500 -70C610 -50 630 60 570 140C480 220 300 230 220 180Q170 140 180 60Z',coat('#fffaf6','#cfc0cc')) + path('M224 104Q400 30 586 56Q470 124 224 104Z','#5a2748',line(),12) + lidded(220,-90,78,[-.1,.36],grey,.2,-8,'#d4cb59')) +
-    at(-54,0,rock('M700 -40L680 160L720 330L690 520L720 700L690 840H890L870 700L900 520L860 340L890 170L860 -40Z','M700 -40L680 160L720 330L760 300L740 140L770 -40ZM720 330L690 520L720 700L770 690L740 520L760 300Z','M810 40L830 200L800 330M830 420L800 560L830 700','#4a5f58','#86a08e')) + young([[400,640,1,-24],[980,650,1,-22,true],[1226,630,1,-28,true]])),
+  megamouth: () => {
+    const fin = coat('#645b78')
+    return scene(['#f2fbfb','#c4e5ee','#86b8cd'],beams(800,900,5) + glow(700,300,900,480,p.foam,.8) + shape('M990 130L1050 16Q1100 6 1120 56L1150 170Z',fin) + shape('M880 120C1060 80 1250 140 1320 280C1360 390 1300 480 1180 510C1060 530 960 510 880 470Z',coat(grey,pale)) +
+      rock('M810 -40L826 160L800 330L824 520L804 700L820 840H952L936 660L958 500L934 300L954 140L932 -40Z','M810 -40L826 160L800 330L840 300L864 130L846 -40ZM800 330L824 520L804 700L846 660L866 480L840 300Z','M900 60L890 200L912 290M908 420L892 560L906 680','#9db1a4','#c6d4c2') +
+      shape('M1316 268C1390 420 1290 600 1060 588Q980 584 920 562L784 602Q736 600 746 560L828 500L776 420Q762 378 804 384L930 476C1100 540 1330 480 1316 268Z',fin) +
+      shape('M832 110C700 50 540 60 430 130C330 200 300 300 330 400C360 500 480 540 600 536C700 532 770 510 830 480Q810 300 832 110Z',coat(grey,pale)) + stroke('M786 316Q768 386 790 452M748 342Q732 400 750 460',line(),14) +
+      shape(ring(508,376,202,116),coat('#fffaf6','#cfc0cc')) + path('M356 390Q440 356 510 370T664 366Q600 416 520 412T356 390Z','#5a2748',line(),12) + eye(684,204,84,[.36,.16],p.iris) + shape('M720 446Q780 326 910 306Q966 308 940 342L900 360Q930 388 880 406Q810 446 730 482Z',fin) +
+      young([[1210,660,.66,4,true],[960,656,1,2,true],[600,634,1.5,2,true]]))
+  },
 
   // There were three of them. The second has seen nothing.
   sixgill_shark: () => scene(['#cfeee6','#7fc0bc','#2f7a86'],beams(1100,900,5) + glow(1200,300,560,480,p.foam,.8) + at(1470,470,kin([0,-.3],oval(0,56,13,15,p.pupil))) + at(1206,470,kin([-.3,.04],stroke('M-24 62q12 -14 24 0t24 0',line(),11))) +
     limbs('M900 520Q960 600 930 700M940 500Q1020 570 1010 680M970 480Q1070 510 1080 610',milk,24) + shape('M-60 20C160 -20 480 20 780 170C930 250 1010 330 1024 420C1020 500 900 550 760 584C500 680 200 790 -60 810Z',coat(brown,'#d8c49a')) + stroke('M-60 280Q160 212 380 270','#ede0b8',42) +
     stroke('M150 330Q110 450 160 600M216 326Q176 450 226 598M284 330Q244 450 294 590M352 334Q312 450 362 580M420 340Q380 450 430 566M486 350Q450 440 496 550',p.wine,24) +
-    path('M600 490Q840 550 1024 420Q1010 520 760 584Q640 566 600 490Z',coat('#e3d2aa','#a98f68'),line(),14) + teeth([690,512],[985,454],7,34,16) + lidded(700,320,92,[.34,.08],bark,.46,8,'#b8e05a')),
+    path('M600 490Q840 550 1024 420Q1010 520 760 584Q640 566 600 490Z',coat('#e3d2aa','#a98f68'),line(),14) + teeth([690,512],[985,454],7,34,16) + lidded(700,320,92,[.34,.08],bark,.46,8,'#b8e05a') + path(ring(950,360,16,10),line()) + stroke('M830 236L890 290M866 226L922 278M560 214L600 200','#c9a987',12)),
 
   // All teeth, and it goes where he says.
   pilotfish: () => scene(['#8fd0b0','#4f9f86','#1f5f50'],beams(800,900,5) + shape('M800 -160C1240 -160 1590 40 1620 360C1610 700 1240 900 800 900S-10 700 -20 360C10 40 360 -160 800 -160Z',coat('#93a6a6','#e9eee4')) +
@@ -116,12 +131,13 @@ export const shots: Scenes = {
 
   // Maren would like it back. It would like to stay.
   remora: () => inked('sparks',() => {
-    const b = trunk([[150,190],[420,240],[620,300],[840,384],[1030,410],[1210,420]],[30,58,130,238,230,100]), l = b.on(.82,-.94), r = b.on(.82,.94), f = b.on(.5,-.9), g = b.on(.46,.9), gray = coat('#80778e')
-    return scene(['#fbf8ff','#ddd4f2','#a79bd6'],glow(600,200,900,600,p.foam) + at(160,190,shape('M20 -20L-70 -150Q-120 -160 -130 -120L-60 0L-130 110Q-110 150 -60 130L30 20Z',gray) + path('M-70 -150Q-120 -160 -130 -120L-104 -78L-44 -112ZM-130 110Q-110 150 -60 130L-24 86L-90 44Z',p.foam,line(),10),6) +
-      at(f.x,f.y,shape('M-60 30L-150 -170L110 40Z',gray),10) + at(g.x,g.y,shape('M-60 -30L-170 180L110 -40Z',gray),10) + shape(b.all,coat('#f4ecf2','#bdb6c6')) + path(b.skin(-.8,-.36,0,.94)+b.skin(.36,.8,0,.94),'#504259') +
-      arm([[-80,840],[50,640],[200,470],[310,330],[310,170],[210,120],[150,230],[230,330]],88,34,1) + stroke('M440 150L490 90M540 140L590 80M390 390L420 460M480 430L520 500','#9a8dcb',20) +
-      at(1216,420,shape('M-40 -104C40 -130 84 -70 66 0C84 70 40 130 -40 104Z',coat('#f3bccd','#c9859f')) + stroke('M34 -56Q10 0 34 56',line(),14) + stroke('M20 -84h0',p.foam,24)) + eye(l.x,l.y,88,[-.3,.1],p.iris) + eye(r.x,r.y,88,[-.3,-.1],p.iris) + at(836,396,shape(ring(0,0,326,200),coat('#d9cede','#8f86a2'),18) + shape(ring(0,0,262,146),'#4a3d5a') +
-        path(Array.from({ length: 6 },(_,i) => { const x = -190+i*72, w = Math.round(134*Math.sqrt(1-(x/262)**2)); return `M${x-18} ${-w}Q${x+12} 0 ${x-18} ${w}H${x+16}Q${x+46} 0 ${x+16} ${-w}Z` }).join(''),'#f4ecf2',line(),9) + stroke('M-272 -76Q-214 -152 -100 -174',p.foam,24),6))
+    const b = trunk([[360,640],[490,604],[700,548],[880,504],[1050,476],[1170,476],[1296,498]],[28,38,54,78,106,92,14])
+    return scene(['#fbf8ff','#ddd4f2','#a79bd6'],glow(500,560,900,500,p.foam) + shape('M860 440Q820 360 850 320H1220Q1260 370 1210 430Z',coat('#80778e')) + shape(ring(1036,312,214,70),coat('#d9cede','#8f86a2'),16) + path(ring(1036,308,176,50),'#504259') +
+      stroke(Array.from({ length: 9 },(_,i) => { const x = -136+i*34; return `M${1036+x+4} 290L${1036+x-6} ${308+Math.round(44*Math.sqrt(1-(x/176)**2))}` }).join(''),'#f4ecf2',14) +
+      shape('M-60 -60H1660V180C1470 196 1360 220 1300 290Q1270 336 1234 322Q1036 280 838 322Q802 336 772 290C710 220 600 230 420 240C240 246 80 236 -60 210Z',coat('#7a6cab','#c5b8e6')) + stroke('M-40 150Q300 194 640 170Q820 164 896 268M-40 90Q360 140 700 110Q900 100 990 250M-40 30Q400 80 800 50Q1020 40 1070 240M1640 110Q1330 110 1230 268M1640 50Q1250 50 1150 250','#5b4e8c',14) +
+      arm([[436,530],[500,600],[550,650]],44,44,0) + at(372,642,shape('M20 -24L-70 -130Q-120 -150 -130 -104L-60 0L-110 104Q-90 150 -46 124L30 24Z',coat('#504259')) + path('M-70 -130Q-120 -150 -130 -104L-104 -66L-44 -98ZM-110 104Q-90 150 -46 124L-14 84L-80 44Z',p.foam,line(),10),-18) +
+      shape(b.all,coat('#f6eff4','#cbbfd2')) + path(b.skin(-1,-.62,.1,.86),'#80778e') + path(b.skin(-.3,.3,0,.98),'#504259') + shape(b.all,'none') +
+      eye(1122,472,62,[-.3,.2],p.iris) + stroke('M1282 508Q1240 514 1210 536',line(),12) + arm([[290,900],[380,790],[444,680],[432,524]],64,46) + arm([[560,650],[524,566],[544,456],[620,420],[670,470]],46,18))
   }),
 
   // Half of it has been dead for 66 million years. The other half was only asleep.
@@ -137,15 +153,15 @@ export const shots: Scenes = {
   black_swallower: () => inked('sparks',() => scene(['#8a6fc0','#4b3a86','#231a4c'],glow(800,460,860,620,'#d2f878',.75) + snow(8) + shape(ring(800,500,570,410),coat('#dcf8cc','#8fd0ac'),20) +
       shape('M1060 470Q1100 330 1210 270Q1290 360 1310 500Q1250 500 1200 560Q1130 620 1060 600Z',coat('#3f625e')) + stroke('M1120 480L1210 340M1140 520L1250 430','#28443f',14) + shape('M330 540C330 380 480 280 680 270C900 260 1090 350 1130 520C1130 700 930 830 700 830C480 830 330 720 330 540Z',coat(bottle,'#cfe2b8')) +
       stroke('M860 330Q930 470 860 620','#35544f',20) + fright(590,470,128,[.1,.14]) + shape('M440 366Q580 270 740 380Q600 340 440 366Z',coat('#3f625e'),12) + stroke('M390 660Q470 580 560 650',line(),26) + shape('M700 640Q700 560 780 560Q800 520 850 560Q910 550 910 620Q940 690 860 710Q720 730 700 640Z',coat('#7fae98')) + stroke('M790 580L800 640M850 584L850 640',line(),12) + stroke('M270 450Q330 260 480 190M1240 710Q1320 620 1330 540',p.foam,32,.9) +
-      at(810,160,shape('M-420 10L-620 -110Q-640 -30 -600 20L-660 120Q-520 130 -400 70Z',coat(smoky)) + shape('M-460 30C-300 -90 0 -120 240 -100C400 -84 500 -20 550 20Q560 40 520 50L330 64Q460 90 510 80Q530 120 480 134C300 164 -200 134 -460 80Z',coat(smoky,'#c7b5cf')) + path('M250 60L530 46L500 86L270 104Z','#4a1530') + teeth([270,56],[530,44],6,44) + teeth([500,86],[270,112],6,40) + lidded(270,-20,68,[.06,.34],smoky,.34,6,'#9bdaca')))),
+      at(780,160,shape('M-420 10L-620 -110Q-640 -30 -600 20L-660 120Q-520 130 -400 70Z',coat(smoky)) + shape('M-460 30C-300 -90 0 -120 240 -100C400 -84 500 -20 550 20Q560 40 520 50L330 64Q460 90 510 80Q530 120 480 134C300 164 -200 134 -460 80Z',coat(smoky,'#c7b5cf')) + path('M250 58L540 42L520 90L280 110Z','#4a1530',line(),10) + needles([282,52],[540,40],5,66) + needles([312,108],[530,86],4,-46) + eye(262,-22,66,[.02,.32],'#9bdaca')))),
 
   // For good. She has not been asked.
-  anglers_mate: () => scene(['#f6c3de','#a7628e','#3f5a4a'],glow(300,240,760,560,'#ffd9ee',.95) + shape('M1700 -120H820C690 60 640 260 660 440C680 640 750 780 860 920H1700Z',coat('#5a4a62','#3a2f44')) + freckles([[830,90],[790,650],[1200,700],[1440,120],[1420,600]],40,'#3a2f44',.8) + eye(1080,320,206,[-.44,.24],'#e8f7b8') + at(1080,320,shape('M-270 -60Q-20 -160 270 -20Q240 -270 0 -280T-270 -60Z',coat('#5a4a62'))) +
+  anglers_mate: () => scene(['#f6c3de','#a7628e','#3f5a4a'],glow(300,240,760,560,'#ffd9ee',.95) + shape('M1700 -120H820C690 60 640 260 660 440C680 640 750 780 860 920H1700Z',coat('#5a4a62','#3a2f44')) + freckles([[830,90],[790,650],[1200,700],[1440,120],[1420,600]],40,'#3a2f44',.8) + eye(1080,320,206,[-.44,.24],'#e8f7b8') + stroke('M850 150Q1000 30 1240 90M870 540Q1000 640 1200 610','#2f2539',22) +
     at(480,384,shape('M-200 -20C-260 -130 -350 -170 -410 -130Q-370 -90 -410 -40Q-360 0 -390 50Q-350 110 -290 90Q-240 60 -190 40Z',coat(rosy,shade)) + stroke('M-230 -16L-360 -110M-236 6L-360 -36M-230 24L-350 60',shade,12) + shape('M-90 -126Q-80 -200 -10 -200Q40 -190 30 -126Z',coat(rosy,shade)) + shape('M-230 0C-206 -106 -100 -150 16 -144C126 -138 180 -80 180 6C180 100 106 152 0 158C-116 158 -212 98 -230 0Z',coat(ash,'#43395a')) +
       path('M100 100L236 60L250 104L208 112L246 154L190 148L200 190L124 160Z',p.foam,line(),11) + shape('M104 -90C176 -130 240 -72 244 4C240 76 176 104 116 76C54 44 46 -50 104 -90Z',coat('#f3bccd','#b9668c')) + path(ring(222,16,13,19),line()) + stroke('M-40 -44Q6 -100 58 -54',line(),24) + shape('M-84 60Q-40 26 0 60Q14 114 -42 126Q-96 114 -84 60Z',coat(rosy,shade)),0,1.12) + young([[300,660,1.25,-10]]) + shape(ring(482,632,40),coat('#f3bccd','#b9668c'),12)),
 
-  // It bites, and is bitten by somebody exactly like it.
-  mirrorbelly: () => scene(['#f0f8b8','#a8c46a','#3f6f44'],beams(1200,900,6) + shape('M470 660L590 860H200L310 640ZM220 200Q40 150 -40 270Q40 420 200 470Z',coat(moss)) + shape('M820 30C640 -60 370 -40 240 130C120 310 140 560 300 720Q460 800 670 770Z',coat(olive,moss)) +
-    '<defs><path id="glass" d="M830 20C720 0 510 50 430 210C360 400 430 640 590 740C650 790 720 800 750 780C780 560 800 260 830 20Z"/><clipPath id="in"><use href="#glass"/></clipPath></defs>' +
-    `<use href="#glass" fill="#c8f3e8" stroke="${line()}" stroke-width="14"/><g clip-path="url(#in)">` + at(788,390,snap(true),0,1,true) + path('M510 -40L680 260L640 270L460 -10Z',p.foam) + '</g>' + stroke('M310 330L250 390L310 440M360 480L300 540L360 590',moss,24) + lidded(456,196,104,[.2,-.06],olive,.24,10,'#e8f7b8') + at(830,390,snap(false))),
+  // It does nothing. It only shows him.
+  mirrorbelly: () => scene(['#eef7b4','#b9d47e','#6f9a58'],glow(900,640,900,300,'#f4ffe2',.9) + at(110,0,shape('M1100 30L1180 -90H1500L1460 50Z',coat(moss)) + shape('M1700 20C1300 -10 900 20 660 80C440 110 250 180 160 260Q130 300 170 320L1700 390Z',coat(olive,moss)) + shape('M430 280L456 170H630L656 280Z',coat(olive)) + eye(476,150,66,[.02,-.26],'#e8f7b8') + stroke('M200 290Q250 280 290 240M900 100L860 150L900 200M1040 80L1000 140L1040 200M1180 80L1140 140L1180 200M1320 90L1280 140L1320 190',moss,24) +
+    '<defs><path id="glass" d="M160 306C500 240 1100 236 1700 242V440C1200 474 640 470 380 410Q230 370 160 306Z"/><clipPath id="in"><use href="#glass"/></clipPath></defs>' + `<use href="#glass" fill="#c8f3e8"/><g clip-path="url(#in)">` + `<g transform="translate(920 452) scale(1 -.84)">${rising(true)}</g>` + path('M560 190L460 510H540L640 190ZM670 190L570 510H596L696 190Z',p.foam) + `</g><use href="#glass" fill="none" stroke="${line()}" stroke-width="14"/>` +
+    eye(552,170,78,[.02,-.26],'#e8f7b8') + at(920,478,rising(false)))),
 }
