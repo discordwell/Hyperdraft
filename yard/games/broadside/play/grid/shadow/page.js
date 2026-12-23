@@ -13,7 +13,7 @@ import CSS from './page.css?inline'
 document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
 const root = document.getElementById('table'), { cards, kinds } = WORDS
 const same = (a, b) => String(a) === String(b), short = (id) => cards[id].short ?? cards[id].name, has = (cells, c) => cells.some((q) => same(q, c))
-let foes = new Map(), broke = [] // who stood on the board when the turn ended, and where in this fight she has come down on somebody
+let foes = new Map() // who stood on the board when the turn ended
 let was = null // what stood there when the turn ended, for as long as it plays: { me, then, bays }
 
 /** A place in cells from her middle: t ahead, o to starboard. */
@@ -25,7 +25,7 @@ const far = (me, [x, y]) => Math.abs(x - me.at[0]) + Math.abs(y - me.at[1])
 /** What the two dark places are is said on turn one; after that they need no word. */
 function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
-  was = { rubble: [f.seen.rubble, next.after.rubble], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }; if (f.seen.turn === 1) broke = []
+  was = { rubble: [f.seen.rubble, next.after.rubble], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }
   ice(t, was.rubble, me, after)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1) t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
@@ -41,13 +41,6 @@ function ice(t, rubble, me, after) {
   if (then.length) t.outline(low, then, THEN, 0.95, { w: 2.4, dash: 12, y: 0.5 })
   for (const c of dark) low.poly(t.scene.poly(c), EDGE, 0.2, 0.35)
   if (dark.length) t.outline(low, dark, EDGE, 1, { w: 2.8, y: 1.2 }) // the loudest thing on the board: what cannot leave it is crushed
-  for (const b of broke) cracks(t, b.cells, b.wide)
-}
-/** The ice where she came down on somebody: broken outward from the middle, the same way each time it is drawn. wide: over half the picture, when a Deep Note stands on a bay and nobody can move. */
-function cracks(t, cells, wide = false) {
-  const rays = wide ? 21 : 13, far = wide ? 14 : 4
-  const { S, low } = t.scene, pts = cells.map((c) => t.scene.flat(c)), x = pts.reduce((a, q) => a + q[0], 0) / pts.length, z = pts.reduce((a, q) => a + q[1], 0) / pts.length, r = (n) => { const v = Math.sin(x * 1.3 + z * 2.7 + n * 74.7) * 43758.5; return v - Math.floor(v) }
-  for (let i = 0; i < rays; i++) { let a = (i + r(i)) / rays * 6.283, p = [x + Math.cos(a) * S * 0.3, z + Math.sin(a) * S * 0.3]; for (let k = 0; k < far; k++) { const d = S * (0.35 + 0.55 * r(i * 7 + k)), q = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d]; low.line([p, q], 4.2 - (4 * k) / far, '#eaf6ff', 0.95 - (0.8 * k) / far, { y: 0.9 }); p = q; a += (r(i * 5 + k + 30) - 0.5) * 1.3 } }
 }
 
 // ---------------------------------------------------------------- her bays, the foes, who comes
@@ -105,7 +98,7 @@ function leads(t, e, b) {
 function bay(t, me, c, shot = null, tone = HERS) {
   const sc = t.scene, o = c.side === 'port' ? -1 : 1, id = c.card ?? c.id, holds = c.holds ?? (c.id ? 'gun' : null)
   t.outline(sc.high, c.cells, shot ? HARM : '#ffffff', shot ? 1 : c.shut ? 0.12 : holds ? 0.75 : 0.32, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
-  if (c.shut) for (const q of c.cells) sc.high.hatch(sc.poly(q, 0.92), '#0a0f18', 0.8, sc.UP + 0.2, { every: 7, w: 3.4 }) // its doors are shut
+  if (c.shut) for (const q of c.cells) sc.high.hatch(sc.poly(q, 0.92), '#0a0f18', 0.7, sc.UP + 0.2, { every: 11, w: 1.5 }) // its doors are shut: thin bars, and what is under them stays readable
   if (!id) return
   const at = sc.flat(c.at), to = sc.flat([c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75]), dir = holds === 'home' ? [to, at] : [at, to]
   if (holds !== 'gun') { sc.high.line(dir, 3, tone, 0.9, { y: sc.UP + 0.4 }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, sc.UP + 0.5) }
@@ -210,7 +203,7 @@ function land(what, d, t) {
   if (what === 'hit' && String(d.to)[0] === 's') { t.fly(d.cell, `−${d.dmg || d.n || 1}`, 'harm'); return true }
   if (what === 'gone' && (d.why === 'fuel' || d.why === 'destroyed') && String(d.id)[0] === 's') { t.fly(t.scene.cellOf(d.id) ?? d.at, d.why === 'fuel' ? 'no fuel' : '✕', 'harm'); return true }
   if (what === 'gone' && d.why === 'taken') { t.fly(d.at, 'taken', 'good'); return true }
-  if (what === 'gone' && d.why === 'crushed') { const q = foes.get(d.id); broke.push({ cells: q?.cells ?? [d.at], wide: d.wide }); t.scene.jolt(d.wide ? 1.3 : q?.size > 3 ? 1 : 0.7); t.scene.sound('deep'); t.fly(d.at, `crushed${q ? `<i>${name(q)}</i>` : ''}`, 'crush'); t.draw(); return true }
+  if (what === 'gone' && d.why === 'crushed') { const q = foes.get(d.id); t.scene.jolt(d.wide ? 1.3 : q?.size > 3 ? 1 : 0.7); t.scene.sound('deep'); t.fly(d.at, `crushed${q ? `<i>${name(q)}</i>` : ''}`, 'crush'); t.draw(); return true }
   return false
 }
 
