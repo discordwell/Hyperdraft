@@ -1,5 +1,5 @@
 import type * as T from 'three';
-import { SET, type FightPlace } from '../shape.tsx';
+import { SET, countryOf, type FightPlace } from '../shape.tsx';
 import { P, random } from './palette.ts';
 import { box, cord, egg, group, plate, rod, type Pt } from './materials.ts';
 
@@ -15,10 +15,10 @@ export const levels = [
 // The playing surface spans two picture heights at rest. Only its width
 // changes with the camera. Bring the apron ahead of the near end of the wet
 // floor, and keep all the contact edges at local z=0, even on the raised row.
-export function fightTerraces(root:T.Group, place:Exclude<FightPlace,'last-park'>) {
+export function fightTerraces(root:T.Group, at:FightPlace) {
   const p=group(root,0,0,3.2);
   p.scale.setScalar(.0018);
-  const {hero,floor,perches}=SET[place];
+  const {hero,floor,perches}=SET[at], place=countryOf(at);
   const x=(u:number)=>2000*(u-.5), y=(v:number)=>500-1000*v;
   const top=y(hero.y), walk=y(floor), bend=x(.31);
   const stair=place==='holy-ground', trench=place==='no-mans-land', drain=place==='undercity';

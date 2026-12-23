@@ -107,6 +107,10 @@ describe("Hard (rules 131-137)", () => {
     const hp = (d: "regular" | "hard", role: "elite" | "boss" | "minion", base: number) => enemyMaxHp(game, runAt(d), { ...enemy(base), role });
     // Rule 137 names the enemies, so a minion in an elite's case keeps its HP (the wiki engineer's finding).
     expect([hp("hard", "elite", 56), hp("hard", "boss", 100), hp("hard", "minion", 14), hp("regular", "elite", 56)]).toEqual([62, 110, 14, 56]);
+    // Regression (2026-12-23): a game cut the health of a hard fight of three ordinary foes twice, and nothing changed.
+    const inElite = (role: "elite" | "minion", everybody: boolean) =>
+      enemyMaxHp(game, runAt("regular"), { ...enemy(100), role }, { tier: "elite", beats: [], grows: { days: [1, 1], healthBps: [8000, 8000], ...(everybody ? { everybody: true } : {}) } });
+    expect([inElite("elite", false), inElite("minion", false), inElite("elite", true), inElite("minion", true)]).toEqual([80, 100, 80, 80]);
   });
 });
 

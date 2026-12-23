@@ -6,7 +6,7 @@
 
 import type { Action, ActNo, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
 import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
-import type { JournalEntry } from "../session/journal.ts";
+import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
@@ -21,7 +21,7 @@ import type { Delivered } from "../timeline/cue.ts";
 import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings, wordsIn } from "../timeline/durations.ts";
 import { Timeline, type Replay } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
-import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
+import { stageAtReplay, stageOf, stageOnEvent, stageSettled } from "./stage.ts";
 import { castFigure } from "../assets/resolve.ts";
 import type { CityDistrict, Told } from "@yard/content-noir";
 import { INTRO_VERSION, noirStory } from "@yard/content-noir";
@@ -1213,12 +1213,14 @@ export class Store {
 
   /**
    * A new day, `obs` the run on its board: what was done is told first where it tells a scene (§1.1; a day off's is its
-   * picture with no words, W4), then the walk home to the office after a case.
+   * picture with no words, W4), then the walk home to the office after a case. A case with nothing to tell or to show goes
+   * straight to the walk.
    */
   private comeHome(obs: Observation): void {
     this.presentedScreen = "board";
     this.shownObs = obs;
-    this.hub = this.session?.told()?.scene != null ? { at: "close" } : { at: "office" };
+    const s = this.session;
+    this.hub = s === null || s.told()?.scene == null ? { at: "office" } : toldDayOff(s.journal) || s.closeSays() ? { at: "close" } : { at: "walk" };
     this.page = 0;
   }
 
@@ -1240,7 +1242,7 @@ export class Store {
     this.before = obs;
     this.shownObs = obs;
     this.intents = intentsOf(obs);
-    this.scenery = stageOf(obs) ?? this.scenery;
+    this.scenery = stageSettled(obs, this.scenery) ?? this.scenery;
     this.replayAction = null;
     this.actCard = null;
     this.beatPanel = null;

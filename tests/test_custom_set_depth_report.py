@@ -94,12 +94,10 @@ def test_summarize_set_reports_thin_cards():
     assert summary["thinnest"][0]["name"] == "Tiny"
 
 
-def test_build_report_includes_modern_benchmark_for_custom_sets():
-    report = build_report(["mtg_pkh"], thin_threshold=28)
+def test_build_report_covers_each_set_asked_for():
+    report = build_report(["ygo_bk"], thin_threshold=28)
     assert report["schema_version"] == "hyperdraft.custom_set_depth_report.v1"
-    assert "modern_mtg" in report["sets"]
-    assert "mtg_pkh" in report["sets"]
-    assert report["sets"]["mtg_pkh"]["benchmark_ratio"] > 0
+    assert list(report["sets"]) == ["ygo_bk"]
 
 
 def test_compare_reports_reports_deltas():

@@ -10,7 +10,7 @@
 // Each plays the Yard Bull's fight (content/foes.ts: a hit, then 1 Drag and a hit, then a harder hit, each 1 harder than
 // the last), on Regular through the real `step`, at the pack's numbers, the deck dealt in its listed order. A Cinder
 // thrown in the fight has no label: a check names it by its uid ("#14"), the next uid after the deck's, and the one made
-// last lands on top. The ash's numbers are mechanics/ash/tuning.ts's; a Highball costs 2 energy
+// last lands on top. The ash's numbers are mechanics/ash/tuning.ts's; a Highball costs 1 energy
 // (mechanics/train/tuning.ts).
 //
 // What the ash bills is read by its events (`burned` and `thrown` as the turn ends, `landed` at the next start), by its
@@ -42,8 +42,8 @@ const THIRTEEN: readonly DeckEntry[] = [...TEN, deal("H6", "headbutt"), deal("H7
 
 /** The starter with two Cinders on top. */
 const BURN_DECK: readonly DeckEntry[] = [{ label: "Ash1", card: CINDER, upgraded: false }, { label: "Ash2", card: CINDER, upgraded: false }, ...TEN];
-/** What the Yard Bull's first two moves take with no Block: each hit 1 harder than the last. */
-const BULL_HITS = [0, 1].map((i) => FOES.yard_bull.cycle[i]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]! + i) as unknown as readonly [number, number];
+/** What the Yard Bull's three moves take with no Block: each hit 1 harder than its row says for each move before it. */
+const BULL_HITS = [0, 1, 2].map((i) => FOES.yard_bull.cycle[i]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]! + i) as unknown as readonly [number, number, number];
 
 /** Three Braces laid on carriages 1 to 3 at the end of turn 1: the train the Highballs activate. */
 const LAY_THREE = { act: { do: "endTurn", payload: "{B1}@1,{B2}@2,{B3}@3" } } as const;
@@ -132,44 +132,43 @@ const CINDER_BURNS: ModuleExample = {
   ],
 };
 
-/** Four Rivet Guns, the starter less two Braces, and a Cinder dealt last. */
+/** Four Buckshots, the starter less two Braces, and a Cinder dealt last. */
 const GONE_DECK: readonly DeckEntry[] = [
-  deal("R1", "rivet_gun"), deal("R2", "rivet_gun"), deal("R3", "rivet_gun"), deal("R4", "rivet_gun"),
+  deal("S1", "buckshot"), deal("S2", "buckshot"), deal("S3", "buckshot"), deal("S4", "buckshot"),
   deal("H1", "headbutt"), deal("H2", "headbutt"), deal("H3", "headbutt"), deal("H4", "headbutt"), deal("H5", "headbutt"),
   deal("B1", "brace"), deal("B2", "brace"), deal("B3", "brace"),
   { label: "Ash", card: CINDER, upgraded: false },
 ];
 
-// ash.gone (promise 10): three Rivet Guns laid at turn 1's end; turn 2 plays the fourth and Highballs, so two Cinders are
-// drawn with the one dealt with the deck, and the pass leaves the Bull at 7. Three Cinders are in the fight when two
-// Headbutts fell him. The fight won, Ash is out of the deck, while the Headbutts and the coupled cards are still in it. A
+// ash.gone (promise 10): three Buckshots laid at turn 1's end; turn 2 plays the fourth and Highballs, so two Cinders are
+// drawn with the one dealt with the deck, and the pass leaves the Bull at 6. Three Cinders are in the fight when a
+// Headbutt fells him. The fight won, Ash is out of the deck, while the Headbutt and the coupled cards are still in it. A
 // check names a card by its label, and only a card dealt with the deck has one: the two thrown are the same card, made
 // for the fight, and leave with it as Ash does.
 const CINDERS_GONE: ModuleExample = {
   id: "cinders-gone",
   title: "Cinders are gone from your deck when the fight ends, even one that was in it as the fight began; your other cards stay",
   teaches: [],
-  setup: { ...GATE, deck: GONE_DECK, shuffles: [["R1", "R2", "R3", "H1", "B1", "R4", "H2", "H3", "B2", "B3", "H4", "H5", "Ash"]] },
+  setup: { ...GATE, deck: GONE_DECK, shuffles: [["S1", "S2", "S3", "H1", "B1", "S4", "H2", "H3", "B2", "B3", "H4", "H5", "Ash"]] },
   script: [
-    { act: { do: "endTurn", payload: "{R1}@1,{R2}@2,{R3}@3" } },
-    { act: { do: "play", card: "R4", target: "Bull" } },
+    { act: { do: "endTurn", payload: "{S1}@1,{S2}@2,{S3}@3" } },
+    { act: { do: "play", card: "S4", target: "Bull" } },
     HIGHBALL,
     {
       expect: [
         { check: "events", id: "ash", are: ["thrown:2", "landed:2"] },
         { check: "observed", id: "ash", at: "cinders", is: 3 },
         { check: "pile", pile: "draw", is: [] },
-        { check: "enemyHp", enemy: "Bull", is: 7 },
+        { check: "enemyHp", enemy: "Bull", is: 6 },
       ],
     },
     { act: { do: "play", card: "H4", target: "Bull" } },
-    { act: { do: "play", card: "H5", target: "Bull" } },
     {
       expect: [
         { check: "ended", result: "victory" },
         { check: "inDeck", card: "Ash", is: false },
         { check: "inDeck", card: "H4", is: true },
-        { check: "inDeck", card: "R1", is: true },
+        { check: "inDeck", card: "S1", is: true },
       ],
     },
   ],
@@ -189,6 +188,8 @@ const BRACES = [
 // Highballs. Two Cinders are drawn on turn 3, which holds both and Highballs again: the two burn (4 health) and two more
 // land. Through both bills the Heat stays at the Shovel's 5, the Drag is only what the Bull lays (his 1 after the first
 // Highball, none after the second), and the three carriages stand where they were laid.
+/** Health after turn 2, whose hit the Braces stop, and after turn 3, where they give 10 Block. On turn 1 they gave 6 as they coupled. */
+const APART_HP = [80 - (BULL_HITS[0] - 6), 80 - (BULL_HITS[0] - 6) - 2 * BURN - (BULL_HITS[2] - 10)] as const;
 const ASH_APART: ModuleExample = {
   id: "ash-apart",
   title: "The ash never touches the train: Cinders that land and burn change no carriage, no Heat and no Drag",
@@ -202,7 +203,7 @@ const ASH_APART: ModuleExample = {
     {
       expect: [
         { check: "events", id: "ash", are: ["thrown:2", "landed:2"] },
-        { check: "hp", is: 80 },
+        { check: "hp", is: APART_HP[0] },
         { check: "observed", id: "train", at: "heat", is: 5 },
         { check: "observed", id: "train", at: "drag", is: 1 },
         ...BRACES,
@@ -213,8 +214,7 @@ const ASH_APART: ModuleExample = {
       expect: [
         // The two held burn as the turn ends; the Highball's own land at the next start.
         { check: "events", id: "ash", are: ["burned:2/#14", "thrown:2", "landed:2"] },
-        // The Braces' 10 Block stops all but 1 of the Bull's hit.
-        { check: "hp", is: 80 - 2 * BURN - 1 },
+        { check: "hp", is: APART_HP[1] },
         { check: "observed", id: "train", at: "heat", is: 5 },
         { check: "observed", id: "train", at: "drag", is: 0 },
         { check: "observed", id: "train", at: "free", is: 0 },

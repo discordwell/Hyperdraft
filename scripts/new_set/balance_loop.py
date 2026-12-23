@@ -1,9 +1,8 @@
 """
 balance_loop — tournament JSON analyzer for the /new-set pipeline.
 
-Consumes the aggregate JSON produced by `scripts/play/custom_set_tournament.py`
-(or any tournament runner emitting the same `{set_summary, matchup,
-card_scores}` shape) and emits a flagged-cards / flagged-archetypes report
+Consumes the aggregate JSON of a tournament runner (its `{set_summary, matchup,
+card_scores}`) and emits a flagged-cards / flagged-archetypes report
 the orchestrator uses to decide whether to revise cards and re-run.
 
 Design notes

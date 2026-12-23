@@ -15,7 +15,11 @@ import { buildWiki, report } from "../src/build.ts";
 import { describeScene, flagFacts, hasSteps, onMap } from "../src/cases.ts";
 import { checkLinks } from "../src/checks.ts";
 import { slugOf } from "../src/glossary.ts";
+import { buildModel } from "../src/model.ts";
 import * as pictures from "../src/pictures.ts";
+import { loadRules } from "../src/rules.ts";
+import { relicMedal, ro } from "../src/site/faces.ts";
+import { rich } from "../src/site/html.ts";
 import { wikiGame } from "../src/game.ts";
 import { fakePage, rectAt, type FakeEl, type Rect } from "./fake-dom.ts";
 import { testDir } from "../../tmp/src/test.ts";
@@ -46,7 +50,7 @@ const game = beast.source().game;
 const artDir = pathIn(manifest, `${manifest.art!.run}/final/${manifest.art!.style}`);
 /**
  * The names in a folder of the art run. Another game's lanes are sparse and hold no art run but their own
- * (harness/run/left-out.ts), so there the names are read from the commit, which holds the folder: these tests need the
+ * (packages/shell/test/left-out.ts), so there the names are read from the commit, which holds the folder: these tests need the
  * names alone, and write their own bytes. Found 2026-12-21, when block world's words stage could not end: its lane's
  * loop could not load this file, which builds the third game's wiki.
  */
@@ -287,8 +291,12 @@ describe("a game's own words", () => {
     expect(shown(html("manual.html"))).toContain("10 cards: 4 Surprise!, 3 Put Up Bars, 2 Duck and 1 Hello, Everybody!.");
   });
 
-  it("link a card that shares the game's title in a trophy's words (W1 r2, looker-rules F11)", () => {
-    expect(html("relics/beast-name-tags.html")).toMatch(/by <a href="\.\.\/cards\/beast-pile-in\.html" class="ent" data-tip="c:beast-pile-in">Everybody Back In<\/a>/);
+  // The trophy this was found on says it in other words since 2026-12-23, and no other names the card: one is given words that do.
+  it("link a card that shares the game's title in a trophy's words, and read the title as the game elsewhere (W1 r2, looker-rules F11)", () => {
+    const words = "Draw 1 card each time a thing is put in by Everybody Back In.";
+    const model = buildModel(beast.source(), typeof beast.rules === "string" ? loadRules(beast.rules) : beast.rules, []);
+    expect(relicMedal(model, "relics/any.html", { ...model.relics[0]!, text: words }, false)).toContain('by <a href="../cards/beast-pile-in.html" class="ent" data-tip="c:beast-pile-in">Everybody Back In</a>.');
+    expect(rich(words, ro(model, "relics/any.html"))).not.toContain("beast-pile-in");
   });
 
   it("say a game with no energy has none, not a count of 0 (W1 r2, looker-rules F12)", () => {

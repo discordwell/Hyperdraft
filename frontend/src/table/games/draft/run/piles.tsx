@@ -1,0 +1,92 @@
+/** Cards in stacks by what they cost, as people lay out a deck on a table: the names showing, the curve to be seen. */
+import { useRef, type CSSProperties } from 'react';
+import { Painting } from '../../../kit';
+import { COLOURS, MagicFace, drawn, frameOf } from '../../../magic';
+import type { PackCard } from './api';
+import { useRoom } from './touch';
+
+export const COSTS = ['0–1', '2', '3', '4', '5', '6+'] as const;
+const COINS = ['1', '2', '3', '4', '5', '6'];
+export const costColumn = (card: PackCard | undefined): number => Math.max(0, Math.min(5, (card?.value ?? 0) - 1));
+
+const order = (c: PackCard | undefined): number => {
+  const own = c?.colors ?? [];
+  return own.length === 1 ? COLOURS.indexOf(own[0]) : own.length ? 5 : 6;
+};
+export const bySight = (cards: Record<string, PackCard>) => (a: string, b: string): number =>
+  order(cards[a]) - order(cards[b]) || (cards[a]?.value ?? 0) - (cards[b]?.value ?? 0) || a.localeCompare(b);
+
+/** The stacks. `fresh`: just taken and still to be put back; `ghost`: one that is held over them. */
+export function Stacks({ names, cards, fresh = [], ghost, width, height }: {
+  names: string[];
+  cards: Record<string, PackCard>;
+  fresh?: readonly string[];
+  ghost?: string | null;
+  /** Of a card; and of the whole, where the lowest cards may hang over the edge. */
+  width: number;
+  height: number;
+}) {
+  const all = ghost && !names.includes(ghost) ? [...names, ghost] : names;
+  const columns = COSTS.map((_, k) => all.filter((n) => costColumn(cards[n]) === k).sort(bySight(cards)));
+  const most = Math.max(1, ...columns.map((c) => c.length));
+  const step = Math.max(width * 0.1, Math.min(width * (width < 90 ? 0.62 : 0.25), (height - 34 - width * (width < 90 ? 0.9 : 0.2)) / Math.max(1, most - 1)));
+  return (
+    <div className="dr-stacks" style={{ '--cw': `${width}px`, '--step': `${step}px` } as CSSProperties}>
+      {columns.map((column, k) => (
+        <div key={COSTS[k]} className="dr-stack" data-empty={column.length ? undefined : ''}>
+          <b className="dr-cost-of"><i className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</i>{column.length || ''}</b>
+          <div className="dr-stack-cards">
+            {column.map((n, i) => (
+              <div key={n} className="dr-card" data-card={n} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined}
+                data-ghost={n === ghost ? '' : undefined} role="button" tabIndex={0} aria-label={n} style={{ '--i': i } as CSSProperties}>
+                <MagicFace id={n} card={cards[n]} size="hand" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface Lay { rows: number; w: number; h: number; step: number }
+/** `across`: the costs side by side, each in as many rows as let its paintings be largest. Otherwise a row for each cost. */
+function lay(counts: number[], room: { w: number; h: number }, across: boolean): Lay {
+  const most = Math.max(1, ...counts);
+  if (!across) {
+    const h = Math.min(58, (room.h - 5 * 5) / 6), w = h * 0.62;
+    return { rows: 1, w, h, step: Math.min(w + 3, (room.w - 30 - w) / Math.max(1, most - 1)) };
+  }
+  let best: Lay = { rows: 1, w: 0, h: 0, step: 0 };
+  for (let rows = 1; rows <= 3; rows++) {
+    const h = Math.min(170, (room.h - 5 * (rows - 1)) / rows);
+    const wide = counts.reduce((sum, n) => sum + Math.ceil(n / rows), 0);
+    const w = Math.min(h * 0.56, (room.w - counts.length * 50) / Math.max(1, wide) - 4);
+    if (w > best.w) best = { rows, w, h, step: w + 4 };
+  }
+  return best;
+}
+
+/** What is yours, as slices of the paintings by what they cost: the curve to be seen from across the table. */
+export function Slices({ names, cards, fresh = [], ghost, across }: { names: string[]; cards: Record<string, PackCard>; fresh?: readonly string[]; ghost?: string | null; across: boolean }) {
+  const own = useRef<HTMLDivElement>(null);
+  const room = useRoom(own);
+  const all = ghost && !names.includes(ghost) ? [...names, ghost] : names;
+  const columns = COSTS.map((_, k) => all.filter((n) => costColumn(cards[n]) === k).sort(bySight(cards)));
+  const { rows, w, h, step } = lay(columns.map((c) => c.length), room, across);
+  return (
+    <div ref={own} className="dr-slices" data-across={across ? '' : undefined} style={{ '--sw': `${w}px`, '--sh': `${h}px`, '--step': `${step}px`, '--rows': rows } as CSSProperties}>
+      {room.w > 0 && columns.map((column, k) => (
+        <div key={k} className="dr-cost" data-empty={column.length ? undefined : ''} aria-label={`${column.length} cards for ${COSTS[k]}`}>
+          <b className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</b>
+          <div>
+            {column.map((n) => (
+              <div key={n} className="dr-slice" data-card={n} data-frame={frameOf(cards[n])} data-glide={n === ghost ? undefined : n} data-fresh={fresh.includes(n) ? '' : undefined}
+                data-ghost={n === ghost ? '' : undefined} role="button" tabIndex={0} aria-label={n}><Painting art={drawn(cards[n].art)} width={160} /></div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 // Beast's audio: the cue table against the engine and the cage's and the dare's own events, every sound reached, the
-// mechanic's sounds told apart by ear, the beds by floor and by boss, and the credits made from them. The gate's own rules
-// (peaks, loudness, licences, hashes) are the audio report's (tools/audio/report.ts), run by
-// `pnpm yard check --stage G5 --game beast`.
+// mechanic's sounds told apart by ear, the beds by floor and by boss, and the credits made from them. The report's own rules
+// (peaks, loudness, licences, hashes) are tools/audio/report.ts's, run by
+// `pnpm audio:report --game beast`.
 
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
