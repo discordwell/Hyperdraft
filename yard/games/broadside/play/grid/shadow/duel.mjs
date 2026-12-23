@@ -96,15 +96,17 @@ function go(s) {
     })
     chairs((_, i) => { if (by[i] && !k) s.helm = null; if (was[i]) w[i].by ? settled(s) : along(s, !!was[1 - i]) })
     chairs((_, i) => { if (was[i]) { under(s, w[i].by ? w[i].over : B.nums(her(s)), dark[i]); if (w[i].by) scrapes(s, w[i].over, w[i].by); wake(s, was[i]) } })
-    if (ram === 'both') { s.still = s.him.still = 2; const { bows } = RULES; s.lights -= bows; s.him.lights -= bows; say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: bows, cost: bows, swings: w.map((q) => q.by || 0) }) }
+    if (ram === 'both') { s.still = s.him.still = 2; const [mine, other] = chairs(() => costs(s)); s.lights -= mine; s.him.lights -= other; say({ t: 'ram', by: 'both', to: 'both', side: 'bow', dmg: mine, cost: other, swings: w.map((q) => q.by || 0) }) }
     else if (ram !== null) hit(1 - ram, () => rammed(s, w[ram].way, w[ram].by || 0))
     if (s.lights <= 0 || s.him.lights <= 0) return
     fire()
   }
 }
+/** What a ram costs the one who rams, and bow against bow both do. (At 3 each, whoever has 12 hull went bow to bow with everybody lighter: 23 December.) */
+const costs = (h) => (h.parts.includes('ram') ? 0 : RULES.ramCost)
 /** The other one's bow has gone into the ship in this chair, along `way`: past any armor, and it is pushed a space. */
 function rammed(s, way, by) {
-  const ram = s.him.parts.includes('ram'), n = ram ? PARTS.ram.hits : RULES.ram, cost = ram ? 0 : RULES.ramCost, was = B.nums(her(s)), [dx, dy] = D[way]
+  const n = s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram, cost = costs(s.him), was = B.nums(her(s)), [dx, dy] = D[way]
   say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [by] }); s.lights -= n; s.him.lights -= cost; s.him.still = 2
   s.x += dx; s.y += dy; say({ t: 'shove', id: 'me', at: [s.x, s.y], by: 'him' }); along(s); under(s, B.nums(her(s)), lying(s).lies); wake(s, was)
 }

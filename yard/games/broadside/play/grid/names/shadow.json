@@ -23,7 +23,7 @@
     "They order first, and you see it: cards, ships sent, Fire. One order is sealed: whether they swing, and which way. The pale outlines show where they can lie after the next turn.",
     "Every great ship has armor: 2 on each long side, 4 on the bow, none behind. What reaches a side in one turn is added up, and the armor takes that much of it. So let things arrive together, or come from behind.",
     "What gets past the armor hits what lies in that bay. An empty bay costs hull.",
-    "A bow that goes into the side or the back of the other takes 5 hull past any armor, and costs 1. Bow against bow costs both 3. Whoever rams lies still the next turn, but for a Full Burn.",
+    "A bow that goes into the side or the back of the other takes 5 hull past any armor. Whoever rams pays 1, bow against bow both do, and lies still the next turn, but for a Full Burn.",
     "A small ship that lies where the other great ship comes is crushed. Flights get out of the way.",
     "Your flights take out theirs, and torpedoes: send them there.",
     "Everything happens to both at once. After turn twelve they break off. If half their hull is gone by then, you have won. If not, nobody has. The captain at the end of an act stays until one of you is beaten."
