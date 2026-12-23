@@ -35,8 +35,8 @@ export function signalWords(id: string, obs: Observation): { readonly name: stri
 const thenOf = (signal: string, choice: string): string | null => (SIGNALS as Readonly<Record<string, Signal>>)[signal]?.choices.find((c) => c.id === choice)?.then ?? null;
 
 /** What somebody did before, and what is said as they come aboard. */
-export function personSays(id: string): { readonly was: string; readonly aboard: string; readonly onHer: string } | null {
-  return (PEOPLE as Readonly<Record<string, { readonly was: string; readonly aboard: string; readonly onHer: string }>>)[id] ?? null;
+export function personSays(id: string): { readonly was: string; readonly aboard: string; readonly look: string } | null {
+  return (PEOPLE as Readonly<Record<string, { readonly was: string; readonly aboard: string; readonly look: string }>>)[id] ?? null;
 }
 
 type Moment = keyof typeof SHE_SAYS;

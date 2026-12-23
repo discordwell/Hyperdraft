@@ -46,7 +46,7 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
 - 08:52 **THE REAL GAME IS JOINED** in `content/game.ts`: the parts of `content/parts/`, `content/people.ts`, `content/arms.ts`, the foes of `content/foes/` with `content/groups.ts`, and the engine. The stand-in fight, its cards, foes and verbs are gone. What nobody has written yet: a part has its words and grip but does nothing (`content/parts/missing.ts`), and acts 2 and 3 meet the first act's groups. Both fall away by themselves as the real ones come.
   - `tongue.card(id, way)` now has `grip`, `places` (and `gripChanged`, `placesChanged`), `called` (what that way is called: "Slap"), `text`, `spans`. A part has no verbs any more: `book.cards[id].does` is gone (`client/handbook/parts.tsx` filters by it).
   - `tongue.personGives(id)` and `personAsks(id)` (or null): the two halves of what somebody does; `personWords(id)` is both in one line.
-  - `CardInDeck.both`: it has grown both ways (Dr. Obuya, in quiet water only). `ask: "further"` then offers only the other way, and its `days` follow the part that is picked.
+  - `CardInDeck.both`: it has grown both ways (Doctor Weight, in quiet water only). `ask: "further"` then offers only the other way, and its `days` follow the part that is picked.
   - `ask: "wrecks"` has `feasts`: with Ferenc Szabo aboard, eating strips as well, and `strip` alone is not offered.
   - After a boss the arms on offer are those of that boss (`book.arms[id].boss`).
   - A hard ship frees whoever is locked up in it (`book.foes[id].frees`), and so does a boss, before its arm. People of tier `ship` come no other way.
