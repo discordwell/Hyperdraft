@@ -696,7 +696,7 @@ export class Stage {
     const id = this.under(at);
     if (id !== null && this.legalFor(id).length === 0) {
       // A hand that can do nothing now says why, each time it is pulled at.
-      const no = handOf(this.view as Fight, id) === undefined ? null : this.o.rules.refuses(this.view as Fight, id, id);
+      const no = handOf(this.view as Fight, id) === undefined ? null : this.refuses(id, id);
       if (no !== null && no.text !== "") { this.refusedAt = this.now; this.refusal = { what: "", at: id, ...no }; }
       this.o.say({ t: "refused", id });
     }
@@ -719,12 +719,14 @@ export class Stage {
     if (toss !== null) return this.take(toss, true, true, "throw");
     if (no !== null) { this.refusedAt = this.now; this.refusal = { what: "", at: no.to, text: no.text, light: no.light, ...(no.to === "" || no.to[0] === "r" ? { spot: this.mouse } : {}) }; this.o.say({ t: "refused", id: no.to }); }
   }
+  /** In the lesson one order is open, and what the rules say against another is not true there: "Take the container on top first." stood under a hand on its way to the ship, and none could be taken (2026-12-23). The lesson's own sentence says what to do. */
+  private refuses(who: string, to: string): Refusal | null { return leads() ? null : this.o.rules.refuses(this.view as Fight, who, to); }
   /** What is under the pointer and will not take what is brought to it, why, and what to do instead. */
   private refused(): (Refusal & { readonly to: string }) | null {
     const g = this.grab, v = this.view as Fight, to = this.beneath();
     if (g === null || to === null || this.nevermind()) return null;
     // Of a hand that is pulled alone it is the hand that is spoken of, and not what it holds.
-    const no = (g.load === null || g.id === g.hand ? null : this.o.rules.refuses(v, g.load, to)) ?? this.o.rules.refuses(v, g.hand ?? g.id, to);
+    const no = (g.load === null || g.id === g.hand ? null : this.refuses(g.load, to)) ?? this.refuses(g.hand ?? g.id, to);
     return no === null || no.text === "" ? null : { to, ...no };
   }
   /** Let go of where there is nothing at all: why nothing came of it. Brought back to where it was taken up, it was only put down again. */
@@ -732,7 +734,7 @@ export class Stage {
     const g = this.grab, slot = g === null ? undefined : this.home.get(`slot${g.hand ?? g.id}`);
     const rib = this.column(this.mouse);
     if (g === null || !g.moved || Math.hypot(this.mouse.x - g.from.x, this.mouse.y - g.from.y) < (rib === null ? 90 : 40) * this.z || (slot !== undefined && this.mouse.y > slot.y - 60 * this.k) || this.beneath() !== null) return null;
-    const to = rib === null ? "" : `r${rib}`, no = this.o.rules.refuses(this.view as Fight, g.load ?? g.hand ?? g.id, to);
+    const to = rib === null ? "" : `r${rib}`, no = this.refuses(g.load ?? g.hand ?? g.id, to);
     return no === null || no.text === "" ? null : { to, ...no };
   }
   /** The other hand under the pointer that the one brought to it can throw. */

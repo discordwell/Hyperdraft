@@ -7,7 +7,7 @@ import { beside } from "../client/fight/marks.ts";
 import { rules } from "../client/fight/rules.ts";
 import { caughtIn, type Ev, type Fight, type Move, moveOf } from "../client/fight/seam.ts";
 import { counts } from "../client/fight/left.ts";
-import { line } from "../client/fight/teach.ts";
+import { hush, line } from "../client/fight/teach.ts";
 import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
@@ -1650,4 +1650,22 @@ test("a turn that plays twice as fast has each blow in her as its wound opens", 
     expect(seen.astray.get("f1")?.how, `${fast}`).toBeGreaterThan(0.95);
     stage.dispose();
   }
+});
+
+test("in the lesson no rule speaks against an order that is only closed there", async () => {
+  // Under a hand on its way to the ship stood "Take the container on top first." (2026-12-23), and no container could be taken.
+  const s = board({ hand: ["palm:5"], foes: ["picket"], crates: 10 }) as unknown as Fight, why = "Take the container on top first.", under = s.things.find((q) => rules.refuses(s, "a0", q.id)?.text === why)!;
+  try {
+    for (const leads of [false, true]) {
+      hush(leads);
+      const stage = up(), seen = stage as unknown as { p(id: string): Spot; pill: string | null; refusal: { readonly text: string } | null };
+      stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(["grab:a0:f1"]) });
+      await opens(stage);
+      for (let i = 1; i < 5; i++) frame?.(i * 16);
+      stage.down({ ...seen.p("a0") }); stage.move({ ...seen.p(under.id) }); frame?.(100);
+      expect(seen.pill).toBe(leads ? null : why);
+      stage.up({ ...seen.p(under.id) }); expect(seen.refusal?.text ?? null).toBe(leads ? null : why);
+      stage.dispose();
+    }
+  } finally { hush(false); }
 });
