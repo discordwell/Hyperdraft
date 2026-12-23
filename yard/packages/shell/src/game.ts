@@ -716,6 +716,12 @@ export type SoundAsk = {
    * move, with a drawing's (`scenery`), or with a sound before it. The `hold` that waits for it is `real` too.
    */
   readonly real?: true;
+  /**
+   * The ms of it, as drawn, that falls as its cue ends, in place of `after`: a swing's loudest, or its whole length for a
+   * sound that ends there. An attack's cue ends as its first blow lands, however far the stage has him step for it. In a
+   * cue shorter than that the sound comes in part way.
+   */
+  readonly lands?: number;
   /** How far the beds sink under it, dB, coming back over about a second: a blow that is felt. */
   readonly dip?: number;
   /**
@@ -1455,14 +1461,14 @@ export type SoundBus = "effects" | "ui";
 
 /**
  * A sound, drawn in the page by the game's own synth: each take (`variant`) is drawn into an offline context's
- * destination, `ms` long at 48 kHz, then levelled to its bus's peak less `level` dB, or to the momentary ceiling under
+ * destination, `ms` long at 48 kHz, then levelled to its bus's peak and `level` dB, or to the momentary ceiling under
  * that peak, whichever is lower, as the shared renderer levels it for the audio report. Takes play in turn.
  */
 export type AudioSound = {
   readonly bus: SoundBus;
   readonly variants: number;
   readonly ms: number;
-  /** dB under the bus's peak: a frequent tick sits under a heavy blow. */
+  /** dB added to the bus's peak: a frequent tick, below zero, sits under a heavy blow. */
   readonly level: number;
   draw(ctx: BaseAudioContext, variant: number): void;
 };
