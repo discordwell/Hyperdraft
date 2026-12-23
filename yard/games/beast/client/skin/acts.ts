@@ -185,9 +185,9 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
 
   // ---- Nan's
   lights_low: { motion: "lights", hand: "lampshade", stand: "end", fly: "dim" },
-  knitted: { motion: "gift", hand: "jumper", stand: "front", fly: "hearts" },
-  jumble_sale: { motion: "gift", hand: "teapot", stand: "end", fly: "parcels" },
-  dinner_gong: { motion: "bang", hand: "gong", size: 1.2, stand: "end", fly: "rings" },
+  knitted: { motion: "hush", hand: "spy_camera", stand: "front" },
+  jumble_sale: { motion: "gift", hand: "armful", stand: "end", fly: "parcels" },
+  dinner_gong: { motion: "bang", hand: "alarm", size: 1.05, stand: "end", fly: "rings" },
 
   // ---- Hard's junk: his video is stuck
   buffering: { motion: "hush", hand: "spinner" },

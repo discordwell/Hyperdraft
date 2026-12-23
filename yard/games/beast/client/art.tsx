@@ -1266,7 +1266,8 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   // Creepy Doll: a round head with button eyes and a stitched mouth, a frock under it.
   creepy_doll: inked("M32 92L38 58H62L68 92Z", PALETTE.lilac) + inked(ellipse(50, 38, 20, 20), PALETTE.creamLight) + flat(ellipse(42, 36, 4, 4), PALETTE.ink) + flat(ellipse(58, 36, 4, 4), PALETTE.ink) + stroke("M40 48h20M44 45v6M50 45v6M56 45v6", PALETTE.ink, 2) + stroke("M32 22q8-8 18-4q10-4 18 4", PALETTE.doorDark, 4),
   // Bedtime Story: a book open on its spine, a crescent moon over it.
-  bedtime: inked("M50 46C40 40 22 40 10 44V84C22 80 40 80 50 86Z", PALETTE.paper) + inked("M50 46C60 40 78 40 90 44V84C78 80 60 80 50 86Z", PALETTE.paper) + stroke("M18 56h22M18 64h22M60 56h22M60 64h22", PALETTE.steelDark, 2) + inked("M62 10a14 14 0 1 0 12 22a11 11 0 1 1-12-22Z", PALETTE.lemon, 2),
+  // Incident Report (2026-12-23): the Site's folder, a sheet clipped to it, the red stamp across.
+  bedtime: inked("M12 22H40L46 30H88V86H12Z", PALETTE.cream) + inked("M22 16H78V72H22Z", PALETTE.paper) + stroke("M30 28h28M30 36h38M30 44h34", PALETTE.steelDark, 2.4) + inked("M12 40H88V86H12Z", PALETTE.creamLight) + `<g transform="rotate(-9 50 63)">${stroke("M27 53h46v20H27Z", PALETTE.greaseRed, 3.4)}${stroke("M34 60h32M34 66.5h22", PALETTE.greaseRed, 3)}</g>` + stroke("M66 10v22a5 5 0 0 0 10 0V14a8 8 0 0 0-16 0v20", PALETTE.ink, 5) + stroke("M66 10v22a5 5 0 0 0 10 0V14a8 8 0 0 0-16 0v20", PALETTE.steel, 2.2),
   // Glow Stick: a bent tube in the tile's glow, its two caps.
   glow_stick: stroke("M22 84C22 40 78 60 78 16", PALETTE.ink, 16) + stroke("M22 84C22 40 78 60 78 16", PALETTE.tile, 10) + stroke("M24 70C28 50 60 56 70 30", PALETTE.tileLight, 3) + inked(box(14, 82, 16, 10), PALETTE.steel, 2) + inked(box(70, 8, 16, 10), PALETTE.steel, 2),
   // Clicker: a hand tally counter, its window of figures and its button.
