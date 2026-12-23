@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { Pile, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
-import { useLate, useSettled } from './doing';
+import { useComes, useLate, useSettled } from './doing';
 import { Back, Held } from './Face';
 import { Fall } from './Fall';
 import { Gem } from './Gem';
@@ -30,7 +30,7 @@ const Iron = () => (
 
 export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; who: Who; size: [number, number] }) {
   const { card: find, preview, board } = usePlay<Hearthstone>();
-  const found = find(id), late = useLate(id), acts = useLate(`lit:${id}`);
+  const found = find(id), late = useLate(id), acts = useLate(`lit:${id}`), comes = useComes(id);
   const hurt = useSettled(known(found) ? (found.max_health ?? 0) - (found.health ?? 0) : 0, late);
   const light = ghost || (known(found) && board.active === who && (who === 'you' ? !!found.can_attack : found.can_attack || !found.new)), lit = useSettled(light, acts);
   if (!known(found)) return <Thing id={id} ghost={ghost} className="hs-minion"><Back edge={edgeOf(who)} /></Thing>;
@@ -42,7 +42,7 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
   const has = (w: string) => (words.includes(w) ? (then && Array.isArray(then.keywords) && !then.keywords.includes(w) ? 'goes' : '') : undefined);
   return (
     <Thing
-      id={id} ghost={ghost} className="hs-minion" data-own={id} data-who={who} data-lit={lit ? '' : undefined} data-taunt={has('Taunt')} data-shield={has('Shield')}
+      id={id} ghost={ghost} className="hs-minion" data-own={id} data-own-way={comes ? '' : undefined} data-who={who} data-lit={lit ? '' : undefined} data-taunt={has('Taunt')} data-shield={has('Shield')}
       data-stealth={has('Stealth')} data-frozen={card.frozen ? '' : undefined}
     >
       {words.includes('Taunt') && <Iron />}
