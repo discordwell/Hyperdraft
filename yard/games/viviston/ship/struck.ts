@@ -10,9 +10,9 @@ type Weight = {
   /** How far her back gives where she is struck. */ readonly gives: number;
   /** Degrees she rolls about her own length, and degrees she tips over that end which is struck. */ readonly roll: number; readonly tilt: number;
 };
-const LIGHT = Array.from({ length: 10 }, (_, harm): Weight => { const k = harm / 9; return { stop: 0, level: 0.25 + 0.15 * k, down: 15 * k ** 1.3, gives: 5 + 11 * k, roll: 1.6 * k, tilt: 0.6 * k }; });
-const HARD: Weight = { stop: 0, level: 0.42, down: 18, gives: 17, roll: 2, tilt: 0.7 };
-const HEAVY: Weight = { stop: 0.08, level: 0.68, down: 35, gives: 17, roll: 5, tilt: 3 };
+const LIGHT = Array.from({ length: 10 }, (_, harm): Weight => { const k = harm / 9; return { stop: 0, level: 0.25 + 0.15 * k, down: 26 * k ** 1.6, gives: 5 + 14 * k, roll: 2.4 * k, tilt: 1 * k }; });
+const HARD: Weight = { stop: 0, level: 0.42, down: 29, gives: 20, roll: 3, tilt: 1.3 };
+const HEAVY: Weight = { stop: 0.08, level: 0.68, down: 42, gives: 20, roll: 5, tilt: 3 };
 export const weighs = (harm: number): Weight => (harm >= 15 ? HEAVY : harm >= 10 ? HARD : LIGHT[Math.max(0, Math.min(9, Math.floor(harm)))] as Weight);
 
 /** A blow: at which second, how hard, where along her (-1 her stern, 1 her bow), and in how many seconds she has to lie level. */
