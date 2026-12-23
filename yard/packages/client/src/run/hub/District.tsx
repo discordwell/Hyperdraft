@@ -54,14 +54,14 @@ function Doorway(props: { readonly figure: ReturnType<typeof figureOf>; readonly
   const f = props.figure;
   // Everyone stands at one height: a head over a lead's arched doorway, whatever the frame beside them.
   const fh = props.w * DOOR_ASPECT * FIGURE_OVER_DOOR;
-  // A contact with no painted figure stands as their bust in an oval frame beside the doorway, at a figure's head
+  // A contact with no painted figure stands as their bust in a round frame beside the doorway, at a figure's head
   // height (hub look, defect 11: a coin-sized bust stuck on the doorway's corner).
   if (f === null && props.bust != null) {
     const bw = props.w * 0.62;
     return (
       <span className="door-wrap" style={{ position: "relative", width: props.w, height: props.h, transform: `translateX(${-props.w * FIGURE_SHIFT}px)` }}>
         {props.children}
-        <span className="figure figure-bust" data-figure={props.bust} style={{ width: bw, height: bw * 1.3, left: `calc(100% - ${props.w * 0.08}px)`, bottom: props.h * 0.18 }}>
+        <span className="figure figure-bust" data-figure={props.bust} style={{ width: bw, height: bw, left: `calc(100% - ${props.w * 0.08}px)`, bottom: props.h * 0.18 }}>
           <Art assetKey={props.bust} act={props.act} fit="cover" />
         </span>
       </span>

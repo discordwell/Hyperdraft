@@ -873,10 +873,12 @@ export function Fight(props: Props) {
   const lesson = m.lesson === undefined || m.lesson.over === true ? null : m.lesson;
   const sightLine = !settled || taught.off || lesson !== null || !hits || taught.told.includes("sight") ? null : sightLesson({ l, phone: phone !== null, lever, box: box.size, aims: [...aims.keys()], drawn });
   stood.current = [...stood.current.filter((turn) => turn !== turnNow), ...(turnNow !== null && sightLine !== null ? [turnNow] : [])];
+  /** The step it speaks of: the one the last turn was ended without, else the one that stands. */
+  const speaks = lesson?.missed ?? lesson?.step ?? null;
   const aimed = lesson === null ? [] : held.hand.flatMap((h) => playsOf(m.legal, h.uid).flatMap((p) => (p.target === null ? [] : [{ card: h.uid, foe: p.target }])));
   const sees: LessonSees = {
     foes: l.foes.flatMap((f) => (aimed.some((x) => x.foe === f.uid) ? [{ uid: f.uid, rect: figureRect(f) }] : [])),
-    cards: m.lesson?.step === "lay" ? held.hand.filter((h) => laysOf(m.legal, h.uid).some((x) => x.over !== true)).map((h) => h.uid) : [...new Set(aimed.map((x) => x.card))],
+    cards: speaks === "lay" ? held.hand.filter((h) => laysOf(m.legal, h.uid).some((x) => x.over !== true)).map((h) => h.uid) : [...new Set(aimed.map((x) => x.card))],
     free: cars.flatMap((f) => (f.coupled === null && f.marked === null && l.cars[f.flatcar - 1] !== undefined ? [{ deck: l.cars[f.flatcar - 1]!.box, room: l.cars[f.flatcar - 1]!.drop }] : [])),
     lever,
     after: afterRect(l.hero.plate, phone !== null),
@@ -1057,16 +1059,18 @@ export function Fight(props: Props) {
       {phone !== null && reads !== null && <PhoneNotch face={notches[reads]} />}
       {sightLine !== null && <Ticket {...sightLine} {...(phone === null ? {} : { px: 13 })} />}
       <LessonOn
-        step={settled && !sheetUp ? (lesson?.step ?? null) : null}
+        step={settled && !sheetUp ? speaks : null}
+        missed={lesson?.missed !== undefined}
         done={m.lesson?.done ?? []}
         see={sees}
-        taken={takenOf({ l, phone, drawn, lever, beside: besideLever, box: box.size, pulls: lesson?.step === "end" || lesson?.step === "highball" || lesson?.step === "wide" })}
+        taken={takenOf({ l, phone, drawn, lever, beside: besideLever, box: box.size, pulls: speaks === "end" || speaks === "highball" || speaks === "wide" })}
         size={box.size}
         phone={phone !== null}
         kind={kind}
         says={{ highball: fight?.pulls.highball.energy ?? 1, rides: cars.some((f) => f.marked !== null) }}
         held={heldUid === null ? null : places.map((p) => p.rect)}
         onSkip={() => send({ kind: "local", msg: { t: "lesson", to: "skip" } })}
+        onAgain={() => send({ kind: "turnBack" })}
       />
       {lesson === null && !taught.off && phone === null && choice === null && lever.hub.x - 201 * lever.k - handTo >= REMINDER.w + 2 * REMINDER.gap && <Reminder right={box.size.w - (lever.hub.x - 201 * lever.k) + REMINDER.gap} bottom={34} />}
       {phone === null && now !== null && <NowBlock gained={now.block.gained} plate={l.hero.plate} />}

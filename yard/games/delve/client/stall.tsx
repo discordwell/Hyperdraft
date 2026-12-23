@@ -35,6 +35,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { shortOf, whyNot as saysWhy } from "../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardText, tierName } from "../mechanics/course/words.ts";
@@ -505,7 +506,7 @@ export function Crusher(props: { readonly s: Stall; readonly held: PackCard | nu
   const stock: Stock = s.removal === "used" ? "sold" : s.removal === "short" ? "short" : "open";
   const size = crusherSize(r.w);
   return (
-    <span data-removal={s.removal} data-lit={as} style={{ position: "absolute", left: r.x, top: r.y + r.h - size.h, width: size.w, height: size.h }}>
+    <span data-removal={s.removal} data-lit={as} {...saysWhy(s.removal === "short" ? shortOf(price, s.gold) : null)} style={{ position: "absolute", left: r.x, top: r.y + r.h - size.h, width: size.w, height: size.h }}>
       <TakeOutPress s={s} tip={tip} label={gone === null ? says.title : `${gone.name} is out of your deck`} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h, transition: EASE, ...(as === "lit" ? (over ? CRUSHER_OVER : CRUSHER_LIT) : as === "dark" ? DARK : s.removal === "short" ? CRUSHER_SHORT : {}) }}>
         <span data-crusher="" style={{ display: "block" }}>
           <Art artKey={s.removal === "used" ? CRUSHER_SPENT_ART : CRUSHER_ART} w={size.w} h={size.h} fit="contain" />

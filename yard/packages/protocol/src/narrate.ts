@@ -77,9 +77,9 @@ const wordsAt = (before: Observation, after: Observation): Words => vocabularyOf
  * The names the step's own events give what neither screen shows (asks last-train T5-lead-id, T5-cinder-name): a lead the
  * day went straight to (its `leadGone` carries its title, where its arrival carries only its id), and a card made and gone
  * within the step (a Cinder a highball threw, drawn, and gone as the fight ended), by a copy of its kind either screen
- * shows, else its kind's id in words. Both read "lead_a1_heelers" and "card #20" before.
+ * shows, else its name in the content, else its kind's id in words. Both read "lead_a1_heelers" and "card #20" before.
  */
-function learned(events: readonly GameEvent[], before: Observation, after: Observation): { readonly leads: ReadonlyMap<string, string>; readonly cards: ReadonlyMap<number, string> } {
+function learned(events: readonly GameEvent[], before: Observation, after: Observation, content: NarrateOpts["content"]): { readonly leads: ReadonlyMap<string, string>; readonly cards: ReadonlyMap<number, string> } {
   const faces = new Map<string, Observation["run"]["deck"][number]>();
   for (const obs of [before, after]) for (const c of obs.run.deck) if (!faces.has(c.card)) faces.set(c.card, c);
   const leads = new Map<string, string>();
@@ -88,7 +88,7 @@ function learned(events: readonly GameEvent[], before: Observation, after: Obser
     if (e.e === "leadGone") leads.set(e.lead, e.title);
     else if (e.e === "cardGained") {
       const face = faces.get(e.def);
-      const words = e.def.replace(/_/g, " ");
+      const words = defOf(content?.cards, e.def)?.name ?? e.def.replace(/_/g, " ");
       cards.set(e.card, face === undefined ? words.charAt(0).toUpperCase() + words.slice(1) : face.tier === e.tier ? cardLabel(face) : face.name);
     }
   }
@@ -136,7 +136,7 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
       if (obs.screen.optional !== null) steps.set(obs.screen.optional.key, obs.screen.optional.name);
     }
   }
-  const told = learned(events, before, after);
+  const told = learned(events, before, after, content);
   for (const [uid, name] of told.cards) if (!cards.has(uid)) cards.set(uid, name);
   for (const [id, title] of told.leads) if (!leads.has(id)) leads.set(id, title);
   // A game that numbers only twins names no foe by its number alone: one no screen shows is "an enemy".
@@ -445,7 +445,7 @@ export type NarrateOpts = {
    * sleeper woken and gone in one step, a foe who says something as his room opens. Regression (a player's log,
    * 2026-12-23): "Ashworth_at_the_top: Keep your voice down..." and "Out of the picture: nell."
    */
-  readonly content?: Pick<Content, "people" | "enemies" | "relics" | "cases" | "leads">;
+  readonly content?: Pick<Content, "people" | "enemies" | "cards" | "relics" | "cases" | "leads">;
 };
 
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */

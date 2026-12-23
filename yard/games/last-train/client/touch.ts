@@ -49,7 +49,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(takeRelic:|mech:train:road:loose)/, ask("hand.fitting")],
   [/^offDuty:rest/, ask("hand.water")],
   [/^plot-/, ask("hand.mark")],
-  [/^undo$/, TAKES_BACK],
+  [/^(undo|lesson-again)$/, TAKES_BACK],
   [/^(deck|settings|credits|rules|plan|take-out-open|sell-open)$/, OPENS],
   [/^drawer-close$/, SHUTS],
   [/^(back|to-title|leaveRelic|leaveFence|finishStudy)$/, GOES_BACK],
@@ -71,9 +71,6 @@ const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: ask("hand.gr
 
 /** The lever pulled by its key: heard as a press on a notch is. The page takes a thing said to be lifted for one held until the pointer lets go, and nothing is held here. */
 export const pullsByKey = (): void => sayTouch("back", { kind: "control", id: LEVER_HEARD.keyed });
-
-/** A press on what is offered and can't be paid for: it stands dim with no control in it, so it says so itself. */
-export const refuses = (): void => sayTouch("refused", { kind: "control", id: "cant" });
 
 /** Cards that lie by the dozen, the whole deck of them: the pointer goes over them in silence. */
 const MANY: ReadonlySet<string | undefined> = new Set([ZONE.deck, ZONE.remove, ZONE.shed, ZONE.shedNow]);
@@ -129,6 +126,9 @@ export function hand(now: () => number, kind: () => InputKind = inputKind) {
       case "over":
         // The keys' focus comes to a thing too, and is seen to by its ring.
         return kind() !== "mouse" || now() < quiet || (on.kind === "card" && MANY.has(on.zone)) || PICKS.test(on.id) ? null : wander(ask("hand.over"));
+      // One move is answered once: by what the press does, as the button is let go.
+      case "down":
+        return null;
       case "press": {
         const a = pressed(on);
         return a === PRESS ? wander(a) : a;
@@ -153,7 +153,7 @@ export function hand(now: () => number, kind: () => InputKind = inputKind) {
   return {
     touch: (what: Touch, on: Touched): Ask | null => {
       const a = of(what, on);
-      if (what !== "over") up = what === "lift" && on.kind === "card" ? { card: on.id, step } : null;
+      if (what !== "over" && what !== "down") up = what === "lift" && on.kind === "card" ? { card: on.id, step } : null;
       if (a === null) return null;
       if (what !== "over") its = now() + (what === "press" && a.sound !== PRESS.sound ? ONE_MOVE.turns : ONE_MOVE.stays);
       quiet = now() + (what === "over" ? SWEEP : AFTER_ONE);

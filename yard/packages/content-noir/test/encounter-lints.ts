@@ -401,7 +401,8 @@ export function uncappedGrowth(content: Content): string[] {
   const check = (who: string, triggers: readonly Trigger[]) => {
     for (const t of triggers) {
       if (BOUNDED_HOOKS.has(t.on) || !opsIn(t.effect).some(outlasts)) continue;
-      if (t.when === null || t.when.cond !== "compare" || !("atMost" in t.when)) out.push(`${who}: pays past the encounter on ${t.on} with no cap`);
+      // "The first Drink of a case" is a cap as "up to 3 a case" is.
+      if (t.when === null || t.when.cond !== "compare" || !("atMost" in t.when || "exactly" in t.when)) out.push(`${who}: pays past the encounter on ${t.on} with no cap`);
     }
   };
   for (const r of Object.values(content.relics)) check(`relic ${r.id}`, r.passives.triggers);
