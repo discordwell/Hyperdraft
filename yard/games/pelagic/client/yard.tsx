@@ -15,7 +15,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { besideThe, faceOf, upgradesOf } from "./cards.tsx";
 import { DECK_WORDS, StaysHome, inOrder } from "./deck.tsx";
 import { DEEP } from "./later.tsx";
-import { paceOf } from "./offered.tsx";
+import { paceOf } from "./pace.ts";
 import type { Model, PgFace, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 import { Figure } from "./stays.tsx";
