@@ -2,7 +2,7 @@
 // Cells gone one after another by one ship are one long movement, guns that fire one after another are one side, and what a hit does belongs to the shot that made it.
 //   Turned twice on one spot is one long turn.
 //   move  { id, to, n, way, with }     turn { id, to, by, pivot, with }     side { id, side, lines, guns, some: how strong, when only some guns fire }     shot { id, cells, at, falls }     strike { id, at, on }
-//   work  { id, to, n, how }: a ship of hers does its work, and the hit it makes is in `does`       home { id, bay }: it goes aboard
+//   work  { id, to, n, how, shuts }: a ship of hers does its work, and the hit it makes is in `does`; shuts: the bay it takes       home { id, bay }: it goes aboard
 //   ram   { id: who rams, to, by: 'both' when it is bow against bow, side, dmg, cost, with: whom it pushes }
 //   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }          order { is, text, ... }
 // `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
@@ -31,6 +31,7 @@ export function acts(events, bodies) {
     else if (e.t === 'gone' && e.why === 'fuel') { push({ do: 'fuel', id: e.id }); now = null }
     else if (e.t === 'gone') { if (now && e.why !== 'left') now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e }); else push({ do: 'gone', id: e.id, why: e.why }) }
     else if (e.t === 'work') now = push({ do: 'work', id: e.id, to: e.to, n: null, by: e.n, how: e.how, at: at.get(e.to) })
+    else if (e.t === 'shut' && e.why === 'taken' && now?.do === 'work') now.shuts = e.bay
     else if (e.t === 'home') { push({ do: 'home', id: e.id, bay: e.bay }); now = null }
     else if (e.t === 'gone' && e.why === 'home') now = null // it is aboard
     else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece, bay: e.bay, of: e.his ? 'him' : 'me' }) }
