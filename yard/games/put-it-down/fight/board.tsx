@@ -18,7 +18,7 @@ import { IDLE, TALL, WIDE, boxAt, chipAt, grandAt, holdAt, holdsOf, moverAt, pla
 import { HUE, INK } from "../client/skin.tsx";
 import { type Body, ENDS, type End, type Ev, type Fight, type Shown, TOP, hangs, heldBy, inLift, isLevel, isThing, kindOf, slope, turnOver } from "./beam.ts";
 import { door, inHand, readKey } from "./door.ts";
-import { Things } from "./lid.tsx";
+import { Skateboard, Things } from "./lid.tsx";
 import { Cabin, Doors } from "./lift.tsx";
 import { Pipes, Rope, hasRope } from "./rope.tsx";
 import { BODY, FOOT, LEG, LEGS, type Lay, type Spot, THICK, type Two, cabinIn, lain, layIn, spotOf, stand, yOf } from "./moves.ts";
@@ -52,7 +52,7 @@ export function tried(f: Fight, key: string | null): Then {
   const still = fight === f || lies(fight) === lies(f);
   const how: Record<string, string> = {};
   for (const { ev } of still ? log : (done?.events ?? []) as readonly Shown[]) if (ev !== null && "lost" in ev)
-    for (const [uid, n] of Object.entries(ev.lost)) how[uid] = [how[uid], ev.t === "slide" && n === ev.far * ev.each ? `${ev.far} × ${ev.each}` : "?"].filter((x) => x !== undefined).join(" + ");
+    for (const [uid, n] of Object.entries(ev.lost)) how[uid] = [how[uid], ev.t === "slide" && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : "?"].filter((x) => x !== undefined).join(" + ");
   for (const [uid, sum] of Object.entries(how)) if (sum.includes("?") || sum.split("+").length > 2) delete how[uid];
   for (const w of f.who) if (!isThing(w)) left[w.uid] = (still ? end : fight).who.find((x) => x.uid === w.uid)?.want ?? 0;
   return { fight, end, still, weigh, left, how };
@@ -62,7 +62,7 @@ export function tried(f: Fight, key: string | null): Then {
 const GRAND = 169 / 1656;
 /** What moves with a hand that tries an end; what a moment of the fight moves is ../client/moving.ts. */
 const tries = (glides: boolean): string => (glides ? "120ms ease-out" : "0ms");
-function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; readonly glide: string; readonly ghost?: boolean; readonly down?: boolean; /** What stands on it for good. */ readonly lid?: readonly string[] }) {
+function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; readonly glide: string; readonly ghost?: boolean; readonly down?: boolean; /** What stands on it for good. */ readonly lid?: readonly string[]; readonly skate?: End | null }) {
   const { l, h } = props;
   const long = l.x[1] - l.x[0];
   const ink = props.down === true ? "var(--hot)" : INK.ivory;
@@ -77,6 +77,7 @@ function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; 
           {/* Who sits on it sits in the middle of its lid: the back of the lid goes on behind him. */}
           <image href={whole("grand")!} x={0} y={THICK - long * GRAND} width={long} height={long * GRAND} />
           <Things lid={props.lid ?? []} long={long} />
+          {props.skate != null && <Skateboard at={props.skate} long={long} />}
           {Array.from({ length: keys }, (_, i) => <rect key={i} x={36 * (long / 1656) + (i * (long - 72 * (long / 1656))) / keys} y={THICK - long * 0.0465} width={(long - 72 * (long / 1656)) / keys - 1} height={long * 0.031} rx={1.5} fill={INK.ochre} opacity={0} style={{ mixBlendMode: "multiply" }} data-ivory="" />)}
         </g>
       )}
@@ -166,7 +167,7 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
 /** Which picture of him it is: what he does in this moment, or how he waits. `gone`: he walks off. */
 export function wayOf(w: Body, ev: Ev | null, gone = false): readonly string[] {
   if (gone) return ["walks", "stands"];
-  if (ev?.t === "slide" && ev.uid === w.uid) return ["slides"];
+  if (ev?.t === "slide" && ev.uid === w.uid) return ev.rides === true ? ["rides", "stands"] : ["slides"];
   if (ev !== null && "lost" in ev && ev.lost[w.uid] !== undefined && w.place < 0) return ["hit", "stands"];
   if (ev?.t === "act" && ev.uid === w.uid) return ev.does === "put" ? ["empty", "stands"] : ev.does === "tug" ? ["tugs", "stands"] : ev.does === "tie" ? ["ties", "stands"] : ev.does === "hang" ? ["hangs", "stands"] : ev.does === "walk" || ev.does === "run" ? ["walks", "stands"] : w.place >= 0 ? ["sits", "stands"] : ["stands"];
   return w.place >= 0 ? ["sits", "stands"] : ["stands"];
@@ -350,7 +351,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {ENDS.map((e) => f.prop[e] === 0 && now.prop[e] > 0 && <Prop key={e} l={l} e={e} h={now.h[e]} goes={false} glide="0ms" />)}
       <Under l={l} f={now} />
       {ENDS.map((e) => <Mover key={e} l={l} e={e} h={now.h[e]} floor={f.floor[e]} glide={glide} />)}
-      <Grand l={l} h={lain(now)} glide={glide} lid={now.lid} />
+      <Grand l={l} h={lain(now)} glide={glide} lid={now.lid} skate={now.skate} />
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       {f.tied !== null && <Rope l={l} e={f.tied} h={now.h[f.tied]} />}
       {then !== null && end.tied !== null && end.down === null && <Rope l={l} e={end.tied} h={end.h[end.tied]} next />}

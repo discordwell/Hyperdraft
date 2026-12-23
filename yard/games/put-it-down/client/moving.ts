@@ -3,8 +3,9 @@
 // movement of everybody who is left alone. With the motion setting off only the numbers come and go.
 
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, isThing } from "../fight/beam.ts";
+import { boardAt } from "../fight/lid.tsx";
 import { BODY, CABIN, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
-import { PRESS, passes, when } from "../fight/times.ts";
+import { PRESS, falls, passes, when } from "../fight/times.ts";
 import { type Painted, painted } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
@@ -131,7 +132,7 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
     el.dataset["fell"] = uid;
     el.textContent = `-${n}`;
     // Where it comes from: so many places, and what each took off at this slope.
-    if (ev.t === "slide" && ev.each > 1 && n === ev.far * ev.each) el.append(Object.assign(document.createElement("div"), { textContent: `${ev.far} × ${ev.each}`, style: `font-size: 24px; -webkit-text-stroke-width: 6px; color: ${INK.lacquer}` }));
+    if (ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each) el.append(Object.assign(document.createElement("div"), { textContent: `${ev.counts} × ${ev.each}`, style: `font-size: 24px; -webkit-text-stroke-width: 6px; color: ${INK.lacquer}` }));
     Object.assign(el.style, { position: "absolute", left: `${p.x - 80}px`, top: `${p.y - p.up - BODY - 34 - size}px`, width: "160px", textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `7px ${INK.ivory}`, paintOrder: "stroke fill" });
     air.append(el);
     const a = el.animate(glides ? [{ opacity: 1, transform: "translateY(26px) scale(.5)" }, { opacity: 1, transform: "translateY(-6px) scale(1.18)", offset: 0.08 }, { opacity: 1, transform: "none", offset: 0.17 }, { opacity: 1, transform: "none", offset: 0.82 }, { opacity: 0, transform: "translateY(-14px)" }] : [{ opacity: 1 }, { opacity: 1 }], { duration: READ, delay: from / rate, fill: "forwards" });
@@ -181,6 +182,11 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
     }
   }
 
+  if (ev.t === "slide" && ev.rides === true && now.skate !== null) {
+    // The board rolls away under him to the other end, whatever becomes of him.
+    const long = l.x[1] - l.x[0], to = now.skate, [x0, x1] = [boardAt(to === 0 ? 1 : 0, long), boardAt(to, long)];
+    film(find("data-skate"), ms, (t) => ({ transform: `translate(${x0 + (x1 - x0) * falls(Math.max(0, Math.min(1, (t - w.wind) / Math.max(1, w.at - w.wind))))}px, 0px)` }));
+  }
   if (ev.t === "slide") {
     // The keys go down under him as he comes past them.
     const from = was.who.find((x) => x.uid === ev.uid)?.place ?? 0, keys = [...root.querySelectorAll("[data-ivory]")];

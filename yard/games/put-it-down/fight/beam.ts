@@ -82,6 +82,8 @@ export type Fight = {
   lift: Lift | null;
   /** What they were given to take up: it stands in the middle of the lid, behind everybody. */
   lid: string[];
+  /** The end at which the skateboard lies, if they have one. */
+  skate: End | null;
   next: number;
   draw: string[]; hand: string[]; gone: string[];
   /** The end the sailor has tied to the rail: until this turn is over it moves neither up nor down, whatever stands on it. */
@@ -95,7 +97,7 @@ export type Ev =
   /** `from`, `to`: how high both ends hung before, and hang now. `sink`: an end is on the floor. */
   | { readonly t: "tip"; readonly from: readonly [number, number]; readonly to: readonly [number, number]; readonly sink?: true }
   /** `chain`: how many slid before him in this step. `dir`: to him (-1) or to her. */
-  | { readonly t: "slide"; readonly uid: string; /** How many places he came, and what each took off him. */ readonly far: number; readonly each: number; readonly dir: -1 | 1; readonly chain: number; readonly off?: End; readonly hit?: string; readonly lost: Readonly<Record<string, number>> }
+  | { readonly t: "slide"; readonly uid: string; /** How many places he came, for how many they count, and what each took off him. */ readonly far: number; readonly counts: number; readonly each: number; readonly dir: -1 | 1; readonly chain: number; /** On the skateboard. */ readonly rides?: true; readonly off?: End; readonly hit?: string; readonly lost: Readonly<Record<string, number>> }
   /** `far`: how many places he went, and for one who pulls whether he had to go round to the other end. */
   | { readonly t: "act"; readonly uid: string; readonly does: Plan["do"] | "hang"; readonly far: number; /** A key of ours has him do it, before the turn ends. */ readonly now?: true }
   | { readonly t: "tell"; readonly lost: Readonly<Record<string, number>>; readonly music?: true }
@@ -198,12 +200,14 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
   const end: End = dir < 0 ? 0 : 1;
   const lost: Record<string, number> = {};
   let far = 0;
-  const further = f.stay.far + f.stay.worn * Math.floor(broken(f) / 2);
+  // Whoever stands on the last two places of the end where the skateboard lies goes off on it.
+  const rides = f.skate === other(end) && (end === 1 ? w.place <= 1 : w.place >= PLACES - 2);
+  const further = f.stay.far + f.stay.worn * Math.floor(broken(f) / 2) + (rides ? f.rules["skate"]! : 0);
   const each = Math.max(least, Math.abs(slope(f)));
   const count = (): number => (far === 0 ? 0 : (far + further) * each);
   /** For him alone: more, where he has slid before. */
   const his = (): number => (far === 0 ? 0 : f.just.again * w.slid * each);
-  const slid = (more: { off?: End; hit?: string } = {}): void => (far > 0 && w.slid++, say(f, log, { t: "slide", uid: w.uid, far, each, dir, chain: log?.filter((m) => m.ev?.t === "slide").length ?? 0, lost, ...more }));
+  const slid = (more: { off?: End; hit?: string } = {}): void => (far > 0 && w.slid++, far > 0 && rides && (f.skate = end), say(f, log, { t: "slide", ...(rides ? { rides } : {}), uid: w.uid, far, counts: far + further, each, dir, chain: log?.filter((m) => m.ev?.t === "slide").length ?? 0, lost, ...more }));
   while (far < most) {
     const p = w.place + dir;
     if (p < 0 || p >= PLACES) {

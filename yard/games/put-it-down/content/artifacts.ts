@@ -8,6 +8,7 @@ export const ARTIFACTS = {
   cage: { tier: "plain", always: [{ v: "hand", n: 1 }] },
   rice: { tier: "plain", when: [{ on: "fightWon", does: [{ v: "heal", n: 2 }] }] },
   webbing: { tier: "plain", always: [{ v: "tied", n: 1 }] },
+  skate: { tier: "plain", always: [{ v: "rides", n: 4 }] },
   gloves: { tier: "event", always: [{ v: "hers", n: 1 }] },
   watch: { tier: "event", always: [{ v: "price", by: -0.25 }] },
 } as const satisfies Readonly<Record<string, Artifact>>;

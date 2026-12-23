@@ -9,7 +9,7 @@ import { book } from "../content/index.ts";
 import type { CardInDeck, FightAct } from "../../../packages/run/src/index.ts";
 
 type Line = { readonly keys: readonly FightAct[]; readonly f: Fight; readonly worth: number };
-const sig = (f: Fight): string => JSON.stringify([f.h, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.prop, f.laid, f.tied, f.lift, f.hand, f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slid, w.plays, w.plan])]);
+const sig = (f: Fight): string => JSON.stringify([f.h, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.prop, f.laid, f.tied, f.lift, f.lid, f.skate, f.hand, f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slid, w.plays, w.plan])]);
 
 /** Won is won, and the better for every rung that is left. */
 const eye = (g: Fight): number => (over(g) === "won" ? 1000 + door.health(g).you : door.value(g));

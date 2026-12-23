@@ -40,6 +40,7 @@ const SHAPES: Readonly<Record<string, string>> = {
   "relic/oil": fill("M30 40h40v54H30Z", INK.leaf) + line("M56 40L78 12", INK.dust, 6) + fill("M38 56h24v18H38Z", INK.linen),
   "relic/cage": line("M22 90h56M26 90V46a24 24 0 0 1 48 0v44M42 90V26M58 90V26M50 22V8", INK.brass, 4) + dot(50, 66, 9, INK.lamp),
   "relic/rice": fill("M22 34q28-16 56 0l6 58H16Z", INK.linen) + line("M26 34q24 12 48 0", INK.rust, 5),
+  "relic/skate": fill("M4 38q6 14 20 14h52q14 0 20-14l-6-4q-6 8-16 8H26q-10 0-16-8Z", INK.rust) + dot(28, 64, 9, INK.ivory) + dot(72, 64, 9, INK.ivory) + dot(28, 64, 3, INK.slate) + dot(72, 64, 3, INK.slate),
   "relic/webbing": line("M20 80Q10 30 50 30T80 80M30 84Q30 48 50 48t20 36", INK.bone, 9),
   "relic/gloves": fill("M18 90V52l-6-22h10l6 16V18h8v26h4V14h8v30h4V20h8v30l4 40Z", INK.ochre),
   "relic/watch": line("M50 4v20M50 78v18", INK.rust, 12) + dot(50, 50, 28, INK.brass) + dot(50, 50, 22, INK.ivory) + line("M50 36v14l10 6", INK.lacquer, 4),

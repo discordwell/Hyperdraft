@@ -3,12 +3,33 @@
 
 import { painted, shapeOf, whole } from "../client/art.tsx";
 import { INK } from "../client/skin.tsx";
+import { type End, PLACES } from "./beam.ts";
 
 /** In px beside people of 150 to 190, from left to right as they stand. */
 const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], rice: [84, 66], oil: [30, 42], watch: [24, 26] };
 const ORDER = Object.keys(SIZES);
 /** How far behind the front of the lid their feet are. */
 const BACK = 13;
+
+/** The skateboard: how large it is, and how far from its end its middle lies, where the last two on it stand. */
+const BOARD = [92, 24] as const;
+export const boardAt = (e: End, long: number): number => (e === 0 ? 1 : PLACES - 1) * (long / PLACES);
+
+/** It lies at the front of the lid, under their feet. ../client/moving.ts rolls it (`data-skate`). */
+export function Skateboard({ at, long }: { readonly at: End; readonly long: number }) {
+  const url = whole("relic.skate"), [w, h] = ((p) => (p === null ? BOARD : [p.w, p.h] as const))(painted("relic.skate"));
+  return (
+    <g data-skate={at} style={{ transform: `translate(${boardAt(at, long)}px, 0px)` }}>
+      <ellipse cx={0} cy={0} rx={w * 0.5} ry={4} fill={INK.lacquer} opacity={0.4} />
+      {url !== null ? <image href={url} x={-w / 2} y={-h + 1} width={w} height={h} /> : (
+        <g transform={`translate(${-w / 2} ${-h + 1})`}>
+          <path d={`M2 5q5 7 14 7H${w - 16}q9 0 14 -7l-3 -3q-5 5 -12 5H17q-8 0 -12 -5Z`} fill={INK.rust} stroke={INK.lacquer} strokeWidth={2} strokeLinejoin="round" />
+          {[21, w - 21].map((x) => <g key={x}><path d={`M${x - 6} 12h12l-3 5h-6Z`} fill={INK.slate} /><circle cx={x} cy={h - 5} r={4.5} fill={INK.ivory} stroke={INK.lacquer} strokeWidth={2} /></g>)}
+        </g>
+      )}
+    </g>
+  );
+}
 
 export function Things({ lid, long }: { readonly lid: readonly string[]; readonly long: number }) {
   const all = ORDER.filter((id) => lid.includes(id)).map((id) => ((p) => ({ id, url: whole(`relic.${id}`), w: p?.w ?? SIZES[id]![0], h: p?.h ?? SIZES[id]![1] }))(painted(`relic.${id}`)));

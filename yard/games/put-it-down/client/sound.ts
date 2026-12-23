@@ -208,7 +208,8 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
       // Each one after the first starts higher, and every one runs down to where he is stopped.
       const up = Math.min(12, 2.5 * ev.chain), gain = Math.min(2, -7 + ev.far);
       const run = Array.from({ length: Math.max(0, ev.far - 1) }, (_, i): SoundAsk => ({ sound: "run", after: Math.round(wind + (at - wind) * passes(i + 1, ev.far)), rate: semis(up + degree(ev.far - 1 - i)), gain: -6 + i * 0.6 }));
-      const slips: SoundAsk = { sound: "slips", rate: semis(up / 2) };
+      // On the skateboard its wheels run low under him.
+      const slips: SoundAsk = ev.rides === true ? { sound: "lift.rises", after: wind, rate: 2, gain: -3 } : { sound: "slips", rate: semis(up / 2) };
       // Pushed along, and nothing in his way: he skids to a stand.
       if (Object.keys(ev.lost).length === 0 && ev.off === undefined) return [slips, ...run, { ...slips, after: at, rate: 0.7 }];
       if (ev.off === undefined) return [slips, ...run, { sound: "hit", after: at, rate: semis(4 - 0.8 * ev.far + up * 0.7), gain }, ...(ev.far >= 5 ? [{ sound: "hit.far", after: at, rate: semis(up * 0.4), gain: ev.far - 9 }] : [])];
