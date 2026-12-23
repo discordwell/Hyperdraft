@@ -30,7 +30,7 @@ import { moveHit } from "./foes/hits.ts";
 import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
-import { countAtLeaf, fedCount, feedWeight, freeBeside, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
+import { countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
@@ -318,20 +318,23 @@ function magnitudeBetween(t: CourseTuning, tier: number): number {
 }
 
 /**
- * How many times a Work's laid cards give a wall standing health under a Fold (work.ts `liftWalls`): each free block's
- * walls on either side, at `FOLD_LAID`.
+ * How many times a Work's laid cards mend a wall under a Fold, and have one hit (work.ts `liftWalls`): the walls with a
+ * free block to their left, and to their right, at `FOLD_LAID`.
  */
-function givenAt(r: Reading): number {
-  return FOLD_LAID * r.c.built.filter((x) => onCourse(x) && r.data(x.card).wall !== undefined).reduce((n, w) => n + freeBeside(r.c, w), 0);
+function givenAt(r: Reading): { readonly mends: number; readonly hits: number } {
+  const walls = r.c.built.filter((x) => onCourse(x) && r.data(x.card).wall !== undefined);
+  return { mends: FOLD_LAID * walls.filter((w) => freeLeft(r.c, w)).length, hits: FOLD_LAID * walls.filter((w) => freeRight(r.c, w)).length };
 }
 
 /**
- * HP a standing Fold yields at one Work (2.4): what the cards laid next to the walls give them (`foldGives` times its M),
- * struck at `who` and held against the coming hits. A3 r1 cap 5: under `foldCopies` "add" every Fold standing yields its own.
+ * HP a standing Fold yields at one Work (2.4): `foldGives` times its M for each card laid next to a wall, struck at `who`
+ * from its right and held against the coming hits from its left. A3 r1 cap 5: under `foldCopies` "add" every Fold standing
+ * yields its own.
  */
 function foldYield(r: Reading, fold: Built, op: FoldOp): number {
-  const given = givenAt(r) * foldGives(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
-  return (op.who === null ? 0 : FOE_HP * given * targets(op.who, r.b)) + Math.min(given, r.b.threat);
+  const { mends, hits } = givenAt(r);
+  const each = foldGives(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
+  return (op.who === null ? 0 : FOE_HP * hits * each * targets(op.who, r.b)) + Math.min(mends * each, r.b.threat);
 }
 
 /** Whether a Fold yields at the leaf: the one the reading names, or under `foldCopies` "add" every Fold standing (A3 r1 cap 5). */
@@ -671,7 +674,8 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
     if (best !== null && op !== undefined) {
       const walls = c.built.filter((w) => onCourse(w) && isOtherWall(data(w.card)));
       if (walls.length > 0) {
-        const add = givenAt(r) * foldGives(op, c, data, t) * magnitudeAt(t, best.tier);
+        const { mends, hits } = givenAt(r);
+        const add = (mends + hits) * foldGives(op, c, data, t) * magnitudeAt(t, best.tier);
         const share = drawShare(es, c, t, (cd) => foldOf(cd) !== undefined);
         stands += works(...walls) * leaf.foldTerm * share * FOE_HP * add;
       }
@@ -724,7 +728,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
       if (counts && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)];
     }
     const fed = foldOf(d);
-    if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall) && givenAt(r) > 0) {
+    if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall) && c.built.some((w) => onCourse(w) && data(w.card).wall !== undefined && freeBeside(c, w) > 0)) {
       road += 2 * leaf.roadBonus.mason;
       foldPaid = t.foldCopies !== "add";
     }

@@ -92,7 +92,7 @@ export function nightsAt(o: DelveObs | null): Nights | null {
 }
 
 /** Why the forge can't raise a card tonight, as the card says it, in the order the list shows them: those a later act raises first. */
-const KEPT = ["No higher in this act", "As high as it goes", "No forge raises it"] as const;
+const KEPT = ["No higher in this act", "As high as it goes", "The forge can't raise it"] as const;
 
 /** Which of them holds for a card it can't raise, and its tooltip's line. */
 function staysAs(c: CardView, o: DelveObs): { readonly why: (typeof KEPT)[number]; readonly line: string } {
@@ -129,7 +129,7 @@ export function workLine(work: NightWork, o: DelveObs, cards: number): string {
   const top = forgeTop(o.inner);
   const g = playedGame(o.inner);
   const never = [...new Set(o.inner.run.deck.filter((c) => neverRaised(g, c.card)).map((c) => c.name))];
-  const not = never.length === 0 ? "" : ` No forge raises ${never.join(" or ")}.`;
+  const not = never.length === 0 ? "" : ` The forge can't raise ${never.join(" or ")}.`;
   return cards > 0 ? `Pick a card below ${metalName(top)}. It goes up a tier, for no ore. You get no sleep.${not}` : `No card in your deck can go higher here.${not}`;
 }
 

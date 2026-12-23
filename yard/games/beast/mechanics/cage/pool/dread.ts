@@ -37,8 +37,11 @@ export const DREAD_KINDS = {
   across_hall: { name: "Across the Hall", group: "dread", route: "dread", role: "reader", aimed: true, rarity: "uncommon", base: face(1, c("creep", 2), c("copyCreep", 50)), upgraded: face(1, c("creep", 3), c("copyCreep", 75)) },
   // Powers (used up, down for the fight; F4: each copy adds its act again).
   contagious: { name: "Contagious", group: "dread", route: "dread", role: "reader", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("contagion", 100), c("creepLoose", 1)), upgraded: face(1, c("contagion", 150), c("creepLoose", 1)) },
-  // Synthesis 9.10: a maker on every door, so no thing comes to its nerve at a turn's end (promises 3 and 9).
-  nightmare_fuel: { name: "Nightmare Fuel", group: "dread", route: "dread", role: "maker", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(2, c("creepOnDoor", 2)), upgraded: face(2, c("creepOnDoor", 3)) },
+  // What stands grows more afraid of him each turn. 2026-12-22: it gave every loose thing Creeped Out 2 as a door shut, which
+  // against one big thing is nothing, and one big thing is how a run ends: there the stack was 10 by the fifth turn, all
+  // landings were 15% of the deck's Fright, and the kind won least of the six. It doubles what other cards put on and puts
+  // on none itself, so it does nothing alone, and what lands past a nerve is panic on the bars.
+  nightmare_fuel: { name: "Nightmare Fuel", group: "dread", route: "dread", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(2, c("creepGrows", 100), c("creepLeft", 100)), upgraded: face(2, c("creepGrowsNow", 100), c("creepLeft", 100)) },
   // B13: each landing lands once more for each copy down.
   double_feature: { name: "Double Feature", group: "dread", route: "dread", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("doubleTick"), c("creepLoose", 1)), upgraded: face(1, c("doubleTick"), c("creepLoose", 3)) },
 } as const satisfies Record<string, Kind>;

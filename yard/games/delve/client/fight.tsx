@@ -38,7 +38,7 @@ import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
-import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
+import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
@@ -54,7 +54,7 @@ import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, 
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
-import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { aheadWords, foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, bothSides, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -595,6 +595,17 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
   if (!arrived) return null;
   // `quiet`: its words are read in a column that holds it (a phone's rim), so it takes no press of its own.
   return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
+}
+
+/**
+ * The hole behind Wren (2026-12-23, as asked: "pointing at it says in one line what will come, when and how much"), at the
+ * left of the stage from a fight's first turn, up to where she stands. On a phone it is tapped, over her column's own words.
+ */
+function HoleTip(props: { readonly stage: Rect; readonly hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }; readonly says: string }) {
+  const { stage, hero, says } = props, hole = holeAt(stage, { x: hero.feet.x - stage.x, y: hero.feet.y - stage.y, height: hero.height });
+  const x = stage.x + Math.max(0, hole.x), y = stage.y + hole.y, w = figureBox(hero, figureAspect("hero")).x - x, h = Math.min(hole.h, stage.h - hole.y);
+  const tip = useTip({ title: "The hole behind you", line: says }, { focusable: false });
+  return <span {...tip} data-hole="" role="img" aria-label={`The hole behind you. ${says}`} style={{ ...at({ x, y, w, h }), zIndex: 1 }} />;
 }
 
 /**
@@ -1347,10 +1358,10 @@ export function Fight(props: Props) {
     const foe = course?.foes.find((x) => x.uid === uid);
     return `${foe?.says ?? ""} ${foe?.has ?? ""}`.trim();
   };
-  /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted). */
+  /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted), and what of its blow comes from behind her. */
   const readNow = (e: (typeof foes)[number]): (typeof foes)[number] => {
     const counted = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number))?.counted;
-    return counted === undefined ? e : { ...e, intent: counted, ...(e.moves === undefined ? {} : { moves: movesWith(e.moves, counted.name) }) };
+    return { ...e, intent: bothSides(counted ?? e.intent, course), ...(counted === undefined || e.moves === undefined ? {} : { moves: movesWith(e.moves, counted.name) }) };
   };
   /** A foe's plate as the page shows it now, and its Guard. */
   const plateNow = (e: (typeof foes)[number]) => {
@@ -1362,7 +1373,7 @@ export function Fight(props: Props) {
     const seen = lamp ? (o.turn?.after.foes.find((x) => x.uid === uid)?.seen ?? null) : null;
     const shown = foePlate(readNow(e), now, e.enemy === VILLAIN, guard, asksOf(uid));
     // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
-    return { guard, plate: stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) } };
+    return { guard, plate: stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(bothSides(seen, course), false, e.justIn) } };
   };
   const plates = foes.map(plateNow);
   // How each foe's marks stand over its head, so none lies over its neighbour's nor over the rim's.
@@ -1388,6 +1399,7 @@ export function Fight(props: Props) {
       ) : (
         <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
       )}
+      {course?.behind !== undefined && <HoleTip stage={l.stage} hero={hero} says={course.behind.says} />}
       {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
       <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null)} name="Wren" rect={hero.plate} clear style={PLATE_INKS} {...(phone !== null ? { u: PHONE.u } : {})} />

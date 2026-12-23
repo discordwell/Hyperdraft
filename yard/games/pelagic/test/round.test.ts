@@ -88,10 +88,10 @@ describe("the keepsakes that change a round", () => {
     expect([hurt(g, s, "1:s,2:s,3:s,4:s"), hurt(g, s, "1:s,2:s,3:s")]).toEqual([8, 4]);
   });
 
-  it("Bill Chip: the first to strike has Through and 1 more for each turn of the fight, and only the first", () => {
+  it("Bill Chip: the first to strike has Through and 2 more for each turn of the fight, and only the first", () => {
     const [g, s] = at({ kin: { wall: { power: 5, toughness: 3 } }, comes: { 2: ["wall"] } }, { keepsakes: ["bill_chip"], floor: [body(5, 5), body(1, 5)] });
-    // Alone: 5 and 2, past a toughness of 3 and 1 more. Beside another: the wall meets the small one, and 7 lands whole.
-    expect([hurt(g, s, "1:s"), hurt(g, s, "1:s,2:s")]).toEqual([3, 7]);
+    // Alone: 5 and 4, past a toughness of 3 and 1 more. Beside another: the wall meets the small one, and 9 lands whole.
+    expect([hurt(g, s, "1:s"), hurt(g, s, "1:s,2:s")]).toEqual([5, 9]);
   });
 
   it("Gizzard Stone: those that guard or eat gulp too, after the strikers", () => {

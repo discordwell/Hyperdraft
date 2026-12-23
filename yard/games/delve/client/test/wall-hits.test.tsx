@@ -39,9 +39,10 @@ describe("a wall's hit", () => {
     expect(blows.reduce((a, n) => a + n, 0)).toBe(2);
   });
 
-  it("is so under a Fold, whose walls hit for what a Brace gives them", () => {
+  // 2026-12-23: the wall to the Brace's right is mended, and hits for nothing.
+  it("is so under a Fold, where the wall just left of a Brace hits", () => {
     const { told, blows } = plays([{ stands: { kind: "fold", health: 40 } }, "brace", drystone]);
-    expect(told).toEqual([0, "hit", 2, "hit"]);
+    expect(told).toEqual([0, "hit"]);
     expect(blows.every((n) => n === 0)).toBe(true);
   });
 

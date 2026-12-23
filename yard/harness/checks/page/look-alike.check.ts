@@ -56,7 +56,7 @@ export function openingsOf(texts: readonly string[]): readonly string[] {
 }
 
 /** The words that say what stays or leaves. */
-const FATE = /\b(stays?|stand(s|ing)?|keeps?|leaves?|left|returns?|moves?|beside|exhausts?|exhausted|retains?|removed?|gone|for the fight|discards?|discarded)\b/i;
+const FATE = /\b(stays?|stand(s|ing)?|keeps?|frees?|leaves?|left|returns?|moves?|beside|exhausts?|exhausted|retains?|removed?|gone|for the fight|discards?|discarded)\b/i;
 
 /**
  * What a card's words say of what stays or leaves, past their opening: each such sentence, numbers as #. `own` is the
