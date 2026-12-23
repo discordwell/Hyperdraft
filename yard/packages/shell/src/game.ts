@@ -1220,7 +1220,7 @@ export type PlateModel = {
    */
   readonly after?: { readonly hp: number | null; readonly glyph?: string; readonly mark?: string };
   /**
-   * Block as something the player looks at would make it (Only Skating's card under the pointer), as the game draws it in
+   * Block as something the player looks at would make it (a card under the pointer), as the game draws it in
    * the shield, the Block there is on it as `VALUE`'s own number. Absent: the Block there is, and no shield for none.
    */
   readonly blockThen?: ReactNode;
@@ -1631,9 +1631,10 @@ export type HeardAs = { readonly from: number; readonly to: number; readonly gai
 export type Touch = "over" | "down" | "press" | "lift" | "back" | "refused";
 /**
  * The thing it does it to. `id`: a control's action key, or its name where it has none (page.ts `data-control`); a card's
- * uid, with the `zone` it lies in.
+ * uid, with the `zone` it lies in; the name of a thing that is neither and answers the pointer (`data-touched`), which is
+ * only ever come to ("over").
  */
-export type Touched = { readonly kind: "control" | "card"; readonly id: string; readonly zone?: string };
+export type Touched = { readonly kind: "control" | "card" | "thing"; readonly id: string; readonly zone?: string };
 
 /** The page's beds in the game's own hand, for a game that plays some of its sounds itself (`GameAudio.bedHand`). */
 export type BedHand = {
@@ -1721,9 +1722,10 @@ export type GameAudio<G extends GameShape = GameShape> = {
   /**
    * Given once, as the game's sound is installed, to a game with something to be heard that no cue, page or touch asks
    * for: a thing of the place, now and then, by itself. What it is given plays a sound of the table; nothing before the
-   * player's first press nor while the page is hidden. `now`: the page that is up, and whether a replay plays on it.
+   * player's first press nor while the page is hidden. `now`: the page that is up, the place it is in (`at`), and whether
+   * a replay plays on it.
    */
-  byItself?(play: (a: SoundAsk) => void, now: () => { readonly page: PageKind; readonly busy: boolean }): void;
+  byItself?(play: (a: SoundAsk) => void, now: () => { readonly page: PageKind; readonly at: BedAt; readonly busy: boolean }): void;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.

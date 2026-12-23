@@ -148,8 +148,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     },
     // A fight's music plays on behind its door: outside it comes through the wall, and the door opens it (2026-12-23).
     muffled: (page, o) => page !== "fight" && o !== null && FLOORS.has(bedFor(page, bedAt(o))),
-    // A bed stands under his blows and theirs, evened (audio/beds.ts), no swell of it over -20, and goes 5 to 9 dB down under each.
-    mix: { gain: { music: -8 }, giveWay: 9 },
+    // A bed stands under his blows and theirs, evened (audio/beds.ts), and goes 5 to 9 dB down under each. The whole of a
+    // session is at -20 LUFS, as every game's (2026-12-23, as asked: "One loudness for all games: a whole session at -20
+    // LUFS, give or take 1.5, its peak under -1 dB"); the master gain sets it, and test/loudness.test.tsx holds it.
+    mix: { gain: { master: 6.2, music: -8 }, giveWay: 9 },
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.
     page: (from, to, o) => turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost"),
@@ -169,7 +171,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     },
     model: (from, to) => {
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
-      if (rewardPart(from.obs) === "card" && rewardPart(to.obs) === "trophy") return TURN_SOUND.swing;
+      // As the page goes, not at the press: it stands until the card he took is in his deck (stops.ts `keeps`; 2026-12-23).
+      if (rewardPart(from.shown ?? from.obs) === "card" && rewardPart(to.shown ?? to.obs) === "trophy") return TURN_SOUND.swing;
       return modelSound(from, to);
     },
     // LN673 (2026-12-20): a bed's file is fetched when its bed is first wanted, as block world's are. Regression (the

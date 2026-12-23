@@ -1076,15 +1076,30 @@ export class Store<G extends GameShape> {
     if (this.game.slice.kept !== undefined) this.session?.save();
   }
 
-  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
+  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on; null with none asked for. */
   private takeBack: (() => void) | null = null;
 
   /** Begins the run he asked for, on the newest build (StoreDeps.newest). */
   private beginRun(run: NextRun): void {
-    const here = () => this.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+    let begun = false;
+    const here = () => {
+      begun = true;
+      this.takeBack = null;
+      this.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+    };
     this.takeBack?.();
-    if (this.deps.newest === undefined) here();
-    else this.takeBack = this.deps.newest(run, here);
+    if (this.deps.newest === undefined) return here();
+    const stop = this.deps.newest(run, here);
+    if (!begun)
+      this.takeBack = () => {
+        this.takeBack = null;
+        stop();
+      };
+  }
+
+  /** Whether a press is still at its work: the run it asked for is on its way, or the page it was made on is on its way out. Until then its control stays down (ui/pressed.ts). */
+  atWork(): boolean {
+    return this.takeBack !== null || this.leftWith !== null || this.turning === "goes";
   }
 
   /**
@@ -1127,21 +1142,32 @@ export class Store<G extends GameShape> {
     this.opens = begins === undefined ? null : { session, begins: () => begins(setup, profile) };
     this.asOne(() => {
       this.begin(session, this.game.slice.init());
-      // A new run opens with the game's introduction, when it has one (L109).
-      if (run && opts.intro !== false && this.game.words.intro !== undefined) {
+      // A new run opens with the game's introduction, when it has one (L109), until a run is behind him: from then on he
+      // reads it when he asks for it (`story`). It stood before every run, between him and his first card (2026-12-23).
+      if (run && opts.intro !== false && this.game.words.intro !== undefined && !this.told()) {
         this.boardsNext = teaches;
         this.openIntro();
       } else if (teaches) this.openBoards();
     });
   }
 
+  /** Whether a run of his here has ended or was left, so that he has had the introduction. */
+  private told(): boolean {
+    return this.pastNow.last.length > 0;
+  }
+
+  /** Whether the new-run page offers the introduction, since the next run does not open with it by itself (ui/RunBar.tsx `PageRules`). */
+  get story(): boolean {
+    return this.game.words.intro !== undefined && this.told();
+  }
+
   /**
-   * Draws the run's introduction over the page (a new run, or a frame tagged `intro`), at its screen `at` (from 0, held
-   * to the screens it has); nothing for a game with none.
+   * Draws the run's introduction over the page (a new run, a press on the new-run page, or a frame tagged `intro`), at its
+   * screen `at` (from 0, held to the screens it has); nothing for a game with none.
    */
   openIntro(at = 0): void {
     const intro = this.game.words.intro;
-    if (intro === undefined || this.screen !== "game") return;
+    if (intro === undefined || this.screen === "title") return;
     this.introOpen = true;
     this.introAt = Math.max(0, Math.min(introScreens(intro).length - 1, Math.floor(at)));
     this.emit();
@@ -1162,6 +1188,8 @@ export class Store<G extends GameShape> {
     if (!this.introOpen) return;
     this.introOpen = false;
     this.introAt = 0;
+    // Read on the new-run page, it leads back there.
+    if (this.screen !== "game") return this.emit();
     if (this.boardsNext) this.openBoards();
     else if (this.coachedDue()) this.openCoached();
     else this.emit();

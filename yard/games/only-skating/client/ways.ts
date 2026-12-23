@@ -4,9 +4,9 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable } from "../../../packages/shell/src/game.ts";
+import { PACE } from "./pace.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
-import { PACE } from "./pace.ts";
 import { HOLDS } from "./turns.ts";
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;

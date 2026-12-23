@@ -32,13 +32,15 @@ import { levelOf } from "./stage/level.ts";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
-import { drags } from "./ui/drag.ts";
+import { designPoint, drags } from "./ui/drag.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
 import { sendHome, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
-import { watchRefused } from "./ui/refused.ts";
-import { focusQuietly } from "./ui/Tip.tsx";
+import { watchPressed } from "./ui/pressed.ts";
+import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
+import { withPageFaces } from "./ui/fonts.ts";
+import { focusQuietly, tips } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
 import { wiki } from "./wiki/store.ts";
@@ -186,9 +188,9 @@ if (start !== null) store.openStart(start);
 
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
-const ready = store.skin.fonts.load(document.fonts);
+const ready = store.skin.fonts.load(withPageFaces(document.fonts));
 // Before the sound, which follows the page as the turn draws it.
-installTurns(store, clock);
+const atOnce = installTurns(store, clock);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
 const audio = installAudio(store, browserWorld(), windowPresses, pageShown, pageTouched);
 // What the title is drawn without, nearest first (app/later.ts); the wiki file comes after it, so a click on a thing
@@ -235,7 +237,16 @@ watchHand(root, {
 watchNumbers(root, {
   counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt })),
 });
-watchRefused(() => !clock.frozen() && levelOf(store.getSnapshot().shell.settings.motion) !== "off");
+watchPressed(() => store.atWork());
+watchRefused({
+  moves: () => !clock.frozen() && levelOf(store.getSnapshot().shell.settings.motion) !== "off",
+  // A finger's tap that has opened the thing's own words has said it there.
+  say: (why, at, finger) =>
+    void setTimeout(() => {
+      const p = designPoint(at.x, at.y);
+      if (!finger || tips.get()?.pinned !== true) refusals.say(why, { x: p.x, y: p.y - (finger ? OVER_FINGER : 0) });
+    }, 0),
+});
 // A run the page before this one left it to begin is this build's, and its record says so.
 const next = () => nextRun(tab, game.ns, Date.now());
 void Promise.all([ready, next() === null ? null : named]).then(() => {
@@ -253,6 +264,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
       </StoreContext.Provider>,
     ),
   );
-  if (run === null) doLeft(root, left, flushSync, focusQuietly);
+  // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
+  if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
 });
