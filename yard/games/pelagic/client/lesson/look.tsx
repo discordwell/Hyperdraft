@@ -32,7 +32,7 @@ const seaOf = (o: Model["obs"]): string => (o === null || encounterOf(o) === nul
  * Nor is a refusal given a reason before ink is taught: a source let go on Maren was told "She has inked this turn", to
  * somebody who had never heard of ink. It goes home, and the bubbles show its way.
  */
-const css = (phone: boolean, over: string): string => `
+const css = (phone: boolean, over: string, still: boolean, leaves: boolean): string => `
 [data-region="lesson"] { inset: 0 0 auto; transform: none; width: auto; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 12px; padding: ${phone ? "4px 6px" : "8px 14px"}; background: none; border: none; box-shadow: none; pointer-events: none; }
 [data-region="lesson"] b, [data-region="lesson"] button:not([data-is="skip"]) { display: none; }
 [data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
@@ -44,6 +44,12 @@ body:has([data-region="lesson"]) :is([data-control="math"], [data-region="piles"
 ${over === "Ink" ? "" : '[data-region="refused"] { visibility: hidden; }'}
 body:has([data-region="lesson"][data-waits="end"]) [data-control="end-turn"]:not(:disabled) { outline: none; }
 @keyframes pg-lesson-goes { 0%, 90%, 100% { opacity: 0; transform: scale(.4); } 25%, 55% { opacity: 1; transform: none; } }
+@keyframes pg-lesson-comes { from { translate: 0 90%; } }
+${still ? "" : `[data-hand-card] { animation: pg-lesson-comes .42s cubic-bezier(.2, .8, .3, 1) backwards; }
+[data-hand-card] ~ [data-hand-card] { animation-delay: 80ms; }
+[data-region="fight"]:not([data-lost]) [data-shore] { transition: opacity .5s ease-out; }
+[data-region="fight"]:not([data-lost], [data-won], [data-swims]) > :not([data-region="band"], [data-in-water]), [data-region="fight"]:not([data-lost]) [data-region="water"] { transition: opacity .3s ease-out; }`}
+${leaves ? '[data-region="water"] > * { opacity: 0 !important; transition: opacity .2s linear !important; }' : ""}
 @keyframes pg-lesson-breathes { 50% { transform: scale(var(--breath)); opacity: .6; } }
 [data-region="lesson-look"] * { transform-box: fill-box; transform-origin: center; }
 `;
@@ -66,7 +72,7 @@ export function useFirst(m: Model): void {
 }
 
 /** How long what came of a turn is looked at before it goes on: to the next water, on in the same one, or back after a wrong move. */
-const SEEN_MS = { on: 250, stays: 120, wrong: 200 };
+const SEEN_MS = { on: 250, stays: 120, wrong: 100 };
 
 /** Goes on by itself: she swims on; the hunt goes on where it is; or, after a wrong move, all goes back to how it stood. */
 function useTide(said: Said): void {
@@ -81,7 +87,8 @@ function useTide(said: Said): void {
       else if (next?.goesOn !== true) live.onward();
       else if (next.comes === true) live.more();
       on.go();
-      if (next?.goesOn !== true) sayTouch("back", { kind: "control", id: `${HOMING}${good ? "ui.down" : "ui.undo"}` });
+      const heard = !good ? "ui.undo" : next?.goesOn === true ? next.heard : "ui.down";
+      if (heard !== undefined) sayTouch("back", { kind: "control", id: `${HOMING}${heard}` });
     }, !good ? SEEN_MS.wrong : next?.goesOn === true ? SEEN_MS.stays : SEEN_MS.on);
     return () => clearTimeout(t);
   }, [said]);
@@ -100,8 +107,8 @@ const middle = (r: Rect): At => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 function trail(from: Rect, to: Rect, gap: number): readonly At[] {
   const [a, b] = [middle(from), middle(to)];
   const long = Math.hypot(b.x - a.x, b.y - a.y);
-  // One that goes straight up bends out, so as not to run over Maren.
-  const top = { x: (a.x + b.x) / 2 + Math.max(0, Math.abs(b.y - a.y) - 2 * Math.abs(b.x - a.x)) * 0.8, y: Math.min(a.y, b.y) - long * 0.12 };
+  // One that goes straight up bends out, so as not to run over Maren; and one that goes down goes behind her and under her.
+  const top = b.y - a.y > Math.abs(b.x - a.x) * 0.6 ? { x: a.x, y: b.y } : { x: (a.x + b.x) / 2 + Math.max(0, Math.abs(b.y - a.y) - 2 * Math.abs(b.x - a.x)) * 0.8, y: Math.min(a.y, b.y) - long * 0.12 };
   const n = Math.floor(long / gap);
   const clear = (p: At, r: Rect, most: number): boolean => Math.hypot((p.x - r.x - r.w / 2) / Math.min(most, r.w / 2 + 10), (p.y - r.y - r.h / 2) / Math.min(most, r.h / 2 + 10)) > 1;
   return Array.from({ length: n }, (_, i) => {
@@ -146,7 +153,7 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
   const wide = phone ? 3 : 4;
   return (
     <>
-      <style>{css(phone, said.over)}</style>
+      <style>{css(phone, said.over, still, said.good === true && waters()[said.at + 1]?.goesOn !== true)}</style>
       <svg data-region="lesson-look" data-plays={plays ? "" : undefined} aria-hidden="true" width={box.size.w} height={box.size.h} style={{ position: "absolute", inset: 0, zIndex: 12, pointerEvents: "none", overflow: "visible" }}>
         {at !== null && (
           <>

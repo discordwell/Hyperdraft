@@ -46,7 +46,7 @@ export const OUT = 0.42;
 export const HERS = { holds: 0.07, lands: 0.6, still: 0.68 } as const;
 /** The dark all goes into then: the water (board/skin-paint.ts `dim`), the hand's floor, and what the ending comes out of (turns.ts). */
 export const DARK_WATER = "rgb(14 48 46)";
-/** Whether she falls in the first lesson, where the water is drawn back at once (lesson/look.tsx): it takes half the time there. */
+/** Whether she falls in the first lesson, where the water is drawn back at once (lesson/look.tsx): it takes less than half the time there. */
 export const lesson = { on: false };
 /** What is heard of it: the blow, and one long fall. The music ends with the blow (audio/play.ts `MUSIC_ENDS`). */
 export const heardOfHers = (ms: number): readonly (SoundAsk & { readonly sound: EndSound })[] => [

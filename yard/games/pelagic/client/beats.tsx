@@ -693,7 +693,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case "hp":
         // She falls: the page waits till she lies there, and for the stillness after it.
         if (e.unit.unit === "player" && e.after <= 0 && e.cause !== "heal") {
-          const beat = own(lv, "lost", FIG.hero, {}, lesson.on ? 0.5 : 1);
+          const beat = own(lv, "lost", FIG.hero, {}, lesson.on ? 0.4 : 1);
           return [beat, ...(lv === "off" ? [{ beat: "sound", sound: "end.hers" } as const] : heardOfHers(beat.beat === "own" ? beat.ms : 0).map((x): Beat => ({ beat: "sound", ...x })))];
         }
         if (burns(i - 1) && falls(i - 1)) return [own(lv, "stung", whoOf(e.unit), { n: through(kids[i - 1] as Hit) })];

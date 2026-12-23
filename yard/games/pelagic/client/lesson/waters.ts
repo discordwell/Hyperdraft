@@ -145,7 +145,7 @@ export const misses = (over: string | null): void => void (missed = over);
 
 /** What is taken hold of, and where it goes: for the bubbles that show it (look.tsx). A follower by its id, or a card of the hand. */
 export type Move = { readonly take: { readonly follower: number } | "card"; readonly to: "strike" | "guard" | "food" | "water" | "maren" };
-type Taught = Step<Water> & { /** It goes on in the water, and in the turn, the step before it left. */ readonly goesOn?: true; /** More of the hunt comes as it begins. */ readonly comes?: true; /** What is to be done next, for as long as the page points at it; "end": END TURN. */ move(now: Water): Move | "end" | null };
+type Taught = Step<Water> & { /** It goes on in the water, and in the turn, the step before it left. */ readonly goesOn?: true; /** More of the hunt comes as it begins. */ readonly comes?: true; /** What is heard as it goes on. */ readonly heard?: string; /** What is to be done next, for as long as the page points at it; "end": END TURN. */ move(now: Water): Move | "end" | null };
 
 const steps = (): readonly Taught[] => {
   const { strike, guard, feed, cards, ink } = dive();
@@ -192,6 +192,7 @@ const steps = (): readonly Taught[] => {
     {
       over: "Cards",
       goesOn: true,
+      heard: "draw.0",
       state: cards,
       moves: /^play:/,
       given: (w) => fallOf(w).followers.length > 1,
@@ -205,6 +206,7 @@ const steps = (): readonly Taught[] => {
       over: "Ink",
       goesOn: true,
       comes: true,
+      heard: "kin.comes",
       state: ink,
       moves: /^(order|play|mech:fall:ink):/,
       also: /^order:/,

@@ -11,7 +11,7 @@ import { actKey, riseKey } from "./act.ts";
 import type { Board } from "./board.ts";
 import { sameHunt } from "./board.ts";
 import { isIn } from "./looms.ts";
-import { WRITTEN, setsOut } from "./onward.ts";
+import { WRITTEN, comeIn, setsOut } from "./onward.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { livePins } from "./pins.ts";
@@ -106,9 +106,9 @@ const GONE_MS = 700;
 
 /** What ends the quiet while somebody swims in. */
 const PRESSES = ["pointerdown", "keydown"] as const;
-/** How long what is written takes to come up after it (board/water.tsx `LOOMS`), in ms; and how long some of the hunt take to swim in, in seconds. */
-const RISES_MS = 350;
-const COME_IN = 0.75;
+/** How long what is written takes to come up after it (../fight.tsx `SWIMS`), in ms; and how long some of the hunt take to swim in, in seconds. */
+const RISES_MS = 450;
+const COME_IN = 0.9;
 
 class Live {
   scene: Scene | null = null;
@@ -136,7 +136,11 @@ class Live {
   private looks(): void {
     const L = this.scene?.looms ?? null;
     if (this.mute !== null && this.scene !== null && (this.scene.calm || (this.mute.till !== null && this.scene.clock > this.mute.till))) this.speaks();
-    const now = L !== null ? (isIn(L, this.scene!.clock) ? "in" : "dark") : this.scene !== null && this.scene.dusks !== null && !this.scene.calm ? "dark" : this.mute?.all === true ? "dark" : performance.now() < this.risen ? "in" : null;
+    const now = L !== null ? (isIn(L, this.scene!.clock) ? "in" : "dark") : this.scene !== null && this.scene.dusks !== null && !this.scene.calm ? "dark" : null;
+    if (this.risen !== 0 && performance.now() > this.risen) {
+      this.risen = 0;
+      this.told();
+    }
     if (now === this.coming) return;
     this.coming = now;
     this.told();
@@ -148,8 +152,11 @@ class Live {
    * press ends it.
    */
   private mute: { readonly all: boolean; readonly secs: number; till: number | null } | null = null;
+  /** Till when what is written comes up, by the page's clock; 0 when all of it stands there. */
   private risen = 0;
   quiet = (): boolean => this.mute !== null;
+  /** She is on her way and nothing is written; or it all comes up, now that she is there (../fight.tsx `SWIMS`). */
+  swims = (): "on" | "up" | null => (this.mute?.all === true ? "on" : this.risen !== 0 ? "up" : null);
   private hushes(all: boolean, secs: number): void {
     if (this.mute === null) for (const e of PRESSES) globalThis.window?.addEventListener(e, this.speaks, true);
     this.mute = { all, secs, till: null };
@@ -326,7 +333,9 @@ class Live {
       if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
       else s.m = m;
       if (s.board !== board) {
+        const had = new Set(s.actors.keys());
         s.set(board);
+        if (this.mute?.till === null && !atOnce) comeIn(s, had);
         if (atOnce && s.hand === null) s.settle();
       }
     }

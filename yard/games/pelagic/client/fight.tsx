@@ -290,9 +290,14 @@ const LOOMS = `[data-region="fight"][data-looms="in"] > ${ROUND} { transition: o
 [data-region="fight"][data-looms="dark"] > ${ROUND} { opacity: 0 !important; }
 [data-region="fight"][data-looms] > [data-region="band"] { background: rgb(10 34 42) !important; }`;
 
-/** While she swims on, not her own life either: it is another's by the time she is there. */
-const SWIMS = `[data-region="water"][data-looms="dark"] > * { opacity: 0 !important; transition: opacity .16s linear !important; }
-[data-region="fight"][data-looms="dark"] > ${ROUND} { transition: opacity .16s linear; }`;
+/** Everything that is written on the page and in its water, and all there is to press. */
+const written = (on: string): string => [`${on} > :not([data-region="band"], [data-in-water])`, `${on} > [data-in-water] > :not([data-region="water"])`, `${on} [data-region="water"] > *`].join(", ");
+/** While she swims on nothing is written, not her own life either: it is another's by the time she is there. Then it all comes up, and her hand with it. */
+const SWIMS = `@keyframes pg-comes-up { from { opacity: 0; } }
+@keyframes pg-hand-comes { from { translate: 0 var(--sinks); } }
+${written('[data-swims="on"]')} { opacity: 0 !important; transition: none !important; }
+${written('[data-swims="up"]')} { animation: pg-comes-up .3s ease-out backwards; }
+[data-swims="up"] > [data-hand] { animation: pg-hand-comes .42s cubic-bezier(.2, .8, .3, 1) backwards; }`;
 
 /** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
@@ -322,6 +327,7 @@ function Hunt(props: Props) {
   useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card));
   const hands = presentedHand(m);
   const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
+  const swims = useSyncExternalStore(live.subscribe, live.swims, live.swims);
   const drawn = boardOf(m, held);
   const seen = quiet && drawn !== null ? unwritten(drawn) : drawn;
   const waiter = useWaiter(card, card === null ? null : (hands?.hand.find((x) => x.uid === card.now.uid)?.card ?? null), l?.stage ?? null, l === null ? 1 : measureOf(l.stage, box.form === "phone").k, m.shell.settings);
@@ -442,10 +448,10 @@ function Hunt(props: Props) {
   );
 
   return (
-    <div data-region="fight" data-looms={looming ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
+    <div data-region="fight" data-looms={looming ?? undefined} data-swims={swims ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
       <style>{LOST + WON}</style>
       {looming !== null && <style>{LOOMS}</style>}
-      {quiet && looming !== null && <style>{SWIMS}</style>}
+      {swims !== null && <style>{SWIMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} {...(phone ? { middle: piles } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />

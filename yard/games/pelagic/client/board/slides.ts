@@ -6,17 +6,26 @@ import type { Onward } from "./onward.ts";
 
 export type Slide = { /** `by`: how far it has gone, 0 to 1. */ to(way: Onward | null, by: number): void; end(): void };
 
+/** Where the two meet each loses so many px of its edge: a line drawn round the picture would stand in the middle of the water. */
+const EDGE = 5;
+
 /** `pick`: the element that holds the picture now; `copy`: a still one that looks the same. */
 export function slide(pick: () => HTMLElement | null, copy: (el: HTMLElement) => HTMLElement): Slide {
   let el: HTMLElement | null = null;
   let still: HTMLElement | null = null;
   let on: Onward | null = null;
   let turned = false;
-  const look = (away: number, round: boolean): string => `${away === 0 ? "" : `translateX(${away.toFixed(3)}%)`}${round ? " scaleX(-1)" : ""}`;
+  let wide = 0;
+  const round = (is: boolean): string => (is ? " scaleX(-1)" : "");
+  /** `meets`: on which side of it, as it is seen, the other one is. */
+  const goes = (of: HTMLElement, x: number, is: boolean, meets: "left" | "right"): void => {
+    const right = (meets === "right") !== is;
+    Object.assign(of.style, { transform: `translateX(${x.toFixed(2)}px)${round(is)}`, clipPath: `inset(-200px ${right ? EDGE : 0}px 0 ${right ? 0 : EDGE}px)` });
+  };
   const rest = (): void => {
     still?.remove();
     still = on = null;
-    if (el !== null) el.style.transform = look(0, turned);
+    if (el !== null) Object.assign(el.style, { transform: round(turned).trim(), clipPath: "" });
   };
   return {
     to(way, by) {
@@ -37,13 +46,14 @@ export function slide(pick: () => HTMLElement | null, copy: (el: HTMLElement) =>
       if (way !== on) {
         if (on !== null) rest();
         on = way;
+        wide = el.clientWidth;
         still = copy(el);
         el.after(still);
         turned = !turned;
       }
-      // They overlap by a hair, or the ground behind them is seen between.
-      el.style.transform = look(100 * (1 - by) - 0.06, turned);
-      still!.style.transform = look(-100 * by, !turned);
+      const left = (1 - by) * wide;
+      goes(still!, left - wide, !turned, "right");
+      goes(el, left - Math.min(left, 2 * EDGE), turned, "left");
     },
     end: rest,
   };

@@ -8,12 +8,15 @@
 import type { Board } from "./board.ts";
 import { clamp, smooth } from "./measure.ts";
 import type { Scene } from "./scene.ts";
+import { homes } from "./stand.ts";
 
 export type Onward = { readonly was: Scene; readonly at: number };
 
 /** All of the way, in seconds of the stage's; when the next of the hunt sets out, and how long it takes; when all that is written stands there. */
 const WAY = { secs: 1.2, comes: 0.45, in: 0.95 } as const;
 export const WRITTEN = 1.25;
+/** And how long whoever of hers does not come along takes to be gone. */
+const HOME = 0.7;
 
 /** How far the water she leaves has gone by, 0 to 1. */
 export const goneBy = (s: Scene): number => (s.way === null ? 1 : smooth(0, WAY.secs, s.clock - s.way.at));
@@ -48,7 +51,22 @@ export function setsOut(s: Scene, was: Scene): void {
     }, WAY.secs * 1.1, (t) => t);
   }
   // Whoever of hers is not in the next water goes down home behind the sand.
-  for (const a of was.actors.values()) if (a.side === "hers" && !a.gone && !s.actors.has(a.id) && a.on === null) was.glide(a, { x: a.x - 120, y: m.H + a.h * 2, rot: a.rot + 0.7 }, 0.8, (t) => t * t);
+  for (const a of was.actors.values()) {
+    if (a.side !== "hers" || a.gone || s.actors.has(a.id) || a.on !== null) continue;
+    was.glide(a, { x: a.x - 120, y: m.H + a.h * 2, rot: a.rot + 0.7 }, HOME, (t) => t * t);
+    was.after(HOME, () => void (a.out = true));
+  }
+}
+
+/** More of the hunt in the water she is in: all but those who were there (`had`) swim in from the open, one after another. */
+export function comeIn(s: Scene, had: ReadonlySet<string>): void {
+  const at = homes(s.board, s.m);
+  s.board.kin.filter((k) => !had.has(k.fig)).forEach((k, i) => {
+    const a = s.actor(k.fig), to = at.get(k.uid);
+    if (a === undefined || to === undefined) return;
+    Object.assign(a, { x: s.m.W + a.w * 0.7, y: to.y - 26 });
+    s.glide(a, to, 0.75, late(0.12 * i));
+  });
 }
 
 /** A moment on. */
