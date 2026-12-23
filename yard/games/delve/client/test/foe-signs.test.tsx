@@ -133,8 +133,8 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
 
   it("is said on his plate the turn before", () => {
     for (const box of ["desk", "phone"] as const) {
-      expect(render(miner(1), box), box).toContain("Next turn he digs under");
-      expect(render(miner(3), box), box).not.toContain("Next turn he digs under");
+      for (const turn of [1, 3]) expect(render(miner(turn), box), `${box} ${turn}`).toContain("Next turn he digs under");
+      expect(render(miner(5), box), box).not.toContain("Next turn he digs under");
     }
   });
 });
