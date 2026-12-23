@@ -380,7 +380,7 @@ function YourTurn({ table, game, opens }: { table: Table; game: GameModule; open
       setWords(say);
       if (table.step?.n && !first.current) hear('turn'); // the first of all begins with the match
       first.current = false;
-    }, Math.min(LIES_MS, table.pace * 0.3, comesDown()));
+    }, Math.max(table.rests(), Math.min(LIES_MS, table.pace * 0.3, comesDown())));
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table.yours, turn, game]);

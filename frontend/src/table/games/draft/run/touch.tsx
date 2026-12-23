@@ -3,14 +3,16 @@
  * on it or pressing it long holds it up to be read. A card is marked with `data-card` (its name), a place with `data-drop`.
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Strip } from '../../../kit/Inspect';
+import { amongOf, besideOf } from '../../../kit/read';
 import { splitAtTerms } from '../../../kit/Words';
-import { MagicFace, magic, withSigns } from '../../../magic';
+import { MagicFace, magic } from '../../../magic';
 import { say } from '../../../audio';
 import type { PackCard } from './api';
 import { Air, comesDown, edgeOf, pan, still, useCovered } from './feel';
 
 const SLACK = 7;
-const HOVER_MS = 420;
+const REST_MS = 60; // so long the mouse has lain on a card
 const PRESS_MS = 430;
 
 interface Carried {
@@ -35,7 +37,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
   const root = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
   const [carried, setCarried] = useState<Carried | null>(null);
-  const [read, setRead] = useState<{ name: string; at: DOMRect; pinned: boolean } | null>(null);
+  const [read, setRead] = useState<{ name: string; at: HTMLElement; pinned: boolean } | null>(null);
   const live = useRef({ onTap, onDrop, carried, read });
   live.current = { onTap, onDrop, carried, read };
 
@@ -99,7 +101,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
       if (touch) {
         timer = setTimeout(() => {
           if (!press) return;
-          setRead({ name: press.name, at: press.el.getBoundingClientRect(), pinned: true });
+          setRead({ name: press.name, at: press.el, pinned: true });
           press = null;
         }, PRESS_MS);
       }
@@ -163,7 +165,7 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
         });
       } else {
         moved.set(was.name, null);
-        if (live.current.onTap(was.name) === 'read') setRead({ name: was.name, at: was.el.getBoundingClientRect(), pinned: true });
+        if (live.current.onTap(was.name) === 'read') setRead({ name: was.name, at: was.el, pinned: true });
         else say('take', { pan: pan(e.clientX) });
         requestAnimationFrame(() => moved.delete(was.name));
       }
@@ -178,14 +180,14 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
         leans = at;
       }
       if (live.current.read && !live.current.read.pinned && live.current.read.name !== at?.dataset.card) setRead(null);
-      if (at && !live.current.read?.pinned) timer = setTimeout(() => at.isConnected && setRead({ name: at.dataset.card!, at: at.getBoundingClientRect(), pinned: false }), at.clientWidth > 200 ? 3 * HOVER_MS / 2 : HOVER_MS);
+      if (at && !live.current.read?.pinned) timer = setTimeout(() => at.isConnected && setRead({ name: at.dataset.card!, at, pinned: false }), REST_MS);
     };
     const menu = (e: MouseEvent) => {
       const at = cardAt(e.target);
       if (!at) return;
       e.preventDefault();
       clearTimeout(timer);
-      if (!live.current.carried && !live.current.read?.pinned) setRead({ name: at.dataset.card!, at: at.getBoundingClientRect(), pinned: true });
+      if (!live.current.carried && !live.current.read?.pinned) setRead({ name: at.dataset.card!, at, pinned: true });
     };
     const leave = () => {
       clearTimeout(timer);
@@ -237,31 +239,39 @@ export function Cards({ cards, onTap, onDrop, children, className }: {
   );
 }
 
-/** A card held up: the whole face, large, and what its words mean. */
-function Reading({ card, at, pinned, onClose }: { card: PackCard; at: DOMRect; pinned: boolean; onClose: () => void }) {
+/** Wide enough that the words printed on it can be read. */
+const READABLE = 200;
+
+/**
+ * A card held up. One that can be read where it lies stays there and grows a little: only what its words mean is told, over it or
+ * under it, and nothing where they need no telling. A small one is shown once, large, with that at its foot.
+ */
+function Reading({ card, at, pinned, onClose }: { card: PackCard; at: HTMLElement; pinned: boolean; onClose: () => void }) {
   const own = useRef<HTMLDivElement>(null);
-  const about = magic.about!(card, card.name, null as never);
-  const terms = magic.terms!;
-  const words = useMemo(() => [...new Set([...(about.terms ?? []), ...splitAtTerms(about.text ?? '', Object.keys(terms)).flatMap((p) => (p.term ? [p.term] : []))])], [about, terms]);
-  const plain = !pinned && at.width > 200; // it can be read where it lies: only what its words mean stands beside it
+  const told = useMemo(() => {
+    const about = magic.about!(card, card.name, null as never), terms = magic.terms!;
+    const words = [...new Set([...(about.terms ?? []), ...splitAtTerms(about.text ?? '', Object.keys(terms)).flatMap((p) => (p.term ? [p.term] : []))])];
+    return { means: words.map((term) => ({ term, words: terms[term] })) };
+  }, [card]);
+  const up = pinned || at.clientWidth <= READABLE;
   useLayoutEffect(() => {
-    const box = own.current!;
-    const { offsetWidth: w, offsetHeight: h } = box;
-    const [W, H] = [window.innerWidth, window.innerHeight];
-    const right = at.right + 12 + w <= W - 8;
-    box.style.left = W < 700 ? `${(W - w) / 2}px` : `${right ? at.right + 12 : Math.max(8, at.left - 12 - w)}px`;
-    box.style.top = W < 700 ? `${Math.max(8, (H - h) / 2)}px` : `${Math.min(Math.max(48, at.top + at.height / 2 - h / 2), Math.max(8, H - h - 8))}px`;
-  }, [at, card]);
+    const box = own.current, r = at.getBoundingClientRect(), top = up ? (document.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0) + 6 : 6;
+    if (!box) return;
+    const room = { left: 8, top, width: innerWidth - 16, height: innerHeight - top - 8 }, size = { width: box.offsetWidth, height: box.offsetHeight };
+    const inside = (left: number, y: number): { left: number; top: number; side?: string } => ({ left: Math.max(room.left, Math.min(room.left + room.width - size.width, left)), top: Math.max(room.top, Math.min(room.top + room.height - size.height, y)) });
+    const others = up ? [] : [...at.parentElement!.querySelectorAll('[data-card]')].filter((e) => e !== at).map((e) => e.getBoundingClientRect());
+    const to = !up ? amongOf(r, size, others, room) : innerWidth < 700 || at.clientWidth > READABLE ? inside(innerWidth < 700 ? (innerWidth - size.width) / 2 : r.left + r.width / 2 - size.width / 2, r.top + r.height / 2 - size.height / 2)
+      : besideOf(r, size, [], room);
+    Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
+    if (to.side) box.dataset.side = to.side;
+  }, [at, up, told]);
+  if (!up && !told.means.length) return null;
   return (
     <>
       {pinned && <div className="t-shade" onPointerDown={(e) => { e.stopPropagation(); onClose(); }} />}
-      <div ref={own} className="dr-reading" data-pinned={pinned ? '' : undefined} data-words={plain ? '' : undefined} role="tooltip">
-        <div className="dr-reading-face"><MagicFace id={card.name} card={card} size="large" /></div>
-        <div className="dr-reading-words">
-          <strong>{card.name}</strong><small>{card.line}</small>
-          {about.text && <p>{about.text.split('\n').map((line, i) => <span key={i}>{withSigns(line)}</span>)}</p>}
-          {words.length > 0 && <dl>{words.map((t) => <div key={t}><dt>{t}</dt><dd>{terms[t]}</dd></div>)}</dl>}
-        </div>
+      <div ref={own} key={card.name} className="t-read" data-way="row" data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role="tooltip" aria-label={card.name}>
+        {up && <div className="t-read-face"><MagicFace id={card.name} card={card} size="large" /></div>}
+        {told.means.length > 0 && <Strip told={told} draw={(text) => text} />}
       </div>
     </>
   );
