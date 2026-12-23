@@ -281,10 +281,11 @@ export function trail(s, f, x, y) {
 /** She has gone a space: whoever keeps a place beside her has gone with her. */
 export function along(s, comes = false) { // comes: the other great ship goes in this space as well, over whoever is carried into its way
   const g = grid(s, 'keep'), theirs = s.him ? s.him.ships.filter((p) => p.on === 'him' && p.bay === null) : [] // theirs: with her, as hers are with him
-  for (const p of [...s.ships.filter((q) => q.on === null || q.bay !== null), ...theirs]) {
+  const going = [...s.ships.filter((q) => q.on === null || q.bay !== null), ...theirs]; for (const p of going) if (p.held && p.bay === null) { p.keep = rel(s, p.x, p.y); g[p.y * W + p.x] ||= 40 } // held, it stays where it is, and nobody is carried onto it
+  for (const p of going) {
     if (p.bay !== null) { dock(s, p); say({ t: 'shove', id: sid(p), at: [p.x, p.y], by: 'me' }); continue }
     const mine = !theirs.includes(p), [a, b] = cell(s, ...p.keep), v = IN(a, b) ? g[b * W + a] : 1, [x0, y0] = [p.x, p.y]
-    if (p.held) { p.keep = rel(s, p.x, p.y); g[p.y * W + p.x] ||= 40; continue } // held, it stays where it is
+    if (p.held) continue
     const at = comes && v === 3 && mine && !CARDS[p.card].fly ? [a, b] /* and the other great ship comes over it */ : near(g, a, b); if (!at) continue
     if (at[0] !== p.x || at[1] !== p.y) { [p.x, p.y] = at; say({ t: 'shove', id: sid(p), at: [...at], by: 'me' }); if (s.him) follows(s, p, x0, y0) } if (at[0] !== a || at[1] !== b || v !== 3) g[p.y * W + p.x] = mine ? 40 + s.ships.indexOf(p) : 55 + s.him.ships.indexOf(p)
   }
