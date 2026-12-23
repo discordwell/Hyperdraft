@@ -572,8 +572,8 @@ function goosebeak({ body, moves }: Rig) {
       if (!left) return [-30, -72, -10]
       // The one that goes as this turn ends has come loose of the row, and shakes.
       const goes = clamp(i + 1 - then, 0, 1) * live
-      const k = left * (1 + 1.6 * (1 - left)) * (1 + .04 * sin(t * 2 + i) + goes * (.14 + .1 * sin(t * 6))), cx = spot(i) + 1.6 * goes * sin(t * 11)
-      return [cx + (x - cx) * k, y * k + 9 * goes + 2 * sin(t * 1.2 - i * .8) * live + 6 * recoil * (i % 2 ? 1 : -1) + 24 * (1 - left), z * k]
+      const k = left * (1 + 1.6 * (1 - left)) * (1 + .04 * sin(t * 2 + i) + goes * (.2 + .1 * sin(t * 6))), cx = spot(i) + 1.6 * goes * sin(t * 11)
+      return [cx + (x - cx) * k, y * k + 14 * goes + 2 * sin(t * 1.2 - i * .8) * live + 6 * recoil * (i % 2 ? 1 : -1) + 24 * (1 - left), z * k]
     })
     breaths.position.set(6 * strike - 5 * coil - 5 * recoil, 40 + 1.2 * breath, 6)
     body.rotation.set(.06 + 2.5 * ease(sink, .1, .9), -.1, .012 * slow + tip)
@@ -622,9 +622,9 @@ function phantomJelly({ body, moves }: Rig) {
     })
     for (const { lie, i, x, n: steps } of ribbons) {
       const down = clamp(n - i, 0, 1), next = n < RIBBONS && floor(n) === i ? 1 : 0
-      // The one that comes down as this turn ends has begun to unroll, and hangs a little lower with every breath.
+      // The one that comes down as this turn ends hangs a third of the way already, lower with every breath; it rolls up again where she inks.
       const soon = clamp(then - i, 0, 1) * (1 - down) * live
-      const loose = clamp(max(.07, down) + next * .16 * coil + soon * (.15 + .05 * sin(t * 1.6)), 0, 1), open = long * loose
+      const loose = clamp(max(.07, down) + next * .16 * coil + soon * (.3 + .05 * sin(t * 1.6)), 0, 1), open = long * loose
       // One after another, each that is down swings in.
       const go = down * ease(strike, .1 + i * .16, .5 + i * .16)
       const way = (u: number) => -PI / 2 + (.2 * sin(t * 1.1 - u * 5 + i * .9) * live + .06 * (1.5 - i)) * ease(u, 0, .3) * down + go * (1.02 * ease(u, -.2, .5) + .5 * ease(u, .5, 1)) - coil * down * ((1.12 - .1 * i) * ease(u, -.1, .5) - (.5 - .3 * i) * ease(u, .5, 1)) + (recoil + sink) * (1.5 - i) * 1.1 * ease(u, .1, 1) + sink * (i % 2 ? 2.4 : -2.4) * ease(u, .5, 1)

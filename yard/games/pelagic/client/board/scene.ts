@@ -1481,6 +1481,18 @@ export class Scene {
         this.ring(a.x, a.y, a.w * 0.44);
         this.after(secs, () => (a.play = null));
         return;
+      case "armStays":
+        // The ink spreads, and the arm that hung lowest of those still up rolls up again.
+        this.counted = n;
+        a.swell = -0.04;
+        return;
+      case "breath":
+        // The guard holds, and it has to let go of a breath: one bubble more leaves the row over its head.
+        this.counted = n;
+        a.swell = 0.07;
+        // Seven of them stand there, the first a fifth of its length toward its nose; this is the place of the one that goes.
+        this.fizz(a.x + a.f * a.w * (0.2 - 0.094 * n), a.y - a.h * 0.5, 9);
+        return;
       case "lamps":
         // Her ink has not gone out of the water yet when it has a lamp in it.
         this.counted = n;
@@ -1971,6 +1983,9 @@ export class Scene {
     const n = lost ?? this.counted ?? own?.wears ?? 0;
     // Those stay loose until they go, and one that is waking stays half awake until it does.
     if (this.board.playing && own !== null && (lost !== null || own.wakes !== null)) return { n, then: Math.max(n, own.will) };
+    // The arm that comes down next hangs there until it does, or until her ink has it curl up; a breath that goes with this turn is loose until then.
+    if (running && own?.word === "ribbons") return { n, then: this.counted ?? Math.max(n, own.will) };
+    if (running && own?.word === "breath") return { n, then: Math.min(n, own.will) };
     return { n, then: running ? n : (own?.will ?? n) };
   }
 

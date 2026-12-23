@@ -172,6 +172,9 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   smells: "hunt.smells",
   arms: "hunt.arms",
   lamps: "hunt.arms",
+  "arm-stays": "hunt.arms",
+  // It lets go of a bubble.
+  breath: "hunt.rests",
   // Heard as it goes into the mouth of its own.
   cannibal: "hunt.eats",
   fattens: "hunt.grows",

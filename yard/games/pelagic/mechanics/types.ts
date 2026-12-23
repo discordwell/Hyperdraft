@@ -363,8 +363,9 @@ export type FallFoe = {
  * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
  * - `buried`: no strike of hers finds it in her turn, and a guard hits it back as it would a kin. In the hunt's turn it is out
  *   of the mud, and what strikes it back then finds it too.
- * - `ribbons`: one more of its `of` strikes comes each turn, as its turns are written; the fall counts them.
- * - `breath`: after turn `at` it goes up for air, and that is a hunt won.
+ * - `ribbons`: it has `from` of its `of` arms down as the hunt begins. One more comes down as each turn ends, but not on one she inked in; it strikes once for each that is down.
+ * - `breath`: it has `at` breaths. One goes as each turn ends, and one as a guard lives through the first strike of its turn;
+ *   with none left it goes up for air, and that is a hunt won.
  * - `cannibal`: a kin that sinks it eats: it leaves no food, and from then on the hunter strikes once more a turn, for `each`, `most` times at the most.
  * - `bites`: a strike of a kin's that no guard meets lands on her biggest follower and not on her, and what a kin's strike
  *   takes of anyone's toughness is gone for the fight.
@@ -404,7 +405,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "crowds" }
   | { readonly word: "arms"; readonly each: number; readonly most: number }
   | { readonly word: "buried" }
-  | { readonly word: "ribbons"; readonly of: number }
+  | { readonly word: "ribbons"; readonly of: number; readonly from: number }
   | { readonly word: "breath"; readonly at: number }
   | { readonly word: "feeds"; readonly each: number }
   | { readonly word: "wards"; readonly each: number; readonly kin: string }
@@ -554,6 +555,8 @@ export const FALL_EV = {
   arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
+  breath: "breath", // a guard has lived through the first strike of its turn, and that costs it a breath; n: how many it has left
+  armStays: "arm-stays", // she has inked, and its next arm does not come down this turn; n: how many are down
   feeds: "feeds", // the hunter has sunk one of hers, and gets health for it: about.who; n: how much
   lamps: "lamps", // each cloud she inked has lit a lamp of the hunter's; n: how many burn for its next turn
   cannibal: "cannibal", // the hunter eats one of its own that sank, and strikes once more each turn: about.who and `was` in own: which; about.foe: the hunter; n: how many it has eaten

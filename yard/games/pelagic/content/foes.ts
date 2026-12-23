@@ -22,7 +22,7 @@ import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/i
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import { IN_DARK, strikesLeft } from "../mechanics/fall/own.ts";
+import { GOES_UP, IN_DARK, strikesLeft } from "../mechanics/fall/own.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
 import type { Family, FallFoe, HitFlag, OwnRule } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
@@ -67,7 +67,7 @@ const sword = (n: number): Strike => heavy(n, "through", "sword");
 /** It swallows her biggest follower whole. */
 const swallow: Move = { does: "swallow", n: 0 };
 const rest = (called: string): Move => ({ does: "rest", n: 0, called });
-/** After its strikes it goes up to breathe, and the hunt is won. */
+/** After its strikes it goes up to breathe, and the hunt is won: the last turn of one that is out of breath. */
 const air: Move = { does: "air", n: 0 };
 const rested = (called: string): Turn => [rest(called)];
 
@@ -149,7 +149,7 @@ type HunterSpec = {
 };
 
 /** The Phantom Jelly's four arms, in the order they come down. */
-const RIBBONS: Turn = [heavy(8), light(4, "beckon"), light(7), heavy(10, "gape")];
+const RIBBONS: Turn = [light(9), light(8, "beckon"), heavy(7), heavy(8, "gape")];
 /** Squeezes with all her arms: no guard stops it. */
 const squeeze = (n: number): Strike => ({ does: "strike", n, flags: ["heavy", "through", "squeeze"] });
 
@@ -346,32 +346,32 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(10), light(5)], [light(8), light(6), light(3)], [heavy(13), light(6), light(3)], [light(8), heavy(10), light(4)]],
     frenzy: [[light(8), heavy(11), light(4)]], grows: 2 },
   // Let nobody sink: guards thick enough to live, or none, where a thin one is what any other hunt wants there.
-  "a3-unfed": { name: "The One That Hasn't Eaten", health: 108,
-    own: { word: "feeds", each: 7, says: "Each of yours it sinks gives it 7 health." },
-    turns: [[grow(1)], [heavy(8, "gape"), light(5), light(3)], [heavy(11, "gape"), light(5), light(4)], [heavy(9, "gape"), heavy(8, "gape"), light(5)], [heavy(13, "gape"), light(6), light(5)], [heavy(10, "gape"), heavy(9, "gape"), light(5)]],
+  "a3-unfed": { name: "The One That Hasn't Eaten", health: 100,
+    own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health." },
+    turns: [[grow(1)], [heavy(8, "gape"), light(6), light(4)], [heavy(11, "gape"), light(7), light(5)], [heavy(9, "gape"), heavy(8, "gape"), light(6)], [heavy(12, "gape"), light(8), light(5)], [heavy(10, "gape"), heavy(9, "gape"), light(6)]],
     frenzy: [[heavy(13, "gape"), light(7), light(5)]], grows: 2 },
   // A race: who grows as fast as it does, and who goes with whom, since a crowd with Shoal reaches as high as one great one.
   "a3-spider": { name: "Long Legs", health: 104, how: "reach",
-    own: { word: "tall", at: 2, each: 1, says: "It stands taller each turn, and only strong strikes reach it." },
-    turns: [[grow(1)], [light(8), light(6), light(3)], [heavy(13), light(7), light(5)], [light(9), light(8), light(6), light(3)], [heavy(14), light(9), light(7)], [light(10), light(9), light(7), light(4)]],
-    frenzy: [[heavy(13), light(9), light(7), light(4)]], grows: 2 },
+    own: { word: "tall", at: 3, each: 1, says: "It stands taller each turn, and only strong strikes reach it." },
+    turns: [[grow(1)], [light(7), light(5), light(3)], [heavy(12), light(6), light(4)], [light(8), light(7), light(5), light(3)], [heavy(13), light(8), light(6)], [light(9), light(8), light(6), light(4)]],
+    frenzy: [[heavy(12), light(8), light(6), light(4)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
   "a3-brisinga": { name: "Brisinga", health: 116, how: "reach",
-    own: { word: "arms", each: 3, most: 9, says: "It strikes once more for each of yours that strikes." },
-    turns: [[grow(1)], [light(10), light(6)], [heavy(15), light(8)], [light(12), light(10)], [heavy(17), light(9)], [light(14), light(10)]],
-    frenzy: [[light(14), light(10)], [heavy(17), light(9)]], grows: 2 },
+    own: { word: "arms", each: 5, most: 9, says: "It strikes once more for each of yours that strikes." },
+    turns: [[grow(1)], [light(10), light(7)], [heavy(16), light(8)], [light(12), light(10)], [heavy(17), light(10)], [light(14), light(11)]],
+    frenzy: [[light(14), light(11)], [heavy(17), light(10)]], grows: 2 },
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
-    own: { word: "breath", at: 7, says: "After turn 7 it must go up for air, and you win." },
-    turns: [[grow(1)], [light(9), light(6)], [heavy(15), light(8)], [light(9), light(7), light(5)], [heavy(16), light(8), light(5)]],
+    own: { word: "breath", at: 7, says: "A guard that lives through its first strike costs it a breath." },
+    turns: [[grow(1)], [light(12), light(11)], [heavy(17), light(13)], [light(12), light(11), light(9)], [heavy(18), light(12), light(10)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
-    frenzy: [[heavy(14), light(8), light(6), light(4)], [heavy(17), light(9), light(7), light(5), air]] },
-  // Bodies, not size, and which of them for which arm: any will do for the first, the second takes her smallest by itself,
-  // the third goes on past a thin one, and the last is the worst and eats what it sinks.
+    frenzy: [[heavy(15), light(10), light(9), light(7)], [heavy(18), light(11), light(10), light(8)]] },
+  // Which body for which arm: the first goes on past a thin one, the second takes her smallest by itself, any will do for
+  // the third, and the last eats what it sinks. The two that ink cannot keep up are the two that go Through.
   "a3-phantom": { name: "Phantom Jelly", health: 136, how: "reach",
-    own: { word: "ribbons", of: 4, says: "Each turn one more of its four arms comes down." },
-    turns: [[grow(1)], RIBBONS.slice(0, 2) as unknown as Turn, RIBBONS.slice(0, 3) as unknown as Turn, RIBBONS, RIBBONS, RIBBONS],
+    own: { word: "ribbons", of: 4, from: 2, says: "Each turn one more arm comes down, unless you ink." },
+    turns: [[grow(1)], RIBBONS.slice(0, 3) as unknown as Turn, RIBBONS, RIBBONS, RIBBONS, RIBBONS],
     frenzy: [RIBBONS] },
   // A small body each turn that she can spare, and small ones of his left alive for him, until he falls. Then none of his, two
   // of hers a turn and more, and three guards: thick ones for his light strikes one turn, any at all for his heavy ones the next.
@@ -437,11 +437,15 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   // One that strikes once more for each that struck, for each cloud she inked or for each it ate: a form of each turn for every number of them.
   const more = own?.word === "arms" || own?.word === "lamps" || own?.word === "cannibal" ? own : null;
   const armed = more === null ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: more.most }, (_, i) => actionOf(`${id}_x${i + 1}`, [...t, ...made([{ arms: light, lamps: lamp, cannibal: eaten }[more.word](more.each)], i + 1)] as unknown as Turn, h.how)) : []));
+  // One whose arms come down one a turn: each turn with fewer of them down. One that holds its breath: each turn as its last.
+  const strikes = (t: Turn): number => t.filter((m) => m.does === "strike").length;
+  const fewer = own?.word !== "ribbons" ? [] : written.flatMap(([id, t]) => Array.from({ length: Math.max(0, strikes(t) - own.from) }, (_, i) => actionOf(`${id}_x${own.from + i}`, t.slice(0, own.from + i) as unknown as Turn, h.how)));
+  const last = own?.word !== "breath" ? [] : written.flatMap(([id, t]) => (strikes(t) === 0 ? [] : [actionOf(`${id}_${GOES_UP}`, [...t, air] as unknown as Turn, h.how)]));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
   const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
   const { answers } = h.turned ?? {};
   const answered = answers === undefined ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? [actionOf(`${id}_${IN_DARK}`, [...t, ...frenzied(answers)] as unknown as Turn, h.how)] : []));
-  const forms = most === 1 ? [...armed, ...woken, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
+  const forms = most === 1 ? [...armed, ...fewer, ...last, ...woken, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
   // A turn that eats and strikes, over an empty fall: the strike alone.
   const dry = written.flatMap(([id, t]) => {
     const left = t.filter((m) => m.does !== "eat");
