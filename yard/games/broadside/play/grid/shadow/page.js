@@ -498,7 +498,7 @@ function land(what, d, t) {
   if (what === 'hit' && d.to === 'me' && d.card) { holed(t, d, d.dmg || d.stopped || 0, `<i>${short(d.card)}</i>`, d.lost || d.dmg ? 'harm' : 'held'); if (was && d.lost) { was.bays = was.bays.map((c) => (c.bay === d.bay ? { ...c, id: null, card: null, holds: null } : c)); redraw() } return true }
   if (what === 'hit' && d.to === 'me' && was?.falls.some((c) => c.by === d.by) && !(d.bay >= 0)) { t.scene.jolt(1); t.scene.sound('deep'); holed(t, d, d.dmg); return true }
   if (what === 'hit' && d.to === 'me' && d.hole) { if (d.dmg) holed(t, d, d.dmg); else if (d.stopped) holed(t, d, 0, `<i>${d.stopped} held</i>`, 'held'); return true }
-  if (what === 'hit' && d.to === 'him') { if (d.dmg) holed(t, d, d.dmg); else holed(t, d, d.card ? d.stopped || d.n : 0, `<i>${d.card ? short(d.card) : `${d.armor ?? d.n} held`}</i>`, d.lost ? 'good' : 'weak'); return true } // what lay in the bay took it, or the armor did
+  if (what === 'hit' && d.to === 'him') { if (d.dmg) holed(t, d, d.dmg); else holed(t, d, d.card ? d.stopped || d.n : 0, `<i>${d.card ? short(d.card) : `${d.n} held`}</i>`, d.lost ? 'good' : 'weak'); return true } // what lay in the bay took it, or the armor did
   if (what === 'ram') { t.scene.jolt(1.3); t.scene.sound('deep'); const him = d.by === 'both' || d.to === 'him'; t.fly(d.at, `${d.by === 'both' && d.dmg !== d.cost ? '' : `−${d.dmg}`}<i>${d.by === 'both' ? 'bow to bow' : him ? 'rammed' : 'he rams you'}</i>`, `crush ${d.to === 'me' ? 'harm' : ''}`); return true }
   if (what === 'hit' && d.to !== 'me' && d.size) { climbs(t, d); return true }
   if (what === 'hit' && String(d.to)[0] === 's') { t.fly(d.cell, `−${d.dmg || d.n || 1}`, 'harm'); return true }
