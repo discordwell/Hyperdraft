@@ -3,6 +3,7 @@
 import * as T from 'three'
 import * as blows from '../pieces/blows.js'
 import * as ridges from '../pieces/ridges.js'
+import { stand as massAt } from '../pieces/mass.js'
 import * as hurt from '../pieces/hurt.js'
 import * as boats from '../pieces/boats.js'
 import { makeCards } from '../pieces/cards.js'
@@ -218,6 +219,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** What is on its way to her, and in how many turns: [{ id, by, kind, in, cells, at }], as a toy's `see` gives it in `falls` (README.md). */
   /** ice pressed up, on these cells; left: those of them where it still stands when the turn is over */
   const heaps = (cells, left) => ridges.stand(cells.map(flat), left?.map(flat), S)
+  /** the dark mass of act 3, on its middle; null: there is none */
+  const mass = (at) => massAt(space, at && flat(at), S)
   const falls = (list = []) => blows.coming(list.map((q) => { const p = on.get(q.by); return { ...q, at: flat(q.at), pts: q.cells.map(flat), from: p ? [p.at0.x, p.at0.z] : null } }))
   /** What leans on her goes where she goes. */
   const aboard = (p) => boats.beside(p, on.get('me'), p.rides)
@@ -365,7 +368,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     cards: { ...cards, draw: (...a) => (guest?.apart ? guest.apart(() => cards.draw(...a)) : cards.draw(...a)) }, lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
-    lift, cast: ship.cast, opens: (cells, under = []) => { const l = cells.map(flat); ship.opens(l, S, under.map(flat)) }, jolt, falls, heaps, sound: (name) => sound(name, on.get('me')), field, open, hold, lean, get aside() { return aside }, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
+    lift, cast: ship.cast, opens: (cells, under = []) => { const l = cells.map(flat); ship.opens(l, S, under.map(flat)) }, jolt, falls, heaps, mass, sound: (name) => sound(name, on.get('me')), field, open, hold, lean, get aside() { return aside }, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     mood: (id, o) => { const p = on.get(id); if (p?.boat) boats.mood(p, o) }, // what of it changes besides its place: ../pieces/models.js, NAMES
     arrived, cellUnder, cellOf: (id) => { const p = on.get(id); return p ? cellAt([p.at0.x, p.at0.z]) : null }, where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },

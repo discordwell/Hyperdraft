@@ -3,7 +3,7 @@
 //   node grid/shadow/count.mjs values [seeds=3000]     what every card and every part is worth to her in a match, in hull: decks by lot, all of them weighed at once
 //   node grid/shadow/count.mjs weigh of=<out of values>     the same from what a count has written so far
 //   node grid/shadow/count.mjs hulls decks=<out of runs> [fight=] [hull=-2,0,2] [seeds=]    every captain a little lighter and heavier (tuning.mjs), against decks that runs had when they met one: the same decks and seeds for each hull
-//   node grid/shadow/count.mjs runs   [who=looks] [plan=any,swarm,knows] [acts=3] [seeds=8]     whole runs, or their first acts: how many are won, what each kind of stop costs, where the others end
+//   node grid/shadow/count.mjs runs   [who=looks] [plan=any,swarm,knows] [acts=3] [seeds=8] [on=regular]     whole runs, or their first acts: how many are won, what each kind of stop costs, where the others end
 //   node grid/shadow/count.mjs cards  [who=looks] [cards=tug,mine] [fight=...] [seeds=6] [copies=2]     each card: the same fights with it and without it, how often it is laid and how often it does something
 //   node grid/shadow/count.mjs pairs  [act=1] [plain=charge] [fight=...] [seeds=1] [more=4] [top=12] [refits=1: every card in its upgrade]     every two cards or parts together, in the middle deck of an act: ../players/pairs.mjs
 //   node grid/shadow/count.mjs match  [fight=...] [he=ram,hangar] [she=plain] [far=1|2|3] [parts=] [deck=his: she has what he has] [seeds=8]     matches against a captain, both chairs played by ../players/captain.mjs: who wins, what it costs both
@@ -79,8 +79,8 @@ const JOBS = {
   },
   /** One captain with this much hull against a deck a run had there, her hull whole. */
   hull({ lineup, seed, deck, parts, at, act, hull, who = 'looks' }) { const s = R.start(seed, lineup, 'hard', { deck, parts, of: 12, lights: 12, at, act }); s.him.lights = s.him.lightsMax = hull; return slim(fight(s, who)) },
-  run({ who, how, plan, seed, acts = 3, lighter = 0 }) {
-    const W = road(R), sails = sailor(W, R, plan), stops = []; let s = W.start(seed)
+  run({ who, how, plan, seed, acts = 3, lighter = 0, on = 'hard' }) {
+    const W = road(R), sails = sailor(W, R, plan), stops = []; let s = W.start(seed, on)
     while (!s.end && s.act < acts) { if (s.place !== 'fight') { s = sails(s); continue } const { at, fighting, hull } = s, act = s.act + 1, { kind } = W.stopAt(s); if (lighter && s.fight.him) s.fight.him.lights = s.fight.him.lightsMax = Math.max(1, s.fight.him.lights - lighter); const f = fight(s.fight, who, how); stops.push({ act, at, kind, id: fighting, had: hull, deck: [...s.deck], parts: [...s.parts], ...slim(f) }); if (f.stalled) { return { seed, plan, end: 'stalled', stops } } s = W.stands(s, f.state, true) }
     return { seed, plan, end: s.end ?? 'won', act: s.act + 1, left: s.hull, deck: s.deck, parts: s.parts, stops }
   },
@@ -130,7 +130,7 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     const jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => hows.map((h, w) => ({ job: 'fight', who: o.who, how: h, lineup, deck: first, seed, w })))), out = await go(jobs, hows.length), of = (w) => out.filter((_, i) => jobs[i].w === w), base = of(0)
     for (const [w, h] of hows.entries()) { const l = of(w), d = l.map((r, i) => cost(base[i]) - cost(r)), m = mean(d); console.log(`${JSON.stringify(h).padEnd(30)} ${w ? `saves ${f1(m).padStart(4)} (${f1(Math.sqrt(mean(d.map((x) => (x - m) ** 2)) / d.length))} either way)` : `${l.length} fights`.padEnd(28)}, ${row(l)}, ${Math.round(mean(l.map((r) => r.ms / r.turns)))} ms a turn`) }
   } else if (what === 'runs') {
-    const plans = list(o.plan).map((p) => (/^\d$/.test(p) ? +p : p)), jobs = seeds.flatMap((seed) => list(o.who).flatMap((who) => plans.map((plan) => ({ job: 'run', who, how, plan, seed, acts: +(o.acts ?? 3), lighter: +(o.lighter ?? 0) })))), out = await go(jobs, list(o.who).length * plans.length)
+    const plans = list(o.plan).map((p) => (/^\d$/.test(p) ? +p : p)), jobs = seeds.flatMap((seed) => list(o.who).flatMap((who) => plans.map((plan) => ({ job: 'run', who, how, plan, seed, acts: +(o.acts ?? 3), lighter: +(o.lighter ?? 0), on: o.on })))), out = await go(jobs, list(o.who).length * plans.length)
     for (const who of list(o.who)) {
       const mine = out.filter((_, i) => jobs[i].who === who), stops = mine.flatMap((r) => r.stops), kinds = [...new Set(stops.map((q) => q.kind))]
       console.log(`${who}: ${pc(mine.filter((r) => r.end === 'won').length, mine.length)} of 100 won, ${mine.length} runs; by plan ${plans.map((p) => { const l = mine.filter((r) => r.plan === p); return `${p} ${pc(l.filter((r) => r.end === 'won').length, l.length)}` }).join(', ')}`)

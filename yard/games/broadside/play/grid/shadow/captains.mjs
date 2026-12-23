@@ -1,6 +1,6 @@
 // The captains: who sits in the other chair of a match. ../../../duel.md says what a match is, README.md how the rules read this. Data only.
 // Every card and part is hers too, with the same numbers: what one takes after a match comes out of `deck`, and a part off `parts`. So each deck holds something worth taking, and it is what beat her there.
-// name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). stays: he holds the end of an act and does not get away; last: his temper from the twelfth turn on. rubble, drift: the rubble he fights in and which way it moves, ground.mjs.
+// name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). stays: he holds the end of an act and does not get away; last: his temper from the twelfth turn on. rubble, drift: the rubble he fights in and which way it moves, mass: the middle of the dark mass, ground.mjs.
 // temper: the weights of ../players/tempers.mjs, one of the five there and what is different in him. asks: what he asks of whoever meets him, in a sentence for a reader (../../../wiki/pages.ts).
 import { TEMPERS } from '../players/tempers.mjs'
 import { rock } from './ground.mjs'
@@ -61,22 +61,22 @@ export const CAPTAINS = [[
     deck: [...n(3, 'torpedo2'), ...n(2, 'slow2', 'rerun', 'spread2', 'bombers2', 'corvette2'), ...n(1, 'guard2', 'destroyer', 'decoy2')] },
 ], [
   // ------------------------------------------------ act 3: five with a deck that is whole
-  { id: 'twice', name: 'Twice Over', hull: 15, parts: ['deck2', 'catapult'], temper: like('hangar', { near: 9, hunt: 1.6, care: 11 }), far: 3, at: [20, -9, 2], rubble: [...rock(6, -5), ...rock(12, 2)],
+  { id: 'twice', name: 'Twice Over', hull: 15, parts: ['deck2', 'catapult'], temper: like('hangar', { near: 9, hunt: 1.6, care: 11 }), far: 3, at: [20, -9, 2], mass: [11, -5],
     asks: 'All his ships work twice in one turn. Count what is with you, not what it did last turn.',
     deck: [...n(3, 'bombers2'), ...n(2, 'again', 'fighters2', 'lead2'), ...n(1, 'aboard2', 'tender2', 'drones2', 'guard2', 'scramble2', 'corvette2')] },
-  { id: 'deadstop', name: 'Dead Stop', hull: 16, parts: ['telegraph', 'crew'], temper: like('wall', { near: 5, pull: 0.3, guns: 4, bow: 6, stern: 16 }), far: 3, at: [20, 8, 3], rubble: [...rock(7, 3), ...rock(15, 2)],
+  { id: 'deadstop', name: 'Dead Stop', hull: 16, parts: ['telegraph', 'crew'], temper: like('wall', { near: 5, pull: 0.3, guns: 4, bow: 6, stern: 16 }), far: 3, at: [20, 8, 3], mass: [12, 5],
     asks: 'He hardly goes, and waits with a loaded side. Come from where it does not look.',
     deck: [...n(3, 'gun2'), ...n(2, 'long2', 'close2', 'grapple2', 'corvette2', 'torpedo2'), ...n(1, 'decoy2', 'frigate2', 'over')] },
-  { id: 'blindside', name: 'Blind Side', hull: 15, parts: ['bowTugs', 'ram'], temper: like('ram', { ram: 16, stern: 22, near: 4, guns: 1.6 }), far: 3, at: [20, -11, 2], rubble: [...rock(-8, -4), ...rock(9, 3)],
+  { id: 'blindside', name: 'Blind Side', hull: 15, parts: ['bowTugs', 'ram'], temper: like('ram', { ram: 16, stern: 22, near: 4, guns: 1.6 }), far: 3, at: [20, -11, 2], mass: [10, -6],
     asks: 'He comes round behind you, where you have no armor. Swing with him, and lay mines there.',
     deck: [...n(3, 'gun2'), ...n(2, 'over', 'close2', 'corvette2', 'torpedo2'), ...n(1, 'ahead2', 'tug2', 'frigate2', 'mine2', 'bombers2')] },
-  { id: 'onepass', name: 'One Pass', hull: 9, parts: ['telegraph', 'magazine'], temper: like('wall', { near: 6, pull: 0.8, guns: 5, ram: 8, bow: 2, stern: 18 }), far: 3, at: [18, 7, 2], rubble: [...rock(9, 4), ...rock(15, -4)],
+  { id: 'onepass', name: 'One Pass', hull: 9, parts: ['telegraph', 'magazine'], temper: like('wall', { near: 6, pull: 0.8, guns: 5, ram: 8, bow: 2, stern: 18 }), far: 3, at: [18, 7, 2], mass: [9, 5],
     asks: 'Fast, past you once with all he has, and gone. Hit him as he goes by, and do not follow.',
     deck: [...n(3, 'torpedo2', 'gun2'), ...n(2, 'spread2', 'corvette2', 'ahead2'), ...n(1, 'hold2', 'destroyer2')] },
-  { id: 'closing', name: 'Closing In', hull: 9, parts: ['bowTugs', 'bunkers'], temper: like('hunter', { near: 5, pull: 1.6, hunt: 2, ships: 1.4, stern: 14 }), far: 3, at: [17, -11, 2], rubble: [...rock(5, -6), ...rock(10, -7), ...rock(13, 3)],
+  { id: 'closing', name: 'Closing In', hull: 9, parts: ['bowTugs', 'bunkers'], temper: like('hunter', { near: 5, pull: 1.6, hunt: 2, ships: 1.4, stern: 14 }), far: 3, at: [17, -11, 2], mass: [8, -6],
     asks: 'Mines and Pushers take her ways one after the other: break out while there is one left.',
     deck: [...n(2, 'layer2', 'mine2', 'grapple2', 'corvette2', 'bombers2'), ...n(1, 'tug2', 'boat2', 'frigate2', 'torpedo2', 'gun2')] },
-  { id: 'other', name: 'The Other One', hull: 18, parts: ['ram', 'crew', 'bowTugs'], temper: like('ram', { care: 10, ram: 20, stern: 12, salvo: 4, ships: 1.1, guns: 1.2 }), far: 3, at: [24, 6, 2], rubble: [...rock(7, -4), ...rock(7, 3), ...rock(16, -2)], stays: 1, last: LAST,
+  { id: 'other', name: 'The Other One', hull: 18, parts: ['ram', 'crew', 'bowTugs'], temper: like('ram', { care: 10, ram: 20, stern: 12, salvo: 4, ships: 1.1, guns: 1.2 }), far: 3, at: [24, 6, 2], mass: [12, 5], stays: 1, last: LAST,
     asks: 'A ship like yours, with some of every kind of card, all of them refitted.',
     deck: [...n(2, 'corvette2', 'torpedo2', 'gun2'), ...n(1, 'fighters2', 'bombers2', 'lead2', 'frigate2', 'destroyer2', 'decoy2', 'tug2', 'grapple2', 'ahead2', 'over2', 'slow2', 'long2')] },
 ]]
