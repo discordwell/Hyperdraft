@@ -287,9 +287,10 @@ export const COURSE_SPAN = 8;
 
 /**
  * The fight's layout for a box, the foes standing now (left to right), the arrivals told, and the course's length. A
- * block keeps its size whatever the length up to the cap, or to `COURSE_SPAN` for a course with no top, so a prop that
- * widens the course moves nothing but Work; past that the blocks shrink so the whole course fits. `cap`: the most blocks
- * a course holds (8.1), 0 for no top (A3 r1 cap 1).
+ * block keeps its size whatever the length up to the cap, or to `COURSE_SPAN` for a course with no top; past that the
+ * blocks shrink so the whole course fits. Work stands past the longest course of full blocks, so a course that widens
+ * moves nothing (a fresh player, 2026-12-23: with a fifth block Work had gone from where it was). `cap`: the most blocks a
+ * course holds (8.1), 0 for no top (A3 r1 cap 1).
  */
 export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0, group = foes.length, names = false): FightLayout {
   if (box.form === "phone") return phoneFightLayout(box, foes, told, len, cap, shapes, pack, group, names);
@@ -305,17 +306,22 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
-  const span = cap > 0 ? cap : Math.max(COURSE_SPAN, len);
-  const fit = (W - 2 * EDGE - BESIDE_W - 8 - workW - workGap - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
-  const block = Math.floor(Math.min(fit, lerp(96, 112, fy)));
+  const courseX = EDGE + BESIDE_W + 8;
+  // The blocks that `span` of them and the den after them may have, short of `right`.
+  const sized = (span: number, right: number): number => (right - workGap - courseX - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
+  const span = cap > 0 ? cap : COURSE_SPAN;
+  const fullBlock = Math.floor(Math.min(sized(span, W - EDGE - workW), lerp(96, 112, fy)));
+  const workX = courseX + span * (fullBlock + BLOCK_GAP) + denW(fullBlock) + workGap;
+  const block = len <= span ? fullBlock : Math.floor(sized(len, workX));
   const marks = 26;
   const cell = Math.round(block * 1.3);
   const courseTop = bandTop - 8 - marks - cell;
-  const course: CourseBox = { x: EDGE + BESIDE_W + 8, y: courseTop, block, gap: BLOCK_GAP, marks, cell };
+  const course: CourseBox = { x: courseX, y: courseTop, block, gap: BLOCK_GAP, marks, cell };
   const n = Math.max(1, cap > 0 ? Math.min(len, cap) : len);
   const end = courseEnd(course, n);
   const den: Rect = { x: end + BLOCK_GAP, y: course.y + marks + cell - block, w: denW(block), h: block };
-  const work: Rect = { x: den.x + den.w + workGap, y: course.y + marks + Math.round((cell - 64) / 2), w: workW, h: 64 };
+  const fullCell = Math.round(fullBlock * 1.3);
+  const work: Rect = { x: workX, y: bandTop - 8 - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
