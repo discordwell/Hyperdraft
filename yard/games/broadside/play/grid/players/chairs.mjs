@@ -15,9 +15,15 @@ const WHERE = [0, 1, 2, 3, 4, 5, 'bow', 'stern'], SIDES = [{ side: 'stern', wher
 /** Can ship p get beside that part of the other: { there: it is there already }, or null. to: what ways() gave for it. */
 const besideHim = (s, where, to, p) => (partOf(s.him, p.x, p.y) === where ? { there: true } : nearest(p, (x, y) => partOf(s.him, x, y) === where, to) ? { there: false } : null)
 const rel = (a, x, y) => { const [dx, dy] = D[a.face], p = x - a.x, q = y - a.y; return [p * dx + q * dy, q * dx - p * dy] }
+/** The places for a mine that he comes over if he goes on as he goes, the soonest first, and then those a swing would bring him over; else the one nearest to his way. Not where he lies already when it is there. */
+function layMine(s, c, all) {
+  const me = next(s, s.mass), his = next(s.him, s.mass), then = next(his, s.mass), on = (a, [x, y]) => M.on(a, x, y), turn = (by) => (his.helm ? null : next({ ...his, helm: { by, in: 1 } }, s.mass)), ways = [then, next(then, s.mass), turn(-1), turn(1)].filter(Boolean), out = [], rest = []
+  for (const [key] of all) { const [, , b, far] = key.split(':'), at = C.berth(me, +b, +far); if (on(his, at)) continue; const i = ways.findIndex((w) => on(w, at)); if (i >= 0) out.push([i, key]); else rest.push([Math.abs(at[0] - then.x) + Math.abs(at[1] - then.y), key]) }
+  const l = out.length ? out : rest; return l.sort((a, b) => a[0] - b[0]).slice(0, out.length ? 5 : 1).map(([, key]) => [key])
+}
 /** Every way a card can be played; a flight that leaves at once can go to the other at once, to an empty bay of each side before a full one. */
 function lays(s, c) {
-  const out = G.lays(s, c), K = C.CARDS[c.id]; if (K.at !== 'once' || !K.hits || Math.abs(s.x - s.him.x) + Math.abs(s.y - s.him.y) > K.go + 9) return out
+  const out = G.lays(s, c), K = C.CARDS[c.id]; if (K.mine) return layMine(s, c, out); if (K.at !== 'once' || !K.hits || Math.abs(s.x - s.him.x) + Math.abs(s.y - s.him.y) > K.go + 9) return out
   const from = out.find((l) => l.length === 1); if (from) for (const q of SIDES) { const w = q.where.find((b) => typeof b !== 'number' || !s.him.bays[b]) ?? q.where[0]; out.push([from[0], `send:new:him:${w}`]) }
   return out
 }

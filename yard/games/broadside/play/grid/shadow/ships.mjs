@@ -44,8 +44,8 @@ const whatOf = (K) => (K.ship ? 'out' : K.gun ? 'gun' : K.mine ? 'mine' : 'torpe
 /** How much a card can take, in its bay and out of it. */
 export const hullOf = (id) => (CARDS[id].ship ? CARDS[id].hull : 1)
 /** A card goes on bay b. */
-export function load(s, id, b, part = 0) {
-  const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id), ...(part && { part }) }
+export function load(s, id, b, part = 0, far = 1) {
+  const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id), ...(part && { part }), ...(far > 1 && { far }) }
   if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } // an empty gun makes room for any card
   if (K.both) { const k = (b + 3) % 6; if (open(s, k) && !s.guns[k]) s.bays[k] = { ...c, part: 1 }; s.bays[b] = c } // from the bay across as well; the card itself lies on the bay that was pressed
   else s.bays[b] = c
@@ -66,7 +66,7 @@ export function hang(s, K) {
 }
 /** Who leaves its bay: a ship lies beside it and keeps that place, a torpedo runs out of it, a mine lies on the ice. */
 function leaves(s, b) {
-  const c = s.bays[b], K = CARDS[c.card], face = (s.face + (b < 3 ? 3 : 1)) % 4, [x, y] = berth(s, b)
+  const c = s.bays[b], K = CARDS[c.card], face = (s.face + (b < 3 ? 3 : 1)) % 4, [x, y] = berth(s, b, c.far)
   if (K.ship && outside(s) + pieces(c.card) > mayOut(s)) return // as many as may be are out: it waits in its bay, and goes when one is lost or comes home. (2026-12-23: with five out, a ship card could only be thrown away, and an act that does nothing is the worst trade there is.)
   if (K.side) { // a Spread: three side by side, each of them where there is room for it
     const o = b < 3 ? -1 : 1, g = grid(s), rows = [0, -1, 1].map((i) => [2, 0, -2][b % 3] + i).filter((t) => { const [a, c] = cell(s, t, o * 2); return IN(a, c) && !g[c * W + a] }); if (!rows.length) return
@@ -164,7 +164,7 @@ function recall(s, p) {
 }
 /** The state in which it is told where ship p can be sent: the same one, unless p has gone somewhere this turn. */
 export function recalled(s, p) { if (!p.back || p.back.by) return s; const c = clone(s); recall(c, c.ships.find((q) => q.id === p.id)); return c }
-const placeOf = (p) => ({ x: p.x, y: p.y, face: p.face, on: p.on, at: p.at ?? null, keep: p.keep, boarded: p.boarded, left: p.left ?? null, ward: p.ward ?? null })
+const placeOf = (p) => ({ x: p.x, y: p.y, face: p.face, on: p.on, at: p.at ?? null, keep: p.keep, boarded: p.boarded, left: p.left ?? null, ward: p.ward ?? null, over: p.over ?? null })
 /** to: 'c<x>,<y>' in places on the board itself, a foe 'f7', a torpedo 's9', or a bay 'b3'. For nothing, and as often as she likes. */
 export function send(s, id, to, how) {
   const p = s.ships.find((q) => sid(q) === id); if (!p || s.over) return false
@@ -178,9 +178,16 @@ function whom(s, p, to, how) {
   const own = wards(s, p).find((q) => sid(q) === to); if (own) return { ward: own, good: reaches(p, own) }
   const q = s.him?.ships.find((q) => sid(q) === to); return q ? { f: q, good: reaches(p, q) } : null
 }
+/** The mine of the other side that ship p cannot go round on its way to this place, by its id, or null: it goes over it and sets it off. Flights go over a mine and nothing happens. */
+function crossed(s, p, [x1, y1]) {
+  if (flight(p)) return null
+  const lie = s.torps.filter((q) => q.kind === 'mine' && !q.mine && (q.x !== x1 || q.y !== y1)); if (!lie.length) return null
+  const g = grid(s), by = (q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y) + Math.abs(x1 - q.x) + Math.abs(y1 - q.y); for (const q of lie) g[q.y * W + q.x] ||= 5
+  return ways(s, p, g).has(y1 * W + x1) ? null : lie.sort((a, b) => by(a) - by(b) || a.id - b.id)[0].id
+}
 /** Ship p goes to this place and stays with f, or keeps the place. seen: where it lies on the board, sent again. */
 function goes(s, p, at, f, seen = [p.x, p.y], ward = null) {
-  const back = placeOf(p), { x, y, on } = p; if (at[0] !== x || at[1] !== y) { if (CARDS[p.card].lays) p.left = [x, y]; p.face = facing(at[0] - x, at[1] - y); [p.x, p.y] = at }
+  const back = placeOf(p), { x, y, on } = p; p.over = at[0] !== x || at[1] !== y ? crossed(s, p, at) : null; if (at[0] !== x || at[1] !== y) { if (CARDS[p.card].lays) p.left = [x, y]; p.face = facing(at[0] - x, at[1] - y); [p.x, p.y] = at }
   if (at[0] !== seen[0] || at[1] !== seen[1]) say({ t: 'go', id: sid(p), at: [...at] })
   p.back = back; p.gone = false; p.ward = ward?.id ?? null; stands(s, p, f); if (ward) { p.on = ward.on; restand(s, p) } /* it goes where that one goes */ if (p.on !== on) p.boarded = 0; if (p.x !== x || p.y !== y) them(s, () => chase(s, p, x, y))
 }
@@ -303,8 +310,8 @@ function takes(s, b) {
   const c = s.bays[b]; s.shut[b] = s.shuts[b] = 'taken'; s.bays[b] = null; if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } say({ t: 'shut', bay: b, why: 'taken' }); if (!c) return
   if (c.what === 'out') lost(s, c.card);
 }
-/** Whoever lies on a mine of the other side sets it off. Flights go over it. */
-export function mines(s) { for (const q of s.torps.filter((r) => r.kind === 'mine' && !r.mine)) { const p = s.ships.find((r) => !flight(r) && r.x === q.x && r.y === q.y); if (p) { sunk(s, q, 'spent'); hurt(s, p, q.n, sid(q)); if (CARDS[q.card]?.holds) p.held = Math.max(p.held ?? 0, CARDS[q.card].holds) } } }
+/** Whoever lies on a mine of the other side sets it off, and whoever went over it this turn. Flights go over it. */
+export function mines(s) { for (const q of s.torps.filter((r) => r.kind === 'mine' && !r.mine)) { const p = s.ships.find((r) => !flight(r) && (r.over === q.id || (r.x === q.x && r.y === q.y))); if (p) { sunk(s, q, 'spent'); hurt(s, p, q.n, sid(q)); if (CARDS[q.card]?.holds) p.held = Math.max(p.held ?? 0, CARDS[q.card].holds) } } }
 /** A ship of the one in this chair that nobody launched: it comes from outside to x, y. */
 export function shipIn(s, id, [x, y]) {
   const at = near(grid(s), Math.max(1, Math.min(W - 2, x)), Math.max(1, Math.min(W - 2, y))); if (!at) return
@@ -381,6 +388,7 @@ export function along(s, comes = false) { // comes: the other great ship goes in
     const at = comes && v === 3 && mine && !CARDS[p.card].fly ? [a, b] /* and the other great ship comes over it */ : near(g, a, b); if (!at) continue
     if (at[0] !== p.x || at[1] !== p.y) { [p.x, p.y] = at; say({ t: 'shove', id: sid(p), at: [...at], by: 'me' }); if (s.him) follows(s, p, x0, y0) } if (at[0] !== a || at[1] !== b || v !== 3) g[p.y * W + p.x] = mine ? 40 + s.ships.indexOf(p) : 55 + s.him.ships.indexOf(p)
   }
+  if (s.him && s.torps.some((q) => q.kind === 'mine')) { mines(s); them(s, () => mines(s)) } // whoever goes along beside a great ship passes over what lies there, space by space
 }
 /** Ship q of either side has been carried along from x0, y0: whoever of the other side stays with it goes with it. */
 function follows(s, q, x0, y0) {
@@ -442,7 +450,7 @@ export function bays(s) {
   }
   for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1 && !boarded(s, b)) leaves(s, b) // behind a bay that is held shut it waits until they let go (the lead, 2026-12-23)
   tube(s)
-  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
+  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.over = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
 }
 /** Which way torpedo p flies on from here when it can still turn toward the other great ship: straight on when that brings it there, or when no turn does; else to the side on which it is there soonest. He is taken to go on straight, for a swing he has ordered is sealed. left: so many spaces it still runs this turn. gone: so many turns he has gone on since s. */
 /** What stands on a place of the grid is a torpedo of p's own side: they fly past one another. (Two of a Spread turned in the same turn, and the one behind ran into the one before it: 23 December.) */

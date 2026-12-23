@@ -203,8 +203,8 @@ export function hitHer(s, x, y, way, n, by, through = false) {
 }
 
 // ---------------------------------------------------------------- her orders
-/** Where a ship of a bay comes to lie, and a torpedo starts from: beside the bay's foremost gun but one. */
-export const berth = (s, b) => cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -2 : 2)
+/** Where a ship of a bay comes to lie, and a torpedo starts from: beside the bay's foremost gun but one. far: a mine lies so many spaces out. */
+export const berth = (s, b, far = 1) => cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], (b < 3 ? -1 : 1) * (1 + far))
 /** What it costs to play a card of the hand now. */
 export const costs = (s, c) => (c.free ? 0 : CARDS[c.id].cost)
 const away = (s, f) => { const hers = B.cells(her(s)); let d = 99; for (const [x, y] of FOES[f.kind] ? cellsOf(f) : [[f.x, f.y]]) for (const [a, b] of hers) d = Math.min(d, Math.abs(a - x) + Math.abs(b - y)); return d }
@@ -226,14 +226,14 @@ export function marksOf(s, id) {
   if (now === 'ahead') return !s.dash && (!s.helm || s.helm.card || K.wheel && s.helm.in > 1) && s.still !== 1 && !s.grip ? ['me'] : [] // with Swing Now in either order, and drilled with a swing for next turn (the lead, 2026-12-23)
   return []
 }
-/** Card i of the hand on bay b, or at `at`, one of marksOf. */
-export function lay(s, i, b, at) {
+/** Card i of the hand on bay b, or at `at`, one of marksOf. far: how many spaces out from the bay a mine is to lie. */
+export function lay(s, i, b, at, far = 1) {
   const c = s.hand[i]; if (!c || s.over) return false
-  const K = CARDS[c.id], cost = costs(s, c), now = plain(c.id); if (s.orders < cost) return false
+  const K = CARDS[c.id], cost = costs(s, c), now = plain(c.id); if (s.orders < cost || (far !== 1 && !(far > 1 && far <= K.far))) return false
   if (K.order ? !marksOf(s, c.id).includes(at) : at === 'bow' ? !inTube(s, c.id) : !(b >= 0 && b < 6 && fits(s, c.id, b))) return false
   s.hand.splice(i, 1); s.orders -= cost; say({ t: 'use', id: c.id })
   if (at === 'bow') { s.tube = { card: c.id, what: 'torpedo', hull: 1 }; return true }
-  if (!K.order) { load(s, c.id, b, c.part); return true }
+  if (!K.order) { load(s, c.id, b, c.part, far); return true }
   if (now === 'grapple' && at === 'him') { s.him.grip = K.turns; hang(s, K); say({ t: 'state', id: 'him', is: 'held' }) }
   else if (now === 'grapple' && at[0] === 's') { const q = s.him.ships.find((p) => `s${p.id}` === at); q.held = K.turns; if (K.draws) q.drawn = K.turns; say({ t: 'state', id: at, is: 'held' }) }
   else if (now === 'grapple') { const f = s.foes.find((q) => fid(q) === at); f.held = Math.max(f.held, K.turns); if (K.draws) f.drawn = K.turns; if (f.to) f.to = { ...f.to, x: f.x, y: f.y, face: f.face }; say({ t: 'state', id: at, is: 'held' }) }

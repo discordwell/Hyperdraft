@@ -20,7 +20,7 @@ export const CARDS = {
   // ordnance
   torpedo: { cost: 1, torp: 1, run: 3, hits: 4 },
   slow: { cost: 1, torp: 1, run: 2, hits: 8, hull: 2 }, // hull: the first shot does not stop it
-  mine: { cost: 0, mine: 1, hits: 4 },
+  mine: { cost: 0, mine: 1, hits: 4, far: 3 }, // far: she chooses how many spaces straight out from the bay it lies, 1 to 3 (the lead, 23 December 2026: "a mine laid where he will be is a thing he has to answer"; beside her, where he never goes, it was worth less than a blank card). The words are the lead's too: "Lies up to three spaces out. 4 to whoever passes, past any armor."
   spread: { cost: 1, torp: 1, run: 3, hits: 2, side: 1 },
   gun: { cost: 1, gun: 1, brings: 3 },
   long: { cost: 2, gun: 1, brings: 4, through: 1 },

@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { D, RULES, W, breaks, canRing, cell, ring } from './core.mjs'
 import { SIDE, swap, them } from './duel.mjs'
-import { shipIn } from './ships.mjs'
+import { rel, shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
 import { dull } from './captain.mjs'
 import { board } from './lessons.mjs'
@@ -251,6 +251,24 @@ test('a mine under a great ship brings what its card says, past the armor of the
   assert.equal(s.him.lights - press(s, 'his:', 'end').him.lights, CARDS.mine.hits)
   // 23 December: a mine that cost a ship with Bulkheads nothing more read 'undefined held'
   s.him.parts = ['bulkheads']; s.torps.push({ ...s.torps[0], id: s.next++, x: cell(s.him, 4, 1)[0], y: cell(s.him, 4, 1)[1] }); assert.deepEqual(rules.step(press(s, 'his:'), 'end').events.filter((e) => e.t === 'hit').map((e) => [e.dmg, e.n]), [[PARTS.bulkheads.most, CARDS.mine.hits], [0, CARDS.mine.hits]])
+})
+
+test('a mine lies as far out from its bay as she chooses, up to three spaces, and where that was told, also when she swings', () => { // the lead, 23 December 2026
+  for (const swing of [false, true]) for (const b of [0, 1, 4, 5]) {
+    const s = press(rules.start(2, 'match.headlong', 'hard', { deck: ['mine'] }), 'his:'); s.rubble = []; if (swing) s.helm = { by: 1, in: 1 }
+    const uid = s.hand[0].uid, keys = rules.legal(s).filter((k) => k.key.startsWith(`card:${uid}:${b}:`)), places = keys.map((k) => String(k.to.cell)); assert.equal(new Set(places).size, 3); assert.throws(() => press(s, `card:${uid}:${b}:4`))
+    for (const [i, k] of keys.entries()) { const laid = press(s, k.key); assert.equal(String(rules.see(laid).me.bays[b].lies), places[i]); assert.equal(String(rules.see(press(laid, 'end')).small.find((q) => q.kind === 'mine' && q.mine).at), places[i]) }
+  }
+})
+test('whoever passes over a mine sets it off: a ship or a small foe that cannot go round it, and one that goes along beside its great ship; not a flight, and not who can go round', () => { // the lead, 23 December 2026: "over it, not only at the end of a turn"
+  const mine = (s, x, y) => s.torps.push({ id: s.next++, kind: 'mine', card: 'mine', mine: 1, x, y, face: 0, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }), left = (s) => s.torps.filter((q) => q.kind === 'mine').length
+  const ship = (card, x, y) => ({ id: 902, kind: card, card, x, y, face: 0, hull: 9, of: 9, go: 3, fuel: null, load: 0, guard: 0, sent: 0, on: null, keep: null, bay: null, prey: null, boarded: 0, age: 1, struck: 0 })
+  const lies = (card, still = 1) => { const s = rules.start(5, 'match.headlong'), h = s.him; Object.assign(s, { rubble: [], ships: [], torps: [], hand: [], deck: [] }); Object.assign(h, { helm: null, hand: [], deck: [], dash: 0, still, x: s.x + 14, y: s.y + 12, face: 2 }); const p = ship(card, h.x, h.y - 5); p.keep = rel(h, p.x, p.y); h.ships = [p]; return [s, p] }
+  for (const [card, to, off] of [['corvette', [3, 0], 1], ['corvette', [2, 0], 1], ['corvette', [1, 0], 1], ['corvette', [1, 1], 0], ['fighters', [3, 0], 0]]) {
+    const [s, p] = lies(card); s.him.still = 2; mine(s, p.x + 1, p.y); const t = press(s, `his:send:s902:c${p.x + to[0] + s.ox},${p.y + to[1] + s.oy}`, 'end'); assert.equal(left(t), 1 - off, `${card} to ${to}`); assert.equal(t.him.ships[0].hull, 9 - (off && CARDS.mine.hits))
+  }
+  { const [s, p] = lies('corvette', 0), [dx, dy] = D[s.him.face]; mine(s, p.x + dx, p.y + dy); const t = press(s, 'his:', 'end'); assert.equal(left(t), 0, 'he goes two, and it with him over the first of them') }
+  { const s = board([['chaser', 9, 6, 0]]), [f] = s.foes; mine(s, f.x + 1, f.y); f.to = { x: f.x + 2, y: f.y, face: f.face, count: 0 }; const { state, events } = rules.step(s, 'end'); assert.equal(left(state), 0); assert.ok(events.some((e) => e.by === 'mine')) }
 })
 
 test('a bow loses one of its plates in every turn in which they stop something, his and hers, and the page says it before the turn ends', () => { // the owner, 2026-12-23: "successive damage to the front should strip armor."
@@ -536,7 +554,7 @@ test('with a Repair Crew a ship sent home goes out again the same turn for no or
 test('Side Plates, Mine Rack and Deck Guard do what they say', () => {
   const has = (part) => rules.start(3, rules.LINEUPS[0].id, 'regular', { deck: [], parts: [part] }); assert.deepEqual(['port', 'starboard', 'bow', 'stern'].map((q) => rules.see(has('plates')).me.armor[q].armor), [1, 1, 0, 0])
   let s = has('rack'); for (let i = 1; i <= 6 && !rules.over(s); i++) { // hers and his: every second turn a Mine beside the five; laid it goes out, and laid or not it comes into no pile (the lead, 23 December: "one has to feel it")
-    const more = (q) => q.hand.filter((c) => c.part).map((c) => c.id); assert.deepEqual(more(s), (i - 1) % PARTS.rack.every ? [] : ['mine'], `turn ${i}`); const at = rules.legal(s).filter((q) => q.key.startsWith(`card:${i}.p:`)); if (i === 1) { assert.equal(at.length, 6); assert.ok(at.some((q) => rules.step(rules.step(s, q.key).state, 'end').state.torps.some((r) => r.kind === 'mine' && r.mine)), 'laid, it goes out'); s = rules.step(s, at[0].key).state }
+    const more = (q) => q.hand.filter((c) => c.part).map((c) => c.id); assert.deepEqual(more(s), (i - 1) % PARTS.rack.every ? [] : ['mine'], `turn ${i}`); const at = rules.legal(s).filter((q) => q.key.startsWith(`card:${i}.p:`)); if (i === 1) { assert.equal(at.filter((q) => q.to.own).length, 6); assert.ok(at.some((q) => rules.step(rules.step(s, q.key).state, 'end').state.torps.some((r) => r.kind === 'mine' && r.mine)), 'laid, it goes out'); s = rules.step(s, at[0].key).state }
     const { state } = rules.step(s, 'end'); assert.ok(![...state.pile, ...state.deck].includes('mine')); s = state
   }
   assert.deepEqual(rules.start(1, 'match.ambush', 'hard', { deck: ['gun'] }).him.hand.filter((c) => c.part).map((c) => c.id), ['mine'])
