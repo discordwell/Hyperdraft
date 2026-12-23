@@ -90,15 +90,13 @@ describe("a landing's button", () => {
     expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(7);
   });
 
-  // Regression (2026-12-23, a stranger on Hard): the room's sign says 6, the landing took 24, and nothing said that the other
-  // 18 are the Picture Framer's, who hits as he steps in.
-  it("says the price and the hit apart in The Play, Again where the next one hits as he steps in", () => {
-    let s = unhurt(fightOf(game, fight("a3-rewrite"), DECK, { difficulty: "hard", act: 3, hp: 60 } as never));
-    s = endTurn(game, lineFor(s, 900), lands(lineFor(s, 900))[0]!.key.replace("endTurn:", "")).state;
-    s = edit(game, lineFor(s, 900), (es) => void (lineIn(game, es.state).grip = 3));
+  // Regression (2026-12-23, a stranger on Hard): the room's sign said 6, the landing took 24, and nothing said that the other
+  // 18 were their hits (his who stepped in, as the rule then was).
+  it("says the room's price and their hits apart in The Play, Again", () => {
+    const s = edit(game, lineFor(unhurt(fightOf(game, fight("a3-rewrite"), DECK, { difficulty: "hard", act: 3, hp: 60 } as never)), 40), (es) => void (lineIn(game, es.state).grip = 3));
     const e = lands(s)[0]!;
     const two = /data-land-two="(\d+)\+(\d+)"/.exec(foot(e, s.run.hp))!.slice(1).map(Number);
-    expect([two[0], two[1]! > 0, two[0]! + two[1]!]).toEqual([6, true, e.after!.takes]);
+    expect([two[0], two[1]! > 0, two[0]! + two[1]!]).toEqual([3, true, e.after!.takes]);
     expect(s.run.hp - endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(e.after!.takes);
     // Of one thing alone there is nothing to tell apart.
     const loose = edit(game, s, (es) => void (lineIn(game, es.state).grip = 0));

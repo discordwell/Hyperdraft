@@ -14,9 +14,10 @@ import type { ActionId, EncSim, EnemyId, EnemyUid, FallenFoe, FoeAttack, FoeTrai
 import { caseDef, emitMech, enemyByUid, gainGold } from "../../../../packages/core/src/index.ts";
 import { debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
+import { arrives } from "./arrives.ts";
 import { barLanded, withFirst } from "./bar.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
-import type { CaseLine, Kind, Landing, LineCard, LineState, SpotDid, SpotDone, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
+import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { KIND_WORD } from "./say.ts";
 import { SPOTS1 } from "./spots1.ts";
@@ -26,7 +27,7 @@ import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
+import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, homeTrait, isHard, kindOf, moved, payOf, placeCostsHer, placeHitsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
@@ -97,13 +98,38 @@ export function landCosts(es: EncSim, s: LineState, landing: Landing): SpotBlow 
 }
 /** The place takes it. */
 export const landCost = (es: EncSim, s: LineState, cost: SpotBlow | null): void => {
-  if (cost !== null) placeCostsHer({ es, s }, cost.n);
+  if (cost?.hit === true) placeHitsHer(es, cost.n);
+  else if (cost !== null) placeCostsHer({ es, s }, cost.n);
 };
 
 /** What whoever steps into the cleared room hits her for as he comes, by the place's own rule, or null where it has none. */
 export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): SpotBlow | null {
   const at = here(es, s);
   return at?.row.swings?.(at, landing) ?? null;
+}
+
+/** What each of those who step into the cleared room does besides, by the place's rule, or null where they do nothing but hit. */
+export function arrivesHere(es: EncSim, s: LineState, landing: Landing | null): SpotArrival | null {
+  const at = here(es, s);
+  return at?.row.arrives?.(at, landing) ?? null;
+}
+/** What the landing being dealt has them do, asked before its blow while the line lay there; undefined outside one. */
+let bringing: SpotArrival | null | undefined;
+/** Deals a landing's blow with what it has those do who step in on it already settled. */
+export function bringingIn<T>(es: EncSim, s: LineState, landing: Landing, deals: () => T): T {
+  const before = bringing;
+  bringing = arrivesHere(es, s, landing);
+  try {
+    return deals();
+  } finally {
+    bringing = before;
+  }
+}
+/** The others have had their turn: whoever stepped in this one does what he came to do. */
+export function spotArrivals(es: EncSim, s: LineState): void {
+  const came = s.arrivals ?? [];
+  delete s.arrivals;
+  for (const { who, what } of came) if (es.enc.outcome === null) arrives(es, s, who, what);
 }
 
 /** What this end of the turn would do at the spot, or null. Asked with the line still up; it changes nothing. */
@@ -287,6 +313,8 @@ export const spotOutSays = (es: EncSim, s: LineState, uid: number): string | nul
   const at = openAt(es, s);
   return at?.row.outSays?.(at, uid) ?? null;
 };
+/** Whether a landing here goes no further than the one it is on. */
+export const spotStopsAtOne = (es: EncSim, s: LineState): boolean => openAt(es, s)?.row.stopsAtOne === true;
 /** Whether others stand before him, so that only a landing on them gets to him. */
 export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
   const at = openAt(es, s);
@@ -326,6 +354,8 @@ export function spotCame(es: EncSim, s: LineState, uid: EnemyUid): void {
     else heHitsHer(es, uid as number, swing.n);
   }
   licensed(es, s, [uid as number]);
+  const what = !stepped(es, uid as number) ? null : bringing === undefined ? arrivesHere(es, s, null) : bringing;
+  if (what !== null && what.n > 0 && es.enc.outcome === null) s.arrivals = [...(s.arrivals ?? []), { who: uid as number, what }];
 }
 
 /** A Privateer whose licence she has pays her as he meets her, for the rest of the act. */

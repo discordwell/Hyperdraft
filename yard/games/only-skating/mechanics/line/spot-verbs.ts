@@ -7,7 +7,7 @@ import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsStanding } from "../state.ts";
-import type { ActMark, Kind, Landing, LineCard, LineState, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import type { ActMark, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
@@ -110,10 +110,14 @@ export type SpotRow = {
   readonly stands?: (at: SpotAt, uid: number) => readonly FoeTrait[];
   readonly shows?: (at: SpotAt, uid: number, picked: ActionId) => ActionId;
   readonly attack?: (at: SpotAt, uid: number, as: FoeAttack) => SizedAttack | null;
-  /** The health a landing costs her at the place, once it is over and before they act, and why; null for nothing. No hit: Block does not stop it, so there is always a landing or a trick of the place that does. Asked of landings she may never make, and when the trick is done or gone too. A landing that wins the fight costs nothing. */
+  /** The health a landing costs her at the place, once it is over and before they act, and why; null for nothing. No hit, unless it says so (`hit`): Block does not stop it, so there is always a landing or a trick of the place that does. Asked of landings she may never make, and when the trick is done or gone too. A landing that wins the fight costs nothing. */
   readonly landCosts?: (at: SpotAt, landing: Landing) => SpotBlow | null;
   /** What each of those who step into the cleared room does to her as he comes, in place of what the act has them do (content/act3.ts `swingsIn`): after this landing, or as the line stands where it is null. */
   readonly swings?: (at: SpotAt, landing: Landing | null) => SpotBlow;
+  /** What each of them does besides, once the others have had their turn: to her hand, her line, her Block or her coin (`arrives.ts`). Asked like `swings`. */
+  readonly arrives?: (at: SpotAt, landing: Landing | null) => SpotArrival;
+  /** A landing here stops at the one it is on, whatever is left of it. */
+  readonly stopsAtOne?: true;
   /** The kind of trick whose next one scores nothing here, or null. */
   readonly stops?: (at: SpotAt) => Kind | null;
   /** Here riding on out of somebody's hands costs nothing: he comes along. */
@@ -135,8 +139,8 @@ export type SpotRow = {
 };
 
 /** What a place does to her, and the sentence that says it before: on the button, or on the sign of who is next in. */
-/** `noHit`: it is health lost, and Block does not stop it. */
-export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true };
+/** `noHit`: it is health lost, and Block does not stop it. `hit`: what a landing costs is a hit, and Block does. */
+export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly hit?: true };
 
 // ---- what it pays --------------------------------------------------------------------------------------------------------
 
