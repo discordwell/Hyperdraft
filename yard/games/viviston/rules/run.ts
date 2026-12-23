@@ -344,6 +344,7 @@ class Work {
     }
     s.at = id;
     s.been.push(id);
+    (s.road ??= []).push({ act: s.act, kind, group });
     s.tally.stops[kind]++;
     this.log.push({ e: "stop", id, kind });
     this.moment("stop");
