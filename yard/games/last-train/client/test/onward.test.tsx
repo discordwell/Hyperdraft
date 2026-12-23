@@ -106,6 +106,18 @@ describe("what is taken", () => {
   const offered = WON.step.after.legal.find((l) => (l.key as string).startsWith("takeCard:"))!;
   const { step } = take(WON.state, offered.key as ActionKey);
 
+  // Regression (a film, 2026-12-23): a stop pressed about a second after the card was taken went nowhere: the taking was
+  // played like a foe's turn, after which the shell takes no press for a moment.
+  it("is the player's own step, so that the next press is taken at once", () => {
+    const own = (l: { readonly action: Parameters<typeof engine.own>[0] }): boolean => engine.own(l.action);
+    expect(WON.step.after.legal.length).toBeGreaterThan(3);
+    expect(WON.step.after.legal.filter((l) => !own(l)).map((l) => l.key)).toEqual([]);
+    // The way on is not: it brings foes, and what the page shows then is theirs.
+    const stops = step.after.legal.filter((l) => (l.key as string).startsWith("travel:"));
+    expect(stops.length).toBeGreaterThan(0);
+    expect(stops.filter(own)).toEqual([]);
+  });
+
   it("is counted by the bar once it is there, as the engine counts it, and not before", () => {
     const [was, now] = [keptDeck(step.before.inner.run.deck).length, keptDeck(step.after.inner.run.deck).length];
     expect(gaveBy(step.before.inner, step.after.inner).cards).toHaveLength(1);

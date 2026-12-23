@@ -532,8 +532,15 @@ function reveals(e: GameEvent): boolean {
   }
 }
 
-/** The player's own steps: a press during their replay ends it; any other replay a press skips. */
-const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
+/**
+ * The player's own steps: a press during their replay ends it and is taken; any other replay a press skips, and nothing is
+ * taken for a moment after it (store.ts `INERT_MS`). Every step of a stop is such, not a turn's end nor the way to the next
+ * stop. Regression (2026-12-23): a stop pressed about a second after a reward's card was taken went nowhere, without a sign.
+ */
+const OWN: ReadonlySet<Action["t"]> = new Set([
+  "play", "scryPlace", "chooseCard", "doneChoosing", "takeCard", "skipCard", "takeRelic", "leaveRelic", "takeThing", "leavePiece",
+  "buyCard", "buyRelic", "removeCard", "tradeCard", "leaveFence", "offDuty", "upgrade", "copyCard", "finishStudy", "letGo", "mech",
+]);
 
 /** The run's train as it stands between fights: the cards most often on it, and who rides. */
 function trainOf(g: Game, run: RunState): RunTrain {
@@ -640,7 +647,7 @@ export const engine: Engine<Shape> = {
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.
   narrate: (log, before, after) => narrate(sceneless(blocksOf(log)), before.inner, after.inner, { turns: "rule" }),
-  own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && (OWN.has(a.action.t) || aimed(a.action) !== null)),
+  own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),
   // A lay is taken back like any step; one over a loaded carriage may draw as the old card leaves.
   undoable: (a, log) => a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null) && !walk(blocksOf(log), reveals),
   ended: (log) => {
