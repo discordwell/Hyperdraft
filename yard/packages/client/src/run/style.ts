@@ -322,6 +322,10 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .btn-big { min-height: 48px; }
 [data-form="phone"] .reward-grid { grid-template-columns: 176px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 8px; gap: 12px; }
 [data-form="phone"] .reward-receipt { grid-row: 1 / -1; max-width: none; }
+/* Nothing on the receipt: what is offered has the whole width. */
+[data-form="phone"] .reward-grid:has(> .reward-receipt:empty) { grid-template-columns: minmax(0, 1fr); }
+[data-form="phone"] .reward-receipt:empty { display: none; }
+[data-form="phone"] .reward-receipt:empty ~ .reward-foot { grid-column: 1; }
 [data-form="phone"] .reward-grid .receipt { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 10px 10px 16px; clip-path: var(--receipt-edge); }
 [data-form="phone"] .reward-grid .receipt-head { width: 56px; height: 56px; }
 [data-form="phone"] .reward-grid .receipt .display { font-size: var(--fs-lg) !important; }
@@ -475,12 +479,6 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .lead-when .hint-disc .fact { width: 28px; height: 28px; }
 [data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
 [data-form="phone"] .lead-when .by-day { font-size: 12px; white-space: normal; text-align: center; }
-/* Three to pick one of, in the room a card reward has: its name first, then its picture; what is said waits for the board. */
-[data-form="phone"] .lead[data-pick] .lead-title { order: -1; font-size: var(--fs-md); }
-[data-form="phone"] .lead[data-pick] :is(.lead-hook, .lead-job, .lead-ready, .pay-way) { display: none; }
-[data-form="phone"] .lead[data-pick] .lead-pays[data-ways="true"] { flex: none; }
-[data-form="phone"] .lead[data-pick] .lead-pays[data-ways="true"] .pay:not(:last-child) { display: none; }
-[data-form="phone"] .lead[data-pick] .lead-pics { flex: 1 1 auto; aspect-ratio: auto; min-height: 0; }
 
 /* Title rain (SPEC §7.9). */
 .run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
