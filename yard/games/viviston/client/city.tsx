@@ -8,6 +8,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { HIGH, LIGHTS } from "./city-lights.ts";
+import type { Town } from "./fight/city.ts";
 import { under } from "./her-layer.tsx";
 import { dealt } from "./shapes.ts";
 
@@ -136,6 +137,18 @@ function lamp(c: CanvasRenderingContext2D, some: readonly Light[], at: Spot): vo
   disc(c, at, 12.5, "#ffd796");
   disc(c, at, 7.5, "#fff6e2");
 }
+
+/** The same far-off city for a board that draws itself, `wide` dots across with room for its glow: with `lit` of its `of` quarters, the last of them by itself, because that one goes out. */
+export function smallCity(wide: number, lit: number, of: number): Town {
+  const s = wide / (1000 + 2 * ROOM), sheet = (draw: (c: CanvasRenderingContext2D) => void): HTMLCanvasElement => { const el = Object.assign(document.createElement("canvas"), { width: Math.ceil(wide), height: Math.ceil((HIGH + 2 * ROOM) * s) }), c = el.getContext("2d")!; c.setTransform(s, 0, 0, s, ROOM * s, ROOM * s); draw(c); return el; };
+  const at = lamps(of), one = (c: CanvasRenderingContext2D, q: number): void => { if (at[q] !== undefined) lamp(c, quarterOf(q), at[q]); }, goes = at[lit - 1];
+  return {
+    stands: sheet((c) => { dark(c, lights(), s, false); for (const q of at) { disc(c, q, 9, "#0b1216"); disc(c, q, 6, "#53656c"); } for (let q = 0; q < lit - 1; q++) one(c, q); }),
+    last: sheet((c) => { one(c, lit - 1); }),
+    goes: goes === undefined ? null : { x: (goes.x + ROOM) / (1000 + 2 * ROOM) - 0.5, y: (goes.y + ROOM) / (HIGH + 2 * ROOM) - 0.5 },
+  };
+}
+const ROOM = 76;
 
 /** A few drawings a frame: none is long, and all are done in a third of a second. */
 function inTurn(jobs: (() => void)[], each: number): () => void {

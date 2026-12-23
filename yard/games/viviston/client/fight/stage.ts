@@ -25,7 +25,7 @@ import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
 import { fine, fromUnder, hidden, inRing, noted as notes } from "./finger.ts";
 import { C, type Face, NAMES, NAMES_PHONE, SMALL, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, under, write } from "./ink.ts";
-import { city, ray } from "./city.ts";
+import { city, ray, type Town } from "./city.ts";
 import { type Grasp, grasp, sized } from "./grasp.ts";
 import { Clasps } from "./clasps.ts";
 import { Flights, type Hit } from "./flights.ts";
@@ -103,6 +103,8 @@ export type Options = {
   readonly say: Voice;
   /** The picture of Viviston, where there is one. */
   readonly city?: string | null;
+  /** The painted city itself, so many dots wide and with so many lights, where the look has it. */
+  readonly town?: (wide: number, lights: number) => Town;
   readonly calm: boolean;
   /** Whether she wants the turns quick: then nothing in them takes longer for its order. */
   readonly brief?: () => boolean;
@@ -2367,8 +2369,10 @@ export class Stage {
     const since = this.opened === null ? null : this.now - this.opened;
     if (!this.watches(v)) return;
     const pic = this.vista !== null && this.vista.complete && this.vista.naturalWidth > 0 ? this.vista : null;
-    city(t, this.window, this.z, v.lights ?? 0, guns, open || dark - v.turn > 1 ? null : Math.max(0, dark - v.turn), this.now, pic, this.o.calm, since === null ? 0 : this.o.calm ? 0.7 : Math.min(1, since / 0.9) * (0.45 + 0.55 / (1 + Math.max(0, since - 5) ** 2)));
+    city(t, this.window, this.z, v.lights ?? 0, guns, open || dark - v.turn > 1 ? null : Math.max(0, dark - v.turn), this.now, pic, this.o.calm, since === null ? 0 : this.o.calm ? 0.7 : Math.min(1, since / 0.9) * (0.45 + 0.55 / (1 + Math.max(0, since - 5) ** 2)), this.town(v.lights ?? 0));
   }
+  private built: { readonly key: string; readonly town: Town } | null = null;
+  private town(lights: number): Town | null { const { town } = this.o, wide = Math.ceil(220 * this.z * this.dots), key = `${wide} ${lights}`; if (town === undefined) return null; if (this.built?.key !== key) this.built = { key, town: town(wide, lights) }; return this.built.town; }
   /** Who is left, `n`: the act it is told of, `ms`: when, in the time of the playing act. */
   private left: { readonly n: number; readonly says: string; readonly ms: number; from: number | null; at: Plate | null } | null = null;
   private tells(s: Shown, before: Fight, after: Fight): void {
