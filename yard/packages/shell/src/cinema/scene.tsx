@@ -1,12 +1,17 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
+import { lived } from "../app/held.ts";
 import type { Rect, StageScene } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
 import type { Act, Told } from "../stage/director.ts";
+import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
+import { type Easel, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
+import { paintedTexture } from "./painted-texture.ts";
+import { holdShaders } from "./shaders.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
@@ -122,17 +127,15 @@ export function release(group: THREE.Object3D) {
 }
 
 function glow() {
-  const image = document.createElement("canvas");
-  image.width = image.height = 128;
-  const ctx = image.getContext("2d")!;
-  const gradient = ctx.createRadialGradient(64,64,0,64,64,64);
-  gradient.addColorStop(0,"white");
-  gradient.addColorStop(.14,"#ffffff88");
-  gradient.addColorStop(.52,"#ffffff23");
-  gradient.addColorStop(1,"#ffffff00");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0,0,128,128);
-  return new THREE.CanvasTexture(image);
+  return paintedTexture(128,128,ctx => {
+    const gradient = ctx.createRadialGradient(64,64,0,64,64,64);
+    gradient.addColorStop(0,"white");
+    gradient.addColorStop(.14,"#ffffff88");
+    gradient.addColorStop(.52,"#ffffff23");
+    gradient.addColorStop(1,"#ffffff00");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,128,128);
+  });
 }
 
 /** Light added over a picture the canvas stands on: the alpha is left alone, so what is under it is lit, not covered. */
@@ -162,7 +165,8 @@ export function mover(model: Cast) {
     root.scale.copy(built.size);
     const [inAcross,inUp] = model.animate(time,attack,hit,act,told) ?? [0,0];
     const across = root.position.x - built.at.x + inAcross, up = root.position.y + inUp;
-    if ((act?.began ?? null) !== began) {
+    // More of a way home than it had is a move that began and ended between two frames: it was never seen anywhere else.
+    if ((act?.began ?? null) !== began || away > was) {
       began = act?.began ?? null;
       left.across = drawn.across - across;
       left.up = drawn.up - up;
@@ -312,11 +316,9 @@ export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
   scene.add(new THREE.HemisphereLight(0xb9dfff,0x65426a,1.15),rim,key);
 }
 
-export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
-  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true || style.front !== undefined, powerPreference:"high-performance"});
-  renderer.autoClear = false;
-  // See-through for the sake of `front` alone: over what it is cleared to it looks as it does with no way through.
-  if (style.over !== true && style.front !== undefined) canvas.style.background = renderer.getClearColor(new THREE.Color()).getStyle();
+/** A place and those in it, drawn on a canvas of its own, or on one that outlives it (`Easel`): that one is as it was when this is gone, but for the shaders, which stay linked. */
+export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:string, title=false) {
+  const {canvas,renderer} = "renderer" in on ? on : easel(on,style);
   const sky = new THREE.Scene();
   const scenery = style.makeWorld(backdrop,title);
   sky.add(scenery.root);
@@ -491,6 +493,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
     drawFaint(renderer,actors,camera,[...cast.values()].filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha})));
+    holdShaders(renderer);
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
@@ -508,7 +511,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     actors, destroy() {
     release(actors);
     release(sky);
-    renderer.dispose();
+    if (on === canvas) renderer.dispose();
   }};
 }
 
@@ -556,15 +559,15 @@ export function makeTitle(style:Cinema) {
       };
     };
     let pressed:number | null = null;
-    const eye = lookout(performance.now());
+    const eye = lookout(lived(performance.now()));
     const leave = sees === undefined ? undefined : watchSomebody({
-      comes: () => eye.comes(performance.now()),
-      stirs: () => eye.stirs(performance.now()),
+      comes: () => eye.comes(lived(performance.now())),
+      stirs: () => eye.stirs(lived(performance.now())),
       press: (x,y,on) => {
         // Only where nothing of the page is under it: what the picture lies in, and no control, card or window over it.
         if (pressed !== null || !on.contains(canvas)) return;
         const at = fromHim(x,y);
-        if (Math.hypot(at.x/.5,at.y/.52) <= 1) pressed = performance.now();
+        if (Math.hypot(at.x/.5,at.y/.52) <= 1) pressed = lived(performance.now());
       },
     });
     let drawn = 0, points = 0, free = 1, blown = false, knock = 0, knocks = false, wheel = {x:0,y:0};
@@ -609,8 +612,9 @@ export function makeTitle(style:Cinema) {
       hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
       scene.draw(time,.35*close.knock);
     };
-    let previous = performance.now();
-    function tick(ms:number) {
+    let previous = lived(performance.now());
+    function tick(at:number) {
+      const ms = lived(at);
       // Nobody can have touched him before he stood there: a slow machine is seconds at its first picture.
       if (opened === null) { opened = ms; eye.stirs(ms); }
       if (ms - previous >= 32) { draw(ms); previous = ms; }
@@ -619,9 +623,11 @@ export function makeTitle(style:Cinema) {
     draw(previous);
     if (!still) frame = requestAnimationFrame(tick);
     redraw.current = () => draw(previous);
+    // A still one is drawn once, so nothing else would draw it again.
+    const graphics = graphicsOf(canvas,{now:() => performance.now()},redraw.current);
     const resize = new ResizeObserver(() => draw(previous));
     resize.observe(canvas);
-    return () => { cancelAnimationFrame(frame); leave?.(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); for (const a of under?.getAnimations() ?? []) a.play(); };
+    return () => { cancelAnimationFrame(frame); leave?.(); graphics.stop(); resize.disconnect(); redraw.current = () => {}; scene.destroy(); for (const a of under?.getAnimations() ?? []) a.play(); };
   },[still]);
   // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
   useLayoutEffect(() => { redraw.current(); },[fit.current.scale,fit.current.form]);

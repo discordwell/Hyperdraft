@@ -77,7 +77,7 @@ The pool is as large as its jobs.
 
 - **Before the difficulty is set, the turn without end is looked for:** a small deck, and all that gives an act, a card or energy back.
   He found Only Skating's in one run. Such a turn pays less each time round, or its halves are met far apart. `pnpm yard heads --game X`
-  prints what it finds first, in one minute (`pnpm sim:loops --game X` alone).
+  prints what it finds first, in one minute (`pnpm sim:loops --game X` alone; `--variant NAME` under one of its deals).
 - **Then two test players, from the first table on:** one takes what looks best, as a newcomer does, and one knows what things are worth.
   `pnpm yard heads --game X` says how far each gets on Hard, in about two minutes more. The first sets Act 1, with strangers; the second
   sets the last act. A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
@@ -114,7 +114,8 @@ The pool is as large as its jobs.
 **Nobody is given the story to write.** A game begins with names, rules, costs and choices, and no other line.
 
 - It may have up to five story pictures: the opening, the end of each act, the ending. Each is painted whole, and clear with the words covered.
-- A line is added only where a fresh player did not understand something and no picture can show it.
+- A line is added only where no picture can show it, and never because somebody new had to point at a thing to know it: a page is made for the
+  tenth hour and not for the first. The icon and its explanation are made better instead ([BAR.md](BAR.md), **words** and **explanation**).
 - A first gift, a shop or a rest is a place, not a person.
 
 ## 6. Finished

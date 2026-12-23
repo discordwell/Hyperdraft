@@ -42,12 +42,14 @@ import { nameOf } from "./pages/entry.tsx";
 import { usePace } from "./pages/goes.tsx";
 import { rulesOf, useMeanings } from "./pages/meaning.tsx";
 import { ALL, aimed as aimedAt, alone, did, dry, laid, meant, named, spoken, usePasses, would } from "./stage/castnow.ts";
+import { wouldWear } from "./stage/worth.ts";
 import { quiet } from "./stage/quiet.ts";
 import type { Over } from "./overhead.ts";
 import { GAP as BESIDE, MISSES, SAYS, SWELLS, boxOf, overHeads } from "./overhead.ts";
-import { groundOf } from "./stage/scene.ts";
+import { HurdleSays } from "./stage/Hurdle.tsx";
+import { groundOf, hurdleIn } from "./stage/scene.ts";
 import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
-import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, useMeasure } from "./hand/Entry.tsx";
+import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, sumOf, useMeasure } from "./hand/Entry.tsx";
 import type { Form, Measure } from "./hand/lay.ts";
 import { layEntries, lifted, slipLies } from "./hand/lay.ts";
 import { INK } from "./inks.ts";
@@ -57,6 +59,8 @@ import { SUIT } from "./stage/suit.ts";
 import { Tags, tagsTo } from "./tags.tsx";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
+import { givesFood } from "../mechanics/moult.ts";
+import { game } from "../content/index.ts";
 import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import type { Climb } from "./stage/Moult.tsx";
@@ -228,7 +232,7 @@ const AtOnce = (props: { readonly n: number; readonly style: CSSProperties }) =>
 function PlaySays(props: { readonly answer: number | undefined; /** What it does of itself, hit; and from its middle to the page's edge, which the words do not go over. */ readonly heeds: string | undefined; readonly room: number; readonly hp: number; readonly after: number; /** Each blow of it, where there is more than one. */ readonly blows: Blows | undefined; readonly instead: ReactNode; /** It would do more, and that is all it takes there (Loy in the open). */ readonly least: boolean; readonly x: number; readonly y: number }) {
   const b = props.blows, short = useForm() === "phone";
   return (
-    <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
+    <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {props.instead ?? (props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>)}
       {/* On a phone as the card itself says it: three foes' answers stand side by side there. */}
       {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: short ? 6 : 9 }}>{short ? `${b.times}×${b.n}` : `${b.n}, ${b.times === 2 ? "twice" : `${b.times} times`}`}</span>}
@@ -244,7 +248,7 @@ function HerSays(props: { readonly took: Took; readonly hp: number; readonly she
   const { took, hp, shell, at: { feet, plate }, phone } = props;
   if (took.health <= 0 && took.shell <= 0) return null;
   return (
-    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + plate.w - 2, top: plate.y + 50, transform: "translate(-100%, 0)", fontSize: 16 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)", fontSize: "var(--fs-lg)" }), padding: phone ? "3px 7px" : "2px 10px", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
+    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + plate.w - 2, top: plate.y + 50, transform: "translate(-100%, 0)", fontSize: 16 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)", fontSize: "var(--fs-lg)" }), padding: phone ? "3px 7px" : "2px 10px", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {took.health > 0 ? <>{hp} &rarr; {Math.max(0, hp - took.health)}</> : <Lost from={shell} to={Math.max(0, shell - took.shell)} />}
     </span>
   );
@@ -380,8 +384,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hardens = useSyncExternalStore(dry.subscribe, dry.get, dry.get);
   const signed = useSyncExternalStore(meant.subscribe, meant.get, meant.get);
   // The Shell the card pointed at would leave her in: her body and the bar show it.
-  const pointed = heldUid ?? read, plays = pointed === null || m.shown !== null ? undefined : m.legal.find((x) => x.action.t === "play" && (x.action.card as unknown as number) === pointed), worn = encounterOf(m.obs)?.block ?? 0;
-  const wears = plays === undefined ? undefined : (m.obs as Tried | null)?.wears?.[plays.key as string], adds = wears === undefined || wears <= worn ? null : wears, most = viewOf(encounterOf(m.obs) ?? {})?.holds ?? 30;
+  const adds = wouldWear(m, heldUid ?? read), most = viewOf(encounterOf(m.obs) ?? {})?.holds ?? 30;
   useEffect(() => {
     would.set(adds === null ? null : adds / Math.max(1, most));
     return () => would.set(null);
@@ -415,7 +418,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
   const held = dealt!;
-  const hero = placed(HERO);
+  const hero = placed(HERO), hurdle = hurdleIn(l, shell, v?.block ?? enc.block);
   // A choice from the hand the engine waits on (a card to put on top, to stuff in): the hand's cards are marked for it.
   const choice: Question | null = enc.pending !== null && pending !== null && enc.pending.choice !== "scryPlace" ? { choice: enc.pending.choice, remaining: enc.pending.remaining, done: m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null } : null;
   const keyFor = (uid: number): ActionKey | null => m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === uid)?.key ?? null;
@@ -444,7 +447,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A hand that is being dealt stands from its first card on as it will with its last.
   const known = (places === stands ? held.hand : whole).map((h) => faceOf(h as Parameters<typeof faceOf>[0])), faces = places.map((u) => known.find((f) => f.uid === u));
   const needs: Needs = (h) => faces.map((f) => (f === undefined ? 0 : phoneNeeds(f, h, letters)));
-  const written = phone ? { whole: false, at: phoneSpots(places.length, l.hand, needs).map((spot) => ({ spot, as: { form: "phone" } as const })) } : layEntries(faces.map((f) => f && { title: nameOf(f), text: f.text }), l.hand.w, l.hand.h, letters);
+  const written = phone ? { whole: false, at: phoneSpots(places.length, l.hand, needs).map((spot) => ({ spot, as: { form: "phone" } as const })) } : layEntries(faces.map((f) => f && { title: nameOf(f), text: f.text, sum: sumOf(f) }), l.hand.w, l.hand.h, letters);
   const entries = written.at.filter((_, i) => places[i] !== null), spots = entries.map((e) => e.spot);
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.
@@ -465,6 +468,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const mine: PlateModel = { ...heroPlate(o, then ?? enc, then === null ? v : null, hp, ends), ...(shell === null ? {} : { block: 0 }) };
   /** What is coming would kill her: every hit's label says so. */
   const deadly = ends?.dies === "yes";
+  const feeding = ((h) => h !== undefined && givesFood(game.content.cards[h.card]))(held.hand.find((h) => h.uid === heldUid));
   const tries = asked.tries, strikes = held.hand.find((h) => h.uid === heldUid)?.type === "attack";
   // What comes down on her is the same wherever she aims it, or it is not told until she does.
   const comes = (aimed === undefined ? heldWays : [aimed]).map((w) => asked.hers?.[w.key as string]), hers = comes.every((c) => c?.health === comes[0]?.health && c?.shell === comes[0]?.shell) ? comes[0] : undefined;
@@ -540,7 +544,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Tags faces={enc.habits.map((h) => faceOf(h))} most={shell?.most ?? null} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
       {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
-      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} climb={{ then: climb, hit: atMoult(o, enemies), ends: ((now, after) => (now === null || after === null ? null : { now, after }))(endsOf(null), endsOf([MOULT_KEY as ActionKey])) }} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
+      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={{ then: climb, hit: atMoult(o, enemies), ends: ((now, after) => (now === null || after === null ? null : { now, after }))(endsOf(null), endsOf([MOULT_KEY as ActionKey])) }} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
+      {hurdle !== null && <HurdleSays at={hurdle} held={heldUid !== null} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger")} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
       {enemies.map((e) => {
         if (climbs(e)) return null;
@@ -564,6 +569,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           const instead = asked.breaks?.[w.key as string]?.includes(e.uid) === true ? "This shell breaks" : after !== was.hp || !strikes ? undefined : shellLeft < was.block ? <Lost from={was.block} to={shellLeft} /> : asked.instead?.[e.uid];
           return after === undefined || (after === was.hp && instead === undefined) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? [] : [<PlaySays key={w.key as string} answer={asked.answers?.[w.key as string]?.[e.uid]} heeds={((x) => (x?.foe === e.uid ? x.says : undefined))(asked.heeds?.[w.key as string])} room={l.window.x + l.window.w - f.feet.x - 8} instead={instead} least={beasts?.floors[e.uid] === after} hp={plate.hp} after={after} blows={asked.blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />];
         });
+        // One that ate last turn takes nothing of what this card gives: its sign says so before the card is let go (2026-12-23).
+        if (feeding && (e.traits ?? []).some((t) => t.id === "sated")) plays.push(<PlaySays key="sated" answer={undefined} heeds={undefined} room={0} instead={<Glyph name="sated" size={phone ? 24 : 30} />} least={false} hp={plate.hp} after={plate.hp} blows={undefined} x={f.feet.x} y={f.plate.y - 44} />);
         // Of a card that does nothing to it, or of the moult.
         const atOnce = about === undefined ? undefined : asked.answers?.[about]?.[e.uid];
         return (

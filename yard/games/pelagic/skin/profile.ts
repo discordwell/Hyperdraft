@@ -5,7 +5,7 @@ import { isSchool } from './benthos.ts'
 import { model, type Animal } from './figures.ts'
 import { hers, outline, p, sequence, type Act } from './palette.ts'
 import { rig, sample, type Motion } from './poses.ts'
-import { Joint, lashOf, type Cup, type Knot, type V, type XY } from './sculpt.ts'
+import { Joint, WAN, lashOf, type Cup, type Knot, type V, type XY } from './sculpt.ts'
 
 type Part = {
   path: T.Vector3[], oval?: boolean, bent?: true, color: string, finish: number, belly?: string | undefined, depth: number
@@ -79,6 +79,26 @@ export class FlatJoint extends Joint {
   override lid(color: string, r: number, _finish: number, _belly: string, lash: string) {
     this.oval(tint(color, lash, .16), 0, 0, 0, r * 1.05, r, r, 0, 1)
     this.tube(lash, lashOf(r).map(([x, y, , w]): Knot => [x, y, 0, 1.5 * w]), 1)
+  }
+  private whole: readonly Part[] | null = null
+  override lies(over: number, tip: number, wan: number) {
+    if (!this.whole && !over && !tip && !wan) return
+    const { bent } = this, whole = this.whole ??= this.parts.map(part => ({ ...part, path: part.path.map(v => v.clone()) }))
+    const upon = new Map<Part, Part>(), faded = (c: string, k: number) => tint(c,WAN.color,k), end = Math.max(wan,WAN.most)
+    this.parts = whole.flatMap(part => {
+      const laid = part.path.map(v => { const q = bent?.at(v); return { v: q && over ? v.clone().lerp(q.v,over) : v.clone(), k: q ? 1+(q.k-1)*over : 1, along: q?.along ?? 0 } })
+      const on = part.upon && upon.get(part.upon), pale = (i: number) => tip > 0 && laid[i]!.along > 1-tip
+      /** Those of its points that `keep` says, in the colour of what is pale or of what is not. */
+      const some = (k: number, keep: (i: number) => boolean, over?: Part): Part => {
+        const at = laid.flatMap((_, i) => keep(i) ? [i] : [])
+        return { ...part, path: at.map(i => laid[i]!.v), color: faded(part.color,k), ...(part.belly ? { belly: faded(part.belly,k) } : {}), ...(part.cups ? { cups: at.map(i => part.cups![i]!*laid[i]!.k) } : {}), ...(over ? { upon: over } : {}) }
+      }
+      const all = tip >= 1 ? some(end,() => true,on) : some(wan,i => !part.cups || !pale(i),on)
+      upon.set(part,all)
+      // Its pale end lies over it: of its outline what is past there on both of its sides, and of its cups the last ones.
+      const last = tip >= 1 || !bent || part.oval ? [] : laid.filter((_, i) => pale(i))
+      return last.length > (part.cups ? 0 : 5) ? [all, some(end,pale,on ?? all)] : [all]
+    })
   }
   override deform(map: (x: number, y: number, z: number) => V) {
     for (const part of this.parts) {
@@ -346,6 +366,8 @@ const ONE = .5
 export function limbs(id: Animal, act: Act, held: Held, moments: readonly Partial<Motion>[]): readonly Limb[] | null {
   if (isSchool(id)) return null
   const it = built(id, act, false, held), art = profile(id, act, false, held)
+  // What of it is curled up is so before it is measured.
+  it.r.hold({ ...sample('idle', 0), ...held })
   const flat = (v: T.Vector3): XY => [(v.x-art.x)*art.scale,(art.y-v.y)*art.scale]
   const own = new Map<FlatJoint, T.Vector3[]>()
   it.root.traverse(j => { if (j instanceof FlatJoint) own.set(j, j.parts.flatMap(part => part.path.map(v => v.clone()))) })

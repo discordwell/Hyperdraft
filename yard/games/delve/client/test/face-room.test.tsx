@@ -97,10 +97,10 @@ describe("a raised card of the hand", () => {
         // With her Rise a card that hits says so in a sentence more.
         const rest = /[Hh]its? /.test([c.first, ...c.rest].join(" ")) ? [...c.rest, "Each hit does 10 more."] : c.rest, text = rest.join("\n");
         const up = n >> 1, place = slots[up]!, full = handFull(place), wide = raisedWidth({ ...c, text }, place), stand = handStands(slots, up, l.hand.w, undefined, wide)[up]!;
-        const k = (place.w / full.w) * stand.k, at = shared({ ...c, rest }, { w: wide, h: full.h });
+        const k = (place.w / full.w) * stand.k, at = shared({ ...c, rest }, { w: stand.wide, h: full.h });
         if (at.px * k * b.box.scale < least - 0.06 || at.past > 0 || at.lines < rest.length) small.push(`${c.k} ${c.tier} in ${n}: ${at.px * k * b.box.scale}, ${at.past} past`);
-        if (wide > full.w) wider.add(c.k);
-        expect(place.x + stand.by.x >= -1 && place.x + stand.by.x + wide * k <= l.hand.w + 1, `${c.k} in a hand of ${n}`).toBe(true);
+        if (stand.wide > full.w) wider.add(c.k);
+        expect(place.x + stand.by.x >= -1 && place.x + stand.by.x + stand.wide * k <= l.hand.w + 1, `${c.k} in a hand of ${n}`).toBe(true);
         expect(stand.k, `${c.k} is no taller`).toBe(HAND_RAISES);
       }
     }

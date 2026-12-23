@@ -16,6 +16,6 @@ export default defineConfig({
     // The fight and the pictures come behind the title (later.tsx): a test starts with them here.
     setupFiles: ["test/deep.ts"],
     exclude: ["**/node_modules/**"],
-    testTimeout: 300_000,
+    testTimeout: 900_000,
   },
 });

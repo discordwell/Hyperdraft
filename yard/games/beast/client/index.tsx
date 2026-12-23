@@ -81,6 +81,7 @@ const escape = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * that stay. Read from the cards' words, so a card is said by its name as it stands. The shell marks a keyword in any
  * case (ui/card/keywords.ts), so a name that other words say in lower case as plain words is left out: Put Up Bars
  * was, while Squeeze In said "Put up bars equal to the push" (it says "as many bars as" now, mechanics/cage/words.ts).
+ * Only the words that hold a name's letters are read for it: all of them for each name was half of the script's own start (2026-12-23).
  */
 function namedCards(): Record<string, string> {
   const at = { game, combat: null };
@@ -88,9 +89,9 @@ function namedCards(): Record<string, string> {
   const texts = [
     ...cards.flatMap((d) => Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ name: d.name, text: cardTextAt(at, d, tier) }))),
     ...Object.values(game.content.relics).map((d) => ({ name: d.name, text: relicText(at, d) })),
-  ];
+  ].map((x) => ({ ...x, plain: x.text.toLowerCase() }));
   const named = cards.filter((d) => {
-    const others = texts.filter((x) => x.name !== d.name).map((x) => x.text);
+    const name = d.name.toLowerCase(), others = texts.filter((x) => x.name !== d.name && x.plain.includes(name)).map((x) => x.text);
     const said = (flags: string) => others.flatMap((t) => [...t.matchAll(new RegExp(`(?<![\\w-])${escape(d.name)}s?(?![\\w-])`, flags))].map((m) => m[0]));
     const exact = said("g");
     return exact.length > 0 && said("gi").length === exact.length;
@@ -120,13 +121,13 @@ export const words: GameWords = {
   block: { word: "Block", line: BLOCK_LINE },
   keywords: {
     ...namedCards(),
-    Frighten: "Gives it that much Fright. The moment a thing's Fright reaches its nerve, it runs into the cage.",
-    Fright: "What fills a thing's nerve. Once it reaches the nerve, the thing runs into the cage, and every point past it is panic.",
-    nerve: "How much Fright a thing takes before it runs into the cage. The bar under it fills with its Fright.",
-    panic: "Fright past a thing's nerve. Each point of it makes the thing push the bars 1 harder. Calming the cage takes it off: all of it, unless the card says how much stays.",
-    push: "How hard what is in the cage pushes on the bars: each thing's own push, and its panic.",
+    Frighten: "Gives it that much Fright. The moment it breaks, it runs into the cage.",
+    Fright: "How scared a thing is. It breaks at the number beside it and runs into the cage, and every point past that is extra push.",
+    // As asked, 2026-12-23: what fills on a thing is its Fright, and what it is past its number is said as what it does.
+    "extra push": "Fright past what a thing breaks at. Each point of it makes the thing push the bars 1 harder. Calming the cage takes it off: all of it, unless the card says how much stays.",
+    push: "How hard what is in the cage pushes on the bars: each thing's own push, and its extra push.",
     bar: `What the cage holds with. As your turn ends with something in the cage, the door shuts on it if the bars cover the push, and the cell takes every bar, or only those it needs where a card or trophy says so. If they're short, you hold the door for ${cage.doorPrice} health for each bar short, or the cage bursts, and what gets out breaks a bar for each point it hits before any of it reaches you.`,
-    cage: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve. No card can aim at a thing in it, but every Loud card still reaches it.",
+    cage: "The open cage in the room. A thing runs into it the moment it breaks. No card can aim at a thing in it, but every Loud card still reaches it.",
     door: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands open.",
     cell: `Where a shut door puts what was in the cage, out of the fight. When you win the fight, each cell pays prize money: ${cellPay({ heads: 1, classes: [] }, false)} for a cell of one, ${cellPay({ heads: 2, classes: [] }, false)} for two, ${cellPay({ heads: 3, classes: [] }, false)} for three.`,
     loose: "In the room: not in the cage and not shut in a cell.",
@@ -199,6 +200,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // An aimed card is dragged onto a loose thing, any other card onto the stage; each end of the turn is its own control,
   // and every other action is clicked (gestures.tsx).
   gestures,
+  // The cards beside the one that is up go aside by the hand's own row (fight.tsx).
+  handMoves: { way: 0 },
   frames,
   facts,
   // The game's sound (audio.ts; L47, LN202): its synthesized effects, a bed under every page, and the rules that choose them.

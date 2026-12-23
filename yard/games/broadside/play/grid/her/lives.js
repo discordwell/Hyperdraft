@@ -13,7 +13,8 @@ export const FEW = 3, EACH = 0.085
 const WALLS = [120, 46, 20, -50, -76, -146], SHUT = 0.42, NEXT = 0.11, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), tile = new T.Matrix4(), ink = new T.Color()
 let lamps
 
-export function begin(space) { lamps = bars(260); space.scene.add(lamps) }
+const MOST = 480
+export function begin(space) { lamps = bars(MOST); space.scene.add(lamps) }
 /** What stands on another stage with them */
 export const stays = () => [lamps]
 /** how many marks are left, and of how many: whoever shows a ship says how many it has (whole, ../board/scene.js) */
@@ -21,11 +22,11 @@ export const left = (p) => (p.whole ? Math.max(0, Math.round((1 - p.at0.hurt) * 
 const few = (p) => { const n = left(p); return n !== null && n <= FEW && p.whole > FEW * 2 }
 
 /** how high the ship is over each of these places on its middle line, or none where one sees through it */
-export function ridge(geo, xs) {
+export function ridge(geo, xs, z = 0.1) {
   const a = geo.attributes.position, ix = geo.index, n = ix ? ix.count : a.count, at = (i) => (ix ? ix.getX(i) : i), top = xs.map(() => -1e3)
   for (let i = 0; i < n; i += 3) {
-    const [p, q, r] = [at(i), at(i + 1), at(i + 2)], [ax, bx, cx] = [a.getX(p), a.getX(q), a.getX(r)], [az, bz, cz] = [a.getZ(p), a.getZ(q), a.getZ(r)]; if (Math.min(az, bz, cz) > 0.1 || Math.max(az, bz, cz) < 0.1) continue; const lo = Math.min(ax, bx, cx), hi = Math.max(ax, bx, cx), area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az); if (Math.abs(area) < 1e-6) continue
-    xs.forEach((x, k) => { if (x < lo || x > hi) return; const u = ((x - ax) * (cz - az) - (cx - ax) * (0.1 - az)) / area, v = ((bx - ax) * (0.1 - az) - (x - ax) * (bz - az)) / area; if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) top[k] = Math.max(top[k], a.getY(p) + u * (a.getY(q) - a.getY(p)) + v * (a.getY(r) - a.getY(p))) })
+    const [p, q, r] = [at(i), at(i + 1), at(i + 2)], [ax, bx, cx] = [a.getX(p), a.getX(q), a.getX(r)], [az, bz, cz] = [a.getZ(p), a.getZ(q), a.getZ(r)]; if (Math.min(az, bz, cz) > z || Math.max(az, bz, cz) < z) continue; const lo = Math.min(ax, bx, cx), hi = Math.max(ax, bx, cx), area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az); if (Math.abs(area) < 1e-6) continue
+    xs.forEach((x, k) => { if (x < lo || x > hi) return; const u = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / area, v = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / area; if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) top[k] = Math.max(top[k], a.getY(p) + u * (a.getY(q) - a.getY(p)) + v * (a.getY(r) - a.getY(p))) })
   }
   return top
 }
@@ -34,10 +35,20 @@ function rows(p) {
   const key = `${p.hull.geometry.id} ${p.whole}`; if (p.lamps?.key === key) return p.lamps.at
   const n = p.whole, from = -146, step = 264 / n, xs = Array.from({ length: n }, (_, i) => from + step * (i + 0.5)), top = ridge(p.hull.geometry, xs), near = (l, f) => l.map((_, i) => f(...l.slice(Math.max(0, i - 1), i + 2))), real = top.map((y) => (y < 0 ? p.build.deck : y)), sane = near(near(real, Math.max), Math.min) /* none lies in a hole between two that stand higher */; sane[0] = real[0]; sane[n - 1] = real[n - 1]; p.lamps = { key, step, at: xs.map((x, i) => [x, sane[i]]) }; return p.lamps.at
 }
-const bar = (p, x, y, w, h, d, c) => { if (lamps.count >= 260) return; lamps.setMatrixAt(lamps.count, tile.makeScale(w, h, d).setPosition(x, y, 0).premultiply(p.sway.matrixWorld)); lamps.setColorAt(lamps.count++, ink.set(c)) }
+const bar = (p, x, y, w, h, d, c, z = 0) => { if (lamps.count >= MOST) return; lamps.setMatrixAt(lamps.count, tile.makeScale(w, h, d).setPosition(x, y, z).premultiply(p.sway.matrixWorld)); lamps.setColorAt(lamps.count++, ink.set(c)) }
 
+/** The bands that lie across it where its walls are shut for good: [x, z, y], a piece every ACROSS. Each lies where its back is barest near its wall, and goes over what is left there in one line. */
+const ACROSS = 7, ASIDE = [0, -5, 5, -10, 10, -15, 15, -20, 20]
+function bands(p) {
+  if (p.bands) return p.bands; const zs = Array.from({ length: 17 }, (_, i) => (i - 8) * ACROSS), xs = WALLS.flatMap((x) => ASIDE.map((d) => x + d)), tops = zs.map((z) => ridge(p.hull.geometry, xs, z + 0.1))
+  return (p.bands = WALLS.map((_, k) => { const high = (i) => tops.reduce((n, t) => n + Math.max(0, t[i]), 0) / tops.length, i = ASIDE.map((_, j) => k * ASIDE.length + j).reduce((a, b) => (high(b) < high(a) - 1 ? b : a)); return zs.map((z, j) => [xs[i], z, tops[j][i] > 0 ? Math.max(...[j - 1, j, j + 1].map((q) => tops[q]?.[i] ?? 0)) : 0]).filter(([, , y]) => y > 0) }))
+}
+/** Its bulkheads are shut, and stay so: whoever has them as a part. now: they shut as one looks, from the bow to the stern, each with its blow; else they are shut already. soon: he will have them, and where they lie is found before the match begins and not in the turn.
+ *  (The lead, 23 December 2026: on turn five The Other One changed, and nothing but a word and a line on his bar said so.) */
+export function walled(p, is, now = false, soon = is) { if (soon) bands(p); if (!!p.walled === is) return; p.walled = is; p.shuts = null; if (is && now) shut(p, 0.1) }
+function shut(p, after) { p.walls = after; for (let k = 0; k < WALLS.length; k++) shown(after + NEXT * k + SHUT * 0.8, () => voice.bulkhead(k, WALLS.length, p.kind !== 'her')) }
 /** A blow has landed: did it take the ship among its last three? was: how many it had */
-export function struck(p, was, x) { if (was > FEW && few(p) && left(p) > 0) { p.shuts = null; p.walls = 0.42; for (let k = 0; k < WALLS.length; k++) shown(p.walls + NEXT * k + SHUT * 0.8, () => voice.bulkhead(k, WALLS.length, p.kind !== 'her')) } }
+export function struck(p, was, x) { if (!p.walled && was > FEW && few(p) && left(p) > 0) { p.shuts = null; shut(p, 0.42) } }
 /** what of engine i still burns: 1 all of it. of: how many there are; they are counted from the side of the wound */
 export function engine(p, i, clock) {
   if (!few(p)) return 1; const n = left(p), dead = Math.min(FEW + 1 - n, p.build.engines.length - 1) /* one is left as long as the ship is */, order = p.build.engines.map(([, , z], k) => [z * (p.leans || 1), k]).sort((a, b) => b[0] - a[0]).findIndex(([, k]) => k === i), u = p.since == null ? 9 : clock - p.since
@@ -63,7 +74,8 @@ export function frame(ships, clock, light) {
     })
     if (dies && clock - p.stall > 1.2) p.shown = 0
     if (p.walls != null) { p.shuts = clock + p.walls; p.walls = null }
-    if (p.shuts != null) { WALLS.forEach((x, k) => { const u = (clock - p.shuts - NEXT * k) / SHUT; if (u <= 0 || u >= 1.25) return; const half = 62 * (1 - smooth(0.15, 1, u)), y = Math.max(...at.filter(([a]) => Math.abs(a - x) < 30).map((q) => q[1]), p.build.deck) + 5, pt = (z) => p.sway.localToWorld(V(x, y, z)); if (half > 1) light.streak(pt(half), pt(-half), 5.5, INK.lamp, 1, 1); if (u > 0.85) light.glow(pt(0), 15.9, INK.fire, 1 - (u - 0.85) / 0.4) }); if (clock - p.shuts > 3) p.shuts = null }
+    if (p.walled && !dies && !(p.end && !p.hull.visible)) for (const [k, band] of bands(p).entries()) if (p.shuts == null || clock - p.shuts - NEXT * k >= SHUT) for (const [x, z, y] of band) { bar(p, x, y + 1, 11, 3, ACROSS + 0.4, INK.space, z); bar(p, x, y + 2.6, 6.4, 1.6, ACROSS + 0.4, p.side === 'you' ? INK.hersMark : INK.foeMark, z) }
+    if (p.shuts != null) { WALLS.forEach((wall, k) => { const x = (p.walled && bands(p)[k][0]?.[0]) ?? wall; const u = (clock - p.shuts - NEXT * k) / SHUT; if (u <= 0 || u >= 1.25) return; const half = 62 * (1 - smooth(0.15, 1, u)), y = Math.max(...at.filter(([a]) => Math.abs(a - x) < 30).map((q) => q[1]), p.build.deck) + 5, pt = (z) => p.sway.localToWorld(V(x, y, z)); if (half > 1) light.streak(pt(half), pt(-half), 5.5, INK.lamp, 1, 1); if (u > 0.85) light.glow(pt(0), 15.9, INK.fire, 1 - (u - 0.85) / 0.4) }); if (clock - p.shuts > 3) p.shuts = null }
   }
   lamps.instanceMatrix.needsUpdate = lamps.instanceColor.needsUpdate = true
 }

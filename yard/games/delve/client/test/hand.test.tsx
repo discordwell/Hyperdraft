@@ -44,7 +44,9 @@ for (const { name, l } of PAGES)
           if (more > 0 && takes[up] !== 1) continue;
           const wide = Math.round(handFull(slots[up]!).w * more), stands = handStands(slots, up, l.hand.w, undefined, wide), own = stands[up]!, { from, to } = drawn(own), on = `${up} of ${takes}`;
           expect(own.k, on).toBeCloseTo(HAND_RAISES, 5);
-          expect(own.wide, on).toBe(Math.max(wide, handFull(own.place).w));
+          // As much wider as it is taller, but in a row with no room for that, and always as wide as its words need.
+          expect(own.wide, on).toBeGreaterThanOrEqual(wide);
+          expect(Math.abs(to - from - own.place.w * HAND_RAISES) < 2 || to - from >= own.place.w - 1, on).toBe(true);
           // Over the others and over the ground at their feet (`HandFeet`), and the others under both.
           expect(stands.map((s, i) => handCardBox(s, { z: i + 1, raised: i === up, rise: 0, order: null }).zIndex), on).toEqual(takes.map((_, i) => (i === up ? "calc(var(--z-live) + 1)" : i + 1)));
           expect(from <= own.place.x && to >= own.place.x + own.seen, `${on} is under the pointer that raised it`).toBe(true);

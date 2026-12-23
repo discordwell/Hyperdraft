@@ -5,14 +5,15 @@
 // and are told as the least and the most: which of the big claws is empty, and whether a grub is among the cards she then draws.
 
 import type { ActionKey, CardUid, EncSim, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, forecastTurn, legalAction, legalActions, redrawPiles, seed, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, forecastTurn, legalAction, legalActions, observe, redrawPiles, seed, step } from "../../../packages/core/src/index.ts";
 import type { BeastData } from "./beasts.ts";
 import { GRUB, biteOf } from "./beasts.ts";
 import type { Beasts } from "./beasts/own.ts";
 import { MOULT } from "./kinds.ts";
+import type { MoultView } from "./moult.ts";
 
-/** Below 0 she ends up with more than she has. `dies`: it kills her, or it may. */
-export type EndCost = { readonly least: number; readonly most: number; readonly dies: "yes" | "maybe" | null };
+/** Below 0 she ends up with more than she has. `dies`: it kills her, or it may. `might`: how much of her Might is gone by then, at the least and at the most, where the foes' turn takes any. */
+export type EndCost = { readonly least: number; readonly most: number; readonly dies: "yes" | "maybe" | null; readonly might?: { readonly least: number; readonly most: number } };
 type Events = readonly LogEntry[];
 type Game = EncSim["game"];
 type Fighting = GameState & { readonly screen: Extract<GameState["screen"], { readonly screen: "encounter" }> };
@@ -20,8 +21,8 @@ type Fighting = GameState & { readonly screen: Extract<GameState["screen"], { re
 /** One of these, she does not know which. */
 export function oneOf(all: readonly EndCost[]): EndCost | null {
   if (all.length === 0) return null;
-  const same = all.every((c) => c.dies === "yes");
-  return { least: Math.min(...all.map((c) => c.least)), most: Math.max(...all.map((c) => c.most)), dies: same ? "yes" : all.some((c) => c.dies !== null) ? "maybe" : null };
+  const same = all.every((c) => c.dies === "yes"), might = all.map((c) => c.might ?? { least: 0, most: 0 }), most = Math.max(...might.map((m) => m.most));
+  return { ...(most > 0 ? { might: { least: Math.min(...might.map((m) => m.least)), most } } : {}), least: Math.min(...all.map((c) => c.least)), most: Math.max(...all.map((c) => c.most)), dies: same ? "yes" : all.some((c) => c.dies !== null) ? "maybe" : null };
 }
 
 const fighting = (state: GameState): state is Fighting => state.screen.screen === "encounter";
@@ -64,11 +65,24 @@ function bitesIn(game: Game, state: Fighting, then: EncSim): readonly [number, n
 export function endCost(game: Game, state: GameState): EndCost | null {
   if (!fighting(state) || state.screen.enc.outcome !== null) return null;
   return oneOf(clawsEither(game, state).map((s): EndCost => {
-    let bites: readonly [number, number] = [0, 0];
-    const f = forecastTurn(simOf(game, s), { after: (es) => { bites = bitesIn(game, s, es); } });
+    let bites: readonly [number, number] = [0, 0], might = 0;
+    const f = forecastTurn(simOf(game, s), {
+      listen: (e, theirs) => { if (theirs && e.e === "status" && e.unit.unit === "player" && e.status === "grit") might -= e.delta; },
+      after: (es) => { bites = bitesIn(game, s, es); },
+    });
     const [least, most] = bites.map((n) => f.lost + n) as [number, number];
-    return { least, most, dies: f.falls || (bites[0] > 0 && least >= s.run.hp) ? "yes" : bites[1] > 0 && most >= s.run.hp ? "maybe" : null };
+    return { ...(might > 0 ? { might: { least: might, most: might } } : {}), least, most, dies: f.falls || (bites[0] > 0 && least >= s.run.hp) ? "yes" : bites[1] > 0 && most >= s.run.hp ? "maybe" : null };
   }));
+}
+
+/** The health a moult will cost her next turn by a foe that sews her up as this one ends (mechanics/beasts/king.ts `sews`), if she ends it now. */
+export function seamAfter(game: Game, state: GameState): number {
+  const copy = cloneState(state);
+  // What she draws then is not hers to know, and has no part in it.
+  redrawPiles(copy, seed(1));
+  const end = legalActions(game, copy).find((l) => l.action.t === "endTurn"), went = end === undefined ? null : step(game, copy, end.action);
+  const then = went?.ok === true ? observe(game, went.state).screen : null;
+  return then?.view === "encounter" ? (then.mech?.[MOULT] as unknown as MoultView).moult.torn ?? 0 : 0;
 }
 
 /** What it costs her to do this and end her turn then: a card, a jar or the moult. What it draws and what she then chooses is not known yet. */
@@ -82,7 +96,7 @@ export function costAfter(game: Game, state: GameState, key: ActionKey): EndCost
   const ways = !drew(now.events) ? [now.state] : [1, 2, 3].flatMap((n) => { const copy = cloneState(state); redrawPiles(copy, seed(n)); const r = went(copy); return r === null ? [] : [r.state]; });
   return oneOf(ways.flatMap((s) => settled(game, s)).flatMap((s): readonly EndCost[] => {
     const lost = state.run.hp - s.run.hp, then = endCost(game, s);
-    return then !== null ? [{ least: lost + then.least, most: lost + then.most, dies: then.dies }] : [{ least: lost, most: lost, dies: s.run.hp <= 0 ? "yes" : null }];
+    return then !== null ? [{ ...then, least: lost + then.least, most: lost + then.most }] : [{ least: lost, most: lost, dies: s.run.hp <= 0 ? "yes" : null }];
   }));
 }
 

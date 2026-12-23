@@ -67,6 +67,7 @@ const PAGE = `
 .m-owed { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; box-sizing: border-box; padding: 0 8px 5px; background: ${INK.flake}; box-shadow: inset 0 0 0 1.5px ${INK.line}; color: ${INK.lobster}; }
 .m-owed b { font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1; color: ${INK.iron}; }
 .m-owed i { position: absolute; left: 8px; right: 8px; bottom: 4px; display: flex; gap: 3px; }
+.m-owed[data-most] b { border-top: 1.5px solid currentcolor; padding-top: 1px; }
 .m-owed s { width: 6px; height: 4px; background: ${INK.iron}; }
 .m-owed[data-foes] { background: ${INK.iron}; box-shadow: none; color: ${INK.horn}; }
 .m-owed[data-foes] b { color: ${INK.flake}; }
@@ -137,7 +138,7 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 .m-told .m-plate[data-placed] > div { flex: 1; min-width: 0; max-width: none; align-items: start; }
 /* The first said is read first, though it stand on the right: the answer begins a clear step lower, and comes a breath later. (The lead, 2026-12-23) */
 .m-told .m-plate[data-placed] p { grid-area: 1 / 1; } .m-told .m-plate[data-placed] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
-.m-told p { line-height: 1.26; text-wrap: pretty; }
+.m-told p { line-height: 1.26; }
 .m-told p b { display: block; color: ${INK.lobster}; font-size: max(14px, .8em); }
 .m-told nav { display: flex; flex: none; align-items: center; gap: calc(22 * var(--u)); margin-left: auto; }
 .m-told nav button, .m-told nav button:hover { display: block; background: none; border: none; box-shadow: none; min-height: 0; padding: calc(8 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u)); color: ${INK.iron}; font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(28 * var(--u))); line-height: 1; text-transform: lowercase; }
@@ -172,6 +173,7 @@ const MAP = `
 .m-map[data-grows] .m-rises { animation: m-rises ${GROWS_MS * 0.8}ms cubic-bezier(.3, .2, .6, 1) backwards; }
 @keyframes m-heaves { from { translate: 0 100%; } }
 .m-ground { overflow: hidden; }
+.m-aside { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .m-aside span { position: absolute; }
 .m-map[data-grows] .m-heaves { animation: m-heaves ${GROWS_MS * 0.5}ms cubic-bezier(.2, .6, .3, 1) backwards; }
 .m-map[data-grows] .m-tree path[pathLength] { animation: m-road ${GROWS_MS * 0.1}ms calc(var(--up) * ${GROWS_MS * 0.72}ms) linear backwards; }
 .m-map[data-grows] .m-tree g[style] { animation: m-comes ${GROWS_MS * 0.1}ms calc(var(--up) * ${GROWS_MS * 0.72}ms + ${GROWS_MS * 0.08}ms) backwards; }
@@ -187,6 +189,8 @@ const MAP = `
 .m-map i { --ink: ${INK.iron}; --on: ${INK.flake}; }
 .m-stop i, .m-ahead li i { display: grid; place-items: center; width: calc(38 * var(--u)); height: calc(38 * var(--u)); box-sizing: border-box; border-radius: 50%; background: var(--on); color: var(--ink); border: calc(2 * var(--u)) solid ${INK.iron}; transition: scale .12s, translate .12s, opacity .14s, background .14s; }
 .m-stop i svg, .m-ahead li i svg { width: 76%; height: 76%; }
+/* The farther up it is, the more of what the map is painted on lies over it, as a hill far off is blue; and the smaller it is. */
+.m-stop i { position: relative; } .m-stop i::after { content: ""; position: absolute; inset: calc(-2.4 * var(--u)); border-radius: 50%; background: var(--ground); opacity: calc(.72 * var(--haze) * var(--quiet)); transition: opacity .14s; } .m-stop:is(:hover, :focus-visible) i::after { opacity: 0; }
 .m-map [data-stop-kind="hard"] i, .m-map [data-kind="hard"] i { --ink: ${INK.flake}; --on: ${INK.umber}; }
 .m-stop[data-stop-kind="hard"] i { width: calc(46 * var(--u)); height: calc(46 * var(--u)); }
 .m-stop[data-off] i { opacity: .42; }
@@ -202,6 +206,8 @@ const MAP = `
 .m-stop[data-mark] i { outline: calc(4 * var(--u)) solid ${INK.horn}; outline-offset: calc(2 * var(--u)); }
 .m-stop:hover i, .m-stop:focus-visible i { scale: 1.16; translate: 0 calc(-4 * var(--u)); }
 .m-stop:focus-visible { outline: none; }
+/* What the climb to it costs, under the stop: on her Climbing Irons all four looked alike (a stranger, 2026-12-23). */
+.m-climb { position: absolute; top: calc(50% + 25 * var(--u)); left: 50%; translate: -50% 0; display: inline-flex; align-items: center; gap: 2px; padding: 0 5px 1px; font-size: max(16px, calc(19 * var(--u))); line-height: 1.15; font-weight: 700; white-space: nowrap; background: var(--chip); color: var(--on-chip); border: 1.5px solid var(--chip-frame); } .m-climb svg { width: .95em; height: .95em; }
 .m-stop:focus-visible i { outline: 3px solid ${INK.iron}; outline-offset: 3px; }
 .m-tells dl { margin: 6px 0 0; } .m-tells dl > div { margin-top: 5px; } .m-tells dt { font-weight: 700; } .m-tells dd { margin: 0; } .m-tells p { margin: 8px 0 0; }
 
@@ -220,19 +226,20 @@ const MAP = `
 
 .m-ahead { position: absolute; left: calc(30 * var(--u)); top: calc(24 * var(--u)); width: calc(272 * var(--u)); pointer-events: none; }
 .m-ahead h1 { font-size: calc(60 * var(--u)); line-height: 1.08; }
-.m-ahead p { margin-top: calc(26 * var(--u)); font-size: calc(22 * var(--u)); }
+.m-ahead p { margin-top: calc(26 * var(--u)); font-size: calc(21 * var(--u)); line-height: 1.2; height: 1.2em; white-space: nowrap; }
 .m-ahead ul { list-style: none; margin: calc(12 * var(--u)) 0 0; padding: 0; border-top: calc(2 * var(--u)) solid ${INK.iron}; }
 .m-ahead li { display: grid; grid-template-columns: calc(52 * var(--u)) 1fr auto; align-items: center; height: calc(56 * var(--u)); border-bottom: 1px solid ${INK.line}; font-size: calc(24 * var(--u)); }
 .m-ahead li i { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .m-ahead li b { font-family: var(--font-display); font-weight: 600; font-size: calc(30 * var(--u)); white-space: nowrap; }
 .m-ahead li[data-none] { opacity: .45; }
 
-.m-map[data-form="phone"] { --s: 30px; }
+.m-map[data-form="phone"] { --s: 30px; } .m-map[data-form="phone"] .m-stop[data-stop-been="next"] { --s: 35px; }
 .m-map[data-form="phone"] .m-stop i { width: var(--s) !important; height: var(--s) !important; border-width: 1.5px; }
 .m-map[data-form="phone"] .m-boss { translate: -50% -50%; width: 124px; height: 84px; }
 .m-map[data-form="phone"] .m-boss b { left: auto; right: 0; top: calc(100% + 5px); translate: none; max-width: 124px; white-space: normal; text-align: right; font-size: 19px; line-height: .95; /* The flight up to him goes under the first letter. */ text-shadow: ${Array.from({ length: 5 }, () => `0 0 3px ${INK.vellum}`).join(", ")}; }
 .m-map[data-form="phone"] .m-ahead { left: auto; right: 14px; top: 6px; width: auto; }
-.m-map[data-form="phone"] .m-ahead h1 { font-size: 16px; }
+.m-map[data-form="phone"] .m-ahead h1 { font-size: 16px; text-align: right; }
+.m-map[data-form="phone"] .m-ahead p { margin-top: 12px; height: auto; font-size: 16px; line-height: 1.15; text-align: right; } .m-map[data-form="phone"] .m-ahead p b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 19px; }
 `;
 
 const OFFERS = `
@@ -254,8 +261,6 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-paid [data-art], .m-paid .m-jar { flex: none; width: calc(58 * var(--u)); height: calc(58 * var(--u)); overflow: hidden; display: inline-grid; place-items: center; }
 .m-paid span { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); }
 /* What a jar found does stands under its name (a blind player, 2026-12-23: "no word on that page what it does"); a phone has no room for it and says it on a tap. */
-.m-paid .m-jar-says { display: grid; align-items: start; gap: calc(2 * var(--u)); font: inherit; font-size: 1em; line-height: 1.12; white-space: normal; } .m-jar-says b { font-weight: 500; white-space: nowrap; } .m-jar-says small { font-size: max(16px, calc(21 * var(--u))); max-width: 25em; text-wrap: balance; }
-[data-form="phone"] .m-jar-says small { display: none; } [data-form="phone"] .m-jar-says b { white-space: normal; text-wrap: balance; }
 .m-paid span:first-child { font-family: var(--font-display); font-weight: 600; font-size: 1.3em; }
 
 

@@ -45,8 +45,6 @@ const MARGIN = 6;
 const WORDED = 78;
 /** How far a card's notches (skin.tsx `Notches`) stand over the right edge of what is in sight of the one before it, and over its own left one. */
 const NOTCHED = { over: 9, own: 2 } as const;
-/** Where cards lie one over another, their words keep clear of the notches. */
-const CLEAR = `[data-hand-card][data-under] [data-card-zone="${ZONE.hand}"] .card-text { margin: 0 ${NOTCHED.over}px 0 ${NOTCHED.own}px; }`;
 /** The first thing a card does with its number on a line of its own, for a strip too narrow for both at the size they are read at. */
 export const stacked = (first: string): string => first.replace(/ (?=[+\u00d7]?\d)|(?<=\d) /, "\n");
 
@@ -67,7 +65,7 @@ const WIDENS = { by: 2, most: 2 } as const;
 /** How much larger than it is laid out a card raised from `place` is drawn. */
 const raisedBy = (place: Pick<Rect, "w" | "h">): number => (place.w / handFull(place).w) * HAND_RAISES;
 
-/** How wide a card is laid out while it is raised: as in the row, or as its words need. */
+/** How wide a raised card has to be laid out for its words: as wide as its place, where that is enough. */
 export function raisedWidth(face: Pick<CardFace, "title" | "rarity" | "first" | "text">, place: Pick<Rect, "w" | "h">): number {
   const full = handFull(place), k = raisedBy(place), says = { title: face.title, rarity: face.rarity, first: face.first ?? "", rest: face.text === "" ? [] : face.text.split("\n") };
   const least = Math.round(raisedWords(place) * 10) / 10;
@@ -75,7 +73,7 @@ export function raisedWidth(face: Pick<CardFace, "title" | "rarity" | "first" | 
     const at = shared(says, { w, h: full.h });
     return Math.round(Math.min(at.px, at.first) * k * 10) / 10 >= least;
   };
-  let w = full.w;
+  let w = Math.ceil(full.w / HAND_RAISES);
   while (!reads(w) && w < full.w * WIDENS.most) w += WIDENS.by;
   return w;
 }
@@ -86,15 +84,18 @@ export type Stand = { readonly place: Rect; readonly seen: number; readonly by: 
 /** From where to where the row may spread; two cards beside a raised one stand no closer than two blocks of the ground. */
 const roomOf = (wide: number) => ({ left: 0, right: wide, tight: BLOCKS_GAP });
 
-/** The row with the card at `up` raised, or none, `wide` px laid out where its words need more than its own width; `room`: how wide the row is; `pointer`: where across it the pointer is that reads the card. */
-export function handStands(spots: readonly Rect[], up: number | null, room: number, pointer?: number, wide = 0): readonly Stand[] {
-  const own = up === null ? undefined : spots[up];
-  const large = own === undefined ? 0 : Math.max(own.w * HAND_RAISES, wide * raisedBy(own));
-  const aside = up === null || own === undefined ? null : goAside(spots, up, large, roomOf(room), pointer, large);
-  return spots.map((place, i) => {
-    const stand = { place, seen: inSight(spots, i), by: { x: aside?.by[i] ?? 0, y: 0 }, k: 1, wide: handFull(place).w };
-    return aside === null || i !== up ? stand : { ...stand, by: { x: aside.x - place.x, y: OUT }, k: HAND_RAISES, wide: Math.max(stand.wide, wide) };
-  });
+/** The least of itself, against what is in sight of it at rest, that a card keeps in sight while another is raised, as far as that one's words allow. */
+const KEEPS = 0.72;
+
+/** The row with the card at `up` raised, or none, laid out `needs` px wide or more for its words; `room`: how wide the row is; `pointer`: where across it the pointer is that reads the card. */
+export function handStands(spots: readonly Rect[], up: number | null, room: number, pointer?: number, needs = 0): readonly Stand[] {
+  const rest = spots.map((place, i): Stand => ({ place, seen: inSight(spots, i), by: { x: 0, y: 0 }, k: 1, wide: handFull(place).w }));
+  const own = up === null ? undefined : rest[up];
+  if (own === undefined) return rest;
+  const k = raisedBy(own.place), least = Math.max(own.place.w, needs * k), others = rest.reduce((n, s, i) => (i === up ? n : n + s.seen * (i === rest.length - 1 ? 1 : KEEPS)), 0);
+  const large = Math.max(least, Math.min(own.place.w * HAND_RAISES, room - others));
+  const aside = goAside(spots, up!, large, roomOf(room), pointer, large);
+  return rest.map((s, i) => (i === up ? { ...s, by: { x: aside.x - s.place.x, y: OUT }, k: HAND_RAISES, wide: Math.round(aside.w / k) } : { ...s, by: { x: aside.by[i]!, y: 0 } }));
 }
 
 /** Whether a card of the row lies so far under the next one that its words would be cut. */
@@ -185,8 +186,8 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
   down.current = props.onDown;
   const lifts = props.onDown !== undefined;
   // One that stands clear of the next in the row, as wide as its words need, comes up as it is; of any other another face comes
-  // up, with no room kept for the next one's notches (`CLEAR`).
-  const other = under || wide > full.w;
+  // up, with no room kept for the next one's notches.
+  const other = under || wide !== full.w;
   // A face that has come up stays on the page, hidden: taken from under the pointer, it would leave no word that the pointer
   // is off the card, whose tooltip then opened as the pointer left the hand.
   const came = useRef(false);
@@ -195,17 +196,19 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
   const face = useMemo(() => {
     const drawn = { face: faced.face, h: full.h, kindWord: false, playable: item.can, selected, onPointerDown: lifts ? (e: PointerEvent<HTMLElement>) => down.current?.(e, uid) : undefined } as const;
     const words = full.w > HAND_WIDEST ? HAND_WORDS : undefined;
+    // Where cards lie one over another, their words keep clear of the notches.
+    const wordsClear = under ? ([NOTCHED.own, NOTCHED.over] as const) : undefined;
     return (
       <Peekable card={item.card} uid={uid} o={props.o} w={raised ? wide : full.w} h={full.h} face={{ w: wide, h: full.h }} side="above">
         {covered && (
           <div style={raised ? { visibility: "hidden" } : undefined}>
             {/* All its words where they stand there whole, else the first thing it does alone, as on a strip with no room for a line of them. */}
-            <Card {...drawn} face={strip < WORDED ? { ...faced.face, text: "", ...(faced.face.first === undefined ? {} : { first: stacked(faced.face.first) }) } : faced.face} w={strip} zone={ZONE.hand} short="first" textLeast={HAND_WORDS} windowMost={strip < WORDED ? strip : undefined} />
+            <Card {...drawn} face={strip < WORDED ? { ...faced.face, text: "", ...(faced.face.first === undefined ? {} : { first: stacked(faced.face.first) }) } : faced.face} w={strip} zone={ZONE.hand} short="first" textLeast={HAND_WORDS} windowMost={strip < WORDED ? strip : undefined} wordsClear={wordsClear} />
           </div>
         )}
         {!covered && (
           <div style={raised && other ? { visibility: "hidden" } : undefined}>
-            <Card key={`${under}`} {...drawn} {...(item.ahead === undefined ? {} : { ahead: item.ahead })} w={full.w} zone={ZONE.hand} textLeast={words} tips="learned" />
+            <Card key={`${under}`} {...drawn} {...(item.ahead === undefined ? {} : { ahead: item.ahead })} w={full.w} zone={ZONE.hand} textLeast={words} wordsClear={wordsClear} tips="learned" />
           </div>
         )}
         {/* On a level of its own, or the row's words would move as it comes up. */}
@@ -321,8 +324,8 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
   const under = drags ? null : placeOf(kept.on);
   // The one picked up stays up while the pointer goes to its block.
   const up = drags ? null : (under ?? placeOf(focused) ?? placeOf(props.aim));
-  const wides = useMemo(() => items.map((c, i) => raisedWidth(c.faced.face, row.spots[i]!)), [items, row.spots]);
-  const stands = handStands(row.spots, up, l.hand.w, under === null ? undefined : (kept.x ?? undefined), up === null ? 0 : wides[up]!);
+  const needs = useMemo(() => items.map((c, i) => raisedWidth(c.faced.face, row.spots[i]!)), [items, row.spots]);
+  const stands = handStands(row.spots, up, l.hand.w, under === null ? undefined : (kept.x ?? undefined), up === null ? 0 : needs[up]!);
   /** The card a press means: of a mouse the one whose place it is in, though another may still be on its way over it. */
   const meant = (e: PointerEvent<HTMLElement>, uid: number): number => (e.nativeEvent.pointerType === "mouse" && under !== null ? uids[under]! : uid);
   return (
@@ -340,7 +343,6 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
         onPointerLeave={() => tell(() => kept.left())}
         style={at(l.hand)}
       >
-        <style>{CLEAR}</style>
         <CardsLevel>
           {items.map((c, i) => (
             <HandCard
@@ -348,7 +350,7 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
               item={c}
               o={props.o}
               stand={stands[i]!}
-              wide={wides[i]!}
+              wide={i === up ? stands[i]!.wide : Math.max(stands[i]!.wide, needs[i]!)}
               z={i + 1}
               raised={i === up}
               aimed={props.aim === c.uid}
