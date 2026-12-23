@@ -4,8 +4,8 @@
 .dp-end-flank, .dp-end-words { position: absolute; inset: 0; background-image: url('./paint/flank.webp'); background-size: 100% 100%; }
 .dp-end-flank { filter: drop-shadow(0 calc(-6px * var(--k)) calc(26px * var(--k)) rgb(2 18 26 / .6)); }
 /* Painted on: her seams, rivets and rust go through the letters. */
-.dp-end h2.dp-end-words { box-sizing: border-box; display: flex; align-items: center; padding: calc(56px * var(--k)) 0 calc(134px * var(--k)) calc(50% - min(50vw, 864px) + 92px); color: transparent; background-image: linear-gradient(rgb(248 243 226 / .9), rgb(240 233 211 / .85)), url('./paint/flank.webp'); -webkit-background-clip: text; background-clip: text; font-family: var(--dp-face); font-size: calc(232px * var(--k) * min(1, 8 / var(--n))); font-weight: 400; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
-.dp-end-side { position: absolute; left: calc(50% - min(50vw, 864px) + 880px); right: calc(50% - min(50vw, 864px) + 60px); top: calc(74px * var(--k)); height: calc(268px * var(--k)); display: flex; flex-direction: column; justify-content: center; gap: calc(16px * var(--k)); }
+.dp-end h2.dp-end-words { box-sizing: border-box; display: flex; align-items: center; padding: calc(56px * var(--k)) 0 calc(134px * var(--k)) calc(50% - min(50vw, 864px) + 92px * var(--k)); color: transparent; background-image: linear-gradient(rgb(248 243 226 / .9), rgb(240 233 211 / .85)), url('./paint/flank.webp'); -webkit-background-clip: text; background-clip: text; font-family: var(--dp-face); font-size: calc(232px * var(--k) * min(1, 8 / var(--n))); font-weight: 400; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+.dp-end-side { position: absolute; left: calc(50% - min(50vw, 864px) + 880px * var(--k)); right: calc(50% - min(50vw, 864px) + 60px); top: calc(74px * var(--k)); height: calc(268px * var(--k)); display: flex; flex-direction: column; justify-content: center; gap: calc(16px * var(--k)); }
 .dp-end-why { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6px * var(--k)) calc(20px * var(--k)); text-wrap: balance; }
 .dp-end-why p:not(.dp-end-told) { flex: 1; min-width: 7em; font-size: calc(38px * var(--k)); }
 .dp-end-told { flex-basis: 100%; font-size: calc(24px * var(--k)); }
@@ -16,7 +16,7 @@
 .dp-end-ways { display: flex; flex-wrap: wrap; align-items: center; gap: calc(10px * var(--k)) calc(18px * var(--k)); }
 .dp-end button { text-transform: inherit; }
 /* The builder's plate: brass, with a screw in each corner. */
-.dp-end-ways > .t-end-again { min-width: calc(290px * var(--k)); min-height: calc(70px * var(--k)); padding: 8px 34px; border-radius: 5px; color: #1f1605; font-size: calc(33px * var(--k)); letter-spacing: .04em;
+.dp-end-ways > .t-end-again { min-width: calc(290px * var(--k)); min-height: max(44px, 70px * var(--k)); padding: 8px calc(34px * var(--k)); border-radius: 5px; color: #1f1605; font-size: calc(33px * var(--k)); letter-spacing: .04em;
   --screw: radial-gradient(circle at 42% 38%, #fbe7b4 0 1.5px, #7a5823 2.500px 4px, rgb(58 36 6 / .8) 4.500px 5px, transparent 5.500px);
   background: var(--screw) 4px 4px / 16px 16px no-repeat, var(--screw) calc(100% - 4px) 4px / 16px 16px no-repeat, var(--screw) 4px calc(100% - 4px) / 16px 16px no-repeat, var(--screw) calc(100% - 4px) calc(100% - 4px) / 16px 16px no-repeat, linear-gradient(100deg, transparent 30%, rgb(255 246 214 / .5) 42%, transparent 56%), linear-gradient(#ecd08c, #cda253 38%, #a67c38);
   box-shadow: 0 0 0 2px #2a1b07, inset 0 1px 0 #fff0c4, inset 0 -2px 3px #6d4c19, 0 5px 9px rgb(2 12 18 / .6); }
@@ -51,6 +51,9 @@
 @keyframes dp-end-runs { 0% { opacity: 0; -webkit-mask-position: 0 100%; mask-position: 0 100%; } 15% { opacity: .9; } 100% { opacity: 0; -webkit-mask-position: 0 0; mask-position: 0 0; } }
 @keyframes dp-end-silt { from { opacity: 0; transform: translateY(40%) scaleX(.8); } 35% { opacity: 1; transform: translateY(-12%) scaleX(1.04); } }
 
+@media (max-width: 1600px) { .dp-end { --k: .83; } }
+@media (max-width: 1360px) { .dp-end { --k: .72; } }
+@media (max-width: 1100px) { .dp-end { --k: .58; } }
 @media (max-width: 700px) {
   .dp-end { --k: 1.06; }
   .dp-end-boat { width: 1908px; top: calc(100% - 372px); }
