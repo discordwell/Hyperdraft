@@ -44,7 +44,7 @@ export const BOOK_CSS = `
 /* Pictures. */
 .hb-art { display: block; overflow: hidden; background: ${T("bone", 5)}; } .hb-art svg, .hb-art img { width: 100%; height: 100%; object-fit: contain; display: block; } .hb-art[data-ground="true"] img { object-fit: cover; }
 .hb-face { display: block; flex: none; } 
-.hb-on-chart { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; } .hb-boxes { display: grid; gap: 1px; } .hb-boxes svg { width: 100%; display: block; }
+.hb-stop-mark { display: block; } .hb-stop-mark:is([data-kind="fight"], [data-kind="hard"], [data-kind="boss"]) { color: var(--game-hurt); } .hb-on-chart { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; } .hb-boxes { display: grid; gap: 1px; } .hb-boxes svg { width: 100%; display: block; }
 .hb-leaf .hf-words em { font-style: normal; background: ${T("gain", 20)}; box-shadow: 0 0 0 2px ${T("gain", 20)}; }
 .hb-lift > * { transition: transform .13s; } .hb-lift:hover > * { transform: translateY(-5px) ; }
 
