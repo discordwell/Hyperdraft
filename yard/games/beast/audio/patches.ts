@@ -330,7 +330,7 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     for (const [i, f] of [1046.5, 1318.5, 1568].entries()) bell(s, i * 0.09, f, 0.3, 0.8);
   }, 1),
   // A thing winds up its move: a horror whoosh coming at him, and a snarl.
-  "thing.lunge": fx(400, -3, (s) => {
+  "thing.lunge": fx(400, -5, (s) => {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 260, to: 1700, q: 1.8, attack: 0.004 });
     growl(s, 0.02, 0.32, 170, 0.6);
   }),
@@ -787,7 +787,7 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
 
   // ---- The run
   // A thing comes in: the strip light stutters, and something scuttles.
-  "thing.arrive": fx(660, -3, (s) => {
+  "thing.arrive": fx(660, -7, (s) => {
     for (const [at, d] of [[0, 0.04], [0.09, 0.03], [0.15, 0.2]] as const) buzz(s, at, d, 0.6);
     s.grains({ at: 0.2, span: 0.4, count: 26, dur: [0.004, 0.012], freq: [400, 1800], q: 2, db: [-16, -4], accel: 1.3 });
   }, 2),
