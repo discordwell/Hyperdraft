@@ -8,7 +8,7 @@
 // - Every final the art run keeps is drawn by the shell's own call for its name; every foe of the pack draws its idle,
 //   attack and hit as a final or a stand-in; Scuff is drawn by her finals whatever gods her key carries.
 // - The 2D stage draws a final for every card she can play.
-// - No ink is red, the war's rose and the gods' violet keep their roles, and the words read against what they stand on.
+// - No ink is red but a foe's health, the war's rose and the gods' violet keep their roles, and the words read against what they stand on.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -210,7 +210,7 @@ describe("the glyphs", () => {
   });
 
   it("draws the shell's own defaults, the four kinds and a card of none, and the look's name for Hands", () => {
-    for (const name of ["unread", "left", "waits", "spin", "flip", "grind", "hands", "grab", "plain"]) expect(glyphs[name], name).toBeDefined();
+    for (const name of ["unread", "left", "spin", "flip", "grind", "hands", "grab", "plain"]) expect(glyphs[name], name).toBeDefined();
     expect(glyphs["grab"]!.svg).toBe(glyphs["hands"]!.svg);
   });
 
@@ -384,13 +384,15 @@ describe("the pose plan", () => {
 });
 
 describe("the inks", () => {
-  // The war's light is rose, never orange (packet section 1); the warm inks are small: the grind's amber, the Grip
+  // The war's light is rose, never orange (packet section 1); the one red is a foe's health, to be seen on the stone from an
+  // arm's length (2026-12-23); the warm inks are small: the grind's amber, the Grip
   // plate, the interface's dull brass trim and the bone of its letters.
-  it("has no red ink, and orange is the grind's amber, the Grip plate, the brass trim, the bone letters, and the cream and bare wood of what is stuck on", () => {
+  it("has no red ink but a foe's health, and orange is the grind's amber, the Grip plate, the brass trim, the bone letters, and the cream and bare wood of what is stuck on", () => {
     const orange = new Set<string>([PALETTE.grind, PALETTE.gripPlate, PALETTE.gripEdge, PALETTE.brass, PALETTE.brassDeep, PALETTE.bone, PALETTE.boneDim, PALETTE.tape, PALETTE.maple]);
     for (const { name, ink } of skinInks()) {
       const c = lab(ink);
       if (c.C < 12) continue;
+      if (ink === vigil.tokens.plate.health.enemy) continue;
       expect(bandOf(ink), `${name} ${ink}`).not.toBe("red");
       if (bandOf(ink) === "orange") expect(orange.has(ink), `${name} ${ink} is orange`).toBe(true);
     }

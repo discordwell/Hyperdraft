@@ -450,7 +450,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const [waits, beats] = [holdsFor(es, s), stampOf(es, s)];
   const ride = ridePrice(es, s);
   const view: LineView = {
-    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...((x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }) })),
+    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...((x.into ?? 0) > 0 ? { into: x.into! } : {}), ...(line.framed.has(x) ? { framed: x.framed! } : {}), ...(x.share === undefined ? {} : { stale: x.share }), put: Object.fromEntries(KINDS.map((k) => [k, x.put[k] + (x.also?.[k] ?? 0)] as const).filter(([, n]) => n > 0)) })),
     points: { tricks: line.tricks, plain: line.plain },
     times: { n: timesOf(parts), parts },
     bar: { ...s.bar },
@@ -515,8 +515,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (trick !== null) {
     const row = rowOf(trick.key);
     const pays = row === null || row.pays.length === 0 ? "" : ` Pays: ${payWords(row.pays, row.either)}.`;
-    const asks = trick.asks.length === 0 ? "" : `    It asks for ${trick.asks.map((a) => `${KIND_WORD[a.kind].one}${a.has ? " (in the line)" : ""}`).join(", then ")}.`;
-    if (trick.state === "open") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${trick.note === null ? "" : ` (${trick.note})`}`, `    ${trick.rule}${pays}`, ...(asks === "" ? [] : [asks]));
+    if (trick.state === "open") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${trick.note === null ? "" : ` (${trick.note})`}`, `    ${trick.rule}${pays}`);
     else if (trick.state === "done") out.push("  The spot's trick is done.");
   } else if (!v.spot.bare) out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
   if (v.thing !== null) out.push(`  Land on ${v.thing.name}: ${v.thing.words}`);

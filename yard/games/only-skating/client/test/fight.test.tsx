@@ -42,12 +42,13 @@ import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, kindGlyph, mechOf, VALUE } from "../shape.tsx";
 import { KERB } from "../kerb.tsx";
-import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE } from "../line.tsx";
+import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W } from "../line.tsx";
+import { rowOf } from "../../mechanics/line/spots.ts";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
-import { rowOf } from "../../mechanics/line/spots.ts";
 import { stands } from "../hand-moves.tsx";
-import { END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { NARROW, marginOf } from "../margins.ts";
+import { SCUFF_SHARE, endW, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid as uidInHand, lay, owing, lineData, tricksOf, uidOf } from "./pack.tsx";
@@ -167,9 +168,9 @@ describe("the fight's layout", () => {
       for (const r of hand) expect(r.x >= l.hand.x - 0.5 && r.x + r.w <= l.hand.x + l.hand.w + 0.5, `a card in the hand at ${name}`).toBe(true);
       // Each intent's row (a chip's height over its anchor) stands on the stage.
       for (const f of l.foes) expect(f.intent.y - 36, `foe ${f.uid}'s intent at ${name}`).toBeGreaterThanOrEqual(l.stage.y);
-      // The sticker's column holds UNDO, 56 wide, and the sticker, 20 from the edge, with room between it and the last card.
-      expect(l.endColumn.w).toBe(END_W);
-      expect(END_W).toBeGreaterThanOrEqual(20 + STICKER_W + 12 + 56 + 8);
+      // The sticker's column holds the sticker inside the margin, and beside it, on a page that is not narrow, UNDO, 56 wide.
+      expect(l.endColumn.w).toBe(endW(w));
+      expect(l.endColumn.w).toBeGreaterThanOrEqual(marginOf(w, false) + STICKER_W + 8 + (w < NARROW ? 0 : 12 + 56));
       // Regression (2026-12-23, a stranger at 1024 by 768): the last card, large under the pointer, lay on UNDO.
       hand.forEach((_, i) => {
         const large = lookedAtBox(l, 10, i);
@@ -495,6 +496,14 @@ describe("the line's terms", () => {
 });
 
 describe("the line's sum on the page", () => {
+  // Regression (2026-12-23, the owner: "Two numbers stand alone and say nothing of what they are"; and a person's look at the
+  // lesson): a yellow 0 stood in the middle of the wall, and after a landing the sum that was, till the page had drawn again.
+  it.each([[1728, 934], [1024, 768], [844, 390]] as const)("stands there only while something lies on the line, at %i by %i", (w, h) => {
+    const sum = (s: GameState): string => tagsWith(page(s, [w, h]), "data-value-of").find((x) => x.value === VALUE.line)!.tag;
+    expect(sum(troopers())).toContain("visibility:hidden");
+    expect(sum(troopersFourSpins())).not.toContain("visibility:hidden");
+  });
+
   // Seen 2026-12-22: "14 ×1.58" stood over landings of 16, since the multiplier raises the tricks' points alone.
   it("comes to what a landing deals, with plain cards and tricks in one line", () => {
     const spin = tricksOf("spin")[0]!;
@@ -616,20 +625,20 @@ describe("a landing mark", () => {
     }
   });
 
-  // LN509 (2026-12-19): a line that lands four tricks of one kind is an Ultimate, a named thing with its own word on screen.
-  it("wears the word Ultimate on a landing of four of a kind, and on no other", () => {
+  // LN509 (2026-12-19): a line that lands four tricks of one kind is an Ultimate, a named thing with its own star on the button.
+  it("wears the star of an Ultimate on a landing of four of a kind, and on no other", () => {
     const four = troopersFourSpins();
     expect((read(game, four).enc.mech!["line"] as { bar: { spin: number } }).bar.spin).toBeGreaterThanOrEqual(4);
     const lands = tagsWith(page(four), "data-land");
     expect(lands.length).toBeGreaterThan(0);
     for (const t of lands) expect(t.tag).toContain('data-ultimate="spin"');
-    expect(page(four)).toContain(`>${ULTIMATE}<`);
+    expect(page(four)).toContain('data-stars="1"');
     for (const t of tagsWith(page(troopersWithALine()), "data-land")) expect(t.tag).not.toContain("data-ultimate");
   });
 
   // Regression (2026-12-23, seen on film): four spins on a line of no points said ULTIMATE and LAND 0 in the colour of what is
   // worth doing; she spun in place, nothing was hit, and she was struck four times.
-  it("has no light and no word on a landing that does nothing to anybody", () => {
+  it("has no light and no star on a landing that does nothing to anybody", () => {
     const none = edit(game, troopersFourSpins(0), (es) => {
       es.enc.player.energy = 0;
     });
@@ -640,7 +649,7 @@ describe("a landing mark", () => {
       expect(t.tag).not.toContain("--hot");
       expect(t.tag).not.toContain("data-ready");
     }
-    expect(page(none)).not.toContain(`>${ULTIMATE}<`);
+    expect(page(none)).not.toContain("data-stars");
     expect(tagsWith(page(troopersFourSpins()), "data-idle")).toEqual([]);
   });
 });
@@ -711,11 +720,12 @@ describe("the sticker", () => {
       const ride = turnOf(s)!.ends.find((e) => e.key === END.ride)!;
       const drawn = sticker(page(s));
       expect(ride.after!.takes).toBeGreaterThan(0);
-      // The stair's trick is done by riding on, and the button names it (spots1.ts).
       // What the hits take, what they close in with and what the wipe-out takes stand apart, and are all of it.
       const parts = [...drawn.words.matchAll(/−(\d+)/g)].map((x) => Number(x[1]));
       expect(parts.reduce((a, b) => a + b, 0)).toBe(ride.after!.takes);
-      expect(drawn.words).toBe(`Ride on ${parts.map((n) => `−${n}`).join(" ")} ${rowOf("a1-first-boots")!.name}`);
+      expect(drawn.words).toBe(`Ride on ${parts.map((n) => `−${n}`).join(" ")}`);
+      // The stair's trick is done by riding on: its thing stands on the button's edge.
+      expect(page(s)).toContain(`data-does-trick="${rowOf("a1-first-boots")!.thing}"`);
       expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
       const r = engine.step(s, END.ride);
       if (!r.ok) throw new Error(r.reason);
@@ -734,12 +744,13 @@ describe("the sticker", () => {
 
   // The integrator, 2026-12-14: while Whistled the sticker was off with its reason only in its tooltip, which
   // screen.pending-choice fails (a disabled control that moves the turn on says why on the screen).
-  it("draws why it is off beside it, the words its aria-describedby names", () => {
+  it("draws why it is off beside it, on what its aria-describedby names", () => {
     const m = page(whistled());
     const id = /aria-describedby="([^"]+)"/.exec(sticker(m).tag)?.[1];
     expect(id).toBeDefined();
-    const said = new RegExp(`<span[^>]*\\sid="${id!.replace(/[:]/g, "\\:")}"[^>]*>([^<]*)<`).exec(m)?.[1];
-    expect(said).toBe("Whistled: land the line");
+    const why = new RegExp(`<span[^>]*\\sid="${id!.replace(/[:]/g, "\\:")}"[^>]*>`).exec(m)?.[0];
+    expect(why).toContain('data-off-sign="whistled"');
+    expect(why).toMatch(/aria-label="[^"]+"/);
     expect(sticker(page(troopersWithALine())).tag).not.toContain("aria-describedby");
   });
 });
@@ -756,7 +767,7 @@ describe("the fight's glyphs", () => {
     }
   });
 
-  it("draws a trooper's hit as the Levy's blade over a coin and its number", () => {
+  it("draws a trooper's hit as the blade over a coin and its number", () => {
     const s = troopers();
     const enc = engine.observe(s).screen;
     if (enc.view !== "encounter") throw new Error("not a fight");
@@ -766,7 +777,7 @@ describe("the fight's glyphs", () => {
       expect(chips.length).toBe(e.intent!.parts.length);
       for (const [i, p] of hits.entries()) {
         const chip = chips[e.intent!.parts.indexOf(p)]!;
-        expect(chip.glyph, `trooper ${e.uid}'s hit ${i + 1}`).toBe("bayonet_coin");
+        expect(chip.glyph, `trooper ${e.uid}'s hit ${i + 1}`).toBe("hit_coin");
         expect(chip.n).toBe(p.part === "hit" ? p.perHit : null);
       }
     }

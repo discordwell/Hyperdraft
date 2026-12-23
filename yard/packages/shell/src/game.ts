@@ -1273,6 +1273,8 @@ export type IntentChip = {
   /** The engine's number for it (a hit's damage), or null for a chip with none. */
   readonly n: number | null;
   readonly times: number;
+  /** What it adds to something of its own: the number has a plus. */
+  readonly plus?: true;
   readonly tip: string;
   /** It comes a turn after this one: its chip is dashed, as all is that is not yet. */
   readonly later?: true;

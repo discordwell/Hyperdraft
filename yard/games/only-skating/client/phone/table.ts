@@ -48,10 +48,10 @@ export const KERB = { iron: 32, stone: PHONE.tap } as const;
 /** How far over the iron the floor of a place stands: a figure's soles are drawn a little under it. */
 const FLOOR_OVER = 8;
 /**
- * The line's row on the iron (phone/line.tsx): one cell a thing, each a tap wide but the spot's and the points', which carry
+ * The line's row on the iron (phone/line.tsx): one cell a thing, each a tap wide but the points', which carries
  * more; and how far along the page it reaches, what she owes and her parts coming after it.
  */
-export const LINE_CELL = { spot: 40, points: 52, count: PHONE.tap } as const;
+export const LINE_CELL = { points: 52, count: PHONE.tap } as const;
 const LINE_TO = 0.72;
 /** What hangs from the top of the stage over Scuff, the spot's rule or a choice the hand has to answer, and what is said under it. */
 export const TOP = { edge: 8, foot: 48 } as const;
@@ -102,16 +102,16 @@ export function phoneKerb(box: DesignBox): FightLayout["kerb"] {
   return { y: box.size.h - (phoneCard(box).h + 2 * BAND_PAD) - KERB.iron - KERB.stone, ...KERB };
 }
 
-/** The line's rect on a phone box: the iron, from the page's edge. */
+/** The line's rect on a phone box: the iron, from the page's margin. */
 export function phoneLine(box: DesignBox): Rect {
-  return { x: 4, y: phoneKerb(box).y, w: Math.round(box.size.w * LINE_TO) - 4, h: KERB.iron };
+  return { x: PHONE.edge, y: phoneKerb(box).y, w: Math.round(box.size.w * LINE_TO) - PHONE.edge, h: KERB.iron };
 }
 
 /**
  * How a phone's hand lies (../hand-row.ts): a card is too small for its words there, so each is told by its cost, its
  * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot.
  */
-export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, gap: PHONE.gap, lap: 8, grows: 1, large, least: 5 });
+export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large, least: 5 });
 
 // ---- the foes on the set ----------------------------------------------------------------------------------------------------
 
@@ -321,7 +321,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? part.from : (mids[i - 1]! + mids[i]!) / 2, hi: i === order.length - 1 ? part.to : (mids[i]! + mids[i + 1]!) / 2 }]));
   const counters: Rect = { x: 0, y: bandTop, w: PHONE.edge + COUNTERS_W, h: H - bandTop };
   const endColumn: Rect = { x: W - PHONE.edge - END_W, y: bandTop, w: END_W, h: H - bandTop };
-  const handX = PHONE.edge + COUNTERS_W + PHONE.gap;
+  const handX = counters.w + PHONE.gap;
   return {
     stage,
     bandTop,
@@ -343,7 +343,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
       };
     }),
     line,
-    hand: { x: handX, y: bandTop + BAND_PAD, w: W - PHONE.edge - END_W - PHONE.gap - handX, h: card.h },
+    hand: { x: handX, y: bandTop + BAND_PAD, w: endColumn.x - PHONE.gap - handX, h: card.h },
     counters,
     endColumn,
   } satisfies FightLayout;

@@ -1,0 +1,140 @@
+// The things of the places, small: what a fight's sentence folds into (docs/yard/only-skating/signs.md). Each is the thing
+// its place has on the stage (mechanics/line/spots*.ts `thing`), as an SVG body in a 24-unit box, drawn flat like the
+// client's other glyphs: one shape in the current colour, holes where the dark shows, no ink of its own. So a sign is
+// paper while it waits and wakes in the colour the ring on the stage wakes in. Two inks are not the current colour, as
+// everywhere in the game: the red of a sign that forbids, and her own verdigris on her health.
+
+import { SIGN_RED } from "./palette.ts";
+
+const F = (d: string): string => `<path fill-rule="evenodd" d="${d}" fill="currentColor"/>`;
+const P = (d: string, w = 2, ink = "currentColor"): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const O = (x: number, y: number, r: number, w = 2.2, ink = "currentColor"): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${ink}" stroke-width="${w}"/>`;
+const E = (x: number, y: number, rx: number, ry: number, w = 2): string => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
+const D = (x: number, y: number, r: number): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor"/>`;
+/** A piece drawn round its own middle, set down at a point, turned and sized. */
+const T = (piece: string, x: number, y: number, turn = 0, k = 1): string => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">${piece}</g>`;
+
+/** A skateboard side-on, as the client's glyphs have it. */
+const board = (y: number): string => P(`M4 ${y - 1.5}q1 1.5 3 1.5h10q2 0 3-1.5`, 2.2) + D(8, y + 2.6, 1.8) + D(16, y + 2.6, 1.8);
+const helmet = F("M-5 .8a5 5 0 0 1 10 0Z") + P("M-6.4 1.9h12.8", 2.1);
+const bell = F("M12 2a1.9 1.9 0 0 1 1.9 1.9v.6c3.2.9 5 3.6 5 7.200v3.900l2.100 2.800H3l2.100-2.800v-3.900c0-3.600 1.800-6.300 5-7.200v-.6A1.900 1.900 0 0 1 12 2Z") + D(12, 20.700, 2.100);
+const pot = F("M-5-2.300h10v3.600a2.200 2.200 0 0 1-2.200 2.200h-5.600a2.200 2.200 0 0 1-2.200-2.200Z") + P("M-6-3.100h12", 1.500) + P("M-5.400-.900q-2.300.2-2 2.200M5.400-.900q2.300.2 2 2.200", 1.300);
+const star = F("M0-5.200l1.500 3.500 3.800.3-2.900 2.500.9 3.700L0 2.800l-3.300 2 .9-3.700-2.900-2.500 3.800-.3Z");
+const stone = F("M-1.700-1.700h3.400v3.400h-3.400Z");
+
+/** Every thing by the name its place gives it. */
+export const THINGS = {
+  // ---- Act 1 ----
+  /** The back two's helmets, going down the stair without them. */
+  helmets: F("M1 23V12.500h5v3.700h5v3.700h5V23Z") + T(helmet, 9.800, 7.600, 14) + T(helmet, 18.300, 14.800, 38, 0.800),
+  pram: F("M3 9.600h15.400a7.700 6.800 0 0 1-15.400 0Z") + F("M10 8.200V1.700A7.400 7.400 0 0 0 3 8.200Z") + P("M18.200 9.600l2.200-4.400h2", 1.900) + O(7.200, 20.200, 2.300, 1.900) + O(14.400, 20.200, 2.300, 1.900),
+  bell,
+  /** The press gang's doors, and the Pay Wagon's, open. */
+  doors: P("M2.500 2.400h19", 2.200) + F("M3 4.200l6.400 2.400v14L3 23ZM4.800 8.200v4.600l2.800.7V9.200Z") + F("M21 4.200l-6.400 2.400v14L21 23ZM19.200 8.200v4.600l-2.800.7V9.200Z"),
+  /** A stair seen from its foot. */
+  steps: F("M9 3.600h6v2.800H9ZM7.300 8.100h9.400v2.800H7.300ZM5.600 12.600h12.800v2.800H5.600ZM3.900 17.100h16.200v3.200H3.900Z"),
+  /** Three flights, each higher. */
+  flight: F("M1.5 21.500v-5.500h7V10.500h7V4.500h7v17Z"),
+  wheels: P("M2.500 3h19", 2.200) + P("M7 3.400v5M17 3.400v7.600", 1.600) + O(7, 12.500, 3.700, 2.400) + D(7, 12.500, 1.200) + O(17, 15.800, 4.300, 2.600) + D(17, 15.800, 1.300),
+  /** The great wheel on the work table, half its spokes out. */
+  wheel: O(12, 10.200, 8.200, 2.500) + D(12, 10.200, 2.300) + P("M12 10.200V2.600M12 10.200h7.800M12 10.200l5.500 5.500M12 10.200l5.500-5.500", 1.700) + P("M3 21.800h18", 2.400),
+  poster: F("M4.500 2h15v20h-15ZM12 4.800a3.300 3.300 0 1 0 0 6.600a3.300 3.300 0 1 0 0-6.600ZM6.900 16.600c.3-3 2.500-4.200 5.100-4.200s4.800 1.200 5.100 4.200ZM7 18.200h10v1.800H7Z"),
+  /** A bell off its yoke, on its way down. */
+  "great-bell": T(bell, 2.400, 4.600, 0, 0.800) + P("M12 1v2.600", 1.900) + P("M4.200 2.500v5.500M19.800 2.500v5.500", 1.900) + P("M1.600 22.400l2-1.600M22.400 22.400l-2-1.600", 1.800),
+  windows: F("M4 2h16v17.200H4ZM6.200 4.200v5.400h4.700V4.200ZM13.100 4.200v5.400h4.700V4.200ZM6.200 11.700v5.300h4.700v-5.300ZM13.100 11.700v5.300h4.700v-5.300Z") + F("M2.400 20.300h19.200v2.200H2.400Z"),
+  scales: P("M12 3v17.500M7.500 21.500h9M3.800 5l16.400 2.600", 2.100) + P("M4.300 5.600L1.900 12.400M4.300 5.600l2.400 6.800M19.700 8L17.300 15M19.700 8l2.400 7", 1.300) + F("M.8 12.200h7a3.500 3.500 0 0 1-7 0ZM16.200 14.800h7a3.500 3.500 0 0 1-7 0Z"),
+  tram: F("M7 4.700h10a2.600 2.600 0 0 1 2.600 2.600v9.900a2.200 2.200 0 0 1-2.200 2.200H6.600a2.200 2.200 0 0 1-2.200-2.200V7.300A2.600 2.600 0 0 1 7 4.700ZM6.800 7.500v5h10.400v-5ZM12 14.300a1.700 1.700 0 1 0 0 3.400a1.700 1.700 0 1 0 0-3.400Z") + P("M8.500 1.500h7M12 1.700v2.800", 1.800) + P("M7.400 20.400l-2 2.400M16.600 20.400l2 2.400", 2),
+  /** Her board, and her board in the marble under it. */
+  reflection: board(7) + P("M1.500 12.500h21", 1.500) + `<g transform="matrix(1 0 0 -1 0 25)" opacity=".5">${board(7)}</g>`,
+  /** A knob screwed on a ledge so that nobody can grind it, and one that has come off. */
+  stopper: F("M1.500 16.800h21v5h-21Z") + F("M3.600 13h3.600v3.800H3.600ZM10 13h3.600v3.800H10Z") + T(F("M-2.100-2.100h4.200v4.200h-4.200Z"), 18.600, 6.600, 28) + P("M12.600 10.400l2.200-1.500M12 7l2.700-.4", 1.600),
+  /** A man of stone with no head, and the head at his foot. */
+  statue: F("M4.600 18h12.800v4.600H4.600Z") + T(F("M-3.300-7.400h6.600l3.200 1.200-1 5.400-2.300-.4.1 1.700 1.300 7.300h-3L0 2.800l-1.600 5h-3L-3.300.5l.1-1.700-2.300.4-1-5.400Z") + F("M-1.300-9.600h2.600v2.600h-2.600Z"), 10.800, 10, -8) + D(20.300, 20.200, 2.400),
+  /** The broken end of a bridge's wall, its stones going down. */
+  parapet: F("M1 21.500V6.500h4v3.200h3.200V6.500h4v4l2.600 2.300-1.700 2.700 2.100 2.500-1.400 3.500Z") + T(stone, 18.400, 11.200, 18) + T(stone, 20.800, 16.600, 50, 0.900) + T(stone, 17.800, 20.200, 8, 0.800),
+  bones: P("M7.500 16.500l9-9", 3.400) + D(5, 16.300, 2.400) + D(7.700, 19, 2.400) + D(16.300, 5, 2.400) + D(19, 7.700, 2.400),
+  /** The house rules on their nail. */
+  rules: P("M12 1.600L6.500 6M12 1.600L17.500 6", 1.600) + F("M3.500 6h17v16h-17ZM6.200 9.200V11h11.600V9.200ZM6.200 13v1.800h11.600V13ZM6.200 16.800v1.800h7.200v-1.800Z"),
+  /** The green lamp over the wet books. */
+  lamp: F("M7.6 2.6h8.8l4 8.2H3.600Z") + P("M12 10.800v8", 2.200) + F("M6.800 19.200h10.400V22H6.800Z") + P("M16.600 11.500v3.400", 1.500) + D(16.600, 16, 1.200),
+  /** Old No's sign on its post. */
+  signs: P("M12 15.500v7.300", 2.400) + O(12, 8.600, 6.800, 2.700, SIGN_RED) + P("M7.300 3.900l9.400 9.400", 2.700, SIGN_RED),
+  // ---- Act 2 ----
+  /** The Greedygut dragged on his stomach, and the track he leaves. */
+  furrow: D(17.600, 9.200, 2.600) + P("M15 12L8.600 14.600", 4.200) + P("M8 14.400L3.600 13.600M8.400 15.400L4.600 17.600", 2.200) + P("M16.600 12.200L22.600 13.400", 2.200) + P("M1.500 21.600q3-1.600 6 0t6 0t6 0t3-.8", 2.200) + P("M1.200 10.600h3.600M2.400 7.400h4.400", 1.600),
+  /** Three holes, one behind another. */
+  holes: E(7.300, 17.200, 6, 3.500, 2.500) + E(14.700, 9.900, 4.300, 2.400, 2.200) + E(20, 4.300, 2.800, 1.500, 1.900),
+  stamp: F("M12 1.600a3.700 3.700 0 0 1 3.700 3.700c0 2.500-1.800 3.300-1.500 6.100h4.600a1.800 1.800 0 0 1 1.800 1.800v3.600H3.400v-3.600a1.800 1.800 0 0 1 1.800-1.800h4.600c.3-2.800-1.500-3.600-1.500-6.100A3.700 3.700 0 0 1 12 1.600Z") + P("M4.600 21h14.800", 2.300),
+  /** The pages on the counter. */
+  forms: P("M8 2.500h12v15.500", 1.900) + F("M3.500 5.600h13.200V22H3.500ZM5.900 8.800v1.700h8.400V8.800ZM5.900 12.400v1.700h8.400v-1.700ZM5.900 16v1.700h5V16Z"),
+  /** The rim of the crater, hung on its chains. */
+  chains: E(4.800, 3.600, 1.600, 2.500, 1.600) + E(4.800, 9.600, 1.600, 2.500, 1.600) + E(19.200, 3.600, 1.600, 2.500, 1.600) + E(19.200, 9.600, 1.600, 2.500, 1.600) + F("M1.200 13.800h21.600l-4 7.700H5.200Z"),
+  /** The man over the gun who never came down, lying in the air. */
+  floater: D(4.300, 7.600, 2.500) + P("M8.600 8h6", 4.200) + P("M14.600 7.200l7.400-1M14.600 9l6.500 1.300", 2.200) + P("M10 9.800l1.300 5", 2) + E(12, 20.800, 8, 1.500, 1.700),
+  /** O, W, E. */
+  letters: P("M1.800 9.300a2.200 2.200 0 0 1 4.400 0v5.400a2.200 2.200 0 0 1-4.400 0Z", 2.200) + P("M8.800 7l1.500 10 1.800-6.500L13.900 17l1.500-10", 2) + P("M22.200 7h-3.900v10h3.900M18.300 12h3.200", 2.200),
+  /** The lid of the gravy tank, going off like a hat. */
+  lid: F("M4.500 13.500h15V22h-15Z") + T(F("M-6.400 1a6.400 4.600 0 0 1 12.800 0Z") + P("M-7.200 2.300h14.400", 2.100) + D(0, -4.700, 1.400), 12.600, 7, -15) + D(5.400, 11, 1.100) + D(20.300, 10.600, 1.300),
+  /** The toll's two striped poles, both up. */
+  poles: F("M4.800 2h4.400v16H4.800ZM4.800 7.600l4.400-2.400v2.900l-4.400 2.400ZM4.800 13.200l4.400-2.400v2.900l-4.400 2.400Z") + F("M14.800 2h4.400v16h-4.400ZM14.800 7.600l4.400-2.400v2.900l-4.400 2.400ZM14.800 13.200l4.400-2.400v2.900l-4.400 2.400Z") + F("M3 18.800h8V22H3ZM13 18.800h8V22h-8Z"),
+  shelves: P("M2.800 2v20M21.200 2v20", 2.200) + F("M3 9.600h18v2.200H3ZM3 19.200h18v2.200H3Z") + F("M5.800 4h4v5.600h-4Z") + D(15.800, 6.700, 2.800) + F("M5.600 14h5.200v5.200H5.600ZM14 13h4.200v6.200H14Z"),
+  /** The light at the end of a trench. */
+  daylight: F("M1 8h6v3.700H1ZM1 12.700h6v3.700H1ZM1 17.400h6v3.700H1ZM17 8h6v3.700h-6ZM17 12.700h6v3.700h-6ZM17 17.400h6v3.700h-6Z") + F("M8.200 21.100a3.800 3.800 0 0 1 7.600 0Z") + P("M12 14.600V11.500M12 6.500V3M8.800 9.500L7.400 4.800M15.200 9.500l1.400-4.700", 1.900),
+  /** The washing-up, stood as high as a house. */
+  pots: T(pot, 10.800, 16.800, -3, 1.250) + T(pot, 12.800, 7.600, 9, 1.250),
+  /** The end of the road, and the other end of it. */
+  gap: F("M.5 12h8.200l-1.700 2.300 1.300 2.200-1.100 1.500H.5ZM23.500 12h-8.200l1.500 2.500-1.400 2 1.300 1.500h6.800Z") + F("M2 18h2.600v4.500H2ZM19.400 18H22v4.500h-2.600Z") + P("M5.500 8.500Q12 1 18.200 8", 1.900) + P("M18.600 4.300l-.2 4-3.900-.5", 1.900),
+  eyes: F("M1.800 8.600Q6 4.600 10.600 10.400Q5 13 1.800 8.600ZM6.600 7.500a1.500 1.500 0 1 0 .1 3a1.500 1.500 0 1 0-.1-3ZM22.200 8.600Q18 4.600 13.400 10.400Q19 13 22.200 8.600ZM17.400 7.500a1.500 1.500 0 1 0 .1 3a1.500 1.500 0 1 0-.1-3Z") + F("M5.600 17.400q2.300-2 4.600.9q-2.900 1.300-4.600-.9ZM16.200 17.400q-2.300-2-4.600.9q2.900 1.300 4.600-.9Z"),
+  /** The Cook's pot, on the boil. */
+  pot: F("M2.500 9h19v2.400h-19ZM3.700 12.500h16.600a8.300 7.400 0 0 1-16.600 0Z") + P("M7.500 19.400L6 22.400M16.500 19.400l1.500 3", 2.100) + P("M8 6.600q-1.500-1.400 0-2.800t0-2.600M12.300 6.600q-1.500-1.400 0-2.800t0-2.600M16.600 6.600q-1.500-1.400 0-2.800t0-2.600", 1.600),
+  // ---- Act 3 ----
+  /** A glass come down over a card of hers. */
+  case: P("M4.800 17V9.700a7.200 7.200 0 0 1 14.400 0V17", 2) + D(12, 1.800, 1.500) + F("M9.300 7h5.400v8H9.300Z") + F("M2.500 18.400h19v3.400h-19Z"),
+  /** The painted sea at the back of the cart's stage. */
+  sea: F("M1 9.600q2.750-5.400 5.500 0q2.750-5.400 5.500 0q2.750-5.400 5.500 0q2.750-5.400 5.500 0v2.900H1Z") + F("M1 17.600q1.400-2.700 2.750-2.700t2.750 2.700q1.400-2.700 2.750-2.700t2.750 2.700q1.400-2.700 2.750-2.700t2.750 2.700q1.400-2.700 2.750-2.700t2.750 2.700v3.900H1Z"),
+  /** Six white ledges. */
+  ledges: F("M1.500 5.500H7v4.600H1.500ZM9.250 5.500h5.500v4.600h-5.500ZM17 5.500h5.500v4.600H17ZM1.500 13.900H7v4.600H1.500ZM9.250 13.900h5.500v4.600h-5.500ZM17 13.900h5.500v4.600H17Z"),
+  /** Two brass posts and the velvet between them. */
+  rope: P("M4.500 6v14.500M19.500 6v14.500", 2.200) + D(4.500, 4, 2.200) + D(19.500, 4, 2.200) + P("M4.500 8q7.500 9.500 15 0", 3) + P("M2 21.500h5M17 21.500h5", 2.300),
+  /** The shadow on a sundial. */
+  shadow: E(12, 16.200, 10.400, 5.200, 2) + F("M10.600 16.600V3.200l6.600 13.400Z") + P("M4.600 16.200h1.600M12 19.600v-1M7 12.900l.9.700", 1.500),
+  /** The storm drain's mouth, and what comes out of it. */
+  water: O(7.500, 7, 4.900, 2.500) + F("M7.500 5.400c6.500-.2 9.500 3 9.800 8.600h-4.300c-.3-3-2-4.600-5.500-4.900Z") + P("M1.500 18q2.600-3 5.250 0t5.250 0t5.250 0t5.250 0", 2.200) + P("M1.500 22q2.600-3 5.250 0t5.250 0t5.250 0t5.250 0", 1.800),
+  stars: T(star, 5.200, 15.200, -8, 0.880) + T(star, 12, 8.200, 0, 1.150) + T(star, 18.800, 15.200, 8, 0.880),
+  /** The gold frame with nothing in it. */
+  frame: F("M2.500 3h19v18h-19ZM6.200 6.700v10.600h11.600V6.700Z") + D(2.900, 3.400, 1.600) + D(21.100, 3.400, 1.600) + D(2.900, 20.600, 1.600) + D(21.100, 20.600, 1.600),
+  letter: F("M2 4.800h20v14.400H2ZM4.500 7l7.500 6 7.500-6Z"),
+  /** The queue's ticket machine. */
+  number: F("M1.800 4.500h20.400V16H1.800ZM4 6.700v7.100h4.300V6.700ZM9.850 6.700v7.100h4.300V6.700ZM15.700 6.700v7.100H20V6.700Z") + P("M6.150 8.400v3.700M12 8.400v3.700M17.850 8.400v3.700", 1.600) + F("M8.500 17.200h7V23l-1.750-1.200L12 23l-1.750-1.200L8.500 23Z"),
+  /** What a bidder holds up, a coin on it. */
+  paddle: F("M12 1.200a7.800 7.800 0 0 1 2.200 15.300V23.500H9.800v-7A7.800 7.800 0 0 1 12 1.200ZM8 6.700v4.600L12 13.600l4-2.300V6.700L12 4.400Z") + D(12, 9, 1.500),
+  /** The pale shapes on the wall where the furniture hung. */
+  shapes: `<g stroke-dasharray="2.600 2.900">${P("M3 7h8.500v13H3Z", 2)}${P("M15 7h6v6.500h-6Z", 2)}</g>` + D(7.250, 3.200, 1.300) + D(18, 3.200, 1.300),
+  curtain: F("M1.500 2.500h21v3h-21Z") + F("M2.500 6.500h8.700c0 6-2.700 10.500-6.700 15H2.500ZM21.500 6.500h-8.700c0 6 2.700 10.500 6.700 15h2Z"),
+  bag: F("M3.200 9.500h17.600l1.400 12H1.800ZM10.300 12.700v3h3.400v-3Z") + P("M8 9.500V7.200a4 4 0 0 1 8 0v2.300", 2.300),
+  /** The wall of names, a number after each. */
+  wall: F("M2 3h20v18.500H2ZM4.600 6v1.800h8.400V6ZM15.600 6v1.800h3.800V6ZM4.600 10v1.800h6.400V10ZM15.600 10v1.800h3.800V10ZM4.600 14v1.800h9.400V14ZM15.600 14v1.800h3.800V14ZM4.600 18v1.300h7.400V18Z"),
+  /** A great stone hand, shut. */
+  hand: F("M4.200 5.400a2 2 0 0 1 4 0v4.800h-4ZM8.700 4.400a2 2 0 0 1 4 0v5.800h-4ZM13.200 4.400a2 2 0 0 1 4 0v5.800h-4ZM17.700 5.600a1.800 1.800 0 0 1 3.600 0v4.600h-3.600Z") + F("M4.200 11.200h17.100v2.600c0 2.700-1.400 4.400-3.800 5.100v3.600H8v-3.600c-2.400-.9-3.800-2.700-3.800-5.100ZM6.600 13v1.700h8V13Z"),
+  /** A glass as high as a door, its cloth half off. */
+  cloth: P("M5.500 3.500h13v16.500h-13Z", 2) + P("M3.500 22h4M16.500 22h4", 2.200) + F("M3.600 1h16.800v8.500q-2.100 3.200-4.200.3t-4.200 1-4.200-.8-4.200-.5Z") + P("M9.500 17.600l3.600-3.600", 1.500),
+  /** Her wheels' marks on his floor. */
+  marks: P("M6.300 3h11.400l4.800 18.500h-21Z", 1.700) + P("M8 18q2.400-5.500 1.600-11.500M14 18.500q2.800-5.500 1.600-11.500", 3.200),
+  // ---- the Last Park ----
+  /** The Receiver's hook, and her cards. */
+  receiver: O(11.500, 3.600, 2.200, 2) + P("M11.500 6v8.300a4.800 4.800 0 0 1-9.600 0V12", 3) + P("M1.900 11.500l3 2.600", 2) + T(F("M-3-4.300h6v8.600h-6Z"), 19, 7.200, 12) + T(F("M-3-4.300h6v8.600h-6Z"), 17.800, 17.600, -9),
+} as const;
+export type SpotThing = keyof typeof THINGS;
+
+// ---- what a rule does: the marks ----------------------------------------------------------------------------------------------
+
+/** One of the client's glyphs with the red ring struck across it, as a kind that is forbidden has (glyphs.tsx `NO`). */
+export const struck = (glyph: string): string => `<g transform="translate(12 12) scale(.66) translate(-12 -12)">${glyph}</g>` + O(12, 12, 10, 2.800, SIGN_RED) + P("M5 5l14 14", 2.800, SIGN_RED);
+
+/** Only these marks are new; the rest are glyphs the client has (docs/yard/only-skating/signs.md, "The marks"). */
+export const MARKS = {
+  /** It hits them: one of them, and the blow on him. The client's own hits (`hitGlyphOf`) are all blows on her. */
+  strikes: D(8, 11.300, 3.700) + F("M1.200 22.500v-1.600a5.600 5.600 0 0 1 5.600-5.600h2.400a5.600 5.600 0 0 1 5.600 5.600v1.600Z") + F("M17 .8l1.200 3.300 3.500-1.200-1.300 3.400 3.300 1.500-3.300 1.400 1.200 3.500-3.400-1.300-1.400 3.100-1.200-3.300-3.400 1 1.500-3.200-3-1.600 3.200-1.300-1-3.300 3.200 1.300Z"),
+  /** The fight is over: a chequered flag. */
+  over: P("M4 22.500V2.500", 2.300) + F("M5.200 3h4.200v3.600H5.200ZM13.600 3h4.200v3.600h-4.200ZM9.400 6.600h4.200v3.600H9.400ZM17.800 6.600H22v3.600h-4.200ZM5.200 10.200h4.200v3.600H5.200ZM13.600 10.200h4.200v3.600h-4.200Z") + P("M5.200 3H22v10.800H5.200", 1.300),
+} as const;
