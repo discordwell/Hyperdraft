@@ -1,19 +1,19 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, draw, drawn, follow, gunsOf, her, inMass, lying, moved, pace, quick, reloads, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, deal, draw, drawn, follow, gunsOf, her, inMass, lying, moved, pace, quick, reloads, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
 import { along, bays, budge, fights, hurt, mayOut, mines, out, rails, rel, rounds, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
 /** What each of the two has for itself. Everything else is there once. */
-export const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'guns', 'shut', 'shuts', 'ships', 'home', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed']
+export const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'guns', 'shut', 'shuts', 'ships', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed']
 export function swap(s) {
   const h = s.him; let v // every name of SIDE, one by one and not in a loop: whoever looks ahead does this all the time, and the loop was a quarter of a captain's thinking
   v = s.x; s.x = h.x; h.x = v; v = s.y; s.y = h.y; h.y = v; v = s.face; s.face = h.face; h.face = v; v = s.lights; s.lights = h.lights; h.lights = v;
   v = s.lightsMax; s.lightsMax = h.lightsMax; h.lightsMax = v; v = s.parts; s.parts = h.parts; h.parts = v; v = s.speed; s.speed = h.speed; h.speed = v;
   v = s.dash; s.dash = h.dash; h.dash = v; v = s.rung; s.rung = h.rung; h.rung = v; v = s.orders; s.orders = h.orders; h.orders = v; v = s.helm; s.helm = h.helm; h.helm = v;
   v = s.fire; s.fire = h.fire; h.fire = v; v = s.bays; s.bays = h.bays; h.bays = v; v = s.guns; s.guns = h.guns; h.guns = v; v = s.shut; s.shut = h.shut; h.shut = v; v = s.shuts; s.shuts = h.shuts; h.shuts = v;
-  v = s.ships; s.ships = h.ships; h.ships = v; v = s.home; s.home = h.home; h.home = v; v = s.gone; s.gone = h.gone; h.gone = v; v = s.dead; s.dead = h.dead; h.dead = v;
+  v = s.ships; s.ships = h.ships; h.ships = v; v = s.gone; s.gone = h.gone; h.gone = v; v = s.dead; s.dead = h.dead; h.dead = v;
   v = s.hand; s.hand = h.hand; h.hand = v; v = s.deck; s.deck = h.deck; h.deck = v; v = s.pile; s.pile = h.pile; h.pile = v; v = s.again; s.again = h.again; h.again = v;
   v = s.rerun; s.rerun = h.rerun; h.rerun = v; v = s.tugged; s.tugged = h.tugged; h.tugged = v; v = s.stuck; s.stuck = h.stuck; h.stuck = v; v = s.took; s.took = h.took; h.took = v; v = s.worn; s.worn = h.worn; h.worn = v; v = s.seal; s.seal = h.seal; h.seal = v;
   v = s.aim; s.aim = h.aim; h.aim = v; v = s.aimed; s.aimed = h.aimed; h.aimed = v; v = s.crew; s.crew = h.crew; h.crew = v; v = s.still; s.still = h.still; h.still = v;
@@ -23,7 +23,9 @@ export function swap(s) {
 }
 /** What a fight that an earlier build saved does not know, for her and for him: none of it had happened yet. The same state back when it lacks nothing. Whoever gives SIDE a new name that is read before a turn has ended puts it here. */
 const LATER = { guns: () => Array(6).fill(null), worn: () => 0 }
-export function whole(s) { const lacks = (q) => Object.fromEntries(Object.entries(LATER).flatMap(([k, v]) => (q[k] === undefined ? [[k, v()]] : []))), a = lacks(s), b = s.him ? lacks(s.him) : {}; return Object.keys({ ...a, ...b }).length ? { ...s, ...a, ...(s.him && { him: { ...s.him, ...b } }) } : s }
+/** Until 2026-12-23 a ship came aboard when the turn ended and lay in a bay till then: in such a save it is aboard. */
+const docked = (q) => { const all = q.ships.filter((p) => p.bay != null); return all.length ? { ships: q.ships.filter((p) => p.bay == null), bays: q.bays.map((c, b) => (all.some((p) => p.bay === b) ? null : c)), hand: [...q.hand, ...all.map((p) => ({ uid: `h${p.id}.h0`, id: p.card, home: 1, free: 0 }))] } : {} }
+export function whole(s) { const lacks = (q) => ({ ...Object.fromEntries(Object.entries(LATER).flatMap(([k, v]) => (q[k] === undefined ? [[k, v()]] : []))), ...docked(q) }), a = lacks(s), b = s.him ? lacks(s.him) : {}; return Object.keys({ ...a, ...b }).length ? { ...s, ...a, ...(s.him && { him: { ...s.him, ...b } }) } : s }
 /** Do this from the other chair. What is told meanwhile is told in the words of this one. */
 export function them(s, fn) { if (!s.him) return undefined; swap(s); chants(); const out = fn(s); chants(); swap(s); return out }
 const both = (s, fn) => { fn(s); them(s, fn) }
@@ -37,7 +39,7 @@ export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; cons
 /** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
 export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', stays = 0, far = 3, last = null, then = null, chase = null, orders = RULES.orders }) {
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
-  s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0 }
+  s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0 }
   s.mates = []; s.chair = 0; s.captain = { name, great, temper, stays, far, last, then, chase, deck: deck.slice() }; s.waits = 1
   them(s, () => draw(s, RULES.hand))
 }
@@ -76,7 +78,7 @@ export function match(s, weigh) {
   chases(s)
   if (s.captain.stays && s.turn >= RULES.lasts && s.turn % 2 === 0) them(s, () => { if (out(s) < mayOut(s)) shipIn(s, 'corvette', cell(s, -5, 0)) }) // never more than he may have out
   theyAim(s)
-  both(s, () => { s.pile.push(...s.hand.map((c) => c.id)); s.hand = []; draw(s, RULES.hand); s.home.forEach((id, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id })); s.home = [] })
+  both(s, () => { deal(s) })
   follow(s); spot(s); settle(s); s.waits = 1
   return s
 }
@@ -147,7 +149,7 @@ const footprint = (p, by, go = pace(p)) => {
 }
 /** Where else he can lie then, when he gives an order for it next turn: she sees that one before she orders. needs: the part or the card it takes, out of what lies open. */
 export function also(s, at) {
-  const h = s.chair ? s.him : { ...s.him, speed: hunts(s, s.him.speed, s.speed, s.turn + 1) }, then = { ...h, ...at, dash: 0, mass: s.mass }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.home, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))
+  const h = s.chair ? s.him : { ...s.him, speed: hunts(s, s.him.speed, s.speed, s.turn + 1) }, then = { ...h, ...at, dash: 0, mass: s.mass }, had = new Set(), key = (cells) => cells.map(String).sort().join(), sure = cone(s, at), out = [], his = new Set([...h.deck, ...h.pile, ...h.hand.map((c) => c.id)]) /* which cards he has is no secret, only where they are */, card = (id) => [id, `${id}2`].find((c) => his.has(c))
   for (const { cells } of sure) had.add(key(cells))
   const add = (by, go, needs) => { const cells = footprint(then, by, go), k = key(cells); if (!had.has(k)) { had.add(k); out.push({ by, go, needs, cells }) } }
   const over = card('over'), dash = card('ahead'), tugs = h.parts.includes('bowTugs') && !h.tugged, { slow, fast } = PARTS.telegraph

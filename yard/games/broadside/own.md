@@ -49,7 +49,7 @@ Space is empty, and some of it is not: here and there lie blocks of ice and rock
 - *Slow Torpedo*: one shot does not stop it, so it is the one that arrives. (+) turns once.
 - *Close Gun*: stays loaded. It keeps a side for the whole match, for one order; Guns are for one blow.
 - *Spread*: costs one order, not two.
-- *Hold Fire*: what fires next turn stays loaded, so a side fires twice. It gave eight spaces of reach, which the upgraded Long Gun and Gun Deck give as well.
+- *Hold Fire*: no Fire this turn; next turn her guns reach eight spaces and bring 1 more each. (+) What fires then stays loaded. (Until 23 December what fired stayed loaded and no more: ordered in 2 of 100 turns in which it lay open. duel.md has the count.)
 (Swing Now does what Bow Thrusters do and is as little wanted. It stays until somebody misses its place in an offer.)
 
 ## What a match does that a fight does not
@@ -74,7 +74,7 @@ At least half of all cards are things that go out and stay.
 - **A ship is laid on one of her six bays and leaves when the turn ends.** From the next turn on it can be sent. Fighters leave at once.
 - A bay holds one thing: a ship on its way out, a ship coming in, a torpedo or a loaded gun. **A shot at a bay hits what is in it and not her**; an empty bay costs hull. So one launches on the side nobody is aiming at. A bay that was hit is shut for a turn: nothing goes on it.
 - **Sent to a place, a ship keeps it beside her:** it goes along when she goes ahead. When she swings it stays where it is on the ice, and steps out of her way. **Sent to a foe, it stays with that foe** and goes where the foe goes. It works every turn until it is sent somewhere else. **For one order it works twice this turn, and rests the next** (the lead, 23 December): not more work, but all of it at once, past armor and past a size. A ship that keeps a place works too, on a foe that lies beside it, and it is in that foe's way: so a foe can be boxed in and crushed. When the foe is gone, the ship keeps the place where it is, beside her.
-- **Sent to a free bay, it comes aboard** when the turn ends: whole again, fuel full, and in your hand next turn, on top of the five. The bay is taken for that turn.
+- **Sent to a free bay, it comes aboard at once**: whole again, fuel full, and a card in your hand. One order more and it goes out again, on whichever side. Not played, it lies in the next hand as well, on top of the five. (The lead, 23 December: "That is deploying, it is the game's own word." It took until the turn ended and the next turn to go out again: two turns of work for one ship, and nobody did it.)
 - A ship that is out is not in the deck. **A ship that is lost is out of the deck for the rest of the fight.** None is lost for good: that was the third rule on the Frigate and the Destroyer, and a card has two at most, a part as well (the owner, 23 December: one sentence on the card where that can be done). What a part takes goes before what makes it useful in any deck.
 - Fighters and Bombers have fuel for so many turns. Not aboard when it is gone, they are lost, and their wreck lies there as rubble.
 - **Five ships out at most.** Parts change that.
@@ -85,7 +85,7 @@ Several ways to win come out of this, and no card names one: the swarm, a few gr
 
 ## What a run is
 
-Three acts of nine, nine and six stops, a captain at the end of each. A captain who is beaten leaves one thing: a part of his, one card of three, or his yard crew. A part sits at one of her six bays, and one says at which; where one sits already it comes off and is left behind. On the map too she swings late: one orders two stops ahead. All choices of an offer lie there at once. Passing a card pays nothing. Whatever has a drawback can be refused. How each kind of stop gives (one chooses, is given, finds) follows from what it is: `play/run/README.md`.
+Three acts of nine, nine and six stops, a captain at the end of each. A captain who is beaten leaves one card of three of his deck, and besides that a part of his or his yard crew. A part sits at one of her six bays, and one says at which; where one sits already it comes off and is left behind. On the map too she swings late: one orders two stops ahead. All choices of an offer lie there at once. Passing a card pays nothing. Whatever has a drawback can be refused. How each kind of stop gives (one chooses, is given, finds) follows from what it is: `play/run/README.md`.
 Hard is set against the player who knows: a first run played blind is lost, whoever knows cards well gets through the first act, and the strongest test player wins a third to a half of all Hard runs.
 
 ## What stays from before, and stands above taste

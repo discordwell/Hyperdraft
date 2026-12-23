@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { census } from './pairs.mjs'
-import { CARDS } from '../shadow/core.mjs'
+import { CARDS, FOES } from '../shadow/core.mjs'
+import { FOES_OF } from '../shadow/rules.mjs'
 import { pair } from '../shadow/count.mjs'
 import { dice } from '../../run/dice.mjs'
 
@@ -20,7 +21,9 @@ test('of two hundred pairs it names the one that holds a foe still and the one t
 })
 
 test('in a fight by the rules, a foe that is held for four turns is counted as held', () => {
-  CARDS.grip = { ...CARDS.grapple, id: 'grip', of: 'grapple', cost: 0, within: 99, turns: 4 }
-  const still = (two) => [2].map((seed) => pair({ lineup: 'road.column', seed, deck: ['gun', 'gun', 'gun', 'torpedo', 'torpedo', 'torpedo', 'corvette', 'corvette', 'fighters', 'boat', ...two], taken: two, parts: [], who: 'looks' }).still)
-  const [none, both] = [still(['gun', 'gun']), still(['grip', 'grip'])]; assert.ok(Math.max(...both) >= 3 && Math.max(...none) < 3, `${none} without, ${both} with both`); delete CARDS.grip
+  // A foe of its own, that nobody brings down in six turns and that shoots at nobody: with one of the game's this failed whenever a fight got shorter (the lead, 2026-12-23).
+  CARDS.grip = { ...CARDS.grapple, id: 'grip', of: 'grapple', cost: 0, within: 99, turns: 4 }; FOES_OF['test.target'] = [[0, 'minelayer', 11, 5]]; const { size } = FOES.minelayer; FOES.minelayer.size = 60
+  const still = (two) => pair({ lineup: 'test.target', seed: 2, deck: ['gun', 'gun', 'gun', 'torpedo', 'torpedo', 'torpedo', 'corvette', 'corvette', 'fighters', 'boat', ...two], taken: two, parts: [], who: 'looks' }).still
+  const none = still(['gun', 'gun']), both = still(['grip', 'grip']); delete CARDS.grip; FOES.minelayer.size = size; delete FOES_OF['test.target']
+  assert.ok(both >= 3 && none < 3, `${none} without, ${both} with both`)
 })

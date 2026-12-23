@@ -5,7 +5,7 @@ declare module "*/run/road.mjs" {
   export type Rarity = "plain" | "seldom" | "old";
   export type Stop = { readonly kind: string; readonly id?: string; readonly signal?: string; readonly trade?: number };
   /** What lies at the stop she is at. */
-  export type Here = { readonly offer?: readonly string[]; readonly one?: { readonly cards: readonly string[]; readonly part: string | null; readonly crew: number }; readonly part?: string | null; readonly signal?: string; readonly card?: string | null; readonly finds?: readonly { readonly card?: string; readonly part?: string; readonly steel?: number }[]; readonly stock?: readonly { readonly id: string; readonly price: number }[] };
+  export type Here = { readonly offer?: readonly string[]; readonly one?: { readonly part: string | null; readonly crew: number }; readonly part?: string | null; readonly signal?: string; readonly card?: string | null; readonly finds?: readonly { readonly card?: string; readonly part?: string; readonly steel?: number }[]; readonly stock?: readonly { readonly id: string; readonly price: number }[]; readonly goods?: readonly { readonly id: string; readonly price: number }[] };
   /** The run: plain JSON, which only `step` changes. */
   export type Run = {
     readonly v: number; readonly seed: number; readonly hard: Hard;
@@ -121,15 +121,16 @@ declare module "*/run/table.mjs" {
   export const ACTS: readonly { readonly id: string; readonly name: string; readonly abreast: number; readonly rows: number; readonly captains: { readonly least: number; readonly most: number; readonly from: number }; readonly fights: number; readonly first: string | null; readonly last: readonly string[]; readonly holds: Readonly<Record<string, number>> }[];
   export const KINDS: number;
   export const START: { readonly steel: number; readonly offer: { readonly odds: Odds; readonly refitted: number } };
-  export const FIGHT: { readonly steel: number; readonly mended: number; readonly offer: { readonly cards: number; readonly odds: Odds; readonly refitted: readonly number[] } };
+  export const LEANS: { readonly from: number; readonly times: number };
+  export const FIGHT: { readonly steel: number; readonly mended: number; readonly offer: { readonly cards: number; readonly first: Odds; readonly odds: Odds; readonly refitted: readonly number[] } };
   export const JAM: { readonly at: number; readonly brings: number };
   export const REFUSED: number;
   export const LUCK: { readonly start: number; readonly adds: number };
-  export const CAPTAIN: { readonly steel: number; readonly crew: number; readonly cards: number; readonly odds: Odds };
+  export const CAPTAIN: { readonly steel: number; readonly crew: number; readonly cards: number; readonly odds: Readonly<Record<Rarity, number>> };
   export const END: { readonly steel: number; readonly cards: number; readonly odds: Odds };
   export const WRECK: { readonly odds: Readonly<Record<"card" | "part" | "steel", number>>; readonly card: Odds; readonly steel: number; readonly looks: readonly number[] };
   export const QUIET: { readonly watches: number; readonly mend: { readonly hull: number }; readonly strip: { readonly hull: number } };
-  export const YARD: { readonly parts: number; readonly price: Readonly<Record<"small" | "great", number>>; readonly plates: { readonly price: number; readonly hull: number }; readonly rebuild: number; readonly strike: number; readonly more: number; readonly dearer: number };
+  export const YARD: { readonly parts: number; readonly price: Readonly<Record<"small" | "great", number>>; readonly cards: { readonly odds: Odds; readonly refitted: number; readonly price: Readonly<Record<Rarity, number>> }; readonly plates: { readonly price: number; readonly hull: number }; readonly rebuild: number; readonly strike: number; readonly more: number; readonly dearer: number };
   export const SIGNALS: Readonly<Record<string, { readonly name: string; readonly acts: readonly number[]; readonly choices: Readonly<Record<string, Choice>> }>>;
   export const RARE: Readonly<Record<Rarity, string>>;
   export function told(choice: Choice, trades?: readonly string[]): { readonly costs: string; readonly gives: string };

@@ -31,16 +31,20 @@ export const KINDS = 3
 /** She sets out with the first deck, this much steel, and one card of three on her deck: one of each kind, refitted. */
 export const START = { steel: 20, offer: { odds: { plain: 1, seldom: 1 }, refitted: 1 } }
 
-/** A short fight: one of three, all of what the foe carried, or none. Steel is cut out of the wrecks. Nothing mends her on the way but Cover, a foundry, the crew of a captain who is beaten and what has a price. */
+/** Somebody who has taken `from` things that go together (ROAD.families; the first deck does not count) finds more of them: each is so many times as likely as another card wherever something is drawn. Nothing says so.
+ *  (The lead, 2026-12-23: who decides after the second stop to build on torpedoes, guns, the ram, flights or small ships has by the end of act 1 three cards or parts for it and by the end of act 2 six or seven, "without luck". ./builds.mjs counts it.) */
+export const LEANS = { from: 2, times: 3 }
+
+/** A short fight: one of three, all of what the foe carried, or none. `first`: one of the three is never a plain card. Steel is cut out of the wrecks. Nothing mends her on the way but Cover, a foundry, the crew of a captain who is beaten and what has a price. */
 export const FIGHT = {
   steel: 10, mended: 0,
-  offer: { cards: 3, odds: { plain: 62, seldom: 33, old: 5 }, refitted: [0, 0.25, 0.5] /* by act: how likely a card comes refitted */ },
+  offer: { cards: 3, first: { seldom: 85, old: 15 }, odds: { plain: 62, seldom: 33, old: 5 }, refitted: [0, 0.25, 0.5] /* by act: how likely a card comes refitted */ },
 }
-/** A captain who is beaten leaves ONE thing, or none: the part of his that stands beside him on the map, one card of three, or his yard crew stays and mends her by so much. Steel comes anyway. The cards are uncommon or rare: first those of his own deck, then others of its kinds by these odds.
- *  Whoever has got away, he or she, leaves steel and no choice. (The lead, 2026-12-23: "By act 3 she owned all eight parts, so a part is no choice. A captain leaves ONE thing.") */
-export const CAPTAIN = { steel: 20, crew: 4, cards: 3, odds: { seldom: 3, old: 1 } }
+/** A captain who is beaten leaves one card of three, or none; and besides that the part of his that stands beside him on the map, or his yard crew stays and mends her by so much, or neither; where he has no part for her, the crew comes without asking. Steel comes anyway. The cards are those of his own deck, each kind of card once: uncommon, rare or refitted, by these `odds`; where he has too few, others of its kinds.
+ *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".) */
+export const CAPTAIN = { steel: 20, crew: 4, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
 /** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. */
-export const END = { steel: 40, mends: 1 /* of what is missing */, cards: 3, odds: { seldom: 1, old: 1 } }
+export const END = { steel: 40, mends: 1 /* of what is missing */, cards: 3, odds: { seldom: 1, old: 1 }, rarest: 1 }
 /** The fight that brings her down to this share of her hull has jammed a hold. */
 export const JAM = { at: 0.5, brings: 1 }
 /** An old card comes likelier by 1 with every card shown that was not one, and starts over when one comes. */
@@ -54,9 +58,9 @@ export const WRECK = { odds: { card: 60, part: 40 }, card: { seldom: 1, old: 2 }
 /** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its plates, and it is out of the deck, whether she is hurt or not.
  *  (It gave what hull the ship has, more than mending did, and so the poorest ship was always the answer, and an answer that is always right is none. The lead, 2026-12-23: mending gives 3 and a ship 2, "so one mends when one is hurt and breaks up when a card is in the way, and neither does the other's work". For who wins it hardly matters.) */
 export const QUIET = { watches: 2, mend: { watches: 1, hull: 3 }, strip: { watches: 1, hull: 2 }, refit: { watches: 1 }, clear: { watches: 1 } }
-/** The foundry: bought, for steel. `plates`: so much hull, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so.
+/** The foundry: bought, for steel. `parts` of them, and one card of each kind, refitted, by these odds (the lead, 2026-12-23: "the foundry shows, beside the parts, three cards for steel, one of each kind"). `plates`: so much hull, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so.
  *  (A run comes to one or two foundries and earns 400 steel. At 40 and 60 for a part it could buy all three every time and had 220 left at the end: nothing was a choice.) */
-export const YARD = { parts: 3, price: { small: 60, great: 90 }, plates: { price: 20, hull: 3 }, rebuild: 25, strike: 30, more: 10, dearer: 10 }
+export const YARD = { parts: 3, price: { small: 60, great: 90 }, cards: { odds: { plain: 2, seldom: 3, old: 1 }, refitted: 1, price: { plain: 40, seldom: 50, old: 70 } }, plates: { price: 20, hull: 3 }, rebuild: 25, strike: 30, more: 10, dearer: 10 }
 
 /** How a fight begins harder: a price in kind. The toy says in `ROAD.next` which it can do. */
 export const NEXT = { tailed: 'one more of them, already behind her' }

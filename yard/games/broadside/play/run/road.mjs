@@ -4,10 +4,10 @@
 // Two kinds of fight: a short one against small foes, and a match against a captain (../../duel.md), who is known by name, ship and deck before he is chosen. While she fights, the keys are the toy's own. Every number stands in table.mjs.
 import { apart, chart as deal, on, ways } from './chart.mjs'
 import { dice } from './dice.mjs'
-import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM, KINDS, LUCK, PLACES, QUIET, REFUSED, REGULAR, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
+import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM, KINDS, LEANS, LUCK, PLACES, QUIET, REFUSED, REGULAR, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
 
 /** A saved run is opened again only by rules that write the same kind of state. */
-export const VERSION = 7
+export const VERSION = 8
 /** Where nothing of a rarity is left, what comes instead: also what the wiki counts by. */
 export const NEAREST = { plain: ['plain', 'seldom', 'old'], seldom: ['seldom', 'plain', 'old'], old: ['old', 'seldom', 'plain'] }, JAMMED = 'jammed'
 const without = (list, one) => { const i = list.indexOf(one); return i < 0 ? list : [...list.slice(0, i), ...list.slice(i + 1)] }
@@ -15,6 +15,7 @@ const count = (list, one) => list.filter((q) => q === one).length
 
 export function road(toy) {
   const T = toy.ROAD, from = (id) => T.from?.[id] ?? 1 /* the act it can first be met in */, REFITTED = T.refitted ?? T.drilled, isCard = (id) => !!toy.NAMES[id] && !T.parts[id], refitted = (id) => REFITTED[id] ?? id, plain = (id) => Object.keys(REFITTED).find((q) => REFITTED[q] === id) ?? id
+  const FIRST = toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0] // the deck she sets out with
   const PARTS = { ...Object.fromEntries((T.ways ?? []).filter((id) => !isCard(id)).map((id) => [id, 'small'])), ...T.parts }, lineup = (id) => [...T.lineups, ...toy.LINEUPS].find((l) => l.id === id)
   /** The fights of an act: { first: [id], kinds: [[id], [id], [id]], captains: [id], end: [id] }. */
   const act = (n) => T.acts[Math.min(n, T.acts.length - 1)]
@@ -23,13 +24,20 @@ export function road(toy) {
   const captain = (id, left) => { const { name, about = '', captain } = lineup(id); return { ...(toy.captainOf?.(id, left) ?? captain), name, about } }
 
   // ------------------------------------------------ what is dealt
+  /** How likely a card or a part is for her, against the others there: more, when she has taken some that go with it. */
+  function leans(s) {
+    let mine = s.deck.map(plain); for (const id of FIRST) mine = without(mine, id); mine = [...mine, ...s.parts]
+    const hers = (T.families ?? []).filter((f) => mine.filter((id) => f.includes(id)).length >= LEANS.from); return (id) => (hers.some((f) => f.includes(plain(id))) ? LEANS.times : 1)
+  }
+  /** So many of them, each once, by how likely each is. */
+  const some = (die, all, n, likely) => all.map((id) => [die() ** (1 / likely(id)), id]).sort((a, b) => b[0] - a[0]).slice(0, n).map((q) => q[1])
   /** One card of these kinds, by these odds. `luck`: an old one comes likelier with each that was not. What was left lying lately comes only where there is nothing else, and another rarity than the odds name only where there is none of those at all. */
   function draw(s, die, kinds, odds, { luck, had = [], refits = 0 } = {}) {
     const rarity = die.odds(luck ? { ...odds, old: odds.old + s.luck, plain: Math.max(0, odds.plain - s.luck) } : odds), late = s.refused.flat(); if (luck) s.luck = rarity === 'old' ? LUCK.start : s.luck + LUCK.adds
     const named = NEAREST[rarity].filter((r) => odds[r]), others = NEAREST[rarity].filter((r) => !odds[r])
     for (const [rs, but] of [[named, late], [named, []], [others, late], [others, []]]) for (const r of rs) {
       const all = Object.keys(T.cards).filter((id) => kinds.includes(T.cards[id][0]) && from(id) <= s.act + 1 && T.cards[id][1] === r && !had.map(plain).includes(id) && !but.includes(id)); if (!all.length) continue
-      const id = die.of(all); return die() < refits ? refitted(id) : id
+      const [id] = some(die, all, 1, leans(s)); return die() < refits ? refitted(id) : id
     }
     return null
   }
@@ -37,17 +45,19 @@ export function road(toy) {
   /** One card of each kind: what stands ready on her deck, and what lies in the wreck of an end. */
   const each = (s, die, { odds, refitted: refits }) => cards(every.map((k) => (had) => draw(s, die, [k], odds, { had, refits })))
   /** What the foe carried. */
-  const carried = (s, die, kind) => cards(Array.from({ length: FIGHT.offer.cards }, () => (had) => draw(s, die, [kind], FIGHT.offer.odds, { luck: true, had, refits: FIGHT.offer.refitted[s.act] }) ?? draw(s, die, every, FIGHT.offer.odds, { had })))
-  /** What a captain leaves, one thing of all this or none: { cards, part, crew }. */
-  function leaves(s, die, id, { cards: n, odds, crew }) {
-    const rank = (c) => Object.keys(NEAREST).indexOf(T.cards[plain(c)]?.[1] ?? 'plain'), his = die.shuffle([...new Set(captain(id).deck)].filter((c) => isCard(c) && rank(c) > 0)), first = (crew ? his : his.sort((a, b) => rank(b) - rank(a))).filter((c, i) => his.findIndex((q) => plain(q) === plain(c)) === i).slice(0, n), kinds = [...new Set(captain(id).deck.map((c) => T.cards[plain(c)]?.[0]).filter((k) => k !== undefined))]
-    return { cards: cards([...first.map((c) => () => c), ...Array.from({ length: n - first.length }, () => (had) => draw(s, die, kinds, odds, { had }) ?? draw(s, die, every, odds, { had }))]), part: partOf(s, id), crew: Math.min(s.of - s.hull, s.hard === 'hard' ? crew ?? 0 : crew ? REGULAR.crew : 0) }
+  const carried = (s, die, kind) => cards(Array.from({ length: FIGHT.offer.cards }, (_, i) => (had) => draw(s, die, [kind], i ? FIGHT.offer.odds : { plain: 0, ...FIGHT.offer.first }, { luck: true, had, refits: FIGHT.offer.refitted[s.act] }) ?? draw(s, die, every, FIGHT.offer.odds, { had })))
+  /** What a captain leaves: `offer`, one card of these or none, and `one`, his part or his crew or neither. rarest: the rarest cards of his deck come first. */
+  function leaves(s, die, id, { cards: n, odds, crew = 0, rarest }) {
+    const his = captain(id).deck.filter(isCard), rare = (c) => T.cards[c][1], order = Object.keys(NEAREST), lean = leans(s), all = [...new Set(his.map(plain))].filter((c) => T.cards[c] && from(c) <= s.act + 1), kinds = [...new Set(all.map((c) => T.cards[c][0]))]
+    const first = (rarest ? some(die, all, all.length, lean).sort((a, b) => order.indexOf(rare(b)) - order.indexOf(rare(a))).slice(0, n) : some(die, all, n, (c) => odds[rare(c)] * lean(c))).map((c) => (rare(c) === 'plain' || his.includes(refitted(c)) ? refitted(c) : c))
+    const offer = cards([...first.map((c) => () => c), ...Array.from({ length: n - first.length }, () => (had) => draw(s, die, kinds, odds, { had, refits: 1 }) ?? draw(s, die, every, odds, { had, refits: 1 }))]), one = { part: partOf(s, id), crew: Math.min(s.of - s.hull, s.hard === 'hard' ? crew : crew && REGULAR.crew) }
+    return { offer, ...(one.part || one.crew ? { one } : {}) }
   }
   /** The part he can leave, and the one that stands beside him on the map: the first of his that she has not. */
   const partOf = (s, id) => captain(id).parts.find((p) => PARTS[p] && !s.parts.includes(p)) ?? null
   /** The parts that can still come: none that is hers and none that is for a later act. One that a captain ahead of her has, or a wreck, comes only when nothing else is left. */
   function parts(s, die, had = []) {
-    const ahead = s.chart.rows.slice(s.at).flat().flatMap((q) => (q.kind === 'captain' ? captain(q.id).parts : q.part ?? [])), all = die.shuffle(Object.keys(PARTS)).filter((id) => !s.parts.includes(id) && from(id) <= s.act + 1 && !had.includes(id))
+    const ahead = s.chart.rows.slice(s.at).flat().flatMap((q) => (q.kind === 'captain' ? captain(q.id).parts : q.part ?? [])), all = some(die, Object.keys(PARTS).filter((id) => !s.parts.includes(id) && from(id) <= s.act + 1 && !had.includes(id)), Infinity, leans(s))
     return [...all.filter((id) => !ahead.includes(id)), ...all.filter((id) => ahead.includes(id))]
   }
 
@@ -111,7 +121,7 @@ export function road(toy) {
   /** The parts that come to her here, in order, and where they sit then: `sits`, and what comes `off`. He names the place of each (`want.places`, in the same order), also where one is free; `open`: how many have none yet. */
   function seats(s) {
     const { one, part, finds = [], shown } = s.here ?? {}, w = s.want, sits = [...s.sits], off = []
-    const come = [...(one?.part && w.one === 'part' ? [one.part] : []), ...(w.pick && SIGNALS[s.here.signal].choices[w.pick][2].part ? [part] : []), ...finds.slice(0, shown).flatMap((f, i) => (f.part && w.keep?.[i] ? [f.part] : [])), ...(w.buys ?? [])], places = (w.places ?? []).slice(0, come.length)
+    const come = [...(one?.part && w.one === 'part' ? [one.part] : []), ...(w.pick && SIGNALS[s.here.signal].choices[w.pick][2].part ? [part] : []), ...finds.slice(0, shown).flatMap((f, i) => (f.part && w.keep?.[i] ? [f.part] : [])), ...(w.buys ?? []).filter((id) => PARTS[id])], places = (w.places ?? []).slice(0, come.length)
     for (const [i, b] of places.entries()) { if (sits[b]) off.push(sits[b]); sits[b] = come[i] }
     return { come, places, sits, off, open: come.length - places.length }
   }
@@ -120,10 +130,10 @@ export function road(toy) {
   /** Whether a card is a ship that goes out and stays: `ROAD.ships`. */
   const isShip = (id) => plain(id) in (T.ships ?? {})
   const refits = (s) => [...new Set(s.deck)].filter((id) => REFITTED[id])
-  /** Of what lies there after a fight: a card, or none. What a captain leaves: one thing of all of it, or none. */
-  const takes = (s, { offer = [], one }, { card, one: which }) => { if (offer[card]) gets(s, offer[card]); if (!one || !which) return; const [what, i] = which.split(':'); if (what === 'card') gets(s, one.cards[i]); else if (what === 'crew') mend(s, one.crew) }
+  /** Of what lies there after a fight: a card, or none, and of a captain his part (seats) or his crew, or neither. */
+  const takes = (s, { offer = [], one }, { card, one: which }) => { if (offer[card]) gets(s, offer[card]); if (one && which === 'crew') mend(s, one.crew) }
   /** What lay here for nothing and stays behind: cards and parts. The run keeps all of it (`left`), for the last captain has what she refused. */
-  const left = ({ here: { offer = [], one, finds = [], shown }, want: w }) => [...offer.filter((_, i) => i !== w.card), ...(one ? [...one.cards.filter((_, i) => w.one !== `card:${i}`), ...(one.part && w.one !== 'part' ? [one.part] : [])] : []), ...finds.slice(0, shown).flatMap((f, i) => (f.steel || w.keep?.[i] ? [] : [f.card ?? f.part]))]
+  const left = ({ here: { offer = [], one, finds = [], shown }, want: w }) => [...offer.filter((_, i) => i !== w.card), ...(one?.part && w.one !== 'part' ? [one.part] : []), ...finds.slice(0, shown).flatMap((f, i) => (f.steel || w.keep?.[i] ? [] : [f.card ?? f.part]))]
   /** What he has pointed at, done. Where it would take more than she has, it is not legal. */
   const DOES = {
     start: takes, gap: takes, fight: takes, captain: takes,
@@ -135,9 +145,9 @@ export function road(toy) {
     },
     wreck(s, { finds, shown }, { keep = {} }) { for (const [i, f] of finds.slice(0, shown).entries()) if (f.steel) s.steel += f.steel; else if (keep[i]) { s.hull -= f.hull ?? 0; if (f.card) gets(s, f.card) } },
     quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.hull); else if (what === 'strip') { mend(s, QUIET.strip.hull); strike(s, id) } else if (what === 'clear') strike(s, JAMMED); else refit(s, id) } },
-    yard(s, { stock, rebuild, plates, strike: price }, { buys = [], builds = [], plates: n = 0, strike: out }) {
+    yard(s, { stock, goods = [], rebuild, plates, strike: price }, { buys = [], builds = [], plates: n = 0, strike: out }) {
       s.steel -= n * plates; mend(s, n * YARD.plates.hull)
-      for (const id of buys) s.steel -= stock.find((q) => q.id === id).price
+      for (const id of buys) { s.steel -= [...stock, ...goods].find((q) => q.id === id).price; if (!PARTS[id]) gets(s, id) }
       for (const i of [...builds].sort((a, b) => b - a)) { s.steel -= rebuild; gets(s, s.wrecked[i]); s.wrecked = s.wrecked.filter((_, k) => k !== i) }
       if (out) { s.steel -= price; strike(s, out); s.struck++ }
     },
@@ -167,7 +177,7 @@ export function road(toy) {
   function wants(s) {
     const { kind } = stopAt(s), h = s.here, w = s.want, out = [], add = (key, more) => out.push({ key, want: { ...w, ...more } }), { nexts, next, afters } = course(s), turned = (list, one) => (list.includes(one) ? without(list, one) : [...list, one])
     if (h.offer?.length) { for (const i of h.offer.keys()) add(`card:${i}`, { card: i }); add('card:none', { card: null }) }
-    if (h.one) for (const key of [...h.one.cards.map((_, i) => `card:${i}`), ...(h.one.part ? ['part'] : []), ...(h.one.crew > 0 ? ['crew'] : []), 'none']) add(key, { one: key })
+    if (h.one) for (const key of [...(h.one.part ? ['part'] : []), ...(h.one.crew > 0 ? ['crew'] : []), 'none']) add(key, { one: key })
     if (kind === 'signal') {
       for (const a of choices(s)) if (a.can) add(`pick:${a.id}`, { pick: a.id, refit: undefined, strike: undefined })
       const gives = w.pick ? SIGNALS[h.signal].choices[w.pick][2] : {}; if (gives.refit) for (const id of refits(s)) add(`refit:${id}`, { refit: id }); if (gives.strike) for (const id of new Set(s.deck)) add(`strike:${id}`, { strike: id })
@@ -185,7 +195,7 @@ export function road(toy) {
       for (const i of done.keys()) add(`not:${i}`, { does: done.filter((_, k) => k !== i) })
     }
     if (kind === 'yard') {
-      for (const { id } of h.stock) add(`buy:${id}`, { buys: turned(w.buys ?? [], id) })
+      for (const { id } of [...h.stock, ...(h.goods ?? [])]) add(`buy:${id}`, { buys: turned(w.buys ?? [], id) })
       if (does(s).hull < s.of) add('plates:more', { plates: (w.plates ?? 0) + 1 }); if (w.plates) add('plates:less', { plates: w.plates - 1 })
       for (const i of s.wrecked.keys()) add(`build:${i}`, { builds: turned(w.builds ?? [], i) })
       for (const id of new Set(s.deck)) add(`strike:${id}`, { strike: w.strike === id ? undefined : id })
@@ -209,7 +219,7 @@ export function road(toy) {
       while (finds.length < WRECK.looks.length) finds.push(sunk(s, die, finds))
       s.here = { finds, shown: 1 }
     }
-    if (stop.kind === 'yard') { const more = s.parts.some((p) => T.dearer?.includes(p)) ? YARD.dearer : 0; s.here = { stock: parts(s, die).slice(0, YARD.parts).map((id) => ({ id, price: YARD.price[PARTS[id]] + more })), rebuild: YARD.rebuild + more, plates: YARD.plates.price + more, strike: YARD.strike + YARD.more * s.struck + more } }
+    if (stop.kind === 'yard') { const more = s.parts.some((p) => T.dearer?.includes(p)) ? YARD.dearer : 0; s.here = { stock: parts(s, die).slice(0, YARD.parts).map((id) => ({ id, price: YARD.price[PARTS[id]] + more })), goods: each(s, die, YARD.cards).map((id) => ({ id, price: YARD.cards.price[T.cards[plain(id)][1]] + more })), rebuild: YARD.rebuild + more, plates: YARD.plates.price + more, strike: YARD.strike + YARD.more * s.struck + more } }
   }
   function fights(s, id) {
     const seed = seedOf(s), has = { deck: s.deck, parts: s.parts, sits: s.sits, lights: s.hull, of: s.of, act: s.act, at: s.at, taken: s.taken, next: s.next, left: s.left }, f = toy.start(seed, id, s.hard, has); s.match = { seed, id, hard: s.hard, has, keys: [] }
@@ -227,13 +237,14 @@ export function road(toy) {
       if (s.act === ACTS.length - 1) { s.place = 'end'; s.end = 'won'; return }
       s.act++; s.at = 0; s.way = []; s.ordered = null; mend(s, Math.ceil((s.of - s.hull) * END.mends)); s.chart = null; lays(s)
     } else if (kind === 'fight') mend(s, s.hard === 'hard' ? pays.mended : REGULAR.mended)
-    const lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : { one: leaves(s, die, id, pays) }
+    const lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : leaves(s, die, id, pays)
+    if (lies.one && !lies.one.part) { mend(s, lies.one.crew); delete lies.one } // with no part to weigh it against, hands for nothing are no choice
     s.here = { won: { ...brings, mended: s.hull - left }, ...lies }; s.place = 'stop'
   }
 
   // ------------------------------------------------ the five that everybody uses
   function start(seed, hard = 'hard') {
-    const s = { v: VERSION, seed, hard, act: 0, place: 'stop', at: 0, way: [], ordered: null, chart: null, here: null, want: {}, deck: [...(toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0])], parts: [], sits: Array(PLACES).fill(null), hull: HULL[hard], of: HULL[hard], steel: START.steel, wrecked: [], struck: 0, luck: LUCK.start, refused: [], left: [], taken: [], next: [], fight: null, match: null, fighting: null, log: [], end: null }
+    const s = { v: VERSION, seed, hard, act: 0, place: 'stop', at: 0, way: [], ordered: null, chart: null, here: null, want: {}, deck: [...FIRST], parts: [], sits: Array(PLACES).fill(null), hull: HULL[hard], of: HULL[hard], steel: START.steel, wrecked: [], struck: 0, luck: LUCK.start, refused: [], left: [], taken: [], next: [], fight: null, match: null, fighting: null, log: [], end: null }
     lays(s); s.here = { offer: each(s, dice(seed, 'start'), START.offer) }; return s
   }
   const over = (s) => s.end
@@ -283,10 +294,11 @@ export function road(toy) {
         s = { ...s, v: 5, left: [], ...(his ? { here: { ...here, ...(offer?.length || parts?.length ? { one: { cards: offer ?? [], part: parts?.[0] ?? null, crew: 0 } } : {}) }, want: {} } : {}) }
       }
       if (s.v === 5) { const parts = s.parts.slice(0, PLACES); s = { ...s, v: 6, parts, sits: Array.from({ length: PLACES }, (_, b) => parts[b] ?? null), left: [...s.left, ...s.parts.slice(PLACES)] } } // she had no end of parts then
-      if (s.v === 6) { s = { ...s, v: VERSION }; lays(s) } // nobody knew what lay in a wreck before she was there
+      if (s.v === 6) { s = { ...s, v: 7 }; lays(s) } // nobody knew what lay in a wreck before she was there
+      if (s.v === 7) { const { one, ...here } = s.here ?? {}; s = { ...s, v: VERSION, ...(one ? { here: { ...here, offer: one.cards, ...(one.part || one.crew ? { one: { part: one.part, crew: one.crew } } : {}) }, want: {} } : {}) } } // a captain left one thing of all of it
       if (s.fight && toy.whole(s.fight) !== s.fight) s = { ...s, fight: toy.whole(s.fight) }
       const rows = s.chart.rows.flat(), h = s.here ?? {}, f = s.fight ?? {}, ids = (...list) => list.flat().filter(Boolean).map((q) => q.id ?? q)
-      if (s.v !== VERSION || !ids(s.deck, s.wrecked, s.taken, s.left.filter((id) => !PARTS[id]), h.offer ?? [], h.one?.cards ?? [], h.card, (h.finds ?? []).map((q) => q.card), rows.map((q) => q.card), [f, f.him ?? {}].flatMap((q) => [q.hand ?? [], q.deck ?? [], q.pile ?? []]).flat()).every((id) => toy.NAMES[id])) return null
+      if (s.v !== VERSION || !ids(s.deck, s.wrecked, s.taken, s.left.filter((id) => !PARTS[id]), h.offer ?? [], h.goods ?? [], h.card, (h.finds ?? []).map((q) => q.card), rows.map((q) => q.card), [f, f.him ?? {}].flatMap((q) => [q.hand ?? [], q.deck ?? [], q.pile ?? []]).flat()).every((id) => toy.NAMES[id])) return null
       if (!ids(s.parts, f.him?.parts ?? [], h.part, h.one?.part, h.stock ?? [], (h.finds ?? []).map((q) => q.part), rows.map((q) => q.part)).every((id) => PARTS[id]) || !ids(rows.map((q) => q.id), s.chart.end, s.fighting).every(lineup) || !ids(rows.map((q) => q.signal), h.signal).every((id) => SIGNALS[id])) return null
       if (s.fight) toy.see(s.fight); see(s); return s.end || legal(s).length ? s : null
     } catch { return null }
