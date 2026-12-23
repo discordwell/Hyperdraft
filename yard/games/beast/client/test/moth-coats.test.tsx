@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // The Hall Moth's coats (asked for, 2026-12-23): chosen by the room, never two in one, colour and pattern only.
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
