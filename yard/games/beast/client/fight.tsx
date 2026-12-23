@@ -87,6 +87,7 @@ import type { Signed, SignsProps } from "./signs.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CLERKS_IN, CutStamp, OVER_IT, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, PALETTE, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
+import { floorOf } from "./skin/brush.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { chapterAct } from "./seam.ts";
 import { asWho } from "./who.ts";
@@ -500,6 +501,20 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
       {body}
     </button>
   );
+}
+
+/** How far up the picture its floor goes into the dark under the hand, in design px. */
+const FLOOR_MELTS = 44;
+
+/**
+ * The room's floor carried on under the plates and the hand, to the window's foot: the stage's picture ends over them.
+ * It is still and plain, and darker than the bare page's green, so every card and number on it reads as it did.
+ */
+export function FloorOn(props: { readonly backdrop: string; readonly stage: Rect; readonly window: Rect; readonly radius: number }) {
+  const { stage: s, window: w, radius } = props;
+  const top = s.y + s.h - FLOOR_MELTS;
+  const floor = floorOf(props.backdrop);
+  return <div aria-hidden="true" data-floor-on="" style={{ position: "absolute", left: w.x, top, width: w.w, height: w.y + w.h - top, pointerEvents: "none", borderBottomLeftRadius: radius, borderBottomRightRadius: radius, background: `linear-gradient(transparent, ${floor.near} ${FLOOR_MELTS}px, ${floor.far})` }} />;
 }
 
 /** A choice of cards from his hand the engine waits on: core's own, or the cage's with its word (`own`; ops/turn.ts `CHOICE_WORDS`). */
@@ -2331,6 +2346,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
+      <FloorOn backdrop={look.backdrop(enc.case.id as string, cage?.gate?.stage)} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
       <div data-room="" data-at-once="" {...(freeAim === null ? {} : { [TAKES_CLICKS]: "" })} style={{ display: "contents", ...inCut(cut) }} onClick={(e) => freeAim !== null && roomClick(e.target) && act(freeAim.key)}>
       {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={drag !== null && drag.over !== null} />}
       {/* The stage takes a card with no target dropped on it. */}
@@ -2455,7 +2471,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       </div>
       <div
         data-region="band"
-        style={{ position: "absolute", ...band, background: "var(--ground)", borderTop: "var(--stroke-hair) solid var(--line)", ...(dress === null ? {} : { borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }) }}
+        style={{ position: "absolute", ...band, borderTop: "var(--stroke-hair) solid var(--line)", ...(dress === null ? {} : { borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }) }}
       >
         {/* The video's timeline: played as far as the room is caged, loaded as far as the open cage holds (LN18, LN26). */}
         {dress?.timeline !== undefined && dress.timeline((cage?.caged ?? caged.length) / Math.max(1, total), band.width, inCage / Math.max(1, total), total, coming.length)}

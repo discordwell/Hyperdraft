@@ -47,7 +47,7 @@ import { ENTER_TIP } from "../../mechanics/cage/words.ts";
 import { OwnDoor } from "../own-door.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { AheadNote, AimRing, ChoicePrompt, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace } from "../fight.tsx";
+import { AheadNote, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace } from "../fight.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
@@ -254,6 +254,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <PhoneStyle />
       <FightBar bits={b} />
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
+      <FloorOn backdrop={look.backdrop(b.enc.case.id as string, b.cage?.gate?.stage)} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...box(l.stage), pointerEvents: "none" }} />
       {b.lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={false} onClick={() => b.freeAim !== null && act(b.freeAim.key)} />}
       {dress?.mark !== undefined && <div aria-hidden="true" style={{ ...box(l.phone.mark), pointerEvents: "none" }}>{dress.mark(l.phone.mark.w)}</div>}
@@ -796,7 +797,7 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
 /** A hand too long for its row: a "+N" mark at its right edge says how many more a swipe shows (coordinator's choice c). */
 function MoreMark(props: { readonly n: number }) {
   return (
-    <span data-hand-more={props.n} className="display" style={{ position: "absolute", right: 0, top: 0, bottom: 0, display: "flex", alignItems: "center", padding: "0 6px 0 14px", fontSize: 14, color: "var(--paper)", background: "linear-gradient(to right, transparent, var(--ground) 12px)", pointerEvents: "none" }}>
+    <span data-hand-more={props.n} className="display" style={{ position: "absolute", right: 0, top: 0, bottom: 0, display: "flex", alignItems: "center", padding: "0 6px 0 14px", fontSize: 14, color: "var(--paper)", background: "linear-gradient(to right, transparent, rgba(4, 11, 20, 0.92) 12px)", pointerEvents: "none" }}>
       +{props.n}
     </span>
   );
