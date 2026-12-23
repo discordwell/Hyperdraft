@@ -15,16 +15,18 @@ import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import type { ThingView } from "../mechanics/things.ts";
 import { figuresOf } from "./hand/figures.ts";
-import { LINE } from "./hand/lay.ts";
+import type { Measure } from "./hand/lay.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { Kept, NextShell } from "./stage/NextShell.tsx";
-import { CAST_AT, grown, inPit, pitOf } from "./stage/told.ts";
-import { backBy, fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
+import { grown, inPit, pitOf } from "./stage/told.ts";
+import type { Hers } from "./stage/reach.ts";
+import { backBy, castsAt, fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
+import { sidesOf } from "./book/on.ts";
 import { frameOf } from "./pages/frame.ts";
-import type { Signs } from "./plates.ts";
-import { GAP, PLATE_LEAST, platesOf, signWide } from "./plates.ts";
+import type { Word } from "./plates.ts";
+import { DESK, GAP, PHONE, PLATE_LEAST, linesAt, wordsIn } from "./plates.ts";
 import { phoneLayout, rowOf } from "./stage/phone.tsx";
 import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
 import { underLeg, waitingOn, waitingOnFoe } from "./stage/waits.ts";
@@ -54,11 +56,18 @@ export type Layout = {
   readonly rack: Rect;
   /** Her energy and her piles, in the corner under it. */
   readonly counters: Rect;
-  /** Under the feet of the shell she shed, where it lies and where it stands before her. */
+  /** The ground that is hers: up to where the first foe begins, whatever of hers is about (stage/reach.ts). */
+  readonly hers: Hers;
+  /** Over the collar of the shell she shed, where it lies and where it stands before her. */
   readonly cast: { readonly lies: Rect; readonly stands: Rect };
-  /** How the signs stand on its plates, once they are known (`withSigns`). */
-  readonly signs?: Signs;
+  /** The plain ground of the picture under the figures, where what is on each is written: from and to, and from how far down. */
+  readonly feet: { readonly from: number; readonly to: number; readonly y: number };
+  /** What is written there of each, once it is known (`withWords`). */
+  readonly written?: ReadonlyMap<FigureId, Written>;
 };
+
+/** What stands of one at its feet: of what is on it whatever has room, by its sign's name; and whether its name does. `rows`: on a place of its own, how many rows the words take there. */
+export type Written = { readonly words: readonly string[]; readonly named: boolean; readonly more?: boolean; readonly rows?: number };
 
 /** Where the band's piles end and the jars begin, how wide a jar is, and where the hand begins after them. */
 const RACK_X = 110;
@@ -67,18 +76,19 @@ export const HAND_X = RACK_X + RACK_W + 10;
 /** The band's right column (UNDO and END TURN, fight.tsx), from the right edge. */
 export const END_COLUMN = 246;
 
-/** How high the hand is: its ten lines, and a little under them. */
-export const HAND_H = 232;
+/** How high the hand is: its eleven lines, and a little under them. */
+export const HAND_H = 254;
 /** The hand's band, and what stands at its foot beside the cards (the counters, the jars, END TURN). */
 const BAND_H = HAND_H + 14;
 
-const PLATE_W = 230, /** One that stands there alone has room for seven marks in a row: Loy in the last shell has six (2026-12-23). */ PLATE_ALONE = 300;
-/** One that has four marks in a row. */
-const PLATE_FOUR = 200;
+/** How long a health's line lies where there is room, and that of one that stands there alone, with its name. */
+const PLATE_W = 230, PLATE_ALONE = 440;
+/** One that has two things on it. */
+const PLATE_TWO = 200;
 /** The painted border at the leaf's right edge, and a hair of ground before it. */
 const EDGE = 48;
-/** What of the leaf is left beside the frame. */
-const RIM = 20;
+/** What of the leaf is left beside the frame; and with the frame and a hair of ground, before what is written in it. */
+const RIM = 20, INSIDE = RIM + 36;
 /** How far figures in a row may stand before one another before all of them are made smaller, shares of their width. */
 const LAPS = [0.95, 0.82] as const;
 /** How far a row may step nearer to her for its bars. */
@@ -88,10 +98,10 @@ const MAN_KEEPS = 0.84;
 /** Her height, a share of the page's: the measure every beast is sized against (stage/pictures.ts `TALL`). */
 const HERO_TALL = 0.455;
 /**
- * How the leaf under the figures is shared out: the miniature ends under their feet, and its captions, her Shell and the jars
- * lie on the vellum beside the hand.
+ * How the leaf under the figures is shared out: what is on each stands at its feet, on the plain ground at the miniature's foot
+ * (book/on.ts `LEAF.under`), and under the frame lie her Shell, the hand and the jars.
  */
-const UNDER = { ground: 98, plate: 45, top: 80, intent: 74 };
+const UNDER = { ground: 76, plate: 3, page: 80, top: 80, intent: 74 };
 /** One that shows two blows is so much lower, for a second row of signs over its head (overhead.ts). */
 const TWO_ROWS = 28;
 const strikesTwo = (foe: string): boolean => (game.content.enemies as Readonly<Record<string, { readonly traits?: readonly { readonly id: string }[] } | undefined>>)[foe]?.traits?.some((t) => t.id === "waits" || t.id === "either") === true;
@@ -128,12 +138,12 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     feet: { x: Math.round(x), y: ground + deep },
     height: Math.round(height),
     // Under the feet, and never out of its own slot: one that reaches far to the front has its feet at the slot's far end.
-    plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + UNDER.plate, w: Math.round(plateW), h: 50 },
+    plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + UNDER.plate, w: Math.round(plateW), h: 46 },
     intent: { x: Math.round(x - sign * height), y: Math.max(win.y + UNDER.intent, ground + deep - height * rises - 12) },
   });
   const steps = pitOf(foes), slope = steps === null ? null : inPit(steps, false);
   // What is in the shell she shed stands over its empty collar, where one sees whose number it is.
-  const collar = ground - (slope?.up ?? 0) * she - she * 0.921 * grown((viewOf(enc)?.moults ?? 1) - 1), above = (x: number): Rect => ({ x: Math.round(win.x + w * 0.255 + (x + (slope?.on ?? 0)) * she - 58), y: Math.max(win.y + 34, Math.round(collar - 46)), w: 116, h: 34 });
+  const collar = ground - (slope?.up ?? 0) * she - she * 0.921 * grown((viewOf(enc)?.moults ?? 1) - 1), above = (x: number): Rect => ({ x: Math.round(x - 58), y: Math.max(win.y + 34, Math.round(collar - 46)), w: 116, h: 34 });
   const from = win.x + w * 0.41, room = win.x + w - EDGE - from;
   // Everyone the fight began with has a place, and keeps it; more come in between, and the fallen give theirs up only for want of room.
   const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
@@ -157,12 +167,12 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const men = sized.map((e) => !fromAbove(e.enemy) && e.wide < e.height * 1.3), theirs = sized.reduce((n, e, i) => n + (men[i] === true ? e.wide : 0), 0), kept = Math.max(k, Math.min(1, MAN_KEEPS));
   const low = Math.max(k * 0.72, widths > theirs ? (k * widths - kept * theirs) / (widths - theirs) : k), high = theirs > 0 ? Math.min(1, (k * widths - low * (widths - theirs)) / theirs) : k;
   const ks = men.map((man, i) => (fromAbove(sized[i]!.enemy) ? 1 : widths > theirs && theirs > 0 ? (man ? high : low) : k));
-  // A thin one has a plate's width all the same, and four marks' where there is room.
-  const least4 = sized.map((e, i) => Math.max(PLATE_LEAST, e.wide * lap * ks[i]!)), short = least4.reduce((n, s) => n + Math.max(0, PLATE_FOUR + GAP - s), 0);
+  // A thin one has a plate's width all the same, and room for two words where there is any.
+  const leastOf = sized.map((e, i) => Math.max(PLATE_LEAST, e.wide * lap * ks[i]!)), short = leastOf.reduce((n, s) => n + Math.max(0, PLATE_TWO + GAP - s), 0);
   // The first and the last stand out of their slots at the row's ends.
-  const over = (i: number, slot: number): number => (row.length > 1 ? Math.max(0, (sized.at(i)!.wide * ks.at(i)! - slot) / 2) : 0), head = over(0, least4[0] ?? 0), tail = over(-1, least4.at(-1) ?? 0), free = room - between - head - tail;
-  const share = short === 0 ? 0 : Math.min(1, Math.max(0, free - least4.reduce((n, s) => n + s, 0)) / short);
-  const slots = least4.map((s) => s + share * Math.max(0, PLATE_FOUR + GAP - s));
+  const over = (i: number, slot: number): number => (row.length > 1 ? Math.max(0, (sized.at(i)!.wide * ks.at(i)! - slot) / 2) : 0), head = over(0, leastOf[0] ?? 0), tail = over(-1, leastOf.at(-1) ?? 0), free = room - between - head - tail;
+  const share = short === 0 ? 0 : Math.min(1, Math.max(0, free - leastOf.reduce((n, s) => n + s, 0)) / short);
+  const slots = leastOf.map((s) => s + share * Math.max(0, PLATE_TWO + GAP - s));
   let x = from + head + Math.max(0, free - slots.reduce((n, s) => n + s, 0)) * (row.length === 1 ? 0.55 : 0.6);
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
@@ -173,20 +183,24 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   // Nothing of them goes past the frame's outer edge: the row stands so much further to the left.
   const back = backBy(sized.map((e) => ({ enemy: e.enemy, x: placed.get(e.uid)!.feet.x, height: placed.get(e.uid)!.height })), win.x + w - RIM);
   if (back > 0) for (const [uid, p] of placed) placed.set(uid, { ...p, feet: { ...p.feet, x: p.feet.x - back }, plate: { ...p.plate, x: Math.max(from - GAP, p.plate.x - back) }, intent: { ...p.intent, x: p.intent.x - back } });
-  // The jars lie on the leaf where a long row ends, in the middle of their column. A plate that would reach them gets thinner under its own beast first, and only then gives way to the left.
-  const rack: Rect = { x: win.x + w - END_COLUMN + 14, y: ground + UNDER.plate + 6, w: 212, h: 178 };
+  const feet = { from: win.x + INSIDE, to: win.x + w - INSIDE, y: ground + UNDER.plate };
+  const rack: Rect = { x: win.x + w - END_COLUMN + 14, y: ground + UNDER.page - 3, w: 212, h: 171 };
+  // Its line ends before the jars' column, though it lies over them: so the last one's signs have room over his head too. It gets thinner under its own beast first, and only then gives way to the left.
   sized.reduceRight((to, e) => {
     const p = placed.get(e.uid)!, mid = p.plate.x + p.plate.w / 2, pw = Math.round(Math.min(p.plate.w, Math.max(PLATE_LEAST, (to - mid) * 2))), px = Math.round(Math.min(mid - pw / 2, to - pw));
     placed.set(e.uid, { ...p, plate: { ...p.plate, x: px, w: pw } });
     return px - GAP;
-  }, rowEnd(rack));
+  }, rack.x + rack.w / 2 - 34);
   // Where that has left a bar beside its beast, all of the row steps over to its bars, as far as there is ground before her.
   const beside = Math.min(STEPS_OVER, Math.max(0, ...sized.map((e) => ((p) => p.feet.x - p.before - (p.plate.x + p.plate.w / 2))(placed.get(e.uid)!))));
   if (beside > 0) for (const [uid, p] of placed) placed.set(uid, { ...p, feet: { ...p.feet, x: Math.round(p.feet.x - beside) }, intent: { ...p.intent, x: Math.round(p.intent.x - beside) } });
   const suit = row.find((e) => e.enemy === SUIT);
   if (suit !== undefined) for (const e of alive) if (inSuit(e.enemy, all)) placed.set(e.uid, lordAt(enemyId(e.uid), e.enemy, placed.get(suit.uid)!, onKnees(foes)));
-  // Her plate stands under her, between her Shell and where the foes' begin, on however narrow a leaf.
-  const shell: Rect = { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 }, plates = [shell.x + shell.w + GAP, from - 2 * GAP] as const;
+  // Hers stands under her, before where the foes' begin, on however narrow a leaf.
+  const shell: Rect = { x: win.x + 22, y: ground + UNDER.page, w: 218, h: 160 }, plates = [feet.from, from - 2 * GAP] as const;
+  // Where the first of them begins as it stands there, dead or alive: she and her casts keep clear of that.
+  const hers: Hers = { from: win.x + sidesOf(w)[0], to: Math.max(from - 0.15 * she, Math.min(win.x + w - EDGE, ...sized.map((e) => ((p) => p.feet.x - p.before)(placed.get(e.uid)!)))) };
+  const at = { x: win.x + w * 0.255 + (slope?.on ?? 0) * she, tall: she }, casts = castsAt(at, hers);
   const her = place(HERO, win.x + w * 0.255, she, Math.min(PLATE_W, plates[1] - plates[0]), 0, [PLATE_W / 2, PLATE_W / 2], plates);
   return {
     bar,
@@ -196,23 +210,46 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     hand: { x: win.x + HAND_X, y: bandTop + 6, w: w - HAND_X - END_COLUMN, h: HAND_H },
     counters: { x: win.x + 22, y: win.y + win.h - 96, w: 218, h: 86 },
     rack,
+    feet,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     floor: ground,
-    cast: { lies: above(CAST_AT.lies), stands: above(CAST_AT.stands) },
+    hers,
+    cast: { lies: above(casts.lies), stands: above(casts.stands) },
     shell,
-    figures: [slope === null ? her : { ...place(HERO, win.x + w * 0.255 + slope.on * she, she, PLATE_W, -slope.up * she), plate: her.plate }, ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
+    figures: [slope === null ? her : { ...place(HERO, at.x, she, PLATE_W, -slope.up * she), plate: her.plate }, ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
   };
 }
 
-/** Where the last plate of a row ends: before the jars, in the middle of their column. */
-const rowEnd = (rack: Rect): number => rack.x + rack.w / 2 - 34;
+/** What is on somebody by its name, and with its number. The rule of a shell of Loy's has his name, and its number is what comes down on her as it breaks. */
+export const titleOf = (c: StatusChip): string => (c.glyph === "wears" ? "Comes down on you" : (c.title ?? statusName(c.glyph)));
+export const wordOf = (c: StatusChip): string => `${titleOf(c)}${c.shown === "none" ? "" : ` ${c.shown === "adds" ? "+" : ""}${c.n}`}`;
+/** Under what name a foe's own Shell stands among what is on it. */
+export const SHELL = "its-shell";
 
-/** A desk's layout with the room its plates' signs need: a row of them below another takes a line of the hand's. */
-export function withSigns(l: Layout, on: ReadonlyMap<FigureId, PlateModel>): Layout {
-  const row = l.figures.filter((f) => on.has(f.id) && f.plate.y === l.figures[0]!.plate.y).sort((a, b) => a.plate.x - b.plate.x);
-  const { plates, ...signs } = platesOf(row.map((f) => ({ plate: f.plate, signs: on.get(f.id)!.statuses.map(signWide) })), l.shell.x + l.shell.w + GAP, rowEnd(l.rack));
-  const down = LINE * (signs.rows - 1), wide = new Map(row.map((f, i) => [f.id, { ...plates[i]!, h: f.plate.h + down }]));
-  return { ...l, signs, figures: l.figures.map((f) => ({ ...f, plate: wide.get(f.id) ?? f.plate })), hand: { ...l.hand, y: l.hand.y + down, h: l.hand.h - down } };
+/** The rules a foe came with: they hold as long as it lives. */
+const rulesFrom = (foe: string): ReadonlySet<string> => new Set((game.content.enemies as Readonly<Record<string, { readonly traits?: readonly { readonly id: string }[] } | undefined>>)[foe]?.traits?.map((t) => t.id));
+
+/** Who it is, and what is on it: what is to be written at its feet. */
+export type Told = { readonly plate: PlateModel; readonly name: string; /** What it is a foe of, for its own rules; none of her. */ readonly foe?: string };
+
+/** The layout with what is written at everybody's feet, whatever of it there is room for. */
+export function withWords(l: Layout, told: ReadonlyMap<FigureId, Told>, measure: Measure, phone: boolean): Layout {
+  const by = phone ? PHONE : DESK;
+  const wordsOf = ({ plate: p, foe }: Told): (Word & { readonly wide: number })[] => ((own) => [
+    ...(p.block > 0 ? [{ key: SHELL, text: `${game.words?.block ?? "Shell"} ${p.block}`, rank: 0 as const }] : []),
+    ...p.statuses.filter((c) => c.glyph !== "wears" || c.shown !== "none").map((c) => ({ key: c.glyph, text: wordOf(c), rank: c.shown !== "none" ? (0 as const) : own.has(c.glyph) ? (2 as const) : (1 as const) })),
+  ].sort((a, b) => a.rank - b.rank).map((w) => ({ ...w, wide: measure(w.text, by.words, "book") + 2 })))(foe === undefined ? new Set<string>() : rulesFrom(foe));
+  const row = l.figures.filter((f) => told.has(f.id) && f.face === undefined && f.plate.y === l.feet.y).sort((a, b) => a.plate.x - b.plate.x);
+  const owners = row.map((f) => ((t) => ({ mid: f.feet.x + (f.behind - f.before) / 2, long: f.plate.w, words: wordsOf(t), name: t.foe === undefined ? 0 : measure(t.name, by.name, "pen"), health: measure(`${t.plate.hp}`, by.health, "pen") + measure(`/${t.plate.maxHp}`, by.most, "pen") }))(told.get(f.id)!));
+  const lines = new Map(linesAt(owners, l.feet.from, l.feet.to, by).map((line, i) => [row[i]!.id, line]));
+  const written = new Map<FigureId, Written>();
+  const figures = l.figures.map((f) => {
+    const t = told.get(f.id), line = lines.get(f.id);
+    if (t === undefined) return f;
+    written.set(f.id, line ?? { ...wordsIn(wordsOf(t), f.plate.w, 2, by), named: false });
+    return line === undefined ? f : { ...f, plate: { ...f.plate, x: line.x, w: line.w } };
+  });
+  return { ...l, figures, written };
 }
 
 /** The encounter the page draws: the presented observation's. */
@@ -316,7 +353,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
     case "block":
       return { glyph: "guard", n: p.amount, times: 1, tip: said(p.to === "self" ? `gains ${p.amount} Shell` : `gives ${p.amount} Shell to the foe on its left`) };
     case "status":
-      return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every foe"}`) };
+      return { glyph: p.status, n: p.stacks, times: 1, tip: said(p.on === "self" ? `Gains ${p.stacks} ${statusName(p.status)}` : `${p.stacks} ${statusName(p.status)} on ${p.on === "you" ? "you" : "every foe"}`) };
     case "arrives":
     case "call":
       return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length} more come in`) };
@@ -417,7 +454,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : e.intent.parts.length === 0 ? " It makes no move." : ` Next: ${e.intent.text}.${changed}`;
   // Loy out of his shells: what is on his plate is the next one's.
   const runs = (e.enemy as string) === OPEN ? beastsIn(enc)?.loy.runsFor ?? null : null, keeps = runs === null ? beastsIn(enc)?.floors[e.uid] : undefined;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", lineHeight: 1 }}><Glyph name="guard" size={24} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number)], intent: lands, tip: `${suit ? `Shell ${shell}, and no health of its own` : runs !== null ? `The next shell: health ${hp} of ${e.maxHp}, no less than ${runs.keeps}` : `Health ${hp} of ${e.maxHp}${keeps === undefined ? "" : `, no less than ${keeps}`}`}.${next}` };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ fontSize: 22, lineHeight: 1 }}>{game.words?.block ?? "Shell"} {shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number)], intent: lands, tip: `${suit ? `Shell ${shell}, and no health of its own` : runs !== null ? `The next shell: health ${hp} of ${e.maxHp}, no less than ${runs.keeps}` : `Health ${hp} of ${e.maxHp}${keeps === undefined ? "" : `, no less than ${keeps}`}`}.${next}` };
 }
 
 /**

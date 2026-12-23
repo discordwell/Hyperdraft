@@ -113,7 +113,8 @@ ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute
 :root[data-input="keys"]:has([data-region="fight"] [data-peek]) [data-region="refused"] { margin-top: -72px; }
 
 /* The energy: flames afloat by the hand, and their number. */
-.lights { position: absolute; pointer-events: auto; }
+/* One layer, under what flies and under the dark of the lesson (filmed 2026-12-23: its count and candles stayed bright as the lantern went out). */
+.lights { position: absolute; z-index: calc(var(--z-flight) - 1); pointer-events: auto; }
 .lights-n { position: absolute; left: 0; top: var(--n-top, 30px); font-size: var(--n-size, 84px); line-height: 1; color: #fff4d6; text-shadow: 0 0 18px rgba(${NIGHT}, 0.9), 0 2px 5px rgba(${NIGHT}, 0.9); transition: color 200ms; }
 .lights[data-catches] .lights-n { color: rgb(${LAMP}); }
 .lights[data-none] .lights-n { color: #a9c2d2; }
@@ -170,14 +171,15 @@ ${SLOTS}::after { z-index: 2; left: -7px; right: -7px; bottom: -35px; height: 38
 .ph .ph-end { isolation: isolate; border: none; background: none; color: #fff6e2; text-shadow: 0 1px 2px rgba(${NIGHT}, 0.8); }
 .ph .ph-end::before { content: ""; position: absolute; z-index: -1; inset: -9px -9px -5px; background: ${board} center / 100% 100% no-repeat; }
 .ph .ph-end[data-control="end-turn"]::after { left: 1px; top: 18%; width: 24px; height: 36px; }
-.ph .ph-end { padding: 0 2px 9px; }
+.ph .ph-end { padding: 0 2px 5px; }
 .ph .ph-end[data-control="end-turn"] { padding-left: 24px; line-height: 1.04; }
 .ph .ph-end b { font-size: 18.5px; }
 .ph .ph-end span { font-size: 14.5px; }
+.ph .ph-end[data-control="end-turn"][data-tight] { line-height: 1; padding-bottom: 6px; }
 .ph .ph-end small { color: #d8e6ee; }
 .ph .ph-end small[data-lit] { color: #ffdf9c; }
 .ph .ph-end small[data-out], .ph .ph-end [data-falls] { color: #ffb0a6; }
-.ph .ph-end[data-tight] b { font-size: 17px; }
+.ph .ph-end[data-tight] b { font-size: 16px; }
 .ph .ph-end[data-tight] span { font-size: 13px; }
 .ph :is(.ph-stake, [data-control="undo"]) { text-shadow: 0 0 3px rgb(${NIGHT}), 0 0 6px rgb(${NIGHT}); }
 [data-resting] :is(${SLOTS} > *, .ph .light-flame) { animation-play-state: paused; }

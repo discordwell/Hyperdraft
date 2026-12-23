@@ -89,12 +89,6 @@ export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";
 /** Her shell on a nail until her turn ends: how long it goes up, swings there and comes down on her, ms; shares of her height: how far behind her, how far under the picture's top its nail is, how large it hangs there. */
 export const HANGS = { up: 320, swings: 1100, down: 240, back: 0.74, under: 0.07, large: 0.58 } as const;
 /**
- * Her casts, from her own place, shares of her height. Shed, it stays on its feet and she puts it behind her (`lies`), a
- * step before her place herself (`ahead`). Stood up by a card it is before her (`stands`), and she a step back (`back`).
- * With one of each she is `between` them, so far back.
- */
-export const CAST_AT = { lies: -0.57, ahead: 0.31, stands: 0.36, back: 0.28, between: 0.08 } as const;
-/**
  * In the Ant-lion's pit she stands on its slope: how far down she is, and what that is on the page, shares of her height
  * (how high over its bottom, how much nearer the jaws, how deep her feet are in the sand).
  */
