@@ -39,7 +39,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'A Skinwalker may stay as it is', at: '2026-12-22T23:47:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'You see what a loss brings too', at: '2026-12-23T01:58:00Z' } },
+    news: { said: 'You start with six cats', at: '2026-12-23T02:38:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'Gold marks who can fire now', at: '2026-12-23T01:30:00Z' } },
