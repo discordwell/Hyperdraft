@@ -242,7 +242,8 @@ function HerSays(props: { readonly took: Took; readonly hp: number; readonly she
 }
 
 /** No line round the place a card is let go at: the stage lights whoever it is for, by his own outline (`AimLine`). Only a page without its paintings draws one. */
-const NO_RING: CSSProperties = { borderWidth: 0, outline: "none", background: "none" };
+/** No frame round a foe a card is held over: the picture lights him. A function, so that the shell's tint of the place that is lit does not lie over it, a grey box behind him (a film, 2026-12-23). */
+const noRing = (): CSSProperties => ({ borderWidth: 0, outline: "none", background: "none" });
 const FOE_RING: CSSProperties = { borderWidth: 4, borderColor: "var(--focus)", outline: "none" };
 
 /** From the middle of one foe's intent to the next one's, for two blows side by side and the next foe's own. */
@@ -610,7 +611,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />
       <Hand
         cards={[...cards.map(again), ...jarCards]}
-        ring={painted || heldWays.some((w) => w.at === TABLE) ? NO_RING : FOE_RING}
+        ring={painted || heldWays.some((w) => w.at === TABLE) ? noRing : FOE_RING}
         up={m.aim}
         onUp={(card) => choice !== null ? card !== null && picks.press(card) : send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         onGive={(card) => !marked.includes(card) && picks.press(card)}
