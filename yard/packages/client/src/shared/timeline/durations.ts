@@ -21,6 +21,10 @@ export const SYMBOL_PRESS = 60;
 export const BREATH = 80;
 /** A stamp comes down. */
 export const STAMP = 110;
+/** A card on its way into the clip, or back out of it: it is heard as it lands. */
+export const CLIP_MS = 120;
+/** The cards a scry turns up come in face down together, and are turned over one after another; set down again, they go to their piles together. */
+export const TURNED = { in: 120, apart: 110, turn: 160, off: 160 } as const;
 /** A turn ends and what is left of the hand goes to the pile, one card after another, each this long on its way. */
 export const HAND_OUT_EVERY = 35;
 export const HAND_OUT = 160;
@@ -126,14 +130,16 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
       return turnOver(c) ? { dur: HAND_OUT, gap: 0, runsOn: true } : { dur: 200, gap: 0, attach: c.prev?.e === "cardMoved" && c.prev.from === "hand" && c.prev.to === "discard" };
     }
     if (e.from === "hand" && (e.to === "window" || e.to === "unseen")) return fixed(200);
-    if (e.from === "unseen" && e.to === "revealed") return fixed(220);
-    if (e.from === "revealed") return fixed(160);
+    // What a scry turns up is seen on its own panel, which opens once the deed is told (ScryPanel.tsx) and closes on these.
+    if (e.from === "unseen" && e.to === "revealed") return fixed(0);
+    if (e.from === "revealed" || (e.from === "window" && e.to !== "hand")) return { dur: TURNED.off, gap: TURNED.off, runsOn: true, attach: c.prev?.e === "cardMoved" && (c.prev.from === "revealed" || c.prev.from === "window") && c.prev.to !== "hand" };
     if (e.from === "deck") return fixed(300);
     if (e.to === "gone") return fixed(150);
     return fixed(200);
   },
   shuffled: (e) => ({ dur: e.from === "deck" ? 300 : 400, gap: 160 }),
-  paired: () => fixed(160),
+  // A chain is there with the card it comes with; nothing waits for it.
+  paired: () => ({ dur: 160, gap: 0 }),
   marked: () => fixed(0),
   mech: () => fixed(0),
   handFull: () => fixed(400),

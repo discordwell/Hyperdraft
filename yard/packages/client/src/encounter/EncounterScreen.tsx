@@ -87,7 +87,9 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.
   const ended = drawn !== null && drawn.live ? (session?.plan(snap.staging.spend, snap.staging.optionalFirst, snap.staging.sent) ?? null) : null;
   const plan: ScreenPlan | null = ended === null || !settled ? null : { plan: ended, staged: snap.staging.spend.length > 0 };
-  const m = drawn === null || plan === null ? drawn : { ...drawn, idle: idleOf(plan) };
+  // What a scry turned up waits until the card that asked for it is in his hand.
+  const told = drawn !== null && drawn.enc.pending?.choice === "scryPlace" && fx.scryAhead() ? { ...drawn, enc: { ...drawn.enc, pending: null } } : drawn;
+  const m = told === null || plan === null ? told : { ...told, idle: idleOf(plan) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
