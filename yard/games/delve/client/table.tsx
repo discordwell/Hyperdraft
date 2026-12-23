@@ -47,6 +47,7 @@ import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
+import { NBSP, emsOf } from "./line-room.ts";
 import { REACH, THEN, WHO } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
@@ -185,7 +186,8 @@ export const NAMES_ROOM = 52;
 const HERO_PLATE_W = 214;
 /** How far Wren's figure reaches in front of her feet, as a share of her height: the voxel idle's alpha box (0.293). */
 const HERO_FRONT = 0.3;
-const FOE_PLATE_W = 214;
+/** 214 before its numbers were read at 16 px on a desk (2026-12-23): two signs of a crowded line gave way to the "…". */
+const FOE_PLATE_W = 238;
 /**
  * The widest plate of a hard fight's foe or a boss, whose line holds what no other's does at once: his Rise, his Cracks,
  * a sign with a number and what the row as laid leaves of him. Regression (a fresh player, 2026-12-22): on the common plate
@@ -1799,9 +1801,6 @@ function wallLine(wall: WallData, tier: number, t: CourseTuning): string {
   return `${g("wall")}${health}${gain > 0 ? ` +${gain}` : ""}${bites}${wall.guards === true ? ` ${wall.byWall === true ? g("wall") : ""}${g("guard")}+` : ""}`;
 }
 
-/** A space no line breaks at. */
-const NBSP = "\u00a0";
-
 /**
  * One group of a face line held together: its spaces are no-break spaces, so "10 +5", "5 far" and "+1 →" stay on one line
  * (T7 r1 p1 fixer, 2026-12-09, looker-screen 3: Drystone Wall's "+5" and Chisel's "far" stood alone on a line). A line
@@ -1994,9 +1993,6 @@ export function faceFor(face: CardFace, names: boolean): CardFace {
   return { ...face, ...(tier === null ? {} : { pinned: pinnedOf(tier, 100) }), text: line.map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
 }
 
-/** How wide a part of a face's line stands, in ems of its size: a sign, a figure, an arrow, any other letter. */
-const SIGN_EM = 1.15;
-const emsOf = (part: string): number => [...part.replaceAll(/\{glyph:[^}]+\}/g, "\u25a0")].reduce((n, c) => n + (c === "\u25a0" ? SIGN_EM : /\d/.test(c) ? 0.556 : /[\u2190-\u21ff]/.test(c) ? 1 : 0.584), 0);
 /** The room the signs of the smallest card in a hand have under a whole picture, in px, and the least size the shell fits words at with it. */
 const SIGN_ROOM = { w: 84, h: 41, px: 11 } as const;
 

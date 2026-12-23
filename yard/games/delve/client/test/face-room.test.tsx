@@ -13,7 +13,8 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { ART_STEPS, TEXT_SIZES, windowGap, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { NAME_INK, NAME_LINE, nameSteps } from "../../../../packages/shell/src/ui/card/name.ts";
+import type { NameStep } from "../../../../packages/shell/src/ui/card/name.ts";
+import { NAME_INK, NAME_LINE, SOFT_HYPHEN, keptNameSteps, syllables } from "../../../../packages/shell/src/ui/card/name.ts";
 import { rarityCornerRoom } from "../../../../packages/shell/src/ui/card/rarity.tsx";
 import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
@@ -24,6 +25,7 @@ import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { LAID_TEXT, laidBox, rowFace } from "../course.tsx";
 import type { DelveObs } from "../shape.tsx";
 import { HAND_WIDEST, HAND_WORDS, cellAt, faceLine, fightLayout, handFull, handSlots, signSize } from "../table.tsx";
+import { pinnedOf, readsAt } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 import { SMALL_LAYOUT } from "../views.tsx";
 
@@ -49,24 +51,33 @@ function linesOf(widths: readonly number[], space: number, room: number): number
   return n;
 }
 
+/** How many lines a title takes at a step of its sizes, `across` px of room to a line; null where it does not stand in the lines the step has. */
+function nameLines(title: string, step: NameStep, across: number): number | null {
+  const track = step.track === undefined ? 0.03 : Number.parseFloat(step.track);
+  const wide = (w: string): number => (ems(w.toUpperCase(), NAME_EMS) + track * w.length) * step.px;
+  const parts = title.split(" ").flatMap((word) => {
+    if (step.syllables !== true || wide(word) <= across) return [word];
+    return syllables(word).split(SOFT_HYPHEN).reduce<string[]>((lines, s) => (lines.length > 0 && wide(`${lines.at(-1)!}${s}-`) <= across ? [...lines.slice(0, -1), lines.at(-1)! + s] : [...lines, s]), []);
+  });
+  const at = parts.map(wide);
+  const n = linesOf(at, (0.28 + track) * step.px, across);
+  return Math.max(...at) <= across && n <= (step.three === true ? 3 : step.wrap ? 2 : 1) ? n : null;
+}
+
 /** The largest size a face's words stand at whole with its picture window uncut, or lower by so many of the shell's steps; null where none of the sizes from `least` up holds them. */
 function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }, size: Size, least: number, step: 0 | 1 | 2): number | null {
   const narrow = size.w < 136;
   const signs = face.signs ?? signSize(face.text);
+  const kept = readsAt({ text: face.text, pinned: pinnedOf(1, signs) }, size.w)!;
   const pad = narrow ? 5 : 7;
   const room = size.w - 2 * pad;
   const across = room - 4 - rarityCornerRoom(face.rarity, size.w);
-  const words = face.title.toUpperCase().split(" ").map((w) => ems(w, NAME_EMS));
-  const title = nameSteps(narrow, words.length > 1).find((s) => {
-    const at = words.map((w, i) => (w + 0.03 * face.title.split(" ")[i]!.length) * s.px);
-    const n = linesOf(at, 0.31 * s.px, across);
-    return Math.max(...at) <= across && n <= (s.syllables === true ? 3 : s.wrap ? 2 : 1);
-  })!;
-  const nameLines = title.wrap ? linesOf(words.map((w, i) => (w + 0.03 * face.title.split(" ")[i]!.length) * title.px), 0.31 * title.px, across) : 1;
-  const bar = Math.max(narrow ? 22 : 26, (nameLines * NAME_LINE + 2 * NAME_INK) * title.px);
+  const title = keptNameSteps(narrow, face.title.includes(" "), kept.name).find((step) => nameLines(face.title, step, across) !== null);
+  if (title === undefined) return null;
+  const bar = Math.max(narrow ? 22 : 26, (nameLines(face.title, title, across)! * NAME_LINE + 2 * NAME_INK) * title.px);
   const picture = Math.round(windowWhole(size.w, size.h) * ART_STEPS[step]);
   const left = size.h - 2 * pad - bar - picture - windowGap(picture) - 2 * (narrow ? 2 : 3);
-  const groups = face.text.split(" ").map((g) => {
+  const groups = kept.text.split(" ").map((g) => {
     const glyphs = [...g.matchAll(/\{glyph:[^}]+\}/g)].length;
     return glyphs * GLYPH_EM + ems(g.replaceAll(/\{glyph:[^}]+\}/g, ""), LINE_EMS);
   });

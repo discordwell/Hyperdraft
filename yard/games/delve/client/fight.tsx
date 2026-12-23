@@ -162,7 +162,7 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; rea
         hit.map((h, k) => (
           <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
             <Glyph name="hit" size={Math.max(12, 16 * u)} />
-            {h.times > 1 && <span data-after-times={props.figure} style={{ fontSize: "0.7em" }}>{`${h.times}×`}</span>}
+            {h.times > 1 && <span data-after-times={props.figure} style={{ fontSize: phone ? "0.7em" : `max(0.7em, ${READ}px)` }}>{`${h.times}×`}</span>}
             <span {...(k === 0 ? { "data-value-of": VALUE.afterHit(props.figure) } : {})}>{h.n}</span>
           </span>
         ))}
@@ -523,7 +523,7 @@ function FoldedSigns(props: { readonly marks: readonly Mark[]; readonly u: numbe
   const rows = chipsListed(null, [], props.marks);
   const tip = useTip(listedWords({ title: "Also", line: "" }, rows));
   return (
-    <span {...tip} {...listsAttrs(rows)} data-folded role="img" aria-label={props.marks.map((k) => `${k.tip.title}. ${k.tip.line}`).join(" ")} className="display" style={{ padding: `0 ${2 * props.u}px`, minHeight: 26 * props.u, lineHeight: 1, fontSize: 18 * props.u, color: "var(--on-plate)" }}>
+    <span {...tip} {...listsAttrs(rows)} data-folded role="img" aria-label={props.marks.map((k) => `${k.tip.title}. ${k.tip.line}`).join(" ")} className="display" style={{ padding: `0 ${2 * props.u}px`, minHeight: 26 * props.u, lineHeight: 1, fontSize: Math.max(18 * props.u, READ), color: "var(--on-plate)" }}>
       …
     </span>
   );
