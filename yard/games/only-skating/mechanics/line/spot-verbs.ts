@@ -90,6 +90,8 @@ export type SpotRow = {
   readonly at?: (at: SpotAt) => number;
   readonly things?: (at: SpotAt) => Readonly<Record<string, number>>;
   readonly note?: (at: SpotAt) => string | null;
+  /** The rule's own numbers that stand chalked on the place, left to right (client/spot-board.tsx has where). */
+  readonly chalked?: (hard: boolean) => readonly number[];
   /** The kinds of trick it asks for, in order, and whether the line has each; and whom the thing on the stage is at now. */
   readonly asks?: (at: SpotAt) => readonly { readonly kind: Kind; readonly has: boolean }[];
   readonly who?: (at: SpotAt) => number | null;

@@ -311,6 +311,8 @@ export type SpotTrickView = {
   readonly note: string | null;
   readonly says: string;
   readonly rule: string;
+  /** The rule's numbers that stand chalked on the place. */
+  readonly chalked: readonly number[];
   /** The kinds of trick it asks for, in order, and whether the line has each. */
   readonly asks: readonly { readonly kind: Kind; readonly has: boolean }[];
   /** The foe the thing on the stage is at now, by uid. */

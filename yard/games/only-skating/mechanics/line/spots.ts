@@ -287,6 +287,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     note: open ? (row.note?.(at) ?? null) : null,
     says: own?.says ?? said(row.says, isHard(es)),
     rule: own?.rule ?? said(row.rule, isHard(es)),
+    chalked: open ? (row.chalked?.(isHard(es)) ?? []) : [],
     asks: open ? (row.asks?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? null) : null,
   };

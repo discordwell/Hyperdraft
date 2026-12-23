@@ -235,7 +235,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   bedtime: { name: "Bedtime", hp: 32, habit: { does: "upLate", n: 3 }, cycle: [move("Tick", "club", hit(6)), move("Tock", "club", hit(6)), move("Lights Out", "knife", hit(12))] },
   inspector: { name: "The Inspector", hp: 35, habit: { does: "unimpressed", n: 12 }, cycle: [move("Clipboard", "club", hit(10)), move("Tick a Box", "fist", block(8), hit(6)), move("Fail", "club", hit(14))] },
   quiet: { name: "Quiet Please", hp: 34, habit: { does: "hush", n: 3 }, cycle: [move("Shh", "fist", hit(7)), move("Shh!", "fist", hit(10)), move("SHH", "fist", hit(14))] },
-  lost: { name: "Lost Property", hp: 33, habit: { does: "keeps", n: 4 }, cycle: [move("Umbrella", "knife", hit(10)), move("Rummage", "fist", hits(5, 2)), move("Chew", "club", hit(12))] },
+  lost: { name: "Lost Property", hp: 33, habit: { does: "keeps", n: 4 }, cycle: [move("Umbrella", "knife", hit(9)), move("Rummage", "fist", hits(4, 2)), move("Chew", "club", hit(11))] },
   old_no: {
     name: "Old No",
     hp: 84,
