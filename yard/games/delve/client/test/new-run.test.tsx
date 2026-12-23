@@ -42,6 +42,15 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     expect(said).toContain("Foes hit harder from Act two on.");
   });
 
+  // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
+  it("says in one small line what a win on Hard opens, and draws no mark of a wager not met", () => {
+    for (const [w, h] of SIZES) {
+      const m = page("newRun", w, h);
+      expect(m).toContain("Win on Hard and your next run can take a wager.");
+      expect(m).not.toContain("data-deal-mark");
+    }
+  });
+
   it("stands in the title's voxel scene, with the choice of Regular or Hard over it", () => {
     for (const [w, h] of SIZES) {
       const newRun = page("newRun", w, h);

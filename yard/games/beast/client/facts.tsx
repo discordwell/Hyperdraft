@@ -189,7 +189,7 @@ export const facts: FactsTable<Shape> = {
     Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - back, [VALUE.box]: boxed });
     // While the game waits on a choice from the hand, no card can be played and the page counts none: a count of 0 there
     // would say that ending the choice frees four cards (Cardboard Box's DONE, 2026-12-22).
-    if (e.pending === null) t[VALUE.free] = freeNow(e.hand, toPlay);
+    if (e.pending === null && o.turn?.cage.next === undefined) t[VALUE.free] = freeNow(e.hand, toPlay);
     if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
     if (o.turn !== null) {
       const out = outNow(o);
@@ -218,10 +218,8 @@ export const facts: FactsTable<Shape> = {
       }
     }
     dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
-    // Each end of the turn offered now: the health it takes and the things it lets out; and the hits after the press.
-    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.takes(end.payload)]: end.takes, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
-    const pressed = o.turn?.ends.find((x) => x.payload === "press");
-    if (pressed !== undefined) Object.assign(t, { [VALUE.hits]: pressed.hits.total, [VALUE.hitsPast]: pressed.hits.afterBlock });
+    // Each end of the turn offered now: the health it takes in all, the things it lets out and the bars it breaks or leaves.
+    for (const end of o.turn?.ends ?? []) Object.assign(t, { [VALUE.costs(end.payload)]: end.costs, [VALUE.lets(end.payload)]: end.out.length, [VALUE.breaks(end.payload)]: end.hits.bars, [VALUE.stays(end.payload)]: end.barsLeft });
     return t;
   },
   // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the
@@ -1340,6 +1338,15 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-deal-played", play(play(enter(fight("moths"), { variant: first.tuning, seed: RUN_SEED, difficulty: "hard" }), "Put Up Bars"), "Put Up Bars"));
     const loses = dealsOf(game).find((d) => d.id === "same-again-porridge");
     if (loses !== undefined) push("fight-deal-better", play(enterHolding(fight("moths"), { variant: loses.tuning, difficulty: "hard", deck: [...STARTER, "bump"] }, ["Bump in the Night", "Duck"]), "Bump in the Night"));
+    // The deal that holds one card, two plays in: the next one's odds stand where the free cards are counted.
+    const holds = dealsOf(game).find((d) => d.id === "one-more-crisp");
+    if (holds !== undefined) {
+      const next = (s: S): S => {
+        const l = packObs(s).legal.find((x) => x.action.t === "play");
+        return l === undefined ? s : press(s, asKey(l.key));
+      };
+      push("fight-deal-one", next(next(enter(fight("moths"), { variant: holds.tuning, seed: RUN_SEED, difficulty: "hard" }))));
+    }
     // The deal with the longest name, which the lost page's one button says.
     const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
     for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.endCard, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {

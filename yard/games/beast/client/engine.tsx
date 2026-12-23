@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { runRow, trophiesOf } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
+import { famsFilled } from "../mechanics/cage/ops/index.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
@@ -145,11 +146,14 @@ function wonLastOf(state: GameState, o: Observation): string | null {
  */
 function paidOf(state: GameState, o: Observation): Paid | undefined {
   if (wonLastOf(state, o) === null || (o.screen.view === "reward" && o.screen.opening === true)) return undefined;
-  const cells = (state.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? [];
+  const block = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
+  const cells = block?.cells ?? [];
   const now = runRow(played(state), state.run);
   let at = cells.length;
   while (at > 0 && cells[at - 1]!.row === now) at--;
-  const mixed = trophiesOf({ run: state.run } as never).mixed_bag;
+  // As the fight paid it. Regression (a first-time player, 2026-12-22): Mixed Bag taken from this very page counted the
+  // fight's cells again, and the page said +25 where the purse had gained 16.
+  const mixed = block?.mixed ?? trophiesOf({ run: state.run } as never).mixed_bag;
   const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c, mixed) }));
   const pay = shut.reduce((n, c) => n + c.pays, 0);
   // A Hard fight's and an act's boss's own pay (core rewards.ts `closeCase`, the pack's `economy.gold`; LN540): the
@@ -164,7 +168,6 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const tier = (of === "elite" || of === "boss") && own > 0 ? { n: own, of, ...goldRange(g.content.economy, of) } : undefined;
   // Every other coin of the fight. Regression (the first player, shot 0087, 2026-12-22): the page said "+3" while the purse
   // went from 23 to 31, for the room's bonus had paid 5.
-  const block = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
     ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
@@ -205,11 +208,26 @@ export function shopsNext(o: BeastObs): readonly (() => BeastObs | null)[] {
 
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
+/**
+ * A run an earlier build saved, on this build's content under its own deal, or null where this build cannot play it on
+ * (core's `continueRetired`). Core fills in what the cage did not keep yet; what a family of its card words did not, one
+ * level down, is filled in here. Regression (the harness's reader, 2026-12-22): every new build refused the run its player
+ * was in the middle of, and of 144 runs of that morning's build 127 lacked a field of a family's.
+ */
+export function goesOn(state: GameState): GameState | null {
+  const s = state.screen;
+  const cage = s.screen === "encounter" ? (s.enc.mech?.[CAGE] as unknown as CageState | undefined) : undefined;
+  if (s.screen !== "encounter" || cage?.fam === undefined) return continueRetired(game, state);
+  const filled = { ...cage, fam: famsFilled(cage.fam) } as unknown as NonNullable<typeof s.enc.mech>[string];
+  return continueRetired(game, { ...state, screen: { ...s, enc: { ...s.enc, mech: { ...s.enc.mech, [CAGE]: filled } } } });
+}
+
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
+  migrateSave: (state) => goesOn(state as GameState),
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state): BeastObs => {
@@ -218,7 +236,7 @@ export const engine: Engine<Shape> = {
     const block = blockOf(state);
     const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
     const owed = (dares?.owed ?? []).slice();
-    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...((n) => (n === 0 ? {} : { cardsNext: n }))(state.screen.screen === "reward" ? state.screen.later.filter((x) => x.choice === "card").length : 0), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
     seen.set(page, state);
     return page;
   },

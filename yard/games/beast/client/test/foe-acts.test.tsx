@@ -29,7 +29,7 @@ import client from "../index.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneOf } from "../table.tsx";
 
@@ -149,6 +149,13 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([stance(dial), stance(playIn(dial, 0, 0))]).toEqual([["ajar"], ["gapes"]]);
   });
 
+  it("has as many cards on SCP-079's screen as its memory holds, and none once the fourth is played", () => {
+    const f = foeFight(["scp_079"], ["duck", "duck", "duck", "duck"]);
+    const on = (g: FoeFight) => unstanced(drawn(g)[0]!.art)[1].filter((so) => so.startsWith("mem_")).length;
+    const after = [0, 1, 2, 3].reduce<FoeFight[]>((all, i) => [...all, playIn(all.at(-1)!, i)], [f]);
+    expect(after.map(on)).toEqual([0, 1, 2, 3, 0]);
+  });
+
   // Regression (2026-12-22): off 1:1 its dial went to and fro between 1:1 and Fine, so on Rough it still pointed at the
   // one setting its rule is about.
   it("has SCP-914's dial at the setting of its next move", () => {
@@ -247,7 +254,7 @@ describe("how a thing stands while its rule holds it so", () => {
         f.root.traverse((x) => void (x.name === "shut" && out.push(x.visible)));
         return out;
       };
-      const EYELESS = ["shoes", "tapper", "typewriter", "storm_arm"];
+      const EYELESS = ["shoes", "tapper", "typewriter", "storm_arm", "specimen", "copy", "crawler", "chair", "head"];
       for (const [id, room] of rooms) {
         const arts = drawn(room).map((x) => unstanced(x.art)[0]);
         for (const [i, key] of room.keys.entries()) {
@@ -286,7 +293,7 @@ describe("how a thing stands while its rule holds it so", () => {
 
   it("starts where the figure stood, and is the figure's own in every other way", () => {
     // One built behind a shut door is down from the first (foe-bodies.test.tsx).
-    for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so))) {
+    for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && !isKey(so))) {
       const [plain, held] = ["enemy/beast_a2_patient", stanced("enemy/beast_a2_patient", name)].map((key) => makeCast(key));
       expect(held!.root.position.toArray(), name).toEqual(plain!.root.position.toArray());
       held!.animate(8, 0, 0);

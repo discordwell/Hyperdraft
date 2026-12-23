@@ -5,7 +5,7 @@
 //   (cage `cleared`): his second form comes in, says his line (content/act3/script.ts `UNLOCKED_SAYS`), sits out the
 //   things' turn as every arrival on his turn does (core rule 54), and so is out the turn after. It is bigger, hits
 //   harder and calls things in (his moves, content/act3/things.ts; rules.ts `door` pays `allOne` for each shut in, and
-//   parts.ts holds his nerve's three parts). Shut that one in and it is over for good: everything
+//   ring.ts holds his keys). Shut that one in and it is over for good: everything
 //   still loose goes (`afterDoors`), and no one else waiting at the gate comes through.
 // - LN697: then the door of SCP-3125's room stands open, a figure that stands aside (types.ts `ThingData.aside`), and the
 //   turn's end is the choice: press walks away (the fight is won, and the act's ending is the one that does not read the
@@ -21,15 +21,16 @@
 // Core lets a module hold a cleared room open CLEARED_MOST (three) times a fight: his second form, the door, and the
 // terminal. The part comes in at the choice, before the door goes, so the room is never cleared there.
 
-import type { EncSim, EnemyUid, FlagId } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, healPlayer, hesitate, loseBlock, resume, setFlag } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EnemyState, EnemyUid, FlagId, GameEvent } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, forecastTurn, healPlayer, hesitate, loseBlock, resume, setFlag } from "../../../../packages/core/src/index.ts";
 import { AFTER_FIVE, CLOSING, FIGHT_TURNS, LAST_TURN, SCRIPT, SPIDERS } from "../../content/act3/script.ts";
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
 import type { CageState, GateData, GateStage, GateState } from "../types.ts";
 import { CAGE, key } from "../types.ts";
-import { caseDataOf } from "./data.ts";
+import { caseDataOf, keyStepIn } from "./data.ts";
 import { cagePort } from "./port.ts";
 import { checkBag } from "./bag.ts";
+import { keyWorth, ringWorth } from "./ring.ts";
 import { REACHES } from "./room-words.ts";
 import { scriptSaid } from "./words.ts";
 
@@ -46,8 +47,10 @@ export function gateStart(es: EncSim): CageState["gate"] {
   return { stage: "one", since: 0 };
 }
 
+/** The chain's next stage. His ring comes with him as he is unlocked, and goes when he does. */
 const stageTo = (s: CageState, stage: GateStage, since: number): void => {
-  s.gate = { stage, since };
+  const ring = stage === "two" ? s.gate?.ring : undefined;
+  s.gate = { stage, since, ...(ring === undefined ? {} : { ring }) };
 };
 
 /** One thing comes in, as a call's does (index.ts `call`), and acts a turn later. */
@@ -164,7 +167,10 @@ export function gateTurnEndAfter(es: EncSim, s: CageState): void {
 export function gateTurnStart(es: EncSim, s: CageState): void {
   afterDoors(es, s);
   const g = gateOf(es);
-  if (g !== undefined && s.gate?.stage === "two") takeTurns(es, g, s.gate);
+  if (g !== undefined && s.gate?.stage === "two") {
+    turnKey(es, g, s.gate);
+    takeTurns(es, g, s.gate);
+  }
   if (g === undefined || s.gate?.stage !== "script" || es.enc.outcome !== null) return;
   const t = scriptTurn(es, s);
   const own = SCRIPT[t] ?? [];
@@ -224,7 +230,72 @@ function takeTurns(es: EncSim, g: GateData, at: GateState): void {
     return;
   }
   const port = cagePort(es, null);
-  for (const e of guests) port.count(e.uid as number, port.counted(him.uid as number) - port.counted(e.uid as number));
+  // His keys are his own: what he let in counts the turns with him, and no key of his.
+  const own = port.counted(him.uid as number) - ringWorth(keyStepIn(es.game, es.enc.caseId), at.ring?.turned ?? 0);
+  for (const e of guests) port.count(e.uid as number, own - port.counted(e.uid as number));
+}
+
+/** A card he played stays at work for the fight, so a key goes on the Doorman's ring (ring.ts), in either of his forms. */
+export function hangKey(es: EncSim, s: CageState): void {
+  const g = gateOf(es);
+  if (g === undefined || (s.gate?.stage !== "one" && s.gate?.stage !== "two") || es.enc.outcome !== null || keyStepIn(es.game, es.enc.caseId) === 0) return;
+  const { hung = 0, turned = 0 } = s.gate.ring ?? {};
+  s.gate.ring = { hung: hung + 1, turned };
+  const him = doorman(es, g);
+  if (him !== undefined) cagePort(es, null).emit("keyHung", hung + 1, him.uid);
+}
+
+/** The Doorman, in whichever of his forms stands at the gate: his second, or alone in the room his first. */
+const doorman = (es: EncSim, g: GateData): EnemyState | undefined => es.enc.enemies.find((e) => (e.enemy as string) === g.risen) ?? es.enc.enemies[0];
+
+/**
+ * What the end of the turn does to the Doorman (2026-12-22): all the Fright it brings him, `swings` of it his own door's,
+ * whether that door shuts on him, and whether he unlocks his cell and comes back changed, whichever door it is.
+ * Regression (a fresh player, 2026-12-22): blocking his whole hit gave him 65 Fright and brought in his second form, and
+ * END TURN said only that Block stopped the hit.
+ */
+export type DoorsDo = { readonly on: number; readonly gives: number; readonly swings: number; readonly shuts: boolean; readonly back: boolean };
+
+/** Hears a turn's end on a copy for what it does to the Doorman; null off his fight. `said`: null where it does nothing to him. */
+export function hearDoors(es: EncSim): { readonly hear: (e: GameEvent) => void; readonly said: () => DoorsDo | null } | null {
+  const g = gateOf(es);
+  const { stage } = (es.enc.mech?.[CAGE] as unknown as CageState | null)?.gate ?? {};
+  const him = g === undefined || (stage !== "one" && stage !== "two") ? undefined : doorman(es, g);
+  if (him === undefined) return null;
+  const on = him.uid as number;
+  let [gives, swings, shuts, back] = [0, 0, false, false];
+  const hear = (e: GameEvent): void => {
+    if (e.e !== "mech" || e.by !== CAGE) return;
+    const his = (e.about?.foe as number | undefined) === on;
+    if (his && (e.ev === "swung" || e.ev === "allOne")) gives += e.n;
+    if (his && e.ev === "swung") swings += e.n;
+    if (his && e.ev === "locked") shuts = true;
+    if (e.ev === "unlocked") back = true;
+  };
+  return { hear, said: () => (gives === 0 && !back ? null : { on, gives, swings, shuts, back }) };
+}
+
+/** What ending the turn on `payload` now does to the Doorman. */
+export function doorsAhead(es: EncSim, payload: string): DoorsDo | null {
+  const doors = hearDoors(es);
+  if (doors === null) return null;
+  forecastTurn(es, { payload, listen: doors.hear });
+  return doors.said();
+}
+
+/**
+ * Unlocked, he turns one key at each turn's start, and his hits are harder by it for the rest of the fight: it goes on his
+ * count, so his sign says one number, and what takes a count off (Lose Count) answers it.
+ */
+function turnKey(es: EncSim, g: GateData, at: GateState): void {
+  const him = es.enc.enemies.find((e) => (e.enemy as string) === g.risen);
+  if (him === undefined || at.ring === undefined || at.ring.turned >= at.ring.hung) return;
+  const { hung, turned } = at.ring;
+  const n = keyWorth(keyStepIn(es.game, es.enc.caseId), turned + 1);
+  at.ring = { hung, turned: turned + 1 };
+  const port = cagePort(es, null);
+  port.count(him.uid as number, n);
+  port.emit("keyTurned", n, him.uid);
 }
 
 /** Each spider still out shows Derealizing (its move that says `fade`): it does not attack, and vanishes as the turn ends. */

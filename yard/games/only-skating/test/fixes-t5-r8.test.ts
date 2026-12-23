@@ -53,7 +53,8 @@ describe("sand stands where its throwers stand", () => {
     );
     expect(throws.size).toBeGreaterThan(0);
     const where = Object.entries(game.content.cases)
-      .filter(([, c]) => c.enemies.some((e) => throws.has(e.enemy as string)))
+      // Its first room and every one after: the lord comes in a later one.
+      .filter(([, c]) => [...c.enemies, ...(c.waves ?? []).flatMap((w) => w.enemies)].some((e) => throws.has(e.enemy as string)))
       .map(([id]) => id)
       .sort();
     const sand = lineCounts().find((c) => c.id === "sand")!;

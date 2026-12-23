@@ -119,9 +119,6 @@ const content: Content = {
   acts: ACTS,
   starterDeck: STARTER.map(card),
   hardJunk: EAR_TAG.id,
-  // A hard fight's fittings can be left, as a Find's can. Regression (a player's run, 2026-12-22): both offered would have
-  // hurt his train, and one had to be taken.
-  leaveRelics: "any",
   // A day with one way on and nothing else goes straight on to its fight, as a boss's day does (core content.ts
   // `oneWay`; `content.board-ways`, row B5.21-one-way-board).
   oneWay: "on",

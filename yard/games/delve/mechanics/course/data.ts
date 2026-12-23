@@ -44,7 +44,7 @@ const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json
   hit: { who: (v) => one(WHO, v), size: is.size, overflow: is.opt(is.count), refires: is.opt((v) => v === true), perStatus: is.opt((v) => isObj(v) && one(STATUS_WORDS, v["status"]) && is.size(v["per"]) && Object.keys(v).length === 2) },
   hitStanding: { who: (v) => one(WHO, v), size: is.size, count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
   // A3 r1 S15b: any count, and `per` a number or a Size.
-  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v), after: is.opt((v) => v === true), climbs: is.opt((v) => v === true) },
+  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v), after: is.opt((v) => v === true), climbs: is.opt((v) => v === true), burns: is.opt((v) => v === true) },
   guard: { size: is.size },
   tier: { at: (v) => one(WHERE, v), n: is.whole },
   twice: { at: (v) => one(WHERE, v) },
@@ -176,7 +176,7 @@ function wallFields(wall: Obj, where: string, out: string[]): void {
 export function parseCaseData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCaseData | null; readonly problems: readonly string[] } {
   const out: string[] = [];
   if (!isObj(v)) return { data: null, problems: [`${where} is missing: a fight names its place`] };
-  strays(v, ["place", "seam", "litWhen", "over"], where, out);
+  strays(v, ["place", "seam", "litWhen", "over", "asks"], where, out);
   if (!one(PLACES, v["place"])) out.push(`${where}.place is not one of ${PLACES.join(", ")}`);
   const seam = v["seam"];
   if (seam !== undefined) {
@@ -185,6 +185,8 @@ export function parseCaseData(v: Json | undefined, where = "mech.course"): { rea
   }
   if (v["litWhen"] !== undefined && typeof v["litWhen"] !== "string") out.push(`${where}.litWhen is not a flag`);
   if (v["over"] !== undefined && v["over"] !== "last") out.push(`${where}.over is not "last"`);
+  const asks = v["asks"];
+  if (asks !== undefined && !(isObj(asks) && Object.values(asks).every((k) => typeof k === "string"))) out.push(`${where}.asks does not name a question for each kind of foe`);
   return out.length === 0 ? { data: v as unknown as CourseCaseData, problems: [] } : { data: null, problems: out };
 }
 

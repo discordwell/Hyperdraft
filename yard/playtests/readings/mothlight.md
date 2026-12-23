@@ -1,11 +1,9 @@
-# Mothlight: the build of 22 December 2026, 21:24 (9dea9fcba), read by 21:40
+# Mothlight: the build of 23 December 2026, 00:29 (98faf11e3), read by 00:45
 
-- **Hard is about half as winnable as on the build before.** The strongest test player won 4 of 30 runs, so 5 to 30 in 100, where it won 9 of 30 from the same starts; the game's lead counted 14 of 80 with it.
-- **A player that also looks one turn ahead won 18 of 60, so 20 to 43 in 100.** On the thirty starts it also has on the build before it won 6 where it won 10. No start got easier for either player.
-- **Regular should be as it was:** 15 of 30 on the build before, so 33 to 67 in 100. Its foes have not changed since, and it was not played again.
-- **Act 1 still loses nobody much, and Act 3 ends most runs.** Of its 42 lost runs 27 ended there and 14 in Act 2: Call Them Home four; First Rehearsal, The Still Point, The Trench, Midnight Sound and Black Kelp three each.
-- **First Rehearsal bites hardest of what changed:** 17 health where it cost 12. Act 3's ordinary fights cost 9 or 10, as before.
-- **The second foe that comes in when a lone one falls costs no health by itself.** It means hardly a late fight is over in one turn.
-- **What the winning decks held** as Act 3 began, on this build and the three before: Charred Rope (19 of 23 won), Plimsoll Line (16 of 19), North Star (40 of 63), Beach Fire, Turn the Wave and Everburning Lamp.
-- **What the losing decks held:** Slipstream (2 of 21 won), Urchin Spines (4 of 26) and Breakers (14 of 52). The test player may play some of them badly, so read that as a hint.
-- How: 90 runs on Hard by two test players that see only what a player sees. The player with a person's habits was not played on this build.
+- **Hard is a little harder than it should be:** the test player that looks one turn ahead won 5 of 30 runs, so 7 to 34 in 100. It won 7 from the same thirty starts on the build before, which luck explains.
+- **Act 2 no longer ends half the runs.** It ended 7 of the 25 that were lost. Act 3 ends most of them now, 17 of 25.
+- **Four rooms of Act 3 do it:** Last Pier ended 3 of the 6 that met it, The Wake 3 of 7, The Trench 2 of 4, and Noon Hole takes 22 health, more than any other.
+- **The last forms of Acts 2 and 3 have a fifth more health.** In Act 2 it is not felt. In Act 3 Call Them Home ended 3 of the 6 runs that met it.
+- **The Dark Lantern is sound, and this page was wrong about it.** It had won 0 of 8 on the two builds before. The same eight starts were played with it and without it now: 1 won with it, none without. The starts are hard; the lantern saves health in every act.
+- **What to look at first:** those four rooms of Act 3, before anything else is made harder.
+- How: 46 runs on Hard by one test player that sees only what a player sees, sixteen of them for the lantern. Regular and the player with a person's habits were not played on this build.

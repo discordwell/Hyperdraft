@@ -115,7 +115,10 @@ export type StageScene = {
   readonly reducedMotion: boolean;
   /** Acts 2 and 3's grade, lights, overlays and the rival read in the picture (look.ts). */
   readonly look: StageLook;
+  /** The breaths left of so many, in a fight had under water: Augie wears a diver's helmet (helmet.ts). */
+  readonly air?: Air;
 };
+export type Air = { readonly n: number; readonly of: number };
 
 export type SceneInput = {
   readonly layout: EncounterLayout;
@@ -151,6 +154,12 @@ export type Standing = Pick<PresentedStage, "place" | "people" | "waiting" | "te
 export function leanOf(enc: EncounterView): number {
   const left = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly left?: { readonly n: number; readonly of: number } } | null | undefined)?.left;
   return left === undefined ? 0 : 1 - left.n / left.of;
+}
+
+/** The breaths left in his tank, where the fight's own rule is a tank (`air`, mechanics case/rooms/act2/tank.ts). */
+function airOf(enc: EncounterView): { readonly air?: Air } {
+  const air = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly air?: Air } | null | undefined)?.air;
+  return air === undefined ? {} : { air };
 }
 
 /** How tall one up a pole is drawn beside what the picture's distance would make him, so he is seen. */
@@ -409,6 +418,7 @@ export function sceneOf(i: SceneInput): StageScene {
     waiting: standers.waiting,
     reducedMotion: i.reducedMotion,
     look,
+    ...airOf(enc),
   };
 }
 

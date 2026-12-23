@@ -156,9 +156,9 @@ export class RunRecord {
     this.fights.push({ act: at.run.act, day: at.run.day, case: id, name: def?.name ?? id, tier: def?.tier ?? "normal", hpIn: hp, hpOut: hp, maxHp: at.run.maxHp, turns: 1, won: false, held, health });
   }
 
-  /** A card as a row names it: its id, "+" after a bettered one. */
+  /** A card as a row names it: its id, and a "+" after it for each tier it was raised above the one a run starts its cards at. */
   private named(c: Owned): string {
-    return `${c.card}${tierOf(c) > (this.game.content.tuning.starterTier ?? 0) ? "+" : ""}`;
+    return `${c.card}${"+".repeat(Math.max(0, tierOf(c) - (this.game.content.tuning.starterTier ?? 0)))}`;
   }
 
   private close(won: boolean, hp: number): void {

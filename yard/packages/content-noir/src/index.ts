@@ -3,6 +3,7 @@
 import type { Content, Example, Game } from "@yard/core";
 import { indexById } from "@yard/core";
 import { rules } from "@yard/mechanics";
+import { door } from "./door.ts";
 import { economy, tuning } from "./economy.ts";
 import { starterCards, starterDeck } from "./cards/starter.ts";
 import { rewardCards } from "./cards/index.ts";
@@ -32,9 +33,11 @@ export const content: Content = {
   jobs: jobsOf(Object.assign({}, ...packs.map((p) => p.jobs))),
   // Two mornings an act, in an act that has anybody to send.
   callers: { days: [3, 8], list: packs.flatMap((p) => p.callers ?? []) },
+  door,
   acts,
   starterDeck,
   hardJunk: HANGOVER,
+  fallEndsCase: true,
 };
 
 /**

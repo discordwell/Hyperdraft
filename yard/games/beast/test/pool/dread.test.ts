@@ -13,7 +13,7 @@ import { cageLine } from "../../mechanics/cage/words.ts";
 import { cageCardWorth, cageRelicWorth } from "../../mechanics/cage/value.ts";
 import { cage } from "../../mechanics/cage/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
-import { kindId } from "../../mechanics/cage/cards.ts";
+import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DREAD_KINDS } from "../../mechanics/cage/pool/dread.ts";
 import type { CagePort, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { key } from "../../mechanics/types.ts";
@@ -168,7 +168,7 @@ describe("P-dread: each word played", () => {
     playKind(r, "flicker", null);
     expect(r.fright(1) - f0).toBe(4 * 3 + 1);
     expect(creepOf(r.s, 1)).toBe(0);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toBe("Turn all Creeped Out into three times the Fright. What runs in puts up its push in bars. Unplayed, it stays in your hand. Loud 1.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toBe("Turn all Creeped Out into three times the Fright. Put up bars for the push it drives in. Unplayed, it stays in your hand. Loud 1.");
   });
 
   // A3 r2 (judge-bold B15): what the cash-in runs in puts up bars of all its push, so the room it runs in at once has a
@@ -189,7 +189,7 @@ describe("P-dread: each word played", () => {
     applyCardEv(r.s, r.port, "scare", 40, 3, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, 3, r.ctx);
     expect([r.s.inCage, r.s.bars]).toEqual([[1, 2, 3], after]);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("What runs in puts up its push in bars.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("Put up bars for the push it drives in.");
   });
 
   // A3 r2 (judge-buildable 3.2; content.fire-census): Nightmare Fuel's stacks land every turn from the door on, so its worth
@@ -604,16 +604,20 @@ describe("P-dread: the measuring player fires the Dread", () => {
   const manifest = readManifest("beast");
   const bot = () => makeBot(game, parseFlags(["--game", "beast", ...measuringRung(manifest)!.flags]).spec);
 
-  /** The room `fight` dealt with `hand` in hand and no draw pile, each thing Creeped Out as `creep` says, front first. */
+  /**
+   * The room `fight` dealt with `hand` in hand over the first deck, each thing Creeped Out as `creep` says, front first. The
+   * player looks one turn on (packages/sim/src/next-turn.ts): with nothing to draw, next turn's hand was the same one card
+   * and no bars, so a thing near its nerve could only burst out (2026-12-22).
+   */
   function position(fight: string, hand: readonly KindKey[], creep: readonly number[]): GameState {
-    const deck = hand.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 }));
+    const deck = [...hand, ...STARTER].map((k) => ({ card: kindId(k), upgraded: false, tier: 0 }));
     const s0 = encounterState(game, { caseId: caseId(`${PREFIX}${fight}`), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
     return edit(
       s0,
       (es, c) => {
         const uids = (Object.keys(es.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
-        es.enc.piles.hand = uids.map((uid) => ({ uid, paired: false }));
-        es.enc.piles.unseen = [];
+        es.enc.piles.hand = uids.slice(0, hand.length).map((uid) => ({ uid, paired: false }));
+        es.enc.piles.unseen = uids.slice(hand.length);
         es.enc.piles.discard = [];
         es.enc.piles.window = [];
         // A card came before these this turn: Creeped Out has landed, and the reader is aimed for what it reads.

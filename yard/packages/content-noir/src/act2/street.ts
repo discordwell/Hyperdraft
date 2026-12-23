@@ -5,7 +5,7 @@
 import type { CardDef, CaseDef, EnemyDef, EnemyId, EnemySlot, LeadDef, NonEmpty, Place } from "@yard/core";
 import { cardId, caseId, enemyId, leadId, stepKey, wayId } from "@yard/core";
 import { DRIVER, MOTORMAN } from "../act1/people.ts";
-import { LAST_WAVE_TURN, action, also, attack, block, call, cycle, damage, face, gainBlock, inOrder, later, player, rewrite, rewritten, says, self, step, summon, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, also, attack, block, call, cycle, damage, face, gainBlock, gainEnergy, inOrder, later, player, rewrite, rewritten, says, self, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
 import { SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";
 import { COFFEE_WAGON, OLD_SANDHOG, ROSA } from "./people.ts";
@@ -26,7 +26,7 @@ export const RYE_ON_THE_TROLLEY = caseId("rye_on_the_trolley_act2");
 
 const NUMBERS_MAN = enemyId("the_numbers_man");
 const CARRIER = enemyId("man_with_a_bag");
-const lanternRowMirrored: Place = { plate: "bg/district/lantern_row", mirror: true, ways: [] };
+const lanternRowMirrored: Place = { plate: "bg/case/the_policy_writer_act2", mirror: false, ways: [] };
 
 /** What falls out of him, for how much damage, how much there is of it, and the turn he leaves on. */
 const NICKELS = { pays: 4, every: 10, most: 40, on: 4 } as const;
@@ -55,7 +55,7 @@ export const policyWriter: CaseDef = {
 
 const tunnelUp = action("up_the_tunnel", "Up the Shaft", [summon(BOOTLEGGER, 1, 3)]);
 const stacked = action("crates_stacked", "Crates Stacked", []);
-const TUNNEL: Place = { plate: "bg/district/cut", mirror: false, ways: [] };
+const TUNNEL: Place = { plate: "bg/case/the_tunnel_mouth_act2", mirror: false, ways: [] };
 
 /** A swarm stopped at its source: Bootleggers come up the tunnel until the gate drops (rule 139) or the night's load is up. */
 export const tunnelMouth: CaseDef = {
@@ -76,7 +76,7 @@ export const tunnelMouth: CaseDef = {
     at: { x: 0.45, lift: 0.1 },
   },
   beats: inOrder(
-    step("drop_the_gate", "Drop the gate", [symbols(4, "boot", "key")], { at: 0.3, pose: "force", subject: { thing: "the timber gate", at: { x: 0.45, lift: 0.1 } } }),
+    step("drop_the_gate", "Drop the gate", [symbols(4, "boot", "key")], { at: 0.17, pose: "force", subject: { thing: "the gate's post", at: 0.26 } }),
     step("the_crates", "The crates", [symbols(5, "boot", "lens")], { at: 0.26, pose: "boot" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
@@ -110,7 +110,7 @@ const BROTHER = "the brother";
 /** A room that stands you drinks: a sandhog's wake, the wake pouring a Bourbon every other turn. */
 export const wakeAtTheAnchor: CaseDef = {
   id: WAKE_AT_THE_ANCHOR, name: "The Wake at the Anchor", act: 2, tier: "normal", street: true,
-  place: { plate: "bg/case/closing_time_at_the_anchor", mirror: false, ways: [] },
+  place: { plate: "bg/case/the_wake_at_the_anchor_act2", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: SANDHOG, cast: BROTHER }, says: "He drank your gin, Feeney. Now he's dead." },
   people: [],
   enemies: [cast(SANDHOG, BROTHER), cast(BOOTLEGGER, "Feeney"), later(SPECIAL_POLICE, FLATFOOT)],
@@ -156,7 +156,7 @@ const withTheMoney = [{ cond: "compare", of: { count: "mech", id: "case", of: "b
 export const bagMan: CaseDef = {
   id: BAG_MAN, name: "The Bag Man", act: 2, tier: "normal", street: false,
   mech: says("Three men, three bags, and one has the money. Put the wrong man down, and the right one walks off.", "One of them has the money", { rule: { id: "bags", who: CARRIER, out: walksOff.id, tells: WHICH, takes: TAKE } }),
-  place: { plate: "bg/district/lantern_row", mirror: false, ways: [] },
+  place: { plate: "bg/case/the_bag_man_act2", mirror: false, ways: [] },
   opening: null,
   people: [],
   enemies: [slot(CARRIER), slot(CARRIER), slot(CARRIER), later(SPECIAL_POLICE, FLATFOOT)],
@@ -173,16 +173,16 @@ export const bagMan: CaseDef = {
   ],
 };
 
-const picketLine: Place = { plate: "bg/district/cut", mirror: true, ways: [] };
+const picketLine: Place = { plate: "bg/case/coffee_on_the_picket_line_act2", mirror: false, ways: [] };
 const SPECIAL_POLICEMAN = "the special policeman";
 
-/** Cups in the pot; what one drunk heals, and what one handed to a picket blocks as he stands by you; and how many left loosen a tongue. */
+/** Cups in the pot; the energy in one you drink, and what one handed to a picket blocks as he stands by you; and how many left loosen a tongue. */
 const CUPS = 5;
-const WARM = 3;
+const WAKES = 1;
 const LINKED = 5;
 const ENOUGH = 3;
 const CUP = cardId("cup_of_coffee");
-const cup = { ...face(0, [{ op: "heal", amount: WARM }], ["exhaust"]), once: true, spent: [block(LINKED)] } as const;
+const cup = { ...face(0, [gainEnergy(WAKES)], ["exhaust"]), once: true, spent: [block(LINKED)] } as const;
 const coffee: CardDef = { id: CUP, name: "Cup of Coffee", rarity: "special", archetype: "neutral", type: "skill", symbols: ["lips"], oneForm: true, base: cup, upgraded: cup };
 
 /**
@@ -192,7 +192,7 @@ const coffee: CardDef = { id: CUP, name: "Cup of Coffee", rarity: "special", arc
  */
 export const picketCoffee: CaseDef = {
   id: PICKET_COFFEE, name: "Coffee on the Picket Line", act: 2, tier: "normal", street: false,
-  mech: says(`${CUPS} cups in the pot, one a turn: drink it for ${WARM} health, or spend it for ${LINKED} Block. A turn that hurts you spills one. Leave ${ENOUGH} for a hot tip.`, `${CUPS} cups in the pot`, { rule: { id: "pot", cup: CUP, cups: CUPS } }),
+  mech: says(`${CUPS} cups in the pot, one a turn: drink it for ${WAKES} energy, or spend it for ${LINKED} Block. A turn that hurts you spills one. Leave ${ENOUGH} for a hot tip.`, `${CUPS} cups in the pot`, { rule: { id: "pot", cup: CUP, cups: CUPS } }),
   place: picketLine,
   opening: { who: { by: "enemy", enemy: TORPEDO, cast: SPECIAL_POLICEMAN }, says: "Coffee's for working men. You working?" },
   people: [{ who: OLD_SANDHOG, at: 0.07, figure: "person.old_miner" }],
@@ -203,9 +203,10 @@ export const picketCoffee: CaseDef = {
     together(step("ask_the_old_man", "Ask the old man", [symbols(4, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: OLD_SANDHOG }, onFill: [call] })),
     {
       // The urn on the wagon at the left, Augie facing it: behind the special policeman, where the art run staged it
-      // (games/four-dollars/art/acts.ts), the fighters and the told last wave stood on it.
+      // (games/four-dollars/art/acts.ts), the fighters and the told last wave stood on it. The room is seen from its other
+      // side, so the wagon stands before the works' gate.
       steps: [step("off_the_scabs_wagon", "Off the scabs' wagon", [symbols(4, "boot", "lens")], { at: 0.26, pose: "lens", faces: "left", subject: { person: COFFEE_WAGON } })],
-      place: { ...picketLine, mirror: false },
+      place: { ...picketLine, mirror: true },
       people: [{ who: COFFEE_WAGON, at: 0.1 }],
     },
   ],
@@ -260,7 +261,7 @@ const stayed = (l: LeadDef): LeadDef => ({ ...l, kind: "pool", lifespan: 4 });
 export const act2StayedLeads: readonly LeadDef[] = [
   stayed(streetLead("street_policy_writer_act2", "The Numbers Man", POLICY_WRITER)),
   stayed(streetLead("street_bag_man_act2", "The Bag Man", BAG_MAN)),
-  stayed(streetLead("street_picket_coffee_act2", "Coffee on the Picket Line", PICKET_COFFEE)),
+  stayed(streetLead("street_picket_coffee_act2", "Coffee on the Picket Line", PICKET_COFFEE, [STRIKE_BROKEN])),
 ];
 
 /** Who and what only they have. */

@@ -17,7 +17,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barLanded, blessingSize } from "./bar.ts";
-import { stamps, takesLeft, wormsStart } from "./company.ts";
+import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
 import { crowdAsks, crowdCount, crowdPicks } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
@@ -267,7 +267,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (holds(es, "grip_tape_halo")) partDid(es, "grip_tape_halo", barSize(bar) - barSize(lies));
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
   if (landing.fells.length > 0) notchLast(es, s);
-  stamps(es, s, landing.deals);
+  const stamped = stampsFor(es, s, landing.deals);
   if (es.enc.outcome === "victory") {
     s.over = Math.floor(landing.deals / whole);
     if (holds(es, "hat_on_the_ground")) {
@@ -336,6 +336,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     for (const uid of fallen) fire(es, s, "fell", { bar: lies, foe: uid as EnemyUid, lost: started.get(uid) ?? 0 }, landed);
     fallen = up.filter((uid) => !standing(es, uid));
   }
+  stamps(es, s, landing.deals, stamped);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */

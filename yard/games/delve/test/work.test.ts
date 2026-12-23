@@ -341,7 +341,8 @@ function promise22(m: Course): void {
   // them; the seam's own dug ore does not move.
   const burst = fakeFight([{}, {}]);
   m.work(c, [lay(3, "burst", 2)], burst.port, r);
-  expect([c.loose, c.beyond]).toEqual([4, 4]);
+  // Of the two of this Work, the lode's and its own, one goes up in its blast (2026-12-22).
+  expect([c.loose, c.beyond, c.burnt]).toEqual([4, 4, 1]);
   const per = KINDS.burst.course.ops.find((op) => op.op === "hitPer")!.per;
   const each = 10 * (typeof per === "number" ? per : sizeAt(t, per, STONE));
   expect(hitsBy(burst.calls, 3)).toEqual([each, each]);

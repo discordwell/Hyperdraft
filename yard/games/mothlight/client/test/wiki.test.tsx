@@ -78,8 +78,8 @@ describe("the Powers in play", () => {
     }
     expect(goesOn("vigil", 0)).toMatch(/^End your turn with 1 energy: next turn,/);
     expect(goesOn("spray", 0)).toMatch(/^Whenever a card gives you Block,/);
-    expect(goesOn("tinder", 1)).toBe("Whenever a card burns, draw a card.");
-    expect(goesOn("smoulder", 0)).toContain("0 energy counts as 1.");
+    expect(goesOn("tinder", 1)).toBe("Whenever a card other than a Firefly burns, draw a card.");
+    expect(goesOn("smoulder", 0)).toContain("0 energy counts as 1, but not as you win.");
   });
 });
 

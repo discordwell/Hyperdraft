@@ -5,7 +5,7 @@
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 
-type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "at" | "under" | "n" | "holds">;
+type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
 export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
@@ -60,6 +60,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "gnawer": return said(told.will, "gnaws") > said(told.done, "gnaws") ? "gapes" : null;
     // Cold hangs at its mouth while it has a block to freeze that struck it.
     case "thaw": return said(told.will, "frost") > said(told.done, "frost") ? "cold" : null;
+    // The vein in a rock of Bluesilver, a run of blue for each ore in it.
+    case "pebble": return f.as === "veined" && (f.n ?? 0) > 0 ? `vein-${f.n}` : null;
     // The ore on its back, a lump each.
     case "noonman": { const n = (f.n ?? 0) + said(told.done, "digs"); return n === 0 ? null : `ore-${Math.min(ORE, n)}`; }
     // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
@@ -113,14 +115,30 @@ export const HURLS = "hurls";
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**
- * The King's own moves (2026-12-22): each is a thing of its own, read without words. He calls the rows, puts out the hall's lamps, strikes, and brings his staff down on the whole course; and he goes
- * down on one knee. Each beat only names what he is about: his blows and what comes of them have beats of their own.
+ * A boss's own moves (2026-12-22, the coordinator, of The King: "make each of his five moves a thing of its own that is read
+ * without words"; of the other two: "Each of their moves a thing of its own that reads without a word"). Each beat only
+ * names what he is about: his blows and what comes of them have beats of their own. The last is his fall.
  */
+export const BOSS_FALLS = "boss-falls";
 export const KING_CALLS = "king-calls";
 export const KING_DARKENS = "king-darkens";
 export const KING_STRIKES = "king-strikes";
 export const KING_CRASHES = "king-crashes";
-export const KING_KNEELS = "king-kneels";
+/** The Great Tor falls on her with both fists, gathers boulders out of the ground, rams her shoulder first, and hurls rocks up that come down on the whole course. */
+export const TOR_SLAMS = "tor-slams";
+export const TOR_GATHERS = "tor-gathers";
+export const TOR_RAMS = "tor-rams";
+export const TOR_HAILS = "tor-hails";
+/** It strikes back at a card of hers that struck it. */
+export const TOR_SNAPS = "tor-snaps";
+/** The Mason drags the course to him, then he swings his maul up from the floor, thrusts his long bar past her walls, strikes and rings for the Watch, pokes and takes his stand, or brings the maul round and down. */
+export const MASON_HAULS = "mason-hauls";
+export const MASON_STEPS = "mason-steps";
+export const MASON_SPEARS = "mason-spears";
+export const MASON_CALLS = "mason-calls";
+export const MASON_RINGS = "mason-rings";
+export const MASON_STANDS = "mason-stands";
+export const MASON_BREAKS = "mason-breaks";
 /**
  * A slab of the hall's floor heaves up under him for each 4 points of Rise, and he stands on what he has called up ("the rise
  * that makes his next blow heavier is seen on his body and stays seen"). In shares of the height the page keeps for him: how

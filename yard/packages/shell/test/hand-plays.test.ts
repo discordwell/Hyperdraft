@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../src/game.ts";
 import { handKey, handNow, takeHandKeys } from "../src/ui/hand/now.ts";
 import { NARROW_LEAST, layHand } from "../src/ui/hand/lay.ts";
-import type { HandCard, Place, Spot, Then } from "../src/ui/hand/plays.ts";
-import { ARROWS, TABLE, cardPlace, dropCard, enterCard, lifts, oneKey, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf } from "../src/ui/hand/plays.ts";
+import type { HandCard, Marks, Place, Spot, Then } from "../src/ui/hand/plays.ts";
+import { ARROWS, NO_MARKS, TABLE, cardPlace, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "../src/ui/hand/plays.ts";
 
 const key = (s: string) => s as ActionKey;
 const HAND = { x: 100, y: 600, w: 800, h: 180 };
@@ -161,6 +161,27 @@ describe("the six kinds of card of a game with more on its table", () => {
     expect(enterCard(any, spots(any), [])).toBeNull();
     const must = card([], { of: ["e1"], go: (m) => (m.length === 0 ? null : key("go")) });
     expect(press(must, TABLE)).toEqual({ t: "up", marked: [] });
+  });
+
+  it("is said to go to its one plain place, whatever else may take it", () => {
+    const said = (c: Playable) => onlySaid(spots(c));
+    expect(said(card([["one", "e1"]]))).toBe("e1");
+    expect(said(card([["one", "e1"], ["lay", "source1"]]))).toBe("e1");
+    expect(said(card([["lay", "source1"]]))).toBe("source1");
+    expect(said(card([["one", "e1"], ["two", "e2"]]))).toBeNull();
+    expect(said(any)).toBeNull();
+  });
+
+  // Regression (ask pelagic2, 2026-12-22): played, undone and dragged out once more, it went at once with its old marks.
+  it("of any number has its marks until it is put down or leaves the hand", () => {
+    const marks: Marks = { uid: 3, marked: ["e1"] };
+    expect(standing(marks, 3, 3, true)).toBe(marks);
+    // Marked by its first drop, before the page has it up.
+    expect(standing(marks, null, null, true)).toBe(marks);
+    expect(standing(marks, 3, null, true)).toEqual(NO_MARKS);
+    expect(standing(marks, 3, 4, true)).toEqual(NO_MARKS);
+    expect(standing(marks, 3, 3, false)).toEqual(NO_MARKS);
+    expect(standing(NO_MARKS, 3, null, false)).toBe(NO_MARKS);
   });
 
   it("with two ways to be played on open ground shows two places, and each is its own way", () => {

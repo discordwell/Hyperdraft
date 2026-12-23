@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { EncounterView, EnemyView, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyView, IntentView, RelicId, Statuses } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, healAfterCase } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -636,7 +636,10 @@ describe("words a newcomer has been shown", () => {
   // nothing of the three snaps that cost the 18.
   it("speaks of the noise by digging, and of the forge's raise as a person would", () => {
     const n = engine.observe(firstFight()).turn!.noise!;
-    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig sends a wave toward it, and so do some cards. The third wakes it, with 16 health." });
+    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a part of a wave toward it, and so do some cards. The next full wave wakes it, with 16 health." });
+    // Where it takes more than one, and once one of them is full.
+    expect(sleeperWords({ ...n, wakesAt: 3 }).line).toContain("Each full wave stirs it, and the third from now wakes it, with 16 health.");
+    expect(sleeperWords({ ...n, wakesAt: 3, marks: 1 })).toMatchObject({ title: "Starving Wolf, stirring", line: expect.stringContaining("the second from now wakes it") });
     // Once it is up, no next one is promised.
     expect(sleeperWords({ ...n, next: null })).toEqual({ title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." });
     const forge = readFileSync(new URL("../views.tsx", import.meta.url), "utf8");
@@ -964,6 +967,22 @@ describe("a card held over a card laid", () => {
     // It stands over the lift: later in the page, on a higher layer.
     expect(over.slice(0, 200)).toContain("z-index:3");
   });
+
+  // Regression (a fresh player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click
+  // took one unread. What comes up under his hand waits before it takes a press (the shell's ui/settle.ts), and the
+  // place for the card he has just picked does not.
+  it("takes no press on what has just come up, but for the places of a card picked", () => {
+    expect(client.settleMs).toBeGreaterThanOrEqual(350);
+    const s = firstFight();
+    const lay = engine.observe(s).legal.find((x) => x.action.t === "lay")!;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s);
+    store.send({ kind: "local", msg: { t: "aim", card: (lay.action as { readonly card: number }).card } });
+    const places = renderStore(store).match(/<button[^>]*data-action-key="lay:[^>]*>/g) ?? [];
+    expect(places.length).toBeGreaterThan(0);
+    for (const b of places) expect(b).toContain("data-at-once");
+  });
 });
 
 describe("a night thing's mark on the Fell", () => {
@@ -1279,6 +1298,40 @@ function layByName(s: DelveState, lays: readonly (readonly [string, number])[]):
   return x;
 }
 
+describe("what the Work as laid does to who sleeps by the seam", () => {
+  // 2026-12-22 (what sleeps in the rock is a choice): the page says it while the card can still be taken back.
+  const at = (act: 1 | 2, heard: number, row: readonly (readonly [string, number])[]): DelveState => {
+    const s = withFight(frame("tor"), { hp: 1000, heard });
+    return layByName({ ...s, inner: { ...s.inner, run: { ...s.inner.run, act } } }, row);
+  };
+  const DIG = [["Mattock", 2]] as const;
+  const saysOf = (s: DelveState) => [.../data-den-does="(\w+)"/.exec(render(s)) ?? []][1];
+  it("sleeps, stirs or wakes: a word on his hollow, and none with nothing laid", () => {
+    // A stone Mattock digs 4 ore, which is one mark: it wakes him in Act 1 and stirs him in Act 2.
+    expect([saysOf(at(1, 0, DIG)), saysOf(at(2, 0, DIG)), saysOf(at(2, 0, [["Swing Through", 1]])), saysOf(at(2, 0, []))]).toEqual(["wakes", "stirs", "sleeps", undefined]);
+    const page = render(at(2, 0, DIG));
+    expect(page).toContain("This Work stirs it. It turns over and sleeps on. Twice more, and it wakes with ");
+    const r = engine.step(at(2, 0, DIG), KEY.work);
+    if (!r.ok) throw new Error("the Work was refused");
+    const n = engine.observe(r.state).turn!.noise!;
+    expect([n.marks, n.wakesAt, n.next === null]).toEqual([1, 3, false]);
+  });
+  it("wakes with each Work the dark hears under Echo Stone, with one more asleep there after it", () => {
+    // 2026-12-22: the stone lifted every card a tier for each time the dark heard her, and had no price.
+    const held = (s: DelveState): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, relics: ["delve_echostone" as RelicId] } } });
+    let s = held(at(2, 0, DIG));
+    expect(saysOf(s)).toBe("wakes");
+    const r = engine.step(s, KEY.work);
+    if (!r.ok) throw new Error("the Work was refused");
+    s = r.state;
+    const n = engine.observe(s).turn!.noise!;
+    expect([n.level, n.marks, n.wakesAt, n.next?.level]).toEqual([1, 0, 1, 2]);
+    expect(render(s)).toContain("The next full wave wakes it");
+    // The last noise short of a wave says that it sleeps on.
+    expect(saysOf(held(at(2, 0, [["Swing Through", 1]])))).toBe("sleeps");
+  });
+});
+
 describe("a row that wins the fight while its noise wakes something", () => {
   // Looker-rules 1: on the Woken Bear a winning row's rim said "THIS ROW WAKES SOMETHING: Its noise wakes a Starving Wolf
   // (20 health) past the light. It comes in a turn or two.", and the Work said what stirred never came (2.10).
@@ -1301,7 +1354,10 @@ describe("a row that wins the fight while its noise wakes something", () => {
     expect(t.after.won).toBe(false);
     const den = tagsWith(render(swung(1000)), { "data-den-wakes": "" });
     expect(den).toHaveLength(1);
-    expect(den[0]).toContain(`This Work wakes it. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
+    // Two waves are full at once, so he is stronger than the page said he was, and it says why (a first player, 2026-12-22:
+    // six ore dug in one Work, and the number over him went from 16 to 21 with nothing that said why).
+    expect(t.after.noise!.marks - t.noise!.marks).toBe(2);
+    expect(den[0]).toContain(`This Work wakes it. Two waves at once: it wakes with ${t.after.noise!.woke!.hp - t.noise!.next!.hp} more health. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
     const r = engine.step(swung(1000), KEY.work);
     if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight goes on");
     expect(r.state.inner.screen.enc.enemies[0]).toMatchObject({ enemy: "delve_wolf", hp: t.after.noise!.woke!.hp });
@@ -2378,25 +2434,25 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
 describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", () => {
   // T7 r9 integrator, 2026-12-11: beats.tsx held Struck Lode's block lit for the ore it shakes loose, and nothing on the
   // page said why the run bar's ore rose.
-  it("shows the ore shaken loose over its block while it fires, and not at rest", () => {
+  it.each([["lode", "Struck Lode", null], ["burst", "Burst the Vein", "Burst the Vein"]] as const)("shows the ore %s shakes loose over its block while it fires, and not at rest", (kind, name, blast) => {
     const clock = new ManualClock();
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
     store.setSettings({ speed: "normal" });
-    const { s, uid } = withKind(frame("encounter-delve_fight_2"), "lode");
+    const { s, uid } = withKind(frame("encounter-delve_fight_2"), kind);
     store.loadFixture(s);
     store.settleNow();
     const lay = store.obs()!.legal.find((l) => l.action.t === "lay" && l.action.card === uid && l.action.at === 0);
-    expect(lay, "Struck Lode lays on block 1").toBeDefined();
+    expect(lay, `${name} lays on block 1`).toBeDefined();
     expect(store.press(lay!.key)).toBeNull();
     store.settleNow();
-    expect(renderStore(store)).not.toContain(html(looseWords("Struck Lode", 1).title));
+    expect(renderStore(store)).not.toContain(html(looseWords(name, 1, blast).line));
     expect(store.press(KEY.work)).toBeNull();
     let seen = false;
     for (let t = 0; t < 400 && !seen; t++) {
       clock.advance(25);
-      seen = renderStore(store).includes(html(looseWords("Struck Lode", 1).title));
+      seen = renderStore(store).includes(html(looseWords(name, 1, blast).line));
     }
-    expect(seen, "the ore shaken loose shows while Struck Lode fires").toBe(true);
+    expect(seen, "the ore shaken loose shows while it fires, and whose it is").toBe(true);
   });
 });
 

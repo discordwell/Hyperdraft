@@ -17,7 +17,7 @@ export function makeSound() {
   let white
   function wake() {
     if (A) { if (A.state === 'suspended') A.resume(); return }
-    A = new (window.AudioContext || window.webkitAudioContext)(); const press = A.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 5; press.attack.value = 0.004; press.release.value = 0.35; out = gain(muted ? 0 : 0.9, press); press.connect(A.destination)
+    A = new (window.AudioContext || window.webkitAudioContext)(); const press = A.createDynamicsCompressor(); press.threshold.value = -16; press.ratio.value = 5; press.attack.value = 0.004; press.release.value = 0.35; out = gain(muted ? 0 : 0.78, press); { const end = A.createGain(); end.gain.value = 0.86; press.connect(end); end.connect(A.destination) }
     white = noise(3, (t, r) => r)
     const conv = A.createConvolver(); let l0 = 0; conv.buffer = noise(6.5, (t, r) => { const k = Math.exp(-6 * Math.min(1, t * 0.35 + 0.05)); l0 += (r - l0) * (0.12 + k * 0.6); return l0 * Math.exp(-t * 0.95) * (t < 0.03 ? t / 0.03 : 1) }); hall = gain(1); hall.connect(conv); conv.connect(gain(0.75, out))
     const far = A.createDelay(4); far.delayTime.value = 2.7; hall.connect(far); far.connect(filt('lowpass', 700, 0.5, gain(0.16, conv)))
@@ -45,7 +45,7 @@ export function makeSound() {
   }
   let notes = voicing(CHORDS[0])
   return {
-    wake, get on() { return !!A && !muted }, get muted() { return muted }, mute() { muted = !muted; if (A) out.gain.setTargetAtTime(muted ? 0 : 0.9, A.currentTime, 0.05); return muted },
+    wake, get on() { return !!A && !muted }, get muted() { return muted }, mute() { muted = !muted; if (A) out.gain.setTargetAtTime(muted ? 0 : 0.78, A.currentTime, 0.05); return muted },
     order(what) {
       if (!A) return; const f = { port: 440, starboard: 587.3, ahead: 523.3, fire: 293.7 }[what]; bell(f, 0, 0.17); if (what === 'fire') bell(f, 0.34, 0.15); bell(f / 2, 0.55, 0.075, 0.35, -0.2); bell(f / 2, 1.02, 0.042, 0.15, 0.25); bell(f / 4, 1.45, 0.05, 0.1, 0)
       const say = { port: [69, 65], starboard: [65, 69], ahead: [62, 69], fire: null }[what]; if (say) say.forEach((m, i) => pipe(m, 1.35 + i * 0.27, 0.22 + i * 0.35, 0.050, { w: 'flute', p: 0.2, bright: 1800, release: 0.18, wet: 1.2, air: 0.25 }))

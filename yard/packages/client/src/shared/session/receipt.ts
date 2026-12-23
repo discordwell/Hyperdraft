@@ -46,10 +46,12 @@ function find(entries: readonly LogEntry[], kind: EventBlock["block"]): EventBlo
   return null;
 }
 
-function* walk(entries: readonly LogEntry[]): Generator<LogEntry> {
+/** Every entry, depth first; `but`, a block to leave out whole. */
+function* walk(entries: readonly LogEntry[], but: EventBlock | null = null): Generator<LogEntry> {
   for (const x of entries) {
+    if (x === but) continue;
     yield x;
-    if ("block" in x) yield* walk(x.children);
+    if ("block" in x) yield* walk(x.children, but);
   }
 }
 
@@ -84,6 +86,14 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
     }
   }
   if (!victory) return null;
+  // What the closing step paid as it filled, before the close: the Tin Derby's odds are all it pays, and its slip said
+  // nothing of them. An optional step's pay has a place of its own on the slip.
+  let ofOptional = false;
+  for (const x of walk(events, end)) {
+    if ("block" in x) continue;
+    if (x.e === "stepFilled") ofOptional = x.optional;
+    else if (x.e === "gold" && x.delta > 0 && !ofOptional) gold += x.delta;
+  }
   const caseName = before.screen.view === "encounter" ? before.screen.case.name : end.label;
   // Filled on an earlier turn, or by this step (its pay as the band showed it before the fill).
   const opt = before.screen.view === "encounter" ? before.screen.optional : null;

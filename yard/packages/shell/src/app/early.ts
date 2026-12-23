@@ -23,10 +23,10 @@ import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
 import { readWindow } from "./window.ts";
 
-/** What a browser keeps that a title draws: a run to go on with, how many runs it finished, whether his wins say anything, and what the game keeps on the device (`EarlyTitles.device`, or null). */
-export type Kept = { readonly save: boolean; readonly runs: number; readonly streak: boolean; readonly device: number | null };
+/** What a browser keeps that a title draws: a run to go on with or one that is won (going-on.ts), how many runs it finished, whether his wins say anything, and what the game keeps on the device (`EarlyTitles.device`, or null). */
+export type Kept = { readonly save: boolean | "won"; readonly runs: number; readonly streak: boolean; readonly device: number | null };
 
-export const keptName = (k: Kept): string => `${k.save ? "save " : ""}${k.runs}${k.streak ? " streak" : ""}${k.device === null ? "" : ` device ${k.device}`}`;
+export const keptName = (k: Kept): string => `${k.save === "won" ? "won " : k.save ? "save " : ""}${k.runs}${k.streak ? " streak" : ""}${k.device === null ? "" : ` device ${k.device}`}`;
 
 /** What the new-run page is drawn for: the difficulty it stands on, and whether it says the run a new one gives up, his wins in a row on that difficulty, and that runs are recorded. */
 export type Asked = { readonly hard: boolean; readonly save: boolean; readonly streak: boolean; readonly notice: boolean };
@@ -51,6 +51,8 @@ export type EarlyTitles = {
   readonly schema: number;
   /** The game's content hash as each variant plays it, by the variant's name ("" the engine's own word for none). */
   readonly contentHash: Readonly<Record<string, string | null>>;
+  /** Whether the game carries a run over from an earlier build (engine.ts `migrateSave`): the title offers it here, and the script finds out the few it cannot. */
+  readonly carries: boolean;
   /** The skin they were drawn in. */
   readonly skin: string;
   readonly forms: readonly Form[];
@@ -148,10 +150,10 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
   if (storage === null) return { save: false, runs: 0, streak: false, device: null };
   const { skin } = readSettings(storage, t.ns);
   if (skin !== null && skin !== t.skin) return null;
-  const slot = openEnvelope(storage.getItem(storageKey(t.ns, KEY.save)), { game: t.ns, schema: t.schema, contentHash: (variant) => t.contentHash[variant ?? ""] ?? null });
+  const slot = openEnvelope(storage.getItem(storageKey(t.ns, KEY.save)), { game: t.ns, schema: t.schema, contentHash: (variant) => t.contentHash[variant ?? ""] ?? null, ...(t.carries ? { migrateSave: (state) => state } : {}) });
   if (slot.kind === "stale") return null;
   // A lost run's save is its ending's, and the title does not offer it.
-  const save = slot.kind === "ok" && (slot.envelope.run?.end === undefined || slot.envelope.won === true);
+  const save = slot.kind === "ok" && (slot.envelope.won === true ? "won" : slot.envelope.run?.end === undefined);
   const past = firstPast(storage, t.ns);
   const device = storage.getItem(storageKey(t.ns, KEY.device)) ?? "";
   const holds = t.device.findIndex((parts) => parts.every((p) => device.includes(p)));
@@ -170,7 +172,8 @@ export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Ke
   const notice = t.records && readSettings(storage, t.ns).record && (storage?.getItem(storageKey(t.ns, KEY.player)) ?? null) === null;
   return (hard = last) => {
     const d = hard ? "hard" : "regular";
-    return { hard, save: kept.save, streak: streakLine(streaks[d], d) !== null, notice };
+    // A run that is won is over: a new one gives up nothing.
+    return { hard, save: kept.save === true, streak: streakLine(streaks[d], d) !== null, notice };
   };
 }
 

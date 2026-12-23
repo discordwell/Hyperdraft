@@ -241,12 +241,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "burst-this-work",
       q: "Does Burst the Vein count ore I dig in the same Work?",
-      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too, and the ore it shakes loose itself. From earlier Works it counts only ore beyond the seam's own.",
+      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too, and the ore it shakes loose itself. Half the ore of that Work, rounded up, goes up in the blast, and the rest is yours. From earlier Works it counts only ore beyond the seam's own, and leaves you all you had.",
       also: [
         "Does my Pick on the face feed Burst the Vein?",
         "Does it matter if I lay Burst the Vein before my Pick?",
         "Does Burst the Vein count the ore I just dug?",
         "Can I dig and burst in one Work?",
+        "Do I keep the ore Burst the Vein counts?",
       ],
     },
   ],
@@ -344,7 +345,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "stop-what-comes",
       q: "Can I stop what the noise wakes?",
-      a: "Yes, before it wakes: a Hush in the same Work can hold the noise under the mark, and it sleeps on. Once it is up, a Hush is too late. Brace the Door in that Work puts its first blow off a turn. What the winning Work wakes waits with the act's boss.",
+      a: "Yes, before it wakes. Dig less, or lay a Hush in the same Work, so that the noise stays under the last wave by the seam, and it sleeps on. Before each Work its hollow says whether it sleeps, stirs or wakes. Once it is up, a Hush is too late. Brace the Door in that Work puts its first blow off a turn. What the winning Work wakes waits with the act's boss.",
       also: [
         "How do I stop what the noise woke?",
         "How do I stop a new monster coming in?",
@@ -352,6 +353,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Can I cancel an arrival?",
         "What if I win before it gets here?",
         "Can I keep it asleep?",
+        "What does it mean that it stirs?",
+        "What are the waves by the seam?",
       ],
     },
   ],

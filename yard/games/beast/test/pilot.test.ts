@@ -23,7 +23,7 @@ import { measuringRung } from "../../../harness/jobs/ladder.ts";
 import { game as pack } from "../content/index.ts";
 import { PREFIX, trophyId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
+import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import type { CageState, TrophyKey } from "../mechanics/types.ts";
 import { act, cageIn, edit, frighten, putIn } from "./helpers/cage-fixture.ts";
 
@@ -52,7 +52,10 @@ type Position = {
   readonly fight: string;
   /** The hand, in order; a kind with `+` at its better face. */
   readonly hand: readonly (KindKey | `${KindKey}+`)[];
-  /** The rest of the deck, in the draw pile in this order (the next draw first). */
+  /**
+   * The rest of the deck, in the draw pile in this order (the next draw first); absent: the first deck. The measuring player
+   * looks one turn on (packages/sim/src/next-turn.ts), and with nothing to draw next turn's hand was this one again (2026-12-22).
+   */
   readonly pile?: readonly KindKey[];
   /** The room's things kept, front first, each as set; absent: as dealt. */
   readonly things?: readonly Thing[];
@@ -68,7 +71,7 @@ type Position = {
 /** The position as a state of the pack: the room dealt on a seed, then set as the position says. */
 function position(p: Position): GameState {
   const hand = p.hand.map((h) => (h.endsWith("+") ? { kind: h.slice(0, -1) as KindKey, up: true } : { kind: h as KindKey, up: false }));
-  const pile = p.pile ?? [];
+  const pile = p.pile ?? STARTER;
   const deck = [...hand.map((h) => ({ card: kindId(h.kind), upgraded: h.up, tier: h.up ? 1 : 0 })), ...pile.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 }))];
   const s0 = encounterState(pack, { caseId: caseId(`${PREFIX}${p.fight}`), difficulty: "regular", soured: false, deck, relics: (p.relics ?? []).map(trophyId), flags: [], hp: p.hp ?? pack.content.economy.maxHp }, 1);
   return edit(
@@ -364,10 +367,10 @@ both(
     holds: (t) => expect(placeOf(t, "hype_man")).toBeLessThan(placeOf(t, "unboxing")),
   },
   {
-    what: "The Unboxing before Wait For It (Hype 2), at no Hype",
-    at: { fight: "eyes", hand: ["unboxing", "wait_for_it"], things: [{ fright: 0 }], bars: 20 },
+    what: "The Unboxing before Reaction Shot (Hype 2), at no Hype",
+    at: { fight: "eyes", hand: ["unboxing", "reaction_shot"], things: [{ fright: 0 }], bars: 20 },
     holds: (t) => {
-      if (kinds(t).includes("unboxing") && kinds(t).includes("wait_for_it")) expect(placeOf(t, "wait_for_it")).toBeLessThan(placeOf(t, "unboxing"));
+      if (kinds(t).includes("unboxing") && kinds(t).includes("reaction_shot")) expect(placeOf(t, "reaction_shot")).toBeLessThan(placeOf(t, "unboxing"));
     },
   },
 );
@@ -405,7 +408,7 @@ both(
   },
   {
     what: "nothing to draw: it would put a card of the hand back on the pile, a play lost, unless it is the turn's last",
-    at: { fight: "drains", hand: ["read_rules", "surprise", "put_up_bars"], things: [{ fright: 0 }, { fright: 0 }], bars: 0 },
+    at: { fight: "drains", hand: ["read_rules", "surprise", "put_up_bars"], pile: [], things: [{ fright: 0 }, { fright: 0 }], bars: 0 },
     holds: (t) => {
       expect(kinds(t)).toEqual(expect.arrayContaining(["surprise", "put_up_bars"]));
       if (kinds(t).includes("read_rules")) expect(placeOf(t, "read_rules")).toBe(t.plays.length - 1);
@@ -479,7 +482,8 @@ both(
     what: "two fresh Same Things (Side by Side), Jump Scare, Found You!, Duck, Surprise! and Hello: Duck after the last loud card",
     at: { fight: "pair", hand: ["jump_scare", "found_you", "duck", "surprise", "hello"], pile: ["surprise", "surprise", "put_up_bars", "put_up_bars", "duck"], things: [{ fright: 0 }, { fright: 0 }] },
     holds: (t) => {
-      expect(placeOf(t, "duck")).toBe(t.plays.length - 1);
+      // A player that looks one turn on may stop before Duck and be hurt by neither (2026-12-22).
+      if (kinds(t).includes("duck")) expect(placeOf(t, "duck")).toBe(t.plays.length - 1);
       // Duck leaves half (LN743): 38 is the most both shut in leaves him, and the same cards with Duck any earlier leave 34.
       expect(hpAfter(t)).toBeGreaterThanOrEqual(38);
     },

@@ -3,7 +3,7 @@
 // with its first N stated shuffles and then empty ends of turn. Fixture
 // sessions never write the save unless asked.
 
-import type { Action, CardId, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
+import type { Action, CardId, CaseId, Example, Game, GameState, JobId, RunExample } from "@yard/core";
 import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createCard, createLog, FALLS_MOST, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
@@ -145,7 +145,7 @@ export function firstTurnSession(game: Game, id: string, how: FirstTurn = {}): S
   return new Session(game, firstTurnState(game, id, how), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }
 
-export type FirstTurn = { readonly seed?: number; readonly hard?: true; readonly cards?: readonly string[]; readonly day?: number };
+export type FirstTurn = { /** One of its men left, one blow from won. */ readonly oneBlow?: true; readonly seed?: number; readonly hard?: true; readonly cards?: readonly string[]; readonly day?: number; /** The kind of lead it came as (content-noir/src/jobs.ts), "quiet_job". */ readonly job?: string };
 
 /** The state firstTurnSession opens on. */
 export function firstTurnState(game: Game, id: string, how: FirstTurn = {}): GameState {
@@ -156,9 +156,9 @@ export function firstTurnState(game: Game, id: string, how: FirstTurn = {}): Gam
   const sim = { game, state, log: createLog(false) };
   if (how.day !== undefined) run.day = how.day;
   for (const card of how.cards ?? []) createCard(run, card as CardId, 0, "run", "start");
-  startEncounter(sim, { caseId, soured: false, street: caseDef(game.content, caseId).street ? { act: run.act, day: 2 } : null });
+  startEncounter(sim, { caseId, soured: false, job: how.job === undefined ? undefined : { id: how.job as JobId, since: run.day }, street: caseDef(game.content, caseId).street ? { act: run.act, day: 2 } : null });
   finishEndedEncounters(sim);
-  return state;
+  return how.oneBlow === true ? oneBlowLeft(state) : state;
 }
 
 const NIGHT_COURT = "night_court" as CaseId;

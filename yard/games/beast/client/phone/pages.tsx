@@ -254,8 +254,8 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly pl
 
 /** The room of "Pick a card" and its glyph, and of the deck's glyph before the bag's line (bag.tsx `BagLine`). */
 const HEADING_W = 156;
-/** The same where it names two pages ("Pick 1, then 1 more"): a bonus pays a second page of cards (views.tsx `rewardHeading`). */
-const HEADING_MORE_W = 258;
+/** The same of "Pick 2 cards": a bonus pays a second of them (views.tsx `rewardHeading`). */
+const HEADING_MORE_W = 172;
 const BAG_GLYPH = 24;
 /** The bag's line stands beside a heading `w` wide, to the end of its row. */
 const bagBeside = (row: Rect, w: number): Rect => ({ x: row.x + w + GAP, y: row.y, w: row.w - w - GAP, h: row.h });
@@ -276,13 +276,19 @@ export type RewardNeeds = {
   readonly cell?: boolean;
   /** What a card taken does to the bag (bag.tsx `bagWords`), beside the heading; absent for none. */
   readonly bag?: string | null;
-  /** A second page of cards follows, and the heading says so. */
+  /** More than one of the cards is his, and the heading says so. */
   readonly more?: boolean;
 };
 
 /** Those cells' height over the cards, and the narrowest a card is where there are more than three to choose from. */
 export const REWARD_CELL_H = 46;
 const MANY_FACE_LEAST = 88;
+/**
+ * How wide a card offered is where the room is too low for a card's shape: what its words lose in height they have in
+ * width. Regression (2026-12-22): at 136 by 146 twenty-two cards, Empty the Warehouse and Double Dare+ among them, lost
+ * their last line.
+ */
+export const LOW_FACE_W = 168;
 
 /** A trophy offered: its picture, and the control that takes it ("Take" at 14 px). */
 export const TROPHY_PIC = TAP;
@@ -336,7 +342,9 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   if (need.cards > 0) {
     const many = need.cards > 3;
     const across = Math.floor((room.w - (need.cards - 1) * GAP) / need.cards);
-    const w = Math.max(many ? MANY_FACE_LEAST : READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, across, ...(many ? [] : [Math.floor(room.h / 1.4)])));
+    const upright = Math.floor(room.h / 1.4);
+    const most = many ? READ_FACE_MOST.w : cellH > 0 && upright < READ_FACE_LEAST ? LOW_FACE_W : Math.min(READ_FACE_MOST.w, upright);
+    const w = Math.max(many ? MANY_FACE_LEAST : READ_FACE_LEAST, Math.min(most, across));
     face = { w, h: Math.min(Math.round(w * (many ? 2 : 1.4)), cellH === 0 && !many ? Number.POSITIVE_INFINITY : Math.floor(room.h)) };
     const span = need.cards * w + (need.cards - 1) * GAP;
     cardsScroll = span > room.w + 0.5 || face.h > room.h + 0.5;

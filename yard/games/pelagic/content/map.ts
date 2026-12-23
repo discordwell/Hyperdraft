@@ -25,6 +25,8 @@ export const KINDS: Readonly<Record<(typeof STOP)[keyof typeof STOP], StopKindDe
 export const UNKNOWNS_A_PAGE = 2;
 /** How many hard fights a page holds at least, and by how many ways each is reached. */
 export const HARD_A_PAGE = { least: 2, ways: 2 } as const;
+/** Every page holds a shop. One in eleven had none, and an act's catch was then good for nothing. */
+export const SHOPS_A_PAGE = { least: 1 } as const;
 
 export const MAP: MapRules = {
   kinds: KINDS,
@@ -40,7 +42,7 @@ export const MAP: MapRules = {
     // the fifth.
     from: { [STOP.hard]: 2, [STOP.rest]: 2, [STOP.shop]: 1, [STOP.treasure]: 4, [STOP.unknown]: 1 },
   },
-  counts: { [STOP.unknown]: { most: UNKNOWNS_A_PAGE }, [STOP.hard]: HARD_A_PAGE },
+  counts: { [STOP.unknown]: { most: UNKNOWNS_A_PAGE }, [STOP.hard]: HARD_A_PAGE, [STOP.shop]: SHOPS_A_PAGE },
   // A fight is dealt as she enters its stop (`dealt`): one this act's road has not met while there is one, then the one
   // met longest ago, never the one just fought. Dealt as the page was made, two roads in five met one hunt three times.
   apart: true,

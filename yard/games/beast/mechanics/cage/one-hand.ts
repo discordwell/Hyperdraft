@@ -23,11 +23,12 @@
 // door shuts, by what he keeps for last, and the page shows it whole.
 
 import type { CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { cardDef, cardLabel, cardTextAt, enemyDef, relicPool, relicText, rngKeys, rollRelics, tierMark } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, cardTextAt, enemyDef, relicPool, relicText, rngKeys, rollOffered, tierMark } from "../../../../packages/core/src/index.ts";
 import type { CageState, Cell, OneHand, Rung } from "../types.ts";
 import { caseDataOf, ruleCtx } from "./data.ts";
+import { withPlays } from "./ops/turn.ts";
 import { cagePort, nerveGone } from "./port.ts";
-import { cagePush, canHold, headsOf, holdPrice, short } from "./rules.ts";
+import { cagePush, canHold, headsOf, holdPrice, pushOf, short } from "./rules.ts";
 import { cageRelicWorth, moneyWorth } from "./value.ts";
 
 /** The room's rungs, or null in a room that is a fight. */
@@ -37,17 +38,19 @@ export const oneHandOf = (game: Game, caseId: string): OneHand | null => caseDat
 const noneLeft = (game: Game): number => game.content.economy.relicPrice.common;
 
 /**
- * The room as he walks in: who is in the cage already, their nerve gone as it is of anything in there; its bars, over what
- * those in there push; and the trophies it shows, for each rung its own, no two alike. Nothing in a room that is a fight.
+ * The room as he walks in: who is in the cage already, their nerve gone as it is of anything in there; who sleeps badly,
+ * with some of its nerve gone; its bars, over what those in the cage push; and the trophies it shows, for each rung its
+ * own, no two alike. Nothing in a room that is a fight.
  */
 export function openOneHand(es: EncSim, s: CageState): void {
   const room = oneHandOf(es.game, es.enc.caseId);
   if (room === null) return;
-  const pool = relicPool(es.game, es.run, ["common", "uncommon", "rare"]);
+  let pool = relicPool(es.game, es.run, ["common", "uncommon", "rare"]);
   let drawn = 0;
   const trophies = room.rungs.map(({ pays }) => {
     if (pays.pays !== "trophy") return [];
-    const of = rollRelics(es.run, rngKeys.relic(es.enc.key), pool, pays.of, drawn);
+    const of = rollOffered(es.game, es.run, rngKeys.relic(es.enc.key), pool, pays.of, drawn);
+    pool = pool.filter((r) => !of.includes(r));
     drawn += pays.of;
     return of;
   });
@@ -56,6 +59,8 @@ export function openOneHand(es: EncSim, s: CageState): void {
     nerveGone(es, e.uid, e.hp);
     s.inCage.push(e.uid);
   }
+  const dreamer = es.enc.enemies[room.inside ?? 0];
+  if (dreamer !== undefined) nerveGone(es, dreamer.uid, room.dreams ?? 0);
   s.bars += room.bars + cagePush(s, cagePort(es, null), ruleCtx(es));
 }
 
@@ -146,11 +151,17 @@ export type RungView = {
   readonly now?: "got" | "held";
 };
 
+/** A thing in the cage as the door shuts on it: how hard it pushes, and what the door then costs him in health, 0 where the bars hold and null where he could not hold it at all. */
+export type AtDoor = { readonly push: number; readonly costs: number | null };
 /**
  * What one more thing in the cage would come to, with the cage as it stands: the rungs it would add (`wins`, their places),
- * and what its door would then cost him in health, 0 where the bars hold it and null where he could not hold it at all.
+ * and its door (`doors`), by how many more cards he has played by then, none first and his whole hand last. One alone where
+ * no card he plays makes anything in there push harder.
+ *
+ * Regression (a player, 2026-12-22, in Lost Property): the Rat Swarm pushes 2 harder for each card played and takes three
+ * to frighten, and its sign said the four bars would hold it, as they would have before the first.
  */
-export type OneMore = { readonly uid: number; readonly wins: readonly number[]; readonly costs: number | null };
+export type OneMore = { readonly uid: number; readonly wins: readonly number[]; readonly doors: readonly AtDoor[] };
 /** A one-hand room in the cage's view: its rungs, who is asleep, who is awake and left out with a harder one to hit him in its place (`behind`), by uid, and what each thing left out would come to. */
 export type OneHandView = { readonly rungs: readonly RungView[]; readonly asleep: readonly number[]; readonly behind: readonly number[]; readonly more: readonly OneMore[] };
 
@@ -177,9 +188,13 @@ export function oneHandView(es: EncSim, s: CageState, inside: readonly number[])
   };
   const then = reached(inside);
   const more = things.filter((th) => !inside.includes(th.uid)).map(({ uid }): OneMore => {
-    const cage: CageState = { ...s, inCage: [...inside, uid] };
-    const wins = reached(cage.inCage).flatMap((is, i) => (is && !then[i] ? [i] : []));
-    return { uid, wins, costs: short(cage, port, ctx) === 0 ? 0 : canHold(cage, port, ctx) ? holdPrice(cage, port, ctx) : null };
+    const inCage = [...inside, uid];
+    const wins = reached(inCage).flatMap((is, i) => (is && !then[i] ? [i] : []));
+    const doors = Array.from({ length: es.enc.piles.hand.length + 1 }, (_, n): AtDoor => {
+      const cage = withPlays({ ...s, inCage }, n);
+      return { push: pushOf(cage, port, ctx, things.find((th) => th.uid === uid)!), costs: short(cage, port, ctx) === 0 ? 0 : canHold(cage, port, ctx) ? holdPrice(cage, port, ctx) : null };
+    });
+    return { uid, wins, doors: doors.every((d) => d.push === doors[0]!.push && d.costs === doors[0]!.costs) ? doors.slice(0, 1) : doors };
   });
   const rungs = room.rungs.map((rung, i): RungView => {
     const pay = payOf(es, s, rung, i);

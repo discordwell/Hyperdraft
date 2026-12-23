@@ -8,7 +8,7 @@ import type { EnemyDef, Op } from "@yard/core";
 import { enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
 import { SNEAKY_PETE } from "./cards.ts";
-import { action, advance, always, apply, attack, cycle, gainBlock, pick, player, rewrite, rewritten, self, summon, symbols } from "../dsl.ts";
+import { action, advance, always, apply, attack, cycle, gainBlock, pick, player, self, stoppedBy, summon } from "../dsl.ts";
 
 export const SEWER_RAT = enemyId("sewer_rat");
 export const PICKPOCKET = enemyId("pickpocket");
@@ -21,6 +21,8 @@ export const YARD_BULL = enemyId("yard_bull");
 export const RAGPICKER = enemyId("ragpicker");
 export const BUTLER = enemyId("butler");
 export const RUNNER = enemyId("runner");
+export const BULL_ON_THE_TAKE = enemyId("bull_on_the_take");
+export const WAGON_COP = enemyId("wagon_cop");
 
 /** The Mack the Nightbird whistles up in Night Court (story section 5). */
 export const LEON_HATCH = "Leon Hatch";
@@ -32,6 +34,11 @@ const leave: Op = { op: "flee", target: self };
 const jostle = action("jostle", "Jostle", [attack(6)], "fist");
 const punch = action("punch", "Punch", [attack(9)], "fist");
 const grab = action("grab", "Grab", [attack(4), apply("exposed", 2, player)], "fist");
+const lantern = action("lantern_up", "Raise the Lantern", [gainBlock(8)]);
+const club = action("club", "Club", [attack(14), apply("shaken", 2, player)], "club");
+/** What stops a swing of a bull with his hand out. */
+export const BULLS_PRICE = 8;
+const clubForSale = stoppedBy({ gold: BULLS_PRICE, more: 0 }, club);
 const feedsTheFire = action("feeds_the_fire", "Feed the Fire", [advance(1)]);
 
 export const act1Enemies: readonly EnemyDef[] = [
@@ -109,10 +116,19 @@ export const act1Enemies: readonly EnemyDef[] = [
   {
     // "Lantern Up (8 Block) alternating with Club (2 Shaken on you)": the Lantern shows the Club a turn ahead.
     id: YARD_BULL, name: "Yard Bull", acts: [1], role: "bruiser", hp: 24,
-    pattern: cycle([], [
-      action("lantern_up", "Raise the Lantern", [gainBlock(8)]),
-      action("club", "Club", [attack(14), apply("shaken", 2, player)], "club"),
-    ]),
+    pattern: cycle([], [lantern, club]),
+    triggers: [],
+  },
+  {
+    // The Paddy Wagon's two (fights.md 6): a Yard Bull with a hand out.
+    id: BULL_ON_THE_TAKE, name: "Bull on the Take", acts: [1], role: "bruiser", hp: 24,
+    pattern: cycle([], [lantern, clubForSale]),
+    triggers: [],
+  },
+  {
+    // The other of them, off the wagon with his club already up, so that one of the two swings every turn.
+    id: WAGON_COP, name: "The Wagon Cop", acts: [1], role: "bruiser", hp: 24,
+    pattern: cycle([], [clubForSale, lantern]),
     triggers: [],
   },
   {
@@ -125,13 +141,10 @@ export const act1Enemies: readonly EnemyDef[] = [
     triggers: [],
   },
   {
-    // A rival: the Ashworth study's letter burns as he feeds the fire. Encounter v2 batch B2 (2026-12-04): the lights
-    // going out on turn 2 were the room's own act on a fixed turn; now he turns the lamps down himself, his second
-    // action, shown a turn ahead, still feeding the fire as he does, so stopping him saves the light as well as the letter. The owner, 2026-12-04 (BRIEF
-    // 5.4): "I don't want a timer." and "it should still make sense". He fights only in the Ashworth study, whose
-    // "Search the study" the Rewrite aims at (lint 4).
+    // A rival who never swings: he feeds the Alderman's letter to the fire, and every second turn reaches for the bell,
+    // which a key keeps out of his hand and which brings a Goon if it rings.
     id: BUTLER, name: "The Butler", acts: [1], role: "rival", hp: 18,
-    pattern: cycle([feedsTheFire, action("turns_down_the_lamps", "Turn Down the Lamps", [advance(1), rewrite("search_the_study", rewritten("Search the study", [symbols(4, "lens")]))])], [feedsTheFire]),
+    pattern: cycle([], [stoppedBy({ symbol: "key" }, action("reaches_for_the_bell", "Reach for the Bell", [summon(GOON, 1, 2)])), feedsTheFire]),
     triggers: [],
   },
   {

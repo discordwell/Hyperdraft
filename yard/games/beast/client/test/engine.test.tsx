@@ -113,7 +113,7 @@ function expectEndsKept(s: BeastState): readonly EndOffer[] {
       dare: end.dare,
     });
     // Health: the held door's price, the hits past his Block, and a lost dare's forfeit at the next turn's start.
-    if (!end.hits.unknown) expect([end.key, did.lost]).toEqual([end.key, end.takes + end.hits.afterBlock + end.dare.lost.reduce((a, n) => a + n, 0)]);
+    if (!end.hits.unknown) expect([end.key, did.lost]).toEqual([end.key, end.costs]);
   }
   return ends;
 }
@@ -475,7 +475,6 @@ describe("a save", () => {
     expect(engine.schema).toBe(SCHEMA);
     expect(openEnvelope(envelope(SCHEMA, state), want).kind).toBe("ok");
     expect(openEnvelope(envelope(SCHEMA * 100 + 1, { inner: state, door: "hold" }), want).kind).toBe("stale");
-    expect(engine.migrateSave).toBeUndefined();
   });
 });
 

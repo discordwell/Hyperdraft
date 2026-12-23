@@ -20,11 +20,12 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
 }));
 
 /**
- * What a warm bed asks for each health it heals: as much as is missing, or as the gold will pay for. At 70 gold to full,
- * whatever was missing, it wiped out the harm of three hard fights and left rest and wings no choice; and four runs of six
- * ended with gold and nothing to buy (first players, 2026-12-22).
+ * What a warm bed asks for each health it heals. It heals as a rest does and leaves the cove's own choice open: sold in
+ * its place, at 70 gold to full it left rest and wings no choice, and at 2 gold a health five nights of six it healed what
+ * the free rest beside it did; and runs end with 90 to 300 gold and nothing to buy (first players, 2026-12-22). At 3 three players took the bed and
+ * the training at every cove (2026-12-22): at 4 a night from half health costs what a relic does.
  */
-export const BED = { each: 2 };
+export const BED = { each: 4 };
 
 /** What each foe of an ambush starts with, by act: it pays better than the fight beside it, and hits harder. */
 export const AMBUSH_FLAME: Readonly<Record<ActNo, number>> = { 1: 2, 2: 3, 3: 4, 4: 4 };
@@ -33,7 +34,7 @@ export const road: MapRules = {
   kinds: {
     fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 10 },
     hard: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 5 },
-    cove: { does: { does: "either", of: ["rest", "study"], acts: "pay gold and heal to full" }, word: "Cove", weight: 3 },
+    cove: { does: { does: "either", of: ["rest", "study"] }, word: "Cove", weight: 3 },
     shop: { does: { does: "fence" }, word: "Shop", weight: 3 },
     wreck: { does: { does: "event", says: "a relic or gold" }, word: "Wreck", weight: 1 },
     dark: { does: { does: "event", says: "a choice" }, word: "Dark water", weight: 7, hidden: true },
@@ -183,7 +184,8 @@ export const choices: readonly Choice[] = [
     answer("sleep", "Let him sleep", heal(16)),
   ] },
   { id: "slack", act: 3, name: "Slack Water", lines: ["The sea has stopped, and everything in it.", "You could stay a while."], answers: [
-    answer("stay", "Stay", omen(2, { foes: { flame: 4 } }), heal("all")),
+    // At the beacon, wherever it is met: as Flame for the next two fights a test player took it with only the boss left to feel it (2026-12-22).
+    answer("stay", "Stay", omen("beacon", { foes: { flame: 6 } }), heal("all")),
     answer("row", "Row", lose(9), better(2)),
     answer("wait", "Wait for the turn", outAfter(2), rare("tide")),
   ] },

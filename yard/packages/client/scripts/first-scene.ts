@@ -5,8 +5,8 @@ import { readdirSync, statSync } from "node:fs";
 import { brotliCompressSync } from "node:zlib";
 import type { Plugin, Rollup } from "vite";
 
-/** What a new player's first scene may weigh, in KB as the site sends it: on a line of 0.64 Mbit/s each 80 KB are a second. */
-const BUDGET_KB = 1075;
+/** What a new player's first scene may weigh, in KB as the site sends it: on a line of 0.64 Mbit/s each 80 KB are a second, and this is 14 of them. */
+const BUDGET_KB = 1055;
 /** The parts it waits for (shared/app/parts.ts), by the module each is asked for as. */
 const WAITS_FOR = ["src/main.tsx", "src/game.tsx", "src/encounter/fight.ts", "src/stage/app.ts", "src/stage/parts.ts"];
 

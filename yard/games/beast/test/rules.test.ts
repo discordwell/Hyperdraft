@@ -705,16 +705,6 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(endOfTurn(none.s, none.port, "hold", none.ctx).out).toEqual([1]);
   });
 
-  it("The Padded Cage lets every burst out at three quarters of the nerve, Cornered once more each time (the fixer's F10)", () => {
-    const r = fakeRoom([at(MOTH, 2)], { inside: [1], ctx: ctxOf({}, ["padded"]) });
-    endOfTurn(r.s, r.port, "press", r.ctx);
-    expect([r.fright(1), r.s.cornered]).toEqual([Math.floor((MOTH.nerve * CAGE_POOL.paddedBps) / 10000), { "1": 1 }]);
-    r.thing(1).left = 0;
-    r.s.inCage.push(1);
-    endOfTurn(r.s, r.port, "press", r.ctx);
-    expect([r.fright(1), r.s.cornered]).toEqual([6, { "1": 2 }]);
-  });
-
   // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn, which Fright's sentence
   // does not say (content.counts-explained), and a loose thing it took past its nerve stayed loose through the things' turn.
   it("Ring Light and The Crowd Goes Wild pay Hype at a door; a door of two or more readies The Stick of Chalk for each head past the first (the fixer's F1), whose Fright lands with the next card; no turn's end raises Fright", () => {

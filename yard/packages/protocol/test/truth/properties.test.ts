@@ -256,10 +256,16 @@ function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, sta
           const a = aimed[i];
           if (a !== undefined && !shows(a.n, t, a.listed)) say(`hit ${i + 1} landed ${t.e.amount}, shown ${a.n}`);
         });
-        const spread = want.find((x) => x.kind === "hit" && x.all);
-        if (spread?.kind === "hit") {
-          if (spread.listed && hits.length !== spread.ns.length) say(`${hits.length} hits on all enemies, shown ${spread.ns.length}`);
-          hits.forEach((t, i) => {
+        // Each part that hits everybody by its own hits, in the order the card says them: the second may land otherwise
+        // than the first (Knock Heads, Paired, on Soldier Dace).
+        const spreads = want.flatMap((x) => (x.kind === "hit" && x.all ? [x] : []));
+        const unlisted = spreads.filter((x) => !x.listed).length;
+        const free = hits.length - spreads.reduce((n, x) => n + (x.listed ? x.ns.length : 0), 0);
+        if (spreads.length > 0 && (unlisted === 0 ? free !== 0 : free < 0)) say(`${hits.length} hits on all enemies, shown ${hits.length - free}`);
+        let at = 0;
+        for (const spread of spreads) {
+          const its = hits.slice(at, (at += spread.listed ? spread.ns.length : Math.ceil(Math.max(0, free) / unlisted)));
+          its.forEach((t, i) => {
             const n = spread.listed ? spread.ns[i] : spread.ns[0];
             if (n !== undefined && !shows(n, t, spread.listed)) say(`a hit on all enemies landed ${t.e.amount}, shown ${n}`);
           });

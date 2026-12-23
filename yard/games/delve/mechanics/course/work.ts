@@ -38,7 +38,7 @@ import { shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { breakStones } from "./foes/stones.ts";
 import { countOf, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
-import { dig, digsAnywhere, digsHere, faceOps, isDigger, oreBeyondOf, shakeLoose } from "./ops/dig.ts";
+import { burnOre, dig, digsAnywhere, digsHere, faceOps, isDigger, oreBeyondOf, oreDugOf, shakeLoose } from "./ops/dig.ts";
 import { setOn } from "./age.ts";
 import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, HitGives, Placed, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
@@ -189,7 +189,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), digGuard: Array.from({ length: len }, () => []), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], builtNow, laidNow, stopped: new Set() };
+  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), digGuard: Array.from({ length: len }, () => []), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), before: { ore: oreDugOf(c), burnt: c.burnt ?? 0 }, onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], builtNow, laidNow, stopped: new Set() };
   /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
   const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
@@ -214,7 +214,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
         return all.filter((f) => litFoe(f, all));
       case "night":
         return all.filter((f) => port.night(f));
-      // A3 r1 S44: the foes that arrived this fight (the noise's record, through the port: Ambush).
+      // A3 r1 S44: the foes that came in this fight (Ambush).
       case "arrived": {
         const came = new Set(port.arrived());
         return all.filter((f) => came.has(f));
@@ -550,7 +550,12 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const front = (by?: Placed): FoeRef | undefined => (by === undefined ? frontFrom(...aim) : x.front(by));
     const at = (built: Built | null, fresh: boolean): FireCtx => ({
       ...x,
-      foes: (who, by) => foesOf(b >= 0 && w.spread[b] === true ? "every" : who, ...(by === undefined ? aim : from(by))),
+      foes: (who, by) => {
+        const named = b >= 0 && w.spread[b] === true ? "every" : who;
+        const found = foesOf(named, ...(by === undefined ? aim : from(by)));
+        if (named === "lit" || named === "night" || named === "arrived") port.counts?.(s.uid, named, found.length);
+        return found;
+      },
       front,
       count: (count, self) => {
         const n = countOf({ ...x, front }, count, self);
@@ -654,6 +659,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           const per = typeof op.per === "number" ? op.per : sizeAt(t, op.per, tier);
           const strikes = (): void => {
             const count = fx.count(op.count, { built: self });
+            if (op.burns === true) burnOre(fx);
             fx.hit(fx.foes(op.who), () => perCount(op, count, per));
           };
           // 2026-12-22: Burst the Vein counts and hits once the row has fired, the digger on the face last of all.
@@ -833,6 +839,7 @@ export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: rea
   const port: WorkPort = {
     foes: () => [],
     night: () => false,
+    arrived: () => [],
     snaps: () => 0,
     snap: none,
     hit: () => null,

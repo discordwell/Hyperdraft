@@ -36,10 +36,10 @@ import { cloneState } from "./engine/clone.ts";
 import { addEnemy } from "./engine/encounter.ts";
 import { legalAction } from "./engine/step.ts";
 import type { MechEvent } from "./mechanic.ts";
-import { payloadsOf } from "./mechanic.ts";
+import { mechIntentText, payloadsOf } from "./mechanic.ts";
 import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
-import { partsOf, zeroed } from "./parts.ts";
+import { arrivalOf, partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
 import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
 import { hereOf } from "./engine/down.ts";
@@ -173,7 +173,8 @@ export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   if (f.intent === null || !f.shown) return null;
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
   const parts = partsOf({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
-  const text = actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
+  const own = f.actor.actor === "enemy" && enemyByUid(now, f.actor.uid) !== null ? mechIntentText(now, f.actor.uid) : null;
+  const text = own ?? actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
   const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const answer = answerView(now, f);
   const second = secondView(now, f);
@@ -279,10 +280,9 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
 }
 
 /** "2 Yard Bulls and 1 Goon come in": who arrives, as the tell says it (rule 179). */
-export function comeInText(es: { readonly game: Game }, arrivals: readonly ArrivalView[]): string {
-  const tc: TextCtx = { game: es.game, combat: null };
+export function comeInText(arrivals: readonly ArrivalView[]): string {
   const n = arrivals.reduce((k, a) => k + a.count, 0);
-  return `${andList(arrivals.map((a) => enemyCount(tc, a.enemy, a.count)))} ${n === 1 ? "comes" : "come"} in`;
+  return `${andList(arrivals.map((a) => a.said))} ${n === 1 ? "comes" : "come"} in`;
 }
 
 /**
@@ -299,8 +299,8 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
   const arrivals: ArrivalView[] = [];
   for (const { enemy } of slots) {
     const at = arrivals.findIndex((a) => a.enemy === enemy);
-    if (at === -1) arrivals.push({ enemy, name: enemyDef(es.game.content, enemy).name, count: 1 });
-    else arrivals[at] = { ...arrivals[at]!, count: arrivals[at]!.count + 1 };
+    if (at === -1) arrivals.push(arrivalOf(es.game, enemy, 1));
+    else arrivals[at] = arrivalOf(es.game, enemy, arrivals[at]!.count + 1);
   }
   const kase = caseHere(es);
   const cap = kase.waves[wave]!.upTo;
@@ -309,7 +309,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
   const upTo = cuts ? cap : null;
   const tc: TextCtx = { game: es.game, combat: null };
   const capText = upTo === null ? "" : `, up to ${andList(arrivals.map((a) => enemyCount(tc, a.enemy, upTo)))} on the board`;
-  const text = `${capitalize(comeInText(es, arrivals))}${capText}${onInText(es, wave)}`;
+  const text = `${capitalize(comeInText(arrivals))}${capText}${onInText(es, wave)}`;
   return { wave, arrivals, upTo, onIn: onInParts(es, wave), text, at: waveMark(kase, openBeatIndex(es.enc.progress.beats), wave) };
 }
 

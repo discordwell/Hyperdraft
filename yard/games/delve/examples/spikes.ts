@@ -151,17 +151,17 @@ const TOPPLE_WALLS: ModuleExample = {
 // course.count (2026-12-22): Burst the Vein counts the ore as the Work ends, each for more than the one before.
 const BURST_ORE: ModuleExample = {
   id: "burst-ore",
-  title: "Each ore adds more to Burst the Vein than the one before: it hits for 12 with three ore, and for 42 with six",
+  title: "Each ore adds more to Burst the Vein than the one before: it hits for 12 with three ore, and for 42 with six, and half of its own Work's go up in it",
   teaches: [],
   setup: { ...base, case: fightId(7), deck: [card("Burst", "burst"), card("Shake", "shake"), card("Pick", "pick")], shuffles: [], picks: [], enemies: { Tor: 1 } },
   script: [
     { expect: [{ check: "enemyHp", enemy: "Tor", is: 123 }] },
     // It shakes one loose itself, and the Pick digs two on the face, after Burst the Vein's block.
     { act: { do: "endTurn", payload: "{Burst}@0,{Pick}@3" } },
-    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "Tor", is: 111 }] },
+    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "observed", id: "course", at: "burnt", is: 2 }, { check: "enemyHp", enemy: "Tor", is: 111 }] },
     // The one loose from before and one more, two from the Pick, and two that Shake Loose shakes loose, which hits for 5 itself.
     { act: { do: "endTurn", payload: "{Burst}@0,{Shake}@1,{Pick}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "Tor", is: 64 }] },
+    { expect: [{ check: "enemyHp", enemy: "Tor", is: 64 }, { check: "observed", id: "course", at: "burnt", is: 5 }] },
   ],
 };
 
@@ -321,7 +321,7 @@ const TEMPER_FORECAST: ModuleExample = {
 };
 
 // course.stands and course.spike, promise 33. A3 r1 (B3, LN167 R2, 2026-12-12): Light the Room rings at every Work; it
-// grows by nothing, and lifts the cards to its right only by the lights lit, from the second, so alone it lifts nothing.
+// grows by nothing, and lifts the cards to its right only by the lights lit, from the third (2026-12-22), so alone it lifts nothing.
 // The A3 r1 fixer (2026-12-12; bold.spike-proved) made it no light; A4 r2 (2026-12-18, the owner's LN442) made it a light
 // again: it lights every foe from its Work on, stays lit beside the course, and counts as one of the lights lit.
 const LIGHT_ROOM: ModuleExample = {
@@ -339,7 +339,7 @@ const LIGHT_ROOM: ModuleExample = {
   },
   script: [
     { expect: [{ check: "intent", actor: "D2", is: "none" }, { check: "observed", id: "course", at: "foes.1.lit", is: false }] },
-    // The Pick to its right fires at its own tier: Light the Room is the one light lit, and it lifts from the second.
+    // The Pick to its right fires at its own tier: Light the Room is the one light lit, and it lifts from the third.
     { act: { do: "endTurn", payload: "{Light}@0,{PickA}@1" } },
     {
       // A4 r2 (2026-12-18, LN442, LN444): it is a light, so the foe behind the front one is lit and its move shows, and

@@ -1,10 +1,13 @@
 // The strongest player measured for each game, on Hard: players/strongest.json, and what "strongest" takes up from it.
 //
 // A thing is taken up only where it was measured against the player without it on the same seeds and won more, with the
-// 95% interval of the difference above 0 and the sign test under 0.05. Two kinds of thing:
+// 95% interval of the difference above 0 and the sign test under 0.05. Three kinds of thing:
 //
 // - Flags of the sim, such as a deeper search in a boss's fight. The ladder's measuring player (harness/jobs/ladder.ts)
 //   and "strongest" of bin/play-build.ts take them up on every build of the game whose sim knows them.
+// - A draft by trial fights (trial-draft.ts), `--draft trials`. It tries the cards on the foes and the deck of the build it
+//   plays, so where a player won more by it bin/play-build.ts lays it on just that player, on every build of the game. The
+//   ladder, which plays by the sim's own flags, does not.
 // - A route (route-price.ts). It plays by what fights cost on one build, and what it won there says little of the next: on
 //   one game it won 32 of 40 where the player's own way won 22, and on another build of that game, whose fights cost far
 //   more than its numbers say, it took a hurt player into a hard fight. So bin/play-build.ts lays it only on the player
@@ -36,6 +39,8 @@ export type Tried = {
   readonly points: number;
   readonly interval: readonly [number, number];
   readonly p: number;
+  /** Those of the pairs that were played after the trial was won, alone: a trial picked for having been won looks better than it is, and these were not picked. */
+  readonly again?: { readonly pairs: number; readonly own: number; readonly with: number };
   /** For a route, the file of the numbers it was played by, in players/; one that was not taken up need not be kept. */
   readonly numbers?: string;
 };
@@ -64,6 +69,12 @@ export const wonMore = (t: Tried): boolean => t.interval[0] > 0 && t.p < 0.05;
 
 /** The flags the game's measuring player takes up, to go after its own. */
 export const flagsTakenUp = (yard: string, game: string): readonly string[] => strongestOf(yard, game)?.flags?.split(" ") ?? [];
+
+/** How a player drafts on Hard where a trial of just that player was won, on any build of the game: the last one written decides. Null: by its own choice. */
+export function draftTakenUp(yard: string, game: string, player: string): string | null {
+  const last = strongestOf(yard, game)?.tried?.filter((t) => t.laid.startsWith("--draft ") && t.on === player).at(-1);
+  return last !== undefined && wonMore(last) ? last.laid.replace(/^--draft /, "") : null;
+}
 
 /** The route a player goes by on a build, on Hard, and the file of its numbers: where a trial of just that was won. Null: its own way. */
 export function routeTakenUp(yard: string, game: string, at: { readonly player: string; readonly build: string }): { readonly name: RouteName; readonly numbers: string } | null {

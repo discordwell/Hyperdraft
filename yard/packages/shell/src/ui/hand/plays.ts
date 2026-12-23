@@ -147,6 +147,18 @@ export function spotsOf(card: Playable, places: readonly Place[], marked: readon
 /** What a press on a card of the hand does: picks it up, or puts it back; null for a card that can go nowhere. */
 export const pressCard = (card: Playable, isUp: boolean): Then | null => (isUp ? BACK : lifts(card) ? up() : null);
 
+/** The card of any number that has places marked, and those places. */
+export type Marks = { readonly uid: number | null; readonly marked: readonly string[] };
+export const NO_MARKS: Marks = { uid: null, marked: [] };
+
+/**
+ * The marks that still stand once the card that is up went from `was` to `up`. A card has its marks from when it comes up
+ * until it is put down or leaves the hand, whichever press, drop, key or UNDO did it. A play that was refused leaves the
+ * card up, and its marks with it.
+ */
+export const standing = (marks: Marks, was: number | null, up: number | null, inHand: boolean): Marks =>
+  marks.uid !== null && (!inHand || (was === marks.uid && up !== marks.uid)) ? NO_MARKS : marks;
+
 function marking(any: AnyNumber, marked: readonly string[], name: string): Then {
   if (marked.includes(name)) return up(marked.filter((m) => m !== name));
   const room = (any.most ?? Number.POSITIVE_INFINITY) - 1;
@@ -158,6 +170,15 @@ export function pressSpot(card: Playable, spot: Spot, marked: readonly string[])
   if (spot.does.t === "mark") return card.any === undefined ? up(marked) : marking(card.any, marked, spot.name);
   if (spot.does.t === "give") return { t: "give", at: spot.name };
   return spot.does.t === "shut" || spot.does.key === null ? up(marked) : { t: "play", key: spot.does.key };
+}
+
+/** The words for the one place a card goes to: its only one that is not `exact`, or its only one of all; null where it has several. */
+export function onlySaid(spots: readonly Spot[]): string | null {
+  const to = spots.filter((s) => s.does.t === "play" || s.does.t === "give");
+  if (to.length !== spots.filter((s) => s.does.t !== "shut").length) return null;
+  const plain = to.filter((s) => !s.exact);
+  const one = plain.length > 0 ? plain : to;
+  return one.length === 1 ? one[0]!.says : null;
 }
 
 /** The place a card let go on the open table goes to: its only one that is not `exact`; none for a card that can't be played. */

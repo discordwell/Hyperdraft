@@ -99,11 +99,16 @@ export const keyOf = (enemy: string): string => enemy.replace(/^beast_(a\d_)?/, 
 /** What a kind asks, as every screen says it; null for one that asks nothing. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
 
-/** What a thing asks now: its rule, or that it is done for this fight. */
-export const saysNow = (s: CageState, th: Pick<ThingView, "uid" | "enemy">, hard: boolean): string | null => (s.foes?.[th.uid]?.spent === true ? (FOES[keyOf(th.enemy)]?.spent ?? null) : saysOf(th.enemy, hard));
+/** What a thing asks now: its rule and what that does today, or that it is done for this fight. */
+export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "move">, hard: boolean): string | null {
+  const foe = FOES[keyOf(th.enemy)];
+  if (s.foes?.[th.uid]?.spent === true) return foe?.spent ?? null;
+  const today = th.move == null ? null : (foe?.today?.(th.move) ?? null);
+  return foe === undefined ? null : [foe.says(hard), ...(today === null ? [] : [today])].join(" ");
+}
 
-/** Whether a thing's hits break his bars before they reach him (`Foe.breaks`). */
-export const foeBreaks = (s: CageState, uid: number): boolean => FOES[s.foes?.[uid]?.ask ?? ""]?.breaks === true;
+/** Whether a kind that asks a question anywhere else asks none in this room (`CaseData.plain`). */
+export const asksNothingIn = (enemy: string, ctx: Pick<RuleCtx, "plain">): boolean => FOES[keyOf(enemy)] !== undefined && ctx.plain?.includes(enemy) === true;
 
 /** What a kind asks of the bars at a door, or null. */
 export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[keyOf(enemy)]?.bars?.(hard) ?? null;
@@ -115,7 +120,7 @@ export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[k
 export function ruleOf(enemy: string): readonly string[] {
   const foe = FOES[keyOf(enemy)];
   if (foe === undefined) return [];
-  if (foe.puts !== undefined) return foe.more ?? [];
+  if (foe.puts !== undefined && foe.puts.says === undefined) return foe.more ?? [];
   const [regular, hard] = [foe.says(false), foe.says(true)];
   return [...(regular === hard ? [regular] : [`On Regular: ${regular}`, `On Hard: ${hard}`]), ...(foe.more ?? [])];
 }
@@ -375,7 +380,7 @@ const foesPutIn = (p: PointCtx): void =>
 export function putsOf(enemy: string): { readonly move: string; readonly says: string; readonly hard?: string } | null {
   const foe = FOES[keyOf(enemy)];
   if (foe?.puts === undefined) return null;
-  const [regular, hard] = [foe.says(false), foe.says(true)];
+  const [regular, hard] = [foe.puts.says ?? foe.says(false), foe.puts.says ?? foe.says(true)];
   return { move: foe.puts.move, says: regular, ...(hard === regular ? {} : { hard }) };
 }
 
