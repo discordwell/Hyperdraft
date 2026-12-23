@@ -229,8 +229,8 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     store.turning = "goes";
     const go = clock.stand();
     waits(true);
-    // What pages before this one still fetch gives the line to it.
-    letGo();
+    // What this page and those before it still fetch gives the line to it.
+    letGo(true);
     const on = () => {
       goes = store.waits = false;
       store.turning = null;
