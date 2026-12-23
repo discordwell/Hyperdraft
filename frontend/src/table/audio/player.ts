@@ -7,8 +7,19 @@ import { loudness } from './loud';
 import { Synth, seedOf } from './synth';
 import type { Cue, Palette, Room, Voice } from './types';
 
-/** Level 0 is this loud, at the most and in its peak: dBFS and LUFS over 0.4 s. */
-export const TOP = { peak: -5, loud: -19 } as const;
+/** The last gain: how loud the greatest blow leaves the page, LUFS over its loudest 0.4 s. Everything else hangs from this one number. */
+export const LOUD = -11;
+/** One step of a voice's level is this many dB: a blow stands out, and the pointer stays near where it is hardly heard. */
+const SPREAD = 1.4;
+/** A place of level -14, its whole round: 20 dB under a common blow. The levels of places lie half a dB apart. */
+const PLACE = -36, PLACE_LEVEL = -14, PLACE_SPREAD = 0.5;
+/** Of itself a voice's peak may stand this far over its loudest 0.4 s. A front that is sharper is rounded, and the body of the
+ * blow comes up; by more than `DRIVEN` dB it would only be noise. The rounding begins at `KNEE` of the peak. */
+const CREST = 13, DRIVEN = 9, KNEE = 0.45;
+/** Nothing leaves the page higher than this, dBFS. */
+const CEILING = -1.5;
+/** One channel is heard from two loudspeakers. */
+const BOTH = 3;
 const RATE = 48_000;
 /** A room has nothing above 16 kHz worth the memory. */
 const ROOM_RATE = 32_000;
@@ -18,41 +29,66 @@ const FADE_MS = 5;
 /** The same voice again within this is the same one; `over` comes with every card the pointer passes. */
 const ONCE = 0.04;
 const ONCE_OVER = 0.07;
-const THEIRS = -4;
+/** Theirs is softer, but not by much where it is a blow. */
+const THEIRS = -4, THEIR_BLOW = -1.5, A_BLOW = -5;
 const ROOM_IN = 3, ROOM_OUT = 1.4;
 const DIP = { from: -4, by: -5, down: 0.02, hold: 0.18, up: 0.5 } as const;
 const ROOMS_KEPT = 4;
 const SLICE_MS = 5;
-/** What was asked for and is there within this is heard then. Later is too late; but the first press of all waits for the browser to open the loudspeaker. */
+/** What was not there when it was asked for is heard up to this much after its moment. Later is too late; but the first press of all waits for the browser to open the loudspeaker. */
 const OWED_MS = 120, OWED_FIRST_MS = 280;
 /** Where a game has the one and not the other: a blow in four weights is one voice, louder and softer. */
 const INSTEAD: Record<string, readonly (readonly [voice: string, gain: number])[]> = {
-  graze: [['hit', -5]], slam: [['hit', 3]], hurt: [['slam', 0], ['hit', 2]],
+  graze: [['hit', -6]], slam: [['hit', 4]], hurt: [['slam', 0], ['hit', 3]],
 };
 
 export const gainOf = (db: number): number => 10 ** (db / 20);
 
-export interface Drawn {
-  buffer: AudioBuffer;
-  /** What brings it to its level. */
-  gain: number;
-}
+/** How loud a voice is meant to be heard, and a room: LUFS. */
+export const askedOf = (level: number): number => LOUD + SPREAD * level;
+export const askedOfRoom = (level: number): number => PLACE + PLACE_SPREAD * (level - PLACE_LEVEL);
+
 type Named = AudioBuffer & { __name?: string };
 
+type Rest = () => Promise<void> | null;
+/** A page that is never idle still gets its sounds, if more slowly. */
 const idle = (): Promise<void> => new Promise((go) => {
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => go(), { timeout: 400 });
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => go(), { timeout: 150 });
   else setTimeout(go, 16);
 });
+const soon = (): Promise<void> => new Promise((go) => setTimeout(go));
 /** Lets the page breathe once five milliseconds have gone. */
-function breather(): () => Promise<void> | null {
+function breather(wait = idle): Rest {
   let since = performance.now();
-  return () => (performance.now() - since < SLICE_MS ? null : idle().then(() => {
+  return () => (performance.now() - since < SLICE_MS ? null : wait().then(() => {
     since = performance.now();
   }));
 }
 
-/** One take of a voice, and what brings it to its level. Null: it drew silence. */
-export async function drawVoice(name: string, voice: Voice, take: number): Promise<Drawn | null> {
+/** Brings `data` to `loud` LUFS: as it is, or with its sharpest points rounded off where they would hold the rest down. */
+async function lift(data: Float32Array, loud: number, rest: Rest): Promise<void> {
+  const raw = await loudness([data], RATE, rest);
+  const top = gainOf(loud + CREST), knee = KNEE * top, over = top - knee;
+  const most = gainOf(loud + CREST + DRIVEN - raw.peak);
+  let gain = Math.min(most, gainOf(loud - raw.most));
+  if (gain * gainOf(raw.peak) <= knee) {
+    for (let i = 0; i < data.length; i++) data[i] *= gain;
+    return;
+  }
+  const sharp = data.slice();
+  for (let turn = 0; ; turn++) {
+    for (let i = 0; i < data.length; i++) {
+      const x = sharp[i] * gain, high = Math.abs(x);
+      data[i] = high <= knee ? x : Math.sign(x) * (knee + over * Math.tanh((high - knee) / over));
+    }
+    const short = loud - (await loudness([data], RATE, rest)).most; // what the rounding has taken
+    if (turn === 3 || short < 0.3 || gain >= most) return;
+    gain = Math.min(most, gain * gainOf(short * 1.3));
+  }
+}
+
+/** One take of a voice, as loud as its level says. Null: it drew silence. */
+export async function drawVoice(name: string, voice: Voice, take: number, rest: Rest = breather()): Promise<AudioBuffer | null> {
   const seconds = voice.ms / 1000;
   const ctx = new OfflineAudioContext(1, Math.ceil(RATE * seconds), RATE);
   voice.draw(new Synth(ctx, seedOf(name, take), seconds));
@@ -60,25 +96,51 @@ export async function drawVoice(name: string, voice: Voice, take: number): Promi
   const data = buffer.getChannelData(0);
   const fade = Math.min(data.length, Math.round((RATE * FADE_MS) / 1000));
   for (let i = 0; i < fade; i++) data[data.length - 1 - i] *= i / fade;
-  const { peak, most } = await loudness([data], RATE, breather());
-  if (!(peak > -90)) return null;
+  if (!data.some((x) => Math.abs(x) > 3e-5)) return null;
+  await lift(data, askedOf(voice.level) - BOTH, rest);
   buffer.__name = name;
-  return { buffer, gain: gainOf(voice.level + Math.min(TOP.peak - peak, TOP.loud - most)) };
+  return buffer;
 }
 
+/** `gain`: what brings it to its level. */
+export interface Loop {
+  buffer: AudioBuffer;
+  gain: number;
+}
 /** A room's round, with its tail laid over its beginning: it is played from 0 to `seconds`, again and again. */
-export async function drawRoom(name: string, room: Room): Promise<Drawn | null> {
+export async function drawRoom(name: string, room: Room): Promise<Loop | null> {
   const tail = room.tail ?? TAIL;
   const ctx = new OfflineAudioContext(2, Math.ceil(ROOM_RATE * (room.seconds + tail)), ROOM_RATE);
-  room.draw(new Synth(ctx, seedOf(name, 0), room.seconds, tail));
+  const synth = new Synth(ctx, seedOf(name, 0), room.seconds, tail);
+  room.draw(synth);
+  await synth.finish(breather());
   const buffer: Named = await ctx.startRendering();
   const round = Math.round(room.seconds * ROOM_RATE);
   const sides = [0, 1].map((c) => buffer.getChannelData(c));
   for (const side of sides) for (let i = round; i < side.length; i++) side[i % round] += side[i];
-  const { peak, whole } = await loudness(sides.map((side) => side.subarray(0, round)), ROOM_RATE, breather());
-  if (!(peak > -90)) return null;
+  const { whole } = await loudness(sides.map((side) => side.subarray(0, round)), ROOM_RATE, breather());
+  if (!(whole > -90)) return null;
   buffer.__name = name;
-  return { buffer, gain: gainOf(room.level + Math.min(TOP.peak - peak, TOP.loud - whole)) };
+  return { buffer, gain: gainOf(askedOfRoom(room.level) - whole) };
+}
+
+/** What holds the peaks: a limiter that works a few dB on a great blow and not at all on a card, and a last round edge for what comes through before it has closed. */
+function ceilingOf(ctx: BaseAudioContext): AudioNode {
+  const limiter = ctx.createDynamicsCompressor(), least = CEILING - 0.7;
+  limiter.threshold.value = least;
+  limiter.knee.value = 0;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.002;
+  limiter.release.value = 0.12;
+  const even = ctx.createGain(), edge = ctx.createWaveShaper();
+  even.gain.value = gainOf(0.6 * least * (1 - 1 / 20)) / 4; // the browser makes up for what a limiter takes (0.6 of it at full scale); and the edge is drawn for four times as much as it can be asked for
+  const top = gainOf(CEILING), knee = gainOf(least - 1), over = top - knee;
+  edge.curve = Float32Array.from({ length: 8193 }, (_, i) => {
+    const x = (i / 4096 - 1) * 4, high = Math.abs(x);
+    return high <= knee ? x : Math.sign(x) * (knee + over * Math.tanh((high - knee) / over));
+  });
+  limiter.connect(even).connect(edge).connect(ctx.destination);
+  return limiter;
 }
 
 interface Playing {
@@ -91,27 +153,22 @@ export class Player {
   private readonly place: GainNode;
   private readonly dip: GainNode;
   /** Takes by voice, of one palette after the other: what a game has drawn stays while the page does. */
-  private readonly drawn = new Map<Voice, (Drawn | null)[]>();
-  private readonly loops = new Map<Room, Drawn | null>();
+  private readonly drawn = new Map<Voice, (AudioBuffer | null)[]>();
+  private readonly loops = new Map<Room, Loop | null>();
   private readonly turns = new Map<Voice, number>();
   private readonly last = new Map<string, number>();
   private readonly playing = new Map<Room, Playing>();
   private palette: Palette | null = null;
   private wanted: Room[] = [];
   private drawing = false;
-  private owed: { cue: Cue; theirs: boolean; until: number }[] = [];
+  /** Asked for before it was drawn. `due`: its moment, by the page's clock. */
+  private owed: { cue: Cue; theirs: boolean; due: number; until: number }[] = [];
 
   constructor(private readonly ctx: AudioContext, private readonly common: Palette, loudOfPlace: number) {
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -2;
-    limiter.knee.value = 0;
-    limiter.ratio.value = 20;
-    limiter.attack.value = 0.002;
-    limiter.release.value = 0.12;
-    limiter.connect(ctx.destination);
+    const ceiling = ceilingOf(ctx);
     [this.voices, this.dip, this.place] = [ctx.createGain(), ctx.createGain(), ctx.createGain()];
-    this.voices.connect(limiter);
-    this.place.connect(this.dip).connect(limiter);
+    this.voices.connect(ceiling);
+    this.place.connect(this.dip).connect(ceiling);
     this.place.gain.value = loudOfPlace;
   }
 
@@ -137,14 +194,25 @@ export class Player {
 
   play(cue: Cue, theirs = false): void {
     if (this.start(cue, theirs)) return;
-    const now = performance.now();
-    this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, until: now + (this.last.size ? OWED_MS : OWED_FIRST_MS) }];
+    const now = performance.now(), due = now + (cue.after ?? 0) * 1000;
+    this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, due, until: due + (this.last.size ? OWED_MS : OWED_FIRST_MS) }];
+    const { name, voice } = this.voiceOf(cue.voice);
+    if (voice && !this.drawn.has(voice)) void this.take(name, voice, breather(soon)); // it does not wait for its turn
   }
 
   /** Something has been drawn, or the browser lets us be heard. */
   settleOwed(): void {
     const now = performance.now();
-    this.owed = this.owed.filter((o) => o.until > now && !this.start(o.cue, o.theirs));
+    this.owed = this.owed.filter((o) => o.until > now && !this.start({ ...o.cue, after: Math.max(0, o.due - now) / 1000 }, o.theirs));
+  }
+
+  /** Draws one more take of a voice. */
+  private async take(name: string, voice: Voice, rest?: Rest): Promise<void> {
+    const takes = this.drawn.get(voice) ?? [];
+    this.drawn.set(voice, takes);
+    const nth = takes.push(null) - 1; // its place, so that nobody else draws it
+    takes[nth] = await drawVoice(name, voice, nth, rest).catch(() => null);
+    this.settleOwed();
   }
 
   /** Whether it is heard, now or as one with the one before it. */
@@ -160,11 +228,11 @@ export class Player {
     this.last.set(name, at);
     const turn = this.turns.get(voice!) ?? 0;
     this.turns.set(voice!, turn + 1);
-    const { buffer, gain: own } = takes[turn % takes.length]!;
     const source = this.ctx.createBufferSource();
     const loud = this.ctx.createGain();
-    source.buffer = buffer;
-    loud.gain.value = own * gainOf(gain + (theirs ? THEIRS : 0));
+    source.buffer = takes[turn % takes.length]!;
+    // From one side the two loudspeakers share what each of them has of a sound in the middle.
+    loud.gain.value = gainOf(gain + (pan ? BOTH : 0) + (!theirs ? 0 : voice!.level >= A_BLOW ? THEIR_BLOW : THEIRS));
     source.connect(loud);
     if (pan) {
       const side = this.ctx.createStereoPanner();
@@ -220,12 +288,7 @@ export class Player {
     const all = [...frame, ...own];
     const take = (nth: number) => {
       const due = all.find(([, voice]) => nth < (voice.variants ?? 1) && (this.drawn.get(voice)?.length ?? 0) <= nth);
-      return due && (async () => {
-        const [name, voice] = due;
-        const drawn = await drawVoice(name, voice, nth).catch(() => null);
-        this.drawn.set(voice, [...(this.drawn.get(voice) ?? []), drawn]);
-        this.settleOwed();
-      });
+      return due && (() => this.take(...due));
     };
     const loop = () => {
       const due = this.wanted.find((room) => !this.loops.has(room));
@@ -245,7 +308,7 @@ export class Player {
     if (this.drawing) return;
     this.drawing = true;
     for (let due = this.next(); due; due = this.next()) {
-      if (!this.owed.length && this.drawn.size) await idle(); // the first of all is the press that has just begun
+      if (this.drawn.size) await idle(); // the first of all is the press that has just begun
       await due();
     }
     this.drawing = false;

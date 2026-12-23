@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { BLOW, doingOf } from './doing';
+import { BLOW, doingOf, inTime } from './doing';
+import { HIT_MS } from './paint/blow';
 import sound, { cuesOf } from './sound';
 import type { Hearthstone } from './types';
 
@@ -35,6 +36,16 @@ it('tells one that is set from those that are called, and a stone that is new', 
   expect(burnt.late.get('you.mana')).toBeGreaterThan(200); // the mana is there with the stone
 });
 
+it('shows and says that a minion has grown, and its numbers change as the gold closes', () => {
+  const was = board(side('you', ['bear', 'cat'], { hand: ['oath'] }), side('foe', []), [card('bear', 1, 1), card('cat', 2, 3), card('oath', 0, 0, { kind: 'spell', class: 'Paladin' })]);
+  const now = board(side('you', ['bear', 'cat']), side('foe', []), [card('bear', 5, 5), card('cat', 2, 2, { max_health: 3 }), card('oath', 0, 0, { kind: 'spell', class: 'Paladin' })]);
+  const d = doingOf(was, now, { kind: 'play', source: 'oath', targets: ['bear'], by: 'you' }, null, false, false, 1);
+  expect([...d.grown.keys()]).toEqual(['bear']);
+  expect(d.late.get('bear.attack')).toBe(d.grown.get('bear')!.at);
+  const says = cuesOf(d).find((c) => c.voice === 'growsGreat')!;
+  expect(says.after! * 1000).toBeCloseTo(d.grown.get('bear')!.at - 220);
+});
+
 it('is heard as it is seen: the blow on the contact, the glass after it, and only with voices it has', () => {
   const cards = [card('bear', 7, 2, { tribe: 'Beast', cost: 6 }), card('wolf', 3, 3, { cost: 2 })];
   const was = board(side('you', ['bear']), side('foe', ['wolf']), cards), now = board(side('you', [], { graveyard: ['bear'] }), side('foe', [], { graveyard: ['wolf'] }), cards);
@@ -46,4 +57,10 @@ it('is heard as it is seen: the blow on the contact, the glass after it, and onl
   const all = [...heard.keys(), ...['play', 'power', 'burn', 'trap', 'end', 'stone', 'tired'].flatMap((kind) => cuesOf(doingOf(board(side('you', ['bear'], { face_down: [] }), side('foe', []), cards), turned, { kind, source: 'bear', targets: ['you-hero'], by: 'you' }, null, false, true, 1)).map((c) => c.voice))];
   expect(all.length).toBeGreaterThan(20);
   expect(all.filter((voice) => !(voice in sound.voices))).toEqual([]);
+});
+
+it('gives the browser no moment before a movement begins: a hero that struck on Fast did not move', () => {
+  const back = BLOW.back + BLOW.drive, whole = 400, frames = [{}, { offset: (back * 0.62 - HIT_MS) / whole }, { offset: 0.2 }, { offset: 0.1 }, { offset: 1.2 }, {}];
+  expect(frames[1].offset).toBeLessThan(0);
+  expect(inTime(frames).map((f) => f.offset)).toEqual([undefined, 0, 0.2, 0.2, 1, undefined]);
 });

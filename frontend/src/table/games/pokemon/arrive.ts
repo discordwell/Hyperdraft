@@ -1,8 +1,15 @@
 /** What has come to the court from one board to the next, and when it is set down there: `Lands.tsx` draws it and `sound.ts` lets it be heard. */
-import type { PokemonBoard, Type } from './types';
+import type { Step } from '../../types';
+import type { PkBeat, PokemonBoard, Type } from './types';
 
 export const BEAD_MS = 270;
-export const DOWN_MS = 250;
+/** One that slides there by itself; what is played from a hand says when it is down (`t-lands`, always sooner). */
+export const DOWN_MS = 300;
+/** An Item or a Supporter is over the court by then, and does what it does; then it goes to the discard pile. */
+export const USED_MS = 170;
+/** So many cards at once are dealt; the frame lets one after another leave the deck, so far apart. */
+export const DEALT = 3;
+export const DEAL_EVERY_MS = 85;
 
 export interface Came { id: string; type: Type; on: string; from: 'hand' | 'discard' | 'deck' }
 
@@ -22,4 +29,26 @@ export function energyCame(was: PokemonBoard, now: PokemonBoard): Came[] {
 export function monCame(was: PokemonBoard, now: PokemonBoard): string[] {
   const had = new Set(standing(was));
   return standing(now).filter((id) => !had.has(id));
+}
+
+/** What comes down on the court: Pokémon that are new there, and one that steps up from the Bench. */
+export const comesDown = (was: PokemonBoard, now: PokemonBoard): string[] => [
+  ...monCame(was, now),
+  ...([[was.you, now.you], [was.foe, now.foe]] as const).flatMap(([a, b]) => (b.active && a.active !== b.active && a.bench.includes(b.active) ? [b.active] : [])),
+];
+
+/** Your cards that were not in your hand before, and where they come from. The frame deals what is drawn; the others have a way of their own. */
+export function handCame(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 'beats'> | null): { id: string; from: 'deck' | 'discard' | 'prizes' }[] {
+  const prize = !!(step?.beats as unknown as PkBeat[] | undefined)?.some((b) => b.kind === 'prize' && b.seat === 'you');
+  return now.you.hand.filter((id) => !was.you.hand.includes(id)).map((id) => ({ id, from: was.you.discard.includes(id) ? 'discard' : prize ? 'prizes' : 'deck' }));
+}
+
+/** Who attacks without harm (it evolves others, it searches): no beat tells of it, so it is shown as the move settles. */
+export const usesPower = (was: PokemonBoard, step: Pick<Step, 'beats' | 'kind' | 'by'>): string | null =>
+  (step.kind === 'attack' && !step.beats.length && (step.by === 'you' || step.by === 'foe') ? was[step.by].active : null);
+
+/** The Item or Supporter you have just played: used up, it lies on your discard pile now. */
+export function usedUp(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 'source' | 'by'>): 'Item' | 'Supporter' | null {
+  const id = step.by === 'you' ? step.source : null, kind = id ? was.cards[id]?.kind : undefined;
+  return id && (kind === 'Item' || kind === 'Supporter') && was.you.hand.includes(id) && now.you.discard.includes(id) ? kind : null;
 }

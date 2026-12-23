@@ -257,6 +257,15 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     };
   }, []);
 
+  const { notes } = play;
+  const lately = useRef<string | null>(null); // last in the hand
+  if (hold?.source) lately.current = hold.source;
+  useEffect(() => { // what a boat may not do shakes it
+    if (!notes?.at || /^(sonar|torpedoes)$/.test(notes.at)) return;
+    const id = /^thing:(.+)/.exec(notes.at)?.[1] ?? lately.current;
+    if (id !== null) stage.current?.no(id);
+  }, [notes]);
+
   const last = table.steps[table.steps.length - 1]?.board; // the other side's cards are known here before they are shown
   useEffect(() => fetchPaintings(last?.cards ?? {}), [last]);
 
@@ -280,12 +289,12 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const s = m.phone ? 27 : 38;
   return (
     <div
-      ref={root} className="dp" data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-lost={lost ? '' : undefined}
+      ref={root} className="dp" data-own-blow="" data-own-light="" data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-lost={lost ? '' : undefined}
       onPointerOver={(e) => point(e.pointerType === 'mouse' ? e.target as Element : null)} onPointerLeave={() => point(null)}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px` } as CSSProperties}
     >
       <canvas ref={sea} className="dp-sea" aria-hidden />
-      <canvas ref={live} className="dp-sea" aria-hidden />
+      <canvas ref={live} className="dp-sea" data-arriving="" aria-hidden />{/* the stage takes that away with its first whole picture */}
 
       {DEPTHS.map((d) => {
         const top = d === 0 ? 40 : m.band[d] - m.pitch / 2;
@@ -426,7 +435,7 @@ function Boat({ b, m, stage, then, may, quiet, guards, finds, lensed, usable, lo
   const perhaps = may && sure > 0 && (may.open || (may.left !== null && may.left < sure)) ? may : undefined;
   return (
     <Thing
-      id={id} className="dp-boat" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
+      id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
       data-quiet={quiet ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined}
       style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
@@ -580,6 +589,13 @@ function useLens(root: React.RefObject<HTMLDivElement>) {
   useLayoutEffect(() => {
     if (lies && (!looks.length || (lies.over && !looks.includes(lies.over)))) back(); // the match has moved on
   });
+  const lain = useRef(lies);
+  useEffect(() => { // it leaves its socket, comes over a shape, and goes home; the look itself is heard as it goes out
+    const was = lain.current;
+    lain.current = lies;
+    if (!lies !== !was) say(lies ? 'lift' : sent ? 'drop' : 'back');
+    else if (lies?.over && lies.over !== was?.over) say('aim');
+  }, [lies, sent]);
   const { look, looking } = play;
   useLayoutEffect(() => {
     if (lies?.armed && looking && !looking.pinned) look(null); // the glass lies there: nothing over it
