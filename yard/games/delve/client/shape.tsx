@@ -241,9 +241,10 @@ export type Outcome = {
    * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out. `counted`
    * (2026-12-22): the move of a foe that counts her row (the course view's `counts`), its number as the row makes it, for its
    * head; absent for every other foe and in the dark. `flees`: it is not felled but flees as the boss falls (core
-   * `bossFallEnds`), so it is gone (`down`) with the health it has.
+   * `bossFallEnds`), so it is gone (`down`) with the health it has. `snaps`: what it snaps back for in the Work, each size and how
+   * many times, for its head; absent where it does not, and for the Den Mother, whose snaps are signs on the cards that draw them.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView; readonly flees?: true; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the

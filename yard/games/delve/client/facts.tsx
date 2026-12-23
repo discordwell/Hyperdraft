@@ -160,7 +160,7 @@ export const facts: FactsTable<Shape> = {
   reach: ["hand"],
   // Each figure as the observation holds it: its statuses, and its intent as the chips the page draws (table.tsx
   // `figuresOf`; T7 r4 fixer, 2026-12-09, LN37 (1)).
-  figures: (o) => figuresOf(o.inner),
+  figures: figuresOf,
   // No card of the game opens a choice from the hand.
   pending: () => null,
   // On the player's turn Wren acts, on the foes standing, each by its name. An arrival waiting past the light is not

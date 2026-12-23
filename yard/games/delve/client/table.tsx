@@ -49,7 +49,7 @@ import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { poolLine } from "./ops/index.tsx";
 import { REACH, THEN, WHO } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
-import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
+import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, HitPart, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
 import { DROP, HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
@@ -1189,7 +1189,14 @@ export const UNREAD_LINE = "You can't see what it will do from where you stand."
  * Shield-bearer whose rule says what Set the Shield does stood a closed eye alone, and "Next is Set the Shield. In the dark
  * you can't see what it does." The dark hides how hard it hits, and no more.
  */
-export const darkNextLine = (next: NextMove): string => `Next is ${next.name}.${next.hits ? " In the dark you can't see how hard it hits." : ""}`;
+export const darkNextLine = (next: NextMove, past = false): string => `Next is ${next.name}.${next.hits ? ` In the dark you can't see how hard it hits${past ? ", and it hits past Guard" : ""}.` : ""}`;
+
+/** What the "?" over a foe in the meadow's dark says, where its order tells no next move (the words as asked, 2026-12-23). */
+export const DARK_SAID = "In the dark you can't see a foe's next move, and it hits past Guard.";
+
+/** The head of a foe in the meadow's dark, whose "?" says what that dark does. */
+export const darkHead = (over: Intent | null, next: NextMove | undefined): Intent | null =>
+  over === null ? null : over.unread ? { ...over, says: DARK_SAID } : { ...over, chips: over.chips.map((c) => (c.glyph !== "unread" || next === undefined ? c : { ...c, tip: darkNextLine(next, true) })) };
 
 /** A hidden move the foes' order tells: its name, and whether it hits. */
 export type NextMove = { readonly name: string; readonly hits: boolean };
@@ -1288,6 +1295,21 @@ export function headOf(intent: Intent | null): { readonly over: Intent | null; r
 }
 
 /**
+ * A foe's head with what it snaps back for in the Work as laid beside its blow, as large as the blow (as asked, 2026-12-23,
+ * after a stranger who read "a hit of 22, a wall of 16, and I lose 12": the rest was a small 6 on its plate). Nothing where
+ * the Work brings none.
+ */
+export function withSnaps(over: Intent | null, snaps: readonly HitPart[] = []): Intent | null {
+  if (snaps.length === 0) return over;
+  const chips = over === null ? [] : over.unread ? [{ glyph: "unread", n: null, times: 1, tip: over.says ?? UNREAD_LINE }] : over.chips;
+  return { chips: [...chips, ...snaps.map(({ n, times }): IntentChip => ({ glyph: "snap", n, times, tip: snapWords(n, times) }))], unread: false };
+}
+
+/** What a snap over a foe's head says. */
+export const snapWords = (n: number, times: number): string =>
+  times === 1 ? `It hits you back for ${n} when a card you laid hits it. A wall to the left of that card stops it.` : `It hits you back for ${n} each time a card you laid hits it, ${times} times in this Work. A wall to the left of those cards stops it.`;
+
+/**
  * What the dark does in each place, by its signs: on the meadow it hides a move and lets its blow by Guard, in the caves it
  * makes a night thing Ravenous (whose own sign and number stand beside the dark's on its plate), and in the Old Country it
  * hides a move. A foe's plate and the act's map draw the same. The coordinator, 2026-12-23, word for word: "The dark means
@@ -1365,7 +1387,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "fell" && !hat ? { does: DARK_DOES.fell.filter((g) => g !== "unread") } : {}), tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
-  if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, now: true, tip: { title: `Snaps back ${f.snaps}`, line: f.snapsPast === true ? "Every hit of a card you lay draws one, past any wall. Only Guard meets it." : "When a card you lay hits it while no wall stands, it hits back at once." } });
+  if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: f.snapsPast === true ? "Every hit of a card you lay draws one, past any wall. Only Guard meets it." : "When a card you lay hits it while no wall stands, it hits back at once." } });
   // 2026-12-22, the foes' round: what a foe asks is on it from the first turn. A Mender's goes once he has nobody left to get up.
   if ((f.ask === "tender" || f.ask === "tender2") && (f.n ?? 0) > 0) out.push({ glyph: "got-up", n: null, now: true, tip: { title: "Gets the fallen up", line: "Fell another foe while he stands, and on his turn it gets up again, as good as new. Each foe gets up once." } });
   if (f.ask === "ringstone" && f.front && ring > 1) out.push({ glyph: "turned", n: null, now: true, tip: { title: "The ring turns", line: "Strike it, and it goes to the back of the ring. The next Stone faces you." } });
@@ -1479,14 +1501,15 @@ export type FigureHeld = { readonly figure: FigureId; readonly statuses: Readonl
  * its intent as the glyphs its head wears (`headOf`), or unread while hidden (T7 r4 fixer, 2026-12-09, LN37 (1),
  * looker-rules 3, looker-screen 3: delve stated no figures, so the gate compared none of its statuses or intents).
  */
-export function figuresOf(o: Observation): readonly FigureHeld[] {
+export function figuresOf({ inner: o, turn }: Pick<DelveObs, "inner" | "turn">): readonly FigureHeld[] {
   if (o.screen.view !== "encounter") return [];
   const held = (s: Statuses): Readonly<Record<string, number>> => Object.fromEntries(Object.entries(s as unknown as Readonly<Record<string, number>>).filter(([, n]) => n !== 0));
   const e = o.screen, course = e.mech?.[COURSE] as CourseView | undefined;
   return [
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
-      const i = headOf(intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined)).over;
+      const { over } = headOf(intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined));
+      const i = withSnaps(over, turn?.after.foes.find((f) => f.uid === (x.uid as unknown as number))?.snaps);
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];
