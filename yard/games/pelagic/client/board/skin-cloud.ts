@@ -4,7 +4,7 @@
 
 import type { Colour } from "../../mechanics/types.ts";
 import type { Act } from "../../skin/palette.ts";
-import { drawFlat } from "./cast.ts";
+import { drawFlat, flatIsHere } from "./cast.ts";
 import { eyeAt, sizeOf } from "./size.ts";
 import { crossed } from "./skin-paint.ts";
 import type { Measure, Pt } from "./measure.ts";
@@ -242,10 +242,15 @@ export function scald(g: G, at: Pt, w: number, h: number, clock: number, alpha: 
 /** Where her eyes are in her outline, from its middle, and how big: her lids hide them from `eyeAt`. */
 export const EYES = [[0.037, -0.167, 0.064], [0.207, -0.184, 0.05]] as const;
 let shape: HTMLCanvasElement | null = null;
+/** The two inks her outline is cut in: its body and its edge. */
+const [BODY, EDGE] = ["#5c4386", "#efe4ff"] as const;
 export const PAD = 46;
 /** Her own outline in ink, lit at its edge: made once, when the drawing it is cut from has come. */
 export function ghostly(act: Act): HTMLCanvasElement | null {
   if (shape !== null) return shape;
+  // Asked of the drawings and never of the canvas: a pixel read back waits for all the graphics chip has to do, at every frame.
+  const here = [BODY, EDGE].map((ink) => flatIsHere("maren", act, ink));
+  if (here.includes(false)) return null;
   const z = sizeOf("maren", "fish");
   const k = 300 / z.w;
   const [w, h] = [300 + 2 * PAD, Math.round(z.h * k) + 2 * PAD];
@@ -254,10 +259,8 @@ export function ghostly(act: Act): HTMLCanvasElement | null {
     drawFlat(g, { art: "maren", x: w / 2, y: h / 2, h: z.h * k, rot: 0, f: 1, roll: 0 }, act, 1, ink);
     return c;
   };
-  const dark = cut("#5c4386");
-  const pale = cut("#efe4ff");
-  const has = (c: HTMLCanvasElement): boolean => c.getContext("2d")!.getImageData(w >> 1, h >> 1, 1, 1).data[3]! > 0;
-  if (!has(dark) || !has(pale)) return null;
+  const dark = cut(BODY);
+  const pale = cut(EDGE);
   const [c, g] = canvas(w, h);
   g.shadowColor = "#bfa2f0";
   g.shadowBlur = 26;

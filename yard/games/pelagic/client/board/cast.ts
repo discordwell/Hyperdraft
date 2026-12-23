@@ -396,6 +396,9 @@ function sheet(art: string, act: Act, ink: string | undefined): Sheet | null {
   return s.ready ? s : null;
 }
 
+/** Whether an animal's flat drawing, or its shape in one ink, has come; asked for the first time, it sets out. */
+export const flatIsHere = (art: string, act: Act, ink?: string): boolean => sheet(art, act, ink) !== null;
+
 /** An animal's flat drawing at a place, in the pen's own units. */
 export function drawFlat(g: CanvasRenderingContext2D, x: Pick<Figure, "art" | "x" | "y" | "h" | "rot" | "f" | "roll">, act: Act, alpha: number, ink?: string): void {
   const s = sheet(x.art, act, ink);
