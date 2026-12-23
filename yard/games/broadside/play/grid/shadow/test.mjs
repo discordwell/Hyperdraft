@@ -95,7 +95,7 @@ const MATCHES = Object.keys(rules.CAPTAIN_OF)
 /** Who holds the end of an act is drawn along when she is too far away: the one time a great ship lies where nothing said it would. */
 const kept = (s) => s.captain.stays && Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) >= RULES.kept
 test('a match: what the page says End turn will do is what it does, to both great ships and to every ship of both, whatever is sealed', () => {
-  let turns = 0, rams = 0, crushed = 0, told = 0
+  let turns = 0, rams = 0, crushed = 0, told = 0, swept = 0
   plays(2 * MATCHES.length + 16, (s, v) => {
     const cells = [...v.me.cells, ...v.him.cells, ...v.foes.flatMap((f) => f.cells), ...v.ships.filter((p) => p.bay === null).map((p) => p.cell)].map(String); assert.equal(new Set(cells).size, cells.length, `turn ${v.turn}: somebody lies on somebody: ${JSON.stringify(v.ships.map((p) => [p.id, p.kind, p.cell]))}`)
   }, (s, v, next, events) => {
@@ -106,10 +106,10 @@ test('a match: what the page says End turn will do is what it does, to both grea
     if (v.ram) rams++; if (!v.ram && !next.over && !kept(next)) for (const id of ['me', 'him']) { const lies = new Set(v[id].shadow.map(String)); assert.ok(w[id].cells.every((c) => lies.has(String(c))), `${id}: lies in the way that was told`) }
     if (!v.ram && !next.over) { // where he can lie the turn after: in his cone, or there with an order he gives in the open. 
       const now = rules.step(next, `his:${hisKeys(next, dice(turns)).join(';')}`).state, last = rules.step(now, 'end'), t = last.state, lies = (cells) => cells.map(String).sort().join()
-      if (!rules.see(now).ram && !t.over && !kept(t) && !last.events.some((e) => e.t === 'held' && e.id === 'him')) { told++; assert.ok([...v.him.cone, ...v.him.also].some((q) => lies(q.cells) === lies(rules.see(t).him.cells)), `turn ${v.turn} with ${s.captain.name}: he lies where he could`) }
+      if (!rules.see(now).ram && !t.over && !kept(t) && !last.events.some((e) => e.t === 'held' && e.id === 'him')) { told++; const way = rules.see(now), there = rules.see(t); for (const id of ['me', 'him']) { const q = v[id].cone.filter((c) => lies(c.cells) === lies(there[id].cells)); if (q.length) { swept++; assert.ok(q.some((c) => lies(c.sweeps) === lies(way[id].shadow)), `turn ${v.turn}, ${id}: the pane is what it passes over`) } } assert.ok([...v.him.cone, ...v.him.also].some((q) => lies(q.cells) === lies(rules.see(t).him.cells)), `turn ${v.turn} with ${s.captain.name}: he lies where he could`) }
     }
   }, [...MATCHES, ...Array(8).fill('match.crossing')]) // that one begins close: the captains begin far off, and played at random hardly anybody was ever crushed
-  assert.ok(turns > 150 && crushed > 3 && told > 100, `${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
+  assert.ok(turns > 150 && crushed > 3 && told > 100 && swept > 200, `${swept} swept, ${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
 })
 
 test('Scramble brings the same flights whatever order the deck lies in', () => {

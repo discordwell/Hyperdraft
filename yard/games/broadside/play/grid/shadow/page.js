@@ -12,7 +12,7 @@ import CSS from './page.css?inline'
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
 const root = document.getElementById('table'), { cards, kinds } = WORDS
-const same = (a, b) => String(a) === String(b), short = (id) => cards[id].short ?? cards[id].name, has = (cells, c) => cells.some((q) => same(q, c))
+const same = (a, b) => String(a) === String(b), short = (id) => (/[.]$/.test(cards[id].short ?? '') ? null : cards[id].short) ?? cards[id].name /* the name on a chip */, has = (cells, c) => cells.some((q) => same(q, c))
 let foes = new Map() // who stood on the board when the turn ended
 let was = null // what stood there when the turn ended, for as long as it plays: { me, then, bays }
 
