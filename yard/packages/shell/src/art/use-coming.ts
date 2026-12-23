@@ -2,10 +2,11 @@
 // owner's line a hand's five paintings take many seconds (2026-12-22), and a frame is never empty.
 
 import type { CSSProperties, RefObject } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { again } from "./again.ts";
 import type { Painted } from "./coming.ts";
 import { drawnEarly, hasCome, hasGone, hasLanded, paintedStill, stillOf } from "./coming.ts";
+import { hasSmall, onSmall, smallAddress, smallTurn } from "./small.ts";
 
 /** What an `<img>` wears and is given while its picture comes, and what tells it the picture is here or did not come. */
 export type Coming = {
@@ -31,8 +32,9 @@ const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
 
 /**
  * An `<img>`'s stand-in until its picture is here: its own small copy where the page was opened with one (coming.ts
- * `stillOf`; `lies`), else `drawing` (an address), fills its box from the first frame, and the picture is kept out of the
- * box, half come, until it is whole and decoded; then it takes the stand-in's place in one frame. A picture already here
+ * `stillOf`; `lies`) or the game has one (small.ts; nothing at all until that is here), else `drawing` (an address), fills its
+ * box from the first frame, and the picture is kept out of the box, half come, until it is whole and decoded; then it
+ * takes the stand-in's place in one frame. A picture already here
  * is drawn at once. One that does not come is asked for again (again.ts), and its stand-in stands until it has.
  */
 export function useComing(url: string, drawing: () => string, lies: Lies | null = null): Coming {
@@ -42,7 +44,9 @@ export function useComing(url: string, drawing: () => string, lies: Lies | null 
   const [gone, setGone] = useState<string | null>(null);
   const coming = !hasCome(url);
   const lost = coming && gone === url;
-  const still = coming && lies !== null ? stillOf(url, lies.across) : null;
+  useSyncExternalStore(onSmall, smallTurn, smallTurn);
+  const still = coming ? ((lies === null ? null : stillOf(url, lies.across)) ?? smallAddress(url)) : null;
+  const fit = lies?.fit ?? "fill";
   const here = () => {
     hasLanded(url);
     draw((n) => n + 1);
@@ -76,8 +80,10 @@ export function useComing(url: string, drawing: () => string, lies: Lies | null 
     style: !coming
       ? {}
       : still !== null
-        ? { backgroundImage: `url("${still}")`, backgroundSize: lies!.fit === "fill" ? "100% 100%" : lies!.fit, backgroundPosition: lies!.at ?? "50% 50%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" }
-        : { backgroundImage: `url("${drawing()}")`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" },
+        ? { backgroundImage: `url("${still}")`, backgroundSize: fit === "fill" ? "100% 100%" : fit, backgroundPosition: lies?.at ?? "50% 50%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" }
+        : hasSmall(url)
+          ? { objectPosition: "-200vw 0" }
+          : { backgroundImage: `url("${drawing()}")`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" },
   };
 }
 

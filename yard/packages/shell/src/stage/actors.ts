@@ -11,11 +11,12 @@ import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
 import { again } from "../art/again.ts";
 import { hasCome, onceHere, quiet } from "../art/coming.ts";
+import { smallComes } from "../art/small.ts";
 import type { ArtTable, StageFigure, StageTable } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { POOL_REST } from "./director.ts";
 import type { Measured } from "./drawing.ts";
-import { STAND_IN_BOX, measure, raster, svgUrl, turnsAbout } from "./drawing.ts";
+import { STAND_IN_BOX, measure, raster, svgUrl, turnedAbout, turnsAbout } from "./drawing.ts";
 import type { Fills, Spot } from "./effects.ts";
 import { pixiColor, towardMatrix } from "./effects.ts";
 import type { StageTokens } from "./light.ts";
@@ -48,9 +49,21 @@ export function loadPose(art: ArtTable, key: string, pose: string, faces?: Stage
   return loadDrawing(art, key, pose, art.figure(key, pose), faces);
 }
 
-/** A figure's stand-in, which is drawn until its picture is here. */
-export function loadStandIn(art: ArtTable, key: string): Promise<PoseArt | null> {
-  return loadDrawing(art, key, "", null);
+/** A figure's stand-in, which is drawn until its picture (`pose`'s) is here: that picture's own small copy where the game has one (art/small.ts), else its drawing made in code. */
+export async function loadStandIn(art: ArtTable, key: string, pose = "idle", faces?: StageFigure["faces"]): Promise<PoseArt | null> {
+  const url = art.figure(key, pose);
+  const small = url === null ? null : await smallComes(url);
+  if (small === null) return loadDrawing(art, key, "", null);
+  const mirrored = turnsAbout(art, key, pose, faces);
+  const cache = caches.get(art) ?? new Map<string, Promise<PoseArt | null>>();
+  caches.set(art, cache);
+  const id = `${key}|small${mirrored ? "|mirrored" : ""}`;
+  const had = cache.get(id);
+  if (had !== undefined) return had;
+  const c = mirrored ? turnedAbout(small) : small;
+  const p = Promise.resolve<PoseArt>({ ...measure(c), texture: withSmallerCopies(PixiTexture.from(c)), status: "standin" });
+  cache.set(id, p);
+  return p;
 }
 
 function loadDrawing(art: ArtTable, key: string, pose: string, url: string | null, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
@@ -80,7 +93,7 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
  * stand facing either way, both ways. Each as its picture comes, in the order of what the player meets next
  * (art/ahead.ts): none is asked for here. Regression (a film on a line of 80 KB a second, 2026-12-23): with every pose
  * of an act's foes asked for at once as a run began, megabytes of them, the page counted as waiting for 27 seconds, and
- * the painting of the first stop, which was next, was not asked for until they were in.
+ * the first stop's own picture, which was next, was not asked for until they were in.
  */
 export function loadFigures(game: { readonly art: ArtTable; readonly stage: Pick<StageTable, "poses"> }, figures: readonly string[]): void {
   for (const key of figures)
@@ -225,7 +238,7 @@ export class ActorView {
     };
     const idle = poses[0] ?? "idle";
     const standIn = async (): Promise<void> => {
-      const a = await loadStandIn(art, key);
+      const a = await loadStandIn(art, key, idle, faces);
       if (a !== null && mine() && !this.arts.has(idle)) this.idle = a;
     };
     const get = async (pose: string): Promise<void> => {

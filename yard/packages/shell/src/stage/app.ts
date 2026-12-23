@@ -8,6 +8,7 @@
 
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { again } from "../art/again.ts";
+import { smallAddress, smallComes } from "../art/small.ts";
 import type { ArtTable, Clock, FallHow, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
 import { ActorView, depthOf } from "./actors.ts";
 import type { Backdrop } from "./backdrop.ts";
@@ -290,8 +291,10 @@ export class StageApp {
     return this.made.src;
   }
 
-  /** What stands in for the scene's backdrop while its picture does not come. */
-  private standIn(): BackdropSource | null {
+  /** What stands in for the scene's backdrop while its picture does not come: that picture's own small copy where the game has one (art/small.ts), else its drawing. */
+  private async standIn(url: string | null): Promise<BackdropSource | null> {
+    const small = url === null || (await smallComes(url)) === null ? null : smallAddress(url);
+    if (small !== null) return { kind: "picture", url: small };
     const s = this.scene;
     return s === null ? null : placeStandIn(this.deps.table, this.deps.art, s.backdrop, { w: Math.round(this.span(s).w), h: Math.round(s.rect.h) });
   }
@@ -333,7 +336,7 @@ export class StageApp {
         return show(b, key);
       }
       if (src.kind === "picture") this.askNoMore = again(src.url, () => void this.track(get()));
-      const under = this.standIn();
+      const under = await this.standIn(src.kind === "picture" ? src.url : null);
       const drawn = under === null ? null : await this.backdrops.load(under, resolution);
       if (under !== null && drawn !== null && !this.destroyed && this.backdropWant === key) show(drawn, Backdrops.key(under, resolution));
     };

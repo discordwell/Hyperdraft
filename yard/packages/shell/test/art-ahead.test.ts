@@ -8,6 +8,7 @@ import { AGAIN_MS } from "../src/art/again.ts";
 import { Ahead, comesNext, plainOrder } from "../src/art/ahead.ts";
 import { LOOK_MS, QUIET_LOOKS, askFor, awaited, forgetComing, hasCome, hasLanded, quiet } from "../src/art/coming.ts";
 import type { CardFace, GameClient, GameShape } from "../src/game.ts";
+import { loadFigures } from "../src/stage/actors.ts";
 
 /** A line to fetch over, by hand: what was asked for in order, what was let go, and each picture's landing. */
 function line() {
@@ -197,6 +198,27 @@ describe("what the page waits for", () => {
     expect(calm).toBe(false);
     await looks(1);
     expect(calm).toBe(true);
+  });
+});
+
+describe("the figures the next pages may stand", () => {
+  // Regression (Last Train, a film on a line of 80 KB a second, 2026-12-23): every pose of an act's foes was asked for at
+  // once as a run began, all of them waited for by the page as this saw it, and nothing here was fetched for 27 seconds: the
+  // first stop opened without its painting.
+  it("are readied each as its picture comes, and are neither asked for nor waited for before that", () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        set src(url: string) {
+          asked.push(url);
+        }
+      },
+    );
+    loadFigures({ art: { picture: () => null, figure: (a, p) => `${a}.${p}.webp`, standIn: () => () => "" }, stage: { poses: () => ["idle", "hit"] } }, ["eel", "ram"]);
+    expect([asked, awaited()]).toEqual([[], []]);
+    hasLanded("ram.idle.webp");
+    expect(asked).toEqual(["ram.idle.webp"]);
   });
 });
 

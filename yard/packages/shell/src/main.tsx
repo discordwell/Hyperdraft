@@ -16,6 +16,7 @@ import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind } from "./app/later.ts";
 import { keepStills, quiet } from "./art/coming.ts";
+import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
 import { Store } from "./app/store.ts";
@@ -164,6 +165,7 @@ const named = buildRead.then((there) => {
 });
 installSkin(store.skin);
 keepStills(leftStills());
+if (game.art.small !== undefined) keepSmall(game.art.small);
 document.title = game.words.title;
 trackWikiLinks(document);
 if (runlog !== null) {
