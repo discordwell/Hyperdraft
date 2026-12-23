@@ -1,6 +1,7 @@
 // Where her containers stand as long as she lies at a dock, each in a cubicle by its number: a picture only, no rule knows of it (asked for so, 2026-12-23).
 // They stand where the rule has them (`cargoIn`). An arm that has nothing else to do may put one into a free cubicle beside its own, and there it stays; so nothing in her moves that no arm has moved.
 import { BAYS, cargoIn, cubiclesOf, IN_BAY } from '../rules/cubicles.ts';
+import type { Fate } from '../rules/types.ts';
 
 /** Her racks, how many of them parts have, and how many hold a container. */
 export type Hold = { readonly all: number; readonly parts: number; readonly containers: number };
@@ -25,3 +26,16 @@ export function idles(hold: Hold, berths: Berths, nth: number, others: readonly 
   // Never the same one twice running, and not always in the same part of her.
   return all.length === 0 ? null : all[(nth * 7 + 3) % all.length]!;
 }
+
+/** After a fight: a wreck that she stowed in the fight keeps its cubicle until something is taken of it, and stripped it is a container in that same one (asked for so, 2026-12-23). `was`: where they stood until now; null: the page has only come. */
+export function berthsBy(hold: Hold, wrecks: readonly { readonly fate: Fate | null; readonly at?: number }[], was: Berths | null): Berths {
+  const all = cargoIn(hold.all, hold.parts, hold.containers), of = (fate: Fate | null): readonly number[] => wrecks.flatMap((w) => (w.fate === fate && w.at !== undefined && all.includes(w.at) ? [w.at] : [])), waits = of(null), left = of('strip').filter((n) => was?.includes(n) !== true);
+  const old = was?.length ?? hold.containers - left.length, out: number[] = [], free = (n: number | undefined): n is number => n !== undefined && all.includes(n) && !out.includes(n) && was?.includes(n) !== true;
+  for (let i = 0; i < hold.containers; i++) {
+    const stood = was?.[i], next = [...(i >= old ? left : []), all[i], ...all.slice(hold.containers), ...all];
+    out.push(stood !== undefined && all.includes(stood) ? stood : (next.find((n) => free(n) && !waits.includes(n)) ?? /* no other is left: that wreck is in a hand from now on */ next.find(free) ?? all[i]!));
+  }
+  return out;
+}
+/** The cubicle that a wreck still stands in; null: a hand has it. */
+export const cubicleOf = (hold: Hold, { fate, at }: { readonly fate: Fate | null; readonly at?: number }, berths: Berths): number | null => (fate === null && at !== undefined && !berths.includes(at) && (at >= OUTSIDE || cubiclesOf(hold.all, hold.parts)[at]?.is === 'hers') ? at : null);
