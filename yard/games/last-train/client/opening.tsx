@@ -15,11 +15,12 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { art } from "./art.tsx";
 import { drawnAt } from "./front.ts";
 import { CutTitle, Say } from "./kit.tsx";
+import { covers } from "./covers.ts";
 import { STILLS, standing } from "./telling.ts";
 import { TURNS } from "./turn.tsx";
 
-/** A plate of speech: where the mouth is in the painting, as shares of it, and on which side of the plate; how far along the plate its corner stands and which way that leans; how wide the plate is; where its lines end. Px of the page as it was drawn. */
-type Said = { readonly mouth: readonly [x: number, y: number]; readonly side: "above" | "below"; readonly toward: "left" | "right"; readonly along: number; readonly w: number; readonly lines?: readonly string[] };
+/** A plate of speech: where the mouth is in the painting, as shares of it, and on which side of the plate; how far along that side of the plate its corner stands, from the left or the top, and which way that leans; how wide the plate is; where its lines end. Px of the page as it was drawn. */
+type Said = { readonly mouth: readonly [x: number, y: number]; readonly side: "above" | "below" | "left"; readonly toward: "left" | "right"; readonly along: number; readonly w: number; readonly lines?: readonly string[] };
 /** What stands on a painting on one form: which part of it a page of another shape keeps, the telling's lines (their left as a share of the width, their top, the size of the type), and what is said. */
 type Placed = { readonly keeps: readonly [x: number, y: number]; readonly told?: { readonly x: number; readonly y: number; readonly px: number }; readonly said: readonly Said[] };
 type Page = { readonly breaks: readonly string[] } & Readonly<Record<Form, Placed>>;
@@ -51,8 +52,8 @@ const PAGES: readonly Page[] = [
   },
   {
     breaks: ["And then you stole a train"],
-    desk: { keeps: [0.5, 0.5], told: { x: 470 / 1728, y: 36, px: 60 }, said: [{ mouth: [0.817, 0.35], side: "below", toward: "left", along: 14, w: 306, lines: ["That's my engine, ma'am.", "Step down, and we'll say"] }] },
-    phone: { keeps: [0.5, 0.22], told: { x: 262 / 844, y: 14, px: 28 }, said: [{ mouth: [0.848, 0.361], side: "below", toward: "left", along: 10, w: 126, lines: ["That's my engine,", "ma'am. Step down,", "and we'll say no"] }] },
+    desk: { keeps: [0.5, 0.5], told: { x: 470 / 1728, y: 36, px: 60 }, said: [{ mouth: [0.795, 0.266], side: "left", toward: "left", along: 62, w: 306, lines: ["That's my engine, ma'am.", "Step down, and we'll say"] }] },
+    phone: { keeps: [0.5, 0.22], told: { x: 262 / 844, y: 14, px: 28 }, said: [{ mouth: [0.821, 0.258], side: "left", toward: "left", along: 42, w: 126, lines: ["That's my engine,", "ma'am. Step down,", "and we'll say no"] }] },
   },
   {
     breaks: [],
@@ -64,24 +65,15 @@ const PAGES: readonly Page[] = [
 const SAID = { desk: { px: 26, least: 16, tail: { w: 26, h: 24 } }, phone: { px: 13.5, least: 13.5, tail: { w: 14, h: 13 } } } as const;
 /** The least a plate stands off the page's edge. */
 const EDGE = 12;
-/** A painting's own size. */
-const PAINTING = { w: 1672, h: 941 } as const;
-
-/** Where a painting lies on the page, covering it. */
-export function lies({ w: W, h: H }: Size, [kx, ky]: readonly [number, number]): Rect {
-  const k = Math.max(W / PAINTING.w, H / PAINTING.h);
-  const [w, h] = [PAINTING.w * k, PAINTING.h * k];
-  return { x: (W - w) * kx, y: (H - h) * ky, w, h };
-}
-
-/** Where a plate of `s` stands on the page, held to it, and where along it its corner then is. Its foot stands over a mouth that is below it, its head under one that is above. */
+/** Where a plate of `s` stands on the page, held to it, and where along it its corner then is. Its foot stands over a mouth that is below it, its head under one that is above; one at its left has it to its right. */
 export function plateAt(size: Size, form: Form, p: Placed, s: Said): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
   const t = SAID[form];
   const px = Math.max(t.least, t.px * drawnAt(form, size));
   const k = px / t.px;
-  const on = lies(size, p.keeps);
+  const on = covers(size, p.keeps);
   const [mx, my] = [on.x + s.mouth[0] * on.w, on.y + s.mouth[1] * on.h];
   const w = s.w * k;
+  if (s.side === "left") return { x: Math.min(size.w - EDGE - w, mx + t.tail.h), edge: my - s.along * k, mouth: s.along * k, px, w };
   const from = s.toward === "right" ? t.tail.w : 0;
   const x = Math.max(EDGE, Math.min(size.w - EDGE - w, mx - from - s.along * k));
   return { x, edge: s.side === "below" ? my - t.tail.h : my + t.tail.h, mouth: Math.max(6, Math.min(w - t.tail.w - 6, mx - from - x)), px, w };
@@ -118,9 +110,10 @@ body:has([data-region="intro"]) [data-region="run-bar"] { visibility: hidden }
 [data-opening] img { transition: opacity 160ms ease-out }
 [data-opening] img[data-art-coming] { opacity: 0; transition: none }
 [data-opening-press] button { height: 100%; min-width: 0; min-height: 0; font-size: inherit; padding: 0 1em }
+[data-opening-press="skip"] [data-control="rules"] { min-width: 44px }
 [data-opening-press="go"] button { width: 100%; padding: 0 }
 [data-opening-press="skip"] > * { height: 100%; gap: .7em !important }
-[data-opening-press="skip"] button { --ground: var(--game-ink-plum-deep); color: var(--paper) }
+[data-opening-press="skip"] [data-control="intro-skip"] { --ground: var(--game-ink-plum-deep); color: var(--paper) }
 `;
 
 /** One page of it: its painting and its words, on their way in, standing, or on their way out. */
@@ -128,7 +121,7 @@ function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonl
   const { screen, size, form, k } = props;
   const page = PAGES[props.n] ?? PAGES[0]!;
   const placed = page[form];
-  const on = lies(size, placed.keeps);
+  const on = covers(size, placed.keeps);
   const d = drawnAt(form, size);
   const lines = screen.lines.map(introLine);
   const after = (ms: number, name: string): CSSProperties => (k === 0 ? {} : { animation: `${name} ${COMES.takes * k}ms cubic-bezier(.2, .8, .3, 1) ${ms * k}ms both` });
@@ -154,7 +147,7 @@ function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonl
         if (s === undefined) return null;
         const p = plateAt(size, form, placed, s);
         return (
-          <div key={i} style={{ position: "absolute", left: p.x, ...(s.side === "below" ? { bottom: size.h - p.edge } : { top: p.edge }), transformOrigin: `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...after(COMES.said + (said - 1) * COMES.each, "lt-said") }}>
+          <div key={i} style={{ position: "absolute", left: p.x, ...(s.side === "below" ? { bottom: size.h - p.edge } : { top: p.edge }), transformOrigin: s.side === "left" ? `0 ${p.mouth}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...after(COMES.said + (said - 1) * COMES.each, "lt-said") }}>
             <Say mouth={{ side: s.side, at: p.mouth, toward: s.toward }} style={{ fontSize: p.px, whiteSpace: "nowrap" }}>
               <span className="sr-only" data-intro-by="">{`${l.by}: `}</span>
               <span data-words="story">{broken(l.text, s.lines ?? [])}</span>

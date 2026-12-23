@@ -71,9 +71,9 @@ export function CutTitle(props: { readonly children: ReactNode; readonly px: num
 
 /**
  * Somebody speaks: a deep plum plate with a corner of it drawn out toward the mouth. `mouth`: on which side of the plate
- * it is, how far along the plate the corner stands (px from its left), and toward which end of itself it points.
+ * it is, how far along that side the corner stands (px from the plate's left, or its top), and toward which end of itself it points.
  */
-export function Say(props: { readonly children: ReactNode; readonly mouth: { readonly side: "above" | "below"; readonly at: number; readonly toward?: "left" | "right" }; readonly style?: CSSProperties }) {
+export function Say(props: { readonly children: ReactNode; readonly mouth: { readonly side: "above" | "below" | "left" | "right"; readonly at: number; readonly toward?: "left" | "right" }; readonly style?: CSSProperties }) {
   const { side, at, toward = "left" } = props.mouth;
   return (
     <div data-say={side} data-toward={toward} style={{ ...({ "--mouth": `${at}px` } as CSSProperties), ...props.style }}>
@@ -95,7 +95,7 @@ const PLAIN = `button:where(:not([class], [style*="background"], [style*="border
 /** What a button of the shell's own does, by its name, where the page does not say it. */
 const named = (names: readonly string[]): string => `:not([data-press]):is(${names.map((n) => `[data-control="${n}"]`).join(", ")})`;
 /** Lemon: what moves on, and what warns; plum: the way back, and the one of several that is not the chosen one. */
-const LIT = `:is([data-press="next"], [data-danger="true"], ${named(["continue", "start", "intro-continue", "scene-continue"])})`;
+const LIT = `:is([data-press="next"], [data-danger="true"], ${named(["continue", "start", "again", "intro-continue", "scene-continue"])})`;
 const SHADE = `:is([data-press="back"], [role="radio"][aria-checked="false"], ${named(["back", "intro-skip"])})`;
 
 /** The plum round cut letters: their own shape, once round and once more under it. */
@@ -160,6 +160,10 @@ body[data-page-kind="title"]:has([data-lettered][data-control="plan"]) [data-reg
 [data-say="below"][data-toward="right"]::after { clip-path: polygon(0 0, 100% 0, 100% 100%); }
 [data-say="above"]::after { bottom: calc(100% - 1px); clip-path: polygon(0 100%, 100% 100%, 0 0); }
 [data-say="above"][data-toward="right"]::after { clip-path: polygon(0 100%, 100% 100%, 100% 0); }
+[data-say="left"]::after, [data-say="right"]::after { left: auto; top: calc(var(--mouth) - 12px); height: 24px; width: 24px; }
+[data-say="left"]::after { right: calc(100% - 1px); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+[data-say="right"]::after { left: calc(100% - 1px); clip-path: polygon(0 0, 0 100%, 100% 50%); }
 [data-form="phone"] [data-say] { font-size: 13.5px; padding: 6px 10px 7px; border-radius: 4px; }
 [data-form="phone"] [data-say]::after { width: 14px; height: 13px; }
+[data-form="phone"] :is([data-say="left"], [data-say="right"])::after { top: calc(var(--mouth) - 6.5px); width: 13px; height: 13px; }
 `;

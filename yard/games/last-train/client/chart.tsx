@@ -208,10 +208,10 @@ export function troubleOfMark(mark: string): Trouble | null {
 }
 
 /** The marks of a stop (core `MapStopView.marks`). */
-const marksOf = (s: MapFacts["stops"][number]): readonly string[] => (s as { readonly marks?: readonly string[] }).marks ?? [];
+const marksOf = (s: object): readonly string[] => (s as { readonly marks?: readonly string[] }).marks ?? [];
 
 /** Where a fight's foes stand, by its marks (content/fights.ts): what its stop's picture shows; null for a stop with none. */
-export const foesOf = (s: MapFacts["stops"][number]): Trouble | null => marksOf(s).map(troubleOfMark).find((t) => t !== null) ?? null;
+export const foesOf = (s: object): Trouble | null => marksOf(s).map(troubleOfMark).find((t) => t !== null) ?? null;
 
 /** Who waits at the end of an act's line: his picture's key, his name and his page (null for a foe the wiki keeps to itself). */
 export function waitingAt(act: number): { readonly foe: string; readonly art: string; readonly name: string; readonly page: string | null } {

@@ -71,7 +71,12 @@ export type LtState = {
   readonly start?: { readonly id: StartId; readonly opened: boolean };
   /** What the last step did on the road, for its pictures: kept, as the seam is, until the next step. Absent: nothing they show. */
   readonly did?: RoadDid;
+  /** The stops she took in each act behind her, for the ticket a lost run ends on (ended.tsx). Absent: she is in her first, or the run was saved before they were kept. */
+  readonly went?: readonly (readonly StopSeen[])[];
 };
+
+/** A stop she took, by what the chart draws of it (core `MapStopView`): its kind, and the marks of the case that stood there. */
+export type StopSeen = { readonly kind: string; readonly marks?: readonly string[] };
 
 /** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
 export type Coupled = { readonly kind: string | null; readonly billed: boolean };
@@ -191,6 +196,8 @@ export type LtObs = {
   readonly aboard?: readonly Aboard[];
   /** The cards of hers with one of the Devil's bills of sale on, by uid, in a fight too. Absent: none. */
   readonly billed?: readonly number[];
+  /** The stops she took in each act behind her (`LtState.went`). */
+  readonly went?: readonly (readonly StopSeen[])[];
 };
 
 /** A start of the game's on the page (content/starts.ts): waiting at its fight, in it, or past it, won or lost. */

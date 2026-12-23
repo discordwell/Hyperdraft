@@ -7,32 +7,25 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ActionKey, ViewProps } from "../../../../packages/shell/src/game.ts";
-import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
-import { AgainButton, ChooseButton, QUIET } from "../../../../packages/shell/src/ui/Again.tsx";
-import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { ThingOffer } from "../../../../packages/shell/src/ui/Offer.tsx";
-import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { wordsOf } from "../../../../packages/core/src/index.ts";
-import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { BerthItem } from "../chart.tsx";
-import { BERTH_LATER, BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
+import { BERTH_LATER, BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { Lines, OPEN_REMOVAL, OfferedCard, Paid, PaidFittings, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, copyOf, foundAt, offerUnder, panelKey, payWords, wonSaid, TrainAtRest, fittingsOf, saidAt, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
-import { AGAIN } from "../ran.ts";
-import { castName } from "../said.ts";
+import { OPEN_REMOVAL, OfferedCard, Paid, PaidFittings, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, copyOf, foundAt, offerUnder, payWords, fittingsOf, saidAt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
 import type { Shape, Won } from "../shape.tsx";
-import { CONTROL, ZONE, pageObs } from "../shape.tsx";
+import { ZONE, pageObs } from "../shape.tsx";
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
-import { ENDING_LINE_PX, ENDING_NAME_PX, PHONE_FACE, REWARD_HEAD_PX, WAY_PX, phoneEndingLayout, phoneFrame, phoneRewardLayout, phoneShedLayout, phoneShopLayout } from "./pages.tsx";
+import { PHONE_FACE, REWARD_HEAD_PX, WAY_PX, phoneFrame, phoneRewardLayout, phoneShedLayout, phoneShopLayout } from "./pages.tsx";
 import { FindPlace, findLayout, findUnder } from "../find.tsx";
 import { offerOf, useComes } from "../going.ts";
-import { landLay, lostDim } from "../land.tsx";
+import { landLay } from "../land.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -371,58 +364,6 @@ export function PhoneShed(props: Props) {
         </Way>
       )}
       <TrainBar model={m} send={props.send} />
-    </>
-  );
-}
-
-// ---- the ending --------------------------------------------------------------------------------------------------------
-
-/** A way on in its own rect. */
-const WAY: CSSProperties = { minWidth: 0, minHeight: 0, padding: 0, fontSize: WAY_PX };
-
-/** The run's end on a phone: its picture at the left over the story's lines; what the run was and the ways on in the column at the right. */
-export function PhoneEnding(props: Props) {
-  const lt = pageObs(props.model);
-  const o = lt?.inner;
-  const won = o?.screen.view === "over" && o.screen.result === "won";
-  const panel = o?.screen.view === "over" ? o.screen.ending[0] : undefined;
-  const lines = won
-    ? [...(panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })), wonSaid(o)]
-    : [
-        { by: castName("villain"), text: bible("loss/line") },
-        { by: castName("player"), text: bible("loss/answer") },
-      ];
-  const title = won ? (story.scenes.find((s) => s.key === "a3-end")?.title ?? "") : "";
-  const L = phoneEndingLayout(props.box.size, { won, lines });
-  const { w: Wd, h: Hd } = props.box.size;
-  return (
-    <>
-      {!won && o !== undefined && (
-        <div data-region="ending-place" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-          {props.model.land === undefined && <Art artKey={backdropOf(o.run.act)} w={Wd} h={Hd} fit="cover" />}
-          <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: lostDim(props.model) }} />
-        </div>
-      )}
-      <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
-        <span data-region="ending-picture" style={{ ...at(L.picture), display: "block", borderRadius: won ? 8 : 0, overflow: "hidden" }}>
-          {won ? panel === undefined ? <TrainAtRest cars={trainBuilt(props.model)} w={L.picture.w} h={L.picture.h} /> : <Art artKey={panelKey(panel.panel)} w={L.picture.w} h={L.picture.h} fit="cover" /> : <Art artKey="char/villain/idle" w={L.picture.w} h={L.picture.h} fit="contain" alt={castName("villain")} />}
-        </span>
-        <Abs r={L.lines} style={{ ["--fs-lg" as string]: `${ENDING_LINE_PX}px`, ["--fs-sm" as string]: `${ENDING_NAME_PX}px` } as CSSProperties}>
-          <Lines lines={lines} />
-        </Abs>
-        <Abs r={L.run} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: GAP, textAlign: "center" }}>
-          {title !== "" && <h1 style={{ fontSize: 22, margin: 0 }}>{title}</h1>}
-          <BeatBy />
-          <EndLine style={{ fontSize: 14, lineHeight: 1.32 }} />
-          <LastRuns named />
-        </Abs>
-        {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(L.again), ...WAY }} />}
-        <ChooseButton send={props.send} style={{ ...at(L.choose), ...WAY }} />
-        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title." }} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ ...QUIET, ...at(L.title), ...WAY }}>
-          TITLE
-        </TipButton>
-      </div>
-      <TrainBar model={props.model} send={props.send} />
     </>
   );
 }

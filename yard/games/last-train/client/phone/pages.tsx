@@ -136,7 +136,7 @@ export function phoneShopLayout(size: Size, need: { readonly cards: number; read
 /** The Cash Cow's picture at the column's head (../pages.tsx `TraderPicture`). */
 const TRADER_H = 55;
 
-// ---- the engine shed, the ending ----------------------------------------------------------------------------------------
+// ---- the engine shed ----------------------------------------------------------------------------------------
 
 /** The shed on a phone: its name over its pairs (a card as it is, the arrow, its copies worked on) down the content, which scrolls; DONE at the column's foot. */
 export function phoneShedLayout(size: Size): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number } } {
@@ -144,44 +144,6 @@ export function phoneShedLayout(size: Size): Page & { readonly frame: PhoneFrame
   const ways = phoneWays(f.column, 1);
   const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("done", "control", ways.ways[0]!, { px: WAY_PX }), part("heading", "words", { x: f.column.x, y: f.column.y, w: f.column.w, h: lineH(REWARD_HEAD_PX) * 2 }, { px: REWARD_HEAD_PX })];
   return { size, parts, frame: f, face: PHONE_FACE };
-}
-
-/** The size of an ending's lines on a phone, and of who says them. */
-export const ENDING_LINE_PX = 14;
-export const ENDING_NAME_PX = 12;
-
-/**
- * The run's end on a phone: at the left its picture (a won run's 2 by 1, a lost run's the Devil on foot), the story's two
- * lines said under it; in the column at the right what the run was (its heading, or what beat her, and what it did to
- * his wins in a row), over the control that starts the next one, the ways to the other difficulty and to the title at
- * its foot (2026-12-22).
- */
-export function phoneEndingLayout(size: Size, need: { readonly won: boolean; readonly lines: readonly Said[] }): Page & { readonly frame: PhoneFrame; readonly picture: Rect; readonly lines: Rect; readonly run: Rect; readonly again: Rect; readonly choose: Rect; readonly title: Rect } {
-  const frame = phoneFrame(size);
-  const COLUMN = Math.min(Math.round(size.w * 0.42), 380);
-  const column: Rect = { x: size.w - SIDE - COLUMN, y: frame.content.y, w: COLUMN, h: frame.content.h };
-  const { ways, top } = phoneWays(column, 2);
-  const [again, foot] = [ways[0]!, ways[1]!];
-  const title: Rect = { ...foot, w: wordsW("TITLE", WAY_PX), x: foot.x + foot.w - wordsW("TITLE", WAY_PX) };
-  const choose: Rect = { ...foot, w: title.x - GAP - foot.x };
-  const run: Rect = { x: column.x, y: column.y, w: column.w, h: top - column.y };
-  const room: Rect = { x: SIDE, y: frame.content.y, w: column.x - GAP - SIDE, h: frame.content.h };
-  const lh = captionNeed(need.lines, room.w, ENDING_LINE_PX, ENDING_NAME_PX);
-  const lines: Rect = { x: room.x, y: room.y + room.h - lh, w: room.w, h: lh };
-  const over = room.h - lh - GAP;
-  const ph = Math.min(over, need.won ? room.w / 2 : over);
-  const pw = need.won ? ph * 2 : Math.round(ph * 0.7);
-  const picture: Rect = { x: room.x + (room.w - pw) / 2, y: room.y + (over - ph) / 2, w: pw, h: ph };
-  const parts: Part[] = [
-    part("bar", "area", frame.bar),
-    part("picture", "picture", picture),
-    part("lines", "words", lines, { px: ENDING_LINE_PX }),
-    part("run", "words", run, { px: 14 }),
-    part("again", "control", again, { px: WAY_PX }),
-    part("choose", "control", choose, { px: WAY_PX }),
-    part("title", "control", title, { px: WAY_PX }),
-  ];
-  return { size, parts, frame: { ...frame, column }, picture, lines, run, again, choose, title };
 }
 
 // ---- notes over a page ---------------------------------------------------------------------------------------------------

@@ -26,7 +26,7 @@ import { aboardOf } from "./rail/parts.ts";
 import { startPage, startRail, startTrain } from "./start.tsx";
 import type { Night } from "./front.ts";
 import { INK_OF, newRunLayout, titleLayout } from "./front.ts";
-import { landLay, landModel } from "./land.tsx";
+import { landLay, landModel, lostUnder } from "./land.tsx";
 import { offerUnder } from "./pages.tsx";
 import { phoneTrainLayout } from "./phone/fight.tsx";
 
@@ -246,9 +246,10 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered.
   if (page === "run" && box.form === "phone" && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder({ ...m, obs: m.before }, box));
   // A run lost ends where it was lost: her train still on its line, and those who beat it gone on.
-  if (page === "ending" && m.land !== undefined) {
-    const land = landScene(m, box, 0);
-    return land === null ? null : { ...land, figures: land.figures.filter((f) => !m.land!.view.inner.encounter?.enemies.some((e) => FIG.foe(e.uid as number) === f.id)) };
+  if (page === "ending" && o?.inner.screen.view === "over" && o.inner.screen.result === "lost") {
+    const land = landScene(m, box, lostUnder(box));
+    const foes = new Set((m.land?.view.inner.encounter?.enemies ?? []).map((e) => FIG.foe(e.uid as number)));
+    return land === null ? null : { ...land, figures: land.figures.filter((f) => !foes.has(f.id)) };
   }
   return o === null ? null : stripScene(o, box, box.form !== "phone" && (page === "run" || page === "rest") ? stripOf(m, box) : 0);
 }

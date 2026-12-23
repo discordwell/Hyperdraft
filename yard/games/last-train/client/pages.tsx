@@ -12,7 +12,6 @@ import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../pac
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -21,7 +20,6 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
-import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -31,18 +29,17 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, RunBody, TrainBar, berthLay, bible, bossName, nameOfStop } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, RunBody, TrainBar, berthLay, bible, nameOfStop } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
 import { BERTH } from "../content/keys.ts";
 import { SHE_BUYS } from "../mechanics/road/shop.ts";
-import { ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
+import { ART, ZONE, berthOfPayload, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import type { OfferLay } from "./land.tsx";
-import { OFFER_FACE, landLay, lostDim, offerLay, offerAsks, phoneOfferUnder } from "./land.tsx";
+import { OFFER_FACE, landLay, offerLay, offerAsks, phoneOfferUnder } from "./land.tsx";
 import { SLOT } from "./layout.tsx";
-import { AGAIN } from "./ran.ts";
 import { castName, closingOf } from "./said.ts";
 import { trainNow } from "./road.tsx";
 import { startPage } from "./start.tsx";
@@ -50,7 +47,7 @@ import type { Found } from "./find.tsx";
 import { offerOf, useComes } from "./going.ts";
 import { FindPlace, findLayout, findUnder } from "./find.tsx";
 import type { Staging } from "./staged.tsx";
-import { Front, Moving, atRest, moves, painted, shopStaging, stagingOf } from "./staged.tsx";
+import { Front, Moving, moves, painted, shopStaging, stagingOf } from "./staged.tsx";
 import type { Given } from "./stop.tsx";
 import { BillOn, GivenThing, HIS_BILL, SELL_WORDS, collecting, footOf, givenCards, onItsWay, stopOf, stopPicture } from "./stop.tsx";
 import { PHONE_FACE, phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
@@ -1025,20 +1022,6 @@ const COLLECTS = "scene/a3-open";
 const saidOn = (p: EndingPanel): readonly Said[] => p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }));
 const stagedAs = (s: Staging, lines: readonly Said[]): ScenePicture => ({ picture: s.picture, lines, front: <Front s={s} /> });
 
-/** The train at rest in the field, on the last page of a run won. */
-export function TrainAtRest(props: { readonly cars: readonly string[]; readonly w: number; readonly h: number }) {
-  const s = atRest(props.cars);
-  return (
-    <span style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
-      <Art artKey={s.picture} w={props.w} h={props.h} fit="cover" />
-      <Front s={s} />
-    </span>
-  );
-}
-
-/** What an ending's page holds besides its picture, at its most: the heading or what beat her, the lines, the runs, the ways on. */
-const ENDING_REST = 472;
-
 /** How a card's worth stands among the deck's, for the carriages of the last page: the rarest first. */
 const RANK: Readonly<Record<string, number>> = { rare: 0, uncommon: 1, common: 2 };
 
@@ -1059,71 +1042,6 @@ export function trainBuilt(m: Model): readonly string[] {
   });
   const spare = [...new Set(o.inner.run.deck.filter((c) => RANK[c.rarity] !== undefined).sort((a, b) => RANK[a.rarity]! - RANK[b.rarity]!).map((c) => String(c.card)))].filter((k) => hasOwnCar(k) && !rode.includes(k));
   return rode.map((k) => { const kind = k ?? spare.shift() ?? null; return kind === null ? ART.empty : ART.car(kind); });
-}
-
-/** What a run won was, in a line on its last page. Regression (a player's run, 2026-12-23): the page was the same for every run. */
-export const wonSaid = (o: Observation): Said => ({ by: null, text: `Won on ${o.run.difficulty === "hard" ? "Hard" : "Regular"} with ${o.run.hp} of ${o.run.maxHp} health, ${o.run.deck.length} cards and ${o.run.relics.length} ${o.run.relics.length === 1 ? "fitting" : "fittings"}.` });
-
-/**
- * The run's end, won or lost, with the run bar still up: what beat her, what the run did to his wins in a row, and one
- * main control that starts the next run on the difficulty just played (2026-12-22); the other difficulty and the title
- * quieter beside it.
- */
-export function Ending(props: Props) {
-  const lt = pageObs(props.model) ?? null;
-  const o = lt?.inner;
-  const won = o?.screen.view === "over" && o.screen.result === "won";
-  const panel = o?.screen.view === "over" ? o.screen.ending[0] : undefined;
-  const lines: readonly Said[] = won
-    ? [...(panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })), wonSaid(o)]
-    : [
-        { by: castName("villain"), text: bible("loss/line") },
-        { by: castName("player"), text: bible("loss/answer") },
-      ];
-  const title = won ? (LAST_SCENE?.title ?? "") : "";
-  // The last page waits until its pictures have been gone through: nothing of it shows under them as they come in.
-  if (won && props.model.seamAt < picturesOver(props.model).length) return <Page {...props} region="ending">{null}</Page>;
-  const { w: W, h: H } = props.box.size;
-  const room = H - BAR_H - ENDING_REST;
-  const h = Math.round(won ? Math.min(1040 / 1.77, (W - 96) / 1.77, room) : Math.min(360, (W - 96) / 2, room));
-  const w = Math.round(1.77 * h);
-  return (
-    <>
-    {/* The line where the run ended, dimmed under the page (early slice, verifier r1 finding 6: a lost run ended on one
-        figure on a flat ground). */}
-    {!won && o !== undefined && (
-      <div data-region="ending-place" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-        {props.model.land === undefined && <Art artKey={backdropOf(o.run.act)} w={W} h={H} fit="cover" />}
-        <span style={{ position: "absolute", inset: 0, background: "var(--game-band)", opacity: lostDim(props.model) }} />
-      </div>
-    )}
-    <Page {...props} region="ending">
-      {won && title !== "" && <h1 style={{ fontSize: "var(--fs-title)" }}>{title}</h1>}
-      {won && (
-        <span data-region="ending-picture" style={{ width: w, height: h, borderRadius: 8, overflow: "hidden", display: "block" }}>
-          {panel === undefined ? <TrainAtRest cars={trainBuilt(props.model)} w={w} h={h} /> : <Art artKey={panelKey(panel.panel)} w={w} h={h} fit="cover" />}
-        </span>
-      )}
-      {/* A run lost: the Devil on foot, back at his desk at the foot of the road, saying her number (story 8.5). */}
-      {!won && (
-        <span data-region="ending-picture" style={{ width: Math.round(h * 0.7), height: h, display: "block" }}>
-          <Art artKey="char/villain/idle" w={Math.round(h * 0.7)} h={h} fit="contain" alt={castName("villain")} />
-        </span>
-      )}
-      <Lines lines={lines} />
-      <BeatBy />
-      <EndLine style={{ fontSize: "var(--fs-lg)" }} />
-      <LastRuns named />
-      {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} />}
-      <div className="row" style={{ gap: 10 }}>
-        <ChooseButton send={props.send} />
-        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title." }} data-control={CONTROL.toTitle} data-move-on="title" style={QUIET} onClick={() => props.send({ kind: "title" })}>
-          TITLE
-        </TipButton>
-      </div>
-    </Page>
-    </>
-  );
 }
 
 // ---- the deck's drawer -------------------------------------------------------------------------------------------------
