@@ -10,9 +10,11 @@ export function unheard(lines, n, once = []) {
   const says = (l) => l.says ?? l, times = (l) => heard.get(says(l)) ?? 0, line = lines.map((_, i) => lines[(n + i) % lines.length]).reduce((a, b) => (times(b) < times(a) ? b : a))
   heard.set(says(line), times(line) + 1); return line
 }
+/** Which of the threads this road tells. */
+export const thread = (told) => ALONG.threads[(told.road ?? 0) % ALONG.threads.length]
 /** What is said while she sails on: [who, what]. `kinds`: of the stops so far, the one she leaves last. `told`: how far each list has come, and `road`, which of the threads this is; it is kept from road to road. */
 export function along(kinds, told) {
-  const at = kinds.length - 1, kind = kinds[at], own = ALONG.threads[(told.road ?? 0) % ALONG.threads.length][at], next = (name, list) => { const n = told[name] ?? 0; told[name] = n + 1; return list[n % list.length] }
+  const at = kinds.length - 1, kind = kinds[at], own = thread(told)[at], next = (name, list) => { const n = told[name] ?? 0; told[name] = n + 1; return list[n % list.length] }
   return own ?? (at === 0 ? next('quay', ALONG.quay) : ALONG.after[kind] && kinds.indexOf(kind) === at ? next(kind, ALONG.after[kind]) : next('rest', ALONG.rest))
 }
 /** What was said last, the newest first: { html, text, at: when }. The ? page says it again, and so does the road where a page has come up over a line. */

@@ -197,7 +197,7 @@ test('the captain of a hard fight teaches a card of the trade she has most of', 
 })
 test('under way somebody says one line, none twice on a road, and three roads in a row share none', () => {
   const told = { road: 0 }, all = []; for (let seed = 1; seed <= 3; seed++) { const s = goes(R, R.start(seed), 'chain', dice(seed, 'told')), kinds = Array.from({ length: s.at }, (_, at) => R.stopAt(s, at).kind); assert.equal(kinds.length, 10); kinds.forEach((_, i) => all.push(along(kinds.slice(0, i + 1), told)[1])); told.road++ }
-  assert.equal(new Set(all).size, 30, all.filter((l, i) => all.indexOf(l) !== i).join('; ')); for (const thread of ALONG.threads) assert.deepEqual(Object.keys(thread), ['1', '5', '9'])
+  assert.equal(new Set(all).size, 30, all.filter((l, i) => all.indexOf(l) !== i).join('; ')); for (const thread of ALONG.threads) assert.deepEqual(Object.keys(thread), ['1', '5', '9', 'wall'])
 })
 // The third fresh player, 23 December: "nothing to mend and one watch thrown away"; "they go first" was four districts, and nobody had said so.
 test('in quiet water a watch always buys something, with nothing lost and nothing to answer', () => {

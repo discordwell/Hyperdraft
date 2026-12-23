@@ -135,13 +135,13 @@ export const YOU = (n) => `You are the ${n < 9 ? `eighty-${['first', 'second', '
 export const WHO = { 'Una Hale': 'first hand of the Works, who oil every wheel aboard', 'Teo Marsh': 'the Organist, who calls her guns pipes', 'Sabine Orr': 'the Reader, who reads the news to the whole ship', 'Kit Larkin': 'nineteen, in the first boat out' }
 /**
  * What is said while she is under way, one line between two stops, when there is nothing to choose: what it costs the people she leaves, and what she carries. (Asked for on 23 December: a fresh player heard nothing of the story between the quay and stop 8.)
- * `threads`: one for each road, by the stop she leaves. They lead to the Harbormaster's stove, and none of them says why it is cold. `quay`, and `after` a kind of stop: once a road. `rest`: everywhere else. Every list goes on where the last road left it (voices.mjs).
+ * `threads`: one for each road, by the stop she leaves. They lead to the Harbormaster's stove, and none of them says why it is cold. `wall`: the end of it, once the goodwill that is left has lit stoves ashore. `quay`, and `after` a kind of stop: once a road. `rest`: everywhere else. Every list goes on where the last road left it (voices.mjs).
  */
 export const ALONG = {
   threads: [
-    { 1: ["Kit Larkin", "There's a man off the first of those boats who has to be home by six. He has the stove to see to."], 5: ["Una Hale", "That man with the stove has found the pipe that goes ashore. He asked what's in it. I said, nothing, now."], 9: ["Kit Larkin", "You can see the harbor from your stern rail. The man with the stove has found his own chimney. He says he's never seen it not smoke."] },
-    { 1: ["Sabine Orr", "The school on Rope Quay asks for the day off, to see you go. I've said yes. I thought you would."], 5: ["Sabine Orr", "Rope Quay again. They're having lessons in their coats, and could we say for how long."], 9: ["Sabine Orr", "The school on Rope Quay is shut. The note on the door says: until it's warm."] },
-    { 1: ["Una Hale", "The wash-house on the quay has written. They had four hundred sheets hung on you when we cast off."], 5: ["Una Hale", "The wash-house again. They've hung the sheets indoors, and they've frozen. That never happened, they say, next to you."], 9: ["Una Hale", "Nothing from the wash-house today. I'd sooner they wrote."] },
+    { 1: ["Kit Larkin", "There's a man off the first of those boats who has to be home by six. He has the stove to see to."], 5: ["Una Hale", "That man with the stove has found the pipe that goes ashore. He asked what's in it. I said, nothing, now."], 9: ["Kit Larkin", "You can see the harbor from your stern rail. The man with the stove has found his own chimney. He says he's never seen it not smoke."], wall: ["Kit Larkin", "There's smoke from that man's chimney again. He says that isn't how he'd have laid it."] },
+    { 1: ["Sabine Orr", "The school on Rope Quay asks for the day off, to see you go. I've said yes. I thought you would."], 5: ["Sabine Orr", "Rope Quay again. They're having lessons in their coats, and could we say for how long."], 9: ["Sabine Orr", "The school on Rope Quay is shut. The note on the door says: until it's warm."], wall: ["Sabine Orr", "Rope Quay has a new note on the school door. It says: coats off."] },
+    { 1: ["Una Hale", "The wash-house on the quay has written. They had four hundred sheets hung on you when we cast off."], 5: ["Una Hale", "The wash-house again. They've hung the sheets indoors, and they've frozen. That never happened, they say, next to you."], 9: ["Una Hale", "Nothing from the wash-house today. I'd sooner they wrote."], wall: ["Una Hale", "The wash-house has written. The sheets are dry, all but one. We've still got that one."] },
   ],
   quay: [
     ["Kit Larkin", "There's a hole in the harbor the shape of you. They've put a rope round it, so that nobody rows in."],
@@ -158,11 +158,11 @@ export const ALONG = {
   rest: [
     ["Una Hale", "There's a house on the quay that had us for its back wall. They've hung up a carpet."],
     ["Sabine Orr", "Four people were on the stairs at West Ferry when we cast off, two going up and two coming down. They ask where they live."],
-    ["Una Hale", "We're getting twice the steam we're used to. I don't know who was having the rest."],
+    ["Teo Marsh", "I'm getting twice the breath I'm used to. I don't know who was having the rest."],
     ["Una Hale", "Sixty off the last boat, and a cat. We've offered them a street. The cat's taken it."],
     ["Kit Larkin", "There's frost on the inside of the baker's window, down on the quay. Somebody's drawn a loaf in it."],
     ["Sabine Orr", "A woman of eighty on the harbor side has written. She says there's a view, and nobody had told her."],
-    ["Teo Marsh", "I play the noon hour for the whole harbor. They've sent a boat after us to ask what time it is."],
+    ["Teo Marsh", "I play six o'clock for the whole harbor. They've sent a boat after us to ask what time it is."],
     ["Sabine Orr", "The harbor would like to know when we'll be back. Nobody up here has answered. I thought I'd ask you."],
     ["Sabine Orr", "There was a wedding this morning, half of it aboard and half ashore. They've agreed to wave."],
     ["Kit Larkin", "There's wind on the quay. There never was, with you in front of it. They're holding one another's hats."],
