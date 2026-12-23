@@ -21,7 +21,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -90,7 +90,7 @@ function sector(r0: number, r1: number, a0: number, a1: number, g: number, c: nu
   ].join("");
 }
 
-const face: Readonly<Record<Notch, string>> = {
+export const FACES: Readonly<Record<Notch, string>> = {
   end: sector(INNER, FACE.end, 4.5, ENDS.end, 2.6, 8),
   highball: sector(INNER, FACE.highball, ENDS.end, ENDS.highball, 2.6, 8),
   wide: sector(INNER, FACE.wide, ENDS.highball, ENDS.wide, 2.6, 8),
@@ -196,6 +196,11 @@ function hit(ps: readonly XY[]): Hit {
   return { box: { x, y, w, h }, clip: `polygon(${ps.map((p) => `${num((100 * (p[0] - x)) / w)}% ${num((100 * (p[1] - y)) / h)}%`).join(", ")})` };
 }
 const HIT = { desk: Object.fromEntries(NOTCHES.map((n) => [n, hit(hitOf(n, false))])) as Record<Notch, Hit>, phone: Object.fromEntries(NOTCHES.map((n) => [n, hit(hitOf(n, true))])) as Record<Notch, Hit>, arm: hit(ARM), casting: hit(CASTING) };
+/** The box a notch fills on the page. */
+export function notchRect(notch: Notch, { hub, k }: LeverPlace): Rect {
+  const { x, y, w, h } = HIT.desk[notch].box;
+  return { x: hub.x + x * k, y: hub.y + y * k, w: w * k, h: h * k };
+}
 /** Where a shape stands on the page. */
 const over = (h: Hit, { hub, k }: LeverPlace): CSSProperties => ({ position: "absolute", left: hub.x + h.box.x * k, top: hub.y + h.box.y * k, width: h.box.w * k, height: h.box.h * k, clipPath: h.clip });
 
@@ -745,11 +750,11 @@ function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; r
       >
         <svg aria-hidden="true" width={1} height={1} viewBox={`0 0 ${1 / k} ${1 / k}`} style={{ left: -box.x * k, top: -box.y * k }}>
           <g className="notch" data-notch={notch} data-lit={props.lit ? "" : undefined} data-poor={poor ? "" : undefined} style={{ ["--out" as string]: OUT[notch] }}>
-            <path className="face" d={face[notch]} />
+            <path className="face" d={FACES[notch]} />
             {notch === "wide" && f.burns === 0 && !poor && (
               <>
                 <clipPath id={id}>
-                  <path d={face.wide} />
+                  <path d={FACES.wide} />
                 </clipPath>
                 <g clipPath={`url(#${id})`}>
                   {props.lit ? (
@@ -761,7 +766,7 @@ function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; r
                     </>
                   )}
                 </g>
-                <path className="edge" d={face.wide} />
+                <path className="edge" d={FACES.wide} />
               </>
             )}
             {!poor && <path className="gloss" d={gloss[notch]} />}

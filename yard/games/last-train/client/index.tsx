@@ -36,7 +36,7 @@ import { BillOn } from "./stop.tsx";
 import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
 import { views } from "./views.tsx";
 import { cardFace, foeSigns, thingPage, upgradesFor, why } from "./wiki.tsx";
-import { BLOCK_WORDS, KINDS } from "./words.tsx";
+import { BLOCK_WORDS, KINDS, LESSON_AGAIN } from "./words.tsx";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -75,7 +75,7 @@ export const client: GameClient<Shape> = {
   frames,
   facts,
   audio,
-  wiki: { cardFace, foeSigns, why, thingPage },
+  wiki: { cardFace, foeSigns, why, thingPage, front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,

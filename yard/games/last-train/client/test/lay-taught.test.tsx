@@ -1,9 +1,9 @@
-// The fight teaches its own gesture (early slice, verifier r1): finding 2, a new player could not find how to lay a card
-// (a card with one play played at a press, its tooltip said only "Play Headbutt on Yard Bull", a flatcar had no
-// tooltip, and the card's words said "Couple:" with nothing saying how); finding 3, Open Her Up's "Highball now: the
-// whole train runs again" ran no car when played before the cards laid that turn had coupled, and nothing said so;
-// finding 5, a day with one way on goes straight into its fight, the chart unseen, and the fight said nothing of where
-// the player was.
+// The words a fight says of its own gesture, beside the first fight's lesson (lesson.test.tsx) (early slice, verifier r1):
+// finding 2, a new player could not find how to lay a card (a card with one play played at a press, its tooltip said only
+// "Play Headbutt on Yard Bull", a flatcar had no tooltip, and the card's words said "Couple:" with nothing saying how);
+// finding 3, Open Her Up's "Highball now: the whole train runs again" ran no car when played before the cards laid that
+// turn had coupled, and nothing said so; finding 5, a day with one way on goes straight into its fight, the chart unseen,
+// and the fight said nothing of where the player was.
 // From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/lay-taught.test.tsx --maxWorkers 2
 
@@ -50,7 +50,7 @@ const said = (id: string): string => terms.terms.filter((t) => t.id === id).flat
 
 const unescape = (s: string): string => s.replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
-describe("the first fight teaches how a card is laid", () => {
+describe("a fight says how a card is laid", () => {
   const m = drawn("fight");
 
   it("says on each hand card that a drag plays it and a drag onto an empty carriage lays it", () => {
@@ -104,14 +104,14 @@ describe("a highball played from the hand", () => {
   });
 });
 
-// Regression (played, 2026-12-22): a notch's tooltip opened over the lever's line, whose foot stood out below it.
-describe("the lever's line", () => {
-  it("gives way while a tooltip of the lever is open, and to no other", () => {
+// Regression (played, 2026-12-22): a tooltip opened over the line that spoke of the same thing, whose foot stood out below it.
+describe("the sight's line", () => {
+  it("gives way while a foe's own tooltip is open, and to no other", () => {
     const within = (part: string) => ({ closest: (at: string) => (at === part ? {} : null) }) as unknown as HTMLElement;
-    const stands = () => renderToStaticMarkup(createElement(Ticket, { lesson: "lever", line: "Pull it", rect: { x: 0, y: 0, w: 1, h: 1 }, points: { side: "down", at: 0 } })) !== "";
+    const stands = () => renderToStaticMarkup(createElement(Ticket, { line: "Press a foe", rect: { x: 0, y: 0, w: 1, h: 1 }, points: { side: "down", at: 0 } })) !== "";
     const read = (el: HTMLElement) => tips.hold({ id: 1, words: { title: "", line: "" }, el, from: el, page: null }, "mouse");
     expect(stands()).toBe(true);
-    read(within(".lever"));
+    read(within("[data-control=aim-sight]"));
     expect(stands()).toBe(false);
     read(within(".elsewhere"));
     expect(stands()).toBe(true);
