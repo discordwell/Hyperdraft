@@ -38,6 +38,10 @@ describe("a position's worth", () => {
     ["Bill Chip is worth something for the strikes it will add to", { keepsakes: ["bill-chip"] }, {}],
     ["Torn Sail is worth something for those it will bring back", { keepsakes: ["torn-sail"] }, {}],
     ["Glim's Rod is worth something for the kin it will Dazzle", { kin: ["kin-squid-1"], keepsakes: ["glims-rod"] }, { kin: ["kin-squid-1"] }],
+    // Regression (2026-12-23): nothing that waits for an ink was seen in the turns to come, so the bot inked Shape in the Ink and the Vampire Squid themselves away.
+    ["a trick that waits for her inks is worth keeping", { hand: ["wreckfish", "shape-in-the-ink+"] }, { hand: ["wreckfish"] }],
+    ["a follower whose inks happen twice is worth more than its body", { floor: ["vampire-squid+", "rockfish"], hand: ["source-glow", "source-glow"], keepsakes: ["inkwell"] }, { floor: ["grouper", "rockfish"], hand: ["source-glow", "source-glow"], keepsakes: ["inkwell"] }],
+    ["Inkwell is worth something for the inks to come", { hand: ["source-glow", "source-glow"], keepsakes: ["inkwell"] }, { hand: ["source-glow", "source-glow"] }],
     ["food is worth more to one who eats well than none", { floor: ["sea-cucumber", "rockfish"], food: 6 }, { floor: ["sea-cucumber", "rockfish"], food: 0 }],
   ];
   it.each(better)("%s", (_, more, less) => {
