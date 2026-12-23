@@ -1,6 +1,7 @@
 // The canvas and renderer the fights of a page are drawn with (cinema/easel.ts). Regression (measured 2026-12-23): each
 // fight had new ones, and the page stood still while its shaders were linked again.
 
+import { Group } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const made = vi.hoisted(() => [] as { lost: boolean; closed: boolean; wide: number }[]);
@@ -54,4 +55,13 @@ it("lends a second stage beside the first one of its own, let go with it", async
   expect(made.map((one) => one.closed)).toEqual([false, true]);
   easels.back(first, false);
   expect(easels.take()).toBe(first);
+});
+
+it("leaves no picture behind on a canvas of its own, as a title's is, and none of its shaders", async () => {
+  vi.stubGlobal("document", { createElement: () => ({ getContext: () => null }) });
+  const { world } = await import("../../src/cinema/scene.tsx"), figure = () => ({ root: new Group(), animate: () => {} });
+  const canvas = { width: 1728, height: 934 } as HTMLCanvasElement;
+  world(canvas, { makeWorld: figure, makeCast: figure, rim: 0, key: 0, accent: 0, over: true }, "title", true).destroy();
+  expect([canvas.width, canvas.height]).toEqual([1, 1]);
+  expect(made.map((one) => one.closed)).toEqual([true]);
 });

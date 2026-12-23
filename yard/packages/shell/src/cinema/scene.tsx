@@ -519,7 +519,10 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     actors, destroy() {
     release(actors);
     release(sky);
-    if (on === canvas) renderer.dispose();
+    if (on !== canvas) return;
+    renderer.dispose();
+    // Off the page it would keep its picture until the browser clears up, and on a phone that is much (measured 2026-12-23).
+    canvas.width = canvas.height = 1;
   }};
 }
 
