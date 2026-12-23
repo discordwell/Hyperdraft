@@ -67,7 +67,7 @@ describe("the Sparks' rules in the water", () => {
 
   it.each([
     ["the Long Arms are far off as soon as they have had 20, and back for their own turn", { hunt: "a2-giant", floor: ["wreckfish^6", "wreckfish^6", "wreckfish^6"], health: 80 }, 1, 20],
-    ["and Carmine as soon as he has had 45, once he has risen", { hunt: "boss-3", floor: ["sperm-whale^60", "krill", "krill", "krill", "krill", "krill"], health: 30 }, 3, 45],
+    ["and Carmine as soon as he has had 45, once he has risen", { hunt: "boss-3", floor: ["sperm-whale^60", "krill", "krill", "krill", "krill", "krill"], health: 30, hp: 400 }, 3, 45],
   ] as const)("%s", (_, given, turn, most) => {
     const t = ends(given, turn, strikes).at(-1);
     const { fig, hp } = t!.board.hunter!;
