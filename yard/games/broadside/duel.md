@@ -1,0 +1,36 @@
+# The match: she against a captain
+
+The other side is a captain and not a list of moves. He has a great ship like hers, turns as slowly, has six bays, five cards, three orders and a deck built like a player's, and the same rules move both. You lose by being outmanoeuvred, and you can see afterwards where.
+
+What makes that readable is weight. Where a ship of that mass can be in two turns is a narrow cone, and both sides see it. Torpedoes on their way, ships out, guns loaded on one side: all of it lies open. Hidden is one small thing worth guessing: which way in the cone.
+
+## The rules that are new
+
+1. **He orders first, in the open.** At the start of a turn he has laid his cards, sent his ships, said whether he fires. You see all of it on the board and then give your orders. Everything he ordered happens when the turn ends, exactly as shown.
+2. **One order of his is sealed: whether he swings, and to which side.** Where he goes this turn is certain, because he ordered it a turn ago, and is drawn like her own way. For the turn after stand three pale outlines: ahead, port, starboard. When the turn has ended the right one is certain. He does not know your swing of this turn either: he ordered before you did.
+3. **Armor.** What reaches one side of a great ship in one turn is added up, and the first of it does nothing: 2 on each long side, 4 on the bow, **0 behind**. The rest hits what lies in the bay it meets, or the hull if that bay is empty. So things have to arrive together, on one side, and whoever gets behind somebody has them. The same for her.
+4. **The ram.** A great ship is not crushed. A bow that goes into a side or into the back takes 6 off that hull, past any armor, and costs the one who rams 1. Bow against bow: 3 each. The one that was hit is shoved a space, and the one that rammed stands.
+5. **Great guns** go off as both ships go, each at the first thing past its bay within four spaces. What is loaded can be seen, so nobody lies beside a loaded side of their own will.
+6. **Small ships** of his are the same cards as yours, with the same numbers and the same hull. Flights take out torpedoes and flights, his too. Whoever knows their own deck can read his board.
+7. **A match lasts eight to twelve turns.** After the twelfth he gets away: no loss and nothing to take. The captain at the end of an act does not leave; from the twelfth turn on a small ship of his joins him every second turn.
+8. **Fair.** He sees what you see: not your hand and not what you will draw, but your deck's list, as you see his. He never gets a turn that could not have been foreseen from the board.
+9. **After a match one can go back over it**, turn by turn, with his sealed orders open.
+
+Later, when this stands: at half her hull a great ship loses the bay that was hit last until it is mended; an order that braces (armor counts double this turn, nothing leaves a bay the next); ground that matters, thick plates that stop a torpedo in act 2, the pull of the planet in act 3.
+
+## Who he is
+
+A captain is five things: **a hull, a deck, parts, a temper, how far he looks.** The temper is weights and not a script: one wants to ram, one never closes and lets flights work, one saves torpedoes until all of them arrive in the same turn, one shows only his armor and shoots at long range, one hunts the ships that are out. His name says it. Hard is a captain who looks as far ahead as a good player does; on Regular he looks one turn.
+On the map one sees who he is before choosing him: name, hull, parts, what his deck holds. **What one takes after a won match comes out of his deck, and a part off his ship.**
+
+## The run around it
+
+Three acts. In each: up to two short fights against small foes (`foes.md`, five turns, a card), three or four captains, and the captain who holds the end of the act. Between them foundry, cover, wreck, signal. A match hurts her for the rest of the road.
+Set against the player who knows: a captain of act 1 costs the strongest test player 1 to 3 of 12 hull and is seldom lost to; the ends are the wall. The strongest test player wins a third to a half of all Hard runs.
+
+## How it is built
+
+- **One set of rules, two chairs.** The state gives a view with the sides changed over (`turned(state)`), and in it `legal` and `step` work for him as they do for her. Nothing about him is written a second time. The end of a turn runs each step for both sides and only then counts what was hit.
+- `captain(state, temper) -> [keys]` in `players/` is the searching player in his chair: his orders for this turn, sealed swing included. It gets a state without your hand. It has to answer in about a second on a phone, while the last turn is still being shown.
+- `see(state).him` has the shape of `see(state).me`, and with it `cone: [{ by: -1|0|1, cells }]`, `armor: { port, starboard, bow, stern }` with what reaches each of them this turn, `cards` (how many he holds), `deck` (the list). Ships in `ships` carry `mine`.
+- Small foes of `foes.md` may stand on his side in a match and keep their own minds.

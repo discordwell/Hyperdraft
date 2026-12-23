@@ -48,6 +48,17 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 
 ## Parts (they are no cards; each gives something and takes something)
 
-Two rules above this list (the owner, 23 December: "artifacts can have downsides they generally shouldn't be one-trick-combo-ponies"; "a few combos that are just good are fine"). **Each part is good by itself in most decks**, and what it does with one certain card is on top of that. **A pair that breaks the game stays as strong as it is, and its halves are met far apart:** by act, by how rare, behind a hard fight, by price.
+The owner, 23 December: each part is good by itself in most decks, and what it does with one certain card is on top of that. A pair that breaks the game stays as strong as it is, and its two pieces are met far apart: `from` in `play/grid/shadow/cards.mjs` says in which act a thing can first be met.
 
-Second Hangar: seven ships out, four cards in hand. Long Tanks: fuel two longer, and a hit on a bay costs hull as well. Launch Rail: what is laid on her port bow bay leaves at once, and no gun lies there. Ram: foes she only shoves aside (Breaker, the great ones) take 6, and a hit on her bow costs double. Magazine: torpedoes 2 more, one space a turn slower. Bow Thrusters: once a fight she swings this turn, for all three orders. Throttle: an order changes how far she goes by one, 1 to 4. Repair Crew: a bay that was hit can be used the same turn, and yards cost more.
+| Part | Gives | Takes | From act |
+|---|---|---|---|
+| Second Hangar | Seven ships out, and each has 1 more hull | Four cards in hand | 2 |
+| Long Tanks | Every ship goes one space further, fuel lasts two turns longer | A hit on a bay costs hull as well | 1 |
+| Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
+| Ram | Every foe right beside her when she has gone takes 2, one she only shoves aside takes 6 | A hit on her bow costs double | 1 |
+| Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 2 more | They run one space a turn less | 1 |
+| Bow Thrusters | Once a fight she swings this turn | All three orders | 1 |
+| Throttle | She goes one more or one less, 1 to 4 | An order | 1 |
+| Repair Crew | A bay that was hit can be used the same turn | A foundry costs more | 1 |
+
+Cards from act 2 on: Again, Recall, Run Again, Destroyer, Long Gun, Swing Now. Everything else from act 1.
