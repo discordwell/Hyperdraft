@@ -37,9 +37,9 @@ function layout(p, load) {
   const old = p.parts, had = (k) => old?.find((q) => q.key === k); p.parts = []
   for (const [side, list] of Object.entries(load)) list.forEach((want, i) => { const key = `${side} ${i}`, n = list.length, f = FROM[side], c = (n - 1) / 2 - i, end = f ? 0 : side === 'bow' ? 1 : -1, x = f ? f[1] + c * S : end * 175, z = f ? f[0] * S : -c * S * end; p.parts.push({ key, side, i, n, s: f ? f[0] : 0, end, x, z, want, air: had(key)?.air ?? want, shot: had(key)?.shot ?? -99 }) })
   const near = (g) => { let best = null, d = 1e9; for (const q of p.parts) { const e = g.end || q.end ? (g.end === q.end ? Math.abs(g.u * 75 - q.z) : 1e9) : q.s === g.s ? Math.abs(q.x - g.x) : 1e9; if (e < d) { d = e; best = q } } return d < 1e8 ? best : null }
-  p.of = new Map(); for (const g of p.body.pipes) p.of.set(g, near(g)); for (const g of p.body.guns) { const q = near(g); p.of.set(g, q && (g.end || Math.abs(q.x - g.x0) <= 25.1) ? q : null) } // the pipes past the last gun are that gun's too; the trumpets are only where a row begins
+  p.of = new Map(); for (const g of [...p.body.pipes, ...p.body.reeds]) p.of.set(g, near(g)); for (const g of [...p.body.guns, ...p.body.horns]) { const q = near(g); p.of.set(g, q && (g.end || Math.abs(q.x - g.x0) <= 25.1) ? q : null) } // the pipes past the last gun are that gun's too; the trumpets are only where a row begins
   /* a notch between two parts, so that they can be counted: not between seven, for then they are one side and nobody counts */
-  const notch = (g) => { const q = p.of.get(g); if (!q || q.n > 6) return 0; const c = g.end ? g.u * 75 : g.x, m = g.end ? q.z : q.x, d = Math.abs(c - m); return p.parts.some((o) => o !== q && o.end === q.end && o.s === q.s && Math.sign((g.end ? o.z : o.x) - m) === Math.sign(c - m)) && Math.abs(d - 25) < (g.end ? 2.6 : g.main ? g.R * 1.03 : g.R) ? 0.62 : 0 }
+  const notch = (g) => { const q = p.of.get(g); if (!q || q.n > 6) return 0; const c = g.end ? g.u * 75 : g.x, m = g.end ? q.z : q.x, d = Math.abs(c - m); return p.parts.some((o) => o !== q && o.end === q.end && o.s === q.s && Math.sign((g.end ? o.z : o.x) - m) === Math.sign(c - m)) && Math.abs(d - 25) < (g.gap ?? (g.end ? 2.6 : g.main ? g.R * 1.03 : g.R)) ? 0.62 : 0 }
   p.laid = (p.laid ?? 0) + 1; p.body.stand(p.down = (g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
 }
 function fill(p, load, quiet) {
@@ -92,7 +92,7 @@ const DO = {
     const n = lines.length, all = clamp(n / 5); if (!p.fired.some((e) => e && clock - e.t0 < 14)) p.slot = 0
     const list = lines.map(([from, to, name = side], i) => {
       const [x, z] = own(p, from), over = of(name).some((q) => q.s && Math.abs(z) > 30 && Math.sign(z) !== q.s), mine = full(over ? p.parts.filter((q) => q.s === Math.sign(z)) : of(name)), q = mine.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).find((q) => !spoke.has(q) && Math.abs(q.x - x) < 26) ?? mine[0] ?? null // a gun of her other side may fire with these
-      const s = q ? q.s : Math.sign(z) || 1, end = q?.end ?? 0, guns = p.body.guns.filter((g) => (end ? g.end === end && Math.abs(g.u * 43 - z) < 22 : g.s === s && Math.abs(g.x0 - x) <= 25.1)), again = !q || spoke.has(q); spoke.add(q)
+      const s = q ? q.s : Math.sign(z) || 1, end = q?.end ?? 0, guns = p.body.horns.filter((g) => g.lead && (end ? g.end === end && Math.abs(g.u * 43 - z) < 22 : g.s === s && Math.abs(g.x0 - x) <= 25.1)), again = !q || spoke.has(q); spoke.add(q)
       if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 1) to = world(p, x + end * 30, z + s * 30)
       return { q, s, end, guns, again, x, l: [...from, ...to], k: (p.slot + i) % SHOTS, t: first + (i + 1) / n * span - 0.16 }
     }); p.slot = (p.slot + n) % SHOTS; voice.hush(first)

@@ -9,7 +9,7 @@ import { RING } from '../her/ring.js'
 
 const HOLDS = 52 // units from her side to where the ice bears her
 const LAND = 24, STAYS = 9, FREEZES = 14 // units from her side beyond which a plate is no longer hers; seconds it still floats there; seconds until what she has opened is ice again
-let G = 9, MOST = 620, shapes = [], group, light, all = [], broken = new Map(), was = null, clock = 0, last = -99, next = 6, still = false, water = null, roams = false, count = 0, press = null
+let G = 7.6, MOST = 820, shapes = [], group, light, all = [], broken = new Map(), was = null, clock = 0, last = -99, next = 6, still = false, water = null, roams = false, count = 0, press = null
 
 const ice = () => new T.ShaderMaterial({ lights: true, toneMapped: false, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), uFloor: { value: 0 }, uSun: { value: new T.Vector3(0, 1, 0) }, uWarm: { value: 1 }, uCast: { value: 1 } },
   vertexShader: `attribute vec3 aT; varying vec3 vN, vO, vP, vL, vT; ${LIT_V} void main(){ vT = aT; vL = normal; vO = position; vN = normalize(mat3(instanceMatrix)*normal); vec4 worldPosition = instanceMatrix*vec4(position, 1.0); vP = worldPosition.xyz; vec3 transformedNormal = normalize(mat3(viewMatrix)*vN);
@@ -26,7 +26,7 @@ const ice = () => new T.ShaderMaterial({ lights: true, toneMapped: false, unifor
       c = 1.0 - exp(-c*1.55); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), 1.0); }` })
 
 export function begin(scene, { phone = false, calm = false, sun } = {}) {
-  still = calm; G = phone ? 13 : 9; MOST = phone ? 260 : 620; light = sun; const m = ice(); group = new T.Group() /* off the board a group is not in the picture: cards.js, wall.js */
+  still = calm; G = phone ? 12 : 7.6; MOST = phone ? 280 : 820; light = sun; const m = ice(); group = new T.Group() /* off the board a group is not in the picture: cards.js, wall.js */
   shapes = [5, 19, 41].map((s) => { const o = new T.InstancedMesh(slab(s), m, MOST), t = new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3); o.geometry.setAttribute('aT', t); o.instanceMatrix.setUsage(T.DynamicDrawUsage); o.told = t; o.count = 0; o.frustumCulled = o.castShadow = false; o.receiveShadow = true; o.renderOrder = -5; group.add(o); return o }); scene.add(group); clear()
 }
 /** a new board. travels: her lane grows behind her and stays open */

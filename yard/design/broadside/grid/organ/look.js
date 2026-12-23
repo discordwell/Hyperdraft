@@ -123,7 +123,7 @@ export const bodyMat = (kind) => lit({
       a *= vec2(l.x - i.x > 0.3 + 0.4*turn ? 0.5 : 1.0, l.y - i.y > 0.3 + 0.4*fract(turn*57.3) ? 0.5 : 1.0); return vec2(pane(a, far)*1.25, 0.42); } // between two sizes two of them or four become one, here a little sooner and there a little later
     vec2 panes(vec2 uv, vec2 cell, float some){
       #ifdef FINE
-        vec2 g = uv/cell*6.0; return many(g, fwidth(g), some);
+        vec2 g = uv/cell*6.0, a = many(g, fwidth(g)*mix(0.62, 1.0, uClose), some); return vec2(mix(some*0.040, a.x, mix(0.40, 1.0, smoothstep(0.0, 0.25, uClose))), a.y); /* on the board a window is less than a point: there they are the light they give together, and a little grain in it. White squares of sixty meters said toy */
       #else
         vec2 g = uv/cell, w = fwidth(g), f = fract(g); float k = clamp(1.5 - 1.5*max(w.x, w.y), 0.0, 1.0), hole = smoothstep(0.16, 0.30, f.x)*smoothstep(0.16, 0.30, 1.0 - f.x)*smoothstep(0.18, 0.32, f.y)*smoothstep(0.10, 0.24, 1.0 - f.y), on = step(1.0 - some, hash(floor(g)))*(0.6 + 0.8*hash(floor(g) + 7.0)); return mix(vec2(mix(some*0.42, on*hole, k), mix(0.42, hole, k)), many(g*6.0, w*6.0, some), min(1.0, uClose/0.6));
       #endif
@@ -133,10 +133,12 @@ export const bodyMat = (kind) => lit({
     void main(){
       vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if(dot(N, V) < 0.0) N = -N;
       float m = floor(vMat + 0.5), h = house(vAt)*(1.0 - 0.62*uFew), metal = 0.0, gloss = 0.1, ao = vOcc; vec3 al = vec3(0.86, 0.80, 0.70), em = vec3(0.0), lamp = vec3(1.0, 0.84, 0.62); float grain = soft(vL.xz*0.4 + vL.y*0.3) - 0.5;
-      #if defined(BLOCK)
+      #if defined(TRAM)
+        al = vI.x < 0.34 ? vec3(0.74, 0.66, 0.50) : vI.x < 0.60 ? vec3(0.50, 0.07, 0.06) : vI.x < 0.80 ? vec3(0.10, 0.26, 0.42) : vec3(0.08, 0.28, 0.17); em = (m > 8.5 ? al*0.25 : vec3(1.0, 0.86, 0.62)*0.8)*h; /* cream, red, blue and green, and light in every window */
+      #elif defined(BLOCK)
         float some = 0.16 + 0.34*hash(vec2(vI.x, 3.0)) + 0.20*uFine*smoothstep(8.0, 16.0, vI.z); vec2 b = panes(vUV + vI.x*37.0, mix(vec2(1.15, 1.25), vec2(0.62, 0.70), uFine), some); // asked for once, for a wall and for a roof
         if(m < 8.5){ al = mix(vec3(0.62, 0.54, 0.46), vec3(0.50, 0.38, 0.34), vI.x)*(1.0 - 0.5*b.y); float tall = smoothstep(6.0, 9.0, vI.z); al = mix(al, vec3(0.055, 0.085, 0.17), tall*0.88); em = mix(lamp, vec3(0.94, 0.95, 0.96), tall)*b.x*(3.4 + 1.2*tall)*(1.0 - 0.90*tall*(1.0 - max(uClose, uFine)))*h + al*lamp*exp(-vUV.y*1.1)*h; } /* a tower is dark glass */
-        else{ float hue = fract(vI.x*17.0); al = vec3(0.10, 0.125, 0.21); al = mix(al, vec3(0.20, 0.10, 0.085), step(0.55, hue)); al = mix(al, vec3(0.23, 0.18, 0.15), step(0.84, hue)); al = mix(al, vec3(0.09, 0.20, 0.19), step(0.94, hue)); al *= (0.8 + 0.4*fract(vI.x*5.0))*(0.76 + 0.48*vI.w); em = al*lamp*0.10*h; }
+        else{ float hue = fract((vI.w > 0.80 ? vI.w*3.0 : vI.x)*17.0); al = vec3(0.10, 0.125, 0.21); al = mix(al, vec3(0.20, 0.10, 0.085), step(0.55, hue)); al = mix(al, vec3(0.23, 0.18, 0.15), step(0.84, hue)); al = mix(al, vec3(0.09, 0.20, 0.19), step(0.94, hue)); al *= (0.8 + 0.4*fract(vI.x*5.0))*(0.76 + 0.48*vI.w); al = mix(al, vec3(0.115, 0.120, 0.165)*(0.7 + 0.6*vI.x), 0.55*uFine*(1.0 - uClose)); /* from up there roofs are more alike than not */ em = al*lamp*0.10*h; }
       #elif defined(TREE)
         al = mix(vec3(0.10, 0.20, 0.12), vec3(0.24, 0.26, 0.11), hash(floor(vAt))); em = al*lamp*1.1*h;
       #elif defined(PIPE) || defined(GUN)
@@ -149,13 +151,13 @@ export const bodyMat = (kind) => lit({
         else if(m < 1.5){ al = vec3(1.0, 0.68, 0.28); metal = 1.0; gloss = 0.6; em = al*lamp*0.10*h*(1.0 - 0.65*uClose*(1.0 - uNight)); }
         else if(m < 2.5){ al = vec3(0.085, 0.022, 0.040); gloss = 0.8; float g = seam(vL.y, 5.2, 0.45); al = mix(al, vec3(1.0, 0.68, 0.28), g); metal = g; em = lamp*b.x*1.5*h; }
         else if(m < 3.5){ al = mix(vec3(0.86, 0.78, 0.66), vec3(0.34, 0.06, 0.07), b.y*0.8); em = lamp*b.x*3.2*h; }
-        else if(m < 4.5){ float g = soft(vL.xz*0.33), q = 0.45 + 1.1*soft(vL.xz*0.085 + 3.0); al = vec3(0.13, 0.11, 0.15); em = vec3(0.92, 0.80, 0.62)*(0.10 + 0.24*pow(soft(vL.xz*0.9), 2.0))*q*h; al = mix(al, vec3(0.05, 0.11, 0.06), smoothstep(0.55, 0.7, g)*0.7); em *= 1.0 - 0.6*smoothstep(0.55, 0.7, g); em += lamp*0.7*exp(-vL.z*vL.z*0.9)*h*(1.0 - 0.9*uNight); /* the avenue: one bright thread from stern to bow */ }
+        else if(m < 4.5){ float g = soft(vL.xz*0.33), q = 0.45 + 1.1*soft(vL.xz*0.085 + 3.0); al = vec3(0.13, 0.11, 0.15); em = vec3(1.0, 0.80, 0.54)*(0.10 + 0.24*pow(soft(vL.xz*0.9), 2.0) + uFine*(1.0 - uClose)*(0.02 + 0.55*seam(vL.x + (vL.y > 13.4 ? 10.8 : vL.y > 10.4 ? 20.8 : 30.8) - 0.6, 8.4, 0.9)))*q*h; /* on the board the lit streets across her are what is seen between the roofs: body.js, BLOCK */ al = mix(al, vec3(0.05, 0.11, 0.06), smoothstep(0.55, 0.7, g)*0.7); em *= 1.0 - 0.6*smoothstep(0.55, 0.7, g); em += lamp*0.7*exp(-vL.z*vL.z*0.9)*h*(1.0 - 0.9*uNight); /* the avenue: one bright thread from stern to bow */ }
         else if(m < 5.5){ al = vec3(0.02, 0.05, 0.10); gloss = 1.0; vec2 q = vL.xz - vec2(-54.0, 0.0); float r = length(q)/15.0; em = lamp*0.55*pow(r, 6.0)*(0.7 + 0.5*soft(vL.xz*1.2))*h + vec3(0.012, 0.045, 0.115); }
         else if(m < 6.5){ em = vec3(1.0, 0.80, 0.50)*9.0; al = vec3(0.0); }
         else if(m < 7.5){ al = vec3(0.05, 0.02, 0.03); em = lamp*0.10*h; }
         else if(m < 8.5){ al = mix(vec3(0.62, 0.54, 0.46), vec3(0.50, 0.38, 0.34), vI.x)*(1.0 - 0.5*b.y); float tall = smoothstep(6.0, 9.0, vI.z); al = mix(al, vec3(0.055, 0.085, 0.17), tall*0.88); em = mix(lamp, vec3(0.94, 0.95, 0.96), tall)*b.x*(3.4 + 1.2*tall)*(1.0 - 0.90*tall*(1.0 - max(uClose, uFine)))*h + al*lamp*exp(-vUV.y*1.1)*h; } /* a tower is dark glass */
-        else if(m > 12.5){ al = vec3(0.86, 0.86, 0.83)*(0.86 + 0.2*soft(vL.xy*0.35 + vL.z*0.2)); gloss = 0.25; } /* the crane at her bow: white paint */
-        else if(m > 11.5){ float rime = smoothstep(0.10, 0.75, N.y + 0.7*(soft(vL.xy*0.55 + vL.z) - 0.5)); al = mix(vec3(0.20, 0.235, 0.29)*(0.8 + 0.4*soft(vL.xy*0.23)), vec3(0.80, 0.87, 0.96), rime*0.9); gloss = 0.35; } /* her anchor: old iron, and rime on all that looks up */
+        else if(m > 12.5){ al = vec3(0.86, 0.86, 0.83)*(0.86 + 0.2*soft(vL.xy*0.35 + vL.z*0.2)); gloss = 0.25; float bars = abs(fract(dot(vL, vec3(0.27, 0.39, 0.17))) - 0.5)*2.0; al *= mix(1.0, mix(0.20, 0.82, smoothstep(0.28, 0.55, bars)), 1.0 - smoothstep(0.0, 0.25, uClose)); /* seen from the board it is what it is made of, bars and air between them, and not a beam of white plastic */ } /* the crane at her bow: white paint */
+        else if(m > 11.5){ float rime = smoothstep(0.10, 0.75, N.y + 0.7*(soft(vL.xy*0.55 + vL.z) - 0.5)); al = mix(vec3(0.20, 0.235, 0.29)*(0.8 + 0.4*soft(vL.xy*0.23)), vec3(0.80, 0.87, 0.96), rime*mix(0.50, 0.90, smoothstep(0.0, 0.25, uClose))); gloss = 0.35; } /* her anchor: old iron, and rime on all that looks up */
         else { al = vec3(0.15, 0.022, 0.045)*(1.0 - 0.5*uFine); em = vec3(0.30, 0.07, 0.045)*h*(1.0 - 0.72*uFine); } /* on the board the seats are dark, as they are while somebody plays: bright red with white rows is a circus tent */
       #endif
       // seen from close by she is old: metal that has run, and been polished, and run again
@@ -174,7 +176,7 @@ export const bodyMat = (kind) => lit({
         float dim = mix(0.30, 1.0, full1); h = max(h, smoothstep(0.1, 0.5, air)*(0.9 + 0.5*uHush)*(0.55 + 0.45*lit(vAt))*(1.0 - 0.45*uFew));
         if(m < 0.5){ al = mix(vec3(0.90, 0.86, 0.82), vec3(1.0, 0.70, 0.32), gold)*(0.90 + 0.2*fract(vI.x*5.0)); al *= mix(vec3(0.62, 0.74, 1.0), vec3(1.0), full1)*dim; metal = mix(0.6, 1.0, gold); gloss = 0.65; vec3 rooms = floors > 0.0 ? em*mix(0.42, 1.0, uClose)*(1.0 - 0.78*uNight) : vec3(0.0); // whoever keeps them in tune lives in their walls
           al *= 1.0 - 0.20*seam(y, 6.0, mix(0.35, 0.10, uClose)); float wy = fwidth(y), wx = fwidth(px)*r/sqrt(max(1.0 - px*px, 0.02)); ${ONCE('uClose > 0.0')} { float round = asin(clamp(px, -0.99, 0.99))*r; al *= 1.0 - uClose*(0.16*seamed(y, 1.0, 0.035, wy) + 0.10*seamed(round + floor(y)*0.37, 0.9, 0.03, wx) + 0.55*smoothstep(0.30, 0.38, fract(y/6.0)*6.0)*smoothstep(0.66, 0.58, fract(y/6.0)*6.0)*seamed(round, 0.42, 0.18, wx)); } // courses of plates, and over every sixth a row of windows
-          em += rooms + al*lamp*(1.4*exp(-y/(0.12*H + 1.0))*(0.15 + 0.85*smoothstep(0.0, 0.4, air)) + (0.20 + 0.18*breath)*full1*mix(1.0, 0.45*ready, uNight) + 0.30*exp(-(H - y)/3.0)*ready)*h + lamp*edge*1.5*h; shut = 1.0 - 0.65*smoothstep(0.60, 1.0, abs(px)); }
+          em += lamp*0.30*floors*(1.0 - uClose)*seam(y - 1.0, 7.5, 0.5)*step(0.35, hash(vec2(vI.x*91.0, floor(y/7.5))))*h /* a gallery every hundred and fifty meters */ + rooms + al*lamp*(1.4*exp(-y/(0.12*H + 1.0))*(0.15 + 0.85*smoothstep(0.0, 0.4, air)) + (0.20 + 0.18*breath)*full1*mix(1.0, 0.45*ready, uNight) + 0.30*exp(-(H - y)/3.0)*ready)*h + lamp*edge*1.5*h; shut = 1.0 - 0.65*smoothstep(0.60, 1.0, abs(px)); }
         else if(m > 6.5) em = lamp*1.7*breath*h*(1.0 - 0.75*uNight); else { al *= mix(0.35, 1.0, ready); em = al*lamp*0.42*ready*h; }
         if(age >= 0.0) em += (m > 6.5 ? 5.0 : 0.8)*lamp*exp(-age*2.6)*(0.3 + 0.7*y/H);
       #endif
@@ -197,7 +199,7 @@ export const bodyMat = (kind) => lit({
 })
 /** her lamps: one point of light each, never smaller than one can see */
 export const lampMat = () => new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending,
-  vertexShader: `attribute float k; varying float vK; varying vec3 vC; ${COMMON} void main(){ vec4 v = modelViewMatrix*vec4(position, 1.0); vC = vec3(1.0, 0.92, 0.78); float px = uPx*0.9/-v.z, size = max(px, 1.7); gl_PointSize = size; vK = k*(0.86 + 0.14*sin(uT*1.7 + position.x*3.0 + position.z*5.0))*house(position.xz)*min(1.0, px*px/(size*size) + 0.35)*(1.0 - 0.4*morning((modelMatrix*vec4(position, 1.0)).xyz)); v.xyz *= 0.996; gl_Position = projectionMatrix*v; }`,
+  vertexShader: `attribute float k; varying float vK; varying vec3 vC; ${COMMON} void main(){ vec4 v = modelViewMatrix*vec4(position, 1.0); vC = vec3(1.0, 0.92, 0.78); float px = uPx*0.9/-v.z, size = max(px, mix(1.25, 1.7, uClose)); gl_PointSize = size; vK = k*(0.86 + 0.14*sin(uT*1.7 + position.x*3.0 + position.z*5.0))*house(position.xz)*min(1.0, px*px/(size*size) + 0.35)*(1.0 - 0.4*morning((modelMatrix*vec4(position, 1.0)).xyz)); v.xyz *= 0.996; gl_Position = projectionMatrix*v; }`,
   fragmentShader: 'varying float vK; varying vec3 vC; void main(){ vec2 q = gl_PointCoord - 0.5; gl_FragColor = vec4(vC*vK*exp(-dot(q, q)*9.0), 1.0); }' })
 
 // ---------------------------------------------------------------- the floor: the ring of ice she lies in (../her/ring.js), in this ship's light. It is a grey blue of the middle, so that what is painted on the cells is read before it and the lane astern of her is black against it
