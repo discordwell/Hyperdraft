@@ -11,9 +11,6 @@ const faint = (share: number): string => `color-mix(in srgb, ${p.ink} ${share}%,
 const PHONE = `[data-form="phone"]`;
 
 const CSS = `
-[data-lore-tabs] { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 12px; background: ${p.paper}; }
-[data-lore-tabs] > button { padding: 4px 18px; font-size: 18px; }
-[data-lore-tabs] > button[aria-selected="true"] { background: ${p.ink} !important; color: ${p.paper} !important; }
 [data-lore-group] { margin: 0 0 16px; }
 [data-lore="signs"] > [role="tabpanel"] { display: flex; flex-wrap: wrap; column-gap: 36px; }
 [data-lore-group] > h3, [data-lore-brings] { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
@@ -27,7 +24,7 @@ const CSS = `
 [data-lore-cell="card"] { width: 126px; }
 [data-lore-cell="keepsake"] { width: 126px; }
 [data-lore-mark] { display: inline-grid; place-items: center; box-sizing: border-box; padding: 0 10px; border-radius: 14px; background: ${p.ink}; color: ${p.paper}; }
-[data-lore-mark]:has(img) { padding: 0 2px; }
+[data-lore-mark="stop"] { padding: 0 2px; }
 [data-lore-shade] { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: ${p.ink}; }
 [data-lore-water] { display: block; box-sizing: border-box; width: 100%; padding: 4px; border: 3px solid ${p.ink}; border-radius: 14px; overflow: hidden; }
 [data-lore-cell="foe"] [data-lore-water] { height: 128px; }
@@ -75,8 +72,6 @@ const CSS = `
 [data-lore-comes] img { width: 52px !important; height: 34px !important; }
 [data-lore-more] { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 4px; font-size: 16px; }
 
-${PHONE} [data-lore-tabs] { gap: 6px; padding-bottom: 8px; }
-${PHONE} [data-lore-tabs] > button { padding: 2px 13px; font-size: 15px; }
 ${PHONE} [data-lore-cell] { font-size: 13px; padding: 4px 2px; }
 ${PHONE} [data-lore-cell="sign"] { width: 82px; }
 ${PHONE} [data-lore-cell="foe"] { width: 150px; }

@@ -175,6 +175,20 @@ export const packRules = (g: Game): readonly MechRule[] => [
 ];
 
 /** The rules of a fight and of what lies between fights, one a line, in the order a player meets them. */
+/** What only a foe does, or is, by the rule that says it. */
+const OF_FOES: readonly string[] = ["call", "beckon", "gape", "rake", "tail", "swallow", "threads", "shell", "dark"];
+/** Those of them that no foe of the game does now: they are no rule of its, no word and no sign (content/terms.ts, 2026-12-23). */
+export function idleRules(game: Game): ReadonlySet<string> {
+  const done = new Set(
+    Object.values(game.content.enemies).flatMap((d) => {
+      const f = foeOf(game, d.id);
+      const has = [...(f?.dark === true ? ["dark"] : []), ...(f?.threads === undefined ? [] : ["threads"]), ...(f?.shell === undefined ? [] : ["shell"])];
+      return [...has, ...d.pattern.actions.flatMap((a) => opsIn(a.effect)).flatMap((op): readonly string[] => (op.op === "attack" ? (op.flags ?? []) : op.op === "mech" ? [op.ev] : op.op === "summon" ? ["call"] : [op.op]))];
+    }),
+  );
+  return new Set(OF_FOES.filter((r) => !done.has(r)));
+}
+
 export function fallRules(t: FallTuning): readonly MechRule[] {
   const [first = 0, ...further] = t.through;
   return [
