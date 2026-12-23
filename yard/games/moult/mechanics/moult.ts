@@ -776,7 +776,7 @@ const mechanic: Mechanic<Fight & Json> = {
       return [
         ...(s.busy.includes(foe) ? [{ id: "busy", name: "Eating", says: "It is eating and makes no move this turn. A moult calls it off." }] : []),
         ...(cast === null ? [] : [{ id: "shutIn", name: "Shut in", says: `It hits the cast it is shut in until the cast breaks.${cast.open ? "" : " Nothing hits it."}`, n: cast.hp }]),
-        ...(s.front?.foe === foe ? [{ id: "front", name: "Held in front", says: s.front.both ? "This turn the others hit it, and it hits them." : "This turn the others hit it and not you." }] : []),
+        ...(s.front?.foe === foe ? [{ id: "inFront", name: "Held in front", says: s.front.both ? "This turn the others hit it, and it hits them." : "This turn the others hit it and not you." }] : []),
         ...(s.turned.some((t) => t.foe === foe) ? [{ id: "turned", name: "Between its own legs", says: "This turn its hits land on itself." }] : []),
       ];
     },

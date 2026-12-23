@@ -15,7 +15,7 @@ const { glyphs } = await import("../client/glyphs.tsx");
 const MECH = join(dirname(fileURLToPath(import.meta.url)), "../mechanics");
 
 /** What any foe can have on it: every one's, and what her cards do to it. The sheet leaves them out. */
-const COMMON = new Set(["smells_moult", "drags", "busy", "shutIn", "front", "inFront", "turned"]);
+const COMMON = new Set(["smells_moult", "drags", "busy", "shutIn", "inFront", "turned"]);
 /** By foe (and "she"): each mark by its id, with the glyph it is drawn by, and whether it stands under it or over it. */
 const found = new Map();
 /** Ids and words that have no glyph of their own, and where. */

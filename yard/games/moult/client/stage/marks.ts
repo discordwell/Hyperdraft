@@ -20,7 +20,7 @@ const EGG = "M18 3.6C21 4.8 22.4 8 22.4 12S21 19.2 18 20.4C15 19.2 13.6 16 13.6 
 
 const RULES: GlyphSet = {
   // A beetle on its back, legs up.
-  topples: { svg: cut(`M6.4 13H22.6C22.4 18.6 19.4 21.6 14.4 21.6S6.6 18.6 6.4 13Z${round(3, 15, 2.2)}`) + line("M9.8 12L7.6 7.6L10.6 4.2M14.6 12V3M19.4 12L21.6 7.6L18.8 4.2"), title: "Comes in hard" },
+  topples: { svg: cut(`M13.4 10.4C18.6 10.4 22.2 12.4 22.2 15.2S18.6 20 13.4 20S4.8 18 4.8 15.2S8.2 10.4 13.4 10.4Z${round(2.8, 16.4, 2.2)}M1 21.4H23V23.2H1Z`) + line("M9.2 11.4L8.6 6.4L3.4 4.2M13.6 11V5.8L10.6 1.4M18 11.4L18.8 6.4L23 3.4", 2), title: "Comes in hard" },
   // Jaws set wide, a hair between them.
   springs: { svg: cut("M10.6 21.6L1.6 12.4L3.4 4.4L6.4 11.4L10.6 15.8ZM13.4 21.6L22.4 12.4L20.6 4.4L17.6 11.4L13.4 15.8Z") + line("M12 14V2", 1.6), title: "Trigger hairs" },
   // Three husks in a heap.
