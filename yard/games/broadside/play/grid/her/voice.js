@@ -16,9 +16,9 @@ const LEVEL = {
   sings: -2, bed: 6.7, loads: 11.1, groan: -1,
   'sails on': 9.8, 'sails into': -1.4, 'sails meets': -2, 'sails first': -3, 'lands yard': -2.6, 'lands wreck': 0.6, 'lands quiet': -4, 'lands signal': 14.6, steel: 14.6, clank: 5.5, raps: 10, 'refit cut': 2, 'refit falls': 8, 'refit seam': 12, 'refit cools': 9, enters: -7,
   laid: 14.6, taken: 16.2, dead: 10.5, turn: 2.5, pressed: 17, tick: 9, lifted: 17.6, drawn: 13.1, spent: 8.6,
-  'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 14.8, 'far taken': 6, 'far bursts': -4, counts: 5.4, 'far dries': 11.5, 'far sweeps': 15, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 2.8, 'stops hers': 13.3,
+  'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 14.8, 'far taken': 7, 'far bursts': -4, counts: 5.4, 'far dries': 11.5, 'far sweeps': 15, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 2.8, 'stops hers': 13.3,
   'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 6.6, 'leaves ship': 5.2, 'leaves torpedo': 1.2, home: 9.5, mends: 5.3,
-  aims: 8.7, trains: -2, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
+  aims: 6.7, trains: -2, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
   'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, 'held ice': -0.5, 'held blow': 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -3.9, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
   'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -3.4, board: 8.6, holds: -2.1, ram: -6, won: -2.2, slides: 4, goesOff: 4, fails: 4, lost: -6.5, 'bulkhead hers': 0, 'bulkhead his': -8, 'stalls hers': 0, 'stalls his': 0,
   'thrown hers': 5, 'thrown his': -1, 'bites hers': 3.4, 'bites his': -0.5, 'taut hers': 1.2, 'taut his': -6, 'parted hers': 3, 'parted his': 1, 'drawnIn hers': 0, 'drawnIn his': 0, beam: -2.5, setsDown: 0, creaks: -11, empties: 0, rises: 6, sinks: 4.5, clears: 4,
@@ -72,11 +72,13 @@ const beside = (light = false) => ({ light, into: gain(1, sets[0]), live: new Se
 function play(name, { at = 0, k = 1, rate = 1, p = 0, wet = 0.5, low = 0, high = 0, exact = false, onto = lies ? acts?.[act].low : acts?.[act] } = {}) {
   const all = made[name]; const t = due(Math.max(0, at), onto?.light ? 1 : pace) + 0.004; if (!on || !all || (!onto.light && t < hush)) return null
   const had = (last[name] ??= []), often = onto.light || !wet, by = exact ? 0.006 : often ? 0.09 : 0.05; let i; do i = Math.floor(r() * all.length); while (had.includes(i)); had.push(i); if (had.length > Math.min(2, all.length - 1)) had.shift()
-  const s = A.createBufferSource(), g = gain(k * level * (0.9 + 0.2 * r())); s.buffer = all[i]; s.playbackRate.value = rate * (1 + by * (2 * r() - 1)); const tilt = A.createBiquadFilter(); tilt.type = 'highshelf'; tilt.frequency.value = 350 * 3.5 ** r(); tilt.gain.value = (often ? 5 : 2.5) * (2 * r() - 1); let n = s.connect(tilt)
+  const g = gain(k * level * (0.9 + 0.2 * r())), quick = rate * (1 + by * (2 * r() - 1)), tilt = A.createBiquadFilter(); tilt.type = 'highshelf'; tilt.frequency.value = 350 * 3.5 ** r(); tilt.gain.value = (often ? 5 : 2.5) * (2 * r() - 1); let n = tilt
   for (const [type, f] of [['lowpass', low], ['highpass', high]]) if (f) { const q = A.createBiquadFilter(); q.type = type; q.frequency.value = f; q.Q.value = 0.5; n = n.connect(q) }
   n.connect(g); if (wet) g.connect(gain(wet, onto.steel)); if (p) { const q = A.createStereoPanner(); q.pan.value = clamp(p, -1, 1) * 0.6; g.connect(q); q.connect(onto.into) } else g.connect(onto.into)
-  onto.live.add(s); s.onended = () => onto.live.delete(s); s.start(t); return s
+  const s = begun(all[i], quick, tilt, t, onto.live); s.moves = !onto.light && !lies; return s
 }
+/** It begins at t. What is set ahead can be begun anew at another time, as long as it has not begun (drags) */
+function begun(buffer, rate, to, t, live) { const s = A.createBufferSource(); s.buffer = buffer; s.playbackRate.value = rate; s.connect(to); live.add(s); s.onended = () => live.delete(s); s.start(t); return Object.assign(s, { t, to }) }
 /** One of the greatest blows is near, or falls: her swing and the ice at her bow give way to it for so long, so that it does not drown in them */
 function yields(sec = 0.55) { if (!on) return; const t = due(); for (const g of acts[act].low.both) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.14, t, 0.05); g.gain.setTargetAtTime(1, due(sec), 0.3) } }
 /** Everything falls away, her engines too, and they come back only in so many seconds */
@@ -85,7 +87,8 @@ let quiet = -99, stood = false // when what is left of his end is over; she is t
 /** She has held */
 function stays() { frees(due(), 0.15); const was = level, at = 2.95; level = times(LEVEL.holds); play('groan', { k: 0.10, rate: 0.62, wet: 0.7 }); play('bears', { at: 0.3, k: 0.5, rate: 0.9, wet: 0.35 }); play('shut', { at, k: 0.42, rate: 0.5, low: 1600, wet: 1.1 }); play('buckles', { at: at + 0.03, k: 0.2, rate: 0.55, wet: 0.9 }); play('bolt', { at: at + 0.02, k: 0.42, rate: 0.5, wet: 0.8 }); play('groan', { at: at + 0.05, k: 0.12, rate: 0.56, low: 900, wet: 0.8 }); play('creak', { at: at + 0.5, k: 0.12, rate: 0.8, p: 0.3, wet: 0.9 }); play('creak', { at: at + 1.15, k: 0.06, rate: 0.6, p: -0.3, wet: 0.9 }); level = was }
 /** What must be heard through a blow does not grow louder than it: what the turn plays steps back for it, to k, from now on and for so long, unless something else strikes her before that (blow). It is played `onto: over`, beside all that */
-function dips(k, sec, soon = 0.025) { if (!on) return; const t = Math.max(now(), due() - 0.05); dip = [t, due(sec)]; stage.gain.cancelScheduledValues(t); stage.gain.setTargetAtTime(k, t, soon); stage.gain.setTargetAtTime(1, dip[1], 0.25) }
+function dips(k, sec, soon = 0.025) { if (on) lowers(Math.max(now(), due() - 0.05), due(sec), k, soon) }
+function lowers(t, to, k, soon) { dip = [t, to, k, soon]; stage.gain.cancelScheduledValues(t); stage.gain.setTargetAtTime(k, t, soon); stage.gain.setTargetAtTime(1, to, 0.25) }
 function frees(t = due(), sec = 0.01) { if (!on || t < dip[0] || t > dip[1] + 1) return; dip = [-9, -9]; stage.gain.cancelScheduledValues(t); stage.gain.setTargetAtTime(1, t, sec) }
 let dip = [-9, -9], stalled = -9, ended = -9 // ended: when The Other One began to go
 /** So many seconds after the break of the last of them all there is nothing for a second, not even her; what was left of him does not come back with her */
@@ -180,8 +183,8 @@ export const voice = {
     const n = Math.max(3, Math.round(sec * 1.15)); later(n, (i) => { const u = i / (n - 1), mid = 1 - Math.abs(u - 0.5) * 0.9; play(i % 2 ? 'moan' : 'groan', { at: sec * (0.07 + 0.50 * u) + 0.12 * r(), k: 0.34 * mid, rate: (i % 2 ? 0.86 : 0.92) - 0.10 * u, p: a + (b - a) * u, wet: 0.7 }) })
     play('shut', { at: sec * 0.97, k: 0.24, rate: 0.5, low: 600, wet: 1.2 }); let at = sec * 1.02; later(3, (i) => { play('creak', { at, k: 0.13 / (1 + i), rate: 0.8 - 0.08 * i, p: r() * 1.4 - 0.7, wet: 0.9 }); at += 0.24 + 0.22 * i + 0.15 * r() })
   },
-  /** The barrels are drawn in and slam out, and then there is a breath in which nothing is heard. ps: where each pair stands, sec: until the first of them goes off. The picture has them out at 0.58 of that (ship.js) */
-  aims(ps, sec) { const rate = clamp(0.62 / (sec * 0.5), 0.8, 2); ps.forEach((p, i) => { const k = 1 / (1 + 0.5 * i); play('slide', { at: 0.02 * i, k: 0.12 * k, rate, p, wet: 0.2 }); play('shut', { at: sec * 0.57 + 0.022 * i, k: 0.22 * k, rate: 1 - 0.07 * i, p, wet: 0.2 }); play('bolt', { at: sec * 0.57 + 0.022 * i, k: 0.10 * k, rate: 0.8, p, wet: 0.2 }) }) },
+  /** The barrels are drawn in and slam out, and then there is a breath in which nothing is heard. ps: where each pair stands, sec: until the first of them goes off. The picture has them out at 0.58 of that (ship.js). round: those of them that still have to come round, in `turns` seconds, one every `step`: that is heard as they do when Fire is ordered (trains), but the slam is their stop */
+  aims(ps, sec, round = [], turns = 0.4, step = 0.1) { round.forEach((p, i) => play('slews', { at: step * i, k: 0.1 / Math.sqrt(Math.min(3, round.length)), rate: 0.42 / turns, high: 120, p, wet: 0.3 })); const rate = clamp(0.62 / (sec * 0.5), 0.8, 2); ps.forEach((p, i) => { const k = 1 / (1 + 0.5 * i); play('slide', { at: 0.02 * i, k: 0.12 * k, rate, p, wet: 0.2 }); play('shut', { at: sec * 0.57 + 0.022 * i, k: 0.22 * k, rate: 1 - 0.07 * i, p, wet: 0.2 }); play('bolt', { at: sec * 0.57 + 0.022 * i, k: 0.10 * k, rate: 0.8, p, wet: 0.2 }) }) },
   /** One gun of hers. nth of `of` bays that go off together, from the first; again: another barrel of the same bay. One gun is one blow. A side is all of her going off bay after bay, heavier each time, and she gives way to it */
   gun(p, nth = 0, of = 1, again = false) {
     if (!on) return; const deep = of > 1 ? nth / (of - 1) : 0.5; if (again) return void play('gun', { k: 0.20, rate: 0.80 - 0.08 * deep, p, low: 700, wet: 0.6 })
@@ -273,8 +276,13 @@ export const voice = {
   clears(n = 1) { const m = Math.min(n, 6); if (!n) return; later(m, (i) => play('lower', { at: 0.04 * i, k: 0.09 * 0.86 ** i, rate: 1.05 - 0.04 * i, p: 0.5 * (m > 1 ? 2 * i / (m - 1) - 1 : 0), wet: 0.1, onto: lifts })); play('hatch', { at: 0.2 + 0.04 * n, k: 0.2, rate: 0.8, wet: 0.3, onto: lifts }) },
   /** A press brings every lift to where it goes, at once: what is still heard of them ends with it, and what has not begun does not begin */
   rests() { if (!lifts?.live.size) return; const t = now(), { into, live } = lifts; lifts = beside(true); into.gain.setTargetAtTime(0, t, 0.012); for (const s of live) s.stop(t + 0.05) },
-  /** The clock of the picture drags for so many seconds, from now on (seen) */
-  drags(sec) { if (A) dragged = due(sec) },
+  /** The clock of the picture drags for so many seconds, from now on (seen). What was set ahead before this and has not begun yet is seen later too, so it is heard later: two guns slammed out 0.27 s before one saw it, because a torpedo had struck meanwhile (a turn of 2026-12-23) */
+  drags(sec) {
+    if (!A) return; const t = due(), had = (dragged - t) * pace, was = (at) => (had <= 0 ? at : at < had ? at * DRAG : at - (1 - DRAG) * had), moved = (then) => t + seen(was((then - t) * pace)) / pace
+    dragged = due(sec); if (moved(t + 1) < t + 1.004) return
+    for (const { live } of [...acts, over]) for (const s of [...live]) if (s.moves && s.t > t + 0.02) { live.delete(s); s.onended = null; s.stop(); s.disconnect(); begun(s.buffer, s.playbackRate.value, s.to, moved(s.t), live).moves = true }
+    if (dip[0] > t + 0.02) { const [from, to, k, soon] = dip; stage.gain.cancelScheduledValues(from); lowers(moved(from), moved(to), k, soon) }
+  },
   /** How much quicker than by the clock on the wall the picture of a turn goes, from now on (due) */
   paces(k = 1) { pace = k },
   /** Two bows touch in so many seconds: what still sounds of the turn is over, her engines are gone, and nothing begins any more. Then `ram`, and what it leaves in the steel is all one hears */
@@ -373,7 +381,7 @@ const FAR = {
   blunt: [['stopped', { k: 0.12, rate: 0.7, high: 200 }], ['torpedo', { at: 0.03, k: 0.06, low: 700, high: 110 }]], blown: [['torpedo', { k: 0.26, rate: 0.9, low: 1500, high: 60 }], ['torn', { at: 0.12, k: 0.09, rate: 0.9, high: 250 }], ['loose', { at: 0.4, k: 0.05, high: 400 }]],
   lost: [['inside', { k: 0.12, rate: 1.05, low: 1600, high: 110 }], ['torn', { at: 0.06, k: 0.06, rate: 1.3, high: 350 }], ['loose', { at: 0.25, k: 0.04, high: 500 }]], breaks: [['torn', { k: 0.05, rate: 1.7, high: 400 }], ['loose', { at: 0.05, k: 0.03, rate: 1.4, high: 600 }]],
   // a ship of his that is hers now, in the seconds of the picture (../pieces/boats.js, home): a lock closes on it, its engines catch, and it goes
-  taken: [['shut', { at: 0.12, k: 0.12, rate: 1.3, high: 240 }], ['bolt', { at: 0.5, k: 0.1, rate: 0.95, high: 200 }], ['bolt', { at: 0.59, k: 0.13, rate: 0.8, high: 160 }], ['catches', { at: 0.62, k: 0.11, rate: 1.45, high: 130 }], ['catches', { at: 0.76, k: 0.15, rate: 1.65, high: 130 }], ['pushed', { at: 0.86, k: 0.09, rate: 1.5, low: 1200, high: 180 }]],
+  taken: [['shut', { at: 0.12, k: 0.09, rate: 1.3, high: 240 }], ['bolt', { at: 0.5, k: 0.15, rate: 1.05, high: 240 }], ['bolt', { at: 0.59, k: 0.2, rate: 0.88, high: 200 }], ['catches', { at: 0.62, k: 0.11, rate: 1.45, high: 130 }], ['catches', { at: 0.76, k: 0.15, rate: 1.65, high: 130 }], ['pushed', { at: 0.86, k: 0.09, rate: 1.5, low: 1200, high: 180 }]],
   bursts: [['split', { k: 0.34, rate: 1.25, low: 3200 }], ['inside', { at: 0.01, k: 0.34, rate: 1.15 }], ['torn', { at: 0.06, k: 0.22, rate: 1.45, high: 250 }], ['loose', { at: 0.22, k: 0.13, rate: 1.25, high: 400 }]],
 }
 /** something lands on her. through: how many marks go with it, 0 if it is stopped */
