@@ -42,14 +42,15 @@ function strip({ dye, lit, deep, pressed, seed }: Skin, w: number, h: number, k:
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="s"><stop offset="0" stop-color="${deep}"/><stop offset=".1" stop-color="${deep}"/><stop offset=".2" stop-color="${lit}"/><stop offset=".55" stop-color="${dye}"/><stop offset=".9" stop-color="${dye}"/><stop offset="1" stop-color="${deep}"/></linearGradient><filter id="g" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="${at(0.3 / k)} ${at(0.5 / k)}" numOctaves="3" seed="${seed}"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .05  0 0 0 0 0  0 0 0 -2.6 1.5"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><path d="${cut(0)}" fill="url(#s)"/><path d="${cut(0)}" filter="url(#g)" opacity=".34"/><path d="${cut(0)}" fill="none" stroke="${INK.iron}" stroke-width="${at(1.7 * k)}" stroke-linejoin="round"/><path d="${cut(5 * k)}" fill="none" stroke="${pressed}" stroke-width="${at(1 * k)}" opacity=".62"/><g fill="none" stroke-linecap="round">${stitches}</g></svg>`;
 }
 
-/** What is pressed into each: two cards, a sheet folded in three, a question, a key. */
+/** What is pressed into each, C its colour: a book shut with two clasps, a tree on its ground, a question, a key. */
 const MARKS: Readonly<Record<Tab, string>> = {
-  deck: "M8 2H20.6V18.2H18.6V4H8ZM3.4 5.8H16.6V22H3.4Z",
-  map: "M2 5L8 2.4V19L2 21.6ZM9.4 2.4L14.6 5V21.6L9.4 19ZM16 5L22 2.4V19L16 21.6Z",
-  rules: "M6.6 8.6C6.6 4.6 9 2 12.4 2C15.8 2 18 4.2 18 7.4C18 11 14 11.6 13.6 15.4H10.4C10.4 10.6 14.4 10.6 14.4 7.6C14.4 6 13.6 5 12.2 5C10.6 5 9.8 6.2 9.8 8.6ZM12 17.6L14.4 20L12 22.4L9.6 20Z",
-  settings: "M7 7.2A4.8 4.8 0 1 1 6.99 7.2ZM7 10A2 2 0 1 0 7.01 10ZM11 10.6H22.4V17.4H19.6V13.4H17.8V16.2H15V13.4H11Z",
+  deck: `<path d="M2.4 3L4.6 2.2V21.8L2.4 21ZM5.8 2.2H19.4V5H15.4V8.8H19.4V15.2H15.4V19H19.4V21.8H5.8ZM10.4 7.4L13.8 12L10.4 16.6L7 12ZM10.4 9.9L8.9 12L10.4 14.1L11.9 12ZM16.4 6H22.4V7.8H16.4ZM16.4 16.2H22.4V18H16.4Z"/>`,
+  map: `<path d="M12 21.6V8M12 17.4C9.4 16.4 6.6 14.8 5 11M12 15C14.6 14.4 17.2 13.4 18.8 10.6" fill="none" stroke="C" stroke-width="2.1" stroke-linecap="round"/><path d="M2.6 21C6 19.8 9 20.2 12 20.2C15 20.2 18 19.8 21.4 21V23H2.6Z"/><circle cx="12" cy="4.9" r="3.9"/><circle cx="4.7" cy="9.3" r="3.5"/><circle cx="19.2" cy="8.8" r="3.5"/>`,
+  rules: `<path d="M6.6 8.6C6.6 4.6 9 2 12.4 2C15.8 2 18 4.2 18 7.4C18 11 14 11.6 13.6 15.4H10.4C10.4 10.6 14.4 10.6 14.4 7.6C14.4 6 13.6 5 12.2 5C10.6 5 9.8 6.2 9.8 8.6ZM12 17.6L14.4 20L12 22.4L9.6 20Z"/>`,
+  settings: `<path d="M7 7.2A4.8 4.8 0 1 1 6.99 7.2ZM7 10A2 2 0 1 0 7.01 10ZM11 10.6H22.4V17.4H19.6V13.4H17.8V16.2H15V13.4H11Z"/>`,
 };
-const mark = ({ mark, pressed }: Skin, d: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${d}" transform="translate(.7 .9)" fill="${pressed}" opacity=".75" fill-rule="evenodd"/><path d="${d}" fill="${mark}" fill-rule="evenodd"/></svg>`;
+const inked = (d: string, colour: string): string => `fill="${colour}" fill-rule="evenodd">${d.replaceAll('"C"', `"${colour}"`)}</g>`;
+const mark = ({ mark, pressed }: Skin, d: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="translate(.6 .8)" opacity=".75" ${inked(d, pressed)}<g ${inked(d, mark)}</svg>`;
 
 const url = (svg: string): string => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 export const stripOf = (tab: Tab, w: number, h: number, k: number): string => url(strip(SKINS[tab], w, h, k));

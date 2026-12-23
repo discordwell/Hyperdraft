@@ -50,11 +50,11 @@ export const EDGES_CSS = `
 .m-badges > .m-thing > b { right: -2%; bottom: -4%; font-size: ${k(17)}; line-height: 1.15; }
 
 ${all()} { position: absolute; right: calc(var(--at, 0px) + ${k(IN)}); min-width: 0; min-height: 0; box-sizing: border-box; padding: 0 ${k(5)} 0 ${k(SEWN + 2)}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: ${k(4)}; border: none !important; box-shadow: none !important; translate: none; font-family: var(--font-display); font-weight: 600; line-height: 1; text-transform: none; transition: right .12s ease-out, padding .12s ease-out; }
-${all("::before")} { content: ""; flex: none; width: ${k(27)}; height: ${k(27)}; background: var(--mark) 50% / contain no-repeat; }
+${all("::before")} { content: ""; flex: none; width: ${k(27)}; height: ${k(27)}; background: var(--mark) 50% / contain no-repeat; } ${on("deck", "::before")}, ${on("map", "::before")} { width: ${k(40)}; height: ${k(40)}; }
 ${all(":hover")} { filter: brightness(1.13); }
 ${all(":hover:not(:focus-visible)")} { outline: none; }
 ${all(":focus-visible")} { outline: 3px solid ${INK.iron}; outline-offset: 1px; }
-${TABS.map((t) => `${on(t)} { --mark: ${markOf(t)}; top: var(--f-top-${t}); width: calc(var(--f-w-${t}) + ${k(SEWN)}); height: var(--f-h-${t}) !important; color: ${SKINS[t].mark}; } ${[on(t), on(t, ":hover"), on(t, ":active")].join(", ")} { background: ${stripOf(t, { deck: 64, map: 58, rules: 57, settings: 69 }[t] + SEWN, { deck: 118, map: 104, rules: 78, settings: 72 }[t], 1)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
+${TABS.map((t) => `${on(t)} { --mark: ${markOf(t)}; top: var(--f-top-${t}); width: calc(var(--f-w-${t}) + ${k(SEWN)}); height: var(--f-h-${t}) !important; color: ${SKINS[t].mark}; } ${[on(t), on(t, ":hover"), on(t, ":active")].join(", ")} { background: ${stripOf(t, { deck: 66, map: 60, rules: 57, settings: 69 }[t] + SEWN, { deck: 126, map: 112, rules: 78, settings: 72 }[t], 1)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
 ${TABS.map((t) => open(t)).join(", ")} { right: var(--at, 0px); padding-right: ${k(5 + IN / 2)}; }
 ${TABS.map((t) => `${open(t)} { width: calc(var(--f-w-${t}) + ${k(SEWN + IN)}); }`).join(" ")}
 [data-region="run-bar"] > [data-control="map"][aria-pressed="true"] { cursor: default; filter: none; }
@@ -75,7 +75,7 @@ ${LAST} { position: static !important; display: block; }
 ${phone(all())} { right: calc(var(--at, 0px) + ${IN_PHONE}px); padding: 0 3px 0 ${SEWN_PHONE}px; gap: 2px; }
 ${TABS.map((t) => `${phone(on(t))} { width: calc(var(--f-w-${t}) + ${SEWN_PHONE}px); } ${[phone(on(t)), phone(on(t, ":hover")), phone(on(t, ":active"))].join(", ")} { background: ${stripOf(t, { deck: 45, map: 43, rules: 41, settings: 43 }[t] + SEWN_PHONE, { deck: 78, map: 68, rules: 50, settings: 44 }[t], 0.72)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
 ${TABS.map((t) => `${phone(open(t))} { right: var(--at, 0px); width: calc(var(--f-w-${t}) + ${SEWN_PHONE + IN_PHONE}px); }`).join(" ")}
-${phone(all("::before"))} { width: 22px; height: 22px; }
+${phone(all("::before"))} { width: 24px; height: 24px; } ${phone(on("deck", "::before"))}, ${phone(on("map", "::before"))} { width: 28px; height: 28px; }
 ${phone(on("rules", "::after"))}, ${phone(on("settings", "::after"))} { content: none; }
 ${phone(on("rules"))}, ${phone(on("settings"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; }
 ${P} [data-region="run-bar"] > .m-tab b { font-size: 20px; } ${P} [data-region="run-bar"] > .m-tab span { font-size: 16px; }

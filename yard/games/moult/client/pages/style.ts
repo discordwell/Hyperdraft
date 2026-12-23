@@ -133,6 +133,9 @@ const MAP = `
 .m-tree { position: absolute; left: 0; top: 0; overflow: visible; }
 .m-tree path { transition: stroke .14s; }
 .m-tree [data-as="off"] { opacity: .34; }
+/* What she cannot come to any more is not painted: a sign and a line in ink, or on the blue of Hasp in chalk. */
+.m-map { --gone: ${INK.iron}; } .m-map[data-on="blue"] { --gone: ${INK.flake}; }
+.m-tree [data-as="gone"] { stroke: var(--gone); opacity: .3; }
 /* The first time an act is seen its map grows from the foot up: a road, then the stop it comes to. */
 @keyframes m-road { from { stroke-dasharray: 1 2; stroke-dashoffset: 1; } to { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }
 @keyframes m-comes { from { opacity: 0; } }
@@ -159,7 +162,8 @@ const MAP = `
 .m-map [data-stop-kind="hard"] i, .m-map [data-kind="hard"] i { --ink: ${INK.flake}; --on: ${INK.umber}; }
 .m-stop[data-stop-kind="hard"] i { width: calc(46 * var(--u)); height: calc(46 * var(--u)); }
 .m-stop[data-off] i { opacity: .42; }
-.m-stop[data-stop-been="passed"] i { opacity: .3; }
+.m-map .m-stop[data-gone] i { --on: transparent; --ink: var(--gone); border-color: transparent; opacity: .42; }
+.m-stop[data-gone] [data-sign="paint"] { display: none; } .m-stop[data-gone] [data-sign="ink"] { display: inline; }
 /* Been there: painted, its ground blue in a ring of gold. */
 .m-map .m-stop[data-stop-been="taken"] i { --on: ${INK.lobster}; opacity: 1; box-shadow: inset 0 0 0 calc(2 * var(--u)) ${INK.horn}; }
 .m-stop[aria-current] i { width: calc(48 * var(--u)); height: calc(48 * var(--u)); outline: calc(2 * var(--u)) solid ${INK.iron}; outline-offset: calc(3 * var(--u)); }

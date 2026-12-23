@@ -14,8 +14,8 @@ export type Frame = { readonly phone: boolean; /** A pixel of the drawing in px 
 /** What the book's edge takes of a phone. */
 export const PHONE_EDGE = PHONE.edge;
 
-/** Deck and map are large and high, where one goes often; the rules and the settings small and at the foot. */
-const TABS: Readonly<Record<Tab, Cut>> = { deck: { top: 72, w: 64, h: 118 }, map: { top: 202, w: 58, h: 104 }, rules: { top: 752, w: 57, h: 78 }, settings: { top: 840, w: 69, h: 72 } };
+/** Deck and map are large and high, where one goes often; the rules and the settings small and low, and clear of the corner, where a page has its way on and the fight its End turn. */
+const TABS: Readonly<Record<Tab, Cut>> = { deck: { top: 72, w: 66, h: 126 }, map: { top: 210, w: 60, h: 112 }, rules: { top: 664, w: 57, h: 78 }, settings: { top: 752, w: 69, h: 72 } };
 /** On a phone the corner under them is the right thumb's: End turn stands there, and the way on. */
 const THUMB = 116, TAP = 44;
 function phoneTabs(h: number): Frame["tabs"] {

@@ -164,17 +164,17 @@ export function Chart({ map, act, relics, open, room, to = null, live = false }:
   const boughs = map.paths.map(([a, b]): Bough => {
     const been = taken.includes(a) && taken[taken.indexOf(a) + 1] === b, here = a === map.at || ahead.has(a);
     const on = ahead.has(b) && here && lit.has(b) && (lit.has(a) || a === map.at);
-    return { id: `${a}>${b}`, from: spots.get(a)!, to: spots.get(b)!, as: been ? "been" : !on ? "off" : plain ? "ahead" : a === pointed ? "on" : "lit", up: map.stops.find((s) => s.id === b)!.row / map.rows };
+    return { id: `${a}>${b}`, from: spots.get(a)!, to: spots.get(b)!, as: been ? "been" : !ahead.has(b) || !here ? "gone" : !on ? "off" : plain ? "ahead" : a === pointed ? "on" : "lit", up: map.stops.find((s) => s.id === b)!.row / map.rows };
   });
   const mid = middleOf(room), root = { x: mid, y: room.h - 84 * u };
   const land = LANDS[act]!, streets = act === 2 && !phone, under = spots.get(last.id)!.y + 15 * u;
   // On a phone the first roads come in at the left; else they part at the foot of it all.
-  const first = map.stops.filter((s) => s.row === 0).map((s): Bough => ({ id: `root>${s.id}`, from: phone ? { x: 17, y: spots.get(s.id)!.y } : root, to: spots.get(s.id)!, as: taken[0] === s.id ? "been" : !ahead.has(s.id) || !lit.has(s.id) ? "off" : plain ? "ahead" : "lit", up: 0, by: 0.94 }));
+  const first = map.stops.filter((s) => s.row === 0).map((s): Bough => ({ id: `root>${s.id}`, from: phone ? { x: 17, y: spots.get(s.id)!.y } : root, to: spots.get(s.id)!, as: taken[0] === s.id ? "been" : !ahead.has(s.id) ? "gone" : !lit.has(s.id) ? "off" : plain ? "ahead" : "lit", up: 0, by: 0.94 }));
   // In Hasp the last streets come together in one under the boss, and one flight goes up from it.
   const top = boughs.filter((b) => streets && b.id.endsWith(`>${last.id}`)), way = [...ORDER].reverse().find((as) => top.some((b) => b.as === as));
   const roads = [...first, ...boughs.map((b) => (top.includes(b) ? { ...b, to: { x: b.to.x, y: under }, by: 0.06 } : b)), ...(way === undefined ? [] : [{ id: "top", from: { x: mid, y: under }, to: { x: mid, y: under - 17 * u }, as: way, up: 1 }])];
   return (
-    <div className="m-map" data-region="map" data-form={phone ? "phone" : "desk"} data-grows={growing ? "" : undefined} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px` }} onPointerMove={point} onPointerLeave={() => setOver(null)}>
+    <div className="m-map" data-region="map" data-on={fieldIn(act)} data-form={phone ? "phone" : "desk"} data-grows={growing ? "" : undefined} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px` }} onPointerMove={point} onPointerLeave={() => setOver(null)}>
       <Ground act={act} {...rectOf(room)} u={u} lying={phone} />
       <land.Roads roads={roads} u={phone ? 0.62 : u} w={room.w} h={room.h} lying={phone} />
       <Boss stop={last} at={spots.get(last.id)!} act={act} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
@@ -269,7 +269,7 @@ function Stop({ stop: s, relics, word, at, actionKey, next, up, here, marked: ma
   const tip = useTip(wordsOf(s, word, relics, act, met, on));
   const open = actionKey !== undefined;
   const attrs = {
-    "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (next ? "next" : "ahead"), "data-off": off ? "" : undefined, "data-mark": mark ? "" : undefined,
+    "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (next ? "next" : "ahead"), "data-off": off ? "" : undefined, "data-gone": off && !plan && !here ? "" : undefined, "data-mark": mark ? "" : undefined,
     ...(here ? { "aria-current": "location" as const } : {}),
   };
   const place: CSSProperties = { left: at.x, top: at.y, ["--up" as string]: up };
