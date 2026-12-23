@@ -87,4 +87,12 @@ export const CARD_CSS = `
 /* What an upgrade changes in the words is heavier, and lemon on the dark part, with no ground of its own: the letters stand too close for one. */
 .card-text .card-new { font-weight: ${WORDS_HEAVY.fresh}; color: var(--game-ink-lemon); background: none; box-shadow: none; }
 [data-ticket] :is([data-side="1"], [data-side="one"]) .card-new { color: inherit; text-decoration: underline; text-decoration-thickness: .12em; text-underline-offset: .12em; }
+/* In its place (the shed): what it was washed out, an arrow, and what it is now, a number in the cut letters: lemon on the dark part, on a patch of lemon on the stub. */
+.card-text .card-was { color: var(--game-ink-wash); opacity: .72; }
+.card-text .card-to { color: var(--game-ink-lemon); font-size: .8em; margin: 0 .16em; vertical-align: .06em; }
+.card-text [data-change="number"] .card-new { font-family: ${FAMILY.cut}; font-weight: 800; font-size: 1.36em; line-height: .8; }
+[data-ticket] :is([data-side="1"], [data-side="one"]) :is(.card-was, .card-to) { color: ${DEEP}; opacity: .62; }
+[data-ticket] :is([data-side="1"], [data-side="one"]) [data-change] .card-new { background: var(--game-ink-lemon); text-decoration: none; border-radius: .16em; padding: 0 .16em; margin: 0 -.05em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.card-was.card-cost { opacity: .6; }
+[data-change="cost"] .card-to { color: var(--game-ink-lemon); font-size: 12px; margin: 0; }
 `;

@@ -42,9 +42,12 @@ export const FOOT = 15;
 
 /** The least size a card's words are read at, in design px: 16 on a window 1728 wide, 11 on a phone. Under it they stand only where nothing else holds them whole. */
 export const WORDS_READ = { desk: 15.5, phone: 11 } as const;
-/** The words' sizes in the order tried, on a face `h` high: a tall one, to be chosen, is read at arm's length. */
-export function wordSizes(h: number, phone: boolean): { readonly read: readonly number[]; readonly under: readonly number[] } {
-  return phone ? { read: h >= 170 ? [12, 11.5, 11] : [11.5, 11], under: [10.5, 10, 9.5, 9] } : { read: h >= 290 ? [17.5, 16.5, 15.5] : [15.5], under: [14.5, 13.5, 12.5, 11.5, 11, 10.5, 10, 9.5, 9] };
+type Sizes = { readonly read: readonly number[]; readonly under: readonly number[] };
+/** The words' sizes in the order tried, on a face `w` by `h`: a large one, to be chosen, is read at arm's length. */
+export function wordSizes(w: number, h: number, phone: boolean): Sizes {
+  if (!phone) return { read: h >= 320 ? [18, 17, 16] : h >= 290 ? [17.5, 16.5, 15.5] : [15.5], under: [14.5, 13.5, 12.5, 11.5, 11, 10.5, 10, 9.5, 9] };
+  if (w >= 190) return { read: [14.5, 14, 13.5, 13], under: [12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9] };
+  return { read: w >= 156 ? [13, 12.5, 12, 11.5, 11] : h >= 170 ? [12, 11.5, 11] : [11.5, 11], under: [10.5, 10, 9.5, 9] };
 }
 /** The share of a face its painting has before the words take the room, and the least of it: its cost and its name stand on it. */
 const PICTURE = 0.34;
@@ -53,7 +56,7 @@ const pictureLeast = (cut: Cut): number => cut.disc + 5;
 export const wordsMost = (cut: Cut, all: number, name: { readonly name: number; readonly lines: number }): number => all - Math.max(pictureLeast(cut), name.lines * name.name * NAME_LINE + 12);
 
 /** The size a ticket's words stand at, `high` tall at each: the largest that leaves the painting its share, else the largest with which they stand whole, else null. */
-export function wordsAt(high: (px: number) => number, all: number, most: number, sizes: ReturnType<typeof wordSizes>): number | null {
+export function wordsAt(high: (px: number) => number, all: number, most: number, sizes: Sizes): number | null {
   return sizes.read.find((px) => high(px) <= all * (1 - PICTURE)) ?? [sizes.read.at(-1)!, ...sizes.under].find((px) => high(px) <= most) ?? null;
 }
 
@@ -155,7 +158,7 @@ export function nameAt(holds: (px: number, lines: 1 | 2) => boolean, most: numbe
   return { name: least, lines: 2 };
 }
 /** The largest a face's name stands at, and the room it has beside its cost and its rarity's corner. */
-export const nameMost = (cut: Cut, h: number, phone: boolean): number => cut.name + (h >= 290 && !phone ? 3 : 0);
+export const nameMost = (cut: Cut, w: number, h: number, phone: boolean): number => cut.name + (phone ? (w >= 190 ? 2 : 0) : h >= 320 ? 4 : h >= 290 ? 3 : 0);
 export const nameWide = (cut: Cut, w: number, rarity: string): number => w - cut.side - cut.disc - 6 - (RIM[rarity] === undefined ? cut.side : 16);
 
 /** How many of the card stand under the one drawn, where a page has them in stacks (the deck). */
@@ -177,12 +180,15 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const burnt = face.id === "cinder";
   const inHand = props.zone === "hand" && !phone;
   const foot = inHand ? FOOT : 0;
-  const sizes = wordSizes(h, phone);
+  const sizes = wordSizes(w, h, phone);
   // Held over a foe on a phone it is as low as it can be: its cost beside its name, as on a whole one.
   const column = narrow && !(phone && h < LOW);
-  const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, h, phone);
-  const room = column ? Math.min(w, props.inSight) - (phone ? 6 : 9) : nameWide(cut, w, face.rarity);
-  const key = [face.title, face.text, face.was?.text ?? "", w, h, narrow ? props.inSight : "", foot, fonts, phone].join("|");
+  const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, w, h, phone);
+  const inPlace = face.was?.inPlace === true;
+  // A cost that is another, written in its place: the disc it had, small, and the one it has now.
+  const dearer = inPlace && face.was!.cost !== face.cost;
+  const room = column ? Math.min(w, props.inSight) - (phone ? 6 : 9) : nameWide(cut, w, face.rarity) - (dearer ? cut.disc : 0);
+  const key = [face.title, face.text, face.was?.text ?? "", inPlace ? face.was!.cost : "", w, h, narrow ? props.inSight : "", foot, fonts, phone].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);
   const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null, foot: h / 2 });
   const name = useRef<HTMLSpanElement>(null);
@@ -202,7 +208,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
       title!.style.setProperty("text-wrap", lines === 2 ? "balance" : "nowrap");
       return title!.scrollWidth <= room + 0.5 && (lines === 1 || title!.offsetHeight <= px * (NAME_LINE * lines + 0.2));
     };
-    const named = title === null ? { name: most, lines: 1 } : nameAt(holds, most, face.title.includes(" "));
+    const named = title === null ? { name: most, lines: 1 } : nameAt(holds, most, /[ -]/.test(face.title));
     let words = sizes.read.at(-1)!;
     if (!narrow) {
       const high = (px: number): number => ((el.style.fontSize = `${px}px`), el.scrollWidth <= w + 0.5 ? el.offsetHeight : Infinity);
@@ -235,6 +241,13 @@ export function TicketFace(props: CardDrawn): ReactNode {
       {face.cost}
     </span>
   );
+  const costs = !dearer ? cost : (
+    <span data-change="cost" style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+      <span className="card-was card-cost display" style={{ width: disc * 0.76, height: disc * 0.76, fontSize: disc * 0.46 }}>{face.was!.cost}</span>
+      <span className="card-to" aria-label="now">{"\u25b8"}</span>
+      {cost}
+    </span>
+  );
   const bolt = phone ? 5 : Math.max(5.5, corner * 0.88);
   const many = useContext(HowMany);
   const rarity = slots?.rarity === undefined ? <RarityCorner rarity={face.rarity} w={w} radius={0} words={!phone && !narrow} /> : slots.rarity(face);
@@ -250,7 +263,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
           <span data-shade="" aria-hidden="true" />
           {rarity}
           <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: Math.min(w, props.inSight) } : {}), display: "flex", ...(column ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px 5px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
-            <span style={{ flex: "none", display: "inline-flex", ...(column ? { paddingLeft: 2 } : {}) }}>{cost}</span>
+            <span style={{ flex: "none", display: "inline-flex", ...(column ? { paddingLeft: 2 } : {}) }}>{costs}</span>
             {(!narrow || props.inSight >= 56) && (
               <span ref={name} data-card-name="true" className="display" style={{ minWidth: 0, maxWidth: room, fontSize: now.name, lineHeight: NAME_LINE, textWrap: now.lines > 1 ? "balance" : "nowrap", ...(column ? { alignSelf: "center", textAlign: "center" } : {}) }}>
                 {face.title}
@@ -261,7 +274,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
         </span>
         {rows === null ? (
           <div ref={text} className="card-text" data-words="rules" data-fit-text={now.words} style={{ position: "relative", flex: "none", fontSize: now.words }}>
-            {parts === null ? <div data-side="one">{face.text.trim() !== "" && <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} />}</div> : <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} />}
+            {parts === null ? <div data-side="one">{face.text.trim() !== "" && <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={inPlace} />}</div> : <RulesText text={face.text} size={now.words} tips={props.tips} was={face.was?.text} inPlace={inPlace} />}
           </div>
         ) : (
           <div ref={text} className="card-text" style={{ position: "relative", flex: "none", width: Math.min(w, props.inSight) }}>

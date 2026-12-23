@@ -45,6 +45,8 @@ export type Carry = {
   readonly pose?: string;
   /** Px that drawing is moved over, right, so its body lies where the rest's does; its shadow stays. Only while it is the one drawn. */
   readonly lays?: number;
+  /** How much of the way from where one that fell went down to where the scene has it lie (StageFigure.lies) the ground has brought it, 0 to 1, in place of the stage's own even way there. */
+  readonly brought?: number;
 };
 
 /** What a scene is drawn through: `zoom` times as large, the stage's point (`x`, `y`) staying where it is. */

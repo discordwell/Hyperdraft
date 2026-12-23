@@ -122,9 +122,10 @@ export const acts = [
     hard("deep", "Organ Pit", [b.ray], 15, b.gull),
     hard("window", "West Window", [b.window], -10),
     hard("stalls", "First Rehearsal", [b.precentor, b.chorister, b.chorister], -12, b.chorister, b.chorister, b.chorister),
-    hard("candles", "Candlemas", [b.acolyte, b.leech, b.acolyte], -15),
+    // The second acolyte comes once those two have fallen: all three at once struck for 51 of 64 health on the first turn, and the room ended 16 of the 34 runs that met it (2026-12-23).
+    hard("candles", "Candlemas", [b.acolyte, b.leech], 25, b.acolyte),
     hard("under", "The Undercroft", [b.effigy, b.beadle, b.effigy], -15),
-    hard("doors", "Locked Doors", [b.verger]),
+    hard("doors", "Locked Doors", [b.verger], -12),
     boss("beacon", "The Bell Tower", [b.mother]),
     boss("organ", "The Organ Loft", [b.organ]),
     boss("choirs", "The Two Choirs", [b.ebb, [b.flow, 2]], 0, b.abbot)),

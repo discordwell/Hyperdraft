@@ -1,6 +1,8 @@
 // Every picture the page has asked for, once. What is painted by the browser is an <img>, unpacked before it is wanted; what is
 // painted on the stage is kept packed as it came, and unpacked away from the page's own thread when it goes on the canvas.
 
+import { hasLanded } from "../../../../packages/shell/src/art/coming.ts";
+
 const kept = new Map<string, HTMLImageElement>();
 /** The picture at an address, fetched once for the page. */
 export function imageOf(url: string): HTMLImageElement {
@@ -9,6 +11,7 @@ export function imageOf(url: string): HTMLImageElement {
   const img = new Image();
   img.decoding = "async";
   img.src = url;
+  img.onload = () => hasLanded(url);
   img.onerror = () => void kept.delete(url);
   kept.set(url, img);
   return img;
