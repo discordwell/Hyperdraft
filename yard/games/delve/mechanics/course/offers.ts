@@ -132,8 +132,10 @@ function asksOf(game: Game, says: string): Asks {
     return { cards, given: [...cards].some((id) => given.has(id)), ...(status === undefined ? {} : { status }) };
   };
   const named = [...new Set(all.map((c) => c.name))].filter((name) => names(gives, name));
-  // A status with its number is the keepsake's own to give; one without is a card's, or another keepsake's.
-  const statuses = statusTableOf(game).map((s) => s.name).filter((name) => new RegExp(`(?<!\\d )\\b${name}\\b(?! \\d)`).test(gives));
+  // A status with its number is the keepsake's own to give, however often the sentence names it again; one never numbered is
+  // a card's, or another keepsake's. Regression (2026-12-23): "comes in with 3 Cracks and gains half its Cracks again" was
+  // read as asking for a card with Cracks, so Frost Wedge counted as no use to a deck without one.
+  const statuses = statusTableOf(game).map((s) => s.name).filter((name) => new RegExp(`\\b${name}\\b`).test(gives) && !new RegExp(`\\d ${name}\\b|\\b${name} \\d`).test(gives));
   return {
     comes: THINGS.filter((t) => t.says.test(gives)).map((t) => t.comes),
     needs: [
