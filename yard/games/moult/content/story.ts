@@ -58,7 +58,7 @@ const KING: readonly EndingSlot[] = [
   byBoss([
     ["number_nine", { panel: "scene/left-nine", says: [["cheale", "Forty-three years it had that room, and never once came down to breakfast. Dame Gunnora’s taken it, with the door."]] }],
     ["robber", { panel: "scene/left-robber", says: [["cheale", "Those are my spoons, and those are Thirty’s trousers. The rest went off on two carts. Dame Gunnora signed for it."]] }],
-    ["victualler", { panel: "scene/left-victualler", says: [["cheale", "He had eleven of mine over the winter and never settled up. I’ve kept the copper. Dame Gunnora wanted the rest."]] }],
+    ["victualler", { panel: "scene/left-victualler", says: [["cheale", "He had fourteen of mine over the winter and never settled up. I’ve kept the copper. Dame Gunnora wanted the rest."]] }],
   ]),
   byBoss([
     ["number_nine", { panel: "scene/loy-nine", says: [["loy", "It comes with a door, ma’am. I’ve had the lock taken off. I thought you’d want to know."]] }],
