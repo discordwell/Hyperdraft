@@ -19,7 +19,7 @@ import { game } from "../../content/index.ts";
 import { forecast } from "../../mechanics/course/forecast.ts";
 import type { CourseOp, TodayOp } from "../../mechanics/types.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
-import { cardData } from "../../mechanics/course/data.ts";
+import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import { courseText } from "../../mechanics/course/words.ts";
 import { temperStep, temperTiers } from "../../mechanics/course/standing.ts";
 import { rise } from "../../mechanics/course/ops/counts.ts";
@@ -341,7 +341,7 @@ describe("a card's face", () => {
     for (const def of Object.values(game.content.cards)) {
       const d = cardData(game, def.id);
       if (d === null) continue;
-      const width = def.type === "junk" ? 1 : d.kind === "spike" ? t.spikeWidth : def.base.cost;
+      const width = cardWidth(def, d, t);
       // Its first group is its width and its tier; a card's own words may name blocks too (Set a Prop's "+1").
       expect(glyphs(faceLine(d, 1, width, t).split(" ")[0]!, "width"), def.name).toBe(Math.max(1, width));
     }
@@ -402,7 +402,7 @@ describe("a card's face", () => {
     for (const def of Object.values(game.content.cards)) {
       const d = cardData(game, def.id);
       if (d === null) continue;
-      const width = def.type === "junk" ? 1 : d.kind === "spike" ? t.spikeWidth : def.base.cost;
+      const width = cardWidth(def, d, t);
       const [first, second] = faceLine(d, 1, width, t).split(" ");
       expect(first, def.name).toBe("{glyph:width}".repeat(Math.max(1, width)));
       expect(second, def.name).toBe("{glyph:tier}1");
@@ -419,7 +419,7 @@ describe("a card's face", () => {
     for (const def of Object.values(game.content.cards)) {
       const d = cardData(game, def.id);
       if (d === null) continue;
-      const width = def.type === "junk" ? 1 : d.kind === "spike" ? t.spikeWidth : def.base.cost;
+      const width = cardWidth(def, d, t);
       // G2 r2 (LN191): the width and the tier are written as their words, "Width 2" and "tier 1", with no mark.
       const groups = (tier: number) => faceFor(faceOfData(d, width, tier), true).text.split(" ");
       for (const tier of [1, 3]) for (const group of groups(tier).slice(2)) expect(kindsIn(group).size, `${def.name}: ${group}`).toBe(1);

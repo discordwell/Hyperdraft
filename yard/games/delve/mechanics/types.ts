@@ -16,7 +16,7 @@
 // only what the rules allow (no word that points left, no spike with a top); the parser refuses the rest, so a planted
 // break written as JSON is caught by the check.
 
-import type { CardUid, EnemyUid, Json, Tuning } from "../../../packages/core/src/index.ts";
+import type { CardUid, EnemyUid, Json, RelicId, Tuning } from "../../../packages/core/src/index.ts";
 
 // ---- places and tiers (2.1, 2.7) ---------------------------------------------------------------------------------
 
@@ -390,7 +390,8 @@ export type OpOf<K extends OpName> = Extract<CourseOp, { readonly op: K }>;
  * A wall's numbers (2.5): it stands with `health` when it first fires and mends `mend` at each later fire. A3 r1 S16:
  * `fall` what it does at no health ("flat": lies flat, keeps its block, stands again at its next fire, Turf Wall;
  * absent: the tuning's `wallFlat`); `bites` the status a foe whose hit it takes gains (Gate Hurdle); `guards` Wren gains
- * Guard equal to each of its mends (Rampart); `healthPer`: after the Work it is built in, its health is `per` more for each
+ * Guard equal to each of its mends (Rampart); `byWall` it mends at its fire only with another wall next to it (Rampart,
+ * 2026-12-23); `healthPer`: after the Work it is built in, its health is `per` more for each
  * of `count` (Tailings Heap: M an ore dug), and at none it leaves the course as a wall at no health does.
  */
 export type WallData = {
@@ -399,6 +400,7 @@ export type WallData = {
   readonly fall?: "leaves" | "flat";
   readonly bites?: { readonly status: StatusWord; readonly stacks: Size };
   readonly guards?: true;
+  readonly byWall?: true;
   readonly healthPer?: { readonly count: Count; readonly per: Size };
 };
 
@@ -509,7 +511,7 @@ export type Built = {
   readonly tier: Tier;
   /** Its first block; -1 once it stands beside the course and holds no block (`goesBeside`: a Lampstone and Temper after the Work they are set). */
   at: number;
-  /** Blocks it keeps: 1, the tuning's `spikeWidth` for a spike, 0 beside the course. */
+  /** Blocks it keeps: its card's width, 0 beside the course. */
   width: number;
   /** A wall's health; 0 for anything else. */
   health: number;
@@ -1026,7 +1028,7 @@ export type BasePort = {
 export type Dealt = { readonly amount: number; readonly lost: number; readonly guard?: number };
 
 /** What a course event is about, for its words: a card (a uid) and the block it is in (from 0), or a foe. */
-export type About = { readonly card?: number; readonly block?: number; readonly foe?: FoeRef };
+export type About = { readonly card?: number; readonly block?: number; readonly foe?: FoeRef; /** The keepsake that did it. */ readonly relic?: RelicId };
 
 /**
  * What the Work reads besides the state, the row and the port: the place, the tuning, each card's course data, and the
