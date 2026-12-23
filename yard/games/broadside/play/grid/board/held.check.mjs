@@ -413,6 +413,17 @@ const CASES = {
     await page.evaluate(() => document.querySelector('.tb-end').click()); await page.waitForFunction(() => window.table.busy); await page.waitForFunction(() => !window.table.busy); const n = await page.evaluate(() => window.asked); return made < 20 ? `only ${made} were made` : !n || `${n} of ${made} were asked in it`
   },
   // (The harness plays runs in a browser, 23 December, and asks the page where a hand goes: `table.hand`, reach.js.)
+  // (The harness's hand, 23 December: a ship was sent with a quick press, the ×2 came up under the pointer, and the same press took it: an order was gone that nobody had given.)
+  'a press that sends a ship does not press the ×2 that comes up under it': async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 }); let n = 0
+    for (const s of [...played, ...full]) for (const { key, ship } of duel.legal(s).filter((k) => k.kind === 'send')) {
+      const then = duel.step(s, key).state; if (n > 2 || !duel.see(then).ships.find((q) => q.id === ship)?.canTwice) continue
+      const at = await page.evaluate(([s, then, ship]) => { const t = window.table; t.begin(then); const r = document.querySelector(`[data-key="twice:${ship}"]`)?.getBoundingClientRect(); t.begin(s); return r && [r.x + r.width / 2, r.y + r.height / 2] }, [s, then, ship]); if (!at) continue
+      const does = await page.evaluate((k) => window.table.hand(k), key); if (!does?.press) continue; await page.mouse.click(...does.press); await page.waitForTimeout(60); if (await page.evaluate(([x, y]) => window.table.under(x, y)?.key, at) !== key) continue
+      await page.mouse.click(...at); await page.waitForTimeout(60); n++; if (await page.evaluate(() => JSON.stringify(window.table.state)) !== JSON.stringify(then)) return `${key}: the press gave more than that`
+    }
+    return n > 0 || 'no board has one'
+  },
   'an order of each kind is given by a hand that goes where the page says': async (page) => {
     await page.setViewportSize({ width: 1440, height: 900 }); const wrong = []
     /** The hand until something is given: what then stands there, or null. */

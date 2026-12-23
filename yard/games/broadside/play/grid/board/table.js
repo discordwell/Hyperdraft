@@ -678,7 +678,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   root.addEventListener('click', (e) => {
     wakes()
     if (e.target === panel) return does.close() // a press beside a box closes it
-    const b = e.target.closest('button, [data-do]') ?? document.elementFromPoint(e.clientX, e.clientY)?.closest('.tag button') /* pointing at it draws the marks anew, and a quick press begins on one and ends on the next */ ?? (began && Math.hypot(began.x - e.clientX, began.y - e.clientY) < 12 ? began.b : null) /* and a button that is pressed is a little smaller, so a press at its edge ends beside it */; if (!b) return // his name and his bar open what he has, and are no button
+    const b = e.target.closest('button, [data-do]') ?? (began && document.elementFromPoint(e.clientX, e.clientY)?.closest('.tag button')) /* pointing at it draws the marks anew, and a quick press begins on one and ends on the next; one that began on the board has sent somebody there, and the ×2 that came under it was not meant */ ?? (began && Math.hypot(began.x - e.clientX, began.y - e.clientY) < 12 ? began.b : null) /* and a button that is pressed is a little smaller, so a press at its edge ends beside it */; if (!b) return // his name and his bar open what he has, and are no button
     if (b.dataset.do) does[b.dataset.do]()
     else if (b.dataset.set) { const [k, v] = b.dataset.set.split(':'); choice[k] = v; if (k === 'lineup') choice.deck = fights.find((l) => l.id === v).deck ?? choice.deck; menu() }
     else if (b.dataset.pick) pick(...b.dataset.pick.split(':'))
