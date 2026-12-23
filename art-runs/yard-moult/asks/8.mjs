@@ -68,6 +68,6 @@ list(8, [
 
   pose("hornet", "sting", "It stings: the whole long body bent double in the air, the horn-yellow hind part swung forward under it and pointing straight LEFT with the long dark sting full out, wings beating, legs gripping something that is not there."),
   pose("hornet", "bite", "It has come in head first to the LEFT: body straight and level in the air, all six legs reaching forward to hold, the broad yellow face low and the jaws wide open sideways."),
-  pose("hornet", "carries", "It backs away in the air with something in its jaws and front legs: a whole armoured forearm of ribbed deep lobster blue and horn-yellow shell ending in a small slender claw, like that of the woman in the second reference picture, bitten off clean at the elbow, dry, no blood.", "1536x1024", ["hero/idle.png"]),
+  pose("hornet", "carries", "It backs away in the air with something in its jaws and front legs: a whole armoured forearm of ribbed deep lobster blue and horn-yellow shell ending in a small slender claw, like that of the woman in the second reference picture, bitten off clean at the elbow, dry, no blood. The forearm is joined to nothing and the woman is not in the picture.", "1536x1024", ["hero/idle.png"]),
   pose("hornet", "dead", "Down on the ground on its side, dying, body curled, one wing crumpled under it and the others still spread, legs drawn in."),
 ]);
