@@ -387,6 +387,7 @@
 .t-table:has(.yg-court[data-turned]) .t-announce-card { left: 50%; top: 45%; width: min(300px, 56vw); translate: -50% -50%; }
 .t-table:has(.yg-court[data-turned]) .t-announce-face { animation: yg-turn .46s cubic-bezier(.3, 0, .2, 1); }
 .yg-court[data-turned] .yg-chain { --edge: 121px; left: calc(100vw - 226px); animation: yg-aside .3s cubic-bezier(.3, 0, .3, 1); } /* it steps aside, over the piles, for what it does to be seen */
+.yg-court[data-turned] .yg-chain[data-struck] { animation: none; } /* it goes by itself (cast.ts) */
 .yg-court[data-turned] .yg-link { transform: translate(calc(var(--i) * -34px), calc(-50% - var(--i) * 40px)); }
 .yg-court[data-turned] .yg-link { animation: none; }
 @keyframes yg-aside { from { transform: translateX(calc(var(--edge) - 50vw)) scale(1.43); } }
@@ -515,7 +516,7 @@
 .yg[data-phone] .yg-held .yg-face-numbers .yg-chip[data-tone=attack] { font-size: 20cqw; padding: .16em .24em .08em; }
 .yg[data-phone] .yg-held .yg-chip[data-tone=attack] .yg-sign { display: none; }
 /* while its weather goes over a phone, the card in the middle steps aside: it would lie over all it is about */
-@media (max-width: 700px) { .t-table:has(.yg) .t-announce-card { transition: transform .24s cubic-bezier(.3, 0, .3, 1); } .t-table:has(.yg-weather) .t-announce-card:not([style*="translate: none"]) { transform: translate(35vw, 74px) scale(.62); } }
+@media (max-width: 700px) { .t-table:has(.yg) .t-announce-card { transition: transform .24s cubic-bezier(.3, 0, .3, 1); } .t-table:has(.yg-weather) .t-announce-card:not([style*="translate: none"], [data-struck]) { transform: translate(35vw, 74px) scale(.62); } }
 @media (max-width: 700px) { .t-table:has(.yg-court:not([data-turned])) .t-announce-card { left: 50%; top: 32%; } .t-choice:has(.yg-guess) .t-choice-row { flex-wrap: nowrap; gap: 6px; } .t-choice:has(.yg-guess) .t-choice-one { flex: 1; padding: 8px 6px; } }
 .yg[data-phone] .yg-big { font-size: 38px; }
 /* What is played lies at the side, over one monster at most, and is gone while you choose: its name and words stand below. */
