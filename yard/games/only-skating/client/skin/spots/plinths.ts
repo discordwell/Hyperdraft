@@ -83,9 +83,9 @@ const set: SpotSet = {
       const z = -7, spot = k.pin(.418, footAt(floor, z), z);
       // The bag hangs near, on the point of the picture where its plinth stands: at the plinth's own depth the hall's floor hides it as it comes to him.
       off = k.pin(.418, footAt(floor, z), 3.5);
-      plinth(spot, 0, 58, 0, 268, 58, P.shadow, P.rubbed, false); hanger(spot, 0, 340, 0, 66, 260, P.shadow);
+      plinth(spot, 0, 58, 40, 250, 58, plain(0x23262f), plain(0x5d5a56), false); hanger(spot, 0, 340, 0, 66, 260, P.shadow);
       shine(spot, 420, 340, [0, 172, 30], [1, .86, .58], CONE(.1, .6, .62), clock); shine(spot, 420, 60, [0, 6, 34], [1, .8, .5], 's=.42*max(0.,1.-dot(q,q));', clock);
-      // It stands in front of its light, so that it keeps its own colour.
+      // Both stand in front of their light, so that they keep their own colour so far down the hall.
       const HIDE = plain(0x3a2218), FLAP = plain(0x692f20); bag = k.part(off, 0, 58, 64); bag.scale.setScalar(1.75);
       plate(bag, plain(0x9c5030), [[-52, 0], [-60, 14], [-57, 52], [-42, 66], [42, 66], [57, 52], [60, 14], [52, 0]], -26, 34, 2);
       plate(bag, FLAP, [[-59, 34], [-57, 54], [-42, 69], [42, 69], [57, 54], [59, 34], [42, 25], [-42, 25]], 10, 4, 1); cord(bag, HIDE, [[-24, 66, 2], [-22, 92, 2], [0, 103, 2], [22, 92, 2], [24, 66, 2]], 4.4, false);
