@@ -325,6 +325,10 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const den: Rect = { x: end + BLOCK_GAP, y: course.y + marks + cell - block, w: denW(block), h: block };
   const fullCell = Math.round(fullBlock * 1.3);
   const work: Rect = { x: workX, y: bandTop - 8 - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 };
+  // UNDO stands beside Work (as asked, 2026-12-23: it stood 390 px off, under the piles). A window as narrow as 1024 has
+  // no room past Work, and there it stays under the piles, below Work.
+  const pastWork = work.x + work.w + 10;
+  const undo: Rect = { ...(pastWork + 48 <= W - EDGE ? { x: pastWork, y: work.y + 12 } : { x: W - EDGE - RIGHT_COL, y: bandTop + 92 }), w: 48, h: 40 };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -423,7 +427,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     hand,
     card,
     piles: { draw: pile(EDGE, bandTop + 18), discard: pile(right, bandTop + 18), exhausted: pile(right, bandTop + 54) },
-    undo: { x: right, y: bandTop + 92, w: 48, h: 40 },
+    undo,
   };
 }
 

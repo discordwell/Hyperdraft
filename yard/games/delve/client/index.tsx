@@ -28,6 +28,7 @@ import { skins } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
+import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
@@ -116,11 +117,11 @@ export const words: GameWords = {
   },
 };
 
-// The turns' dress stands with the document, over whichever two pages turn.
+// The turns' dress and the blocks' look stand with the document, for every page.
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS;
+  dress.textContent = TURN_CSS + blockCss();
   document.head.append(dress);
 }
 
@@ -158,6 +159,8 @@ export default defineGame<Shape>({
   settleMs: 500,
   // A blow's number in blocks, over the wound, as large as the blow (2026-12-23, as asked).
   numbers,
+  // A card taken back by UNDO glides home in 170 ms, and is heard (as asked, 2026-12-23).
+  handMoves: { undone: 170 },
   // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
   turn,
   runSaid,
