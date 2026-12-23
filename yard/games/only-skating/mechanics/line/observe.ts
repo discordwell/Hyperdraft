@@ -18,7 +18,7 @@ import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
 import { bailiffsStanding, bailiffsYours, featsInput, lineOf } from "../state.ts";
-import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, ThingPrice } from "../types.ts";
+import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, SpotDid, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { away, awayWords } from "../debt/away.ts";
 import { yoursHits } from "../debt/bailiff.ts";
@@ -281,7 +281,7 @@ function named(es: EncSim, uid: number): string {
 const UNHURT = 1_000_000_000;
 
 /** A line's event on the copy, with where in the turn it came: the turn's end, their turn, or her next turn's start. */
-type Heard = { readonly ev: string; readonly n: number; readonly at: "end" | "foes" | "start" };
+type Heard = { readonly ev: string; readonly n: number; readonly told: string; readonly at: "end" | "foes" | "start" };
 
 /** What the copy of a ride did: the line after their turn and after her next turn's start, her health at each, her energy, and the line's events. */
 type RideCopy = {
@@ -299,7 +299,7 @@ function listening(heard: Heard[]): EventLog {
   return {
     enabled: true,
     emit(e: GameEvent) {
-      if (e.e === "mech" && e.by === LINE) heard.push({ ev: e.ev, n: e.n, at });
+      if (e.e === "mech" && e.by === LINE) heard.push({ ev: e.ev, n: e.n, told: e.told ?? "", at });
     },
     open(block) {
       if (block === "enemyTurn") at = "foes";
@@ -382,7 +382,9 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const collected = c.heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
 
   // Where she would fall off, what that does is seen before it as well.
-  const did = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null);
+  // And what the place does as her next turn starts, where the ride is what has it do so.
+  const then = c.heard.find((h) => h.ev === LINE_EV.spotDone && h.at === "start");
+  const did: SpotDid | null = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? (then === undefined ? null : { n: then.n, later: true, says: then.told });
   const words: string[] = [];
   const hit = wiped ? takes - atStart : takes;
   const health = s.cards.length === 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;

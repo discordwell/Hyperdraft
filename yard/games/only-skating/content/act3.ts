@@ -9,9 +9,9 @@
 //   says it where its intent would stand (2.13: the one thing hidden, and its answer).
 // - The Oathless hand her *Sign Here* through the debt's `sign`, and every hit of theirs is 3 harder for each debt she
 //   owes through the hit word `oath` (2.12; types.ts `HitFlag`).
-// - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. Collecting no debt, they let
-//   none go and felling one pays none. The debt sizes each by the act, his hook doubling each turn he stands
-//   (mechanics/debt/bailiff.ts `sizePlaced`): the fight is a race.
+// - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. They have come about no debt of
+//   hers. The debt sizes each by the act, his hook doubling each turn he stands (mechanics/debt/bailiff.ts `sizePlaced`),
+//   and what felling one pays is the place's to say (mechanics/line/spots3.ts).
 // - Lord Alabaster (the Scab's buyer, 2.12) holds Block in the pool: the floor heaves up as a wall with a hit of 9.
 //   Round 1's heave took two tricks off a riding line, which types.ts no longer holds. His sand takes 6 off her next
 //   landing. His last act is "Off the floor, please" at 16 and 4 more each time, each its own action showing its number,
