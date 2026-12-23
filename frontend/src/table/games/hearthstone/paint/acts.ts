@@ -189,7 +189,7 @@ export function swallowed(from: Spot, mouth: Spot, picture: Picture | null, size
 
 /** Out of the fire and into its bed: a stone, white hot, over a bow, with sparks behind it. */
 export function molten(from: Spot, bed: Spot, picture: Picture | null, size: readonly [number, number], t0: number, ms: number, cool = false): Act {
-  const far = Math.hypot(bed.x - from.x, bed.y - from.y), high = Math.min(size[1] * 2.4, 30 + far * 0.24), trail = Array.from({ length: 34 }, () => ({ at: Math.random(), x: rnd(-1, 1), y: rnd(-1, 1), r: rnd(0.02, 0.055) }));
+  const far = Math.hypot(bed.x - from.x, bed.y - from.y), high = cool ? size[1] * 0.4 : Math.min(size[1] * 2.4, 30 + far * 0.24), trail = Array.from({ length: 34 }, () => ({ at: Math.random(), x: rnd(-1, 1), y: rnd(-1, 1), r: rnd(0.02, 0.055) }));
   const tone = cool ? COLD : HOT;
   return {
     t0, ms, draw(x, t) {

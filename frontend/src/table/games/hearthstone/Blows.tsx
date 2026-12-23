@@ -149,10 +149,10 @@ interface Stage {
 
 const centre = (r: { left: number; top: number; width: number; height: number }): Spot => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
-function show(d: Doing, { l, k, root, sheet, el, stood, stands, beatMs, letGo, heldUp }: Stage) {
+function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, letGo, heldUp }: Stage) {
   const { u } = l, { slow, by, board, before } = d, t0 = performance.now(), corner = root.getBoundingClientRect(), pane = (l.pane[0] / 160) * u;
   const over = document.querySelector<HTMLElement>('.t-moving'), source = cardIn(d, d.source), cool = by === 'foe', throws = d.beat?.kind === 'stone';
-  const spot = (id: string) => stands.get(id) ?? stood.get(id);
+  const stands = new Map(ends), spot = (id: string) => stands.get(id) ?? stood.get(id);
   const box = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): Rect => ({ x: corner.left + x * u, y: corner.top + y * u, w: w * u, h: h * u });
   const glass = box(l.window), leads = [l.quarry * u, l.quarry * 1.28 * u] as const;
   const mid = (r: Rect): Spot => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
@@ -184,6 +184,19 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands, beatMs, letGo, h
       copy.style.visibility = 'hidden';
     }
   }
+  // The others close the gap once they have seen it: until then they stand where they stood.
+  for (const who of ['you', 'foe'] as const) {
+    const fallen = before[who].minions.filter((id) => gone.has(id));
+    if (!fallen.length) continue;
+    const closes = Math.max(...fallen.map((id) => d.hits.get(id)?.at ?? HIT_MS)) + 300 * slow;
+    for (const id of board[who].minions) {
+      const e = el(`thing:${id}`), to = ends.get(id), from = before[who].minions.includes(id) ? came(e) : null;
+      if (!e || !to || !from) continue;
+      stands.set(id, { x: to.x + from.x, y: to.y + from.y });
+      const stood = `${from.x}px ${from.y}px`;
+      go(e, [{ translate: stood }, { translate: stood, offset: closes / (closes + 340), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0' }], { duration: closes + 340 });
+    }
+  }
   const body = (id: string | null | undefined): Body | null => {
     if (!id) return null;
     const like = gone.get(id), e = like ?? el(`thing:${id}`);
@@ -213,7 +226,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands, beatMs, letGo, h
     const hero = isHero(id), last = hero && board[id === board.you.hero ? 'you' : 'foe'].life <= 0, hard = last ? 14 : Math.min(12, much), c = GLASS[look], turn = Math.atan2(way.y, way.x);
     const was = before.cards[id], is = board.cards[id], held = !b.gone && was?.keywords?.includes('Shield') && known(is) && !is.keywords?.includes('Shield');
     sheet.add(
-      acts.glow(at, (90 + hard * 17) * pane, c[1], t0 + late, 190 + hard * 14),
+      acts.glow(at, (90 + hard * 17) * pane * (l.phone ? 0.7 : 1), c[1], t0 + late, 190 + hard * 14),
       acts.splinters(at, { n: 7 + Math.round(hard * 2.4), colours: held ? ['#fff3b8', '#ffd45a', '#ffffff'] : [...tint(id), ...c], u: pane, way: held ? turn + Math.PI : turn, spread: held ? 2.6 : 2 + hard * 0.07, speed: 420 + hard * 62, size: 5 + hard * 0.45 }, t0 + late, 480 + hard * 24),
     );
     if (hero) sheet.add(acts.flashes(at, turn, (90 + hard * 16) * u * (l.phone ? 0.4 : 1), t0 + late));
@@ -285,7 +298,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands, beatMs, letGo, h
       go(e.querySelector('.hs-gem'), [{ scale: '0' }, { scale: '0', offset: 0.3 }, { scale: '1.25', offset: 0.7 }, { scale: '1' }], { duration: 420, delay: lies, fill: 'backwards' });
       if (by === 'you') {
         const big = l.phone ? 66 * u : 112 * u;
-        sheet.add(acts.swallowed(start, mouth, picture, [big, big * 1.12], t0, into), acts.glow(mouth, l.kiln.w * 0.95 * u, '#ff9a3a', t0 + into - 20, 520),
+        sheet.add(acts.swallowed(start, mouth, picture, [big, big * 1.12], t0, into), acts.glow(mouth, l.kiln.w * 0.72 * u, '#ff8a2a', t0 + into - 20, 440, 0.75),
           acts.embers(mouth, l.phone ? 18 : 34, l.phone ? u * 0.55 : u, t0 + into - 10, { up: 620, wide: 0.62, from: 44, ms: 1000 }), acts.molten(mouth, bed, picture, [w, h], t0 + into, lies - into));
       } else {
         sheet.add(acts.glow(start, 170 * u * (l.phone ? 0.6 : 1), '#7fb8ff', t0, 380), acts.embers(start, 22, l.phone ? u * 0.55 : u, t0, { up: 420, wide: 1.3, from: 40, cool: true, ms: 800 }), acts.molten(start, bed, picture, [w, h], t0, lies, true));
