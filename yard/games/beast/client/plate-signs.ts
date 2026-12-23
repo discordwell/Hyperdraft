@@ -91,5 +91,34 @@ export function foldSigns<T extends PlateSign>(plate: PlateUp, signs: readonly T
   return { shown: [...drawn(plate.up), ...under.filter((s) => s.changed === true), ...come], folded: under.filter((s) => s.changed !== true) };
 }
 
+/** Between two chips of a plate that folds some, in px. */
+export const FOLDED_GAP = 2;
+
+/**
+ * The signs a plate has the room for: what stands in `rows` rows of a plate `w` wide beside its `others` (their widths; the
+ * mark that says how many it folds is `more` wide), the rest folded from the last. What he must act on now, what the
+ * card held changes and its push never fold so. As asked, 2026-12-23: the bodies come first, so a plate of larger letters
+ * folds its signs and never rises over the feet it stands under.
+ */
+export function signsInRoom<T extends PlateSign>(signs: { readonly shown: readonly T[]; readonly folded: readonly T[] }, room: { readonly w: number; readonly rows: number; readonly gap: number; readonly others: readonly number[]; readonly more: number }, wide: (s: T) => number): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
+  let { shown, folded } = signs;
+  const holds = (): boolean => {
+    let [rows, at] = [1, 0];
+    const gap = folded.length > 0 ? FOLDED_GAP : room.gap;
+    for (const w of [...room.others, ...shown.map(wide), ...(folded.length > 0 ? [room.more] : [])]) {
+      if (at > 0 && at + gap + w > room.w) [rows, at] = [rows + 1, w];
+      else at += (at > 0 ? gap : 0) + w;
+    }
+    return rows <= room.rows;
+  };
+  while (!holds()) {
+    const i = shown.findLastIndex((s) => s.now !== true && s.changed !== true && s.key !== "push");
+    if (i < 0) break;
+    folded = [shown[i]!, ...folded];
+    shown = shown.filter((_, k) => k !== i);
+  }
+  return { shown, folded };
+}
+
 /** A rule's first sentence, its closing quote with it. */
 export const firstSentence = (says: string): string => /^.*?[.!?]["”]?(?=\s|$)/.exec(says)?.[0] ?? says;

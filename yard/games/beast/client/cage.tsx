@@ -57,7 +57,7 @@ import { SinksUnder, sinksSaid } from "./behind.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
-import { CHALK, PALETTE } from "./skin.tsx";
+import { CHALK, PALETTE, READ, useRead } from "./skin.tsx";
 import { ENDS, ENDS_UNDER, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
@@ -69,7 +69,7 @@ import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 import { SEAT } from "./shares.ts";
 import { asWho, tipOf } from "./who.ts";
 import type { PlateSign, PlateUp } from "./plate-signs.ts";
-import { firstSentence, foldSigns, plateUp } from "./plate-signs.ts";
+import { FOLDED_GAP, firstSentence, foldSigns, plateUp, signsInRoom } from "./plate-signs.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
 
@@ -198,8 +198,9 @@ export function Count(props: {
   const tone = props.tone ?? "plain";
   const label = `${props.tip.title}. ${props.tip.line}`;
   const chip = props.chip === true || tone !== "plain";
-  const size = props.size ?? 18;
-  const tight = size <= 14;
+  const read = useRead();
+  const size = read(props.size ?? 18);
+  const tight = (props.size ?? 18) <= 14;
   return (
     <span {...tip} {...(thing === null ? {} : { "data-thing": thing })} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1, flex: "none", maxWidth: "100%" }}>
       <span
@@ -224,7 +225,7 @@ export function Count(props: {
         {props.ghost !== undefined && props.ghost !== null && <Ghost n={props.ghost} />}
       </span>
       {labels && (
-        <span className="small" data-label-of={props.glyph} style={{ fontSize: 11, whiteSpace: "nowrap", marginTop: 1 }}>
+        <span className="small" data-label-of={props.glyph} style={{ fontSize: read(11), whiteSpace: "nowrap", marginTop: 1 }}>
           {props.name ?? title}
         </span>
       )}
@@ -234,8 +235,9 @@ export function Count(props: {
 
 /** What a card held or pointed at would make a number (`PlayPreview`): drawn after it, dashed in his chalk, never read as the number. */
 export function Ghost(props: { readonly n: number; readonly style?: CSSProperties }) {
+  const least = useRead()(0);
   return (
-    <span data-preview="" style={{ fontSize: "0.8em", padding: "0 3px", marginLeft: 2, border: `1.5px dashed ${HIS}`, borderRadius: 4, ...props.style }}>
+    <span data-preview="" style={{ fontSize: `max(0.8em, ${least}px)`, padding: "0 3px", marginLeft: 2, border: `1.5px dashed ${HIS}`, borderRadius: 4, ...props.style }}>
       →{props.n}
     </span>
   );
@@ -579,8 +581,9 @@ function BreakTarget({ x, compact }: { readonly x: CageThing; readonly compact: 
     past === "lost" ? `At ${x.nerve} Fright its nerve is gone. Fright past that is lost.` : `At exactly ${x.nerve} Fright it runs into your cage without panic. Each point past that ${past === "rolls" ? "rolls on to the next thing" : "adds one to its push"}.`,
   );
   const tip = useTip({ title, line });
+  const read = useRead();
   return (
-    <span {...tip} role="img" aria-label={`${title}. ${line}`} className="display" style={{ display: "inline-flex", alignItems: "center", marginLeft: "auto", gap: compact ? 1 : 2, background: "var(--game-ink-tile-light)", padding: compact ? "1px 3px 1px 1px" : "1px 5px 1px 2px", borderRadius: 10, fontSize: compact ? 14 : 16, lineHeight: 1, fontWeight: 700 }}>
+    <span {...tip} role="img" aria-label={`${title}. ${line}`} className="display" style={{ display: "inline-flex", alignItems: "center", marginLeft: "auto", gap: compact ? 1 : 2, background: "var(--game-ink-tile-light)", padding: compact ? "1px 3px 1px 1px" : "1px 5px 1px 2px", borderRadius: 10, fontSize: read(compact ? 14 : 16), lineHeight: 1, fontWeight: 700 }}>
       <Glyph name="target" size={compact ? 14 : 16} />
       <span data-value-of={x.fright === 0 ? VALUE.nerve(fig) : undefined}>
         <span data-value-of={VALUE.frightLeft(fig)}>{left}</span>
@@ -626,6 +629,7 @@ function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean
 function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview & { readonly compact: boolean; readonly calming: boolean }) {
   const outcome = breakPreview(x, pv, calming);
   const tip = useTip(outcome ?? { title: "", line: "" });
+  const read = useRead();
   // A push that changes stands on the push's own chip, dashed.
   if (pv === null || outcome === null || outcome.mark === "push") return null;
   const fig = thingFigure(x.uid);
@@ -641,7 +645,7 @@ function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview 
       role="img"
       aria-label={`${title}. ${line}`}
       className="display"
-      style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: compact ? 1 : 2, minHeight: 21, borderRadius: 11, padding: compact ? "0 2px" : "0 4px", fontSize: compact ? 13 : 15, lineHeight: 1, border: mark === "fright" ? `1.5px dashed ${HIS}` : "1.5px solid var(--plate-frame)", ...tone }}
+      style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", justifyContent: "center", gap: compact ? 1 : 2, minHeight: 21, borderRadius: 11, padding: compact ? "0 2px" : "0 4px", fontSize: read(compact ? 13 : 15), lineHeight: 1, border: mark === "fright" ? `1.5px dashed ${HIS}` : "1.5px solid var(--plate-frame)", ...tone }}
     >
       {(pv.fright !== x.fright || pv.atLeast === true) && <span>→<span data-value-of={VALUE.frightAfter(fig)}>{pv.fright}</span>{pv.atLeast === true && "+"}</span>}
       {mark === "exact" && (
@@ -805,6 +809,16 @@ function useStood(arrived: boolean, box: Rect): boolean {
   return arrived || stood.current === at;
 }
 
+/** What a digit of the display face takes across, as a share of its size. */
+const DIGIT_W = 0.56;
+/** How wide a sign's chip stands (`Count`), and what the card held does to the thing (`BreakPreview`), before the page has drawn them. */
+const chipWide = (c: Pick<SignChip, "n" | "ghost">, px: number, tight: boolean): number => {
+  const letters = (n: number | string): number => String(n).length * DIGIT_W * px;
+  return px + 2 + (tight ? 7 : 13) + (c.n === null ? 0 : (tight ? 1 : 2) + letters(c.n)) + (c.ghost === null || c.ghost === undefined ? 0 : 13 + letters(`→${c.ghost}`));
+};
+const previewWide = (said: NonNullable<ReturnType<typeof breakPreview>>, pv: NonNullable<ThingPreview["preview"]>, px: number, compact: boolean): number =>
+  (compact ? 7 : 11) + `→${pv.fright}`.length * DIGIT_W * px + (said.mark === "fright" ? 0 : 20) + (said.mark === "panic" ? `+${said.added}`.length * DIGIT_W * px : 0) + (said.mark === "exact" && !compact ? 44 : 0);
+
 /**
  * A thing's line under its figure (T3-cage-screen (2), (3), (5); T4-cage-marks): a pill with its Fright of its nerve and
  * the bar, then a row of chips: its push by its class mark, Cornered with the times it got out, its marks, its statuses
@@ -822,6 +836,7 @@ export function ThingLine(props: ThingLineProps) {
   const tip = useTip({ title: x.name, line: frightLine(x) });
   // In a crowded room let the bar use the whole row and put Block with the other chips.
   const compact = props.box.w < (e?.block ? 184 : 160);
+  const read = useRead();
   const chipSize = props.box.w < 100 ? 12 : compact ? 14 : 16;
   const shield = e !== null && e.block > 0 && <BlockShield figure={fig} n={e.block} u={0.7} tip={BLOCK_TIP(e.block, block)} />;
   const statuses = Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>).filter(([id, n]) => n !== 0 && id !== CORNERED && STATUS_GLYPH[id] !== undefined);
@@ -839,14 +854,28 @@ export function ThingLine(props: ThingLineProps) {
     ...familyShown(x, pv).map((m) => ({ key: `mark-${m.id}`, now: m.lands, changed: m.ghost !== null, glyph: FAMILY_GLYPH[m.id], n: m.n, ghost: m.ghost, attrs: { "data-mark": m.id, "data-mark-of": fig, ...(m.n === null ? { "data-preview": "" } : {}) }, tip: tipOf(x.name, m.tip) })),
     ...statuses.map(([id, n]) => ({ key: `status-${id}`, glyph: STATUS_GLYPH[id]!, n: game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n, attrs: { "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }, tip: tipOf(x.name, statusWords(id, n, countedWhy(props.enemy?.enemy))) })),
   ];
-  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null);
+  const signs = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null);
+  const px = read(chipSize);
+  const said = breakPreview(x, pv, props.calming === true);
+  const gap = compact ? FOLDED_GAP : 4;
+  const { shown, folded } = signsInRoom(
+    signs,
+    {
+      w: props.box.w,
+      rows: Math.max(1, Math.floor((props.box.h - (compact ? 40 : 28) - gap) / 26)),
+      gap,
+      others: [...(compact && shield !== false ? [28] : []), ...(said === null || said.mark === "push" ? [] : [previewWide(said, pv!, px, compact)]), ...(props.pick === null ? [] : [px + 8])],
+      more: px * 1.4 + 6,
+    },
+    (c) => chipWide(c, px, chipSize <= 14),
+  );
   return (
     <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} {...(props.held === true ? { ...CLEAR, [TIP_OVER]: "" } : {})} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexDirection: "column", gap: compact ? 2 : 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       <span {...tip} {...CLEAR} data-pill={fig} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: compact ? 2 : 5, minHeight: 24, padding: compact ? "1px 3px 3px" : "0 2px 0 6px", borderRadius: 12, background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)" }}>
         {!compact && shield}
-        <span className="display" style={{ fontSize: compact ? chipSize : 17, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
+        <span className="display" style={{ fontSize: read(compact ? chipSize : 17), lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
           <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>
-          {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: compact ? 12 : 16 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
+          {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: read(compact ? 12 : 16) }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
         </span>
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
           <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} up={up} />
@@ -854,18 +883,18 @@ export function ThingLine(props: ThingLineProps) {
         {/* None once its nerve is gone, where another keeps it waiting (`CageThing.waits`): it said "-1 more Fright to break" (2026-12-22). */}
         {!x.inCage && x.fright < x.nerve && <BreakTarget x={x} compact={compact} />}
         {x.panic > 0 && (
-          <span className="display" style={{ ...WARN, fontSize: 14, lineHeight: 1, padding: "1px 4px", borderRadius: 4, flex: "none" }}>
+          <span className="display" style={{ ...WARN, fontSize: read(14), lineHeight: 1, padding: "1px 4px", borderRadius: 4, flex: "none" }}>
             +<span data-value-of={VALUE.panic(fig)}>{x.panic}</span>
           </span>
         )}
       </span>
-      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: compact || folded.length > 0 ? 2 : 4, minHeight: 24 }}>
+      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: folded.length > 0 ? FOLDED_GAP : gap, minHeight: 24 }}>
         {compact && shield}
         <BreakPreview thing={x} preview={pv} compact={compact} calming={props.calming === true} />
         {shown.map((c) => (
           <Count key={c.key} glyph={c.glyph} {...(c.key === "push" ? { name: "Push" } : {})} chip size={chipSize} n={c.n} ghost={c.ghost ?? null} field={c.field} tone={c.tone ?? "plain"} attrs={c.attrs} tip={c.tip} />
         ))}
-        {folded.length > 0 && <MoreSigns figure={fig} name={x.name} page={e === null ? null : foePage(e.enemy as string)} signs={folded} size={chipSize} />}
+        {folded.length > 0 && <MoreSigns figure={fig} name={x.name} page={e === null ? null : foePage(e.enemy as string)} signs={folded} size={px} />}
         {props.pick !== null && <Count glyph="pick" tone="his" size={chipSize} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={tipOf(x.name, pickWords(props.pick))} />}
       </span>
       {props.play}
@@ -1366,7 +1395,7 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
     <div {...tip} data-next-card={`${stops}/${of}`} role="img" aria-label={nextSaid(props.next)} style={{ position: "absolute", left: props.box.x, top: props.box.y, width: props.box.w, height: props.box.h, boxSizing: "border-box", borderRadius: "var(--radius-card)", ...(of === 0 ? { border: "var(--stroke-hair) dashed var(--line)" } : { border: "var(--stroke) solid var(--card-frame)", background: "var(--back)" }) }}>
       <span className="display" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: small ? 1 : 4, padding: small ? "2px 6px" : "8px 10px", borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1, ...(of === 0 ? { color: "var(--paper)" } : hot ? { background: "var(--hot)", color: "var(--on-hot)" } : { background: "var(--card)", color: "var(--on-card)" }) }}>
         <span style={{ fontSize: small ? 16 : of === 0 ? 18 : 26 }}>{odds}</span>
-        {on !== null && <span style={{ fontSize: small ? 12 : 15 }}>{on}</span>}
+        {on !== null && <span style={{ fontSize: small ? 12 : READ }}>{on}</span>}
       </span>
     </div>
   );
@@ -1507,7 +1536,7 @@ export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = nu
   return { title: `Dare: the next door${d.tight === true ? `'s bars hold ${spare}` : ` shuts on ${headWord(d.bet)} or more`}`, line: `If ${d.tight === true ? "they do" : "it does"}, you get ${pays}. If ${d.tight === true ? "they don't" : "it doesn't"}, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
 }
 
-const DARE_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", minHeight: 24, boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", fontSize: 15, whiteSpace: "nowrap", flex: "none" };
+const DARE_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", minHeight: 24, boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", fontSize: READ, whiteSpace: "nowrap", flex: "none" };
 
 /** A dare's end, on its chip, as its sound is heard. */
 const DARE_ENDS = { ms: 240, frames: "@keyframes beast-struck { from { transform: rotate(-5deg) scaleX(0); } } @keyframes beast-dare-paid { from { transform: scale(1.35); } }" } as const;

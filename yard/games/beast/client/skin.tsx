@@ -10,6 +10,7 @@
 
 import type { HTMLAttributes, Ref } from "react";
 import type { CardFace, CardSlots, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { RARITY_WORDS } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -119,6 +120,12 @@ export const FACES = {
  * (asked for, 2026-12-23: "nothing one has to read stands under 16 px at 1728 wide, in the hand too").
  */
 export const READ = 15.5;
+
+/** What a part one reads is drawn at in the form the page is drawn in: READ or more on a desk; a phone keeps its own size. */
+export function useRead(): (px: number) => number {
+  const desk = useForm() === "desk";
+  return (px) => (desk ? Math.max(px, READ) : px);
+}
 
 export const gloss: Skin = {
   id: "gloss",
