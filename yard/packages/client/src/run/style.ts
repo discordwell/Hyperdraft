@@ -39,7 +39,8 @@ export const RUN_CSS = `
 .fight[data-under] ~ .run-screen > .run-room::after { animation: lamp-down calc(240ms * var(--pace)) linear; }
 @keyframes lamp-down { from { opacity: 0; } }
 /* What is left on its table goes off by the nearest edge, and what is his comes in by its own. */
-.fight[data-under] :is(.enc-case, [data-region="player-plate"]) { --off: 420px 0 0; }
+.fight[data-under] .enc-case { --off: 420px 0 0; }
+.fight[data-under] [data-region="player-plate"] { --off: 0 0 -420px; }
 .fight[data-under] [data-region="his-health"] { --off: 0 0 0 -200px; }
 .fight[data-under] .fight-kept { --off: -80px 0 0; }
 .fight[data-under] :is(.enc-case, [data-region="player-plate"], [data-region="his-health"], .fight-kept) { animation: slides-off calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) forwards; }
