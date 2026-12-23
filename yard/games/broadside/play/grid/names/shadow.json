@@ -44,7 +44,11 @@
     "rubble": "Rubble lies here. No shot and no torpedo goes through it. She breaks it, but do not swing into it: that costs 2.",
     "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
     "leaveLast": "It is turn eight. After this turn they break off.",
-    "fuel": "A flight has fuel for one more turn. Send it to an open bay now, or it is lost."
+    "home": "{} can come home this turn, and not later.",
+    "nearer": "{} can still come home if you send them toward her now.",
+    "stay": "{} cannot come home any more. They can still strike, or stand in the way.",
+    "whole": "What does not break this turn is whole again.",
+    "armor": "Armor: takes {} off what hits this side in one turn. None at the stern."
   },
   "cards": {
     "fighters": {"name": "Fighters", "text": "Leave at once. 1 a turn to the foe they are with, or they take out one torpedo or flight. Go 6. Fuel 3.", "drilled": "Leave at once. 1 a turn to the foe they are with, or they take out one torpedo or flight. Go 6. Fuel 5.", "brief": "1 a turn, or they take out a torpedo or flight.", "drilledBrief": "1 a turn, or they take out a torpedo or flight. Fuel 5.", "goes": "On an open bay", "piece": "fighters"},
