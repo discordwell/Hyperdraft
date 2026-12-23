@@ -37,6 +37,7 @@ export const glyphs: GlyphSet = {
   quiet: { svg: line("M9 18V5l10-2v12M9 18a2.5 2.5 0 1 1-.1-.1M3 3l18 18"), title: "Quiet" },
   notes: { svg: line("M6 19V8l6-1.5v11M6 19a2 2 0 1 1-.1-.1M12 17.5a2 2 0 1 1-.1-.1M17 12V4M14 7l3-3 3 3"), title: "Music, and more each time" },
   // What one of them means to do, over his number (../fight/board.tsx), and what the landing says without a word.
+  sleeps: { svg: line("M3 7h6l-6 8h6M12 4h5l-5 6h5M14.5 14h6l-6 7h6"), title: "Sleeps" },
   geton: { svg: line("M4 21V10a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5M11.5 8.5l3.5 3.5 3.5-3.5M8 17h14"), title: "Gets on" },
   hangs: { svg: line("M2 4h20M8 4v7l4 3 4-3V4M12 14v7") + fill("M12 6.5a2.6 2.6 0 1 0 .01 0Z"), title: "Hangs from it" },
   walks: { svg: line("M3 12h17M14 6l6 6-6 6"), title: "Goes along it" },

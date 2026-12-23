@@ -125,6 +125,8 @@ export const kindOf = (w: Pick<Body, "id">): Kind => KINDS[w.id]!;
 export const isThing = (w: Pick<Body, "id">): boolean => kindOf(w).thing === true;
 export const people = (f: Fight): Body[] => f.who.filter((w) => !isThing(w));
 export const onIt = (f: Fight): Body[] => f.who.filter((w) => w.place >= 0);
+/** He lies in the middle and nothing wakes him but a slope he can't hold on at. */
+export const sleeps = (w: Body): boolean => kindOf(w).way === "sleep" && w.place === MID;
 const at = (f: Fight, p: number): Body | undefined => f.who.find((w) => w.place === p);
 export const other = (e: End): End => (e === 0 ? 1 : 0);
 /** Above 0 it slopes down to him, under 0 down to her. */
@@ -245,7 +247,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
       if (far === 0) return;
       lose(b, count() + f.stay.hit * w.weight, lost);
       lose(w, count() + his(), lost);
-      loose.add(b.uid);
+      if (!sleeps(b)) loose.add(b.uid);
       return slid({ hit: b.uid });
     }
     w.place = p;
@@ -378,6 +380,7 @@ export function plan(f: Fight): void {
     else if (way === "tie" && w.place < 0 && people(f).length > 1) w.plan = { do: "tie", end: w.side };
     else if (w.place < 0) w.plan = { do: "on", end: w.side };
     else if (way === "settle") w.plan = { do: "settle" };
+    else if (way === "sleep") w.plan = sleeps(w) ? null : { do: "walk", end: w.place > MID ? 0 : 1 };
     else if (way === "climb" || way === "tug" || way === "tie") w.plan = { do: "walk", end: low === null ? (w.place > MID ? 0 : 1) : other(low) };
     else w.plan = w.n % 2 === 0 ? { do: "jump" } : { do: "run", end: w.place > MID ? 0 : 1 };
   }
@@ -420,6 +423,7 @@ function act(f: Fight, w: Body, load: [number, number], log: Log): void {
         const q = w.place + (p.end === 1 ? 1 : -1);
         if (q < 0 || q >= PLACES || at(f, q) !== undefined) break;
         w.place = q;
+        if (sleeps(w)) break;
       }
       break;
     case "jump": {

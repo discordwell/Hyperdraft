@@ -1,7 +1,7 @@
 // What each is seen doing in a moment of the fight, by the pictures he was painted in: which one, from when, and which way he looks. The board
 // draws them (board.tsx) and ../client/moving.ts shows each in its time.
 
-import type { Body, Ev } from "./beam.ts";
+import { type Body, type Ev, kindOf, sleeps } from "./beam.ts";
 import { LETS, OFF } from "./moves.ts";
 import { when } from "./times.ts";
 
@@ -12,11 +12,11 @@ type Scene = { readonly from: number; readonly ways: readonly string[]; readonly
 /** What he is seen doing in this moment, one after the other. `old`: he before it. `gone`: he walks off. */
 export function scenes(w: Body, ev: Ev | null, old: Body = w, gone = false): readonly Scene[] {
   // On the landing each looks at the piano.
-  const look = w.place >= 0 ? 0 : w.side === 0 ? 1 : -1, one = (...ways: readonly string[]): Scene => ({ from: 0, ways, to: look }), rests = w.place >= 0 ? ["sits", "stands"] : ["stands"];
+  const look = w.place >= 0 ? 0 : w.side === 0 ? 1 : -1, one = (...ways: readonly string[]): Scene => ({ from: 0, ways, to: look }), lies = (o: Body): readonly string[] => (o.place >= 0 && (kindOf(o).way !== "sleep" || sleeps(o)) ? ["sits", "stands"] : ["stands"]), rests = lies(w);
   // Who walks off is turned round by his box (moves.ts `goesHome`).
   if (gone) return [{ from: 0, ways: ["walks", "stands"], to: 0 }];
   // He sits or stands as he did until it takes him, and is on his feet again before the next moment.
-  if (ev?.t === "slide" && ev.uid === w.uid) return ((t) => [{ from: 0, ways: old.place >= 0 ? ["sits", "stands"] : ["stands"], to: 0 }, { from: t.wind * 0.75, ways: ev.rides === true ? ["rides", "stands"] : ["slides"], to: ev.rides === true ? 0 : ev.dir }, ...(ev.off === undefined ? [] : [{ from: t.land + 170, ways: ["stands"], to: look } as const])])(when(ev));
+  if (ev?.t === "slide" && ev.uid === w.uid) return ((t) => [{ from: 0, ways: lies(old), to: 0 }, { from: t.wind * 0.75, ways: ev.rides === true ? ["rides", "stands"] : ["slides"], to: ev.rides === true ? 0 : ev.dir }, ...(ev.off === undefined ? [] : [{ from: t.land + 170, ways: ["stands"], to: look } as const])])(when(ev));
   if (ev !== null && "lost" in ev && ev.lost[w.uid] !== undefined && w.place < 0) return [one("hit", "stands")];
   if (ev?.t !== "act" || ev.uid !== w.uid) return [one(...rests)];
   const { wind, at, ms } = when(ev), to = old.side === 0 ? 1 : -1, then = (from: number, look: -1 | 0 | 1, ...ways: readonly string[]): Scene => ({ from, ways, to: look });

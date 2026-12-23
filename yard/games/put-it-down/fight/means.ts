@@ -1,7 +1,7 @@
 // What each of them means to do when the turn ends: a sign over his number, with the weight that comes by it as squares, and the same in words
 // for whoever points at him.
 
-import { type Body, type Fight, hangs, isThing, kindOf } from "./beam.ts";
+import { type Body, type Fight, hangs, isThing, kindOf, sleeps } from "./beam.ts";
 import { KINDS } from "./foes.ts";
 
 /** `glyph`: ../client/glyphs.tsx. `back`: it points to his end. `weight`: so many squares more on an end than stand on it now. */
@@ -14,6 +14,7 @@ const settled = (w: Body): boolean => w.plan?.do === "settle" && w.weight >= kin
 
 export function meansOf(f: Fight, uid: string): Means | null {
   const w = f.who.find((x) => x.uid === uid);
+  if (w !== undefined && sleeps(w)) return { glyph: "sleeps", back: false, weight: 0 };
   if (w === undefined || w.plan === null || isThing(w) || settled(w)) return null;
   // Where three and more wait at one end each has room for his sign alone: what they weigh is in the squares by that end.
   const many = w.place < 0 && f.who.filter((x) => !isThing(x) && x.place < 0 && x.side === w.side).length > 2;
@@ -37,6 +38,8 @@ const WILL = {
 } as const;
 export function willOf(f: Fight, uid: string): string {
   const w = f.who.find((x) => x.uid === uid);
+  if (w !== undefined && sleeps(w)) return "Sleeps, across the middle of the lid. Whoever runs into him stops there, and takes as much off him as off himself.";
   if (w === undefined || w.plan === null) return "Does nothing this turn.";
+  if (kindOf(w).way === "sleep" && w.plan.do === "walk") return "Goes three places towards the middle, and lies down there.";
   return settled(w) ? "Sits, and is as heavy as he gets." : steep(f, w) ? "Too steep to get on: when the turn ends he hangs from this end, with all his weight." : WILL[w.plan.do];
 }
