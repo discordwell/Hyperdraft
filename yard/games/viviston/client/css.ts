@@ -142,7 +142,7 @@ export const CSS = `
 /* A picture on its own ground, until it is painted anew: its edge fades. */
 .hf-organ[data-ground="true"] > img { object-fit: cover; filter: brightness(.86); mask-image: radial-gradient(closest-side, #000 60%, transparent 99%); }
 .hf-grip-of { position: absolute; z-index: 1; left: .3em; top: .2em; display: flex; align-items: flex-start; gap: .12em; line-height: 1; } .hf-grip-of b { font-weight: 600; text-shadow: 0 0 .16em var(--game-night), 0 0 .3em var(--game-night); } .hf-grip-of > span { display: flex; margin-top: .14em; } .hf-grip-of[data-changed="true"] { color: var(--game-gain); }
-.hf-grip-of > small { font-size: max(12.5px, .3em); margin: .3em 0 0 .2em; color: var(--game-ash); text-shadow: 0 0 4px var(--game-night), 0 0 4px var(--game-night); }
+.hf-grip-of > small { font-size: max(12.5px, .3em); margin: .3em 0 0 .2em; color: var(--game-bone); text-shadow: 0 0 4px var(--game-night), 0 0 4px var(--game-night); }
 .hf-card-name > i { display: block; font-size: .8em; font-weight: 400; color: var(--game-ash); } .hf-times { font-family: var(--font-body); font-size: .84em; color: var(--game-ash); white-space: nowrap; }
 .hf-kin { display: flex; align-items: center; gap: 8px; font-size: max(12px, .82em); line-height: 1.2; color: var(--game-rose); } .hf-card[data-family="taken"] .hf-kin { color: var(--game-cold); }
 .hf-wide > .hf-kin { position: absolute; left: .9em; bottom: .6em; }

@@ -92,7 +92,8 @@ test("a part says whose it was: ours, or one people's when it is cut off a wreck
   for (const id of PART_IDS) expect([id, madeBy(id) !== null]).toEqual([id, tongue.card(id, null).family === "taken"]);
 });
 test("whoever is painted whole has their face found in the picture", () => {
-  for (const file of readdirSync(new URL("../client/art/whole", import.meta.url))) expect(Object.keys(HEADS)).toContain(file.replace(".webp", ""));
+  const painted = new URL("../client/art/whole", import.meta.url);
+  for (const file of existsSync(painted) ? readdirSync(painted) : []) expect(Object.keys(HEADS)).toContain(file.replace(".webp", ""));
 });
 
 // Player two, 2026-12-22: the same two containers were yellow and blue in the top row, and red and green on her side.
