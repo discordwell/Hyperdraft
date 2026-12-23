@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, FlagId, Game, GameState, RelicId } from "@yard/core";
-import { buildExampleState, cardId, caseId, legalAction, legalActions, observe, relicId, step } from "@yard/core";
+import { buildExampleState, cardId, caseId, endTurnPlan, legalAction, legalActions, observe, relicId, step } from "@yard/core";
 import { PAY_BOOK, STRAND_DOWN } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
 import { noir } from "../src/index.ts";
@@ -444,6 +444,19 @@ describe("Act 3's rooms", () => {
     s = act(s, "endTurn:");
     expect(s.run.hp).toBe(Math.min(his, s.run.maxHp));
     expect(seen(s).enemies[0]!.hp).toBe(mine - swing);
+  });
+
+  // Regression (a player's run, 2026-12-23): the plan had the swings and the change of places in one number, so on that turn the heart said nothing was lost.
+  it("the Funhouse: the plan has what the swings leave you and what you get, each by itself, on that turn and no other", () => {
+    let s = start("the_funhouse", NOTHING, [], 60);
+    for (let t = 1; t < 3; t++) {
+      expect(endTurnPlan(game, s, "")!.trade).toBeUndefined();
+      s = act(s, "endTurn:");
+    }
+    const foe = seen(s).enemies[0]!;
+    const { lost, had, gets, foe: who } = endTurnPlan(game, s, "")!.trade!;
+    const after = act(s, "endTurn:");
+    expect([who, lost, had, gets]).toEqual([foe.uid, seen(s).incoming.total, seen(after).enemies[0]!.hp, after.run.hp]);
   });
 
   it("the Free Clinic: a pint is a symbol, each dearer than the last, and never your last health", () => {

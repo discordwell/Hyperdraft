@@ -428,7 +428,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {enc.floorOff && staged.length + enc.bothSpends.length >= 2 ? (
-          <Part tip={{ page: "t:floor", title: "No wild for a bad hand", line: "Your spend already put something on the case this turn." }} reduced={reduced} family="hurt" u={u} attrs={{ "data-floor-off": "true" }}>
+          <Part tip={{ page: "t:floor", title: "No free wild this turn", line: "You get one when nothing you spend fits a step. Something already went on the case this turn." }} reduced={reduced} family="hurt" u={u} attrs={{ "data-floor-off": "true" }}>
             <PoolSyms pool={{ symbols: [], wilds: 1 }} size={sym} struck />
           </Part>
         ) : floorLands > 0 ? (

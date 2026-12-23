@@ -5,6 +5,7 @@
 
 import type { CSSProperties, PointerEvent } from "react";
 import { useRef, useState } from "react";
+import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { ActionKey, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
@@ -95,6 +96,7 @@ export function StonesChoice(props: { readonly n: number; readonly rect: Rect; r
     const move = (ev: globalThis.PointerEvent): void => {
       const p = designPoint(ev.clientX, ev.clientY);
       if (!moved && Math.hypot(p.x - from.x, p.y - from.y) < 6) return;
+      if (!moved) sayTouch("lift", { kind: "control", id: `stone:${colour}` });
       moved = true;
       setCarried({ colour, at: p, over: under(p) });
     };
@@ -103,6 +105,8 @@ export function StonesChoice(props: { readonly n: number; readonly rect: Rect; r
       if (!moved) return;
       swallowReleaseClick();
       const i = under(designPoint(ev.clientX, ev.clientY));
+      // `hole:`: it falls into one, and is not put back.
+      sayTouch("back", { kind: "control", id: `${i === null ? "stone" : "hole"}:${colour}` });
       if (i !== null) fill(i, colour);
     };
     window.addEventListener("pointermove", move, true);

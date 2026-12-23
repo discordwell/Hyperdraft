@@ -20,6 +20,8 @@ describe("the strongest players", () => {
     const flags = flagsTakenUp(YARD, id);
     // The player with its flags is one that won a trial, however the trial shared them between the player and what was laid on it.
     if (flags.length > 0) expect(s.tried!.filter((t) => `${t.on} ${t.laid}` === `strongest ${s.flags}` && wonMore(t)), `${s.flags} was measured to win more`).not.toEqual([]);
+    // Nor does the player whom these flags are laid on go by the bare name: a draft or a road written down on that is laid on nobody (Delve!'s, 2026-12-23).
+    if (flags.length > 0) expect((s.tried ?? []).filter((t) => t.on === "strongest" && /^--(draft |route bold)/.test(t.laid) && wonMore(t))).toEqual([]);
     // The game may be hosted from a branch of its own and not be in this tree, so its flags are read for another.
     expect(() => parseFlags(["--game", "stub-map", ...flags])).not.toThrow();
     for (const t of s.tried ?? []) {

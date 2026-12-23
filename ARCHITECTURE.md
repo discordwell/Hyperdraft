@@ -29,7 +29,7 @@ Each event flows through `EventPipeline._process_single` (`pipeline/core.py:52`)
 | Path | Purpose |
 |---|---|
 | `src/engine/` | The rules engine: events, interceptors, pipeline, turn managers, combat, mana/energy, stack, priority, targeting, queries. |
-| `src/cards/` | Card catalog. Real MTG sets from Scryfall at top level; fan-made interceptor-bearing sets under `custom/`; mode-specific catalogs under `hearthstone/`, `pokemon/`, `yugioh/`. |
+| `src/cards/` | Card catalog. Magic's cards under `mtg/`, one file a colour; each other game's under its own folder: `hearthstone/`, `pokemon/`, `yugioh/`. |
 | `src/cards/interceptor_helpers.py` | The card-building DSL (`make_etb_trigger`, `make_static_pt_boost`, etc.). |
 | `src/cards/ability_bundles.py` | Reusable trigger + effect bundles (e.g. ETB token, death deal-damage) composed from interceptor helpers. |
 | `src/cards/text_render.py` | Rules-text rendering used alongside the bundle helpers. |
@@ -37,7 +37,7 @@ Each event flows through `EventPipeline._process_single` (`pipeline/core.py:52`)
 | `src/server/` | FastAPI + Socket.IO server. `main.py` is the ASGI entry; `session.py` is the per-game orchestrator; `routes/` exposes REST endpoints; `services/` holds cross-cutting helpers. |
 | `frontend/` | React + TypeScript + Vite + Tailwind client. `src/components/game/` holds per-mode boards; `src/stores/` holds Zustand stores; `src/hooks/` holds reusable game-state hooks. |
 | `tests/` | Python test suites, run under pytest: `PYTHONPATH=. pytest -q`. A few files are still `__main__` scripts that pytest collects nothing from; `scripts/safety/direct_run_files.txt` lists them. |
-| `scripts/` | Utility scripts — Scryfall importer, Pokemon TCG importer, YGOProDeck art fetcher, stress tests. |
+| `scripts/` | Utility scripts — Pokemon TCG importer, YGOProDeck art fetcher, stress tests. |
 | `data/` | Cached card data (Scryfall JSON, images, generated card registries). |
 | `docs/` | Design notes — architecture drafts, per-feature plans. |
 

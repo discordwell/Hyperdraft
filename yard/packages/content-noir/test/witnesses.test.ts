@@ -5,7 +5,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Action, CaseDef, Game, GameState, PlayableCardDef } from "@yard/core";
-import { continueRetired, contentHash, createLog, dealsOf, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, step, withNamedTuning } from "@yard/core";
+import { cardText, continueRetired, contentHash, createLog, dealsOf, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, step, withNamedTuning } from "@yard/core";
 import { damage } from "../src/dsl.ts";
 import { WITNESSES, content, noir as shipped, witnessOf } from "../src/index.ts";
 import { POST, attackCard, caseOf, caseShape, edit, enc, end, gameWith, play, skill, start, symbolsGoal } from "./verify/helpers.ts";
@@ -58,6 +58,14 @@ describe("June Lacey", () => {
     const boss = s.run.relics.filter((r) => content.relics[r]!.rarity === "boss").length;
     expect([Object.keys(s.run.deck).length, s.run.relics.length - boss, boss]).toEqual([21, 5, 2]);
     expect([s.run.act, s.run.day, s.screen.screen, s.run.kit !== undefined]).toEqual([3, 1, observe(gameOf(s), s).screen.view, true]);
+    // Regression (a player's report, 2026-12-23): Act 2's first morning, the one after a man this run never met, came first.
+    const mornings: string[] = [];
+    for (let o = observe(gameOf(s), s).screen; o.view === "board" && o.caller !== undefined; o = observe(gameOf(s), s).screen) {
+      mornings.push(o.caller.name);
+      s = go(s, legalActions(gameOf(s), s)[0]!.action);
+      while (s.screen.screen === "reward") s = go(s, legalActions(gameOf(s), s)[0]!.action);
+    }
+    expect(mornings).toEqual(["The Morning After"]);
   });
 });
 
@@ -159,6 +167,12 @@ describe("Mrs. Abernathy", () => {
     while (s.screen.screen === "encounter") s = end(game, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid as number));
     const left = Object.keys(s.run.deck).map(Number);
     expect([left.includes(dear[2]!), left.includes(dear[3]!), left.includes(pocket)]).toEqual([false, false, true]);
+  });
+
+  // Regression (a player, 2026-12-23): the Hangover said "Can never be removed" and the hatchet removed it.
+  it("the Hangover says the hatchet takes it out, and says it nowhere else", () => {
+    const hangover = (g: Game) => cardText({ game: g, combat: null }, g.content.cards[g.content.hardJunk]!, false);
+    expect([hangover(game), hangover(shipped)]).toEqual(["Stays in your deck until the hatchet takes it out.", "Can never be removed."]);
   });
 
   it("the turn can be ended with no card left anywhere, and the fight goes on", () => {

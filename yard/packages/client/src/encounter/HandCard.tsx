@@ -24,6 +24,7 @@ import { Words } from "../shared/ui/Words.tsx";
 import { dragOf, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
+import { RAISED, raisedRect } from "./hand-places.ts";
 import type { HandTag } from "./Holds.tsx";
 import { HandTagWords } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
@@ -87,7 +88,7 @@ function ChooseButton(props: { readonly actionKey: string | null; readonly choic
   );
 }
 
-export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
+export function HandCard(props: { /** It stands up, under the pointer or selected; and how far it stands aside for the one that does. */ readonly up: boolean; readonly aside: number; readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean; readonly shownW?: number; /** Playing it pitches the card after it. */ readonly pulls?: boolean; /** What the room's rule hangs on it. */ readonly tag?: HandTag }) {
   const store = useStore();
   const snap = useSnap();
   const fx = fxOf(store);
@@ -127,9 +128,11 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
   }
   const control = playControl(options);
   const playable = face?.playable ?? control.kind !== "none";
-  const cardW = r.w;
-  const ctlW = Math.max(cardW, 232);
-  const ctlLeft = Math.min(Math.max(-(ctlW - cardW) / 2, m.layout.hand.x - r.x), m.layout.hand.x + m.layout.hand.w - r.x - ctlW);
+  // Its controls stand on the card as it stands up.
+  const big = raisedRect(r);
+  const ctlW = Math.max(big.w, 232);
+  const ctlLeft = Math.min(Math.max(-(ctlW - r.w) / 2, m.layout.hand.x - r.x), m.layout.hand.x + m.layout.hand.w - r.x - ctlW);
+  const ctlTop = big.y - r.y + underName(r.w) * RAISED.k;
   const stage = props.spendable && !choosing ? () => store.stage(uid as CardUid) : undefined;
   // Rules 167, 168, 81: this turn's draw as the engine rolled it, on the card (ui-v2 D18).
   const misses = m.live && face?.miss === "misses";
@@ -153,9 +156,10 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
       data-hand-uid={uid}
       data-staged="false"
       data-selected={selected ? "true" : undefined}
+      data-up={props.up || selected ? "true" : undefined}
       data-pulls={props.pulls === true ? (dragging || selected ? "now" : "true") : undefined}
       data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}
-      style={at(r, { zIndex: selected || dragging ? "var(--z-preview)" : 2 + index })}
+      style={at(r, { zIndex: props.up ? "var(--z-inspect)" : selected || dragging ? "var(--z-preview)" : 2 + index, ...(props.aside === 0 ? {} : { transform: `translateX(${props.aside}px)` }) })}
     >
       {selected && !choosing && (
         // The selected card's controls sit on the card, never over a plate's preview cut (the plates stand right over
@@ -165,8 +169,8 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         // 2026-12-04): a press on the symbol band selected the card and put PLAY under the pointer. Its name stays in
         // sight above them, and why it cannot be played is said over its picture, whichever half was pressed.
         <>
-          {reason !== null && controls === "foot" && <div style={{ ...row, top: underName(r.w) }}>{reason}</div>}
-          <div className="row" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: underName(r.w) } : { bottom: 3 }) }}>
+          {reason !== null && controls === "foot" && <div style={{ ...row, left: big.x - r.x, width: big.w, top: ctlTop }}>{reason}</div>}
+          <div className="row enc-controls" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: ctlTop } : { bottom: RAISED.rise + 3 }) }}>
             {control.kind === "play" && (
               <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
                 {keyWord}PLAY ▲
@@ -204,7 +208,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         {...tip}
         className="enc-lift"
         role="button"
-        aria-label={`${slotKey(index)}: ${raw.name}${raw.upgraded ? "+" : ""}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${misses ? " Drunk: played now, it misses (rule 167)." : ""}${face !== undefined && face !== null && face.deadSymbols.length > 0 ? " Drunk: its symbols are dead this turn, so it cannot be spent (rule 168)." : ""}`}
+        aria-label={`${slotKey(index)}: ${raw.name}${raw.upgraded ? "+" : ""}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${misses ? " Drunk: played now, it misses." : ""}${face !== undefined && face !== null && face.deadSymbols.length > 0 ? " Drunk: its symbols are dead this turn, so it cannot be spent." : ""}`}
         data-misses={misses ? "true" : undefined}
         data-select={uid}
         style={{ position: "relative", width: "100%", height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}

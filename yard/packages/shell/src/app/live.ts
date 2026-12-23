@@ -1,6 +1,6 @@
 // The page under `pnpm yard play --live` (bin/live.ts adds this script; no build holds it). A saved file reloads the
-// page, and a reload opens on the title. So a run that was open is opened again: its save, when the content is still
-// the content it was started with (session/save.ts refuses it otherwise), else a new run, which the page says.
+// page, and a reload opens on the title. So a run that was open is opened again: its save, where the files
+// as they are now can go on with it (engine.ts `migrateSave`), else a new run, which the page says.
 
 const OPEN = "yard-live-open";
 const press = (name: string): boolean => {
@@ -46,7 +46,7 @@ if (sessionStorage.getItem(OPEN) !== null) {
     else if (press("new-run")) return;
     else if (press("start")) {
       done();
-      say("Saved. The cards or the numbers are no longer the ones your run was started with, so it cannot go on: this is a new run.");
+      say("Saved. The run you were in cannot go on with the files as they are now: this is a new run.");
     }
   });
   const done = () => {

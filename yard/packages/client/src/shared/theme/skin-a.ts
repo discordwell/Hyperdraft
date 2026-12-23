@@ -135,7 +135,7 @@ export const skinA: Skin = {
     knockbackEase: 300,
     breathScale: 0.012,
     breathPeriod: 3200,
-    enemyTurnCap: 3000,
+    enemyTurnCap: 3600,
     flashesPerSecond: 3,
   },
   gutter: 16,

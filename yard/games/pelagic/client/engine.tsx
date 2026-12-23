@@ -18,13 +18,14 @@
 // it from the label.
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, andList, contentHash, continueRetired, foldPlayerEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, andList, bossCase, contentHash, continueRetired, foldPlayerEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { strikeName } from "../mechanics/fall/payload.ts";
+import { wayCards } from "../mechanics/fall/gang.ts";
 import { deckView } from "../mechanics/fall/home.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
@@ -34,7 +35,7 @@ import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, drafting, extraIn, gangOf, newest, onTurn, orderOf, ordered, outcomeOf, planned, played, quiet, redraft, sameFight, sameOrder, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
+import { NO_DRAFT, drafting, gangOf, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -46,6 +47,8 @@ const MECH = `mech:${FALL}:`;
 
 const clientAction = (key: ClientKey): PgAction => ({ t: "client", key });
 const clientOf = (a: PgAction): ClientKey | null => (a.t === "client" ? a.key : null);
+/** A hunt's key by its case. */
+const hunted = (id: string): string | null => FIGHTS.find((f) => fightId(f.key) === id)?.key ?? null;
 const packOf = (a: PgAction): Action | null => (a.t === "pack" ? a.action : null);
 
 /**
@@ -119,24 +122,18 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
   return false;
 }
 
-/** A hand card marked or unmarked in the spend step: a card marked comes off; one more over the extra pushes the first marked off. */
-function toggled(marked: readonly number[], card: number, extra: number): number[] {
-  if (marked.includes(card)) return marked.filter((c) => c !== card);
-  const next = [...marked, card];
-  return next.length > extra ? next.slice(next.length - extra) : next;
-}
-
 /** A client step: what it changes of the draft or the spend step. The key was checked against `turnKeys`. */
 function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
+  const spend = (open: boolean) => spendOf(quiet(s.inner), d, open)!;
   switch (k.t) {
     case "order":
       return { ...s, draft: ordered(s.inner, d, k.follower, k.order) };
     case "spendOpen":
-      return { ...s, spending: true, draft: { ...d, spend: newest(quiet(s.inner), extraIn(quiet(s.inner))) } };
+      return { ...s, spending: true, draft: { ...d, spend: spend(true).marked } };
     case "spendBack":
       return { ...s, spending: false, draft: { ...d, spend: [] } };
     case "spend":
-      return { ...s, draft: { ...d, spend: toggled(d.spend, k.card, extraIn(quiet(s.inner))) } };
+      return { ...s, draft: { ...d, spend: pressed(quiet(s.inner), spend(true), k.card) } };
   }
 }
 
@@ -300,9 +297,19 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
   const ids = q.inner.screen.screen === "encounter" ? (fallOf(quiet(q.inner))?.followers ?? []).map((f) => f.id) : [];
   for (const id of ids) if (q.draft !== null && !sameOrder(want(id), orderOf(q.draft, id))) take(KEY.order(id, want(id)));
   const d = () => q.draft ?? NO_DRAFT;
-  if (extraIn(quiet(q.inner)) > 0 && take(KEY.spendOpen)) {
-    for (const c of d().spend) if (!target.spend.includes(c)) take(KEY.spend(c));
-    for (const c of target.spend) if (!d().spend.includes(c)) take(KEY.spend(c));
+  // Guards that stand on a strike in another order than it wants are taken out and put back, the first of them first.
+  const on = (p: FallPayload, ref: StrikeRef): readonly number[] => p.orders.flatMap((o) => (o.guards === ref ? [o.follower] : []));
+  for (const ref of new Set(target.orders.flatMap((o) => o.guards ?? []))) {
+    if (on(d(), ref).join() === on(target, ref).join()) continue;
+    for (const id of on(target, ref)) if (take(KEY.order(id, { kind: "w" }))) take(KEY.order(id, want(id)));
+  }
+  if (turnKeysOf(q.inner, q)?.end.key === KEY.spendOpen && take(KEY.spendOpen)) {
+    const want = spendOf(quiet(q.inner), { ...d(), spend: target.spend }, true)?.marked ?? [];
+    // Each press lets the first marked stay, so one it wanted may have to be pressed again.
+    for (let i = 0; i < want.length ** 2; i++) {
+      const c = want.find((x) => !d().spend.includes(x));
+      if (c === undefined || !take(KEY.spend(c))) break;
+    }
   }
   const last = turnKeysOf(q.inner, q);
   const end = last === null ? undefined : endNow(q, last);
@@ -392,8 +399,16 @@ export function undoSpan(keys: readonly ActionKey[]): { readonly steps: number; 
   return top < 0 ? { steps: keys.length, named: keys.length - 1 } : { steps: keys.length - top, named: top };
 }
 
-/** The player's own steps: a press during their replay ends it; any other replay a press skips. A card taken or passed and a card moved between home and the deck are such, so the next press is never lost to them. */
-const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing", "takeCard", "skipCard", "buyCard", "setting"]);
+/**
+ * The player's own steps: a press during their replay ends it and is taken; any other replay a press skips. Every step of a
+ * stop is such. Regression (2026-12-23): a keepsake bought, a card practised or a way of an Unknown taken swallowed the next
+ * press, so a second thing bought quickly was not.
+ */
+const OWN: ReadonlySet<Action["t"]> = new Set([
+  "play", "scryPlace", "chooseCard", "doneChoosing", "takeCard", "skipCard", "buyCard", "setting",
+  "buyRelic", "removeCard", "tradeCard", "leaveFence", "upgrade", "copyCard", "finishStudy", "offDuty", "takeThing", "takeRelic", "leaveRelic", "leavePiece", "letGo",
+  "mech",
+]);
 
 export const engine: Engine<Shape> = {
   // Its own: the template's is the chassis's state (SCHEMA), the bench's SCHEMA * 100 + 1, Last Train's and delve's + 2.
@@ -411,7 +426,7 @@ export const engine: Engine<Shape> = {
     const o = observe(played(s.inner), s.inner);
     const turn = turnOf(s.inner, s);
     const { run } = s.inner;
-    return { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), won: run.lastEncounter?.result === "victory" ? (FIGHTS.find((f) => fightId(f.key) === run.lastEncounter?.case)?.key ?? null) : null };
+    return { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))! };
   },
   legal: legalOf,
   step: stepOf,
@@ -426,7 +441,7 @@ export const engine: Engine<Shape> = {
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [...narrate(packBlocks(log), before, after, { turns: "rule" }), ...draftLines(log, before)],
-  own: (a) => clientOf(a) !== null || OWN.has(packOf(a)!.t) || inFight(packOf(a)!),
+  own: (a) => clientOf(a) !== null || OWN.has(packOf(a)!.t),
   // A change of the draft shows nothing hidden: undo takes it back. The pack's steps keep the template's rule.
   undoable: (a, log) => keptBy(a, packBlocks(log)) === null,
   undoSpan,

@@ -7,16 +7,18 @@ import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { seconds } from "../../../packages/client/tools/audio/measure.ts";
 import { renderPatch } from "../../../packages/client/tools/audio/render-sfx.ts";
-import type { Beat } from "../../../packages/shell/src/game.ts";
+import type { Beat, GameShape } from "../../../packages/shell/src/game.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
 import { COLOURS, FALL, FALL_EV } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { buildBed } from "./build.ts";
 import { SMALL_MOST, conductor } from "./chain.ts";
+import { heardComing } from "../client/blow.ts";
 import type { Cue, PelagicSound } from "./cues.ts";
 import { CUES, FALL_CUES, LADDERS, ONES, RUNGS, SOUNDS, bedFor, busOf, cueOf, cueOfBeat, isLadder, rungOf } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
+import type { Read } from "./play.ts";
 import { MIX, SOUND_TABLE, bedsOf, pelagicAudio } from "./play.ts";
 
 const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
@@ -38,7 +40,7 @@ const CORE = [
   ...["won", "lost"].map((result) => ev({ e: "runEnded", result })),
   ...[-20, 20].map((delta) => ev({ e: "gold", delta })),
 ];
-const BEATS = ["hunt", "wind", "rake"].map((move) => ({ beat: "own", move }) as unknown as Beat);
+const BEATS = ["hunt", "rake"].map((move) => ({ beat: "own", move }) as unknown as Beat);
 
 const isCue = (c: Cue | null): boolean => c === null || (isLadder(c) ? RUNGS.every((r) => SOUND_TABLE[rungOf(c, r)] !== undefined) : SOUND_TABLE[c] !== undefined);
 
@@ -62,14 +64,12 @@ describe("the cues", () => {
   });
 
   test("every sound but a chain's own is some event's", () => {
-    const heard = new Set([...FALLS, ...CORE].map(cueOf).concat(BEATS.map(cueOfBeat)));
+    const heard = new Set([...FALLS, ...CORE].map(cueOf).concat(BEATS.map(cueOfBeat)).concat([0, 1].map((nth) => heardComing(3, nth, 400).sound as Cue)));
     expect([...LADDERS, ...ONES].filter((c) => !heard.has(c))).toEqual([]);
   });
 
   test("a blow on Maren that the engine and the fall both tell is heard once", () => {
-    const conduct = conductor(() => 1000, () => 500);
-    const told = [ev({ e: "hit", target: PLAYER, amount: 9, attack: true, absorbed: 0 }), fall("reaches", 9)].map((e) => conduct(cueOf(e)!));
-    expect(told).toEqual(["maren.heavy", null]);
+    expect([ev({ e: "hit", target: PLAYER, amount: 9, attack: true, absorbed: 0 }), fall("reaches", 9)].map(cueOf)).toEqual(["maren.heavy", null]);
   });
 
   test("size, weight, a guard's end and a cloud's colour are each heard", () => {
@@ -138,12 +138,13 @@ describe("a chain", () => {
 describe("the beds", () => {
   test("every depth has its calm, its fight and its boss, and each bed is some place's", () => {
     const places = [1, 2, 3].flatMap((act) => [bedFor("run", { act, boss: false }), bedFor("fight", { act, boss: false }), bedFor("fight", { act, boss: true })]);
+    places.push(bedFor("fight", { act: 1, boss: true, who: "hunter_boss_1b" }), bedFor("fight", { act: 2, boss: true, who: "hunter_boss_2b" }));
     expect([...places].sort()).toEqual(BEDS.map((b) => b.id).sort());
     expect(bedFor("title", { act: null, boss: false })).toBe("blue");
   });
 
   test("a checkout that has not built them plays none, and one that has names the smaller file first", () => {
-    const at = () => ({ act: 1, boss: false });
+    const at: Read<GameShape> = { at: () => ({ act: 1, boss: false }), held: () => { throw new Error("no page"); } };
     expect(pelagicAudio(at, {}).bed("run", { act: 1, boss: false })).toBeNull();
     const beds = bedsOf({ "./built/blue.m4a": "/b.m4a", "./built/blue.webm": "/b.webm" });
     expect(beds).toEqual({ blue: { files: ["/b.webm", "/b.m4a"] } });

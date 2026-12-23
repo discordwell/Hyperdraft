@@ -1,9 +1,12 @@
-// What a phone's home screen takes of a game (node/icons.ts, vite.config.ts `homeScreen`; the YARD kit, DESIGN 1.1):
+// What a phone's home screen takes of a game (node/icons.ts, node/home-screen.ts; the YARD kit, DESIGN 1.1):
 // a web manifest whose every URL is relative (the build serves from any path), full screen held landscape, and icons
 // drawn in code from the skin's colours and the title's initial, encoded as PNG that a decoder reads back.
 
 import { inflateSync } from "node:zlib";
+import { createServer } from "vite";
 import { describe, expect, it } from "vitest";
+import { testDir } from "../../tmp/src/test.ts";
+import { homeScreen } from "../node/home-screen.ts";
 import { ICON_SIZES, MANIFEST_FILE, drawIcon, encodePng, homeScreenFiles, homeScreenTags, iconFile, initialOf, rgbOf, shortNameOf, webManifest } from "../node/icons.ts";
 
 /** A PNG read back: its size and its RGB pixels (8-bit RGB, filter 0 rows, as encodePng writes them). */
@@ -100,5 +103,24 @@ describe("the home screen's files", () => {
     expect(shortNameOf("Bench")).toBe("Bench");
     expect(shortNameOf("Everybody Back In")).toBe("Everybody");
     expect(shortNameOf("Only Skating")).toBe("Only Skating");
+  });
+
+  // `yard play --live` stood on "Internal Server Error" until it was started again (a lead's first hour with the ground
+  // starter, 2026-12-23): the page was first asked for while a file of the game threw, and that failure was kept.
+  it("lets the dev server's page come once a game that threw is mended", async () => {
+    let throws = true;
+    const inksOf = async () => {
+      if (throws) throw new Error("no such card");
+      return INKS;
+    };
+    const server = await createServer({ root: testDir("home-screen-"), configFile: false, logLevel: "silent", server: { middlewareMode: true, ws: false }, optimizeDeps: { noDiscovery: true }, plugins: [homeScreen("Bench", inksOf)] });
+    try {
+      const page = () => server.transformIndexHtml("/", '<!doctype html><title></title><div id="root"></div>');
+      await expect(page()).rejects.toThrow("no such card");
+      throws = false;
+      expect(await page()).toContain(`./${iconFile(180)}`);
+    } finally {
+      await server.close();
+    }
   });
 });

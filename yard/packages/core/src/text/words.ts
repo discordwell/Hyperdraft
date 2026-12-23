@@ -254,6 +254,11 @@ export type Words = {
    */
   readonly hardJunk?: string;
   /**
+   * What takes a card thrown away as a turn ends out of the deck, where a deal has that (content `DealRules`
+   * thrownIsGone): "the hatchet". A junk card only that can remove says so.
+   */
+  readonly thrownTakenBy?: string;
+  /**
    * What a junk card says before how long it lasts, a sentence: "Can't be played." Absent: how long it lasts alone, the
    * first game's, whose players know the word Junk.
    */
@@ -323,6 +328,7 @@ export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">,
 export function pluralOf(noun: string): string {
   const w = noun.toLowerCase();
   const before = w.at(-2) ?? "";
+  if (w.endsWith("thief")) return `${noun.slice(0, -1)}ves`;
   if (w.endsWith("y") && before !== "" && !"aeiou".includes(before)) return `${noun.slice(0, -1)}ies`;
   if (["s", "x", "z", "ch", "sh"].some((end) => w.endsWith(end))) return `${noun}es`;
   return `${noun}s`;

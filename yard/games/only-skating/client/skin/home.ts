@@ -144,7 +144,6 @@ export function home(s: Stage, mask: boolean) {
   const choice = w*.377;
   ui += path(`M${w*.05} 543H${choice-102}M${choice+102} 543H${w*.54}`, 'none', '#96806f', 1)+
     tr(choice, 543, rect(-101, -16, 202, 32, '#344968', gold, 6)+text(0, 6, 'STASH  /  TAKE ONE', 15, gold, mono, 1))+
-    mark('gods-line',text(w-25,550,offer.line,w<1200?18:20,violet,'Source Serif 4',0,'end'))+
     mark('blessing',tr(w*.847,723,rect(-105,-11,210,37,'#302940',violet,6)+
       tr(-80,7,godMark(kind))+text(-55,14,godNames[kind],21,violet,titleFont,.55,'start')+
       text(79,15,name,24,paper,titleFont,.6,'end')),{kind,god:godNames[kind]});

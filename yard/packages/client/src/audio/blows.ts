@@ -39,6 +39,10 @@ export const loudOf = (n: number): number => (n >= 24 ? 1.5 : 3) * Math.log2(Mat
 /** And how much lower than drawn, in cents. */
 export const lowOf = (n: number): number => Math.max(-420, Math.round(-70 * Math.log2(Math.max(1.5, n) / 8)));
 
+/** Under a blow of 15 and more the floor is heard to take it, hardly at 15 and all of it from 40 on. */
+export const DEEP = { from: 15, full: 40 } as const;
+export const deepOf = (n: number): number => -10 + 10 * Math.min(1, (n - DEEP.from) / (DEEP.full - DEEP.from));
+
 /** What Block answers with, by what comes. */
 export const guardOf = (how: Doer): Guard => (how === "gun" || how === "blast" ? "shot" : how === "knife" || how === "hook" || how === "hatchet" || how === "bite" || how === "bottle" ? "edge" : "blunt");
 

@@ -19,6 +19,7 @@ import type { Dress } from "./dress.tsx";
 import { WentNote } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
+import { useHoming } from "./homing.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, mechOf, pageObs } from "./shape.tsx";
 
@@ -109,19 +110,30 @@ export function depthName(act: number): string {
   return game.content.acts.find((a) => a.act === act)?.name ?? `Act ${act}`;
 }
 
+/** The keepsakes that do nothing more this turn; none between fights. */
+const spentOf = (o: Observation): ReadonlySet<string> => new Set((o.screen.view === "encounter" ? (mechOf(o)?.fall.keepsakes ?? []) : []).flatMap((k) => (k.spent ? [k.relic] : [])));
+/** A keepsake in the bar or its drawer, faint while it is spent. */
+const Held = (props: { readonly spent: boolean; readonly children: ReactNode }) => (
+  <span {...(props.spent ? { "data-spent": "" } : {})} style={{ display: "inline-flex", flex: "none", ...(props.spent ? { opacity: 0.35, filter: "grayscale(1)" } : {}) }}>{props.children}</span>
+);
+
 /**
  * Each keepsake the run holds, as itself: its picture, saying its name and what it does when pointed at or tapped. The
- * first `upTo` of them where room is short (the rest are in the keepsakes' drawer).
+ * first `upTo` of them where room is short (the rest are in the keepsakes' drawer). One that does nothing more this turn
+ * is faint. Regression (one of four players at a whole run, 2026-12-23): she planned a strike on a Bill Chip already used.
  */
 export function Keepsakes(props: { readonly o: Observation; readonly size?: number; readonly upTo?: number }) {
   // On a phone each is tapped in a tap's room round its picture, so the gap keeps those rooms apart (at 4 px a finger
   // found 28 px of each, LN4011; the slice's fixer, 2026-12-20).
   const phone = useForm() === "phone";
   if (props.o.run.relics.length === 0) return null;
+  const spent = spentOf(props.o);
   return (
     <span data-region="relics" className="row" style={{ gap: phone ? Math.max(4, PHONE.tap - (props.size ?? 24)) : 4, alignItems: "center", flexWrap: "nowrap" }}>
       {props.o.run.relics.slice(0, props.upTo).map((r) => (
-        <ThingHeld key={r.relic} thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} {...(props.size === undefined ? {} : { size: props.size })} />
+        <Held key={r.relic} spent={spent.has(r.relic)}>
+          <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} {...(props.size === undefined ? {} : { size: props.size })} />
+        </Held>
       ))}
     </span>
   );
@@ -189,12 +201,15 @@ export function DepthItem(props: { readonly act: number; readonly named?: boolea
 export function KeepsakesDrawer(props: ViewProps<Shape>) {
   const o = pageObs(props.model);
   if (o === null) return null;
+  const spent = spentOf(o);
   return (
     // Its edge keeps a phone's tap room round each picture inside the drawer, which cuts what passes it (38 of 44 px).
     <div data-region="keepsakes" className="col" style={{ gap: 12, padding: 6 }}>
       {o.run.relics.map((r) => (
         <div key={r.relic} className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
-          <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} size={32} />
+          <Held spent={spent.has(r.relic)}>
+            <ThingHeld thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} size={32} />
+          </Held>
           <div className="col" style={{ gap: 2, minWidth: 0 }}>
             <span className="display">{r.name}</span>
             <span data-words="rules" className="small">
@@ -212,6 +227,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  * shell's settings last. Dressed as `dress` says (dress.tsx), the game's own dress by default.
  */
 export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode }) {
+  useHoming();
   const o = pageObs(props.m);
   if (o === null) return null;
   const dress = props.dress === undefined ? DRESS : props.dress;

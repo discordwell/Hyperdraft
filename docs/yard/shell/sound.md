@@ -39,6 +39,39 @@ Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --g
   `sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES })`, and answer `event` and `beat` first. A sound that depends on
   more than its one event (the third of a run, 200 ms late, the music down under it) is a `sound` beat in the game's cue
   table. `node games/last-train/audio/listen.ts --out <dir>` writes each sound and whole turns with the track as files.
-- **In step with a control of the game's own:** a control moves by the page's clock, which Fast does not hurry, and so do
-  sounds and their `after`. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
+- **Behind its cue:** `after`, ms at Normal. At Fast, and once a press hurries the replay, it comes as much sooner as the
+  replay does, so a sound laid behind a blow stays with it.
+- **Loudest as a blow lands:** `lands`, the ms of the sound, as drawn, that falls as its cue ends. Ask for it on the attack's
+  cue, which ends as its first blow lands, however far the stage has him step for it. In a cue shorter than that (at Fast,
+  a foe who stands close) the sound comes in part way, so its loudest still falls on the blow. A sound's whole length
+  there has it end with its cue.
+- **In step with a control of the game's own:** a control moves by the page's clock, which Fast does not hurry. Say
+  `real: true` beside the sound's `after`, and it goes by that clock too; so does one laid behind another sound, which
+  plays no quicker at Fast. Wait for it with a `hold` that is `real`, and start a drawing with it by the `after` of its
   `scenery` beat. A control that moves once no cue is left to tell it (a lever falling home) is heard through `model`.
+
+## The mix, for every game
+
+Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
+
+- **The beds give way to a blow:** up to 6 dB for a heavy one, 3 for a light one, back within a second (`giveWay`, dB; 0:
+  never). A sound that says its own `dip` is left to say it, and `dip: 0` asks for none.
+- **A sound does not pile up on itself.** Asked for again within 120 ms at the same pitch, it is 3 dB softer each time, to
+  9 dB; no more than six of one sound play over each other (`voices`), and the oldest dies away for the next.
+- **Nothing clips.** All that sounds together stays under `truePeak` (-2), and a sound cut short fades in 50 ms.
+- **A whole turn is heard at some -21 LUFS** (`gain.master`, 2 dB), as loud as a game in a browser is played at. A game
+  whose own sounds are already loud sets `gain.master` lower.
+- **A drawn bed that is a layer of another** (`layerOf`) joins it wherever it stands. With `enters`, a beat in seconds, it
+  begins at its own first stroke, half a second on at the soonest, on the ground's next beat: a boss's part.
+
+## The player's own hand
+
+`GameAudio.touch(what, on)` gives a sound for what the pointer, a finger or a key does on the page: `over` (the mouse comes
+to a thing that can be pressed), `press` (a control), `lift` (a card of the hand picked up), `back` (put back, or let go over
+nothing), `refused` (pressed and cannot be, or let go where it cannot go). `on` is a control by its action's key or its
+`data-control` name, or a card by its uid and `zone`. It is read off the page's own marks, so a hand of the game's own is
+heard as the shared one is. A page with the shared sounds hears a card lifted and put back.
+
+A `press` is asked for before the page draws what it does, so a heavy page never holds its sound back. A drag of the game's
+own, of a thing that is no card, says what it does itself: `sayTouch("lift", { kind: "control", id: "fish:3" })` from
+`audio/touch.ts` as it leaves its place, then `"back"` or `"refused"` where nothing took it.

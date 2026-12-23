@@ -28,13 +28,17 @@ export type Own = {
   /** What its body shows (skin/poses.ts `Motion.n`), now and by the plan. */
   readonly wears: number;
   readonly will: number;
+  /** Of one that takes only so much in a turn and then jets off, while that holds: the share of it that it has had, now and by the plan. */
+  readonly jet: { readonly had: number; readonly will: number } | null;
   /** Of a boss, whose rule turns its fight once: how, and what comes then, until it has; whether it has; and whether this plan turns it. */
   readonly later: string | null;
   readonly turned: boolean;
   readonly turns: boolean;
+  /** The health at which it does, where that is what turns it; null once it has. */
+  readonly at: number | null;
 };
-/** Whom of hers its tail will stun by the plan: each that struck this turn, though nobody can guard it. */
-export type Tail = { readonly on: readonly number[] };
+/** Whom of hers will stay tapped by the plan: each that struck, under a tail nobody can guard; or each that guards and lives, on its hooks. */
+export type Tail = { readonly by: "tail" | "hooks"; readonly on: readonly number[] };
 
 const partOf = (i: IntentView | null, ev: string): number | null => {
   const p = i?.parts.find((x) => x.part === "mech" && x.ev === ev);
@@ -59,33 +63,39 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const holds = own.inside.map((key) => figureOf("follower", key));
   const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
   const turned = own.turned !== null;
-  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null };
+  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, jet: null };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
-  // it to smell when it strikes, the arms that come down on whoever she sends (the owner, 2026-12-21: "I want to make the
+  // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
-  const heeds = own.word === "arms" ? (end?.figure ?? 0) : own.word === "smells" ? (smelt(foe, out) ?? end?.figure ?? wears) : null;
-  // What the hungry one finds as its turn begins, and what it has inside it by then.
-  if (own.word === "hungry") {
-    const found = out === null ? (end?.count?.n ?? n) : (out.told.find((t) => t.ev === FALL_EV.finds)?.n ?? n);
-    return { ...says, then: found === n ? null : found, wears, will: end?.figure ?? wears };
+  const heeds = own.word === "arms" || own.word === "cuts" ? (end?.figure ?? 0) : own.word === "smells" || own.word === "crowds" ? (toldAs(own.word, foe, out) ?? end?.figure ?? wears) : null;
+  // What the turn costs it by the plan: the count itself begins again before the plan's end. Its body wears that as a share of all it takes; his wears his meals.
+  if ((own.word === "jets" || own.word === "smallest") && most !== null) {
+    const hp = out?.after.foes[foe.uid as number]?.hp ?? key?.foes[foe.uid as number]?.hp ?? foe.hp;
+    const cost = Math.min(most, n + Math.max(0, foe.hp - hp));
+    const jet = { had: n / most, will: cost / most };
+    return { ...says, then: cost === n ? null : cost, ...(own.word === "jets" ? { wears: jet.had, will: jet.will } : { wears, will: end?.figure ?? wears }), jet };
   }
+  if (own.word === "curls" && wears === 0 && (out?.told ?? []).some((t) => t.ev === FALL_EV.curls)) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
   // Gone, it has all it counted up to, and none of what it counted down.
-  const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : (end?.count?.n ?? n));
+  const by = end?.count?.n ?? n;
+  // More arms than turn her come round Maren in one turn: the five are full, and how many of the eight there are is said after it.
+  const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : own.word === "clasp" ? Math.min(by, most!) : by);
   return { ...says, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
 }
 
-/** The food it will smell as the hunt's turn begins, told by the run of the plan; null on a turn it does not strike. */
-function smelt(foe: EnemyView, out: Outcome | null): number | null {
+/** The food it will smell as the hunt's turn begins, or how many of hers it will see, told by the run of the plan; null on a turn it does not strike. */
+function toldAs(ev: "smells" | "crowds", foe: EnemyView, out: Outcome | null): number | null {
   if (out === null || foe.intent?.parts.some((p) => p.part === "hit") !== true) return null;
-  return out.told.find((t) => t.ev === FALL_EV.smells)?.n ?? 0;
+  return out.told.find((t) => t.ev === FALL_EV[ev])?.n ?? 0;
 }
 
-/** The tail of a hunter that shows it, and whom it will stun. */
-export function tailOf(foe: EnemyView, out: Outcome | null): Tail | null {
-  if (partOf(foe.intent, "tail") === null) return null;
+/** The tail of a hunter that shows it, or its hooks, and whom they will hold. */
+export function tailOf(view: HunterView | null, foe: EnemyView, out: Outcome | null): Tail | null {
+  const by = view?.own?.word === "hooks" ? "hooks" : partOf(foe.intent, "tail") !== null ? "tail" : null;
+  if (by === null) return null;
   const on = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.stuns && t.who !== undefined && "f" in t.who ? [t.who.f] : []));
-  return { on: [...new Set(on)] };
+  return { by, on: [...new Set(on)] };
 }
 
 /** Whether the plan ends with it gone alive, and the hunt won. */
