@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'A flame over the fire says you can burn', at: '2026-12-23T21:13:18Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Their spell keeps coming until it happens', at: '2026-12-23T21:38:55Z' } },
+    news: { said: 'On a phone their spell hides nobody in a fight', at: '2026-12-23T21:57:39Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'On a phone your whole deck can be read', at: '2026-12-23T21:46:08Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
