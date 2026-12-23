@@ -319,6 +319,9 @@ export function Held(props: { readonly o: Observation }) {
   );
 }
 
+/** How many of them stand under each other, the next ones beside those. Regression (2026-12-23): in one column a dozen ran out of the window. */
+const IN_A_COLUMN = 8;
+
 /**
  * The trophies the bar has no room for: one chip, "+3", that names each and what it does behind its hover, a trophy to a
  * line. Regression (G2 r2 p0, the looker-screen 5, 2026-12-17): the hover joined them into one paragraph, fourteen
@@ -326,16 +329,17 @@ export function Held(props: { readonly o: Observation }) {
  */
 export function moreTrophiesTip(rest: readonly { readonly relic: string; readonly name: string; readonly text: string }[], all: number): TipWords {
   const key = rest.map((r) => r.relic).join(",");
+  const columns = Math.ceil(rest.length / IN_A_COLUMN);
   const node = (
-    <span data-held-more-list="" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    <span data-held-more-list="" style={{ display: "block", columnCount: columns, columnGap: 18 }}>
       {rest.map((r) => (
-        <span key={r.relic} data-held-more-of={r.relic} style={{ display: "block", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+        <span key={r.relic} data-held-more-of={r.relic} style={{ display: "block", breakInside: "avoid", paddingBottom: 4, fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
           <span className="display">{r.name}</span> <Words text={r.text} />
         </span>
       ))}
     </span>
   );
-  return { title: `${rest.length} more ${rest.length === 1 ? "trophy" : "trophies"} (${all} in all)`, line: "What each one does:", extra: { key, node } };
+  return { title: `${rest.length} more ${rest.length === 1 ? "trophy" : "trophies"} (${all} in all)`, line: "What each one does:", extra: { key, node, wide: 300 * columns } };
 }
 
 function MoreTrophies(props: { readonly rest: readonly { readonly relic: string; readonly name: string; readonly text: string }[]; readonly all: number }) {
