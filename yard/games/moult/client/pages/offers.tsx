@@ -108,18 +108,17 @@ function JarFound(props: { readonly id: string; readonly name: string; readonly 
   );
 }
 
-/** A thing she can have: its picture, its name and what it does, all of it the press that takes it. `cost`: what stands under it. */
-export function ThingTile(props: { readonly art: string; readonly name: string; readonly says: string; readonly k: ActionKey | null; readonly moveOn?: string; readonly gone?: boolean; readonly cost?: React.ReactNode; readonly why?: string | undefined }) {
+/** A thing she can have: its picture, its name and what it does, all of it the press that takes it. */
+export function ThingTile(props: { readonly art: string; readonly name: string; readonly says: string; readonly k: ActionKey | null; readonly moveOn?: string; readonly gone?: boolean }) {
   const store = useStore();
   // On a phone a hold is how a thing is read, and what the tile itself says may lie below the edge.
   const words = useForm() === "phone" ? { title: props.name, line: props.says } : { title: (props.k === null ? undefined : store.nameOf(props.k)) ?? props.name, line: "" };
   const tip = useTipOn(words, props.says);
   return (
-    <ActionButton actionKey={props.k} tip={tip} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.why === undefined ? {} : { reason: props.why })} attrs={props.gone === true ? { "data-gone": "" } : {}}>
+    <ActionButton actionKey={props.k} tip={tip} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} attrs={props.gone === true ? { "data-gone": "" } : {}}>
       <span data-goes={props.art.replace("/", ":")}><Art artKey={props.art} w={200} h={200} fit="contain" /></span>
       <b>{props.name}</b>
       <span data-words="rules"><Words text={props.says} way="mark" /></span>
-      {props.cost}
     </ActionButton>
   );
 }

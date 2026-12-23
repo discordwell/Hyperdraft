@@ -78,6 +78,8 @@ const kinds = (["attack", "skill", "habit", "junk"] as const).map((k) => `.m-ent
 export const ENTRY_CSS = `
 ${kinds}
 .m-initial { box-sizing: border-box; display: grid; place-items: center; background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 1.4px ${INK.iron}; }
+/* What cannot be played has a level stroke of the pen where another has its cost: no cross, which players of such games read as "all you have". */
+.m-initial:empty:not([data-n])::after, .m-initial.h-ink[data-n=""]::after { content: ""; width: .52em; height: .13em; background: currentcolor; clip-path: polygon(0 22%, 52% 0, 100% 14%, 97% 88%, 45% 100%, 3% 90%); }
 .m-entry { position: relative; display: grid; grid-template: auto 1fr / calc(${INITIAL} * var(--e)) minmax(0, 1fr) auto; column-gap: calc(.62 * var(--e)); align-items: start; text-align: left; color: ${INK.iron}; font-size: var(--e); }
 .m-entry > :not(.m-slip) { position: relative; }
 .m-entry > .m-initial { grid-area: 1 / 1 / 3 / 2; width: calc(${INITIAL} * var(--e)); height: calc(${INITIAL} * var(--e)); font-size: calc(1.8 * var(--e)); box-shadow: inset 0 0 0 1.6px ${INK.iron}, inset 0 0 0 calc(1.6px + .06 * var(--e)) var(--kind), inset 0 0 0 calc(2.6px + .06 * var(--e)) ${INK.flake}; }

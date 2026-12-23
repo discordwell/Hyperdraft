@@ -82,11 +82,25 @@ for (const [sheet, keys] of Object.entries(JSON.parse(readFileSync(new URL("./sh
     console.log(key);
   }
 }
+// The dealers' picture is not shown: the stall is made of what is in it (client/pages/stall.tsx), Pask behind his board, bare
+// where a jar and a boot of the board stood before him, and a length of the board that meets itself at both ends.
+const DEALERS = "page/shop-1", dealers = join(root, `${DEALERS}.webp`), STALL = {
+  pask: ["-crop", "632x473+204+795", "+repage", "-region", "16x105+0+368", "-alpha", "transparent", "-region", "84x151+548+322", "-alpha", "transparent", "+region"],
+  board: ["-crop", "527x39+225+1270", "+repage", "-alpha", "off", "(", "+clone", "-flop", ")", "+append"],
+};
+for (const [name, cuts] of Object.entries(STALL)) {
+  const to = join(OUT, `stall/${name}.webp`);
+  if (!existsSync(dealers) || !newer(dealers, to)) continue;
+  mkdirSync(dirname(to), { recursive: true });
+  convert(dealers, ...cuts, "-quality", "86", to);
+  console.log(`stall/${name}`);
+}
 const all = [];
 for (const kind of Object.keys(MAKE)) {
   const own = join(OUT, kind);
   for (const f of pictures(join(root, kind))) {
     const key = `${kind}/${id(f)}`, from = join(root, kind, f), to = join(OUT, `${key}.webp`);
+    if (key === DEALERS) continue;
     // A stand-in is never newer than the picture it stands in for, whatever its file says.
     if (painted.has(key) && !newer(from, to)) continue;
     mkdirSync(own, { recursive: true });
