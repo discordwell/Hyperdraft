@@ -35,7 +35,7 @@ export const oneOfEach: Fight = {
     id: ONE_OF_EACH, name: "One of Each", act: 2, tier: "normal", street: false,
     mech: says("Every Repeater votes a dead man every turn. If more of the living have voted, a card leaves your deck.", "Outvote the dead", { rule: { id: "votes", dead: REPEATER, living: VOTERS_IN } }),
     place: { plate: "bg/case/one_of_each", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: ZUCKER }, says: "He's voted here since he died." },
+    opening: null,
     people: [{ who: VOTERS, at: { x: 0.125, lift: 0.07 } }],
     enemies: [slot(ZUCKER), slot(REPEATER), slot(REPEATER)],
     waves: [wave([slot(FLATFOOT)], 3), wave([slot(FLATFOOT), slot(REPEATER)], [5, 6])],
@@ -64,7 +64,7 @@ export const oneOfEach: Fight = {
   leads: [
     {
       def: { id: leadId("a2_48_one_of_each"), act: 2, kind: "pool", title: "One of Each", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: ONE_OF_EACH }, reads: [] },
-      says: "Five of us went to register, and they sent us home. My dead husband got in fine.",
+      says: "They sent five of us home without a vote. My dead husband got in fine.",
       by: "bust/landlady",
       story: { channel: "door", circles: ["flats", "precinct"] },
     },
@@ -72,8 +72,7 @@ export const oneOfEach: Fight = {
   spot: { district: "flats", spot: [0.36, 0.52] },
   story: {
     speaker: "bust/landlady", knows: ["flats", "precinct"],
-    cracked: ["All five of us, and they had to say our names out loud."],
-    passed: ["All five of us, and they had to say our names out loud."],
+    cracked: [],
     hands: {},
   },
 };

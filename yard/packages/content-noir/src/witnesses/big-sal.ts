@@ -8,8 +8,6 @@ export const BIG_SAL: Witness = {
   name: "Big Sal",
   called: "Sal",
   face: "bust/big_sal",
-  says: "I like everybody who pays.",
-  last: "And he tips.",
   exactly: `Whatever would give you energy gives you ${GOLD} gold a point. Spending a card on the case is still free. What counts the energy you have left, or gives more of it every turn, is out of the run.`,
   deal: {
     name: "Big Sal",

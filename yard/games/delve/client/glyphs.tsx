@@ -84,6 +84,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   snap: { svg: line("M20.4 8.4C16 3 7 4 5.4 10.8", 2.2) + line("M2.8 8.2L5.4 11.4L8.6 9", 2.2) + keyed("M4.8 19.2L7.2 15.6L9.6 19.2L12 15.6L14.4 19.2L16.8 15.6L19.2 19.2", INK.hit, 2.2), title: "Snaps back" },
   // A horn: the call that brings more in (packet section 8).
   arrive: { svg: miniature(implement("horn")), title: "Arrives" },
+  // Who sleeps in the rock by the seam (2026-12-23, a first-time player: he and one who comes this turn wore one sign and one number, "only hover tells them apart").
+  asleep: { svg: line("M2.4 9.6H12.6L2.4 21.6H12.6", 2.8, INK.rime) + line("M14.4 2.4H21.6L14.4 10.8H21.6", 2.4, INK.rime), title: "Asleep" },
   flee: { svg: block(15.6, 3.6, 7.2, 16.8, INK.unread) + line("M13.2 12H2.4M6.6 7.8L2.4 12L6.6 16.2", 2.2), title: "Flees" },
   act: { svg: inked("M12 1.2L14.4 9.6L22.8 12L14.4 14.4L12 22.8L9.6 14.4L1.2 12L9.6 9.6Z", INK.paperDim), title: "Acts" },
   // A foe just in (core rule 54): come in, and waiting out the foes' turn: an arrow to a slab with a pause on it (T7 r6

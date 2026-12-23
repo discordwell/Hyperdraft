@@ -266,6 +266,23 @@ describe("promise 22: the line under the bar says what the settlement will do", 
     expect(counterWords(settle(input(bar(3), 1, asks("spin", "grind"))), 2)).toBe("Land 1 more spin to clear a debt");
   });
 
+  // Regression (2026-12-23, a run with Grip Tape Halo): "Land 16 more" stood under an empty bar that twelve tricks fill.
+  it("promise 22: where a kind's first trick brings one more with it, the counter counts the tricks she has to play", () => {
+    const halo = (b: Bar): Bar => bar(...(KINDS.map((k) => (b[k] > 0 ? b[k] + 1 : 0)) as [number, number, number, number]));
+    const under = (b: Bar, act: number, god: Kind): Settlement => settle({ ...input(halo(b), act, asks(god)), first: 1 });
+    expect(counterWords(under(bar(), 3, "spin"), 1)).toBe("Land 12 more to clear the debt");
+    expect(counterWords(under(bar(3, 3, 3, 0), 3, "spin"), 1)).toBe("Land 3 more flips to clear the debt");
+    expect(counterWords(under(bar(3, 1, 1, 0), 2, "spin"), 1)).toBe("Land 1 more flip to clear the debt");
+    for (const act of [1, 2, 3, 4])
+      for (const god of KINDS)
+        for (const b of [bar(), bar(1), bar(0, 2), bar(1, 0, 3), bar(2, 2, 0, 1), bar(3, 3, 3, 0)]) {
+          const s = under(b, act, god);
+          const where = `act ${act}, the ${god}'s, ${JSON.stringify(b)}`;
+          if (s.short === 0) expect(s.letGo, where).toHaveLength(1);
+          else expect(under(plus(b, s.missing), act, god).letGo, where).toHaveLength(1);
+        }
+  });
+
   it("promise 22: over every bar of up to four of each kind, in every act, the counter's words are what the settlement does", () => {
     promise22(settle, counterWords);
   });

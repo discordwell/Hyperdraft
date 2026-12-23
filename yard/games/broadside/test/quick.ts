@@ -1,11 +1,10 @@
 // The game's own content with a fight that is over in one press, so that a test can stand on any page of a run.
 
 import { book } from "../content/index.ts";
-import { loose, pick } from "../rules/dice.ts";
-import type { FightDoor, FightSetup } from "../rules/fight-door.ts";
-import type { Page } from "../rules/observe.ts";
-import { runOf } from "../rules/run.ts";
-import type { RunEvent, RunState } from "../rules/types.ts";
+import { loose, pick } from "../../../packages/run/src/dice.ts";
+import type { FightDoor, FightSetup } from "../../../packages/run/src/fight-door.ts";
+import { runOf } from "../../../packages/run/src/run.ts";
+import type { Page, RunEvent, RunState } from "../content/types.ts";
 
 type Quick = { readonly setup: FightSetup; readonly over: "won" | "lost" | null; readonly hull: number };
 const ACTS = [
@@ -16,17 +15,17 @@ const ACTS = [
 
 /** Won untouched, won with 10 hull lost (never the last of it), or lost. */
 export const quickDoor: FightDoor<Quick> = {
-  start: (setup) => ({ setup, over: null, hull: setup.hull }),
+  start: (setup) => ({ setup, over: null, hull: setup.health }),
   legal: (f) => (f.over === null ? ACTS : []),
   read: (f, key) => (f.over === null ? (ACTS.find((a) => a.key === key) ?? null) : null),
   step: (f, a) => ({ state: { ...f, over: a.key === "lose" ? "lost" : "won", hull: a.key === "graze" ? Math.max(1, f.hull - 10) : f.hull }, events: [], reveals: true }),
   forecast: (f) => f,
   over: (f) => f.over,
-  health: (f) => ({ you: f.hull, youMax: f.setup.hullMax, foes: 1, foesMax: 1 }),
+  health: (f) => ({ you: f.hull, youMax: f.setup.healthMax, foes: 1, foesMax: 1 }),
   value: () => 0,
   guess: (f, seed) => ({ ...f, setup: { ...f.setup, seed } }),
   see: (f) => ({ foes: f.setup.foes, hull: f.hull }),
-  result: (f) => ({ hull: f.hull, turns: 1, earned: [], counts: {} }),
+  result: (f) => ({ health: f.hull, turns: 1, earned: [], counts: {} }),
 };
 
 export const quick = runOf({ ...book, door: quickDoor });

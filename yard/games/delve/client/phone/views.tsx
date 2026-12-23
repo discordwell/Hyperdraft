@@ -48,7 +48,7 @@ import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView, Gave } from "../event.ts";
 import { Given } from "../gave.tsx";
-import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, SoldMark, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, paidWords, PHONE_TILE, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -210,7 +210,7 @@ function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof s
         <SpentFace spent={spent} o={o} size={card} />
       </div>
       <p className="display" style={{ ...at(shift(rectOf(props.l, "did")!, done)), margin: 0, fontSize: 16, lineHeight: 1.25, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        {spentWords(spent.on, spent.card)}
+        {spentWords(spent.on, spent.card, spent.n)}
       </p>
     </div>
   );
@@ -326,8 +326,9 @@ export function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(m);
-  const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
-  const leaveTip = useTip({ title: "Skip", line: relics.length === 1 ? "Leave it where it is." : "Take none of them." });
+  const skips = skipWords(o, relics.length);
+  const skipTip = useTip(skips.card);
+  const leaveTip = useTip(skips.relics);
   if (o === null) return <PhonePage {...props} region="reward">{null}</PhonePage>;
   const size = props.box.size;
   const next = o.next ?? null;

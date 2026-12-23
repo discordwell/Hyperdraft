@@ -141,8 +141,8 @@ export function lineOffersCard(game: Game, run: RunState, card: CardId): boolean
 const WANTS: Readonly<Partial<Record<PartKey, (game: Game, run: RunState) => boolean>>> = {
   // A Style to have out.
   pro_model: (game, run) => Object.values(run.deck).some((c) => game.content.cards[c.card]?.type === "habit"),
-  // A debt to turn on somebody.
-  crossed_ledger: (_game, run) => (debtRunOf(run)?.owed.length ?? 0) > 0,
+  // A Bailiff to turn on somebody, or one who is on her side already.
+  crossed_ledger: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
   // A blessing, whose debt may still be paid.
   cracked_deck: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
   gods_wheels: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
@@ -189,12 +189,12 @@ export function caseLineOf(game: Game, kase: CaseId): CaseLine | null {
 const at = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
 
 /** What a card prints at a tier, as a bar (its own print, before Wind Up, a part, a blessing or the Ultimate bonus). */
-export function symbolsAt(d: CardLine, tier: number): Bar {
+export function symbolsAt(d: Pick<CardLine, "symbols">, tier: number): Bar {
   return barOf(d.symbols[at(tier)]);
 }
 
 /** A card that prints no symbol at that tier: its points add after spin (promise 11). */
-export function isPlain(d: CardLine, tier: number): boolean {
+export function isPlain(d: Pick<CardLine, "symbols">, tier: number): boolean {
   return barSize(symbolsAt(d, tier)) === 0;
 }
 
@@ -203,20 +203,19 @@ export type Her = { readonly relics: readonly string[]; readonly spot: Kind | nu
 /** Nobody's: a card as it is printed. */
 export const PRINTED: Her = { relics: [], spot: null, notches: {} };
 
-/** What Heavy Wheels add to a trick, by the cost printed on it. */
+/** What Heavy Wheels add to a trick, by the cost printed on it: something to any, and far more to a dear one. */
 export function heavyPoints(t: LineTuning, key: string, tier: number): number {
   const cost = POOL[key as CardKey]?.cost[at(tier)] ?? 0;
-  return cost >= t.parts.heavyCost ? t.parts.heavyPoints : 0;
+  return cost >= t.parts.heavyCost ? t.parts.heavyPoints : t.parts.heavyLight;
 }
 
-/** What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and a dear trick has more points under Heavy Wheels, and any for each notch of its own (`more`). Its points are as they count on her board (`boards.ts`). Its words and its icons both read it. */
+/** What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and any trick has more points under Heavy Wheels, and any for each notch of its own (`more`). Its points are as they count on her board (`boards.ts`). Its words and its icons both read it. */
 export function lineHeld(game: Game, printed: CardLine, tier: number, her: Her, uid?: number): { readonly d: CardLine; readonly more: number } {
-  const d = countedLine(game, printed);
   const { spot, relics } = her;
-  const local = spot !== null && isPlain(d, tier) && relics.includes("locals_only") ? { ...d, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const } : d;
-  if (isPlain(local, tier)) return { d: local, more: 0 };
-  const more = (relics.includes("heavy_wheels") ? heavyPoints(lineTuning(game), local.key, tier) : 0) + (uid === undefined ? 0 : (her.notches[uid] ?? 0));
-  return { d: local, more: more * countsTimes(game) };
+  const d = countedLine(game, spot !== null && isPlain(printed, tier) && relics.includes("locals_only") ? { ...printed, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const } : printed);
+  if (isPlain(d, tier)) return { d, more: 0 };
+  const more = (relics.includes("heavy_wheels") ? heavyPoints(lineTuning(game), d.key, tier) : 0) + (uid === undefined ? 0 : (her.notches[uid] ?? 0));
+  return { d, more: more * countsTimes(game, true) };
 }
 
 /** A card's points at a tier, as its data says them. */

@@ -332,14 +332,14 @@ describe("--habits full: a foe never met", () => {
    * The fixture with a foe whose hits go past Block: by a mark on the hit, worded or only named, or by a switch in its
    * data, with or without a trait that says so. Guard is worth nothing against it, to a player who knows.
    */
-  const past = (how: "named mark" | "worded mark" | "switch" | "switch with a trait" | "nothing"): Game => {
+  const past = (how: "named mark" | "ruled mark" | "worded mark" | "switch" | "switch with a trait" | "nothing"): Game => {
     const [id, dummy] = Object.entries(stubMap.content.enemies)[0]! as [string, EnemyDef];
-    const marked = how === "named mark" || how === "worded mark";
+    const marked = how.endsWith("mark");
     const swing = { ...dummy.pattern.actions[0], effect: [{ op: "attack" as const, amount: 9, times: 1, ...(marked ? { flags: ["sly"] } : {}) }] };
     const foe: EnemyDef = {
       ...dummy,
       pattern: { ...dummy.pattern, actions: [swing], then: { kind: "cycle", order: [swing.id] } },
-      ...(how.startsWith("switch") ? { mech: { sea: { sly: true } } } : {}),
+      ...(how.startsWith("switch") ? { mech: { sea: { sly: true } } } : how === "ruled mark" ? { mech: { sea: { own: { word: "sly" } } } } : {}),
       ...(how === "switch with a trait" ? { traits: [{ id: "sly", name: "Sly", says: "Its hits go past Block." }] } : {}),
     };
     const other: EnemyDef = { ...dummy, id: "scaffold_other" as EnemyDef["id"], mech: { sea: {} } };
@@ -390,6 +390,10 @@ describe("--habits full: a foe never met", () => {
     // The player under it knows every one of them, and the case is one where a plain hit is worth a Guard.
     for (const how of ["named mark", "switch"] as const) expect([how, guards(past(how), "--bot t2")]).toEqual([how, { first: 0, rest: 0, later: 0 }]);
     expect(guards(past("nothing"), "--bot t2").first).toBeGreaterThan(0);
+  });
+
+  it("knows a mark that the foe's own rule is about, so a rule that looks for it in his moves finds it", () => {
+    expect(guards(past("ruled mark"), "--bot t2 --habits full")).toEqual({ first: 0, rest: 0, later: 0 });
   });
 
   it("finds out from a play the game refuses, and plays on", () => {

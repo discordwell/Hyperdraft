@@ -25,7 +25,7 @@ const box = (() => {
 function laidOn(flatcars: readonly number[], relics: readonly FittingKey[] = [], berths: Readonly<Record<string, CardKey>> = {}): LtState {
   const deck: readonly CardKey[] = ["brace", "brace", "headbutt", "headbutt", "headbutt", "armour_plate"];
   const inner = fightStart(game, { caseId: fight("a2_committee"), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: relics.map(fitting), berths, hp: 60, maxHp: 80, flatcars: 4, seed: 11 });
-  let s: LtState = { inner, lays: [], seam: [] };
+  let s: LtState = { inner, seam: [] };
   for (const n of flatcars) {
     const key = client.engine.legal(client.engine.observe(s)).map((l) => l.key as string).find((k) => k.startsWith("lay:") && k.endsWith(`@${n}`))!;
     const r = client.engine.step(s, key as never);
@@ -45,7 +45,7 @@ describe("the carriages the foes will go for", () => {
     const none = modelOf(laidOn([]));
     expect(none.obs!.fight!.aimed).toEqual([]);
     expect(stageScene(none, box)?.marked).toBeUndefined();
-    // Both Committee Men go for the front carriage: the one laid nearest the engine, the moment it is laid.
+    // The Committee Man goes for the front carriage: the one laid nearest the engine, the moment it is laid.
     const one = modelOf(laidOn([3]));
     expect(one.obs!.fight!.aimed).toEqual([3]);
     expect(stageScene(one, box)?.marked).toEqual([FIG.car(3)]);

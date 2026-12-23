@@ -1,0 +1,124 @@
+/**
+ * The game itself, on the wall: the shadows of what a creature may become. Each has the cups it wants, full where the
+ * creature holds that light; when all are full its eyes open, and the creature can step into it.
+ */
+import type { CSSProperties } from 'react';
+import { MoveButton, Place, usePlay } from '../../kit';
+import type { Who } from '../../types';
+import { measure, paper, shadow, turned } from './figures';
+import { at, u, usePlan } from './layout';
+import { Cup, Heart, Paw } from './signs';
+import { formOf } from './words';
+import { list, type Become, type Card, type KinBoard, type Light, type Need } from './types';
+
+export const TINTS: Record<Need, string> = { ember: '#a83a30', rain: '#2a56a8', leaf: '#3d7046', sun: '#a5701c', moon: '#5b3f94', any: '#54506e' };
+
+/** A form's shadow has the colour of the light that leads to it and not to its brother. */
+function tintOf(form: Card | undefined, others: (Card | undefined)[]): string {
+  const needs = (form?.needs ?? []).filter((n) => n !== 'any');
+  const own = needs.filter((n) => others.every((o) => !o?.needs?.includes(n)));
+  const most = [...needs].sort((a, b) => needs.filter((n) => n === b).length - needs.filter((n) => n === a).length)[0];
+  return TINTS[own[0] ?? most ?? 'any'];
+}
+
+/** The cups a form wants, those still missing at the end. One that takes any light shows the light that fills it. */
+function wantsOf(needs: Need[], short: Need[], lights: Light[]): { of: Need; empty: boolean }[] {
+  const left = [...short];
+  const spare = [...lights];
+  const wants = needs.map((of) => {
+    const i = left.indexOf(of);
+    if (i >= 0) left.splice(i, 1);
+    const k = i < 0 && of !== 'any' ? spare.indexOf(of) : -1;
+    if (k >= 0) spare.splice(k, 1);
+    return { of, empty: i >= 0 };
+  });
+  return wants.map((w) => (w.of === 'any' && !w.empty ? { ...w, of: spare.shift() ?? w.of } : w)).sort((a, b) => Number(a.empty) - Number(b.empty));
+}
+
+export function Wall({ who, id, onPoint }: { who: Who; id: string | null; onPoint: (id: string | null) => void }) {
+  const play = usePlay<KinBoard>();
+  const plan = usePlan();
+  const now = id ? play.board.cards[id] : undefined;
+  const seen = play.preview && play.preview.move.kind !== 'grow' ? (play.preview.board.cards[id ?? ''] as Card | undefined) : undefined;
+  const become = (seen?.form === now?.form && list(seen?.can_become)) || now?.can_become || [];
+  if (!id || !now) return null;
+  const forms = become.map((b) => play.card(b.form));
+  return (
+    <div className="kin-wall" data-who={who}>
+      {become.map((b, i) => (
+        <Shadow key={`${id} ${b.form}`} who={who} id={id} onPoint={onPoint} b={b} lights={(seen?.form === now.form ? list(seen.lights) : undefined) ?? now.lights ?? []} was={now.can_become?.find((w) => w.form === b.form)} form={forms[i]}
+          tint={tintOf(forms[i], forms.filter((_, j) => j !== i))} spot={plan.half[who].shadows[Math.min(i, plan.half[who].shadows.length - 1)]} />
+      ))}
+    </div>
+  );
+}
+
+function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot }: {
+  who: Who; id: string; onPoint: (id: string | null) => void; b: Become; lights: Light[]; was?: Become; form?: Card; tint: string; spot: readonly [number, number, number];
+}) {
+  const play = usePlay<KinBoard>();
+  const plan = usePlan();
+  const half = plan.half[who];
+  const m = measure(b.form);
+  const s = m.shadow ?? { x: 0, y: 0, w: 1, h: 1, r: m.r };
+  const needs = form?.needs ?? [];
+  const short = list(b.short_of) ?? needs;
+  const full = short.length === 0;
+  const open = full && b.ready === true;
+  const wants = wantsOf(needs, short, lights);
+  const missed = (list(was?.short_of) ?? short).length;
+  const [cx, height, free] = spot;
+  const width = height * s.r;
+  const wide = Math.min(width, plan.wide ? 440 : 196);
+  const tall = (wide / width) * height;
+  const move = who === 'you' ? play.table.moves.find((o) => o.kind === 'grow' && o.source === id && o.placement === `form_${b.form}`) : undefined;
+  // Let go over it, the shadow keeps its face until the creature steps in.
+  const aimed = play.aimed ?? (play.sent ? play.preview?.move : null);
+  const { coming } = play.table;
+  const step = aimed ?? (coming?.by === who ? coming : null);
+  const grows = (step?.kind === 'grow' && step.source === id && step.placement === `form_${b.form}`)
+    || (aimed?.kind === 'play' && aimed.targets[0] === id && formOf(aimed) === b.form);
+  const mirror = turned(b.form, half.faces);
+  const [fx, fy, fr] = m.face ?? [0.5, 0.25, 0.1];
+  const head = { y: (s.y + fy * s.h) * tall, r: Math.max(fr * s.h * tall, plan.wide ? 26 : 11) };
+  const cup = plan.wide ? 46 : 20;
+  // The cups hang where neither the creature in front nor the shadow's own eyes are.
+  const [from, to, block] = [head.y - head.r * 1.25, head.y + head.r * 1.25, cup * 1.75];
+  const lower = height - tall; // a shadow with wide wings is not so tall: its crown is further down the wall
+  const [top, clear] = [free - lower, half.clear - lower];
+  const middle = Math.max(top, half.clear * 0.5 - lower);
+  const hang = middle + block <= from || middle >= to ? middle : to + block <= clear ? Math.max(to, top) : Math.max(from - block, top);
+  const drawn = s.h / (1 - 2 * m.pad); // the figure's picture has its rim round it
+  const attack = form?.attacks?.[form.attacks.length - 1];
+  const style = {
+    ...at(plan, [cx, half.edge]), width: u(wide), height: u(tall), '--tint': tint, '--share': needs.length ? 1 - short.length / needs.length : 1,
+  } as CSSProperties;
+  const inside = (
+    <>
+      <i className="kin-shade" data-turned={mirror ? '' : undefined} style={{ WebkitMaskImage: `url(${shadow(b.form)})`, maskImage: `url(${shadow(b.form)})` }} />
+      <span className="kin-eyes" data-turned={mirror ? '' : undefined} aria-hidden>
+        <img src={paper(b.form)} alt="" draggable={false} style={{
+          left: `${(s.x - (m.pad * drawn) / s.r) * 100}%`, top: `${(s.y - m.pad * drawn) * 100}%`, height: `${drawn * 100}%`,
+          '--fx': `${(((m.pad / m.r + (1 - (2 * m.pad) / m.r) * fx)) * 100).toFixed(2)}%`, '--fy': `${((m.pad + (1 - 2 * m.pad) * fy) * 100).toFixed(2)}%`, '--fr': u(head.r),
+        } as CSSProperties} />
+      </span>
+    </>
+  );
+  return (
+    <>
+    <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" style={style}
+      label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
+      data-look={b.form} onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null)}>
+      {/* As with every creature here, the first click shows what comes of it and the second does it. */}
+      {move && !move.why_not ? <MoveButton move={move} twice="card" className="kin-step-in">{inside}</MoveButton> : inside}
+    </Place>
+    <span className="kin-wants" style={{ ...at(plan, [cx, half.edge - tall + hang]), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
+      <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>
+      <b>{b.name}</b>
+      {full && !open && <small>next turn</small>}
+      {move && play.aimed === move && <span className="kin-verb" data-on={play.hold ? '' : undefined}>Grow</span>}
+      <span className="kin-brings">{attack && <Paw cost={attack.cost} has={needs.length - short.length}>{attack.damage ?? '★'}</Paw>}<Heart share={1}>{form?.health}</Heart></span>
+    </span>
+    </>
+  );
+}

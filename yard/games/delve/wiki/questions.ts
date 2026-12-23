@@ -152,6 +152,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
   ],
+  "t:from-behind": [
+    {
+      id: "behind-stops",
+      q: "What stops a blow from behind?",
+      a: "Your Guard. It meets the part from behind first, so any card that gives Guard answers it, Stand Behind the Stones too. A wall takes only the front part. Get Behind the Wall has your walls meet all of it for a turn.",
+      also: [
+        "How do I stop hits from behind?",
+        "Why do I lose health behind a full wall on Hard?",
+        "Why did my wall not stop the whole hit?",
+        "Does a wall stop hits from behind?",
+        "Does Guard stop hits from behind?",
+        "What is the hole behind me?",
+        "Does Stand Behind the Stones help against the hole?",
+      ],
+    },
+  ],
   "t:wall": [
     {
       id: "wall-breaks",
@@ -418,7 +434,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "lose-a-card",
       q: "How do I get rid of a card?",
-      a: "Drag it onto a card at a stall of the same rarity, or press both, and that one takes its place in your deck. To have one card fewer, pay gold to put it through a stall's crusher, or burn it at a Rest.",
+      a: "Drag it onto a card at a stall of the same rarity, or press both, and that one takes its place in your deck. To have one card fewer, pay gold to put it through a stall's crusher, or burn it at a Rest, which takes every copy of it.",
       also: [
         "How do I remove a card from my deck?",
         "How do I take a card out of my deck?",

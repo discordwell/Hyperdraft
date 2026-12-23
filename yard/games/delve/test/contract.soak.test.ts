@@ -2,8 +2,8 @@
 // alone. The check's plants, which fail early, are in game.test.ts.
 
 import { describe, expect, it } from "vitest";
-import check from "../../../harness/checks/mechanic/contract.check.ts";
-import type { Ctx } from "../../../harness/checks/types.ts";
+import check from "../../../packages/lint/src/mechanic/contract.ts";
+import type { Ctx } from "../../../packages/lint/src/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 

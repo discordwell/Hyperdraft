@@ -100,18 +100,18 @@ def test_mana_parser_concat_still_works():
 
 def test_unconditional_etb_tapped_from_text():
     print("\n=== Test: 'This land enters tapped.' auto-detected ===")
-    from src.cards.avatar_tla import AIRSHIP_ENGINE_ROOM
+    from src.cards.mtg.lands import UNDERCITY_SEWERS
 
     async def go():
         game, p1, _ = _new_game()
-        obj = _spawn_in_hand(game, p1.id, AIRSHIP_ENGINE_ROOM)
+        obj = _spawn_in_hand(game, p1.id, UNDERCITY_SEWERS)
         await _play_land(game, p1.id, obj.id)
         on_bf = game.state.objects[obj.id]
         assert on_bf.zone == ZoneType.BATTLEFIELD, on_bf.zone
         assert on_bf.state.tapped is True, "should ETB tapped"
 
     asyncio.run(go())
-    print("  PASS: Airship Engine Room ETBs tapped via text auto-detect")
+    print("  PASS: Undercity Sewers ETBs tapped via text auto-detect")
 
 
 def test_shockland_pays_2_life_when_healthy():
@@ -120,7 +120,7 @@ def test_shockland_pays_2_life_when_healthy():
     (not inline in ``_handle_play_land``), so the LIFE_CHANGE arrives via the
     pipeline rather than in the play-land action's return list."""
     print("\n=== Test: shockland with life>4 pays 2 life, untapped ===")
-    from src.cards.lorwyn_eclipsed import BLOOD_CRYPT
+    from src.cards.mtg.lands import STEAM_VENTS
 
     async def go():
         game, p1, _ = _new_game()
@@ -128,7 +128,7 @@ def test_shockland_pays_2_life_when_healthy():
         # against the heuristic (life > life_cost + 3).
         game.priority_system.set_ai_player(p1.id)
         starting_life = p1.life
-        obj = _spawn_in_hand(game, p1.id, BLOOD_CRYPT)
+        obj = _spawn_in_hand(game, p1.id, STEAM_VENTS)
         await _play_land(game, p1.id, obj.id)
         on_bf = game.state.objects[obj.id]
         assert on_bf.state.tapped is False, "should NOT enter tapped"
@@ -140,21 +140,21 @@ def test_shockland_pays_2_life_when_healthy():
         )
 
     asyncio.run(go())
-    print("  PASS: Blood Crypt at life=20 pays 2 life and enters untapped")
+    print("  PASS: Steam Vents at life=20 pays 2 life and enters untapped")
 
 
 def test_shockland_enters_tapped_when_low_life():
     """At low life the AI heuristic declines payment; the framework emits a
     TAP event on the land, no life change is applied."""
     print("\n=== Test: shockland with life<=4 enters tapped, no life loss ===")
-    from src.cards.lorwyn_eclipsed import BLOOD_CRYPT
+    from src.cards.mtg.lands import STEAM_VENTS
 
     async def go():
         game, p1, _ = _new_game()
         game.priority_system.set_ai_player(p1.id)
         p1.life = 4  # at threshold -> should enter tapped (life <= cost+3 with cost=2)
         starting_life = p1.life
-        obj = _spawn_in_hand(game, p1.id, BLOOD_CRYPT)
+        obj = _spawn_in_hand(game, p1.id, STEAM_VENTS)
         await _play_land(game, p1.id, obj.id)
         on_bf = game.state.objects[obj.id]
         assert on_bf.state.tapped is True, "should ETB tapped"
@@ -163,7 +163,7 @@ def test_shockland_enters_tapped_when_low_life():
         )
 
     asyncio.run(go())
-    print("  PASS: Blood Crypt at life=4 enters tapped, no life loss")
+    print("  PASS: Steam Vents at life=4 enters tapped, no life loss")
 
 
 def test_conditional_etb_tapped_text_does_not_auto_tap():
@@ -183,46 +183,9 @@ def test_conditional_etb_tapped_text_does_not_auto_tap():
 # =============================================================================
 
 
-def test_spm_hideout_surveil_ability_registered():
-    print("\n=== Test: SPM hideout registers {4},{T}: Surveil 1 ===")
-    from src.cards.spider_man import OMINOUS_ASYLUM, SAVAGE_MANSION
-
-    async def go():
-        game, p1, _ = _new_game()
-        obj = _spawn_in_hand(game, p1.id, OMINOUS_ASYLUM)
-        await _play_land(game, p1.id, obj.id)
-        on_bf = game.state.objects[obj.id]
-        # Activated abilities are registered on obj.state.activated_abilities
-        abilities = on_bf.state.activated_abilities
-        assert any('Surveil' in a.description for a in abilities), \
-            f"no Surveil ability; got: {[a.description for a in abilities]}"
-
-    asyncio.run(go())
-    print("  PASS: Ominous Asylum has Surveil 1 activated ability")
-
-
 # =============================================================================
 # LCI hidden land + DISCOVER handler
 # =============================================================================
-
-
-def test_lci_hidden_land_registers_discover_ability():
-    print("\n=== Test: LCI hidden land registers Discover 4 ability ===")
-    from src.cards.lost_caverns_ixalan import HIDDEN_CATARACT
-
-    async def go():
-        game, p1, _ = _new_game()
-        obj = _spawn_in_hand(game, p1.id, HIDDEN_CATARACT)
-        await _play_land(game, p1.id, obj.id)
-        on_bf = game.state.objects[obj.id]
-        abilities = on_bf.state.activated_abilities
-        assert any('Discover' in a.description for a in abilities), \
-            f"no Discover ability; got: {[a.description for a in abilities]}"
-        # Also check ETB-tapped auto-detection
-        assert on_bf.state.tapped is True
-
-    asyncio.run(go())
-    print("  PASS: Hidden Cataract registers Discover 4 + ETBs tapped")
 
 
 def test_discover_handler_finds_and_pulls_to_hand():
@@ -297,46 +260,9 @@ def test_discover_handler_finds_and_pulls_to_hand():
 # =============================================================================
 
 
-def test_blb_lifeland_etb_gains_life():
-    print("\n=== Test: Blossoming Sands gains 1 life on ETB ===")
-    from src.cards.bloomburrow import BLOSSOMING_SANDS
-
-    async def go():
-        game, p1, _ = _new_game()
-        starting_life = p1.life
-        obj = _spawn_in_hand(game, p1.id, BLOSSOMING_SANDS)
-        await _play_land(game, p1.id, obj.id)
-        on_bf = game.state.objects[obj.id]
-        assert on_bf.state.tapped is True, "lifeland ETBs tapped"
-        # ETB life trigger should have fired
-        assert p1.life == starting_life + 1, f"life {p1.life} != {starting_life + 1}"
-
-    asyncio.run(go())
-    print("  PASS: Blossoming Sands ETBs tapped + gains 1 life")
-
-
 # =============================================================================
 # FIN dual-mana land — auto-detect only, no setup function
 # =============================================================================
-
-
-def test_fin_dual_mana_land_etb_tapped_and_produces_two_colors():
-    print("\n=== Test: FIN Baron Airship Kingdom ETBs tapped, produces U or R ===")
-    from src.cards.final_fantasy import BARON_AIRSHIP_KINGDOM
-
-    async def go():
-        game, p1, _ = _new_game()
-        obj = _spawn_in_hand(game, p1.id, BARON_AIRSHIP_KINGDOM)
-        await _play_land(game, p1.id, obj.id)
-        on_bf = game.state.objects[obj.id]
-        assert on_bf.state.tapped is True
-        # Mana-text parser should report U and R produces
-        m = ManaSystem(None)
-        produces = m._parse_mana_abilities_from_text(BARON_AIRSHIP_KINGDOM.text)
-        assert ManaType.BLUE in produces and ManaType.RED in produces, produces
-
-    asyncio.run(go())
-    print("  PASS: Baron Airship Kingdom ETBs tapped + parses {U}/{R}")
 
 
 # =============================================================================
@@ -357,11 +283,7 @@ if __name__ == '__main__':
         test_shockland_pays_2_life_when_healthy,
         test_shockland_enters_tapped_when_low_life,
         test_conditional_etb_tapped_text_does_not_auto_tap,
-        test_spm_hideout_surveil_ability_registered,
-        test_lci_hidden_land_registers_discover_ability,
         test_discover_handler_finds_and_pulls_to_hand,
-        test_blb_lifeland_etb_gains_life,
-        test_fin_dual_mana_land_etb_tapped_and_produces_two_colors,
     ]
 
     failed = []

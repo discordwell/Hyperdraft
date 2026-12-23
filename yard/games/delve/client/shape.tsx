@@ -96,8 +96,9 @@ export type AtNext = { readonly who: ArrivalView; readonly stops: readonly strin
  * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, the
  * noise its price goes by (`loud`), how often she has dug on here and still may, who goes ahead for it (`wait`), and who
  * would then wait with the act's boss (`boss`), beside him who waits now, and his health after each press to come (`steps`).
+ * `last`: the choice on the page is its last, and with it she leaves the face.
  */
-export type OpenFace = Pick<DigOn, "ore" | "metal" | "loud" | "wait" | "more" | "made" | "left" | "steps"> & Pick<AtBoss, "boss" | "foe" | "grew">;
+export type OpenFace = { readonly last?: true } & Pick<DigOn, "ore" | "metal" | "loud" | "wait" | "more" | "made" | "left" | "steps"> & Pick<AtBoss, "boss" | "foe" | "grew">;
 
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */
@@ -217,8 +218,7 @@ export type Outcome = {
    * a hidden move counts for nothing, so this is what is known; 0 when the Work ends the fight). `hits`: those hits
    * before her Guard and walls (core `total`). `next`: her health as her next turn starts, the number her tag draws
    * (ADDENDUM-13 item 1, 2026-12-20; LN446: the tag drew `hp`, her health before the foes act, and a tester read →70 as
-   * the turn's end and ended it at 69): `hp`, less `struck`, less what her next turn's start takes (core `bleedNext`),
-   * never below 0; `hp` when the Work ends the fight. With a foe in the dark acting it is the most she can have.
+   * the turn's end and ended it at 69): the health she has as you look, less core's `lost` for this end, never below 0; `hp` when the Work ends the fight. With a foe in the dark acting it is the most she can have.
    * `kept`: the Guard her next turn starts with (2026-12-22, Standing Stone; course/forecast.ts `foesTurn`).
    */
   readonly hero: { readonly hp: number; readonly block: number; readonly snapped: number; readonly struck: number; readonly hits: number; readonly next: number; readonly kept: number };
@@ -552,10 +552,10 @@ export type Raised = { readonly uid: number; readonly tier: number; readonly pla
 /** The nights at the bunk that take a card: up with Keld, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
 export type NightWork = "sit" | "burn";
 /**
- * A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it); and
+ * A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it, and how many copies went); and
  * how many tiles the forge held before it (`tiles`), the room the forge keeps on the page after, so it stays where it stood.
  */
-export type Spent = { readonly tiles: number } & ({ readonly on: "sit"; readonly uid: number; readonly tier: number } | { readonly on: "burn"; readonly card: CardView });
+export type Spent = { readonly tiles: number } & ({ readonly on: "sit"; readonly uid: number; readonly tier: number } | { readonly on: "burn"; readonly card: CardView; readonly n: number });
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
@@ -774,7 +774,7 @@ export const GLYPHS = [
   // the run bar and piles
   "health", "foe-health", "gold", "ore", "deck", "hand", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
-  "hit", "guard", "rise", "ravenous", "reach", "behind", "batter", "stretch", "snap", "arrive", "flee", "act", "unread", "waits",
+  "hit", "guard", "rise", "ravenous", "reach", "behind", "batter", "stretch", "snap", "arrive", "asleep", "flee", "act", "unread", "waits",
   // the statuses: the pool's Cracks, and the chassis's four (exposed and shaken are the pool's Undermined and Blinded;
   // grit and bleeding for a scripted frame only)
   "cracks", "grit", "exposed", "shaken", "bleeding",

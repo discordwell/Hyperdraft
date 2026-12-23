@@ -1,31 +1,41 @@
 ## The plan
 
-Be faster. Marauding Captain brings a second fighter on the turn he comes, and with The A. Forces each Warrior raises all the others, so two or three small ones outgrow anything that took a tribute. Attack from your second turn on and make them answer every turn. You lose the long match, so win the short one.
+Win the short match. Up to turn 11 you win 57 in a hundred, from turn 16 on 40. Attack from your second turn on, and spend your cards on what stands in the way.
+
+It is clearing the way that wins, not the size of the crowd: Marauding Captain and The A. Forces together won no more than either alone.
 
 ## What to keep
 
-Hold one Warrior in hand once you have three on the field: a sweeping trap must not take them all. My Body as a Shield stays down for exactly that trap; it costs 1500, so do not spend it on one small fighter. Reinforcement of the Army fetches the one you need: Captain to swarm, Exiled Force to be rid of a big monster, Wildheart when their face-down cards are the problem.
+The best cards in a first hand are Nobleman of Crossout, Heavy Storm, Mystical Space Typhoon and Smashing Ground. Reinforcement of the Army fetches the one you need: Elemental HERO Stratos, who brings another along, or Exiled Force against one big monster.
+
+Hold one Warrior back once you have three on the field: a sweeping trap must not take them all.
 
 ## Lines
 
-Elemental HERO Wildheart attacks first when they have traps set: nothing they can turn up stops him, and after their Torrential Tribute he is the only one standing. Rush Recklessly on him is 2200 no trap can touch.
+Elemental HERO Stratos takes Elemental HERO Wildheart from the deck. With Wildheart on the field the second Stratos destroys a spell or trap instead. Matches in which both came were won seven in ten.
+
+Wildheart attacks first when they have traps set: nothing they turn up stops him, and after their Torrential Tribute he is the only one standing.
 
 Two Marauding Captains: they can attack no Warrior of yours at all.
 
 Command Knight behind another monster cannot be attacked, and gives everybody 400.
 
-Goblin Attack Force hits for 2300 and then lies flat for a turn. Attack with him when nothing is left to punish it, or when he finishes them.
+Send Warrior Lady of the Wasteland in first: when she falls in battle another fighter comes from the deck.
+
+Goblin Attack Force hits for 2300 and then lies flat through your next turn. Attack with him when nothing is left to punish it, or when he finishes them.
 
 ## Traps
-
-Mataza strikes twice: an Axe of Despair on him is 2000 more a turn.
 
 D.D. Warrior Lady banishes the monster she fights whether she wins or loses: send her at the one you cannot beat.
 
 ## Against Goat Control
 
-The sheep cost them their summon. Clear them with the small attackers and keep the strong ones back from Metamorphosis: Thousand-Eyes Restrict eats your best, then Exiled Force destroys it.
+Your hardest match. Even up to turn 12, from turn 16 on they win two in three. Thousand-Eyes Restrict eats your best; then Exiled Force destroys it. The A. Forces and Goblin Attack Force do little here.
 
 ## Against Burn
 
-Exiled Force and Heavy Storm open the way. Marauding Captain and Mataza stay under the locks: small monsters still attack.
+Win it early: up to turn 11 you win two in three, from turn 16 on one in ten. Nobleman of Crossout on whatever they set, Mystical Space Typhoon and Heavy Storm for the locks.
+
+## Against Dragons
+
+Even. Bottomless Trap Hole or Smashing Ground for the big one, Nobleman of Crossout on what they set.

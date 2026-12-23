@@ -68,18 +68,6 @@ function barsStanding(game: Game, state: GameState, o: Observation, l: LegalActi
 }
 
 /**
- * Whether an end takes the last of his health, so the run ends: its press stepped on a copy and the run lost there. A
- * part of the hits that cannot be known (a hidden move, a card not seen) never says so: the known part must end it.
- * Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN said "they hit you for 8, and 3 gets
- * past your Block" at 2 health, and the run ended on the press with no word that it would.
- */
-export function endsRunOf(game: Game, state: GameState, l: LegalAction, known: { readonly takes: number; readonly afterBlock: number; readonly unknown: boolean }): boolean {
-  const r = step(game, state, l.action, { events: false });
-  const lost = r.ok && r.state.screen.screen === "over" && r.state.screen.result === "lost";
-  return lost && (!known.unknown || known.takes + known.afterBlock >= state.run.hp);
-}
-
-/**
  * One end of the turn, as its press would play it (core `endTurnPlan` on a copy): what the door does (the cage's `shut`
  * or `burst` event, nothing on an empty cage), the health a held door takes (its `held` event) and all this end takes, who it shuts in or lets
  * out (everything in the cage as the door is judged), whether it clears the room, the hits after
@@ -114,7 +102,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     name: spokenName(o, key),
     does,
     takes,
-    costs: takes + afterBlock + dare.lost.reduce((a, n) => a + n, 0),
+    costs: Math.max(0, p.lost),
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
     walksIn: inside.filter((uid) => !now.includes(uid)),
@@ -124,7 +112,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does === "burst" ? Math.max(0, (cage.door.then?.bars ?? cage.bars) - bars) : barsStanding(game, state, o, l, unknown),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     doors: doorsAhead(encSim({ game, state, log: createLog(false) }), payload),
-    endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock, unknown }),
+    endsRun: p.falls,
     dare,
   };
 }
@@ -237,6 +225,8 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     const cage = observeMech(encSim({ game, state: r.state, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined;
     if (cage === undefined) continue;
     const next = aheadOf(game, r.state);
+    const does = signsIn(r.events);
+    const walks = new Map(does.flatMap((s) => (s.kind === "walksOut" && "thing" in s.on ? [[s.on.thing, s.n ?? 0] as const] : [])));
     // A card that finds a hider shows its move only once it is played: `now` holds no move of it.
     const moved = (t: CageThing): Pick<ThingAfter, "move"> => {
       const was = now.moves.get(t.uid), then = next.moves.get(t.uid);
@@ -257,13 +247,14 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       noise: cage.noise,
       chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
-      does: signsIn(r.events),
+      shutsIn: (seen?.things ?? []).map((t) => t.uid).filter((u) => !cage.things.some((t) => t.uid === u)),
+      does,
       signs: next.signs,
       takes: takenIn(r.events),
       typed: next.typed,
       kept: next.kept,
       doors: next.doors,
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(handUp(t) ? { waits: true as const } : {}), ...(dueOf(t) === null ? {} : { due: dueOf(t)! }), ...(t.leans === true ? { leans: true as const } : {}), ...(t.foe?.card === undefined ? {} : { works: worksOf(t, next.signs)! }), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}), ...(walks.has(t.uid) ? { walks: walks.get(t.uid)! } : {}), ...((pair) => (pair === undefined ? {} : { pair }))(t.marks.find(isPairing)), ...moved(t) }])),
     };
   }
   return out;

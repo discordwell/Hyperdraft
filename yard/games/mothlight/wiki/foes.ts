@@ -9,6 +9,7 @@ import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
 import { game } from "../content/index.ts";
 import type { Room, Trait } from "../mechanics/foes.ts";
+import { bareWords } from "../mechanics/foes.ts";
 
 const nth = (i: number): string => ["first", "second", "third", "fourth"][i]!;
 
@@ -80,7 +81,7 @@ export function caseParts(id: string): readonly OwnPart[] {
       return n === 1 ? `${more ? "another" : "the"} ${name} (${health(foe)})` : `${n} ${more ? "more " : ""}${name}s (each ${health(foe)})`;
     });
     const many = wave.length > 1;
-    return `Once every foe here has fallen, ${said.join(" and ")} ${many ? "come" : "comes"}${fight.tier === "normal" ? ` with Block for three quarters of ${many ? "their" : "its"} health, or with none if you have 1 energy left then` : ""}. ${fight.tier === "normal" ? `You can strike ${many ? "them" : "it"} at once, and ${many ? "they make" : "it makes"} no move that turn` : `Only Bleeding hurts ${many ? "them" : "it"} until your next hand, and ${many ? "they strike" : "it strikes"} at once if the last of them fell on your turn`}.`;
+    return `Once every foe here has fallen, ${said.join(" and ")} ${many ? "come" : "comes"}${fight.tier === "normal" ? ` with Block for three quarters of ${many ? "their" : "its"} health, or with none if ${bareWords((fight.mech?.["foes"] as unknown as Room).bare)}` : ""}. ${fight.tier === "normal" ? `You can strike ${many ? "them" : "it"} at once, and ${many ? "they make" : "it makes"} no move that turn` : `Only Bleeding hurts ${many ? "them" : "it"} until your next hand, and ${many ? "they strike" : "it strikes"} at once if the last of them fell on your turn`}.`;
   });
   return [{ title: "More to come", lines }];
 }
