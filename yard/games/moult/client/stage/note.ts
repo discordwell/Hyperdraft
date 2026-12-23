@@ -33,8 +33,9 @@ export const skyIn = (l: Layout, top: number): Rect => ({ x: l.stage.x + 36, y: 
 
 /** What the note is laid clear of beside the figures: the signs over the foes, the tags of her cards in play, what hangs from the border. */
 export type Hung = readonly Rect[];
-/** `over`: the picture from its top on, over her head. */
+/** Where the note stands, and whether the control's name stands over its words. */
 export type Note = Rect & { readonly titled: boolean };
+/** Beside the control, on the pictures of the hand, if it fits there; else over her head. `over`: the picture from its top on. */
 export function noteAt(says: string, l: Layout, hand: readonly EntrySpot[], over: Rect, shells: Pick<MoultView, "cast" | "stand">, hung: Hung, measure: Measure, phone: boolean): Note {
   const as = AS[phone ? "phone" : "desk"], her = l.figures[0]!, pictures = phone ? null : picturesOf(l.hand, hand);
   // On two lines, if there is a choice.
