@@ -565,13 +565,14 @@ export function missingKinds(v: Pick<LineView, "bar" | "missing">): readonly Gly
 
 /**
  * The counter under the bar (2.6, LN615): the line's own words, their rule words marked, the kinds it is short of drawn
- * after "more" where the words name none, anchoring the term of the feat it counts toward (`feat`, `featTerm`).
+ * after "more" where the words name none, anchoring the term of the feat it counts toward (`feat`, `featTerm`). It is said
+ * over the iron, one row over what the multiplier is made of.
  */
 function Counter(props: { /** Where its words start, from the line's own start. */ readonly from: number; readonly words: string; readonly what: readonly GlyphName[]; readonly feat: string | null; /** Fewer of them once the card looked at is played, or none. */ readonly nearer: boolean }) {
   const { tip, attrs } = useTermTip(props.feat, (t) => ({ title: t?.name ?? "The next debt", line: t?.short ?? props.words }));
   const [head, tail] = props.words.split(/(?<= more)(?= to clear)/);
   return (
-    <span {...tip} {...attrs} data-words="line" data-counter="" style={{ position: "absolute", left: props.from, bottom: "calc(100% + 4px)", fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)", transition: "opacity var(--would-ms, 0ms)", ...(props.nearer ? { opacity: 0.45 } : {}) }}>
+    <span {...tip} {...attrs} data-words="line" data-counter="" style={{ position: "absolute", left: props.from, bottom: "calc(100% + 24px)", fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)", transition: "opacity var(--would-ms, 0ms)", ...(props.nearer ? { opacity: 0.45 } : {}) }}>
       {tail === undefined || props.what.length === 0 ? (
         <Words text={props.words} />
       ) : (

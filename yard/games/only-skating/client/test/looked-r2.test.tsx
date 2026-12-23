@@ -366,11 +366,12 @@ describe("the replay of their turn", () => {
         for (const f of foes.filter((x) => x.intent.y < 118)) expect(at.x + at.w, key).toBeLessThan(f.intent.x - 60);
         expect(at.x, key).toBeGreaterThan(0);
       }
-      // By the last boss it hung behind the gods' feats, which stand along the top at the page's left (2026-12-23).
+      // On a narrow page the last boss stands near her, with no room for it between him and the page's edge: it hung over his head and his move (2026-12-23).
       const boss = layoutFor(box, encounterOf(engine.observe(lastBoss))!).foes;
       const by = boardAt(box.size.w, false, boss);
-      expect(by.x).toBeLessThan(middle.x);
-      expect(by.drop).toBeGreaterThan(middle.drop);
+      for (const f of boss) expect(by.x + by.w < f.intent.x - 60 || by.x > f.intent.x + 60, `${f.uid} at ${box.size.w}`).toBe(true);
+      expect(by.x).toBeGreaterThan(0);
+      expect(by.x + by.w).toBeLessThanOrEqual(box.size.w);
     }
   });
 

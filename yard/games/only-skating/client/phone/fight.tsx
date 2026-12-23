@@ -94,10 +94,11 @@ export { nameInSight, nameNeeds };
  * window's right edge (T7 r5, the verifier's finding 1: 82.5 by 35 of it left to a finger at 932 by 430).
  */
 export function skateAt(l: FightLayout): { readonly x: number; readonly y: number } {
-  // Close under what hangs from the top: the crowd's sign stands over the kerb below it.
-  return { x: Math.round(l.hero.feet.x + l.hero.height * 0.4 + PHONE.gap), y: TOP.foot + 2 };
+  // Close under what hangs from the top, before the foes' part: the crowd's sign stands over the kerb below it.
+  return { x: Math.round(Math.min(l.hero.feet.x + l.hero.height * 0.4 + PHONE.gap, foesPart(l.stage.w).from - PHONE.gap - SKATE_W)), y: TOP.foot + 2 };
 }
-
+/** "Skate with her" with its glyph, measured in the build at 844 by 390. */
+const SKATE_W = 205;
 
 /**
  * Where a foe's intent stands across: over its head, moved inside its plate's span where its chips fit there, so two

@@ -336,7 +336,11 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   // A foe's plate stands under its feet, inside its own part of the width between its neighbours' feet.
   const order = [...placed].sort((a, b) => a.x - b.x);
   const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
-  const lower = new Set(foes.length >= CROWDED ? order.filter((_, i) => i % 2 === 1).map((p) => p.uid) : []);
+  // Each one's intent stands on his head, over his landing's button, which stands on the iron at his feet, or higher where his
+  // marks take rows of their own over the stone (phone/fight.tsx `FootStack`); every second one of a crowd's a row under
+  // the lower of its neighbours'.
+  const onHead = order.map((p) => Math.round(Math.max(stage.y + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, kerb.y - RING_ROOM - RING_BADGE - INTENT_CHIP.below))));
+  const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + INTENT_ROW : onHead[i]!]));
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
   const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));
   const mids = spread(order.map((p) => p.x), each, part.to - each / 2, part.from + each / 2);
@@ -360,9 +364,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
         feet: feetOf(p.x, p.contact, p.drawn),
         height: heightOf(p.drawn),
         plate: { x: plateX, y: stoneY, w: plateW, h: PLATE_H },
-        // Over its landing's button, which stands on the iron at his feet, or higher where his marks take rows of their own
-        // over the stone (phone/fight.tsx `FootStack`).
-        intent: { x: Math.round(p.x), y: (lower.has(f.uid) ? INTENT_ROW : 0) + Math.round(Math.max(stage.y + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, kerb.y - RING_ROOM - RING_BADGE - INTENT_CHIP.below))) },
+        intent: { x: Math.round(p.x), y: intentY.get(f.uid)! },
         land: { x: Math.round(landX), y: Math.round(Math.min(p.contact, kerb.y) - LAND_HALF) },
       };
     }),

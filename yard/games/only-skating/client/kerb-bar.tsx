@@ -118,16 +118,25 @@ export function Owns(props: ViewProps<Shape> & { readonly o: SkateObs; readonly 
         <DeckSign deck={o.run.deck} owed={o.gods.owed.map((d) => d.god)} w={s.deck} />
         <span data-value-of={VALUE.deck} style={{ ...STENCIL, ...room(2), fontSize: s.n }}>{deck}</span>
       </Opens>
-      {props.gods !== false && <Owed gods={o.gods} s={s} />}
+      {props.gods !== false && <Owed o={o} s={s} />}
     </>
   );
 }
 
 /** How many debts she owes, and her blessings, one mark a god. */
-export function Owed(props: { readonly gods: SkateObs["gods"]; readonly s: Sizes }) {
-  if (useForm() === "phone") return <><PhoneDebts gods={props.gods} /><PhoneBlessings gods={props.gods} /></>;
-  return <><DebtCount gods={props.gods} px={props.s.n * 0.72} /><Blessings gods={props.gods} size={30} /></>;
+export function Owed(props: { readonly o: SkateObs; readonly s: Sizes; /** The room they have; where it does not hold a mark a god, her blessings are one count. */ readonly wide?: number }) {
+  const { gods, screen } = props.o, phone = useForm() === "phone", few = blessingsByGod(gods).length * GOD_W > (props.wide ?? Infinity);
+  // In a fight a debt is a mark on her, which what a card does to it finds by her name.
+  const on = screen.view === "encounter" ? { "data-status-of": FIG.hero, "data-status": "debt" } : {};
+  return (
+    <>
+      {gods.owed.length > 0 && <span style={ROW} {...on}>{phone ? <PhoneDebts gods={gods} /> : <DebtCount gods={gods} px={props.s.n * 0.72} />}</span>}
+      {phone || few ? <PhoneBlessings gods={gods} /> : <Blessings gods={gods} size={30} />}
+    </>
+  );
 }
+/** What one god's mark asks, with how many of his she has. */
+const GOD_W = 46;
 
 /** Health a rest or the way between acts gave back, beside her plasters until the next step, so it is seen. */
 function Healed(props: { readonly n: number; readonly px: number }) {

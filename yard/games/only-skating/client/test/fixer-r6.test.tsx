@@ -103,13 +103,14 @@ describe("a mend on their turn (looker-rules 3)", () => {
 // ---- looker-rules 4: Wheels and Velvet at the stash opened no words ------------------------------------------------------
 
 describe("the stash's people (looker-rules 4)", () => {
-  it("take a pointer, and the band of the way out over them lets it through", () => {
+  it("take a pointer, and the way out stands in its own corner, no band of it over them", () => {
     const html = pageOf("stash", desk(1440, 900));
     const people = tagsWith(html, "data-person");
     expect(people.length).toBe(2);
     for (const p of people) expect(p).toMatch(/pointer-events:auto/);
-    const out = html.slice(0, html.indexOf('data-control="walk-on"'));
-    expect(out.slice(out.lastIndexOf("<div"))).toMatch(/pointer-events:none/);
+    const out = tagsWith(html, "data-region").find((t) => t.includes('data-region="tail"'))!;
+    expect(out).toMatch(/right:\d/);
+    expect(out).not.toMatch(/left:|width:100%/);
   });
 });
 
@@ -150,21 +151,21 @@ describe("the line on a phone (looker-screen 2)", () => {
     expect(mech!.line.held).toBeGreaterThan(0);
     expect(phoneLineChips(mech).map((c) => c.glyph)).toContain("held");
     const enc = o.screen.view === "encounter" ? o.screen : null;
-    expect(heroPlate(o, enc!, null, mech, o.gods, true).statuses.map((c) => c.glyph)).toContain("held");
-    expect(heroPlate(o, enc!, null, mech, o.gods).statuses.map((c) => c.glyph)).not.toContain("held");
+    expect(heroPlate(o, enc!, null, mech, true).statuses.map((c) => c.glyph)).toContain("held");
+    expect(heroPlate(o, enc!, null, mech).statuses.map((c) => c.glyph)).not.toContain("held");
   });
 });
 
 // ---- looker-screen 3: on a phone Walk on stood below the fold ---------------------------------------------------------------
 
 describe("Walk on on a phone (looker-screen 3)", () => {
-  it("stands at the gods' column's foot, outside the list that scrolls", () => {
+  it("stands on the kerb, outside the list that scrolls", () => {
     for (const id of ["run-offer", "rest-offer"]) {
       const html = pageOf(id, phoneBox(750, 340));
-      const column = html.slice(html.indexOf('data-region="offer-column"'), html.indexOf('data-region="walk-on"'));
-      expect(html.indexOf('data-region="walk-on"'), id).toBeGreaterThan(0);
-      expect(column, id).not.toContain('data-control="walk-on"');
-      expect(from(html, 'data-region="walk-on"'), id).toContain('data-control="walk-on"');
+      const [before, tail] = [html.slice(0, html.indexOf('data-region="tail"')), from(html, 'data-region="tail"')];
+      expect(html.indexOf('data-region="tail"'), id).toBeGreaterThan(0);
+      expect(before, id).not.toContain('data-control="walk-on"');
+      expect(tail, id).toContain('data-control="walk-on"');
     }
     // The first offer has no column: its one way out stands under both trays (sellers.tsx).
     expect(tagsWith(pageOf("stash", phoneBox(750, 340)), "data-control").filter((t) => t.includes('data-control="walk-on"'))).toHaveLength(1);

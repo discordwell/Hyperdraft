@@ -90,10 +90,10 @@ const PLATE_HOLDS = 158;
 /**
  * The stone is hers up to here and theirs from here on, as a share of the width: the same all through a fight, whoever
  * falls or comes in. On a page too narrow for both, five of them stand beside each other first; where a place stands one
- * of them nearer her (the Last Park's first perch), his health is under him there too.
+ * of them nearer her (the Last Park's first perch), his health is under him there too, `reach` px to her side on a narrow page.
  */
-const THEIRS = { from: 0.48, narrow: FOES_FROM, under: 1190 } as const;
-const theirsFrom = (w: number, place: FightPlace): number => Math.round(Math.min(w * (w < THEIRS.under ? THEIRS.narrow : THEIRS.from), ...SET[place].perches.map((p) => p.x * w - PLATE_W / 2)));
+const THEIRS = { from: 0.48, narrow: FOES_FROM, under: 1190, reach: 62 } as const;
+const theirsFrom = (w: number, place: FightPlace): number => Math.round(Math.min(w * (w < THEIRS.under ? THEIRS.narrow : THEIRS.from), ...SET[place].perches.map((p) => p.x * w - (w < THEIRS.under ? THEIRS.reach : PLATE_W / 2))));
 /** Where the line starts on the iron: past the act and its place, on a page that has the room to say them. */
 const LINE_FROM = { act: 176, narrow: 12, under: 1300 } as const;
 

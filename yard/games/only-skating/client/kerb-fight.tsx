@@ -27,17 +27,20 @@ import { FIG } from "./shape.tsx";
 /** What her one row asks at its full size, in design px: with each blessing's god over none, and with a debt's count. */
 const ROW_ASKS = { row: 795, god: 48, debt: 66 } as const;
 /** The least share of it her row is drawn at; under it her things take two rows, which ask this much. */
-const ROW_LEAST = 0.7, TWO_ROWS = 420;
+const ROW_LEAST = 0.7, TWO_ROWS = 470;
 /** The stone's height those sizes are for. */
 const STONE = 96;
 
-/** On a phone: the room her Block's shield keeps after the plasters. */
-const SHIELD = 28;
+/** On a phone: the room her Block's shield keeps after the plasters, what everything but the plasters asks with three figures of coin, and the same drawn smaller, where her half is narrower than `under`. */
+const SHIELD = 28, PHONE_ASKS = 312, TIGHT = { under: 370, asks: 288 } as const;
 
 type Hers = { readonly s: Sizes; readonly form: "row" | "rows" | "phone" };
 /** The sizes of her half in a room `wide` on a stone `high`. */
 function hersIn(wide: number, high: number, gods: SkateObs["gods"], phone: boolean): Hers {
-  if (phone) return { form: "phone", s: { ...kerbSizes(Infinity, true), gap: 4, wide: Math.min(104, wide - 290), deck: 50 } };
+  if (phone) {
+    const tight = wide < TIGHT.under;
+    return { form: "phone", s: { ...kerbSizes(Infinity, true), gap: 4, wide: Math.min(104, wide - (tight ? TIGHT.asks : PHONE_ASKS)), deck: tight ? 34 : 44, ...(tight ? { n: 21, sign: 22 } : {}) } };
+  }
   const by = blessingsByGod(gods).length, k = Math.min(high / STONE, wide / (ROW_ASKS.row + by * ROW_ASKS.god + (gods.owed.length > 0 ? ROW_ASKS.debt : 0)));
   const full = kerbSizes(Infinity, false);
   if (k >= ROW_LEAST) return { form: "row", s: { edge: full.edge, gap: full.gap * k, hp: 84 * Math.max(0.82, k), plaster: 46 * Math.max(0.85, k), wide: full.wide * k, n: full.n * Math.max(0.8, k), sign: full.sign * Math.max(0.8, k), deck: full.deck * k, part: full.part } };
@@ -73,7 +76,7 @@ function HerPlate(props: { readonly plate: PlateModel; readonly name: string; re
   const marks = <Marks plate={p} block={form !== "phone"} u={form === "phone" ? PHONE.u : form === "row" ? 1.1 * (high / STONE) : 0.95} {...(form === "phone" ? { style: { position: "absolute", left: 0, bottom: high + KERB.iron + LINE_PRESS, height: "auto" } } : {})} />;
   const plasters = <Plasters hp={p.hp} max={p.maxHp} wide={s.wide} h={s.plaster} />;
   return (
-    <div {...tip} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear="" data-region="health" role="group" aria-label={`${props.name}, health ${p.hp} of ${p.maxHp}`} style={{ position: "absolute", left: s.edge, top: 0, height: high, display: "flex", alignItems: "center", gap: s.gap }}>
+    <div {...tip} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear="" data-region="health" role="group" aria-label={`${props.name}, health ${p.hp} of ${p.maxHp}`} style={{ position: "absolute", willChange: "transform", left: s.edge, top: 0, height: high, display: "flex", alignItems: "center", gap: s.gap }}>
       <span data-value-of={valueField.hp(FIG.hero)} style={{ ...STENCIL, ...room(2), fontSize: s.hp }}>{p.hp}</span>
       {form === "phone" ? <><span style={{ width: s.wide }}>{plasters}</span><span style={{ width: SHIELD }}><Block plate={p} u={1} /></span>{marks}</> : <span style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "flex-start", height: "100%", padding: `${0.09 * high}px 0 ${0.05 * high}px`, boxSizing: "border-box", width: s.wide }}>
         {form === "row" ? <>{plasters}{marks}</> : <span style={{ ...ROW, gap: s.gap }}>{plasters}{marks}</span>}
@@ -90,13 +93,13 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
   const after = l.line.x + l.line.w + (phone ? 4 : 14), wide = W - after - s.edge - props.said;
   const from = s.edge + 0.84 * s.hp + s.gap, row = form === "row" ? { left: from + s.wide, top: 0.03 * stone, height: 0.62 * stone } : form === "rows" ? { left: from, top: 0.5 * stone, height: 0.46 * stone } : { left: from + s.wide + SHIELD + 2 * s.gap, top: 0, height: stone };
   return (
-    <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + stone, ...radio, ["--radio-w" as string]: `${phone ? 40 : Math.round(66 * (s.sign / 38))}px` }}>
+    <div data-region="kerb" style={{ position: "absolute", left: 0, top: y, width: W, height: iron + stone, ...radio, ["--radio-w" as string]: `${Math.round((phone ? 50 : 66) * (s.sign / 38))}px` }}>
       <KerbStone iron={iron} stone={stone} joint={l.hero.plate.w} />
       {l.line.x > 100 && <ActPlace act={o.run.act} place={placeNow(o)} style={{ position: "absolute", left: s.edge, top: 0, height: iron, justifyContent: "center" }} />}
       <div style={{ position: "absolute", left: after, width: W - after - s.edge, top: 0, height: iron, display: "flex", alignItems: "center", gap: phone ? 0 : 10 }}>
         {props.signs}
         <span style={{ flex: 1 }} />
-        {form !== "row" && <Owed gods={o.gods} s={s} />}
+        {form !== "row" && <Owed o={o} s={s} wide={wide} />}
         <PartsRow o={o} pops={m.pops ?? []} px={Math.min(s.part, iron - 8)} wide={Math.max(60, wide)} />
       </div>
       <div style={{ position: "absolute", left: 0, top: iron, width: l.hero.plate.w, height: stone }}>
