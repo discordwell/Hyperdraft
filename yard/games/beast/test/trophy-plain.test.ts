@@ -18,8 +18,8 @@ describe("a trophy by itself", { timeout: 1_200_000 }, () => {
 
   it("does its plain use for the deck he starts with, in most fights of Act 1", () => {
     // A fight won unhurt, a calm, another thing loose beside the one aimed at and panic to spare come in fewer.
-    const seldom: readonly TrophyKey[] = ["double", "laugh_track", "echo_chamber", "night_light"];
-    const idle = (Object.keys(PLAIN) as TrophyKey[]).map((k) => [k, share(k)] as const).filter(([k, x]) => x < (seldom.includes(k) ? 0.1 : 0.5));
+    const seldom: readonly TrophyKey[] = ["double", "echo_chamber", "night_light"];
+    const idle = ([...Object.keys(PLAIN), "chalk"] as TrophyKey[]).map((k) => [k, share(k)] as const).filter(([k, x]) => x < (seldom.includes(k) ? 0.1 : 0.5));
     expect(idle).toEqual([]);
   });
 

@@ -1037,7 +1037,7 @@ export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: n
 /** The events that tell a gain of Hype. */
 // A3 r2 (judge-true-text, minor): the families' and the trophies' gains of Hype too, so each says its new total, and a deck
 // with no reader says so.
-const HYPE_GAINS: ReadonlySet<string> = new Set(["hypeUp", "tinHype", "ringHype", "pleaserHype", "wildHype", "show:camera", "show:stream", "trophies:foam_finger", "trophies:catch_release", "trophies:laugh_track", "trophies:studio_audience"]);
+const HYPE_GAINS: ReadonlySet<string> = new Set(["hypeUp", "tinHype", "ringHype", "pleaserHype", "wildHype", "show:camera", "show:stream", "trophies:foam_finger", "trophies:catch_release", "trophies:laugh_track", "trophies:studio_audience", "plain:mixed_bag"]);
 
 // ---- the end-turn control ------------------------------------------------------------------------------------------
 
@@ -1815,7 +1815,7 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
       return `Holding the door costs ${t.spareKey} health for each bar short.`;
     case "chalk":
       // The fixer's F1.
-      return `After a door, your next card frightens every loose thing ${t.chalk} for each head shut in.`;
+      return `Each fight's first card frightens every loose thing ${t.chalk}. After a door, the next does, ${t.chalk} for each head.`;
     case "popper":
       return `Each fight's first card with Loud draws ${PLAIN.popper.draw === 1 ? "a card" : `${PLAIN.popper.draw} cards`}, and so does every card of Loud ${t.popperLoud} or more.`;
     case "biscuit":
@@ -1829,7 +1829,7 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
       return `${plainSaid("pleaser")} Each dare you take gives Hype +${t.pleaser}.`;
     case "mixed_bag":
       // The fixer's F1.
-      return "A cell pays once more for each class in it past the first.";
+      return `${plainSaid("mixed_bag")} Cells pay again for each class past the first.`;
   }
 }
 

@@ -33,12 +33,14 @@ import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { printedFaceOf, upgradesOf } from "./cards.tsx";
+import { runSaid } from "./ended.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { tutorial } from "./guide.tsx";
 import { INTRO } from "./intro.ts";
+import { hadTheGuide } from "./lesson/had.ts";
+import { lesson } from "./lesson/waters.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -77,10 +79,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   audio: pelagicAudio<Shape>({ at: bedAt(game), held: heldOf }),
   hooks: null,
-  tutorial,
+  lesson,
   forms: ["desk", "phone"],
   fillsWindow: true,
   turn,
+  runSaid,
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,
   // A look at her deck is drawn in the water by the game's own page (looking.tsx), so the shell is told of none and draws no
@@ -97,5 +100,7 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
   views: viewsOf(dress),
   ...(dress === null ? {} : { frame: dress.frame }),
 });
+
+hadTheGuide(client.ns, () => globalThis.localStorage);
 
 export default defineGame<Shape>(clientWith(DRESS));

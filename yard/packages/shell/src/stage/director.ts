@@ -20,7 +20,7 @@ import { VALUE } from "./light.ts";
 import type { IdleSeed, Sample, SampleOpts } from "./rig.ts";
 import { STAND_IN_LEAN, hash01, idleSeed, sample, shakeAt, smooth } from "./rig.ts";
 import { DOORWAY, GETS_UP_MS, GOES_DOWN, MOVE_MS } from "./timing.ts";
-import { ACT_LEAD, FORCE_PAUSE, MOTION, heavyBlow, hitPause, stepOutMs } from "./weight.ts";
+import { ACT_LEAD, FORCE_PAUSE, KILL_GAP, MOTION, heavyBlow, hitPause, stepOutMs } from "./weight.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 import type { Carry } from "./scenery.ts";
 
@@ -159,8 +159,6 @@ export const FALL_MS = 120;
  */
 const FALLEN_HOLD = 170;
 const FALLEN_DRAIN = 220;
-/** A killing blow's fall starts this long after the blow's own pause. */
-const KILL_GAP = 60;
 /** A figure with no defeat pose crumples over this long, from 60 ms past its fall's look (its squash and its lean). */
 const CRUMPLE_MS = 280;
 /** How far over one lies that will get up again, and how much of its light it keeps. */
@@ -622,6 +620,8 @@ export class Director {
   level: "light" | "lively" = "light";
   /** The stage punches under way: the picture shakes `dx` px toward a blow and `dy` down, and settles. */
   private punches: { readonly t0: number; readonly dx: number; readonly dy: number }[] = [];
+  /** Moves named for a figure the scene has not placed yet, whose cue comes before its scene: each plays as it is placed. */
+  private readonly early = new Map<FigureId, () => void>();
   /** The hit pauses under way: at lively the room's idles hold through them. */
   private pauses: { readonly t0: number; readonly t1: number }[] = [];
   /** How many figures it has placed: each takes the next breath (rig.ts `idleSeed`). */
@@ -669,6 +669,11 @@ export class Director {
       else if (f.kind === "fighter") this.put(f, t, playing);
       else this.putExtra(f, t, playing);
     }
+    for (const [who, play] of [...this.early]) {
+      if (!this.rigs.has(who)) continue;
+      this.early.delete(who);
+      if (!this.snapped) play();
+    }
     for (const [who, r] of this.rigs) {
       if (live.has(who) || r.leaveAt !== null) continue;
       this.exit(r, t);
@@ -693,12 +698,15 @@ export class Director {
     this.rigs.delete(was);
     r.who = who;
     this.rigs.set(who, r);
+    const by = this.arrivals.get(who)?.by;
     this.arrivals.delete(who);
     const at = this.standing.get(was);
     this.standing.delete(was);
     if (at !== undefined) this.standing.set(who, at);
     this.env.renamed?.(was, who);
     if (this.reduced || this.snapped || this.swapAt(t) !== null) return;
+    // It comes in by a move of its own, from where it stood under the other name.
+    if (by !== undefined) return this.comeBy(r, r.slot.final(), t, by);
     r.squash.set(t, 0.04).to(t, 220, 0, ease.out);
     this.dust(r, t, r.weight === "small" ? 0.5 : 0.8);
   }
@@ -1156,14 +1164,22 @@ export class Director {
       case "arrive":
         this.arrive(b.who, b.from, t, b.out, b.by);
         return;
-      case "defeat":
-        this.defeat(b.who, b.how, t, b.by);
-        this.jolt(b.who, t, b.force ?? 0);
+      case "defeat": {
+        // One that goes with the blow in this cue falls by that blow's moment, a ripple's own.
+        const at = b.after === undefined ? t : (this.rigs.get(b.who)?.took?.t ?? t);
+        this.defeat(b.who, b.how, at, b.by);
+        this.jolt(b.who, at, b.force ?? 0);
         return;
-      case "pose":
-        this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as);
-        this.act(b.who, b.pose, t + (b.after ?? 0), b.ms ?? null, b.at ?? [], blows);
+      }
+      case "pose": {
+        const play = () => {
+          this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as);
+          this.act(b.who, b.pose, t + (b.after ?? 0), b.ms ?? null, b.at ?? [], blows);
+        };
+        if (this.rigs.has(b.who)) play();
+        else this.early.set(b.who, play);
         return;
+      }
       case "cut":
         this.cutAt(t);
         return;
@@ -2548,6 +2564,7 @@ export class Director {
   snap(): void {
     this.snapped = true;
     this.arrivals.clear();
+    this.early.clear();
     this.strikes.clear();
     this.cut = null;
     this.punches = [];
