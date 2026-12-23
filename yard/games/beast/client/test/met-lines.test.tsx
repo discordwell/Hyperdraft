@@ -15,24 +15,32 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { ThingPut } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
 import type { MetLine } from "../met-lines.tsx";
 import { MetLines, readMet } from "../met-lines.tsx";
 import type { Shape } from "../shape.tsx";
+import { fightLayout } from "../table.tsx";
 
 function memory(): KeyValueStore {
   const m = new Map<string, string>();
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
 }
 const storeWith = (storage: KeyValueStore | null): Store<Shape> => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
-/** A fight's page as it opens in a browser that keeps `storage`: the lines on it, by what each is of. */
-function opened(row: readonly ThingPut[], storage: KeyValueStore | null, [w, h]: readonly [number, number] = [1728, 934]): readonly (readonly [string, string])[] {
+/** A fight's page as it opens in a browser that keeps `storage`, and where its cage ends, the open door with it. */
+function pageOf(row: readonly ThingPut[], storage: KeyValueStore | null, [w, h]: readonly [number, number] = [1728, 934]): { readonly markup: string; readonly door: number } {
   const store = storeWith(storage), b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   store.setSettings({ speed: "instant" });
   store.loadFixture(foeFight(row, ["duck", "surprise"]).s as Shape["state"]);
   store.settleNow();
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+  const { cage } = fightLayout(DRESS, store.getSnapshot().model, b.box)!;
+  return { markup, door: cage.x + cage.w };
+}
+/** The lines on it, by what each is of. */
+function opened(...page: Parameters<typeof pageOf>): readonly (readonly [string, string])[] {
+  const { markup } = pageOf(...page);
   return [...markup.matchAll(/ data-met-line="(\w+)"[^>]*>(?:<[^>]*>)*([^<]+)/g)].map((m) => [m[1]!, m[2]!]);
 }
 
@@ -55,6 +63,15 @@ describe("the line of a thing met for the first time", () => {
     expect(opened(["masked", "specimen", "masked"], memory(), size)).toEqual([["masked", "He burns open the last cell you shut."]]);
     expect(opened(["director", "security"], memory(), size)).toEqual([["director", "Block all of it, or she hits harder."]]);
     expect(opened(["moth", "vents", "scp_173"], memory(), size)).toEqual([]);
+  });
+
+  it.each([["a desk", 1728, 934, 18], ["a phone", 844, 390, 13], ["a small phone", 667, 375, 13]] as const)("covers no part of the open cage's door, on %s", (_, w, h, px) => {
+    for (const row of [["masked"], ["masked", "specimen", "specimen"], ["director", "security"]]) {
+      const { markup, door } = pageOf(row, memory(), [w, h]);
+      const [, left, words] = /data-met-line="\w+"[^>]*?left:([\d.]+)px[^>]*>(?:<[^>]*>)*([^<]+)/.exec(markup)!;
+      // Half its width, by the letters of the game's face: 0.43 of their height each.
+      expect(Number(left) - (words!.length * px * 0.43) / 2 - px * 0.6, row.join()).toBeGreaterThanOrEqual(door);
+    }
   });
 
   it("is not said by one in the cage, and nowhere that nothing is kept", () => {

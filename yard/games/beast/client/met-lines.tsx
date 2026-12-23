@@ -79,7 +79,7 @@ export function MetLines(props: { readonly lines: readonly MetLine[]; readonly c
     const at = came.current.get(l.key) === props.cards ? props.foot(l.under) : null;
     if (at === null) return null;
     // Its own width, about, so that it never hangs off the picture.
-    const half = Math.min(room.w / 2, l.text.length * px * 0.27 + px);
+    const half = Math.min(room.w / 2, l.text.length * px * 0.23 + px * 0.6);
     const x = Math.min(room.x + room.w - half, Math.max(room.x + half, at.x));
     return (
       <p key={l.key} {...{ [ATTR.caption]: "" }} data-met-line={l.key} style={{ position: "absolute", left: x, top: at.y, transform: "translate(-50%, -100%)", margin: 0, padding: `${px * 0.16}px ${px * 0.6}px`, borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: px, lineHeight: 1.25, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "var(--z-live)" }}>

@@ -1212,6 +1212,9 @@ export function footOf(l: Pick<FightLayout, "lines" | "stands" | "stage">, uid: 
   return { x: uid === null ? l.stage.x + l.stage.w / 2 : (l.stands.get(thingFigure(uid))?.feet.x ?? plate.x + plate.w / 2), y: plate.y - 4 };
 }
 
+/** What such a line stays inside of: the stage from the open cage's door on, so that none covers the door. */
+export const footRoom = (l: Pick<FightLayout, "cage" | "stage">): Pick<Rect, "x" | "w"> => ({ x: l.cage.x + l.cage.w, w: l.stage.x + l.stage.w - l.cage.x - l.cage.w });
+
 /** The cut the fight's stage stands in, while a scene of the last room's script is told (script-shots.ts), or null. */
 export function fightCut(m: Model, l: Pick<FightLayout, "stage" | "stands">): Cut | null {
   if (!ownStage()) return null;
