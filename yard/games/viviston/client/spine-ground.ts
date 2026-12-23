@@ -6,6 +6,8 @@ import { toPage } from "./orbit.ts";
 import type { Place } from "./place.ts";
 import { dealt } from "./shapes.ts";
 import { HAND } from "./spine.ts";
+import { corrigan, moon } from "../look/corrigan.ts";
+import { wanted } from "../look/wanted.ts";
 
 const TAU = Math.PI * 2;
 /** Between two colours, `#rrggbb` each. */
@@ -63,6 +65,12 @@ export function paintBehind(canvas: HTMLCanvasElement, sharp: number, { w, h, ac
   if (head !== null) { g.beginPath(); g.rect(0, 0, w, h); g.rect(head.x, head.y, head.w, head.h); g.clip("evenodd"); }
   for (const orbit of orbits) { g.beginPath(); arc(g, view, orbit, false); arc(g, view, orbit, true); g.stroke(); }
   g.restore();
+  // The first act has it painted (asked for so, 2026-12-23).
+  if (wanted && act === 1) {
+    corrigan(g, { x: focus.x, y: focus.y, r: R, roll, tilt, far: Infinity, bow: 0, ring: [inner, outer] });
+    moons.forEach((m, i) => { const at = toPage(view, { x: Math.cos(m.at) * m.orbit, y: Math.sin(m.at) * m.orbit }); moon(g, at.x, at.y, m.r, HAND.moons[i % HAND.moons.length]!, `moon${i}`); });
+    return;
+  }
   // The wider the ring lies under the chart, the nearer it is to empty space.
   const thin = Math.max(mist, 1 - Math.min(1, (w * 0.13) / ((outer - inner) * R)));
   const half = (before: boolean): void => {

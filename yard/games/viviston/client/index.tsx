@@ -38,6 +38,8 @@ import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
 import { LOOK_SIGNAL_CSS } from "../look/signal-css.ts";
 import { LOOK_FIELD_CSS } from "../look/field-css.ts";
 import { FieldPage } from "../look/field.tsx";
+import { CrossingPage } from "../look/seam.tsx";
+import { LOOK_SEAM_CSS } from "../look/seam-css.ts";
 import { CallPage } from "../look/signal.tsx";
 import { LastPage } from "../look/ending.tsx";
 import { LOOK_DRAWER_CSS } from "../look/drawer-css.ts";
@@ -78,7 +80,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_ENDING_CSS + LOOK_DRAWER_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_SEAM_CSS + LOOK_ENDING_CSS + LOOK_DRAWER_CSS }));
   listen();
   softly();
   answers(sound);
@@ -177,7 +179,7 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(Reward),
     rest: null,
-    services: { aboard: styled((props) => (wanted ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled((props) => (wanted && !isPhone(props.box) ? <FieldPage {...props} /> : <GraveyardPage {...props} />)), signal: styled(wanted ? CallPage : SignalPage), seam: styled(SeamPage) },
+    services: { aboard: styled((props) => (wanted ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled((props) => (wanted && !isPhone(props.box) ? <FieldPage {...props} /> : <GraveyardPage {...props} />)), signal: styled(wanted ? CallPage : SignalPage), seam: styled((props) => (wanted && !isPhone(props.box) ? <CrossingPage {...props} /> : <SeamPage {...props} />)) },
     ending: styled(wanted ? LastPage : EndPage),
     drawers: {},
     route,
