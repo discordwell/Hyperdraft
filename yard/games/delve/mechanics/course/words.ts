@@ -463,7 +463,9 @@ export function faceWords(data: CourseCardData, tier: number, t: CourseTuning, o
   const said = courseText(data, tier, t, undefined, undefined, undefined, undefined, own);
   const first = now === undefined ? null : firstNow(data, tier, t, own, now);
   if (first === null || first.length > FIRST) return faceOf(said);
-  return { first, rest: said.replace(/\.$/, "").split(/\. /).map((x, i) => `${i === 0 ? x.replace(/^(?:Hit|Guard|Give|Wall) /, "") : x}.`) };
+  // Whom it is on, then what one count gives: "every foe, 5 per light", for the number before it is the turn's own.
+  const ruled = (x: string) => x.replace(/^(?:Hit|Guard|Give|Wall) /, "").replace(/^((?:every|the last)[a-z ]*?)(?: for)? (\d+)(?: [A-Z][a-z]+)? per /, "$1, $2 per ");
+  return { first, rest: said.replace(/\.$/, "").split(/\. /).map((x, i) => `${i === 0 ? ruled(x) : x}.`) };
 }
 
 /** What the first op of a card comes to as its counts stand, in the words a face sets largest; null for one that counts nothing. */
