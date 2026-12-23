@@ -32,6 +32,15 @@ test("a blunt blow that gets through is heard by the weapon it has and by what i
   const there = [foe("f1", "picket")], names = (n: number): unknown[] => of(there, { t: "batter", by: "f1", rib: 2, n }).map(([name, what, k]) => [name, name === "batter" ? what : k]);
   for (const n of [3, 9, 30]) expect(names(n)).toEqual([["blow", n], ["batter", n]]);
 });
+test("a ship that was on its way is heard to arrive when it comes, once; one that another ship calls only comes alongside", () => {
+  const v = voice(), soon = { ...fight([foe("f1", "picket")]), comes: [{ kind: "wrecker", in: 2, slot: 1 }] } as Fight, names = (e: Ev): unknown[] => { heard.length = 0; v.say(e); return heard.map(([name]) => name); };
+  v.knows(soon);
+  expect(names({ t: "enter", id: "f5", kind: "clerk" })).toEqual(["comes"]);
+  // The board after that turn is told before the turn is played.
+  v.knows(fight([foe("f1", "picket"), foe("f6", "wrecker")]));
+  expect(names({ t: "enter", id: "f6", kind: "wrecker" })).toEqual(["arrives"]);
+  expect(names({ t: "enter", id: "f7", kind: "wrecker" })).toEqual(["comes"]);
+});
 test("a container is put away with another sound than a wreck, once, as it stands: a hand that only begins to carry it in is not heard", () => {
   const names = (...all: readonly Ev[]): unknown[] => { const v = voice(); v.knows(fight([])); heard.length = 0; all.forEach(v.say); return heard.filter(([name]) => name === "stows").map(([, what]) => what); };
   expect(names({ t: "stow", id: "c1", rib: 2, arm: "a1" })).toEqual([]);

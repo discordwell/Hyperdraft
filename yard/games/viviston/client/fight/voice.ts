@@ -43,12 +43,16 @@ const away = (id: string): "box" | "wreck" => (id[0] === "c" ? "box" : "wreck");
 type Sent = Thing & { readonly by?: string | null };
 
 export type Voice = { readonly knows: (f: Fight) => void; readonly say: (e: Ev) => void };
+/** Who is on the way, and comes in a later turn. */
+type Expects = { readonly comes?: readonly { readonly kind: string }[] };
 /** What only the board knows: whether somebody wants it quick, and whether a ship is held fast. */
 type Asks = { readonly brief: () => boolean; readonly caught: (f: Fight, x: Foe) => boolean };
 export function voice({ brief, caught }: Asks = { brief: () => false, caught: () => false }): Voice {
   const kinds = new Map<string, string>();
   const whose = (id: string | null | undefined): { readonly whose: People } => ({ whose: peopleOf(kinds.get(id ?? "") ?? "") ?? "melk" });
   let burnt = -ONE, closed = -CHORD;
+  /** Who has been known to be on the way, and is not here yet. A turn's board is told before the turn is played, and whoever came in it is not on the way there any more. */
+  const due: string[] = [];
   /** What was thrown last. */
   let thrown: string | null = null;
 
@@ -181,7 +185,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
-      case "enter": return sound.comes(whose(id));
+      // One that was known to come later is an arrival; whoever is called out of another ship only comes alongside (asked for so, 2026-12-23).
+      case "enter": { const at = due.indexOf(e.kind ?? ""); if (at < 0) return sound.comes(whose(id)); due.splice(at, 1); return sound.arrives(whose(id)); }
       // Before a boss she holds her breath: its music, which the shell begins with the page, waits until it is there, and nothing goes on by itself; her heart beats once, low (asked for so, 2026-12-23).
       case "hushed": sound.hold(true); return sound.still(0);
       // The shadow of the last ship of the first act goes over her in silence: not even her heart is heard (asked for so, 2026-12-23).
@@ -218,6 +223,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       for (const x of f.foes) kinds.set(x.id, x.kind);
       const things: readonly Sent[] = f.things;
       for (const x of things) if (x.of) kinds.set(x.id, x.of); else alike(x.id, x.by);
+      const { comes = [] } = f as Fight & Expects; for (const { kind } of comes) if (!due.includes(kind)) due.push(kind);
       sound.creeps(creeping(f));
       const open = gapes(f); if (open !== waits) waitsFor(open);
     },

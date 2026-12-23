@@ -158,7 +158,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** The parts that were set in just now; and the half bays that became machines by one of them, and since when: such a one wakes, warm at first, when its last piece is in (asked for so, 2026-12-23). */
   const fresh = new Set<string>(), woke = new Map<string, number>();
   /** Those of them whose foot has not touched her yet: with that each is heard, and a machine as it begins to wake (asked for so, 2026-12-23). */
-  const unheard = new Set<string>(), touches = (id: string): void => { if (closed(id).in > 0 && unheard.delete(id)) sound.sits({ after: joined.has(id) ? 1000 * TOUCHES : 0 }); };
+  const unheard = new Set<string>(), touches = (id: string): void => { if (closed(id).in > 0 && unheard.delete(id)) { sound.sits({ after: joined.has(id) ? 1000 * TOUCHES : 0 }); /* and its machine, which waited for it */ if (closes === 0) closes = requestAnimationFrame(close); } };
   const woken = (n: string, trio: readonly Part[]): number => { const now = performance.now() / 1000; if (trio.some((q) => fresh.has(q.id))) { for (const q of trio) fresh.delete(q.id); if (!woke.has(n)) sound.bay(machineOf(trio.map((q) => q.what ?? ''))); if (!still) woke.set(n, now); } const since = woke.get(n); if (since === undefined) return 1; const how = clamp((now - since) / WAKES); if (how >= 1) woke.delete(n); else if (closes === 0) closes = requestAnimationFrame(close); return how; };
   if (!still && F.bays !== undefined) addEventListener('pointerdown', () => { if (joined.size > 0) { joined.clear(); void anew(); } }, { capture: true });
   /** What she carries, in her open hold. */
@@ -167,7 +167,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     lamped(b);
     b.save(); b.clip(outline); /* in her last bay a wall ran past her belly */ const theirs: string[] = [], runs = new Set<string>();
     for (const { bay, low, parts: its, whose } of halves()) {
-      const own = `${whose} ${low}`, { above, below, mirrored } = machineIn(whose, theirs.filter((q) => q === own).length); theirs.push(own); if (its.some((q) => away(q) || closed(q.id).shut < 1)) continue;
+      const own = `${whose} ${low}`, { above, below, mirrored } = machineIn(whose, theirs.filter((q) => q === own).length); theirs.push(own); if (its.some((q) => away(q) || closed(q.id).shut < 1 || /* its picture is still on its way: the machine woke before the piece was there */ unheard.has(q.id))) continue;
       const im = drawn(url(low ? below : above)); if (im === null) continue; const room = bays.at[bay]!.storeys[low ? 0 : 1], wakes = woken(`${bay} ${low}`, its); runs.add(`${bay} ${low}`);
       b.globalAlpha = wakes; painted(b, room, im, { low, mirrored }); b.globalAlpha = 1; if (wakes === 1) continue;
       // It is warm as it wakes.

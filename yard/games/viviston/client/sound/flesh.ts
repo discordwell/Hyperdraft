@@ -308,8 +308,8 @@ export const FLESH = {
       for (const [r, l] of [[1, 1], [2, 0.55], [3, 0.34], [4, 0.16]] as const) fall(b.osc("sine", 62 * f * r, 0.02, 0.37, b.gain(l * 0.7, wave)).frequency, 0.02, 62 * f * r, 35 * f * r, 0.17);
       gust(b, [[0.01, 0], [0.07, 0.7], [0.26, 0]], "lowpass", [[0.01, 300], [0.26, 90]], 0.7, g);
       // Out with it: a throat that is pushed open from below, and what air there was.
-      gust(b, [[0.15, 0], [0.225, 1.7], [0.36, 0.95], [0.72, 0]], "bandpass", [[0.15, 720 * f], [0.32, 470 * f], [0.72, 210]], 0.8, g);
-      moan(b, [[0.15, 66 * f], [0.23, 71 * f], [0.6, 47 * f]], [[0.15, 0], [0.22, 1.2], [0.34, 0.6], [0.6, 0]], [[120, 1.5, 0.4], [330 * f, 2.4, 1], [700, 3, 0.45]], g, 0.045);
+      gust(b, [[0.15, 0], [0.225, 1.1], [0.36, 0.62], [0.72, 0]], "bandpass", [[0.15, 720 * f], [0.32, 470 * f], [0.72, 210]], 0.8, g);
+      moan(b, [[0.15, 66 * f], [0.23, 71 * f], [0.6, 47 * f]], [[0.15, 0], [0.22, 0.8], [0.34, 0.4], [0.6, 0]], [[120, 1.5, 0.4], [330 * f, 2.4, 1], [700, 3, 0.45]], g, 0.045);
     },
   },
   /** A blow that drives all of her down: the longest bone she has, struck once. It leans on its own note as it sinks, two notes of it that do not quite agree, and rings until it has died of itself; her ribs work, and what stands on them knocks as it comes after. */

@@ -277,6 +277,8 @@ export const sound = {
   // Them. `harm`: what it does. `whose`: by ear one knows who it is.
   /** One of them comes alongside. */
   comes: (how: Whose = {}): void => theirs("comes", how),
+  /** One more comes in the middle of a fight: it has its place 0.6 s later (asked for so, 2026-12-23). */
+  arrives: (how: Whose = {}): void => { say("arrives", { dip: 6 }); theirs("comes", { gain: 4, after: 250, ...how }); },
   /** A weapon of theirs in one of her ribs. */
   blow: (weapon: Weapon, harm = 8, { whose = "melk", ...how }: Whose = {}): void => lands(blowOf(weapon, whose), harm, how),
   /** And in the new look what each of them has there: it strikes her with it, or takes something. */
