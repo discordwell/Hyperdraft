@@ -267,8 +267,8 @@ export const ORDER_KINDS: readonly OrderKind[] = ["s", "g", "e", "w"];
 export type StrikeRef = "h" | `h${number}` | number;
 /** `guards` beside `s` or `e`: one that can strike and still guard names the strike it goes back to. */
 export type Order = { readonly follower: number; readonly kind: OrderKind; readonly guards?: StrikeRef };
-/** Why a kin blocks a striker, in the order it looks: it kills and lives; it lives; both die; it saves the hunter. */
-export type BlockWhy = "kills" | "lives" | "trades" | "saves";
+/** Why a kin blocks a striker, in the order it looks: it kills and lives; it lives; both die; it saves the hunter. `held`: the hunter holds it out before that one (`carries`). */
+export type BlockWhy = "kills" | "lives" | "trades" | "saves" | "held";
 export type KinBlock = { readonly kin: number; readonly striker: number; readonly why: BlockWhy };
 /** `<id>:<s|g|e|w>[><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
 export type FallPayload = { readonly orders: readonly Order[]; readonly spend: readonly number[] };
@@ -350,17 +350,20 @@ export type FallFoe = {
  * - `crowds`: each of its strikes is 1 stronger for each follower of hers that stands there as the hunt's turn begins.
  * - `smells`: each of its strikes is 1 stronger for each food in the fall as the hunt's turn begins.
  * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
- * - `buried`: no strike of hers finds it, and a guard hits it back as it would a kin.
+ * - `buried`: no strike of hers finds it in her turn, and a guard hits it back as it would a kin. In the hunt's turn it is out
+ *   of the mud, and what strikes it back then finds it too.
  * - `ribbons`: one more of its `of` strikes comes each turn, as its turns are written; the fall counts them.
  * - `breath`: after turn `at` it goes up for air, and that is a hunt won.
  * - `races`: a kin that goes for the food eats as her turn ends, before any follower of hers does.
  * - `bites`: a strike of a kin's that no guard meets lands on her biggest follower and not on her, and what a kin's strike
  *   takes of anyone's toughness is gone for the fight.
- * - `feeds`: each of hers that it sinks gives it `each` of its health back.
- * - `wards`: each hit on it is `each` smaller for every `kin` that stands by it.
+ * - `feeds`: each of hers that it sinks gives it `each` health, on top of all it has where it has lost none.
+ * - `wards`: each hit on it is `each` smaller for every `kin` that stands by it. Its Sting is no hit.
  * - `curls`: a strike of hers that hurts it curls it up, and through her next turn nothing does. Tricks, Vents and Sting do not curl it up.
- * - `carries`: while no `kin` stands by it, it picks up another: she has one whole turn without.
- * - `tall`: no strike of a follower with less than `at` power reaches it. Tricks, Vents and Sting do.
+ * - `carries`: it holds its `kin` out before her biggest striker, whoever that is, and before nobody else. While none stands
+ *   by it, it picks up another: she has one whole turn without.
+ * - `tall`: no strike of hers of less than `at` reaches it, and `each` more with every turn after the first: the strike as it
+ *   comes, with Shoal and all. Tricks, Vents and Sting do.
  * - `hooks`: whoever meets a strike of the hunter's and lives stays tapped through her next turn.
  * - `slimes`: whoever takes health off it with a strike has half its power until it next eats.
  * - `keeps`: what it sinks it has swallowed whole: that has not sunk, and leaves no food. For every `each` health it loses
@@ -393,7 +396,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "wards"; readonly each: number; readonly kin: string }
   | { readonly word: "curls" }
   | { readonly word: "carries"; readonly kin: string }
-  | { readonly word: "tall"; readonly at: number }
+  | { readonly word: "tall"; readonly at: number; readonly each: number }
   | { readonly word: "hooks" }
   | { readonly word: "slimes" }
   | { readonly word: "keeps"; readonly each: number; readonly most: number }
@@ -533,7 +536,7 @@ export const FALL_EV = {
   arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
   air: "air", // it goes up to breathe, and the hunt is won; n: the turn
-  feeds: "feeds", // the hunter has sunk one of hers, and gets health back for it: about.who; n: how much
+  feeds: "feeds", // the hunter has sunk one of hers, and gets health for it: about.who; n: how much
   curls: "curls", // a strike has hurt it, and it curls up; n: the turn of hers through which nothing hurts it
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   bitten: "bitten", // a kin's strike that nobody guards lands on her biggest: about.foe; n: the toughness it takes for good; `strike` in own

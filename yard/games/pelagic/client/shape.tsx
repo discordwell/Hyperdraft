@@ -22,7 +22,7 @@
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
-import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PlateNumbers } from "../mechanics/fall/observe.ts";
+import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
@@ -133,6 +133,9 @@ export type Outcome = {
   /** Who of hers goes into the hunter's mouth, and what it eats as the hunt's turn begins, in that order (observe.ts `EndView`). */
   readonly enters: readonly number[];
   readonly meals: readonly MealView[];
+  /** Whom each of a boss's pack goes for, by who has bled when it strikes; and the kin still to come once the hunt's turn has ended. */
+  readonly pack: readonly PackView[];
+  readonly arrivals: FallView["arrivals"];
   /** Each foe that shows Eat: how much it gets (0: nothing is left for it by then), and what it becomes. */
   readonly eats: readonly EatView[];
   /** What the hunt's strikes that show take from Maren, all together. */
@@ -493,8 +496,8 @@ export const ART = {
   stop: (name: string) => `stop/${name}`,
   /** A fight's place, by depth and the skin's place kind (skin/places.ts `Place`): `bg.blue.fight`, `bg.bottom.ribs`. */
   backdrop: (depth: Depth, place: string) => `bg.${depth}.${place}`,
-  /** The run page's slope for an act. */
-  slope: (act: number) => `map/act${act}`,
+  /** The run page's slope for an act: `map/act2`, and by the boss at its foot where that is the act's other one: `map/act2_boss-2b`. */
+  slope: (act: number, foot?: string) => `map/act${act}${foot !== undefined && SECOND_BOSSES.includes(foot) ? `_${foot}` : ""}`,
 } as const;
 
 /** The story's three depths, one an act (skin/palette.ts `Act`): The Blue, The Sparks, The Bottom. */
@@ -625,7 +628,7 @@ export const GLYPHS = [
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
-  "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes", "sword", "lamp",
+  "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes", "sword", "lamp", "clasp",
   // how a creature stands, and her stones
   "new", "tapped", "grown", "stung", "dazzled", "stones",
   // the map's stops, and a Rest's practice
