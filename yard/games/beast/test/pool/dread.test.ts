@@ -174,7 +174,7 @@ describe("P-dread: each word played", () => {
     playKind(r, "flicker", null);
     expect(r.fright(1) - f0).toBe(4 * 3 + 1);
     expect(creepOf(r.s, 1)).toBe(0);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toBe("All Creeped Out becomes triple Fright. Put up bars for the push it drives in. Stays until played. Loud 1.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toBe("All Creeped Out becomes Fright ×3. Put up bars for the push it drives in. Stays until played. Loud 1.");
   });
 
   // A3 r2 (judge-bold B15): what the cash-in runs in puts up bars of all its push, so the room it runs in at once has a
@@ -620,15 +620,15 @@ describe("P-dread: words and worth", () => {
       look_behind: ["Frighten a thing 5. All Creeped Out doubles.", "Frighten a thing 9. All Creeped Out doubles."],
       overnight: ["each turn's first card gives every loose thing Creeped Out 1 before it lands", "your first 2 cards each turn both give every loose thing Creeped Out 1"],
       night_terrors: ["Double its Creeped Out.", "Give a thing Creeped Out 4."],
-      flicker: ["All Creeped Out becomes triple Fright.", "All Creeped Out becomes quadruple Fright."],
+      flicker: ["All Creeped Out becomes Fright ×3.", "All Creeped Out becomes Fright ×4."],
       boo: ["Frighten it by twice its Creeped Out.", "Frighten it by three times its Creeped Out."],
       ghost_story: ["plus half its Fright", "plus ¾ of its Fright"],
       monster_vents: ["Give a thing Creeped Out 3.", "Give a thing Creeped Out 5."],
       under_covers: ["Gain Block equal to half the loose Creeped Out.", "¾ of the loose Creeped Out"],
       across_hall: ["Copy half its Creeped Out onto the rest.", "Copy ¾ of its Creeped Out"],
       contagious: ["what runs in copies its Creeped Out onto the rest, +1 now.", "what runs in copies 1½ times its Creeped Out onto the rest"],
-      nightmare_fuel: ["Creeped Out doubles each turn it lands. Each door passes it on.", "Creeped Out doubles now and each turn it lands. Each door passes it on."],
-      double_feature: ["Creeped Out lands once more each turn", "Give every loose thing Creeped Out 3."],
+      nightmare_fuel: ["This fight, Creeped Out doubles as it lands. Each door passes it on.", "Creeped Out doubles now and, this fight, as it lands. Each door passes it on."],
+      double_feature: ["Give every loose thing Creeped Out 1. This fight, it lands once more each turn.", "Give every loose thing Creeped Out 3. This fight, it lands once more each turn."],
     };
     for (const [k, [base, better]] of Object.entries(said)) {
       expect(text(k as KindKey, 0), k).toContain(base);
