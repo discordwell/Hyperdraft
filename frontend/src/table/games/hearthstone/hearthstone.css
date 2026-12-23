@@ -68,6 +68,13 @@
 .hs-will[data-last] { left: -4%; bottom: 96%; width: 108%; height: 108%; } /* the end of somebody is seen at once */
 .hs-will[data-last]::before { content: ''; position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 80 60 / .85), transparent); animation: hs-last .7s ease-in-out infinite alternate; }
 .hs-will[data-went] { animation: hs-goes-in .2s ease-in both; }
+/* While a finger aims, what a minion will have left stands over its upper edge, as large as the end of somebody: at its gem it lay under the finger, and
+   yours under the hand. On your side it stands on that edge: above it are their numbers. Let go, it goes down to its gem, where the blow finds it. */
+.hs-will { transition: translate .16s ease-out, scale .16s ease-out; }
+.hs[data-finger] .hs-minion .hs-will { translate: 0 -80cqw; scale: 1.24; transform-origin: 50% 100%; }
+.hs[data-finger] .hs-minion[data-who=foe][data-aimed] .hs-will { translate: 0 -104cqw; }
+.hs[data-finger] .hs-minion .hs-will[data-last] { scale: 1; }
+.hs[data-finger] .hs-hero[data-who=foe][data-aimed] .hs-health > .hs-will { translate: 62% 8%; scale: 1.24; } /* at the wall's edge there is no room over them: beside them there is */
 @keyframes hs-foreseen { from { opacity: 0; transform: translateY(40%) scale(.5); } }
 @keyframes hs-goes-in { to { opacity: 0; transform: translateY(100%) scale(.7); } }
 @keyframes hs-counts { 30% { transform: scale(1.32); } }
@@ -280,6 +287,9 @@
 .hs-power { width: calc(100 * var(--u)); height: calc(100 * var(--u)); border-radius: 50%; --day: .1; }
 .hs-weapon { width: calc(74 * var(--u)); height: calc(94 * var(--u)); border-radius: 4px; --day: .25; }
 .hs-power[data-lit], .hs-weapon[data-lit] { --day: 1; }
+.hs-power { transition: scale .14s cubic-bezier(.3, 1.4, .5, 1); }
+.hs-power[data-again] { scale: 1.16; } /* touched: it comes up, and the light round it says that it waits to be touched again */
+.hs-power[data-again]::before { content: ''; position: absolute; inset: -3%; border-radius: 50%; box-shadow: 0 0 0 calc(3 * var(--u)) #fff6cf, 0 0 calc(14 * var(--u)) calc(7 * var(--u)) rgb(255 150 24 / .95); animation: hs-goes .7s infinite alternate ease-in-out; }
 .hs-power[data-used] { filter: brightness(.8); }
 .hs-power[data-out] > * { visibility: hidden; } /* it is the one held up */
 .hs-arms .hs-gem { --g: calc(38 * var(--u)); }

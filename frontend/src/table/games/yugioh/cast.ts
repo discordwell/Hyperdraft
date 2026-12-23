@@ -1,5 +1,5 @@
 /** The card one has read does its work itself: it goes from where it was held up to what it takes, or to the water its light or its flood
- *  comes out of, and is thrown on the pile from there (Passing.tsx). */
+ *  comes out of, sinks into that, and is thrown on the pile out of it (Passing.tsx). */
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
 import type { Table } from '../../useTable';
@@ -18,11 +18,13 @@ export interface Cast {
   ms: number;
 }
 
-/** The parts of its beat after which a card is there. `water`: it goes to the canal and works from there. `sinks`: it goes into the floor. */
-const WAYS: Record<Weather | 'plain', { there: number; water?: true; sinks?: true; spins?: true }> = {
-  plain: { there: 0.72 }, quake: { there: 0.86 }, ring: { there: 0.5 }, moon: { there: 0.5 }, storm: { there: 0.42, spins: true }, hole: { there: 0.36, sinks: true },
-  mirror: { there: 0.4, water: true }, bolts: { there: 0.4, water: true }, swords: { there: 0.4, water: true }, flood: { there: 0.36, water: true, sinks: true },
+/** The parts of its beat after which a card is there. `water`: it goes to the canal and works from there. `falls`: it goes into the floor as it comes, and does not lie there first. */
+const WAYS: Record<Weather | 'plain', { there: number; water?: true; falls?: true; spins?: true }> = {
+  plain: { there: 0.72 }, quake: { there: 0.86 }, ring: { there: 0.5 }, moon: { there: 0.5 }, storm: { there: 0.42, spins: true }, hole: { there: 0.36, falls: true },
+  mirror: { there: 0.4, water: true }, bolts: { there: 0.4, water: true }, swords: { there: 0.4, water: true }, flood: { there: 0.36, water: true, falls: true },
 };
+/** How long it lies on what it has struck, and how long it takes to be gone in it, in ms: its weather is what one looks at then. */
+const LIES = 60, SINKS = 190, SINK = 'cubic-bezier(.5, 0, .9, .5)';
 /** Those whose own drawing is timed by the whole beat, with the card in it (Blow.tsx). */
 const WITHIN: ReadonlySet<Weather> = new Set<Weather>(['quake', 'ring']);
 
@@ -47,7 +49,7 @@ const middle = (r: { left: number; top: number; width: number; height: number })
 /** Sends the card on its way. `holder` is what the frame or the chain draws it in, `face` the card itself, `from` where it was seen last;
  *  all from the corner of the window. `takes`: what it falls on; none for one that goes to `water`. */
 export function send(holder: HTMLElement, face: HTMLElement, from: DOMRect, { kind, ms }: Cast, takes: DOMRect[], water: Spot, court: DOMRect) {
-  const { there, water: wet, sinks, spins } = WAYS[kind ?? 'plain'], one = takes.length === 1 && !wet;
+  const { there, water: wet, falls, spins } = WAYS[kind ?? 'plain'], one = takes.length === 1 && !wet;
   holder.style.animation = 'none';
   holder.style.transition = 'none';
   for (const drifts of holder.getAnimations()) drifts.pause(); // the way it had while it was read (kit/drift.ts) ends here, and the throw begins
@@ -63,9 +65,11 @@ export function send(holder: HTMLElement, face: HTMLElement, from: DOMRect, { ki
     return { translate: `${(x - o.x - k * (p.x - o.x)).toFixed(1)}px ${(y - o.y - k * (p.y - o.y)).toFixed(1)}px`, scale: k.toFixed(4) };
   };
   const start = middle(from), far = Math.hypot(at.x - start.x, at.y - start.y) || 1, back = Math.min(46, 16 + far * 0.08), [dx, dy] = [(at.x - start.x) / far, (at.y - start.y) / far], lean = dx < 0 ? -1 : 1;
+  const left = 1 - there, rests = falls ? there : there + Math.min(left * 0.3, LIES / ms), gone = falls ? Math.min(0.96, there + 0.2) : Math.min(1 - left * 0.1, rests + SINKS / ms);
+  const small = () => as(at.x, at.y, wide * (one ? 0.5 : 0.7)), flat = one ? '1 .88' : '1 .23'; // into who stands there, or into the floor
   const goes: Keyframe[] = [
     { ...as(start.x, start.y, from.width), easing: 'cubic-bezier(.2, .7, .4, 1)' }, { ...as(start.x - dx * back, start.y - dy * back, from.width * 1.05), offset: there * 0.38, easing: 'cubic-bezier(.6, 0, .9, .55)' },
-    { ...as(at.x, at.y, wide), offset: there, easing: 'ease-out' },
+    { ...as(at.x, at.y, wide), offset: there }, { ...as(at.x, at.y, wide), offset: rests, easing: SINK }, { ...small(), offset: gone }, small(),
   ];
   const time = { duration: ms, fill: 'forwards' } as const, base = getComputedStyle(holder).translate;
   // What the page's own style moves it by stays as it is: the way is added to it.
@@ -75,21 +79,21 @@ export function send(holder: HTMLElement, face: HTMLElement, from: DOMRect, { ki
     holder.querySelector<HTMLElement>('.t-announce-words')?.style.setProperty('visibility', 'hidden');
     return;
   }
-  holder.animate([...goes, { ...goes[2], offset: 1 }], time);
+  holder.animate(goes, time);
+  const lies = `${(spins ? 360 : 0) + 5 * lean}deg`;
   face.animate([
-    { rotate: '0deg', scale: '1 1', opacity: 1 }, { rotate: `${-7 * lean}deg`, offset: there * 0.38, easing: 'cubic-bezier(.6, 0, .9, .55)' }, { rotate: `${(spins ? 360 : 0) + 5 * lean}deg`, scale: '1 1', opacity: 1, offset: there, easing: sinks ? 'cubic-bezier(.5, 0, .9, .5)' : 'ease-out' },
-    ...(sinks ? [{ rotate: `${5 * lean}deg`, scale: '.7 .16', opacity: 0, offset: Math.min(0.96, there + 0.2) }, { rotate: '0deg', scale: '.7 .16', opacity: 0 }]
-      : [{ rotate: `${(spins ? 360 : 0) + 5 * lean}deg`, scale: '.94 .9', opacity: 1, offset: there + (1 - there) * 0.35 }, { rotate: `${(spins ? 360 : 0) + 5 * lean}deg`, scale: '1 1', opacity: 1 }]),
+    { rotate: '0deg', scale: '1 1', opacity: 1 }, { rotate: `${-7 * lean}deg`, offset: there * 0.38, easing: 'cubic-bezier(.6, 0, .9, .55)' }, { rotate: lies, scale: '1 1', opacity: 1, offset: there, easing: 'ease-out' },
+    { rotate: lies, scale: falls ? '1 1' : '.94 .9', opacity: 1, offset: rests, easing: SINK }, { rotate: lies, scale: flat, opacity: 0, offset: gone }, { rotate: '0deg', scale: flat, opacity: 0 },
   ], time);
   holder.querySelector('.t-announce-words')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' });
-  if (wet && !sinks) face.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1)', offset: there * 0.8 }, { filter: 'brightness(2.4)', offset: there }, { filter: 'brightness(1)' }], { duration: ms });
+  if (wet && !falls) face.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1)', offset: there * 0.8 }, { filter: 'brightness(2.4)', offset: there }, { filter: 'brightness(1)' }], { duration: ms });
   say('flung', { after: (ms * there) / 1000 - 0.17 });
   const lands = () => {
     const x = at.x - court.left, y = at.y - court.top, hit: Way = [0, dy < 0 ? -1 : 1];
     if (kind === 'ring' || kind === 'moon') return;
     if (one) dust({ x, y, w: takes[0].width, h: takes[0].height }, kind ? 0.3 : 0.5);
     if (!kind && one) chips(x, y, hit, 0.3, ['#7d3479', '#f6eedd', '#a0539b', '#259c97']);
-    if (one || sinks) jolt(hit, kind === 'hole' ? 3 : 6);
+    if (one || falls) jolt(hit, kind === 'hole' ? 3 : 6);
   };
   if (!kind) say('hit', { after: (ms * there) / 1000, gain: -4 });
   setTimeout(lands, ms * there);
