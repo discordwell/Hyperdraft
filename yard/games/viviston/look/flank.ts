@@ -2,6 +2,7 @@
 // All in dots of the picture, whose bow is on the right.
 import { type Bays, baysOf, type Painted, type Room } from './bays.ts';
 import { BODY } from './body/table.ts';
+import type { Tones } from './hide.ts';
 
 export type Flank = {
   /** the picture, a file of `art/`: the openings in it are cut clean through */ picture: string; w: number; h: number;
@@ -11,6 +12,7 @@ export type Flank = {
   /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
   /** the middle of her eye. Left out, she has none */ eye?: readonly [number, number];
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
+  /** her hide where an arm leaves her, and her skin from its elbow on: each arm goes from the one to the other (asked for so, 2026-12-23). Left out, an arm is as it is painted */ tones?: Tones;
   /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;
   /** what is taken in goes in here */ hatch?: Room; /** the panes she looks out of */ eyes?: Painted['eyes'];
 };
@@ -30,6 +32,7 @@ export const OPEN: Flank = {
   picture: 'bays-frame', w: BODY.w, h: BODY.h, back: BODY.back, wounds: BODY.columns.map((c) => c.wound), bays, hatch: BODY.hatch, eyes: BODY.eyes,
   hold: { x: Math.min(...low.map((r) => r.x - r.wide / 2)), floor, across: 5, up: 4, w: bays.box.wide, h: (floor - top) / 4 },
   skin: [0.32, 0.21, 0.36],
+  tones: BODY.tones,
 };
 /** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
 const phone = typeof innerHeight === 'number' && innerHeight < 500;

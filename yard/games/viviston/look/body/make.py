@@ -7,6 +7,7 @@
 #   wounds  five rectangles, one to a column: where a blow opens her
 #   hatch   a rectangle
 #   eyes    the panes: { outline: [[x, y], ...], sees: 'all', or the place that is watched there, as 'rib:0' or 'arm:2' }
+#   tones   may be left out: her hide where an arm leaves her, and her skin, 0 to 1 each; then they are read where her roots and her strips are
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -63,6 +64,8 @@ def main():
         while y < high - 1 and solid[y, x]: y += 1
         return y
     for c in columns: c['belly'] = ends(int(c['low']['x']), int(c['low']['y'] + c['low']['high'] / 2) + 4)
+    colour = np.asarray(picture)[..., :3] / 255; mean = lambda spots: [round(float(v), 2) for v in np.median([colour[y, x] for x, y in spots], axis=0)]
+    tones = given.get('tones') or {'dark': mean([(q['x'], q['y'] + 12) for q in above]), 'pale': mean([(int(c['wound']['x']), int(c['wound']['y'])) for c in columns])}
     # What does not agree with the picture is said, and written all the same.
     def part(q): x0, y0 = int(q['x'] - q['wide'] / 2), int(q['y'] - q['high'] / 2); return float(solid[max(0, y0):y0 + q['high'], max(0, x0):x0 + q['wide']].mean())
     for i, c in enumerate(columns):
@@ -77,7 +80,7 @@ def main():
     row = lambda name, all_: f'  {name}: [],\n' if not all_ else f'  {name}: [\n' + ''.join(f'    {say(q)},\n' for q in all_) + '  ],\n'
     (LOOK / 'body' / 'table.ts').write_text("// Written by make.py out of her painted frame and its numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Painted = {\n"
         + f"  w: {WIDE}, h: {high}, across: {given['across']},\n  back: {say(back)},\n" + row('columns', columns) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
-        + f"  hatch: {say(room(given['hatch']))},\n" + row('eyes', list(map(pane, given['eyes']))) + '};\n')
+        + f"  hatch: {say(room(given['hatch']))},\n" + row('eyes', list(map(pane, given['eyes']))) + f"  tones: {say(tones)},\n}};\n")
     print(f'{WIDE} by {high} dots, {len(above)} roots above and {len(below)} below')
 
 main()

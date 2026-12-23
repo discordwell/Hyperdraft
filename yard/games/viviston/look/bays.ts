@@ -2,14 +2,15 @@
 // A blow hits one bay, and a hand takes the top box of one. Another body of her brings its own numbers (`body/make.py`), and nothing that draws or moves a thing in her asks for more than this. All in dots of her picture.
 import type { Spot } from "../client/fight/arms-types.ts";
 import { STACKING } from "../fight/engine.ts";
+import type { Tones } from "./hide.ts";
 
 /** What a thing takes up: its middle, how wide and how high. */
 export type Room = Spot & { readonly wide: number; readonly high: number };
 /** Where a container stands. `deck`: over her back. From any of them it comes out towards us, over her rim, and then goes on its way (asked for so, 2026-12-23). */
 export type Place = Room & { readonly deck: boolean };
-/** Where an arm leaves her: the middle of the top of a saddle, or of her underside, and how broad she is there. */
+/** Where an arm grows out of her: the middle of the top of a saddle, or of her underside, and how broad she is there: no foot is broader. */
 export type Root = Spot & { readonly wide: number };
-/** The roots over her back and under her belly, each from her stern on. */
+/** From her stern on, the roots over her back, out of which arms stand, and those under her, out of which they hang. No box ever stands before one. */
 export type Roots = { readonly above: readonly Root[]; readonly below: readonly Root[] };
 /** A pane she looks out of, by its outline, and what she watches there: whatever goes on, or one place of hers. */
 export type Pane = { readonly outline: readonly (readonly [number, number])[]; readonly sees: 'all' | `rib:${number}` | `arm:${number}` };
@@ -17,7 +18,7 @@ export type Pane = { readonly outline: readonly (readonly [number, number])[]; r
 export type Painted = {
   readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
   readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly roots: Roots;
-  readonly hatch: Room; readonly eyes: readonly Pane[];
+  readonly hatch: Room; readonly eyes: readonly Pane[]; readonly tones: Tones;
 };
 /** The rooms of its two storeys, the lower one first, and the places for containers in each and over her back, in the order they are filled. `closed`: her back goes on over it, and bears what stands there. */
 export type Bay = { readonly closed: boolean; readonly belly: number; readonly storeys: readonly [Room, Room]; readonly places: readonly [readonly Place[], readonly Place[], readonly Place[]] };
@@ -46,7 +47,7 @@ const BESIDE = 13;
 /** THE TABLE OF HER ARMS: on which root over her back the `i`-th of so many stands, from her stern on, whatever it reaches for. Up to as many as there are roots each has its own, side by side in her middle, so that one more moves none of the others; with more they are spread evenly, and two share one. Null: none is left for it (asked for so, 2026-12-23). */
 export function rootOf({ roots: { above: all } }: Bays, i: number, many: number): Spot | null {
   if (many <= all.length) return all[Math.floor((all.length - many) / 2) + i] ?? null;
-  const whose = (n: number): number => { const x = all[0]!.x + (n * (all.at(-1)!.x - all[0]!.x)) / (many - 1); return all.reduce((best, u, j) => (Math.abs(u.x - x) < Math.abs(all[best]!.x - x) ? j : best), 0); };
+  const whose = (n: number): number => Math.floor(((n + 0.5) * all.length) / many);
   if (i < 0 || i >= many) return null; const at = whose(i), before = Array.from({ length: i }, (_, n) => n).filter((n) => whose(n) === at).length; return { x: all[at]!.x + before * BESIDE, y: all[at]!.y };
 }
 const nearest = (all: readonly Root[], x: number): Root => all.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
