@@ -133,7 +133,11 @@ export function turnStarts(ctx: TrainCtx): void {
   s.next.back = s.next.back.filter((b) => flatcarOf(ctx, b.card) === null && !s.hook.includes(b.card));
   for (const b of s.next.back) port.couple(b.card);
   s.turn.kept = port.hand().map((c) => c.uid);
-  if (port.turn() === 1) happens(ctx, "fight", {}, newChain("hand"));
+  if (port.turn() === 1) {
+    // The run's own cows stood in the cab before a word was told of the fight: a page that follows what it is told has them now.
+    if (s.cab > 0) port.emit("cab", s.cab);
+    happens(ctx, "fight", {}, newChain("hand"));
+  }
   settleFoes(ctx);
 }
 

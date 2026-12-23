@@ -8,7 +8,7 @@ import { playCard } from "../mechanics/train/acts.ts";
 import { couple } from "../mechanics/train/couple.ts";
 import { layCost } from "../mechanics/train/lays.ts";
 import { fireCar, freshTurn, runTrain } from "../mechanics/train/run.ts";
-import { nothingNext } from "../mechanics/train/turn.ts";
+import { nothingNext, turnStarts } from "../mechanics/train/turn.ts";
 import { whistle } from "../mechanics/train/whistle.ts";
 import type { FoeRole, TrainCtx, TrainTuning, Trouble, Whistle } from "../mechanics/types.ts";
 import { countOf } from "../mechanics/types.ts";
@@ -253,6 +253,22 @@ describe("Wide open sets the whole train alight and then runs it as a highball d
 
 // ---- the end of the turn, in order ---------------------------------------------------------------------------------
 
+describe("the start of a fight", () => {
+  // Regression (a whole run of the measuring player, 2026-12-23): the cows a run brings to a fight stood in the cab and no
+  // event said so, so the page, which follows the events, showed fewer until the turn was over.
+  it("tells the cows the run brings into the cab, once, before the fight's fittings add theirs", () => {
+    const { f, ctx } = fight();
+    ctx.s.cab = 2;
+    f.fittings.add("salt_lick");
+    f.turn = 1;
+    turnStarts(ctx);
+    expect([told(f, "cab"), ctx.s.cab]).toEqual([[2, 2], 4]);
+    f.turn = 2;
+    turnStarts(ctx);
+    expect(told(f, "cab")).toEqual([2, 2]);
+  });
+});
+
 describe("the end of the turn, in order", () => {
   it("couples, highballs, burns for the boiler, burns up carriages, burns the Cinders held, then tells the ash and what waits", () => {
     const { f, ctx } = fight();
@@ -292,8 +308,8 @@ describe("the end of the turn, in order", () => {
     ctx.s.cows = { 1: 1 };
     whistle(ctx, plain());
     expect(f.log.flatMap((e) => (e.e === "hit" ? [[e.foe, e.n, e.by]] : []))).toEqual([
-      [100, 16, 1],
-      [101, 16, 1],
+      [100, 19, 1],
+      [101, 19, 1],
       [100, 3, 1],
       [101, 3, 1],
     ]);
