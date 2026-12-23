@@ -69,7 +69,7 @@ export const relics: readonly RelicDef[] = [
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
   relic("bolt", "Broken Bolt", "boss", "1 more energy each turn. You do not sleep any more: a rest only upgrades.", [more(1), change("noRest", { set: 1 })]),
   relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, and it costs nothing. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")]),
-  relic("trap", "Gin Trap", "boss", "Your attacks deal 3 more damage for each limb you are missing. One is in the trap, and no moult grows it back.", [thing("trap", 3)]),
+  relic("trap", "Gin Trap", "boss", "Your attacks deal 4 more damage for each limb you are missing. One is in the trap, and no moult grows it back.", [thing("trap", 4)]),
   relic("belt", "Long Belt", "boss", "Your hand stays when your turn ends.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }]),
   relic("contract", "Dealer's Contract", "boss", "Hard fights leave a second relic. The foes in them have a quarter more health.", [thing("contract")]),
   relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 10 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -10)], "a1_stag"),

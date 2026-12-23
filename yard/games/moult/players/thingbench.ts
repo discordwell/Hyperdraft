@@ -26,7 +26,6 @@ import { KNOWS, QUICK, think } from "./think.ts";
 
 /** Relics that are only thought of, to be weighed before they are put in: `--things try_a,try_b`. */
 const TRIES: RelicDef[] = [
-  relic("try_trap", "", "boss", "", [thing("trap", 2)]),
 ];
 const game: Game = { ...real, content: { ...real.content, relics: { ...real.content.relics, ...indexById(TRIES) } } };
 
