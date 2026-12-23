@@ -25,6 +25,7 @@ import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-
 import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins } from "./skin-bottom.ts";
 import { paintEndOver, paintEndUnder } from "./skin-end.ts";
 import { paintHeld } from "./skin-holdfast.ts";
+import { isAway, sentFigure } from "./blows.ts";
 import { paintBlows, paintLimb, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
@@ -54,7 +55,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     rot: a.rot,
     f: a.f,
     roll: clamp(a.roll, 0, 1.12),
-    motion: motionOf(a, s.calm, end),
+    motion: { ...motionOf(a, s.calm, end), ...(isAway(s, a) ? { away: true } : {}) },
     shape: a.shape,
     // Under the foot of the water it is only its shadow.
     light: (end?.light ?? 1) - (a.side === "hers" ? 0.55 * s.gloom : 0) - 0.42 * clamp(a.sleep) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
@@ -69,7 +70,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
 }
 
 /** Everyone the cast draws now, the furthest first, with whoever sits in a boss's mouth and whom his arms are after. */
-export const figuresNow = (s: Scene): readonly Figure[] => [...withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) }))), ...worksFigures(s)];
+export const figuresNow = (s: Scene): readonly Figure[] => [...withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) }))), ...sentFigure(s), ...worksFigures(s)];
 
 /** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
 export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;

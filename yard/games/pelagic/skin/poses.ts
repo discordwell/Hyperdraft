@@ -9,7 +9,7 @@ export const moment = { idle: 0, attack: .54, hit: .32, recover: .52, defeat: 1,
  * how many it is drawn with inside it: 0 where the page draws who they are itself. `turn`: how far past its turning point a
  * boss is, 0 to 1. Only a fight's page gives them.
  */
-export type Motion = { t: number, breath: number, strike: number, coil: number, recoil: number, sink: number, leave: number, n?: number, then?: number, held?: number, turn?: number }
+export type Motion = { t: number, breath: number, strike: number, coil: number, recoil: number, sink: number, leave: number, n?: number, then?: number, held?: number, turn?: number, away?: boolean }
 export type Move = (m: Motion) => void
 const ease = T.MathUtils.smoothstep
 // t is seconds for idle, normalized beat progress otherwise.

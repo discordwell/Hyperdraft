@@ -11,7 +11,7 @@ import type { Pt, Step, Way } from "./measure.ts";
 import { SHUT, TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
 import type { Actor, Drop, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
-import type { Dot, Slice, Spot } from "./cast.ts";
+import type { Dot, Figure, Slice, Spot } from "./cast.ts";
 import { markOf } from "./skin-blows.ts";
 import { late } from "./skin-paint.ts";
 import { animal } from "./stand.ts";
@@ -22,10 +22,10 @@ type Heading = Pt & Pick<Step, "dx" | "dy">;
 export type Contact = Pt & { readonly who: FigureId; readonly at: number; readonly dx: number; readonly dy: number; readonly k: number; readonly hold: number; readonly hers: boolean; readonly seed: number };
 /** What it leaves on a body for a while: where, what it looks like, and for how long. */
 export type Mark = { readonly on: Spot; readonly at: number; readonly secs: number; readonly look: readonly Dot[] };
-/** How a body strikes: it goes down its way itself, mouth first; it throws an arm or a thread down it; it goes down it and brings its tail over; or it has a way of its own, drawn elsewhere (a flock's bird, Holdfast's arms). */
-export type Strikes = "darts" | "throws" | "sweeps" | "own";
-/** What one throws, and how far down the way the end of it is. */
-export type Limb = { readonly who: FigureId; readonly l: LaneNow; tip: number };
+/** How a body strikes: it goes down its way itself, mouth first; it throws an arm or a thread down it; it goes down it and brings its tail over; one of a school goes, and the rest stay; or it has a way of its own, drawn elsewhere (a flock's bird, Holdfast's arms). */
+export type Strikes = "darts" | "throws" | "sweeps" | "sends" | "own";
+/** What one throws or sends, and how far down the way the end of it is; `sent`: it is one of them, and no arm; `back`: it is on its way home. */
+export type Limb = { readonly who: FigureId; readonly l: LaneNow; readonly sent: boolean; tip: number; back: boolean };
 
 export type BlowsNow = {
   contacts: Contact[];
@@ -56,8 +56,11 @@ const begins = (s: Scene, id: FigureId): (() => boolean) => {
 const STRIKES: Readonly<Record<string, Strikes>> = {
   jelly: "throws", siphonophore: "throws", phantom_jelly: "throws", bigfin: "throws", pack_leader: "throws", biggest: "throws", kit_deserter: "throws", kit_deserter_late: "throws", carmine: "throws", brisinga: "throws",
   thresher: "sweeps",
+  barracudinas: "sends",
   gannets: "own", holdfast: "own",
 };
+/** Who strikes with something that leaves it and comes back, and stays where it is itself. */
+const reaches = (does: Strikes | null): boolean => does === "throws" || does === "sends";
 /** What has legs or claws and no teeth: what it leaves is a weal too. */
 const CLAWS: readonly string[] = ["long_legs", "mop_crab", "carrier_crab", "pram_bug", "giant_isopod"];
 export const strikesOf = (art: string): Strikes => STRIKES[animal(art)] ?? "darts";
@@ -73,10 +76,10 @@ const FASTER = (t: number): number => t ** 1.8;
 const AGAIN = 400;
 
 /** The turn of a body that goes the way a step does, facing the way its side does. */
-const turnOf = (q: Pick<Step, "dx" | "dy">, hers = false): number => (hers ? Math.atan2(q.dy, q.dx) : Math.atan2(-q.dy, -q.dx));
+export const turnOf = (q: Pick<Step, "dx" | "dy">, hers = false): number => (hers ? Math.atan2(q.dy, q.dx) : Math.atan2(-q.dy, -q.dx));
 type Stand = Pt & { readonly rot: number };
 /** Where a body's middle is while the point `at` of it (from its middle, facing left, in its own heights) is at `p`, turned by `rot`. */
-function bodyAt(a: Actor, at: Pt, p: Pt, rot: number): Stand {
+export function bodyAt(a: Pick<Actor, "h" | "side">, at: Pt, p: Pt, rot: number): Stand {
   const [x, y] = [at.x * a.h * (a.side === "hers" ? -1 : 1), at.y * a.h];
   return { x: p.x - (x * Math.cos(rot) - y * Math.sin(rot)), y: p.y - (x * Math.sin(rot) + y * Math.cos(rot)), rot };
 }
@@ -140,12 +143,12 @@ export function windsUp(s: Scene, a: Actor, l: LaneNow | undefined, secs: number
   }
   s.after(back, () => {
     if (!on()) return;
-    a.play = { strike: 1, coil: 0 };
-    a.strike = Math.max(a.strike, 0.5);
-    if (l === undefined || does === "own" || does === "throws") {
-      s.glide(a, { x: a.goal.x - (does === "own" ? 44 : 84), y: a.goal.y + 16, rot: -0.06 }, go * 0.9, late);
+    a.play = { strike: does === "sends" ? 0 : 1, coil: 0 };
+    if (does !== "sends") a.strike = Math.max(a.strike, 0.5);
+    if (l === undefined || does === "own" || reaches(does)) {
+      if (does !== "sends") s.glide(a, { x: a.goal.x - (does === "own" ? 44 : 84), y: a.goal.y + 16, rot: -0.06 }, go * 0.9, late);
       if (l === undefined) return;
-      if (does === "throws") s.blows.limb = { who: a.id, l, tip: 0 };
+      if (reaches(does)) s.blows.limb = { who: a.id, l, sent: does === "sends", tip: 0, back: false };
       return runs(s, l, s.blows.limb, 0, clamp(l.stop, 60, l.way.way.len), go, on);
     }
     goes(s, a, l, from, clamp(l.stop, 60, l.way.way.len), go, on);
@@ -303,9 +306,9 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
       });
     }
     // It tears itself off, and draws back.
-    if (by.side === "hunt" && (does === "throws" || does === "own")) {
+    if (by.side === "hunt" && (reaches(does) || does === "own")) {
       if (now.limb !== null) draws(s, now.limb);
-      by.play = { strike: 0.2, coil: 0 };
+      by.play = { strike: does === "sends" ? 0 : SHUT, coil: 0 };
       return;
     }
     leaves(s, by, q, k, secs - hold, on);
@@ -343,6 +346,7 @@ export function glances(s: Scene, a: Actor, p: Heading, secs: number): void {
 /** What was thrown comes back to whoever threw it. */
 function draws(s: Scene, limb: Limb): void {
   const [t0, from] = [s.clock, limb.tip];
+  limb.back = true;
   const tick = (): void => {
     if (s.blows.limb !== limb) return;
     const u = clamp((s.clock - t0) / 0.2);
@@ -351,6 +355,25 @@ function draws(s: Scene, limb: Limb): void {
     else s.blows.limb = null;
   };
   tick();
+}
+
+/** Whether one of the school `a` is on its way to whom it strikes. */
+export const isAway = (s: Scene, a: Pick<Actor, "id">): boolean => {
+  const { limb } = s.blows;
+  return limb !== null && limb.sent && limb.who === a.id && limb.tip > 0;
+};
+/** That one: from its place among them, nose first down the way that was shown, and home again. */
+export function sentFigure(s: Scene): readonly Figure[] {
+  const q = s.blows.limb;
+  const a = q === null ? undefined : s.actor(q.who);
+  if (q === null || a === undefined || !isAway(s, a)) return [];
+  const to = along(q.l.way.way, q.tip);
+  const out = smooth(0, 150, q.tip);
+  const p = bodyAt(a, s.fore(a.art, 1).at, to, turnOf(to));
+  return [{
+    id: `${a.id} one`, art: a.art, x: lerp(a.x - a.w * 0.2, p.x, out), y: lerp(a.y, p.y, out), h: a.h, rot: p.rot * out, f: q.back ? 1 : -1, roll: 0, light: 1, pale: 0,
+    motion: { t: a.beat + a.seed, breath: 0, strike: out, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, n: 1, then: 1 },
+  }];
 }
 
 /** A blow leaves its mark on whoever it was, where it met the body, beside those that are there. */

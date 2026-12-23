@@ -262,7 +262,7 @@ export class Scene {
   /** What her cards do, on its way (works.ts). */
   readonly works: WorksNow = newWorks();
   /** What an animal strikes with (cast.ts `fore`). */
-  fore: (art: string) => Fore = () => FORE;
+  fore: (art: string, of?: number) => Fore = () => FORE;
   /** Where on a body a blow is (cast.ts `spot`). */
   spot: Cast["spot"] = () => null;
   /** What of a body the water shows (cast.ts `slice`). */
