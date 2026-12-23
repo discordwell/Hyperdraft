@@ -869,6 +869,15 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
 
 /** When a card on its way to a block is heard to land, ms after it leaves: the shell flies it 200 (stage/timing.ts `card`), and it is on the stone a frame or two before the end. 2026-12-23: it was heard as it left the hand. */
 const LANDS = 170;
+/**
+ * A card stands on one, two or three blocks, and a wide one is heard to be wide (2026-12-23, as asked): it comes down
+ * deeper, and its feet one after the other, the first the loudest.
+ */
+const FEET = { apart: 70, wide: [{ rate: 1, gain: 0 }, { rate: 0.9, gain: -1 }, { rate: 0.8, gain: -1 }], softer: [0, -5, -8] } as const;
+export function laidDown(wide: number, after: number): readonly Beat[] {
+  const feet = Math.min(Math.max(wide, 1), 3), { rate, gain } = FEET.wide[feet - 1]!;
+  return FEET.softer.slice(0, feet).map((softer, i) => ({ beat: "sound", sound: "row.lay", after: after + i * FEET.apart, ...(feet === 1 ? {} : { rate: rate * (1 - 0.06 * i), gain: gain + softer }) }) as const);
+}
 
 /** Whether the step being laid out now is a drop's. */
 let dropped = false;
@@ -891,7 +900,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   if (e.e === "row") {
     if (e.card === null || e.from === null || e.to === null) return [];
-    const laid = (after: number): readonly Beat[] => (e.to?.startsWith("block:") === true ? [{ beat: "sound", sound: "row.lay", after }] : []);
+    const laid = (after: number): readonly Beat[] => (e.to?.startsWith("block:") === true ? laidDown(at.before?.turn?.widths[e.card!] ?? 1, after) : []);
     if (dropped) return laid(0);
     return [{ beat: "card", uid: e.card, from: e.from, to: e.to }, ...laid(at.level === "off" ? 0 : LANDS), ...(e.back ?? []).map((l): Beat => ({ beat: "card", uid: l.uid, from: ZONE.block(l.at), to: ZONE.hand }))];
   }
