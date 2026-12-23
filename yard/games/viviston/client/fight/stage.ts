@@ -15,7 +15,7 @@ import { NO_HOLD, takesOf, weaponOf } from "../weapons.ts";
 import { BLOWS, mark, missile } from "./blows.ts";
 import { type Aim, type Away, Strikes, stand as goesTo } from "./strikes.ts";
 import { Hauls, type Taker, TOOLS } from "./takes.ts";
-import { box, picture, plate, ship, wreck } from "./foes.ts";
+import { BOX, box, picture, plate, ship, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
@@ -282,13 +282,16 @@ export class Stage {
     const { her } = this.o, mine = v.things.filter((q) => q.kind === "crate" && q.home !== null).sort((a, b) => (a.home as number) - (b.home as number) || (parseInt(a.id.slice(1), 10) || 0) - (parseInt(b.id.slice(1), 10) || 0));
     if (this.berths.size === 0 && mine.length > 0) {
       const hers = her.boxes().flatMap((id) => { const p = her.place(id); return p === null ? [] : [{ id, ...p }]; }).sort((a, b) => (Math.abs(a.x - b.x) > 14 * this.k ? b.x - a.x : b.y - a.y));
-      if (hers.length === 0) return;
+      // On a new run she still has the containers of her last picture for a moment: tied to those, the others would lie on no rack of hers for the whole fight.
+      if (hers.length === 0 || hers.length < her.boxes().length) return;
       mine.forEach((q, i) => { const b = hers[i]; if (b !== undefined) { this.berths.set(q.id, b.id); this.paint(q.id); } });
     }
     for (const q of mine) if (!this.paints.has(q.id)) this.paint(q.id);
     const still = new Set(mine.flatMap((q) => this.berths.get(q.id) ?? [])), gone = her.boxes().filter((b) => !still.has(b)), key = gone.join();
     if (this.berths.size > 0 && key !== this.away) { this.away = key; her.lifted(gone); }
   }
+  /** She is there, and what she carries is still being put on her. */
+  private unmoored(): boolean { return this.berths.size === 0 && this.o.her.boxes().length > 0 && this.o.her.place("rib:0") !== null; }
   /** A turn plays, or not everybody who is in the fight can be drawn yet. */
   get busy(): boolean { return this.playing !== null || !this.open || this.missing; }
 
@@ -1501,7 +1504,7 @@ export class Stage {
     // The turn a last foe would break: what is in her hands is hers, and shines; what is not says how long it stays.
     const won = end?.over === "won", hers = (won && held || home > 0) && (q.kind === "wreck" || q.kind === "crate");
     if (hers) { const r = 96 * z, c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, "rgba(255,210,122,.85)"); c.addColorStop(0.5, "rgba(255,190,92,.35)"); c.addColorStop(1, "rgba(255,190,92,0)"); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
-    if (stowed && this.berths.has(q.id)) { /* she carries it herself */ }
+    if (stowed && (this.berths.has(q.id) || this.unmoored())) { /* she carries it herself, or will in a moment */ }
     else if (q.kind === "crate") box(g, this.paint(q.id), stowed ? 50 * this.k : 98 * z);
     else if (q.kind === "shell") { g.rotate(this.points(q) - Math.PI / 2); missile(g, 96 * z, !held, this.o.calm ? 0 : this.now, this.iron()); }
     else if (q.kind === "plate") plate(g, 50 * z);
@@ -1520,7 +1523,7 @@ export class Stage {
     }
     // Its edge shows through the hands that lie on it.
     if (quick && q.kind !== "crate") { t.strokeStyle = C.lamp; t.lineWidth = 2.4 * z; t.beginPath(); t.arc(p.x + j.x, p.y + j.y, 42 * z, 0, 7); t.stroke(); }
-    if (held && !flies && q.kind === "crate") { t.strokeStyle = this.onto === q.id || quick ? C.lamp : C.bone; t.lineWidth = (this.onto === q.id ? 4 : 2.2) * z; t.strokeRect(p.x + j.x - 49 * z, p.y + j.y - 30 * z, 98 * z, 60 * z); }
+    if (held && !flies && q.kind === "crate") { t.strokeStyle = this.onto === q.id || quick ? C.lamp : C.bone; t.lineWidth = (this.onto === q.id ? 4 : 2.2) * z; t.strokeRect(p.x + j.x - 49 * z, p.y + j.y - 49 * BOX * z, 98 * z, 98 * BOX * z); }
     write(t, q.n - this.givers.owed(q.id), p.x + j.x, p.y, 34 * z);
     const was = this.rest === null || end === null || typeof q.land === "number" ? left : (thingOf(this.rest.state, q.id)?.n ?? 0);
     if (left !== q.n || was !== left) this.then(t, left > 0 ? `→${left}` : "✕", was, left, true, p.x + 22 * z, p.y - 2 * z, 26 * z, left > q.n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");
@@ -1971,7 +1974,7 @@ export class Stage {
     const z = this.z, won = end?.over === "won", at = v.over !== null || this.lies === null ? v : this.lies, y = this.bar + 24 * z;
     write(t, this.going !== null ? "Hers" : "Hers now", 26 * z, y, 21 * z, won || this.going !== null ? C.lamp : C.lagoon, "left");
     const keeps = this.o.rules.keeps(at).flatMap((id) => { const q = thingOf(at, id) ?? thingOf(v, id); return q === undefined ? [] : [q]; }), crates = keeps.filter((q) => q.kind === "crate"), rest = keeps.filter((q) => q.kind !== "crate");
-    t.save(); t.translate(48 * z, y + 40 * z); box(t, crates[0] === undefined ? null : this.paint(crates[0].id), 44 * z, true); t.restore();
+    t.save(); t.translate(48 * z, y + 40 * z); box(t, crates[0] === undefined ? null : this.paint(crates[0].id), 44 * z); t.restore();
     write(t, this.crates(at, v), 78 * z, y + 41 * z, 28 * z, C.chalk, "left");
     rest.forEach((q, i) => { const times = this.o.rules.pays(at, q.id); if (times > 1) write(t, `×${times}`, (186 + 76 * (i % 3)) * z, y + (62 + 62 * Math.floor(i / 3)) * z, 20 * z, C.lamp); });
     rest.forEach((q, i) => { t.save(); t.translate((154 + 76 * (i % 3)) * z, y + (42 + 62 * Math.floor(i / 3)) * z); if (q.kind === "plate") plate(t, 24 * z); else if (q.kind === "shell") missile(t, 44 * z, false, 0, this.iron()); else { if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id); if (im !== null) t.drawImage(im, -50 * z, -41 * z, 100 * z, 82 * z); else wreck(t, q.of ?? "pike", 27 * z); } t.restore(); });
