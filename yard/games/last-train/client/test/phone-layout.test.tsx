@@ -137,7 +137,7 @@ describe("the fight on a phone", () => {
   });
 
   // Regression (looked at, 2026-12-23): "Next turn" and the move after the next stood over the intent wherever that was, and
-  // the intent of a foe ahead stands right under Daisy's plate: they lay on her health.
+  // the intent of a foe ahead stands right under Daisy's plate: they lay on her Block and her states, and in some fights on her health.
   it("stands the words by what a foe means to do clear of every plate, of the bar and of what the others mean to do", () => {
     const faults: string[] = [];
     for (const size of PHONE_SIZES)

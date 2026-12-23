@@ -586,7 +586,7 @@ const WORDS_OFF = 12;
  * Where the words by a foe's intent stand on a phone, `w` by `h` px, their top left; `chips` is how wide the intent is
  * drawn. Over it, else under it, else at its side, else over or under it as near its middle as is clear: of every plate, of
  * what the other foes mean to do, and of all else a finger presses. Regression (looked at, 2026-12-23): for a foe ahead,
- * whose intent stands right under Daisy's plate, they lay on her plate.
+ * whose intent stands right under Daisy's plate, they lay on what hangs under her health, and in some fights on her health.
  */
 export function wordsBy(l: PhoneTrainLayout, uid: number, chips: number, w: number, h: number): Point {
   const f = l.foes.find((x) => x.uid === uid)!;
