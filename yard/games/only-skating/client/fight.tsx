@@ -32,7 +32,6 @@ import type { Said as Line_ } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
-import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -51,7 +50,6 @@ import { clauseWords } from "../mechanics/line/effects.ts";
 import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
 import { shareSign, staleLine, wornFx } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import { RunBar } from "./bar.tsx";
 import { HandFace, stampTop } from "./hand-face.tsx";
 import type { Gets, LineChip } from "./line.tsx";
 import { Carried, HerLight, OVER_THE_ROW, RAISED, inTheAir, stands, teaches } from "./hand-moves.tsx";
@@ -63,13 +61,15 @@ import { BossName, bossName } from "./boss-name.tsx";
 import { ParkDark, darkOf } from "./park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { OwesMark, PartPops } from "./pops.tsx";
+import { look } from "./art.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { LiftFlight } from "./lifted.tsx";
 import { PayFlight, PaysHere, SpotBoard, besideBoard, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
+import { FightKerb } from "./kerb-fight.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
-import { LINE_UID, LandComes, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, asksFirst, bibleWord, blockThen, featTerm, healthThen, landRect, landings, lineFace, nextShort, offWords, skateEnd, written } from "./line.tsx";
+import { LINE_UID, LandComes, LandMark, Line, NextIn, SEEN_LINE, SkateMark, Sticker, asksFirst, bibleWord, blockThen, featTerm, landRect, landings, lineFace, nextShort, offWords, skateEnd, written } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
@@ -85,7 +85,7 @@ import { KINDS } from "../mechanics/types.ts";
 import { FightEnds } from "./last.tsx";
 import { CURVE, PACE, pageRate, usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, SLOT_MOST, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, overFallen, placeIn, placeOf, presentedHand, risesAgain, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
+import { SLOT_MOST, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, overFallen, placeIn, placeOf, presentedHand, risesAgain, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -99,6 +99,9 @@ export const OWN_LAYER = { willChange: "transform" } as const;
 
 /** A foe's plate while the card picked up can be played on it: ringed in her rose. */
 export const AIMED_LOOK = { outline: "3px solid var(--hot)", outlineOffset: 2 } as const;
+
+/** What the crowd wants and what her board does stand on the iron after the line, and the most each is wide there. */
+const ON_IRON = { position: "relative", flex: "none" } as const, CROWD_W = 200, BOARD_W = 180;
 
 /** The ring at a foe's feet while a card held can be played on it: a target mark, wider than a landing's ring. */
 const AIM_RING = 72;
@@ -487,7 +490,7 @@ export function lineChips(v: LineView, o: SkateObs): LineChip[] {
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
     const says = countedFx(played, (does === null ? [] : wornFx(does.fx, c.stale ?? 1)[held!.tier > 0 ? 1 : 0]), !c.plain).filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, kind: def === undefined ? null : (kindOf(def) ?? (c.plain ? null : (v.spot.kinds[0] ?? null))), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }) };
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, kind: def === undefined ? null : (kindOf(def) ?? (c.plain ? null : (v.spot.kinds[0] ?? null))), art: held === undefined ? null : look.cardArt(held.card as string), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }) };
   });
 }
 
@@ -645,7 +648,7 @@ export function Fight(props: Props) {
   const laid = laidFoes(m) ?? enc;
   const foes = standing(laid, v);
   const l = layoutFor(box, laid);
-  const next = besideBoard(box.size.w, l.foes, trick, BAR_H + 10);
+  const next = besideBoard(box.size.w, l.foes, trick, 10);
   const mech = mechOf(o);
   const crowd = mech?.line.crowd ?? null;
   const chipper = mech?.line.chipper ?? null;
@@ -718,7 +721,7 @@ export function Fight(props: Props) {
   const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
   const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
   const band = { top: l.bandTop, left: 0, right: 0, bottom: 0 } as const;
-  const herPlate = heroPlate(o, enc, v, mech, o.gods);
+  const herPlate = heroPlate(o, enc, v, mech);
   return (
     // No text is selected by a drag that misses a card (T7 r2, first-timer 14: the numbers painted blue, and drags after it did not play).
     // A card picked up is put back by a click anywhere off a foe, a card or a control (packet section 6; Escape too).
@@ -730,16 +733,17 @@ export function Fight(props: Props) {
       }}
     >
       <style>{WOULD_FRAMES}</style>
-      <RunBar model={m} send={send} rect={{ x: 0, y: 0, w: box.size.w, h: BAR_H }} />
       {/* The stage takes a card dropped on no one: a play with no target. Lit while such a card is held (LN503). */}
       {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={stageLit} hero={l.hero} />
-      {(() => {
-        const hero = heroPlate(o, enc, v, mech, o.gods);
-        return <FigureAnchor name={game.words?.hero ?? "You"} line={hero.tip ?? ""} page={hero.page} rect={figureRect(l.hero.feet, l.hero.height, l.hero.plate.y)} figure={hero.figure} />;
-      })()}
-      <Plate plate={{ ...herPlate, ...blockThen(enc.block, would?.then.block), ...healthThen(herPlate, would?.then.hp) }} name={game.words?.hero ?? "You"} rect={l.hero.plate} clear style={OWN_LAYER} />
+      <FigureAnchor name={game.words?.hero ?? "You"} line={herPlate.tip ?? ""} page={herPlate.page} rect={figureRect(l.hero.feet, l.hero.height, l.kerb.y)} figure={herPlate.figure} />
+      <FightKerb {...props} o={o} l={l} plate={{ ...herPlate, ...blockThen(enc.block, would?.then.block) }} hpThen={would?.then.hp} name={game.words?.hero ?? "You"} said={(crowd === null ? 0 : CROWD_W) + (mech?.line.board == null ? 0 : BOARD_W)} signs={mech !== null && dealt && (
+        <>
+          {crowd !== null && <CrowdSign crowd={crowd} style={ON_IRON} />}
+          <BoardSign line={mech.line} style={ON_IRON} />
+        </>
+      )} />
       {foes.map((e, nth) => {
         const uid = e.uid as number;
         const f = placeOf(l, uid);
@@ -758,7 +762,7 @@ export function Fight(props: Props) {
           <div key={uid} onPointerEnter={() => setOverFoe(uid)} onPointerLeave={() => setOverFoe((x) => (x === uid ? null : x))} onFocus={() => setOverFoe(uid)} onBlur={() => setOverFoe((x) => (x === uid ? null : x))}>
             {/* Where a card or the line is dropped on this foe: its figure on the stage down to its plate. */}
             <div data-drop={DROP.foe(uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
-            {k === null && <FigureAnchor name={name(uid)} line={plate.tip ?? ""} page={plate.page} rect={figureRect(f.feet, f.height, f.plate.y)} figure={plate.figure} />}
+            {k === null && <FigureAnchor name={name(uid)} line={plate.tip ?? ""} page={plate.page} rect={figureRect(f.feet, f.height, l.kerb.y)} figure={plate.figure} />}
             {k !== null && <AimAt card={aimName} foe={name(uid)} actionKey={k} rect={dropRect} />}
             {/* LN503: where a card held can go, a target ring at the foe's feet beside its plate's. */}
             {aimedAt && <span data-aim-ring={DROP.foe(uid)} aria-hidden="true" style={{ position: "absolute", left: f.land.x - AIM_RING / 2, top: f.land.y + LAND_OVER_FEET - AIM_RING / 4, width: AIM_RING, height: AIM_RING / 2, borderRadius: "50%", border: "3px dashed var(--hot)", boxSizing: "border-box", pointerEvents: "none", zIndex: "var(--z-live)" }} />}
@@ -773,36 +777,29 @@ export function Fight(props: Props) {
                 <FallsMark falls={fallsWith(would, uid)} size={24} />
               </span>
             )}
-            <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} rect={f.plate} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
+            <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} rect={f.plate} high={l.kerb.stone} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
-            {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} then={then === undefined ? undefined : then.then} rect={landRect(f)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
-            {end === undefined && <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={landRect(f)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} />}
-            {mech !== null && mech.line.notYet !== null && m.shell.replayKind !== "other" && <NotYet why={mech.line.notYet} rect={landRect(f)} />}
+            {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} then={then === undefined ? undefined : then.then} rect={landRect(f, l.kerb.y)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
+            {end === undefined && <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={landRect(f, l.kerb.y)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} />}
+            {mech !== null && mech.line.notYet !== null && m.shell.replayKind !== "other" && <NotYet why={mech.line.notYet} rect={landRect(f, l.kerb.y)} />}
           </div>
         );
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} />}
-      {mech !== null && <Line line={mech.line} then={would?.then.line ?? null} gets={gets} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
-      {trick !== null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={BAR_H} foes={l.foes} />}
+      {mech !== null && <Line line={mech.line} then={would?.then.line ?? null} gets={gets} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} asksAt={l.hero.feet.x + l.hero.height * 0.5} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
+      {trick !== null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} foes={l.foes} />}
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} />}
-      {mech !== null && dealt && <NextIn line={mech.line} short={nextShort(mech.line, next.room, next.low)} style={{ right: 16, top: BAR_H + 10 }} />}
+      {mech !== null && dealt && <NextIn line={mech.line} short={nextShort(mech.line, next.room, next.low)} style={{ right: 16, top: 10 }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}
-      {/* Side by side in the line's own row: under it lies the last card of a full hand. */}
-      {mech !== null && dealt && (
-        <div style={{ position: "absolute", left: l.line.x + l.line.w + 14, right: 12, top: l.line.y, height: 0, display: "flex", alignItems: "flex-start", gap: 10, pointerEvents: "none" }}>
-          {crowd !== null && <CrowdSign crowd={crowd} style={{ position: "relative", flex: "none", pointerEvents: "auto" }} />}
-          <BoardSign line={mech.line} style={{ position: "relative", flex: "none", pointerEvents: "auto" }} />
-        </div>
-      )}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={96} />
       <FourLit landed={m.landed ?? null} obs={o} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} on={(uid) => chestIn(l, uid)} wide={box.size.w} />
       <FightEnds ends={m.ends ?? null} hero={l.hero} />
       <BlowMarks layout={l} wide={box.size.w} />
-      <PayFlight paid={m.paid ?? null} wide={box.size.w} top={BAR_H} foes={l.foes} />
+      <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} foes={l.foes} />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
@@ -822,8 +819,8 @@ export function Fight(props: Props) {
           <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />
         </div>
       )}
-      <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
-        <div style={{ position: "absolute", left: 0, top: 14, width: l.counters.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+      <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)" }}>
+        <div style={{ position: "absolute", left: 0, top: 44, width: l.counters.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <Wheel n={dealt ? (presented?.energy ?? null) : null} then={would?.then.energy} />
           <span style={{ display: "flex", gap: 14 }}>
             <Pile glyph="draw" n={held.draw} then={would?.then.draw} title="Draw pile" line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
