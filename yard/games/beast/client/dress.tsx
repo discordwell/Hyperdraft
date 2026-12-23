@@ -2,27 +2,22 @@
 // page is his video as it is watched, on a made-up video site that has no name (the packet, section 2). The window the
 // pages stand in, the run bar's dress (the host's face, an eye and a count, his thumbs-up, a bell and the subscribed,
 // the act as the video's chapter, the Route line), the lines said over a fight as the video's captions, the video's own
-// marks on the picture (its timeline in chapters, his channel's mark, its darkened foot), the play disc drawn in the
-// end-turn control, and a like-and-subscribe joke by it in his chalk. What the screen checks read is the shell's
+// marks on the picture (its timeline in chapters, his channel's mark, its darkened foot), the next-video disc in the
+// end-turn control, and his chalk joke pointing at New Run on the cover. What the screen checks read is the shell's
 // (`screen.dress` holds it); how it looks is the skin's and this file's.
 //
 // Round 1's dress (the tag beast-v0.5, d6710594b), kept on the cage (T7 r10): nothing here read the pen. The disc's face
-// is drawn here once (`DiscFace`), for the fight's ends and the cover alike; the bar's counts each anchor a tooltip
-// (LN230).
+// and its rivets are drawn here once (`DiscFace`). The bar's counts each anchor a tooltip (LN230).
 //
 // 2026-12-10, beast LN18, the owner's example, loose, built first as given: "You could make it look like a video and
 // your protagonist is the beast of [the video site]." Every page stands in the player window, under the video's own
 // bar, and the Beast's face is the host's.
 //
-// 2026-12-10, beast LN17, the owner's example, loose, built first as given: "You could make the next turn button look
-// like a [video site's] play, with references to like and subscribe." The end-turn control carries the play disc and
-// keeps its words (LN24); the joke stands beside it, outside it (LN27); the bar's dress makes the rest of the jokes.
-//
 // Nobody's site (LN24, B5.26): no name, no red, no rounded box with a white triangle (the disc is round steel and the
 // triangle is chalk), no row of views and likes under the picture, nothing in the dress that looks pressable or fires.
 //
 // On the three acts (the unit run, G2, 2026-12-17; L75, screens.json "Top bar"): the Route has a part for each act of the
-// game the run is on, and the chapter names the act's place, both read through fixtures.ts `gameAt`.
+// game the run is on, and the chapter names the act's place, both read through acts.ts `gameAt`.
 
 import type { ReactNode } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
@@ -35,11 +30,16 @@ import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { FIXTURE_ROOMS, gameAt } from "./fixtures.ts";
+import { LAST_TURN, SCRIPT } from "../content/act3/script.ts";
+import type { ScriptLine } from "../content/act3/script.ts";
+import { CAGE } from "../mechanics/types.ts";
+import type { GateStage } from "../mechanics/types.ts";
+import { gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { BAR_H } from "./table.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 
 /** A line as a caption draws it (the shell's `Captions`): who says it (null: the line above's), and the line. */
 export type { Said };
@@ -56,28 +56,21 @@ export type Dress = {
   /**
    * The video's timeline along the top of the hand's band, the part played in his pink as far as the room is caged
    * (`share`, 0 to 1), the part loaded ahead of it as far as the open cage holds (`held`: the things run into it whose
-   * door is not shut yet), in `parts` chapters. A picture with no words that takes no pointer.
+   * door is not shut yet), in `parts` chapters, the last `coming` of them dark: things still to come in. A picture with
+   * no words that takes no pointer.
    */
-  timeline?(share: number, width: number, held?: number, parts?: number): ReactNode;
+  timeline?(share: number, width: number, held?: number, parts?: number, coming?: number): ReactNode;
   /** His channel's mark in the picture's corner, as a video wears its maker's: a picture `size` wide, no pointer. */
   mark?(size: number): ReactNode;
   /** The picture darkened toward its foot, as a player's is, drawn over the stage's foot `width` wide: dress, no pointer. */
   foot?(width: number): ReactNode;
-  /** The end-turn control's own drawing, drawn inside the control beside its plain words. It has no words of its own. */
-  readonly endTurn?: ReactNode;
-  /**
-   * Dress that stands by the end-turn control, outside it: drawn by the fight beside the control while it ends the turn
-   * (not by a pending choice's DONE), never inside it (the control's words are its own, LN24). It carries `data-dress`,
-   * so `screen.dress` fails it if it is put in a control, and it takes no pointer, so it never covers the control's.
-   */
-  readonly byEndTurn?: ReactNode;
 };
 
 // ---- the inks the dress draws in (the packet's, art-runs/yard-beast/style/gloss/compose/kit.py and frame.py) ---------
 
 /**
  * The packet's inks for the parts drawn here, from the skin's palette (a colour lives in a skin file: the shell's colour
- * lint). His pink is his alone: his chalk, the play triangle, the joke.
+ * lint). His pink is his alone: his chalk on both discs and the joke.
  */
 export const INKS = {
   /** The one ink line: deep bottle green. */
@@ -112,6 +105,8 @@ export const DRESSED_BAR = BAR_H + PROGRESS_H;
  */
 const frame: Frame = {
   window: (box: DesignBox) => {
+    // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
+    if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
     const y = DRESSED_BAR + Math.round(INSET * 0.6);
     return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
   },
@@ -150,9 +145,9 @@ export const IN_CELLS_FIELD = VALUE.inCells;
  * the game's own plain words to the player. Each is still dress, never a control.
  */
 export const DRESS_TIPS = {
-  watching: { title: "Watching", line: "People watching your video. More tune in for each thing you shut in a cell." },
-  liked: { title: "Likes", line: "Likes on your video. More come in for each thing you shut in a cell." },
-  subscribed: { title: "Subscribed", line: "Everything you've shut in a cell this run. They're all subscribed now." },
+  watching: { title: "Watching", line: "People watching your video. More tune in for each thing you shut in a cell. They change nothing in a fight." },
+  liked: { title: "Likes", line: "Likes on your video. More come in for each thing you shut in a cell. They change nothing in a fight." },
+  subscribed: { title: "Subscribed", line: "Everything you've shut in a cell this run." },
 } as const;
 
 /**
@@ -168,7 +163,7 @@ const inCellsOf = (o: Observation): number | null => {
 /**
  * The dress items, each a glyph, a number, at most one word and its tooltip: an eye and who is watching; his thumbs-up
  * and the likes; a bell and what he has caged, which is subscribed. The eye's and the thumb's numbers read without a
- * word (a view count and a like on any video), so the fight carries only the joke's one word
+ * word (a view count and a like on any video), so the bar carries only the bell's one word
  * (screen.words-at-rest-fight).
  */
 function items(o: Observation): readonly DressItem[] {
@@ -290,7 +285,7 @@ export function beatsOf(by: string, text: string): readonly (readonly Said[])[] 
 /**
  * A sentence's captions a beat, where they stand in CAPTION_LINES at once; a sentence of more is said in runs of whole
  * clauses, as many to a beat as stand in it, as a video's subtitles go on over the next frame. Regression (the G2 fixer,
- * 2026-12-17): the meeting room's way in and the gate's ("The Porter's standing in the open gate with the town's lights
+ * 2026-12-17): the meeting room's way in and the gate's ("The Doorman's standing in the open gate with the town's lights
  * behind him, and everything still loose in the Site is coming across the yard.") are one sentence of four captions
  * each, and stood four at once over the stage.
  */
@@ -348,23 +343,12 @@ function piecesOf(sentence: string, room: number): readonly string[] {
 
 type StoryScene = (typeof story.scenes)[number];
 
-/** The bible's scene of a key, of any act; a key the bible lacks fails as the client loads. */
-function storyScene(key: string): StoryScene {
-  const s = story.scenes.find((x) => x.key === key);
-  if (s === undefined) throw new Error(`dress.tsx: the bible has no scene ${key}`);
-  return s;
-}
-
 /**
- * Every room a fight stands in, by its case id, with the bible's scene it plays and its kind: Act 1's pieces (the pack's),
- * and the rooms of the fixture's later acts (fixtures.ts `FIXTURE_ROOMS`). Regression (the G2 integrator and verifier,
- * 2026-12-17): the captions read Act 1's pieces alone, so no line stood over a fight of Acts 2 and 3, the Director's and
- * the gate's among them.
+ * Every room a fight stands in, by its case id, with the bible's scene it plays and its kind: the pieces of the three acts
+ * (content/fights.ts). Regression (the G2 integrator and verifier, 2026-12-17): the captions read Act 1's pieces alone,
+ * so no line stood over a fight of Acts 2 and 3, the Director's and the gate's among them.
  */
-const ROOMS: readonly { readonly case: string; readonly scene: StoryScene; readonly kind: (typeof PIECES)[number]["kind"] }[] = [
-  ...PIECES.map((p) => ({ case: pieceCaseId(p) as string, scene: sceneOf(p.scene), kind: p.kind })),
-  ...FIXTURE_ROOMS.map((r) => ({ case: r.case as string, scene: storyScene(r.scene), kind: r.kind })),
-];
+const ROOMS: readonly { readonly case: string; readonly scene: StoryScene; readonly kind: (typeof PIECES)[number]["kind"] }[] = PIECES.map((p) => ({ case: pieceCaseId(p) as string, scene: sceneOf(p.scene), kind: p.kind }));
 
 /**
  * The lines said in each room's fight, by its case id: the room's way in (its scene's `opening`), then the bible's lines
@@ -411,42 +395,83 @@ export function closing(o: BeastObs | null): Named | null {
 export function captions(m: Pick<Model, "obs" | "shown" | "view">): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
+  const gate = gateCaptions(o);
+  if (gate !== null) return gate;
   const turn = m.view?.encounter?.turn ?? 0;
   const beats = FIGHT_LINES.get(o.screen.case.id) ?? [];
   if (turn < 1 || beats.length === 0) return [];
   return beats[Math.min(turn, beats.length) - 1]!;
 }
 
-// ---- the end-turn control's drawing, and the joke by it -----------------------------------------------------------------
+// ---- the front gate's lines (A4 r3, the act-three author; mechanics/cage/gate.ts) ------------------------------------------
 
 /**
- * The play disc's face (frame.py `play_disc`; packet section 3): a play triangle in his pink chalk, with the chalk's
- * grain, on a disc of the Site's slate-blue steel riveted round its rim. A picture with no words: the control it is
- * drawn in says what it does (End turn on the fight, New run or Continue on the cover). One drawing for both: round 1
- * drew the cover's disc a second time, in the buttons' teal, so the cover's play control and the fight's differed.
+ * The gate's scene's lines by its chain's stage (bible a3-boss): under the Doorman's first form, the way in and lines 0
+ * to 2; as he lets himself out, his line (LN696) and the Beast's; at the open door of SCP-3125's room, Ruth's; once in,
+ * the rest. A beat a turn of the stage, the last held.
  */
-export function DiscFace(props: { readonly size: number }) {
+const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = (() => {
+  const scene = sceneOf("a3-boss");
+  const l = scene.lines ?? [];
+  const beats = (lines: readonly (StoryScene["opening"] | undefined)[]) => lines.flatMap((x) => (x === undefined ? [] : beatsOf(speakerName(x.by), x.text)));
+  return { one: beats([scene.opening, l[0], l[1], l[2]]), two: beats([l[3], l[4]]), door: beats([l[5]]), part: beats([l[6], l[7], l[8]]) };
+})();
+
+/** Who says a script line, by its caption's name: Claude in the terminal, the screen, or the cast. */
+const scriptBy = (l: ScriptLine): string => (l.by === "terminal" ? "Claude" : l.by === "screen" ? "On the screen" : speakerName(l.by));
+
+/**
+ * A script turn's captions (content/act3/script.ts `SCRIPT`): the turn's lines whole where they stand in CAPTION_LINES at
+ * once, else the first line's first beat (every line is said whole in the log: words.ts `scriptSaid`).
+ */
+function scriptCaptions(turn: number): readonly Said[] {
+  const lines = SCRIPT[Math.min(turn, LAST_TURN)] ?? [];
+  const whole = lines.flatMap((l) => captionsOf(scriptBy(l), l.text).map((p, i) => ({ by: i === 0 ? p.by : null, text: p.text })));
+  if (whole.length <= CAPTION_LINES) return whole;
+  const first = lines[0];
+  return first === undefined ? [] : (beatsOf(scriptBy(first), first.text)[0] ?? []);
+}
+
+/** The front gate's captions by its chain (the cage's `gate` view), or null in any other fight. */
+function gateCaptions(o: BeastObs): readonly Said[] | null {
+  const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
+  const g = cage?.gate;
+  if (g === undefined || g.turn < 1) return g === undefined ? null : [];
+  if (g.stage === "script") return scriptCaptions(g.turn);
+  const beats = GATE_BEATS[g.stage] ?? [];
+  return beats.length === 0 ? [] : beats[Math.min(g.turn, beats.length) - 1]!;
+}
+
+// ---- the cover and fight discs -----------------------------------------------------------------------------------------
+
+// 2026-12-21, the owner: "The end-turn button should look like the next video symbol."
+// The cover plays the video. End turn skips to the next one. Both marks are his chalk on the same riveted steel.
+export function DiscFace(props: { readonly size: number; readonly mark: "play" | "next" }) {
   const rivets = Array.from({ length: 8 }, (_, k) => {
     const a = (Math.PI * 2 * k) / 8 + Math.PI / 8;
     return { x: (50 + 42.8 * Math.cos(a)).toFixed(2), y: (50 + 42.8 * Math.sin(a)).toFixed(2) };
   });
-  // The chalk's grain across the triangle: short light strokes, a little uneven, as frame.py lays them, each ending
-  // inside the triangle's slanted edge (its tip at 74.8, its corners 20.1 above and below the middle, 37.1 back).
-  const grain = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+  // Leave daylight between the point and the bar even when the disc scales down. End each stroke of grain
+  // just inside the triangle's sloping edge.
+  const next = props.mark === "next";
+  const { left, tip, half } = next ? { left: 27, tip: 59, half: 22 } : { left: 37.7, tip: 74.8, half: 20.1 };
+  const grain = [1.2, 0.4, 2.1, 0.8, 1.6, 0.2, 1.9].map((offset, i) => {
     const y = 37 + i * 4.33;
-    const edge = 74.8 - (37.1 / 20.1) * Math.abs(y - 50);
-    return { x0: (40 + [1.2, 0.4, 2.1, 0.8, 1.6, 0.2, 1.9][i]!).toFixed(1), x1: (edge - 3).toFixed(1), y: y.toFixed(1) };
+    const edge = tip - ((tip - left) / half) * Math.abs(y - 50);
+    const triangle = `M${(left + 2.3 + offset).toFixed(1)} ${y.toFixed(1)}H${(edge - 3).toFixed(1)}`;
+    return next ? `${triangle}M${66 + offset} ${y.toFixed(1)}H73` : triangle;
   });
   return (
-    <svg width={props.size} height={props.size} viewBox="0 0 100 100" aria-hidden="true" data-disc-face="" style={{ display: "block", flex: "none" }}>
+    <svg width={props.size} height={props.size} viewBox="0 0 100 100" aria-hidden="true" data-disc-face={props.mark} style={{ display: "block", flex: "none" }}>
       <circle cx="50" cy="50" r="46" fill={INKS.steel} stroke={INKS.line} strokeWidth="5" />
       <circle cx="50" cy="50" r="39.6" fill="none" stroke={INKS.steelRing} strokeWidth="2" />
       {rivets.map((r, i) => (
         <circle key={i} cx={r.x} cy={r.y} r="2.6" fill={INKS.rivet} />
       ))}
-      <path d="M37.7 29.9L74.8 50L37.7 70.1Z" fill={INKS.chalk} />
-      {grain.map((g, i) => (
-        <path key={i} d={`M${g.x0} ${g.y}H${g.x1}`} stroke={INKS.chalkLight} strokeWidth="1.2" strokeLinecap="round" />
+      <polygon points={`${left},${50 - half} ${tip},50 ${left},${50 + half}`} fill={INKS.chalk} />
+      {next && <rect x="65" y="28" width="10" height="44" rx="1" fill={INKS.chalk} />}
+      {grain.map((d, i) => (
+        <path key={i} d={d} stroke={INKS.chalkLight} strokeWidth="1.2" strokeLinecap="round" />
       ))}
     </svg>
   );
@@ -462,14 +487,16 @@ export function DiscFace(props: { readonly size: number }) {
  * Regressions (the lookers, T7 r2, r3 and r6, 2026-12-11 and 12): "I read 'a game with a site's counters', not 'a
  * video'"; round 2's 5 px line read as one more counter; the fight still read as "a thin bar and one line".
  */
-export function Timeline(props: { readonly share: number; readonly width: number; readonly held?: number; readonly parts?: number }) {
+export function Timeline(props: { readonly share: number; readonly width: number; readonly held?: number; readonly parts?: number; readonly coming?: number }) {
   const share = Math.min(1, Math.max(0, props.share));
   const ahead = Math.min(1 - share, Math.max(0, props.held ?? 0));
   const played = Math.round(props.width * share);
   const loaded = Math.round(props.width * ahead);
   const parts = Math.max(1, Math.min(CHAPTERS_MOST, Math.round(props.parts ?? 1)));
+  const dark = Math.round((props.width * Math.min(props.coming ?? 0, parts)) / parts);
   return (
     <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} data-timeline-held={ahead.toFixed(2)} data-chapters={parts} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing, borderTop: `1px solid ${INKS.line}`, borderBottom: `1px solid ${INKS.line}`, boxSizing: "border-box" }}>
+      {dark > 0 && <span data-chapters-coming={props.coming} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: dark, background: INKS.line }} />}
       <span style={{ position: "absolute", left: played, top: 0, bottom: 0, width: loaded, background: INKS.chalkLight }} />
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: played, background: INKS.chalk }} />
       {Array.from({ length: parts - 1 }, (_, i) => (
@@ -507,26 +534,22 @@ export function PlayerFoot(props: { readonly width: number }) {
 export const TIMELINE_H = 10;
 const FOOT_H = 40;
 
-/** The play disc's size in the end-turn control, in design px. */
-export const DISC = 44;
-
-/** The joke's words: anyone's (LN24), and the button's own reference (LN17). */
+// 2026-12-21, the owner: “we don't need a "like and subscribe" constantly in the Beast UI; it's fine a thing with an arrow
+// that's pointing to the "new run" button.” Only on the cover, outside the button and anchored to its edge.
 export const JOKE = "Like & subscribe";
 
-/**
- * LN27: a like-and-subscribe joke stands by the end-turn play control, in his chalk, with a chalk arrow down at it. Dress
- * that is never a control: no fill, no frame, no pointer, nothing to press or focus. The fight stands it over the
- * control, outside it.
- */
-export function SubscribeJoke() {
+export function SubscribeJoke({ beside }: { readonly beside: boolean }) {
+  const anchor = beside
+    ? { left: "calc(100% + 6px)", top: "50%", transform: "translateY(-50%)" }
+    : { left: "10%", top: "calc(100% + 6px)" };
   return (
-    <span {...{ [ATTR.dress]: "item" }} style={{ display: "inline-flex", alignItems: "flex-end", gap: 4, color: INKS.chalk, whiteSpace: "nowrap", pointerEvents: "none", transform: "rotate(-4deg)" }}>
-      <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>
+    <span {...{ [ATTR.dress]: "item" }} aria-hidden="true" style={{ position: "absolute", ...anchor, display: "flex", alignItems: "center", gap: 4, color: INKS.chalk, pointerEvents: "none" }}>
+      <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true" style={{ flex: "none" }}>
+        <path d={beside ? "M24 22Q12 25 2 15M9 10L2 15L6 23" : "M24 25Q4 21 15 2M5 6L15 2L18 12"} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="display" style={{ width: "min-content", fontSize: "var(--fs-md)", fontWeight: 700, lineHeight: 1, textAlign: "center", transform: "rotate(-5deg)" }}>
         {JOKE}
       </span>
-      <svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true" style={{ flex: "none" }}>
-        <path d="M3 2C10 4 13 9 13 18M8.5 14.5L13 19.5L16.5 13.5" fill="none" stroke={INKS.chalk} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
     </span>
   );
 }
@@ -542,9 +565,7 @@ export const DRESS: Dress = {
   // Act 1's closing.
   middle: (o, act = o.run.act) => <Chapter act={act} place={placeOf(act, gameAt(o))} />,
   captions,
-  timeline: (share, width, held, parts) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} />,
+  timeline: (share, width, held, parts, coming) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} {...(coming === undefined ? {} : { coming })} />,
   mark: (size) => <ChannelMark size={size} />,
   foot: (width) => <PlayerFoot width={width} />,
-  endTurn: <DiscFace size={DISC} />,
-  byEndTurn: <SubscribeJoke />,
 };

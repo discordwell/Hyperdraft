@@ -1,0 +1,42 @@
+{
+ "by": "art-runs/yard-only-skating/style/vigil/keep.py",
+ "kept": [
+  "1-holy-ground-fight.1024x768.png",
+  "1-holy-ground-fight.2560x1440.png",
+  "10-the-offer.1024x768.png",
+  "10-the-offer.2560x1440.png",
+  "2-no-mans-land-fight.1024x768.png",
+  "2-no-mans-land-fight.2560x1440.png",
+  "3-the-deep-end-fight.1024x768.png",
+  "3-the-deep-end-fight.2560x1440.png",
+  "4-the-run.1024x768.png",
+  "4-the-run.2560x1440.png",
+  "5-the-home.1024x768.png",
+  "5-the-home.2560x1440.png",
+  "9-the-last-park-fight.1024x768.png",
+  "9-the-last-park-fight.2560x1440.png"
+ ],
+ "beyond": [
+  "11-one-beyond-the-last-park.1024x768.png",
+  "11-one-beyond-the-last-park.2560x1440.png",
+  "6-one-beyond-holy-ground.1024x768.png",
+  "6-one-beyond-holy-ground.2560x1440.png",
+  "7-one-beyond-no-mans-land.1024x768.png",
+  "7-one-beyond-no-mans-land.2560x1440.png",
+  "8-one-beyond-the-deep-end.1024x768.png",
+  "8-one-beyond-the-deep-end.2560x1440.png"
+ ],
+ "sizes": [
+  "1-holy-ground-fight.1280x720.png",
+  "10-the-offer.1280x720.png",
+  "11-one-beyond-the-last-park.1280x720.png",
+  "2-no-mans-land-fight.1280x720.png",
+  "3-the-deep-end-fight.1280x720.png",
+  "4-the-run.1280x720.png",
+  "5-the-home.1280x720.png",
+  "6-one-beyond-holy-ground.1280x720.png",
+  "7-one-beyond-no-mans-land.1280x720.png",
+  "8-one-beyond-the-deep-end.1280x720.png",
+  "9-the-last-park-fight.1280x720.png"
+ ]
+}

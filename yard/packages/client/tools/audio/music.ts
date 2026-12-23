@@ -105,11 +105,34 @@ export function readFreesound(html: string): PageFacts {
   return { licence: cc0 ? "CC0" : deeds.join(", ") || "none", title: decode(title), author: decode(author), url: preview, declaredBytes: null, declaredSeconds: dur === undefined ? null : Number(dur) };
 }
 
-async function fetchPage(url: string): Promise<string> {
-  const r = await fetch(url, { headers: { "user-agent": UA } });
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  return r.text();
+/** Longest wait for the next piece of an answer. How long all of it takes is the site's affair: one sends a track at 80 KB a second. */
+const NEXT_MS = 60_000;
+
+/** What a site answers, whole; an answer that stops coming is asked for once more. */
+async function whole(url: string): Promise<{ readonly body: Buffer; readonly declared: string | null }> {
+  const once = async (): Promise<{ readonly body: Buffer; readonly declared: string | null }> => {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(new Error(`${url}: nothing came for ${NEXT_MS / 1000} s`)), NEXT_MS);
+    try {
+      const r = await fetch(url, { headers: { "user-agent": UA }, signal: stop.signal });
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      const declared = r.headers.get("content-length");
+      if (Number(declared) > 5e6) console.log(`fetching ${url} (${Math.round(Number(declared) / 1e6)} MB)`);
+      const parts: Uint8Array[] = [];
+      for await (const part of r.body!) (parts.push(part), timer.refresh());
+      return { body: Buffer.concat(parts), declared };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return once().catch((e: unknown) => {
+    if (!(e instanceof Error) || !e.message.includes("nothing came")) throw e;
+    console.log(`${e.message}: asked once more`);
+    return once();
+  });
 }
+
+const fetchPage = async (url: string): Promise<string> => (await whole(url)).body.toString("utf8");
 
 /** Reads a bed's own page, where its licence is stated: an OpenGameArt page's licence field, a Freesound page's deeds. */
 export async function readPage(source: Source): Promise<PageFacts> {
@@ -127,10 +150,7 @@ const cachePath = (id: BedId, url: string): string => join(CACHE_DIR, `${id}--${
 const sha256 = (b: Buffer | Uint8Array): string => createHash("sha256").update(b).digest("hex");
 
 async function download(url: string, dest: string): Promise<Buffer> {
-  const r = await fetch(url, { headers: { "user-agent": UA } });
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  const body = Buffer.from(await r.arrayBuffer());
-  const declared = r.headers.get("content-length");
+  const { body, declared } = await whole(url);
   if (declared !== null && Number(declared) !== body.length) throw new Error(`${url}: got ${body.length} bytes, the server declared ${declared}`);
   mkdirSync(dirname(dest), { recursive: true });
   const tmp = `${dest}.part${process.pid}`;
@@ -288,6 +308,27 @@ export async function fetchPinned(url: string, dest: string, pinned: string, dec
 }
 
 /**
+ * The audio file of a download: the download itself, or, of a zip, the member its source names (its first .ogg, else its
+ * first .wav, where it names none), read alone into a fresh folder beside the zip. `done` clears that folder away.
+ */
+export function opened(download: string, source: Source, label: string): { readonly path: string; readonly done: () => void } {
+  if (source.site !== "oga" || source.member === undefined) return { path: download, done: () => {} };
+  const work = mkdtempSync(join(dirname(download), `${label}-unzip-`));
+  const done = () => rmSync(work, { recursive: true, force: true });
+  try {
+    const listing = execFileSync("unzip", ["-Z1", download], { encoding: "utf8" }).split("\n").filter((l) => l.trim() !== "");
+    const member = source.member !== "" ? source.member : listing.find((l) => /\.ogg$/i.test(l)) ?? listing.find((l) => /\.wav$/i.test(l));
+    if (member === undefined || !listing.includes(member)) throw new Error(`${label}: zip holds ${listing.join(", ")}`);
+    const path = join(work, "member" + member.slice(member.lastIndexOf(".")));
+    writeFileSync(path, execFileSync("unzip", ["-p", download, member], { maxBuffer: 1 << 30 }));
+    return { path, done };
+  } catch (e) {
+    done();
+    throw e;
+  }
+}
+
+/**
  * Masters a downloaded file for its bus: a decode with no errors, the cut (silence trimmed, or a seamless loop from its
  * steadiest stretch), a gain to `lufs` integrated, and a look-ahead limiter under `truePeak` less the codec's headroom.
  * Returns the interleaved PCM at 48 kHz and what was done to it, in words.
@@ -354,20 +395,10 @@ async function build(id: BedId, t: Track, facts: PageFacts, today: string): Prom
   const body = await fetchPinned(facts.url, cached, t.sha256, facts.declaredBytes, id);
   const hash = sha256(body);
 
-  // A zip is opened in its own fresh folder and only the named member is read.
-  let audioPath = cached;
-  let work: string | null = null;
-  if (t.source.site === "oga" && t.source.member !== undefined) {
-    work = mkdtempSync(join(CACHE_DIR, `${id}-unzip-`));
-    const listing = execFileSync("unzip", ["-Z1", cached], { encoding: "utf8" }).split("\n").filter((l) => l.trim() !== "");
-    const member = t.source.member !== "" ? t.source.member : listing.find((l) => /\.ogg$/i.test(l)) ?? listing.find((l) => /\.wav$/i.test(l));
-    if (member === undefined || !listing.includes(member)) throw new Error(`${id}: zip holds ${listing.join(", ")}`);
-    audioPath = join(work, "member" + member.slice(member.lastIndexOf(".")));
-    writeFileSync(audioPath, execFileSync("unzip", ["-p", cached, member], { maxBuffer: 1 << 30 }));
-  }
+  const audio = opened(cached, t.source, id);
   try {
     const target = t.bus === "music" ? skin.audio.musicLufs : skin.audio.ambienceLufs;
-    const { pcm: x, trim } = masterBed(audioPath, t.channels, t.cut, target, skin.audio.truePeak, facts.declaredSeconds, id);
+    const { pcm: x, trim } = masterBed(audio.path, t.channels, t.cut, target, skin.audio.truePeak, facts.declaredSeconds, id);
     const m = encodeBed(x, t.channels, t.bus, join(MUSIC_DIR, id), id);
     const file: AudioFile = {
       id,
@@ -390,7 +421,7 @@ async function build(id: BedId, t: Track, facts: PageFacts, today: string): Prom
     writeFileSync(join(STAMPS, `${id}.json`), `${JSON.stringify({ sha256: hash, recipe: recipeOf(t) })}\n`);
     return { file };
   } finally {
-    if (work !== null) rmSync(work, { recursive: true, force: true });
+    audio.done();
   }
 }
 

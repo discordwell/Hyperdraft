@@ -3,6 +3,7 @@ import { defineGame } from '../../module';
 import { beat } from './beat';
 import { DeckFace, DoorPicture } from './Door';
 import { isNarrow } from './layout';
+import lesson from './lesson.json';
 import { Lights, Shadows } from './Screens';
 import { signs } from './signs';
 import { Slip } from './Slip';
@@ -12,6 +13,7 @@ import type { KinBoard } from './types';
 import { modeName } from './Ways';
 import { TERMS, about, tell } from './words';
 import './kindling.css';
+import './lesson.css';
 
 export default defineGame<KinBoard>({
   id: 'kindling',
@@ -32,6 +34,7 @@ export default defineGame<KinBoard>({
     { title: 'What you feed it is what it becomes', text: 'Burn any card at a creature and its light stays there. When all the cups in a shadow are full, the creature steps into it.', picture: <Shadows /> },
     { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. An attack on an empty front puts out one. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },
   ],
+  lesson,
   terms: TERMS,
   signs,
   emptyDeck: 'A turn that begins with an empty deck puts out one of that side’s candles.',
@@ -41,6 +44,7 @@ export default defineGame<KinBoard>({
   banner: (board) => (board.turn_of === 'foe' ? null : 'Your turn'),
   about,
   beat,
+  ends: () => 500, // whoever lost falls, and the frame waits a little longer before its last page (kindling.css: a match ends)
   tell,
   Story,
   reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter

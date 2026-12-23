@@ -14,12 +14,16 @@ function zigzag(teeth: number, depth: string): string {
 }
 
 export const RUN_CSS = `
-.run-screen { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
+.run-screen, .close-slip { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
 /* The run screens stand on the slate, their boxes in the charcoal (screen R4: on charcoal they measured 32 to 88% near-black,
    "all of your designs are primarily orange/black", the owner, 2026-12-03). */
 .run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ink); color: var(--paper); }
-.run-screen > [data-region="run-bar"] { flex: none; }
+.run-screen > [data-region="run-bar"] { flex: none; position: relative; }
 .run-body { position: relative; flex: 1; min-height: 0; }
+/* The place the fight was in, its lights down, darkest at the foot where the deck's counts and SKIP stand. */
+.run-room { position: absolute; inset: 0; overflow: hidden; }
+.run-room > img { display: block; width: 100%; height: 100%; }
+.run-room::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 42%, transparent) 0 70%, color-mix(in srgb, var(--ink) 86%, transparent) 94%); }
 .kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
 .typed { font-family: var(--font-type); line-height: 1.45; }
 .serif { font-family: var(--font-body); }
@@ -50,7 +54,10 @@ export const RUN_CSS = `
 .count-pips { display: inline-flex; gap: 6px; align-items: center; flex: none; }
 .count-pip { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--paper); }
 .count-pip[data-on="true"] { background: var(--paper); }
-.count-pip[data-on="out"] { border-style: dashed; opacity: 0.6; }
+/* One that goes if today is spent another way. */
+.count-pip[data-on="goes"] { background: var(--paper); border-color: var(--ground); outline: 3px solid var(--spot); }
+[data-anim="on"] .count-pip[data-on="goes"] { animation: pip-goes 1.1s ease-in-out infinite alternate; }
+@keyframes pip-goes { to { background: transparent; } }
 .count-pips:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
 
 /* The calendar (SPEC §7.1): a day's number, a past day's picture or symbol, the leads' pictures on their last days. */
@@ -89,7 +96,7 @@ export const RUN_CSS = `
 .lead-marks .fact { background: var(--paper); border: var(--stroke-hair) solid var(--ink); border-radius: 50%; padding: 3px; }
 .lead-marks .fact[data-tone="hot"] { background: var(--mark); color: var(--paper); --cut: var(--mark); }
 /* Every lead's picture the same shape, so the titles beside each other line up (hub look, defect 15). */
-.lead-pics { position: relative; flex: 0 1 auto; aspect-ratio: 5 / 4; min-height: 64px; display: flex; gap: 4px; }
+.lead-pics { position: relative; flex: 0 100 auto; aspect-ratio: 5 / 4; min-height: 64px; display: flex; gap: 4px; }
 /* A card with no speech (its title says it: Big Sal's card, the Packard) gives the room to its picture, not to a cream
    gap under the title (the words build's lookers, 2026-12-09: "Card body EMPTY"). */
 .lead-face[data-silent="true"] .lead-pics { flex: 1 1 auto; aspect-ratio: auto; }
@@ -99,9 +106,24 @@ export const RUN_CSS = `
    and the ring's left arc stands in the margin it leaves. */
 .lead-title[data-pencil="true"] { padding-left: 10px; margin-top: 4px; }
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.lead-hook { display: block; flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
+.lead-hook { display: block; flex: 0 1 auto; min-height: 1lh; overflow: hidden; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
+.lead-hook > span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
-.lead-pays, .pay { display: inline-flex; align-items: center; gap: 6px; }
+/* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
+.job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
+.lead-job { flex: none; font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
+/* How ready a hard case is, over its facts. */
+.lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: 15px; }
+.lead-pays, .pay, .pay-gets, .lead-fate { display: inline-flex; align-items: center; gap: 6px; }
+.pay-gets { flex-wrap: wrap; row-gap: 0; }
+.lead-fate { margin-left: auto; }
+/* More than one way to be paid: a line each, the way it comes about on the left and what it pays on the right. */
+.lead-pays[data-ways="true"] { flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 2px; }
+.lead-pays[data-ways="true"] { order: 1; }
+.lead-pays[data-ways="true"] .pay { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; }
+.lead-pays[data-ways="true"] .pay-gets { justify-content: flex-end; margin-left: auto; }
+.pay-says, .pay-way, .pay-more { font-size: 13px; line-height: 1.2; }
+.pay-more { align-self: flex-start; text-decoration: underline dotted; text-underline-offset: 3px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
 .hint-disc .fact { width: 30px; height: 30px; justify-content: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); border: var(--stroke-hair) solid var(--ink); }
@@ -110,8 +132,13 @@ export const RUN_CSS = `
 .day-pips[data-many="true"] { gap: 2px; }
 .day-pips[data-many="true"] .day-pip { width: 7px; height: 7px; }
 .day-pips[data-last="true"] .day-pip { background: var(--mark); }
+.by-day { font-family: var(--font-display); font-size: 15px; line-height: 1; letter-spacing: 0.04em; white-space: nowrap; }
+.by-day[data-last="true"] { color: var(--mark); }
+.lead-shut { font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
 .day-pips:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
-.lead-go { flex: none; display: flex; gap: 6px; }
+.lead-foot { flex: none; display: flex; align-items: center; gap: 8px; }
+.lead-foot:empty { display: none; }
+.lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; }
 .lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }
 .more-leads { position: absolute; z-index: 5; display: flex; justify-content: flex-end; gap: 6px; }
@@ -164,12 +191,21 @@ span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); o
 .relic-face .emblem { width: 72px; height: 72px; align-self: center; }
 .relic-face .nm { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; text-align: center; }
 .relic-face .tx { font-family: var(--font-body); font-size: 16px; line-height: 1.35; }
+.piece-offers { display: flex; align-items: stretch; justify-content: center; gap: 20px; max-width: 100%; }
+.piece-offer { gap: 10px; }
+.piece-offer .relic-face { position: relative; box-sizing: border-box; }
+.piece-new { position: absolute; top: 8px; left: 8px; padding: 1px 7px; background: var(--ink); color: var(--paper); font-size: var(--fs-md); }
+.piece-symbol { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-md); }
+.piece-offer[data-new="true"] .relic-face { outline: var(--stroke) solid var(--spot); outline-offset: calc(-1 * var(--stroke)); }
 .relic-offer > .ware, .fence-relics .ware { width: 100%; height: 100%; }
 .relic-ware { background: transparent; color: var(--paper); padding: 0; gap: 6px; align-items: center; }
 .relic-ware .emblem { width: 96px; height: 96px; filter: drop-shadow(0 8px 6px color-mix(in srgb, var(--ink) 70%, transparent)); }
 .relic-tag { display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; padding: 8px 10px; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 4px 10px color-mix(in srgb, var(--ink) 45%, transparent); transform: rotate(-1deg); }
 
 /* The Fence (SPEC §7.4). */
+/* A relic picked up off the counter (PickedUp.tsx): half as large again. */
+.relic-in-hand { display: block; width: 340px; max-width: 100%; margin: 0 auto; font-size: var(--fs-lg); }
+.relic-in-hand .relic-ware .emblem { width: 180px; height: 180px; }
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; opacity: 0.8; }
 .price[data-short] { color: var(--mark); }
@@ -186,9 +222,11 @@ button.ware-remove { color: var(--paper); }
 .dialog .price, .dialog .fact { --cut: var(--ground); }
 .pick { padding: 0; min-height: 0; min-width: 0; border: var(--stroke) solid transparent; background: transparent; text-transform: none; text-align: left; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
 .pick[data-selected="true"] { border-color: var(--spot); background: var(--spot); }
-.pick:disabled { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
+.pick:disabled, .pick[data-stays="true"] { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
 
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
+.picked-up-behind { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--ink); opacity: 0.6; }
+.picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
 .study-head .count-pip { width: 20px; height: 20px; }
 .study-head h1 { line-height: 1; }
@@ -201,6 +239,19 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 
 /* The summary (SPEC §7.8, screen R4): the run as a row of days, the deck, the relics. */
 .over-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+/* A run past its first act: an act to a row, so its deck and its relics stand on the page under it. */
+@media (min-width: 1600px) {
+  .over-days[data-acts="true"] { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+  .over-days[data-acts="true"] .day-tile { padding: 3px; gap: 2px; }
+}
+/* Who finished him, or whoever came home with him. */
+.end-people { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; margin-block: auto; }
+.end-face { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.end-face figcaption { font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: 0.04em; text-transform: uppercase; }
+[data-form="phone"] .end-people { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
+[data-form="phone"] .end-face { flex-direction: row; }
+/* On a phone several stand in one row, their names a tap away. */
+[data-form="phone"] .end-face:not(:only-child) figcaption { display: none; }
 .day-tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--ground); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
 .day-tile:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .day-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 2px; }
@@ -229,7 +280,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 16px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
-.fence-relics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.under-counter { font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.08em; color: var(--mark); }
+.fence-relics { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; align-items: stretch; }
 /* The deck to pawn from: every card the same height, and room under the last row so it never reads as cut (hub look, defect 12). */
 .remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * 0.8 + 6px), 1fr)); grid-auto-rows: 1fr; gap: 10px; align-content: start; padding: 2px 2px 12px; }
 .remove-grid > .col { height: 100%; }
@@ -264,10 +316,173 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .duty .ttl { font-size: var(--fs-lg); }
 }
 
+/* The phone form (the YARD kit, DESIGN 1.1; sizes in shared/layout/run-phone.ts RUN_PHONE). The reward: the receipt a
+   column at the left, the offers right of it over the deck strip and SKIP. The Fence: the host a column at the left
+   (her face, your gold, LEAVE), the shelves beside her scrolling down. A big button is a tap and a bit. */
+[data-form="phone"] .btn-big { min-height: 48px; }
+[data-form="phone"] .reward-grid { grid-template-columns: 176px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 8px; gap: 12px; }
+[data-form="phone"] .reward-receipt { grid-row: 1 / -1; max-width: none; }
+/* Nothing on the receipt: what is offered has the whole width. */
+[data-form="phone"] .reward-grid:has(> .reward-receipt:empty) { grid-template-columns: minmax(0, 1fr); }
+[data-form="phone"] .reward-receipt:empty { display: none; }
+[data-form="phone"] .reward-receipt:empty ~ .reward-foot { grid-column: 1; }
+[data-form="phone"] .reward-grid .receipt { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 10px 10px 16px; clip-path: var(--receipt-edge); }
+[data-form="phone"] .reward-grid .receipt-head { width: 56px; height: 56px; }
+[data-form="phone"] .reward-grid .receipt .display { font-size: var(--fs-lg) !important; }
+[data-form="phone"] .reward-grid .receipt-facts { flex-wrap: wrap; gap: 6px 12px; }
+[data-form="phone"] .reward-foot { grid-column: 2; min-height: 48px; }
+[data-form="phone"] .reward-foot .deck-strip { gap: 10px; flex-wrap: wrap; }
+/* A relic offered on a phone: its emblem and words drawn as the Fence's are, and its column scrolls rather than run up
+   over the bar (unit hermark-phone, mend r1: at 750 by 340 three offers lay over the bar's Deck, Casebook and Log). */
+[data-form="phone"] .reward-grid > .col:has(.relic-offer) { justify-content: safe center !important; overflow-y: auto; }
+[data-form="phone"] .reward-grid .relic-face { padding: 8px; gap: 6px; }
+[data-form="phone"] .reward-grid .relic-face .emblem { width: 44px; height: 44px; }
+[data-form="phone"] .piece-offers { gap: 10px; }
+[data-form="phone"] .reward-grid .relic-face .nm { font-size: var(--fs-lg); }
+[data-form="phone"] .reward-grid .relic-face .tx { font-size: var(--fs-sm); }
+[data-form="phone"] .fence-grid { grid-template-columns: 148px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; padding: 8px; }
+[data-form="phone"] .fence-rosa { order: 0; display: flex !important; flex-direction: column; gap: 8px !important; min-height: 0; overflow-y: auto; }
+[data-form="phone"] .fence-rosa .rosa-bust { width: 72px !important; align-self: center; }
+[data-form="phone"] .fence-rosa .rosa-line { font-size: var(--fs-sm) !important; }
+[data-form="phone"] .fence-shelves { justify-content: flex-start; min-height: 0; overflow-y: auto; gap: 12px; padding-bottom: 8px; }
+[data-form="phone"] .fence-cards { gap: 8px; }
+[data-form="phone"] .fence-relics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+[data-form="phone"] .fence-relics .tx { font-size: var(--fs-sm) !important; }
+/* The run's end on a phone: the ending's picture and Strand's face drawn smaller, and the left column scrolls, so NEW
+   RUN and TITLE stand on the screen (unit hermark-phone, verify r1: TITLE ran 27 px past the foot of a 390 window). */
+[data-form="phone"] .over-grid { grid-template-columns: 280px minmax(0, 1fr); gap: 16px; padding: 12px; }
+[data-form="phone"] .over-grid > section:first-child { overflow-y: auto; gap: 10px !important; }
+[data-form="phone"] .over-ending { width: auto !important; height: 78px; flex: none; align-self: flex-start; }
+/* A day's tile on a phone is some 55 px within its padding: what the case cost and what its close healed stand closer and
+   smaller there. Regression (2026-12-21, at 750 by 340): "−7 +5" ran over both edges of its tile. */
+[data-form="phone"] .day-hp { gap: 2px; justify-content: space-evenly; }
+[data-form="phone"] .day-hp .fact { gap: 1px; }
+[data-form="phone"] .day-hp .fact svg { width: 11px; height: 11px; }
+[data-form="phone"] .day-hp .fact-n { font-size: 12px !important; }
+/* A card of the deck explains itself to a tap, so on a phone its name stands a tap high. */
+[data-form="phone"] .deck-list li { min-height: 44px; }
+[data-form="phone"] .over-grid [data-portrait] { width: 72px !important; height: 72px !important; }
+[data-form="phone"] .over-grid [data-region="strand"] blockquote { font-size: var(--fs-md) !important; }
+/* A run won on Hard (Bench.tsx): the run above, Strand, and the bench of four under him, each of them one button. The
+   sizes are shares of the page, so four cards hold the same words at 1024 and at 1920. */
+.won { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(8px, 2vh, 24px); padding: clamp(12px, 2.6vh, 32px) clamp(16px, 2.3vw, 48px); overflow-y: auto; }
+.won-head { display: flex; gap: clamp(16px, 2.1vw, 44px); align-items: flex-start; }
+.won-ending { flex: none; width: min(27.7vw, 48vh); aspect-ratio: 16 / 9; border: var(--stroke) solid var(--paper); }
+.won-result { flex: 0 1 19vw; min-width: 190px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.won-result h1 { margin: 0; font-size: calc(var(--fs-title) * 0.9); line-height: 0.95; }
+.won-head .over-days { flex: 1; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.won-head .day-tile { padding: 3px; gap: 2px; }
+.won-head .day-hp { flex-direction: column; gap: 0; font-size: var(--fs-sm); }
+.won-head .day-hp .fact svg { width: 12px; height: 12px; }
+.deck-peek { position: relative; display: inline-block; }
+.deck-peek > button { padding: 4px 0; font-size: var(--fs-md); border: none; border-bottom: var(--stroke-hair) solid var(--line); min-height: 0; background: none; color: inherit; font-family: var(--font-body); }
+.deck-peek-list { position: absolute; left: 0; top: 100%; z-index: 5; width: min(60vw, 960px); max-height: 46vh; overflow-y: auto; padding: 14px; background: var(--ink); border: var(--stroke) solid var(--paper); }
+.won-strand { display: flex; gap: 20px; align-items: center; }
+.won-bust { flex: none; width: clamp(64px, 5.6vw, 120px); aspect-ratio: 1; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
+.won-strand blockquote { margin: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--font-body); font-style: italic; }
+.won-kept { font-family: var(--font-body); font-style: italic; font-size: clamp(16px, 1.2vw, 26px); line-height: 1.3; opacity: 0.85; }
+.won-call { font-family: var(--font-body); font-style: italic; font-size: clamp(19px, 1.62vw, 34px); line-height: 1.25; }
+.won-last { display: flex; flex-direction: column; gap: 8px; }
+.won-last-word { display: flex; gap: 12px; align-items: center; }
+.bench { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.16vw, 24px); }
+.called { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: clamp(8px, 1.6vh, 20px) clamp(10px, 1.05vw, 22px); padding: clamp(10px, 1vw, 22px); align-items: start; text-align: left; background: var(--ground); color: var(--paper); border: var(--stroke) solid var(--line); text-transform: none; letter-spacing: normal; white-space: normal; cursor: pointer; }
+.called[data-first="true"] { border-color: var(--spot); }
+.called:hover, .called:focus-visible { border-color: var(--paper); background: color-mix(in srgb, var(--paper) 9%, var(--ground)); }
+.called-face { width: clamp(72px, 8.56vw, 180px); aspect-ratio: 1; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
+.called-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.called-name { font-size: clamp(22px, 2.2vw, 46px); line-height: 1; text-transform: uppercase; }
+.called-says { font-family: var(--font-body); font-style: italic; font-size: clamp(15px, 1.33vw, 28px); line-height: 1.25; }
+.called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
+.won-foot { display: flex; gap: 10px; }
+/* The folder on the new-run page: everybody who tells it another way, small, a signature under one who has signed. */
+.folder { display: flex; flex-wrap: wrap; gap: 8px; }
+button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
+button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: var(--spot); }
+.filed-face { display: block; width: 100%; height: 100%; overflow: hidden; }
+.filed[data-seen="false"] .filed-face { filter: brightness(0); opacity: 0.7; }
+.filed-signed { position: absolute; left: -2px; right: -4px; bottom: -7px; width: 54px; height: 18px; color: var(--paper); filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
+[data-form="phone"] .won { padding: 6px 10px; gap: 6px; }
+[data-form="phone"] .won-head { gap: 14px; align-items: center; }
+[data-form="phone"] .won-result { flex: 0 1 200px; gap: 2px; min-width: 0; }
+[data-form="phone"] .won-result h1 { font-size: 32px; }
+[data-form="phone"] .won-result [data-region="run-count"] svg { height: 16px; width: auto; }
+[data-form="phone"] .won-result [data-region="run-count"] span { font-size: 13.5px !important; line-height: 1.2 !important; }
+[data-form="phone"] .won-strand { flex: 1; min-width: 0; gap: 10px; }
+[data-form="phone"] .won-bust { width: 48px; }
+[data-form="phone"] .won-strand blockquote { gap: 2px; }
+[data-form="phone"] .won-kept { font-size: 14px; }
+[data-form="phone"] .won-call { font-size: 16.5px; line-height: 1.2; }
+[data-form="phone"] .bench { flex: 1; gap: 8px; }
+[data-form="phone"] .called { padding: 8px; gap: 6px 8px; grid-template-rows: auto auto 1fr; align-items: center; }
+[data-form="phone"] .called-face { width: 52px; }
+[data-form="phone"] .called-who { display: contents; }
+[data-form="phone"] .called-name { font-size: 21px; }
+[data-form="phone"] .called-says { grid-column: 1 / -1; font-size: 14.5px; line-height: 1.2; }
+[data-form="phone"] .called-rule { font-size: 13.5px; line-height: 1.3; align-self: start; }
+[data-form="phone"] .won-sheet { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
+[data-form="phone"] .won-sheet > button { position: sticky; bottom: 0; align-self: flex-start; background: var(--ink); }
+/* Room 9's two ways on: the next run, large and lit, and the statement of the last. Room 9 shows no act's colour. */
+.room9-next { flex: none; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 16px; margin-top: 10px; }
+.room9-proved { display: block; margin-top: 4px; }
+.room9-again { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+[data-form="phone"] .room9-next { margin: 0; gap: 8px; }
+[data-form="phone"] .room9-again > .small { font-size: 12.5px; line-height: 1.1; }
+/* The draft a run opens with (Draft.tsx): a page of cards or relics all in sight, a tick on each picked up. */
+.draft { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.draft-head { flex: none; height: 76px; display: flex; gap: 16px; align-items: center; justify-content: center; }
+.draft-face { width: 72px; height: 72px; flex: none; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
+.draft-asks { font-size: calc(var(--fs-title) * 0.5); line-height: 1; }
+.draft-after { font-family: var(--font-body); font-size: var(--fs-lg); opacity: 0.8; }
+.draft-cards { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(var(--across), max-content); gap: 14px; justify-content: center; align-content: center; }
+.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: center; }
+.draft-foot { flex: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pick { position: relative; cursor: pointer; }
+.pick[data-pick="on"] { border-color: var(--spot) !important; box-shadow: 0 0 0 3px var(--spot); }
+.pick[data-full="true"] { opacity: 0.55; }
+.pick-mark { position: absolute; right: -8px; top: -8px; width: 34px; height: 34px; display: grid; place-items: center; background: var(--spot); color: var(--ink); border-radius: 50%; z-index: 2; --cut: var(--spot); }
+[data-form="phone"] .draft { padding: 6px 10px; gap: 6px; }
+[data-form="phone"] .draft-head { height: 44px; gap: 10px; justify-content: flex-start; }
+[data-form="phone"] .draft-head > div { display: flex; gap: 14px; align-items: baseline; }
+[data-form="phone"] .draft-face { width: 42px; height: 42px; }
+[data-form="phone"] .draft-asks { font-size: 24px; }
+[data-form="phone"] .draft-after { font-size: 15px; }
+[data-form="phone"] .draft-cards { gap: 8px 6px; overflow-y: auto; align-content: start; padding: 8px 0; }
+[data-form="phone"] .draft-relics { gap: 8px; overflow-y: auto; align-content: start; padding: 8px 0; }
+[data-form="phone"] .draft-relics .relic-face { padding: 8px; gap: 4px; }
+[data-form="phone"] .draft-relics .emblem { width: 44px; height: 44px; }
+[data-form="phone"] .draft-relics .nm { font-size: var(--fs-lg); }
+[data-form="phone"] .draft-relics .tx { font-size: var(--fs-sm); }
+[data-form="phone"] .draft-foot .deck-strip { gap: 10px; }
+/* A lead's card on a phone: a band of its picture with whoever brought it, its name whole, as many lines of what they say
+   as there is room for, its pay, and at the foot what it asks and how long it waits beside FOLLOW. Nothing scrolls. */
+[data-form="phone"] .lead-body { padding: 8px 8px 9px; gap: 5px; }
+[data-form="phone"] .lead-face { gap: 4px; }
+[data-form="phone"] .lead-pin { left: auto; right: 6px; transform: none; }
+[data-form="phone"] .lead-pics { flex: 1 1 50px; min-height: 34px; aspect-ratio: auto; }
+[data-form="phone"] .lead-corner-at { width: auto; max-width: none; height: calc(100% + 4px); max-height: 76px; flex-direction: row; }
+[data-form="phone"] .lead-corner { width: auto; height: 100%; }
+[data-form="phone"] .lead-corner-at[data-thing="true"] { max-height: 46px; }
+[data-form="phone"] .lead-marks .fact { padding: 1px; }
+[data-form="phone"] .job-stamp { right: 4px; bottom: 4px; font-size: 13px; padding: 1px 5px 0; }
+[data-form="phone"] .lead-title { font-size: var(--fs-lg); line-height: 1; }
+[data-form="phone"] .lead-title[data-pencil="true"] { margin: 6px 6px 5px; }
+[data-form="phone"] .lead-hook { flex-shrink: 100; font-size: 12px; line-height: 1.3; }
+[data-form="phone"] :is(.lead-job, .lead-shut) { font-size: 12px; line-height: 1.2; }
+[data-form="phone"] .lead-ready { font-size: 12px; gap: 0 6px; }
+[data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }
+[data-form="phone"] .lead-pays[data-ways="true"] :is(.pay, .pay-gets) { column-gap: 4px; }
+[data-form="phone"] :is(.pay-says, .pay-way, .pay-more) { font-size: 12px; line-height: 1.1; }
+[data-form="phone"] .lead-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: none; width: 46px; }
+[data-form="phone"] .lead-when .day-pips { gap: 2px; }
+[data-form="phone"] .lead-when .day-pip { width: 7px; height: 7px; }
+[data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }
+[data-form="phone"] .lead-when .hint-disc .fact { width: 28px; height: 28px; }
+[data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
+[data-form="phone"] .lead-when .by-day { font-size: 12px; white-space: normal; text-align: center; }
+
 /* Title rain (SPEC §7.9). */
-.rain line { stroke: var(--paper); stroke-width: 1.5; stroke-linecap: round; }
-.rain g { animation: yard-rain 900ms linear infinite; }
-@keyframes yard-rain { from { transform: translate(0, -120px); } to { transform: translate(-18px, 0); } }
+.run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
+@keyframes yard-coming { to { opacity: 0.55; } }
 
 /* One-shot effects for a step's cues (SPEC §8): a lead pinned, the day's page turned, a lead lifted as it is followed. */
 @keyframes yard-pin { from { transform: translateY(-36px) rotate(-2deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
@@ -277,7 +492,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-anim="on"] .cal-day[data-today="true"][data-turned="true"] { animation: yard-turn var(--t-beat) var(--ease-out) both; transform-origin: top; }
 [data-anim="on"] .lead[data-lifting="true"] { transform: translateY(-14px) scale(1.04); transition: transform var(--t-slow) var(--ease-out); z-index: 2; }
 [data-anim="on"] .rise { animation: yard-rise var(--t-slow) var(--ease-out) both; }
-[data-anim="off"] .rain g { animation: none; }
 
 /* A rare offered is a find (shared/ui/card/rarity.tsx Find; the owner, 2026-12-06, BRIEF 5.14): gold rays behind the
    card and, once as the screen opens, a glint across it. */

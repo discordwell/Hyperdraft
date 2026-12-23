@@ -42,8 +42,8 @@ async function openPoint(at: Locator): Promise<{ readonly x: number; readonly y:
   return p;
 }
 
-/** Points at `at`, then the open tooltip shows a pattern; a press opens a panel with the pattern and a wiki link. */
-async function readsPattern(page: Page, at: Locator, wiki: RegExp, shot: string): Promise<void> {
+/** Points at `at`, then the open tooltip shows a pattern; a press opens a panel with the pattern and a way to its wiki page. */
+async function readsPattern(page: Page, at: Locator, wiki: string, shot: string): Promise<void> {
   await page.mouse.move(0, 0);
   const p = await openPoint(at);
   await page.mouse.move(p.x, p.y);
@@ -54,7 +54,7 @@ async function readsPattern(page: Page, at: Locator, wiki: RegExp, shot: string)
   const panel = page.locator("[data-region=inspect]");
   await expect(panel).toBeVisible();
   await expect(panel.locator("[data-inspect-pattern] [data-pattern-move]")).not.toHaveCount(0);
-  await expect(panel.getByRole("link", { name: "WIKI" })).toHaveAttribute("href", wiki);
+  await expect(panel.getByRole("button", { name: "WIKI" })).toHaveAttribute("data-inspect-wiki", wiki);
   await page.screenshot({ path: `${SHOTS}${shot}-panel.png` });
   await panel.getByRole("button", { name: "Close" }).click();
 }
@@ -65,7 +65,7 @@ test("a figure waiting for its wave shows its pattern and its wiki page", async 
   const errors = await ready(page, ["tier:normal"], (o) => (encounter(o)?.stage.waiting.length ?? 0) > 0);
   const figure = page.locator("[data-stander=waiting]").first();
   const id = await figure.getAttribute("data-stander-id");
-  await readsPattern(page, figure, new RegExp(`enemies/${id!.replace(/_/g, "-")}\\.html$`), "waiting");
+  await readsPattern(page, figure, `e:${id!}`, "waiting");
   expect(errors).toEqual([]);
 });
 
@@ -73,7 +73,7 @@ test("an enemy's figure, plate and chips each show its pattern and its wiki page
   const errors = await ready(page, ["turn-start", "enemies:2"], (o) => encounter(o)?.enemies.some((e) => e.intent !== null) === true);
   const o = await hooks(page, (y) => y.observation());
   const e = encounter(o)!.enemies.find((x) => x.intent !== null)!;
-  const wiki = new RegExp(`enemies/${e.enemy.replace(/_/g, "-")}\\.html$`);
+  const wiki = `e:${e.enemy}`;
   await readsPattern(page, page.locator(`[data-enemy-hit="${e.uid}"]`), wiki, "figure");
   await readsPattern(page, page.locator(`[data-enemy-uid="${e.uid}"] [data-enemy-hp]`).first(), wiki, "plate");
   await readsPattern(page, page.locator(`[data-intent-of="${e.uid}"] [data-chip-sym]`).first(), wiki, "chips");
@@ -83,10 +83,8 @@ test("an enemy's figure, plate and chips each show its pattern and its wiki page
   expect(errors).toEqual([]);
 });
 
-test("the Scene's chips show its pattern and its case's wiki page", async ({ page }) => {
+test("the Scene's chips show its pattern and the Scene's wiki page", async ({ page }) => {
   const errors = await ready(page, ["turn-start"], (o) => encounter(o)?.scene.intent != null);
-  const o = await hooks(page, (y) => y.observation());
-  const kase = encounter(o)!.case.id.replace(/_/g, "-");
-  await readsPattern(page, page.locator("[data-scene-chips] [data-chip-sym]").first(), new RegExp(`cases/${kase}\\.html#scene$`), "scene");
+  await readsPattern(page, page.locator("[data-scene-chips] [data-chip-sym]").first(), "t:scene", "scene");
   expect(errors).toEqual([]);
 });

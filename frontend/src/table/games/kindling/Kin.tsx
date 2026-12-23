@@ -71,11 +71,13 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
   const out = half.faces === 1 ? -1 : 1; // the side away from the middle: the heart's
   const off = (x: number, y: number): CSSProperties => ({ left: `calc(50% + ${u(x)})`, top: `calc(100% + ${u(y)})` });
   const beat = play.table.beat;
-  const hit = beat?.kind === 'hurt' && beat.id === id;
+  // It comes, grows and strikes in a way of its own (Fx.tsx), and the frame does not slide it.
+  const step = play.table.coming ?? play.table.step;
+  const ownWay = !ghost && ((beat?.id === id && (/^(lay|grow|shrink)$/.test(beat.kind) || (beat.kind === 'front' && !!beat.comes))) || (step?.kind === 'attack' && step.source === id));
   const body = (
     <Thing
       id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who} data-behind={behind && vast ? '' : undefined}
-      data-hit={hit ? '' : undefined} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined}
+      data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined}
       onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint?.(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint?.(null)}
       style={{ width: u(h * m.r), height: vast ? `calc(${gap} + ${u(h - cut)})` : u(h) }}
     >

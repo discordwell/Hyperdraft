@@ -175,8 +175,8 @@ export type PlayServerOptions = {
 export async function startPlayServer(o: PlayServerOptions): Promise<{ readonly url: string; readonly server: Server; close(): Promise<void> }> {
   const root = resolve(o.dir);
   const game = o.game ?? copyGameOf(o.dir) ?? (await playGameOf(gameOfDir(o.dir)));
-  // The name a player knows the game by is its build's own title when the page has one (the first game's is Her Mark,
-  // its manifest's working title Four Dollars), else the manifest's (a shell game's page is titled as it runs).
+  // The name a player knows the game by is its build's own title when the page has one (the first game's is Harrow, 1931,
+  // its manifest's id four-dollars), else the manifest's (a shell game's page is titled as it runs).
   const titled = /<title>([^<]*)<\/title>/.exec(await readFile(join(root, "index.html"), "utf8").catch(() => ""))?.[1]?.trim() ?? "";
   const page = playPage(titled === "" ? game : { ...game, name: titled });
   const direct = straightIn(game);

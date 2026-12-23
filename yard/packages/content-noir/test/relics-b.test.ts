@@ -10,7 +10,7 @@ import { neutralRelics } from "../src/relics/neutral.ts";
 import { fenceRelics } from "../src/relics/fence.ts";
 import { bossRelics } from "../src/relics/boss.ts";
 import { A1_6 } from "../src/index.ts";
-import { act, ADVANCER, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
+import { act, ADVANCER, attackCard, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -28,6 +28,10 @@ const cards = [
   skill("r_cost2", [], [], 2),
   skill("r_fill1", ["wild"], [{ op: "fill", n: 1 }]),
   skill("r_opt2", ["wild"], [{ op: "fill", n: 2, on: "optional" }]),
+  // For the doubled pool's relics: a hit on every enemy once for each enemy, a Bleeding, a scry.
+  attackCard("r_sweep", ["boot"], [{ op: "damage", amount: 5, times: { base: 0, per: 1, of: { count: "enemies" } }, target: { sel: "allEnemies" } }]),
+  skill("r_bleed", ["lips"], [{ op: "applyStatus", status: "bleeding", stacks: 5, target: { sel: "chosen" } }]),
+  skill("r_scry2", ["lens"], [{ op: "scry", n: 2 }]),
 ];
 
 const cases = [
@@ -67,24 +71,36 @@ const encView = (s: GameState) => {
 const widestSpend = (s: GameState) => Math.max(...legalActions(G, s).map((l) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0)));
 const offers = (s: GameState) => (s.screen.screen === "reward" && s.screen.queue[0]?.choice === "card" ? s.screen.queue[0].options.length : -1);
 const wildsOf = (events: ReturnType<typeof act>["events"], e: "floor" | "hunch") => flatEvents(events).find((x) => x.e === e)?.["wilds"] ?? 0;
+const hp = (s: GameState) => enc(s).enemies.map((e) => e.hp);
+/** Stacks of a status put on each enemy in these events, by the enemy's uid (1-based place), 0 where none. */
+const applied = (events: ReturnType<typeof act>["events"], status: string, enemies: number) =>
+  Array.from({ length: enemies }, (_, i) =>
+    flatEvents(events)
+      .filter((e) => e.e === "status" && e["status"] === status && (e["unit"] as { unit: string; uid?: number }).unit === "enemy" && (e["unit"] as { uid: number }).uid === i + 1 && (e["delta"] as number) > 0)
+      .reduce((n, e) => n + (e["delta"] as number), 0),
+  );
+const scryShown = (s: GameState) => {
+  const p = enc(s).pending?.choice;
+  return p?.choice === "scryPlace" ? p.revealed.length : 0;
+};
 
 // ---------------------------------------------------------------------------
 
 describe("text: every relic prints the bible's text", () => {
   const designed: Record<string, string> = {
-    pawn_ticket: "At the start of your turn, if it is turn 1, gain 1 energy.",
-    rabbits_foot: "Whenever the Floor gives you a wild, gain 5 Block.",
-    umbrella: "At the start of each encounter, gain 8 Block.",
-    ashtray: "At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy.",
+    pawn_ticket: "At the start of each case, gain 1 energy.",
+    rabbits_foot: "Whenever you spend 2 or more cards and none fits, gain 5 Block.",
+    umbrella: "At the start of each case, gain 8 Block.",
+    ashtray: "At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy.",
     telephone_slug: "Whenever a step fills, next turn, gain 1 energy.",
-    ward_bosss_card: "At the start of each encounter, apply 2 Shaken to all enemies.",
+    ward_bosss_card: "At the start of each case, apply 2 Shaken to all enemies.",
     dime_novel: "Whenever the optional step fills, heal 6.",
-    rubber_stamp: "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards.",
+    rubber_stamp: "When you spend 2 or more cards and none fits, you get 2 wilds, not 1.",
     getaway_car: "Whenever a step fills, apply 1 Shaken to all enemies.",
-    union_card: "At the start of your turn, if 3 or more enemies are on the board, draw 1 card.",
+    union_card: "At the start of your turn, if there are 3 or more enemies, draw 1 card.",
     thermos: "Unused energy carries over to your next turn, up to 10.",
     typewriter: "If you played 1 or fewer cards this turn, your spend limit is 1 higher.",
-    loaded_dice: "The Floor needs only 1 spent card.",
+    loaded_dice: "Spend just 1 card that doesn't fit, and you get 1 wild anyway.",
     pawnbrokers_loupe: "Card rewards offer 1 more card.",
     forged_library_card: "Study upgrades 3 cards, not 2.",
     wanted_poster: "Leads stay open 1 day longer.",
@@ -95,14 +111,22 @@ describe("text: every relic prints the bible's text", () => {
     // The words table's name for an off-duty action (noirWords.dayOff, 2026-12-09): the calendar's and the relic's word.
     late_hours: "Gain 1 more energy each turn. You may take 1 fewer day off in each act.",
     violin_case: "Gain 1 more energy each turn. Your spend limit is 1 lower.",
-    blank_check: "Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies.",
+    blank_check: "Your spend limit is 1 higher. At the start of each case, apply 1 Grit to all enemies.",
     lamp_pin: "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",
-    float: "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
+    float: "You heal no HP when you close a case. At the start of each case, Fill 2.",
+    // The doubled pool (2026-12-19), as the renderer prints it (T4).
+    gossip_column: "Whenever you spend 2 or more cards and none fits, apply 2 Shaken to all enemies.",
+    gold_tooth: "Whenever an enemy is defeated or flees on your turn, Fill 1.",
+    sap_gloves: "At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies.",
+    roll_of_nickels: "At the end of your turn, if you played 4 or more cards this turn, apply 2 Exposed to all enemies.",
+    pullman_ticket: "You may take 1 more day off in each act.",
+    old_badge: "Whenever you scry, scry 2 more. Draw 1 fewer card each turn.",
+    revolver: "Your boot symbols are wild. Hunch never happens.",
   };
 
-  it("covers 12 case and neutral, 5 Fence-only and 8 boss relics, with the bible's rarities", () => {
+  it("covers 16 case and neutral, 6 Fence-only and 10 boss relics, with the bible's rarities", () => {
     expect(Object.keys(designed).sort()).toEqual(ours.map((r) => r.id).sort());
-    expect([neutralRelics, fenceRelics, bossRelics].map((rs) => rs.filter(notSample).length)).toEqual([12, 5, 8]);
+    expect([neutralRelics, fenceRelics, bossRelics].map((rs) => rs.filter(notSample).length)).toEqual([16, 6, 10]);
     expect(fenceRelics.every((r) => r.rarity === "fence")).toBe(true);
     expect(bossRelics.every((r) => r.rarity === "boss")).toBe(true);
     const rarity = Object.fromEntries(neutralRelics.filter(notSample).map((r) => [r.id, r.rarity]));
@@ -110,6 +134,7 @@ describe("text: every relic prints the bible's text", () => {
       pawn_ticket: "common", rabbits_foot: "common", umbrella: "common", ashtray: "common",
       telephone_slug: "uncommon", ward_bosss_card: "uncommon", dime_novel: "uncommon", rubber_stamp: "uncommon", getaway_car: "uncommon", union_card: "uncommon",
       thermos: "rare", typewriter: "rare",
+      gossip_column: "common", gold_tooth: "rare", sap_gloves: "uncommon", roll_of_nickels: "common",
     });
   });
 
@@ -226,8 +251,10 @@ describe("8.4 Fence-only relics", () => {
     const fenceIds = new Set<RelicId>(fenceRelics.map((r) => r.id));
     state.run.relics = Object.values(G.content.relics).filter((r) => r.rarity !== "boss" && !fenceIds.has(r.id)).map((r) => r.id);
     const stock = rollFenceStock(G, state.run);
-    expect(stock.relics.every((r) => fenceIds.has(r.relic) && r.price === G.content.economy.relicPrice.common)).toBe(true);
-    expect(stock.relics.length).toBe(3);
+    // The boss relic he keeps under the counter has a price of its own.
+    const shelf = stock.relics.filter((r) => G.content.relics[r.relic]!.rarity !== "boss");
+    expect(shelf.every((r) => fenceIds.has(r.relic) && r.price === G.content.economy.relicPrice.common)).toBe(true);
+    expect(shelf.length).toBe(3);
   });
 
   it("Loaded Dice: 1 spent card that places nothing makes the Floor give a wild; without it, nothing", () => {
@@ -305,7 +332,7 @@ describe("8.5 boss relics", () => {
     expect([enc(s).player.energy, encView(s).spendLimit, widestSpend(s)]).toEqual([4, 1, 1]);
   });
 
-  it("Blank Check: a spend limit of 3, and every enemy starts each encounter with 1 Grit", () => {
+  it("Blank Check: a spend limit of 3, and every enemy starts each case with 1 Grit", () => {
     const s = begin("r_three", ["r_boot", "r_lens", "r_lips"], ["blank_check"]);
     expect([encView(s).spendLimit, widestSpend(s)]).toEqual([3, 3]);
     expect(enc(s).enemies.map((e) => e.statuses.grit)).toEqual([1, 1, 1]);
@@ -321,12 +348,121 @@ describe("8.5 boss relics", () => {
     expect(wildsOf(spendAll(setHand(begin("r_post", ["r_five"]), [1]), [1]).events, "hunch")).toBe(2);
   });
 
-  it("Head Start: Fill 2 at the start of each encounter, and no heal when the case closes", () => {
+  it("Head Start: Fill 2 at the start of each case, and no heal when the case closes", () => {
     expect(caseShape(begin("r_post", ["r_boot"], ["float"]))).toEqual(["2/40"]);
     const s = begin("r_three_lips", ["r_lips"], ["float"], 50);
     expect(caseShape(s)).toEqual(["2/3"]);
     const { state, events } = spendAll(setHand(s, [1]), [1]);
     expect([state.screen.screen, healed(events), state.run.hp]).toEqual(["reward", [], 50]);
     expect(end(G, setHand(begin("r_one", ["r_lips"], [], 50), [1]), [1]).run.hp).toBe(55);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The doubled pool's case, neutral, Fence and boss relics (2026-12-19), each played against its printed text.
+
+describe("doubled pool: 8.3 case and neutral relics", () => {
+  it("Gossip Column: a turn the Floor gives a wild puts 2 Shaken on every enemy; a turn with no Floor puts none", () => {
+    // Two boots the lips step cannot take: the Floor's wild, and 2 Shaken on each of the two enemies.
+    const floor = spendAll(setHand(begin("r_two_posts", ["r_boot", "r_boot"], ["gossip_column"]), [1, 2]), [1, 2]);
+    expect([wildsOf(floor.events, "floor"), applied(floor.events, "shaken", 2)]).toEqual([1, [2, 2]]);
+    expect(applied(spendAll(setHand(begin("r_ab", ["r_lips", "r_boot"], ["gossip_column"]), [1, 2]), [1, 2]).events, "shaken", 1)).toEqual([0]);
+  });
+
+  it("Gold Tooth: each enemy defeated on your turn is Fill 1", () => {
+    expect(caseShape(play(G, begin("r_three", ["r_sweep"], ["gold_tooth"]), 1))).toEqual(["2/40"]);
+    expect(caseShape(play(G, begin("r_three", ["r_sweep"]), 1))).toEqual(["0/40"]);
+  });
+
+  it("Gold Tooth: an enemy defeated in the enemy turn fills nothing", () => {
+    const s = end(G, play(G, begin("r_two", ["r_bleed"], ["gold_tooth"]), 1, 1));
+    expect([enc(s).enemies.length, caseShape(s)]).toEqual([1, ["0/40"]]);
+  });
+
+  it("Sap Gloves: a turn that ends with 10 Block or more deals 5 damage to every enemy; 9 deals nothing", () => {
+    const block = (n: number) => end(G, edit(begin("r_three", ["r_boot"], ["sap_gloves"]), (c) => void (enc(c).player.block = n)));
+    expect(hp(block(10))).toEqual([195]);
+    expect(hp(block(9))).toEqual([5, 5, 200]);
+  });
+
+  it("Sap Gloves: it reads your Block as the turn's end-of-turn effects happen, before the Block your spend gives (rule 21)", () => {
+    // Filing System in play and 8 Block; Roundhouse (Spent: gain 4 Block) and a boot spent. Filing System gives 2 for
+    // each: 16 Block before the enemies act, all of it after Sap Gloves read 8.
+    const s = edit(play(G, begin("r_three", ["filing_system", "roundhouse", "r_boot"], ["sap_gloves"]), 1), (c) => void (enc(c).player.block = 8));
+    const r = spendAll(s, [2, 3]);
+    const mine = flatEvents(r.events).filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player" && (e["delta"] as number) > 0);
+    expect(mine.map((e) => e["after"])).toEqual([12, 14, 16]);
+    expect(hp(r.state)).toEqual([5, 5, 200]);
+    // The same spend from 10 Block: Sap Gloves reads 10 and the Dummies fall.
+    expect(hp(spendAll(edit(s, (c) => void (enc(c).player.block = 10)), [2, 3]).state)).toEqual([195]);
+  });
+
+  it("Roll of Nickels: a turn of 4 cards played puts 2 Exposed on every enemy as it ends; 3 cards, none", () => {
+    const played = (n: number) => {
+      let s = begin("r_three", ["r_boot", "r_lens", "r_lips", "r_book", "r_boot"], ["roll_of_nickels"]);
+      for (let i = 1; i <= n; i++) s = play(G, s, i);
+      return applied(spendAll(s, []).events, "exposed", 3);
+    };
+    expect(played(4)).toEqual([2, 2, 2]);
+    expect(played(3)).toEqual([0, 0, 0]);
+  });
+});
+
+describe("doubled pool: 8.4 Fence-only relics", () => {
+  it("Pullman Ticket: sold only at the Fence, and the next act starts with 5 days off", () => {
+    expect(G.content.relics["pullman_ticket" as RelicId]!.rarity).toBe("fence");
+    const act1 = G.content.acts[0];
+    const twoActs = { ...G, content: { ...G.content, acts: [act1, { ...act1, act: 2 }] as const } };
+    const daysOff = (relics: RelicId[]) => {
+      const state = newRun(twoActs, { seed: seed(3), difficulty: "regular" });
+      const sim = { game: twoActs, state, log: createLog(false) };
+      for (const r of relics) giveRelic(sim, r);
+      state.run.day = twoActs.content.economy.daysPerAct;
+      endDay(sim);
+      return [state.run.act, state.run.offDutyLeft, economyValue(twoActs, state.run, "offDutyPerAct")];
+    };
+    expect(daysOff(["pullman_ticket" as RelicId])).toEqual([2, 5, 5]);
+    expect(daysOff([])).toEqual([2, 4, 4]);
+    // Late Hours takes the day it gives.
+    expect(daysOff(["pullman_ticket", "late_hours"] as RelicId[])).toEqual([2, 4, 4]);
+  });
+
+  // The doubled pool's review (2026-12-20): bought at the Fence it gave nothing in that act, and nothing at all in the
+  // last act, since the days off are counted out as an act starts.
+  it("Pullman Ticket gained in an act gives its day off in that act too, the last act included", () => {
+    const left = (relics: RelicId[], taken: number, act: number) => {
+      const state = newRun(G, { seed: seed(3), difficulty: "regular" });
+      state.run.act = act as typeof state.run.act;
+      state.run.offDutyLeft -= taken;
+      const sim = { game: G, state, log: createLog(false) };
+      for (const r of relics) giveRelic(sim, r);
+      return state.run.offDutyLeft;
+    };
+    const last = G.content.acts[G.content.acts.length - 1]!.act;
+    for (const act of [1, last]) {
+      expect(left([], 1, act), `act ${act}`).toBe(3);
+      expect(left(["pullman_ticket" as RelicId], 1, act), `act ${act}`).toBe(4);
+      // Late Hours takes the day it gives, and with every day off taken leaves none, not fewer.
+      expect(left(["pullman_ticket", "late_hours"] as RelicId[], 1, act), `act ${act}`).toBe(3);
+      expect(left(["late_hours" as RelicId], 4, act), `act ${act}`).toBe(0);
+    }
+  });
+});
+
+describe("doubled pool: 8.5 boss relics", () => {
+  it("Old Badge: each scry shows 2 more cards, and each turn draws 4", () => {
+    let s = begin("r_post", ["r_scry2", "r_boot", "r_boot", "r_boot", "r_boot"], ["old_badge"]);
+    expect(handUids(s)).toEqual([1, 2, 3, 4]);
+    expect(scryShown(play(G, s, 1))).toBe(4);
+    expect(scryShown(play(G, begin("r_post", ["r_scry2"]), 1))).toBe(2);
+    s = end(G, s);
+    expect(handUids(s)).toHaveLength(4);
+  });
+
+  it("Revolver: a boot symbol is wild, so a boot card fills a lips step; and no Hunch even on all 5 symbols", () => {
+    expect(caseShape(spendAll(setHand(begin("r_ab", ["r_boot"], ["revolver"]), [1]), [1]).state)).toEqual(["done", "0/40"]);
+    expect(caseShape(spendAll(setHand(begin("r_ab", ["r_boot"]), [1]), [1]).state)).toEqual(["0/1", "0/40"]);
+    expect(wildsOf(spendAll(setHand(begin("r_post", ["r_five"], ["revolver"]), [1]), [1]).events, "hunch")).toBe(0);
+    expect(wildsOf(spendAll(setHand(begin("r_post", ["r_five"]), [1]), [1]).events, "hunch")).toBe(2);
   });
 });

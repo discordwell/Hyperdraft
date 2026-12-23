@@ -1,5 +1,9 @@
 {
  "version": 1,
+ "fitted": {
+  "game": "four-dollars",
+  "name": "noir"
+ },
  "about": {
   "note": "tune-fights (2026-12-06), NOT the shipped table: refit on 544 labels (30 runs, one round, f200f817+815bad40 content) whose options add one act (8 fights) of the STAND-IN bench read off each rollout build by the build model (build-value.ts; upgrades at the paired 1.6). It takes 1.67 elites a run (trunk 0.01), never Rests, survives 94.5% (189 of dev[0..200)); act damage +7.7 [4.5, 10.9] and bench -1.2 [-4.0, 1.6] a fight against the trunk table, paired. Kept for the next step as act1-only.json is: the measure of what bench-aware labels buy."
  },
