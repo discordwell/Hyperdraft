@@ -18,6 +18,8 @@ export const ACTS = [
 export const RUNNING = { fights: 3, never: ['hard', 'yard', 'quiet', 'wreck'] }
 /** An order with one answer is no order. No way through a chart has two of them running, and none has more than this in all. */
 export const ALONE = { most: 3 }
+/** From every stop there is a way on which quiet water or a yard lies at most this many stops ahead: however little of her is left, a way back can be seen. (The owner's lead, 23 December 2026.) */
+export const BACK = { within: 3, at: ['quiet', 'yard'] }
 /** To change the stop she is under way to: she is wrenched round against her own wheel. */
 export const TURNED = { hull: 2 }
 
@@ -43,10 +45,10 @@ export const END = { steel: 40, mended: 'whole', offer: { odds: { old: 1 }, refi
 
 /** Found, unseen: one thing, and more for hull. `looks`: what each look costs. A card or a part can be left there. */
 export const WRECK = { odds: { card: 45, part: 25, steel: 30 }, card: { seldom: 1, old: 1 }, steel: 20, looks: [0, 2, 3] }
-/** So many watches, and each of these takes one. */
-export const QUIET = { watches: 2, mend: { watches: 1, hull: 2 }, refit: { watches: 1 }, clear: { watches: 1 } }
-/** Bought, for steel. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so. */
-export const YARD = { parts: 3, price: { small: 40, great: 60 }, rebuild: 25, strike: 20, more: 10, dearer: 10 }
+/** So many watches, and each of these takes one. `strip`: a ship of hers is broken up for its plates, and is out of the deck. */
+export const QUIET = { watches: 2, mend: { watches: 1, hull: 2 }, strip: { watches: 1, hull: 4 }, refit: { watches: 1 }, clear: { watches: 1 } }
+/** Bought, for steel. `plates`: so much hull, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so. */
+export const YARD = { parts: 3, price: { small: 40, great: 60 }, plates: { price: 15, hull: 3 }, rebuild: 25, strike: 20, more: 10, dearer: 10 }
 
 /** How a fight begins harder: a price in kind. The toy says in `ROAD.next` which it can do. */
 export const NEXT = { tailed: 'one more of them, already astern' }
@@ -64,7 +66,7 @@ export const SIGNALS = {
   shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1], choices: { open: ['Push it open', { hull: 3 }, { card: [1, 'old'] }], on: ['Sail on', {}, {}] } },
   hangar: { name: 'A broken carrier, its flights aboard', acts: [1], choices: { load: ['Take them, and fill the holds', { jammed: 1 }, { card: [0, 'old'] }], cut: ['Cut up its deck', {}, { steel: 12 }] } },
   depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'old'] }], burst: ['Go over it', { hull: 2 }, { steel: 35 }], on: ['Sail on', {}, {}] } },
-  berth: { name: 'An empty dock, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the plates off its walls', {}, { steel: 15 }], on: ['Sail on', {}, {}] } },
+  berth: { name: 'An empty dock, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the plates off its walls', {}, { steel: 15 }] } },
 }
 
 const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }

@@ -6,9 +6,9 @@ import { hullOf, rel } from './ships.mjs'
 import { legal, step } from './rules.mjs'
 
 /** foes: [kind, x, y, face, { held, aims, count, to: [x, y, face] }]. ships: [card, x, y, { on: which foe, hull, fuel, sent }]. bays: { 0: 'gun' }, 0 to 2 port from the bow, 3 to 5 starboard. All in places of the board, port up; in the lessons nothing lies low at the right, where the words stand on a phone; she lies with her middle at `at`. */
-export function board(foes, { at = [6, 6], face = 0, bays = {}, ships = [], hand = [], deck = [], orders = 3, steam = 0, helm = null, torps = [], wake = [], late = [] } = {}) {
+export function board(foes, { at = [6, 6], face = 0, bays = {}, ships = [], hand = [], deck = [], orders = 3, helm = null, torps = [], wake = [], late = [] } = {}) {
   const s = newFight(1, foes.map(([kind, x, y, f]) => [0, kind, x, y, f]), { deck: [] }), [ox, oy] = [s.ox, s.oy]
-  Object.assign(s, { many: 0, x: at[0] - ox, y: at[1] - oy, face, orders, steam, helm, late, wake: wake.map(([x, y]) => (y - oy) * W + x - ox), hand: hand.map((id, i) => ({ uid: `1.${i}`, id })), deck })
+  Object.assign(s, { many: 0, x: at[0] - ox, y: at[1] - oy, face, orders, helm, late, wake: wake.map(([x, y]) => (y - oy) * W + x - ox), hand: hand.map((id, i) => ({ uid: `1.${i}`, id })), deck })
   for (const [b, card] of Object.entries(bays)) s.bays[b] = { card, what: 'gun', hull: 1 }
   s.torps = torps.map(([x, y, f]) => ({ id: s.next++, kind: 'torpedo', x: x - ox, y: y - oy, face: f, n: 3, run: 3 }))
   s.ships = ships.map(([id, x, y, { on = null, ...more } = {}]) => { const K = CARDS[id], a = [x - ox, y - oy], of = hullOf(s, id)

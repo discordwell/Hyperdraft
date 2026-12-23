@@ -84,6 +84,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const a = (led ? rules.legal(S) : legal).find((k) => k.key === key) ?? sending(key, led); if (!a) return
     if (gaze !== null) { look3(null); cool = true }
     during = V.turn
+    if (road && !road.plays(key)) return // who holds the run plays it first
     const end = a.kind === 'end', before = bodies(V), { state, events } = rules.step(S, key)
     if (end) { sc.falls(V.falls); past = []; losses.push(...lostTo(events, before, V.turn)); away = rules.why?.(state) === 'late' ? escaped(rules.see(state).foes, events) : [] } else past.push({ S, row, text: name(a), ship: a.ship })
     if (events.some((e) => e.t === 'draw')) past = [] // what has been seen cannot be unseen
@@ -124,7 +125,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function hurry() { if (busy || !plays) return; film++; last = Promise.resolve(); sc.stands(); finish(false) }
   function skip() { if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); finish(true); return true }
   function undo() {
-    const p = past.pop(); if (!p) return; S = p.S; row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
+    if (!past.length || road && !road.undoes()) return
+    const p = past.pop(); S = p.S; row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
     const q = p.ship && ship(p.ship); if (q) fly(q.cell, 'taken back', 'held')
   }
   function land(what, d) {
@@ -363,6 +365,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   // ------------------------------------------------ menu, a choice, the end of a fight
   function open(html, cls = '') { panel.innerHTML = `<div class="box ${cls}">${html}</div>`; panel.hidden = false }
   function menu() {
+    if (options.host) return options.host.menu() // the shell's drawer: sound, and the way back to its title
     const list = (title, key, items) => `<h3>${title}</h3><div class="row">${items.map(([id, n]) => `<button data-set="${key}:${id}" class="${choice[key] === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>${items.some((q) => q[2]) ? `<p class="about">${esc(items.find(([id]) => id === choice[key])?.[2] ?? '')}</p>` : ''}`
     open(`<h2>${esc(words.title ?? 'A fight')}</h2>${road?.line() ?? ''}${pages ? pages.line(trip) : ''}${list('Fight', 'lineup', rules.LINEUPS.map((l) => [l.id, l.name, (choice.hard === 'hard' && l.hard || l).about]))}${decks.length ? list('Deck', 'deck', decks.map((d) => [d, words.decks?.[d] ?? d, words.about?.[d]])) : ''}${toy.make ? list('Board', 'grid', [['square', 'Squares'], ['hex', 'Hexes']]) : ''}${list('Foes', 'hard', [['regular', 'Regular', words.hard?.regular], ['hard', 'Hard', words.hard?.hard]])}${list('Ship', 'ship', Object.entries(NAMES))}<div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${options.refresher ? '<button data-do="refresher">Refresher</button>' : ''}${words.turn ? '<button data-do="how">How a turn goes</button>' : ''}<button data-do="sound">Sound is ${loud ? 'on' : 'off'}</button><button data-do="close">Back</button></div>`, 'menu')
   }
@@ -403,13 +406,13 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const does = {
     menu, close: () => { panel.hidden = true; if (rules.over(S) && !busy && !guide) result() }, undo, end: () => { if (!panel.hidden) return; press(legal.find((k) => k.kind === 'end')?.key) },
     new: () => { trip = null; choice.seed = 1 + Math.floor(Math.random() * 1e6); begin(); opening() }, again: () => { trip = null; begin(); opening() },
-    voyage: () => { embark(Voyage.sail(rules, 1 + Math.floor(Math.random() * 1e6), choice.hard)); opening(true) }, resail: () => { embark(Voyage.sail(rules, trip.seed, trip.hard)); opening(true) }, took, sound: () => { loud = !loud; sc.hear(loud); if (!panel.hidden) menu() }, refresher: () => options.refresher(api), how, piles,
+    voyage: () => { embark(Voyage.sail(rules, 1 + Math.floor(Math.random() * 1e6), choice.hard)); opening(true) }, resail: () => { embark(Voyage.sail(rules, trip.seed, trip.hard)); opening(true) }, took, sound: () => { loud = !loud; sc.hear(loud); options.host?.sound(loud); if (!panel.hidden) menu() }, refresher: () => options.refresher(api), how, piles,
   }
   let ended = 0 // when a press ended a turn that played: the click that belongs to it orders nothing
   root.addEventListener('pointerdown', (e) => { if (busy && !e.target.closest('.tb-top, .tb-panel') && skip()) { ended = performance.now(); e.stopPropagation(); e.preventDefault() } }, true)
   root.addEventListener('click', (e) => { if (performance.now() - ended < 500) { ended = 0; e.stopPropagation(); e.preventDefault() } }, true)
   root.addEventListener('click', (e) => {
-    if (!woken) { woken = true; if (options.sound !== false) { loud = true; sc.hear(true) } }
+    if (!woken) { woken = true; if (options.sound !== false && options.host?.loud() !== false) { loud = true; sc.hear(true) } }
     const b = e.target.closest('button'); if (!b) return
     if (b.dataset.do) does[b.dataset.do]()
     else if (b.dataset.set) { const [k, v] = b.dataset.set.split(':'); if (k === 'ship') { if (v !== SHIP) change(v); return } choice[k] = v; if (k === 'lineup') choice.deck = rules.LINEUPS.find((l) => l.id === v).deck ?? choice.deck; menu() }
@@ -495,7 +498,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
     shown = true
     if (moved) { for (const e of tags.children) place(e); if (V.me.sides && !busy) apart() /* with the picture, and not when it has come to rest */; going = true } else if (going) { going = false; options.rests?.(api); aside() } meter?.after()
   }
-  const api = { nameOf: (id) => esc(cards[id]?.short ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, root, tag, fly, outline }
+  /** For the shell this page may stand in: who holds the run, the two pages its drawer opens, its switch for the sound. */
+  const shell = { host: options.host ?? null, how: () => how(false), lesson: options.refresher ? () => options.refresher(api) : null, hear: (is) => { if (woken && is !== loud) { loud = is; sc.hear(is) } } }
+  const api = { ...shell, nameOf: (id) => esc(cards[id]?.short ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, root, tag, fly, outline }
   const was = options.state ? null : paused(); if (was) { const { ship, ...rest } = was.choice; Object.assign(choice, rest); trip = was.trip ?? null }
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
   begin(options.state ?? was?.S); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } if (rules.over(S) && !road?.on && panel.hidden) result(); requestAnimationFrame(tick)

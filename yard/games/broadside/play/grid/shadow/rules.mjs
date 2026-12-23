@@ -26,7 +26,7 @@ export const ROAD = {
     torpedo: [2, 'plain'], slow: [2, 'plain'], mine: [2, 'plain'], gun: [2, 'plain'], spread: [2, 'seldom'], long: [2, 'seldom'], close: [2, 'seldom'], layer: [2, 'seldom'], rerun: [2, 'seldom'],
   },
   drilled: DRILLED,
-  ships: { tug: 'tug', fighters: 'fighters', third: 'bombers' },
+  ships: Object.keys(CARDS).filter((id) => CARDS[id].ship), // what goes out and stays
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', magazine: 'great', ram: 'great', deck2: 'great' },
   ways: ['bowTugs', 'telegraph'],
   lineups: ROADS.map(({ id, name, about }) => ({ id, name, about })),
@@ -63,19 +63,19 @@ const deck = (s) => [0, 1, 2, 3, 4, 5].flatMap((b) => outer(s, b))
 const nameOf = (s, id) => { const f = s.foes.find((q) => fid(q) === id); if (f) return WORDS.kinds[f.kind].name; const p = s.ships.find((q) => sid(q) === id); return p ? NAMES[p.card] : s.torps.find((q) => sid(q) === id)?.kind === 'mine' ? 'Mine' : 'Torpedo' }
 
 // ---------------------------------------------------------------- what can be done
-const SHUT = { steam: 'She has just fired: no bay opens', hit: 'Hit last turn: it opens next turn', boarded: 'A Boarder holds it shut' }
+const SHUT = { steam: 'It has just fired: it opens next turn', hit: 'Hit last turn: it opens next turn', boarded: 'A Boarder holds it shut' }
 const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'home' ? `${NAMES[c.card]} comes aboard here` : `${NAMES[c.card]} lies here` }
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
 export function refuses(s, id) {
   const list = [], p = s.ships.find((q) => sid(q) === id), c = s.hand.find((q) => q.uid === id), no = (b, why, wide) => { if (why) for (const at of [...outer(s, b), ...(wide ? beside(s, b) : [])]) list.push({ to: { own: at }, why }) }
   if (p && p.bay === null) {
-    const to = ways(s, p), K = CARDS[p.card], home = homes(s, p, to); for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, p.sent ? 'Sent already this turn' : K.stays ? 'Drones never come back aboard' : full(s, b) ?? SHUT[shutBy(s, b)] ?? `Too far: goes ${p.go}`)
+    const to = ways(s, p), K = CARDS[p.card], home = homes(s, p, to); for (let b = 0; b < 6; b++) if (!home.includes(b)) no(b, p.sent ? 'Sent already this turn' : K.stays ? 'Drones never come back' : full(s, b) ?? SHUT[shutBy(s, b)] ?? `Too far: goes ${p.go}`)
     for (const f of s.foes) if (p.sent || !besideFoe(p, f, to)) for (const at of cellsOf(f)) list.push({ to: { cell: at }, why: p.sent ? 'Sent already this turn' : `Too far: goes ${p.go}` })
   } else if (c) {
     const K = CARDS[c.id], poor = s.orders < costs(s, c) ? (s.orders ? `Costs ${costs(s, c)}, and ${s.orders} is left` : 'No orders left') : null
-    if (!K.order) for (let b = 0; b < 6; b++) no(b, poor ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : K.ship ? `${out(s)} ships are out, ${mayOut(s)} may be` : 'No gun lies on the Catapult'), !K.gun)
+    if (!K.order) for (let b = 0; b < 6; b++) no(b, poor ?? full(s, b) ?? SHUT[shutBy(s, b)] ?? (fits(s, c.id, b) ? null : K.ship ? `${out(s)} ships are out, ${mayOut(s)} may be` : 'No gun lies on the Launch Rail'), !K.gun)
     else {
-      const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', ahead: s.dash ? 'She does already' : 'The wheel is over', over: 'The wheel is over already' }[plain(c.id)]
+      const to = marksOf(s, c.id), why = poor ?? { scramble: 'No flight in your deck', aboard: 'No flight is out', again: s.again ? 'They do already' : 'No ship is out', rerun: s.rerun ? 'They do already' : 'No torpedo of yours is out', ahead: s.dash ? 'She does already' : 'She has a swing ordered', over: 'She has a swing ordered' }[plain(c.id)]
       if (K.order === 'foe') for (const f of s.foes) if (poor || !to.includes(fid(f))) for (const at of cellsOf(f)) list.push({ to: { cell: at }, why: poor ?? (!FOES[f.kind].go ? 'It never moves' : f.held >= K.turns ? 'It is held already' : 'Too far from her') })
       if (K.order !== 'foe') { if (poor || !to.length) for (let b = 0; b < 6; b++) no(b, why) } else for (let b = 0; b < 6; b++) no(b, poor ?? 'This goes on a foe')
     }
@@ -86,7 +86,7 @@ export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
   if (canWheel(s)) keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Swing to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Swing to starboard', to: { wheel: 1 } })
-  if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Tugs to port', hot: 'Q', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Tugs to starboard', hot: 'E', to: { wheel: 1 } })
+  if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Swing to port now', hot: 'Q', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Swing to starboard now', hot: 'E', to: { wheel: 1 } })
   for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', hot: by > 0 ? 'W' : 'S', text: `${by > 0 ? 'Faster' : 'Slower'}: ${s.speed + by} ahead` })
   if (canFire(s)) keys.push({ key: 'fire', kind: 'fire', text: 'Fire', hot: 'F' })
   for (const c of s.hand) if (s.orders >= costs(s, c)) {
@@ -100,7 +100,7 @@ export function legal(s) {
     for (const f of s.foes) if (besideFoe(p, f, to)) { add(fid(f), { id: fid(f) }, `to the ${nameOf(s, fid(f))}`); if (K.pulls) add(`${fid(f)}:pull`, { id: fid(f), pull: true }, `to pull the ${nameOf(s, fid(f))}`) }
     if (K.clears) for (const q of s.torps) if (!q.mine && q.kind === 'torpedo' && [...to.keys()].some((c) => Math.abs((c % W) - q.x) + Math.abs(Math.floor(c / W) - q.y) <= 1)) add(sid(q), { id: sid(q) }, 'to their torpedo')
     for (const b of homes(s, p, to)) add(`b${b}`, { own: outer(s, b) }, `aboard at ${BAYS[b]}`)
-    for (const c of to.keys()) { const x = c % W, y = Math.floor(c / W), f = with1(s, x, y); add(`c${x + s.ox},${y + s.oy}`, { cell: [x, y], ...(f && { with: fid(f) }) }, f ? `to the ${nameOf(s, fid(f))}` : 'sent') }
+    for (const c of to.keys()) { const x = c % W, y = Math.floor(c / W), f = with1(s, x, y); add(`c${x + s.ox},${y + s.oy}`, { cell: [x, y], ...(f && { with: fid(f) }) }, f ? `beside the ${nameOf(s, fid(f))}` : 'sent') }
   }
   return told(s, keys)
 }
@@ -133,7 +133,7 @@ function runOf(s, id, far = 3) {
   return out
 }
 const DOES = {
-  hit: (e, to) => `${e.n} to the ${to}`, clear: () => 'Takes out the torpedo', guard: (e, to) => `Takes out the ${to}`, shove: (e, to) => `Shoves the ${to} ${e.n === 1 ? 'one space' : 'two spaces'}`, pull: (e, to) => `Pulls the ${to} ${e.n === 1 ? 'one space' : 'two spaces'}`,
+  hit: (e, to) => `${e.n} to the ${to}`, clear: () => 'Takes out the torpedo', guard: (e, to) => `Takes out the ${to}`, shove: (e, to) => `Pushes the ${to} ${e.n === 1 ? 'one space' : 'two spaces'}`, pull: (e, to) => `Pulls the ${to} ${e.n === 1 ? 'one space' : 'two spaces'}`,
   board: (e, to, last) => (last ? `Takes the ${to}` : `Boards the ${to}: one more turn`), send: () => 'Sends a torpedo',
 }
 function shipsOf(s, a, g) {
@@ -158,7 +158,7 @@ function reachedBy(a, f) {
 const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) if (set[i]) out.push([i % W, Math.floor(i / W)]); return out }
 const loose = (s) => s.chains.some((c) => c.kind === 'ice')
 const noteOf = (s) => (s.leave ? NOTES[s.alone > RULES.alone ? (s.big > 1 ? 'leaveSpent' : 'leaveLast') : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind]
-  : s.steam ? NOTES.steam : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && loose(s) ? NOTES.ice : s.turn === (loose(s) ? 2 : 1) && s.ridge.length ? NOTES.ridge : undefined)
+  : s.ships.some((p) => p.fuel === 1 && p.bay === null) ? NOTES.fuel : s.turn === 1 && loose(s) ? NOTES.ice : s.turn === (loose(s) ? 2 : 1) && s.ridge.length ? NOTES.ridge : undefined)
 const holds = (s, a, c, b) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b)?.piece
   return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(s, at.id).map((r) => ({ ...r })) }) }
@@ -172,7 +172,7 @@ export function see(s) {
   if (s.rerun) orders.push({ text: 'every torpedo of yours runs twice', in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return told(s, {
-    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => ({ ...c, cost: costs(s, c) })), note: noteOf(s), piles: { draw: s.deck.length, spent: s.pile.length, note: s.fresh && s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: !!s.steam,
+    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => ({ ...c, cost: costs(s, c) })), note: noteOf(s), piles: { draw: s.deck.length, spent: s.pile.length, note: s.fresh && s.hand.length && !over(s) ? NOTES.thrown : '' }, steam: s.shut.includes('steam'),
     out: [out(s), mayOut(s)], ships: shipsOf(s, a, g), gone: s.gone.slice(), lost: s.dead.slice(),
     me: {
       id: 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },

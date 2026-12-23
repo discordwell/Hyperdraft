@@ -32,7 +32,7 @@ export function worth(G, s, care = 12) {
   return v
 }
 /** What was reached and did not break has done nothing. A beam that adds ship after ship still has to know that the second one is on its way to something. */
-const nearly = (G, s) => { let v = 0; for (const f of s.foes) if (f.had) v += G.FOES[f.kind].worth * Math.min(1, f.had / G.FOES[f.kind].size) ** 2; return v }
+const nearly = (G, s) => { let v = 0; for (const f of s.foes) if (f.took) v += G.FOES[f.kind].worth * Math.min(1, f.took / G.FOES[f.kind].size) ** 2; return v }
 
 /** The orders in which the quick hand fills her bays: both sides, or one of them first. */
 const SIDES = [[1, 4, 0, 3, 2, 5], [1, 0, 2, 4, 3, 5], [4, 3, 5, 1, 0, 2]]
@@ -60,25 +60,27 @@ function quick(G, s, w, h, last, { hand = (l) => l, sends = null } = {}, side = 
   }
   G.act(c, last ? 'weigh' : 'end'); return c
 }
-/** The best she comes to in k more turns, by the quick hand, whichever way the wheel goes. */
+/** The best she comes to in k more turns, by the quick hand, whichever way the wheel goes. In the last of them an order to the wheel would come too late to be seen, so none is tried. */
 function ahead(G, s, k, value, how) {
   if (s.over || !k) return value(s)
   let best = -1e9; const fire = s.bays.some((c) => c?.what === 'gun')
-  for (const w of how.ways ?? G.helms(s)) { let top = null, high = -1e9; for (const h of fire ? [0, 1] : [0]) for (let q = 0; q < how.sides; q++) { const c = quick(G, s, w, h, k === 1, how, q); if (!c) continue; const v = value(c); if (v > high) { high = v; top = c } } if (top) best = Math.max(best, k === 1 ? high : ahead(G, top, k - 1, value, how)) }
+  for (const w of k === 1 && !how.slow ? [''] : how.ways ?? G.helms(s)) { let top = null, high = -1e9; for (const h of fire ? [0, 1] : [0]) for (let q = 0; q < how.sides; q++) { const c = quick(G, s, w, h, k === 1, how, q); if (!c) continue; const v = value(c); if (v > high) { high = v; top = c } } if (top) best = Math.max(best, k === 1 ? high : ahead(G, top, k - 1, value, how)) }
   return best
 }
 /** Nobody knows the draw pile. */
 export const blind = (G, s) => { const c = G.clone(s); c.seed = (c.seed ^ 0x2a5f31) >>> 0; c.deck = G.shuffle(c, c.deck.sort()); return c }
 
 /** how: { care, far: turns ahead after this one, wide, sides: how many ways the quick hand lays, ways: the orders to the wheel it may give, sends(list, ship, s) and hand(cards): what a dull player leaves out, value } */
-export function turn(G, from, { care = 12, far = 2, wide = 1, width = WIDTH, sides = 1, ways, sends, hand = (l) => l, value = (s) => worth(G, s, care) } = {}) {
-  const root = blind(G, from), see = look(G, root), n = (k) => Math.ceil((width[k] ?? WIDTH[k]) * wide), stats = turn.stats, how = { ways, hand, sends, sides }
+export function turn(G, from, { care = 12, far = 2, wide = 1, width = WIDTH, sides = 1, ways, sends, hand = (l) => l, slow = false, value = (s) => worth(G, s, care) } = {}) {
+  const root = blind(G, from), see = look(G, root), n = (k) => Math.ceil((width[k] ?? WIDTH[k]) * wide), stats = turn.stats, how = { ways, hand, sends, sides, slow }
   // A plan: keys, said: the same in words that do not tell two cards of a kind apart, mid: the turn so far, s: the turn ended, v: what that is worth, b: what the beam goes by
   const name = (mid, k) => { const [w, a, b] = k.split(':'); return w === 'card' ? `${mid.hand.find((c) => c.uid === a)?.id}:${b}` : k }
   /** One step more on a plan: null when a key cannot be done. */
   const more = (p, keys) => { const mid = G.clone(p.mid), said = p.said.slice(); for (const k of keys) { said.push(name(mid, k)); if (!G.act(mid, k)) return null } return { keys: [...p.keys, ...keys], said, mid } }
-  /** Ended, with these last orders. */
-  const ended = (p, last) => { const c = G.clone(p.mid); for (const k of last) if (!G.act(c, k)) return null; G.act(c, 'end'); stats.ends++; const v = value(c); return { ...p, last, s: c, v, b: v + nearly(G, c) } }
+  /** Ended, with these last orders. Only weighed: they have not aimed yet and nobody has drawn, which no beam reads and which is half of the work. */
+  const ended = (p, last) => { const c = G.clone(p.mid); for (const k of last) if (!G.act(c, k)) return null; G.act(c, 'weigh'); stats.ends++; const v = value(c); return { ...p, last, s: null, over: c.over, v, b: v + nearly(G, c) } }
+  /** Ended for good, for the turns after it. */
+  const played = (p) => { if (!p.s) { const c = G.clone(p.mid); for (const k of p.last) G.act(c, k); G.act(c, 'end'); p.s = c; p.now = p.v } return p }
   const all = [], lists = root.ships.map((p) => { const l = sendings(G, root, p, see); return sends ? sends(l, p, root) : l }), wheel = ways ?? G.helms(root), start = { keys: [], said: [], mid: root }
   for (const last of root.bays.some((c) => c?.what === 'gun') || root.hand.some((c) => G.gunOf(c.id)) ? [[], ['fire']] : [[]]) {
     const seen = new Set(), try1 = (p, keys) => { const q = more(p, keys); if (!q) return null; const k = q.said.slice().sort().join(); if (seen.has(k)) return null; seen.add(k); return ended(q, last) ?? { ...q, b: -1e9 } } // fire with nothing loaded yet: it goes on, and is no plan by itself
@@ -96,17 +98,17 @@ export function turn(G, from, { care = 12, far = 2, wide = 1, width = WIDTH, sid
     }
   }
   // 3. ahead: with each order to the wheel
-  let list = []; for (const p of all.sort((a, b) => b.b - a.b)) if (p.s) for (const w of wheel) { const q = w ? ended(p, [w, ...p.last]) : p; if (q) list.push(q) }
-  const deeper = (l, k) => { for (const p of l) if (p.far !== k) { const u = ahead(G, p.s, k, value, how); stats.ahead++; p.far = k; p.v = 0.25 * value(p.s) + 0.75 * u } return l.sort((a, b) => b.v - a.v) }
+  let list = []; for (const p of all.sort((a, b) => b.b - a.b)) if (p.last) for (const w of wheel) { const q = w ? ended(p, [w, ...p.last]) : p; if (q) list.push(q) }
+  const deeper = (l, k) => { for (const p of l) if (p.far !== k) { const u = ahead(G, played(p).s, k, value, how); stats.ahead++; p.far = k; p.v = 0.25 * p.now + 0.75 * u } return l.sort((a, b) => b.v - a.v) }
   const done = (p) => { const keys = [...p.keys, ...p.last], i = keys.findIndex((k) => k.startsWith('card:') && G.shows(from.hand.find((c) => c.uid === k.split(':')[1])?.id)); return { ...p, plan: keys, keys: G.real(from, i < 0 ? keys : keys.slice(0, i + 1)), more: i >= 0 } } // more: a card came up that nobody could know: the rest is thought over again
-  const wins = list.filter((p) => won(p.s) > 0).sort((a, b) => b.v - a.v); if (wins.length) return done(wins[0])
+  const wins = list.filter((p) => won(p) > 0).sort((a, b) => b.v - a.v); if (wins.length) return done(wins[0])
   list = keepWheels(list.sort((a, b) => b.b - a.b), n('first'), wheel); if (far > 0) deeper(list, 1); else list.sort((a, b) => b.v - a.v)
   if (far > 1) list = deeper(keepWheels(list, n('second'), wheel), 2)
   // 4. again
   if (far > 0) for (const p of list.slice(0, n('again'))) {
     let top = p; for (let i = 0; i < lists.length; i++) {
       const id = `send:s${root.ships[i].id}:`, tries = []; for (const { key } of lists[i]) { const keys = [...(key ? [key] : []), ...top.keys.filter((k) => !k.startsWith(id))]; if (keys.length === top.keys.length && keys.every((k) => top.keys.includes(k))) continue; const m = more(start, keys), q = m && ended(m, top.last); if (q) tries.push(q) }
-      deeper(tries, Math.min(far, 2)); if (tries[0]?.v > top.v + 0.01) { top = tries[0]; list.push(top) }
+      const some = slow || far < 2 ? tries : deeper(tries, 1).slice(0, 3); deeper(some, Math.min(far, 2)); if (some[0]?.v > top.v + 0.01) { top = some[0]; list.push(top) }
     }
   }
   if (far > 2) list = deeper(list.sort((a, b) => b.v - a.v).slice(0, n('third')), 3)

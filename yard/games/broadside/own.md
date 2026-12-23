@@ -1,6 +1,8 @@
 # PONDEROUS: what the game is
 
-Four sentences of the owner. Everything is built from them, and where a page of ours says something else, they are right:
+Five sentences of the owner. Everything is built from them, and where a page of ours says something else, they are right:
+
+> I do want the ponderous battleship [...] roguelike; I know it might be hard to do like a proper roguelike for this b/c [that] is a pvp game but we're going to test harness tek and my playing abilities
 
 > I'm kind of going for a grand spaceship theme
 
@@ -9,6 +11,8 @@ Four sentences of the owner. Everything is built from them, and where a page of 
 > Eventually you can gain more mobility options but you start ponderous
 
 > the Ponderous Battleship where positioning matters, and you deploy fighters and smaller vessels and torpedos
+
+So most fights are matches against a captain who plays by the same rules and as well as you do: `duel.md`. It may be hard to make and hard to beat. (Left out in brackets: the name of a table game. Its kind of rules is a model; no name, look or sentence of it comes in here.)
 
 What every thing is called is in `names.md`. She is a ship in space, and nothing on the page is at sea.
 
@@ -27,14 +31,14 @@ What every thing is called is in `names.md`. She is a ship in space, and nothing
 At least half of all cards are things that go out and stay.
 
 - **A ship is laid on one of her six bays and leaves when the turn ends.** From the next turn on it can be sent. Fighters leave at once.
-- A bay holds one thing: a ship on its way out, a ship coming in, a torpedo or a loaded gun. **A shot at a bay hits what is in it and not her**; an empty bay costs hull. So one launches on the side nobody is aiming at. A bay that was hit is shut for a turn: nothing goes on it.
-- **Sent to a place, a ship keeps it beside her:** it goes along when she goes ahead. When she swings it stays where it is on the ice, and steps out of her way. **Sent to a foe, it stays with that foe** and goes where the foe goes. It works every turn until it is sent somewhere else. Beside a foe is with that foe, however it came there; when the foe is gone, the ship keeps the place where it is, beside her.
+- A bay holds one thing: a ship on its way out, a ship coming in, a torpedo or a loaded gun. **A shot at a bay hits what is in it and not her**; an empty bay costs hull. So one launches on the side nobody is aiming at. A bay that was hit, or has fired, is shut for a turn: nothing goes on it.
+- **Sent to a place, a ship keeps it beside her:** it goes along when she goes ahead. When she swings it stays where it is on the ice, and steps out of her way. **Sent to a foe, it stays with that foe** and goes where the foe goes. It works every turn until it is sent somewhere else. A ship that keeps a place works too, on a foe that lies beside it, and it is in that foe's way: so a foe can be boxed in and crushed. When the foe is gone, the ship keeps the place where it is, beside her.
 - **Sent to a free bay, it comes aboard** when the turn ends: whole again, fuel full, and in your hand next turn, on top of the five. The bay is taken for that turn.
 - A ship that is out is not in the deck. **A ship that is lost is out of the deck for the rest of the fight.** The great ones say on their card that they are lost for good, until a foundry builds them again.
 - Fighters and Bombers have fuel for so many turns. Not aboard when it is gone, they are lost.
 - **Five ships out at most.** Parts change that.
-- **Torpedoes** leave straight out from their bay when the turn ends, run so many spaces a turn, and hit the first thing in their way, yours too. Where and when each arrives stands on the board. While a ship of yours lies right before a bay, its torpedo or gun waits.
-- **Guns** are few and heavy. One lies loaded in its bay until she fires. Fire costs an order and sets off every loaded gun, each at the first foe that comes past its bay within four spaces. A side with three loaded guns counts double. After it no bay opens for a turn: nothing goes out, nothing comes in.
+- **Torpedoes** leave straight out from their bay when the turn ends, run so many spaces a turn, and hit the first thing in their way, yours too. Where and when each arrives stands on the board. Whoever lies right before a bay, yours or theirs, keeps a torpedo or a mine in it, and a ship of yours keeps a gun from firing: so torpedoes are for what is further off, and guns for what lies beside her.
+- **Guns** are few and heavy. One lies loaded in its bay until she fires. Fire costs an order and sets off every loaded gun, each at the first foe that comes past its bay within four spaces. A side with three loaded guns counts double. A bay that has fired is shut for a turn. (First all six were: a turn with five cards and three orders had nothing to do in it.)
 
 Several ways to win come out of this, and no card names one: the swarm, a few great escorts, torpedoes that all arrive in one turn, the ram, the full side.
 
