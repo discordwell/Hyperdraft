@@ -1,11 +1,11 @@
 // A room's bonus on the pages (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; mechanics/cage/steps.ts). The fight
-// page says the room's step in one line as it starts, and again when it is done (as asked, 2026-12-23; met-lines.tsx), its
+// page says the room's step in one line as it starts, and again when it is done (as asked, 2026-12-23; bonus-said.ts), its
 // name with what the cage pays; the reward page draws a step that costs the room's
 // prize money as an offer of its own. Regression: the cage judged no step and offered none, and an offer the cage made on
 // the reward page, with no drawing of its own, stood as a plain button reading "MECH".
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/bonus.test.tsx
 
-import { createElement } from "react";
+import { createElement, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
@@ -15,6 +15,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { encounterState, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -23,7 +24,8 @@ import { stepLine, stepSays } from "../../mechanics/cage/words.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import client from "../index.tsx";
-import { bonusOf } from "../met-lines.tsx";
+import { bonusLine, useBonusSaid } from "../bonus-said.ts";
+import { CAPTION_H, captionHolds } from "../phone/fight.tsx";
 import { payRows, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
@@ -73,13 +75,15 @@ const modelOf = (s: GameState): Model => {
 
 const stepIn = (key: string) => turnOf(game, fight(key))!.cage.step;
 
+/** The lines said over a page's stage, by the captions' room. */
+const captioned = (markup: string): string => (/data-region="captions"[\s\S]*?<\/div>/.exec(markup)?.[0] ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+
 describe("a room's bonus on the fight page", () => {
-  it.each([["a desk", undefined], ["a phone", "phone"]] as const)("is said in one line as the fight starts, what it asks and what it pays, on %s", (_, form) => {
+  it.each([["a desk", undefined], ["a phone", "phone"]] as const)("is said in the captions' room as the fight starts, what it asks and what it pays, on %s", (_, form) => {
     const step = stepIn("tenant")!;
     expect(step).toMatchObject({ name: "Stay for tea", now: "open" });
     const markup = page(fight("tenant"), form === undefined ? undefined : { w: 844, h: 390 }, form);
-    // A long one in two rows: what it asks, and what it pays.
-    expect(/data-met-line="bonus"[^>]*>(?:<[^>]*>)*([^<]+)/.exec(markup)?.[1]).toBe(html(`Bonus: ${stepSays(step)}`).replace(". It pays", ".\nIt pays"));
+    expect(captioned(markup)).toContain(html(`Bonus: ${stepSays(step)}`));
     // It stands by no sign of its own beside him.
     expect(markup).not.toContain("data-step=");
   });
@@ -92,17 +96,46 @@ describe("a room's bonus on the fight page", () => {
     expect(payRows(pays).map((r) => r.title)).not.toContain("Bonus: Stay for tea");
   });
 
-  it("is said once more when it is done, and no more once it is missed", () => {
+  // As asked, 2026-12-23: in every fight, for it is no lesson; until his next card; and once more when it is done.
+  it("stands until his next card, comes once more when it is done, and is said again in the next fight", async () => {
     const step = stepIn("tenant")!;
-    const says = (now: typeof step.now, paid = false) => bonusOf({ ...step, now }, paid).map((l) => [l.key, l.text]);
-    expect(says("kept")).toEqual([["bonus-done", `Bonus: done. It pays ${step.pays} when the fight is won.`]]);
-    expect(says("open", true)).toEqual([["bonus-done", `Bonus: done. It pays ${step.pays}.`]]);
-    expect(says("lost")).toEqual([]);
+    type Now = { readonly fight: string; readonly now: typeof step.now; readonly paid: boolean; readonly cards: string | null };
+    let set: (next: Partial<Now>) => void = () => {};
+    function Lines() {
+      const [at, change] = useState<Now>({ fight: "one", now: "open", paid: false, cards: null });
+      set = (next) => change((was) => ({ ...was, ...next }));
+      return useBonusSaid(at.fight, { ...step, now: at.now }, at.paid, at.cards).map((x) => createElement("p", { key: x.text, title: x.text }));
+    }
+    const on = await mounted(createElement(Lines));
+    const then = async (next: Partial<Now>) => { await on.after(() => set(next)); return on.of("p").map((p) => p["title"]); };
+    const asks = `Bonus: ${stepSays(step)}`, kept = `Bonus: done. It pays ${step.pays} when the fight is won.`, done = `Bonus: done. It pays ${step.pays}.`;
+    expect(await then({})).toEqual([]);
+    expect(await then({ cards: "1:a,b" })).toEqual([asks]);
+    expect(await then({ cards: "1:b" })).toEqual([]);
+    // Not when the card is taken back.
+    expect(await then({ cards: "1:a,b" })).toEqual([]);
+    expect(await then({ cards: "2:c", now: "kept" })).toEqual([kept]);
+    expect(await then({ cards: "2:" })).toEqual([]);
+    expect(await then({ fight: "two", cards: "1:a,b", now: "open" })).toEqual([asks]);
+    expect(await then({ paid: true })).toEqual([done]);
+    expect(await then({ fight: "three", paid: false, now: "lost" })).toEqual([]);
   });
 
-  it("is not said in a room that has none", () => {
+  it("is not said in a room that has none, nor where it is taken for the prize money on the page after", () => {
     expect(stepIn("lockers")).toBeUndefined();
-    expect(page(fight("lockers"))).not.toContain('data-met-line="bonus');
+    expect(stepIn("showers")).toMatchObject({ now: "open", instead: true });
+    for (const key of ["lockers", "showers"]) for (const form of [undefined, "phone"] as const) expect(captioned(page(fight(key), form === undefined ? undefined : { w: 844, h: 390 }, form)), key).not.toContain("Bonus");
+  });
+
+  it("holds in a phone's captions' room in every room that has one, at 11 px at the least", () => {
+    const steps = Object.keys(game.content.cases).flatMap((id) => { const step = stepIn(id.replace("beast_", "")); return step === undefined || step.instead ? [] : [step]; });
+    expect(steps).toHaveLength(26);
+    for (const size of [{ w: 667, h: 331 }, { w: 844, h: 390 }]) {
+      const b = boxFor(size, "phone");
+      if (!b.ok) throw new Error("no box");
+      const room = { w: b.box.size.w - 32, h: CAPTION_H - 4 };
+      for (const step of steps) expect(captionHolds(room, bonusLine(step, false)!.text), `${size.w}: ${step.name}`).not.toBeNull();
+    }
   });
 });
 

@@ -1190,7 +1190,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
 
 /** Where a line under a thing has the middle of its lower edge (met-lines.tsx): at its feet, over its plate; under no thing, in the middle of the stage at that height. */
 export function footOf(l: Pick<FightLayout, "lines" | "stands" | "stage">, uid: number | null): Point | null {
-  const plate = uid === null ? ([...l.lines.values()].sort((a, b) => a.y - b.y)[0] ?? { x: l.stage.x, y: l.stage.y + l.stage.h, w: l.stage.w }) : l.lines.get(uid);
+  const plate = uid === null ? [...l.lines.values()].sort((a, b) => a.y - b.y)[0] : l.lines.get(uid);
   if (plate === undefined) return null;
   return { x: uid === null ? l.stage.x + l.stage.w / 2 : (l.stands.get(thingFigure(uid))?.feet.x ?? plate.x + plate.w / 2), y: plate.y - 4 };
 }

@@ -89,7 +89,7 @@ import { OfferFan, offerTip } from "../offer.tsx";
 import type { Door } from "../door.tsx";
 import { CageBars, Slammed, filled, rising, useRises } from "../door.tsx";
 import type { Tally } from "../pay.tsx";
-import { MetLines, bonusOf, cardsNow, metOf } from "../met-lines.tsx";
+import { MetLines, cardsNow, metOf } from "../met-lines.tsx";
 import { CagePay, CountPay, payRows } from "../pay.tsx";
 import { Leaving, Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
 import type { RoomNow } from "../one-hand.tsx";
@@ -377,7 +377,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           <OfferFan offer={b.cage.offer} preview={b.preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf: b.enemyOf, g: b.played }, on))} />
           {b.cage.pairs !== undefined && !shutting && door !== "there" && <CagePairs cage={b.cage} preview={b.preview} rect={l.cage} things={l.things} />}
           <CagePlate cage={b.cage} box={l.plate} preview={b.preview} />
-          <MetLines key={`${m.shell.session}:${b.enc.case.id}`} lines={[...metOf(b.cage.things), ...bonusOf(b.cage.step, m.told?.won === true && m.won?.bonus === true)]} waits={(shutting || door === "there") && m.told?.won !== true} cards={cardsNow(b.enc.turn, b.enc.hand)} foot={(uid) => footOf(l, uid)} room={l.stage} px={13} />
+          {!shutting && door !== "there" && <MetLines lines={metOf(b.cage.things)} cards={cardsNow(b.enc.turn, b.enc.hand)} foot={(uid) => footOf(l, uid)} room={l.stage} px={13} />}
           {!shutting && door !== "there" && b.barsThen.counted !== undefined && (b.preview === null || b.barsThen.then) && <NewBars n={b.barsThen.bars - b.barsThen.counted.bars} old={b.barsThen.counted.bars} who={b.barsThen.counted.by} faint={b.barsThen.then} cage={l.cage} u={0.8} />}
           {!shutting && door !== "there" && <AtTheDoor things={b.signed} him={atTheDoor(b.cage, m)} does={b.preview?.does ?? sureOf(b.heldPlays)} cage={l.cage} stage={l.stage} u={0.7} />}
           {!shutting && door !== "there" && <WhoGoes things={b.signed} preview={b.preview} cage={l.cage} stage={l.stage} u={0.6} />}
