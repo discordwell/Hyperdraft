@@ -9,7 +9,7 @@ import { exp, max, min, ramp, sin, sqrt } from "./end-kit.ts";
 /** Her course over the water, from far out between the first two beacons round to the left, close by: across and away, as a picture 4.63 to each side sees it. */
 const WAY = [[3.4, -35], [5.6, -21], [5.7, -9.0], [0.62, -6.6]] as const;
 /** How fast she comes, for how long, and in how long her way runs out of her; then she only drifts. */
-const SPEED = 5.2, STEAMS = 4.2, SLOWS = 1.35, DRIFTS = 1.1;
+const SPEED = 5.2, STEAMS = 4.2, SLOWS = 1.35, DRIFTS = 0.2;
 const curve = (u: number, i: 0 | 1): number => { const v = 1 - u; return v * v * v * WAY[0][i] + 3 * v * v * u * WAY[1][i] + 3 * v * u * u * WAY[2][i] + u * u * u * WAY[3][i]; };
 const N = 80, LONG = Array.from({ length: N + 1 }, () => 0);
 for (let i = 1; i <= N; i++) LONG[i] = LONG[i - 1]! + Math.hypot(curve(i / N, 0) - curve((i - 1) / N, 0), curve(i / N, 1) - curve((i - 1) / N, 1));

@@ -36,6 +36,9 @@ const TOWERS = [
   { act: 3, from: { x: 0.06 / 4.63, d: 16 }, to: { x: 0.735, d: 16.5 }, turn: 0.3, size: 1, beam: { at: -1.54, by: 0.11, run: 26, wide: 5, up: 0.12, power: 0.8 }, road: 0.05 },
 ] as const;
 
+/** On a low screen the page's own button lies where the last one's lamp would be. */
+const LOW_X = 0.62;
+
 export function makeEnd(maps: Maps): Elsewhere {
   const root = new THREE.Group(), ferry = makeFerry(), rock = makeRock(maps.clouds, maps.ripples), smoke = makeSmoke(maps.fog), wake = makeWake(maps.clouds, maps.ripples);
   const shores: ReturnType<typeof makeShore>[] = [];
@@ -129,7 +132,7 @@ export function makeEnd(maps: Maps): Elsewhere {
       // The beams go by the page's own clock: as it comes the last one's lie where the fight left them.
       const clock = Number.isFinite(ms) ? ms / 1000 : time;
       TOWERS.forEach((t, i) => {
-        const s = shores[i]!, d = 1 / mix(1 / t.from.d, k / t.to.d, way), x = mix(t.from.x, t.to.x, way) * half, { halo, core, beams } = lights[i]!, lamp = lamps[i]!;
+        const s = shores[i]!, d = 1 / mix(1 / t.from.d, k / t.to.d, way), x = mix(t.from.x, k < 0.9 && i === 2 ? LOW_X : t.to.x, way) * half, { halo, core, beams } = lights[i]!, lamp = lamps[i]!;
         s.root.position.set((x * d) / EYE, 0, EYE - d);
         s.root.scale.setScalar(t.size);
         s.root.rotation.y = t.turn * way;
