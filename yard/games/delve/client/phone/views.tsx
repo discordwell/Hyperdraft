@@ -17,7 +17,7 @@ import { RarityCorner } from "../../../../packages/shell/src/ui/card/rarity.tsx"
 import { useOpenedByPress } from "../../../../packages/shell/src/ui/click.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { Named, namedIn, takeWords } from "../named.tsx";
+import { Named, heldBy, namedIn, takeWords } from "../named.tsx";
 import { whyMore } from "../things.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
@@ -295,7 +295,7 @@ export function PhoneRest(props: Props) {
       )}
       {layer.map !== undefined && (
         <div style={{ position: "absolute", left: on.x + on.w / 2, top: on.y + on.h, transform: "translate(-50%, -100%)", ...SLAB, padding: "6px 10px", ...comes(1) }}>
-          <WaysOn map={layer.map} open={stops} heads={o.heads} />
+          <WaysOn map={layer.map} place={placeOfAct(o.inner.run.act)} open={stops} heads={o.heads} />
         </div>
       )}
       {beside}
@@ -631,17 +631,17 @@ export function phoneChoiceLine(c: EventChoiceView): string | null {
 }
 
 /** One choice of an event on a phone: its label, and what it costs and gives under it as rules words; greyed with why. */
-function PhoneChoice(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly w: number }) {
+function PhoneChoice(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly w: number; readonly held: readonly string[] }) {
   const c = props.c;
   const line = phoneChoiceLine(c);
-  const tip = useTip({ title: c.label, line: line ?? choiceLine(c), ...namedIn(line ?? "") });
+  const tip = useTip({ title: c.label, line: line ?? choiceLine(c), ...namedIn(line ?? "", props.held) });
   return (
     <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }} style={{ flex: "none", width: "100%", minHeight: choiceH({ label: c.label, line }, props.w), padding: `${CHOICE.padY}px ${CHOICE.padX}px`, boxSizing: "border-box", textTransform: "none", letterSpacing: "normal", textAlign: "left", justifyContent: "flex-start" }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 0, textAlign: "left" }}>
         <span style={{ fontSize: CHOICE.label, lineHeight: 1.32 }}>{c.label}</span>
         {line !== null && (
           <span data-words="rules" style={{ fontSize: CHOICE.line, lineHeight: 1.32 }}>
-            <Named text={line} />
+            <Named text={line} held={props.held} />
           </span>
         )}
       </span>
@@ -716,7 +716,7 @@ export function PhoneEvent(props: Props) {
       {room !== null && (
         <div data-region="choices" style={{ ...at(room), display: "flex", flexDirection: "column", gap: 6, overflowY: l.choicesScroll ? "auto" : "visible" }}>
           {ev.choices.map((c) => (
-            <PhoneChoice key={c.payload} c={c} k={keyOf(c.payload)} w={room.w} />
+            <PhoneChoice key={c.payload} c={c} k={keyOf(c.payload)} w={room.w} held={heldBy(o)} />
           ))}
         </div>
       )}

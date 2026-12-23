@@ -41,6 +41,8 @@ import { FROM_HAND } from "../mechanics/types.ts";
 import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
 import { INK } from "./skin.tsx";
 import { BOARD, stoneOn } from "./blocks.ts";
+import { pointAt } from "./skin/pointed.ts";
+import { foeTouched } from "./answers.ts";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
@@ -600,13 +602,23 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
  * A figure's hover: over the picture on the stage, who it is, its health and what it will do (T7 r1 p1 fixer, 2026-12-09,
  * looker-rules 10: Wren, the wolves and the Thaw had no tooltip, though their plates did). It takes no press and no drop.
  */
-function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly quiet?: boolean; readonly page?: string | null }) {
+function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly quiet?: boolean; readonly page?: string | null; /** A foe's, whose edge catches the light, with a tick: its name (answers.ts `foeTouched`). Absent while a card is held, which has its own look. */ readonly answers?: string | undefined }) {
   // A foe's figure opens its page in the wiki (things.tsx `foePage`).
   const tip = useTip(props.words, { focusable: false, page: props.page ?? null });
-  const arrived = useArrived(props.figure);
+  const arrived = useArrived(props.figure), { figure, answers } = props;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!on || answers === undefined) return;
+    pointAt(figure);
+    return () => pointAt(null);
+  }, [on, answers === undefined, figure]);
   if (!arrived) return null;
+  const pointer = {
+    onPointerEnter: (e: PointerEvent<HTMLElement>) => (tip.onPointerEnter(e), setOn(e.pointerType === "mouse")),
+    onPointerLeave: (e: PointerEvent<HTMLElement>) => (tip.onPointerLeave(e), setOn(false)),
+  };
   // `quiet`: its words are read in a column that holds it (a phone's rim), so it takes no press of its own.
-  return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
+  return <span {...tip} {...pointer} data-touched={answers} data-figure-tip={props.figure} role="img" aria-label={props.words.title} aria-hidden={props.quiet === true || undefined} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
 }
 
 /**
@@ -1596,7 +1608,7 @@ export function Fight(props: Props) {
             {phone !== null ? (
               <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={said} rows={rows} page={foePage(e.enemy)} />
             ) : (
-              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} />
+              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />
             )}
             {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} sign={sign} />}
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}

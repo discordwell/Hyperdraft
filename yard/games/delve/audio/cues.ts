@@ -47,7 +47,7 @@ export const SOUNDS = [
   // The night, far off, which nobody asks for (2026-12-23, as asked: "Every 8 to 15 s one far sound: owl, drip, stone")
   "far.owl", "far.drip", "far.stone", "far.knock",
   // The interface
-  "ui.full", "ui.press",
+  "ui.full", "ui.press", "ui.over", "ui.over.big",
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
 
@@ -385,6 +385,9 @@ export function farSound(page: PageKind, at: BedAt, n: number): DelveSound | nul
 /** The presses that are heard by what they do: a card or a keepsake taken, bought or traded, a stop walked to, a Work. */
 const HEARD = /^(takeCard|buy\w*|tradeCard|removeCard|travel|lay|lift|move)\b/;
 
+/** A stop of the map: one that is open, by its way there, or one she may plan to. */
+const STOP = /^(travel:|stop-|plot-)/;
+
 /** What stands on a stall's cart and can be taken: a card by the zone it lies in, a keepsake by its action. */
 const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop" : on.id.startsWith("buyRelic:"));
 
@@ -392,9 +395,10 @@ const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop
  * The sound of the player's own hand on the page (the shell's `GameAudio.touch`; 2026-12-23, as asked: "every sound that is
  * missing or late"): a control pressed is a small stone pushed home, but for one whose press is heard by what it does. A
  * card of the hand is heard under the pointer, taken up, laid back in the hand and refused; one laid on a block is the
- * course's (`row.lay`). A ware the pointer comes to at a stall is lifted off its shelf (client/stall-moves.tsx).
+ * course's (`row.lay`). A ware the pointer comes to at a stall is lifted off its shelf (client/stall-moves.tsx). A foe, a
+ * stop of the map or a block of her row that the pointer comes to ticks (2026-12-23, as asked), a `big` one a little lower.
  */
-export function touchSound(what: Touch, on: Touched): DelveSound | null {
+export function touchSound(what: Touch, on: Touched, big = on.id.startsWith("big:")): DelveSound | null {
   const card = on.kind === "card";
   switch (what) {
     // A button knocks as it goes down (client/blocks.ts), Work too (2026-12-23, as asked: "down 4 px on the press, with a knock").
@@ -404,7 +408,7 @@ export function touchSound(what: Touch, on: Touched): DelveSound | null {
       return null;
     case "over":
       // A card a reward offers comes up under the pointer as one of the hand does; a ware of the stall knocks on its shelf.
-      return isWare(on) ? "stall.lift" : card || /^takeCard\b/.test(on.id) ? "card.over" : null;
+      return isWare(on) ? "stall.lift" : card || /^takeCard\b/.test(on.id) ? "card.over" : on.kind !== "thing" && !STOP.test(on.id) ? null : big ? "ui.over.big" : "ui.over";
     case "lift":
       return card ? "card.lift" : null;
     case "back":
