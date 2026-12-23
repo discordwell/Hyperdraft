@@ -137,17 +137,19 @@ describe("rule 190: a case's find as it closes", () => {
     expect(names(s)).toEqual(["A tallow candle"]);
   });
 
-  it("is refused by a kit of three besides the book, whatever its kind", () => {
+  it("asks which of the four stays behind in a kit of three besides the book", () => {
     const s = act2([piece(BELL, C("trolley")), piece(CHANT, C("press")), piece(CHALK, C("rain"))]);
-    expect(kitEvents(close(s, "tallow"))[0]).toEqual({ e: "pieceRefused", find: CANDLE, case: C("tallow") });
+    expect(kitEvents(close(s, "tallow"))).toEqual([{ e: "gold", delta: 15, after: 15 }]);
     expect(s.state.run.kit).toHaveLength(3);
+    studyAction(s, { t: "leavePiece", kind: "chant" });
+    expect(names(s)).toEqual(["A trolley bell", "Yellow chalk", "A tallow candle"]);
   });
 
-  it("the book is outside the cap: the midpoint's book goes into a full kit, which then still refuses a fourth kind", () => {
+  it("the book is outside the cap: the midpoint's book goes into a full kit, which then still asks at a fourth kind", () => {
     const s = act2([piece(BELL, C("trolley")), piece(CHANT, C("press")), piece(CHALK, C("rain"))]);
     expect(kitEvents(close(s, "reading"))[0]).toEqual({ e: "piece", piece: piece(BOOK, C("reading")), replaced: null });
     expect(names(s)).toEqual(["A trolley bell", "A hymn verse", "Yellow chalk", "The Trust's books"]);
-    expect(kitEvents(close(s, "tallow"))[0]?.e).toBe("pieceRefused");
+    expect(kitEvents(close(s, "tallow")).map((e) => e.e)).toEqual(["gold"]);
   });
 
   it("a case with no find deals nothing, and outside the act that keeps the kit a find is never dealt", () => {
@@ -212,6 +214,7 @@ describe("rule 191: an elite's piece", () => {
     expect(dealFind(kit, find(mkCase("x", { tier: "elite" }), ELITE_BELL))).toEqual({ piece: piece(ELITE_BELL, C("x"), true), replaced: kit[0] });
     const three = [piece(BELL, C("trolley")), piece(CANDLE, C("tallow")), piece(CHALK, "carried")];
     expect(dealFind(three, find(mkCase("w", { tier: "elite" }), ELITE_CHANT))).toEqual({ choose: piece(ELITE_CHANT, C("w"), true) });
+    expect(dealFind(three, find(mkCase("v"), CHANT))).toEqual({ choose: piece(CHANT, C("v")) });
     expect(dealFind(kit, find(mkCase("y"), BELL))).toEqual({ refused: BELL, gold: 15 });
     expect(dealFind(kit, mkCase("z"))).toBeNull();
     expect(JSON.stringify(kit)).toBe(before);
@@ -310,12 +313,12 @@ describe("rule 190 on a lead: its find shown only when its case would give it to
     expect(empty["plain"]).toBeUndefined();
   });
 
-  it("gone the day the kit would no longer take it: a held kind, a full kit; the elite's stays, and says the kit is full; none before the last act", () => {
+  it("gone the day the kit holds its kind, but an elite's; both say when the kit is full; none before the last act", () => {
     const held = board([piece(CANDLE2, C("taper")), piece(BELL, C("trolley"))]);
     expect(held["tallow"]).toBeUndefined();
     expect(held["mirrors"]).toMatchObject({ name: "A service bell" });
     const full = board([piece(BELL, C("trolley")), piece(CHALK, C("rain")), piece(CANDLE2, C("taper"))]);
-    expect(full["split"]).toBeUndefined();
+    expect(full["split"]).toMatchObject({ kind: "chant", full: true });
     expect([held["mirrors"]?.full, full["mirrors"]?.elite, full["mirrors"]?.full]).toEqual([undefined, true, undefined]);
     // A kit of three with none of its kind: it comes, and one stays behind.
     expect(board([piece(CHANT, C("press")), piece(CHALK, C("rain")), piece(CANDLE2, C("taper"))])["mirrors"]?.full).toBe(true);
