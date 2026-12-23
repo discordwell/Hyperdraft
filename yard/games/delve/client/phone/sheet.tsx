@@ -1,6 +1,6 @@
 // A card read on a phone (the YARD kit, delve stage 2, 2026-12-19): the desk shows a card's words in its tooltip and its
-// raised face beside it on a right-click; a phone has no hover and no room beside a card, so a card a finger picks or
-// holds opens its sheet: its face, its words beside it at 13 px, its face one tier up, and the close mark at the top
+// raised face beside it on a right-click; a phone has no hover and no room beside a card, so a card a finger holds opens
+// its sheet: its face, its words beside it at 13 px, its face one tier up, and the close mark at the top
 // right, where a right thumb reaches, the way to its wiki page under it. A tap on the raised face reads its words; a tap on the face reads the card's
 // again; a tap on the sheet's ground or the close mark shuts it.
 

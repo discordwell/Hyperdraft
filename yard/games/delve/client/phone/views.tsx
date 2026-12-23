@@ -65,7 +65,6 @@ import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, Offered
 import type { ForgeTile, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
-import { TAB_GHOST } from "./hand.tsx";
 import { BELT, FRAMED, insideFrame, wholeOf } from "../frame/asked.ts";
 import { Herself, NARROW, hersIn, narrowIn } from "../frame/herself.tsx";
 import { BAR_H, SIDE, TAP } from "./rect.tsx";
@@ -611,6 +610,9 @@ export const OWN_CAPTION = "Only at a stall: no fight gives these.";
  * room, its wares scrolling where they are wider, those traded for first; Wren's pack in the column, a tab a card, each
  * dragged across onto a ware or onto the crusher at the far left; and Leave under it.
  */
+/** The card lifted off a tab of the pack at the stall, drawn over the finger. */
+const LIFTED = { w: 88, h: 123 } as const;
+
 export function PhoneTrader(props: Props) {
   const o = pageObs(props.model);
   const s = o === null ? null : stallOf(o, o.legal);
@@ -636,7 +638,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
   // The card lifted is drawn over the finger, so the ware is seen under it.
-  const overTab = (t: Rect): Rect => ({ x: t.x + t.w / 2 - TAB_GHOST.w / 2, y: t.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h });
+  const overTab = (t: Rect): Rect => ({ x: t.x + t.w / 2 - LIFTED.w / 2, y: t.y - LIFTED.h - 8, w: LIFTED.w, h: LIFTED.h });
   return (
     <PhonePage {...props} region="fence">
       <WaresComeUp />

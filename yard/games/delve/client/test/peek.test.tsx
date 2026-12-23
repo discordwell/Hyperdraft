@@ -26,7 +26,7 @@ import type { Listens } from "../peek.tsx";
 import { IN_THE_WAY, PEEK_GAP, PEEK_LIFT, Peekable, closesOn, inDrawer, nextFace, peekAt } from "../peek.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { HAND_SAYS, heldFor } from "../phone/words.tsx";
+import { heldFor } from "../phone/words.tsx";
 import { PEEK_LINE, courseOf, faceOf, raisesTo } from "../table.tsx";
 import { script } from "./scripted.ts";
 
@@ -649,8 +649,7 @@ describe("a card's words once they are held", () => {
     expect(heldFor("touch", words)).toMatchObject({ line: "Hit 5 or dig 2. Hold it to see it raised.", held: "Hit 5 or dig 2." });
   });
 
-  it("keep a phone's hand card's way to its faces, a tap, and any other words as they are", () => {
-    expect(heldFor("touch", words, HAND_SAYS).held).toBeUndefined();
+  it("keep any other words as they are", () => {
     expect(heldFor("mouse", { title: "Rubble", line: "It is never laid." })).toEqual({ title: "Rubble", line: "It is never laid." });
   });
 });
