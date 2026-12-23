@@ -108,7 +108,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   settle(s)
   return s
 }
-/** The rubble and everybody who is there stay together: the seed turns port and starboard about and moves the whole by a space, and nothing else. */
+/** The rubble and everybody who is there stay together, the captain too: the seed turns port and starboard about and moves the whole by a space, and nothing else. Gives which way about, and by how much. */
 function stand(s, foes, rubble) {
   const m = rnd(s) < 0.5 ? -1 : 1, a = Math.floor(rnd(s) * 3) - 1
   s.rubble = rubble.map(([t, o]) => cell(s, t, o * m + a)).filter(([x, y]) => IN(x, y)).map(([x, y]) => y * W + x)
