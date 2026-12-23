@@ -145,7 +145,7 @@ function scene(v = {}) {
   s += box(40, 122, 270, 14, 7, '#cbc6ba') + box(40, 122, 270 * h / S.max, 14, 7, a < h ? BAD : INK) + box(40, 122, 270 * Math.min(a, h) / S.max, 14, 7, INK)
   s += t(1492, ground(1500) - 10, `${Math.max(0, S.goal - Math.round(p))} to go`, 26, { a: 'end', o: .7 })
   if (v.float) s += v.float
-  if (f.over && !v.live) s += t(W / 2, 60, f.over === 'won' ? 'This gets it past them' : 'This is where they put it down', 40, { c: f.over === 'won' ? GOODC : BAD, w: 700 })
+  if (f.over && !v.live && !S.over) s += t(W / 2, 60, f.over === 'won' ? 'This gets it past them' : 'This is where they put it down', 40, { c: f.over === 'won' ? GOODC : BAD, w: 700 })
   layer.scene.innerHTML = s
 }
 
@@ -167,7 +167,7 @@ function piece(name, x, y, cw, rh, o = {}) {
   let s = box(x + 5, y + 6 + 7, w, h, 12, dark ? '#000' : c.stays ? '#93701f' : SIDE) + box(x + 5, y + 6, w, h, 12, dark ? '#33363e' : IVORY, `stroke="${ring}" stroke-width="${c.stays ? 5 : 2}"`)
   const id = 'c' + Math.random().toString(36).slice(2, 8)
   let faces = ''
-  for (let r = 0; r < rows; r++) c.cells.forEach((cell, i) => { const row = c.both ? r : o.row; faces += cellFace(cell, x + 5 + i * cw, y + 6 + r * rh + (rows > 1 && rh < 80 ? 9 - r * 7 : 0), cw - (i === n - 1 ? 10 : 0), rh - 12, row, o.plus, o.vals?.[c.both ? r : 0]?.[i], dark) })
+  for (let r = 0; r < rows; r++) c.cells.forEach((cell, i) => { const row = c.both ? r : o.row; faces += cellFace(cell, x + 5 + i * cw, y + 6 + r * rh + (rows > 1 && rh < 84 ? 9 - r * 7 : 0), cw - (i === n - 1 ? 10 : 0), rh - 12, row, o.plus, o.vals?.[c.both ? r : 0]?.[i], dark) })
   s += `<clipPath id="${id}">${box(x + 7, y + 8, w - 4, h - 4, 10, '#000')}</clipPath><g clip-path="url(#${id})">${faces}</g>`
   for (let i = 1; i < n; i++) s += `<path d="M${x + i * cw} ${y + 16}v${h - 20}" stroke="${ring}" stroke-width="2" stroke-dasharray="5 6"/>`
   if (c.both) s += `<path d="M${x + 14} ${y + rh}h${w - 18}" stroke="${ring}" stroke-width="2" stroke-dasharray="5 6"/>`
@@ -184,7 +184,7 @@ function text(name, plus = 0) {
   if (k.r) parts.push(`${k.r} strength back on each beat. Hands off.`)
   if (k.b) parts.push('Alone costs him nothing here, and nobody can grab him.')
   if (k.back) parts.push('Whoever acts on that beat falls over: he does not, and loses his own number. Hands off.')
-  if (c.stays) parts.push('Stays on the bar.' + (c.grows === 'step' ? ' +1 whenever both heave on its beat.' : c.grows === 'heard' ? ' +1 whenever somebody hears it.' : c.grows === 'alone' ? ' +1 for each beat he holds it alone.' : ''))
+  if (c.stays) parts.push('Stays on the bar.' + (c.grows === 'step' ? ' +1 whenever both heave on its beat.' : c.grows === 'heard' ? ' +1 whenever somebody hears it.' : c.grows === 'alone' ? ' +1 for each bar in which he holds it alone.' : ''))
   else if (k.h || k.s) parts.push('Both on the same beat: double.')
   return parts
 }
@@ -295,7 +295,7 @@ function menuView() {
   } else {
     const won = S.over === 'won', y = H / 2 - 150
     s += box(464, y, 800, 300, 26, '#efece4') + t(864, y + 86, won ? (S.pos >= S.goal ? 'Past this floor' : 'They let it pass') : 'It stays here', 54, { w: 700, c: won ? GOODC : BAD }) + t(864, y + 140, won ? `${S.turn + 1} bars, ${S.health} strength left` : `${S.goal - S.pos} stairs short`, 28, { o: .7 })
-    s += btn(504, y + 190, 350, 'Same again', 'again') + btn(874, y + 190, 350, won && fight !== 'boss' ? 'Next fight' : 'New seed', won && fight !== 'boss' ? 'next' : 'seed')
+    s += btn(504, y + 190, 350, 'Same again', 'again') + btn(874, y + 190, 350, won && fight !== 'boss' ? 'Next fight' : 'New seed', won && fight !== 'boss' ? 'next' : 'seed') + btn(724, y + 316, 280, 'Choose', 'menu')
   }
   layer.menu.innerHTML = s
 }
@@ -415,7 +415,7 @@ function endTurn() {
   playing = { fast: false, b: 0 }
   let b = 0, u = 0, last = performance.now(), pos = before.pos, health = before.health, will = before.people.map((q) => q.will), rang = -1
   const frame = (now) => {
-    const e = beats[b]; u += Math.min(130, now - last) / (playing.fast ? 130 : 640); last = now
+    const e = beats[b]; u += Math.min(300, now - last) / (playing.fast ? 130 : 640); last = now
     if (rang !== b) {
       rang = b; playing.b = e.b; barView(e.b)
       if (e.up) note(e.step ? [130.8, 196, 261.6, 329.6, 392] : [130.8, 196], .9, .09); else if (e.b >= 0) note([[196, 220, 246.9, 261.6][b]], .25, .06)
