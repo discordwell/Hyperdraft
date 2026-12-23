@@ -42,6 +42,8 @@ export type Running = {
   readonly began: number;
   /** When each blow lands: those landed, then the one the replay is due to land next. */
   readonly contacts: number[];
+  /** When the replay is to land each of them; empty where it has not said. */
+  readonly due: readonly number[];
   landed: number;
   /** How she stood as it began. */
   readonly was: Body;
@@ -125,8 +127,8 @@ export class Actor {
     return a+(a-b)*.32;
   }
 
-  /** A card acts: its beat, at `t`; its first blow lands at `blow`, or none does. */
-  begin(name: string, plan: Plan, t: number, blow: number | null) {
+  /** A card acts: its beat, at `t`; its first blow lands at `blow`, or none does. `due`: when the replay lands each of them. */
+  begin(name: string, plan: Plan, t: number, blow: number | null, due: readonly number[] = []) {
     const g = this.ground, c = g.cell;
     const sets = plan.sets === true, move = moveOf(name, plan.digs > 0, sets);
     const first = plan.on[0] ?? null;
@@ -137,7 +139,7 @@ export class Actor {
     const there = near ? contact : Math.max(t+30, contact-Math.min(70, (contact-t)*.26));
     const foe = first === null ? null : g.foe(first);
     this.played.push({
-      name, plan, move, began: t, contacts: [contact], landed: 0, was, ways: [{ t0: t, t1: there, from, to: goal }], mark, left: null, cleared: null,
+      name, plan, move, began: t, contacts: [contact], due, landed: 0, was, ways: [{ t0: t, t1: there, from, to: goal }], mark, left: null, cleared: null,
       to: foe === null ? null : { across: (foe.near-g.home)/g.tall, up: 0, tall: foe.tall/g.tall },
       seed: ++this.count,
     });
@@ -150,7 +152,7 @@ export class Actor {
     const move = { ...moveOf("delve_pick"), pieces: [] }, { home } = this.ground;
     this.played.push({
       name: "comes", plan: { spot: null, lead: 0, on: [], blows: [], digs: 0, metal: null, nth: 1, stood: false, then: null }, move,
-      began: t, contacts: [t-TAIL], landed: 0, was: REST, ways: [{ t0: t, t1: t+ms, from, to: home }], mark: home, left: "home", cleared: null, to: null, seed: ++this.count,
+      began: t, contacts: [t-TAIL], due: [], landed: 0, was: REST, ways: [{ t0: t, t1: t+ms, from, to: home }], mark: home, left: "home", cleared: null, to: null, seed: ++this.count,
     });
   }
 

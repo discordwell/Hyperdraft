@@ -29,7 +29,7 @@ import { noteSpent } from "./zones.ts";
 export function answerOf(es: EncSim, e: EnemyState): Answer | null {
   if (e.intent === null || e.justIn) return null;
   const a = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty).answer;
-  if (a === undefined || (e.intent.hesitate && !("does" in a && a.does !== undefined))) return null;
+  if (a === undefined || (e.intent.hesitate && !("does" in a && a.does !== undefined && a.does.once !== true))) return null;
   return "gold" in a ? { ...a, gold: a.gold + a.more * (es.enc.paidOff?.[e.uid] ?? 0) } : a;
 }
 

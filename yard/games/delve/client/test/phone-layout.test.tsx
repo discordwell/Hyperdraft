@@ -12,10 +12,10 @@ import { game } from "../../content/index.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { cardText, tierName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { GUARD_LINE, HERO } from "../shape.tsx";
+import { HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
 import { PARTNERS } from "../../content/seeds.ts";
-import { traderLine } from "../stall.tsx";
+import { STALL_WHYS } from "./stall-whys.ts";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
@@ -44,7 +44,7 @@ const NAMES = [...new Set(CARDS.map((c) => c.name))].sort((a, b) => b.length - a
 
 /**
  * The longest words a raised card's sheet says, at any tier: what a laid card's words say (table.tsx `faceOf`), the
- * row's raise first, the ore dug so far at its longest, Guard's line, and the peek's line (which the phone says in its
+ * row's raise first, the ore dug so far at its longest, and the peek's line (which the phone says in its
  * own words, no longer than the desk's).
  */
 const LONGEST = (() => {
@@ -55,9 +55,8 @@ const LONGEST = (() => {
       const t = cardText(played, c, tier);
       if (t === null) continue;
       const data = cardData(played, c.id);
-      const guard = data !== null && data.ops.some((op) => op.op === "guard") ? ` ${GUARD_LINE}` : "";
       const dug = data !== null && (data.wall?.healthPer?.count === "oreDug" || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) ? " So far you have dug 999 ore beyond the seam's own in this fight." : "";
-      const text = `This Work raises it to ${tierName(top)}. ${t}${dug}${guard} ${PEEK_LINE}`;
+      const text = `This Work raises it to ${tierName(top)}. ${t}${dug} ${PEEK_LINE}`;
       if (text.length > worst.text.length) worst = { name: c.name, text };
     }
   return worst;
@@ -339,6 +338,22 @@ describe("the pages on a phone", () => {
           }
   });
 
+  // Regression (a fresh player, 2026-12-23, on the desk): the forge stood at another height after each fight, by what the
+  // fight gave, and a press where it had been did nothing.
+  it("stands the forge and dig on in one place after every fight, whatever it gave", () => {
+    for (const s of SIZES) {
+      const places = [0, 1, 3, 4, 5].flatMap((gains) =>
+        [{ cards: 3, relics: 0 }, { cards: 0, relics: 1 }].map((offer) => {
+          const r = phoneRewardLayout(s, { kind: "fight", ...offer, gains, digOn: true, next: false, skip: true, tiles: 10, leftover: 0, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+          const rect = (name: string) => r.parts.find((p) => p.name === name)?.r;
+          return JSON.stringify([rect("forge")?.y, rect("dig on")?.y, rect("skip")?.y]);
+        }),
+      );
+      // A phone too short for all of them gives a second row of gains the room of the forge.
+      expect(new Set(places.filter((p) => !p.startsWith("[null"))).size, `${at(s)}: ${places.join(" ")}`).toBe(1);
+    }
+  });
+
   // 2026-12-22 (docs/yard/BRIEF.md 5.95): the first morning lays out three pairs, six cards where the opening held three.
   it("keeps the first morning's three pairs whole and unscrolled on every phone, each card a finger's size and wide enough to read", () => {
     for (const s of SIZES)
@@ -362,9 +377,9 @@ describe("the pages on a phone", () => {
   });
 
   it("keeps the trader whole, her wares at the read face's least, a finger's press each", () => {
-    // Four cards to trade for, her own two and three keepsakes; the pack beside them, from one card to a long run's; her
-    // line over her cards as each state says it, and a way on more than Leave. An old visit's stall holds three or five.
-    const lines = [traderLine(true, true, true), traderLine(false, true, true), traderLine(false, false, true), null].map((l) => l ?? "");
+    // Four cards to trade for, her own two and three keepsakes; the pack beside them, from one card to a long run's; why
+    // a card trades for nothing over them, as each case says it, and a way on more than Leave. An old visit's stall holds three or five.
+    const lines = ["", ...STALL_WHYS];
     for (const s of SIZES)
       for (const line of lines)
         for (const [first, own] of [[4, 2], [5, 2], [3, 0]] as const)
@@ -418,7 +433,7 @@ describe("an event on a phone (delve-merge)", () => {
     for (const s of SIZES)
       for (const ev of EVENTS.filter((e) => e.dig === undefined))
         for (const [chose, gave] of [[false], [true], [true, "keepsake"], [true, "card"], [true, "marks"]] as const) {
-          const page = phoneEventLayout(s, { host: ev.host !== undefined, choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, ...(gave === undefined ? {} : { gave }), text: ev.opening.text, leftover: 1 });
+          const page = phoneEventLayout(s, { choices: ev.choices.map((c) => ({ label: c.label, line: c.label === "Walk on" ? null : LONG })), chose, ...(gave === undefined ? {} : { gave }), text: ev.opening ?? "", leftover: 1 });
           keep(page, `${ev.id}${chose ? ", chosen" : ""}${gave === undefined ? "" : `, ${gave} given`}`);
           // What it gave has room to be read: a keepsake's picture and three lines of its words, a card over half the desk's.
           if (gave !== undefined) expect(page.parts.find((p) => p.name === "gave")?.r.h ?? 0, `${gave} at ${at(s)}`).toBeGreaterThanOrEqual({ keepsake: 84, card: 110, marks: TAP }[gave]);

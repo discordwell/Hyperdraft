@@ -50,11 +50,11 @@ const outlined = (body: string, k: number) => body.replace('stroke-width="5"',`s
 type Stand = { flip?: boolean, angle?: number }
 /** Whether the lids of one are down: all the way, or half. */
 export type Lid = 'shut' | 'half'
-/** A lid over each eye of a drawing that is in sight, of the skin round it. */
-export const lids = (eyes: ReturnType<ReturnType<typeof profile>['eyes']>, lid: Lid) => eyes.map(({ x, y, r, color, belly }) => {
+/** A lid over each eye of a drawing that is in sight, a little darker than the skin round it: with a light of its own on it, Maren's was a nose over a smile. */
+export const lids = (eyes: ReturnType<ReturnType<typeof profile>['eyes']>, lid: Lid) => eyes.map(({ x, y, r, color }) => {
   const k = round((lid === 'half' ? 11.5 : 12.6)*r)/10, q = (n: number) => round(10*n*k)/10
   return at(round(x),round(y),lid === 'half' ? path(`M${-k} ${q(.1)}C${q(-.9)} ${q(-1.2)} ${q(.9)} ${q(-1.2)} ${k} ${q(.1)}Q0 ${q(-.16)} ${-k} ${q(.1)}Z`,darker(color),line(),1.2)
-    : path(ring(0,0,k),coat(color,belly)) + stroke(`M${-k} ${q(.2)}Q0 ${q(1.1)} ${k} ${q(.2)}`,line(),Math.max(2.4,q(.2))))
+    : path(ring(0,0,k),darker(color)) + stroke(`M${-k} ${q(.2)}Q0 ${q(1.1)} ${k} ${q(.2)}`,line(),Math.max(2.4,q(.2))))
 }).join('')
 const darker = (c: string) => '#' + [1,3,5].map(i => round(.9*parseInt(c.slice(i,i+2),16)).toString(16).padStart(2,'0')).join('')
 /** One of the cast as it stands in a picture: who, how it is held, where its drawing is put and at what size; `edge`: the depth whose outline it has, where that is not its own. */

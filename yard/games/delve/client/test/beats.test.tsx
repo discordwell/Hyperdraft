@@ -17,7 +17,8 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
-import { ROLLS_INTO } from "../foe-looks.ts";
+import { FELLED, ROLLS_INTO, WREN_FALLS, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "../foe-looks.ts";
+import { bodyOf } from "../blow-sounds.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
 import { HERO, HERO_OUT, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
@@ -29,6 +30,7 @@ const STATUSES = statusTableOf(game);
 /** The contract's fold (shape.tsx `DelveView`): a row event sets the row, a course fire counts, the rest folds into the pack's view. */
 function fold(v: DelveView, e: DelveEvent): DelveView {
   if (e.e === "row") return { ...v, row: e.row };
+  if (e.e === "walk" || e.e === "left") return v;
   if (e.e === "mech" && e.by === COURSE && e.ev === "fired") return { ...v, fired: v.fired + 1 };
   return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES) };
 }
@@ -45,8 +47,14 @@ const beatsOf = <K extends Beat["beat"]>(c: LaidCue<Shape>, kind: K): Extract<Be
 const eventOf = (c: LaidCue<Shape>): DelveEvent | null => (c.cue.t === "event" ? c.cue.event : null);
 const inBlock = (c: LaidCue<Shape>, kind: string): boolean => c.cue.t !== "panel" && c.cue.within.some((b) => b.block === kind);
 
-/** The beats of the cue for `event` in a log made by hand. */
+/** What is seen of a cue: its beats without the sounds, which have tests of their own ("what a fight's beats are heard as"). */
+const seen = (beats: readonly Beat[]): readonly Beat[] => beats.filter((b) => b.beat !== "sound");
+/** What is seen of the cue for `event` in a log made by hand. */
 function beatsAt(log: Log<DelveEvent>, event: DelveEvent, view: DelveView, obs: Observation | null): readonly Beat[] {
+  return seen(allAt(log, event, view, obs));
+}
+const heardAt = (log: Log<DelveEvent>, event: DelveEvent, view: DelveView): readonly string[] => allAt(log, event, view, null).flatMap((b) => (b.beat === "sound" ? [b.sound] : []));
+function allAt(log: Log<DelveEvent>, event: DelveEvent, view: DelveView, obs: Observation | null): readonly Beat[] {
   const cue = cuesOf(log).find((c): c is Extract<Cue<DelveEvent>, { readonly t: "event" }> => c.t === "event" && c.event === event);
   if (cue === undefined) throw new Error("no cue for the event");
   return cues.beats(cue, { view, obs: obs === null ? null : obsOf(obs) });
@@ -67,7 +75,7 @@ type Work = { readonly from: DelveView; readonly shown: Log<DelveEvent>; readonl
  */
 const FIGHT_SEED: Readonly<Record<string, number>> = { "": 2734, lode: 137948 };
 
-function fight(extra: readonly KindKey[] = []): (names: readonly string[]) => Work {
+function fight(extra: readonly KindKey[] = [], health?: number): (names: readonly string[]) => Work {
   const tier = game.content.tuning.starterTier ?? 0;
   const deck = extra.length === 0 ? {} : { deck: [...game.content.starterDeck, ...extra.map(kindId)].map((card) => ({ card, upgraded: false, tier })) };
   const at = FIGHT_SEED[extra.join("+")];
@@ -75,7 +83,8 @@ function fight(extra: readonly KindKey[] = []): (names: readonly string[]) => Wo
   const fresh: GameState = newRun(game, { seed: seed(at), difficulty: "regular", profile: NEW_PROFILE, ...deck });
   const g = gameForRun(game, fresh.run);
   // The run's first choice left (LN122): its first fight is the cold open.
-  let s: GameState = intoFirstFight(g, fresh);
+  const entered: GameState = intoFirstFight(g, fresh);
+  let s: GameState = health === undefined ? entered : { ...entered, run: { ...entered.run, hp: health } };
   return (names) => {
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("the fight is over");
@@ -98,6 +107,9 @@ function fight(extra: readonly KindKey[] = []): (names: readonly string[]) => Wo
 /** The first Work of a new run of the starter on Wolves at the Fold. */
 const firstWork = (names: readonly string[]): Work => fight()(names);
 
+/** The cues of a laid Work at which Wren goes down for good. */
+const wrenFallsIn = (laid: readonly LaidCue<Shape>[]) => laid.filter((c) => beatsOf(c, "own").some((b) => b.move === WREN_FALLS));
+
 /** The course's moments of a laid Work in order: a fire by its card and block (`fired 7@0`), any other by its name. */
 function courseMoments(laid: readonly LaidCue<Shape>[]): { readonly name: string; readonly c: LaidCue<Shape> }[] {
   return laid.flatMap((c) => {
@@ -114,6 +126,30 @@ describe("delve's cue table", () => {
     const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 };
     expect(beatsAt([rowBlock(lay)], lay, view, null)).toEqual([{ beat: "card", uid: 7, from: "hand", to: "block:2" }]);
     expect(beatsAt([rowBlock(lift)], lift, view, null)).toEqual([{ beat: "card", uid: 7, from: "block:2", to: "hand" }]);
+  });
+
+  // Regression (a film of a lost run, 2026-12-23): the blow that took her last health threw her as any blow does, she got up
+  // from it, walked home and stood there with no health until the page came.
+  it.each(["light", "lively"] as const)("throws her down with the blow that takes her last health, and turns the page after a beat of quiet (motion %s)", (level) => {
+    const w = fight([], 1)(["Brace", "Pick"]);
+    expect(w.after.screen).toMatchObject({ view: "over", result: "lost" });
+    const laid = layOut(w.from, w.shown, w.after, level), falls = wrenFallsIn(laid);
+    expect(falls).toHaveLength(1);
+    expect(falls[0]!.beats).toContainEqual(expect.objectContaining({ beat: "hit", who: HERO }));
+    const turns = laid.find((c) => c.at >= falls[0]!.at && beatsOf(c, "cut").length > 0)!;
+    expect(turns.at - falls[0]!.at).toBeGreaterThanOrEqual(1500);
+    expect(turns.at - falls[0]!.at).toBeLessThanOrEqual(2600);
+    // Her plate says so as the blow lands.
+    expect(laid.filter((c) => { const e = eventOf(c); return e?.e === "hp" && e.unit.unit === "player" && e.after === 0; }).map((c) => c.at)).toEqual([falls[0]!.at]);
+    // Her fall is the last thing heard before it.
+    const after = laid.filter((c) => c.at > falls[0]!.at && c.at < turns.at).flatMap((c) => beatsOf(c, "sound"));
+    expect(after).toEqual([]);
+  });
+
+  it("throws her down for no blow she lives through, and with motion off for none", () => {
+    const w = firstWork(["Brace", "Pick"]), lost = fight([], 1)(["Brace", "Pick"]);
+    expect(wrenFallsIn(layOut(w.from, w.shown, w.after))).toEqual([]);
+    expect(wrenFallsIn(layOut(lost.from, lost.shown, lost.after, "off"))).toEqual([]);
   });
 
   // The client template set an attack on its hit's own cue, so the stage struck at once and never wound up (the motion
@@ -216,7 +252,9 @@ describe("delve's cue table", () => {
     const hit = laid.find((c) => beatsOf(c, "hit").some((b) => b.who === HERO))!;
     expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, blocked: true }]);
     const gives = laid.find((c) => (eventOf(c) as { ev?: string } | null)?.ev === "walled")!;
-    expect([rolls.at + rolls.dur <= hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
+    expect([rolls.at + rolls.dur <= hit.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true]);
+    // Seen in the strips of a Work, 2026-12-23: it cracked 314 ms after the blow it was cracked by.
+    expect(gives.at).toBe(hit.at);
   });
 
   // The template's `blocked` (amount 0 and Guard absorbing some) could never hold, so a hit the walls or Guard took whole
@@ -227,8 +265,8 @@ describe("delve's cue table", () => {
     const guarded: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 8, attack: true, absorbed: 3 };
     const both: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 8, attack: true, absorbed: 3, taken: 5 };
     expect(beatsAt([endTurn(walled)], walled, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 8, blocked: true, by: null }]);
-    expect(beatsAt([endTurn(guarded)], guarded, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 5, blocked: false, by: null }]);
-    expect(beatsAt([endTurn(both)], both, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 8, blocked: true, by: null }]);
+    expect(beatsAt([endTurn(guarded)], guarded, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 5, blocked: false, by: null, held: 3 }]);
+    expect(beatsAt([endTurn(both)], both, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 8, blocked: true, by: null, held: 3 }]);
   });
 
   // A foe the step fells is gone from the newest observation, so the template's lookup gave a boss a man's fall, and the
@@ -254,8 +292,8 @@ describe("delve's cue table", () => {
     const last: DelveEvent = { e: "defeated", enemy: 2 as never, how: "killed" };
     const log = [endTurn(first, last)];
     const reward = { run: {}, screen: { view: "reward", choice: { choice: "card", options: [], take: null } }, legal: [] } as unknown as Observation;
-    expect(beatsAt(log, last, view, reward)).toEqual([{ beat: "defeat", who: foeFigure(2), how: "fall", weight: "medium" }]);
-    expect(beatsAt(log, first, view, reward)).toEqual([{ beat: "defeat", who: foeFigure(1), how: "fall", weight: "medium" }]);
+    expect(beatsAt(log, last, view, reward).filter((b) => b.beat !== "own" || b.ms > 0)).toEqual([{ beat: "defeat", who: foeFigure(2), how: "fall", weight: "medium" }]);
+    expect(beatsAt(log, first, view, reward).filter((b) => b.beat !== "own" || b.ms > 0)).toEqual([{ beat: "defeat", who: foeFigure(1), how: "fall", weight: "medium" }]);
   });
 
   it("flies a used-up card from its block to the exhausted pile, and leaves one that stands as the built thing", () => {
@@ -296,6 +334,31 @@ describe("delve's cue table", () => {
     expect(beatsAt([endTurn(beside, hitOn(1))], beside, view, null).find((b) => b.beat === "attack")).toMatchObject({ who: HERO, at: [foeFigure(1)], swing: "throw" });
   });
 
+  // 2026-12-23, as asked: "Each a step higher and 1 dB louder; the last deep, with dust off all blocks". Every block was struck at one pitch.
+  it("strikes each block of a row higher and a decibel louder than the one before, and the last one deep, with dust", () => {
+    const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 };
+    const on = (block: number, ev = "fired"): DelveEvent => ({ e: "mech", by: COURSE, ev, n: 0, about: { card: 9 as never, block } });
+    const all = (...work: DelveEvent[]) => work.map((e) => allAt([endTurn(...work)], e, view, null));
+    const struck = (beats: readonly Beat[]) => beats.flatMap((b) => (b.beat === "sound" && b.sound === "fire.wood" ? [{ rate: b.rate ?? 1, gain: b.gain ?? 0 }] : []));
+    const dusty = (beats: readonly Beat[]) => beats.some((b) => b.beat === "own" && b.move === ROW_LANDS), deep = (beats: readonly Beat[]) => beats.some((b) => b.beat === "sound" && b.sound === "blow.deep");
+
+    // Four walls and two Picks.
+    const six = all(...[0, 1, 2, 3, 4, 5].map((n) => on(n))), rates = six.map((b) => struck(b)[0]!.rate);
+    expect(six.map((b) => struck(b)[0]!.gain)).toEqual([0, 1, 2, 3, 4, 5]);
+    for (let n = 1; n < 5; n++) expect(rates[n]).toBeGreaterThan(rates[n - 1]!);
+    expect(rates[5]).toBeLessThan(1);
+    expect([six.map(deep), six.map(dusty)]).toEqual([[false, false, false, false, false, true], [false, false, false, false, false, true]]);
+
+    // One block is struck as ever, twice over too, and a thing beside the course is no part of the row.
+    for (const work of [[on(3)], [on(3), on(3)], [on(-1), on(3)]]) for (const b of all(...work)) expect([struck(b), deep(b), dusty(b)]).toEqual([[{ rate: 1, gain: 0 }], false, false]);
+    // A block that fires again stays on its step, and what a card does after the Work is the last of it.
+    expect(all(on(0), on(1), on(1), on(2), on(0, "acted")).map((b) => struck(b)[0]!.gain)).toEqual([0, 1, 1, 2, 2]);
+    expect(all(on(0), on(1), on(0, "acted")).map(deep)).toEqual([false, false, true]);
+    // Past the eighth it climbs no more.
+    const ten = all(...Array.from({ length: 11 }, (_, n) => on(n))).map((b) => struck(b)[0]!);
+    expect([ten[8], ten[9]]).toEqual([ten[7], ten[7]]);
+  });
+
   // T7 r5 fixer, 2026-12-09 (looker-first-timer F4): Pail of Daylight struck each of three wolves, and Wren walked to
   // each in turn: onto the front wolf's body, then between the first and second, then to the third.
   it("sweeps a fire that strikes more than one foe from where Wren stands, and walks to a fire's one foe", () => {
@@ -323,6 +386,94 @@ describe("delve's cue table", () => {
     // A pick's blow on the same foe is still walked in to.
     const pick = mech("fired");
     expect(beatsAt([endTurn(pick, hit)], pick, view, null).find((b) => b.beat === "attack")).toMatchObject({ swing: "raise" });
+  });
+
+  // Seen in the strips of a kill, 2026-12-23: the wolf stood up again from the blow that felled it, and 440 ms after that
+  // blow, as its fall was told, it lay there from one frame to the next.
+  it("throws a foe down as the blow that fells it lands, and hears it meet the ground once", () => {
+    const foe = { uid: 1, hp: 4, block: 0, statuses: {} }, view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [foe] } }, row: [], fired: 0 } as unknown as DelveView;
+    const hit: DelveEvent = { e: "hit", target: { unit: "enemy", uid: 1 as never }, amount: 5, attack: true, absorbed: 0 }, fell = { e: "defeated", enemy: 1, how: "killed" } as unknown as DelveEvent;
+    const down = { beat: "own", move: FELLED, who: foeFigure(1), ms: 0 }, falls = { beat: "defeat", who: foeFigure(1), how: "fall", weight: "medium" };
+    const killed = [endTurn(mech("fired"), hit, fell)], sounds = (event: DelveEvent, log: Log<DelveEvent>) => heardAt(log, event, view).filter((s) => s === "foe.fall").length;
+    expect(beatsAt(killed, hit, view, null)).toContainEqual(down);
+    expect(beatsAt(killed, fell, view, null)).toEqual([falls]);
+    // The shell lays a fall with the blow it is from, on a stage that runs it longer for that (stage/timeline.ts `withItsBlow`): this one has fallen by then, and falls once.
+    const laid = layoutReplay<Shape>(view, { shown: killed, panels: [] }, { engine: { fold: (v) => v }, cues, obs: null, timing: { level: "light", reach: () => 0, going: (_who, _how, kill) => (kill === null ? 500 : 900) } }, "normal").cues;
+    expect(laid.filter((c) => beatsOf(c, "defeat").length > 0).map(eventOf)).toEqual([fell]);
+    expect([sounds(hit, killed), sounds(fell, killed)]).toEqual([1, 0]);
+    // One whom no blow of hers fells goes down as its fall is told, and one that stands does not.
+    const alone = [endTurn(mech("fired"), fell)];
+    expect(beatsAt(alone, fell, view, null)).toEqual([falls, down]);
+    expect(sounds(fell, alone)).toBe(1);
+    expect(beatsAt([endTurn(mech("fired"), hit)], hit, view, null)).not.toContainEqual(down);
+  });
+
+  // 2026-12-23, found in The King's fight: his Cracks took 748 of him at once, and then the last of him, and nothing was seen or heard of either.
+  it("opens a foe's Cracks as its turn starts: one number for all they take, heard, then its health, then its blow or its fall", () => {
+    const foes = [{ uid: 1, hp: 30, block: 5, statuses: {} }], view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: foes } }, row: [], fired: 0 } as unknown as DelveView, who = foeFigure(1);
+    const took = (delta: number): DelveEvent => ({ e: "hp", unit: { unit: "enemy", uid: 1 as never }, delta, after: 30 + delta, cause: "bleeding" });
+    const guard: DelveEvent = { e: "block", unit: { unit: "enemy", uid: 1 as never }, delta: -5, after: 0 }, first = took(-9), second = took(-6);
+    const strikes: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 7, attack: true, absorbed: 0 }, fell = { e: "defeated", enemy: 1, how: "killed" } as unknown as DelveEvent;
+    const act = (...children: DelveEvent[]): Log<DelveEvent> => [{ block: "enemyTurn", label: "", children: [{ block: "enemyAct", label: "", children }] }];
+    const cuesIn = (log: Log<DelveEvent>, level: MotionLevel) => {
+      const laid = layoutReplay<Shape>(view, { shown: log, panels: [] }, { engine: { fold: (v) => v }, cues, obs: null, timing: { level, reach: () => 0 } }, "normal").cues;
+      return { at: (e: DelveEvent) => laid.find((c) => eventOf(c) === e)!, opens: laid.find((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct")! };
+    };
+    const alive = cuesIn(act(guard, first, second, strikes), "light"), gapes = gapesAfter(15);
+    expect(seen(alive.opens.beats)).toEqual([{ beat: "turn", who }, expect.objectContaining({ beat: "own", move: CRACKS_OPEN, who, n: 15 }), { beat: "hit", who, amount: 15, blocked: false, by: null, after: gapes }]);
+    expect(alive.opens.beats).toContainEqual(expect.objectContaining({ beat: "sound", sound: "course.broke", after: gapes }));
+    // Its health falls once the number is out, and it winds up only then.
+    expect(alive.at(first).at).toBeGreaterThan(alive.opens.at + gapes);
+    expect(beatsOf(alive.at(first), "attack")).toEqual([expect.objectContaining({ who, at: [HERO], hits: 1 })]);
+    expect(seen(alive.at(second).beats)).toEqual([]);
+    expect(alive.at(strikes).at).toBeGreaterThan(alive.at(first).at);
+    // One that falls to them goes down with the last of its health, and strikes nobody.
+    const dead = cuesIn(act(first, fell), "light");
+    expect(dead.at(first).beats).toContainEqual({ beat: "own", move: FELLED, who, ms: 0 });
+    expect([...dead.opens.beats, ...dead.at(first).beats].some((b) => b.beat === "attack")).toBe(false);
+    expect(seen(dead.at(fell).beats)).toEqual([{ beat: "defeat", who, how: "fall", weight: "medium" }]);
+    // With motion off the number stands to be read, and nothing runs.
+    expect(seen(cuesIn(act(first, strikes), "off").opens.beats)).toEqual([{ beat: "turn", who }, { beat: "hit", who, amount: 9, blocked: false, by: null }]);
+  });
+
+  // Regression, 2026-12-23: each man who fled as The King fell dropped what he carried, and at each The King was heard to call.
+  it("has nobody act for what a man drops as he flees from The King's fall", () => {
+    const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView;
+    const gone = (enemy: number, how: string) => ({ e: "defeated", enemy, how }) as unknown as DelveEvent;
+    const drops = { e: "mech", by: COURSE, ev: "sign", n: 1, told: "The block Hall Miner carried is yours again next turn.", about: { foe: 1, own: { kind: "gives", foe: 1, on: { foe: 1 } } } } as unknown as DelveEvent;
+    const log: Log<DelveEvent> = [{ block: "enemyTurn", label: "", children: [{ block: "enemyAct", label: "The King", children: [gone(3, "killed"), gone(1, "fled"), drops] }] }];
+    const laid = layoutReplay<Shape>(view, { shown: log, panels: [] }, { engine: { fold: (v) => v }, cues, obs: null, timing: { level: "lively", reach: () => 0 } }, "normal").cues;
+    expect(laid.find((c) => eventOf(c) === drops)!.beats.filter((b) => b.beat === "attack" || b.beat === "own")).toEqual([]);
+  });
+
+  // 2026-12-23, as asked: "It opens, he stands in it, his name, then his words. That is his entrance, and no slide."
+  it("brings The King in by his own gate, and the fight's first stamp waits until he stands; a press goes on to that", () => {
+    const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView, who = foeFigure(3);
+    const comes = { e: "arrived", enemy: 3, def: "delve_stowe", name: "The King", hp: 980, cast: null, from: null } as unknown as DelveEvent, stamp: DelveEvent = { e: "status", unit: { unit: "enemy", uid: 3 as never }, status: "rise" as never, delta: 1, after: 1 };
+    const log: Log<DelveEvent> = [{ block: "encounterStart", label: "", children: [comes, stamp] }];
+    const at = (level: MotionLevel) => {
+      const laid = layoutReplay<Shape>(view, { shown: log, panels: [] }, { engine: { fold: (v) => v }, cues, obs: null, timing: { level, reach: () => 0 } }, "normal").cues;
+      return (e: DelveEvent) => laid.find((c) => eventOf(c) === e)!;
+    };
+    expect(seen(at("light")(comes).beats)).toEqual([{ beat: "arrive", who, from: "right", by: { pose: KING_COMES, ms: COMES.ms } }, { beat: "own", move: KING_COMES, who, ms: 0 }, { beat: "hold", ms: COMES.ms, press: "ends" }]);
+    expect(at("light")(stamp).at - at("light")(comes).at).toBeGreaterThanOrEqual(COMES.home);
+    expect(seen(at("off")(comes).beats)).toEqual([{ beat: "arrive", who, from: "right" }]);
+  });
+
+  // 2026-12-23, as asked: "whoever comes at a notch comes AT the notch: the crack in the bar is heard as it is passed, and the one it calls is seen to answer it".
+  it("breaks a notch of The King's bar aloud as his health falls past it, and has the man who will step for it look up then", () => {
+    const he = { uid: 3, enemy: "delve_stowe", hp: 500, maxHp: 980, block: 0, statuses: {} }, view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [{ uid: 1, hp: 9, block: 0, statuses: {} }, he] } }, row: [], fired: 0 } as unknown as DelveView;
+    const before = { inner: { screen: { view: "encounter", enemies: [he] }, run: { tuning: null, deck: [] } }, row: [], foes: [] } as unknown as DelveObs;
+    const lost = (delta: number, cause: "damage" | "bleeding"): DelveEvent => ({ e: "hp", unit: { unit: "enemy", uid: 3 as never }, delta, after: 500 + delta, cause });
+    const steps = { e: "mech", by: COURSE, ev: "sign", n: 1, told: "Hall Miner steps onto block 4.", about: { own: { kind: "steps", foe: 1, on: { block: 3 } } } } as unknown as DelveEvent;
+    const beats = (e: DelveEvent, log: Log<DelveEvent>) => cues.beats(cuesOf(log).find((c) => c.t === "event" && c.event === e)!, { view, obs: null, before, level: "light" } as never);
+    const notch = (b: readonly Beat[]) => b.flatMap((x) => (x.beat === "sound" ? [x.sound] : [])).filter((s) => s === "course.broke" || s === "row.lift");
+    const past = lost(-20, "damage"), short = lost(-5, "damage");
+    expect(notch(beats(past, [endTurn(past)]))).toEqual(["course.broke", "row.lift"]);
+    expect(notch(beats(short, [endTurn(short)]))).toEqual([]);
+    const bite = lost(-20, "bleeding"), answered = beats(bite, [{ block: "enemyTurn", label: "", children: [{ block: "enemyAct", label: "The King", children: [bite, steps] }] }]);
+    expect(notch(answered)).toEqual(["course.broke", "row.lift"]);
+    expect(answered).toContainEqual({ beat: "own", move: KING_NOTCH, who: foeFigure(1), ms: 0 });
   });
 
   // 2026-12-22: a Watch throws his spear as he falls, and that act has begun under the blow that felled him.
@@ -364,11 +515,11 @@ describe("delve's cue table", () => {
     expect(m1.map((m) => m.name)).toEqual([`fired ${lamp!.uid}@0`, `fired ${lode!.uid}@1`, "loosed", "rang", `fired ${pick!.uid}@2`, "beside"]);
     const [, , loosed, rang, , beside] = m1;
     // The ore shaken loose holds on Struck Lode's moment, and its ring, that ore falling, holds nothing more.
-    expect(loosed!.c.beats).toEqual([{ beat: "hold", ms: expect.any(Number) }]);
+    expect(seen(loosed!.c.beats)).toEqual([{ beat: "hold", ms: expect.any(Number) }]);
     expect(loosed!.c.dur).toBeGreaterThan(0);
-    expect(rang!.c.beats).toEqual([]);
+    expect(seen(rang!.c.beats)).toEqual([]);
     // After the Work the Lampstone flies from its block to beside the course; Struck Lode stands and never flies.
-    expect(beside!.c.beats).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
+    expect(seen(beside!.c.beats)).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
     const flights = one.flatMap((c) => beatsOf(c, "card"));
     expect(flights.filter((b) => b.uid === lamp!.uid)).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
     expect(flights.filter((b) => b.uid === lode!.uid)).toEqual([]);
@@ -382,7 +533,7 @@ describe("delve's cue table", () => {
     const [lit, first] = m2;
     // Its moment is Wren's lifting it (BRIEF 5.99, 2026-12-22).
     const [held] = beatsOf(lit!.c, "hold");
-    expect(lit!.c.beats).toEqual([expect.objectContaining({ beat: "pose", who: HERO, pose: "delve_lamp" }), held]);
+    expect(seen(lit!.c.beats)).toEqual([expect.objectContaining({ beat: "pose", who: HERO, pose: "delve_lamp" }), held]);
     expect(held!.ms).toBeGreaterThan(0);
     expect(first!.c.at).toBeGreaterThanOrEqual(lit!.c.at + held!.ms);
   });
@@ -419,5 +570,51 @@ describe("delve's cue table", () => {
       });
     }
     expect(attacks).toBeGreaterThan(0);
+  });
+});
+
+// 2026-12-23, as asked: "A blow has a WIND-UP, a CONTACT and a CONSEQUENCE, in picture and in sound".
+describe("what a fight's beats are heard as", () => {
+  const FIGHTS = [firstWork(["Drystone Wall", "Pick"]), firstWork(["Lampstone", "Pick"])];
+  const laid = FIGHTS.flatMap((w) => [layOut(w.from, w.shown, w.after)]);
+  const sounds = (c: LaidCue<Shape>) => beatsOf(c, "sound").map((b) => ({ sound: b.sound, at: c.at + (b.after ?? 0) }));
+
+  // Regression (found in the sheet of a Work's sounds, 2026-12-23): an event that takes no time starts with the cue
+  // before it, so a wall was heard set down as she set out for its block, 270 ms before she was there.
+  it("hears a thing built as it is set down, not as she sets out to build it", () => {
+    const cuesOfIt = laid.flatMap((l) => l.filter((c) => eventOf(c)?.e === "mech" && (eventOf(c) as { ev: string }).ev === "built").map((c) => ({ c, fire: l.findLast((f) => f.at <= c.at && planOf(f.beats[0] ?? { beat: "hold", ms: 0 }) !== null)! })));
+    expect(cuesOfIt.length).toBeGreaterThan(0);
+    for (const { c, fire } of cuesOfIt) expect(sounds(c)).toEqual([{ sound: "course.built", at: fire.at + planOf(fire.beats[0]!)!.lead }]);
+  });
+
+  it("hears each foe wind up before its blow, and every blow that lands as it lands", () => {
+    const blows = laid.flatMap((l) => l.flatMap((c) => beatsOf(c, "attack").filter((b) => b.who !== HERO && b.hits > 0).map((b) => ({ c, b, lands: l.find((x) => x.seq > c.seq && beatsOf(x, "hit").length > 0)! }))));
+    expect(blows.length).toBeGreaterThan(0);
+    for (const { c, b, lands } of blows) {
+      const wind = sounds(c).find((s) => s.sound.startsWith("wind."));
+      expect(wind, b.who).toBeDefined();
+      expect(wind!.at).toBeLessThan(lands.at);
+    }
+    for (const c of laid.flat()) if (beatsOf(c, "hit").length > 0) expect(sounds(c)[0]?.at).toBe(c.at);
+  });
+
+  it("knows what every foe of the pack is made of", () => {
+    expect(Object.keys(game.content.enemies).filter((id) => bodyOf(id) === null)).toEqual([]);
+  });
+
+  it("hears a laid card as it lands on its block, not as it leaves the hand", () => {
+    const lay: RowEvent = { e: "row", row: [{ uid: 7, at: 2 }], card: 7, from: ZONE.hand, to: ZONE.block(2) };
+    const cue = layOut({ inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [], fired: 0 }, [rowBlock(lay)], FIGHTS[0]!.after).find((c) => eventOf(c) === lay)!;
+    const [flight] = cue.beats, heard = sounds(cue).filter((s) => s.sound === "row.lay").map((s) => s.at - cue.at);
+    expect(flight).toMatchObject({ beat: "card", uid: 7 });
+    expect(heard).toHaveLength(1);
+    // The shell flies a card 200 ms (stage/timing.ts), and a sound within 80 ms of its contact is heard with it.
+    expect(heard[0]).toBeGreaterThanOrEqual(120);
+    expect(heard[0]).toBeLessThanOrEqual(200);
+  });
+
+  it("winds nobody up with motion off", () => {
+    const w = FIGHTS[0]!;
+    expect(layOut(w.from, w.shown, w.after, "off").flatMap(sounds).filter((s) => /^(wind|swing)\./.test(s.sound))).toEqual([]);
   });
 });

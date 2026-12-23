@@ -4,7 +4,7 @@ import type { ActionDef } from "../../../packages/core/src/index.ts";
 import { actionText } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
-import { act3FoeId } from "../content/act3/foes.ts";
+import { KING, act3FoeId } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
 import { MENDS_SAID } from "../mechanics/course/foes/stowe.ts";
 
@@ -32,7 +32,8 @@ export function turnsOf(enemy: string): OwnPart[] {
       place: "moves",
       lines: [
         MENDS_SAID,
-        "From turn 2 on the first hit of each move comes up through the block his staff has cracked, past your walls and your Guard. It does not if something of yours stands there.",
+        `From turn 2 on the first hit of each move comes up through the block his staff has cracked, past your walls and your Guard. What stands there holds off ${KING.held} of it, a wall as much as it has health if that is more.`,
+        `That hit gains ${KING.deeper[0]} each turn after turn 2, and ${KING.deeper[1]} on Hard. The numbers below are without it.`,
         ...opener.map((id, i) => `Turn ${i + 1}, ${said(id)}`),
         `From turn ${opener.length + 1} on, these ${then.order.length} in order, round and round:`,
         ...then.order.map(said),

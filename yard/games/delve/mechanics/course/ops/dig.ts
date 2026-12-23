@@ -26,12 +26,13 @@
 // list has it (content/pool/skeleton.ts ROAD_POOL); with the lode's term at the leaf (`lodeTerm`) the same player lays it
 // beside a Burst of the Vein in 19 of 30.
 
+import type { RelicId } from "../../../../../packages/core/src/index.ts";
 import type { About, CourseCardData, CourseOp, CourseState, CourseTuning, Tier, WorkRules } from "../../types.ts";
 import { placeIndex } from "../../types.ts";
 import { works } from "./counts.ts";
 import type { Family, FireCtx } from "./family.ts";
 import { is } from "./family.ts";
-import { atPoint } from "../keepsakes.ts";
+import { atPoint, keepsakeId } from "../keepsakes.ts";
 import { digAt, reachesSeam, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 
 // ---- the ore's books, as the counts read them ---------------------------------------------------------------------
@@ -149,14 +150,14 @@ function take(x: FireCtx, got: number, along: boolean): void {
  * seam's, and so beyond the seam's own, whose falling is the card's ring. Regression (2026-12-22, LN563): a Muffle quieted
  * it, so Muffle beside Shake Loose dug ore for as long as a slow foe let them. Ore shaken loose is no dig: it is heard.
  */
-export function shakeLoose(x: FireCtx, n: number): void {
+export function shakeLoose(x: FireCtx, n: number, by?: RelicId): void {
   if (n <= 0) return;
   x.c.loose += n;
   x.c.beyond = oreBeyondOf(x.c) + n;
   x.w.ore += n;
   const about = x.b < 0 ? { card: x.s.uid } : { card: x.s.uid, block: x.b };
   if (x.r.t.lodeHeard) {
-    x.port.emit("loosed", n, about);
+    x.port.emit("loosed", n, by === undefined ? about : { ...about, relic: by });
     x.port.emit("rang", 1, about);
   } else x.port.emit("quiet", n, about);
 }
@@ -173,7 +174,7 @@ export function dig(x: FireCtx): void {
   const held = heldBy(x.r);
   const got = Math.min(digsOf(x.s.card, x.s.data, held) * digAt(x.r.t, x.tier) + digMore(x), x.c.seam.ore);
   take(x, got, x.b >= 0 && x.w.faceAt[x.b] === true);
-  shakeLoose(x, atPoint("dig", { c: x.c, n: got, card: x.s.card, data: x.s.data, block: x.b, held }));
+  shakeLoose(x, atPoint("dig", { c: x.c, n: got, card: x.s.card, data: x.s.data, block: x.b, held }), keepsakeId("strap") as RelicId);
 }
 
 // ---- the leaf's sizes of the player, not rules --------------------------------------------------------------------

@@ -375,13 +375,35 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
   );
 }
 
-/** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says. */
 /** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
 export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
   return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
 }
 
-export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined }) {
+/** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says; in its parts where the game's cards have them (`CardSlots.sides`). */
+export function RulesText(props: RulesProps) {
+  const sides = useStore().skin.card?.sides;
+  const now = sides?.(props.text) ?? null;
+  if (now === null) return <SaidRules {...props} />;
+  const before = props.was === undefined ? null : (sides?.(props.was) ?? null);
+  return (
+    <>
+      {now.map((s, i) => (
+        <div key={i} data-side={i}>
+          <span data-side-name="">
+            <PlainRules {...props} text={s.name} />
+          </span>
+          <span style={{ fontSize: 0 }}>{s.mark}</span>
+          <SaidRules {...props} text={s.text} was={before === null ? props.was : before[i]?.text} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+type RulesProps = { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined };
+
+function SaidRules(props: RulesProps) {
   const { was, ...rest } = props;
   // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn. A number and the word
   // after it stay on one line, as they do unmarked (keywords.ts `wordParts`), and so does a run of glyphs marked in part.
@@ -577,7 +599,8 @@ const PICTURE_WORDS = 12;
  *      (`GLYPH_WINDOW`), and where the game asks for its words first (CardProps.wordsFirst), on down to none;
  *   3. under a `least`, the words smaller by a size at a time down to `PICTURE_WORDS`, each with such a window;
  *   4. the same sizes again, with a window under half that still shows a picture;
- *   5. the picture goes: the words at that size, with a strip of the window or none;
+ *   5. the picture goes: the words at that size, with a strip of the window or none, and where the game asks for its words
+ *      first, a size at a time down to `PICTURE_WORDS` so;
  *   6. under a `least`, the words at the smallest of `sizes`, as if it had not been asked;
  *   7. the words at each of `under`, with as much of the window as they leave.
  * Where nothing holds them (`fits` false) they are drawn at the smallest, with the most window that leaves them their
@@ -604,7 +627,7 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
     ...(wordsFirst ? steps.slice(half.length).map((art) => [kept, art] as const) : []),
     ...smaller.flatMap((i) => half.map((art) => [i, art] as const)),
     ...[kept, ...smaller].flatMap((i) => pictured.slice(half.length).map((art) => [i, art] as const)),
-    ...steps.slice(pictured.length).map((art) => [kept, art] as const),
+    ...(wordsFirst ? [kept, ...smaller] : [kept]).flatMap((i) => steps.slice(pictured.length).map((art) => [i, art] as const)),
     ...(kept < last ? steps.map((art) => [last, art] as const) : []),
     ...under.flatMap((_, i) => steps.map((art) => [sizes.length + i, art] as const)),
   ];
@@ -768,7 +791,61 @@ function useCardThing(f: CardFace, props: CardProps, rarity: Marked | null) {
   };
 }
 
+/** A card: the shell's face, or the game's own (`CardSlots.whole`) in the same element. */
 export function Card(props: CardProps) {
+  const whole = useStore().skin.card?.whole;
+  if (whole === undefined || props.faceDown === true) return <ShellCard {...props} />;
+  const { face, w, h } = props;
+  const narrow = props.spine === true || props.brief === true;
+  return <OwnCard {...props} drawn={whole({ face, w, h, zone: props.zone ?? null, narrow, inSight: props.inSight ?? w, playable: props.playable !== false, selected: props.selected === true, tips: props.tips === true, says: props.says ?? null, readAt: props.readAt ?? 0, onCut: props.onCut })} />;
+}
+
+function OwnCard(props: CardProps & { readonly drawn: ReactNode }) {
+  const phone = useForm() === "phone";
+  const flying = useFlying(props.face.uid);
+  const thing = useCardThing(props.face, props, phone ? marked(props.face.rarity) : null);
+  return (
+    <CardBox card={props} thing={thing} flying={flying}>
+      {props.drawn}
+    </CardBox>
+  );
+}
+
+/** A card's element, whatever is drawn in it: what the page reads of the card, its explanation, its presses and its flight. */
+function CardBox(props: { readonly card: CardProps; readonly thing: ReturnType<typeof useCardThing>; readonly flying: boolean; readonly names?: "after" | undefined; readonly children: ReactNode }) {
+  const { face: f, w, h, ...card } = props.card;
+  const { ref, on } = props.thing;
+  return (
+    <div
+      className="card"
+      data-card={f.title}
+      data-card-uid={f.uid}
+      data-card-zone={card.zone}
+      data-card-kind={f.kind}
+      data-names={props.names}
+      data-rarity={f.rarity}
+      data-upgraded={f.upgraded ? "true" : undefined}
+      data-tier={f.tier}
+      data-selected={card.selected === true ? "true" : undefined}
+      ref={ref}
+      data-thing={on === null || f.id === undefined ? undefined : `c:${f.id}`}
+      onPointerDown={on === null ? card.onPointerDown : on.onPointerDown}
+      onPointerEnter={on?.onPointerEnter}
+      onPointerLeave={on?.onPointerLeave}
+      onPointerMove={on?.onPointerMove}
+      onPointerUp={on?.onPointerUp}
+      onPointerCancel={on?.onPointerCancel}
+      onClickCapture={on?.onClickCapture}
+      onContextMenu={on?.onContextMenu}
+      onClick={card.onClick}
+      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(card.onPointerDown === undefined ? {} : DRAGGED), ...card.style, ...(props.flying ? { visibility: "hidden" } : {}) }}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+function ShellCard(props: CardProps) {
   const f = props.face;
   const store = useStore();
   const flying = useFlying(f.uid);
@@ -889,30 +966,7 @@ export function Card(props: CardProps) {
   const beside = lay?.at === "beside" ? lay.picture + SPINE_PICTURE.gap : 0;
   const above = lay?.at === "above" ? lay.picture + SPINE_PICTURE.gap : 0;
   return (
-    <div
-      className="card"
-      data-card={f.title}
-      data-card-uid={f.uid}
-      data-card-zone={props.zone}
-      data-card-kind={f.kind}
-      data-names={labels && now.names === "after" ? "after" : undefined}
-      data-rarity={f.rarity}
-      data-upgraded={f.upgraded ? "true" : undefined}
-      data-tier={f.tier}
-      data-selected={props.selected === true ? "true" : undefined}
-      ref={thing.ref}
-      data-thing={thing.on === null || f.id === undefined ? undefined : `c:${f.id}`}
-      onPointerDown={thing.on === null ? props.onPointerDown : thing.on.onPointerDown}
-      onPointerEnter={thing.on?.onPointerEnter}
-      onPointerLeave={thing.on?.onPointerLeave}
-      onPointerMove={thing.on?.onPointerMove}
-      onPointerUp={thing.on?.onPointerUp}
-      onPointerCancel={thing.on?.onPointerCancel}
-      onClickCapture={thing.on?.onClickCapture}
-      onContextMenu={thing.on?.onContextMenu}
-      onClick={props.onClick}
-      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(props.onPointerDown === undefined ? {} : DRAGGED), ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
-    >
+    <CardBox card={props} thing={thing} flying={flying} names={labels && now.names === "after" ? "after" : undefined}>
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
         <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: stroke }} />
         {f.upgraded && <path d={framePath(w - 2 * inset, h - 2 * inset, 1.5, Math.max(1, radius - inset + 1))} transform={`translate(${inset} ${inset})`} style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
@@ -975,6 +1029,6 @@ export function Card(props: CardProps) {
           <Glyph name={f.glyph} size={disc} />
         </span>
       )}
-    </div>
+    </CardBox>
   );
 }

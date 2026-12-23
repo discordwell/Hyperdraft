@@ -413,11 +413,16 @@ function afterSoak(e: LtEvent, parent: Block<LtEvent> | undefined): boolean {
 
 /** When her steam beats as she runs to a stop, ms from the press: quicker and quicker, then she brakes. */
 const STEAM_MS = [90, 270, 410, 530] as const;
-/** She runs to the stop pressed (sheet/Sheet.tsx `RUN`): the switch is thrown, one short whistle, her steam, and Buck's card as it gets to the deck on her way to the first fight. With less motion asked for she is there at once. */
+/**
+ * She runs to the stop pressed (sheet/Sheet.tsx `RUN`): the switch is thrown, one short whistle, her steam, and Buck's card as it gets to the
+ * deck on her way to the first fight. With less motion asked for she is there at once. The switch is the press's own sound: where she sets off
+ * as Buck's card is taken or left, that press has another (touch.ts).
+ */
 function leavesBeats(at: At): readonly Beat[] {
   const gift = at.before != null && at.obs !== null && gaveBy(at.before.inner, at.obs.inner).cards.length > 0 ? [there("card.slide", GOES.flies, at)] : [];
-  if (at.level === "off") return [heard("lever.notch"), ...gift];
-  return [...gift, { beat: "hold", ms: RUN.all, press: "ends" }, heard("lever.notch"), heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
+  const thrown = at.before?.inner.legal.some((l) => l.action.t === "travel") === false ? [] : [heard("lever.notch")];
+  if (at.level === "off") return thrown;
+  return [...gift, { beat: "hold", ms: RUN.all, press: "ends" }, ...thrown, heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
 }
 
 /** Whether the fight this step ends pays on the page that comes: a run's, and not a start's one fight. */
@@ -433,8 +438,12 @@ const paidBeats = (at: At): readonly Beat[] => [
 
 /** Whether a step ends on a page between fights, where what it gave is seen to go into the bar. Not under an act's pictures: they hold the replay, and it has long got there when they are gone. */
 const between = (at: At): boolean => at.obs !== null && at.obs.inner.screen.view !== "encounter" && at.before?.inner.screen.view !== "encounter" && at.obs.seam.length === 0;
+/** Whether the press was heard to do what the step did (touch.ts): it takes a card or a fitting, pays, gives a card up, makes one better. What gets somewhere by it is heard as it does. */
+const byHand = (at: At): boolean => ["reward", "fence", "study"].includes(at.before?.inner.screen.view ?? "");
 /** The sound of a thing that is `ms` on its way to the bar, as it gets there; at once with the motion off. */
 const there = (sound: Sound, ms: number, at: At, how: Omit<SoundAsk, "sound" | "after"> = {}): Beat => heard(sound, { ...how, after: at.level === "off" ? 0 : ms });
+/** The same for a card or a fitting. Where it is there at once, the press that was heard to take it has said so. */
+const lands = (...a: Parameters<typeof there>): readonly Beat[] => (a[2].level === "off" && byHand(a[2]) ? [] : [there(...a)]);
 
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
@@ -448,6 +457,9 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null }];
     case "leaves":
       return leavesBeats(at);
+    // They have stood there since the fight began.
+    case "rides":
+      return [];
   }
   const g = e as GameEvent;
   switch (g.e) {
@@ -467,7 +479,9 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "status", who: whoOf(g.unit), glyph: g.status, delta: g.delta }];
     case "hp":
       // What a won fight heals is seen and heard with the rest of its pay.
-      return g.cause === "heal" && g.delta > 0 && !winsIt(null, at) ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [];
+      if (g.cause !== "heal" || g.delta <= 0 || winsIt(null, at)) return [];
+      // Between fights the press that heals her has a sound of its own (touch.ts), and her health is heard after it, as the bar counts it.
+      return [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }, ...(at.before?.inner.screen.view === "encounter" ? [] : [heard("status.bleed", { after: GOES.comes + GOES.behind, gain: -4 })])];
     case "arrived":
       // One on the line ahead is come up on, from the left; any other comes up from behind. Regression (played, 2026-12-21): the
       // Yard Bull slid in from the right, through the whole train, to his gate in front of it.
@@ -487,15 +501,16 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return paysHere(at) ? [] : [...(g.result === "victory" ? [heard("case.closed")] : []), { beat: "cut" }];
     // What is won, paid or given up between fights is heard as it is seen to get there (going.ts).
     case "gold":
-      return between(at) && g.delta !== 0 ? [g.delta > 0 ? there("scrip.in", GOES.comes, at) : heard("scrip.in", { rate: 0.82, gain: -4 })] : [];
+      if (!between(at) || g.delta === 0) return [];
+      return g.delta > 0 ? [there("scrip.in", GOES.comes, at)] : byHand(at) ? [] : [heard("scrip.in", { rate: 0.82, gain: -4 })];
     case "cardGained":
-      return between(at) ? [there("card.slide", GOES.flies, at)] : [];
+      return between(at) ? lands("card.slide", GOES.flies, at) : [];
     case "relic":
-      return between(at) ? [there("train.couple", GOES.flies, at, { rate: 1.25, gain: -9 })] : [];
+      return between(at) ? lands("train.couple", GOES.flies, at, { rate: 1.25, gain: -9 }) : [];
     case "cardUpgraded":
-      return between(at) ? [heard("lever.notch", { gain: -4 }), there("card.slide", GOES.turns + GOES.flies, at)] : [];
+      return between(at) ? [...(byHand(at) ? [] : [heard("lever.notch", { gain: -4 })]), ...lands("card.slide", GOES.turns + GOES.flies, at)] : [];
     case "cardRemoved":
-      return between(at) ? [heard("card.slide", { rate: 0.8 })] : [];
+      return between(at) && !byHand(at) ? [heard("card.slide", { rate: 0.8 })] : [];
     // The chart opens over the land a fight was won on: at an act's end once its pictures are gone through, which hold the replay.
     case "day":
       return [...(at.before?.inner.screen.view === "reward" && at.obs?.inner.screen.view === "board" ? [heard("chart.open")] : []), { beat: "cut" }];

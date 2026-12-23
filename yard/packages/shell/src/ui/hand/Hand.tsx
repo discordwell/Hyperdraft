@@ -19,6 +19,7 @@ import { DragLayer } from "../DragLayer.tsx";
 import { designPoint, designRect, drags, startDrag } from "../drag.ts";
 import { whereItGoes } from "./words.ts";
 import { at } from "../place.ts";
+import { OVER_FINGER, refusals } from "../refused.ts";
 import type { TipProps, TipWords } from "../Tip.tsx";
 import { TAP_WHOLE, TIP_HOVER_MS, focusQuietly, useTip } from "../Tip.tsx";
 import { readByFinger } from "./finger.ts";
@@ -80,13 +81,8 @@ const LOOK = { w: 224, h: 306 } as const;
 /** How far a picked card stands out of its row. */
 const LIFT = 12;
 const HINT = { w: 260, h: 24 } as const;
-/** How long the page says why a card came back, and the most room the words take. */
-const REFUSED_MS = 2400;
-const REFUSED_W = 340;
 /** The question's line: between the foot of the plates and the number keys' badges on the cards' tops. */
 const ASK_H = 28;
-/** How far over a finger the foot of what is said there stands. */
-const OVER_FINGER = 30;
 /** How far over a card's top the foot of what is said of it stands, clear of its number key's badge. */
 const KEY_UP = 16;
 /** What a row that scrolls leaves over its cards for one that stands out of it. */
@@ -264,6 +260,8 @@ const spotWords = (spot: Spot): ReactNode => (spot.id === spot.name ? null : <sp
 export function Hand(props: HandProps) {
   const { cards, row, spots: stand } = props;
   const store = useStore();
+  /** The game's own face says itself that a card can't be played. */
+  const drawnWhole = store.skin.card?.whole !== undefined;
   const blocked = useSnap().shell.replayKind === "other";
   const phone = useForm() === "phone";
   const input = useInputKind();
@@ -275,8 +273,6 @@ export function Hand(props: HandProps) {
   const [pinned, setPinned] = useState<number | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
   const [more, setMore] = useState<More>({ left: false, right: false });
-  /** Why a card came back from where it was let go, or can't be picked up, said there for a moment. */
-  const [refused, setRefused] = useState<{ readonly why: string; readonly x: number; readonly y: number } | null>(null);
   const upWas = useRef<number | null>(null);
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
   const drag = useSyncExternalStore(drags.subscribe, draggedCard, draggedCard);
@@ -325,10 +321,7 @@ export function Hand(props: HandProps) {
     else focusPlace(null);
   };
   /** Says why nothing came of a card, over a point of the page. */
-  const refuse = (why: string, at: { readonly x: number; readonly y: number }): void => {
-    const o = designRect(root.current);
-    setRefused({ why, x: at.x - o.x, y: at.y - o.y - (inputKind() === "touch" ? OVER_FINGER : 0) });
-  };
+  const refuse = (why: string, at: { readonly x: number; readonly y: number }): void => refusals.say(why, { x: at.x, y: at.y - (inputKind() === "touch" ? OVER_FINGER : 0) });
   const placeEls = (): HTMLElement[] => [...(root.current?.querySelectorAll<HTMLElement>("[data-spot]") ?? [])];
   /** Gives the first of the card's places the focus, or, where one has it, the one that way. */
   const focusPlace = (way: readonly [dx: number, dy: number] | null): boolean => {
@@ -403,8 +396,8 @@ export function Hand(props: HandProps) {
         if (card.answer !== undefined) return true;
         settle(card.uid, pressCard(card, false) ?? (props.up === null ? null : { t: "back" }));
         if (!lifts(card)) {
-          const r = rectOf(card.uid);
-          setRefused({ why: cantSay(card), x: r.x + r.w / 2, y: r.y - KEY_UP });
+          const [r, o] = [rectOf(card.uid), designRect(root.current)];
+          refusals.say(cantSay(card), { x: o.x + r.x + r.w / 2, y: o.y + r.y - KEY_UP });
         }
         return true;
       }
@@ -469,11 +462,10 @@ export function Hand(props: HandProps) {
     return () => window.removeEventListener("pointerdown", off, { capture: true });
   }, [pinned]);
 
+  // A card lifted has its own words where it goes.
   useLayoutEffect(() => {
-    if (refused === null) return;
-    const timer = setTimeout(() => setRefused(null), REFUSED_MS);
-    return () => clearTimeout(timer);
-  }, [refused]);
+    if (dragged) refusals.clear();
+  }, [dragged]);
 
   useLayoutEffect(() => {
     if (toPlaces.current && up !== null && focusPlace(null)) toPlaces.current = false;
@@ -665,7 +657,7 @@ export function Hand(props: HandProps) {
             >
               <CardControl card={c} how={howSaid(c, wanted(c), isUp)} isUp={isUp} looked={looks(s)}>
                 {faceIn(c, s)}
-                {props.draw === undefined && c.over === undefined && c.answer === undefined && !playable(c) && c.face.cost !== null && (
+                {props.draw === undefined && !drawnWhole && c.over === undefined && c.answer === undefined && !playable(c) && c.face.cost !== null && (
                   <OnCard uid={c.uid}>
                     <CantMark narrow={s.narrow} ink={props.cantInk ?? "var(--hot)"} />
                   </OnCard>
@@ -704,11 +696,6 @@ export function Hand(props: HandProps) {
       {hintOver !== null && !ownLook && (
         <div data-where-it-goes="" data-words="prompt" style={{ position: "absolute", left: Math.max(4, Math.min(page.w - HINT.w - 4, hintOver.x + hintOver.w / 2 - HINT.w / 2)), top: hintOver.y - HINT.h - (input === "keys" && lookRect === null ? 16 : 6), width: HINT.w, height: HINT.h, zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
           <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{whereItGoes(input, only)}</span>
-        </div>
-      )}
-      {refused !== null && !dragged && (
-        <div role="status" data-region="refused" style={{ position: "absolute", left: Math.max(4, Math.min(page.w - REFUSED_W - 4, refused.x - REFUSED_W / 2)), top: Math.max(34, refused.y), width: REFUSED_W, transform: "translateY(-100%)", zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
-          <span style={{ padding: "4px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", borderRadius: "var(--radius)", fontSize: 16, lineHeight: "22px", textAlign: "center", textWrap: "balance" }}>{refused.why}</span>
         </div>
       )}
       <DragLayer

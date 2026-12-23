@@ -95,6 +95,8 @@ export function TakeOut(props: {
   /** What it costs, drawn on the button that takes it. */
   readonly price: ReactNode;
   readonly zone: string;
+  /** The card picked as the deck opens, where the way in named one (a card dropped on the page's removal). Absent, or one that stays in: none. */
+  readonly first?: number | null;
   /** Where it starts, under the page's bar. */
   readonly top: number;
   readonly onBack: () => void;
@@ -113,7 +115,7 @@ export function TakeOut(props: {
   const phone = useForm() === "phone";
   const box = useDesignBox();
   const at = phone ? HAND : DESK;
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(props.first ?? null);
   const list = useRef<HTMLDivElement>(null);
   const { onBack } = props;
   const shutBy = useRef(onBack);

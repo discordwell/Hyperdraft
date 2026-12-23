@@ -1,5 +1,5 @@
 // No card gives its picture away to its signs, and no sign is cut, wherever a face is drawn small: her pack at the
-// trader's, Keld's lists, the hand and the course (the coordinator, 2026-12-22, after a fresh player's page at Tansy's in
+// trader's, the bunk's lists, the hand and the course (the coordinator, 2026-12-22, after a fresh player's page at Tansy's in
 // Act 2: Landslide's picture was a grey line and its "all" was cut, and a laid Raise the Fold's was a sliver).
 //
 // The shell fits a face in the browser (Card.tsx `fitText`): the words step down to their least size, then the picture
@@ -17,13 +17,13 @@ import { NAME_INK, NAME_LINE, nameSteps } from "../../../../packages/shell/src/u
 import { rarityCornerRoom } from "../../../../packages/shell/src/ui/card/rarity.tsx";
 import { fightId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import { cardData } from "../../mechanics/course/data.ts";
+import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
-import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
+import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { LAID_TEXT, laidBox, rowFace } from "../course.tsx";
 import type { DelveObs } from "../shape.tsx";
-import { HAND_WIDEST, HAND_WORDS, cellAt, faceLine, fightLayout, handFull, handSlots } from "../table.tsx";
+import { HAND_WIDEST, HAND_WORDS, cellAt, faceLine, fightLayout, handFull, handSlots, signSize } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { SMALL_LAYOUT } from "../views.tsx";
 
@@ -49,9 +49,10 @@ function linesOf(widths: readonly number[], space: number, room: number): number
   return n;
 }
 
-/** The largest size a face's words stand at whole with its picture window uncut, or lower by the shell's first `step`; null where none of the sizes from `least` up holds them. */
-function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string }, size: Size, least: number, step: 0 | 1): number | null {
+/** The largest size a face's words stand at whole with its picture window uncut, or lower by so many of the shell's steps; null where none of the sizes from `least` up holds them. */
+function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }, size: Size, least: number, step: 0 | 1 | 2): number | null {
   const narrow = size.w < 136;
+  const signs = face.signs ?? signSize(face.text);
   const pad = narrow ? 5 : 7;
   const room = size.w - 2 * pad;
   const across = room - 4 - rarityCornerRoom(face.rarity, size.w);
@@ -70,8 +71,8 @@ function wholeAt(face: { readonly title: string; readonly rarity: Rarity; readon
     return glyphs * GLYPH_EM + ems(g.replaceAll(/\{glyph:[^}]+\}/g, ""), LINE_EMS);
   });
   // A sign wider than the face at the least size asked for is fitted as if none had been asked (Card.tsx `fitText`).
-  const from = Math.max(...groups) * least > room ? 0 : least;
-  return TEXT_SIZES.filter((px) => px >= from).find((px) => Math.max(...groups) * px <= room && linesOf(groups.map((g) => g * px), 0.278 * px, room) * LINE_EM * px <= left) ?? null;
+  const from = (Math.max(...groups) * least * signs) / 100 > room ? 0 : least;
+  return TEXT_SIZES.filter((px) => px >= from).map((px) => (px * signs) / 100).find((px) => Math.max(...groups) * px <= room && linesOf(groups.map((g) => g * px), 0.278 * px, room) * LINE_EM * px <= left) ?? null;
 }
 
 const t = courseTuning(game);
@@ -84,7 +85,7 @@ const PRINTED = KEYS.flatMap((k) =>
   TIERS.map((tier) => {
     const def = game.content.cards[kindId(k)]!;
     const data = cardData(game, def.id)!;
-    return { k, tier, title: def.name, rarity: def.rarity, text: faceLine(data, tier, def.type === "junk" ? 1 : data.kind === "spike" ? t.spikeWidth : def.base.cost, t) };
+    return { k, tier, title: def.name, rarity: def.rarity, text: faceLine(data, tier, cardWidth(def, data, t), t) };
   }),
 );
 
@@ -95,10 +96,17 @@ const WINDOWS = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
   return { name: `${w} by ${h}`, l: fightLayout(b.box, [1], 0, 4) };
 });
 
-const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string }[], size: Size, least: number, step: 0 | 1 = 0): string[] => faces.filter((f) => wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
+const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string; readonly signs?: number }[], size: Size, least: number, step: 0 | 1 | 2 = 0): string[] => faces.filter((f) => wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
 
 describe("no card gives its picture away to its signs", () => {
-  it("in her pack, in Keld's lists and wherever else a card is drawn small", () => {
+  // 2026-12-23, off a film: the signs stand half as large again, and a long line's less, so that this still holds.
+  it("which stand half as large again on most cards, and on every card of the first hand", () => {
+    const at = PRINTED.filter((f) => f.tier === 1).map((f) => [f.k, signSize(f.text)] as const);
+    expect(STARTER.map((k) => at.find((x) => x[0] === k)![1])).toEqual(STARTER.map(() => 150));
+    expect(at.filter(([, n]) => n === 150).length, at.filter(([, n]) => n < 150).map((x) => x.join(" ")).join(", ")).toBeGreaterThan(at.length / 2);
+  });
+
+  it("in her pack, in the bunk's lists and wherever else a card is drawn small", () => {
     expect(PRINTED.length).toBeGreaterThan(400);
     expect(lost(PRINTED, SMALL_LAYOUT, 11)).toEqual([]);
   });
@@ -119,14 +127,14 @@ describe("no card gives its picture away to its signs", () => {
       }),
     );
     // At 1024 the course's blocks are 80 px since the den stands past them, and the two cards whose names take two lines
-    // on two blocks lower their picture by a quarter there, as the page drew it (2026-12-23).
+    // on two blocks lower their picture there, to half since their signs are larger (2026-12-23).
     for (const { name, l } of WINDOWS)
-      for (const width of new Set(laid.map((x) => x.width))) expect(lost(laid.filter((x) => x.width === width), laidBox(cellAt(l.course, 1, width)), LAID_TEXT, name.startsWith("1024 ") ? 1 : 0), `${name}, ${width} wide`).toEqual([]);
+      for (const width of new Set(laid.map((x) => x.width))) expect(lost(laid.filter((x) => x.width === width), laidBox(cellAt(l.course, 1, width)), LAID_TEXT, name.startsWith("1024 ") ? 2 : 0), `${name}, ${width} wide`).toEqual([]);
   });
 });
 
 /** The line of `k`, at `tier`, on the course in this row, laid from the hand in the meadow's first fight; and its width. */
-function onCourse(row: readonly (readonly [KindKey, number])[], k: KindKey, tier: number): { readonly text: string; readonly width: number } {
+function onCourse(row: readonly (readonly [KindKey, number])[], k: KindKey, tier: number): { readonly text: string; readonly signs: number; readonly width: number } {
   const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: row.map(([c]) => ({ card: kindId(c), upgraded: true, tier: c === k ? tier : 1 })), relics: [], flags: [], hp: 70 }, 7));
   if (s.screen.screen !== "encounter") throw new Error("no fight");
   for (const e of s.screen.enc.enemies) e.hp = 999;
@@ -134,5 +142,6 @@ function onCourse(row: readonly (readonly [KindKey, number])[], k: KindKey, tier
   const lays = row.map(([c, at]) => ({ c, at, uid: free.splice(free.findIndex((u) => s.run.deck[u as never]?.card === kindId(c)), 1)[0]! }));
   const uid = lays.findLast((x) => x.c === k)!.uid;
   const o = { inner: observe(game, s), row: lays, turn: turnOf(game, s, lays) } as unknown as DelveObs;
-  return { text: rowFace(o, uid)!.face.text, width: o.turn!.widths[uid]! };
+  const { text, pinned } = rowFace(o, uid)!.face;
+  return { text, signs: Number(pinned!.split(" ")[1]), width: o.turn!.widths[uid]! };
 }

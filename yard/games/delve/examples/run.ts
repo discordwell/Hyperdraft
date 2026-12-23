@@ -49,9 +49,9 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
   {
     // course.plain-pay, course.forge; promise 23. A roots-metal Pick digs the meadow's 4 bluesilver ore, and three more
     // fell the wolf it wakes and the Diggers. The Burrow stands on the map to be chosen, so it pays 3 more.
-    // Then, on the reward screen, Keld raises the stone Mattock to bluesilver for 3 of the 7.
+    // Then, on the reward screen, the forge raises the stone Mattock to bluesilver for 3 of the 7.
     id: "forge-raise",
-    title: "After a fight won, Keld raises one card one tier for 3 bluesilver ore, up to bluesilver",
+    title: "After a fight won, the forge raises one card one tier for 3 bluesilver ore, up to bluesilver",
     teaches: [],
     setup: fight(3, [card("PickA", "pick", 4), ...cards("Brace", "brace", 3), card("Mattock", "mattock"), card("Brace4", "brace"), ...cards("Pick", "pick", 3, 1, 4), ...cards("Brace", "brace", 3, 5)], {
       enemies: { DiggerA: 1, DiggerB: 2 },

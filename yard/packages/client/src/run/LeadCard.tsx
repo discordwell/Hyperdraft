@@ -15,10 +15,10 @@
 
 import type { CSSProperties } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
-import type { ActNo, CaseId, Content, EnemyId, FlagId, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, PersonId, Sym } from "@yard/core";
+import type { ActNo, CaseId, Content, FlagId, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
 import { behindLine, joinedLine } from "@yard/core";
 import type { CardWords } from "@yard/content-noir";
-import { cardWords, leadPictures, noirStory, sceneThatTold } from "@yard/content-noir";
+import { WALK_IN, cardWords, leadPictures, nameOf, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { catalogRow, isReal, plateKeyOf } from "../shared/assets/resolve.ts";
@@ -31,8 +31,7 @@ import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, JobStamp, PayCoin } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
-import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
-import { CAST } from "../assets/cast.ts";
+import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { PieceMark } from "../shared/ui/Piece.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useForm } from "../shared/layout/phone.ts";
@@ -445,13 +444,12 @@ export function useCardWords(lead: LeadId): CardWords {
 
 /**
  * Who brought the lead, in the picture's corner (BUILD-WORDS W5): their portrait, or the thing that brought it (Big Sal's
- * calling card, Pour Night's note). W9 sets their name under it the first time a profile meets them.
+ * calling card, Pour Night's note). His name stands under his face.
  */
 function Corner(props: { readonly art: string; readonly lead: LeadId; readonly act: number; readonly content: Content }) {
   const bust = props.art.startsWith("bust/");
   const who = bust ? props.art.slice("bust/".length) : null;
-  const name = who === null ? null : personName(props.content, who);
-  const named = useNamedOnce(who !== null && name !== null && isProperName(name) ? who : null);
+  const name = nameOf(props.content, props.art);
   // A thing's words: its own, or this lead's where the same picture brings other leads with none (Pour Night's note).
   const words = bust ? null : (leadWords(props.art, props.lead) ?? props.art);
   const size = words === null ? undefined : SET_WORDS[words]?.size;
@@ -462,22 +460,9 @@ function Corner(props: { readonly art: string; readonly lead: LeadId; readonly a
         {/* A thing's words, as painted blank and set in code (Sal's card, W11): a card, not a blank paper. */}
         {words !== null && <SetWords picture={words} fit="fill" />}
       </span>
-      {/* Its name under it the first time a profile meets them (W9). */}
-      {named && who !== null && name !== null && <NameLabel who={who} name={name} size={14} />}
+      {who !== null && name !== null && <NameLabel who={who} name={name} size={14} />}
     </span>
   );
-}
-
-/**
- * A face's name as the game gives it (BUILD-WORDS W9): a person's, else an enemy's of the same id (Big Sal, the
- * Peacoat), else the cast name a plate gives that face (Fritz Haller); null for a face the game names nowhere.
- */
-function personName(content: Content, id: string): string | null {
-  const person = content.people[id as PersonId];
-  if (person !== undefined) return person.name;
-  const enemy = content.enemies[id as EnemyId];
-  if (enemy !== undefined) return enemy.name;
-  return Object.entries(CAST).find(([, p]) => p === id)?.[0] ?? null;
 }
 
 export function LeadCard(props: LeadCardProps) {
@@ -511,7 +496,7 @@ export function LeadCard(props: LeadCardProps) {
       className="lead"
       data-lead-id={l.lead}
       data-arrived={props.arrived ? "true" : undefined}
-      data-lifting={props.lifting ? "true" : undefined}
+      data-taken={props.lifting ? "true" : undefined}
       data-must={props.must ? "true" : undefined}
       data-pick={props.pick !== undefined ? "true" : undefined}
       aria-label={`Lead: ${l.title}`}
@@ -534,7 +519,7 @@ export function LeadCard(props: LeadCardProps) {
             )}
             {corner !== null && <Corner art={corner} lead={l.lead} act={act} content={props.content} />}
             <Marks content={props.content} obs={obs} lead={l.lead} />
-            {l.job !== undefined && <JobStamp job={l.job} />}
+            {l.job !== undefined && l.job.id !== WALK_IN && <JobStamp job={l.job} />}
           </span>
           <span className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
             {l.redPencil && <Pencil />}

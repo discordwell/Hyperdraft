@@ -255,12 +255,12 @@ export const foeAt = (s: GameState, i: number, game: Game = fixture) => read(s, 
 
 /**
  * Sets a deck card standing on the course at block `at`, as the Work builds one, for an example's opening position: it
- * leaves its pile for the exhausted pile, where a built card waits while it stands.
+ * leaves its pile for the exhausted pile, where a built card waits while it stands. A Temper has stood the Work that built it.
  */
 export function raise(es: EncSim, c: CourseState, uid: CardUid, at: number, extra: { readonly health?: number; readonly flat?: boolean; readonly n?: number; readonly width?: number } = {}): void {
   const inst = es.run.deck[uid]!;
   toExhausted(es, uid);
-  c.built.push({ uid, card: inst.card, tier: inst.tier, at, width: extra.width ?? 1, health: extra.health ?? 0, flat: extra.flat ?? false, n: extra.n ?? 0 });
+  c.built.push({ uid, card: inst.card, tier: inst.tier, at, width: extra.width ?? 1, health: extra.health ?? 0, flat: extra.flat ?? false, n: extra.n ?? 0, ...(inst.card === kindId("temper") ? { stood: 1 } : {}) });
   c.built.sort((a, b) => a.at - b.at);
 }
 

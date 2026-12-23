@@ -5,7 +5,7 @@
 // its last act folded away instead may tell its examples so too (examples.ts `ExampleStyle.unnamed`).
 
 import type { ActionDef, CaseDef, CaseId, EnemyDef, EnemyId, Game } from "@yard/core";
-import { enemiesOfCase, wordsOf } from "@yard/core";
+import { caseSlots, enemiesOfCase, wordsOf } from "@yard/core";
 import { hiddenAct, spoilerFoe } from "./ask.ts";
 
 /** What is left out: the act, its own foes and fights, and the names no page may say. */
@@ -39,7 +39,7 @@ export function shownGame(game: Game, out: LeftOut): Game {
 export function disguised(game: Game, out: LeftOut, fight: CaseId): Game {
   const c = game.content.cases[fight];
   if (c === undefined || !out.fights.has(fight)) return game;
-  const slots = [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].filter((s) => out.foes.has(s.enemy));
+  const slots = caseSlots(c).filter((s) => out.foes.has(s.enemy));
   const alone = slots.length <= 1 && [...enemiesOfCase(game.content, c)].filter((e) => out.foes.has(e)).length <= 1;
   const name = alone ? "The foe" : "Foe";
   const move = (a: ActionDef): ActionDef => ({ ...a, name: "Its move" });

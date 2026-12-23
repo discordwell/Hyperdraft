@@ -19,7 +19,7 @@ const rainyDayFund: Passives = {
 // offers). As energy (the spikes design) it did little: the hand, not the energy, runs out first (the multiply design).
 const onThePayroll: Passives = { triggers: [{ on: "turnStart", when: null, effect: [draw({ base: 0, per: 1, of: { count: "pairedInHand" } })] }], statics: [] };
 const paired = { count: "pairedInHand" } as const;
-const theFixIsIn: Passives = { triggers: [], statics: [{ mod: "endOfTurnKeep", which: "paired", to: "hand" }] };
+const theFixIsIn: Passives = { triggers: [], statics: [{ mod: "endOfTurnKeep", which: "paired", to: "hand" }, { mod: "roomCarry" }] };
 
 // The doubled pool (plan 2026-12-19, section 4, Fixer): a Habit's own play text (form F5: the Habit is in play first).
 const habit = (cost: number, passives: Passives, effect: Effect = []): HabitFace => ({ ...face(cost, effect), passives });

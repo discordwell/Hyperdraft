@@ -11,7 +11,9 @@ import type { Look, Made, Seen } from "./company.ts";
 import { imageOf, sheetOf } from "./fetched.ts";
 import { onPins } from "./limbs.ts";
 import { PICTURES } from "./pictures.ts";
+import { SOLID } from "./solid.ts";
 import { standIn } from "./outline.ts";
+import { clamp } from "./shape.ts";
 
 const COLS = 18, ROWS = 26;
 /** How much larger than its picture a leaf's figure is drawn; and one that is finished, and whole. */
@@ -20,6 +22,18 @@ const PAD = 0.08;
 const AIMS = { can: [0.98, 0.95, 0.86], over: [0.99, 0.86, 0.36], edge: [0.17, 0.11, 0.075] } as const;
 /** The leaf left bare round everybody, px, at a desk and on a phone: on blue and in the wood alike, what is dark or brown on them is lost otherwise. */
 const SPARED = [2.2, 1] as const;
+/** So much of its health is gone when each place is first struck bare. */
+const SCARS = [0.1, 0.26, 0.42, 0.56, 0.7, 0.84] as const;
+const bared = new Map<string, readonly (readonly [u: number, v: number, r: number])[]>();
+/** Where a picture is scraped, one after another, from its front: whole places of its body (solid.ts), and none at its head. */
+function placesOf(pic: string): readonly (readonly [u: number, v: number, r: number])[] {
+  const had = bared.get(pic), def = PICTURES[pic];
+  if (had !== undefined) return had;
+  const along = def !== undefined && def.w > 1.25 * def.h, all = [...(SOLID[pic] ?? [])].filter(([u, v]) => (along ? u > 0.3 : v > 0.24)).sort((a, b) => a[0] - b[0]);
+  const now = [0, 2, 1, 4, 3, 5].flatMap((i) => (all[i] === undefined ? [] : [all[i]!]));
+  bared.set(pic, now);
+  return now;
+}
 /** Whether a rim of bare leaf is laid under it: the paint that has just come off her has none, or her whole shape would go blank under it (2026-12-23). */
 export const spared = (l: Look): boolean => l.aim === undefined && l.made?.fell === undefined;
 const WHOLE: Made = { done: 1, drawn: 1, hard: [1, 1], would: 0, scraped: 0, lag: [0, 0], cracked: false, numb: false, leaking: false, dice: 0 };
@@ -158,7 +172,7 @@ uniform int uSketch; uniform vec2 uLag; uniform vec4 uTone; uniform vec2 uSize; 
 // Cracked, numb, leaking.
 uniform vec3 uState; uniform float uPale; uniform float uLid;
 // How far she is cooked: her blue goes over to a boiled shell's red.
-uniform float uRed;
+uniform float uRed; uniform float uSunk;
 // How far up her shell is hard, its blue and its gold; over it is what she has put on since. And how far up a card would take it.
 uniform vec3 uHard;
 /** How much of a thing done plate by plate from below is done here, when it has come so far up. */
@@ -172,7 +186,29 @@ float noise(vec2 p) {
   vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y);
 }
-vec4 at(vec2 q) { return q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? vec4(0.0) : texture(uTex, q); }
+// Where a foe has been struck the paint is off it, down to the drawing: each place's middle, shares of the picture, how large it is, in heights of the figure, and its own dice.
+uniform vec4 uScars[6];
+float scarred() {
+  float off = 0.0;
+  for (int i = 0; i < 6; i++) {
+    vec4 s = uScars[i];
+    if (s.z <= 0.0) continue;
+    // A blade's strokes, longer than they are wide, all one way, their ends ragged and here and there a line of paint between them.
+    vec2 d = (vUv - s.xy) * uSize; float a = -0.72 + 0.5 * s.w; vec2 p = vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a)) / s.z;
+    if (abs(p.x) > 1.6 || abs(p.y) > 1.0) continue;
+    float row = floor(p.y * 5.0 + s.w * 7.0), ends = 0.62 + 0.75 * hash(vec2(row, s.w * 31.0)) - 0.5 * p.y * p.y, shift = 0.35 * (hash(vec2(row, s.w * 57.0)) - 0.5);
+    float edge = ends - abs(p.x - shift) + 0.16 * (noise(p * vec2(4.0, 26.0) + s.w * 19.0) - 0.5), between = abs(fract(p.y * 5.0 + s.w * 7.0) - 0.5);
+    float px = fwidth(p.y) * 5.0;
+    off = max(off, smoothstep(0.0, 0.06, edge) * smoothstep(0.0, 0.1, 0.9 - abs(p.y)) * (1.0 - smoothstep(0.47 - px, 0.5, between) * step(px, 0.4)));
+  }
+  return off;
+}
+// The size of the copy is asked for before the branch: texture() behind it reads the smallest copy at the picture's edge,
+// whose mean alpha draws a pale box round every figure.
+vec4 at(vec2 q) {
+  vec2 dx = dFdx(vUv), dy = dFdy(vUv);
+  return q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 ? vec4(0.0) : textureGrad(uTex, q, dx, dy);
+}
 float light(vec4 c) { vec3 v = c.rgb / max(c.a, 0.01); return 0.65 * max(v.r, max(v.g, v.b)) + 0.35 * dot(v, vec3(0.3, 0.59, 0.11)); }
 /** How much of the contour's black there is. */
 float inked(vec4 c) { return c.a * smoothstep(0.27, 0.18, light(c)); }
@@ -229,6 +265,9 @@ float scraped(float k) {
 }
 void main() {
   if (vUp < 0.0 && uTone.w > 0.5) discard;
+  // Its feet are in the sand, which lies against it a little higher here and there.
+  float sand = uSunk <= 0.0 ? -9.0 : uSunk + 0.014 * sin(vBody.x * 23.0) + 0.03 * (noise(vec2(vBody.x * 7.0, 2.0)) - 0.5);
+  if (vBody.y < sand) discard;
   if (uLeaf.w - gl_FragCoord.y - uLeaf.y < uLid * uLeaf.z) discard;
   // The leaf's own colour, once round and thin: a feeler is no wider than this line.
   if (uAim.w < 0.0) {
@@ -306,8 +345,14 @@ void main() {
     }
   }
   full *= mix(1.0, 0.9, uTone.y);
+  if (uScars[0].z > 0.0) {
+    // The drawing under it holds: its contour stays, and thin paint in the grain of the vellum.
+    float off = scarred() * (1.0 - 0.85 * line);
+    full = mix(full, mix(mix(skin, INK, 0.55 * pen(vUv)), full, 0.1), off);
+  }
   vec3 col = mix(draft, full, laid * (1.0 - scraped(uDone.y)));
   col = mix(mix(col, LINE, lag * laid), skin, uPale);
+  col = mix(col, INK, 1.0 - smoothstep(0.006, 0.006 + px, vBody.y - sand));
   a *= uTone.z * mix(1.0, pen(vUv) * trace, gone);
   o = vec4(mix(col, INK, gone) * a, a);
 }`;
@@ -539,6 +584,16 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     gl!.uniform4f(p.u("uTable"), seen.shove.x, seen.shove.y, 0, 0);
     gl!.uniform3f(p.u("uPunch"), seen.shove.cx, seen.shove.cy, seen.shove.near);
   }
+  const scars = new Float32Array(24);
+  /** Where a foe's paint is scraped off, and how large each place is by now. */
+  function scarsOf(l: Look, wide: number): Float32Array {
+    scars.fill(0);
+    if (l.lost !== undefined && l.lost > SCARS[0]) placesOf(l.pic).forEach(([u, v, r], i) => {
+      const grown = clamp((l.lost! - SCARS[i]!) / 0.16);
+      if (grown > 0) scars.set([u, v, Math.min(0.13, r * wide) * (0.6 + 0.5 * grown), ((i * 0.37 + u * 5.3) % 1) + 0.001], i * 4);
+    });
+    return scars;
+  }
   /** What a leaf's figure has besides: how far it is finished, and what has been done to its paint. */
   function made(l: Look, t: number): void {
     const g = gl!, p = kit.figure, def = PICTURES[l.pic] ?? standIn(l.pic), m = l.made ?? WHOLE, wide = (def.tall * def.w) / def.h, way = l.turned === true ? -l.face : l.face;
@@ -564,7 +619,9 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.uniform2f(p.u("uLag"), (m.lag[0] * way) / wide, -m.lag[1] / def.tall);
     g.uniform2f(p.u("uSize"), wide, def.tall);
     g.uniform1f(p.u("uRed"), l.red ?? 0);
+    g.uniform1f(p.u("uSunk"), l.sunk ?? 0);
     g.uniform3f(p.u("uHard"), m.hard[0], m.hard[1], m.would);
+    g.uniform4fv(p.u("uScars[0]"), scarsOf(l, wide));
     g.uniform3f(p.u("uState"), m.cracked ? 1 : 0, m.numb ? 1 : 0, m.leaking ? 1 : 0);
   }
   function mesh(p: Program, l: Look, t: number, pad = BOOK ? PAD : 0): void {

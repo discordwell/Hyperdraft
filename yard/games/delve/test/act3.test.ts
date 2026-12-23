@@ -172,7 +172,7 @@ describe("act three: the kit is a road a player picks (LN54, story 7.4)", () => 
       expect(c.marks).toEqual([PIECE_MARKS[f.gives!]]);
     }
     // No fight on the act's spine gives one, so no road is made to carry a piece.
-    for (const id of [...ACT3_PARTS.coldOpens, ACT3_PARTS.middle, ACT3_PARTS.late, ACT3_PARTS.boss]) expect(game.content.cases[id]!.onClose, id).toEqual([]);
+    for (const id of [...ACT3_PARTS.coldOpens, ...ACT3_PARTS.middles, ACT3_PARTS.late, ACT3_PARTS.boss]) expect(game.content.cases[id]!.onClose, id).toEqual([]);
   });
 
   it("on every map a road reaches the King holding at most one of the four, and on most a road holding two or more", () => {
@@ -203,8 +203,8 @@ describe("act three's foes and fights", () => {
   });
 
   // As asked on 2026-12-22, for these two and for Shell and Eel only: a strong row felled the first and met the second alone.
-  it("a fight of more than one wave brings its second when the room is cleared, but for Stone Hounds by turn two and The Keystone by turn three", () => {
-    const by: Readonly<Record<string, number>> = { "Stone Hounds": 2, "The Keystone": 3 };
+  it("a fight of more than one wave brings its second when the room is cleared, but for Stone Hounds by turn two and Miner, Hound and Mender by turn three", () => {
+    const by: Readonly<Record<string, number>> = { "Stone Hounds": 2, "Miner, Hound and Mender": 3 };
     for (const c of ACT3_CASES) for (const w of c.waves) expect(w.turn, c.name).toBe(by[c.name] ?? null);
   });
 

@@ -93,9 +93,10 @@ describe("each trophy a phone draws names its page", () => {
       const offered = o.screen.view === "reward" ? relicsOffered(o.screen.choice).map((r) => r.relic as string) : [];
       expect(offered.length, id).toBeGreaterThan(0);
       for (const size of PHONE_SIZES) {
-        const rows = tagsOf(drawn(store, size), "data-trophy-of");
-        expect(rows.map((r) => r.v), `${id} ${size.w}x${size.h}`).toEqual(offered);
-        for (const r of rows) expect(r.tag, `${id} ${size.w}x${size.h}`).toContain(`data-thing="r:${r.v}"`);
+        // Each stands in a locker, and what he holds a finger on there is the offer itself, under the row (storeroom.tsx).
+        const rows = tagsOf(drawn(store, size), "data-offer");
+        expect(rows.map((r) => r.v), `${id} ${size.w}x${size.h}`).toEqual(offered.map((r) => `relic/${r}`));
+        for (const [i, r] of rows.entries()) expect(r.tag, `${id} ${size.w}x${size.h}`).toContain(`data-thing="r:${offered[i]}"`);
       }
     }
   });

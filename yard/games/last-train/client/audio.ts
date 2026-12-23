@@ -1,7 +1,8 @@
 /// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
 // Last Train's sound: its own (audio/patches.ts) for the lever, the fire, the train at work, the cows and a Cinder, and
 // the shell's nine for the rest, by its beats, over one track (packages/shell/src/audio/shared.ts; audio/track.ts). The
-// track's files are built, not committed: a checkout that has not built them plays no music.
+// track's files are built, not committed: a checkout that has not built them plays no music. The player's own hand on the
+// page (audio/hand.ts) is heard by touch.ts.
 //
 // A sound that needs to know more than one event does (how many came before it, how long after its cue) is asked for by
 // the cue table (beats.tsx); what an event or a card's flight says by itself is here.
@@ -10,14 +11,17 @@ import { sharedAudio, sharedBeat, sharedEvent, soundsFrom } from "../../../packa
 import { SHARED_PATCHES } from "../../../packages/shell/src/audio/patches.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
 import type { Beat, GameAudio, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
+import { HAND, handBus } from "../audio/hand.ts";
+import type { HandSound } from "../audio/hand.ts";
 import { PATCHES } from "../audio/patches.ts";
 import type { TrainSound } from "../audio/patches.ts";
 import { kindOf } from "./going.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
+import { hand } from "./touch.ts";
 
 /** Every sound the game has. */
-export type Sound = TrainSound | SharedSound;
+export type Sound = TrainSound | HandSound | SharedSound;
 
 /** A card new to the deck that lands on the draw pile is a Cinder: the ash alone puts one there. */
 const landed = (e: LtEvent): boolean => e.e === "cardMoved" && (e as { from?: unknown }).from === ZONE.deck && ["window", "unseen"].includes(String((e as { to?: unknown }).to));
@@ -52,10 +56,11 @@ function modelSound(from: Model, to: Model): readonly SoundAsk[] {
   const [left, comes] = [kindOf(from), kindOf(to)];
   if ((left === "stop" && comes === "chart") || (left === "chart" && comes === "stop")) return [CHART_TURNS];
   if (to.obs?.fight == null) return [];
-  const [was, now] = [from.lesson?.step ?? null, to.lesson?.step ?? null];
+  const stands = (m: Model): string | null => (m.lesson?.missed === undefined ? (m.lesson?.step ?? null) : `${m.lesson.missed} again`);
+  const [was, now] = [stands(from), stands(to)];
   return [
     ...(from.ending !== undefined && to.ending === undefined ? [{ sound: "lever.drop" satisfies Sound, after: FALLS_HOME_MS, gain: -8, rate: 0.9 }] : []),
-    ...(was !== null && was !== now && to.lesson?.done.includes(was) === true ? [{ sound: "lesson.punch" satisfies Sound }] : []),
+    ...(was !== null && was !== now && to.lesson?.done.some((s) => s === was) === true ? [{ sound: "lesson.punch" satisfies Sound }] : []),
     ...(now !== null && was !== now ? [{ sound: "lesson.ticket" satisfies Sound, after: COMES.after, real: true as const }] : []),
   ];
 }
@@ -68,4 +73,18 @@ const pageSound = (from: PageKind, to: PageKind): SoundAsk | null => ((CHART.has
 
 const shared = sharedAudio<Shape>(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
-export const audio: GameAudio<Shape> = { ...shared, sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES }), event: eventSound, beat: beatSound, page: pageSound, model: modelSound };
+/** The hand's sounds come first, so that they are the first drawn, and before the first press of all: that one is answered too. */
+const SOUNDS = { ...Object.fromEntries(Object.entries(soundsFrom<string>(HAND)).map(([id, s]) => [id, { ...s, bus: handBus(id) }])), ...soundsFrom({ ...SHARED_PATCHES, ...PATCHES }) };
+const hers = hand(() => performance.now());
+
+export const audio: GameAudio<Shape> = {
+  ...shared,
+  sounds: SOUNDS,
+  early: true,
+  event: eventSound,
+  beat: beatSound,
+  touch: hers.touch,
+  page: (from, to) => (hers.page(), pageSound(from, to)),
+  over: hers.over,
+  model: (from, to) => [hers.model(from, to) ?? [], modelSound(from, to)].flat(),
+};

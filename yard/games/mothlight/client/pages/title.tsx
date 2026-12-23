@@ -25,6 +25,8 @@ import type { Shape } from "../engine.tsx";
 import { overWindow, windowIn } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
 import { harbourStyle } from "../skin/harbour.ts";
+import { paceOf } from "../pace.ts";
+import { useTurning } from "../turning.ts";
 import { scaled } from "../skin/phone.ts";
 import { pipOn } from "../water.ts";
 
@@ -65,14 +67,14 @@ function Still({ box, gone }: { readonly box: Props["box"]; readonly gone: boole
 
 export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
-  const going = goingOn(save), sea = useSeaDrawn();
+  const going = goingOn(save), sea = useSeaDrawn(), page = useTurning(sea ? "open" : "covered", paceOf(model));
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
       {going.words.title}
     </TipButton>
   );
   return (
-    <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
+    <div ref={page} className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
         <Still box={box} gone={sea} />
         <div className="title-shade" />
@@ -132,6 +134,8 @@ export function NewRun(props: Props) {
   // Won on Hard, three deals lie under the ways: in the dark until Hard is chosen, so that nothing on the page moves for
   // them. A press on one sets out with it, and the button with none.
   const hard = difficulty === "hard", deals = (store.dealsNow()?.offered.length ?? 0) > 0, laid = hard && deals;
+  // The story is told at the first run, and after that to whoever asks for it (2026-12-23).
+  const told = save.kind === "ok" || deals || store.past.last.length > 0, sets = (again: boolean) => () => props.send({ kind: "newRun", difficulty, variant, ...(again ? { again: true as const } : {}) });
   const notes: ReactNode[] = [];
   if (save.kind === "ok") notes.push(<GivesUp key="save" />);
   if (store.recordNotice) notes.push(<p key="record" data-region="record-notice">{RECORD_NOTICE}</p>);
@@ -149,7 +153,12 @@ export function NewRun(props: Props) {
           <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" className="quiet" onClick={() => props.send({ kind: "title" })}>
             Back
           </TipButton>
-          <TipButton words={{ title: "Set out", line: `Begin the run on ${hard ? "Hard" : "Regular"}${laid ? ", with no deal" : ""}.` }} data-control="start" data-move-on="start" className="go" onClick={() => props.send({ kind: "newRun", difficulty, variant })}>
+          {told && (
+            <TipButton words={{ title: "Story", line: `Set out on ${hard ? "Hard" : "Regular"}, with the story first.` }} data-control="story" data-move-on="start" className="quiet" onClick={sets(false)}>
+              Story
+            </TipButton>
+          )}
+          <TipButton words={{ title: "Set out", line: `Begin the run on ${hard ? "Hard" : "Regular"}${laid ? ", with no deal" : ""}.` }} data-control="start" data-move-on="start" className="go" onClick={sets(told)}>
             {laid ? "Set out, no deal" : "Set out"}
           </TipButton>
         </>

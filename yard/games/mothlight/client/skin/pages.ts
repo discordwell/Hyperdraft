@@ -93,7 +93,7 @@ ${fireInks}
 .shore-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: ${u(14, 8)}; padding-bottom: ${u(14)}; }
 
 /* What is pressed to go on, and what is pressed to do without */
-.shore button.go, .shore button.quiet { font-size: ${u(23, 15)}; min-height: ${u(52, 44)}; padding: 0 ${u(30, 16)}; border-radius: 999px; line-height: 1; transition: background 140ms, border-color 140ms, color 140ms; }
+.shore button.go, .shore button.quiet { font-size: ${u(23, 15)}; min-height: ${u(52, 44)}; padding: 0 ${u(30, 16)}; border-radius: 999px; line-height: 1; transition: background 140ms, border-color 140ms, color 140ms, opacity 140ms; }
 .shore button.go { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 ${u(34)} rgba(${LAMP}, 0.32); }
 .shore button.go:hover { background: #ffe0a4; }
 .shore button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
@@ -131,10 +131,14 @@ ${cornerStyle}
 .paid { display: flex; flex-direction: column; gap: ${u(4)}; align-items: flex-start; }
 .paid-row { display: flex; align-items: center; justify-content: flex-start; gap: ${u(10, 5)}; font-family: var(--font-display); font-size: ${u(34, 17)}; line-height: 1; }
 .paid-row i { display: block; width: ${u(68, 32)}; height: ${u(68, 32)}; }
+.paid-row i[data-counted] { display: flex; align-items: center; width: auto; min-width: ${u(68, 32)}; }
+.paid-row i[data-counted] b { display: block; width: ${u(40, 20)}; height: ${u(40, 20)}; }
+.paid-row i[data-counted] b + b { margin-left: ${u(-8, -4)}; }
+.paid-row i[data-counted] b:nth-child(even) { translate: 0 ${u(9, 4)}; }
 
 /* Things to choose, standing on the quay with their words under them */
 .things { display: flex; justify-content: center; gap: ${u(18, 6)}; width: 100%; }
-.shore button.thing { flex: 0 1 ${u(400, 210)}; min-width: 0; padding: 0; background: none; border: none; color: inherit; font-family: var(--font-body); font-weight: 500; display: flex; flex-direction: column; align-items: center; border-radius: ${u(20)}; transition: filter 180ms; }
+.shore button.thing { flex: 0 1 ${u(400, 210)}; min-width: 0; padding: 0; background: none; border: none; color: inherit; font-family: var(--font-body); font-weight: 500; display: flex; flex-direction: column; align-items: center; border-radius: ${u(20)}; transition: filter 180ms, opacity 180ms; }
 .thing-picture { position: relative; width: ${u(300, 132)}; aspect-ratio: 1; transition: transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1); }
 .things[data-of="lantern"] .thing-picture { width: ${u(350, 140)}; }
 .thing-picture > img { position: relative; display: block; width: 100%; height: 100%; }
@@ -145,6 +149,7 @@ ${cornerStyle}
 .thing-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 17)}; line-height: 1.1; }
 .thing-words .rule { font-size: ${u(20, 13)}; color: var(--paper); text-wrap: balance; }
 .thing-words .asks { font-size: ${u(19, 12)}; color: color-mix(in srgb, var(--fire) 82%, rgb(${MOON})); }
+[data-leaving] [data-chosen] .thing-picture::after { opacity: 1; }
 @media (hover: hover) {
   .shore:not([data-unmoved]) .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
   .shore:not([data-unmoved]) .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
@@ -157,12 +162,33 @@ ${cornerStyle}
 .deal { display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; width: 100%; max-height: 100%; }
 .deal[data-scrolls] { overflow-y: auto; align-content: flex-start; width: calc(100% + 24px); padding: ${u(16)} 12px; scrollbar-width: thin; scrollbar-color: rgba(${MOON}, 0.4) transparent; }
 .shore button.deal-card, .deal-card { position: relative; flex: none; padding: 0; border: none; background: none; min-width: 0; min-height: 0; border-radius: ${u(14)}; font-family: var(--font-body); font-weight: 500; filter: drop-shadow(0 ${u(10)} ${u(16)} rgba(${NIGHT}, 0.6)); transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1), filter 180ms; }
-.deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: filter 180ms; }
 .shore button.deal-card:disabled { opacity: 1; }
 .shore button.deal-card:disabled:not([data-chosen]) .deal-face { filter: brightness(0.62) saturate(0.7); }
 @media (hover: hover) {
   .shore button.deal-card:not(:disabled):is(.shore:not([data-unmoved]) *:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
 }
+/* A card to be made better: the card as it is comes out from under it, what will change struck out, and the rest stand back. */
+.shore-study .deal > * { position: relative; transition: filter 180ms; }
+.shore-study .deal > [data-over] { z-index: 2; }
+.shore-study:not([data-unmoved]) .deal:has(> [data-over]) > :not([data-over]) { filter: brightness(0.5) saturate(0.8); }
+.was-card { position: absolute; top: 7%; right: calc(100% + ${u(12, 8)}); pointer-events: none; filter: drop-shadow(0 ${u(8)} ${u(14)} rgba(${NIGHT}, 0.7)) brightness(0.88) saturate(0.7); animation: was-comes calc(240ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.was-card[data-side="right"] { right: auto; left: calc(100% + ${u(12, 8)}); --from: -45%; }
+.shore[data-unmoved] .was-card { visibility: hidden; }
+.was-card > .deal-face { transform-origin: 0 0; }
+.was-card .card-new { background: none; box-shadow: none; color: #8c2f3a; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+@keyframes was-comes { from { opacity: 0; translate: var(--from, 45%) 0; } }
+/* The thread that sews it (sewn.ts). */
+.seam { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 2; }
+.seam path { fill: none; stroke-linecap: round; stroke-dasharray: 1; }
+.seam-under { stroke: #7a4a10; stroke-width: 4.4; }
+.seam-thread { stroke: #f7bd3f; stroke-width: 2.9; }
+.seam-shine { stroke: #fff2bd; stroke-width: 0.9; }
+.seam-hole { fill: #4a2c10; }
+.seam-steel { stroke: #f4fbff; stroke-width: 2.4; }
+.seam-light { fill: rgba(${LAMP}, 0.75); filter: blur(5px); mix-blend-mode: screen; }
+/* A lantern has come into Pip's hand: its own fire flares there. */
+.hand-flare { position: absolute; width: ${u(300, 130)}; height: ${u(300, 130)}; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--heart, #fff6dc) 90%, transparent), color-mix(in srgb, var(--fire, rgb(${LAMP})) 55%, transparent) 34%, transparent); }
 
 /* Setting out: Pip on the quay, and how hard */
 .setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
@@ -172,7 +198,7 @@ ${cornerStyle}
 @keyframes pip-hover { from { transform: translateY(0); } to { transform: translateY(${u(-12)}); } }
 .setting-how { width: ${u(560, 300)}; padding-bottom: ${u(56, 4)}; }
 .ways { display: flex; flex-direction: column; gap: ${u(16, 8)}; }
-.shore button.way { text-align: left; background: rgba(${NIGHT}, 0.46); border: 1.5px solid rgba(${MOON}, 0.22); border-radius: ${u(20, 12)}; padding: ${u(20, 8)} ${u(28, 14)}; display: flex; flex-direction: column; gap: ${u(4)}; color: var(--line); transition: background 140ms, border-color 140ms; line-height: 1.3; }
+.shore button.way { text-align: left; background: rgba(${NIGHT}, 0.46); border: 1.5px solid rgba(${MOON}, 0.22); border-radius: ${u(20, 12)}; padding: ${u(20, 8)} ${u(28, 14)}; display: flex; flex-direction: column; gap: ${u(4)}; color: var(--line); transition: background 140ms, border-color 140ms, opacity 140ms; line-height: 1.3; }
 .way b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 18)}; line-height: 1.1; color: var(--paper); }
 .way span { font-family: var(--font-body); font-weight: 500; font-size: ${u(19, 12.5)}; }
 .shore button.way[data-on] { border-color: rgb(${LAMP}); background: rgba(${LAMP}, 0.1); color: var(--paper); }
@@ -216,10 +242,8 @@ ${cornerStyle}
 .story-picture > * { animation: story-nears 14s ease-out both; }
 .story-picture[data-next] { animation: none; opacity: 0; }
 .story-picture[data-next] > * { animation: none; }
+.story-shade, .story-row { animation: page-dark 420ms ease-in-out both; }
 .story-shade { position: absolute; inset: 52% 0 0; background: linear-gradient(0deg, rgba(${NIGHT}, 0.96) 12%, rgba(${NIGHT}, 0.84) 54%, transparent); }
-/* On a phone the story's rules, which take four lines, stand on the night: the picture goes up a little and its foot into the dark. */
-[data-form="phone"] .story[data-long] .story-picture { translate: 0 -9%; }
-[data-form="phone"] .story[data-long] .story-shade { top: 28%; background: linear-gradient(0deg, rgb(${NIGHT}) 24%, rgba(${NIGHT}, 0.92) 62%, transparent); }
 .story-foot { position: absolute; left: 0; right: 0; bottom: ${u(44, 10)}; display: flex; flex-direction: column; align-items: center; gap: ${u(34, 8)}; }
 .story-words { display: flex; flex-direction: column; align-items: center; gap: ${u(8, 2)}; max-width: min(94%, ${u(1240, 640)}); text-align: center; animation: story-says 520ms ease-out 160ms both; }
 .story-words p { margin: 0; font-size: ${u(27, 16)}; line-height: 1.4; text-wrap: balance; text-shadow: 0 1px 10px rgb(${NIGHT}); }
@@ -234,7 +258,7 @@ ${cornerStyle}
 @keyframes story-nears { from { scale: 1.05; } }
 @keyframes story-says { from { opacity: 0; translate: 0 ${u(12)}; } }
 body:has(.story) .shore:not([data-leaving]) { visibility: hidden; }
-body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
+body:has(.story) .shore:not([data-leaving])::before, body:has(.story) .shore:not([data-leaving]) * { animation: none !important; }
 /* A ring round what has the focus is for the keys: a hand on the mouse sees what it is over. */
 :root:not([data-input="keys"]) :is(.shore, .harbour, .story) button:focus-visible { outline: none; box-shadow: none; }
 :is(.shore, .harbour) button:hover:not(:focus-visible) { outline: none !important; }
@@ -264,11 +288,24 @@ ${PANEL_CSS}
 
 /* A page comes piece by piece: its line, what it offers one after another, then the ways on. \`--n\` is a thing's place in the row, \`--pace\` the speed asked for (0.5 is fast). */
 .shore-head { animation: page-line calc(300ms * var(--pace, 1)) ease-out both; }
-.deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
+/* The line of the page before it goes first: two of them over each other are neither. */
+.shore[data-follows] .shore-head { animation-delay: calc(130ms * var(--pace, 1)); }
+.deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) linear calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
+/* The dark it lies on comes as well, but where the last page lay on the same; and the run bar, after a page with none. */
+.shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
+[data-region="run-bar"][data-comes] { animation: page-dark 300ms ease-out both; }
+.held-relic { display: inline-flex; transition: opacity 160ms; }
+.held-relic[data-comes] { opacity: 0; transition: none; }
+/* What was not pressed goes dim by itself, not in one frame. */
+:where(.shore, .harbour, .road-page) button { transition: opacity 140ms; }
+/* The page is left at the press that sets a run out, whatever has still to be asked for. */
+.shore[data-going] > .shore-page, [data-region="ending"][data-going] > .road-page { opacity: 0; pointer-events: none; transition: opacity 260ms ease-out; }
+.shore[data-going][data-sea]::before { opacity: 0; transition: opacity 260ms ease-out; }
 .shore-foot, .setting-how, .shore-side { animation: page-line calc(300ms * var(--pace, 1)) ease-out calc(220ms * var(--pace, 1)) both; }
 .paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
 @keyframes page-line { from { opacity: 0; translate: 0 ${u(-12)}; } }
-@keyframes page-dealt { from { opacity: 0; translate: 0 ${u(120)}; } }
+@keyframes page-dark { from { opacity: 0; } }
+@keyframes page-dealt { from { translate: 0 ${u(120)}; } }
 @keyframes page-paid { from { opacity: 0; translate: ${u(60)} 0; } }
 
 /* A card under the pointer comes up out of the hand, over those beside it. */
@@ -280,6 +317,11 @@ ${PANEL_CSS}
 /* A card on its way to its pile is lit as by Pip's lantern. */
 .played .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
 .played[data-burns] { animation: played-burns var(--burns, 0.62s) ease-in both; -webkit-mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; }
+/* A light on its way from a played card to one it helps, and that card's number as it comes in (rises.tsx). */
+.rise-light, .rise-glow { position: absolute; border-radius: 50%; }
+.rise-light { width: 46px; height: 46px; margin: -23px; background: radial-gradient(circle, #fffbea 0 16%, rgba(${LAMP}, 0.95) 32%, rgba(${LAMP}, 0) 70%); }
+.rise-glow { width: 88px; height: 88px; margin: -44px; background: radial-gradient(circle, #fffdf3 0 22%, rgba(${LAMP}, 0.8) 42%, rgba(${LAMP}, 0) 70%); }
+.rise-hop { position: absolute; display: flex; width: 0; height: 0; align-items: center; justify-content: center; line-height: 1; color: #2b1a08; }
 .shore[data-leaving]::before { display: none; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
 /* The last foe down, the hand is put away and what the turn was played with goes out: nothing here is to be pressed now. */
@@ -287,6 +329,19 @@ ${PANEL_CSS}
 @starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
 [data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
 [data-region="fight"][data-won] > [data-shade] { opacity: 0; }
+/* A keeper comes over dark water: the hand, the plates and all that is not the sea wait until it stands there. */
+[data-region="fight"][data-comes] > :not([data-region="run-bar"]) { opacity: 0 !important; }
+[data-region="fight"][data-comes] > :not([data-region="run-bar"]), [data-region="fight"][data-comes] > :not([data-region="run-bar"]) * { visibility: hidden !important; }
+/* Its plate comes, and its name over that, once it stands. */
+[data-region="fight"] > [data-coming] { opacity: 0; }
+[data-region="fight"] > :is([data-foe], [data-column]):not([data-coming]) { transition: opacity 240ms ease-out; }
+[data-fight-name] { transition: opacity 300ms ease-out; }
+[data-comes] [data-fight-name] { opacity: 0; transition: none; }
+[data-keeper-name] { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 21px; line-height: 1; color: #fff6dc; -webkit-text-stroke: 4px rgb(${NIGHT}); paint-order: stroke fill; pointer-events: none; z-index: var(--z-live); translate: -50% -100%; transition: opacity 260ms ease-out; }
+[data-form="phone"] [data-keeper-name] { font-size: 14px; -webkit-text-stroke-width: 3px; }
+[data-keeper-name][data-unseen] { opacity: 0; }
+/* What is stamped on a plate as it changes (its Flame, each turn) goes over the name there and not across it. */
+[data-region="app"]:has([data-keeper-name]) [data-fx="stamp"] { margin-top: -24px; }
 /* The way a turn ends: it has light in it while ending now would light the wick. */
 .turn-ends { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 7px 14px 9px; border-radius: 16px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .turn-ends b { font-weight: 400; font-size: var(--fs-xl); }

@@ -15,6 +15,7 @@ import { RATE } from "../../../packages/client/tools/audio/loudness.ts";
 import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
 import { loadClientWith } from "../../../packages/shell/node/load.ts";
 import { ebur128 } from "../../../tools/audio/report.ts";
+import { HAND } from "./hand.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -52,7 +53,7 @@ if (flag < 0 || process.argv[flag + 1] === undefined) throw new Error("--out <di
 const out = resolve(process.argv[flag + 1]!);
 mkdirSync(out, { recursive: true });
 
-for (const [id, p] of Object.entries(PATCHES)) {
+for (const [id, p] of Object.entries({ ...PATCHES, ...HAND })) {
   const takes: Float32Array[] = [];
   for (let v = 0; v < p.variants; v++) takes.push(await audio.render(id, v));
   const row = new Float32Array(takes.reduce((n, t) => n + t.length + Math.round(GAP * RATE), 0));

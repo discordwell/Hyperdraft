@@ -216,17 +216,19 @@ function stepNameOf(game: Game, key: string): string {
 
 /**
  * Rules 176-182 as the case's own sentences: when each later wave comes in on
- * its own, who it brings, and what clearing the room does once it is the last.
+ * its own, who it brings, and what clearing the room does once it is the last; then those only Hard has.
  */
 export function describeWaves(game: Game, c: CaseDef): string[] {
   const tc = { game, combat: null } as const;
   // Rule 176: a step whose on-fill calls the next wave brings whichever wave is next when it fills (Big Sal's Talk terms).
   const callers = caseSteps(c).filter((s) => opsIn(s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`);
   const called = callers.length === 0 ? "" : ` or a step calls the next wave (${andList(callers)}, rule 176)`;
-  return c.waves.map((w, i) => {
+  const all = [...c.waves, ...(c.hardWaves ?? [])];
+  return all.map((w, i) => {
+    const hard = i >= c.waves.length;
     // Content `WaveDef.afterTurnEnd`.
     const after = w.afterTurnEnd === true ? ", after the turn that cleared it is played out, so nothing in it strikes them" : "";
-    const own = w.turn === null ? null : typeof w.turn === "number" ? `Turn ${w.turn}` : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
+    const own = w.turn === null ? null : typeof w.turn === "number" ? (hard ? `As turn ${w.turn} starts` : `Turn ${w.turn}`) : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
     const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
@@ -241,11 +243,14 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     // A game whose fights have no steps wins one only by clearing the room, in its own word for it (W1 r1, looker-rules
     // F13: "the fight is passed" on the third game's pages, which say "won").
     const passed = hasSteps(game) ? "passed" : wordsOf(game).passed;
-    const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).` : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
+    // It comes by its turn while a wave before it still waits for the cleared room (Delve!'s one more foe on Hard).
+    const waits = w.turn !== null && all.slice(0, i).some((x) => x.turn === null);
+    // Only a game with a second way to finish a fight brings an elite's or boss's last wave again (engine/waves.ts checkCleared).
+    const last = i !== all.length - 1 && i !== c.waves.length - 1 ? "" : i !== all.length - 1 ? " It is the last wave on Regular." : c.tier === "normal" || !game.rules.mechanics.defining.secondWay ? (waits ? ` The ${wordsOf(game).fight} is ${passed} once the room is clear and nobody is left to come (rule 181).` : ` It is the last wave: clear the room after it and the ${wordsOf(game).fight} is ${passed} (rule 181).`) : ` It is the last wave, and it comes in again each time the room is cleared, up to ${LAST_WAVE_AGAIN} times${stronger} (rule 182).`;
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
-    return `${when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${onIn}${last}`;
+    return `${hard ? `On Hard, ${when[0]!.toLowerCase()}${when.slice(1)}` : when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${onIn}${last}`;
   });
 }
 
@@ -261,30 +266,35 @@ function slotOnly(game: Game, slot: EnemySlot): string | null {
 /**
  * Who is in a fight and how much each can take there, for a page that sets fights side by side: those it opens with, each
  * kind once, then every later wave, then those a move or a step of it calls in. Regression (2026-12-22, hyperdraft): a
- * reader who planned a run of Delve! had to open seventeen pages for the foes of its first act.
+ * reader who planned a run of Delve! had to open seventeen pages for the foes of its first act. `sized`: own.ts `health`.
  */
-export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
+export function foesOf(game: Game, c: CaseDef, sized?: WikiOwn["health"]): readonly Foes[] {
   const { enemies } = game.content;
   const said = (id: EnemyId, difficulty: "regular" | "hard"): string => [...new Set(healthIn(game, enemies[id]!, difficulty, c))].sort((a, b) => a - b).join(" to ");
-  const group = (slots: readonly EnemySlot[]): readonly Foe[] => {
+  // `onHard`: foes no other setting has, whose one health is Hard's.
+  const group = (slots: readonly EnemySlot[], onHard = false): readonly Foe[] => {
     const by = new Map<string, Foe>();
     for (const slot of slots) {
       const only = slotOnly(game, slot);
       const key = `${slot.enemy} ${only}`;
       const had = by.get(key);
       // A creature with a body of its own is said by it (core mechanic.ts `foeBody`), and no setting changes it here.
-      const body = mechFoeBody(game, slot.enemy);
-      const [health, hard] = body === null ? [said(slot.enemy, "regular"), said(slot.enemy, "hard")] : [body, body];
+      const body = mechFoeBody(game, slot.enemy) ?? sized?.(slot.enemy, c.id) ?? null;
+      const [health, hard] = body === null ? [said(slot.enemy, onHard ? "hard" : "regular"), said(slot.enemy, "hard")] : [body, body];
       by.set(key, had === undefined ? { name: enemies[slot.enemy]!.name, page: `e:${slot.enemy}`, health, ...(hard === health ? {} : { hard }), ...(only === null ? {} : { only }) } : { ...had, n: (had.n ?? 1) + 1 });
     }
     return [...by.values()];
   };
-  const when = ({ turn }: CaseDef["waves"][number]): string => (turn === null ? "Once the room is clear" : `On turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`);
+  const when = ({ turn }: CaseDef["waves"][number], onHard = false): string => {
+    const at = turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`;
+    return onHard ? `On Hard, ${at}` : capitalize(at);
+  };
   const slots = caseSlots(c);
   const called = [...enemiesOfCase(game.content, c)].filter((id) => enemies[id] !== undefined && !slots.some((s) => s.enemy === id));
   return [
     ...(c.enemies.length === 0 ? [] : [{ foes: group(c.enemies) }]),
     ...c.waves.map((w) => ({ when: when(w), foes: group(w.enemies) })),
+    ...(c.hardWaves ?? []).map((w) => ({ when: when(w, true), foes: group(w.enemies, true) })),
     ...(called.length === 0 ? [] : [{ when: "May be called in", foes: group(called.map((enemy) => ({ enemy, cast: null, ownStep: null }))) }]),
   ];
 }
@@ -400,6 +410,7 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
+  if (act?.firstRun === c.id) out.push(`The first ${wordsOf(game).fight} of a player's very first run, and of no later one.`);
   if (out.length === 0) out.push("No stop on any act's map deals it, so a run never meets it.");
   return out;
 }

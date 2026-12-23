@@ -127,11 +127,12 @@ export const ahead = new Ahead();
 export const sparing = (): boolean => (globalThis.navigator as { readonly connection?: { readonly saveData?: boolean } } | undefined)?.connection?.saveData === true;
 
 /**
- * What a game that says nothing of its own order has fetched ahead: its introduction's pictures before a run, then those
+ * What a game that says nothing of its own order has fetched ahead: its introduction's pictures and its lesson's last before a run, then those
  * of every card, trophy and foe its wiki has a page of (`pages`, wiki/pages.ts), in the wiki's order.
  */
 export function plainOrder<G extends GameShape>(game: GameClient<G>, started: boolean, pages: Iterable<string>): readonly (string | null)[] {
-  const intro = started ? [] : (game.words.intro?.screens ?? []).flatMap((s) => filesOf(game.art, s.picture));
+  const end = game.coached?.end;
+  const intro = started ? [] : [...(game.words.intro?.screens ?? []).map((s) => s.picture), ...(end === undefined ? [] : [end.picture])].flatMap((key) => filesOf(game.art, key));
   const things = Array.from(pages, (page): readonly (string | null)[] => {
     const id = page.slice(2);
     if (page.startsWith("c:")) {

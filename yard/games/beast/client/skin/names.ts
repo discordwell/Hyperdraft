@@ -9,3 +9,15 @@ export const DIRECTOR = "enemy/beast_director";
 
 /** The Doorman at the front gate keeps the Porter's art key (doorman.ts). */
 export const PORTER = "enemy/villain";
+
+/** The door of SCP-3125's room (../room-door.ts; scp_3125.ts builds it), open; with the stance `closed`, shut. */
+export const ROOM_DOOR_ART = "enemy/beast_a3_door";
+
+/** The side door one more waits behind on Hard (../side-door.ts; side_door.ts builds it). */
+export const SIDE_DOOR = "enemy/beast_side_door";
+
+/** The first cast's figures by the short names Act 1 has for them. */
+export const FIRST_NAMES: Readonly<Record<string, string>> = {
+  moth: "hall_moth", hands: "drain_hands", rats: "rat_swarm", chair: "office_chair",
+  monitor: "hall_monitor", guard: "office_guard", eyes: "thousand_eyes", counting: "boss_1", player: "hero",
+};

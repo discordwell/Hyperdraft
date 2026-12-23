@@ -133,6 +133,8 @@ export type OwnPlan = {
   readonly taken?: string;
   /** What Hard changes of the module's own part of a run, a line each, after what core's tables say of it (hard.ts `onHard`). */
   readonly hard?: readonly string[];
+  /** Who comes into its fights on Hard alone, in the game's own words, in place of core's count of them (hard.ts `joined`). */
+  readonly joins?: string;
   /** How the test plays the module's part of a run (core-deal.ts). */
   readonly deal?: OwnDeal;
 };
@@ -975,7 +977,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
     acts: plans,
     starts: [`You start with ${startsWith(game)}`],
     ...(opens.length > 0 ? { opens } : {}),
-    hard: [...onHard(game, [...new Set([...cases.values()].flatMap((at) => [...at.values()].flat()))], source.own), ...(own.hard ?? [])],
+    hard: [...onHard(game, [...new Set([...cases.values()].flatMap((at) => [...at.values()].flat()))], source.own, own.joins), ...(own.hard ?? [])],
     ...(taken === "" ? {} : { taken }),
   };
 }

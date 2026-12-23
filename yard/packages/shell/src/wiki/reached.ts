@@ -8,6 +8,7 @@ import type { GameClient, GameShape, Namespace } from "../game.ts";
 import { KEY, playable, storageKey } from "../game.ts";
 import type { Store } from "../app/store.ts";
 import type { KeyValueStore } from "../session/save.ts";
+import { chassisOf } from "../ui/sort.ts";
 import { foesStood, reachAct } from "./pages.ts";
 
 const isAct = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n > 0;
@@ -48,13 +49,10 @@ function writeStood(store: KeyValueStore | null, ns: Namespace, ids: ReadonlySet
   }
 }
 
-/** The chassis's observation, out of the game's own where it wraps it. */
-const chassisOf = (game: GameClient<GameShape>, obs: unknown): unknown => game.sort?.observation?.(obs as never) ?? obs;
-
 /** The foes that stand in the fight on the page, by id. */
 export function foesOf(game: GameClient<GameShape>, obs: unknown): readonly string[] {
   if (obs === null || obs === undefined) return [];
-  const { enemies } = (chassisOf(game, obs) as { readonly screen?: { readonly enemies?: unknown } }).screen ?? {};
+  const { enemies } = ((chassisOf(game, obs as never) ?? obs) as { readonly screen?: { readonly enemies?: unknown } }).screen ?? {};
   return Array.isArray(enemies) ? enemies.flatMap((e: { readonly enemy?: unknown } | null) => (typeof e?.enemy === "string" ? [e.enemy] : [])) : [];
 }
 
@@ -66,7 +64,7 @@ export function actOf(game: GameClient<GameShape>, obs: unknown): number | null 
   if (obs === null || obs === undefined) return null;
   const told = playable(game.audio) ? game.audio.at?.(obs as never).act : null;
   if (isAct(told)) return told;
-  const chassis = chassisOf(game, obs) as { readonly run?: { readonly act?: unknown } };
+  const chassis = (chassisOf(game, obs as never) ?? obs) as { readonly run?: { readonly act?: unknown } };
   return isAct(chassis.run?.act) ? chassis.run.act : null;
 }
 

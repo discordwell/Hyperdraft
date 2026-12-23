@@ -15,12 +15,13 @@ import type { Change, EventChoice, EventDef, Outcome } from "../../content/event
 import { EVENTS, EVENT_BY_ID, betOf, givesOf, walksOn } from "../../content/events.ts";
 import type { CourseRun, EventMet } from "../types.ts";
 import { NIGHT_ACT, bunkApply, bunkMenu } from "./bunk.ts";
-import { actMetal, cardsOfKind, change, getWord, keepsakesLeft, priceWord, worth } from "./changes.ts";
+import { actMetal, change, getWord, keepsakesLeft, pickedOut, priceWord, worth } from "./changes.ts";
 import { DIG_ON, digOnApply, digOnMenu } from "./digon.ts";
 import type { Dig } from "./digsite.ts";
 import { digApply, digAt, digMenu } from "./digsite.ts";
 import { nightDug } from "./dug.ts";
 import { forgeApply, forgeMenu, oreOf } from "./forge.ts";
+import { standsAt } from "./hard-rooms.ts";
 import { kindId } from "./kinds.ts";
 
 /** The events the run has come to (`CourseRun.met`). */
@@ -64,13 +65,13 @@ function canPay(game: Game, run: RunState, r: Json | null, c: Change): boolean {
       return c.n >= 0 || run.gold >= -c.n;
     case "ore":
       return c.n >= 0 || (oreOf(r)[actMetal(game, run)] ?? 0) >= -c.n;
-    case "lose":
-      return cardsOfKind(run, kindId(c.kind)).length > 0;
+    case "picked":
+      return pickedOut(game, run) !== undefined;
     case "raise":
     case "card":
       return true;
     case "keepsake":
-      return keepsakesLeft(game, run).length > 0;
+      return keepsakesLeft(game, run, c).length > 0;
   }
 }
 
@@ -133,21 +134,26 @@ const joined = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "n
 export const priceWords = (game: Game, run: RunState, c: EventChoice): string => joined(c.pays.map((x) => priceWord(game, run, x)));
 
 /** One way a gamble falls, as its odds and what it gives: "2 in 3: 35 gold". */
-function outcomeWords(game: Game, run: RunState, o: Outcome, total: number): string {
+function outcomeWords(game: Game, run: RunState, o: Outcome, total: number, stop?: string): string {
   const g = gcd(o.weight, total);
-  return `${o.weight / g} in ${total / g}: ${joined(o.gets.map((x) => getWord(game, run, x)))}`;
+  return `${o.weight / g} in ${total / g}: ${allWords(game, run, o.gets, stop)}`;
+}
+function allWords(game: Game, run: RunState, gets: readonly Change[], stop?: string): string {
+  const k = { n: 0 };
+  return joined(gets.map((x) => getWord(game, run, x, stop === undefined ? undefined : { stop, k })));
 }
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 /**
  * What a choice gives as the page says it: its changes ("a Cairn"), or a gamble's every way of falling with its odds
- * (LN480: a gamble draws from outcomes its words name): "2 in 3: 35 gold; 1 in 3: lose 6 health".
+ * (LN480: a gamble draws from outcomes its words name): "2 in 3: 35 gold; 1 in 3: lose 6 health". `stop`: where the run
+ * stands before it, for the metal of a card it gives.
  */
-export function getsWords(game: Game, run: RunState, c: EventChoice): string {
+export function getsWords(game: Game, run: RunState, c: EventChoice, stop?: string): string {
   const bet = betOf(c);
-  if (bet === null) return joined(givesOf(c).map((x) => getWord(game, run, x)));
+  if (bet === null) return allWords(game, run, givesOf(c), stop);
   const total = bet.reduce((a, o) => a + o.weight, 0);
-  return bet.map((o) => outcomeWords(game, run, o, total)).join("; ");
+  return bet.map((o) => outcomeWords(game, run, o, total, stop)).join("; ");
 }
 
 // ---- the acts --------------------------------------------------------------------------------------------------------
@@ -185,7 +191,7 @@ export function eventMenu(game: Game, run: RunState, r: Json | null, at?: HubAt)
     .map(({ c, i }) => ({ c, i, w: walksOn(c) ? 0 : choiceWorth(run, c) }))
     .sort((a, b) => b.w - a.w || a.i - b.i)
     .map(({ c, i }): HubOffer => {
-      const gives = getsWords(game, run, c);
+      const gives = getsWords(game, run, c, here.stop);
       return { payload: choicePayload(here.def, i), name: `${here.def.name}: ${c.label}`, price: priceWords(game, run, c), ...(walksOn(c) ? {} : { gives }), forced: true };
     });
 }
@@ -253,14 +259,12 @@ export function gotAt(here: EventHere): readonly Change[] {
   return c === undefined ? [] : (betOf(c)?.[m!.fell ?? 0]?.gets ?? givesOf(c));
 }
 
-/** What was said as the choice taken at an event fell: its own words, or the gamble's way's; null before one is taken. */
+/** What was said as a gamble taken at an event fell; null before one is taken, and for one whose page shows what it gave. */
 export function saidAt(here: EventHere): string | null {
   const m = here.met;
   if (m === null || m.choice === undefined) return null;
   const c = here.def.choices[m.choice];
-  if (c === undefined) return null;
-  const bet = betOf(c);
-  return bet === null ? (c.says ?? null) : (bet[m.fell ?? 0]?.says ?? null);
+  return c === undefined ? null : (betOf(c)?.[m.fell ?? 0]?.says ?? null);
 }
 
 /**
@@ -280,4 +284,5 @@ export const courseHub: HubActs = {
     return night === null ? forgeApply(sim, r, payload) : nightDug(bunkApply(sim, r, payload), night[1] as "sit" | "burn");
   },
   trap: (_game, payload) => payload === DIG_ON || isTrap(payload),
+  stands: (game, run, _r, stop) => standsAt(game, run, stop),
 };

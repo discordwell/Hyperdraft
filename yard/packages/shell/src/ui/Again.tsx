@@ -47,9 +47,11 @@ export function AgainButton<G extends GameShape>(props: { readonly label: string
 
 /** The quiet way to the new-run page, where the other difficulty is, and the deals once the player is offered some. `deals` false where they lie on this page already. */
 export function ChooseButton<G extends GameShape>(props: { readonly send: Send<G>; readonly deals?: boolean; readonly className?: string | undefined; readonly style?: CSSProperties | undefined }) {
-  const offered = useStore().dealsNow()?.offered.length ?? 0;
+  const deals = useStore().dealsNow();
   const one = oneDeal(useDress());
-  const words = props.deals !== false && offered > 0 ? { title: `Choose a ${one}`, line: `See the ${one}s laid out for your next run on Hard.` } : { title: "Choose how hard", line: "Pick Regular or Hard, then start a run." };
+  // A lost ending lays the one it brought beside this (ui/Deals.tsx `useFreshDeal`): only another is worth the way there.
+  const more = props.deals !== false && deals?.offered.some((d) => d.id !== deals.fresh?.id) === true;
+  const words = more ? { title: `Choose a ${one}`, line: `See the ${one}s laid out for your next run on Hard.` } : { title: "Choose how hard", line: "Pick Regular or Hard, then start a run." };
   return (
     <TipButton words={words} data-control="choose-run" data-move-on="new-run" className={props.className} style={props.className === undefined ? { ...QUIET, ...props.style } : props.style} onClick={() => props.send({ kind: "newRunPage" })}>
       {words.title}

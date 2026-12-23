@@ -32,6 +32,16 @@ export type PoseArt = Measured & {
 
 const caches = new WeakMap<ArtTable, Map<string, Promise<PoseArt | null>>>();
 
+/**
+ * A figure's drawing with smaller copies of itself, for one drawn far smaller than it is painted: without them the page
+ * reads only a few of its pixels and a thin outline breaks into dashes. The nearest copy alone: two blended wash it out.
+ */
+export function withSmallerCopies(texture: Texture): Texture {
+  texture.source.autoGenerateMipmaps = true;
+  texture.source.style.mipmapFilter = "nearest";
+  return texture;
+}
+
 /** A pose's drawing for a figure, through the art table: its picture, else its stand-in. Loaded once a table; null where it did not come, and then loaded anew by the next to ask. */
 export function loadPose(art: ArtTable, key: string, pose: string, faces?: StageFigure["faces"]): Promise<PoseArt | null> {
   return loadDrawing(art, key, pose, art.figure(key, pose), faces);
@@ -54,7 +64,7 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
   if (p === undefined) {
     const src = url ?? svgUrl(art.standIn(key)(STAND_IN_BOX));
     p = raster(src, undefined, mirrored)
-      .then((c): PoseArt => ({ ...measure(c), texture: PixiTexture.from(c), status: url === null ? "standin" : "picture" }))
+      .then((c): PoseArt => ({ ...measure(c), texture: withSmallerCopies(PixiTexture.from(c)), status: url === null ? "standin" : "picture" }))
       .catch(() => {
         caches.get(art)?.delete(id);
         return null;

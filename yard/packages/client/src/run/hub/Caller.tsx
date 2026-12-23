@@ -2,36 +2,66 @@
 // an answer before a lead is picked: who it is and what he says, and his answers, each with what it costs, what it brings and what comes of it
 // another day. An answer that cannot be paid for stands there shut. The run's bar over it holds what they are paid with.
 
-import type { BoardView } from "@yard/core";
-import { noirCity } from "@yard/content-noir";
+import { useRef } from "react";
+import type { Action, BoardView, RunView } from "@yard/core";
+import { actionKey } from "@yard/core";
+import { nameOf } from "@yard/content-noir";
+import type { Frame } from "../../shared/layout/screens.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
+import { CALLER_ART } from "../../shared/assets/hub-art.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { Calls } from "../../shared/ui/Calls.tsx";
+import { NameLabel } from "../../shared/ui/NameUnder.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
+import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { OfficeStill } from "./Office.tsx";
 import { Face } from "./parts.tsx";
+
+/** Whether a heading says who it is already: "Dot in the Doorway" does for Dot Pruitt, and "The Company Doctor's Tonic" for him. */
+const holdsName = (heading: string, who: string): boolean => {
+  const words: readonly string[] = heading.toLowerCase().match(/[a-z]+/g) ?? [];
+  return who.toLowerCase().split(" ").some((w) => w !== "the" && words.includes(w));
+};
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The paintings that have him in his place already: no portrait of him stands before one, and the answers lie below him. */
 const PAINTED_THERE: ReadonlySet<string> = new Set(["dayoff/counter", "dayoff/counter.nailed", "dayoff/rest.a2", "dayoff/shop.a2", "dayoff/shop.a3"]);
+/** Those painted for this page: their lower third is dark for the answers already, so what he holds out stays lit. */
+const PAINTED_FOR_IT: ReadonlySet<string> = new Set(CALLER_ART);
+/** Where a hand comes down at the left, his name and his words stand at the right. */
+const HAND_AT_LEFT: ReadonlySet<string> = new Set(["dayoff/precinct"]);
 
-export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly act: number }) {
+/** Whether an action is an answer given to whoever called (core run/callers.ts `callerAct`). */
+export const isAnswer = (a: Action): boolean => a.t === "mech" && a.payload.startsWith("caller:");
+
+export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly run: Pick<RunView, "act" | "day">; readonly frame: Frame }) {
+  const { act, day } = props.run;
   const { name, by, at, says, ways } = props.caller;
-  const there = at !== undefined && PAINTED_THERE.has(at) ? "" : undefined;
+  const { acting } = useSnap();
+  // Kept while his page leaves, when the answer is no longer under way.
+  const given = useRef<string | null>(null);
+  if (acting !== null && isAnswer(acting)) given.current = actionKey(acting);
+  const who = nameOf(useStore().game.content, by);
+  const there = at === undefined ? undefined : PAINTED_FOR_IT.has(at) ? "dark" : PAINTED_THERE.has(at) ? "" : undefined;
+  const words = at !== undefined && HAND_AT_LEFT.has(at) ? "right" : undefined;
   return (
     <div className="hub" data-region="caller">
+      <Calls by="knock" />
       <div className="caller-room" data-there={there} aria-hidden="true">
-        <Art assetKey={at ?? noirCity.office.picture} act={props.act} fit="cover" />
+        {at === undefined ? <OfficeStill frame={props.frame} act={act} day={day} /> : <Art assetKey={at} act={act} fit="cover" />}
       </div>
       <RunBar style={{ position: "absolute", left: 0, right: 0, top: 0, height: 36, zIndex: 5 }} />
-      <div className="caller" data-there={there}>
+      <div className="caller" data-there={there} data-words-at={words}>
         <div className="caller-who">
-          {there === undefined && <Face art={by} act={props.act} className="caller-face" />}
+          {there === undefined && <Face art={by} act={act} className="caller-face" />}
           <h1>{name}</h1>
+          {who !== null && !holdsName(name, who) && <NameLabel who={by} name={who} />}
           {says !== undefined && <p data-words="story">{says}</p>}
         </div>
         <div className="caller-ways">
           {ways.map((w) => (
-            <ActionButton key={w.label} actionKey={w.key} className="caller-way">
+            <ActionButton key={w.label} actionKey={w.key} className={w.key !== null && w.key === given.current ? "caller-way given" : "caller-way"}>
               <b>{w.label}</b>
               {w.pays !== "" && <span data-side="pays">Costs {w.pays}</span>}
               {w.gets !== "" && <span data-side="gets">{capital(w.gets)}</span>}
