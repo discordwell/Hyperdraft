@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { cardTextAt, gameForRun, relicText, topTier } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
-import { FIGURE_BAND, FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
+import { FIGURE_BAND, FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";

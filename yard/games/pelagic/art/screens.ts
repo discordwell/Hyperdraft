@@ -32,7 +32,7 @@
 // It writes only under `final/lime-mat/screens/` and `final/lime-mat/scenes/`, removes only what it wrote there before
 // (its record, `screens.json` and `scenes.json`), and names every other picture it finds there (T6's renders of the
 // style, skin/render.ts), which the art check reads beside the build's. The game's manifest may name it (`art.screens`),
-// so a gate runs it with no arguments when the screens are not of the build it gates (harness/run/records.ts). It serves
+// and it is run with no arguments when the screens are not of today's build. It serves
 // the build, opens each frame frozen, as the frames runner does (packages/shell/gfx/run.ts), in one browser in the
 // machine's browser slot (`slots.browsers`), and closes every browser and server it starts. Run from yard/:
 //
@@ -75,8 +75,7 @@ const COMPOSE = "compose";
 const ROW_SCENE = "scene";
 /**
  * Chromium's software GL, LN2038: loops/picture-diff.ts `SOFTWARE`, written again here because that module imports
- * the simulator and the first game's content, and the gate makes the screens again whenever anything this tool
- * imports changes (harness/run/records.ts `toolMaker`).
+ * the simulator and the first game's content.
  */
 const SOFTWARE = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-gpu-compositing", "--disable-gpu-rasterization", "--disable-accelerated-2d-canvas", "--disable-checker-imaging", "--disable-partial-raster", "--num-raster-threads=1"];
 /** Frames a stage's frame time is averaged over, as T6's (skin/render.ts `frames`), after five not counted. */

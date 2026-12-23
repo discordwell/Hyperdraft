@@ -43,8 +43,8 @@ import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
 import { lifeLeft } from "./engine/lives.ts";
 export type { NothingWhy };
+import type { PlanUnknown } from "./engine/forecast.ts";
 import { forecastTurn } from "./engine/forecast.ts";
-import type { PlanUnknown } from "./plan.ts";
 import { comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
@@ -608,6 +608,13 @@ export type EncounterView = {
    * hits (Block gained at the end of your turn or during the enemy turn counts).
    */
   readonly incoming: {
+    /**
+     * The health END TURN costs, whatever takes it (engine/forecast.ts `TurnForecast.lost`): what the button says, with
+     * "at least" where `unknown` holds anything. Below 0 where she ends up with more. Where the module has an end of the
+     * turn ready (mechanic.ts `EndTurnPayloads.ready`), it is that one's; `total` and the rest are of a turn ended with
+     * nothing chosen.
+     */
+    readonly lost: number;
     readonly total: number;
     readonly afterBlock: number;
     /** The same by who deals it (null: the Scene), in the order the hits land, so Block takes from the first. */
@@ -1464,6 +1471,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const fc = forecastTurn(es);
   // The plan with no spend (plan.ts): each actor's move and what of it cannot be known; the screen's staged plan is the same call.
   const plan = planOf(es, fc);
+  const ready = payloadsOf(game).ready === true ? legal.find((l) => l.action.t === "endTurn") : undefined;
+  const lost = ready?.action.t === "endTurn" ? forecastTurn(es, { payload: ready.action.payload }).lost : fc.lost;
   // V34f: hidden intents show nothing and count for nothing in incoming.
   const hidden = hasStatic(es, "hideIntents");
   const enemies: EnemyView[] = enc.enemies.map((e) => {
@@ -1662,6 +1671,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     energyCarry: mechKeepsEnergy(es) ? enc.player.energy : hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
     // Each hit meets your Block as it stands then.
     incoming: {
+      lost,
       total: fc.hits,
       afterBlock: fc.pastBlock,
       bySource: fc.bySource.map((x) => ({ actor: x.actor, total: x.hits, afterBlock: x.pastBlock })),

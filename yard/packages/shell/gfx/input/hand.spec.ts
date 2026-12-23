@@ -8,9 +8,7 @@
 import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { covered } from "../../../../harness/checks/screen/covered.check.ts";
-import { fightWords } from "../../../../harness/checks/screen/words.ts";
-import { fightBudget } from "../../../../harness/checks/screen/screen.ts";
+import { covered, fightBudget, fightWords } from "../page-reads.ts";
 import type { FrameFacts } from "../facts.ts";
 import { collectFacts } from "../facts.ts";
 import { pageFrames } from "../frames.ts";

@@ -1,3 +1,6 @@
+/// <reference lib="dom" />
+// The line above, since a game's wiki reads what its client writes, and compiles where no page is.
+
 // What a game hands the shell, and what the shell's parts hand each other (docs/yard/harness/X5-shell.md). A game's
 // client is one module that default-exports a `GameClient`; the shell's build reaches it as `virtual:yard-game`,
 // resolved from the manifest's `client` (packages/core/src/manifest.ts `clientOf`). Nothing in the shell names a game.
@@ -1214,8 +1217,7 @@ export type IntroDrawn = {
  * which the shell draws over the run's first page when a new run starts. Either one page of words (`lines`), pressed
  * to go on, or screens drawn one at a time (`screens`), each a picture with its lines under it, with one control to go
  * on and one to skip the rest. `who` and `doing` are what a newcomer should be able to say after reading it, in the
- * game's own words: the intro question's right answers (harness/readers/intro.ts), never shown. A game's story stage
- * writes it from its story's opening.
+ * game's own words, never shown.
  */
 export type Intro = {
   /** Who the player is. */
@@ -1350,7 +1352,7 @@ export type FactsTable<G extends GameShape> = {
    * Who the fight's picture shows doing what (L78, the owner 2026-12-04: "the characters will need to change their
    * positions relative to what they're doing ... it should still make sense"), from the step's declared cast: who
    * acts, on whom, who stands by, each by the name the screen gives them. Null off a fight; absent for a game that
-   * declares no cast. The staging question (harness/readers/staging.ts) is graded by it.
+   * declares no cast.
    */
   staging?(obs: ObsOf<G>): Staging | null;
   /** On a fight, each figure as the state holds it (page.ts `FigureFacts`), from the observation and never from the views. */
@@ -1365,7 +1367,7 @@ export type FactsTable<G extends GameShape> = {
    * Where each thing a claim of the page's names (page.ts `Says`: a card by `card:<uid>`, a built thing by the game's
    * id) is, as the state holds it: "hand", "discard", "block:5", "beside". From the observation and never from the views:
    * a page that says a thing stays or leaves is held to it before and after the action it says it of (the generated
-   * sweep, harness/checks/page/sweep.tsx). Absent: no claim of what stays or leaves can be read, and the sweep counts each as unread.
+   * sweep, node/sweep.tsx). Absent: no claim of what stays or leaves can be read, and the sweep counts each as unread.
    */
   where?(obs: ObsOf<G>): Readonly<Record<string, string>>;
 };

@@ -15,11 +15,14 @@ type Lists = { readonly poses: Readonly<Record<string, readonly string[]>>; read
 const IDLE_FIRST = (a: string, b: string): number => (a === "idle" ? -1 : b === "idle" ? 1 : a < b ? -1 : 1);
 
 /** The lists as the art folder has them, or with no folder on this machine as they were committed; the bodies are always public/bodies' own. */
-async function listsOf(folder: string | null): Promise<Lists> {
+export async function listsOf(folder: string | null): Promise<Lists> {
   const ledger = folder === null ? null : join(folder, "arrived.json");
   if (ledger === null || !existsSync(ledger)) {
-    const { POSES, PEOPLE, FACES } = existsSync(GEN) ? ((await import(GEN)) as { POSES: Lists["poses"]; PEOPLE: Lists["people"]; FACES: Lists["faces"] }) : { POSES: {}, PEOPLE: [], FACES: [] };
-    return { poses: POSES, people: PEOPLE, faces: FACES, bodies: bodied(POSES, PEOPLE) };
+    type Committed = { POSES: Lists["poses"]; PEOPLE: Lists["people"]; FACES: Lists["faces"]; BODIES: Lists["bodies"] };
+    const { POSES, PEOPLE, FACES, BODIES } = existsSync(GEN) ? ((await import(GEN)) as Committed) : { POSES: {}, PEOPLE: [], FACES: [], BODIES: [] };
+    // Somebody painted in one pose alone stands in BODIES and in no other list, so only that list still knows him here.
+    const made = new Set(madeBodies());
+    return { poses: POSES, people: PEOPLE, faces: FACES, bodies: [...new Set([...bodied(POSES, PEOPLE), ...BODIES.filter((f) => made.has(f))])].sort() };
   }
   const files = new Set(readdirSync(folder!).map((f) => f.replace(/\.(webp|png)$/, "")));
   const keys = Object.keys(JSON.parse(readFileSync(ledger, "utf8")) as Record<string, string>).filter((k) => files.has(k));

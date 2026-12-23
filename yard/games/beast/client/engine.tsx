@@ -301,5 +301,5 @@ export const engine: Engine<Shape> = {
     afterRun: (profile, state) => profileAfterRun(profile, state, game),
   },
   // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is
-  // (`pnpm full`), and the generated sweep enters the pack's states as they are (harness/checks/page/sweep.tsx).
+  // (`pnpm full`), and the generated sweep enters the pack's states as they are (packages/shell/node/sweep.tsx).
 };
