@@ -15,12 +15,14 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
+import { fromTheDoor } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import type { CageEvent, SignKind } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
+import type { ScriptHeard } from "../client/shape.tsx";
 import type { Move } from "../client/turns.ts";
 import type { BedId } from "./beds.ts";
 
@@ -34,7 +36,7 @@ export const SOUNDS = [
   // The cage's bars
   "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "price.counts", "cell.sits", "cell.head",
+  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "price.counts", "cell.sits", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -49,6 +51,8 @@ export const SOUNDS = [
   "star.tears", "star.shuts", "spider.comes", "spider.gone",
   // How one page becomes the next
   "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
+  // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
+  "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter",
   // The interface
   "ui.full", "ui.dud", "ui.press", "ui.shut",
 ] as const;
@@ -210,6 +214,7 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   watched: "thing.prized", fell: "thing.prized",
   faced: "thing.lunge",
   entered: null,
+  // Each line of the script is heard as it is drawn (client/script-stage.tsx), and those the replay waits for on their beats (`lineSound`).
   script: null,
   derealized: null,
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him; the Fright it and a cell give him is heard as
@@ -220,6 +225,9 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   keyHung: "keys.clink",
   keyTurned: "keys.jingle",
 };
+
+/** What is heard of the last room's lines (client/script-stage.tsx). */
+export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: "term.opens", shuts: "term.shuts", his: "line.his", hers: "line.hers", types: "term.types", keys: "term.keys", enter: "term.enter" };
 
 /**
  * What a thing does by a rule of its own (mechanics/types.ts `FoeSign`), as it does it. Every one of them was running feet,
@@ -325,7 +333,7 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       if (e.by === DARE) return own(DARE_SOUND, e.ev);
       return null;
     case "arrived":
-      return own(ROOM_SOUND, e.def as string) ?? (bosses.has(e.def) ? "thing.arrive.boss" : "thing.arrive");
+      return own(ROOM_SOUND, e.def as string) ?? (bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive");
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;

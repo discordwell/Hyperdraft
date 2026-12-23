@@ -32,6 +32,7 @@ import { signsLaid } from "../one-hand.tsx";
 import type { Feet } from "../one-hand.tsx";
 import type { Placed } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
+import { atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
 import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
@@ -247,6 +248,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     intents.set(uid, box);
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
   }
+  const doors: Stand[] = [];
   row.forEach((uid, k) => {
     const share = widths[k]!;
     const x = starts[k]! + share / 2;
@@ -264,8 +266,13 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     intents.set(uid, crowded ? { x: row1.x + 4, y: row1.y + 2, w: row1.w - 8, h: INTENT_H - 4 } : { x: row1.x, y: Math.round(s.intent.y - INTENT_H), w: row1.w, h: INTENT_H });
     homes.push(boxOf(s, size(uid).reach), ...(crowded ? [] : [intents.get(uid)!]));
     if (i.stands.get(uid) === "cage") return;
-    stands.set(s.id, s);
-    things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", nth: line?.get(uid)?.nth ?? 0 });
+    const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, W) : null;
+    if (waits !== null) doors.push(sideDoor(waits));
+    const stood = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : s;
+    // His signs are over him at the door too; in a crowd they are in his line, and stay there.
+    if (stood !== s && !crowded) intents.set(uid, { ...intents.get(uid)!, x: Math.round(intents.get(uid)!.x + stood.feet.x - s.feet.x), y: Math.round(stood.intent.y - INTENT_H) });
+    stands.set(s.id, stood);
+    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", nth: line?.get(uid)?.nth ?? 0 });
   });
   backToFront(things);
 
@@ -375,6 +382,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     fallen,
     stands,
     lines,
+    doors,
     signs,
     cells,
     counts,
