@@ -223,7 +223,7 @@ try {
 
   const rows = todo.map((key): FinalsRow => {
     const [kind, id, pose] = key.split(".") as [string, string, string?];
-    const k = asks.get(key)!.kind ?? (key.startsWith("bg.case.") ? "bgCase" : kind);
+    const k = asks.get(key)!.kind!;
     return { key: key.replaceAll(".", "/"), kind: k, contentId: k === "bgCase" ? key.slice("bg.case.".length) : id, pose: kind === "char" ? (ALONE[key] === undefined ? pose! : "idle") : null, file: key, parent: null, facing: kind === "char" ? "left" : "right" };
   });
   const shareOf = (key: string): number => (TALL[personOf(key)] ?? asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY;
@@ -315,6 +315,7 @@ try {
 
   for (const key of todo) {
     const s = seen.get(key)!;
+    const { style } = asks.get(key)!;
     const said: string[] = [];
     if (!WHOLE.test(key)) said.push(`${s.pieces} piece${s.pieces === 1 ? "" : "s"}`, s.touches.length === 0 ? "whole" : `!! CUT at the ${s.touches.join(" and ")}`);
     if (SOMEBODY.test(key)) {
@@ -324,7 +325,7 @@ try {
       if (poses.includes(key)) said.push(`x${sizeOf(key) ?? "1 (not sized)"} of his size as painted`);
       if (l !== undefined) said.push(/^above|left/.test(l) ? `light from ${l}` : `!! light from ${l}`);
     }
-    console.log(`  ${key}${a.style === undefined ? "" : ` (${a.style})`}: ${said.join(", ") || "in"}`);
+    console.log(`  ${key}${style === undefined ? "" : ` (${style})`}: ${said.join(", ") || "in"}`);
   }
   for (const key of todo) ledger[key] = raw.get(key)!.sha;
   save(ledgerFile, `${JSON.stringify(sorted(ledger), null, 1)}\n`);
