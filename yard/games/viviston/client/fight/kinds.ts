@@ -102,10 +102,6 @@ function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): vo
   g.lineWidth = r * 0.05; g.strokeStyle = "#0b0d11"; g.beginPath(); g.moveTo(p.x, p.y - h / 2); g.lineTo(p.x, p.y + h / 2); g.stroke();
 }
 
-/** Where its name stands, and how large. */
-const under = (f: Foe, phone: boolean, e: Eye): Spot & { readonly px: number } => { const p = e.p(f.id); return { x: p.x, y: p.y + (f.kind === "everythingInItsPlace" ? 96 * e.z : e.r(f.id) + 31 * e.z), px: phone ? 11 : 16 * e.z }; };
-/** The same; null: it is not written there. */
-export const nameplace = (f: Foe, phone: boolean, e: Eye): (Spot & { readonly px: number }) | null => (phone && !DRAWN.has(f.kind) ? null : under(f, phone, e));
 /** What is written at a ship besides its number: who it is, and the little it takes from her whatever she does. */
 /** `by`: who has just called it. `n`: what it burns off her this turn, in a word: a drop with "−2" at a ship was read as what the ship loses (2026-12-22). */
 export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: string | null, held: boolean, n: number, phone: boolean, e: Eye, far: string | null = null): void {
@@ -116,7 +112,7 @@ export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, by: strin
   // On a phone only what is no ship says what it is; a hand has the room under a ship it holds.
   if (held || (phone && !DRAWN.has(f.kind))) return;
   const says = f.kind === "station" ? (lit(f) ? `${name}, open` : next(f) ? `${name}, open next` : name) : name;
-  const { y, px } = under(f, phone, e);
+  const y = p.y + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), px = phone ? 11 : 16 * z;
   if (name === "") return;
   // The hook and her fin are below it. A hand of 8 was put on it, and it went from 6 to 5: how much a hand does is said (2026-12-22).
   if (f.kind === "cable") { write(t, `${f.hull} to haul in: 1 a hand, each turn`, p.x, Math.max(phone ? 43 : 76 * z, p.y - r - 34 * z), px, C.lamp, "center", "sans", 400); return; }

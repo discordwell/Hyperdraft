@@ -1702,7 +1702,7 @@ test("a fight begins with its ships flying in: what is written on them waits unt
 test("a boss comes after a moment of nothing, is there with all that is written of it, in half the time to whom has met it, and a press cuts that short", async () => {
   const said: string[] = [], s = { ...board({ hand: ["palm:8"], foes: [{ kind: "usualChannels", hull: 50, acts: [{ t: "shot", n: 9, rib: 2 }] }], turn: 1 }), rank: "boss" } as unknown as Fight, has = (...all: string[]): boolean[] => all.map((what) => written.some((q) => q.s === what)), name = rules.who("usualChannels");
   let pace = 1;
-  for (const cut of [null, 200, 1700, 2900]) for (const phone of [false, true]) {
+  for (const cut of [null, 200, 900, 1700]) for (const phone of [false, true]) {
     said.length = 0;
     const stage = up(phone ? 844 : 1728, phone ? 390 : 934, phone, false), seen = stage as unknown as { p(id: string): Spot; pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot>; o: { say: (e: Ev) => void } }, what = `cut at ${cut}, ${phone ? "phone" : "desk"}`;
     seen.o.say = (e) => void said.push(e.t);
@@ -1713,9 +1713,9 @@ test("a boss comes after a moment of nothing, is there with all that is written 
     runs(100);
     expect([seen.p("f1").y < 0, ...has("50", "9", "+9", "8", name)], what).toEqual([true, false, false, false, true, false]);
     if (cut === null) {
-      // Large while nothing else is written, whole on the page.
-      runs(2800); const large = written.find((q) => q.s === name)!; expect([large.w > (phone ? 120 : 280), large.x > 0, large.x + large.w < (phone ? 844 : 1728), ...has("50")], what).toEqual([true, true, true, false]);
-      runs(2400);
+      // Nothing is written of it while it comes, and its name never stands larger than any ship's.
+      runs(1700); expect([seen.p("f1").y > 0, ...has("50", "9", name)], what).toEqual([true, false, false, false]);
+      runs(1000); const names = written.filter((q) => q.s === name); expect([names.length, names.every((q) => q.w < 200)], what).toEqual([phone ? 0 : names.length || 1, true]);
     } else {
       runs(cut); const hand = { ...seen.p("a0") };
       stage.hurry(); stage.down(hand); stage.move({ x: hand.x + 30, y: hand.y - 60 }); frame?.((now += 16));

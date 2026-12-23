@@ -39,7 +39,7 @@ import type { Eye, Plate } from "./kinds.ts";
 import type { Mark } from "./marks.ts";
 import { aside, beside } from "./marks.ts";
 import { shows } from "./shows.ts";
-import { behind, DRAWN, grazes, hooked, longship, moorings, moved, nameplace, near, sign, tag } from "./kinds.ts";
+import { behind, DRAWN, grazes, hooked, longship, moorings, moved, near, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { asNow, END, known, leads, learnt, line, stays } from "./teach.ts";
 import { takes } from "./taken.ts";
@@ -266,13 +266,6 @@ export class Stage {
     v.arms.filter((a) => a.on === null && !this.drags(a.id)).map((a) => ({ id: a.id, p: at.get(a.id) as Spot })).sort((a, b) => Math.abs(a.p.x - great.x) - Math.abs(b.p.x - great.x)).forEach(({ id, p }, i) => { at.set(id, { x: p.x, y: p.y - 78 * this.k * entry.draws(i, this.now) }); });
     entry.looks(this.w, this.h, this.now, () => [this.o.her.canvas(), this.host.querySelector<HTMLCanvasElement>(".hff-arms")]);
     if (entry.over(this.now)) this.entry = null;
-  }
-  /** Its shadow, and its name. */
-  private heralds(t: CanvasRenderingContext2D, entry: Entry, v: Fight, eye: Eye): void {
-    const { w, h, z } = this, f = foeOf(v, entry.id), p = this.home.get(entry.id); if (f === undefined || p === undefined) return;
-    entry.shadow(t, w, h, this.now);
-    const others = v.foes.filter((q) => q.id !== f.id).map((q) => ({ ...(this.home.get(q.id) as Spot), r: this.radius(q.id) })), long = f.kind === "everythingInItsPlace";
-    entry.name(t, this.o.rules.who(f.kind), this.now, { x: p.x, y: p.y + 0.35 * this.radius(f.id), r: long ? w : 1.75 * this.radius(f.id) }, nameplace(f, this.phone, eye), this.phone ? 30 : 66 * this.k, { w, edge: (this.phone ? 12 : 40) * z }, (box) => others.every((q) => q.x + q.r < box.x || q.x - q.r > box.x + box.w || q.y + q.r < box.y || q.y - q.r > box.y + box.h));
   }
   private outside(id: string, p: Spot): Spot { return id[0] === "a" ? { x: p.x, y: this.rib(2).y + 80 * this.k } : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
   dispose(): void { this.gone = true; cancelAnimationFrame(this.frame); this.arms.dispose(); this.hulls?.dispose(); this.host.replaceChildren(); }
@@ -1412,7 +1405,7 @@ export class Stage {
     for (const f of seen) this.foe(g, t, f, end?.state ?? null, about !== null && !about.has(f.id) ? 0.45 : 1);
     moorings(g, v, eye, quiet);
     if (this.legible < 1) for (const c of [g, t]) { c.save(); c.globalCompositeOperation = "destination-in"; c.fillStyle = `rgba(0,0,0,${this.legible})`; c.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); c.restore(); }
-    if (this.entry !== null) this.heralds(t, this.entry, v, eye);
+    this.entry?.shadow(t, this.w, this.h, this.now);
     this.ships(v, standing, lands, about);
     if (this.missing) { this.arms.draw([], this.now, this.o.calm); this.o.note(null); this.o.tell(null); g.restore(); t.restore(); return; }
     this.drifting.length = 0;

@@ -1,19 +1,18 @@
 // How a boss comes (asked for so, 2026-12-23): an empty sky and no sound, its shadow over her, and then the ship itself out
-// of the top of the picture, slow and heavy, with its name large beside it. A press cuts all of it. It is given the
-// board's clock and keeps none of its own.
+// of the top of the picture, slow and heavy. What is written of it comes as it rests. A press cuts all of it. It is given
+// the board's clock and keeps none of its own.
 
 import type { Spot } from "./arms-types.ts";
 import { picture, ship } from "./foes.ts";
-import { C, font, write } from "./ink.ts";
 
-/** Seconds since the board was there, at the normal pace. */
-const FALLS = 0.8, PASSES = 0.9, PUSHES = 1.5, NAMED = 2.35, STANDS = 1.2, SHRINKS = 0.28, GOES = 0.16, OVER = NAMED + STANDS + SHRINKS + GOES;
-/** Whoever comes with it sets out so long after it, and what is made fast to her comes when it stands. */
-const COMPANY = 0.3, STILL = 1.7;
-/** Its way in is that of a weight that is caught: how fast it is spent, and how fast it gives. It goes some 2 % too far, once. */
-const SPENT = 2.1, GIVES = 1.75;
+/** Seconds since the board was there, at the normal pace. It follows its shadow so closely that this is still at her tail. */
+const FALLS = 0.6, PASSES = 0.9, PUSHES = 1.35;
+/** Its way in is that of a weight that is caught: how fast it is spent, and how fast it gives. It goes some 2 % too far, once, and there it stands still for a moment: that is where the board takes it over. */
+const SPENT = 3.7, GIVES = 3, OVER = PUSHES + Math.PI / GIVES;
+/** Whoever comes with it sets out so long after it, and what is made fast to her comes as it stands. */
+const COMPANY = 0.2, STILL = 0.8;
 /** Her hands draw in one after the other, the nearest to it first; for so long; and hang again. */
-const APART = 0.06, IN = 0.35, STAY = 1.05, OUT = 0.5;
+const APART = 0.05, IN = 0.3, STAY = 0.65, OUT = 0.5;
 /** How much of her light it takes, and how much wider than the page the shadow is. */
 const DARK = 0.64, WIDE = 1.7;
 
@@ -33,8 +32,8 @@ export class Entry {
 
   private t(now: number): number { return (now - (this.began ??= now)) / this.quick; }
   over(now: number): boolean { return this.t(now) >= OVER; }
-  /** What is written on the board may come: its large name is as good as in its place. */
-  written(now: number): boolean { return this.t(now) >= OVER - GOES - 0.06; }
+  /** What is written on the board may come: it is as good as at rest. */
+  written(now: number): boolean { return this.t(now) >= OVER - 0.1; }
   /** Once: it begins to push in, or somebody has cut it short of that. */
   pushes(now: number, cut = false): boolean { if (this.pushed || (!cut && this.t(now) < PUSHES)) return false; return (this.pushed = true); }
   /** How far a ship still is from its place, 1 out of the picture to 0; null: it goes there by itself. `rides`: it is a part of the great one. `tied`: to her. */
@@ -44,7 +43,7 @@ export class Entry {
     return t < (tied ? STILL : COMPANY) ? 1 : null;
   }
   /** How far a hand is drawn in, 0 to 1: the `i`th from the ship. */
-  draws(i: number, now: number): number { const t = this.t(now) - PUSHES - 0.15 - i * APART; return ease(t / IN) * (1 - ease((t - STAY) / OUT)); }
+  draws(i: number, now: number): number { const t = this.t(now) - PUSHES - 0.1 - i * APART; return ease(t / IN) * (1 - ease((t - STAY) / OUT)); }
 
   // ---- the shadow ----
   /** Where she and her arms are in the window, small: nothing else there can have a shadow on it. */
@@ -76,16 +75,5 @@ export class Entry {
     l.globalCompositeOperation = "copy"; l.drawImage(this.lit.canvas, 0, 0);
     l.globalCompositeOperation = "source-in"; l.drawImage(c, (w - (w + wide) * q) / 4, (0.56 * h - tall / 2) / 4, wide / 4, tall / 4);
     g.save(); g.globalAlpha = DARK; g.imageSmoothingQuality = "high"; g.drawImage(l.canvas, 0, 0, width, height, 0, 0, w, h); g.restore();
-  }
-
-  // ---- its name ----
-  /** Large beside it, for so long that it is read, and then where it stands from now on. `at`: the ship; `small`: where its name belongs, and in which size, null where it has no place; `free`: whether nothing else is there. */
-  name(g: CanvasRenderingContext2D, text: string, now: number, at: Spot & { readonly r: number }, small: (Spot & { readonly px: number }) | null, px: number, page: { readonly w: number; readonly edge: number }, free: (box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }) => boolean): void {
-    const t = this.t(now) - NAMED; if (t <= 0) return;
-    g.save(); g.font = font(px); const wide = g.measureText(text).width; g.restore();
-    const sides = [at.x + at.r + wide / 2, at.x - at.r - wide / 2], fits = (x: number): boolean => x - wide / 2 > page.edge && x + wide / 2 < page.w - page.edge && free({ x: x - wide / 2, y: at.y - px / 2, w: wide, h: px }), x = sides.find(fits), held = (q: number): number => Math.max(page.edge + wide / 2, Math.min(page.w - page.edge - wide / 2, q));
-    const large = x === undefined ? { x: held((small ?? at).x), y: (small ?? at).y } : { x, y: at.y }, q = ease((t - STANDS) / SHRINKS), to = small ?? { ...large, px: 0.8 * px };
-    g.save(); g.globalAlpha = share(t / 0.16) * (small === null ? 1 - q : 1 - share((t - STANDS - SHRINKS) / GOES));
-    write(g, text, large.x + (to.x - large.x) * q, large.y + (to.y - large.y) * q, px + (to.px - px) * q, C.bone); g.restore();
   }
 }
