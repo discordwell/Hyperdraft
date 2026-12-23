@@ -143,7 +143,7 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
  * page (compose-away.ts). It is asked for and comes back some frames later, others being drawn meanwhile: a canvas copied at
  * once waits for all the card has to do, the fight's own frames too (seconds, where the card is a program).
  */
-async function draw(set: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<string> {
+async function draw(set: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<{ readonly url: string; readonly face: number }> {
   await idle();
   const face = timed("pose", () => pose(set, card, shot));
   const coming = timed("render", () => {
@@ -159,7 +159,7 @@ async function draw(set: Studio, card: string, shot: Shot, idle: () => Promise<v
   const url = URL.createObjectURL(await composed({ name: card, shot, face, pixels }, idle)), image = new Image();
   image.src = url;
   await image.decode();
-  return url;
+  return { url, face: face > 0 ? shot.face[0] : 1 - shot.face[0] };
 }
 
 /** Draws each card's picture by its key in the pool, as `shotOf` says it is taken, in the queue's order (queue.ts). */
@@ -169,7 +169,7 @@ export function makePictures(shotOf: (card: string) => Shot): Pictures {
     // A canvas the browser took back draws nothing: a new one.
     if (studio !== null && (await studio).renderer.getContext().isContextLost()) studio = null;
     studio ??= open(pause);
-    return { url: await draw(await studio, card, shotOf(card), pause) };
+    return draw(await studio, card, shotOf(card), pause);
   });
   return {
     of: (card) => (unavailable() ? "none" : queue.of(card)),

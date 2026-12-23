@@ -450,9 +450,6 @@ const ON_CARD: readonly FoeSign["kind"][] = ["handsBack", "harder", "noBars"];
 
 const signLines = (turn: CageTurn | null, signs: readonly FoeSign[], card: (uid: number) => string): string => signs.map((s) => signText(s, (u) => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It", card)).join(" ");
 
-/** What a card in his hand says the things' rules will do as it is played, of the signs all its plays make; "" for nothing. */
-export const cardSays = (turn: CageTurn | null, sure: readonly FoeSign[], card: (uid: number) => string): string => signLines(turn, sure.filter((s) => ON_CARD.includes(s.kind)), card);
-
 const SHUT_IN = "The door shuts on it as soon as this card is done.";
 /** What a card held on a thing says of it where the door then shuts on it, in the middle of the turn. */
 export const shutInSays = (x: Pick<CageThing, "inCage">): TipWords => ({ title: "Shut in at once", line: x.inCage ? SHUT_IN : `It runs in. ${SHUT_IN}` });
