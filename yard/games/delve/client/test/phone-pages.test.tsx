@@ -226,8 +226,10 @@ describe("the fight on a phone", () => {
   };
   /** The first card of a fight's hand. */
   const firstCard = (s: DelveState): number => Number(/data-hand-card="(\d+)"/.exec(onPhone(s, PHONES[1]!).markup.match(/<[^>]*data-tab=""[^>]*>/)![0])![1]);
+  /** Words with nothing between them: where a small card's lines break is its own. */
+  const close = (words: string): string => words.replaceAll(/[\s\u00a0]+/g, "");
   /** A small card's words, in the order they stand. */
-  const smallSays = (markup: string): readonly string[] => [...markup.matchAll(/<div data-small-card="\d+"[^>]*>/g)].map((m) => textOf(innerDiv(markup, m.index)).replaceAll("\u00a0", " "));
+  const smallSays = (markup: string): readonly string[] => [...markup.matchAll(/<div data-small-card="\d+"[^>]*>/g)].map((m) => close(textOf(innerDiv(markup, m.index))));
 
   // As asked, 2026-12-23: a tap picks the card up and leaves the stage open.
   it("shows the card picked up small, with all its words, over a stage that stays open, its blocks lit", () => {
@@ -240,7 +242,7 @@ describe("the fight on a phone", () => {
       expect(more, at(s)).toEqual([]);
       expect(tag, at(s)).toContain("pointer-events:none");
       const face = faceOfCard(first, uid);
-      expect(smallSays(markup), at(s)).toEqual([html(`${face.title}${face.first}${face.text === "" ? "" : `${/^[a-z]/.test(face.text) ? " " : "\n"}${face.text}`}`)]);
+      expect(smallSays(markup), at(s)).toEqual([html(close(`${face.title}${face.first}${face.text}`))]);
       expect(tagsWith(markup, { "data-aimed": "takes" }).length, at(s)).toBeGreaterThan(0);
     }
   });
@@ -253,8 +255,8 @@ describe("the fight on a phone", () => {
     try {
       const { markup } = onPhone(first, PHONES[1]!, "touch");
       expect(tagsWith(markup, { "data-drag-ghost": String(uid) }).length).toBe(1);
-      expect(smallSays(markup)[0]).toContain(html(face.title));
-      expect(smallSays(markup)[0]).toContain(html(face.text));
+      expect(smallSays(markup)[0]).toContain(html(close(face.title)));
+      expect(smallSays(markup)[0]).toContain(html(close(face.text)));
       expect(tagsWith(markup, { "data-small-card": String(uid) })[0]).not.toMatch(/[;"](?:max-)?height:|overflow:hidden/);
     } finally {
       drags.set(null);

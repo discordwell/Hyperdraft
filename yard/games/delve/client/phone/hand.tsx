@@ -148,7 +148,7 @@ function PickedCard(props: { readonly l: PhoneFightLayout; readonly item: HandIt
   const { face } = props.item.faced, r = pickedAt(props.l, face, props.foes);
   return (
     <div data-picked-card={props.item.uid} style={{ position: "absolute", left: r.x, top: PICKED_TOP, width: r.w, height: r.y + r.h - PICKED_TOP, display: "flex", flexDirection: "column", justifyContent: "safe end", zIndex: OVER_GUIDE, pointerEvents: "none" }}>
-      <SmallCard face={face} w={r.w} style={cardFrame(props.item.tier)} />
+      <SmallCard face={face} w={r.w} low={r.low} style={cardFrame(props.item.tier)} />
     </div>
   );
 }
@@ -196,9 +196,10 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
 }
 
 /**
- * A row of a popout's list: a glyph (or `lead`, a mark drawn as words, as a forecast's arrow), a title and its words.
+ * A row of a popout's list: a glyph (or `lead`, a mark drawn as words, as a forecast's arrow; or `pic`, the thing's own
+ * picture as it stands on the page), a title and its words.
  */
-export type Listed = { readonly glyph: string; readonly lead?: string; readonly title: string; readonly line: string; readonly n?: number | null; readonly go?: { readonly control: string; readonly label: string; readonly run: () => void } };
+export type Listed = { readonly glyph: string; readonly lead?: string; readonly pic?: ReactNode; readonly title: string; readonly line: string; readonly n?: number | null; readonly go?: { readonly control: string; readonly label: string; readonly run: () => void } };
 
 /** What a list's rows say, as one key: an open popout redraws its list when it changes. */
 export const listedKey = (rows: readonly Listed[]): string => rows.map((x) => `${x.glyph}${x.lead ?? ""}:${x.title}:${x.n ?? ""}:${x.line}`).join("|");
@@ -226,8 +227,10 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
   return (
     <ul data-listed="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
       {props.rows.map((x, i) => (
-        <li key={`${x.glyph}-${i}`} style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 6, alignItems: "start", fontSize: "calc(var(--fs-sm) * 13 / 14)", lineHeight: 1.3 }}>
-          {x.lead === undefined ? (
+        <li key={`${x.glyph}-${i}`} style={{ display: "grid", gridTemplateColumns: `${x.pic === undefined ? 22 : 28}px 1fr`, gap: 6, alignItems: "start", fontSize: "calc(var(--fs-sm) * 13 / 14)", lineHeight: 1.3 }}>
+          {x.pic !== undefined ? (
+            <span aria-hidden="true" style={{ display: "grid", justifyContent: "center" }}>{x.pic}</span>
+          ) : x.lead === undefined ? (
             <Glyph name={x.glyph} size={20} />
           ) : (
             <span aria-hidden="true" className="display" style={{ fontSize: 16, lineHeight: "20px", textAlign: "center" }}>

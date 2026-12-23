@@ -4,7 +4,7 @@
 // it. What it says of each is bar.tsx's. Her health stands where she stands: in a fight as in one, on every other page
 // herself.tsx.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -14,8 +14,8 @@ import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
-import { type TipWords, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { GOLD_LINE, UNKEPT, kitDoes, metalHex, oreInks, oreItems, oreWords } from "../bar.tsx";
+import { type TipWords, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { GOLD_LINE, ORE_LINE, UNKEPT, dugWords, kitDoes, metalHex, oreInks, oreItems, oreWords } from "../bar.tsx";
 import { STILL_CSS, usePixels } from "../card.tsx";
 import { FoundSign, dealsInCards } from "../found.tsx";
 import { Flights } from "../gave.tsx";
@@ -106,15 +106,18 @@ function Gold(props: { readonly n: number; readonly short: number; readonly paid
   );
 }
 
+const Nugget = (props: { readonly metal: number; readonly size: number; readonly style?: CSSProperties }) => (
+  <span style={{ display: "inline-flex", ...oreInks(props.metal), ...props.style }}>
+    <Glyph name="ore" size={props.size} />
+  </span>
+);
 type OreHeld = { readonly metal: number; readonly n: number; readonly dug: number };
 /** One metal of her ore by its nugget, and the ore of it won in this fight, dashed until the fight is won. */
 function Metal(props: { readonly x: OreHeld; readonly phone: boolean; readonly back: boolean; readonly tip?: ReturnType<typeof useTip> }) {
   const { x, phone, back, tip } = props;
   return (
     <span {...tip} {...(tip === undefined ? {} : { role: "img", "aria-label": oreSays(x) })} data-ore={x.metal} style={{ ...inBelt(phone), gap: 3 }}>
-      <span style={{ display: "inline-flex", ...oreInks(x.metal), ...(back ? { filter: "brightness(.8)" } : {}) }}>
-        <Glyph name="ore" size={phone ? 15 : 20} />
-      </span>
+      <Nugget metal={x.metal} size={phone ? 15 : 20} {...(back ? { style: { filter: "brightness(.8)" } } : {})} />
       <Num n={x.n} field={VALUE.ore(x.metal)} style={{ fontSize: phone ? 16 : 20, ...(back ? { color: BACK_INK } : {}) }} />
       {x.dug > 0 && (
         <span data-dug="" className="display" style={{ ...NUMBER, fontSize: phone ? 14 : 17, padding: "1px 4px", border: "1.5px dashed var(--paper)", borderRadius: 3 }}>
@@ -134,8 +137,8 @@ const Tin = (props: { readonly all: readonly OreHeld[]; readonly h: number; read
 );
 /** Her tin of ore: it lists all of it, and each metal beside it by its nugget says its own; on a phone all of it is one press. */
 function Ores({ all, phone, h, back }: { readonly all: readonly OreHeld[]; readonly phone: boolean; readonly h: number; readonly back: boolean }) {
-  const rows: Listed[] = all.map((x) => ({ glyph: "ore", ...oreWords(x.metal, x.n, x.dug) })), one = all.length === 1 ? rows[0]! : null;
-  const tip = useTip(one ?? { title: "Your ore", line: "", extra: { key: listedKey(rows), node: <ListedRows rows={rows} /> } }, { acts: false, page: "t:ore" });
+  const rows: Listed[] = all.map((x) => ({ glyph: "ore", pic: <Nugget metal={x.metal} size={20} />, title: oreWords(x.metal, x.n, 0).title, line: x.dug === 0 ? "" : dugWords(x.dug) }));
+  const tip = useTip(all.length === 1 ? oreWords(all[0]!.metal, all[0]!.n, all[0]!.dug) : { title: "Your ore", line: ORE_LINE, extra: { key: listedKey(rows), node: <ListedRows rows={rows} /> } }, { acts: false, page: "t:ore" });
   const told = { ...tip, role: "img", "aria-label": all.map(oreSays).join(", "), "data-ores": all.length };
   if (!phone)
     return (
@@ -153,30 +156,50 @@ function Ores({ all, phone, h, back }: { readonly all: readonly OreHeld[]; reado
 }
 
 type Hangs = { readonly id: string; readonly name: string; readonly does: string; /** One of the King's keepers' things: its loop is gold. */ readonly kit: boolean };
+/** The picture of what hangs there, as large as `w` by `h` holds it. */
+function Hung({ id, w, h }: { readonly id: string; readonly w: number; readonly h: number }) {
+  const art = keepsake(id.replace(/^delve_/, ""));
+  return art === null ? <Art artKey={keepsakeArt(id)} w={w - 4} h={h} fit="contain" /> : <Cells of={art} cell={Math.min(h / art.h, w / art.w)} />;
+}
 /** A keepsake on its loop of leather; what makes it stir (keeps.tsx) swings it by that. */
 function Loop(props: { readonly x: Hangs; readonly w: number; readonly h: number; readonly tip?: ReturnType<typeof useTip>; readonly style?: CSSProperties }) {
-  const { x, w, h, tip } = props, art = keepsake(x.id.replace(/^delve_/, "")), cell = art === null ? 1 : Math.min((h - 4) / art.h, w / art.w);
+  const { x, w, h, tip } = props;
   return (
     <span {...tip} {...(tip === undefined ? {} : { role: "img", "aria-label": x.name })} {...{ [x.kit ? "data-kit" : "data-relic"]: x.id }} style={{ position: "relative", flex: `0 1 ${w}px`, minWidth: 0, height: h, display: "grid", placeItems: "end center", justifyContent: "center", transformOrigin: "50% 100%", ...props.style }}>
       <span aria-hidden="true" style={{ position: "absolute", left: "calc(50% - 4px)", bottom: 0, width: 8, height: h - 6, background: x.kit ? INK.gold : INK.oak, boxShadow: "inset -3px 0 0 rgb(0 0 0 / .28)" }} />
-      <span style={{ position: "relative", display: "block", filter: "drop-shadow(0 2px 0 rgb(0 0 0 / .45))" }}>{art === null ? <Art artKey={keepsakeArt(x.id)} w={w - 4} h={h - 4} fit="contain" /> : <Cells of={art} cell={cell} />}</span>
+      <span style={{ position: "relative", display: "block", filter: "drop-shadow(0 2px 0 rgb(0 0 0 / .45))" }}><Hung id={x.id} w={w} h={h - 4} /></span>
     </span>
   );
 }
-const LoopTold = (props: Parameters<typeof Loop>[0]) => <Loop {...props} tip={useTip({ title: props.x.name, line: props.x.does, ...namedIn(props.x.does) }, props.x.kit ? {} : { page: keepsakePage(props.x.id) })} />;
+const hangsWords = (x: Hangs): TipWords => ({ title: x.name, line: x.does, ...namedIn(x.does) }), hangsPage = (x: Hangs) => (x.kit ? {} : { page: keepsakePage(x.id) });
+const LoopTold = (props: Parameters<typeof Loop>[0]) => <Loop {...props} tip={useTip(hangsWords(props.x), hangsPage(props.x))} />;
 
 /** Past the room her belt has they close up like coins in a row, and the one pointed at has its whole room (as asked, 2026-12-23). */
 const HANGS_CSS = ".delve-hangs > * { transition: flex-shrink 90ms ease-out; } .delve-hangs > :is(:hover, :focus-visible) { flex-shrink: 0 !important; z-index: 1; }";
-/** What hangs on her belt: each her own on a desk; on a phone every one is seen, and one press lists them all. */
+/** What hangs on her belt, each with its own words. */
 function Hanging(props: { readonly all: readonly Hangs[]; readonly phone: boolean; readonly h: number }) {
-  const { all, phone, h } = props, rows: Listed[] = all.map((x) => ({ glyph: x.kit ? "boss" : "relic", title: x.name, line: x.does })), n = all.length;
-  const tip = useTip({ title: n === 1 ? "Your keepsake" : `Your ${n} keepsakes`, line: "", extra: { key: listedKey(rows), node: <ListedRows rows={rows} /> } }, { acts: false, page: "t:keepsake" });
-  if (n === 0) return null;
-  const held = { "data-keepsakes": all.filter((x) => !x.kit).length };
-  if (!phone) return <span {...held} className="delve-hangs" style={{ ...ON_BELT, gap: n > 14 ? 0 : 5, flex: "0 1 auto", minWidth: 0 }}>{all.map((x) => <LoopTold key={x.id} x={x} w={38} h={h} />)}</span>;
+  const { all, phone, h } = props;
+  if (all.length === 0) return null;
+  if (phone) return <HangingPressed all={all} h={h} />;
+  return <span data-keepsakes={all.filter((x) => !x.kit).length} className="delve-hangs" style={{ ...ON_BELT, gap: all.length > 14 ? 0 : 5, flex: "0 1 auto", minWidth: 0 }}>{all.map((x) => <LoopTold key={x.id} x={x} w={38} h={h} />)}</span>;
+}
+/** The one the words are of stands out of the row, whole. */
+const TOLD_OF: CSSProperties = { flexShrink: 0, zIndex: 1, transform: "translateY(-3px) scale(1.25)", filter: `drop-shadow(0 0 5px ${INK.lamp})` };
+/** On a phone the row is one press as wide as a finger, which says the one the finger is on; from there all of them are a press away. */
+function HangingPressed({ all, h }: { readonly all: readonly Hangs[]; readonly h: number }) {
+  const [on, setOn] = useState(0), row = useRef<HTMLSpanElement>(null), x = all[Math.min(on, all.length - 1)]!;
+  const list = (): void => {
+    const el = row.current, rows: Listed[] = all.map((x) => ({ glyph: "relic", pic: <Hung id={x.id} w={28} h={28} />, title: x.name, line: x.does }));
+    if (el !== null) tips.hold({ id: tips.id(), words: { title: `Your ${all.length} keepsakes`, line: "", extra: { key: listedKey(rows), node: <ListedRows rows={rows} /> } }, el, from: el, page: "t:keepsake" }, "touch");
+  };
+  const tip = useTip({ ...hangsWords(x), ...(all.length === 1 ? {} : { more: { label: `All ${all.length}`, go: list } }) }, { acts: false, ...hangsPage(x) });
+  const nearest = (e: PointerEvent<HTMLElement>): void => {
+    const far = [...e.currentTarget.children].map((c) => { const r = c.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - e.clientX); });
+    setOn(far.indexOf(Math.min(...far)));
+  };
   return (
-    <span {...tip} {...held} role="img" aria-label={n === 1 ? "Your keepsake" : `Your ${n} keepsakes`} style={{ ...ON_BELT, gap: 1, flex: "0 1 auto", minWidth: 44, justifyContent: "center" }}>
-      {all.map((x) => <Loop key={x.id} x={x} w={28} h={h - 4} />)}
+    <span {...tip} ref={row} onPointerDown={(e) => { nearest(e); tip.onPointerDown(e); }} onPointerMove={(e) => { if (e.pointerType === "mouse") nearest(e); tip.onPointerMove(e); }} data-keepsakes={all.filter((x) => !x.kit).length} role="img" aria-label={all.length === 1 ? x.name : `Your ${all.length} keepsakes`} style={{ ...ON_BELT, gap: 1, flex: "0 1 auto", minWidth: 44, justifyContent: "center" }}>
+      {all.map((y) => <Loop key={y.id} x={y} w={28} h={h - 4} {...(y === x && tip["aria-describedby"] !== undefined ? { style: TOLD_OF } : {})} />)}
     </span>
   );
 }

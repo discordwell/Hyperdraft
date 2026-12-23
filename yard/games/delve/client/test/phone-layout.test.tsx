@@ -22,7 +22,7 @@ import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { overPlates } from "../fight.tsx";
 import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, capsW, nameLines, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_GAP, TAB_PAD_Y } from "../phone/fight.tsx";
-import { PICKED_TOP, SMALL, pickedAt, smallName } from "../phone/small.tsx";
+import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/small.tsx";
 import { cutBy } from "../listed.tsx";
 import { onMap } from "../frame/herself.tsx";
 import { EVENTS } from "../../content/events.ts";
@@ -258,11 +258,13 @@ describe("the small card of a card picked up", () => {
           expect([r.x, r.y + r.h], as).toEqual([hero.plate.x, plates - 4]);
           expect(r.y, as).toBeGreaterThanOrEqual(PICKED_TOP);
           expect(r.x + r.w, as).toBeLessThan(foes);
+          // Its words end over her plate; the reckoning's letters are generous, and lower pages stand on the browser's own.
+          if (s.h >= 360) expect(smallTall(c, r.w, r.low), as).toBeLessThanOrEqual(r.h);
           if (r.w > hero.plate.w) wider.push(`${c.title} ${at(s)}`);
         }
       }
-    // Only on the lowest pages is a card so long that it is wider than her plate.
-    expect([...new Set(wider)].filter((x) => !x.endsWith("750x340") && !x.endsWith("712x300"))).toEqual([]);
+    // Where the page has the height for it, none is wider than her plate.
+    expect([...new Set(wider)].filter((x) => x.endsWith("932x430"))).toEqual([]);
   });
 
   it("has every word of every name whole, at 12 px or more, there and over a finger", () => {

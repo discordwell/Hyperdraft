@@ -76,11 +76,15 @@ export function dugNow(o: DelveObs, landed?: number): { readonly metal: number; 
   return n > 0 ? { metal: c.seam.metal, n } : null;
 }
 
+/** What ore is for, and what this fight has won of it so far. */
+export const ORE_LINE = "The forge spends it to raise a card a level.";
+export const dugWords = (dug: number): string => `This fight has given ${dug} more so far, yours when you win.`;
+
 /** The words of one metal's ore on her belt, and of what this fight has won of it so far. */
 export function oreWords(metal: number, n: number, dug: number): { readonly title: string; readonly line: string } {
   const name = metalName(metal);
-  const held = n === 0 ? "Dig the seam in a fight, and you keep what you dig when you win." : "The forge spends it to raise a card a level.";
-  return { title: `${n} ${name} ore`, line: dug === 0 ? held : `${held} This fight has given ${dug} more so far, yours when you win.` };
+  const held = n === 0 ? "Dig the seam in a fight, and you keep what you dig when you win." : ORE_LINE;
+  return { title: `${n} ${name} ore`, line: dug === 0 ? held : `${held} ${dugWords(dug)}` };
 }
 
 /** Her belt's ore: each metal held, and the metal this fight digs while it has dug any, with what it has dug. */
@@ -95,8 +99,8 @@ export function oreItems(o: DelveObs, landed?: number): readonly { readonly meta
 // A4 r4 fixer (2026-12-20; L102): a stall sells keepsakes beside its cards, and some events cost gold (content/events.ts).
 export const GOLD_LINE = "Spend it at a stall on cards and keepsakes, or to take a card out of your deck. Some events cost gold too.";
 
-/** The browser refuses to keep the run. */
-export const UNKEPT = { title: "Not saving", line: "This browser blocked storage, so what you do from here on is gone when you close the page." } as const;
+/** The browser refuses to keep the run: it blocks storage, or has no room left. */
+export const UNKEPT = { title: "Not saving", line: "This browser keeps nothing more of your run. Close the page, and what you do from here on is gone." } as const;
 
 /** What a thing of the kit does in the King's fight (content/kit.ts `KIT_DOES`), by its flag. */
 export const kitDoes = (flag: string): string => {
