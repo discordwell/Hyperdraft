@@ -100,7 +100,7 @@ export type Held = { readonly id: number; readonly words: TipWords; readonly el:
 type WikiOpener = (page: string) => void;
 
 /** An anchor under the mouse: the element that took the pointer, its words now, and the element its tooltip stands by. */
-export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean };
+export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean; readonly rests?: number };
 
 /** A pointer event as the tooltips read it. */
 type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number };
@@ -714,7 +714,7 @@ export class Tips {
         this.hoverTimer = null;
         // The page took the element away while its tooltip waited: it opens none.
         if (h.el.isConnected && this.open?.pinned !== true && !dragging()) this.show(h.id, h.words(), h.anchor(), false, h.el);
-      }, TIP_HOVER_MS);
+      }, h.rests ?? TIP_HOVER_MS);
   }
   /**
    * The open tooltip's anchor, or the element the mouse was over when it opened, has left the page: the tooltip closes.
@@ -926,6 +926,8 @@ export type TipOpts = {
   readonly focusOpens?: boolean;
   /** False: neither the pointer nor the keyboard passing over it opens it, and it is still held open by a right click or a finger. */
   readonly hovers?: boolean;
+  /** How long the mouse is on it before it opens, in ms, where that is longer than `TIP_HOVER_MS`: for what is said beside something that is read first. */
+  readonly rests?: number;
   readonly anchor?: () => HTMLElement | null;
   /**
    * Whether the anchor acts when tapped (touch rule 2): its words open on a hold, and its tap is its own. False: it only
@@ -1020,7 +1022,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       if (e.pointerType !== "mouse") return;
       const el = e.currentTarget;
       if (opts.hovers === false) return;
-      tips.hover({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
+      tips.hover({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true, ...(opts.rests === undefined ? {} : { rests: opts.rests }) });
     },
     onPointerLeave: (e) => {
       if (e.pointerType !== "mouse") return;
@@ -1032,7 +1034,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       if ((e.target as Element).closest("[data-tip]") !== e.currentTarget) return;
       const el = e.currentTarget;
       if (opts.hovers === false) return;
-      tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
+      tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true, ...(opts.rests === undefined ? {} : { rests: opts.rests }) });
     },
     onPointerDown: (e) => {
       by.current = e.pointerType;

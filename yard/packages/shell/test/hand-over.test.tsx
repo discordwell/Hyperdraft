@@ -85,3 +85,28 @@ it("leans the cards a game gives a lean, but for the one that is up, and lays no
   const html = markup({ cards, up: 2, spots: lay(3).map((s, i) => (i === 2 ? s : { ...s, lean: 3 })) });
   expect(html.match(/data-lean="\d"/g)).toEqual(['data-lean="3"', 'data-lean="0"']);
 });
+
+// The owner, 2026-12-23, of every game's hand: "the raised card covers half of both its neighbours", some cards lay whole
+// and some half, and what was not raised said "+1 ..." or only "...".
+it("raises a card whole beside the others, which go aside for it, and marks it as its place is marked", () => {
+  const cards: HandCard[] = Array.from({ length: 9 }, (_, i) => ({ uid: i + 1, face: { ...face(i + 1), text: "Deal 6 damage, and again for each card you've laid this turn." }, ways: i === 3 ? [] : [{ key: `play:${i + 1}` as ActionKey, at: TABLE }] }));
+  const html = markup({ cards, up: 4 });
+  const raised = /<div[^>]*data-raised="4"[^>]*>/.exec(html)![0];
+  expect(raised).toContain('data-peek-of="4"');
+  // It can't be played and goes nowhere: a press on it is refused as one on its place is.
+  expect([raised.includes('data-cant="true"'), raised.includes('aria-disabled="true"')]).toEqual([true, true]);
+  expect(/<div[^>]*data-raised="5"[^>]*>/.exec(markup({ cards, up: 5 }))![0]).not.toMatch(/data-cant|aria-disabled/);
+  const at = /left:(-?[\d.]+)px;top:(-?[\d.]+)px;width:([\d.]+)px;height:([\d.]+)px/.exec(raised)!.slice(1).map(Number) as [number, number, number, number];
+  // Each of the others is seen where it went, and shows as much of itself as at rest.
+  const spots = lay(9), own = spots[3]!;
+  expect([at[2] > own.w, at[3] > own.h, at[1] + at[3]]).toEqual([true, true, row.y + own.h - 12]);
+  const aside = html.split('data-hand-card="').slice(1).map((c) => Number(/data-aside=""[^>]*translate:(-?[\d.]+)px/.exec(c)?.[1] ?? 0));
+  spots.forEach((s, i) => {
+    if (i < 3) expect(s.x + aside[i]! + s.inSight).toBeLessThanOrEqual(at[0] + 0.5);
+    if (i > 3) expect(s.x + aside[i]!).toBeGreaterThanOrEqual(at[0] + at[2] - 0.5);
+  });
+  // Those in the row say no words at all, not a part of them.
+  const rest = html.slice(0, html.indexOf("data-raised")) + html.slice(html.indexOf('data-hand-card="5"'));
+  expect(rest).toContain("data-card-spine");
+  expect(rest).not.toMatch(/\u2026|\.\.\.|damage/);
+});

@@ -37,7 +37,7 @@ import type { HandKey, HandNow } from "./now.ts";
 import { HAND_KEYS, handNow, takeHandKeys } from "./now.ts";
 import type { HandCard, Marks, Place, Spot, Then } from "./plays.ts";
 import { ARROWS, NO_MARKS, TABLE, aimedSpot, asksWhich, cardPlace, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "./plays.ts";
-import type { Size } from "./raise.ts";
+import type { Raised, Size } from "./raise.ts";
 import { answering, raise, roofOf } from "./raise.ts";
 import type { Room, Strip } from "./row.ts";
 import { moved, useRow } from "./use-row.ts";
@@ -176,6 +176,8 @@ function tipOf(card: HandCard, how: string): TipWords {
   return card.tip ?? { title: `${card.face.title}${card.face.upgraded ? "+" : ""}`, line: rule === null ? how : `${rule} ${how}` };
 }
 
+/** How long the mouse rests on a raised card before the rule its face does not say is told beside it, in ms. */
+const RULE_MS = 900;
 /** The narrowest a held card is drawn whole over a place that is smaller than the row's, in px: under it its words are too small to read, and it wears the narrow face (2026-12-23). */
 const HELD_WHOLE = 118;
 
@@ -189,9 +191,11 @@ const onlyHeld = (tip: TipProps): TipProps => ({ ...tip, onPointerEnter: () => u
  */
 function CardControl(props: { readonly card: HandCard; readonly how: string; readonly isUp: boolean; readonly looked: boolean; readonly box: CSSProperties; readonly ringed: boolean; readonly by: () => HTMLElement | null; readonly children: ReactNode }) {
   const { card } = props;
-  const tip: TipProps = useTip(tipOf(card, props.how), { anchor: props.by });
-  // Where the look says the card's words, a tooltip beside it opens only for what the look does not say.
-  const quiet = props.looked && (card.answer !== undefined || (ruleOf(card) === null && plays(card))) ? onlyHeld(tip) : tip;
+  // Where the card is read large it has said its words, and a note beside it opens only for what they leave out: why it
+  // can't be played; or its rule, alone and once the mouse has rested on it for a while, since the note stands over the foes.
+  const [rule, said] = [ruleOf(card), props.looked && (card.answer !== undefined || plays(card))];
+  const tip: TipProps = useTip(said && rule !== null && card.tip === undefined ? { ...tipOf(card, ""), line: rule } : tipOf(card, props.how), { anchor: props.by, ...(said ? { rests: RULE_MS } : {}) });
+  const quiet = said && (card.answer !== undefined || rule === null) ? onlyHeld(tip) : tip;
   // A card that is up says so whatever a press on it does: the one a game plays by a second press is an answer by then.
   const attrs = { "data-fan": "hand", ...(props.isUp ? { "data-selected": "true" } : {}) };
   // The card's own outline says it is up, and the raised card has the keys' ring.
@@ -393,10 +397,14 @@ export function Hand(props: HandProps) {
   const raisedIsUp = raisedAt >= 0 && cards[raisedAt]!.uid === props.up;
   /** Whether it takes the pointer itself: a card the pointer only reads lets it through to its place. */
   const solid = raisedAt >= 0 && (raisedIsUp || cards[raisedAt]!.uid !== kept.on);
-  const raised =
-    raisedAt < 0 || stand[raisedAt] === undefined
-      ? null
-      : raise(stand, raisedAt, sizeOf(stand[raisedAt]!), room, { lift: raisedIsUp ? LIFT : 0, top: roofOf((props.places ?? []).map((p) => p.rect), row), pointer: cards[raisedAt]!.uid === kept.on ? (kept.x ?? undefined) : undefined });
+  const under = raisedAt >= 0 && cards[raisedAt]!.uid === kept.on;
+  /** The card at `raisedAt` as large as it is asked to be, under what stands `over` the row. */
+  const raisedUnder = (over: readonly Rect[]): Raised | null =>
+    stand[raisedAt] === undefined ? null : raise(stand, raisedAt, sizeOf(stand[raisedAt]!), room, { lift: raisedIsUp ? LIFT : 0, top: roofOf(over, row), pointer: under ? (kept.x ?? undefined) : undefined });
+  const whole = raisedUnder([]);
+  // Read, it stands over whatever is there. One that is up, once the pointer has left it, stands under the places over it, so that they are seen as one of them is chosen.
+  const hidden = whole === null || !raisedIsUp || under ? [] : (props.places ?? []).map((p) => p.rect).filter((r) => meets(r, { ...whole.rect, x: row.x + whole.rect.x, y: row.y + whole.rect.y }));
+  const raised = hidden.length === 0 ? whole : raisedUnder(hidden);
   const aside = (i: number): number => raised?.by[i] ?? 0;
   const hits: readonly Strip[] = beside ? answering(stand, { y: kept.line, by: kept.row.off ?? 0 }, solid && raised !== null ? { at: raisedAt, raised } : null) : stand;
 

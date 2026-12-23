@@ -60,6 +60,21 @@ describe("how a hand lies", () => {
         }
   });
 
+  // Asked by a lead (2026-12-23) whose whole cards are half as wide again as its covered ones: a covered one that wide leaves less of each in sight.
+  it("draws covered cards as narrow as the game says, whole ones as before, and more of each is in sight", () => {
+    const [wide, own] = [{ h: 306, w: 228, whole: 148, gap: 12 }, { h: 306, w: 228, whole: 148, gap: 12, covered: 148 }];
+    for (const room of [800, 1052, 1277])
+      for (const n of [3, 5, 8, 10, 12]) {
+        const [a, b] = [layHand(n, room, wide), layHand(n, room, own)];
+        if (!a[0]!.narrow) expect(b).toEqual(a);
+        else {
+          expect(b[0]!.w, `${n} in ${room}`).toBeLessThanOrEqual(148);
+          expect(b[0]!.inSight, `${n} in ${room}`).toBeGreaterThanOrEqual(a[0]!.inSight);
+        }
+      }
+    expect([layHand(8, 1052, wide)[0]!.inSight, layHand(8, 1052, own)[0]!.inSight]).toEqual([100, 113]);
+  });
+
   it("keeps the width for the cards where a raised one is shown over the row", () => {
     expect(layHand(8, 700, { ...LAY, w: 130, raised: 0 })[0]!.inSight).toBe(81);
   });

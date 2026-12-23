@@ -29,6 +29,15 @@ describe("a raised card", () => {
       }
   });
 
+  // Ten cards side by side with their words leave a raised one little more width than they have: it was no higher than they were.
+  it("is larger than its card both ways where the row leaves it little width", () => {
+    const spots = layHand(10, 1213, { h: 197, w: 160, whole: 110 });
+    expect(spots[0]!.narrow).toBe(false);
+    const { rect } = raise(spots, 4, RAISED, within(1213));
+    expect(rect.w / spots[4]!.w).toBeGreaterThan(1.19);
+    expect(rect.h / spots[4]!.h).toBeCloseTo(rect.w / spots[4]!.w, 5);
+  });
+
   it("stands higher when it is up", () => {
     const spots = layHand(5, 1277, LAY);
     const [read, up] = [raise(spots, 2, RAISED, within(1277)), raise(spots, 2, RAISED, within(1277), { lift: 12 })];

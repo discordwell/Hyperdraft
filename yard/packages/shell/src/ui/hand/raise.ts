@@ -26,7 +26,8 @@ export function raise(spots: readonly HandSpot[], at: number, size: Size, room: 
   // A size narrower than its place would leave the pointer that raised it beside it.
   const wide = Math.max(inSight(row, line.indexOf(at)), (size.w * tall) / size.h);
   const { x, w, by } = goAside(row, line.indexOf(at), wide, room, pointer);
-  const h = Math.max(own.h, Math.min(tall, (size.h * w) / size.w));
+  // Made narrower for want of room it has at least the shape it has in the row, so it is larger both ways.
+  const h = Math.max(own.h, Math.min(tall, w * Math.max(size.h / size.w, own.h / own.w)));
   const out = spots.map(() => 0);
   line.forEach((i, n) => (out[i] = by[n]!));
   return { rect: { x, y: foot - h, w, h }, by: out };
