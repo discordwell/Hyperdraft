@@ -41,11 +41,27 @@ export const THINGS = {
     s.burst({ at: 0.06, dur: 0.05, type: "lowpass", freq: 520, q: 0.7, attack: 0.002, peak: 0.7 });
   }),
   // The player's own hand: a card stirred, a card taken up, a latch pressed, and one that does not give.
-  "touch.card": fx("ui", 70, -17, 4, (s) => paper(s, 0, 0.055, 1900, 2600)),
-  "touch.over": fx("ui", 60, -20, 2, (s) => s.modal(0, [{ f: s.vary(1480, 0.02), decay: 0.03, amp: 0.4 }, { f: 2950, decay: 0.015, amp: 0.15 }])),
+  "touch.card": fx("ui", 90, -9, 6, (s) => {
+    paper(s, 0, 0.045, 1700, 2500, 0.5);
+    s.modal(0.004, [{ f: s.vary(1180, 0.05), decay: 0.024, amp: 0.4 }, { f: s.vary(2650, 0.05), decay: 0.012, amp: 0.2 }]);
+    s.burst({ at: 0.004, dur: 0.008, type: "bandpass", freq: s.vary(3100, 0.08), q: 0.9, attack: 0.0008, peak: 0.35 });
+  }),
+  "touch.over": fx("ui", 60, -15, 3, (s) => s.modal(0, [{ f: s.vary(1480, 0.02), decay: 0.03, amp: 0.4 }, { f: 2950, decay: 0.015, amp: 0.15 }])),
   "touch.press": fx("ui", 130, -8, 3, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 1900, q: 0.9, attack: 0.0008, peak: 0.5 });
     s.modal(0.006, [{ f: s.vary(620, 0.02), decay: 0.045, amp: 0.55 }, { f: 1480, decay: 0.025, amp: 0.25 }]);
+  }),
+  // Under the hand: a board that gives and the rope that holds it, and a card pressed with the thumb. `touch.press` is that
+  // board coming up again, for what makes no sound of its own.
+  "press.down": fx("ui", 170, -5, 5, (s) => {
+    const f = s.vary(208, 0.07);
+    s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 900, q: 0.7, attack: 0.001, peak: 0.6 });
+    s.modal(0.002, [{ f, decay: 0.06, amp: 0.75 }, { f: f * 2.32, decay: 0.036, amp: 0.4 }, { f: f * 4.1, decay: 0.016, amp: 0.2 }]);
+    creak(s, 0.02, 0.1, s.vary(104, 0.12), 0.16);
+  }),
+  "press.card": fx("ui", 130, -8, 4, (s) => {
+    paper(s, 0, 0.07, 1100, 600, 0.7);
+    s.burst({ at: 0.004, dur: 0.045, type: "lowpass", freq: s.vary(480, 0.1), q: 0.8, attack: 0.002, peak: 0.8 });
   }),
   "touch.lift": fx("ui", 110, -8, 3, (s) => {
     paper(s, 0, 0.09, 1300, 2700);
@@ -81,7 +97,12 @@ export const THINGS = {
   // A light comes in at a card the play has helped: a drop of glass, higher for each card of the turn.
   "card.rise": risen("G5", "D6"),
   "card.rises": risen("G6", "D7"),
-  "card.drop": fx("ui", 120, -9, 3, (s) => paper(s, 0, 0.1, 1500, 800)),
+  // A card on its way back to the hand, and laid there: it is home in 180 ms.
+  "card.drop": fx("ui", 260, -6, 4, (s) => {
+    paper(s, 0, 0.16, 2100, 1100, 0.6);
+    s.burst({ at: 0.165, dur: 0.035, type: "lowpass", freq: s.vary(560, 0.08), q: 0.8, attack: 0.002, peak: 0.8 });
+    s.modal(0.168, [{ f: s.vary(720, 0.05), decay: 0.02, amp: 0.25 }]);
+  }),
   // Burned: the edge takes, and it is ash before it lands.
   "card.burn": fx("effects", 760, -9, 3, (s) => {
     s.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 500, to: 1700, q: 0.7, attack: 0.07, peak: 0.9 });
@@ -104,7 +125,7 @@ export const THINGS = {
     warmth(s, 0, hz("Ab2"), 0.05, 0.5, 0.25);
     warmth(s, 0, hz("Ab3"), 0.05, 0.5, 0.35);
   }),
-  "card.gain": fx("effects", 900, -8, 1, (s) => {
+  "card.gain": fx("effects", 900, -8, 2, (s) => {
     paper(s, 0, 0.16, 1300, 2200, 0.5);
     glass(s, 0.05, hz("A4"), 0.6, 0.5);
     glass(s, 0.13, hz("E5"), 0.65, 0.45);
@@ -130,7 +151,7 @@ export const THINGS = {
     s.burst({ at: 0.2, dur: 0.08, type: "lowpass", freq: 420, q: 0.7, attack: 0.003, peak: 0.5 });
   }),
   // Something found: drawn up out of the water and held to the light.
-  relic: fx("effects", 2300, -5, 1, (s) =>
+  relic: fx("effects", 2300, -5, 2, (s) =>
     room(s, 1.8, 2600, -7, (d) => {
       slosh(d, 0, 0.5, 900, 380, 0.3, 5);
       [["D5", 0.12, 0.5], ["A5", 0.27, 0.42], ["E5", 0.44, 0.34]].forEach(([n, at, peak]) => glass(d, at as number, hz(n as string), 1.5, peak as number));
@@ -139,7 +160,7 @@ export const THINGS = {
     }),
   ),
   // A plan that stays for the fight: a lamp set down that hums.
-  habit: fx("effects", 1400, -8, 1, (s) =>
+  habit: fx("effects", 1400, -8, 2, (s) =>
     room(s, 1.2, 1800, -8, (d) => {
       thud(d, 0, 130, 0.12, 0.4);
       warmth(d, 0.02, hz("A3"), 0.12, 1.2, 0.5, 5);
